@@ -176,3 +176,12 @@ def test_production_changed_during_the_backup_stops(world):
     assert r.returncode == 1 and "production changed" in r.stdout
     role, _, _ = _state(probe)
     assert role is None
+
+
+def test_backup_name_not_gitignored_stops(world):
+    probe, tmp, repo = world
+    (repo / ".gitignore").write_text(".env\n")  # the .env is ignored, the copy of the old one is not
+    r = _run(probe, tmp, repo, "CREATE\n")
+    assert r.returncode == 1 and "not gitignored" in r.stdout
+    role, _, _ = _state(probe)
+    assert role is None

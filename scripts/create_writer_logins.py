@@ -197,7 +197,8 @@ def main(argv: list[str]) -> int:
         print(f"prod_guard: {e}", file=sys.stderr)
         return 1
 
-    unsafe = [w for w in writers if not gitignored(w.env_file)]
+    # the copy place() keeps of the old file holds credentials too
+    unsafe = [w for w in writers if not (gitignored(w.env_file) and gitignored(w.env_file.with_name(".env.bak-check")))]
     if unsafe:
         print("STOP: a repo's .env is not gitignored, so the password could be committed. Nothing changed.")
         for w in unsafe:
