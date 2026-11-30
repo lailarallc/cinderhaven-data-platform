@@ -656,3 +656,35 @@ UNION ALL SELECT 'sku_scoring.cannibalization_risk_p75.all_time|'||ROUND((SELECT
   (ORDER BY GREATEST(0, COALESCE(-velocity_delta_pct, 0))) FROM public_intermediate.int_cannibalization_pairs
   WHERE solo_stores >= 3)::numeric, 5)::text  -- 0.07455 exactly; a double prints 0.0745499..., which rounds to .0745
 UNION ALL SELECT 'deductions.retailer_types.all_time|'||COUNT(DISTINCT deduction_type)::text FROM raw.retailer_deductions;
+
+-- ── KEYS BATCH 8: WAREHOUSE FIGURES THE READ MAP LISTS (U19, 2026-11-30) ─
+-- Each on its consumer's own definition, reproduced on the harness first.
+-- chargeback-prediction-model: every retailer chargeback, all 37 months.
+-- product-data-health-audit: chargebacks a product-data field triggered,
+-- annualized as it does (share rounded to a whole percent, x 12 / months),
+-- and the rest. trade-spend-data-diagnostic: the Sprouts rate card, mean.
+-- channel-profitability-analysis: combined invoiced (retailer, distributor
+-- and DTC orders) by 2025 quarter and over its fiscal 2025, April 2024 to
+-- March 2025. trial-vs-repeat: CY2025 retail dollars per unit.
+-- where-the-money-comes-from: Walmart's realized wholesale price per unit,
+-- all orders. decompose-sales-penetration: doors per scan retailer.
+WITH c AS (SELECT amount, month, COALESCE(triggered_by_field, '') <> '' AS is_data FROM public_marts.fct_chargebacks),
+cs AS (SELECT SUM(amount) AS amt, ROUND(100 * SUM(amount) FILTER (WHERE is_data) / SUM(amount)) AS share,
+              COUNT(DISTINCT month) AS months FROM c),
+q(period, d0, d1) AS (VALUES ('q1_2025', DATE '2025-01-01', DATE '2025-03-31'), ('q2_2025', DATE '2025-04-01', DATE '2025-06-30'),
+                             ('q3_2025', DATE '2025-07-01', DATE '2025-09-30'), ('q4_2025', DATE '2025-10-01', DATE '2025-12-31'),
+                             ('fy2025_apr_mar', DATE '2024-04-01', DATE '2025-03-31'))
+SELECT 'chargebacks.retailer_amount.all_time|'||(SELECT SUM(amount) FROM raw.retailer_chargebacks)::numeric(16,2)::text
+UNION ALL SELECT 'chargebacks.retailer_data_defect_annualized.all_time|'||ROUND(amt * share / 100 * 12 / months, 2)::text FROM cs
+UNION ALL SELECT 'chargebacks.retailer_non_data_annualized.all_time|'||ROUND(ROUND(amt * 12 / months) * (100 - share) / 100, 2)::text FROM cs
+UNION ALL SELECT 'trade.rate_card_sprouts_pct.all_time|'||ROUND(100 * AVG(trade_spend_pct_sprouts), 2)::text FROM raw.sku_costs
+UNION ALL SELECT 'revenue.combined_invoiced.'||q.period||'|'||(
+  COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN q.d0 AND q.d1), 0)
++ COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN q.d0 AND q.d1), 0)
++ COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN q.d0 AND q.d1), 0))::numeric(16,2)::text FROM q
+UNION ALL SELECT 'price.retail_avg_unit.cy2025|'||ROUND(SUM(dollars_sold) / SUM(units_sold), 2)::text
+  FROM raw.scan_data WHERE week_ending BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'
+UNION ALL SELECT 'price.walmart_realized_wholesale.all_time|'||ROUND(SUM(o.total_value) / SUM(o.total_units), 4)::text
+  FROM raw.retailer_orders o JOIN raw.retailers r ON r.retailer_id = o.retailer_id WHERE r.name = 'Walmart'
+UNION ALL SELECT 'universe.stores_by_retailer.'||lower(replace(r.name, ' ', '_'))||'.all_time|'||COUNT(*)::text
+  FROM raw.stores s JOIN raw.retailers r ON r.retailer_id = s.retailer_id GROUP BY r.name;

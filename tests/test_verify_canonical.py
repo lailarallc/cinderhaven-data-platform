@@ -192,8 +192,12 @@ def test_the_gather_produces_every_documented_figure(db):
 
     lines = vc.gather_from_db(harness.dsn(harness.harness_values()))
     live = vc.parse_gather(lines)
-    docs = vc.documented(vc.CANONICAL_YAML.read_text(encoding="utf-8"))
-    assert set(docs) - set(live) == set()
+    text = vc.CANONICAL_YAML.read_text(encoding="utf-8")
+    docs = vc.documented(text)
+    named = set(vc.producers(text))  # a consumer's export or fixed input produces these, not the gather
+    assert set(docs) - set(live) - named == set()
+    assert named <= set(docs), "a producers entry names a key the yml does not document"
+    assert not named & set(live), "a key has two producers: the gather and a consumer"
 
 
 def test_the_history_block_is_not_a_figure():

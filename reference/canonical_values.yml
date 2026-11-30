@@ -62,6 +62,18 @@ chargebacks:
     trailing_12m: 134314.20
     trailing_24m: 288045.46
     trailing_36m: 436520.49
+    all_time: 446200.06  # keys batch 8: all 37 months (chargeback-prediction-model)
+  # Keys batch 8 (U19, 2026-11-30): product-data-health-audit's split, annualized as it does (the data-defect share
+  # rounded to a whole percent, x 12 / months of chargebacks).
+  retailer_data_defect_annualized:
+    all_time: 92616.66
+  retailer_non_data_annualized:
+    all_time: 52097.04
+  # Keys batch 8: chargeback-prediction-model's model output (producers: block): preventable at source, 37 months.
+  retailer_preventable_amount:
+    all_time: 324887.78
+  retailer_preventable_pct:
+    all_time: 0.7281
   retailer_count:
     cy2023: 906
     cy2024: 987
@@ -217,6 +229,12 @@ distribution:
     trailing_36m: 49
 
 fulfillment:
+  # Keys batch 8 (U19, 2026-11-30), consumer exports (producers: block). otif-blind-spot: the in-full share of the
+  # Walmart gap, full corpus. short-ship-cost: units shipped / ordered, retailers and distributors, its ship window.
+  gap_infull_walmart_pts:
+    full_corpus: 12.66
+  fill_rate_b2b_units:
+    window_20230102_20260107: 0.9931
   # --- OTIF pair: anchored 2026-09-17 (was the second blind spot) ---
   # The homepage (lailara-website) rendered a retired 95%/86% pair for three
   # months while the otif tool rendered 99%/84%, and the drift gate could not
@@ -310,6 +328,13 @@ fulfillment:
   rendered_pair: '99% / 84%'
 
 margin:
+  # Keys batch 8 (U19, 2026-11-30): where-the-money-comes-from's export (producers: block), FY2024-FY2026; the
+  # delta is distribution minus retail, per $1M of revenue.
+  distributor_minus_retail_contribution_per_1m: {fy2024_2026: -53589.0}
+  contribution_retail_blended: {fy2024_2026: 0.51}
+  contribution_distributor_blended: {fy2024_2026: 0.4564}
+  walmart_contribution_per_unit: {fy2024_2026: 1.86}
+  dtc_contribution_per_unit: {fy2024_2026: 8.73}
   contribution_commercial_pct:
     all_time: 49.01
   gross_at_landed_pct:
@@ -352,6 +377,16 @@ recoveries:
     trailing_36m: 158341.10
 
 revenue:
+  # Keys batch 8 (U19, 2026-11-30), consumer exports (producers: block). short-ship-cost: shipped revenue, its ship
+  # window. channel-profitability-analysis: gross revenue per retailer, annual average FY2024-FY2026.
+  shipped_b2b:
+    window_20230102_20260107: 75543979.99
+  walmart_gross_annual_avg:
+    fy2024_2026: 3596550.0
+  kroger_gross_annual_avg:
+    fy2024_2026: 3519207.6
+  whole_foods_gross_annual_avg:
+    fy2024_2026: 3277454.56
   b2b_invoiced:
     cy2023: 25087312.80
     cy2024: 25639325.04
@@ -360,6 +395,11 @@ revenue:
     trailing_24m: 50789340.24
     trailing_36m: 75876653.04
   combined_invoiced:
+    q1_2025: 5179671.96  # keys batch 8: channel-profitability-analysis's quarters and its fiscal 2025 (Apr-Mar)
+    q2_2025: 6056351.88
+    q3_2025: 5928954.30
+    q4_2025: 8167709.14
+    fy2025_apr_mar: 25674137.55
     cy2023: 25276967.53
     cy2024: 25830835.66
     cy2025: 25332687.28
@@ -458,6 +498,8 @@ trade:
   # Rates are rate-card-driven and track the denominator by construction.
   all_in_annual:
     trailing_52w: 3556609.29
+  rate_card_sprouts_pct:  # keys batch 8: mean of raw.sku_costs.trade_spend_pct_sprouts (trade-spend-data-diagnostic)
+    all_time: 9.00
   all_in_rate_pct:
     trailing_52w: 11.00
   all_in_total:
@@ -543,8 +585,38 @@ universe:
     trailing_36m: 640
   stores_total:
     all_time: 640
+  stores_by_retailer:  # keys batch 8 (U19, 2026-11-30): doors per scan retailer; they sum to stores_total
+    costco: {all_time: 60}
+    kroger: {all_time: 150}
+    regional_group: {all_time: 40}
+    sprouts: {all_time: 90}
+    walmart: {all_time: 180}
+    whole_foods: {all_time: 120}
+
+# Keys batch 8 (U19, 2026-11-30): unit prices consumers print. trial-vs-repeat: CY2025 retail dollars per unit.
+# where-the-money-comes-from: Walmart's realized wholesale price, all orders.
+price:
+  retail_avg_unit: {cy2025: 8.07}
+  walmart_realized_wholesale: {all_time: 3.8495}
+
+# Keys batch 8 (U19, 2026-11-30): figures only a consumer's model or export produces, each named in producers:.
+launch_model:  # cost-of-saying-yes: the launch calculator on its fixed Walmart example (4 SKUs x 1,200 doors)
+  walmart_example_gross_revenue_year1: {fixed_inputs: 499200}
+  walmart_example_net_cash_impact_year1: {fixed_inputs: -36320}
+  walmart_example_peak_cash_trough: {fixed_inputs: -156352}
+dimension:  # dimension-weight-integrity, on the current catalog
+  hero_gdsn_freight_class: {current_catalog: 55}
+  portfolio_divergence_cost_annual: {current_catalog: 208310.87}
+otif:  # otif-blind-spot's exposure, annual, full corpus; velocity damage is modelled at $3.50 a unit
+  walmart_fines_annual: {full_corpus: 23696.78}
+  walmart_velocity_damage_annual_modeled: {full_corpus: 33499.67}
+  walmart_exposure_annual: {full_corpus: 57196.45}
+shortship:  # short-ship-cost: four dimensions, its ship window
+  total_cost: {window_20230102_20260107: 887699.01}
 
 volume:
+  units_walmart_annual_avg:  # keys batch 8: where-the-money-comes-from's export (producers: block)
+    fy2024_2026: 934280
   cases_b2b:
     cy2023: 320645
     cy2024: 332493
@@ -636,6 +708,8 @@ lifecycle:  # cents remitted per invoiced dollar: net / gross x100
     trailing_36m: 43994135.21
   retailer_dtc_cents_per_dollar:
     trailing_36m: 87.21
+  time_to_cash_slowest_retailer_avg_days:  # keys batch 8: contract-to-cash's export (producers: block)
+    trailing_36m: 28.3
 
 # Keys batch 2 (U19, 2026-11-15): counts and ratios consumers query, given keys so a regen that moves them is
 # seen. Producers: sql/canonical_gather.sql, "KEYS BATCH 2".
@@ -654,6 +728,8 @@ sku_scoring:  # keys batch 7 (U19, 2026-11-17): sku-rationalization-framework's 
   shelf_cost_p75: {all_time: 119627.83}
   complexity_ratio_p75: {all_time: 0.3012}
   cannibalization_risk_p75: {all_time: 0.07455}
+  quadrant_kill_count: {all_time: 19}                # keys batch 8: its scored export (producers: block)
+  quadrant_fix_or_kill_count: {all_time: 13}
 disputes:
   cross_channel_filed: {all_time: 6011}
   cross_channel_recovered: {all_time: 196694.71}
@@ -700,6 +776,36 @@ rows:
   retailer_remittances: {all_time: 222}
   scan_data: {all_time: 1323569}
   shopify_orders: {all_time: 18497}
+
+# --- PRODUCERS: figures no gather line produces (keys batch 8, U19, 2026-11-30). Not figures: verify_canonical.py
+# reads each from the named repo's committed file with --exports; the reader run names them without comparing.
+producers:
+  chargebacks.retailer_preventable_amount.all_time: {kind: export, repo: chargeback-prediction-model, file: frontend/public/json/summary.json, json: total_preventable}
+  chargebacks.retailer_preventable_pct.all_time: {kind: export, repo: chargeback-prediction-model, file: frontend/public/json/summary.json, json: preventable_pct}
+  lifecycle.time_to_cash_slowest_retailer_avg_days.trailing_36m: {kind: export, repo: contract-to-cash, file: frontend/public/json/retailers.json, json: time_to_cash.0.avg_days}
+  launch_model.walmart_example_gross_revenue_year1.fixed_inputs: {kind: fixed_input, repo: cost-of-saying-yes, file: test_golden.py, regex: '"gross_revenue_year1": (-?[\d.]+),', why: 'the launch calculator on fixed example inputs; no warehouse value enters it; test_golden.py pins its output'}
+  launch_model.walmart_example_net_cash_impact_year1.fixed_inputs: {kind: fixed_input, repo: cost-of-saying-yes, file: test_golden.py, regex: '"net_cash_impact_year1": (-?[\d.]+),', why: 'the launch calculator on fixed example inputs; no warehouse value enters it; test_golden.py pins its output'}
+  launch_model.walmart_example_peak_cash_trough.fixed_inputs: {kind: fixed_input, repo: cost-of-saying-yes, file: test_golden.py, regex: 'trough_value == (-?[\d.]+)', why: 'the launch calculator on fixed example inputs; no warehouse value enters it; test_golden.py pins its output'}
+  dimension.hero_gdsn_freight_class.current_catalog: {kind: export, repo: dimension-weight-integrity, file: frontend/src/data/hero.json, json: cost.ltl_reclass.basis.gdsn_class}
+  dimension.portfolio_divergence_cost_annual.current_catalog: {kind: export, repo: dimension-weight-integrity, file: frontend/src/data/all_skus.json, json: aggregate.total_annual_cost}
+  otif.walmart_fines_annual.full_corpus: {kind: export, repo: otif-blind-spot, file: frontend/src/data/exposure.json, json: annual_fines}
+  otif.walmart_velocity_damage_annual_modeled.full_corpus: {kind: export, repo: otif-blind-spot, file: frontend/src/data/exposure.json, json: annual_velocity_damage}
+  otif.walmart_exposure_annual.full_corpus: {kind: export, repo: otif-blind-spot, file: frontend/src/data/exposure.json, json: total_exposure}
+  fulfillment.gap_infull_walmart_pts.full_corpus: {kind: export, repo: otif-blind-spot, file: frontend/src/data/summary.json, json: infull_gap_pts}
+  fulfillment.fill_rate_b2b_units.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/meta.json, json: overall_fill_rate}
+  shortship.total_cost.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/validation.json, json: baseline_totals.total}
+  revenue.shipped_b2b.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/meta.json, json: shipped_revenue}
+  revenue.walmart_gross_annual_avg.fy2024_2026: {kind: export, repo: channel-profitability-analysis, file: src/data/layers.json, json: 0.channels.8.value}
+  revenue.kroger_gross_annual_avg.fy2024_2026: {kind: export, repo: channel-profitability-analysis, file: src/data/layers.json, json: 0.channels.7.value}
+  revenue.whole_foods_gross_annual_avg.fy2024_2026: {kind: export, repo: channel-profitability-analysis, file: src/data/layers.json, json: 0.channels.5.value}
+  sku_scoring.quadrant_kill_count.all_time: {kind: export, repo: sku-rationalization-framework, file: data/cinderhaven_scored.json, json: meta.quadrant_counts.kill}
+  sku_scoring.quadrant_fix_or_kill_count.all_time: {kind: export, repo: sku-rationalization-framework, file: data/cinderhaven_scored.json, json: meta.quadrant_counts.fix_or_kill}
+  margin.distributor_minus_retail_contribution_per_1m.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: capital_allocation.delta}
+  margin.contribution_retail_blended.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: capital_allocation.retailer.margin_pct}
+  margin.contribution_distributor_blended.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: capital_allocation.distributor.margin_pct}
+  volume.units_walmart_annual_avg.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: walmart_volume_curve.2.volume_units}
+  margin.walmart_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 0.contribution_per_unit}
+  margin.dtc_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 9.contribution_per_unit}
 
 # --- HISTORY: canon values replaced, each with its old value and why. Not
 # figures: verify_canonical.py skips this block, and every value is a string.
