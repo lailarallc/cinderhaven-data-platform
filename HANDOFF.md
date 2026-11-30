@@ -9,6 +9,16 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-11-30 — U12 writer logins confirmed in production; truth refusal still fires on `repmgr`
+
+**Did:**
+- Read production as `cinderhaven_ci_reader` (run 46515788206, branch `u12-roles-read`). U12's script committed at about 15:01; the owner typed `CREATE` in session `local_45e79386`. Both demotions held, DWI owns its schema and 16 relations, and `the_question_engine` is gone. Recorded in DECISIONS (U12 entry).
+- A second run of `create_writer_logins.ps1` at about 16:15 stopped at its survey and changed nothing.
+
+**Open, owner ruling:** `foreign_superusers()` run dry returns `['repmgr']`. Fly's replication manager is a LOGIN superuser, so no truth write can run on production until `repmgr` is allowed or the check changes. Branch `u12-roles-read` holds the read step and the dry check. It is not merged, because its refusal step fails the workflow until the ruling.
+
+---
+
 ## 2026-11-30 — U19a writer move run in production (owner)
 
 **Did (owner, reported):** `scripts/move_writer_tables.ps1` (fix `3944de4`) ran clean on 2026-11-30.
