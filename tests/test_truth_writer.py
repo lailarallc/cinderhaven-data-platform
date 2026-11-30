@@ -14,7 +14,7 @@ import psycopg2
 import pytest
 
 import harness
-from truth_writer import TruthWriteRefused, foreign_superusers, populate_truth
+from truth_writer import SHARED_HOST_ALLOWED, TruthWriteRefused, foreign_superusers, populate_truth
 
 ROOT = Path(__file__).resolve().parent.parent
 WRITER = "generation/truth_writer.py"
@@ -70,10 +70,20 @@ def test_no_code_outside_the_writer_writes_truth_rows():
     assert not others, f"rows reach truth outside {WRITER}: {others}"
 
 
+def test_the_shared_host_allowed_list_is_three_names_written_out():
+    # Owner, 2026-11-30: the list is these three, by name. Growing it takes an owner ruling.
+    assert SHARED_HOST_ALLOWED == frozenset({"postgres", "flypgadmin", "repmgr"})
+
+
+def test_the_consumer_credential_check_fails_the_same_three_names():
+    import check_consumer_credentials
+    assert check_consumer_credentials.PLATFORM_SUPERUSERS == SHARED_HOST_ALLOWED
+
+
 # ---- the refusal, on the harness ------------------------------------------------------------
 
 PROBE_DB = "truth_writer_probe"
-PROBE_ROLES = ("tw_probe_super", "flypgadmin", "postgres", "retail_velocity_decision_tool")
+PROBE_ROLES = ("tw_probe_super", "flypgadmin", "postgres", "repmgr", "retail_velocity_decision_tool")
 
 
 @pytest.fixture
@@ -129,12 +139,12 @@ def test_off_host_any_other_superuser_refuses(probe, attrs):
 
 
 @pytest.mark.db
-def test_on_the_shared_host_only_postgres_and_flypgadmin_are_allowed(probe):
+def test_on_the_shared_host_only_postgres_flypgadmin_and_repmgr_are_allowed(probe):
     conn, admin = probe
     with admin.cursor() as c:
         c.execute("SELECT rolname FROM pg_roles WHERE oid = 10")
         bootstrap = c.fetchone()[0]
-        for role in ("flypgadmin", "postgres", "retail_velocity_decision_tool"):
+        for role in ("flypgadmin", "postgres", "repmgr", "retail_velocity_decision_tool"):
             c.execute(f"CREATE ROLE {role} SUPERUSER NOLOGIN")
     with conn.cursor() as c:
         assert foreign_superusers(c) == sorted([bootstrap, "retail_velocity_decision_tool"])

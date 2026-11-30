@@ -3,7 +3,11 @@
 A superuser reads truth whatever the roles say. So before any row is written, this
 refuses if a superuser exists that the scoped ruling does not allow (owner, 2026-11-11):
 
-  - on the shared production host: only `postgres` and `flypgadmin`;
+  - on the shared production host: only `postgres`, `flypgadmin` and `repmgr`, by name.
+    All three are Fly-managed; `repmgr` is Fly's replication manager, and removing its
+    superuser would break replication (owner, 2026-11-30). No consumer may connect as
+    any of them: scripts/check_consumer_credentials.py fails a repo whose credential
+    names one;
   - off it (harness, CI service container): only the instance's own bootstrap
     superuser, the administrator that made the instance.
 
@@ -12,9 +16,9 @@ route: it is the cluster that has the Fly-managed `flypgadmin` role. A writer ru
 inside the Fly machine, or through a proxy, sees the same answer.
 
 Every superuser role counts, LOGIN or NOLOGIN: a login that is a member of a NOLOGIN
-superuser role can SET ROLE to it. Known exposures this refuses today:
-`cinderhaven_demand_forecast` and `retail_velocity_decision_tool` (spec
-DECISIONS#u4-custody-shape).
+superuser role can SET ROLE to it. Production had two foreign superusers,
+`cinderhaven_demand_forecast` and `retail_velocity_decision_tool`; U12 demoted both on
+2026-11-30 (spec DECISIONS#u4-custody-shape).
 
 The writers arrive with U9 and U11. tests/test_truth_writer.py fails if any code
 outside this module writes rows to truth.
@@ -27,7 +31,7 @@ from psycopg2 import sql
 from psycopg2.extras import execute_values
 
 SHARED_HOST_MARKER = "flypgadmin"
-SHARED_HOST_ALLOWED = frozenset({"postgres", "flypgadmin"})
+SHARED_HOST_ALLOWED = frozenset({"postgres", "flypgadmin", "repmgr"})
 
 
 class TruthWriteRefused(RuntimeError):

@@ -18,7 +18,8 @@ pytestmark = pytest.mark.db
 
 ROOT = Path(__file__).resolve().parent.parent
 MAP = ("### A\n\n**`live-good`** — A.\n\n**`live-super`** — A.\n\n### B\n\n**`extract-none`** — B.\n\n"
-       "**`extract-missing-login`** — B.\n\n### C\n")
+       "**`extract-missing-login`** — B.\n\n**`uses-postgres`** — B.\n\n**`uses-flypgadmin`** — B.\n\n"
+       "**`uses-repmgr`** — B.\n\n### C\n")
 LOGINS = {"live_good_probe": "IN ROLE cinderhaven_reader", "live_super_probe": "SUPERUSER"}
 
 
@@ -31,8 +32,12 @@ def fleet(tmp_path, db):
     root = tmp_path / "fleet"
     envs = {"live-good": "DATABASE_URL=postgresql://live_good_probe@localhost:5432/cinderhaven\n",
             "live-super": "POSTGRES_USER=live_super_probe\nPOSTGRES_PASSWORD=x\n",
-            "extract-missing-login": "PGUSER=no_such_login_probe\n"}
-    for repo in ("live-good", "live-super", "extract-none", "extract-missing-login", "recall-blast-radius"):
+            "extract-missing-login": "PGUSER=no_such_login_probe\n",
+            "uses-postgres": "PGUSER=postgres\n",
+            "uses-flypgadmin": "DATABASE_URL=postgresql://flypgadmin@localhost:5432/cinderhaven\n",
+            "uses-repmgr": "POSTGRES_USER=repmgr\n"}
+    for repo in ("live-good", "live-super", "extract-none", "extract-missing-login", "recall-blast-radius",
+                 "uses-postgres", "uses-flypgadmin", "uses-repmgr"):
         d = root / "active" / repo
         (d / ".git").mkdir(parents=True)
         if repo in envs:
@@ -57,6 +62,8 @@ def test_the_check_reports_pass_and_fail_by_repo(fleet):
     assert "FAIL  live-super: login 'live_super_probe': superuser=True" in out
     assert "FAIL  extract-none: no configured credential found" in out
     assert "FAIL  extract-missing-login: login 'no_such_login_probe' does not exist" in out
+    for login in ("postgres", "flypgadmin", "repmgr"):  # by name, whether or not the login exists here
+        assert f"FAIL  uses-{login}: login '{login}' is a Fly-managed superuser the host allows" in out
     assert "recall-blast-radius" in out  # the named extra is in the population
     assert "PASS  cinderhaven_validator: LOGIN=False, members=0" in out
     assert "localhost:5432" not in out and "PASSWORD" not in out

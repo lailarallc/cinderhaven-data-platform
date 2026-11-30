@@ -14,6 +14,10 @@ stored or used: the role's attributes are read through the administrator
 connection (DATABASE_URL in this shell), so no consumer password is ever sent
 anywhere.
 
+A repo whose credential names one of the host's allowed superusers (postgres,
+flypgadmin, repmgr: the same three as generation/truth_writer.py) fails by name,
+before any role lookup (owner, 2026-11-30).
+
 A pass is a login that exists, is not a superuser, is a member of
 cinderhaven_reader and holds no USAGE on truth. On the host it also asserts
 cinderhaven_validator has no LOGIN and no members. It reports today's state
@@ -35,6 +39,10 @@ from urllib.parse import urlparse
 import psycopg2
 
 import prod_guard
+
+# The host's allowed superusers, written out (owner, 2026-11-30). This file may not import generation/
+# (tests/test_import_ban.py), so the list is repeated here; tests/test_truth_writer.py fails if the two differ.
+PLATFORM_SUPERUSERS = frozenset({"postgres", "flypgadmin", "repmgr"})
 
 FLEET_ROOT = Path.home() / "projects"
 READ_MAP = FLEET_ROOT / "active" / "cinderhaven-data-realism" / "docs" / "consumers" / "CONSUMER-READ-MAP.md"
@@ -139,6 +147,10 @@ def main(argv: list[str]) -> int:
                     user, source = user_from_fly(repo)
                 if user is None:
                     results.append((name, False, f"no configured credential found ({source or 'no .env, no fly.toml'})"))
+                    continue
+                if user in PLATFORM_SUPERUSERS:
+                    results.append((name, False, f"login {user!r} is a Fly-managed superuser the host allows; "
+                                                 f"no consumer may connect as it [{source}]"))
                     continue
                 ok, detail = role_verdict(cur, user)
                 results.append((name, ok, f"{detail} [{source}]"))
