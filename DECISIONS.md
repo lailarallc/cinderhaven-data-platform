@@ -491,6 +491,31 @@ Each entry:
   `generation/realism_bundle.py`; solve the account factor at seed time;
   draw a paid date.
 
+### 2026-11-30 — U12 writer logins: session calls, for the owner's review
+
+- **Decision:** Each writer login has the same name as its schema. It owns the schema
+  and every relation in it, and it joins `cinderhaven_reader` for its platform reads.
+  The script never prints the password; it writes it into the repo's gitignored `.env`.
+  The-question-engine is held out until the owner rules on it.
+- **Why:**
+  - Name: production's precedent is `retail_velocity_decision_tool` (login = schema).
+  - Relation ownership: DWI's 16 relations are owned by `postgres`. DWI's loader drops
+    and recreates its tables, and dbt replaces its views. Both need ownership; USAGE and
+    CREATE on the schema alone would fail on the first run.
+  - Reader membership: DWI reads `raw.product_master`. `cinderhaven_reader` already
+    carries SELECT on `raw`, so no new grant is needed.
+  - Password placement follows `rotate_and_place.py`. The server receives a SCRAM
+    verifier only. The password goes where the code reads it, and the script stops if
+    either the `.env` or the copy of the old one is not gitignored. DWI reads
+    environment variables, and the Dagster CLI loads `.env` from the folder it starts
+    in (checked in dagster 1.13.4's `_cli/utils.py`).
+  - The-question-engine: `the_question_engine` has zero relations. Its writer,
+    `materialize_q12.py`, sits on TQE's unmerged `u19a-writer-move`. The deployed q12
+    runs `_SQL_ALL_SKUS` live and reads no q12 table (TQE HANDOFF).
+- **Scope:** `scripts/create_writer_logins.{py,ps1}`, `tests/test_create_writer_logins.py`,
+  DWI branch `u12-writer-login`.
+- **Do not:** rotate an existing login with this script. It stops if the login exists.
+
 ## Orchestration
 
 ### 2026-05-13 — Dagster requires --working-directory pointing to orchestration/
