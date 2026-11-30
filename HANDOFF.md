@@ -9,6 +9,20 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-11-30 — U19a writer move run in production (owner)
+
+**Did (owner, reported):** `scripts/move_writer_tables.ps1` (fix `3944de4`) ran clean on 2026-11-30.
+- Committed. All five readers PASS.
+- Backup: `backup-prod-20261130-114931-781166.dump` in the main checkout (38.6 MB, 108 tables, read back with `pg_restore --list`). Gitignored by `backup-*.dump`.
+- Every table was already in its schema from the earlier run, so this pass only re-asserted grants.
+
+**Found while starting U12 (writer logins):**
+- `the_question_engine` has zero relations. Its only writer is `scripts/materialize_q12.py`, a manual run on TQE's unmerged branch `u19a-writer-move` (`36e9abd`). No running code reads the tables: TQE's own HANDOFF says the deployed q12 runs `_SQL_ALL_SKUS` live.
+- `retail_velocity_decision_tool` has zero relations. Its writer is `app/seed_benchmarks.py`, a manual run on RVDT's unmerged `u19a-writer-move` (`392bf01`). The app does read `stg_category_benchmarks` at runtime and falls back to an empty benchmark when the table is missing.
+- All five consumer `u19a-writer-move` branches are still unmerged.
+
+---
+
 ## 2026-11-17 — U8 session closed (the U8 side session)
 
 **Started from:** A side session started for plan unit U8 (schema for the origin-R7 write targets). U5 was code complete but not merged.
