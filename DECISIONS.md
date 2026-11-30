@@ -515,6 +515,19 @@ Each entry:
 - **Scope:** `scripts/create_writer_logins.{py,ps1}`, `tests/test_create_writer_logins.py`,
   DWI branch `u12-writer-login`.
 - **Do not:** rotate an existing login with this script. It stops if the login exists.
+- **Done (2026-11-30, read of production):** the owner typed `CREATE` at about 15:01
+  in the terminal tab of session "Survey connection stale during backup"
+  (`local_45e79386`), after backup `backup-prod-20261130-143722-491562.dump`. A read as
+  `cinderhaven_ci_reader` (run 46515788206, branch `u12-roles-read`) shows:
+  - `cinderhaven_demand_forecast`, `retail_velocity_decision_tool` and
+    `dimension_weight_integrity`: `rolsuper` false, LOGIN, no CREATEDB or CREATEROLE,
+    each a member of `cinderhaven_reader` only.
+  - Each owns its own schema (`production_demand_forecast`,
+    `retail_velocity_decision_tool`, `dimension_weight_integrity`). All 16 relations
+    in `dimension_weight_integrity` are owned by `dimension_weight_integrity`.
+  - `the_question_engine` no longer exists.
+  - A second run of the script at about 16:15 stopped at its survey and changed
+    nothing, because the login exists. No idempotent version is needed.
 
 ### 2026-11-30 — The-question-engine: no writer login; its empty schema is dropped (owner)
 
@@ -560,6 +573,11 @@ Each entry:
 - **Proof:** 9 tests pass. A planted write outside the module fails the scan, and
   turning the refusal off fails three refusal tests. Today the refusal names
   `cinderhaven_demand_forecast` and `retail_velocity_decision_tool` in production.
+  **Superseded 2026-11-30** (run 46515788206, `foreign_superusers()` run dry as
+  `cinderhaven_ci_reader`): both are now NOSUPERUSER, but the refusal still fires. It
+  names `repmgr`, a LOGIN superuser on the shared host. The host's superusers are
+  `flypgadmin`, `postgres` and `repmgr`. Allowing `repmgr` needs an owner ruling (Do not
+  below).
 - **Scope:** `generation/truth_writer.py`, `tests/test_truth_writer.py`; every U9 and
   U11 truth writer.
 - **Do not:** write truth rows any other way, or add a name to the allowed set without
