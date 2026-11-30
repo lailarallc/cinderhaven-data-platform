@@ -180,6 +180,46 @@ jobs:
           SELECT rolname, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolcanlogin ORDER BY 1;
           SQL
 
+      # Plan U12: the three writer logins after create_writer_logins, and the truth writer's refusal check run dry
+      # (foreign_superusers only: a catalog read, it writes nothing). Catalog only, no table read.
+      - name: "Writer logins: attributes, memberships, schemas (plan U12, read-only catalog)"
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          \echo '=== the three writer logins ==='
+          SELECT r.rolname, r.rolsuper, r.rolcanlogin, r.rolcreatedb, r.rolcreaterole,
+                 coalesce(string_agg(g.rolname, ',' ORDER BY g.rolname), '') AS member_of
+          FROM pg_roles r LEFT JOIN pg_auth_members m ON m.member = r.oid LEFT JOIN pg_roles g ON g.oid = m.roleid
+          WHERE r.rolname IN ('cinderhaven_demand_forecast','retail_velocity_decision_tool','dimension_weight_integrity')
+          GROUP BY 1, 2, 3, 4, 5 ORDER BY 1;
+          \echo '=== schemas owned by any of them, and the_question_engine ==='
+          SELECT nspname, pg_get_userbyid(nspowner) AS owner FROM pg_namespace
+          WHERE pg_get_userbyid(nspowner) IN ('cinderhaven_demand_forecast','retail_velocity_decision_tool','dimension_weight_integrity')
+             OR nspname IN ('dimension_weight_integrity','the_question_engine') ORDER BY 1;
+          \echo '=== the_question_engine exists? ==='
+          SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'the_question_engine') AS tqe_exists;
+          \echo '=== relation owners in dimension_weight_integrity ==='
+          SELECT pg_get_userbyid(c.relowner) AS owner, count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'dimension_weight_integrity' AND c.relkind IN ('r','p','v','m','S') GROUP BY 1;
+          \echo '=== every superuser role ==='
+          SELECT rolname, rolcanlogin FROM pg_roles WHERE rolsuper ORDER BY 1;
+          SQL
+
+      - name: "Truth writer refusal check, dry (foreign_superusers, plan U4)"
+        run: |
+          python3 -m pip install --quiet psycopg2-binary
+          python3 - <<'PY'
+          import sys, psycopg2
+          sys.path.insert(0, "generation")
+          from truth_writer import foreign_superusers
+          conn = psycopg2.connect("")  # PG* env: cinderhaven_ci_reader
+          conn.set_session(readonly=True)
+          with conn.cursor() as cur:
+              bad = foreign_superusers(cur)
+          conn.rollback(); conn.close()
+          print("foreign superusers:", bad or "none")
+          sys.exit(1 if bad else 0)
+          PY
+
       - name: "Canonical gather — every metric by basis and period"
         run: |
           echo "=== BEGIN CANONICAL GATHER ==="
