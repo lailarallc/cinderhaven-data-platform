@@ -157,4 +157,20 @@ jobs:
       # A skip fails the run (tests/skip_is_failure.py), so the Dagster guard
       # test runs rather than skipping.
       - name: Fast test tier
-        run: python -m pytest -m "not db"
+        run: python -m pytest -m "not db and not windows"
+
+  # The owner's .ps1 scripts run in Windows PowerShell 5.1; their Docker probe is tested there.
+  windows-ps1:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install pytest
+        run: pip install pytest python-dotenv  # tests/conftest.py imports harness, which needs dotenv
+
+      - name: Windows PowerShell tests
+        run: python -m pytest -m windows tests/test_ps1_docker_probe.py

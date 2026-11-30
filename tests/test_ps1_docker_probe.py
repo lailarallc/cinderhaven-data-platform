@@ -16,10 +16,19 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ("move_writer_tables.ps1", "rotate_and_place.ps1")
+SCRIPTS = ("move_writer_tables.ps1", "rotate_and_place.ps1", "create_writer_logins.ps1")
 POWERSHELL = shutil.which("powershell.exe")
 
-pytestmark = pytest.mark.skipif(POWERSHELL is None, reason="Windows PowerShell 5.1 not on this machine")
+# Windows-only, selected by marker rather than skipped: a skip fails the run (tests/skip_is_failure.py).
+# Linux CI deselects it (-m "not db and not windows"); CI's windows-ps1 job runs it.
+pytestmark = pytest.mark.windows
+
+
+@pytest.fixture(autouse=True)
+def _powershell_present():
+    if POWERSHELL is None:
+        pytest.fail("Windows PowerShell 5.1 (powershell.exe) not found; deselect with -m 'not windows'",
+                    pytrace=False)
 
 
 def _probe_line(script: str) -> str:
