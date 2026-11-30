@@ -19,6 +19,9 @@ import pytest
 
 from quarantine.text_scan import TextScanViolation, assert_no_truth_text
 
+#: spec:03's Truth quarantine row is U4's; U7 marks it so `make test-acceptance` runs it (plan U7).
+pytestmark = pytest.mark.acceptance
+
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures" / "egress"
 VIOLATIONS = sorted(p.name for p in FIX.glob("violation*"))

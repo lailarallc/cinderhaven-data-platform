@@ -100,7 +100,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 142
+    assert sum(OWED_CEILING.values()) == 142  # contract: not a registry value -- U15's owed-arm total
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():

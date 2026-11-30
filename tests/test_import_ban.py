@@ -18,6 +18,9 @@ import pytest
 
 from quarantine.truth_gate import TruthAccessViolation, assert_no_generator_access
 
+#: spec:03's Truth quarantine row is U4's; U7 marks it so `make test-acceptance` runs it (plan U7).
+pytestmark = pytest.mark.acceptance
+
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "tests" / "fixtures" / "truth_gate"
 SCAN_ROOTS = ("scripts", "orchestration")
