@@ -537,6 +537,34 @@ Each entry:
 - **Do not:** give the-question-engine a writer login or recreate `the_question_engine`
   unless the deployed app reads a table there.
 
+### 2026-11-30 — Rows reach truth only through `generation/truth_writer.py`, which refuses a foreign superuser
+
+- **Decision:** `populate_truth()` is the one path for writing truth rows. Before any
+  write, it refuses if a superuser role exists that the scoped ruling does not allow.
+  On the shared production host only `postgres` and `flypgadmin` are allowed; off it,
+  only the instance's bootstrap superuser (oid 10). A fast-tier scan fails if any
+  other source file writes truth rows.
+- **Why:** The owner ruled the check a hard condition on 2026-11-11, but it existed
+  only in spec DECISIONS until this session looked (owner, 2026-11-30: "a condition
+  that lives only in a document is the thing we keep getting bitten by"). The
+  writers arrive with U9 and U11, so the single path must exist before they do.
+- **Session calls, for the owner's review:**
+  - The shared host is recognised by the `flypgadmin` role existing on the cluster.
+    That is a property of the database, so a writer sees the same answer through a
+    proxy or from inside the Fly machine.
+  - NOLOGIN superuser roles count too, which is stricter than the ruling's "any
+    login": a login that is a member of one can `SET ROLE` to it.
+  - The scan covers tracked and untracked, non-ignored files outside `tests/`. It
+    looks for INSERT, COPY, UPDATE and MERGE into `truth.`, `Identifier("truth")`,
+    `schema="truth"` and dbt's `+schema: truth`.
+- **Proof:** 9 tests pass. A planted write outside the module fails the scan, and
+  turning the refusal off fails three refusal tests. Today the refusal names
+  `cinderhaven_demand_forecast` and `retail_velocity_decision_tool` in production.
+- **Scope:** `generation/truth_writer.py`, `tests/test_truth_writer.py`; every U9 and
+  U11 truth writer.
+- **Do not:** write truth rows any other way, or add a name to the allowed set without
+  an owner ruling.
+
 ## Orchestration
 
 ### 2026-05-13 — Dagster requires --working-directory pointing to orchestration/

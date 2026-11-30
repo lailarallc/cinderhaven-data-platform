@@ -26,8 +26,8 @@ SCAN_ROOTS = ("scripts", "orchestration")
 #: each with a platform DECISIONS entry (2026-11-15).
 IMPORT_BAN_EXEMPT: tuple = ("scripts/vendor_realism.py", "scripts/check_anchor_coverage.py")
 
-#: generation/ holds the seeders, the vendored guard and U15's loader, each named.
-GENERATION_NON_SEEDERS = ("prod_guard.py", "realism_bundle.py")
+#: generation/ holds the seeders, the vendored guard, U15's loader and the truth writer, each named.
+GENERATION_NON_SEEDERS = ("prod_guard.py", "realism_bundle.py", "truth_writer.py")
 
 
 def test_the_scan_roots_do_not_import_the_generators():
@@ -41,6 +41,7 @@ def test_the_scan_roots_do_not_import_the_generators():
     "violation_imports_vendor_realism.py",
     "violation_reads_vendor_realism.py",      # a read counts, not only an import
     "violation_imports_realism_bundle.py",
+    "violation_imports_truth_writer.py",     # estimation code must not write truth either
 ])
 def test_the_ban_rejects(fixture):
     with pytest.raises(TruthAccessViolation):
