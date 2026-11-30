@@ -194,8 +194,8 @@ def survey(conn) -> dict:
     return out
 
 
-def print_plan(s: dict) -> None:
-    print("\nThis run will, in one transaction (any failure rolls all of it back):")
+def print_plan(s: dict, header: str = "\nThis run will, in one transaction (any failure rolls all of it back):") -> None:
+    print(header)
     for r in REPOS:
         st = s[r.name]
         print(f"\n  {r.name}")
@@ -335,6 +335,53 @@ def deploy_order(gh: list[str]) -> list[str]:
     return stops
 
 
+def pending(s: dict) -> bool:
+    """True while anything is left to do: a relation to move or drop, a schema to drop, make or hand over."""
+    for r in REPOS:
+        st = s[r.name]
+        if st["moves"] or st["drops"] or st["drop_schemas"]:
+            return True
+        if r.schema and (not st["schema_exists"] or st["schema_owner"] != st["new_owner"]):
+            return True
+    return False
+
+
+def move(args, creds: dict, admin: str, s: dict) -> int | None:
+    """Backup read back, plan, typed confirm, re-survey, one transaction. 1 on a stop; None once committed."""
+    out = args.backup_dir / f"backup-prod-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.dump"
+    print(f"\nBacking up the database to {out.name} (a few minutes) ...", flush=True)
+    ok, detail = backup(creds, args.port, out, args.docker.split("|"))
+    if not ok:
+        print(f"STOP: backup failed: {detail}. Nothing changed.")
+        return 1
+    print(f"Backup: {detail}")
+    print_plan(s)
+    if input(f"\nType {CONFIRM} to do this: ").strip() != CONFIRM:
+        print("Not confirmed: nothing changed.")
+        return 1
+    conn = psycopg2.connect(admin, connect_timeout=10)
+    try:
+        if survey(conn) != s:
+            conn.rollback()
+            print("STOP: production changed between the plan above and the confirmation. Nothing changed; "
+                  "run the script again for a fresh plan.")
+            return 1
+        conn.rollback()
+        try:
+            apply(conn, s)
+        except Exception as e:  # noqa: BLE001 - any failure rolls the whole move back
+            try:
+                conn.rollback()
+            except psycopg2.Error:
+                pass  # a lost connection never committed: the server rolled the transaction back
+            print(f"FAILED, rolled back, nothing changed: {str(e).strip().splitlines()[0]}")
+            return 1
+        print("Committed.")
+    finally:
+        conn.close()
+    return None
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--port", type=int, default=int(os.environ.get("MOVE_PROXY_PORT", "15434")))
@@ -372,39 +419,15 @@ def main(argv: list[str]) -> int:
         for x in problems:
             print(f"  {x}")
         return 1
-    out = args.backup_dir / f"backup-prod-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.dump"
-    print(f"\nBacking up the database to {out.name} (a few minutes) ...", flush=True)
-    ok, detail = backup(creds, args.port, out, args.docker.split("|"))
-    if not ok:
-        print(f"STOP: backup failed: {detail}. Nothing changed.")
-        return 1
-    print(f"Backup: {detail}")
-    print_plan(s)
-    if input(f"\nType {CONFIRM} to do this: ").strip() != CONFIRM:
-        print("Not confirmed: nothing changed.")
-        return 1
-    conn = psycopg2.connect(admin, connect_timeout=10)
-    try:
-        if survey(conn) != s:
-            conn.rollback()
-            print("STOP: production changed between the plan above and the confirmation. Nothing changed; "
-                  "run the script again for a fresh plan.")
-            return 1
-        conn.rollback()
-        try:
-            apply(conn, s)
-        except Exception as e:  # noqa: BLE001 - any failure rolls the whole move back
-            try:
-                conn.rollback()
-            except psycopg2.Error:
-                pass  # a lost connection never committed: the server rolled the transaction back
-            print(f"FAILED, rolled back, nothing changed: {str(e).strip().splitlines()[0]}")
-            return 1
-        print("Committed.")
-    finally:
-        conn.close()
+    if pending(s):
+        code = move(args, creds, admin, s)
+        if code:
+            return code
+    else:
+        print_plan(s, "\nNothing to do: every relation is already in its repo's schema, every stale copy is gone "
+                      "and every schema has its owner. No backup taken, no confirmation asked. Production as found:")
 
-    check = psycopg2.connect(admin, connect_timeout=10)
+    check =psycopg2.connect(admin, connect_timeout=10)
     try:
         results = verify(check, s)
     finally:
