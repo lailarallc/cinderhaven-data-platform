@@ -758,6 +758,22 @@ Each entry:
   Exempt a real gate copy by reading it from `vendor/realism/`, never by comment.
 - **Review:** autonomy-rule call (owner, 2026-11-30), for the owner's after-the-fact review.
 
+### 2026-11-30 — The survivability check reads truth: it joins the truth-reading suites
+
+- **The conflict:** the plan's U7 text says two things.
+  - `tests/survivability_check.py` reads each breach's consequence "from `truth.consequence_chains`, never from
+    `reason_code`".
+  - It "names no `truth` table".
+  Both cannot hold. The table was created after the second sentence was written (U18 Q3), for exactly this read.
+- **Decision:** the check and its wrapper `tests/acceptance/test_survivability.py` join `TRUTH_READING` in
+  `test_suite_contract.py`, by file. Like the ledger suite, both:
+  - carry `PYTEST_DONT_REWRITE`;
+  - print accounts, metrics and periods, never a truth row's content.
+- **Durations:** A10.02 prints each line's duration in words, so the check maps each wording to a count of
+  periods (`DURATIONS`). A wording the map lacks raises, so it is never read silently.
+- **Do not:** add a truth reader by pattern, or let the check print a truth row's content.
+- **Review:** autonomy-rule call, for the owner's after-the-fact review.
+
 ---
 
 ## Visualization

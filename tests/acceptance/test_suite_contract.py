@@ -14,8 +14,7 @@
    figures. A line carrying `# contract: not a registry value -- <why>` is
    exempt, and the reason is required.
 3. No `truth` table outside the truth-reading suites. Only the modules named in
-   TRUTH_READING may name a `truth.` relation; `tests/survivability_check.py`
-   and every other suite name none.
+   TRUTH_READING may name a `truth.` relation; every other suite names none.
 4. Hashes only in the competitor blocklist: every entry is a salted hash, so
    no plaintext brand sits in the repo. The file is pre-registered with the
    name-scan suite: once `test_name_scan.py` exists, so must the blocklist.
@@ -40,8 +39,9 @@ HERE = Path(__file__).resolve().parent
 VENDOR = ROOT / "vendor" / "realism"
 FIX = ROOT / "tests" / "fixtures" / "suite_contract"
 
-#: The suites that read `truth` by design (plan U7: the R7 ledger suite). Named by file, never by pattern.
-TRUTH_READING = ("test_r7_ledger.py",)
+#: The suites that read `truth` by design, named by file, never by pattern: the R7 ledger suite (plan U7), and the
+#: survivability check with its wrapper, which read the truth schema's consequence chains (platform DECISIONS 2026-11-30).
+TRUTH_READING = ("test_r7_ledger.py", "survivability_check.py", "test_survivability.py")
 #: The fields the registry fingerprints, read as the spec gate reads them (DECISIONS#fingerprint-every-figure-field).
 FIGURE_FIELDS = ("value", "plausibility_anchor", "figure", "denominator", "measured")
 EXEMPT = re.compile(r"#\s*contract:\s*not a registry value\s*--\s*\S")
