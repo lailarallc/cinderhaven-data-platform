@@ -29,8 +29,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
+
+import yaml
 
 WINDOW_END = date(2025, 12, 31)
+ANCHORS = Path(__file__).resolve().parents[1] / "vendor" / "realism" / "anchors.yml"
+
+#: How each flagged row is checked (spec DECISIONS#u7-start, 7(a)). LINED rows define metrics A10.02's table holds
+#: lines for. AT_MEAN rows have no lines and a registered mean, so they generate at it, flagged generated-at-mean
+#: (A4.01 read per account at the portfolio point). A flagged row in neither BLOCKS: A10.10 forbids defaulting a
+#: level, so a newly flagged row fails here until it is classed. A classed row that is no longer flagged fails too.
+LINED = frozenset({"A5.16", "A5.15", "A5.06", "A5.35", "A4.05", "A10.05", "A10.06", "A10.07", "A10.15"})
+AT_MEAN = frozenset({"A5.19", "A4.01"})
 
 #: A10.02 prints each line's duration in words; this is how many periods of which kind each wording means. A
 #: wording the table carries and this map does not fails the check, so a new line cannot be read silently.
@@ -125,3 +136,32 @@ def evaluate(lines, measured, chains) -> tuple[bool, str | None, list[str]]:
             problems += bad
             binding = binding or f"{line.account} {line.metric}"
     return not problems, binding, problems
+
+
+def flagged(anchors: Path = ANCHORS) -> set[str]:
+    """A10.01's metric set: the registry rows carrying `survivability_metric: true`, read from the vendored bundle."""
+    rows = yaml.safe_load(anchors.read_text(encoding="utf-8"))
+    return {r["anchor_id"] for r in rows if r.get("survivability_metric")}
+
+
+def lines(bundle) -> list[Line]:
+    """A10.02's lines, as group 10 printed them (U15's loader)."""
+    label = bundle.constant("group10_floors", "A1002_LINES_LABEL")
+    return [Line.from_printed(r) for r in bundle.printed("group10_floors", "A10.02", label)]
+
+
+def fallback_problems(flags: set[str], lined=LINED, at_mean=AT_MEAN) -> list[str]:
+    """A10.10's rule over the flagged set: a flagged row neither lined nor at its mean blocks."""
+    bad = [f"{a}: flagged, no A10.02 lines and no registered mean -- blocked (A10.10)"
+           for a in sorted(flags - lined - at_mean)]
+    bad += [f"{a}: classed for the check but not flagged survivability_metric" for a in sorted((lined | at_mean) - flags)]
+    return bad
+
+
+def run(bundle, measured, chains, anchors: Path = ANCHORS) -> tuple[bool, str | None, list[str]]:
+    """The whole check: A10.10's rule over the flagged set, then every A10.02 line against the world's series."""
+    blocked = fallback_problems(flagged(anchors))
+    ok, binding, problems = evaluate(lines(bundle), measured, chains)
+    if blocked:
+        binding = blocked[0].split(":")[0]
+    return ok and not blocked, binding, blocked + problems

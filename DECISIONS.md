@@ -774,6 +774,27 @@ Each entry:
 - **Do not:** add a truth reader by pattern, or let the check print a truth row's content.
 - **Review:** autonomy-rule call, for the owner's after-the-fact review.
 
+### 2026-11-30 — Survivability reads A10.02's lines from the bundle, and A10.10 classes the flagged set
+
+- **Lines:** `survivability_check.lines()` reads group 10's printed table (`A1002_LINES_LABEL`, spec 0699488),
+  never a copy. Re-vendored at spec 0699488.
+- **A10.10's rule (spec DECISIONS#u7-start, 7(a)):** the metric set is still the flag. Each flagged row is classed:
+  - `LINED`: nine rows whose metrics A10.02's table holds;
+  - `AT_MEAN`: A5.19, and A4.01 read per account at the portfolio point, both generated at the mean;
+  - any other flagged row blocks.
+  A classed row that loses its flag fails as well, so the classes cannot drift from the registry.
+- **A4.12 blocks today.** It registers no mean for open-dispute age, so the world check cannot pass until the
+  registry gives it a mean or lines. That needs a registry change, which is the owner's call.
+- **The world test** (`db`, `world("pre_corruption")`) is red by design. The series need U10's PO lifecycle
+  tables, and the chains need U11's `truth.consequence_chains`. Every line with a drop fails "not yet measured";
+  nothing skips.
+- **Parity routes for the re-vendor's new keys:**
+  - A10.02's lines: suite survivability, writer U7.
+  - A5.12's scored in-full readings: suite survivability, writer U10, the rules the scored series is measured under.
+  - A9.12's opening inventory: `unread`, like A9.13's pre-window balance. Owed arms only shrink, so U10's
+    inventory seeder gives it an arm when it reads it.
+- **Review:** autonomy-rule call, for the owner's after-the-fact review.
+
 ---
 
 ## Visualization
