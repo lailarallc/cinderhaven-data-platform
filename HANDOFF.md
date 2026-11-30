@@ -15,7 +15,8 @@ For things that didn't work, see FAILURES.md.
 - Read production as `cinderhaven_ci_reader` (run 46515788206, branch `u12-roles-read`). U12's script committed at about 15:01; the owner typed `CREATE` in session `local_45e79386`. Both demotions held, DWI owns its schema and 16 relations, and `the_question_engine` is gone. Recorded in DECISIONS (U12 entry).
 - A second run of `create_writer_logins.ps1` at about 16:15 stopped at its survey and changed nothing.
 
-**Open, owner ruling:** `foreign_superusers()` run dry returns `['repmgr']`. Fly's replication manager is a LOGIN superuser, so no truth write can run on production until `repmgr` is allowed or the check changes. Branch `u12-roles-read` holds the read step and the dry check. It is not merged, because its refusal step fails the workflow until the ruling.
+**`repmgr` (owner ruled, 2026-11-30):** `foreign_superusers()` run dry first returned `['repmgr']`, Fly's replication manager. The owner allowed it by name. The allowed list is now `postgres`, `flypgadmin`, `repmgr`, and `check_consumer_credentials.py` fails any consumer whose credential names one of the three. The dry check returned `none` in run 46518196057, and every step of that run passed. Tests: 12 affected, the fast tier (322) and the database tier (159, 1 xfail) all pass on the harness. `u12-roles-read` is merged to main. Recorded in spec `DECISIONS#u4-custody-shape` (`8dd6cb4`).
+- **Owner note:** the owner types `CREATE` (or `APPLY`) for any privilege change. A session never types it.
 
 ---
 

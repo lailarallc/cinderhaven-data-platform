@@ -576,8 +576,12 @@ Each entry:
   **Superseded 2026-11-30** (run 46515788206, `foreign_superusers()` run dry as
   `cinderhaven_ci_reader`): both are now NOSUPERUSER, but the refusal still fires. It
   names `repmgr`, a LOGIN superuser on the shared host. The host's superusers are
-  `flypgadmin`, `postgres` and `repmgr`. Allowing `repmgr` needs an owner ruling (Do not
-  below).
+  `flypgadmin`, `postgres` and `repmgr`. **Owner ruling, 2026-11-30:** `repmgr` is
+  allowed by name. It is Fly's replication manager, which no consumer holds. The list is
+  `postgres`, `flypgadmin`, `repmgr`. `check_consumer_credentials.py` fails any consumer
+  whose credential names one of the three, and a test fails if its copy of the list
+  differs. The dry check returned `none` in run 46518196057. Spec
+  `DECISIONS#u4-custody-shape` (`8dd6cb4`).
 - **Scope:** `generation/truth_writer.py`, `tests/test_truth_writer.py`; every U9 and
   U11 truth writer.
 - **Do not:** write truth rows any other way, or add a name to the allowed set without
