@@ -20,8 +20,10 @@ In one run:
 No password or DSN is ever printed. This script creates; it never rotates: if a login
 already exists it stops before the backup.
 
-Held out (owner, 2026-11-30): the-question-engine. Its schema has no relations, and the
-deployed q12 runs its SQL live; nothing reads the tables materialize_q12.py would write.
+The-question-engine gets no writer login (owner, 2026-11-30): nothing reads the q12 tables its
+retired materialize script wrote, so its empty schema is dropped in the same transaction (no
+CASCADE: the drop fails, and everything rolls back, if anything is in it). It gets a reader
+login at U12 with the other consumers.
 """
 from __future__ import annotations
 
@@ -66,6 +68,9 @@ WRITERS = [
            PROJECTS / "published" / "dimension-weight-integrity" / ".env"),
 ]
 
+# Schemas U19a made for repos that turned out to write nothing; dropped only while empty.
+DROP_SCHEMAS = ("the_question_engine",)
+
 
 def gitignored(path: Path) -> bool:
     """True when git, run in the file's folder, says the file is ignored."""
@@ -101,6 +106,12 @@ def survey(conn, writers: list[Writer]) -> dict:
                             "ORDER BY 1", (w.schema,))
                 rels = [tuple(r) for r in cur.fetchall()]
             out[w.repo] = {"problems": problems, "schema_owner": row[0] if row else None, "relations": rels}
+        for schema in DROP_SCHEMAS:
+            cur.execute("SELECT count(c.oid) FROM pg_namespace n LEFT JOIN pg_class c ON c.relnamespace = n.oid "
+                        "WHERE n.nspname = %s GROUP BY n.oid", (schema,))
+            row = cur.fetchone()
+            problems = [f"schema {schema} holds {row[0]} relation(s); it is dropped only while empty"]                 if row and row[0] else []
+            out[f"drop:{schema}"] = {"problems": problems, "exists": row is not None}
     conn.rollback()
     return out
 
@@ -118,6 +129,11 @@ def print_plan(writers: list[Writer], s: dict) -> None:
         if not st["relations"]:
             print(f"    (no relations in {w.schema})")
         print(f"    then {w.user_key} and {w.password_key} into {w.env_file} (old file kept beside it)")
+    for schema in DROP_SCHEMAS:
+        if s[f"drop:{schema}"]["exists"]:
+            print(f"\n  DROP SCHEMA {schema} (empty; no CASCADE, so it fails and rolls everything back if not)")
+        else:
+            print(f"\n  schema {schema}: absent, nothing to drop")
 
 
 def apply(conn, db: str, writers: list[Writer], s: dict, passwords: dict[str, str]) -> None:
@@ -134,6 +150,9 @@ def apply(conn, db: str, writers: list[Writer], s: dict, passwords: dict[str, st
             for name, kind, _ in s[w.repo]["relations"]:
                 cur.execute(sql.SQL("ALTER {} {}.{} OWNER TO {}").format(
                     sql.SQL(KIND[kind]), schema, sql.Identifier(name), login))
+        for name in DROP_SCHEMAS:
+            if s[f"drop:{name}"]["exists"]:
+                cur.execute(sql.SQL("DROP SCHEMA {}").format(sql.Identifier(name)))  # no CASCADE
     conn.commit()
 
 
@@ -210,7 +229,7 @@ def main(argv: list[str]) -> int:
         s = survey(conn, writers)
     finally:
         conn.close()  # not held through the backup and the prompt: the proxy drops an idle connection
-    problems = [f"{w.repo}: {x}" for w in writers for x in s[w.repo]["problems"]]
+    problems = [f"{k}: {x}" for k, v in s.items() for x in v["problems"]]
     if problems:
         print("STOP: production is not in a state this plan carries. Nothing changed.")
         for x in problems:
@@ -253,6 +272,14 @@ def main(argv: list[str]) -> int:
     for w in writers:
         place(w, passwords[w.login])
         results.append((w.repo, *verify(args.host, args.port, creds["db"], w)))
+    check = psycopg2.connect(admin, connect_timeout=10)
+    try:
+        with check.cursor() as cur:
+            for schema in DROP_SCHEMAS:
+                cur.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (schema,))
+                results.append((f"schema {schema}", cur.fetchone() is None, "absent"))
+    finally:
+        check.close()
     print()
     for name, ok, detail in results:
         print(f"  {'PASS' if ok else 'FAIL'}  {name}: {detail}")

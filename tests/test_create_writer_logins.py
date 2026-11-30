@@ -42,7 +42,7 @@ elif "pg_restore" in sys.argv:
     print("1; 0 0 TABLE DATA raw product_master")
 """
 WORLD = """
-CREATE SCHEMA raw; CREATE SCHEMA dimension_weight_integrity;
+CREATE SCHEMA raw; CREATE SCHEMA dimension_weight_integrity; CREATE SCHEMA the_question_engine;
 CREATE TABLE raw.product_master AS SELECT 'CHP-' || g AS sku FROM generate_series(1, 5) g;
 GRANT USAGE ON SCHEMA raw TO cinderhaven_reader; GRANT SELECT ON ALL TABLES IN SCHEMA raw TO cinderhaven_reader;
 CREATE TABLE dimension_weight_integrity.netsuite_items AS SELECT g::text AS sku FROM generate_series(1, 5) g;
@@ -114,11 +114,21 @@ def _state(probe):
     return role, schema_owner, owners
 
 
+def _tqe_schema_exists(probe) -> bool:
+    with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
+        c.execute("SELECT 1 FROM pg_namespace WHERE nspname = 'the_question_engine'")
+        found = c.fetchone() is not None
+    conn.close()
+    return found
+
+
 def test_create_hands_the_schema_over_and_places_the_password(world):
     probe, tmp, repo = world
     r = _run(probe, tmp, repo, "CREATE\n")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "PASS  dimension-weight-integrity" in r.stdout
+    assert "DROP SCHEMA the_question_engine" in r.stdout and "PASS  schema the_question_engine" in r.stdout
+    assert not _tqe_schema_exists(probe)
     role, schema_owner, owners = _state(probe)
     assert role == (False, True, True)                       # not superuser, can log in, reads raw
     assert schema_owner == LOGIN
@@ -185,3 +195,24 @@ def test_backup_name_not_gitignored_stops(world):
     assert r.returncode == 1 and "not gitignored" in r.stdout
     role, _, _ = _state(probe)
     assert role is None
+
+
+def test_nonempty_tqe_schema_stops_before_the_backup(world):
+    probe, tmp, repo = world
+    with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
+        c.execute("CREATE TABLE the_question_engine.q12_summary (mape_pct numeric)")
+    conn.close()
+    r = _run(probe, tmp, repo, "CREATE\n")
+    assert r.returncode == 1 and "dropped only while empty" in r.stdout and "Backing up" not in r.stdout
+    role, _, _ = _state(probe)
+    assert role is None and _tqe_schema_exists(probe)
+
+
+def test_absent_tqe_schema_is_not_an_error(world):
+    probe, tmp, repo = world
+    with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
+        c.execute("DROP SCHEMA the_question_engine")
+    conn.close()
+    r = _run(probe, tmp, repo, "CREATE\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "the_question_engine: absent, nothing to drop" in r.stdout

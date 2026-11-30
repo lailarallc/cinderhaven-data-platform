@@ -496,7 +496,7 @@ Each entry:
 - **Decision:** Each writer login has the same name as its schema. It owns the schema
   and every relation in it, and it joins `cinderhaven_reader` for its platform reads.
   The script never prints the password; it writes it into the repo's gitignored `.env`.
-  The-question-engine is held out until the owner rules on it.
+  The-question-engine gets no writer login (owner ruling below).
 - **Why:**
   - Name: production's precedent is `retail_velocity_decision_tool` (login = schema).
   - Relation ownership: DWI's 16 relations are owned by `postgres`. DWI's loader drops
@@ -515,6 +515,27 @@ Each entry:
 - **Scope:** `scripts/create_writer_logins.{py,ps1}`, `tests/test_create_writer_logins.py`,
   DWI branch `u12-writer-login`.
 - **Do not:** rotate an existing login with this script. It stops if the login exists.
+
+### 2026-11-30 — The-question-engine: no writer login; its empty schema is dropped (owner)
+
+- **Decision:** The-question-engine gets no writer login. Its q12 materialize scripts
+  are deleted on TQE branch `u12-retire-q12`. `create_writer_logins.py` drops the empty
+  `the_question_engine` schema in the same transaction as DWI's login. TQE gets a
+  reader login at U12, with the other consumers.
+- **Why (owner):** A login exists so that something can write. Only a hand-run script
+  wrote `the_question_engine`, and the live app ignores its output, because the deployed
+  q12 runs its SQL against the platform's marts. A production login for that output
+  would be a credential for dead weight. TQE still reads the warehouse live, so it
+  needs a reader login.
+- **How:** The plan prints the drop. The survey stops before the backup if the schema
+  holds any relation. The drop has no CASCADE, so if anything else is in the schema it
+  fails and the whole transaction rolls back. An absent schema is not an error. Tests:
+  the drop, the non-empty stop and the absent case. Skipping the drop fails the main
+  test.
+- **Scope:** `scripts/create_writer_logins.py`, `tests/test_create_writer_logins.py`;
+  TQE branch `u12-retire-q12`.
+- **Do not:** give the-question-engine a writer login or recreate `the_question_engine`
+  unless the deployed app reads a table there.
 
 ## Orchestration
 
