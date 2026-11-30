@@ -6,7 +6,9 @@
 # It opens a Fly proxy to production on port 15434, runs scripts\create_writer_logins.py
 # (gitignore check, survey, backup read back, the plan, typed CREATE, one transaction,
 # the password into the repo's .env, PASS/FAIL per repo), and always closes the proxy.
-# No password is printed.
+# No password is printed. In the same transaction cinderhaven_demand_forecast and
+# retail_velocity_decision_tool lose SUPERUSER (owner, 2026-11-30); the survey first rehearses
+# that, rolled back, and stops before the backup if either login could no longer read its tables.
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot

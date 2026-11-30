@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROBE_DB = "u12_logins_probe"
 LOGIN = "dimension_weight_integrity"
 READER = "cinderhaven_reader"
+DEMOTED = ("cinderhaven_demand_forecast", "retail_velocity_decision_tool")  # superusers in production today
 FAKE_DOCKER = """import sys
 from pathlib import Path
 if (Path(sys.argv[0]).parent / "docker_fails").exists():
@@ -51,6 +52,15 @@ CREATE TABLE dimension_weight_integrity.gdsn_published AS SELECT g::text AS sku 
 CREATE TABLE dimension_weight_integrity.shopify_products AS SELECT g::text AS sku FROM generate_series(1, 5) g;
 CREATE VIEW dimension_weight_integrity.stg_wms_dimensions AS SELECT * FROM dimension_weight_integrity.wms_dimensions;
 CREATE TABLE dimension_weight_integrity.fct_dimension_cost (id serial PRIMARY KEY, sku text);
+CREATE SCHEMA copack; CREATE TABLE copack.co_packers (id int);
+CREATE SCHEMA public_marts; CREATE TABLE public_marts.dim_products (sku text);
+CREATE SCHEMA public_staging; CREATE VIEW public_staging.stg_scan AS SELECT 1 AS x;
+GRANT USAGE ON SCHEMA copack, public_marts, public_staging TO cinderhaven_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA copack, public_marts, public_staging TO cinderhaven_reader;
+CREATE SCHEMA production_demand_forecast AUTHORIZATION cinderhaven_demand_forecast;
+CREATE TABLE production_demand_forecast.forecast_snapshot (sku text);
+ALTER TABLE production_demand_forecast.forecast_snapshot OWNER TO cinderhaven_demand_forecast;
+CREATE SCHEMA retail_velocity_decision_tool AUTHORIZATION retail_velocity_decision_tool;
 """
 
 
@@ -64,7 +74,12 @@ def world(tmp_path):
         c.execute(f"DROP DATABASE IF EXISTS {PROBE_DB} WITH (FORCE)")
         c.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (LOGIN,))
         assert not c.fetchone(), f"{LOGIN} already exists on the harness instance; refusing to touch it"
+        for role in DEMOTED:
+            c.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,))
+            assert not c.fetchone(), f"{role} already exists on the harness instance; refusing to touch it"
         c.execute(f"CREATE DATABASE {PROBE_DB}")
+        for role in DEMOTED:  # as production holds them: superusers; NOLOGIN here
+            c.execute(f"CREATE ROLE {role} SUPERUSER NOLOGIN")
         c.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (READER,))
         if not c.fetchone():
             c.execute(f"CREATE ROLE {READER} NOLOGIN")
@@ -86,6 +101,8 @@ def world(tmp_path):
     with admin.cursor() as c:
         c.execute(f"DROP DATABASE IF EXISTS {PROBE_DB} WITH (FORCE)")
         c.execute(f"DROP ROLE IF EXISTS {LOGIN}")
+        for role in DEMOTED:
+            c.execute(f"DROP ROLE IF EXISTS {role}")
         if made_reader:
             c.execute(f"DROP ROLE IF EXISTS {READER}")
     admin.close()
@@ -112,6 +129,16 @@ def _state(probe):
         owners = dict(c.fetchall())
     conn.close()
     return role, schema_owner, owners
+
+
+def _supers(probe) -> dict[str, tuple[bool, bool]]:
+    """login -> (superuser, member of the read role)."""
+    with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
+        c.execute("SELECT rolname, rolsuper, pg_has_role(rolname, %s, 'MEMBER') FROM pg_roles "
+                  "WHERE rolname = ANY(%s)", (READER, list(DEMOTED)))
+        out = {n: (su, m) for n, su, m in c.fetchall()}
+    conn.close()
+    return out
 
 
 def _tqe_schema_exists(probe) -> bool:
@@ -148,6 +175,38 @@ def test_create_hands_the_schema_over_and_places_the_password(world):
     conn.close()
     git = subprocess.run(["git", "status", "--porcelain", "--ignored=no"], cwd=repo, capture_output=True, text=True)
     assert ".env" not in git.stdout.replace(".gitignore", "")  # the password file stays out of git
+    assert "ALTER ROLE cinderhaven_demand_forecast NOSUPERUSER" in r.stdout
+    assert "ALTER ROLE retail_velocity_decision_tool NOSUPERUSER" in r.stdout
+    assert "PASS  production-demand-forecast" in r.stdout and "PASS  retail-velocity-decision-tool" in r.stdout
+    # neither is superuser now, and both joined the read role
+    assert _supers(probe) == {d: (False, True) for d in DEMOTED}
+
+
+def test_a_login_that_would_lose_a_read_stops_before_the_backup(world):
+    probe, tmp, repo = world
+    with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
+        c.execute(f"REVOKE SELECT ON public_marts.dim_products FROM {READER}")
+    conn.close()
+    r = _run(probe, tmp, repo, "CREATE\n")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "retail_velocity_decision_tool could not read: public_marts.dim_products" in r.stdout
+    assert "Backing up" not in r.stdout
+    assert _supers(probe) == {d: (True, True) for d in DEMOTED}  # the rehearsal rolled back
+    role, _, _ = _state(probe)
+    assert role is None
+
+
+def test_an_already_demoted_login_is_left_as_it_is(world):
+    probe, tmp, repo = world
+    with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
+        c.execute("ALTER ROLE cinderhaven_demand_forecast NOSUPERUSER")
+        c.execute(f"GRANT {READER} TO cinderhaven_demand_forecast")
+    conn.close()
+    r = _run(probe, tmp, repo, "CREATE\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "cinderhaven_demand_forecast is already NOSUPERUSER, nothing to do" in r.stdout
+    assert "PASS  production-demand-forecast" in r.stdout
+    assert _supers(probe) == {d: (False, True) for d in DEMOTED}
 
 
 def test_wrong_confirm_changes_nothing(world):
@@ -157,6 +216,7 @@ def test_wrong_confirm_changes_nothing(world):
     assert r.returncode == 1 and "nothing changed" in r.stdout
     role, schema_owner, _ = _state(probe)
     assert role is None and schema_owner != LOGIN
+    assert all(su for su, _ in _supers(probe).values())  # still superusers
     assert (repo / ".env").read_text() == before
 
 

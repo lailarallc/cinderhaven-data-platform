@@ -24,6 +24,14 @@ The-question-engine gets no writer login (owner, 2026-11-30): nothing reads the 
 retired materialize script wrote, so its empty schema is dropped in the same transaction (no
 CASCADE: the drop fails, and everything rolls back, if anything is in it). It gets a reader
 login at U12 with the other consumers.
+
+Two logins that already exist lose SUPERUSER in the same transaction (owner, 2026-11-30):
+cinderhaven_demand_forecast and retail_velocity_decision_tool. Each already owns its schema
+(U19a). A superuser skips every privilege check, so the grants it lacks have never shown; each
+first joins the platform read role, as a writer login does, and then must still be able to read
+every relation on its app's search path. The survey rehearses this inside a transaction it
+always rolls back (ALTER ROLE ... NOSUPERUSER, SET ROLE, read check, ROLLBACK): a gap stops the
+run before the backup, named. apply() re-checks the same way before commit.
 """
 from __future__ import annotations
 
@@ -67,6 +75,52 @@ WRITERS = [
            "cinderhaven_reader", "CINDERHAVEN_DB_USER", "CINDERHAVEN_DB_PASSWORD",
            PROJECTS / "published" / "dimension-weight-integrity" / ".env"),
 ]
+
+@dataclass
+class Demote:
+    repo: str
+    login: str
+    schema: str             # the schema it owns (U19a)
+    reads: str              # the platform read role it joins before it loses SUPERUSER
+    read_schemas: tuple     # the platform schemas on its app's search_path besides its own
+
+
+DEMOTE = [
+    Demote("production-demand-forecast", "cinderhaven_demand_forecast", "production_demand_forecast",
+           "cinderhaven_reader", ("copack", "raw")),                          # app/db.py search_path
+    Demote("retail-velocity-decision-tool", "retail_velocity_decision_tool", "retail_velocity_decision_tool",
+           "cinderhaven_reader", ("public_marts", "public_staging", "raw")),  # app/db.py search_path
+]
+
+
+def unreadable(cur, d: Demote) -> list[str]:
+    """As d.login (SET ROLE already done): every schema and relation on its search path it cannot read."""
+    gaps = []
+    for s in d.read_schemas:
+        cur.execute("SELECT has_schema_privilege(%s, 'USAGE') FROM pg_namespace WHERE nspname = %s", (s, s))
+        row = cur.fetchone()
+        if row is None:
+            continue  # not in this database
+        if not row[0]:
+            gaps.append(f"schema {s} (USAGE)")
+            continue
+        cur.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                    "WHERE n.nspname = %s AND c.relkind IN ('r','p','v','m','f') "
+                    "AND NOT has_table_privilege(c.oid, 'SELECT') ORDER BY 1", (s,))
+        gaps += [f"{s}.{n}" for (n,) in cur.fetchall()]
+    return gaps
+
+
+def demote(cur, d: Demote) -> list[str]:
+    """Join the read role, drop SUPERUSER, and return what the login could then not read."""
+    cur.execute(sql.SQL("GRANT {} TO {}").format(sql.Identifier(d.reads), sql.Identifier(d.login)))
+    cur.execute(sql.SQL("ALTER ROLE {} NOSUPERUSER").format(sql.Identifier(d.login)))
+    cur.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(d.login)))
+    try:
+        return unreadable(cur, d)
+    finally:
+        cur.execute("RESET ROLE")
+
 
 # Schemas U19a made for repos that turned out to write nothing; dropped only while empty.
 DROP_SCHEMAS = ("the_question_engine",)
@@ -112,6 +166,28 @@ def survey(conn, writers: list[Writer]) -> dict:
             row = cur.fetchone()
             problems = [f"schema {schema} holds {row[0]} relation(s); it is dropped only while empty"]                 if row and row[0] else []
             out[f"drop:{schema}"] = {"problems": problems, "exists": row is not None}
+        for d in DEMOTE:
+            problems = []
+            cur.execute("SELECT rolsuper FROM pg_roles WHERE rolname = %s", (d.login,))
+            row = cur.fetchone()
+            su = row[0] if row else None
+            cur.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = %s", (d.schema,))
+            owner = cur.fetchone()
+            if row is None:
+                problems.append(f"login {d.login} does not exist")
+            if owner is None or owner[0] != d.login:
+                problems.append(f"schema {d.schema} is owned by {owner[0] if owner else 'nobody (absent)'}, "
+                                f"not {d.login}")
+            cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (d.reads,))
+            if not cur.fetchone():
+                problems.append(f"read role {d.reads} does not exist")
+            if su and not problems:
+                cur.execute("SAVEPOINT rehearse")  # rolled back below: the survey changes nothing
+                gaps = demote(cur, d)
+                cur.execute("ROLLBACK TO SAVEPOINT rehearse")
+                if gaps:
+                    problems.append(f"without SUPERUSER, {d.login} could not read: {', '.join(gaps)}")
+            out[f"demote:{d.login}"] = {"problems": problems, "superuser": su}
     conn.rollback()
     return out
 
@@ -129,6 +205,12 @@ def print_plan(writers: list[Writer], s: dict) -> None:
         if not st["relations"]:
             print(f"    (no relations in {w.schema})")
         print(f"    then {w.user_key} and {w.password_key} into {w.env_file} (old file kept beside it)")
+    for d in DEMOTE:
+        if s[f"demote:{d.login}"]["superuser"]:
+            print(f"\n  {d.repo}: GRANT {d.reads} TO {d.login}; ALTER ROLE {d.login} NOSUPERUSER "
+                  f"(it owns {d.schema}; rehearsed: it still reads {', '.join(d.read_schemas)})")
+        else:
+            print(f"\n  {d.repo}: {d.login} is already NOSUPERUSER, nothing to do")
     for schema in DROP_SCHEMAS:
         if s[f"drop:{schema}"]["exists"]:
             print(f"\n  DROP SCHEMA {schema} (empty; no CASCADE, so it fails and rolls everything back if not)")
@@ -150,6 +232,11 @@ def apply(conn, db: str, writers: list[Writer], s: dict, passwords: dict[str, st
             for name, kind, _ in s[w.repo]["relations"]:
                 cur.execute(sql.SQL("ALTER {} {}.{} OWNER TO {}").format(
                     sql.SQL(KIND[kind]), schema, sql.Identifier(name), login))
+        for d in DEMOTE:
+            if s[f"demote:{d.login}"]["superuser"]:
+                gaps = demote(cur, d)
+                if gaps:
+                    raise RuntimeError(f"without SUPERUSER, {d.login} could not read: {', '.join(gaps)}")
         for name in DROP_SCHEMAS:
             if s[f"drop:{name}"]["exists"]:
                 cur.execute(sql.SQL("DROP SCHEMA {}").format(sql.Identifier(name)))  # no CASCADE
@@ -278,6 +365,17 @@ def main(argv: list[str]) -> int:
             for schema in DROP_SCHEMAS:
                 cur.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (schema,))
                 results.append((f"schema {schema}", cur.fetchone() is None, "absent"))
+            for d in DEMOTE:  # read back as each login, now that it is no longer superuser
+                cur.execute("SELECT rolsuper FROM pg_roles WHERE rolname = %s", (d.login,))
+                su = cur.fetchone()[0]
+                cur.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = %s", (d.schema,))
+                owner = cur.fetchone()[0]
+                cur.execute(sql.SQL("SET ROLE {}").format(sql.Identifier(d.login)))
+                gaps = unreadable(cur, d)
+                cur.execute("RESET ROLE")
+                results.append((d.repo, not su and owner == d.login and not gaps,
+                                f"{d.login}: superuser={su}, owns {d.schema}={owner == d.login}, "
+                                f"unreadable on its search path={len(gaps)}"))
     finally:
         check.close()
     print()
