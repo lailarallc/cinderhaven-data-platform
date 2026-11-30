@@ -131,7 +131,8 @@ INPUTS = [
      " decline", "READING"),
     ("A7.13's population", "2022's launches, their 2022 quarters on the expected environment and their window quarters"
      " on the draw, pooled with the window's", "READING"),
-    ("2022 environment", "y1's doors, velocities and volumes; no cuts in 2022", "READING: no row registers 2022's"),
+    ("2022 environment", "y1's doors, velocities, prices and shares; units and own-site jars at A1.01's $25M; no cuts"
+     " in 2022", "RULED: DECISIONS#pre-window-2022, the rows' registered start values"),
     ("R4's exit criterion", "every modelled exit had a production run and a submission", "READING: A7.24 writes the installed base"),
     ("A11.26's velocity", "the SKU's catalogue multiplier with its A2.09 decline, not its units at any account",
      "ruled 2026-09-14, reading confirmed 2026-09-15"),
@@ -284,7 +285,8 @@ def base_at(acct, trials=TRIALS):
 
 
 def year_of(quarter):
-    """Window year for a quarter index: 2022's quarters meet y1's environment, quarters past the window y3's."""
+    """Window year for a quarter index: 2022's quarters meet y1's environment (at $25M, expected_env), quarters past
+    the window y3's."""
     return min(max(quarter // 4, 0), 2)
 
 
@@ -303,7 +305,12 @@ def expected_env(t, sigma_pred=SIGMA_PRED):
         B = base()
         mass = F.SKUS * B["mean_m"] + sum(LAUNCH_P * mean_accepted(sigma_pred) for s in SLOTS
                                           if (s >= 0 or t < 0) and s <= min(t, WINDOW_QUARTERS - 1))
-        _CACHE[key] = dict(y=y, mass=mass, units=F.ACCOUNT_UNITS[y], jars=G.dtc_jars(y),
+        units, jars = F.ACCOUNT_UNITS[y], G.dtc_jars(y)
+        if t < 0:   # 2022 is y1's structure at A1.01's $25M (owner, DECISIONS#pre-window-2022)
+            pre = G.GROSS_PRE / G.GROSS[0]
+            units = dict((k, v * pre) for k, v in units.items())
+            jars = jars * pre
+        _CACHE[key] = dict(y=y, mass=mass, units=units, jars=jars,
                            incumbents=dict((a, (B["sets"][a]["minus_min"][y], F.AUTH_ALL[a][y])) for a in LAUNCH_ACCOUNTS))
     return _CACHE[key]
 

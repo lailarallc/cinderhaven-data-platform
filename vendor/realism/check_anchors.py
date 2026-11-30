@@ -1597,6 +1597,43 @@ _RECIPE_KIND = (("sauce", r"sauce recipes(?= \d)"), ("condiment jar", r"condimen
                 ("condiment tub", r"condiment tub recipes(?= \d)"), ("dried", r"dried recipes(?= \d)"),
                 ("snack", r"snack recipes(?= \d)"))
 MIRROR_LOCATORS.update({
+    # A10.02's line table: each level read in its own account's clause (the supplier's 0 target, unlocated,
+    # passed on another clause's figure).
+    ("group10_floors", "A1002_LINES"): (1.0, {"[0][3][0]": _at(r"Walmart in-full(?= 98 ->)", 0),
+        "[0][3][1]": _at(r"Walmart in-full(?= 98 ->)", 1),
+        "[0][4]": _at(r"Walmart in-full(?= 98 ->)", 2),
+        "[0][5]": _at(r"Walmart in-full(?= 98 ->)", 3),
+        "[1][3][0]": _at(r"Walmart on-time(?= 98 ->)", 0),
+        "[1][3][1]": _at(r"Walmart on-time(?= 98 ->)", 1),
+        "[1][4]": _at(r"Walmart on-time(?= 98 ->)", 2),
+        "[1][5]": _at(r"Walmart on-time(?= 98 ->)", 3),
+        "[2][3]": _at(r"Kroger fill", 0),
+        "[2][4]": _at(r"Kroger fill", 2),
+        "[2][5]": _at(r"Kroger fill", 3),
+        "[3][3]": _at(r"Kroger fill", 1),
+        "[3][4]": _at(r"Kroger fill", 2),
+        "[3][5]": _at(r"Kroger fill", 3),
+        "[4][3]": _at(r"Whole Foods direct fill", 0),
+        "[4][4]": _at(r"Whole Foods direct fill", 1),
+        "[4][5]": _at(r"Whole Foods direct fill", 1),
+        "[5][3]": _at(r"Sprouts fill", 0),
+        "[5][4]": _at(r"Sprouts fill", 1),
+        "[5][5]": _at(r"Sprouts fill", 1),
+        "[6][3][0]": _at(r"Regional fill(?= 90)", 0),
+        "[6][3][1]": _at(r"Regional fill(?= 90)", 1),
+        "[6][4]": _at(r"Regional fill(?= 90)", 2),
+        "[7][3]": _at(r"Costco sell-through of the rotation", 0),
+        "[7][4]": _at(r"Costco sell-through of the rotation", 2),
+        "[7][5]": _at(r"Costco sell-through of the rotation", 4),
+        "[8][3]": _at(r"UNFI fill", 0),
+        "[8][4]": _at(r"UNFI fill", 2),
+        "[8][5]": _at(r"UNFI fill", 2),
+        "[9][3]": _at(r"UNFI fill", 1),
+        "[9][4]": _at(r"UNFI fill", 2),
+        "[9][5]": _at(r"UNFI fill", 2),
+        "[10][3]": _at(r"Supplier days past terms", 0),
+        "[10][4]": _at(r"Supplier days past terms", 1),
+        "[10][5]": _at(r"Supplier days past terms", 2)}, {}),
     # ---- group 9
     ("group9_ledger", "TRADE"): (100.0, {"": _at("rate-card trade")}, {}),
     ("group9_ledger", "ASK"): (100.0, {"[1]": _at(r"the ask is \+"), "[2]": _at(r"\) and \+")}, {}),
@@ -1668,6 +1705,20 @@ MIRROR_LOCATORS.update({
     ("group10_floors", "A507_LINE_SPLIT"): (1.0, {"['line_retailer']": _at("split retailer"),
                                                   "['line_cinderhaven']": _at("split retailer", 1)}, {}),
     ("group10_floors", "LATE_CANCEL_DAYS"): (1.0, {"": _at("AT EVERY ACCOUNT: a PO more than")}, {}),
+    # A5.06's lead and transit ranges that scored_infull reads for A5.18's clock (owner, 2026-11-17, DECISIONS#u7-start):
+    # A5.06 prints every account's ranges, so each end is read at its place
+    ("group10_floors", "A506_LEAD"): (1.0, {"['Walmart'][0]": _at(r"requested ship date \(days\): Walmart"),
+                                            "['Walmart'][1]": _at(r"requested ship date \(days\): Walmart", 1),
+                                            # A5.06's clauses end at ";", and Kroger's lead and transit clauses
+                                            # read alike: the lead's upper end has two digits, the transit's one
+                                            "['Kroger'][0]": _at(r"Kroger(?= \d+-\d\d;)"),
+                                            "['Kroger'][1]": _at(r"Kroger(?= \d+-\d\d;)", 1)}, {}),
+    ("group10_floors", "A506_TRANSIT"): (1.0, {
+        "['Walmart'][0]": _at(r"TRANSIT, requested ship -> arrival \(days\), owner-signed practitioner \([^)]*\): Walmart"),
+        "['Walmart'][1]": _at(r"TRANSIT, requested ship -> arrival \(days\), owner-signed practitioner \([^)]*\): Walmart",
+                              1),
+        "['Kroger'][0]": _at(r"Kroger(?= \d-\d;)"),
+        "['Kroger'][1]": _at(r"Kroger(?= \d-\d;)", 1)}, {}),
     # ---- group 10
     ("group10_floors", "POS"): (1.0, dict(
         _keyed_series([("Walmart", "Walmart weekly per DC"), ("Sprouts", "Sprouts biweekly")], 3, chain=False),
@@ -4542,6 +4593,10 @@ def _restated_21_figures(E):
         # Watched 2026-10-01 (owner, #A9.17-tariff): the row printed 2.587 / 3.089 against the ledger's 2.599 / 3.116,
         # read by no check, while the build beside it was read.
         ("A9.12's finished goods, the row", PRINTED, ("A9.12",), 3, False, r"finished goods\s+(?=[\d.]+ / )"),
+        # Watched 2026-11-24 (owner): A9.12's registered start value, the daily ledger's opening balance, was
+        # registered on 2026-11-17 (DECISIONS#pre-window-2022) and read by no check.
+        ("A9.12's opening inventory at COGS, 31 December 2022, the row", PRINTED, ("A9.12",), 3, False,
+         r"opening inventory \$"),
         # Watched 2026-10-01 (owner, #A9.17-tariff): the row and group 9's doc printed 8.564 / 9.790 against net
         # revenue less COGS of 8.452 / 9.554, read by no check, between two lines that were.
         ("A9.02's gross profit, net revenue less COGS, the row and group 9's doc",
@@ -4873,7 +4928,8 @@ def _restated_21_figures(E):
          PRINTED,
          ("A5.12",), [1, 0], False, r"os - ri =\s+"),
         ("A5.12's internal fill", PRINTED, ("A5.12",), 0, False, r"cr \+ ri\) =\s+"),
-        ("A5.12's retailer-scored in-full", PRINTED, ("A5.12",), 0, False, r"rr \+ ri\) =\s+"),
+        # since U7's start (owner, 2026-11-17, DECISIONS#u7-start) the scored term is A5.18's, read where it is printed
+        ("A5.12's retailer-scored in-full", PRINTED, ("A5.12",), 0, False, r"scored_infull\) =\s+"),
         # ---- A10.19, the equity call, on U16's daily ledger (owner, 2026-10-22, DECISIONS#u16-daily-ledger): its size and
         # band, the edge, what it pays off, the Dec 31 draws and interest it leaves, its compounding coupon, and the
         # counterfactual. Dates as whole words are check_daily_dates'; their days are read here.
@@ -5663,6 +5719,37 @@ def check_group11_figures(index, doc=None, docs=None, entries=None, unfound=None
             bad.append("%s: the generator no longer has that shape" % label)
         elif words not in flat:
             bad.append("%s: %s no longer says %r" % (label, GROUP11_DOC, words))
+    # A5.12's scored in-full rests on calls A5.18 does not make; signing A5.12 accepts them, so the row prints each
+    # as the generator holds it, topic, words and status, and a reading changed on either side blocks (owner,
+    # 2026-11-24, DECISIONS#u7-scored-in-full).
+    readings = _pv(A518_READINGS_LABEL)
+    if readings is not None:
+        a512 = re.sub(r"\s+", " ", norm(field_text(index["A5.12"], "value")))
+        for topic, words, status in readings:
+            if "%s: %s (%s)" % (topic, words, status) not in a512:
+                bad.append("%s: the generator holds %r for %r (%s); A5.12 does not carry it"
+                           % (A518_READINGS_LABEL, words, topic, status))
+    # A10.02's lines as data for the platform's survivability_check (plan U7): each line's levels and its duration
+    # words sit in that account's clause of A10.02, so the table and the row cannot drift apart.
+    lines = _pv(A1002_LINES_LABEL)
+    if lines is not None:
+        a1002 = re.sub(r"\s+", " ", norm(field_text(index["A10.02"], "value")))
+        for row in lines:
+            account, metric, _, target, tol, drop, duration, _ = row
+            at = a1002.find(A1002_CLAUSE[(account, metric)]) if (account, metric) in A1002_CLAUSE else -1
+            if at < 0:
+                bad.append("%s: no clause in A10.02 for %s %s" % (A1002_LINES_LABEL, account, metric))
+                continue
+            end = re.compile(r"[.;](?:\s|$)").search(a1002, at)
+            clause = a1002[at:end.start() if end else len(a1002)]
+            tokens = set(re.findall(r"\d+", clause))
+            levels = [x for v in (target, tol, drop) for x in (v if isinstance(v, (list, tuple)) else [v])
+                      if x is not None]
+            missing = ["%g" % x for x in levels if "%g" % x not in tokens]
+            if missing or (duration not in clause and "same rule" not in clause):
+                bad.append("%s: %s %s holds %s, %r; A10.02's clause %r does not carry %s -- the table and the "
+                           "row disagree" % (A1002_LINES_LABEL, account, metric, levels, duration, clause[:60],
+                                             ", ".join(missing) or repr(duration)))
     report(BLOCK, "doc / registry / generator agree, group 11", bad)
 
 
@@ -5671,6 +5758,15 @@ FIGURE_CHECKS = ("check_generator_figures", "check_group10_figures", "check_grou
                  "_a901_opex_figures", "_a6_chain_figures", "_restated_21_figures", "_amazon_basis_figures",
                  "check_daily_dates", "check_ap_schedule")
 FACTOR = "the SKU x account factor's log-sd, solved on the window's own carried sets"
+A518_READINGS_LABEL = "A5.12's scored in-full readings, A5.18 account by account, the row"
+A1002_LINES_LABEL = "A10.02's lines, by account and metric: target, tolerance, drop, duration, consequence"
+#: where each of group 10's A10.02 lines is stated in the row: the clause that opens with this text
+A1002_CLAUSE = {("Walmart", "in-full"): "Walmart in-full 98", ("Walmart", "on-time"): "Walmart on-time 98",
+                ("Kroger", "fill"): "Kroger fill 95", ("Kroger", "on-time"): "Kroger fill 95",
+                ("Whole Foods", "fill"): "Whole Foods direct fill", ("Sprouts", "fill"): "Sprouts fill",
+                ("Regional", "fill"): "Regional fill 90", ("Costco", "sell-through"): "Costco sell-through",
+                ("UNFI", "fill"): "UNFI fill", ("KeHE", "fill"): "UNFI fill",
+                ("supplier", "days past terms"): "Supplier days past terms"}
 
 
 def _generator_imports(src=None):
@@ -6265,6 +6361,22 @@ def self_test(rows, index, enums):
                                                 "%s / 2.587 / 3.089" % fg[0]))
     cases.append(("group 9 finished goods, row", check_group11_figures, (i,),
                   "doc / registry / generator agree, group 11"))
+    oi = g11["A9.12's opening inventory at COGS, 31 December 2022, the row"][0]
+    r, i = fresh()
+    i["A9.12"] = dict(i["A9.12"], value=doctor(i["A9.12"]["value"], "opening inventory $%.3fM" % oi,
+                                                "opening inventory $%.3fM" % (oi + 0.1)))
+    cases.append(("group 9 opening inventory, row", check_group11_figures, (i,),
+                  "doc / registry / generator agree, group 11"))
+    r, i = fresh()
+    i["A5.12"] = dict(i["A5.12"], value=doctor(i["A5.12"]["value"], "late over 0 to 2 days",
+                                                "late over 0 to 1 days"))
+    cases.append(("A5.12's readings, row", check_group11_figures, (i,),
+                  "doc / registry / generator agree, group 11"))
+    r, i = fresh()
+    i["A10.02"] = dict(i["A10.02"], value=doctor(i["A10.02"]["value"], "Supplier days past terms 0 / 15 / 45",
+                                                  "Supplier days past terms 0 / 15 / 46"))
+    cases.append(("A10.02's lines, row", check_group11_figures, (i,),
+                  "doc / registry / generator agree, group 11"))
     gp = tuple("%.3f" % x for x in g11["A9.02's gross profit, net revenue less COGS, the row and group 9's doc"])
     r, i = fresh()
     i["A9.02"] = dict(i["A9.02"], value=doctor(i["A9.02"]["value"], "gross profit %s / %s / %s" % gp,
@@ -6390,6 +6502,8 @@ def self_test(rows, index, enums):
     # names it. The runner refuses a check_group11_figures case with no scope, so a new case cannot skip this.
     D11, D10s, D9s, D5s = GROUP11_DOC, GROUP10_DOC, GROUP9_DOC, GROUP5_DOC
     SCOPES["group 11 structural fact"] = (_GROUP11_FACTS[0][0] + ": ", "the generator no longer has that shape")
+    SCOPES["A5.12's readings, row"] = (A518_READINGS_LABEL + ": ", "; A5.12 does not carry it")
+    SCOPES["A10.02's lines, row"] = (A1002_LINES_LABEL + ": ", " -- the table and the row disagree")
     SCOPES["U5: a restated figure printed past two significant figures"] = (
         "A8.06's active own-site subscribers: A8.06 prints ", "%.1f" % cb[2])
     SCOPES.update((name, (label + ": ", "; %s does not carry it" % site)) for name, (label, site) in {
@@ -6411,6 +6525,7 @@ def self_test(rows, index, enums):
         "group 9 accrual, row": ("A9.13's accrual in unpaid invoices, then the residual net of recovery, the row and "
                                  "group 9's doc", "A9.13"),
         "group 9 finished goods, row": ("A9.12's finished goods, the row", "A9.12"),
+        "group 9 opening inventory, row": ("A9.12's opening inventory at COGS, 31 December 2022, the row", "A9.12"),
         "group 9 gross profit, row": ("A9.02's gross profit, net revenue less COGS, the row and group 9's doc",
                                       "A9.02"),
         "U4: A9.12's cycle back at 73 days in y3": ("A9.12's cash conversion cycle y1 -> y3, group 9's doc", D9s),

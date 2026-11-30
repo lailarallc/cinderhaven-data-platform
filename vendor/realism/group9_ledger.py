@@ -935,7 +935,8 @@ def working_capital(cogs):
                - (BILLBACK_MCB + OPDED[0]) * GROSS_PRE * (d_pre - RESIDUALS[0] / GROSS[0] * 365) / 365
                - RESIDUALS[0] * (1 - recovery[0]))
     return dict(ar=ar, inv=inv, ap=ap, fg_share=fg_share, fg=fg, build=build,
-                accrual=accrual, resid_net=resid_net, nwc=nwc, nwc_pre=nwc_pre, dso=d)
+                accrual=accrual, resid_net=resid_net, nwc=nwc, nwc_pre=nwc_pre, dso=d,
+                inv_pre=c0 * DIO[0] / 365)   # A9.12's start value at 31 Dec 2022 (DECISIONS#pre-window-2022)
 
 
 def borrowing_base(wc):
@@ -1600,6 +1601,8 @@ def _printed_restated_21(V):
          wc["inv"] + wc["ap"]),
         ('A9.12', "A9.12's finished goods, the row",
          wc["fg"]),
+        ('A9.12', "A9.12's opening inventory at COGS, 31 December 2022, the row",
+         [wc["inv_pre"]]),
         ('A9.02', "A9.02's gross profit, net revenue less COGS, the row and group 9's doc",
          [P["net"][t] - P["cogs"][t] for t in range(3)]),
         # A9.11's DSO on the filers' basis, receivables over NET sales (owner, 2026-11-06, DECISIONS#u14)

@@ -427,7 +427,7 @@
   value: 'Roster: 4 retailers at window start -> 6 at window end, one new national account a year - a proposal,
     practitioner. CATALOGUE NET GROWTH IS DERIVED, NOT REGISTERED HERE (ruled 2026-09-14): launches (A7.09, the
     input) less catalogue exits (A10.09, derived in A11.21), with Costco''s two club packs joining in y3 (A2.01),
-    net 1.83 / -1.17 / 2.24 SKUs a year - the catalogue SHRINKS in y2, the year A11.26''s first planning cycle clears
+    net 1.87 / -1.15 / 2.26 SKUs a year - the catalogue SHRINKS in y2, the year A11.26''s first planning cycle clears
     the standing tail of slow sizes. A11.26 is named here, not depended on: it acts inside A11.21''s draw, which
     this row''s net reads, so an edge back would close a cycle the gate blocks. R4 requires at least 6 launches in the window; its exit gate reads drawn exits per
     seed against the mechanism''s own 10th percentile, 5 (A11.21); the pre-period is 2022, registered catalogue
@@ -822,9 +822,9 @@
     gains proportions. Integer rule: proportions are targets; the seeder assigns integers by largest-remainder rounding;
     parity asserts integer counts +/-1. DECLINE, owner-signed 2026-09-14 (DECISIONS#A2.09-decline): at-risk SKUs
     lose 20% of their velocity a year and fading SKUs 35%, from window start and through the window, with exits
-    deriving through A5.29''s run floor - 0.05 at-risk and 0.08 fading exits over the window on A11.21''s draw,
+    deriving through A5.29''s run floor - 0.04 at-risk and 0.08 fading exits over the window on A11.21''s draw,
     4 and 3 of 39 by the integer rule. MOST OF THE DECLINERS NOW LEAVE THROUGH A11.26, the brand''s own rationalization
-    at the annual planning cycle, not through the run floor: it takes 0.70 at-risk and 0.85 fading sizes over the
+    at the annual planning cycle, not through the run floor: it takes 0.70 at-risk and 0.86 fading sizes over the
     window (2026-09-16), which is why the two figures above fell.'
   history: 'Archetype shares: the earlier reading stated the shares over all 50 designs, club designs included, while the generator applied them to the 39 sellable; the ruling of 2026-09-17 settles it on the sellable population, the one the code already used.'
   source_url: null
@@ -836,9 +836,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-09-29'
-  signed_figures: '24:a7cb3abd94af'
-  signed_value: '2026-09-29|15|8|40|12|10|8|7|100|39|39|3|4|1|2|-1|20|35|0.05|0.08|4|3|39|0.70|0.85'
+  owner_signed: '2026-11-30'
+  signed_figures: 24:e58fe1013883
+  signed_value: '2026-11-30|15|8|40|12|10|8|7|100|39|39|3|4|1|2|-1|20|35|0.04|0.08|4|3|39|0.70|0.86'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A2.09
   plausibility_anchor: 'Pareto-shaped portfolio: a minority of stars, a long moderate middle, a visible tail'
@@ -1269,7 +1269,8 @@
     markup become series on the same back-cast, and because A3.08 rounds UP to banner endings a shelf price can
     hold flat through a wholesale increase; A7.12''s velocity reads units, and units are dollars over price (A1.01
     fixes dollars), so a back-cast price raises y1 units by about 4% and y2 units by about 3% - reported to group
-    7, not fixed here.'
+    7, not fixed here. START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022): the 2022 list is
+    the 2023 list; the back-cast stops at the window''s first year.'
   source_url: null
   source_date: null
   figure: null
@@ -1281,9 +1282,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-12'
-  signed_figures: 31:a02953460f7a
-  signed_value: '2026-11-12|001|12|5.00|4.85|4.60|4.40|3.90|4.00|4.10|1|5|4.00|2|18|11.30|4.20|4.60|5.00|621|2025|2024|2025|1.03|2023|2024|1.02|30|50|4|3|7'
+  owner_signed: '2026-11-30'
+  signed_figures: 34:aea5755f71a3
+  signed_value: '2026-11-30|001|12|5.00|4.85|4.60|4.40|3.90|4.00|4.10|1|5|4.00|2|18|11.30|4.20|4.60|5.00|621|2025|2024|2025|1.03|2023|2024|1.02|30|50|4|3|7|2022|2022|2023'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A3.04
   plausibility_anchor: channel discounts off a natural-channel list are how specialty brands actually price; distributor
@@ -2256,8 +2257,8 @@
     term - unauthorized overage handling); other 9. ''Other'' here = permanently unclassified after itemization;
     A4.21''s 20% is unitemized AT ARRIVAL and cuts across every type - different quantities. Slotting excluded (event-based).
     Replaces nine types within +/-2% averaging $93-99. WHY THE REBALANCE: the registered mechanisms (A5.15''s and
-    A5.16''s rates on A5.11''s performance) derive $0.1484M of y3 fines in A10.11 - 5.29% of the operational
-    pool, against which the registered 5% is a ratio of 0.94x (over A4.01 alone, the base this mix splits: owner,
+    A5.16''s rates on A5.11''s performance) derive $0.1463M of y3 fines in A10.11 - 5.22% of the operational
+    pool, against which the registered 5% is a ratio of 0.96x (over A4.01 alone, the base this mix splits: owner,
     2026-11-06, U14 batch 8). THE MIX DOES NOT RESIZE THE POOL: A4.01 and A4.31 set the dollars and
     this row only splits them, so nothing downstream of the pool TOTAL moves. What the mix DOES move is the deduction
     COUNT: A4.05''s dollar shares over A10.17''s per-type means give the count by type, which weights A9.19''s mixture
@@ -3529,12 +3530,15 @@
   denominator: units shipped / units_current (internal); units shipped / retailer-scored PO units (scored); shipments
     arriving inside the window / shipments (on-time)
   value: 'Internal fill (per line, shipped / units_current, capped at 100) 96.3405% / 95.2294% / 94.1182% y1 / y2
-    / y3; retailer-scored in-full (per line, against the retailer''s PO after retailer-initiated changes, NO credit
-    for Cinderhaven-initiated cuts, no credit for over-ship) 94.3671% / 92.5448% / 90.7225%; gap = A5.03 x A5.04.
+    / y3; retailer-scored in-full (per line, against the scored PO A5.18''s per-account credit rules define,
+    late cancels as misses, owner 2026-11-17, DECISIONS#u7-start; no credit for over-ship) 94.5006% / 92.7786% / 91.0565%; gap = A5.18''s credit rules on A5.12''s components
+    (group10_floors.scored_infull).
     On-time (prepaid, Walmart clock): 87% / 84.5% / 82% - the character CROSSES FourKites'' 84% cross-retailer average
-    (2023) going the wrong way, mid-window. y2 is the midpoint of the registered endpoints in each, per A5.17. Both
-    fill series are EXACT (owner, 2026-09-25: exact wins): each endpoint is A5.12''s identity on its components
-    and y2 their midpoint, printed to four places where the fraction does not terminate and in full where it does.
+    (2023) going the wrong way, mid-window. y2 is the midpoint of the registered endpoints in each, per A5.17. Internal
+    fill is EXACT (owner, 2026-09-25: exact wins): each endpoint is A5.12''s identity on its components and y2
+    their midpoint, printed to four places where the fraction does not terminate and in full where it does. Scored
+    in-full derives from A5.18''s rules on the same components, account by account and weighted by wholesale units,
+    y2 the midpoint, printed to four places.
     WELL-RUN endpoint: internal 98.5 / scored 97.5 / on-time 95. Replaces the rejected 69.35% fill beside 86% OTIF.
     Against Walmart''s targets (98/98 to 2024-02; in-full 95 / on-time 90 after) the character is BELOW on both
     in every window year; the March 2024 relaxation narrows the depth, not the sign.'
@@ -3559,9 +3563,9 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-11-12'
-  signed_figures: 28:9bbc1aeb2b3c
-  signed_value: '2026-11-12|100|96.3405|95.2294|94.1182|94.3671|92.5448|90.7225|87|84.5|82|84|2023|98.5|97.5|95|69.35|86|98|98|95|90|2024'
+  owner_signed: '2026-11-30'
+  signed_figures: 28:642d03206afe
+  signed_value: '2026-11-30|100|96.3405|95.2294|94.1182|94.5006|92.7786|91.0565|87|84.5|82|84|2023|98.5|97.5|95|69.35|86|98|98|95|90|2024'
   signed_rest: 6:8cb6e9217e7f
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#fill-otif-and-the-gap-a511--a513-a517-a518
 - anchor_id: A5.12
@@ -3587,7 +3591,22 @@
     7.6% -> 11%. The fill METRICS are PER LINE and over-ship never credits - a per-line metric cannot offset an overage
     on one line against a short on another, and the overage units are charged back via A4.05''s `overage`, so crediting
     them would count them twice: internal fill = 1 - ff / (100 - rr - cr + ri) = 96% -> 94%; retailer-scored in-full
-    = 1 - (cr + ff) / (100 - rr + ri) = 94% -> 91%. The level check the exact-sum test lacked. THE FOUR PINNED TERMS
+    is A5.18''s, account by account (owner, 2026-11-17, DECISIONS#u7-start): per account, 1 - (uncredited rr + late
+    cancels + uncredited cr + ff) / (100 - credited rr + credited ri), weighted by wholesale units
+    (group10_floors.scored_infull) = 95% -> 91%. It replaces the aggregate rule 1 - (cr + ff) / (100 - rr + ri), which
+    credited every retailer reduction and no Cinderhaven one at every account.
+    THE READINGS scored_infull rests on, printed as the generator holds them (owner, 2026-11-24; signing this row
+    accepts them): accounts A5.18 names no rule for: Whole Foods, Sprouts, Regional and the small accounts score on
+    A5.12''s rule: every retailer change credited, no Cinderhaven cut (READING); distributors'' retailer-side
+    changes: credited, as A5.12 has it; A5.18 names only vendor cuts there (READING); the clock: A5.18''s cutoffs
+    count back from MABD, A5.05''s timing from the requested ship date; MABD is that date plus A5.06''s transit, at
+    the midpoints of A5.06''s lead and transit ranges (READING); inside a band: uniform: early and mid over their
+    fractions of the lead, late over 0 to 2 days (READING); a distributor''s pickup: the requested ship date, so the
+    late band (<= 2 days) is not 48 h of notice (READING); an increase: a retailer change, on the same cutoff as a
+    cut (A5.18: ''a retailer-initiated change'') (READING); late_cancel: never credited at any account: a miss in
+    the scored series, out of internal fill (owner, item 2); a cancelled PO''s lines carry the account''s mean units
+    (RULED); the rest of A5.12: rr less the late cancels, cr, ff and ri at A5.12''s rates at every account
+    (READING). The level check the exact-sum test lacked. THE FOUR PINNED TERMS
     DO NOT REPRODUCE FROM A5.01 x A5.08 x A5.04 (owner, 2026-10-06). That is not a defect to fix here; it is what the
     regen tests. The generator produces all five terms from the revision mechanics, and these endpoints are the check
     it has to land inside.'
@@ -3603,16 +3622,19 @@
   - A5.03
   - A5.04
   - A5.07
+  - A5.05
+  - A5.06
   - A5.08
   - A5.13
+  - A5.18
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-10-06'
-  signed_figures: 38:ea58b1885cbd
-  signed_value: '2026-10-06|3.0|4.0|2.0|3.5|3.5|5.5|0.3|0.5|0.64|1.0|0.37|0.92|0.58|1.4|20|50|0|35|25|84|131|112|111|7.6|11|1|100|96|94|1|100|94|91'
+  owner_signed: '2026-11-30'
+  signed_figures: 45:137b27a28d32
+  signed_value: '2026-11-30|3.0|4.0|2.0|3.5|3.5|5.5|0.3|0.5|0.64|1.0|0.37|0.92|0.58|1.4|20|50|0|35|25|84|131|112|111|7.6|11|1|100|96|94|1|100|95|91|1|100|0|2|2|48|2'
   signed_rest: 5:f58bed337684
   decision_ref: DECISIONS.md#A5.12
   plausibility_anchor: 'FourKites 2023: CPG vendors delivered 84% of orders on time across retailers (RetailWire,
@@ -3809,8 +3831,8 @@
   denominator: months with the scored metric below the account's target / months the account is live
   value: 'DERIVED from A5.11''s annual means with a monthly dispersion parameter (sd 2.5 pts in-full, 4 pts on-time,
     practitioner); y2 means are the y1/y3 midpoints; the target is 98/98 through 2024-02 and 95/90 after, so y2
-    blends 2 months at the old target with 10 at the new. Walmart in-full months below target: y1 93%, y2 86%, y3
-    96% (depth 2-6 pts). On-time months below target: y1 100%, y2 93%, y3 98% (depth 1-10 pts). Below-target-most-months
+    blends 2 months at the old target with 10 at the new. Walmart in-full months below target: y1 92%, y2 84%, y3
+    94% (depth 2-6 pts). On-time months below target: y1 100%, y2 93%, y3 98% (depth 1-10 pts). Below-target-most-months
     is the INDUSTRY norm, not a strawman: FourKites'' 84% cross-retailer on-time average (2023) is itself below
     Walmart''s 90. Fines apply to the non-compliant CASES every month regardless (3% of COGS on those cases), so
     fine dollars follow the case share; the monthly pass/fail is what the scorecard and survivability_check see.
@@ -4456,7 +4478,8 @@
     to catch an account shrunk silently to make room for a new one, and an account that ceases to exist on a dated
     acquisition is neither silent nor shrinking - its dollars are still on the table, under KeHE. UNFI''s non-Whole Foods business is HELD AT 9 POINTS, so UNFI is 12/14/16. A7.30 re-derives to 25/35.7/43.8%.
     FINDING, published and not resolved: Walmart''s 29.5% y3 share is the top account''s, and it sits below A1.08''s
-    30-40% top-account band.'
+    30-40% top-account band. START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022): 2022''s shares
+    are y1''s column, on A1.01''s $25M.'
   history: 'The first draft of A5.38 put Walmart at 0/30/36 and silently shrank every existing account by 12-14% in y2, which is the failure the no-more-than-6% constraint is for. RESTATED 2026-09-24 (owner) to resolve the inconsistency the row had flagged: the UNFI line shrank 12 -> 11 -> 10 while absorbing the points leaving Whole Foods direct, so UNFI''s non-Whole Foods business fell from 9 points to 3 as wholesale grew 43.75%. RESTATED 2026-09-24 (owner): to hold UNFI''s non-Whole Foods business at 9 points, UNFI''s 3 and 6 points in y2 and y3 came from the accounts whose shares were most assumption-driven: Walmart 33/33 -> 31.5/29.5, Kroger 20/18 -> 19/16.5, Sprouts 4/5 -> 3.5/4 (y2/y3).'
   source_url: null
   source_date: null
@@ -4471,9 +4494,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-12'
-  signed_figures: 59:7d003eb571be
-  signed_value: '2026-11-12|30|31.5|29.5|35|22|19|16.5|14|12|10|10|9|8|12|14|16|8|9.5|9|2|0|0|2|1.5|1.5|0|3.5|4|0|0|5.5|100|5|100|125|143.75|6|6.25|6|0.13|4.17|-100|9|12|14|16|25|35.7|43.8|29.5|30|40'
+  owner_signed: '2026-11-30'
+  signed_figures: 62:0e6e41172502
+  signed_value: '2026-11-30|30|31.5|29.5|35|22|19|16.5|14|12|10|10|9|8|12|14|16|8|9.5|9|2|0|0|2|1.5|1.5|0|3.5|4|0|0|5.5|100|5|100|125|143.75|6|6.25|6|0.13|4.17|-100|9|12|14|16|25|35.7|43.8|29.5|30|40|2022|2022|25'
   signed_rest: 7:382e170ec51c
   decision_ref: DECISIONS.md#A5.38
   plausibility_anchor: A1.08 (Hain 18% -> Mama's 44% observed top-account band); the 30/25/15 growth curve leaves
@@ -5959,7 +5982,7 @@
     "AT LEAST ONE PRE-WINDOW QUARTER" (owner, 2026-09-15, item 2), for every y1 SKU (A7.24): a 2022 launch from Q2 to Q4 carries one to three quarters, and the clause is what gives,
     not the pre-period''s launches. THE PRE-PERIOD, ruled 2026-09-14: the trailing pre-window year, 2022, is registered
     catalogue history, and its launches - read at this row''s rate, three in each year''s 4 quarters, chosen at
-    random (A11.21) - count toward the cohort A11.21 prints and R4 counts; 0.49 of them leave before the window
+    random (A11.21) - count toward the cohort A11.21 prints and R4 counts; 0.58 of them leave before the window
     on A11.21''s draw. THE CLAUSE GAVE, AND THE PRE-PERIOD''S EXITS SIT OUTSIDE R4 (owner, 2026-09-15, item 2):
     those lost launches are not window exits and do not count toward R4''s gate - they shape the window-start catalogue,
     which is already post-cull. A10.16''s pre-period review adds 0.85 account-level delists on the same footing,
@@ -6095,12 +6118,12 @@
     Whole Foods 1.0, Regional 1.0, distributors 0.8 (cases-per-DC-week equivalents). THE POST-REVIEW DELIST RATES
     RESTATE TO WHAT DERIVES (ruled 2026-09-14): they are an output of selection, floors and cuts, not an input.
     On A5.38''s units, with A7.10''s 40% acceptance on A11.23''s signed forecast error of 0.60, an account factor
-    retailers cannot forecast and no decay, 52% of new listings fail the ninety-day check - Walmart 47, Kroger 64,
-    Whole Foods 46 - and 59% are delisted or cut within two years, catalogue exit included. WHAT MOVES THE 90-DAY
+    retailers cannot forecast and no decay, 54% of new listings fail the ninety-day check - Walmart 50, Kroger 67,
+    Whole Foods 46 - and 60% are delisted or cut within two years, catalogue exit included. WHAT MOVES THE 90-DAY
     SHARE IS CROSS-ACCOUNT DISPERSION OF SKU VELOCITY, NOT THE BRAND INDEX, and the counterfactuals say so rather
     than the design: on the same 6,000 seeded trials, with A7.12''s index at the category average of 100 everywhere
-    the share is 53% against the same 52%, and with no account factor at all it falls to 43%. The two-year share
-    behaves differently - 56% at a category-average index and 56% with no factor - because A7.12''s floors, which
+    the share is 55% against the same 54%, and with no account factor at all it falls to 46%. The two-year share
+    behaves differently - 58% at a category-average index and 57% with no factor - because A7.12''s floors, which
     read the index, bite over two years and the 90-day bar does not. THE SHARES ARE A11.21''S OUTPUTS, printed here
     because the owner ruled that this row restates to them; this row does not depend on A11.21, and the bars are
     the only inputs it holds. THE PRACTITIONER 25% AND ~40% ARE PLAUSIBILITY, with Castellion & Markham''s review
@@ -6580,7 +6603,8 @@
     retired), so the budget is the full door-SKU-week grid, not the non-zero subset. Three y2 counts are registered
     2026-09-25: Whole Foods 14, Regional 9 and independents 7, the one set of whole counts inside those banners''
     endpoints that gives y2''s 47,075 door-SKUs on A7.04''s doors. Other large tables scale from A5.02 (orders)
-    and group 8 (DTC).'
+    and group 8 (DTC). START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022): 2022''s per-door
+    authorization is y1''s.'
   history: 'A7.26''s scan-fact row budget over the window was ~6.9M before it was RESTATED 2026-09-22 on A7.04''s grown plan to 7.3M.'
   source_url: null
   source_date: null
@@ -6860,7 +6884,10 @@
     share of it, $2.275 / $2.641 / $2.803M - x the S&S share (30 -> 35 -> 40% of own-site $): one-time 37,917 /
     40,867 / 40,045; subscription 24,375 / 33,008 / 40,045; total 62,292 / 73,875 / 80,089 per year. First orders =
     45 / 42 / 38% of one-time orders = 17,062 / 17,164 / 15,217 new customers per year. Amazon''s orders are A11.01''s
-    and are not counted here (scripts/group8_dtc.py reads the ledger''s dtc_orders()).'
+    and are not counted here (scripts/group8_dtc.py reads the ledger''s dtc_orders()). START VALUE, PRE-WINDOW
+    (owner, 2026-11-17, DECISIONS#pre-window-2022): 2022''s own-site jars derive from A1.01''s $25M x A8.01''s 10%
+    x y1''s own-site share, at the 2022 price - A3.18 carries no year, so the realized prices above on y1''s S&S
+    split: own-site $1.75M, 209,846 jars.'
   history: 'A8.02''s revision 1 fixed the same jar priced two ways and then counted the same order two ways - 4.67 jars for revenue and shipping, 4.84 for COGS; one count now (4.84). On A8.01''s whole 10%, Amazon''s included, the counts were one-time 54,167 / 62,872 / 66,741, subscription 34,821 / 50,781 / 66,741, total 88,988 / 113,653 / 133,482 and new customers 24,375 / 26,406 / 25,362; restated onto own-site dollars in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice).'
   source_url: null
   source_date: null
@@ -8367,7 +8394,9 @@
     DPO + DSO, about 2.4 months - which is what A9.13 uses for the interest average. AP runs on the 1st and 16th give the
     daily ledger its sawtooth. THE TROUGH DAY, DATED on U16''s daily ledger (owner, 2026-10-22, DECISIONS#u16-daily-ledger):
     need peaks on the 1 November AP run and falls first at the run of November 16, when Q4 collections first cover the
-    payables, in every window year.'
+    payables, in every window year. START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022 and
+    #u7-start): inventory at COGS at window start, 31 December 2022, is y1''s structure at A1.01''s $25M - y1''s COGS
+    x 25 / 32.5 at y1''s DIO: opening inventory $2.283M, the daily ledger''s opening balance.'
   history: 'Finished goods (A9.12), restated 2026-10-01 (DECISIONS#A9.17-tariff): the row printed 1.943 / 2.587
     / 3.089 against the ledger''s 1.943 / 2.599 / 3.116, stale in y2 and y3 and read by no check; y3 inventory 4.600,
     AP 2.374 and the Q4 build 1.246 moved with A9.17''s day-weighted tariff. Finished-goods share (A9.12): the earlier
@@ -8387,14 +8416,15 @@
   - A7.19
   - A8.17
   - A9.02
+  - A1.01
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-02'
-  signed_figures: 40:08054f8e8480
-  signed_value: '2026-11-02|67.9|70.2|71.5|58|60|62|20|20|65.5|66.7|67.7|2.967|3.906|4.604|1.637|2.083|2.376|1.944|2.604|3.119|3.731|4.696|5.311|40|0.778|1.042|1.248|40|1.10|1.35|32|1|42|10.5|12|2.4|1|16|1|16'
+  owner_signed: '2026-11-30'
+  signed_figures: 47:66ce196d813a
+  signed_value: '2026-11-30|67.9|70.2|71.5|58|60|62|20|20|65.5|66.7|67.7|2.967|3.906|4.604|1.637|2.083|2.376|1.944|2.604|3.119|3.731|4.696|5.311|40|0.778|1.042|1.248|40|1.10|1.35|32|1|42|10.5|12|2.4|1|16|1|16|2022|31|2022|25|25|32.5|2.283'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A9.12
   plausibility_anchor: A9.11
@@ -9004,12 +9034,12 @@
     this row carries the lines. NINE ROWS. The generator computes how often five lines are crossed - Walmart''s
     in-full and on-time, Whole Foods'' 90, Kroger''s velocity floor and the supplier hold - and computes no frequency
     for the rest. TWO LINES ARE DEAD AND THE ROW SAYS SO: at A5.11''s in-full means and A5.17''s sd 2.5 the Walmart
-    in-full DROP line of 85 is crossed by a quarter mean with probability under 0.05% in every window year - 4.0
-    standard deviations on the quarterly sd of 1.44 in y3, and 5.2 and 6.5 in y2 and y1, so the character does close
+    in-full DROP line of 85 is crossed by a quarter mean with probability under 0.05% in every window year - 4.2
+    standard deviations on the quarterly sd of 1.44 in y3, and 5.4 and 6.6 in y2 and y1, so the character does close
     on it across the window and still ends four standard deviations clear - so it is a line that exists and never
     fires. The on-time drop line is live only in y3, and it is not the only live one. Whole Foods direct''s fill
-    line of 90 is live in y3 too, on the same in-full means and sd: it sits 0.50 quarterly sd below the y3 mean,
-    and any adjacent pair of quarters in y3 falls under it with probability 22.66% (A10.04), against 9.8% for the
+    line of 90 is live in y3 too, on the same in-full means and sd: it sits 0.73 quarterly sd below the y3 mean,
+    and any adjacent pair of quarters in y3 falls under it with probability 13.66% (A10.04), against 9.8% for the
     on-time line (A10.03). Kroger''s velocity floor delists inside the window (A10.16), and the supplier line reaches
     its 45-day hold in y3 on the annual average (A10.07). A line that cannot be reached is not a finding about the
     character; it is a line carried for completeness, and reading it as a risk would overstate what the data does.'
@@ -9039,9 +9069,9 @@
     the target and the drop are both already registered, so the row adds one owner-signed convention and reads the
     rest.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1002--the-three-lines
-  owner_signed: '2026-10-06'
-  signed_figures: 58:24ee15cc0fd0
-  signed_value: '2026-10-06|5|90|85|75|10|100|12|90|95|98|8|5|98|95|90|85|98|90|85|80|95|95|90|60|95|90|90|95|90|90|95|85|100|12|75|10|60|95|98|90|0|15|45|90|2.5|85|0.05|4.0|1.44|5.2|6.5|90|0.50|22.66|9.8|45'
+  owner_signed: '2026-11-30'
+  signed_figures: 58:76cc8db9c72d
+  signed_value: '2026-11-30|5|90|85|75|10|100|12|90|95|98|8|5|98|95|90|85|98|90|85|80|95|95|90|60|95|90|90|95|90|90|95|85|100|12|75|10|60|95|98|90|0|15|45|90|2.5|85|0.05|4.2|1.44|5.4|6.6|90|0.73|13.66|9.8|45'
   signed_rest: 2:7db8e156540b
 - anchor_id: A10.03
   tier: D
@@ -9057,7 +9087,7 @@
     are per quarter and per year
   value: 'THE WALMART CHAIN, with its lags and its probability. Stage 1, fines monthly at the registered rate on
     the non-compliant cases (A5.16), which happens in every month of every window year - A5.17''s below-target shares
-    are 93 / 86 / 96% in-full and 100 / 93 / 98% on-time. Stage 2, the tolerance line crossed. Stage 3, a category-review
+    are 92 / 84 / 94% in-full and 100 / 93 / 98% on-time. Stage 2, the tolerance line crossed. Stage 3, a category-review
     conversation at the next line review - line reviews run twice a year against the spring and fall modular resets,
     so the lag is 0-6 months (practitioner). Stage 4, order reduction at A5.04''s registered cut depth, median 25%
     of the line''s units (band 10-50), on the affected SKUs'' POs for one quarter - ONE COUNT READ, NOT A NEW NUMBER.
@@ -9086,9 +9116,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-10-14'
-  signed_figures: '51:ab4aa16704ba'
-  signed_value: '2026-10-14|1|93|86|96|100|93|98|2|3|0|6|4|25|10|50|5|0|6|9|18|4|4|3|2.31|80|0.1|2.6|19.3|0.0|0.1|3.7|0.0|0.2|9.8|4|4|4|3|3|2|2|4,000,000|0.09749|82|10|1|2|11|4'
+  owner_signed: '2026-11-30'
+  signed_figures: 51:3cb3c1346438
+  signed_value: '2026-11-30|1|92|84|94|100|93|98|2|3|0|6|4|25|10|50|5|0|6|9|18|4|4|3|2.31|80|0.1|2.6|19.3|0.0|0.1|3.7|0.0|0.2|9.8|4|4|4|3|3|2|2|4,000,000|0.09749|82|10|1|2|11|4'
   signed_rest: 2:330330c64636
   decision_ref: DECISIONS.md#A10.03
   plausibility_anchor: A5.17's own statement that a single quarter falls below 80 about one time in five at an 82
@@ -9122,20 +9152,20 @@
     below 90 and their velocity toward the floor - A7.12''s grocery index runs 85 / 78 / 70 against a floor of 60,
     so the BRAND MEAN clears it in every year and only dispersion puts an individual SKU below. THE AUTHORIZATION
     RULE IS NOW REGISTERED ON A10.16 and the count derives from the draw rather than from a tail integral: authorize
-    on forecast, measure the floor on actual, and Kroger''s authorized SKUs below the floor run 4.69 / 5.21 / 5.86
-    per annual category review for 9.893 delists over the window (A10.16), with the SKU x account factor the owner
+    on forecast, measure the floor on actual, and Kroger''s authorized SKUs below the floor run 4.68 / 5.20 / 5.86
+    per annual category review for 9.887 delists over the window (A10.16), with the SKU x account factor the owner
     signed as structure on 2026-09-14. THESE ARE ACCOUNT-LEVEL DELISTS. R4''s exit gate counts SKUs leaving the
     catalogue, drawn per seed in A10.09 and A11.21, and the earlier reading that this row left the gate unsatisfied
     counted one level against the other; it is withdrawn. WHOLE FOODS: fill below 90 for two quarters is A10.02''s
     registered delist-review trigger, and THE y1 Q3-Q4 SCRIPTING IS RETRACTED (2026-09-21), DERIVED BY scripts/group10_floors.py''s
     wf_fill_risk() where the row had scripted a date with nothing computing it. A quarter mean carries A5.17''s
-    monthly sd over sqrt(3), so the 90 line sits 3.03 / 1.76 / 0.50 quarterly sd above A5.11''s scored in-full by
-    window year. A STATED pair of quarters in y1 is therefore a 1 in 649,795 event. A10.02 IS IN THIS ROW''S OWN
+    monthly sd over sqrt(3), so the 90 line sits 3.12 / 1.93 / 0.73 quarterly sd above A5.11''s scored in-full by
+    window year. A STATED pair of quarters in y1 is therefore a 1 in 1,207,456 event. A10.02 IS IN THIS ROW''S OWN
     depends_on AND SAYS IN TERMS that a line the model cannot reach ''is not a finding about the character'' and
     that reading it as a risk ''would overstate what the data does'' - and this row had done exactly that, in the
-    one year where the line is furthest out of reach. THE RISK IS REAL IN y3 AND ONLY THERE: a stated pair is 9.51%
-    and any adjacent pair in the year 22.66%, because A5.11''s mean falls to 90.7 and the line is half a quarterly
-    sd away. THE MIGRATION DOES NOT NEED THE BREACH AND NEVER DID: A5.38 registers Whole Foods direct
+    one year where the line is furthest out of reach. THE RISK IS REAL IN y3 AND ONLY THERE: a stated pair is 5.39%
+    and any adjacent pair in the year 13.66%, because A5.11''s mean falls to 91.1 and the line is three-quarters of a
+    quarterly sd away. THE MIGRATION DOES NOT NEED THE BREACH AND NEVER DID: A5.38 registers Whole Foods direct
     at 14 -> 12 -> 10 of wholesale across the window, a smooth three-year shift onto the UNFI leg that is registered
     independently of any fill event. This row names that migration as the consequence and adds nothing numeric to
     it. SPROUTS: authorized Q1 y2, no consequence reachable in the window.'
@@ -9171,9 +9201,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-10-06'
-  signed_figures: 33:4c87616505fa
-  signed_value: '2026-10-06|95|95|60|60|50|90|55|15|4|7|90|85|78|70|60|4.69|5.21|5.86|9.893|90|3|90|3.03|1.76|0.50|1|649,795|9.51|22.66|90.7|14|12|10'
+  owner_signed: '2026-11-30'
+  signed_figures: 33:9b751d8b83e7
+  signed_value: '2026-11-30|95|95|60|60|50|90|55|15|4|7|90|85|78|70|60|4.68|5.20|5.86|9.887|90|3|90|3.12|1.93|0.73|1|1,207,456|5.39|13.66|91.1|14|12|10'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A10.04
   plausibility_anchor: A7.12's registered floors; A5.38's registered WF direct-to-UNFI migration
@@ -9263,7 +9293,7 @@
     in proportion to velocity. A catalogue drawn at A10.16''s sigma of 0.941 carries 18.85 SKU-DC pairs below the
     floor at its first review - a START-UP ARTIFACT: the distributors discontinued those pairs in the year before
     the window, and the window opens without them. IN THE WINDOW, with launches and A2.09''s decliners and A11.26''s
-    brand-side pruning (A11.21), 6.47 / 2.54 / 3.25 pairs are discontinued, 12.26 in all, summed unrounded, persistent
+    brand-side pruning (A11.21), 6.53 / 2.56 / 3.26 pairs are discontinued, 12.36 in all, summed unrounded, persistent
     - a pair gone stays gone; 0.78 of them a seed belong to SKUs leaving the catalogue in the same quarter, and
     the two levels are not summed. THE COUNT FELL WHEN A11.26 LANDED (2026-09-16): a size the brand discontinues
     takes its live pairs with it, so fewer pairs remain to fail the floor later, and more of the pairs that do go,
@@ -9306,9 +9336,9 @@
     the row A on the strength of the mechanism would let the citation cover a practitioner number, which is the
     defect A9.14 records.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1006--unfi-and-kehe
-  owner_signed: '2026-10-02'
-  signed_figures: 38:cc476caa75cf
-  signed_value: '2026-10-02|2023|2025|6|6|6|4|75|5|90|5|30|4|1|13|75|30|98|3|0.941|18.85|6.47|2.54|3.25|12.26|0.78|90'
+  owner_signed: '2026-11-30'
+  signed_figures: 38:6febd86e7cd9
+  signed_value: '2026-11-30|2023|2025|6|6|6|4|75|5|90|5|30|4|1|13|75|30|98|3|0.941|18.85|6.53|2.56|3.26|12.36|0.78|90'
   signed_rest: 12:8c01ad0dc16c
 - anchor_id: A10.07
   tier: B
@@ -9415,7 +9445,7 @@
     narrative. WINDOW, from A5.36''s cadence and A10.02''s consecutive-period rule: Walmart 2 quarters; Kroger 2
     quarters then the next annual review; Whole Foods 2 quarters; UNFI and KeHE 2 weeks to a corrective action plan,
     on one distributor-side trigger; Costco per rotation; suppliers 45 days. FREQUENCY of crossing the TOLERANCE
-    line, from A5.11''s means and A5.17''s dispersion: Walmart in-full below 90 in 4 / 15 / 39% of months; Walmart
+    line, from A5.11''s means and A5.17''s dispersion: Walmart in-full below 90 in 4 / 13 / 34% of months; Walmart
     on-time below 85 in 31 / 55 / 77% of months. ON-TIME LIVES BELOW ITS TOLERANCE LINE, and that is the shape of
     the character - large fine dollars every month with delisting still rare, because the fine tracks the case share
     while the drop line tracks the quarter mean. DURATION is GENERATED, not asserted: DECISIONS#A10.08 - this row''s
@@ -9455,9 +9485,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-10-06'
-  signed_figures: 34:93d2a2307de6
-  signed_value: '2026-10-06|2|2|2|2|45|90|4|15|39|85|31|55|77|39|39|41|1.6|2.1|2.9|1|2|2|2.87|1|13.45|19.84|23.20|23.20|23.71|20.40|36.36|55.44'
+  owner_signed: '2026-11-30'
+  signed_figures: 34:199ad9993637
+  signed_value: '2026-11-30|2|2|2|2|45|90|4|13|34|85|31|55|77|39|39|41|1.6|2.1|2.9|1|2|2|2.87|1|13.45|19.84|23.20|23.20|23.71|20.40|36.36|55.44'
   signed_rest: 2:810896c5537f
   decision_ref: DECISIONS.md#A10.08
   plausibility_anchor: FourKites' 84% cross-retailer on-time average, itself below Walmart's 90 target
@@ -9487,19 +9517,19 @@
     is discontinued at the next cycle (A11.24). THE START-UP CULL IS RETIRED (ruled): a catalogue drawn on these
     units carries 0.179 sizes in 0.129 recipes below the run floor at its first cycle; the brand culled them in
     the year before the window, each culled size is redrawn in its slot - 0.19 redraws a window start - and none
-    is an in-window exit. IN-WINDOW CATALOGUE EXITS, derived in A11.21 and drawn per seed: 1.17
-    / 4.17 / 2.76 = 8.09 - 2022''s launches 0.40 / 0.10 / 0.07; the window''s launches 0.62 / 1.13 / 1.40; A2.09''s
+    is an in-window exit. IN-WINDOW CATALOGUE EXITS, derived in A11.21 and drawn per seed: 1.13
+    / 4.15 / 2.74 = 8.02 - 2022''s launches 0.36 / 0.08 / 0.05; the window''s launches 0.63 / 1.14 / 1.40; A2.09''s
     at-risk SKUs 0.03 / 0.01 / 0.01 and fading SKUs 0.04 / 0.02 / 0.03; other mature sizes culled with their recipe
-    0.08 / 0.00 / 0.00; A11.26''s brand-side pruning 0.00 / 2.91 / 1.25; club packs 0.00 / 0.00 / 0.00. A11.26 IS WHAT MAKES THE MATURE CATALOGUE LEAVE AT ALL (2026-09-16): the run floor binds the recipe,
+    0.08 / 0.00 / 0.00; A11.26''s brand-side pruning 0.00 / 2.90 / 1.25; club packs 0.00 / 0.00 / 0.00. A11.26 IS WHAT MAKES THE MATURE CATALOGUE LEAVE AT ALL (2026-09-16): the run floor binds the recipe,
     so nothing here discontinued a declining size for the better part of a decade. R4''S GATE COUNTS THREE KINDS
     OF EXIT (owner, 2026-09-15, item 1): a launch that leaves through the floors or A11.24, a size the brand prunes
     at its planning cycle (A11.26), and A SIZE CULLED WITH ITS RECIPE - the criterion is a production run and a
     retailer submission, not the cause, and a recipe-culled size had both. PRE-WINDOW EXITS ARE OUTSIDE IT (item
-    2): 2022''s 0.49 lost launches and A10.16''s 0.85 pre-period delists shape the window-start catalogue and are
+    2): 2022''s 0.58 lost launches and A10.16''s 0.85 pre-period delists shape the window-start catalogue and are
     not window exits. The gate reads drawn exits per seed against the mechanism''s own 10th percentile, 5 (A11.21)
     - the first revision in which the pre-registered >=3 is met rather than failed. ACCOUNT-LEVEL - a SKU leaves
-    one shelf and keeps selling elsewhere: A10.16''s 12.06 floor delists, from its own draw with no launches; A10.18''s
-    rationalization cuts; and A10.06''s SKU-DC discontinuations, 6.47 / 2.54 / 3.25. Also in the window: 1 Whole
+    one shelf and keeps selling elsewhere: A10.16''s 12.05 floor delists, from its own draw with no launches; A10.18''s
+    rationalization cuts; and A10.06''s SKU-DC discontinuations, 6.53 / 2.56 / 3.26. Also in the window: 1 Whole
     Foods direct-to-UNFI migration (A5.38), 1 Costco not-renewed in December y3 (A10.05), 1 DISTRIBUTOR CONSOLIDATION
     - DPI ends 2023-12-31 on KeHE''s acquisition, registered as a consequence event on 2026-09-15 - and 0 account
     terminations, since none of the three is a partner lost on service. THE CONCURRENCY CAP covers retailer consequence
@@ -9536,9 +9566,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-10-14'
-  signed_figures: '50:82a787cb2450'
-  signed_value: '2026-10-14|2|2,000|2|5,000|0.179|0.129|0.19|1.17|4.17|2.76|8.09|2022|0.40|0.10|0.07|0.62|1.13|1.40|0.03|0.01|0.01|0.04|0.02|0.03|0.08|0.00|0.00|0.00|2.91|1.25|0.00|0.00|0.00|1|2|2022|0.49|0.85|10|5|3|12.06|6.47|2.54|3.25|1|1|1|0'
+  owner_signed: '2026-11-30'
+  signed_figures: 50:08713b2ed435
+  signed_value: '2026-11-30|2|2,000|2|5,000|0.179|0.129|0.19|1.13|4.15|2.74|8.02|2022|0.36|0.08|0.05|0.63|1.14|1.40|0.03|0.01|0.01|0.04|0.02|0.03|0.08|0.00|0.00|0.00|2.90|1.25|0.00|0.00|0.00|1|2|2022|0.58|0.85|10|5|3|12.05|6.53|2.56|3.26|1|1|1|0'
   signed_rest: 1:c2356069e9d1
   decision_ref: DECISIONS.md#A10.09
   plausibility_anchor: A11.20's branded launch survival, against which A11.21 prints the share of launches gone
@@ -9604,16 +9634,16 @@
     action plan, reduced orders, delist - and it is carried by the per-account consequence rows rather than by any
     fine schedule. The tolerance line''s financial signature is therefore fine dollars per month rising with depth,
     printed by scripts/group10_floors.py from A5.11 and A5.15. CROSS-CHECK INTO GROUP 4, REPORTED NOT FIXED: at
-    the registered rates and A5.11''s y3 performance, late and OTIF fines derive to $0.1484M - Walmart $0.0953M,
-    Kroger $0.0207M, UNFI $0.0125M, KeHE $0.0105M, Costco $0.00643M, Regional $0.00302M - which is 5.29% of the $2.80M y3 operational pool (A4.01 alone, the base A4.05''s mix splits; owner, 2026-11-06). RESTATED 2026-09-17 on the registered account mix, with KeHE at the registered 9%; 2026-09-24 on A5.38''s
+    the registered rates and A5.11''s y3 performance, late and OTIF fines derive to $0.1463M - Walmart $0.0943M,
+    Kroger $0.0207M, UNFI $0.0120M, KeHE $0.0101M, Costco $0.00620M, Regional $0.00302M - which is 5.22% of the $2.80M y3 operational pool (A4.01 alone, the base A4.05''s mix splits; owner, 2026-11-06). RESTATED 2026-09-17 on the registered account mix, with KeHE at the registered 9%; 2026-09-24 on A5.38''s
     UNFI line; and 2026-10-01 on U4''s cascade (DECISIONS#u4-cascade), which reads A5.11''s exact in-full and caps
     lateness at A5.07''s five days at every account. THE REBALANCE IS SIGNED AND THE MECHANISM CONFIRMS IT: A4.05''s
-    late/OTIF share moved to 5% on 2026-09-12, and 5% of the operational pool is $0.140M against the derived $0.1484M - a ratio of 0.94x, the mechanisms 6% above the registered share (restated 2026-11-06 onto A4.01 alone, U14 batch 8; it read 1.06x on the bucket pool from 2026-10-19). The rebalance went to short_ship (26) and pricing_error (11). BOTH INPUTS THAT BLOCKED A POINT ESTIMATE
+    late/OTIF share moved to 5% on 2026-09-12, and 5% of the operational pool is $0.140M against the derived $0.1463M - a ratio of 0.96x, the mechanisms 5% above the registered share (restated 2026-11-06 onto A4.01 alone, U14 batch 8; it read 1.06x on the bucket pool from 2026-10-19). The rebalance went to short_ship (26) and pricing_error (11). BOTH INPUTS THAT BLOCKED A POINT ESTIMATE
     ARE NOW SIGNED. Walmart''s on-time and in-full misses are INDEPENDENT (owner-signed 2026-09-12): nothing registered
     gives a late shipment a different case count, the seeder generates per shipment and the fine follows the cases
     on it, and the realised correlation is reported as an OUTPUT rather than assumed a second time. That holds the
-    non-compliant case share at 25.6% and Walmart''s fine at $0.0953M; the correlated and mutually exclusive readings
-    give $0.1201M and $0.1546M, and the row prints the band. Kroger''s days past the window are GEOMETRIC with mean
+    non-compliant case share at 25.3% and Walmart''s fine at $0.0943M; the correlated and mutually exclusive readings
+    give $0.1190M and $0.1523M, and the row prints the band. Kroger''s days past the window are GEOMETRIC with mean
     1.5 (band 1-3, owner-signed). LATENESS AT EVERY ACCOUNT, owner-signed practitioner 2026-10-01: days past each
     account''s window are geometric, with means Walmart 1.2, on a tight MABD window; Kroger 1.5; Regional 2.5, on
     a loose window; and every other account Kroger''s 1.5 until a window is registered for it. A5.07''s five-day
@@ -9734,9 +9764,9 @@
     transit included (A5.06, owner 2026-10-05). The order cycle had not been cited to a row; it is A5.02''s registered
     cadence, weekly for Walmart and the distributors, biweekly for Kroger, monthly for Costco. OTIF-TO-FILL SPREAD:
     SCORED IS AT OR BELOW INTERNAL FILL ALWAYS, by A5.18''s credit rules, and THE GAP IS 0 TO 6 POINTS IN ANY MONTH
-    WITH A WINDOW MEAN ABOVE ZERO, 2.68 points - RULED 2026-09-22 (DECISIONS#A10.13-otif-band) on the derivation
-    and not on an assertion. A5.11''s gap is internal fill less retailer-scored in-full, 1.97 / 2.68 / 3.40 points
-    by window year, widened by A5.17''s in-full sd of 2.5, giving a band of 0.00 to 5.90 points - raw -0.53 to 5.90,
+    WITH A WINDOW MEAN ABOVE ZERO, 2.45 points - RULED 2026-09-22 (DECISIONS#A10.13-otif-band) on the derivation
+    and not on an assertion. A5.11''s gap is internal fill less retailer-scored in-full, 1.84 / 2.45 / 3.06 points
+    by window year, widened by A5.17''s in-full sd of 2.5, giving a band of 0.00 to 5.56 points - raw -0.66 to 5.56,
     clipped at zero because A5.18''s credit rules make the gap non-negative by construction. The window mean equals
     y2''s gap because the series is linear across the window, which is arithmetic and not a coincidence worth reading
     into. AND THE ZERO EDGE IS NOT A DEFECT: the earlier ''equality is a defect, not a pass'' is CORRECTED with
@@ -9769,9 +9799,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-10-06'
-  signed_figures: 34:921393c1ab0e
-  signed_value: '2026-10-06|12.29|9|20|60|20|60|365|3.29|14|28|17|51|7|7|14|14|10|7|21|30|10|0|6|2.68|1.97|2.68|3.40|2.5|0.00|5.90|-0.53|5.90'
+  owner_signed: '2026-11-30'
+  signed_figures: 34:271cf1e82b50
+  signed_value: '2026-11-30|12.29|9|20|60|20|60|365|3.29|14|28|17|51|7|7|14|14|10|7|21|30|10|0|6|2.45|1.84|2.45|3.06|2.5|0.00|5.56|-0.66|5.56'
   signed_rest: 2:90972f8a2b29
   decision_ref: DECISIONS.md#A10.13
   plausibility_anchor: A4.05's 9% permanently-other and A4.21's 20% unitemized-at-arrival, which bound any tie-out
@@ -9935,13 +9965,13 @@
     group 11''s draw, so this row''s delists read an A11.21 output; the registry records the edge one way, into
     A11.21 (#sigma-within-set). WHAT DERIVES, seeded draw: a SKU''s velocity index at an account is the brand index
     times its velocity there over the mean of the set the account carries. Kroger authorized SKUs below A7.12''s
-    floor of 60 give 9.893 delists over the window; Walmart''s bottom quintile of the modular computes to index
+    floor of 60 give 9.887 delists over the window; Walmart''s bottom quintile of the modular computes to index
     29.1 at the door-SKU-week sigma of 0.941 derived from A7.03 - if the category carries that spread, which no row registers - and gives
-    2.165. TOTAL 12.058 FLOOR DELISTS. WALMART IS REMOVED AT THE FIRST RESET as A7.12 says, not the second (corrected
+    2.162. TOTAL 12.049 FLOOR DELISTS. WALMART IS REMOVED AT THE FIRST RESET as A7.12 says, not the second (corrected
     2026-09-16: the two-consecutive test had been run for both accounts, and group 11''s launch rules already read
     the quintile as one strike). THE PRE-PERIOD''S REVIEW IS SIMULATED (owner, 2026-09-15, item 4): 2022 is reviewed first, on y1''s index and counts. Its own delists, 0.00
     / 0.85 / 0.85 for Kroger, Walmart and both, fall OUTSIDE the window - not window exits, not R4''s (item 2) -
-    and the strikes it carries into y1 are 4.69 / 0.00 / 4.69. Before this, the window opened with every strike
+    and the strikes it carries into y1 are 4.68 / 0.00 / 4.68. Before this, the window opened with every strike
     count at zero and nothing could leave until the second in-window review. THE DRAW IS ITS OWN: it runs on the
     window-start catalogue with no launches, and no account floor feeds A10.09''s catalogue exits. THESE ARE ACCOUNT-LEVEL - a SKU leaving one shelf. They are not R4''s exit gate, which counts SKUs
     leaving the catalogue, derived in A10.09 and A11.21.'
@@ -9973,9 +10003,9 @@
     of 2026-09-14 the 0.941 is the spread within a carried set and an account factor carries the rest; the delists
     derive from that, and tuning sigma until a chosen count appeared would have been the retracted pattern.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1016--velocity-dispersion
-  owner_signed: '2026-09-29'
-  signed_figures: '72:ed5b0adea785'
-  signed_value: '2026-09-29|39|0.941|2.86|1|4.42|1|2|0.941|2.0|0.949|8.7|0.179|2.0|90|168|10|1,480|0.941|11.2|28|2.97|6|10|0.2|8|0.55|0.3|0.8|10|2.86|1|38|41.5|45|0.446|0.482|0.517|0.941|0.55|0.30|0.702|0.57|11|0.70|10|0.76|0.79|0.82|0.82|0.44|0.79|11|60|9.893|29.1|0.941|2.165|12.058|11|4|2022|0.00|0.85|0.85|2|4.69|0.00|4.69'
+  owner_signed: '2026-11-30'
+  signed_figures: 72:e584a4e5c0ad
+  signed_value: '2026-11-30|39|0.941|2.86|1|4.42|1|2|0.941|2.0|0.949|8.7|0.179|2.0|90|168|10|1,480|0.941|11.2|28|2.97|6|10|0.2|8|0.55|0.3|0.8|10|2.86|1|38|41.5|45|0.446|0.482|0.517|0.941|0.55|0.30|0.702|0.57|11|0.70|10|0.76|0.79|0.82|0.82|0.44|0.79|11|60|9.887|29.1|0.941|2.162|12.049|11|4|2022|0.00|0.85|0.85|2|4.68|0.00|4.68'
   signed_rest: 4:c4b7d5e9b6ad
 - anchor_id: A10.17
   tier: D
@@ -10054,9 +10084,9 @@
     have no formal line review; they add existing-catalogue SKUs on a broker or distributor pitch at any time, with
     no slot to free, so A7.26''s +2 and +1 there create no cut. WHICH SKU
     is cut is A10.16''s forecast-ranked set measured on actual, so rationalization and the floor share one velocity
-    distribution. IN A11.21''S DRAW the launches arrive at A7.09''s three a year from y1, and the cuts are 12.71
-    over nine launches, 2.09 of them on launches; this row''s 14 counts the six after y1. THE LEVEL: these cuts
-    and A10.16''s 12.06 floor delists are ACCOUNT-level. R4''s exit gate counts SKUs leaving the catalogue, derived
+    distribution. IN A11.21''S DRAW the launches arrive at A7.09''s three a year from y1, and the cuts are 12.79
+    over nine launches, 1.91 of them on launches; this row''s 14 counts the six after y1. THE LEVEL: these cuts
+    and A10.16''s 12.05 floor delists are ACCOUNT-level. R4''s exit gate counts SKUs leaving the catalogue, derived
     in A10.09, and they are not added to it.'
   history: 'A10.18''s own decision_ref STILL STATED THE RETIRED 5 / 11 / 17 at 2-4 retailers a launch; it now carries a marker, because a dated entry takes markers and not edits. An earlier version of A10.18 netted all accounts'' growth (+7) against the launches and got 11 rationalization cuts - counting growth that frees no slot as though it offset one; the present total is 14.'
   source_url: null
@@ -10075,9 +10105,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-09-29'
-  signed_figures: '37:9d1ca4835a9c'
-  signed_value: '2026-09-29|3|2|4|18|3|1|3|1|2|2|3|1|3|0|2|3|3|0|3|1|3|2|15|14|4|5|5|18|3|2|1|12.71|2.09|14|12.06'
+  owner_signed: '2026-11-30'
+  signed_figures: 37:6b1dec6241ba
+  signed_value: '2026-11-30|3|2|4|18|3|1|3|1|2|2|3|1|3|0|2|3|3|0|3|1|3|2|15|14|4|5|5|18|3|2|1|12.79|1.91|14|12.05'
   signed_rest: 2:8afeca9cdcef
   decision_ref: DECISIONS.md#A10.18
   plausibility_anchor: A7.09's launch cadence and 2-4 retailers per launch; A7.26's registered net authorization
@@ -11080,10 +11110,10 @@
   two_endpoint: false
   unit: definition
   denominator: null
-  value: 'TARGET = THE INVISIBILITY FLOOR FOR PRODUCT-DATA DEFECTS, as ruled - AND A10.14 CARRIES NO SUCH FLOOR. A10.14''s
-    invisibility floor names deductions below 2%, on-time above 93, fill above 97 and over-settlement below 3%; there
-    is no product-data bound to point at. IT BLOCKS GENERATION: 03:158''s parity suite asserts the defect share ''at
-    target'', so the target needs a value before the suites are written. The current share is already registered -
+  value: 'TARGET = THE INVISIBILITY FLOOR FOR PRODUCT-DATA DEFECTS, as ruled - A10.14 NOW CARRIES IT (below). Until 2026-10-20 A10.14''s
+    invisibility floor named only deductions below 2%, on-time above 93, fill above 97 and over-settlement below 3%; there
+    was no product-data bound to point at, and IT BLOCKED GENERATION: 03:158''s parity suite asserts the defect share ''at
+    target'', so the target needed a value before the suites were written. The current share is already registered -
     A2.14 holds the defective-SKU share at 20-25% with its type mix, and A2.13 holds attribute divergence across systems
     on 15-25% of SKUs - and A6.01 registers a different quantity, the item-setup defect rate at launch, with a well-run
     endpoint of 5%. DEFECT_SEED = 300 stays a seed. THE BOUND (owner-signed 2026-10-20, DECISIONS#u18-rulings): the invisibility floor for product-data defects is 5% of SKUs, read from A6.01''s well-run endpoint - a defect share at the well-run level gives a verdict tool nothing to find. A10.14 carries it. A2.14''s current 20-25% sits well above it. PLAUSIBILITY ONLY, UNVERIFIED: GS1 cites a Global Commerce Initiative finding that about a third of item data is incorrect; the pages could not be read to confirm it (2026-10-20), so it is no citation.'
@@ -11243,7 +11273,7 @@
     the 258 unexplained against a list of 100-200 a year, the selection for those years unstated, and no IRI primary
     found. As a constant annual hazard it is 11.9% by the mean-age shortcut and 12.9% exactly at start-of-year ages,
     and 12.8% and 14.1% at mid-year ages. A11.21 prints its lifecycle against this row rather than solving to it,
-    and prints the draw''s mature hazard, 0.4 / 8.1 / 3.9% a year, against IRI''s - a hazard the brand''s own rationalization
+    and prints the draw''s mature hazard, 0.4 / 8.0 / 3.8% a year, against IRI''s - a hazard the brand''s own rationalization
     produces (A11.26) and the run floor never did.'
   source_url: https://doi.org/10.1080/08974438.2020.1795774
   source_date: '2021'
@@ -11349,23 +11379,23 @@
     and read that way A5.28 is a floor that generated volume does not breach. Both readings go back to the owner.
     WHAT DERIVES, over 6,000 seeded trials printed by scripts/group11_compliance.py, which reproduces group 10''s
     window start before extending it and checks seven invariants in every quarter of every trial: 33% OF LAUNCHES
-    ARE GONE FROM THE CATALOGUE BY TWO YEARS, over the 6.75 launches a seed observes, 31% at sigma_pred 0.50 and
+    ARE GONE FROM THE CATALOGUE BY TWO YEARS, over the 6.75 launches a seed observes, 32% at sigma_pred 0.50 and
     35% at 0.70 with the account factor held - against A11.20''s branded 29%, and inside the category''s 12-42%.
-    A7.13 DERIVES AT 52% at the ninety-day check - Walmart 47, Kroger 64, Whole Foods 46 - and 59% of listings delisted
-    or cut within two years; 2022''s launches, their 2022 quarters judged on the expected environment, give 45%
-    and 57%, and the window''s, on the draw, 55% and 60%. IN-WINDOW CATALOGUE EXITS 1.17 / 4.17 / 2.76 = 8.09: 2022''s
-    launches 0.40 / 0.10 / 0.07; the window''s launches 0.62 / 1.13 / 1.40; A2.09''s at-risk SKUs 0.03 / 0.01 /
+    A7.13 DERIVES AT 54% at the ninety-day check - Walmart 50, Kroger 67, Whole Foods 46 - and 60% of listings delisted
+    or cut within two years; 2022''s launches, their 2022 quarters judged on the expected environment, give 53%
+    and 59%, and the window''s, on the draw, 55% and 60%. IN-WINDOW CATALOGUE EXITS 1.13 / 4.15 / 2.74 = 8.02: 2022''s
+    launches 0.36 / 0.08 / 0.05; the window''s launches 0.63 / 1.14 / 1.40; A2.09''s at-risk SKUs 0.03 / 0.01 /
     0.01 and fading SKUs 0.04 / 0.02 / 0.03; other mature sizes culled with their recipe 0.08 / 0.00 / 0.00, 0.03
     of them beside a declining recipe-mate and none of them carried by a retailer in the quarter it left; A11.26''s
-    brand-side pruning 0.00 / 2.91 / 1.25; club packs 0.00 / 0.00 / 0.00; components are rounded. EVERY LAUNCH EXIT
-    comes through A11.24, 3.72 a seed, and none through the run floor or A11.26. 2022''s cohort loses 0.49 before
-    the window. R4: exits per seed have a 10th percentile of 5, a median of 8 and a mean of 8.09, so a seed passes
+    brand-side pruning 0.00 / 2.90 / 1.25; club packs 0.00 / 0.00 / 0.00; components are rounded. EVERY LAUNCH EXIT
+    comes through A11.24, 3.65 a seed, and none through the run floor or A11.26. 2022''s cohort loses 0.58 before
+    the window. R4: exits per seed have a 10th percentile of 5, a median of 8 and a mean of 8.02, so a seed passes
     at 5 or more. A1.10 DERIVES: A7.09''s launches and Costco''s two club packs, 3.00 / 3.00 / 5.00, less those
-    exits = net 1.83 / -1.17 / 2.24 SKUs a year, the catalogue shrinking in y2, the year A11.26''s first cycle clears
-    the standing tail. THE MATURE SET: its hazard in the draw is 0.4 / 8.1 / 3.9% a year against IRI''s 11.9-14.1%
+    exits = net 1.87 / -1.15 / 2.26 SKUs a year, the catalogue shrinking in y2, the year A11.26''s first cycle clears
+    the standing tail. THE MATURE SET: its hazard in the draw is 0.4 / 8.0 / 3.8% a year against IRI''s 11.9-14.1%
     (A11.20), and 0.40 / 0.15 / 0.26% with A11.26 off - A5.29''s floor binds the recipe, and a declining size''s
     recipe sells many times its two minimum runs, so A2.09''s decliners leave through the brand''s own rule rather
-    than the floor. A10.18 COMPARED: its cuts in the draw are 12.71 over nine launches from y1, 2.09 of them on
+    than the floor. A10.18 COMPARED: its cuts in the draw are 12.79 over nine launches from y1, 1.91 of them on
     launches, against the 14 it registers for the six after y1; in the draw a launch cuts only when its account''s
     set is full, so one that fills a vacancy a delist left cuts nothing. READINGS the rules rest on, listed in the
     generator: the account factor solved on the window''s own y3 carried sets; launches in 3 of each year''s 4 quarters,
@@ -11419,9 +11449,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-10-14'
-  signed_figures: '135:c3a8d90cb9b2'
-  signed_value: '2026-10-14|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.70|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.42|1|0.941|2.3|3|4|0.81|0.25|6,000|10|33|6.75|31|0.50|35|0.70|29|12|42|52|47|64|46|59|2022|2022|45|57|55|60|1.17|4.17|2.76|8.09|2022|0.40|0.10|0.07|0.62|1.13|1.40|0.03|0.01|0.01|0.04|0.02|0.03|0.08|0.00|0.00|0.03|0.00|2.91|1.25|0.00|0.00|0.00|3.72|2022|0.49|10|5|8|8.09|5|3.00|3.00|5.00|1.83|-1.17|2.24|0.4|8.1|3.9|11.9|14.1|0.40|0.15|0.26|12.71|2.09|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1'
+  owner_signed: '2026-11-30'
+  signed_figures: 135:61c902856ff8
+  signed_value: '2026-11-30|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.70|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.42|1|0.941|2.3|3|4|0.81|0.25|6,000|10|33|6.75|32|0.50|35|0.70|29|12|42|54|50|67|46|60|2022|2022|53|59|55|60|1.13|4.15|2.74|8.02|2022|0.36|0.08|0.05|0.63|1.14|1.40|0.03|0.01|0.01|0.04|0.02|0.03|0.08|0.00|0.00|0.03|0.00|2.90|1.25|0.00|0.00|0.00|3.65|2022|0.58|10|5|8|8.02|5|3.00|3.00|5.00|1.87|-1.15|2.26|0.4|8.0|3.8|11.9|14.1|0.40|0.15|0.26|12.79|1.91|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1'
   signed_rest: 3:f388ef617c66
   decision_ref: DECISIONS.md#A11.21
   plausibility_anchor: A11.20's branded catalogue survival, 71% at two years, and its category range; the lifecycle
@@ -11551,7 +11581,7 @@
     new products and 35-36% for improvements and market extensions. On a median-unbiased log-normal error, MAPE
     37% is sigma 0.44, 46% is 0.53, 53% is 0.59 and 60% is 0.65. So the band runs from just below new uses and markets
     to past new-to-the-world products; 0.60 sits at new category entries, and line extensions'' published error,
-    near 0.44, lies below the band. At 0.50 and 0.70 A11.21 prints 30.8% and 34.5% of launches gone by 24 months,
+    near 0.44, lies below the band. At 0.50 and 0.70 A11.21 prints 31.7% and 35.4% of launches gone by 24 months,
     the account factor held. OWED: which kind of launch A7.09''s launches are.'
   source_url: null
   source_date: null
@@ -11590,9 +11620,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-09-24'
-  signed_figures: '54:0a819b574532'
-  signed_value: '2026-09-24|40|0.60|0.50|0.70|29|0.60|54|43|66|50|40|60|0.47|0.65|40|60|2026|2014|2015|63|54|47|40|2002|58|17|2017|64|35|36|37|0.44|46|0.53|53|0.59|60|0.65|0.60|0.44|0.50|0.70|30.8|34.5|24'
+  owner_signed: '2026-11-30'
+  signed_figures: 54:1ef83245e978
+  signed_value: '2026-11-30|40|0.60|0.50|0.70|29|0.60|54|43|66|50|40|60|0.47|0.65|40|60|2026|2014|2015|63|54|47|40|2002|58|17|2017|64|35|36|37|0.44|46|0.53|53|0.59|60|0.65|0.60|0.44|0.50|0.70|31.7|35.4|24'
   signed_rest: 9:dbb40678d09f
   decision_ref: DECISIONS.md#A11.21-second-rulings
   plausibility_anchor: 'Kahn''s survey (Journal of Product Innovation Management, 2002), by type as his 2014 and
@@ -11769,18 +11799,18 @@
     is A11.24''s three launch accounts, where A11.19''s resets also count Sprouts and Costco; and the rule first
     applies at y2''s cycle, the first with two in-window quarters behind it. WHICH TWO QUARTERS IS A READING - the
     two the cycle has behind it, t-1 and t-2, each measured before that year''s fill and that quarter''s launch.
-    WHAT DERIVES, at 6,000 trials: 4.15 sizes over the window, 0.00 / 2.91 / 1.25 by year - other mature 2.61, A2.09
-    at-risk 0.70, fading 0.85, launches 0.00, since a launch no national account carries already exits through A11.24.
+    WHAT DERIVES, at 6,000 trials: 4.15 sizes over the window, 0.00 / 2.90 / 1.25 by year - other mature 2.59, A2.09
+    at-risk 0.70, fading 0.86, launches 0.00, since a launch no national account carries already exits through A11.24.
     Only 0.04% of them were carried at an account with a set in the quarter they went: these are zombies living
     on distributor and DTC volume. THE RULE DOES NOT MOVE THE ACCOUNT FACTOR - pruned sizes sit in no formal-review
     account''s set, so the y3 sets spread 0.70 either way and A11.21''s factor, A7.13''s shares and the 24-month
     share are unchanged to every published decimal (measured 2026-09-16). What it moves is exits, SKU-DC pairs and
-    the mature hazard: with the rule the draw''s hazard is 0.40 / 8.09 / 3.85% a year, and with the rule off the
-    draw gives 4.02 exits over the window, 1.17 / 1.28 / 1.56 a year, with R4''s pass mark there at 2 against a
+    the mature hazard: with the rule the draw''s hazard is 0.40 / 8.05 / 3.84% a year, and with the rule off the
+    draw gives 3.94 exits over the window, 1.13 / 1.27 / 1.55 a year, with R4''s pass mark there at 2 against a
     median of 4. See A10.09, A11.21 and A1.10. TWO REGISTERED READINGS THE RULE RECONCILES, neither of them its
     input. A2.01 reads the live catalogue as 39 sizes at window start: with the rule off the draw inflates it to
-    39.00 / 40.83 / 42.55 non-club sizes at each year''s start, ending the window at 43.98, because launches arrive
-    at three a year and almost nothing mature leaves. With it the draw gives 39.00 / 40.83 / 39.66, ending at 39.91.
+    39.00 / 40.87 / 42.60 non-club sizes at each year''s start, ending the window at 44.06, because launches arrive
+    at three a year and almost nothing mature leaves. With it the draw gives 39.00 / 40.87 / 39.72, ending at 39.98.
     The second is the hazard above: without the rule it is 0.40 / 0.15 / 0.26% a year, which the owner flagged against
     the 5-8% expected when A2.09''s decline rates were signed.'
   source_url: null
@@ -11797,9 +11827,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-09-28'
-  signed_figures: '41:2942c68409ae'
-  signed_value: '2026-09-28|4|25|2|14.8|1|2|6,000|4.15|0.00|2.91|1.25|2.61|0.70|0.85|0.00|0.04|0.70|24|0.40|8.09|3.85|4.02|1.17|1.28|1.56|2|4|39|39.00|40.83|42.55|43.98|39.00|40.83|39.66|39.91|0.40|0.15|0.26|5|8'
+  owner_signed: '2026-11-30'
+  signed_figures: 41:c18212db572a
+  signed_value: '2026-11-30|4|25|2|14.8|1|2|6,000|4.15|0.00|2.90|1.25|2.59|0.70|0.86|0.00|0.04|0.70|24|0.40|8.05|3.84|3.94|1.13|1.27|1.55|2|4|39|39.00|40.87|42.60|44.06|39.00|40.87|39.72|39.98|0.40|0.15|0.26|5|8'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A11.26
   plausibility_anchor: No published rationalization threshold for a specialty food brand was found, and the ruling

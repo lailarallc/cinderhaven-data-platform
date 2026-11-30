@@ -92,7 +92,10 @@ def _a512_fill(c):
 # 94.3 / 92.45 / 90.6; y1's in-full is 9150/97 and does not terminate, so only a computed value is exact.
 _A512 = (_a512_fill(A512_Y1), _a512_fill(A512_Y3))
 A511_INTERNAL = [float(_A512[0][0]), float((_A512[0][0] + _A512[1][0]) / 2), float(_A512[1][0])]
-INFULL = [float(_A512[0][1]), float((_A512[0][1] + _A512[1][1]) / 2), float(_A512[1][1])]
+# The retailer-scored in-full is A5.18's, account by account (owner, 2026-11-17, DECISIONS#u7-start items 2 and 3):
+# INFULL is set by scored_infull() below, once late_cancels() exists. A5.12's aggregate rule is kept as the record.
+INFULL_A512 = [float(_A512[0][1]), float((_A512[0][1] + _A512[1][1]) / 2), float(_A512[1][1])]
+INFULL = None
 SD_INFULL, SD_ONTIME = 2.5, 4.0       # A5.17 monthly dispersion, practitioner
 
 # A5.16, effective-dated: 98/98 to 2024-02-29, then in-full 95 / prepaid on-time 90.
@@ -335,6 +338,26 @@ CLUBS = 130                     # A10.05: clubs served across A5.32's 4 depots, 
 SELL_THROUGH = (0.75, 0.60)     # A10.05: Costco sell-through, tolerance by week 10, drop
 VIABILITY_CASES = 1.0           # A10.06: cases / DC / week over 13 weeks
 SUPPLIER_DAYS = (30, 15, 45)    # A10.07: late fee from, priority loss at, credit hold at
+# A10.02: the three lines per flagged metric, as data, for the platform's survivability_check (plan U7). One row
+# per account and metric: (account, metric, unit, target, tolerance, drop, how long below the drop, consequence). A
+# target that moves inside the window is (from, to) at A5.16's dating; Regional's is A5.15's 90-95 range. The drop is
+# None where the row registers none in the window. Kroger's drop is A7.12's velocity floor, a different measure (% of
+# category average) read at the annual review; UNFI's and KeHE's is the tolerance held, CAP failed, then DC delist.
+# The duration is the row's own words, never a typed count.
+A1002_LINES = (
+    ("Walmart", "in-full", "pct", (98, 95), 90, 85, "two consecutive quarters", "reduced orders, then delist"),
+    ("Walmart", "on-time", "pct", (98, 90), 85, 80, "two consecutive quarters", "reduced orders, then delist"),
+    ("Kroger", "fill", "pct", 95, 90, 60, "at the annual review", "SKU delist at the velocity floor"),
+    ("Kroger", "on-time", "pct", 95, 90, 60, "at the annual review", "SKU delist at the velocity floor"),
+    ("Whole Foods", "fill", "pct", 95, 90, 90, "two quarters", "delist review"),
+    ("Sprouts", "fill", "pct", 95, 90, 90, "two quarters", "delist review"),
+    ("Regional", "fill", "pct", (90, 95), 85, None, "none in window", "fees only"),
+    ("Costco", "sell-through", "pct", 100, 75, 60, "by week 10", "no re-order"),
+    ("UNFI", "fill", "pct", 95, 90, 90, "eight weeks", "corrective action plan, then DC delist"),
+    ("KeHE", "fill", "pct", 98, 90, 90, "eight weeks", "corrective action plan, then DC delist"),
+    ("supplier", "days past terms", "days", 0, 15, 45, "days past terms", "credit hold"),
+)
+A1002_LINES_LABEL = "A10.02's lines, by account and metric: target, tolerance, drop, duration, consequence"
 
 
 def sigma_from_mape(mape):
@@ -1804,6 +1827,78 @@ def late_cancels(year):
     return dict(by_account=by, total=sum(by.values()), share=sum(by.values()) / sum(n[year] for n in POS.values()))
 
 
+A505_MIX = dict(retailer=(Fraction(55, 100), Fraction(30, 100), Fraction(15, 100)),       # A5.05: early / mid / late,
+                cinderhaven=(Fraction(40, 100), Fraction(35, 100), Fraction(25, 100)))    # by initiator
+A505_EARLY, A505_MID = Fraction(60, 100), Fraction(25, 100)   # A5.05: early is > 60% of the lead remaining, mid 25-60%
+A505_LATE_DAYS = 2                    # A5.05: the late band is <= 2 days before the requested ship date
+A506_LEAD = {"Walmart": (5, 7), "Kroger": (7, 14)}       # A5.06: order -> requested ship, days
+A506_TRANSIT = {"Walmart": (2, 3), "Kroger": (2, 3)}     # A5.06: requested ship -> arrival, days
+A518_CUTOFF = {"Walmart": 3, "Kroger": 5}                # A5.18: a retailer change resets the scored PO at >= N days
+                                                         # before MABD; distributors credit vendor cuts notified >= 48 h
+A518_READINGS = (                     # owner, 2026-11-17 (DECISIONS#u7-start): the readings scored_infull rests on
+    ("accounts A5.18 names no rule for", "Whole Foods, Sprouts, Regional and the small accounts score on A5.12's rule:"
+     " every retailer change credited, no Cinderhaven cut", "READING"),
+    ("distributors' retailer-side changes", "credited, as A5.12 has it; A5.18 names only vendor cuts there", "READING"),
+    ("the clock", "A5.18's cutoffs count back from MABD, A5.05's timing from the requested ship date; MABD is that"
+     " date plus A5.06's transit, at the midpoints of A5.06's lead and transit ranges", "READING"),
+    ("inside a band", "uniform: early and mid over their fractions of the lead, late over 0 to 2 days", "READING"),
+    ("a distributor's pickup", "the requested ship date, so the late band (<= 2 days) is not 48 h of notice", "READING"),
+    ("an increase", "a retailer change, on the same cutoff as a cut (A5.18: 'a retailer-initiated change')", "READING"),
+    ("late_cancel", "never credited at any account: a miss in the scored series, out of internal fill (owner, item 2);"
+     " a cancelled PO's lines carry the account's mean units", "RULED"),
+    ("the rest of A5.12", "rr less the late cancels, cr, ff and ri at A5.12's rates at every account", "READING"),
+)
+A518_READINGS_LABEL = "A5.12's scored in-full readings, A5.18 account by account, the row"
+
+
+def a518_credit(account):
+    """The share of the retailer's changes A5.18 credits at a reset-cutoff account: made >= the cutoff before MABD.
+    A change d days before the requested ship date is d plus transit before MABD, so it needs d >= cutoff - transit."""
+    lead = Fraction(sum(A506_LEAD[account]), 2)
+    need = A518_CUTOFF[account] - Fraction(sum(A506_TRANSIT[account]), 2)
+
+    def above(lo, hi):
+        return 1 if need <= lo else 0 if need >= hi else (hi - need) / (hi - lo)
+    early, mid, late = A505_MIX["retailer"]
+    return (early * above(A505_EARLY * lead, lead) + mid * above(A505_MID * lead, A505_EARLY * lead)
+            + late * above(0, A505_LATE_DAYS))
+
+
+def scored_infull(year, c):
+    """Retailer-scored in-full in window year t on A5.12's components `c`, A5.18's rules account by account, weighted
+    by each account's wholesale units (A5.38 over A3.04). Per account, on original units:
+    scored = 1 - (uncredited rr + late cancels + uncredited cr + ff) / (100 - credited rr + credited ri),
+    with over-ship never credited (A5.12). Returns the weighted value and each account's."""
+    units = G.units_by_account(year)
+    lc = late_cancels(year)
+    lc_pct = dict((a, (lc["by_account"][a] / POS[a][year] * 100 if POS[a][year] else 0.0)) for a in POS)
+    weight = dict((a, u) for a, u in units.items() if u > 0)
+    lc_all = sum(weight[a] * lc_pct[a] for a in weight) / sum(weight.values())
+    rr, cr, ff, ri = (float(c[k]) for k in ("rr", "cr", "ff", "ri"))
+    rr_other = rr - lc_all
+    dist_cr = float(sum(A505_MIX["cinderhaven"][:2]))
+    per = {}
+    for a in weight:
+        if a in A518_CUTOFF:
+            crr = cri = float(a518_credit(a))
+            ccr = 0.0
+        elif a in A110_DISTRIBUTORS:
+            crr = cri = 1.0
+            ccr = dist_cr
+        elif a == "Costco":
+            crr = cri = ccr = 0.0
+        else:
+            crr = cri = 1.0
+            ccr = 0.0
+        miss = (1 - crr) * rr_other + lc_pct[a] + (1 - ccr) * cr + ff
+        per[a] = 100 * (1 - miss / (100 - crr * rr_other + cri * ri))
+    return sum(weight[a] * per[a] for a in weight) / sum(weight.values()), per
+
+
+_SCORED = (scored_infull(0, A512_Y1), scored_infull(2, A512_Y3))
+INFULL = [_SCORED[0][0], (_SCORED[0][0] + _SCORED[1][0]) / 2, _SCORED[1][0]]   # y2 the midpoint, per A5.17
+
+
 # Figures U4 restated by hand get a function here and a gate watch in the same commit (DECISIONS 2026-09-24, "a
 # figure restated by hand once gets a generator and a watch"): A9.15's deductions per invoice, A5.02's lines, the
 # roster A5.20 and A4.27 count, A7.04's %ACV, A7.20's penetration and A9.08's hire-me return.
@@ -3225,6 +3320,9 @@ def outputs(acct=None):
         printed.setdefault(anchor, {})[label] = value
     printed.setdefault("A11.27", {})["the SKU x account factor's log-sd, solved on the window's own carried sets"] = acct
     printed.setdefault("A10.19", {})["the dates U16's daily ledger derives"] = _derived_dates()
+    # A5.12 prints these word for word (owner, 2026-11-24): signing A5.12 accepts them, so the gate reads them
+    printed.setdefault("A5.12", {})[A518_READINGS_LABEL] = [list(r) for r in A518_READINGS]
+    printed.setdefault("A10.02", {})[A1002_LINES_LABEL] = [list(r) for r in A1002_LINES]
     return dict(printed=printed)
 
 
