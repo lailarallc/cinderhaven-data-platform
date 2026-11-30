@@ -207,8 +207,13 @@ def test_move_commits_passes_per_repo_and_a_rerun_finds_it_done(world):
         c.execute("SELECT nextval('production_demand_forecast.snapshot_meta_id_seq')")  # the serial moved with it
         assert c.fetchone()[0] == 2
     conn.close()
-    again = _run(probe, tmp, "MOVE\n")
-    assert again.returncode == 0 and again.stdout.count("already moved:") == sum(MOVED.values())
+    dumps = sorted(tmp.glob("backup-prod-*.dump"))
+    again = _run(probe, tmp, "")  # nothing typed: a run with nothing to do never asks
+    assert again.returncode == 0, again.stdout + again.stderr
+    assert "Nothing to do:" in again.stdout and "Type MOVE" not in again.stdout and "Backing up" not in again.stdout
+    assert sorted(tmp.glob("backup-prod-*.dump")) == dumps
+    assert again.stdout.count("already moved:") == sum(MOVED.values()) and again.stdout.count("  PASS  ") == 5
+    assert _where(probe) == after
 
 
 def test_a_failure_inside_the_transaction_rolls_all_of_it_back(world):

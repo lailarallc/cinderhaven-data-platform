@@ -7,6 +7,8 @@ marker, which CI's fast tier excludes.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 import harness
@@ -29,3 +31,19 @@ def db():
                     f"{str(e).splitlines()[0]}", pytrace=False)
     yield conn
     conn.close()
+
+
+ACCEPTANCE_DIR = Path(__file__).resolve().parent / "acceptance"
+#: U11's split: the three worlds tests/seed_runs.py builds at each run seed (plan U7).
+WORLDS = ("pre_injection", "pre_corruption", "final")
+
+
+def pytest_collection_modifyitems(config, items):
+    """U7: every module under tests/acceptance/ carries the `acceptance` marker by directory, so a new suite cannot
+    be left out of `make test-acceptance`. A `world` marker names one of U11's three worlds, or collection fails."""
+    for item in items:
+        if ACCEPTANCE_DIR in Path(str(item.fspath)).resolve().parents:
+            item.add_marker(pytest.mark.acceptance)
+        for m in item.iter_markers("world"):
+            if len(m.args) != 1 or m.args[0] not in WORLDS:
+                raise pytest.UsageError(f"{item.nodeid}: world marker {m.args!r}; it takes one of {WORLDS}")

@@ -712,6 +712,30 @@ Each entry:
   signature is never covered.
 - **Owner:** Shawn, ruled 2026-11-15.
 
+### 2026-11-30 — U7's suite contract: the markers, and what a registry-owned literal is
+
+- **Decision:** every module under `tests/acceptance/` carries `acceptance` by directory
+  (`tests/conftest.py`). U4's three truth-quarantine modules carry it by module mark. A `world`
+  marker takes one of `pre_injection`, `pre_corruption`, `final`, or collection fails. Suites that
+  read the world also carry `db`, so CI's fast tier runs only the database-free ones.
+  `make test-acceptance` selects the marker with `-rA`.
+- **The literal lint reads comparison operands only.** The vendored registry publishes about 1,600
+  figures, so most integers in fixture data match one by chance: on `test_generator_parity.py` a
+  whole-file scan flagged 16 literals and none was a gate copy. A threshold lives in a comparison,
+  so that is what the lint reads. These are structure, not figures:
+  - integers below 10;
+  - years 1900–2100;
+  - powers of ten.
+  A line marked `# contract: not a registry value -- <why>` is exempt, and the reason is required.
+  The one exemption so far is U15's owed-arm total, 142.
+- **The count lint:** `len(...)` compared with a typed number above zero fails. Empty and not-empty
+  pass.
+- **Truth:** only `test_r7_ledger.py` may name a `truth.` relation, and it is named by file.
+- **Blocklist:** every entry is a 64-hex hash; the file must exist once `test_name_scan.py` does.
+- **Do not:** widen the literal lint back to every literal, or let a count lint pass on `>=`.
+  Exempt a real gate copy by reading it from `vendor/realism/`, never by comment.
+- **Review:** autonomy-rule call (owner, 2026-11-30), for the owner's after-the-fact review.
+
 ---
 
 ## Visualization

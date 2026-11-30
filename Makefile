@@ -30,10 +30,13 @@ test:
 test-db:
 	python tests/harness.py test-db
 
-# U7's pre-registered suites live in tests/acceptance/. No suites yet: pytest
-# collects nothing and exits non-zero, which is the intended failure.
+# U7's pre-registered suites: every module under tests/acceptance/ carries the
+# `acceptance` marker by directory (tests/conftest.py), and U4's truth-quarantine
+# tests by module mark. Suites that read the world carry `db` as well, so CI's
+# fast tier runs only the database-free ones (the suite contract among them).
+# -rA reports each test's status, so a red suite is named, never summarized.
 test-acceptance:
-	python -m pytest tests/acceptance
+	python -m pytest -m acceptance -rA
 
 # Rebuilds through seed_all.py at run seeds 0..29 (U18's 30; about 2 hours).
 # The determinism proof is `python tests/seed_runs.py --repeat 3`.
