@@ -158,3 +158,41 @@ def late_cancel_problems(rev: Revision, shipped: int, fined: bool) -> list[str]:
     if fined:
         bad.append(f"late_cancel on {rev.revision_date}: fined")
     return bad
+
+
+# ---------------------------------------------------------------- the world
+#: The three channels R6 covers (05; N37 by the channel ruling, 2026-10-09): the table prefix, and the po_revisions
+#: key that names that channel's order (spec:05 §Schema; the N37 key as 05's restatement names it).
+CHANNELS = (("retailer", "order_id"), ("distributor", "distributor_order_id"), ("small_account", "n37_order_id"))
+#: The columns the reads below name, per table, from spec:05 §Schema. U10 adds the retailer and distributor line
+#: columns and raw.po_revisions; N37's lines carry theirs from U8.
+NEEDS = {f"{ch}_order_lines": ("order_id", "sku", "units_originally_requested", "units_current") for ch, _ in CHANNELS}
+NEEDS["po_revisions"] = ("order_id", "distributor_order_id", "n37_order_id", "sku", "revision_date", "initiated_by",
+                         "revision_type", "units_before", "units_after")
+#: What the check reads that U10 designs and no spec names: the stored decomposition, the five terms per order line.
+OWED_BY_U10 = ("the stored five-term decomposition per order line: its model and columns",)
+
+
+def missing_columns(conn) -> list[str]:
+    with conn.cursor() as cur:
+        cur.execute("select table_name, column_name from information_schema.columns where table_schema = 'raw'")
+        have = {(t, c) for t, c in cur.fetchall()}
+    return [f"raw.{t}.{c}" for t, cols in sorted(NEEDS.items()) for c in cols if (t, c) not in have]
+
+
+def read_channel(conn, channel: str, key: str) -> tuple[list[Line], dict]:
+    """One channel's lines, with their shipments, and its revisions by order."""
+    with conn.cursor() as cur:
+        cur.execute(f"select order_id, sku, units_originally_requested, units_current from raw.{channel}_order_lines")
+        lines = {(o, s): Line(o, s, orig, cur_) for o, s, orig, cur_ in cur.fetchall()}
+        cur.execute(f"select s.order_id, sl.sku, s.ship_date, sl.units_shipped from raw.{channel}_shipment_lines sl "
+                    f"join raw.{channel}_shipments s on s.shipment_id = sl.shipment_id")
+        for o, s, d, u in cur.fetchall():
+            if (o, s) in lines:
+                lines[(o, s)].shipments.append((d, u))
+        cur.execute(f"select {key}, revision_date, sku, initiated_by, revision_type, units_before, units_after "
+                    f"from raw.po_revisions where {key} is not null")
+        revs: dict = {}
+        for o, d, s, who, kind, b, a in cur.fetchall():
+            revs.setdefault(o, []).append(Revision(d, s, who, kind, b, a))
+    return list(lines.values()), revs

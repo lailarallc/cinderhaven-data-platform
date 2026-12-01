@@ -93,3 +93,20 @@ def test_the_cross_seed_band_tests_the_mean_never_one_seed():
 def test_a_band_over_one_seed_is_refused():
     with pytest.raises(ValueError):
         r7.seed_band(0.25, [0.25])
+
+
+# ---------------------------------------------------------------- the world (U11's pre-corruption split)
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns(db):
+    rows = r7.scored(r7.read_ledger(db))
+    assert rows, "no injected_error row: the ledger is empty until U11 injects"
+    assert r7.r10_columns(rows) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_what_one_world_cannot_answer_yet_is_named(db):
+    """Red by design: each entry is an input U11 designs (platform DECISIONS 2026-12-01). U11 removes an entry in
+    the same commit that gives the check the input, never otherwise."""
+    assert r7.OWED_BY_U11 == (), "awaiting U11: " + "; ".join(r7.OWED_BY_U11)

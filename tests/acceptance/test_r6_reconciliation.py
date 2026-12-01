@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 import r6_reconciliation as r6
 
 D1, D2, D3, D4 = date(2024, 3, 1), date(2024, 3, 5), date(2024, 3, 9), date(2024, 3, 20)
@@ -133,3 +135,14 @@ def test_a_late_cancel_is_a_retailer_cancel_order_that_ships_nothing_and_is_neve
     wrong = rev(D2, "cinderhaven", None, None, sku=None, kind="cancel_order")
     assert [p.split(": ")[1] for p in r6.late_cancel_problems(wrong, shipped=2, fined=True)] == [
         "cinderhaven cancel_order, not retailer cancel_order", "shipped 2", "fined"]
+
+
+# ---------------------------------------------------------------- the world (U11's pre-corruption split)
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_every_line_of_every_channel_reconciles(db):
+    """Red by design until U10 lands spec:05's columns and its stored decomposition: the missing columns are named
+    first, then what U10 owes, and nothing skips."""
+    missing = r6.missing_columns(db)
+    assert missing == [], "spec:05's columns not yet in raw: " + ", ".join(missing)
+    assert r6.OWED_BY_U10 == (), "awaiting U10: " + "; ".join(r6.OWED_BY_U10)

@@ -233,3 +233,45 @@ def unledgered(found, ledger, exceptions=frozenset()):
         elif v.key not in ledger:
             bad.append(f"invariant {v.invariant}: {v.sku} {v.account} {v.week}: {v.detail} -- no ledger row")
     return bad
+
+
+# ---------------------------------------------------------------- the world
+#: Invariants 8 and 10 read tables today's world already carries. price_history keys a price by its start; a row's
+#: range runs to the day before the next start for that SKU x retailer. An invoice carries no line price (raw.invoices
+#: is header-level), so invariant 10 reads the order line's unit_price, the price the line is invoiced at, against the
+#: price in effect on its PO's po_date.
+HISTORY_SQL = "select sku, retailer_id, effective_date, wholesale_price from raw.price_history"
+ORDER_PRICES_SQL = ("select l.order_id, l.sku, o.retailer_id, o.po_date, l.unit_price from raw.retailer_order_lines l "
+                    "join raw.retailer_orders o on o.order_id = l.order_id")
+#: What the other nine invariants and the ledger match read that U9 and U11 design: each a named failure in the world
+#: run, removed in the commit that gives the check its input.
+OWED = ("U9: the shelf series by banner and week (A3.08), with promo retail and the promoted club wholesale",
+        "U9: A3.06's per-banner bands and A3.05's distributor margins, read from the bundle",
+        "U10/U11: the DTC effective price by SKU and week, after promotion and shipping",
+        "U11: N37's small-account landed cost per unit (A3.17), and Amazon's listed price",
+        "U11: the ledger key of a price violation, (invariant, sku, account, week), and the registered exception's")
+
+
+def read_history(conn) -> list[tuple]:
+    with conn.cursor() as cur:
+        cur.execute(HISTORY_SQL)
+        return [(s, r, d, float(p)) for s, r, d, p in cur.fetchall()]
+
+
+def ranges(history) -> list[tuple]:
+    """(sku, retailer, start, end) with end the day before the next start, None for the last."""
+    from datetime import timedelta
+    by: dict = {}
+    for s, r, d, _ in history:
+        by.setdefault((s, r), []).append(d)
+    out = []
+    for (s, r), starts in by.items():
+        starts.sort()
+        out += [(s, r, a, (b - timedelta(days=1)) if b else None) for a, b in zip(starts, starts[1:] + [None])]
+    return out
+
+
+def read_order_prices(conn) -> list[tuple]:
+    with conn.cursor() as cur:
+        cur.execute(ORDER_PRICES_SQL)
+        return [(o, s, r, d, float(p)) for o, s, r, d, p in cur.fetchall()]

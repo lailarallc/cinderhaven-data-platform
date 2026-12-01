@@ -849,6 +849,57 @@ Each entry:
   the ceiling U11's search records.
 - **Review:** autonomy-rule call, for the owner's after-the-fact review.
 
+### 2026-12-01 — The suites read the world: chains by platform id, and what each writer unit still owes
+
+- **Why now:** plan U9 says the U7 suites "exist and fail", and the writer units make them pass without modifying
+  them. So each suite's world reads are written in U7, against U8's DDL where it exists and spec:05's where U10
+  owns it.
+- **Chains key by id (owner, 2026-12-01; spec DECISIONS#u7-start):**
+  - `truth.consequence_chains.account_id` is the platform's retailer or distributor id, or `costing.dim_suppliers`'
+    id for a supplier.
+  - `survivability_check` reads A10.02's word-to-id map from the bundle (`A1002_ACCOUNT_IDS`). Each id must resolve
+    to exactly one account row whose name begins with the word: "Regional" is the Regional Group row. A fast test
+    checks this against the seeders' rows, and the world run against `raw.retailers` and `raw.distributors`.
+  - The supplier line is keyed once per supplier, and an empty supplier table fails.
+- **A4.12 (owner, 2026-12-01)** now generates at the open-dispute age its row derives, 31.4 days. It moves to
+  `AT_MEAN`, and no flagged row blocks.
+- **What each world test reads, and what it names as owed.** Each owed input is a named failure, never a skip. The
+  unit that designs it removes its entry in the same commit that gives the check the input.
+  - **Survivability:** reads the chains, the account rows and the suppliers. The series stay U10's, so every line
+    with a drop fails "not yet measured".
+  - **R7:**
+    - Reads `truth.injection_ledger`, where financial impact is `expected_cost`.
+    - Asserts R10's columns on a non-empty ledger.
+    - `OWED_BY_U11`: whom each error costs (A6.08), the error_type -> consequence table map (orphans, 06:162), and
+      the exposure per cell (A6.16).
+  - **R6:**
+    - Names spec:05's columns.
+    - A missing one fails by name before any read.
+    - `OWED_BY_U10`: the stored five-term decomposition's model.
+  - **Price invariants:**
+    - Invariants 8 and 10 run on today's tables. `raw.invoices` is header-level, so 10 reads the order line's
+      `unit_price` against `price_history` on the PO date.
+    - `OWED`: the rest, by unit.
+- **Carry-forward parity:** one parametrized world test per row of 03's register, each naming its writer unit and
+  its parity assertion. The costing layer's structural parity runs on today's tables: every table in
+  `sql/costing_schema.sql` is populated, and every catalogue SKU is costed. Every other row fails as owed until its
+  writer lands the output and the check in one commit.
+- **Truth leak (plan U7's one red-state scenario):** `tests/fixtures/truth_leak/planted_leak.py` fails a
+  comparison over a truth value and a truth read whose driver error quotes the row. Run under `CI=true` with
+  pytest's default traceback, no output line carries the value. A copy without `PYTEST_DONT_REWRITE` and `from None`
+  leaks, so the check discriminates. The real truth reads (`read_ledger`, survivability's chain read) now re-raise
+  by name, `from None`.
+- **A finding for the seed gates:** `seed_runs.Gate` refuses a mean gate that reads truth, because the run record is
+  egress. 17(a)'s cross-seed band on A6.07's and A6.08's shares is exactly such a gate. Judging it in memory and
+  writing only the verdict would break the run's resume, because each seed's outcomes are saved to a progress file
+  as it finishes, and that file is egress too. Open until the seed gates are wired. The candidate is a per-seed
+  store inside the off-host harness instance, outside the rebuilt schemas, with the record carrying the verdict
+  alone.
+- **Not yet run against a live world:** the worktree has no harness credentials, and none were copied. The world
+  tests' SQL is exercised on the first harness run.
+- **Review:** the chain keys and A4.12 are owner rulings. The rest are autonomy-rule calls, for the owner's
+  after-the-fact review.
+
 ---
 
 ## Visualization

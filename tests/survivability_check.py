@@ -38,10 +38,11 @@ ANCHORS = Path(__file__).resolve().parents[1] / "vendor" / "realism" / "anchors.
 
 #: How each flagged row is checked (spec DECISIONS#u7-start, 7(a)). LINED rows define metrics A10.02's table holds
 #: lines for. AT_MEAN rows have no lines and a registered mean, so they generate at it, flagged generated-at-mean
-#: (A4.01 read per account at the portfolio point). A flagged row in neither BLOCKS: A10.10 forbids defaulting a
-#: level, so a newly flagged row fails here until it is classed. A classed row that is no longer flagged fails too.
+#: (A4.01 read per account at the portfolio point; A4.12 at the mean open-dispute age its row derives from the
+#: days-to-resolve band, owner 2026-12-01). A flagged row in neither BLOCKS: A10.10 forbids defaulting a level, so a
+#: newly flagged row fails here until it is classed. A classed row that is no longer flagged fails too.
 LINED = frozenset({"A5.16", "A5.15", "A5.06", "A5.35", "A4.05", "A10.05", "A10.06", "A10.07", "A10.15"})
-AT_MEAN = frozenset({"A5.19", "A4.01"})
+AT_MEAN = frozenset({"A5.19", "A4.01", "A4.12"})
 
 #: A10.02 prints each line's duration in words; this is how many periods of which kind each wording means. A
 #: wording the table carries and this map does not fails the check, so a new line cannot be read silently.
@@ -158,10 +159,87 @@ def fallback_problems(flags: set[str], lined=LINED, at_mean=AT_MEAN) -> list[str
     return bad
 
 
-def run(bundle, measured, chains, anchors: Path = ANCHORS) -> tuple[bool, str | None, list[str]]:
-    """The whole check: A10.10's rule over the flagged set, then every A10.02 line against the world's series."""
+SUPPLIERS = "costing.dim_suppliers"
+
+
+def account_ids(bundle) -> dict:
+    """A10.02's worded accounts -> the platform id their chains key on (spec DECISIONS#u7-start, 2026-12-01), read
+    once from the vendored bundle. The supplier line maps to the supplier table, read per supplier."""
+    return bundle.constant("group10_floors", "A1002_ACCOUNT_IDS")
+
+
+def id_problems(ids: dict, accounts) -> list[str]:
+    """Each worded account resolves to exactly one platform account row. `accounts` is (id, name) over
+    raw.retailers and raw.distributors; a row resolves a word when its id is the mapped id and its name begins with
+    the word ("Regional" is the Regional Group row)."""
+    bad = []
+    for word, acct in sorted(ids.items()):
+        if acct == SUPPLIERS:
+            continue
+        hits = [n for i, n in accounts if i == acct]
+        try:
+            [name] = hits
+        except ValueError:
+            bad.append(f"{word}: {acct} matches {len(hits)} account rows, not one")
+            continue
+        if not name.startswith(word):
+            bad.append(f"{word}: {acct} is the {name} row")
+    return bad
+
+
+def keyed(found: list[Line], ids: dict, suppliers) -> tuple[list[Line], list[str]]:
+    """The lines keyed by platform id, the supplier line once per supplier id. No supplier fails: the supplier
+    line would otherwise pass on no series at all."""
+    out, bad = [], []
+    for ln in found:
+        acct = ids.get(ln.account)
+        if acct is None:
+            bad.append(f"{ln.account}: no platform id in A1002_ACCOUNT_IDS")
+        elif acct == SUPPLIERS:
+            if not suppliers:
+                bad.append(f"{ln.account} {ln.metric}: no supplier in {SUPPLIERS}")
+            out += [Line(s, *astuple_rest(ln)) for s in sorted(suppliers)]
+        else:
+            out.append(Line(acct, *astuple_rest(ln)))
+    return out, bad
+
+
+def astuple_rest(ln: Line) -> tuple:
+    return (ln.metric, ln.unit, ln.target, ln.tolerance, ln.drop, ln.duration, ln.consequence)
+
+
+#: The chain stages the check reads: truth.consequence_chains keyed by platform id (spec DECISIONS#u7-start).
+CHAINS_SQL = ("select account_id, metric, breach_period_start, breach_period_end, stage_date "
+              "from truth.consequence_chains order by chain_id, stage_seq")
+ACCOUNTS_SQL = ("select retailer_id, name from raw.retailers "
+                "union all select distributor_id, name from raw.distributors")
+SUPPLIERS_SQL = "select supplier_id from costing.dim_suppliers"
+
+
+def read_world(conn) -> tuple[list, list, list]:
+    """(chains, accounts, supplier ids) from the pre-corruption world."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute(CHAINS_SQL)
+            chains = [tuple(r) for r in cur.fetchall()]
+    except Exception as e:   # re-raised by name, from None: no driver message carries a chain into red output
+        raise RuntimeError(f"truth.consequence_chains read failed ({type(e).__name__})") from None
+    with conn.cursor() as cur:
+        cur.execute(ACCOUNTS_SQL)
+        accounts = [tuple(r) for r in cur.fetchall()]
+        cur.execute(SUPPLIERS_SQL)
+        suppliers = [r[0] for r in cur.fetchall()]
+    return chains, accounts, suppliers
+
+
+def run(bundle, measured, chains, accounts=(), suppliers=(), anchors: Path = ANCHORS):
+    """The whole check: A10.10's rule over the flagged set, the account ids, then every A10.02 line, keyed by
+    platform id, against the world's series. Returns (passed, binding, problems)."""
     blocked = fallback_problems(flagged(anchors))
-    ok, binding, problems = evaluate(lines(bundle), measured, chains)
-    if blocked:
-        binding = blocked[0].split(":")[0]
-    return ok and not blocked, binding, blocked + problems
+    ids = account_ids(bundle)
+    lns, unkeyed = keyed(lines(bundle), ids, suppliers)
+    pre = blocked + id_problems(ids, accounts) + unkeyed
+    ok, binding, problems = evaluate(lns, measured, chains)
+    if pre:
+        binding = pre[0].split(":")[0]
+    return ok and not pre, binding, pre + problems

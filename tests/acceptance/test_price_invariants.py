@@ -144,3 +144,20 @@ def test_an_invariant_5_breach_that_is_ledgered_but_not_the_exception_fails():
 def test_a_band_for_an_unknown_banner_fails_loudly():
     with pytest.raises(KeyError):
         pi.inv3([P(account="Nowhere", shelf=7.0)], {"Kroger": (0.25, 0.40)}, {2025})
+
+
+# ---------------------------------------------------------------- the world (U11's pre-corruption split)
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_invariants_8_and_10_hold_or_are_ledgered(db):
+    """Runs on today's tables. Until U11 gives a price violation its ledger key, every violation found is unledgered."""
+    history = pi.read_history(db)
+    found = pi.inv8(pi.ranges(history)) + pi.inv10(pi.read_order_prices(db), history)
+    assert pi.unledgered(found, ledger=set()) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_what_the_other_invariants_read_is_named_until_it_lands(db):
+    """Red by design (platform DECISIONS 2026-12-01): each entry is an input U9-U11 designs."""
+    assert pi.OWED == (), "awaiting: " + "; ".join(pi.OWED)

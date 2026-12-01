@@ -132,3 +132,37 @@ def seed_band(centre: float, per_seed: list[float], z: float = 1.96) -> tuple[bo
     sd = math.sqrt(sum((v - mean) ** 2 for v in per_seed) / (n - 1))
     half = z * sd / math.sqrt(n)
     return centre - half <= mean <= centre + half, mean, centre - half, centre + half
+
+
+# ---------------------------------------------------------------- the world
+#: The ledger as the check reads it. A row's financial impact is `expected_cost`, its cost when not caught (spec:06's
+#: financial_impact; R10 derives the caught cost at read). A6.16's actor and quarter cells come from the row itself.
+LEDGER_SQL = ("select injection_id, row_class, occurred_date, detected_date, expected_cost, actor, preventable_by, "
+              "cost_if_caught, benchmark_detection_rate from truth.injection_ledger order by injection_id")
+
+#: What one world cannot answer until U11 designs it. Each is a named failure in the world run, never a skip:
+#: A6.08 needs whom each error costs, which no ledger column carries; orphans and 06:162's reconciliation need the
+#: error_type -> consequence table map for the deduction, chargeback and dispute rows; A6.16 needs the exposure per
+#: cell for manual vs EDI, partner type and SKU newness.
+OWED_BY_U11 = ("A6.08: whom each error costs (no ledger column carries it)",
+               "orphans and 06:162: the error_type -> consequence table map",
+               "A6.16: exposure per cell for manual vs EDI, partner type and SKU newness")
+
+
+def quarter(d: date) -> str:
+    return f"{d.year}-Q{(d.month - 1) // 3 + 1}"
+
+
+def read_ledger(conn) -> list[Row]:
+    """The ledger's rows. A failed read re-raises by name, `from None`, so no driver message carries a row into red
+    output (tests/acceptance/test_truth_leak.py proves the pattern)."""
+    try:
+        with conn.cursor() as cur:
+            cur.execute(LEDGER_SQL)
+            got = cur.fetchall()
+    except Exception as e:
+        raise RuntimeError(f"truth.injection_ledger read failed ({type(e).__name__})") from None
+    return [Row(f"L{i}", cls, occ, det, float(cost) if cost is not None else 0.0, "",
+                (("actor", actor), ("quarter", quarter(occ))), prev,
+                None if cic is None else float(cic), None if bdr is None else float(bdr))
+            for i, cls, occ, det, cost, actor, prev, cic, bdr in got]
