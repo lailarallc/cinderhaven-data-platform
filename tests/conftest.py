@@ -33,6 +33,16 @@ def db():
     conn.close()
 
 
+@pytest.fixture(autouse=True)
+def _rollback_after_db_test(request):
+    """`db` is one connection for the run: a statement that fails aborts its transaction, and every later test on it
+    then fails on the aborted transaction, not on its own check. Each test that uses `db` ends rolled back, so one
+    failure stays one failure. Committed work is untouched."""
+    yield
+    if "db" in request.fixturenames:
+        request.getfixturevalue("db").rollback()
+
+
 ACCEPTANCE_DIR = Path(__file__).resolve().parent / "acceptance"
 #: U11's split: the three worlds tests/seed_runs.py builds at each run seed (plan U7).
 WORLDS = ("pre_injection", "pre_corruption", "final")

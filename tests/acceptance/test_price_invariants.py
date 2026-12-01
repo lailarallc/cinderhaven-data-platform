@@ -7,6 +7,7 @@ registered exception) answers it.
 """
 from __future__ import annotations
 
+import collections
 from datetime import date
 
 import pytest
@@ -153,7 +154,9 @@ def test_invariants_8_and_10_hold_or_are_ledgered(db):
     """Runs on today's tables. Until U11 gives a price violation its ledger key, every violation found is unledgered."""
     history = pi.read_history(db)
     found = pi.inv8(pi.ranges(history)) + pi.inv10(pi.read_order_prices(db), history)
-    assert pi.unledgered(found, ledger=set()) == []
+    bad = pi.unledgered(found, ledger=set())
+    per = sorted(collections.Counter(v.invariant for v in found).items())
+    assert bad == [], "unledgered, by invariant: " + ", ".join(f"{i}: {n}" for i, n in per) + "; first: " + bad[0]
 
 
 @pytest.mark.db
