@@ -828,6 +828,27 @@ Each entry:
   discrepancy, the late_cancel rate and the scored in-full gap.
 - **Review:** autonomy-rule call, for the owner's after-the-fact review.
 
+### 2026-11-30 — The R7 ledger check: price-integrity rows leave the scores; 17(a)'s band in one place
+
+- **Shape:** `tests/r7_ledger_check.py` holds the pure checks, one each:
+  - orphans;
+  - R10's three columns on every injected_error row (u7-start 16(a), which supersedes the plan's "two deduction
+    buckets only");
+  - A6.07's undetected share, by count and by dollars, with censored rows leaving both sides (15(c));
+  - A6.16's spread per dimension, as max over min cell rate on the world's exposure, with an unmeasured dimension
+    failing;
+  - A6.08's ratio, by dollars and by count;
+  - A6.11's budget by year;
+  - 06:162's reconciliation to the cent.
+- **The helper joins `TRUTH_READING`,** since it is the ledger's checker. It prints ledger ids, never a row's
+  content.
+- **`seed_band()` is 17(a)'s band:** the centre from the registry, a width of 1.96 sd / sqrt(n) across the seeds,
+  tested on the cross-seed mean. It lives here because R7 is its first user. Survivability and R6's draws reuse
+  it when their world runs land.
+- **Waits on U11's world:** the injections and consequence chains, and error-rate growth between A1.11's floor and
+  the ceiling U11's search records.
+- **Review:** autonomy-rule call, for the owner's after-the-fact review.
+
 ---
 
 ## Visualization

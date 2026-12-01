@@ -41,7 +41,7 @@ FIX = ROOT / "tests" / "fixtures" / "suite_contract"
 
 #: The suites that read `truth` by design, named by file, never by pattern: the R7 ledger suite (plan U7), and the
 #: survivability check with its wrapper, which read the truth schema's consequence chains (platform DECISIONS 2026-11-30).
-TRUTH_READING = ("test_r7_ledger.py", "survivability_check.py", "test_survivability.py")
+TRUTH_READING = ("test_r7_ledger.py", "r7_ledger_check.py", "survivability_check.py", "test_survivability.py")
 #: The fields the registry fingerprints, read as the spec gate reads them (DECISIONS#fingerprint-every-figure-field).
 FIGURE_FIELDS = ("value", "plausibility_anchor", "figure", "denominator", "measured")
 EXEMPT = re.compile(r"#\s*contract:\s*not a registry value\s*--\s*\S")
