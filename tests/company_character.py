@@ -1,0 +1,88 @@
+"""The company-character checks (plan U7, R9's suite; spec:02 Part 1). PYTEST_DONT_REWRITE
+
+R9 has no row in spec:03: it is the growth curve and the character parameters of 02 Part 1, written before
+generation like the rest. The expected values come from the vendored bundle -- A1.01's ladder is group 9's `GROSS`
+on `GROSS_PRE`, and A1.02's rates are read off it -- never typed here.
+
+The error path is the regen's reason to exist: a flat or near-flat window on any channel fails loudly (02 Part 1
+names the flat window the single most detectable synthetic tell). "Near-flat" is read off the ladder, not typed: a
+window year whose growth sits closer to flat than to the ladder's rate for that year fails.
+
+This suite reads no truth.
+"""
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SEED_CONFIG = ROOT / "generation" / "seed_config.py"
+WINDOW = (2023, 2024, 2025)
+
+#: R9's character figures that are outputs, never seeder constants (03:54; plan U13): the filing rate derives from
+#: filing capacity (A4.06), the write-off share from A4.09, net catalogue growth from A1.10.
+FORBIDDEN = ("DISPUTE_FILING_RATE", "WRITE_OFF_SHARE_OF_GROSS", "NEW_SKUS_PER_YEAR")
+
+#: Each channel this unit's world reads, as (table, date column, dollars column). Every window year must carry
+#: revenue on every channel: an empty channel fails, it is never skipped.
+CHANNELS = {
+    "retailer": ("raw.retailer_orders", "po_date", "total_value"),
+    "distributor": ("raw.distributor_orders", "po_date", "total_value"),
+    "small_account": ("raw.small_account_orders", "po_date", "total_value"),
+    "amazon": ("raw.amazon_orders", "order_date", "total_value"),
+    "own_site": ("raw.shopify_orders", "created_at", "subtotal"),
+}
+
+#: What the rest of the suite reads that later units write: each a named failing assertion in the world run,
+#: removed in the commit that lands its input (plan U7's first-green table).
+OWED = (
+    "U13: ANNUAL_GROWTH_RATE as A1.02's curve in the character block, and the ladder's tolerance on generated gross "
+    "by window year (none registered)",
+    "U13: DISPUTE_CAPACITY by month with A4.11's Q4 window and multiplier; filing largest-dollar-first (A9.19); every "
+    "late filing (A4.10) auto-denied",
+    "U13: the counterfactual path's window-end and cumulative deltas, computed over A1.01's ladder",
+    "U15: group 9's per-account split (A5.38) and marketplace_fees(t)'s seven components by window year",
+    "U10: own-site orders by order type; net catalogue growth (A1.10); scan revenue on A1.04's identity",
+    "U11: the deduction rate on A4.01, the filing rate on A4.06 by count and dollar, the write-off on A4.09; A1.11's "
+    "ceiling search",
+)
+
+
+def ladder_rates(bundle) -> list[float]:
+    """A1.02's rate for each window year, read off A1.01's ladder: y1 on the window start, then year on year."""
+    gross = list(bundle.constant("group9_ledger", "GROSS"))
+    prev = [bundle.constant("group9_ledger", "GROSS_PRE")] + gross[:-1]
+    return [g / p - 1 for g, p in zip(gross, prev)]
+
+
+def flat_years(channel: str, dollars: dict, rates: list[float], years=WINDOW) -> list[str]:
+    """Each window year a channel has no revenue, and each year after the first whose growth sits closer to flat
+    than to the ladder's rate for that year. The first window year has no prior year inside a channel's own series,
+    so its growth is the whole-company ladder's (A1.01's window start), owed with the ladder's tolerance."""
+    bad = [f"{channel}: no revenue in {y}" for y in years if not dollars.get(y)]
+    for i, y in enumerate(years[1:], start=1):
+        prev, now = dollars.get(years[i - 1]), dollars.get(y)
+        if not prev or not now:
+            continue
+        growth, rate = now / prev - 1, rates[i]
+        if abs(growth) <= abs(growth - rate):
+            bad.append(f"{channel}: {y} grew {growth:+.1%}, closer to flat than to the ladder's {rate:.1%}")
+    return bad
+
+
+def forbidden_constants(src: str) -> list[str]:
+    """The FORBIDDEN names the character block assigns at module level."""
+    names = set()
+    for node in ast.parse(src).body:
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+        names |= {t.id for t in targets if isinstance(t, ast.Name)}
+    return sorted(names & set(FORBIDDEN))
+
+
+def read_channel(conn, channel: str) -> dict:
+    """{window year: dollars} for one channel."""
+    table, day, dollars = CHANNELS[channel]
+    with conn.cursor() as cur:
+        cur.execute(f"select extract(year from {day})::int, sum({dollars}) from {table} "
+                    f"where extract(year from {day}) between %s and %s group by 1", (WINDOW[0], WINDOW[-1]))
+        return {y: float(v) for y, v in cur.fetchall() if v is not None}

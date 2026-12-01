@@ -913,6 +913,33 @@ Each entry:
 - **Review:** the chain keys, A4.12 and the truth-side store are owner rulings. The rest are autonomy-rule calls, for
   the owner's after-the-fact review.
 
+### 2026-12-01 — Company character and canonical provenance, pre-registered
+
+- **Company character (R9; no row in spec:03).** `tests/company_character.py` and its suite. The ladder is group 9's
+  `GROSS` on `GROSS_PRE` from the vendored bundle; A1.02's rates are read off it. Checks that run today:
+  - **The flat window, the regen's reason to exist.** Each of five channels must have revenue in every window year:
+    retailer, distributor, small account, Amazon and own site. A year whose growth sits closer to flat than to the
+    ladder's rate for that year fails. The threshold is the midpoint between flat and the ladder's rate, read off the
+    ladder; no number is typed (autonomy-rule call: no tolerance is registered, and "near-flat" needed one).
+  - **No derived figure as a constant.** The block holds none of `DISPUTE_FILING_RATE`, `WRITE_OFF_SHARE_OF_GROSS`
+    or `NEW_SKUS_PER_YEAR`, read by AST from `generation/seed_config.py`. This is green now.
+
+  On today's world all five channels are red. Retailer: +3.9% then -2.2%. Distributor: -1.4% then -1.2%. Own site:
+  +1.0% then -4.8%. Amazon and small accounts: no revenue. Every other assertion in U13's list is a named entry in
+  `OWED`, owed by U13, U15, U10 or U11. That includes the ladder's own tolerance on generated gross, which no row
+  registers; U13 rules it with the curve.
+- **Canonical provenance (for U12's relock step 4).** `tests/canonical_provenance.py` and its suite. It pre-registers
+  the block's shape: `provenance: {figure: {anchors, citability, marking_rows}}`, a top-level key in
+  `reference/canonical_values.yml`. Figures are `verify_canonical.documented()`'s keys. The three checks: every
+  figure names anchors that exist in the vendored registry; every figure is `marked` or `clear`; and the marking
+  rows equal U5's `not_for_citation()` over its anchors, so a pinned-only figure is clear.
+
+  The planted cases run U5's real function on a synthetic registry. The real check is a strict xfail while the yml
+  has no block, following the `PAID_DATES_FROM_LEDGER` precedent: CI stays green, and the check runs for real the
+  moment the block lands. It also asserts U12 adds `provenance` to verify_canonical's `NOT_FIGURES`.
+- **Review:** both are autonomy-rule calls, for the owner's after-the-fact review. The calls to review: the flat
+  threshold, and the block's shape.
+
 ---
 
 ## Visualization
