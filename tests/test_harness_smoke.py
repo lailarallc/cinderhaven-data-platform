@@ -136,9 +136,10 @@ def test_a_truth_reading_gate_cannot_record_a_statistic():
         seed_runs.run([0], lambda s: None, [g])
 
 
-def test_a_mean_gate_may_not_read_truth():
-    with pytest.raises(ValueError, match="truth"):
-        Gate("m", "mean", lambda s: Outcome(True, 1.0), reads_truth=True, band=lambda n: (0, 1))
+def test_a_mean_gate_that_reads_truth_needs_the_truth_side_store():
+    g = Gate("m", "mean", lambda s: Outcome(True, 1.0), reads_truth=True, band=lambda n: (0, 1))
+    with pytest.raises(ValueError, match="truth-side store"):
+        seed_runs.run([0], lambda s: None, [g])
 
 
 def test_a_run_with_no_gates_is_refused():

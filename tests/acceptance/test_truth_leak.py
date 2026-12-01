@@ -6,10 +6,13 @@ default traceback, and its whole output -- every failure, the short test summary
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 HERE = Path(__file__).resolve().parent
 FIXTURE = HERE.parent / "fixtures" / "truth_leak"
@@ -46,6 +49,80 @@ def test_red_output_holds_no_truth_value(tmp_path):
     assert leaked == [], f"{len(leaked)} output line(s) carry the planted truth value"
 
 
+# ---------------------------------------------------------------- the seed runner's public files (owner, 2026-12-01)
+class _Conn:
+    """A stand-in connection that answers current_user with its role."""
+    def __init__(self, role):
+        self.role = role
+
+    def cursor(self):
+        conn = self
+
+        class _Cur:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def execute(self, sql):
+                pass
+
+            def fetchone(self):
+                return (conn.role,)
+        return _Cur()
+
+    def close(self):
+        pass
+
+
+#: Planted truth-derived per-seed statistics: distinctive digits, so any public line that carries one is found.
+PLANTED_STATS = {0: 4.1592653, 1: 4.1602653, 2: 4.1612653}
+
+
+def carried(text: str, values) -> list[str]:
+    """Each value (at full precision or to 4 places) that `text` holds."""
+    return [f"{v!r}" for v in values if repr(v) in text or f"{v:.4f}" in text]
+
+
+def _truth_run(tmp_path, capsys, band):
+    import seed_runs
+    import truth_store
+    store = truth_store.TruthStore(tmp_path / "truth_side" / "run.jsonl", lambda: _Conn(truth_store.VALIDATOR))
+    gate = seed_runs.Gate("planted_truth_mean", "mean", lambda s: seed_runs.Outcome(True, PLANTED_STATS[s]),
+                          reads_truth=True, band=lambda n: band)
+    progress = tmp_path / "public" / "progress.jsonl"
+    rec = seed_runs.run(sorted(PLANTED_STATS), lambda s: None, [gate], progress, truth_store=store)
+    record = seed_runs.write_record(rec, tmp_path / "public")
+    out = capsys.readouterr()
+    public = progress.read_text(encoding="utf-8") + record.read_text(encoding="utf-8") + out.out + out.err
+    return rec, public, store
+
+
+def test_the_public_progress_file_and_record_carry_no_truth_derived_value(tmp_path, capsys):
+    rec, public, store = _truth_run(tmp_path, capsys, band=(0.0, 10.0))
+    mean = sum(PLANTED_STATS.values()) / len(PLANTED_STATS)
+    assert carried(public, list(PLANTED_STATS.values()) + [mean]) == [], "a truth-derived value left the store"
+    assert rec.verdicts["planted_truth_mean"] == {"kind": "mean", "truth_side": True, "passed": True}
+    # the scan discriminates: the same values are in the truth-side store
+    assert carried(store.path.read_text(encoding="utf-8"), PLANTED_STATS.values()) != []
+
+
+def test_a_truth_side_mean_outside_its_band_fails_with_pass_fail_alone(tmp_path, capsys):
+    rec, public, _ = _truth_run(tmp_path, capsys, band=(5.0, 6.0))
+    assert rec.verdicts["planted_truth_mean"] == {"kind": "mean", "truth_side": True, "passed": False}
+    assert carried(public, PLANTED_STATS.values()) == []
+
+
+def test_the_truth_side_store_answers_only_the_validator_role(tmp_path):
+    import truth_store
+    store = truth_store.TruthStore(tmp_path / "s.jsonl", lambda: _Conn("cinderhaven_reader"))
+    with pytest.raises(truth_store.NotValidator):
+        store.write("g", 0, 1.5)
+    with pytest.raises(truth_store.NotValidator):
+        store.read("g")
+
+
 def test_the_same_module_without_the_pattern_leaks(tmp_path):
     """The check discriminates: with assertion rewriting on and the chained exception kept, the value prints."""
     unsafe = tmp_path / "unsafe" / "planted_leak.py"
@@ -53,3 +130,39 @@ def test_the_same_module_without_the_pattern_leaks(tmp_path):
     unsafe.write_text(PLANTED.read_text(encoding="utf-8").replace(" PYTEST_DONT_REWRITE", "")
                       .replace(" from None", ""), encoding="utf-8")
     assert leaks(run_planted(tmp_path, unsafe)) != []
+
+
+# ---------------------------------------------------------------- the real run's public files, against the real store
+def _store_values(db) -> list[float]:
+    import truth_store
+    with db.cursor() as cur:
+        cur.execute(f"set role {truth_store.VALIDATOR}")
+    vals = []
+    for f in sorted(truth_store.TRUTH_DIR.glob("*.jsonl")):
+        store = truth_store.TruthStore(f, lambda: _Borrowed(db))
+        for gate in {json.loads(ln)["gate"] for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip()}:
+            vals += list(store.read(gate).values())
+    return vals
+
+
+class _Borrowed:
+    """The session's connection, lent to the store without closing it."""
+    def __init__(self, db):
+        self.db = db
+
+    def cursor(self):
+        return self.db.cursor()
+
+    def close(self):
+        pass
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_no_public_seed_run_file_carries_a_truth_side_value(db):
+    """Red until a truth-side gate has run: with no store there is nothing to hold the public files against."""
+    import seed_runs
+    vals = _store_values(db)
+    assert vals, "no truth-side store yet: the pre-registered truth-mean gates have not run"
+    public = "".join(p.read_text(encoding="utf-8") for p in sorted(seed_runs.OUT_DIR.glob("*.json*")))
+    assert carried(public, vals) == [], "a public seed-run file carries a truth-side value"

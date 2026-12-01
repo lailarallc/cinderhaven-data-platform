@@ -889,16 +889,29 @@ Each entry:
   pytest's default traceback, no output line carries the value. A copy without `PYTEST_DONT_REWRITE` and `from None`
   leaks, so the check discriminates. The real truth reads (`read_ledger`, survivability's chain read) now re-raise
   by name, `from None`.
-- **A finding for the seed gates:** `seed_runs.Gate` refuses a mean gate that reads truth, because the run record is
-  egress. 17(a)'s cross-seed band on A6.07's and A6.08's shares is exactly such a gate. Judging it in memory and
-  writing only the verdict would break the run's resume, because each seed's outcomes are saved to a progress file
-  as it finishes, and that file is egress too. Open until the seed gates are wired. The candidate is a per-seed
-  store inside the off-host harness instance, outside the rebuilt schemas, with the record carrying the verdict
-  alone.
-- **Not yet run against a live world:** the worktree has no harness credentials, and none were copied. The world
-  tests' SQL is exercised on the first harness run.
-- **Review:** the chain keys and A4.12 are owner rulings. The rest are autonomy-rule calls, for the owner's
-  after-the-fact review.
+- **Seed gates over truth: the truth-side store (owner, 2026-12-01).** The finding: `seed_runs.Gate` refused a mean
+  gate that reads truth, because the run record is egress, and 17(a)'s cross-seed band on A6.07's and A6.08's shares
+  is exactly such a gate; judging in memory would break resume, since the progress file is egress too. The ruling:
+  per-seed truth-derived measures go to a truth-side store on the harness host (`tests/truth_store.py`,
+  `output/truth_side/`, gitignored), never printed, read and written only through a connection whose `current_user`
+  is `cinderhaven_validator`. Cross-seed means and band tests are computed there. Only pass or fail leaves: the
+  verdict carries no mean, no band, no seed count. The public progress file keeps hashes and booleans as before.
+  `Gate.truth_side` marks such a gate; `run()` refuses one without a store. The truth-leak suite fails if the public
+  progress file, the run record or the runner's output carries a planted truth-side value, and holds the same scan
+  against the store to show it discriminates. A db-tier test holds the real `output/seed_runs/` files against the
+  real store; it is red until a truth-side gate has run.
+- **First database-tier run (2026-12-01).** `tests/harness.env` (test values only) copied into the worktree on the
+  owner's word; the world rebuilt at seed 0 in the worktree's own instance. Result: 160 passed, 21 failed, 1 xfailed.
+  Each of the 21 is an acceptance world test that is red by design and names what it awaits, with one exception that
+  is a finding, below. A first run showed 114 failures: the session's one `db` connection was left in an aborted
+  transaction by the first failing world read, and every later test failed on that. `tests/conftest.py` now rolls
+  back after every test that uses `db`, so one failure stays one failure.
+- **Finding: invariant 10 fails on today's world.** 44,939 of 189,039 retailer order lines bill the *previous*
+  `raw.price_history` price, never an unrelated one, from 0 to 913 days after the new price took effect (median
+  365). Invariant 8 is clean. Today's order generator applies price changes late or not at all for those lines. It
+  is the order and price writer's to fix in the regen (U9/U10); the suite is correctly red and now says so.
+- **Review:** the chain keys, A4.12 and the truth-side store are owner rulings. The rest are autonomy-rule calls, for
+  the owner's after-the-fact review.
 
 ---
 

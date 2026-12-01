@@ -15,7 +15,11 @@ seeds and the Poisson rule (owner, 2026-10-20, spec:DECISIONS#u18-rulings).
 Bands are computed by rule from a mean and the seed count, never typed.
 
 A gate that reads `truth` records its boolean only: the record is egress, so a
-statistic from a truth-reading gate is refused, not written.
+statistic from a truth-reading gate is refused, not written. A truth-reading
+mean gate (17(a)'s cross-seed truth means) writes its per-seed statistic to the
+truth-side store (tests/truth_store.py, owner 2026-12-01), read only as the
+validator role; its mean and band are judged there, and its verdict carries
+pass or fail alone -- no value, no count.
 
 Each run writes output/seed_runs/<utc>.json (gitignored): commit, seeds, every
 outcome, every verdict. U12's relock reads it.
@@ -79,8 +83,11 @@ class Gate:
             raise ValueError(f"gate {self.name}: a draw gate needs its registered min_pass_rate")
         if self.kind == "mean" and self.band is None:
             raise ValueError(f"gate {self.name}: a mean gate needs its band rule")
-        if self.kind == "mean" and self.reads_truth:
-            raise ValueError(f"gate {self.name}: a mean gate records a statistic, which may not come from truth")
+
+    @property
+    def truth_side(self) -> bool:
+        """A mean gate over a truth-derived statistic: judged in the truth-side store, never in the record."""
+        return self.kind == "mean" and self.reads_truth
 
 
 class SeedNotBuilt(Exception):
@@ -151,7 +158,7 @@ def _save(progress: Optional[Path], entry: dict) -> None:
 
 def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
         progress: Optional[Path] = None, fingerprint: Optional[Callable[[int], dict]] = None,
-        measure: Optional[Callable[[int], dict]] = None) -> RunRecord:
+        measure: Optional[Callable[[int], dict]] = None, truth_store=None) -> RunRecord:
     """Rebuild at each seed, record one outcome per gate per seed, then judge across seeds.
 
     With `progress`, each seed's result is appended to that file the moment the
@@ -170,9 +177,14 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
     With `measure`, every seed whose models built saves what each band test
     measured (tests/band_measures.py): a built seed, and a seed refused only
     because dbt tests failed, whose models are all there (owner, 2026-11-14).
+
+    A truth-side gate needs `truth_store`: its statistic is written there, and
+    the progress file and record hold its boolean only.
     """
     if not gates:
         raise ValueError("no gates: a run that judges nothing would pass vacuously")
+    if truth_store is None and any(g.truth_side for g in gates):
+        raise ValueError("a mean gate that reads truth needs the truth-side store: its statistic may not be recorded")
     commit = _commit()
     names = [g.name for g in gates]
     rec = RunRecord(commit=commit, seeds=list(seeds), outcomes={n: [] for n in names})
@@ -204,9 +216,15 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
         outcomes = {}
         for g in gates:
             o = g.check(seed)
-            if g.reads_truth and o.statistic is not None:
+            stat = o.statistic
+            if g.truth_side:
+                if stat is None:
+                    raise ValueError(f"gate {g.name}: a truth-side gate measured nothing at seed {seed}")
+                truth_store.write(g.name, seed, stat)
+                stat = None
+            elif g.reads_truth and stat is not None:
                 raise ValueError(f"gate {g.name} reads truth; its record may hold a boolean only")
-            outcomes[g.name] = {"seed": seed, "passed": bool(o.passed), "statistic": o.statistic}
+            outcomes[g.name] = {"seed": seed, "passed": bool(o.passed), "statistic": stat}
         entry = {"seed": seed, "outcomes": outcomes}
         if fingerprint is not None:
             entry["world"] = fingerprint(seed)
@@ -234,7 +252,7 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.repeat = repeat
     for g in gates:
-        rec.verdicts[g.name] = judge(g, rec.outcomes[g.name])
+        rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store)
     return rec
 
 
@@ -254,7 +272,21 @@ def run_seed_machinery(rec: RunRecord, baseline: Optional[dict]) -> dict:
             "guard_trips": {str(s): d for s, d in sorted(rec.not_built.items())}}
 
 
-def judge(gate: Gate, outcomes: list[dict]) -> dict:
+def judge_truth_side(gate: Gate, outcomes: list[dict], truth_store) -> dict:
+    """The cross-seed mean and its band, computed from the truth-side store. Only pass or fail leaves: the verdict
+    names no mean, no band, no seed count. A built seed the store does not hold fails the gate."""
+    stats = truth_store.read(gate.name)
+    seeds = [o["seed"] for o in outcomes]
+    if not seeds or any(s not in stats for s in seeds):
+        return {"kind": "mean", "truth_side": True, "passed": False}
+    mean = sum(stats[s] for s in seeds) / len(seeds)
+    lo, hi = gate.band(len(seeds))
+    return {"kind": "mean", "truth_side": True, "passed": bool(lo <= mean <= hi)}
+
+
+def judge(gate: Gate, outcomes: list[dict], truth_store=None) -> dict:
+    if gate.truth_side:
+        return judge_truth_side(gate, outcomes, truth_store)
     n = len(outcomes)
     passes = sum(o["passed"] for o in outcomes)
     if gate.kind == "hard":
@@ -332,7 +364,8 @@ def _repeat_gate() -> Gate:
 #: What a rebuild and its gates read; uncommitted edits here would make saved
 #: seeds and later seeds come from different trees.
 RUN_INPUTS = ("generation", "sql", "cinderhaven", "orchestration", "tests/harness.py", "tests/seed_runs.py",
-              "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/band_measures.py")
+              "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/band_measures.py",
+              "tests/truth_store.py")
 
 
 def _dirty_inputs() -> list[str]:
@@ -365,11 +398,23 @@ def _platform_world(seed: int) -> dict:
     return {t: {"rows": n, "hash": h} for t, n, h in harness.world_hashes(harness.harness_values())}
 
 
+def _validator_conn():
+    """A harness connection running as the validator role: the only role the truth-side store answers."""
+    import psycopg2
+    import harness
+    import truth_store
+    conn = psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5)
+    with conn.cursor() as cur:
+        cur.execute(f"set role {truth_store.VALIDATOR}")
+    return conn
+
+
 U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_before_u2.json"
 
 
 def main(argv: list[str]) -> int:
     sys.path.insert(0, str(ROOT / "tests"))
+    import truth_store
     p = argparse.ArgumentParser()
     g = p.add_mutually_exclusive_group()
     g.add_argument("--seeds", type=int, default=RULED_SEED_COUNT)
@@ -386,8 +431,10 @@ def main(argv: list[str]) -> int:
                   f"the commit's: {', '.join(dirty)}", file=sys.stderr)
             return 2
         progress = OUT_DIR / f"progress-{_commit()[:12]}-{args.seeds}seeds.jsonl"
+        store = truth_store.TruthStore(truth_store.TRUTH_DIR / f"{_commit()[:12]}-{args.seeds}seeds.jsonl",
+                                       _validator_conn)
         rec = run(list(range(args.seeds)), _platform_rebuild, _platform_gates(), progress, _platform_world,
-                  _platform_measures)
+                  _platform_measures, truth_store=store)
         baseline = json.loads(U2_BASELINE.read_text())["tables"]
         rec.verdicts["u2_run_seed"] = run_seed_machinery(rec, baseline)
     path = write_record(rec)
