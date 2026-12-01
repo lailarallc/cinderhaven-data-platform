@@ -4597,6 +4597,10 @@ def _restated_21_figures(E):
         # registered on 2026-11-17 (DECISIONS#pre-window-2022) and read by no check.
         ("A9.12's opening inventory at COGS, 31 December 2022, the row", PRINTED, ("A9.12",), 3, False,
          r"opening inventory \$"),
+        # Watched 2026-12-01 (owner, DECISIONS#u7-start): A4.12's mean open-dispute age, derived from its
+        # days-to-resolve band by A10.17's width rule; the registered mean A10.10's fallback generates at.
+        ("A4.12's mean open-dispute age in days, derived from its days-to-resolve band, the row", PRINTED,
+         ("A4.12",), 1, False, r"E\[T\^2\] / \(2 E\[T\]\) = "),
         # Watched 2026-10-01 (owner, #A9.17-tariff): the row and group 9's doc printed 8.564 / 9.790 against net
         # revenue less COGS of 8.452 / 9.554, read by no check, between two lines that were.
         ("A9.02's gross profit, net revenue less COGS, the row and group 9's doc",
@@ -6367,6 +6371,11 @@ def self_test(rows, index, enums):
                                                 "opening inventory $%.3fM" % (oi + 0.1)))
     cases.append(("group 9 opening inventory, row", check_group11_figures, (i,),
                   "doc / registry / generator agree, group 11"))
+    oa = g11["A4.12's mean open-dispute age in days, derived from its days-to-resolve band, the row"][0]
+    r, i = fresh()
+    i["A4.12"] = dict(i["A4.12"], value=doctor(i["A4.12"]["value"], "= %.1f days" % oa, "= %.1f days" % (oa + 0.1)))
+    cases.append(("group 10 open-dispute age, row", check_group11_figures, (i,),
+                  "doc / registry / generator agree, group 11"))
     r, i = fresh()
     i["A5.12"] = dict(i["A5.12"], value=doctor(i["A5.12"]["value"], "late over 0 to 2 days",
                                                 "late over 0 to 1 days"))
@@ -6526,6 +6535,8 @@ def self_test(rows, index, enums):
                                  "group 9's doc", "A9.13"),
         "group 9 finished goods, row": ("A9.12's finished goods, the row", "A9.12"),
         "group 9 opening inventory, row": ("A9.12's opening inventory at COGS, 31 December 2022, the row", "A9.12"),
+        "group 10 open-dispute age, row": ("A4.12's mean open-dispute age in days, derived from its days-to-resolve "
+                                           "band, the row", "A4.12"),
         "group 9 gross profit, row": ("A9.02's gross profit, net revenue less COGS, the row and group 9's doc",
                                       "A9.02"),
         "U4: A9.12's cycle back at 73 days in y3": ("A9.12's cash conversion cycle y1 -> y3, group 9's doc", D9s),

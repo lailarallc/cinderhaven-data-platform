@@ -2546,7 +2546,12 @@
     hardcode as an anchor) at a loaded $42/h from N23 (replaces $35); per-code hours 0.5-4.0 in retailer_deduction_codes.est_resolution_hours.
     Two endpoints, BOTH PRACTITIONER: current 55-70 days -> achievable 38. The industry figure, DDO 38 (CRF, not on
     the cited page), is days deductions outstanding - the open balance over daily deductions - not the days to
-    resolve one deduction; it is a different measure and not a benchmark for this one (U14 batch 8, DECISIONS#u14).'
+    resolve one deduction; it is a different measure and not a benchmark for this one (U14 batch 8, DECISIONS#u14).
+    MEAN OPEN-DISPUTE AGE, DERIVED (owner, 2026-12-01, DECISIONS#u7-start): A10.01 flags open-dispute age, which no
+    row registers. Read the current 55-70 days to resolve as a log-normal p10-p90 under A10.17''s width rule (median
+    at the geometric midpoint, sigma from the width); the age of a dispute open on a random day under steady inflow
+    is E[T^2] / (2 E[T]) = 31.4 days. It is the registered mean A10.10''s fallback generates open-dispute age at,
+    flagged generated-at-mean. Group 10 prints it; the gate watches it here.'
   source_url: https://www.crfonline.org/deductions-survey/
   source_date: '2015-06-01'
   figure: overall industry days-deduction-outstanding 38 (CRF benchmark survey). NOT ON THE CITED PAGE (audit

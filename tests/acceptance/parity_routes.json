@@ -854,6 +854,12 @@
   "suite": "company character",
   "writer": "U13"
  },
+ "group10_floors|printed|A4.12|A4.12's mean open-dispute age in days, derived from its days-to-resolve band, the row": {
+  "assertion": "AT_MEAN: generated at the derived mean, flagged",
+  "route": "suite",
+  "suite": "survivability",
+  "writer": "U11"
+ },
  "group10_floors|printed|A4.17|A4.17's free-fill doors at the distributor-served independents, then A7.04's doors": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"

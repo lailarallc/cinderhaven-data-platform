@@ -300,6 +300,21 @@ def band_mean(k):
 A1017_MEAN = dict((k, A1017_SIGNED[k] if k in A1017_SIGNED else band_mean(k)) for k in A1017_BAND)
 assert all(A1017_BAND[k][0] <= A1017_MEAN[k] <= A1017_BAND[k][1] for k in A1017_MEAN), "a mean outside its band"
 
+# A4.12, days to resolve one deduction, Cinderhaven's current band, practitioner. Read as p10-p90 under A10.17's width
+# rule, it gives the mean open-dispute age A10.01 flags and A10.10's fallback generates at (owner, 2026-12-01).
+A412_RESOLVE = (55, 70)
+A412_OPEN_AGE_LABEL = "A4.12's mean open-dispute age in days, derived from its days-to-resolve band, the row"
+
+
+def a412_open_age():
+    """A4.12's mean open-dispute age (owner, 2026-12-01, DECISIONS#u7-start): the days-to-resolve band read as a
+    log-normal p10-p90 by A10.17's rule (median at the geometric midpoint, sigma from the width), and the age of a
+    dispute open on a random day under steady inflow, E[T^2] / (2 E[T])."""
+    lo, hi = A412_RESOLVE
+    mu = math.log(math.sqrt(lo * hi))
+    sg = math.log(hi / float(lo)) / P10_P90_Z
+    return math.exp(2 * mu + 2 * sg * sg) / (2 * math.exp(mu + sg * sg / 2.0))
+
 # A10.18 rationalization inputs
 LAUNCHES, LAUNCHES_PER_YEAR = 9, 3       # A7.09: 9 launches over the window, 3 a year
 LAUNCHES_AFTER_Y1 = LAUNCHES - LAUNCHES_PER_YEAR   # y2 and y3's six, derived (A7.09)
@@ -358,6 +373,14 @@ A1002_LINES = (
     ("supplier", "days past terms", "days", 0, 15, 45, "days past terms", "credit hold"),
 )
 A1002_LINES_LABEL = "A10.02's lines, by account and metric: target, tolerance, drop, duration, consequence"
+# The account each worded line keys on in the platform (owner, 2026-12-01, DECISIONS#u7-start): truth.consequence_chains
+# carries the platform's retailer or distributor id for an account's chain, and costing.dim_suppliers' id for a supplier's,
+# so the supplier line is read per supplier. The platform checks each id resolves to exactly one of its account rows
+# ("Regional" is the Regional Group row). Identifiers only; no figure.
+A1002_ACCOUNT_IDS = {"Walmart": "RET-WALMART", "Kroger": "RET-KROGER", "Whole Foods": "RET-WHOLEFOODS",
+                     "Sprouts": "RET-SPROUTS", "Regional": "RET-REGIONAL", "Costco": "RET-COSTCO",
+                     "UNFI": "DIST-UNFI", "KeHE": "DIST-KEHE", "supplier": "costing.dim_suppliers"}
+assert set(A1002_ACCOUNT_IDS) == set(r[0] for r in A1002_LINES), "A10.02's worded accounts and their ids disagree"
 
 
 def sigma_from_mape(mape):
@@ -3323,6 +3346,7 @@ def outputs(acct=None):
     # A5.12 prints these word for word (owner, 2026-11-24): signing A5.12 accepts them, so the gate reads them
     printed.setdefault("A5.12", {})[A518_READINGS_LABEL] = [list(r) for r in A518_READINGS]
     printed.setdefault("A10.02", {})[A1002_LINES_LABEL] = [list(r) for r in A1002_LINES]
+    printed.setdefault("A4.12", {})[A412_OPEN_AGE_LABEL] = [a412_open_age()]
     return dict(printed=printed)
 
 

@@ -1,21 +1,21 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "e6d618080b35282ec0e0d6f080ded8b8e03b54c62ff1223a1913eb7a39f5c6a8",
-    "check_anchors.py": "a9e4dd04043e12946b8c94890f54636cf002b7897063177a4575e74d50a7222a",
-    "group10_floors.py": "d25d02eafa72e6e183d524da69dd2b0bc2bf594f6e935cbd0b65d876afbf05cc",
+    "anchors.yml": "6a6369648efdaa1134fbb55970fa6fcb055c016c45f922e2d2eab03845b2273f",
+    "check_anchors.py": "201ebd49134ec09bc74316ff15a9d35a87d3957dd28fb8fd13a0fc437c8fa84c",
+    "group10_floors.py": "b17e87bece83a415ff6e26648ea8c0f9796d99eb1f8a92cd8477a8af00ec0ec1",
     "group11_compliance.py": "e022469f0b44f431c295aba919f4c8a0dff15f89b4c58510373892aefbced2c5",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "470552084b6996d9d1222c84326670f20b411417468e276109361fcd63417fa2",
-    "outputs.json": "205c9ab1a79b60801a7af29776ad50f342e3a48cb1773ac7c02d84d402d15343",
+    "outputs.json": "0af66e1798672b661da4134c679070b1faee5e4ffcad0450a2622920d4b21cd3",
     "unit_status.json": "966c238786a6710aea05214e390c6116af7f7505ca2ba3a57cefb4a47abb04f2"
   },
-  "memo_sha256": "d41cee93ceaff3dd7a4683b57f3a860fcee7b48ac8aca1b3239cb8a38b0216e1",
+  "memo_sha256": "632864a4d84e425fa7721bbc84dac5faad3a7f9222044572e70176ccb4dfc52c",
   "pinned_trial": {
     "digest": "334d15e3b2441aa3f0824bb55f75cc7e6efc1fd31d893c5cef71335d82f5e2ee",
     "index": 0
   },
-  "spec_commit": "0699488322b9816332dc9d5029ec73b1c79658bb",
+  "spec_commit": "c1504121bf25ea3a53dda5e87b80c6bf6def96f4",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -305,7 +305,7 @@
         "name": "slotting stays outside A4.05's types and A4.01's and A4.14's rates"
       },
       {
-        "findings": 1188,
+        "findings": 1189,
         "level": "INFO",
         "name": "figures printed past the print rule's precision (DECISIONS#print-rule)"
       },
