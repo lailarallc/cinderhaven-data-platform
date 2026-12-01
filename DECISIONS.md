@@ -795,6 +795,23 @@ Each entry:
     inventory seeder gives it an arm when it reads it.
 - **Review:** autonomy-rule call, for the owner's after-the-fact review.
 
+### 2026-11-30 — The price-invariant check: pure logic first, and how it reads 07's open notes
+
+- **Shape:** `tests/price_invariants.py` checks one function per invariant in spec:07's table, invariant 11
+  included, over in-memory SKU x account x week rows. `unledgered()` applies 07:60: a violation passes only with a
+  ledger row. Planted cases in `tests/acceptance/test_price_invariants.py` prove each invariant fires.
+- **Why pure first:** the shelf, MAP, DTC, Amazon and small-account prices land with U9-U11, and `raw` carries
+  only wholesale `price_history` and promotions today. The world wiring comes with those writers. It will read
+  `truth.injection_ledger`, so the module joins `TRUTH_READING` then, not before.
+- **07:77 is not decided here.** An invariant-5 breach passes only when its ledger row is the registered exception
+  (07:211; spec DECISIONS#u7-start item 16). Which orders the exception covers is the ledger's to say, and U10
+  rules it.
+- **07:75 (U9 rules it):** until then the check takes 07:60's reading, and an invariant-3 ceiling breach in any year
+  needs a ledger row. A y3-only ruling narrows `ceiling_years`, and a planted case shows both readings.
+- **Invariant 7** follows item 12: the cost side is exact to the cent, and `retail_gap()` reports the retail gap
+  without asserting it.
+- **Review:** autonomy-rule call, for the owner's after-the-fact review.
+
 ---
 
 ## Visualization

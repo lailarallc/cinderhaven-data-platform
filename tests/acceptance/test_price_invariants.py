@@ -1,0 +1,146 @@
+"""The price-invariant suite (plan U7): `tests/price_invariants.py`'s pytest wrapper. PYTEST_DONT_REWRITE
+
+The planted cases run on in-memory price rows, so they hold in the fast tier. Their prices are synthetic: these
+tests prove the check's logic, not the registry's levels, which the world run reads from the vendored bundle.
+Each case plants one breach and asserts which invariant fires, then that a ledger row (or, for invariant 5, the
+registered exception) answers it.
+"""
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+import price_invariants as pi
+
+W = date(2025, 3, 3)          # a week inside A3.12's MAP year
+PRE = date(2024, 3, 4)        # a week before it
+MAP_FROM = date(2025, 1, 1)
+
+
+def P(**kw):
+    base = dict(sku="S1", account="Kroger", kind="direct", week=W, cogs=2.0, landed=2.4, wholesale=5.0)
+    base.update(kw)
+    return pi.Price(**base)
+
+
+def fired(found):
+    return sorted({v.invariant for v in found})
+
+
+# ---------------------------------------------------------------- one planted breach per invariant
+def test_1_wholesale_at_or_below_landed_fires():
+    assert fired(pi.inv1([P(wholesale=2.3)])) == [1]
+    assert pi.inv1([P()]) == []
+
+
+def test_2_a_distributor_at_or_above_the_lowest_direct_fires():
+    rows = [P(), P(account="UNFI", kind="distributor", wholesale=5.0)]
+    assert fired(pi.inv2(rows)) == [2]
+    assert pi.inv2([P(), P(account="UNFI", kind="distributor", wholesale=4.0)]) == []
+
+
+def test_3_a_margin_under_the_banner_floor_fires():
+    bands = {"Kroger": (0.25, 0.40)}
+    assert fired(pi.inv3([P(shelf=6.0)], bands, {2025})) == [3]        # margin 1/6, under the floor
+    assert pi.inv3([P(shelf=7.5)], bands, {2025}) == []
+
+
+def test_3_a_ceiling_breach_binds_only_in_the_ceiling_years():
+    """07:75: under 07:60's reading every year binds; a y3-only ruling narrows the years and the y2 breach goes."""
+    bands = {"Kroger": (0.25, 0.40)}
+    y2 = P(week=PRE, shelf=10.0)                                        # margin 0.5, over the ceiling
+    assert fired(pi.inv3([y2], bands, {2023, 2024, 2025})) == [3]
+    assert pi.inv3([y2], bands, {2025}) == []
+
+
+def test_3_wholesale_at_or_above_the_shelf_fires():
+    assert fired(pi.inv3([P(shelf=5.0)], {"Kroger": (0.0, 1.0)}, {2025})) == [3]
+
+
+def test_4_a_promo_under_wholesale_fires_and_club_reads_the_promoted_wholesale():
+    assert fired(pi.inv4([P(shelf=7.0, promo_shelf=4.9)])) == [4]
+    club = P(account="Costco", kind="club", shelf=7.0, promo_shelf=4.9, promo_wholesale=4.5)
+    assert pi.inv4([club]) == []                                         # club floors on the promoted wholesale
+
+
+def test_5_dtc_under_the_lowest_shelf_fires_in_any_year():
+    rows = [P(week=PRE, shelf=7.0), P(account="DTC", kind="dtc", week=PRE, shelf=6.5)]
+    assert fired(pi.inv5(rows, {"S1": 6.0}, MAP_FROM)) == [5]
+
+
+def test_5_dtc_under_map_fires_only_from_the_effective_date():
+    under = {"S1": 6.0}
+    assert fired(pi.inv5([P(account="DTC", kind="dtc", shelf=5.5)], under, MAP_FROM)) == [5]
+    assert pi.inv5([P(account="DTC", kind="dtc", week=PRE, shelf=5.5)], under, MAP_FROM) == []
+
+
+def test_6_amazon_under_map_fires_only_from_the_effective_date():
+    amazon = dict(account="Amazon", kind="amazon", shelf=5.5)
+    assert fired(pi.inv6([P(**amazon)], {"S1": 6.0}, MAP_FROM)) == [6]
+    assert pi.inv6([P(week=PRE, **amazon)], {"S1": 6.0}, MAP_FROM) == []
+
+
+def test_7_the_cost_side_is_exact_to_the_cent():
+    unfi = P(account="UNFI", kind="distributor", wholesale=4.0)
+    assert pi.inv7([unfi], {"UNFI": 0.2}, {"S1": 5.0}) == []
+    assert fired(pi.inv7([unfi], {"UNFI": 0.2}, {"S1": 5.01})) == [7]
+
+
+def test_7_the_retail_gap_is_reported_not_asserted():
+    rows = [P(account="Whole Foods", shelf=8.0), P(account="Indep", shelf=8.8)]
+    [(sku, week, a, d, gap)] = pi.retail_gap(rows, {"Indep": "Whole Foods"})
+    assert (sku, a, d) == ("S1", "Indep", "Whole Foods") and gap > 0
+
+
+def test_8_overlapping_ranges_fire_and_adjacent_ones_do_not():
+    a, b, c = date(2024, 1, 1), date(2024, 6, 30), date(2024, 7, 1)
+    assert fired(pi.inv8([("S1", "Kroger", a, c), ("S1", "Kroger", c, None)])) == [8]
+    assert pi.inv8([("S1", "Kroger", a, b), ("S1", "Kroger", c, None)]) == []
+
+
+def test_9_club_at_or_above_grocery_per_ounce_fires():
+    grocery = P(shelf=6.0, oz=12, family="CHP")                          # 0.50/oz
+    club = P(sku="S1-T", account="Costco", kind="club", shelf=18.0, oz=36, family="CHP")   # 0.50/oz
+    assert fired(pi.inv9([grocery, club])) == [9]
+    assert pi.inv9([grocery, P(sku="S1-T", account="Costco", kind="club", shelf=16.0, oz=36, family="CHP")]) == []
+
+
+def test_10_an_invoice_off_the_effective_price_fires():
+    history = [("S1", "Kroger", date(2024, 1, 1), 5.0), ("S1", "Kroger", date(2025, 1, 1), 5.2)]
+    assert pi.inv10([("I1", "S1", "Kroger", W, 5.2)], history) == []
+    assert fired(pi.inv10([("I2", "S1", "Kroger", W, 5.0)], history)) == [10]       # the superseded price
+    assert fired(pi.inv10([("I3", "S1", "Kroger", date(2023, 6, 1), 5.0)], history)) == [10]   # no price yet
+
+
+def test_11_dtc_under_small_account_landed_fires():
+    rows = [P(account="Shop", kind="small", landed_wholesale=7.2), P(account="DTC", kind="dtc", shelf=6.9)]
+    assert fired(pi.inv11(rows)) == [11]
+    assert pi.inv11([rows[0], P(account="DTC", kind="dtc", shelf=7.3)]) == []
+
+
+# ---------------------------------------------------------------- the ledger answers, or the suite fails
+def test_a_silent_violation_fails():
+    [v] = pi.inv1([P(wholesale=2.3)])
+    assert "no ledger row" in pi.unledgered([v], ledger=set())[0]
+
+
+def test_a_ledgered_violation_passes():
+    [v] = pi.inv4([P(shelf=7.0, promo_shelf=4.9)])
+    assert pi.unledgered([v], ledger={v.key}) == []
+
+
+def test_the_registered_exception_passes_and_is_matched_by_key():
+    [v] = pi.inv5([P(account="DTC", kind="dtc", shelf=5.5)], {"S1": 6.0}, MAP_FROM)
+    assert pi.unledgered([v], ledger=set(), exceptions={v.key}) == []
+
+
+def test_an_invariant_5_breach_that_is_ledgered_but_not_the_exception_fails():
+    """07:211: any other invariant-5 violation fails the suite, whatever its ledger row says."""
+    [v] = pi.inv5([P(account="DTC", kind="dtc", shelf=5.5)], {"S1": 6.0}, MAP_FROM)
+    assert "not the registered exception" in pi.unledgered([v], ledger={v.key})[0]
+
+
+def test_a_band_for_an_unknown_banner_fails_loudly():
+    with pytest.raises(KeyError):
+        pi.inv3([P(account="Nowhere", shelf=7.0)], {"Kroger": (0.25, 0.40)}, {2025})
