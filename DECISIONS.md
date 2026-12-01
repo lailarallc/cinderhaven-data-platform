@@ -812,6 +812,22 @@ Each entry:
   without asserting it.
 - **Review:** autonomy-rule call, for the owner's after-the-fact review.
 
+### 2026-11-30 — The R6 check compares the stored decomposition with the one the revisions rebuild
+
+- **Why:** terms derived from the revisions satisfy 05's identity by algebra, so a check that derives them and
+  then sums them can never fail. `tests/r6_reconciliation.py` therefore takes the warehouse's stored five terms
+  per line (U10's attribution) and asserts three things: they satisfy the identity exactly, each is >= 0, and
+  each equals the term the line's revisions and shipments rebuild. A term moved between initiators sums but still
+  fails.
+- **The rebuild** follows 05:152: own revisions in date order, whole-order rows fanned out to the lines still open
+  that day, `cancel_order` to 0, `date_change` contributing 0, and the shipped quantity summed across every
+  shipment.
+- **A5.08's whole-order cut or increase (05:153, U10 rules it)** fails as undefined until ruled. No line
+  reconciles by accident.
+- **Draws** wait on U10's world, tested across seeds: the presence legs, the cancellation floors, A5.19's 855
+  discrepancy, the late_cancel rate and the scored in-full gap.
+- **Review:** autonomy-rule call, for the owner's after-the-fact review.
+
 ---
 
 ## Visualization
