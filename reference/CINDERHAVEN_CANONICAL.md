@@ -519,9 +519,9 @@ lailara-website's drift test recomputes this table and fails the build if the pr
 | # | Decision | Low | High | Rule |
 |---|---|---|---|---|
 | 2 | Product data | $93,000 | $93,000 | `product_data.chargeback_cost_annual.causal_attribution` |
-| 3 | Deductions unrecovered | $119,401 | $284,830 | base = `trade.op_waste_annual` − `disputes.cross_channel_recovered` ÷ 3 − `shortship.deductions` ÷ 3 = $284,830. High = base (every unrecovered operational dollar was invalid). Low = base × `deductions_recovery.cross_channel_recovered_per_disputed_pct` 41.92% (every unrecovered dollar disputed, won at today's rate) |
+| 3 | Deductions unrecovered | $119,401 | $284,831 | base = `trade.op_waste_annual` − `disputes.cross_channel_recovered` ÷ 3 − `shortship.deductions` ÷ 3, each rounded to whole dollars first ($379,559 − $65,565 − $29,163) = $284,831. High = base (every unrecovered operational dollar was invalid). Low = base × `deductions_recovery.cross_channel_recovered_per_disputed_pct` 41.92% (every unrecovered dollar disputed, won at today's rate) |
 | 4 | Fulfillment shortfall | $295,900 | $295,900 | `shortship.total_cost_annual` |
-| | **Total** | **$508,301** | **$673,730** | prints "$508K-$674K a year" |
+| | **Total** | **$508,301** | **$673,731** | prints "$508K-$674K a year" |
 
 Dropped (no canon value supports a dollar figure): 1 SKU decisions, 5 EDI, 6 channel ($54K per $1M is a margin gap, not a cost), 8 launch (−$36,320 is one launch's Year 1). Not costed: 9, 10.
 Replaced: 7 revenue lifecycle, recomputed at 87.22¢ (`lifecycle.retailer_cents_per_dollar`). Its non-trade leakage is deductions (3), chargebacks (2, 4) and a timing residual canon has not split, so it nets to $0.
