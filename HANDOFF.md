@@ -9,6 +9,14 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-01: launch_model rows signed at the canon price
+
+**Did:** Owner signed `launch_model` at 637312 / -1583.89 / -91978.67 (were 499200 / -36320 / -156352). PR #6 merged as e374ae4. Re-vendored at 139fd3d into cost-of-saying-yes, the-question-engine, the-ten-decisions; the website was re-vendored by the range session. Quote sites swept and live.
+
+**Held:** the three old figures are in SUPERSEDES prose only, not in supersedes tokens. The owner adds them once the retail launch economics post (owned by another session) is updated. That post still quotes them live.
+
+---
+
 ## 2026-11-30 — U12 writer logins confirmed in production; truth refusal still fires on `repmgr`
 
 **Did:**
