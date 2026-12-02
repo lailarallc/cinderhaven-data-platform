@@ -934,3 +934,15 @@ supersedes:
   # now the current short-ship annual figure.
   - {token: '$298K', reason: 'short-ship pre-2026-09-30 Walmart rule; current $296K/yr, $888K/3yr'}
   - {token: '$894K', reason: 'short-ship pre-2026-09-30 Walmart rule; current $296K/yr, $888K/3yr'}
+  # Launch example: 1,200 doors at $1.00 / $0.45, replaced 2026-12-01. Held until the
+  # website's launch economics post was updated (lailara-website 6e1be94, 2026-12-02).
+  - {token: '$499,200', reason: 'retired 2026-12-02: old launch example, gross revenue Year 1; current $637,312'}
+  - {token: '499,200', reason: 'retired 2026-12-02: old launch example, gross revenue Year 1; current $637,312 (no-$ form)'}
+  - {token: '$499K', reason: 'retired 2026-12-02: old launch example, gross revenue Year 1; current $637,312 (rounded form)'}
+  - {token: '-$36,320', reason: 'retired 2026-12-02: old launch example, net cash Year 1; current -$1,584 (plain hyphen)'}
+  - {token: '−$36,320', reason: 'retired 2026-12-02: old launch example, net cash Year 1; current -$1,584 (minus sign)'}
+  - {token: '&minus;$36,320', reason: 'retired 2026-12-02: old launch example, net cash Year 1; current -$1,584 (HTML entity)'}
+  - {token: '-$156,352', reason: 'retired 2026-12-02: old launch example, peak cash trough; current -$91,979 (plain hyphen)'}
+  - {token: '−$156,352', reason: 'retired 2026-12-02: old launch example, peak cash trough; current -$91,979 (minus sign)'}
+  - {token: '&minus;$156,352', reason: 'retired 2026-12-02: old launch example, peak cash trough; current -$91,979 (HTML entity)'}
+  - {token: '$156,352', reason: 'retired 2026-12-02: old launch example, peak cash trough; current -$91,979 (printed unsigned as working capital needed)'}
