@@ -600,10 +600,13 @@ price:
   walmart_realized_wholesale: {all_time: 3.8495}
 
 # Keys batch 8 (U19, 2026-11-30): figures only a consumer's model or export produces, each named in producers:.
-launch_model:  # cost-of-saying-yes: the launch calculator on its fixed Walmart example (4 SKUs x 1,200 doors)
-  walmart_example_gross_revenue_year1: {fixed_inputs: 499200}
-  walmart_example_net_cash_impact_year1: {fixed_inputs: -36320}
-  walmart_example_peak_cash_trough: {fixed_inputs: -156352}
+launch_model:  # cost-of-saying-yes: the launch calculator on its fixed Walmart example (4 SKUs x 400 doors, 2.0 units/SKU/door/week)
+  # Owner ruling 2026-12-01: wholesale $3.83 (CY2025 B2B revenue / units), COGS $2.20 (42.6% margin as computed),
+  # free fills one 12-unit case per SKU per door (an assumption: canon holds no case pack for these SKUs).
+  # Replaces 1,200 doors at $1.00 / $0.45 with a 40-unit fill ($499,200 / -$36,320 / -$156,352).
+  walmart_example_gross_revenue_year1: {fixed_inputs: 637312}
+  walmart_example_net_cash_impact_year1: {fixed_inputs: -1583.89}
+  walmart_example_peak_cash_trough: {fixed_inputs: -91978.67}
 dimension:  # dimension-weight-integrity, on the current catalog
   hero_gdsn_freight_class: {current_catalog: 55}
   portfolio_divergence_cost_annual: {current_catalog: 208310.87}
