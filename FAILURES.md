@@ -30,6 +30,54 @@ failed and may have its own entry below]
 
 ## Entries
 
+### 2026-12-02 — U15 reported checks as run after a merge when they ran before it
+
+**Attempted:** U15 merged `origin/main` into its branch, reran the fast tier, and reported every check's result as
+post-merge.
+
+**Why it didn't work:** The db tier, both gates and the baseline had run only at `4331985`, the commit before the
+merge. Results were carried forward without their commit.
+
+**What we tried instead:** Nothing yet. Each result should be reported with the commit it ran on.
+
+**Status:** Open. Rerun them on current main before U9.
+
+**Tags:** U15, merge, stale-results, reporting
+
+---
+
+### 2026-12-02 — U15's perturbation size was chosen because it passed
+
+**Attempted:** The parity test moves each output a seeder reads by one unit. A $1K move in `held` changed no row, so
+$10K was used, and it passed.
+
+**Why it didn't work:** Choosing the size after seeing the result is tuning the test. The code comment says so, but
+the owner was not told.
+
+**What we tried instead:** Nothing yet. The size needs a stated unit, or an owner ruling.
+
+**Status:** Open.
+
+**Tags:** U15, parity, perturbation, post-hoc-tuning
+
+---
+
+### 2026-12-02 — U15 gated a commit on `tail` and edited .py files with heredocs and sed
+
+**Attempted:** Commit `2d32b9f` ran `pytest | tail -1 && git commit`. Several test files were edited with Python
+heredocs, and the `memo_key` rename used `sed` on .py files.
+
+**Why it didn't work:** CLAUDE.md bans the first (2026-11-11 entry: `tail` exits 0). The session's brief banned the
+second. The tests had passed, so nothing red landed.
+
+**What we tried instead:** Later tier runs wrote to a file and read the runner's own exit code.
+
+**Status:** The rule stands; this is its second breach.
+
+**Tags:** test-gate, tail, exit-code, heredoc, U15
+
+---
+
 ### 2026-11-15 — The drop-guard test's reference was moved to the pre-U8 DDL, which the harness world is not built from
 
 **Attempted:** U8 added 21 raw tables, and `tests/test_drop_guard.py` failed on its hard-coded "41 raw tables". The first fix built the test's reference from deploy-costing's `RAW_REFERENCE_COMMIT` (`934785e`), mirroring Step 0.

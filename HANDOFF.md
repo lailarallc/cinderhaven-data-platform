@@ -9,6 +9,35 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-02 (wrap of the U15 session): U15 is merged; five corrections to what it reported
+
+**Started from:** platform `4e28226`, with three U18 rows needing the owner's ruling.
+
+**Did (2026-11-15; idle since):** U15, merged at `84e3d4b`. The owner confirmed the four rulings directly on
+2026-11-17. Nothing was rebuilt or rerun for this wrap.
+
+**Corrections:**
+1. The db tier, coverage gate, drift gate and 55-table baseline ran at `4331985`, before U19's `9f3283a` was merged
+   in. Only the fast tier (296) ran after. The 2026-11-15 entry and the spec status say otherwise.
+2. The owner's hold ruling used "the ledger's worst is 48 days". A10.07 prints 29 / 48 / 79 for y1 / y2 / y3 on the
+   line's own cash; the 79 was left out. The data uses the ledger with A10.19's note. Whether that measure matches
+   the seeder's 164 was never checked.
+3. `OWED_CEILING` counts arms per unit. Swapping one key for another, or re-routing one to `unread` or `suite`,
+   passes. The owner's "only shrinks, becomes SQL" condition is not met.
+4. The parity routes are coarser than reported. "331 read by no seeder" is a default for anchors outside the plan's
+   table. The 142 owed keys share far fewer assertions, and some carry one that does not test them (A7.04's %ACV).
+5. The corrected hazard text says 8.09% is at the top of 5-8%. It is above 8%.
+
+**State:** the paid-date rule is off (`seed_costing.PAID_DATES_FROM_LEDGER`). None of the five is fixed.
+
+**Next, before U9:**
+1. Pin the owed arms by key and block re-routing.
+2. Settle the ledger's worst-days measure.
+3. Rerun the db tier, gates and baseline on current main.
+4. Correct the spec's U15 status and the 8.09% wording.
+
+---
+
 ## 2026-12-02: Old launch figures retired
 
 **Did:** Added ten tokens to `supersedes` for the old launch example. Closes the hold in the entry below. Vendored to lailara-website only.

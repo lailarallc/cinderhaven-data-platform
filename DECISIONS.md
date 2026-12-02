@@ -460,6 +460,10 @@ Each entry:
      why naming the missing row. That routing is a session call.
   - On the fork calls: the `memo_sha256` rename and the paid-date rule
     (`_ap_run`, the generator's rule) stand.
+- **Confirmed and corrected (2026-12-02):** the owner confirmed the four rulings directly on 2026-11-17, and the
+  freight and packaging routing to U9. Finding 1's "about 48" leaves out A10.07's y3 figure, 79, and was never
+  checked to be the same measure as the 164. Ruling 2's ceiling counts arms and does not pin them, so it does not
+  meet the condition. Both are open (HANDOFF 2026-12-02).
 - **The findings as raised** (kept for the record):
   - *The owed arms are pre-registered as assertions, not SQL.* Most read
     columns that do not exist yet (`raw.stores` has no banner or year;
