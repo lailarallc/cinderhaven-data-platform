@@ -918,8 +918,12 @@ supersedes:
   # allowlisted there (research notes only), not fixed.
   - {token: 'eight cost dimensions', reason: 'retired 8-dimension short-ship cost model (spelled-out form); replaced 2026-06-14 by the 4-dimension model'}
   - {token: '$19.6M', reason: 'retired defect-SKU TTM rendering; current revenue.defect_sku_ttm = $19,487,913.16 ($19.5M)'}
-  - {token: '$1.4M–$3.1M', reason: 'retired thesis range (en-dash form); superseded 2026-06-14, current range $1.4M–$2.3M/yr'}
+  - {token: '$1.4M–$3.1M', reason: 'retired thesis range (en-dash form); superseded 2026-06-14, current range $508K-$674K a year'}
   - {token: '$1.4M-$3.1M', reason: 'retired thesis range (ASCII-hyphen form of the same range)'}
+  - {token: '$1.4M–$2.3M', reason: 'retired thesis range (en-dash form); superseded 2026-12-01 by $508K-$674K a year (ten decisions, three costed)'}
+  - {token: '$1.4M-$2.3M', reason: 'retired thesis range (ASCII-hyphen form); current $508K-$674K a year'}
+  - {token: '$1.4M to $2.3M', reason: 'retired thesis range (prose form); current $508K-$674K a year'}
+  - {token: '$1.4 million and $2.3 million', reason: 'retired thesis range (spelled-out form); current $508K-$674K a year'}
   - {token: '$1.65M', reason: 'retired deduction-backlog rendering (old copy → now $1.35M). NB: rounds the LIVE trade.structural_allowance.cy2025 ($1,653,699.53) — a legitimate structural-allowance rendering must use the full figure or be allowlisted.'}
   - {token: '$228,845', reason: 'retired retailer-chargeback annual figure; current cy2025 retailer chargeback amount is $134,314.20'}
   - {token: '83 cents arrived', reason: 'retired lifecycle rendering (the-ten-decisions/contract-to-cash "83 cents arrived"); current is 87¢. Scoped to the full phrase so it does NOT collide with the LIVE bare "83 cents" DTC-margin figure in channel-profitability-analysis.'}
