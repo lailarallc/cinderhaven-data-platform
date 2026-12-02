@@ -956,10 +956,44 @@ Each entry:
 - **Done:** invariant 10 keys each bad line by order and SKU. One ledger row cannot answer two lines, and a row with
   no cause answers none. The message says whether the price is a stale one. U7's pre-registered check got stricter;
   nothing was loosened. The plan's U9 and U10 carry the ruling.
-- **Not settled:** no row is *the* pricing-error rate, and the signed rows do not say whose file is stale. The open
-  points and the spec entry are `spec:DECISIONS.md#stale-price-mechanism`. No value is chosen here.
-- **U7 still waits on U19:** `tests/fixtures/name_scan/published_pages.yml` does not exist on any branch (name-scan),
-  and price-point-architecture's Test A fix is not merged; its issue 1 is open (pre-registered gates).
+- ~~**Not settled:** no row is *the* pricing-error rate, and the signed rows do not say whose file is stale. The open
+  points and the spec entry are `spec:DECISIONS.md#stale-price-mechanism`. No value is chosen here.~~ Settled the same
+  day: two mechanisms, next entry.
+- ~~**U7 still waits on U19:** `tests/fixtures/name_scan/published_pages.yml` does not exist on any branch (name-scan),
+  and price-point-architecture's Test A fix is not merged; its issue 1 is open (pre-registered gates).~~ Built here;
+  next entry.
+
+### 2026-12-02 — Two stale-price mechanisms; U7 builds U19's pieces itself (owner)
+
+- **Two mechanisms (owner).** A stale price has two causes with opposite results, so each is its own ledger cause.
+  - *The company's own file is stale* (`stale_price_own_file`): at A6.04's 2% system drift the brand bills the old
+    price. It underbills. Lost revenue, one ledger row, no deduction. U9 writes it.
+  - *The retailer's file is stale* (`stale_price_retailer_file`): after A3.22's increases the PO carries the old price,
+    the invoice the new one, and the retailer short-pays the difference: a pricing_error deduction. U10 writes it, at
+    the rate its start ruling sets (A3.21 against A4.05).
+  - `tests/price_invariants.py` tells them apart by PO price, invoice price and deduction. A crossed pair fails.
+  - *Conflict, for the owner's signature:* signed A10.17 says "PRICING_ERROR IS TIER CONFUSION ALONE".
+- **U19's pieces (owner: "don't wait for someone else to deliver").** `published_pages.yml` is built from the deployed
+  routes (`scripts/build_published_pages.py`). price-point-architecture's Test A fix is merged (its main 777c264).
+- **Competitor names (owner): hashes only.** competitive-shelf-intelligence's 19 hashed names, plus
+  price-point-architecture's scraped brands, all six already on that list. No name was typed or printed. Each entry is
+  SHA-256 over a salt and the plain SHA-256, so both sources share one form.
+- **Calls made here (autonomy rule, for review):**
+  - Test A runs from its own detached checkout, `price-point-architecture-gate`, so another session cannot move it.
+  - A `pages` test marker: tests that open live pages run by name only, never in CI's fast tier.
+  - "Target" and "Sprouts" count as retailers only beside a retail word; Amazon counts as a retailer.
+  - `sql/canonical_gather.sql` sums read the new channels (N37, N22). Production lacks those tables until U12, so
+    `verify-production-figures.yml` reads each as empty through `scripts/gather_without.py`, which refuses any other
+    table. U12 removes it.
+  - Subscription orders are compared at the whole number nearest group 8's yearly count.
+- **Costing finding, for the owner.** The owner's check 1 (goods billed = COGS + change in inventory at cost) does not
+  close in today's world: all 50 SKUs are short, 439,141 units in all, and goods billed are $1.45M under COGS plus
+  closing stock ($37.55M against $36.91M + $2.09M). Production runs follow the shelf-scan demand curve while COGS
+  follows shipments. U9 regenerates costing; `test_costing_reconciliation.py` is red until it closes. The 2% band in
+  `test_costing_integrity.sql` stays the seed gate until then, because an always-red line there would fail every seed.
+- **Not done in this change:** canon queries on N8's chargeback keys. No canon figure reads them, they are empty until
+  U11, and production lacks the columns until U12, so U12 adds them with its rebuild. The bands restated from 30 seeds. The fees check (check 2) is measured at each seed from
+  here (`tests/test_supplier_fees.sql`); its band, and the dispute-recovery band, come from the next 30-seed run.
 
 ## Visualization
 

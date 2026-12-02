@@ -60,6 +60,9 @@ MEASURES: dict[str, tuple[str, str]] = {
                           (select sum(units_basis * manufactured_cost_per_unit)
                            from costing.fct_product_costs) as cogs)
         select 'all', (invoices - cogs) / nullif(cogs, 0), -0.02, 0.02 from t"""),
+    "supplier_fees_vs_goods": ("tests/test_supplier_fees.sql", """
+        select 'all', (sum(invoice_amount) - sum(goods_amount)) / nullif(sum(goods_amount), 0), -0.02, 0.02
+        from costing.fct_supplier_invoices"""),
 }
 
 

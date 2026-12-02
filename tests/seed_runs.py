@@ -364,7 +364,7 @@ def _repeat_gate() -> Gate:
 #: What a rebuild and its gates read; uncommitted edits here would make saved
 #: seeds and later seeds come from different trees.
 RUN_INPUTS = ("generation", "sql", "cinderhaven", "orchestration", "tests/harness.py", "tests/seed_runs.py",
-              "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/band_measures.py",
+              "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/test_supplier_fees.sql", "tests/band_measures.py",
               "tests/truth_store.py")
 
 

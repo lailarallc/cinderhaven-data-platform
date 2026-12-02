@@ -10,7 +10,9 @@ Arms run here, each a failure when it does not hold:
   3. Every cited file:line exists in the repo's working copy and names the table it is cited for. A repo with no
      working copy under the fleet root fails by name.
   4. Every canon key the map's "## Canon keys read" lists exists in this repo's reference/canonical_values.json.
-  5. With --warehouse: every listed read and field resolves in the harness instance's information_schema, or is on
+  5. The page population the name scan reads (tests/fixtures/name_scan/published_pages.yml) names the list's repos in
+     the list's classes, both ways. scripts/build_published_pages.py writes it.
+  6. With --warehouse: every listed read and field resolves in the harness instance's information_schema, or is on
      the map's break list (field `-` for the whole table) with its reader and U12 repoint; and every break-list
      entry is a table row the instance really breaks, so a fixed read cannot stay listed.
 
@@ -18,8 +20,6 @@ The warehouse arm connects to the harness's local test instance only, through te
 scripts/prod_guard.py; it takes no DSN, so it cannot be pointed at production (owner, 2026-11-14: production only
 through the cinderhaven_ci_reader workflow). Without --warehouse it reads code and the vendored canon only, and says
 the warehouse went unchecked.
-
-Not built yet: the page-population arm.
 
     python scripts/check_read_map.py [--read-map PATH] [--fleet-root DIR] [--canon PATH] [--warehouse]
 """
@@ -31,10 +31,13 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 from check_export_allowlist import FLEET_ROOT, READ_MAP, find_repo
 
 ROOT = Path(__file__).resolve().parent.parent
 CANON = ROOT / "reference" / "canonical_values.json"
+POPULATION = ROOT / "tests" / "fixtures" / "name_scan" / "published_pages.yml"
 HEADER = "| Repo | Class | Status | Read | Fields | Where |"
 NONE = "—"
 CLASSES = "ABCD"
@@ -151,6 +154,15 @@ def check_canon(keys: list[tuple[str, str]], canon: dict) -> list[str]:
     return bad
 
 
+def check_population(population: list[dict], listed: dict[str, str]) -> list[str]:
+    pages = {e["repo"]: e["class"] for e in population}
+    bad = [f"{r}: in the map's list, missing from the page population" for r in sorted(set(listed) - set(pages))]
+    bad += [f"{r}: in the page population, missing from the map's list" for r in sorted(set(pages) - set(listed))]
+    bad += [f"{r}: class {listed[r]} in the map's list, {pages[r]} in the page population"
+            for r in sorted(set(listed) & set(pages)) if listed[r] != pages[r]]
+    return bad
+
+
 BREAK_HEADER = "| Repo | Read | Field | Broken by | U12 repoint |"
 
 
@@ -214,11 +226,12 @@ def load_catalog() -> dict[tuple[str, str], set[str]]:
     return out
 
 
-def check(read_map: Path, fleet_root: Path, canon_path: Path,
+def check(read_map: Path, fleet_root: Path, canon_path: Path, population: Path,
           catalog: dict[tuple[str, str], set[str]] | None = None) -> list[str]:
     text = read_map.read_text(encoding="utf-8")
     rows, bad = parse_table(text)
     bad += check_classes(rows, parse_list(text))
+    bad += check_population(yaml.safe_load(population.read_text(encoding="utf-8"))["pages"], parse_list(text))
     bad += check_where(rows, fleet_root)
     bad += check_canon(canon_keys(text), json.loads(canon_path.read_text(encoding="utf-8")))
     if catalog is not None:
@@ -232,17 +245,18 @@ def main(argv: list[str]) -> int:
     p.add_argument("--read-map", type=Path, default=READ_MAP)
     p.add_argument("--fleet-root", type=Path, default=FLEET_ROOT)
     p.add_argument("--canon", type=Path, default=CANON)
+    p.add_argument("--population", type=Path, default=POPULATION)
     p.add_argument("--warehouse", action="store_true", help="also resolve every read in the harness instance")
     args = p.parse_args(argv)
-    for path in (args.read_map, args.canon):
+    for path in (args.read_map, args.canon, args.population):
         if not path.is_file():
             print(f"not found: {path}", file=sys.stderr)
             return 2
     catalog = load_catalog() if args.warehouse else None
-    failures = check(args.read_map, args.fleet_root, args.canon, catalog)
-    arms = "table, classes, file:line, canon keys"
+    failures = check(args.read_map, args.fleet_root, args.canon, args.population, catalog)
+    arms = "table, classes, file:line, canon keys, page population"
     arms += ", warehouse (harness instance)" if args.warehouse else "; warehouse NOT checked (pass --warehouse)"
-    print(f"read map: {args.read_map}\narms run: {arms}; page population not built")
+    print(f"read map: {args.read_map}\narms run: {arms}")
     print(f"{len(failures)} finding(s)")
     for f in failures:
         print(f"  FAIL {f}")

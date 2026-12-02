@@ -1,0 +1,978 @@
+# The name-scan's page population. Built from the deployed routes by scripts/build_published_pages.py;
+# do not hand-edit. `r7`: renders retailer-attributed deductions, chargebacks or discrepancies.
+pages:
+- repo: MsShawnP
+  class: C
+  r7: false
+  no_page: the GitHub profile README; no fleet-built page
+- repo: channel-profitability-analysis
+  class: B
+  r7: true
+  hosts:
+  - host: channels.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+- repo: chargeback-prediction-model
+  class: B
+  r7: true
+  hosts:
+  - host: chargeback.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+- repo: cinderhaven-promo-response
+  class: C
+  r7: false
+  no_page: a Python package, private; its estimates publish through Lift Math
+- repo: competitive-shelf-intelligence
+  class: C
+  r7: false
+  hosts:
+  - host: competitive.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+- repo: contract-to-cash
+  class: B
+  r7: true
+  hosts:
+  - host: cash.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .recharts-label
+      verdicts:
+      - '[class*=''hero'']'
+      - '[class*=''headline'']'
+- repo: cost-of-saying-yes
+  class: C
+  r7: false
+  hosts:
+  - host: launch-cost.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .js-plotly-plot .annotation-text
+      - '[class*=''chart-title'']'
+      verdicts:
+      - '[class*=''verdict'']'
+      - '[class*=''headline'']'
+- repo: data-differences-tool
+  class: D
+  r7: false
+  hosts:
+  - host: diff.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+- repo: decompose-sales-penetration
+  class: C
+  r7: false
+  hosts:
+  - host: decompose.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .gtitle
+      - .js-plotly-plot .annotation-text
+      verdicts:
+      - '[class*=''verdict'']'
+      - '[class*=''headline'']'
+- repo: dimension-weight-integrity
+  class: B
+  r7: false
+  hosts:
+  - host: dimensions.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''hero'']'
+- repo: doormath-sales-penetration
+  class: C
+  r7: false
+  hosts:
+  - host: doormath.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .gtitle
+      - .js-plotly-plot .annotation-text
+      verdicts:
+      - '[class*=''hero'']'
+      - '[class*=''headline'']'
+- repo: edi-preflight
+  class: C
+  r7: false
+  hosts:
+  - host: edi.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''hero'']'
+- repo: edi-reconciliation-tool
+  class: B
+  r7: false
+  hosts:
+  - host: reconcile.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''hero'']'
+    - path: /catalog
+      chart_titles: []
+      verdicts: []
+    - path: /lifecycle
+      chart_titles: []
+      verdicts: []
+- repo: gtin-validator
+  class: C
+  r7: false
+  hosts:
+  - host: gtin.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''hero'']'
+- repo: internal-data-anonymizer
+  class: D
+  r7: false
+  no_page: a command-line package; no deployed page
+- repo: item-setup-form-preflight
+  class: C
+  r7: false
+  hosts:
+  - host: preflight.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+    - path: /case-study
+      chart_titles: []
+      verdicts: []
+    - path: /schema-diff
+      chart_titles: []
+      verdicts: []
+- repo: lailara-website
+  class: C
+  r7: false
+  hosts:
+  - host: lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+    - path: /about
+      chart_titles: []
+      verdicts: []
+    - path: /blog
+      chart_titles: []
+      verdicts: []
+    - path: /blog/1worldsync-data-pool
+      chart_titles: []
+      verdicts: []
+    - path: /blog/1worldsync-solution-center
+      chart_titles: []
+      verdicts: []
+    - path: /blog/1worldsync-subscription-fees-cost
+      chart_titles: []
+      verdicts: []
+    - path: /blog/amazon-vendor-central-vs-seller-central
+      chart_titles: []
+      verdicts: []
+    - path: /blog/capital-allocation-analysis-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/channel-contribution-after-deductions
+      chart_titles: []
+      verdicts: []
+    - path: /blog/channel-profitability-cost-waterfall
+      chart_titles: []
+      verdicts: []
+    - path: /blog/chargeback-prediction-specialty-food
+      chart_titles: []
+      verdicts: []
+    - path: /blog/circana-vs-nielsen-vs-iri
+      chart_titles: []
+      verdicts: []
+    - path: /blog/co-manufacturer-vs-co-packer
+      chart_titles: []
+      verdicts: []
+    - path: /blog/co-packer-agreement-food-brand
+      chart_titles: []
+      verdicts: []
+    - path: /blog/contract-to-cash-revenue-lifecycle-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/costco-supplier-food-safety-requirements
+      chart_titles: []
+      verdicts: []
+    - path: /blog/cpg-channel-profitability-analysis
+      chart_titles: []
+      verdicts: []
+    - path: /blog/cpg-demand-forecasting-small-brand
+      chart_titles: []
+      verdicts: []
+    - path: /blog/cpg-demand-planning-software
+      chart_titles: []
+      verdicts: []
+    - path: /blog/cpg-edi-guide
+      chart_titles: []
+      verdicts: []
+    - path: /blog/cpg-gross-to-net-margin-analysis
+      chart_titles: []
+      verdicts: []
+    - path: /blog/cpg-sku-rationalization-portfolio-audit
+      chart_titles: []
+      verdicts: []
+    - path: /blog/cpg-supply-chain-data-quality-audit
+      chart_titles: []
+      verdicts: []
+    - path: /blog/data-anonymization-portfolio-use
+      chart_titles: []
+      verdicts: []
+    - path: /blog/data-differences-comparison-tool
+      chart_titles: []
+      verdicts: []
+    - path: /blog/data-hygiene
+      chart_titles: []
+      verdicts: []
+    - path: /blog/data-standards-cheat-sheet-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/direct-store-delivery-vs-warehouse-distribution
+      chart_titles: []
+      verdicts: []
+    - path: /blog/distribution-penetration-tracking-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/edi-810-invoice-deductions
+      chart_titles: []
+      verdicts: []
+    - path: /blog/edi-812-credit-debit-adjustment
+      chart_titles: []
+      verdicts: []
+    - path: /blog/edi-852-product-activity-data
+      chart_titles: []
+      verdicts: []
+    - path: /blog/edi-856-asn-errors
+      chart_titles: []
+      verdicts: []
+    - path: /blog/edi-compliance-retail-routing-guide
+      chart_titles: []
+      verdicts: []
+    - path: /blog/edi-reconciliation-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/edlp-vs-high-low-pricing
+      chart_titles: []
+      verdicts: []
+    - path: /blog/food-broker-commission-structure-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/food-broker-cpg-management
+      chart_titles: []
+      verdicts: []
+    - path: /blog/fractional-operations-for-cpg-brands
+      chart_titles: []
+      verdicts: []
+    - path: /blog/fsma-204-traceability-requirements
+      chart_titles: []
+      verdicts: []
+    - path: /blog/ga4-data-driven-attribution-vs-last-click
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gdsn-attribute-errors-retailer-rejection
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gdsn-attribute-list-food
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gdsn-guide-food-industry
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gs1-128-shipping-label
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gs1-128-shipping-label-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gs1-case-label-requirements
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gs1-sunrise-2027-requirements
+      chart_titles: []
+      verdicts: []
+    - path: /blog/gtin-verification
+      chart_titles: []
+      verdicts: []
+    - path: /blog/how-to-calculate-share-of-shelf
+      chart_titles: []
+      verdicts: []
+    - path: /blog/how-to-dispute-a-retailer-deduction
+      chart_titles: []
+      verdicts: []
+    - path: /blog/how-to-scale-into-whole-foods-data-requirements
+      chart_titles: []
+      verdicts: []
+    - path: /blog/kehe-deductions-explained
+      chart_titles: []
+      verdicts: []
+    - path: /blog/kroger-deduction-codes-explained
+      chart_titles: []
+      verdicts: []
+    - path: /blog/monday-morning-report-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/netsuite-for-cpg-companies
+      chart_titles: []
+      verdicts: []
+    - path: /blog/otif-compliance-specialty-food
+      chart_titles: []
+      verdicts: []
+    - path: /blog/otif-penalties-fill-rate-gap
+      chart_titles: []
+      verdicts: []
+    - path: /blog/penetration-three-meanings-cpg-dashboards
+      chart_titles: []
+      verdicts: []
+    - path: /blog/post-audit-claims-retail-suppliers
+      chart_titles: []
+      verdicts: []
+    - path: /blog/private-label-vs-branded-products-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/process-hygiene
+      chart_titles: []
+      verdicts: []
+    - path: /blog/product-master-data-management-best-practices
+      chart_titles: []
+      verdicts: []
+    - path: /blog/product-master-data-model-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/production-demand-forecast-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/question-engine-cpg-analytics
+      chart_titles: []
+      verdicts: []
+    - path: /blog/rebate-processing-accuracy
+      chart_titles: []
+      verdicts: []
+    - path: /blog/recall-blast-radius-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/remittance-stub-parsing-deduction-recovery
+      chart_titles: []
+      verdicts: []
+    - path: /blog/retail-deduction-management
+      chart_titles: []
+      verdicts: []
+    - path: /blog/retail-readiness-launch-economics-specialty-food
+      chart_titles: []
+      verdicts: []
+    - path: /blog/retail-readiness-scorecard-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/retail-velocity-decision-tool
+      chart_titles: []
+      verdicts: []
+    - path: /blog/s-and-op-cpg-brand-financial-lever
+      chart_titles: []
+      verdicts: []
+    - path: /blog/sales-penetration-decomposition-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/scan-based-trading-vs-physical-inventory-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/short-ship-cost-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/slotting-fees-grocery-stores
+      chart_titles: []
+      verdicts: []
+    - path: /blog/spiff-payout-meaning
+      chart_titles: []
+      verdicts: []
+    - path: /blog/spinrate-scan-velocity-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/spins-data-vs-retail-link-comparison
+      chart_titles: []
+      verdicts: []
+    - path: /blog/sprouts-farmers-market-supplier-requirements
+      chart_titles: []
+      verdicts: []
+    - path: /blog/sps-commerce-vs-truecommerce
+      chart_titles: []
+      verdicts: []
+    - path: /blog/syndigo-vs-1worldsync
+      chart_titles: []
+      verdicts: []
+    - path: /blog/synthetic-data-for-business-intelligence
+      chart_titles: []
+      verdicts: []
+    - path: /blog/synthetic-data-worked-examples
+      chart_titles: []
+      verdicts: []
+    - path: /blog/ten-decisions-specialty-food-brand-operational-costs
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-deduction-process
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-promotion-management-process-flow-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-promotion-management-software
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-promotion-roi-calculator
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-spend-leakage-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-spend-optimization-small-brands
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-spend-reconciliation
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trade-spend-vs-marketing-spend
+      chart_titles: []
+      verdicts: []
+    - path: /blog/trial-vs-repeat-purchase-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/unfi-deduction-codes-explained
+      chart_titles: []
+      verdicts: []
+    - path: /blog/unfi-vs-kehe-item-data-requirements-comparison
+      chart_titles: []
+      verdicts: []
+    - path: /blog/units-per-store-per-week-cpg-benchmark
+      chart_titles: []
+      verdicts: []
+    - path: /blog/unsaleables-allowance-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/upspw-meaning
+      chart_titles: []
+      verdicts: []
+    - path: /blog/utm-parameters-generator
+      chart_titles: []
+      verdicts: []
+    - path: /blog/vendor-scorecard-metrics
+      chart_titles: []
+      verdicts: []
+    - path: /blog/voidfinder-out-of-stock-cpg
+      chart_titles: []
+      verdicts: []
+    - path: /blog/walmart-deduction-codes-explained
+      chart_titles: []
+      verdicts: []
+    - path: /blog/walmart-item-360-item-setup
+      chart_titles: []
+      verdicts: []
+    - path: /campaign-analytics
+      chart_titles: []
+      verdicts: []
+    - path: /contact
+      chart_titles: []
+      verdicts: []
+    - path: /deduction-scan
+      chart_titles: []
+      verdicts: []
+    - path: /deductions
+      chart_titles: []
+      verdicts: []
+    - path: /deductions/codes
+      chart_titles: []
+      verdicts: []
+    - path: /edi-checklist
+      chart_titles: []
+      verdicts: []
+    - path: /fsma-204
+      chart_titles: []
+      verdicts: []
+    - path: /gdsn
+      chart_titles: []
+      verdicts: []
+    - path: /gdsn/attributes
+      chart_titles: []
+      verdicts: []
+    - path: /gs1-sunrise-2027
+      chart_titles: []
+      verdicts: []
+    - path: /kits/case-labels
+      chart_titles: []
+      verdicts: []
+    - path: /kits/gtin-validator
+      chart_titles: []
+      verdicts: []
+    - path: /order
+      chart_titles: []
+      verdicts: []
+    - path: /practice
+      chart_titles: []
+      verdicts: []
+    - path: /rebate-data
+      chart_titles: []
+      verdicts: []
+    - path: /scorecard
+      chart_titles: []
+      verdicts: []
+    - path: /services
+      chart_titles: []
+      verdicts: []
+    - path: /snapshot
+      chart_titles: []
+      verdicts: []
+    - path: /standards
+      chart_titles: []
+      verdicts:
+      - '[class*=''callout'']'
+    - path: /start
+      chart_titles: []
+      verdicts: []
+    - path: /the-ten-decisions
+      chart_titles: []
+      verdicts: []
+    - path: /work
+      chart_titles: []
+      verdicts: []
+    - path: /work/campaign-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/channel-profitability
+      chart_titles: []
+      verdicts: []
+    - path: /work/chargeback-prediction-model
+      chart_titles: []
+      verdicts: []
+    - path: /work/competitive-shelf-intelligence
+      chart_titles: []
+      verdicts: []
+    - path: /work/decompose-sales-penetration
+      chart_titles: []
+      verdicts: []
+    - path: /work/fulfillment-otif
+      chart_titles: []
+      verdicts: []
+    - path: /work/lift-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/monday-morning-report
+      chart_titles: []
+      verdicts: []
+    - path: /work/payout-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/product-data-health-audit
+      chart_titles: []
+      verdicts: []
+    - path: /work/production-demand-sop
+      chart_titles: []
+      verdicts: []
+    - path: /work/question-engine
+      chart_titles: []
+      verdicts: []
+    - path: /work/remittance-stub-parsing
+      chart_titles: []
+      verdicts: []
+    - path: /work/retail-readiness-launch
+      chart_titles: []
+      verdicts: []
+    - path: /work/retail-readiness-scorecard
+      chart_titles: []
+      verdicts: []
+    - path: /work/sku-portfolio-audit
+      chart_titles: []
+      verdicts: []
+    - path: /work/slot-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/trade-promotion-leakage
+      chart_titles: []
+      verdicts: []
+    - path: /work/trade-spend-deduction-recovery
+      chart_titles: []
+      verdicts: []
+    - path: /work/trial-vs-repeat
+      chart_titles: []
+      verdicts: []
+    - path: /work/validation-pipeline-build
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/blast-radius
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/campaign-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/channel-profitability
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/chargeback-risk
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/competitive-shelf-intelligence
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/cost-of-saying-yes
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/data-debt-calculator
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/data-differences
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/data-hygiene-auditor
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/datascope
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/decompose
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/deduction-recovery
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/dimension-weight
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/door-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/edi-preflight
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/edi-reconciliation
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/gtin-validator
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/internal-data-anonymizer
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/item-setup-preflight
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/leaky-bucket
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/lift-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/monday-morning-report
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/otif-blind-spot
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/payout-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/product-data-health-audit
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/product-master
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/production-planner
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/question-engine
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/remittance-stub-parsing
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/retail-readiness-launch
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/sku-portfolio-audit
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/slot-math
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/spin-rate
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/trade-spend-leakage
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/void-finder
+      chart_titles: []
+      verdicts: []
+    - path: /work/videos/where-the-money-comes-from
+      chart_titles: []
+      verdicts: []
+    - path: /work/where-the-money-comes-from
+      chart_titles: []
+      verdicts: []
+- repo: monday-morning-report
+  class: C
+  r7: false
+  no_page: served by lailara-website at /work/monday-morning-report, in that entry
+- repo: otif-blind-spot
+  class: B
+  r7: true
+  hosts:
+  - host: otif.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''headline'']'
+- repo: price-point-architecture
+  class: A
+  r7: false
+  no_page: paused; nothing is built or deployed
+- repo: product-data-health-audit
+  class: B
+  r7: true
+  hosts:
+  - host: audit.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+    - path: /quarto/dashboard
+      chart_titles: []
+      verdicts: []
+    - path: /quarto/report
+      chart_titles: []
+      verdicts:
+      - '[class*=''callout'']'
+  - host: calculator.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+- repo: product-master-data-model
+  class: C
+  r7: false
+  hosts:
+  - host: master.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''callout'']'
+- repo: production-demand-forecast
+  class: A
+  r7: false
+  hosts:
+  - host: forecast.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+- repo: recall-blast-radius
+  class: C
+  r7: false
+  hosts:
+  - host: recall.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - '[class*=''chart-title'']'
+      verdicts:
+      - '[class*=''headline'']'
+- repo: remittance-stub-parsing
+  class: C
+  r7: false
+  hosts:
+  - host: remittance.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''hero'']'
+    - path: /explore
+      chart_titles: []
+      verdicts: []
+    - path: /report
+      chart_titles:
+      - '[class*=''chart-title'']'
+      verdicts: []
+    - path: /review
+      chart_titles: []
+      verdicts: []
+    - path: /tour
+      chart_titles: []
+      verdicts: []
+- repo: retail-readiness-scorecard
+  class: C
+  r7: false
+  hosts:
+  - host: readiness.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts: []
+- repo: retail-velocity-decision-tool
+  class: B
+  r7: true
+  hosts:
+  - host: velocity.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''hero'']'
+      - '[class*=''headline'']'
+- repo: retailer-deduction-recovery
+  class: B
+  r7: true
+  hosts:
+  - host: deductions.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''callout'']'
+      - '[class*=''hero'']'
+- repo: retailer-scorecard-renegotiation-simulator
+  class: B
+  r7: false
+  hosts:
+  - host: retailer-scorecard.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''hero'']'
+      - '[class*=''headline'']'
+- repo: short-ship-cost
+  class: B
+  r7: true
+  hosts:
+  - host: shortships.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - '[class*=''chartTitle'']'
+      - .recharts-label
+      verdicts:
+      - '[class*=''callout'']'
+- repo: sku-rationalization-framework
+  class: B
+  r7: false
+  hosts:
+  - host: sku.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - '[class*=''chart-title'']'
+      verdicts: []
+- repo: slotmath-fair-share
+  class: B
+  r7: false
+  hosts:
+  - host: slotmath.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - '[class*=''chart-title'']'
+      verdicts:
+      - '[class*=''verdict'']'
+      - '[class*=''hero'']'
+      - '[class*=''headline'']'
+- repo: spinrate-sales-penetration
+  class: A
+  r7: false
+  hosts:
+  - host: spinrate.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .gtitle
+      - .js-plotly-plot .annotation-text
+      verdicts:
+      - '[class*=''hero'']'
+      - '[class*=''headline'']'
+- repo: the-question-engine
+  class: A
+  r7: true
+  hosts:
+  - host: ask.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - '[class*=''chart-title'']'
+      verdicts:
+      - '[class*=''verdict'']'
+- repo: the-ten-decisions
+  class: C
+  r7: false
+  no_page: served by lailara-website at /the-ten-decisions, in that entry
+- repo: trade-spend-data-diagnostic
+  class: B
+  r7: true
+  no_page: a report repo; no deployed page (its README is on GitHub)
+- repo: trade-spend-leakage
+  class: B
+  r7: true
+  hosts:
+  - host: trade-spend.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .js-plotly-plot .annotation-text
+      verdicts: []
+- repo: trial-vs-repeat
+  class: C
+  r7: false
+  hosts:
+  - host: leakybucket.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .gtitle
+      - .js-plotly-plot .annotation-text
+      verdicts:
+      - '[class*=''verdict'']'
+      - '[class*=''headline'']'
+- repo: voidfinder
+  class: A
+  r7: false
+  hosts:
+  - host: voidfinder.lailarallc.com
+    routes:
+    - path: /
+      chart_titles:
+      - .gtitle
+      verdicts:
+      - '[class*=''callout'']'
+      - '[class*=''hero'']'
+      - '[class*=''headline'']'
+- repo: where-the-money-comes-from
+  class: B
+  r7: true
+  hosts:
+  - host: capital.lailarallc.com
+    routes:
+    - path: /
+      chart_titles: []
+      verdicts:
+      - '[class*=''callout'']'

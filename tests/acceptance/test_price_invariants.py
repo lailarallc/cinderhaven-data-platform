@@ -138,6 +138,55 @@ def test_10_a_price_never_on_file_is_not_called_stale():
     assert "a price never on file" in v.detail
 
 
+# ---------------------------------------------------------------- two stale-price mechanisms (owner, 2026-12-02)
+#: One increase: 5.00 to 5.25, in effect a year before W.
+RAISED = [("S1", "Kroger", date(2023, 1, 1), 5.0), ("S1", "Kroger", date(2024, 1, 1), 5.25)]
+
+
+def line(po=5.25, invoice=5.25, deducted=0.0, cause=None, on=W):
+    return pi.PricedLine("O1", "S1", "Kroger", on, po, invoice, 10, deducted, cause)
+
+
+def stale_problems(*lines):
+    return pi.stale_price_problems(lines, RAISED)
+
+
+def test_own_file_stale_underbills_and_its_row_answers_it():
+    assert stale_problems(line(po=5.0, invoice=5.0, cause=pi.OWN_FILE)) == []
+    assert stale_problems(line(po=5.25, invoice=5.0, cause=pi.OWN_FILE)) == []
+
+
+def test_retailer_file_stale_is_a_short_pay_and_its_row_answers_it():
+    assert stale_problems(line(po=5.0, deducted=2.5, cause=pi.RETAILER_FILE)) == []
+
+
+def test_a_line_at_the_price_in_effect_needs_no_row():
+    assert stale_problems(line()) == []
+
+
+@pytest.mark.parametrize("bad", [
+    line(po=5.0, invoice=5.0),                                        # underbilled, no row
+    line(po=5.0, invoice=5.0, cause=pi.RETAILER_FILE),                # underbilled, the other mechanism's row
+    line(po=5.0, invoice=5.0, cause="tier_confusion"),                # underbilled, another cause
+    line(po=5.0, invoice=5.0, cause=pi.OWN_FILE, deducted=2.5),       # an underbilling cannot be deducted
+    line(po=5.0, deducted=2.5),                                       # short-paid, no row
+    line(po=5.0, deducted=2.5, cause=pi.OWN_FILE),                    # short-paid, the other mechanism's row
+    line(po=5.0, cause=pi.RETAILER_FILE),                             # short-pay missing
+    line(po=5.0, deducted=9.0, cause=pi.RETAILER_FILE),               # short-pay of another size
+    line(cause=pi.OWN_FILE),                                          # a row on a line with nothing stale
+    line(cause=pi.RETAILER_FILE),
+    line(po=5.0, invoice=5.0, cause=pi.OWN_FILE, on=date(2023, 6, 1)),  # before any increase nothing is stale
+], ids=lambda x: f"po{x.po_price}-inv{x.invoice_price}-ded{x.deducted}-{x.cause}-{x.po_date}")
+def test_each_crossed_stale_price_case_fails(bad):
+    assert stale_problems(bad) != []
+
+
+def test_invariant_10_sees_only_the_own_file_mechanism():
+    # The retailer-file case is billed right, so invariant 10 cannot find it: the two need separate checks.
+    assert pi.inv10([("O1", "S1", "Kroger", W, 5.25)], RAISED) == []
+    assert fired(pi.inv10([("O1", "S1", "Kroger", W, 5.0)], RAISED)) == [10]
+
+
 def test_11_dtc_under_small_account_landed_fires():
     rows = [P(account="Shop", kind="small", landed_wholesale=7.2), P(account="DTC", kind="dtc", shelf=6.9)]
     assert fired(pi.inv11(rows)) == [11]

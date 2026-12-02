@@ -141,6 +141,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the name-scan reads commit messages since its base commit
 
       - uses: actions/setup-python@v5
         with:
@@ -157,7 +159,7 @@ jobs:
       # A skip fails the run (tests/skip_is_failure.py), so the Dagster guard
       # test runs rather than skipping.
       - name: Fast test tier
-        run: python -m pytest -m "not db and not windows"
+        run: python -m pytest -m "not db and not windows and not pages"
 
   # The owner's .ps1 scripts run in Windows PowerShell 5.1; their Docker probe is tested there.
   windows-ps1:

@@ -39,7 +39,8 @@ def resolve(ref: ExternalRef) -> Path:
     f = ref.repo / ref.path
     if not f.is_file():
         raise ExternalRefError(f"{ref.path} not found in {ref.repo}")
-    got = hashlib.sha256(f.read_bytes()).hexdigest()
+    # line ends normalized: a Windows checkout may hold CRLF for the same committed file
+    got = hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     if got != ref.sha256:
         raise ExternalRefError(f"{ref.path} sha256 {got}, pinned {ref.sha256}")
     return f

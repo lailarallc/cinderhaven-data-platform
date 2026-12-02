@@ -20,6 +20,11 @@ Rulings it follows:
 - Invariant 10 and stale prices (owner, 2026-12-02): a line at a superseded price is the registered mechanism, stale
   price on file after A3.22's increases. Each such line carries its own injection-ledger row with its cause; one row
   never answers two lines, and a row with a blank cause answers none.
+- Two stale-price mechanisms (owner, 2026-12-02), each a named cause, with opposite consequences. OWN_FILE: the
+  company's own price file is stale, so it invoices the old price. It underbills: lost revenue, no pricing_error
+  deduction. RETAILER_FILE: the retailer's file is stale after an increase, so the PO comes in at the old price, the
+  invoice carries the new one, and the retailer short-pays the difference as a pricing_error deduction. Invariant 10
+  sees only the first. `stale_price_problems` tells the two apart, and one's row never answers the other's line.
 """
 from __future__ import annotations
 
@@ -227,6 +232,52 @@ def inv10(invoices, history):
     return out
 
 
+OWN_FILE = "stale_price_own_file"
+RETAILER_FILE = "stale_price_retailer_file"
+
+
+@dataclass(frozen=True)
+class PricedLine:
+    """One order line. `po_price` is the price on the retailer's PO, `invoice_price` the one billed, and `deducted`
+    the pricing_error dollars the retailer took on the line. `cause` is its ledger row's cause, None with no row."""
+    line: str
+    sku: str
+    account: str
+    po_date: date
+    po_price: float
+    invoice_price: float
+    units: int
+    deducted: float = 0.0
+    cause: str | None = None
+
+
+def stale_price_problems(lines, history) -> list[str]:
+    """Each line against the mechanism its prices show. Stale means a price once on file that the one in effect
+    replaced and that is lower: A3.22 only raises prices, so a higher old price is not this mechanism."""
+    bad = []
+    for x in lines:
+        want = effective(history, x.sku, x.account, x.po_date)
+
+        def old(price):
+            return (want is not None and round(price, 2) < round(want, 2)
+                    and stale(price, history, x.sku, x.account, x.po_date))
+
+        shows = OWN_FILE if old(x.invoice_price) else (
+            RETAILER_FILE if old(x.po_price) and round(x.invoice_price, 2) == round(want, 2) else None)
+        at = f"{x.line} {x.sku} {x.account}"
+        if shows and x.cause != shows:
+            bad.append(f"{at}: prices show {shows}, ledger cause {x.cause or 'none'}")
+        if shows is None and x.cause in (OWN_FILE, RETAILER_FILE):
+            bad.append(f"{at}: ledger cause {x.cause}, and neither price is stale")
+        if shows == OWN_FILE and x.deducted:
+            bad.append(f"{at}: underbilled, yet a pricing_error deduction was taken")
+        if shows == RETAILER_FILE:
+            short = round((x.invoice_price - x.po_price) * x.units, 2)
+            if round(x.deducted, 2) != short:
+                bad.append(f"{at}: the short-pay is not (invoice price - PO price) x units")
+    return bad
+
+
 def inv11(rows):
     """DTC effective price >= small-account wholesale landed (unit + freight + handling), per SKU and week."""
     out = []
@@ -267,7 +318,10 @@ OWED = ("U9: the shelf series by banner and week (A3.08), with promo retail and 
         "U9: A3.06's per-banner bands and A3.05's distributor margins, read from the bundle",
         "U10/U11: the DTC effective price by SKU and week, after promotion and shipping",
         "U11: N37's small-account landed cost per unit (A3.17), and Amazon's listed price",
-        "U9/U10: one injection-ledger row with its cause per stale-price line, keyed by order and SKU (owner, 2026-12-02)",
+        "U9: stale_price_own_file, one injection-ledger row per underbilled line, keyed by order and SKU, at A6.04's "
+        "system price-file drift (owner, 2026-12-02)",
+        "U10: stale_price_retailer_file, the PO price beside the invoice price, its ledger row and its pricing_error "
+        "deduction; the rate is U10's start ruling (A3.21 against A4.05)",
         "U11: the ledger key of every other price violation, (invariant, sku, account, week), and the registered "
         "exception's")
 

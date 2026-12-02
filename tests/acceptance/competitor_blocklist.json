@@ -1,0 +1,67 @@
+{
+ "salt": "cinderhaven-name-scan-2026-12-02",
+ "form": "sha256(salt + sha256(normalized name))",
+ "entries": [
+  {
+   "hash": "1aa941fccf19d5fd708d5d45acd7910146c0228afa2bdea972926aeffb0c5acd"
+  },
+  {
+   "hash": "30a21c8c0d761f61d408cf2702b3e6e52b29a7a91eb0253ed9329e0259e66d70"
+  },
+  {
+   "hash": "3f71c025f975347b13f330daafd78f76e30d80dc86fdca995c996cf6f4ae7d31"
+  },
+  {
+   "hash": "47769cacbee5a0aa7a7ad418efbd7ffacb9f84104c258784cc5e735f308d6c29"
+  },
+  {
+   "hash": "50725bcf80f772a5a42b173a88cda4e803bf8dda6954fe6eade51ef5f32430c3"
+  },
+  {
+   "hash": "5484b99b4fbf15b9e2651502ef8e0d158235bf942b24024db68a6c3d07c3bd13"
+  },
+  {
+   "hash": "611c8d3817873a0423c4bb482123b7139142505048fd738b2e9b392a8d6246b2"
+  },
+  {
+   "hash": "6207c0cdd553c0623522f2dfee8ed8344dcffe04fb4cdd18ebd6c72551771da5"
+  },
+  {
+   "hash": "77ab3700584c894c0031c6385d5d3676480a8197f0a84c388081c87c00bde4c1"
+  },
+  {
+   "hash": "9121ab23c24ed8549e2cf6cb581429ac0171119f016267cfd89b391f7350402c"
+  },
+  {
+   "hash": "ad47c3f91b35eec19445cb584924d8e2e3c42d6c802fa87f73ce5ce3c666f995"
+  },
+  {
+   "hash": "b51aace356b27d3ee1d25ecac80408a5a2f9371d493d4bb3fed548258a50e42a"
+  },
+  {
+   "hash": "bf56b1acc384746ad50b7fdd02032e2c05bca2de6f091b48b0a0a29f36f8c20b"
+  },
+  {
+   "hash": "d8f2b06a4c96d5f0e883365dd83f21ac6a1db0b3faace8efadf89b80039a03c8"
+  },
+  {
+   "hash": "e7a37e097b13b76d217c2a502e98937b14b987882558fec868b3ecdb860110bd"
+  },
+  {
+   "hash": "eb19009383f97bb0316488f1078e120c7129e5bc7f4e375c7914ef604aa23115"
+  },
+  {
+   "hash": "ed55193fef45d3f12ebf0ec42a2cf1f33379d19fb0407f0a4fe8be3fc7fb975a"
+  },
+  {
+   "hash": "ef504bb4af0609409e77adfd0fbe4708b5af0a7bbbc793986967e7e67d22ae8d"
+  },
+  {
+   "hash": "f93795396dedb6ce16f4e9d944e89636349ec96e3ea7548aade92a20e478a61a"
+  },
+  {
+   "hash": "6ae7d23780a6f3cbdb81538699c8ec6fc6564d9b7963f57b43eaa673ab3ce47e",
+   "test": true
+  }
+ ]
+}

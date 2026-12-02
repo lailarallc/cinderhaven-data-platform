@@ -1,4 +1,4 @@
-.PHONY: check-canonical harness-env harness-db seed build rebuild test test-db test-acceptance test-seeds
+.PHONY: check-canonical harness-env harness-db seed survivability build rebuild test test-db test-acceptance test-seeds
 
 check-canonical:
 	python scripts/check_canonical.py
@@ -17,6 +17,12 @@ harness-db: harness-env
 # the full dbt build. CINDERHAVEN_RUN_SEED picks the world; 0 is today's.
 seed:
 	python tests/harness.py seed
+	-$(MAKE) survivability
+
+# After every seed (plan U7). Red by design until U11; the leading '-' above keeps
+# a red check from failing the seed until then, and U11 removes it.
+survivability:
+	python -m pytest -m db tests/acceptance/test_survivability.py
 
 build:
 	python tests/harness.py build

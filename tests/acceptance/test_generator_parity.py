@@ -90,7 +90,7 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 8, "U9": 86, "U10": 43, "U13": 5}
+OWED_CEILING = {"U7": 0, "U9": 86, "U10": 43, "U13": 5}
 
 
 def test_the_owed_arms_only_shrink():
@@ -100,7 +100,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 142  # contract: not a registry value -- U15's owed-arm total
+    assert sum(OWED_CEILING.values()) == 134  # contract: not a registry value -- U15's 142, less U7's eight
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -217,6 +217,101 @@ def test_one_invoice_paid_a_day_off_the_ledger_fails_the_arm(bundle):
     i, d, due, paid, *rest = rows[57]
     rows[57] = (i, d, due, paid + timedelta(1), *rest)
     assert any(p.startswith(f"{i}:") for p in paid_date_problems(bundle, rows))
+
+# ---------------------------------------------------------------- U7's exact arms on U8's tables (red until U10, U13)
+YEARS = (2023, 2024, 2025)
+#: group 9's component name -> raw.amazon_fees.fee_type
+FEE_TYPES = {"referral": "referral", "fulfilment": "fba_fulfillment", "returnless": "returnless_refund",
+             "storage": "storage", "inbound": "inbound_placement", "advertising": "advertising", "plan": "selling_plan"}
+FEES = ("group9_ledger", "A9.01", "marketplace_fees(t)'s seven components by year, $M")
+OWN_SITE = ("group8_dtc", "A8.02", "A8.02's own-site orders: one-time, S&S, then total, the row and group 8's doc")
+
+
+def cents(dollars) -> int:
+    return round(float(dollars) * 100)
+
+
+def fee_problems(bundle, got: dict) -> list[str]:
+    """got: {(year, fee_type): dollars}. Every component of every year, to the cent, and no other fee row."""
+    parts = bundle.printed(*FEES)
+    assert set(parts) == set(FEE_TYPES), "group 9's fee components changed"
+    want = {(y, FEE_TYPES[k]): v * 1e6 for k, vs in parts.items() for y, v in zip(YEARS, vs)}
+    return sorted(f"{k}: {got.get(k)} against {want.get(k)}" for k in set(want) | set(got)
+                  if k not in want or k not in got or cents(got[k]) != cents(want[k]))
+
+
+def small_account_problems(bundle, got: dict) -> list[str]:
+    """got: {year: dollars}. A5.38's small-account share of wholesale on A1.01's ladder, to the cent."""
+    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    want = {y: c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")["small"][t] / 100.0 * 1e6 for t, y in enumerate(YEARS)}
+    return sorted(f"{y}: {got.get(y)} against {want.get(y)}" for y in set(want) | set(got)
+                  if y not in want or y not in got or cents(got[y]) != cents(want[y]))
+
+
+def order_type_problems(bundle, got: dict) -> list[str]:
+    """got: {(year, 'one_time' | 'subscription'): orders}, each the whole number nearest group 8's count."""
+    v = bundle.printed(*OWN_SITE)
+    want = {(y, kind): round(v[3 * k + t]) for k, kind in enumerate(("one_time", "subscription"))
+            for t, y in enumerate(YEARS)}
+    return sorted(f"{k}: {got.get(k)} against {want.get(k)}" for k in set(want) | set(got) if want.get(k) != got.get(k))
+
+
+def _grouped(db, sql):
+    with db.cursor() as cur:
+        cur.execute(sql)
+        return cur.fetchall()
+
+
+def test_a_fee_a_cent_off_a_missing_one_and_an_extra_one_each_fail(bundle):
+    good = {(y, FEE_TYPES[k]): v * 1e6 for k, vs in bundle.printed(*FEES).items() for y, v in zip(YEARS, vs)}
+    assert fee_problems(bundle, good) == []
+    k = (2024, "storage")
+    assert fee_problems(bundle, {**good, k: good[k] + 0.011})
+    assert fee_problems(bundle, {x: v for x, v in good.items() if x != k})
+    assert fee_problems(bundle, {**good, (2024, "late_fee"): 1.0})
+
+
+def test_an_empty_or_moved_small_account_channel_fails(bundle):
+    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    good = {y: c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")["small"][t] / 100.0 * 1e6 for t, y in enumerate(YEARS)}
+    assert small_account_problems(bundle, good) == []
+    assert small_account_problems(bundle, {}) and small_account_problems(bundle, {**good, 2025: good[2025] + 1})
+
+
+def test_an_order_moved_between_the_types_fails(bundle):
+    v = bundle.printed(*OWN_SITE)
+    good = {(y, kind): round(v[3 * k + t]) for k, kind in enumerate(("one_time", "subscription"))
+            for t, y in enumerate(YEARS)}
+    assert order_type_problems(bundle, good) == []
+    a, b = (2024, "one_time"), (2024, "subscription")
+    assert order_type_problems(bundle, {**good, a: good[a] - 1, b: good[b] + 1})
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_amazons_fee_rows_equal_group_9s_components(db, bundle):
+    rows = _grouped(db, "SELECT extract(year FROM fee_date)::int, fee_type, sum(amount) FROM raw.amazon_fees "
+                        "GROUP BY 1, 2")
+    assert rows, "not yet generated: raw.amazon_fees (U13)"
+    assert fee_problems(bundle, {(y, t): v for y, t, v in rows}) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_small_account_gross_equals_the_ladder(db, bundle):
+    rows = _grouped(db, "SELECT extract(year FROM po_date)::int, sum(total_value) FROM raw.small_account_orders GROUP BY 1")
+    assert rows, "not yet generated: raw.small_account_orders (U13)"
+    assert small_account_problems(bundle, dict(rows)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
+    rows = _grouped(db, "SELECT extract(year FROM created_at)::int, CASE WHEN subscription_id IS NULL THEN 'one_time' "
+                        "ELSE 'subscription' END, count(*) FROM raw.shopify_orders "
+                        "WHERE created_at::date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
+    assert any(k == "subscription" for _, k, _ in rows), "not yet generated: subscription orders (U10)"
+    assert order_type_problems(bundle, {(y, k): n for y, k, n in rows}) == []
 
 
 # ---------------------------------------------------------------- characterization (U15 step 5)

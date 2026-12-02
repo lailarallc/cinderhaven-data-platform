@@ -2709,57 +2709,36 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A11.22|A11.22's referral blended over A11.03's mix, $K": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A11.25|A11.25 revenue test, 2024 gross $M": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A11.30|A11.30's ACoS point": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A11.31|A11.31's FBA fulfilment at the non-peak rate, which the row publishes beside it": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A11.31|A11.31's fee a jar against A3.18's price, and its share of it, the plausibility anchor": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A11.31|A11.31's fee a jar, weighted over A11.03's mix": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A11.31|A11.31's three pack fees, single / 2-pack / 3-pack": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A11.31|A8.13's own-site 3PL on a one-time order and a jar, and A8.12's y1 parcel rate, in A11.31's plausibility anchor": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A11.32|A11.32 on the P&L's basis, by window year": {
   "route": "unread",
@@ -2931,11 +2910,8 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A9.01|marketplace_fees(t)'s seven components by year, $M": {
-  "assertion": "N22's fee rows by year and fee type equal group 9's seven marketplace_fees(t) components, to the cent (U7 writes the arm on U8's N22 table; U13 writes the rows)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U7"
+  "route": "arm",
+  "test": "test_amazons_fee_rows_equal_group_9s_components"
  },
  "group9_ledger|printed|A9.01|the Amazon parcel carved out of the freight line": {
   "route": "unread",

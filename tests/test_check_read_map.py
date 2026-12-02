@@ -57,12 +57,27 @@ def _fleet(tmp_path: Path) -> Path:
     return fleet
 
 
-def _run(tmp_path: Path, text: str = MAP, canon: dict = CANON, catalog: dict | None = None) -> list[str]:
+PAGES = "pages:\n- {repo: live-repo, class: A}\n- {repo: print-repo, class: C}\n"
+
+
+def _run(tmp_path: Path, text: str = MAP, canon: dict = CANON, catalog: dict | None = None,
+         pages: str = PAGES) -> list[str]:
     m = tmp_path / "map.md"
     m.write_text(text, encoding="utf-8")
     c = tmp_path / "canon.json"
     c.write_text(json.dumps(canon), encoding="utf-8")
-    return crm.check(m, _fleet(tmp_path), c, catalog)
+    pop = tmp_path / "pages.yml"
+    pop.write_text(pages, encoding="utf-8")
+    return crm.check(m, _fleet(tmp_path), c, pop, catalog)
+
+
+@pytest.mark.parametrize("pages,expect", [
+    (PAGES.replace("- {repo: print-repo, class: C}\n", ""), "print-repo: in the map's list, missing from the page"),
+    (PAGES + "- {repo: ghost-repo, class: C}\n", "ghost-repo: in the page population, missing from the map's list"),
+    (PAGES.replace("class: C", "class: B"), "print-repo: class C in the map's list, B in the page population"),
+])
+def test_the_page_population_arm_fails_both_ways(tmp_path, pages, expect):
+    assert any(expect in f for f in _run(tmp_path, pages=pages))
 
 
 def test_the_break_anchor_is_unique():

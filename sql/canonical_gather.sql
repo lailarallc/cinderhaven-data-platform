@@ -43,9 +43,13 @@ UNION ALL
 SELECT 'revenue.wholesale_distributor.'||p.period||'|'||COALESCE(SUM(o.total_value),0)::numeric(16,2)
 FROM p LEFT JOIN raw.distributor_orders o ON o.po_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
+SELECT 'revenue.wholesale_small.'||p.period||'|'||COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)::numeric(16,2)
+FROM p
+UNION ALL
 SELECT 'revenue.b2b_invoiced.'||p.period||'|'||(
   COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-+ COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0))::numeric(16,2)
++ COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
++ COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0))::numeric(16,2)
 FROM p
 UNION ALL
 SELECT 'revenue.dtc_gross.'||p.period||'|'||COALESCE(SUM(o.total),0)::numeric(16,2)
@@ -54,7 +58,9 @@ UNION ALL
 SELECT 'revenue.combined_invoiced.'||p.period||'|'||(
   COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
 + COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-+ COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0))::numeric(16,2)
++ COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0)
++ COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
++ COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN p.d0 AND p.d1),0))::numeric(16,2)
 FROM p
 UNION ALL
 SELECT 'revenue.gross_payments_retailer.'||p.period||'|'||COALESCE(SUM(r.gross_amount),0)::numeric(16,2)
@@ -140,14 +146,18 @@ SELECT 'margin.loaded_actual_pct.'||p.period||'|'||ROUND(100.0*(1 -
    COALESCE((SELECT SUM(units_basis*fully_loaded_cost_per_unit) FROM costing.fct_product_costs WHERE cost_period BETWEEN p.d0 AND p.d1),0)
  / NULLIF(COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
         + COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-        + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0),0)),2)::text
+        + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN p.d0 AND p.d1),0),0)),2)::text
 FROM p
 UNION ALL
 SELECT 'margin.loaded_standard_pct.'||p.period||'|'||ROUND(100.0*(1 -
    COALESCE((SELECT SUM(units_basis*loaded_cost_at_standard) FROM costing.fct_product_costs WHERE cost_period BETWEEN p.d0 AND p.d1),0)
  / NULLIF(COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
         + COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-        + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0),0)),2)::text
+        + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN p.d0 AND p.d1),0),0)),2)::text
 FROM p
 UNION ALL
 SELECT 'margin.ppv_pct_of_standard.'||p.period||'|'||ROUND(100.0*
@@ -422,7 +432,7 @@ UNION ALL SELECT 'fulfillment.shipments.all_retailers_full_corpus|'||n_all::text
 -- cross-channel deduction backlog and count (int_all_deductions, as
 -- retailer-deduction-recovery prints them), and the payment lifecycle in
 -- cents per invoiced dollar (net / gross remitted x100; retailer,
--- distributor, and the two combined). Each data_windows row count is also
+-- distributor, and wholesale: both plus the small accounts). Each data_windows row count is also
 -- a figure: verify_canonical.py reads it from that table's window line as
 -- rows.<table>.all_time.
 SELECT 'deductions.retailer_total.all_time|'||(SELECT SUM(amount) FROM raw.retailer_deductions)::numeric(16,2)
@@ -440,8 +450,10 @@ SELECT 'lifecycle.distributor_cents_per_dollar.all_time|'||
   (SELECT ROUND(100.0 * SUM(net_amount) / SUM(gross_amount), 2) FROM public_marts.fct_distributor_payments)::text
 UNION ALL
 SELECT 'lifecycle.wholesale_cents_per_dollar.all_time|'||(SELECT ROUND(100.0 *
-  ((SELECT SUM(net_amount) FROM public_marts.fct_retailer_payments) + (SELECT SUM(net_amount) FROM public_marts.fct_distributor_payments))
-  / ((SELECT SUM(gross_amount) FROM public_marts.fct_retailer_payments) + (SELECT SUM(gross_amount) FROM public_marts.fct_distributor_payments)), 2))::text
+  ((SELECT SUM(net_amount) FROM public_marts.fct_retailer_payments) + (SELECT SUM(net_amount) FROM public_marts.fct_distributor_payments)
+    + COALESCE((SELECT SUM(net_amount) FROM raw.small_account_remittances), 0))
+  / ((SELECT SUM(gross_amount) FROM public_marts.fct_retailer_payments) + (SELECT SUM(gross_amount) FROM public_marts.fct_distributor_payments)
+    + COALESCE((SELECT SUM(gross_amount) FROM raw.small_account_remittances), 0)), 2))::text
 ;
 
 -- ── DEFECT-SKU TTM, PORTED FROM PDHA (U19, 2026-11-15) ─────────────
@@ -681,7 +693,9 @@ UNION ALL SELECT 'trade.rate_card_sprouts_pct.all_time|'||ROUND(100 * AVG(trade_
 UNION ALL SELECT 'revenue.combined_invoiced.'||q.period||'|'||(
   COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN q.d0 AND q.d1), 0)
 + COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN q.d0 AND q.d1), 0)
-+ COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN q.d0 AND q.d1), 0))::numeric(16,2)::text FROM q
++ COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN q.d0 AND q.d1), 0)
++ COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN q.d0 AND q.d1),0)
++ COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN q.d0 AND q.d1),0))::numeric(16,2)::text FROM q
 UNION ALL SELECT 'price.retail_avg_unit.cy2025|'||ROUND(SUM(dollars_sold) / SUM(units_sold), 2)::text
   FROM raw.scan_data WHERE week_ending BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'
 UNION ALL SELECT 'price.walmart_realized_wholesale.all_time|'||ROUND(SUM(o.total_value) / SUM(o.total_units), 4)::text

@@ -223,7 +223,12 @@ jobs:
       - name: "Canonical gather — every metric by basis and period"
         run: |
           echo "=== BEGIN CANONICAL GATHER ==="
-          psql -tA -v ON_ERROR_STOP=1 -f sql/canonical_gather.sql | tee "$RUNNER_TEMP/gather.txt"
+          # Production is pre-U8 until U12: a channel table it lacks is read as empty (scripts/gather_without.py).
+          MISSING=$(psql -tA -v ON_ERROR_STOP=1 -c "SELECT t FROM unnest(ARRAY['raw.small_account_orders',
+            'raw.amazon_orders', 'raw.small_account_remittances']) t WHERE to_regclass(t) IS NULL")
+          echo "# channel tables not in this instance:" $MISSING
+          python3 scripts/gather_without.py $MISSING > "$RUNNER_TEMP/gather.sql"
+          psql -tA -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/gather.sql" | tee "$RUNNER_TEMP/gather.txt"
           echo "=== END CANONICAL GATHER ==="
 
       - name: "The four figures, re-measured in production"

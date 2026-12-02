@@ -332,7 +332,7 @@ def pinned_repo(tmp_path):
     repo = tmp_path / "ext"
     repo.mkdir()
     _git(repo, "init", "-q")
-    (repo / "gate.py").write_text("print('ok')\n")
+    (repo / "gate.py").write_bytes(b"print('ok')\n")
     _git(repo, "add", "gate.py")
     _git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "pin")
     import hashlib

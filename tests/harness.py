@@ -200,7 +200,7 @@ def main(argv: list[str]) -> int:
         elif cmd == "characterize":
             _report(characterize())
         elif cmd == "test":
-            return subprocess.run([sys.executable, "-m", "pytest", "-m", "not db", "tests"], cwd=ROOT).returncode
+            return subprocess.run([sys.executable, "-m", "pytest", "-m", "not db and not pages", "tests"], cwd=ROOT).returncode
         elif cmd == "test-db":
             vals = harness_values()
             guard(vals)
