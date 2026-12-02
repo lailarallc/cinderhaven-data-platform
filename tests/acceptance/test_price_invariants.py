@@ -114,6 +114,30 @@ def test_10_an_invoice_off_the_effective_price_fires():
     assert fired(pi.inv10([("I3", "S1", "Kroger", date(2023, 6, 1), 5.0)], history)) == [10]   # no price yet
 
 
+STALE = [("S1", "Kroger", date(2024, 1, 1), 5.0), ("S1", "Kroger", date(2025, 1, 1), 5.2)]
+
+
+def test_10_two_stale_lines_on_one_day_need_a_row_each():
+    """Owner, 2026-12-02: each stale-price line is its own ledger row."""
+    found = pi.inv10([("I1", "S1", "Kroger", W, 5.0), ("I2", "S1", "Kroger", W, 5.0)], STALE)
+    assert all("a stale price" in v.detail for v in found)
+    one = pi.ledger_keys([(found[0].key, "stale price on file")])
+    [bad] = pi.unledgered(found, one)
+    assert "I2" in bad and "no ledger row" in bad
+    assert pi.unledgered(found, pi.ledger_keys([(v.key, "stale price on file") for v in found])) == []
+
+
+@pytest.mark.parametrize("cause", [None, "", "  "])
+def test_10_a_ledger_row_without_a_cause_answers_no_line(cause):
+    [v] = pi.inv10([("I1", "S1", "Kroger", W, 5.0)], STALE)
+    assert pi.unledgered([v], pi.ledger_keys([(v.key, cause)])) != []
+
+
+def test_10_a_price_never_on_file_is_not_called_stale():
+    [v] = pi.inv10([("I1", "S1", "Kroger", W, 4.7)], STALE)
+    assert "a price never on file" in v.detail
+
+
 def test_11_dtc_under_small_account_landed_fires():
     rows = [P(account="Shop", kind="small", landed_wholesale=7.2), P(account="DTC", kind="dtc", shelf=6.9)]
     assert fired(pi.inv11(rows)) == [11]

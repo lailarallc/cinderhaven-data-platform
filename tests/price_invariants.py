@@ -17,6 +17,9 @@ Rulings it follows:
   never asserted.
 - Invariant 3 in y1 and y2 (07:75, ruled at U9's start): until it is ruled, the check takes 07:60's reading, so
   a ceiling breach in any year needs a ledger row. A ruling that scopes the ceiling to y3 narrows `ceiling_years`.
+- Invariant 10 and stale prices (owner, 2026-12-02): a line at a superseded price is the registered mechanism, stale
+  price on file after A3.22's increases. Each such line carries its own injection-ledger row with its cause; one row
+  never answers two lines, and a row with a blank cause answers none.
 """
 from __future__ import annotations
 
@@ -54,10 +57,12 @@ class Violation:
     account: str
     week: date
     detail: str
+    line: str | None = None       # invariant 10: the order the line is on, so each line needs its own row
 
     @property
     def key(self):
-        return (self.invariant, self.sku, self.account, self.week)
+        k = (self.invariant, self.sku, self.account, self.week)
+        return k if self.line is None else k + (self.line,)
 
 
 GROCERY = ("direct",)
@@ -198,6 +203,17 @@ def effective(history, sku, acct, on):
     return max(live)[1] if live else None
 
 
+def stale(price, history, sku, acct, on) -> bool:
+    """The price is one this SKU x retailer had on file before the price in effect on `on`."""
+    starts = sorted((s, p) for k, a, s, p in history if k == sku and a == acct and s <= on)
+    return any(round(p, 2) == round(price, 2) for _, p in starts[:-1])
+
+
+def ledger_keys(rows) -> set:
+    """The violation keys answered by ledger rows, given as (key, cause). A row with no cause answers nothing."""
+    return {key for key, cause in rows if cause and cause.strip()}
+
+
 def inv10(invoices, history):
     """Invoice unit price = the price_history price effective on the PO date. `invoices` is
     (invoice id, sku, retailer, po date, unit price)."""
@@ -205,7 +221,9 @@ def inv10(invoices, history):
     for inv_id, sku, acct, po_date, price in invoices:
         want = effective(history, sku, acct, po_date)
         if want is None or round(price, 2) != round(want, 2):
-            out.append(Violation(10, sku, acct, po_date, f"invoice {inv_id} at {price}, price_history {want}"))
+            kind = "a stale price" if stale(price, history, sku, acct, po_date) else "a price never on file before it"
+            out.append(Violation(10, sku, acct, po_date, f"invoice {inv_id} at {price}, {kind}, price_history {want}",
+                                 line=inv_id))
     return out
 
 
@@ -249,7 +267,9 @@ OWED = ("U9: the shelf series by banner and week (A3.08), with promo retail and 
         "U9: A3.06's per-banner bands and A3.05's distributor margins, read from the bundle",
         "U10/U11: the DTC effective price by SKU and week, after promotion and shipping",
         "U11: N37's small-account landed cost per unit (A3.17), and Amazon's listed price",
-        "U11: the ledger key of a price violation, (invariant, sku, account, week), and the registered exception's")
+        "U9/U10: one injection-ledger row with its cause per stale-price line, keyed by order and SKU (owner, 2026-12-02)",
+        "U11: the ledger key of every other price violation, (invariant, sku, account, week), and the registered "
+        "exception's")
 
 
 def read_history(conn) -> list[tuple]:

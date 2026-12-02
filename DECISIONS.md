@@ -908,8 +908,9 @@ Each entry:
   back after every test that uses `db`, so one failure stays one failure.
 - **Finding: invariant 10 fails on today's world.** 44,939 of 189,039 retailer order lines bill the *previous*
   `raw.price_history` price, never an unrelated one, from 0 to 913 days after the new price took effect (median
-  365). Invariant 8 is clean. Today's order generator applies price changes late or not at all for those lines. It
-  is the order and price writer's to fix in the regen (U9/U10); the suite is correctly red and now says so.
+  365). Invariant 8 is clean. Today's order generator applies price changes late or not at all for those lines.
+  The suite is correctly red and now says so. ~~It is the order and price writer's to fix in the regen (U9/U10).~~
+  Replaced by the owner's ruling of 2026-12-02, "Stale-price lines become the registered mechanism".
 - **Review:** the chain keys, A4.12 and the truth-side store are owner rulings. The rest are autonomy-rule calls, for
   the owner's after-the-fact review.
 
@@ -941,6 +942,20 @@ Each entry:
   threshold, and the block's shape.
 
 ---
+
+### 2026-12-02 — Stale-price lines become the registered mechanism (owner)
+
+- **Owner, verbatim (relayed by the coordinating session):** "Stale-price lines (44,939 of 189,039): in U9/U10 these
+  become the registered mechanism, not a bug fix — stale price on file after A3.22's increases, at the registered
+  pricing-error rate, each line an injection-ledger row with its cause; price invariant fails any stale-price line
+  without one. Add to U9's and U10's Depends-on."
+- **Done:** invariant 10 keys each bad line by order and SKU. One ledger row cannot answer two lines, and a row with
+  no cause answers none. The message says whether the price is a stale one. U7's pre-registered check got stricter;
+  nothing was loosened. The plan's U9 and U10 carry the ruling.
+- **Not settled:** no row is *the* pricing-error rate, and the signed rows do not say whose file is stale. The open
+  points and the spec entry are `spec:DECISIONS.md#stale-price-mechanism`. No value is chosen here.
+- **U7 still waits on U19:** `tests/fixtures/name_scan/published_pages.yml` does not exist on any branch (name-scan),
+  and price-point-architecture's Test A fix is not merged; its issue 1 is open (pre-registered gates).
 
 ## Visualization
 
