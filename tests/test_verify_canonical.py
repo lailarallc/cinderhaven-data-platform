@@ -115,6 +115,27 @@ def test_a_malformed_producer_fails(tmp_path, monkeypatch, capsys, entry, expect
     assert expect in capsys.readouterr().out
 
 
+YML_DIVIDED = YML_PRODUCED.replace("calculator:\n", "  cost_annual:\n    trailing_36m: 296021\ncalculator:\n").replace(
+    "  calculator.net_case.fixed:",
+    "  shortship.cost_annual.trailing_36m: {kind: export, repo: short-ship-cost, file: web/public/data/summary.json, "
+    "json: totals.3.cost, divide_by: 3}\n  calculator.net_case.fixed:")
+
+
+def test_divide_by_turns_a_multi_year_export_into_an_annual_figure(tmp_path, monkeypatch, capsys):
+    assert _run(tmp_path, monkeypatch, yml=YML_DIVIDED, fleet=_fleet(tmp_path)) == 0  # 888062.40 / 3 = 296020.80
+
+
+def test_divide_by_still_compares_at_the_yml_precision(tmp_path, monkeypatch, capsys):
+    assert _run(tmp_path, monkeypatch, yml=YML_DIVIDED.replace("296021", "296020"), fleet=_fleet(tmp_path)) == 1
+    assert "shortship.cost_annual.trailing_36m: documented 296020, short-ship-cost gives 296020.8" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad", ["0", "-3", "three", "true"])
+def test_a_bad_divide_by_fails(tmp_path, monkeypatch, capsys, bad):
+    assert _run(tmp_path, monkeypatch, yml=YML_DIVIDED.replace("divide_by: 3", f"divide_by: {bad}")) == 1
+    assert "divide_by is a positive integer" in capsys.readouterr().out
+
+
 def test_a_key_with_two_producers_fails(tmp_path, monkeypatch, capsys):
     gather = GATHER + "shortship.cost_3yr.trailing_36m|888062.40\n"
     assert _run(tmp_path, monkeypatch, gather=gather, yml=YML_PRODUCED) == 1

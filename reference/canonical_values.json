@@ -1,8 +1,8 @@
 {
  "_generated": {
-  "generated": "2026-11-30",
+  "generated": "2026-12-01",
   "generator": "scripts/verify_canonical.py",
-  "platform_head": "daa6613",
+  "platform_head": "05c9bc8",
   "source": "reference/canonical_values.yml",
   "verified_against_production": "2026-07-29"
  },
@@ -685,6 +685,13 @@
    "kind": "export",
    "repo": "otif-blind-spot"
   },
+  "product_data.chargeback_cost_annual.causal_attribution": {
+   "file": "shiny/app.R",
+   "kind": "fixed_input",
+   "regex": "last <- reactiveValues\\(N = 50, R = 4, C = (\\d+),",
+   "repo": "product-data-health-audit",
+   "why": "the causal attribution measured once (281 of 2,873 retailer chargebacks, CINDERHAVEN_CANONICAL.md); PDHA commits no export that recomputes it, and its Data Debt Calculator carries it as the fixed default. A causal regen that moves it must update both"
+  },
   "revenue.kroger_gross_annual_avg.fy2024_2026": {
    "file": "src/data/layers.json",
    "json": "0.channels.7.value",
@@ -709,7 +716,20 @@
    "kind": "export",
    "repo": "channel-profitability-analysis"
   },
+  "shortship.deductions.window_20230102_20260107": {
+   "file": "web/public/data/validation.json",
+   "json": "baseline_totals.deductions",
+   "kind": "export",
+   "repo": "short-ship-cost"
+  },
   "shortship.total_cost.window_20230102_20260107": {
+   "file": "web/public/data/validation.json",
+   "json": "baseline_totals.total",
+   "kind": "export",
+   "repo": "short-ship-cost"
+  },
+  "shortship.total_cost_annual.window_20230102_20260107": {
+   "divide_by": 3,
    "file": "web/public/data/validation.json",
    "json": "baseline_totals.total",
    "kind": "export",
@@ -732,6 +752,11 @@
    "json": "walmart_volume_curve.2.volume_units",
    "kind": "export",
    "repo": "where-the-money-comes-from"
+  }
+ },
+ "product_data": {
+  "chargeback_cost_annual": {
+   "causal_attribution": 93000
   }
  },
  "products": {
@@ -959,8 +984,14 @@
   }
  },
  "shortship": {
+  "deductions": {
+   "window_20230102_20260107": 87490.49
+  },
   "total_cost": {
    "window_20230102_20260107": 887699.01
+  },
+  "total_cost_annual": {
+   "window_20230102_20260107": 295900
   }
  },
  "sku_scoring": {

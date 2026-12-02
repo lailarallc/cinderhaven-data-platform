@@ -98,6 +98,7 @@ def producers(text: str) -> dict[str, dict]:
     kind `export`: a consumer's committed export computes it from warehouse data. kind `fixed_input`: a calculator's
     output on fixed parameters, which a regen cannot move; `why` says why its value holds. Either way `file` with one
     of `json` (a dotted path; an integer part indexes a list) or `regex` (one capture group) says where the value sits.
+    An optional `divide_by` (a positive integer) divides the value read: an annual figure from a multi-year export.
     """
     block = (yaml.safe_load(text) or {}).get("producers") or {}
     bad = []
@@ -108,6 +109,9 @@ def producers(text: str) -> dict[str, dict]:
             bad.append(f"{key}: needs exactly one of json or regex")
         elif p["kind"] == "fixed_input" and not p.get("why"):
             bad.append(f"{key}: a fixed_input producer says why its value holds")
+        elif "divide_by" in p and not (isinstance(p["divide_by"], int) and not isinstance(p["divide_by"], bool)
+                                       and p["divide_by"] > 0):
+            bad.append(f"{key}: divide_by is a positive integer")
     if bad:
         raise VerifyError("malformed producers entries: " + "; ".join(bad))
     return block
@@ -133,9 +137,10 @@ def read_export(spec: dict, fleet_root: Path) -> Decimal:
             raise VerifyError(f"{spec['repo']}/{spec['file']}: regex {spec['regex']!r} matches nothing")
         raw = m.group(1).replace(",", "").replace("_", "")
     try:
-        return Decimal(raw)
+        value = Decimal(raw)
     except InvalidOperation as e:
         raise VerifyError(f"{spec['repo']}/{spec['file']}: {raw!r} is not a number") from e
+    return value / spec["divide_by"] if "divide_by" in spec else value
 
 
 def parse_gather(lines) -> dict[str, Decimal]:

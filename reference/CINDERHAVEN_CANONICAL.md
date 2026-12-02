@@ -422,7 +422,7 @@ See each repo for derivation details.
 | Revenue lifecycle — cents per wholesale retailer $ | 87¢ | contract-to-cash | ✅ Confirmed (87.2¢ retailer / 87.3¢ combined on live post-06-20-tuning mart 2026-06-30; supersedes 86.38¢ pre-tuning) |
 | Launch economics — gross revenue Year 1 | $499,200 | cost-of-saying-yes | ✅ Operator-validated |
 | Launch economics — net cash Year 1 | −$36,320 | cost-of-saying-yes | ✅ Operator-validated |
-| Thesis range | $1.4M–$2.3M/yr | the-ten-decisions | ✅ Recomputed 2026-06-29 — Decision 4 dropped from $2.0M–$2.4M to $298K; Decisions 2, 6 awaiting regen (using current placeholders); range may tighten toward $1.2M low if D2/D6 drop |
+| Thesis range | $508K–$674K/yr | the-ten-decisions | ✅ Rebuilt from canon 2026-12-01 (owner adopted): ten decisions, three costed (2 product data, 3 deductions unrecovered, 4 fulfillment). See "Thesis range breakdown" below |
 | Trade — all-in (trailing-52w) | ~$3.6M/yr, 11.0% of scan revenue | trade-spend-data-diagnostic | ✅ Confirmed (relocked 2026-06-20) |
 | Trade — operational waste | ~$380K/yr | trade-spend-data-diagnostic | ✅ Confirmed (relocked 2026-06-20) |
 | Trade — chargebacks | 3,357 (2,873 ret + 484 dist) | cinderhaven-data-platform | ✅ Confirmed (causal, event-driven; tuned 2026-06-20; slotting fix removed 6 fake retailer chargebacks 2026-06-28; verified live 2026-06-30) |
@@ -507,9 +507,26 @@ Usage rule: The 15% recovered / 42% win rate / 65% never filed are the same-deno
 | Short-ship cost (annual) | "~$300K/yr in fulfillment shortfall costs across four dimensions" |
 | Short-ship cost (3yr) | "$888K in total fulfillment shortfall costs over 36 months" |
 | Short-ship framing | "99% unit fill still costs $300K/yr — the gap between unit fill and in-full is where the money hides" |
-| Thesis range | "$1.4M to $2.3M a year in quantifiable operational cost across eight decisions" |
+| Thesis range | "$508K-$674K a year across ten decisions, three of them costed" |
 
 **OVERLAP SCOPING NOTE:** OTIF exposure includes $39.6K/yr in short_ship chargebacks also counted in short-ship cost. Thesis range counts these once, under short-ship cost (Decision 4).
+
+### Thesis range breakdown (rebuilt 2026-12-01, owner adopted)
+
+Ten decisions, three costed. Every term is a canon key (`canonical_values.yml`).
+lailara-website's drift test recomputes this table and fails the build if the printed range moves.
+
+| # | Decision | Low | High | Rule |
+|---|---|---|---|---|
+| 2 | Product data | $93,000 | $93,000 | `product_data.chargeback_cost_annual.causal_attribution` |
+| 3 | Deductions unrecovered | $119,401 | $284,830 | base = `trade.op_waste_annual` − `disputes.cross_channel_recovered` ÷ 3 − `shortship.deductions` ÷ 3 = $284,830. High = base (every unrecovered operational dollar was invalid). Low = base × `deductions_recovery.cross_channel_recovered_per_disputed_pct` 41.92% (every unrecovered dollar disputed, won at today's rate) |
+| 4 | Fulfillment shortfall | $295,900 | $295,900 | `shortship.total_cost_annual` |
+| | **Total** | **$508,301** | **$673,730** | prints "$508K-$674K a year" |
+
+Dropped (no canon value supports a dollar figure): 1 SKU decisions, 5 EDI, 6 channel ($54K per $1M is a margin gap, not a cost), 8 launch (−$36,320 is one launch's Year 1). Not costed: 9, 10.
+Replaced: 7 revenue lifecycle, recomputed at 87.22¢ (`lifecycle.retailer_cents_per_dollar`). Its non-trade leakage is deductions (3), chargebacks (2, 4) and a timing residual canon has not split, so it nets to $0.
+
+Overlaps, each dollar counted once: short_ship deductions sit in both 3 and 4 and stay in 4 (netted above); data-defect and fulfillment chargebacks are disjoint by causal attribution; chargebacks and deductions are separate lines in the remittance waterfall.
 
 **Rule:** Pieces copy these phrasings. They never re-derive figures from raw data.
 
@@ -585,6 +602,7 @@ Distributor lifecycle: 93.13¢ per $ and combined wholesale 89.08¢ (verified 20
 | $1.44M operational waste (36mo) | Pre-causal 36-mo op waste | Now $1.38M |
 | $1.4M–$3.1M thesis range | Superseded 2026-06-14, recomputed from updated decision figures including 4-dimension short-ship rebuild ($2.2M/yr replaces $200–500K), PDHA causal attribution ($93K replaces $25–100K), channel story inversion ($50–100K replaces $300–500K), lifecycle confirmation (86¢, $350–500K replaces $400–700K) | New range $3.1M–$4.6M/yr; itself superseded 2026-06-29 |
 | $3.1M–$4.6M thesis range | Superseded 2026-06-29 — Decision 4 fill-rate retuning dropped fulfillment from $2.0M–$2.4M/yr to $298K/yr ($894K/3yr at 99.2%/99.5% fill). All other decisions unchanged. Decisions 2 ($93K) and 6 ($50K–$100K) carry placeholder values pending regen; if both drop, low end slides toward $1.2M | New range $1.4M–$2.3M/yr |
+| $1.4M–$2.3M thesis range | Superseded 2026-12-01 — summed manifesto ranges that traced to no canon value (Decisions 1, 3, 5, 6, 8, the $150K overlap) and one retired basis (Decision 7 on 86¢) | New range $508K–$674K/yr, rebuilt from canon keys (see Thesis range breakdown). Drift token held until the new hub post is live (owner, 2026-12-01) |
 | 95%/86% OTIF internal/retailer-scored | Superseded 2026-06-14, replaced by platform causal OTIF: 92.0% internal, 61.4% Walmart retailer-scored, 30.6pt gap | |
 | $433K/$136K/$297K OTIF exposure | Superseded 2026-06-14, replaced by $423K; then superseded 2026-06-20 by $57K ($24K fines + $34K velocity) after fill-rate tuning | |
 | $423K ($55K fines + $368K velocity) OTIF exposure | Superseded 2026-06-20 — fill-rate tuning reduced failure rates to realistic specialty food ranges; new $57K ($24K + $34K) | |
