@@ -2,7 +2,7 @@
  "_generated": {
   "generated": "2026-12-01",
   "generator": "scripts/verify_canonical.py",
-  "platform_head": "05c9bc8",
+  "platform_head": "1b989e9",
   "source": "reference/canonical_values.yml",
   "verified_against_production": "2026-07-29"
  },
@@ -439,13 +439,13 @@
  ],
  "launch_model": {
   "walmart_example_gross_revenue_year1": {
-   "fixed_inputs": 499200
+   "fixed_inputs": 637312
   },
   "walmart_example_net_cash_impact_year1": {
-   "fixed_inputs": -36320
+   "fixed_inputs": -1583.89
   },
   "walmart_example_peak_cash_trough": {
-   "fixed_inputs": -156352
+   "fixed_inputs": -91978.67
   }
  },
  "lifecycle": {
