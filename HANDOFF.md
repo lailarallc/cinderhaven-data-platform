@@ -9,6 +9,14 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-02: Old launch figures retired
+
+**Did:** Added ten tokens to `supersedes` for the old launch example. Closes the hold in the entry below. Vendored to lailara-website only.
+
+**Next:** the next re-vendor will flag notes in cost-of-saying-yes (docs/plans), the-ten-decisions (docs/plans, research/cinderhaven-findings.md:75-76) and, if it vendors the list, lailara-blog-engine (blog corpus and the 06-09 post). Fix or allowlist them there.
+
+---
+
 ## 2026-12-01: launch_model rows signed at the canon price
 
 **Did:** Owner signed `launch_model` at 637312 / -1583.89 / -91978.67 (were 499200 / -36320 / -156352). PR #6 merged as e374ae4. Re-vendored at 139fd3d into cost-of-saying-yes, the-question-engine, the-ten-decisions; the website was re-vendored by the range session. Quote sites swept and live.
