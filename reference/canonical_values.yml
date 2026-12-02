@@ -613,6 +613,12 @@ otif:  # otif-blind-spot's exposure, annual, full corpus; velocity damage is mod
   walmart_exposure_annual: {full_corpus: 57196.45}
 shortship:  # short-ship-cost: four dimensions, its ship window
   total_cost: {window_20230102_20260107: 887699.01}
+  # The Ten Decisions range (owner, 2026-12-01): Decision 4 counts the annual cost; the short_ship deductions
+  # inside it are netted out of Decision 3. Annual = the window's total / 3, as the canon has printed $295,900.
+  total_cost_annual: {window_20230102_20260107: 295900}
+  deductions: {window_20230102_20260107: 87490.49}
+product_data:  # product-data-health-audit: data-defect chargebacks, causal attribution (281 of 2,873 retailer chargebacks)
+  chargeback_cost_annual: {causal_attribution: 93000}
 
 volume:
   units_walmart_annual_avg:  # keys batch 8: where-the-money-comes-from's export (producers: block)
@@ -794,6 +800,9 @@ producers:
   fulfillment.gap_infull_walmart_pts.full_corpus: {kind: export, repo: otif-blind-spot, file: frontend/src/data/summary.json, json: infull_gap_pts}
   fulfillment.fill_rate_b2b_units.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/meta.json, json: overall_fill_rate}
   shortship.total_cost.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/validation.json, json: baseline_totals.total}
+  shortship.total_cost_annual.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/validation.json, json: baseline_totals.total, divide_by: 3}
+  shortship.deductions.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/validation.json, json: baseline_totals.deductions}
+  product_data.chargeback_cost_annual.causal_attribution: {kind: fixed_input, repo: product-data-health-audit, file: shiny/app.R, regex: 'last <- reactiveValues\(N = 50, R = 4, C = (\d+),', why: 'the causal attribution measured once (281 of 2,873 retailer chargebacks, CINDERHAVEN_CANONICAL.md); PDHA commits no export that recomputes it, and its Data Debt Calculator carries it as the fixed default. A causal regen that moves it must update both'}
   revenue.shipped_b2b.window_20230102_20260107: {kind: export, repo: short-ship-cost, file: web/public/data/meta.json, json: shipped_revenue}
   revenue.walmart_gross_annual_avg.fy2024_2026: {kind: export, repo: channel-profitability-analysis, file: src/data/layers.json, json: 0.channels.8.value}
   revenue.kroger_gross_annual_avg.fy2024_2026: {kind: export, repo: channel-profitability-analysis, file: src/data/layers.json, json: 0.channels.7.value}
