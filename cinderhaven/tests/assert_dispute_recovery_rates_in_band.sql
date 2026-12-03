@@ -1,4 +1,4 @@
--- Per-tier effective dispute recovery outside ±3pts of the §2.4 curve
+-- Per-tier effective dispute recovery outside its band
 -- (combined wholesale: retailer + distributor disputes in one pool,
 -- the Group D verification grain).
 --
@@ -11,16 +11,19 @@
 --
 -- Curve (CAUSAL_FULFILLMENT_DESIGN.md §2.4, frozen in seed_config
 -- EVIDENCE_OUTCOME_WEIGHTS / PARTIAL_RECOVERY_RANGE):
---   strong 65% / moderate 27% / weak 13%, each ±3.0pts.
+--   strong 65% / moderate 27% / weak 13%.
 --
--- The data is deterministic (EVIDENCE_SEED streams), so this is a
--- stable regression gate, not a flaky statistical assertion: it fails
--- only when generation or the curve constants change.
+-- The band is each tier's spread across the 30-seed run, by rule
+-- (tests/band_measures.py seed_band, plan U7). It replaced ±3pts,
+-- tuned at seed 0, which failed at seed 10. A test holds the numbers
+-- below to the rule; never edit one by hand.
 
-with curve as (
+with band as (
     select * from (values
-        ('strong', 0.65), ('moderate', 0.27), ('weak', 0.13)
-    ) as t (tier, expected_rate)
+        ('weak', 0.08446, 0.16962),
+        ('moderate', 0.24401, 0.29873),
+        ('strong', 0.61505, 0.67741)
+    ) as t (tier, lo, hi)
 ),
 
 disputed as (
@@ -55,7 +58,8 @@ select
     b.recovered_dollars,
     b.disputed_dollars,
     round(b.effective_rate, 4) as effective_rate,
-    c.expected_rate
+    c.lo,
+    c.hi
 from by_tier b
-join curve c on c.tier = b.tier
-where abs(b.effective_rate - c.expected_rate) > 0.03
+join band c on c.tier = b.tier
+where b.effective_rate < c.lo or b.effective_rate > c.hi

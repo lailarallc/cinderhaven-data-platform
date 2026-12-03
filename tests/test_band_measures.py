@@ -61,6 +61,30 @@ def test_the_spread_reports_the_observed_range_and_the_seeds_out_of_band():
     assert s == {"min": -0.1, "max": 1.2, "band": [0.0, 1.0], "seeds": 3, "out_of_band_seeds": [3, 4]}
 
 
+def test_the_seed_band_is_the_rule_worked_by_hand():
+    # mean 2, sd 1, n 3; 30 seeds: z = 3.14395, half = z * sqrt(4/3)
+    lo, hi = band_measures.seed_band([1.0, 2.0, 3.0], 30)
+    assert abs(hi - 2 - 3.14395 * (4 / 3) ** 0.5) < 1e-3 and abs(lo + hi - 4) < 1e-4
+    assert band_measures.seed_band([1.0, 2.0, 3.0], 60)[1] > hi
+
+
+@pytest.mark.parametrize("name", sorted(band_measures.SEED_VALUES["values"]))
+def test_the_band_a_test_types_is_the_rules(name):
+    text = (ROOT / band_measures.MEASURES[name][0]).read_text(encoding="utf-8")
+    for key, (lo, hi) in band_measures.restated(name).items():
+        want = f"('{key}', {lo}, {hi})" if name == "dispute_recovery_rate" else f"BETWEEN {lo:.5f} AND {hi:.5f}"
+        assert want in text, f"{name}[{key}]: the test does not hold {want}"
+
+
+@pytest.mark.parametrize("name", sorted(band_measures.SEED_VALUES["values"]))
+def test_every_measured_seed_is_inside_the_restated_band_and_a_wider_value_is_not(name):
+    for key, by_seed in band_measures.SEED_VALUES["values"][name].items():
+        lo, hi = band_measures.restated(name)[key]
+        assert {s: v for s, v in by_seed.items() if not lo <= v <= hi} == {}
+        for moved in (lo - 1e-4, hi + 1e-4):
+            assert band_measures.out_of_band({name: {key: [moved, lo, hi]}}) == {name: [key]}
+
+
 def test_a_missing_value_counts_as_out_of_band():
     assert band_measures.out_of_band({"m": {"k": [None, 0.0, 1.0], "j": [0.5, 0.0, 1.0]}}) == {"m": ["k"]}
 

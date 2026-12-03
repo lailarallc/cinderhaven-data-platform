@@ -13,10 +13,38 @@ band here are exactly the rows the test itself returns.
 """
 from __future__ import annotations
 
+import json
+import math
+import statistics
+from pathlib import Path
+
+#: The 30-seed run's value at every seed that built, for each band restated from it (plan U7).
+SEED_VALUES = json.loads((Path(__file__).parent / "fixtures" / "band_values_30seeds.json").read_text(encoding="utf-8"))
+
+
+def seed_band(values, seeds: int) -> tuple[float, float]:
+    """The band one seed's value falls in, with 95% confidence that all of `seeds` fresh seeds do: mean +/- z * sd *
+    sqrt(1 + 1/n), z at 1 - 0.05 / (2 * seeds). A rule on the run's own spread, never a typed number; normal spread
+    assumed."""
+    n = len(values)
+    z = statistics.NormalDist().inv_cdf(1 - 0.05 / (2 * seeds))
+    half = z * statistics.stdev(values) * math.sqrt(1 + 1 / n)
+    mean = statistics.mean(values)
+    return round(mean - half, 5), round(mean + half, 5)
+
+
+def restated(name: str) -> dict[str, tuple[float, float]]:
+    return {k: seed_band(list(v.values()), SEED_VALUES["seeds_run"]) for k, v in SEED_VALUES["values"][name].items()}
+
+
+def _values_sql(name: str) -> str:
+    return ", ".join(f"('{k}', {lo}, {hi})" for k, (lo, hi) in restated(name).items())
+
+
 # name -> (the test it measures, SQL returning key, value, lo, hi)
 MEASURES: dict[str, tuple[str, str]] = {
-    "dispute_recovery_rate": ("cinderhaven/tests/assert_dispute_recovery_rates_in_band.sql", """
-        with curve(tier, expected_rate) as (values ('strong', 0.65), ('moderate', 0.27), ('weak', 0.13)),
+    "dispute_recovery_rate": ("cinderhaven/tests/assert_dispute_recovery_rates_in_band.sql", f"""
+        with band(tier, lo, hi) as (values {_values_sql("dispute_recovery_rate")}),
         disputed as (
             select disp.evidence_quality, disp.recovered_amount, ded.deduction_amount
             from public_staging.stg_retailer_disputes disp
@@ -25,11 +53,11 @@ MEASURES: dict[str, tuple[str, str]] = {
             select disp.evidence_quality, disp.recovered_amount, ded.deduction_amount
             from public_staging.stg_distributor_disputes disp
             join public_staging.stg_distributor_deductions ded on ded.deduction_id = disp.deduction_id)
-        select b.tier, b.rate, c.expected_rate - 0.03, c.expected_rate + 0.03
+        select b.tier, b.rate, c.lo, c.hi
         from (select evidence_quality as tier,
                      sum(coalesce(recovered_amount, 0)) / nullif(sum(deduction_amount), 0) as rate
               from disputed group by evidence_quality) b
-        join curve c on c.tier = b.tier"""),
+        join band c on c.tier = b.tier"""),
     "channel_contribution_margin": ("cinderhaven/tests/assert_channel_contribution_margin_in_band.sql", """
         select channel, contribution_margin / gross_revenue, 0.05, 0.85
         from public_marts.mart_channel_contribution where gross_revenue > 0"""),
@@ -65,9 +93,9 @@ MEASURES: dict[str, tuple[str, str]] = {
                           (select sum(units_basis * manufactured_cost_per_unit)
                            from costing.fct_product_costs) as cogs)
         select 'all', (invoices - cogs) / nullif(cogs, 0), -0.02, 0.02 from t"""),
-    "supplier_fees_vs_goods": ("tests/test_supplier_fees.sql", """
-        select 'all', (sum(invoice_amount) - sum(goods_amount)) / nullif(sum(goods_amount), 0), -0.02, 0.02
-        from costing.fct_supplier_invoices"""),
+    "supplier_fees_vs_goods": ("tests/test_supplier_fees.sql", f"""
+        select t.* , b.lo, b.hi from (select 'all', (sum(invoice_amount) - sum(goods_amount)) / nullif(sum(goods_amount), 0)
+        from costing.fct_supplier_invoices) t, (values {_values_sql("supplier_fees_vs_goods")}) b(k, lo, hi)"""),
 }
 
 

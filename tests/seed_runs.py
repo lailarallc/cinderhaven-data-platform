@@ -143,7 +143,8 @@ def _commit() -> str:
 RUN_INPUTS = ("generation", "sql", "cinderhaven", "orchestration", "vendor/realism", "requirements.txt",
               "scripts/check_anchor_coverage.py", "tests/harness.py", "tests/harness_dbt", "tests/seed_runs.py",
               "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/test_supplier_fees.sql",
-              "tests/band_measures.py", "tests/truth_store.py")
+              "tests/band_measures.py", "tests/fixtures/band_values_30seeds.json",
+              "tests/truth_store.py")
 
 
 def inputs_key(root: Path = ROOT) -> str:

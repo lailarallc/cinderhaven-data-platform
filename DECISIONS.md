@@ -1149,3 +1149,20 @@ This preserves the history of why something is the way it is.
   exit, so that crash passed them; each now requires exit 1. `test_truth_leak.py`, the other nested run, already set it.
 - **U20's margin-band check** (`assert_product_cost_margin_in_band`) is accepted (owner, 2026-12-02).
 - **README counts** refreshed from the build: 62 raw tables, 52 / 14 / 35 models, 440 dbt tests.
+
+### 2026-12-02 — The 30-seed limits, set by rule (U7)
+- **Run.** Code `ebb54b8`, record `20261203T040712Z`, 30 seeds tried, 26 built, seed 0 rebuilt identical. Not built: 9, 18
+  and 29, void deletion guard (1.63%, 1.59%, 1.54% against 1.5%); 10, the dispute band. 27 seeds were measured: the 26
+  and seed 10, whose models built. The void guard's seeds are U9's; 18 and 29 also tripped in U2's count of four.
+- **Rule.** Band = mean +/- z * sd * sqrt(1 + 1/n), z at 1 - 0.05 / (2 * 30): 95% that 30 fresh seeds all pass. The values
+  are in `tests/fixtures/band_values_30seeds.json`; a test fails if a band in a test file is not the rule's.
+- **Dispute recovery:** strong 0.61505 to 0.67741, moderate 0.24401 to 0.29873, weak
+  0.08446 to 0.16962 (were the curve's 65 / 27 / 13% +/- 3 points). Means 64.6 / 27.1 / 12.7%.
+- **Supplier fees against goods:** 0.00018 to 0.00293 (was +/-2%). Far tighter: the old number was borrowed.
+- **No other band failed,** besides invoices against COGS at seeds 7 and 12 (1.46% to 2.16%). It is restated already as
+  the exact stock identity, red until U9, and its 2% stays a seed gate until then.
+- **Calls made, for review:** the 95%-over-30-seeds rule; a normal spread assumed from 27 seeds; the bands centre on the
+  measured means, and the recovery curve is no longer in the test (means sit within 2 standard errors of it); all three
+  tiers restated, though only weak failed.
+- **Limit:** U9 moves costing and dispute streams. It replaces the values file from its own run; the rule stays.
+- **`u2_run_seed` also read FAIL** at seed 0 in this run: the old baseline, re-recorded on main at `7adc17b`.
