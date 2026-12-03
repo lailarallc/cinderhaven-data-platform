@@ -40,24 +40,22 @@ def test_a_seed0_test_held_back_elsewhere_is_right_and_at_seed_0_is_wrong():
     assert judged({0: {"a": "seed 0 only"}})["wrong"] == {"a": {"not run": [0]}}
 
 
-def test_the_plugin_names_a_held_back_seed0_test_and_no_other(tmp_path):
-    (tmp_path / "test_p.py").write_text("import pytest
+HELD_BACK = '''
+import pytest
 @pytest.mark.acceptance
 @pytest.mark.seed0
 def test_a(): pass
-"
-                                        "@pytest.mark.acceptance
+@pytest.mark.acceptance
 def test_b(): pass
 @pytest.mark.seed0
 def test_c(): pass
-"
-                                        "def test_d(): pass
-")
-    (tmp_path / "pytest.ini").write_text("[pytest]
-markers =
-    acceptance: a
-    seed0: s
-")
+def test_d(): pass
+'''
+
+
+def test_the_plugin_names_a_held_back_seed0_test_and_no_other(tmp_path):
+    (tmp_path / "test_p.py").write_text(HELD_BACK)
+    (tmp_path / "pytest.ini").write_text("[pytest]\nmarkers =\n    acceptance: a\n    seed0: s\n")
     out = tmp_path / "o.json"
     env = {**os.environ, "CINDERHAVEN_OUTCOMES": str(out), "PYTHONPATH": str(seed_runs.ROOT / "tests")}
     subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", "acceptance and not seed0",
