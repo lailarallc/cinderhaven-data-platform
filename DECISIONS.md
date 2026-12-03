@@ -1023,6 +1023,22 @@ Each entry:
   U11, and production lacks the columns until U12, so U12 adds them with its rebuild. The bands restated from 30 seeds. The fees check (check 2) is measured at each seed from
   here (`tests/test_supplier_fees.sql`); its band, and the dispute-recovery band, come from the next 30-seed run.
 
+### 2026-12-02 — U20 (N15): how the costing models are named, banded and tested
+
+- **Names.** Staging models are `stg_costing_<table without dim_/fct_>`. `tests/test_costing_layer.py` maps each to its
+  table by its `source()` call, not its name.
+- **A band test outside U20's Files list.** `mart_product_costs` is a cost model, so the 2026-09-28 rule applies:
+  `assert_product_cost_margin_in_band.sql` uses `assert_sku_loaded_margin_in_band`'s band (-50% to +90%), and
+  `band_measures.py` measures it at every seed. No new bound was set.
+- **Marts carry costing's stored columns only.** No total is recomputed. U9's COGS at billed cost
+  (`spec:DECISIONS.md#u9-cogs-billed`) reaches them through the tables; it changes none of these models by itself.
+- **Plants are committed, then deleted.** dbt cannot see an open transaction. A killed run can leave one row keyed
+  `U20-ORPHAN`; rebuild the harness world.
+- **Evidence.** Two seed-0 rebuilds, before and after: 76 generated tables and 32 marts hash identical, and
+  `canonical_gather.sql` prints the same 446 lines. dbt build: 478 results before, 542 after, none failing.
+  The acceptance tests fail on the same 45 names with and without the layer.
+- **Decided by the session under the autonomy rule, for the owner's review.**
+
 ## Visualization
 
 [Chart conventions, palette decisions, interactivity choices]

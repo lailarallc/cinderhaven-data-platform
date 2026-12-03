@@ -9,6 +9,22 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-02 (U20 session): U20 is done; dbt covers the costing schema
+
+**Started from:** the regen plan's U20 (N15), not started.
+
+**Did:** Branch `u20-costing-dbt`, merged to main. Eight staging views, three marts, tag `costing`, relationships tests on
+the eight links the database does not enforce, `tests/test_costing_layer.py`. No generator edits. Production untouched.
+
+**State:** Fast tier 685 passed, 1 xfailed. An earlier fast run had one failure, `test_a_passing_probe_exits_zero`; it did not repeat, and its cause is not known. Database tier 45 red, all acceptance tests, the same 45 on main without U20.
+The U7 entry below says 33 plus 4; the count on main is now 45. U20 did not look into why.
+
+**Noticed, not fixed:** README's model and test counts (38 staging, 27 marts, 313 tests) were stale before U20.
+
+**Next:** U9 still waits on the owner's start decisions and U7's close.
+
+---
+
 ## 2026-12-02 19:10 (U7 session): U7's suites are merged; U7 is still open
 
 **Started from:** U7's last suites built but uncommitted, and the owner's stale-price ruling just made.
