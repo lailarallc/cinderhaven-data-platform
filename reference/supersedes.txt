@@ -1,5 +1,5 @@
 # Retired Cinderhaven figures/strings — generated from canonical_values.yml `supersedes:` by verify_canonical.py.
-# generated 2026-12-02 | platform 53f53a6
+# generated 2026-12-03 | platform a954d80
 # The drift gate fails a build on any hit (excluding history/SUPERSEDES docs and per-repo allowlists). Do not edit by hand.
 Cinderhaven Foods
 Wegmans
@@ -56,3 +56,9 @@ $499K
 −$156,352
 &minus;$156,352
 $156,352
+19 of 50 SKUs scored
+Nineteen of Cinderhaven
+13 as fix-or-kill
+hirteen as fix-or-kill
+32 of 50 SKUs
+(32 of 50
