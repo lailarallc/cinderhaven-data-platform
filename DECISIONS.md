@@ -1012,6 +1012,13 @@ Each entry:
   not convert a file already committed with CRLF. Restored; nothing else in that commit flipped.
   The hook is added (owner, same day): `scripts/check_line_endings.py` compares what is staged with the last commit and
   refuses CRLF to LF and LF to CRLF, whole file or one line. Run on the commit that caused this, it refuses it.
+- **Saved seeds are keyed on their inputs, not the commit (owner, 2026-12-02).** The progress file is named for a hash of
+  the committed files that determine a seed's result (`seed_runs.RUN_INPUTS`). A commit that changes none of them keeps
+  every finished seed; one that changes any voids them. Each seed records the commit it was built at. Added to the
+  owner's list because a seed reads them too: `vendor/realism`, `orchestration`, `requirements.txt`, the anchor-coverage
+  check, the harness dbt profile, the truth store, and the two SQL checks and table hashes the gates run. The truth-side
+  store takes the same key. It applies from the next run; the one in progress is keyed on its commit. The key does not
+  see installed package versions beyond `requirements.txt`.
 - **Not done in this change:** canon queries on N8's chargeback keys. No canon figure reads them, they are empty until
   U11, and production lacks the columns until U12, so U12 adds them with its rebuild. The bands restated from 30 seeds. The fees check (check 2) is measured at each seed from
   here (`tests/test_supplier_fees.sql`); its band, and the dispute-recovery band, come from the next 30-seed run.

@@ -7,7 +7,7 @@
 #    so a worktree reuses the same container and volume, never a second one on 55432).
 # 3. Waits until Postgres accepts connections.
 # 4. Runs tests/seed_runs.py --seeds 30, which skips every seed already saved in
-#    output/seed_runs/progress-<commit>-30seeds.jsonl and judges from the saved results.
+#    output/seed_runs/progress-<inputs>-30seeds.jsonl and judges from the saved results.
 # Exits with the run's own exit code (0 = every gate passed).
 # "Continue", not "Stop": in Windows PowerShell 5.1 a native command's stderr
 # (docker info while the engine is down; docker compose's progress lines) is a

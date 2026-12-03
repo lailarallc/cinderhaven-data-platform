@@ -158,7 +158,7 @@ def test_a_seed_that_cannot_be_built_fails_the_run_loudly():
 def test_the_record_is_written_with_commit_seeds_and_verdicts(tmp_path):
     rec = seed_runs.run([0, 1, 2], lambda s: None, _stub_gates())
     data = json.loads(seed_runs.write_record(rec, tmp_path).read_text())
-    assert set(data) == {"commit", "mode", "seeds", "passed", "outcomes", "verdicts", "not_built", "measures",
+    assert set(data) == {"commit", "inputs", "built_at", "mode", "seeds", "passed", "outcomes", "verdicts", "not_built", "measures",
                          "band_spread"}
     assert data["seeds"] == [0, 1, 2]
 
@@ -196,12 +196,75 @@ def test_a_torn_last_line_is_dropped_and_that_seed_reruns(tmp_path):
     assert built == [1, 2]
 
 
-def test_a_progress_file_from_another_commit_refuses(tmp_path, monkeypatch):
+@pytest.fixture
+def inputs_repo(tmp_path, monkeypatch):
+    """A repository holding every run input and one file that is none; seed_runs reads its commits."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def write(path, text):
+        f = repo / path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8", newline="\n")
+
+    def commit(path, text):
+        write(path, text)
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True, capture_output=True)
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", path], cwd=repo,
+                       check=True, capture_output=True)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)
+    for p in seed_runs.RUN_INPUTS:
+        write(p if Path(p).suffix else f"{p}/a.txt", "one")
+    commit("DECISIONS.md", "one")
+    real = seed_runs.inputs_key
+    monkeypatch.setattr(seed_runs, "inputs_key", lambda: real(repo))
+    monkeypatch.setattr(seed_runs, "ROOT", repo)
+    return commit
+
+
+@pytest.mark.parametrize("path", ["DECISIONS.md", "tests/acceptance/test_x.py", "docs/new.md"])
+def test_a_commit_that_changes_no_run_input_keeps_the_finished_seeds(path, inputs_repo, tmp_path):
+    progress, built = tmp_path / "progress.jsonl", []
+    _interrupted(progress, [0, 1, 2], stop_at=2)
+    before = seed_runs._commit()
+    inputs_repo(path, "two")
+    rec = seed_runs.run([0, 1, 2], built.append, _stub_gates(), progress)
+    assert built == [2], "a finished seed was rebuilt"
+    after = seed_runs._commit()
+    assert after != before and rec.built_at == {0: before, 1: before, 2: after}
+
+
+@pytest.mark.parametrize("path", seed_runs.RUN_INPUTS)
+def test_a_commit_that_changes_a_run_input_voids_the_finished_seeds(path, inputs_repo, tmp_path):
     progress = tmp_path / "progress.jsonl"
     _interrupted(progress, [0, 1], stop_at=1)
-    monkeypatch.setattr(seed_runs, "_commit", lambda: "f" * 40)
+    key = seed_runs.inputs_key()
+    inputs_repo(path if Path(path).suffix else f"{path}/a.txt", "two")
+    assert seed_runs.inputs_key() != key, "main() would name the same progress file"
     with pytest.raises(ValueError, match="not mixed"):
-        seed_runs.run([0, 1], lambda s: None, _stub_gates(), progress)
+        seed_runs.run([0, 1], lambda s: pytest.fail("a seed was built"), _stub_gates(), progress)
+
+
+def test_a_file_added_to_or_moved_within_an_input_voids_them(inputs_repo):
+    keys = [seed_runs.inputs_key()]
+    for path in ("generation/new.py", "cinderhaven/models/deep/new.sql"):
+        inputs_repo(path, "one")
+        keys.append(seed_runs.inputs_key())
+    assert sorted(set(keys)) == sorted(keys)
+
+
+def test_a_run_input_that_is_not_there_is_an_error(inputs_repo, monkeypatch):
+    monkeypatch.setattr(seed_runs, "RUN_INPUTS", (*seed_runs.RUN_INPUTS, "gone.py"))
+    with pytest.raises(ValueError, match="gone.py"):
+        seed_runs.inputs_key()
+
+
+def test_a_progress_file_keyed_on_its_commit_refuses(tmp_path):
+    progress = tmp_path / "progress.jsonl"
+    progress.write_text(json.dumps({"commit": seed_runs._commit(), "seeds": [0], "gates": [
+        g.name for g in _stub_gates()]}) + "\n")
+    with pytest.raises(ValueError, match="not mixed"):
+        seed_runs.run([0], lambda s: None, _stub_gates(), progress)
 
 
 def test_the_multi_seed_run_refuses_uncommitted_run_inputs(monkeypatch):

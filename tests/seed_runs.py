@@ -27,9 +27,12 @@ outcome, every verdict. U12's relock reads it.
     python tests/seed_runs.py --seeds 30
 
 The multi-seed run is resumable: each seed's outcomes land in
-output/seed_runs/progress-<commit>-<n>seeds.jsonl as the seed finishes, and the
-same command after a shutdown skips the finished seeds. It refuses a tree whose
-generation inputs differ from the commit, so every saved seed is that commit's.
+output/seed_runs/progress-<inputs>-<n>seeds.jsonl as the seed finishes, and the
+same command after a shutdown skips the finished seeds. <inputs> is a hash of the
+files that determine a seed's result (RUN_INPUTS), as committed: a commit that
+changes none of them keeps every finished seed, and one that changes any starts a
+new file (owner, 2026-12-02). Uncommitted changes to those files are refused. Each
+saved seed carries the commit it was built at.
 After a shutdown, one line starts Docker, the harness database and the run:
 
     powershell -ExecutionPolicy Bypass -File tests/resume_seed_run.ps1
@@ -37,6 +40,7 @@ After a shutdown, one line starts Docker, the harness database and the run:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -106,6 +110,8 @@ class RunRecord:
     outcomes: dict[str, list[dict]] = field(default_factory=dict)
     verdicts: dict[str, dict] = field(default_factory=dict)
     mode: str = "seeds"
+    inputs: str = ""  # inputs_key()
+    built_at: dict[int, str] = field(default_factory=dict)  # seed -> the commit it was built at
     not_built: dict[int, dict] = field(default_factory=dict)  # seed -> what tripped
     worlds: dict[int, dict] = field(default_factory=dict)  # seed -> table hashes, built seeds only
     repeat: Optional[dict] = None  # {"repeat_of": seed, "world": ...}: a second rebuild of one seed
@@ -121,18 +127,38 @@ def _commit() -> str:
     return r.stdout.strip() if r.returncode == 0 else "unknown"
 
 
-def _load_progress(progress: Path, commit: str, gate_names: list[str]) -> tuple[dict[int, dict], Optional[dict]]:
+#: The files that determine a seed's result: what a rebuild, its gates and its measures read. Uncommitted edits here
+#: are refused, and the hash of these files as committed keys the saved seeds.
+RUN_INPUTS = ("generation", "sql", "cinderhaven", "orchestration", "vendor/realism", "requirements.txt",
+              "scripts/check_anchor_coverage.py", "tests/harness.py", "tests/harness_dbt", "tests/seed_runs.py",
+              "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/test_supplier_fees.sql",
+              "tests/band_measures.py", "tests/truth_store.py")
+
+
+def inputs_key(root: Path = ROOT) -> str:
+    """SHA-256 over every RUN_INPUTS file's path and committed content. An input that is not there is an error: a
+    renamed file must not drop out of the key unseen."""
+    r = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD", "--", *RUN_INPUTS], cwd=root, capture_output=True, check=True)
+    files = [line.split("\t", 1)[1] for line in r.stdout.decode().split("\0")[:-1]]
+    gone = [p for p in RUN_INPUTS if not any(f == p or f.startswith(p + "/") for f in files)]
+    if gone:
+        raise ValueError(f"run inputs not in the commit: {gone}; correct RUN_INPUTS")
+    return hashlib.sha256(r.stdout).hexdigest()
+
+
+def _load_progress(progress: Path, inputs: str, gate_names: list[str]) -> tuple[dict[int, dict], Optional[dict]]:
     """Finished seeds from a progress file, {seed: entry}, and the repeat entry if
-    saved. A header from another commit or gate set refuses; a torn last line
+    saved. A header from other run inputs or another gate set refuses; a torn last line
     (power cut mid-write) is dropped, and that seed reruns."""
     done: dict[int, dict] = {}
     repeat = None
     lines = progress.read_text(encoding="utf-8").splitlines()
     header = json.loads(lines[0])
-    if header["commit"] != commit or header["gates"] != gate_names:
-        raise ValueError(f"{progress.name} was written at commit {header['commit'][:12]} with gates "
-                         f"{header['gates']}; this run is {commit[:12]} with {gate_names}. Results from "
-                         "another tree are not mixed: move the file aside to start over")
+    was = header.get("inputs") or "none recorded"  # a file from before 2026-12-02 was keyed on its commit
+    if was != inputs or header["gates"] != gate_names:
+        raise ValueError(f"{progress.name} was written on run inputs {was[:12]} with gates "
+                         f"{header['gates']}; this run is {inputs[:12]} with {gate_names}. Results from "
+                         "other inputs are not mixed: move the file aside to start over")
     for i, line in enumerate(lines[1:], start=2):
         try:
             entry = json.loads(line)
@@ -185,29 +211,29 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
         raise ValueError("no gates: a run that judges nothing would pass vacuously")
     if truth_store is None and any(g.truth_side for g in gates):
         raise ValueError("a mean gate that reads truth needs the truth-side store: its statistic may not be recorded")
-    commit = _commit()
+    commit, inputs = _commit(), inputs_key()
     names = [g.name for g in gates]
-    rec = RunRecord(commit=commit, seeds=list(seeds), outcomes={n: [] for n in names})
+    rec = RunRecord(commit=commit, inputs=inputs, seeds=list(seeds), outcomes={n: [] for n in names})
     done: dict[int, dict] = {}
     repeat = None
     if progress is not None:
         if progress.exists():
-            done, repeat = _load_progress(progress, commit, names)
+            done, repeat = _load_progress(progress, inputs, names)
             print(f"resuming {progress.name}: {len(done)} of {len(seeds)} seeds already finished", flush=True)
         else:
             progress.parent.mkdir(parents=True, exist_ok=True)
-            progress.write_text(json.dumps({"commit": commit, "seeds": list(seeds), "gates": names}) + "\n",
-                                encoding="utf-8")
+            progress.write_text(json.dumps({"inputs": inputs, "commit": commit, "seeds": list(seeds),
+                                            "gates": names}) + "\n", encoding="utf-8")
     results: list[dict] = []  # one entry per element of `seeds`, in order (--repeat lists seed 0 N times)
     for seed in seeds:
-        if seed in done:  # saved by an earlier, interrupted run of this commit
+        if seed in done:  # saved by an earlier, interrupted run on these inputs
             results.append(done[seed])
             continue
         try:
             rebuild(seed)
         except SeedNotBuilt as e:
             print(f"seed {seed}: not built, {e.detail}", flush=True)
-            entry = {"seed": seed, "not_built": e.detail}
+            entry = {"seed": seed, "commit": commit, "not_built": e.detail}
             if measure is not None and e.detail.get("guard") == "dbt_tests":
                 entry["measures"] = measure(seed)
             _save(progress, entry)
@@ -225,7 +251,7 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
             elif g.reads_truth and stat is not None:
                 raise ValueError(f"gate {g.name} reads truth; its record may hold a boolean only")
             outcomes[g.name] = {"seed": seed, "passed": bool(o.passed), "statistic": stat}
-        entry = {"seed": seed, "outcomes": outcomes}
+        entry = {"seed": seed, "commit": commit, "outcomes": outcomes}
         if fingerprint is not None:
             entry["world"] = fingerprint(seed)
         if measure is not None:
@@ -248,6 +274,7 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
             rec.outcomes[n].append(e["outcomes"][n])
         if "world" in e:
             rec.worlds[e["seed"]] = e["world"]
+    rec.built_at = {e["seed"]: e["commit"] for e in results}
     rec.not_built = {e["seed"]: e["not_built"] for e in results if "not_built" in e}
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.repeat = repeat
@@ -307,7 +334,8 @@ def judge(gate: Gate, outcomes: list[dict], truth_store=None) -> dict:
 def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}.json"
-    path.write_text(json.dumps({"commit": rec.commit, "mode": rec.mode, "seeds": rec.seeds, "passed": rec.passed,
+    path.write_text(json.dumps({"commit": rec.commit, "inputs": rec.inputs,
+                                "built_at": {str(s): c for s, c in rec.built_at.items()}, "mode": rec.mode, "seeds": rec.seeds, "passed": rec.passed,
                                 "outcomes": rec.outcomes, "verdicts": rec.verdicts,
                                 "not_built": {str(s): d for s, d in rec.not_built.items()},
                                 "measures": {str(s): m for s, m in rec.measures.items()},
@@ -359,13 +387,6 @@ def _repeat_gate() -> Gate:
         return Outcome(passed=now == first)
 
     return Gate("world_identical_to_first_rebuild", "hard", identical)
-
-
-#: What a rebuild and its gates read; uncommitted edits here would make saved
-#: seeds and later seeds come from different trees.
-RUN_INPUTS = ("generation", "sql", "cinderhaven", "orchestration", "tests/harness.py", "tests/seed_runs.py",
-              "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/test_supplier_fees.sql", "tests/band_measures.py",
-              "tests/truth_store.py")
 
 
 def _dirty_inputs() -> list[str]:
@@ -430,10 +451,11 @@ def main(argv: list[str]) -> int:
         dirty = _dirty_inputs()
         if dirty:
             print("refusing: uncommitted changes in files the run reads, so its results would not be "
-                  f"the commit's: {', '.join(dirty)}", file=sys.stderr)
+                  f"the committed inputs': {', '.join(dirty)}", file=sys.stderr)
             return 2
-        progress = OUT_DIR / f"progress-{_commit()[:12]}-{args.seeds}seeds.jsonl"
-        store = truth_store.TruthStore(truth_store.TRUTH_DIR / f"{_commit()[:12]}-{args.seeds}seeds.jsonl",
+        key = inputs_key()[:12]
+        progress = OUT_DIR / f"progress-{key}-{args.seeds}seeds.jsonl"
+        store = truth_store.TruthStore(truth_store.TRUTH_DIR / f"{key}-{args.seeds}seeds.jsonl",
                                        _validator_conn)
         rec = run(list(range(args.seeds)), _platform_rebuild, _platform_gates(), progress, _platform_world,
                   _platform_measures, truth_store=store)
