@@ -1109,3 +1109,18 @@ This preserves the history of why something is the way it is.
 - **Scope:** `tests/seed_runs.py`, `tests/truth_store.py`, `docker-compose.yml`, `tests/resume_seed_run.ps1`. Lane 2's
   default port is 55434. `tests/seed_runs.py` is a run input, so saved seeds from before this merge start over after it.
 - **Do not:** run two lanes in one checkout or on one database server; let a lane write the progress file.
+
+### 2026-12-02 — Seed 0's baseline was stale, not broken; it is re-recorded before U9
+- **Answer.** No value moved. On main at 94a3931, 50 of the 55 baseline tables are identical. The other five are the
+  tables U8 added columns to (31b8af3, 21deb54; 2026-11-15); hashed on their U2 columns, all five match the baseline
+  exactly. 21 further tables are U8's, all empty. The seven new columns: `order_id` and `shipment_id` on each
+  chargeback table and `subscription_id` are all NULL; `banner_type` is filled on `retailers` and `distributors`.
+- **Why it went red.** The check hashes whole rows, so a new column fails it. U8 compared the old columns by hand and
+  left the fixture alone. The last recorded pass is b1d840a (2026-11-14). No automatic run makes this check: it runs
+  only inside a seed run.
+- **What changed.** `seed_runs.py` compares seed 0 with `tests/fixtures/world_hashes_before_u9.json`, recorded from
+  that rebuild; seeds built for the lanes proof gave the same 76 hashes. The U2 fixture stays; a fast test holds the
+  two apart by U8's five tables and the 21 empty ones only.
+- **Limit.** The hashes cover raw, costing, copack and voidfinder. They do not cover dbt's marts or `truth`.
+- **Do not:** re-record this fixture without the column-by-column proof; let an intended change leave it red. U9
+  re-records it in the commit that moves the world, naming every table it moves.

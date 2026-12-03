@@ -624,7 +624,8 @@ def _check_lane_databases(ports: list[str]) -> None:
         seen[ident] = port
 
 
-U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_before_u2.json"
+# Seed 0 as it stands before U9: the U2 baseline plus U8's columns and empty tables (DECISIONS 2026-12-02).
+U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_before_u9.json"
 
 
 def main(argv: list[str]) -> int:
@@ -678,7 +679,7 @@ def main(argv: list[str]) -> int:
     m = rec.verdicts.get("u2_run_seed")
     if m:
         print(f"  {len(m['built'])} of {len(rec.seeds)} seeds built; deterministic: {m['deterministic']} "
-              f"(seed {m['repeat_of']} rebuilt); distinct: {m['distinct']}; seed 0 = U2 baseline: "
+              f"(seed {m['repeat_of']} rebuilt); distinct: {m['distinct']}; seed 0 = baseline: "
               f"{m['seed0_is_baseline']}")
     for s, d in sorted(rec.not_built.items()):
         what = (f"{d['retailer']} {d['loss']:.2%} > limit {d['limit']:.1%}" if d.get("guard") == "void_deletion"

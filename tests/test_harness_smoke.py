@@ -322,6 +322,19 @@ def test_the_u2_verdict_fails_on_a_repeat_that_differs_twin_worlds_or_a_moved_se
     assert not seed_runs.run_seed_machinery(rec, _world(5))["seed0_is_baseline"]
 
 
+def test_the_pre_u9_baseline_is_the_u2_baseline_plus_u8s_columns_and_empty_tables():
+    """Fifty tables byte-identical, U8's five with new columns on the same rows, 21 new and empty: nothing else."""
+    fx = seed_runs.ROOT / "tests" / "fixtures"
+    old = json.loads((fx / "world_hashes_before_u2.json").read_text())["tables"]
+    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    assert {t for t in old if new[t] != old[t]} == {
+        "raw.retailers", "raw.distributors", "raw.retailer_chargebacks", "raw.distributor_chargebacks",
+        "raw.shopify_orders"}
+    assert all(new[t]["rows"] == old[t]["rows"] for t in old)
+    added = set(new) - set(old)
+    assert len(added) == 21 and all(new[t]["rows"] == 0 for t in added)
+
+
 def test_seed_all_exit_3_with_a_report_becomes_guard_tripped(monkeypatch):
     def fake_run(cmd, cwd=None, env=None):
         Path(env["CINDERHAVEN_GUARD_REPORT"]).write_text(json.dumps(TRIP))
