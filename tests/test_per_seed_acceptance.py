@@ -34,6 +34,38 @@ def test_a_test_one_seed_did_not_run_fails():
     assert judged({0: {"a": "passed", "b": "passed"}, 1: {"a": "passed"}})["wrong"] == {"b": {"not run": [1]}}
 
 
+def test_a_seed0_test_held_back_elsewhere_is_right_and_at_seed_0_is_wrong():
+    assert judged({0: {"a": "passed"}, 1: {"a": "seed 0 only"}})["passed"]
+    assert judged({0: {"a": "failed"}, 1: {"a": "seed 0 only"}})["wrong"] == {"a": {"failed": [0]}}
+    assert judged({0: {"a": "seed 0 only"}})["wrong"] == {"a": {"not run": [0]}}
+
+
+def test_the_plugin_names_a_held_back_seed0_test_and_no_other(tmp_path):
+    (tmp_path / "test_p.py").write_text("import pytest
+@pytest.mark.acceptance
+@pytest.mark.seed0
+def test_a(): pass
+"
+                                        "@pytest.mark.acceptance
+def test_b(): pass
+@pytest.mark.seed0
+def test_c(): pass
+"
+                                        "def test_d(): pass
+")
+    (tmp_path / "pytest.ini").write_text("[pytest]
+markers =
+    acceptance: a
+    seed0: s
+")
+    out = tmp_path / "o.json"
+    env = {**os.environ, "CINDERHAVEN_OUTCOMES": str(out), "PYTHONPATH": str(seed_runs.ROOT / "tests")}
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", "acceptance and not seed0",
+                    "test_p.py"], cwd=tmp_path, env=env, capture_output=True, timeout=120)
+    got = {k.split("::")[1]: v for k, v in json.loads(out.read_text()).items()}
+    assert got == {"test_a": "seed 0 only", "test_b": "passed"}
+
+
 def test_a_seed_with_no_result_fails():
     v = judged({0: {"a": "passed"}}, seeds=[0, 9])
     assert not v["passed"] and v["seeds_not_run"] == [9]

@@ -1171,3 +1171,16 @@ This preserves the history of why something is the way it is.
   tiers restated, though only weak failed.
 - **Limit:** U9 moves costing and dispute streams. It replaces the values file from its own run; the rule stays.
 - **`u2_run_seed` also read FAIL** at seed 0 in this run: the old baseline, re-recorded on main at `7adc17b`.
+
+### 2026-12-03 — Every acceptance test runs at every seed (U9's first step)
+- **What.** After each rebuild, `tests/seed_runs.py` runs the whole acceptance suite on that seed's world, on one or two
+  databases, with `expected_red.json` applied. A test that is red off the list, red another way, or listed and green
+  fails the run and is named with its seeds. A seed with no result fails it too.
+- **Trial.** Seeds 0 and 1, two databases, at `f353d88`: 467 and 466 tests, 47 red as listed at each. The
+  run itself read FAIL: the one seed-0 test counted as "not run" at seed 1, a runner bug, fixed in the next commit (a
+  held-back test is now recorded as "seed 0 only"). Rerun below.
+- **Calls made, for review.** The three live-page tests are left out: no seed moves a page. One test compares with seed
+  0's recorded world; it is marked `seed0` and runs there only, which is why seed 1 ran one fewer. Test output is
+  dropped, because a failure's text can hold a truth value and the run's files are public.
+- **Cost.** All of `tests`, `scripts`, `reference` and `pytest.ini` are run inputs now, so a test edit starts saved seeds over.
+- **Do not:** skip a seed because its list differs; write a test's output to `output/seed_runs/`.

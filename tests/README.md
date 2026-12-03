@@ -43,6 +43,9 @@ Each lane also has its own checkout: lane 2 is a detached worktree, `<this check
 run, because `seed_all.py` reads dbt's results from its own checkout. One process writes the progress file, so a run
 started on one database resumes on two, and the reverse.
 
+At each seed the whole acceptance suite runs on that world, `expected_red.json` applied. Live-page tests are left out,
+and a test marked `seed0` runs at seed 0 only. Any other red, at any seed, fails the run.
+
 The ruled seed count is 30 (U18). Today `seed_all.py` takes no run seed — U2 gives it one — so only run seed 0
 exists and the runner refuses any other. `--repeat N` rebuilds run seed 0 N times with a hard gate that every
 rebuild hashes identical to the first (`tests/table_hashes.py`): a determinism proof, recorded as repeats, never

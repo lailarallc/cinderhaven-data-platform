@@ -405,7 +405,7 @@ def run_seed_machinery(rec: RunRecord, baseline: Optional[dict]) -> dict:
 
 
 #: Outcomes that are right: a pass, or a listed test failing as listed.
-EXPECTED = ("passed", "xfailed")
+EXPECTED = ("passed", "xfailed", "seed 0 only")
 
 
 def acceptance_verdict(rec: RunRecord) -> dict:
@@ -417,6 +417,9 @@ def acceptance_verdict(rec: RunRecord) -> dict:
                  for o in ("failed", "skipped", "not run")} for t in tests}
     wrong = {t: {o: s for o, s in w.items() if s} for t, w in wrong.items() if any(w.values())}
     not_run = [s for s in rec.seeds if s not in by_seed]
+    for t, o in by_seed.get(0, {}).items():  # seed 0 holds nothing back
+        if o == "seed 0 only":
+            wrong.setdefault(t, {})["not run"] = [0]
     return {"kind": "acceptance", "passed": bool(tests) and not wrong and not not_run, "tests": len(tests),
             "seeds": len(by_seed), "seeds_not_run": not_run, "wrong": wrong,
             "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
