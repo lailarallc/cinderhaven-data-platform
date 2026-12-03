@@ -362,3 +362,16 @@ def test_an_external_file_edited_in_place_fails_loudly(pinned_repo):
     (pinned_repo.repo / "gate.py").write_text("print('changed')\n")
     with pytest.raises(external_ref.ExternalRefError, match="local changes"):
         external_ref.resolve(pinned_repo)
+
+
+@pytest.mark.parametrize("guard,built", [("dbt_tests", [10]), ("void_deletion", [])])
+def test_a_seed_whose_dbt_tests_failed_gets_its_skipped_models_before_it_is_measured(guard, built, monkeypatch):
+    """dbt build skips every model below a failed test, so seed 10's marts were missing when it was measured (2026-12-02)."""
+    def refuse(seed):
+        raise harness.GuardTripped("seed_all.py", {"guard": guard})
+    ran = []
+    monkeypatch.setattr(harness, "run_seed", refuse)
+    monkeypatch.setattr(harness, "run_models", ran.append)
+    with pytest.raises(seed_runs.SeedNotBuilt):
+        seed_runs._platform_rebuild(10)
+    assert ran == built

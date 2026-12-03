@@ -181,6 +181,13 @@ def run_build() -> list:
     return timings
 
 
+def run_models(run_seed: int) -> None:
+    """Every dbt model, no test: the models a failed test made `dbt build` skip, so a refused seed can be measured."""
+    vals = harness_values()
+    guard(vals)
+    _run(f"dbt run: all (run seed {run_seed})", dbt_cmd("run"), vals, ROOT / "cinderhaven", [], run_seed)
+
+
 def _report(timings: list) -> None:
     print("\n== timings")
     for label, secs in timings:

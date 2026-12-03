@@ -176,7 +176,7 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
 
     With `measure`, every seed whose models built saves what each band test
     measured (tests/band_measures.py): a built seed, and a seed refused only
-    because dbt tests failed, whose models are all there (owner, 2026-11-14).
+    because dbt tests failed, whose skipped models are built after it (owner, 2026-11-14).
 
     A truth-side gate needs `truth_store`: its statistic is written there, and
     the progress file and record hold its boolean only.
@@ -380,6 +380,8 @@ def _platform_rebuild(seed: int) -> None:
     try:
         harness.run_seed(seed)  # seed_all.py builds every dbt model since U2
     except harness.GuardTripped as e:
+        if e.detail.get("guard") == "dbt_tests":  # dbt build skips every model below a failed test
+            harness.run_models(seed)
         raise SeedNotBuilt(e.detail) from e
     print(f"seed {seed}: rebuilt in {time.time() - t0:.0f}s", flush=True)
 
