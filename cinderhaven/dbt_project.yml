@@ -28,6 +28,8 @@ models:
     staging:
       +materialized: view
       +schema: staging
+      costing:
+        +tags: ['costing']
     intermediate:
       +materialized: view
       +schema: intermediate

@@ -1,0 +1,120 @@
+version: 2
+
+# Every sku column refers to stg_product_master; fct_lot_shipments also refers to
+# stores and shipments. tests/test_costing_layer.py holds this list to the DDL.
+models:
+  - name: stg_costing_suppliers
+    description: Suppliers, one row each.
+    columns:
+      - name: supplier_id
+        tests: [unique, not_null]
+
+  - name: stg_costing_product_costs
+    description: Unit costs by SKU and month.
+    columns:
+      - name: sku
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_master')
+                field: sku
+      - name: cost_period
+        tests: [not_null]
+    tests:
+      - unique:
+          column_name: "sku || '|' || cost_period::text"
+
+  - name: stg_costing_production_runs
+    description: Production runs.
+    columns:
+      - name: run_id
+        tests: [unique, not_null]
+      - name: sku
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_master')
+                field: sku
+
+  - name: stg_costing_inventory_lots
+    description: Inventory lots.
+    columns:
+      - name: lot_code
+        tests: [unique, not_null]
+      - name: sku
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_master')
+                field: sku
+
+  - name: stg_costing_lot_balances
+    description: Units remaining by snapshot date and lot.
+    columns:
+      - name: snapshot_date
+        tests: [not_null]
+      - name: lot_code
+        tests: [not_null]
+      - name: sku
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_master')
+                field: sku
+
+  - name: stg_costing_inventory_snapshot
+    description: Valued inventory by snapshot date and SKU.
+    columns:
+      - name: snapshot_date
+        tests: [not_null]
+      - name: sku
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_master')
+                field: sku
+      - name: is_stockout
+        tests: [not_null]
+    tests:
+      - unique:
+          column_name: "sku || '|' || snapshot_date::text"
+
+  - name: stg_costing_lot_shipments
+    description: Lot-to-store shipment allocation.
+    columns:
+      - name: lot_code
+        tests: [not_null]
+      - name: shipment_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_retailer_shipments')
+                field: shipment_id
+      - name: store_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_stores')
+                field: store_id
+      - name: sku
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_product_master')
+                field: sku
+
+  - name: stg_costing_supplier_invoices
+    description: Supplier invoices.
+    columns:
+      - name: invoice_id
+        tests: [unique, not_null]
+      - name: supplier_id
+        tests: [not_null]

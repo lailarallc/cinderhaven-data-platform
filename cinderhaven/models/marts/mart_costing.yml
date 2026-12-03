@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: mart_product_costs
+    description: Standard and actual unit cost and purchase price variance by SKU and month.
+    config:
+      tags: [costing]
+    columns:
+      - name: sku
+        tests: [not_null]
+      - name: product_name
+        tests: [not_null]
+      - name: cost_period
+        tests: [not_null]
+      - name: standard_cost_per_unit
+        tests: [not_null]
+      - name: manufactured_cost_per_unit
+        tests: [not_null]
+      - name: purchase_price_variance
+        tests: [not_null]
+    tests:
+      - unique:
+          column_name: "sku || '|' || cost_period::text"
+
+  - name: mart_inventory_position
+    description: Valued inventory by SKU and snapshot week, with the manufacturer stockout flag.
+    config:
+      tags: [costing]
+    columns:
+      - name: snapshot_date
+        tests: [not_null]
+      - name: sku
+        tests: [not_null]
+      - name: product_name
+        tests: [not_null]
+      - name: value_at_actual
+        tests: [not_null]
+      - name: is_stockout
+        tests: [not_null]
+    tests:
+      - unique:
+          column_name: "sku || '|' || snapshot_date::text"
+
+  - name: mart_supplier_invoices
+    description: Supplier invoices with supplier terms, invoice, due and paid dates.
+    config:
+      tags: [costing]
+    columns:
+      - name: invoice_id
+        tests: [unique, not_null]
+      - name: supplier_name
+        tests: [not_null]
+      - name: invoice_date
+        tests: [not_null]
+      - name: due_date
+        tests: [not_null]
+      - name: invoice_amount
+        tests: [not_null]

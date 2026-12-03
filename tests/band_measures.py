@@ -46,6 +46,11 @@ MEASURES: dict[str, tuple[str, str]] = {
     "sku_loaded_margin": ("cinderhaven/tests/assert_sku_loaded_margin_in_band.sql", """
         select sku, loaded_margin_pct, -0.50, 0.90
         from public_intermediate.int_loaded_contribution_by_sku where loaded_margin_pct is not null"""),
+    "product_cost_margin": ("cinderhaven/tests/assert_product_cost_margin_in_band.sql", """
+        select c.sku, 1 - sum(c.units_basis * c.fully_loaded_cost_per_unit)
+                          / (sum(c.units_basis) * max(d.wholesale_price)), -0.50, 0.90
+        from public_marts.mart_product_costs c join public_marts.dim_products d on d.sku = c.sku
+        group by c.sku having sum(c.units_basis) > 0"""),
     "trade_leakage_rate": ("cinderhaven/tests/assert_trade_leakage_rate_in_band.sql", """
         with l as (
             select (select sum(deduction_amount) from public_marts.fct_retailer_deductions)

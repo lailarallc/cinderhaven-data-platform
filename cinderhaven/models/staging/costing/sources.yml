@@ -1,0 +1,37 @@
+version: 2
+
+sources:
+  - name: costing
+    database: cinderhaven
+    schema: costing
+    description: >
+      Cost side and balance sheet, built by generation/seed_costing.py from
+      sql/costing_schema.sql. The tables are typed and every stored total is
+      generated, so staging adds no cast. The schema has no cross-schema foreign
+      keys (costing_schema.sql says why); the relationships tests in schema.yml
+      check those links in every dbt build.
+
+    tables:
+      - name: dim_suppliers
+        description: Co-packers and ingredient, packaging and freight suppliers, with payment terms.
+
+      - name: fct_product_costs
+        description: Standard and actual unit cost, its components and purchase price variance. Grain is SKU x month.
+
+      - name: fct_production_runs
+        description: Production runs by SKU and supplier, with the reason each was scheduled.
+
+      - name: dim_inventory_lots
+        description: Inventory lots, one per production run output, with produced and expiry dates.
+
+      - name: fct_lot_balances
+        description: Units remaining per lot at each snapshot. Grain is snapshot date x lot.
+
+      - name: fct_inventory_snapshot
+        description: Valued inventory with the manufacturer stockout flag. Grain is snapshot date x SKU.
+
+      - name: fct_lot_shipments
+        description: Lot-to-store allocation of shipments. store_id is modelled, not observed (costing_schema.sql).
+
+      - name: fct_supplier_invoices
+        description: Supplier invoices with invoice, due and paid dates.
