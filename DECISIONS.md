@@ -1097,3 +1097,15 @@ This preserves the history of why something is the way it is.
   assert_sku_loaded_margin_in_band).
 - **Supersedes:** 2026-05-17 — mart_channel_contribution COGS must be
   channel-aware.
+
+### 2026-12-02 — The seed run can use two harness databases at once (`--lanes 2`)
+- **Why:** The owner asked for the 30-seed run split over two databases with the same resumable progress file. Each lane
+  has its own database and its own checkout, because `seed_all.py` reads dbt's `run_results.json` from its checkout.
+  One process hands out seeds and is the only writer of the progress file, so either kind of run can resume the other.
+- **Proof:** Six seeds, run on one database at 53f53a6 (inputs 74494bafe739) and on two at beb82a1 (inputs e144c346b378).
+  Every seed's line matched apart from its commit: outcomes, measures and all 76 table hashes, and the repeat. Verdicts
+  were equal. 2,725 s on one, 1,289 s on two, on a machine shared with other sessions, so the ratio is not a benchmark.
+  Both runs fail `u2_run_seed` the same way: seed 0 is not the U2 baseline. `costing_integrity` passes.
+- **Scope:** `tests/seed_runs.py`, `tests/truth_store.py`, `docker-compose.yml`, `tests/resume_seed_run.ps1`. Lane 2's
+  default port is 55434. `tests/seed_runs.py` is a run input, so saved seeds from before this merge start over after it.
+- **Do not:** run two lanes in one checkout or on one database server; let a lane write the progress file.
