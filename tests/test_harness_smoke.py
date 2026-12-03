@@ -19,17 +19,19 @@ ROOT = Path(__file__).resolve().parent.parent
 # ── pytest exit status ──────────────────────────────────────────────
 
 def _pytest_on(tmp_path: Path, body: str) -> int:
+    """Pytest's exit code on one planted module. Without --confcutdir, pytest also lists every folder above the module
+    (AppData/Local/Temp and up) and dies with exit 2 when another process deletes a folder there mid-listing."""
     (tmp_path / "test_probe.py").write_text(body)
     return subprocess.run([sys.executable, "-m", "pytest", "-q", "-c", str(ROOT / "pytest.ini"),
-                           "--rootdir", str(ROOT), str(tmp_path)], capture_output=True).returncode
+                           "--rootdir", str(ROOT), "--confcutdir", str(tmp_path), str(tmp_path)], capture_output=True).returncode
 
 
 def test_a_failing_assertion_exits_non_zero(tmp_path):
-    assert _pytest_on(tmp_path, "def test_x():\n    assert 1 == 2\n") != 0
+    assert _pytest_on(tmp_path, "def test_x():\n    assert 1 == 2\n") == 1  # a failed test; 2 is a crash
 
 
 def test_a_skip_fails_the_run(tmp_path):
-    assert _pytest_on(tmp_path, "import pytest\ndef test_x():\n    pytest.skip('absent')\n") != 0
+    assert _pytest_on(tmp_path, "import pytest\ndef test_x():\n    pytest.skip('absent')\n") == 1
 
 
 def test_a_passing_probe_exits_zero(tmp_path):

@@ -16,12 +16,12 @@ This repo builds and maintains the warehouse that models it end to end:
 
 | Layer | Count | Materialization | Purpose |
 |-------|-------|-----------------|---------|
-| Raw | 38 tables | table | Faithful copy of source data |
-| Staging | 38 models | view | Type casting, cleaning, null handling |
+| Raw | 62 tables | table | Faithful copy of source data |
+| Staging | 52 models | view | Type casting, cleaning, null handling |
 | Intermediate | 14 models | view | Crosswalks, entity resolution, economics |
-| Marts | 27 models | table | 7 dimensions, 16 facts, 4 analysis marts |
+| Marts | 35 models | table | 7 dimensions, 19 facts, 9 analysis marts |
 
-- **Test** — 313 dbt tests enforce unique keys, not-null business columns, accepted values, and referential integrity between facts and dimensions.
+- **Test** — 440 dbt tests enforce unique keys, not-null business columns, accepted values, and referential integrity between facts and dimensions.
 - **Orchestrate** — a Dagster project wraps the dbt models as assets on a daily schedule.
 
 ## Why it matters
@@ -96,7 +96,7 @@ commit.
 cinderhaven/                # dbt project (staging / intermediate / marts + tests)
 orchestration/              # Dagster project (assets, jobs, schedules)
 scripts/                    # seeders, COPY-based loader, canonical validator
-sql/raw_schema.sql          # 38 CREATE TABLE statements
+sql/raw_schema.sql          # 62 CREATE TABLE statements
 docs/                       # architecture, walkthrough, data-gap assessment, dbt docs
 CINDERHAVEN_CANONICAL.md    # single source of truth for headline figures
 ```

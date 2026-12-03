@@ -200,8 +200,6 @@ def _written(db):
 
 
 @pytest.mark.db
-@pytest.mark.xfail(not seed_costing.PAID_DATES_FROM_LEDGER, strict=True, raises=AssertionError,
-                   reason="the rule is built and off until U9 rebuilds the invoices (owner, 2026-11-15)")
 def test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule(db, bundle):
     rows = _written(db)
     assert rows, "costing.fct_supplier_invoices holds no copack invoice"

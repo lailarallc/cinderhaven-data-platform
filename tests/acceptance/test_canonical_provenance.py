@@ -2,8 +2,7 @@
 
 `tests/canonical_provenance.py`'s wrapper. The planted cases run on a synthetic registry through U5's real
 `not_for_citation()`, so they prove the check, not the canon. The real check reads `reference/canonical_values.yml`
-and the vendored registry; it is a strict xfail while the yml holds no provenance block, so it fails the moment the
-block lands without passing, and U12 drops nothing to turn it on.
+and the vendored registry; it is on the expected-red list while the yml holds no provenance block.
 """
 from __future__ import annotations
 
@@ -84,8 +83,6 @@ def _canon():
     return yaml.safe_load(CANON.read_text(encoding="utf-8"))
 
 
-@pytest.mark.xfail(cp.BLOCK not in _canon(), strict=True, raises=AssertionError,
-                   reason="red until U12's relock step 4 writes the provenance block (plan U7)")
 def test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state():
     import verify_canonical
     figures = verify_canonical.documented(CANON.read_text(encoding="utf-8"))

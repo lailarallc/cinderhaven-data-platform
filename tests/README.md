@@ -10,6 +10,10 @@ Where the regen's pre-registered acceptance suites live and run (spec plan U3).
 | Database (`db` marker) | Needs a rebuilt world: the fixture connects, `test_costing_integrity.sql` | Locally, against the off-host instance | `python tests/harness.py test-db` |
 | Generated world | Multi-seed runs; U7's acceptance suites | Locally, against the off-host instance | `python tests/seed_runs.py --seeds N` |
 
+Tests that fail today by design are named in `tests/acceptance/expected_red.json`, each with the unit that turns it
+green. `tests/expected_red.py` (loaded by `pytest.ini`) fails the run on any other red test, on a listed test that fails
+another way or passes, and on a listed test still red once its unit is DONE in `vendor/realism/unit_status.json`.
+
 A skip anywhere fails the run (`tests/skip_is_failure.py`, loaded by `pytest.ini`). A database test fails, never
 skips, when the instance is unconfigured or unreachable.
 

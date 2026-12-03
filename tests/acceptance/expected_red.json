@@ -1,0 +1,242 @@
+{
+ "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": {
+  "shows": "the provenance block would be read as figures",
+  "unit": "U12",
+  "why": "U12's relock writes the block"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": {
+  "shows": "Canonical lock and drift gate: owed by U12",
+  "unit": "U12",
+  "why": "the register row's check lands with U12"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Causal fulfillment]": {
+  "shows": "Causal fulfillment: owed by U10, U11",
+  "unit": "U11",
+  "why": "the register row's check lands with U10, U11"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Evidence-tiered disputes]": {
+  "shows": "Evidence-tiered disputes: owed by U11",
+  "unit": "U11",
+  "why": "the register row's check lands with U11"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[New products]": {
+  "shows": "New products: owed by U10",
+  "unit": "U10",
+  "why": "the register row's check lands with U10"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Operational chargebacks]": {
+  "shows": "Operational chargebacks: owed by U11",
+  "unit": "U11",
+  "why": "the register row's check lands with U11"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Out of stocks -- manufacturer]": {
+  "shows": "Out of stocks -- manufacturer: owed by U9, U10",
+  "unit": "U10",
+  "why": "the register row's check lands with U9, U10"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Out of stocks -- shelf / voids]": {
+  "shows": "Out of stocks -- shelf / voids: owed by U9",
+  "unit": "U9",
+  "why": "the register row's check lands with U9"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Peaks and valleys]": {
+  "shows": "Peaks and valleys: owed by U9, U10",
+  "unit": "U10",
+  "why": "the register row's check lands with U9, U10"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Product-data defects]": {
+  "shows": "Product-data defects: owed by U9",
+  "unit": "U9",
+  "why": "the register row's check lands with U9"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Promo response]": {
+  "shows": "Promo response: owed by U11",
+  "unit": "U11",
+  "why": "the register row's check lands with U11"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Remittance residual]": {
+  "shows": "Remittance residual: owed by U11",
+  "unit": "U11",
+  "why": "the register row's check lands with U11"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Returns -- DTC]": {
+  "shows": "Returns -- DTC: owed by U10",
+  "unit": "U10",
+  "why": "the register row's check lands with U10"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Seasonality]": {
+  "shows": "Seasonality: owed by U10",
+  "unit": "U10",
+  "why": "the register row's check lands with U10"
+ },
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Trade promotions]": {
+  "shows": "Trade promotions: owed by U11",
+  "unit": "U11",
+  "why": "the register row's check lands with U11"
+ },
+ "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[amazon]": {
+  "shows": "amazon: no revenue in 2023",
+  "unit": "U13",
+  "why": "U13 writes the channel"
+ },
+ "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[distributor]": {
+  "shows": "closer to flat than to the ladder's",
+  "unit": "U13",
+  "why": "today's channel is flat by construction"
+ },
+ "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[own_site]": {
+  "shows": "closer to flat than to the ladder's",
+  "unit": "U10",
+  "why": "today's channel is flat by construction"
+ },
+ "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[retailer]": {
+  "shows": "closer to flat than to the ladder's",
+  "unit": "U13",
+  "why": "today's channel is flat by construction"
+ },
+ "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[small_account]": {
+  "shows": "small_account: no revenue in 2023",
+  "unit": "U13",
+  "why": "U13 writes the channel"
+ },
+ "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": {
+  "shows": "awaiting: U13:",
+  "unit": "U11",
+  "why": "inputs owed by U13, U10 and U11; U11 lands last"
+ },
+ "tests/acceptance/test_costing_dollars.py::test_goods_billed_equal_cogs_plus_the_change_in_stock_at_cost": {
+  "shows": "50 SKUs do not close",
+  "unit": "U9",
+  "why": "U9 regenerates costing"
+ },
+ "tests/acceptance/test_costing_reconciliation.py::test_goods_made_equal_goods_sold_plus_the_change_in_stock": {
+  "shows": "50 SKUs do not close",
+  "unit": "U9",
+  "why": "U9 regenerates costing"
+ },
+ "tests/acceptance/test_generator_parity.py::test_amazons_advertising_rows_equal_the_acos_point": {
+  "shows": "not yet generated: raw.amazon_fees (U13)",
+  "unit": "U13",
+  "why": "U13 writes Amazon's fees"
+ },
+ "tests/acceptance/test_generator_parity.py::test_amazons_fee_a_jar_is_its_share_of_the_price": {
+  "shows": "not yet generated: raw.amazon_fees (U13)",
+  "unit": "U13",
+  "why": "U13 writes Amazon's fees"
+ },
+ "tests/acceptance/test_generator_parity.py::test_amazons_fee_rows_equal_group_9s_components": {
+  "shows": "not yet generated: raw.amazon_fees (U13)",
+  "unit": "U13",
+  "why": "U13 writes Amazon's fees"
+ },
+ "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_a_jar_equals_the_fee_a_jar": {
+  "shows": "not yet generated: raw.amazon_fees (U13)",
+  "unit": "U13",
+  "why": "U13 writes Amazon's fees"
+ },
+ "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_less_the_peak_equals_the_non_peak_line": {
+  "shows": "not yet generated: raw.amazon_fees (U13)",
+  "unit": "U13",
+  "why": "U13 writes Amazon's fees"
+ },
+ "tests/acceptance/test_generator_parity.py::test_amazons_referral_rows_equal_a11_22": {
+  "shows": "not yet generated: raw.amazon_fees (U13)",
+  "unit": "U13",
+  "why": "U13 writes Amazon's fees"
+ },
+ "tests/acceptance/test_generator_parity.py::test_each_amazon_pack_is_charged_its_card_fee": {
+  "shows": "not yet generated: raw.amazon_fees (U13)",
+  "unit": "U13",
+  "why": "U13 writes Amazon's fees"
+ },
+ "tests/acceptance/test_generator_parity.py::test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule": {
+  "shows": "the ledger gives due",
+  "unit": "U9",
+  "why": "U9 rebuilds the invoices and turns the rule on"
+ },
+ "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": {
+  "shows": "jars an order",
+  "unit": "U10",
+  "why": "U10 writes group 8's one-time orders"
+ },
+ "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": {
+  "shows": "not yet generated: subscription orders (U10)",
+  "unit": "U10",
+  "why": "U10 writes subscription orders"
+ },
+ "tests/acceptance/test_generator_parity.py::test_small_account_gross_equals_the_ladder": {
+  "shows": "not yet generated: raw.small_account_orders (U13)",
+  "unit": "U13",
+  "why": "U13 writes the small accounts"
+ },
+ "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": {
+  "shows": "raw.shopify_subscriptions is not yet generated",
+  "unit": "U10",
+  "why": "U10 writes subscriptions"
+ },
+ "tests/acceptance/test_name_scan.py::test_no_live_page_names_a_retailer_in_a_headline_or_a_competitor_anywhere[CD]": {
+  "shows": "finding(s):",
+  "unit": "U22",
+  "why": "retailer names in headlines on live pages; U22 fixes class C"
+ },
+ "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": {
+  "shows": "awaiting: U10:",
+  "unit": "U12",
+  "why": "inputs owed by U10 and U12; U12 lands last"
+ },
+ "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": {
+  "shows": "exits: []",
+  "unit": "U10",
+  "why": "U10 writes catalogue exits"
+ },
+ "tests/acceptance/test_pre_registered_gates.py::test_test_a_passes_on_the_replayed_trial": {
+  "shows": "raw.product_master has no base_product_id",
+  "unit": "U9",
+  "why": "U9 writes the pack ladder"
+ },
+ "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": {
+  "shows": "bottom quartile's share:",
+  "unit": "U9",
+  "why": "U9 writes the velocity driver"
+ },
+ "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": {
+  "shows": "awaiting: U9:",
+  "unit": "U10",
+  "why": "inputs owed by U9 and U10; U10 lands last"
+ },
+ "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": {
+  "shows": "unledgered, by invariant: 10:",
+  "unit": "U11",
+  "why": "U11 gives each price violation its ledger key"
+ },
+ "tests/acceptance/test_price_invariants.py::test_what_the_other_invariants_read_is_named_until_it_lands": {
+  "shows": "awaiting: U9:",
+  "unit": "U11",
+  "why": "inputs owed by U9, U10 and U11; U11 lands last"
+ },
+ "tests/acceptance/test_r6_reconciliation.py::test_every_line_of_every_channel_reconciles": {
+  "shows": "spec:05's columns not yet in raw",
+  "unit": "U10",
+  "why": "U10 writes the PO lifecycle"
+ },
+ "tests/acceptance/test_r7_ledger.py::test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns": {
+  "shows": "the ledger is empty until U11 injects",
+  "unit": "U11",
+  "why": "U11 injects"
+ },
+ "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": {
+  "shows": "awaiting U11:",
+  "unit": "U11",
+  "why": "inputs owed by U11"
+ },
+ "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": {
+  "shows": "not yet measured -- no series for a line with a drop",
+  "unit": "U11",
+  "why": "series owed by U10, chains by U11"
+ },
+ "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value": {
+  "shows": "no truth-side store yet",
+  "unit": "U11",
+  "why": "red until a truth-side seed gate has run on this machine"
+ }
+}
