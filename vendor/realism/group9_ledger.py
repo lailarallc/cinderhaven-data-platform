@@ -333,6 +333,20 @@ def _price_index(ask, giveback):
     return out
 
 
+KROGER_TRADE = "15.5"                     # A11.29's midpoint, % on A4.14's base (all gross, DTC in it)
+
+
+def trade_rate_card(year):
+    """Each A5.38 account's rate-card trade, as an exact fraction of its own wholesale dollars (owner, 2026-12-02,
+    DECISIONS#u9-start). Kroger's is A11.29's over the wholesale share of gross; every other account carries the one
+    rate that A4.14's total leaves, because no other account's is registered."""
+    wholesale = 1 - Fraction(str(S_DTC))
+    share = dict((k, Fraction(str(v[year])) / 100) for k, v in SHARE.items())
+    kroger = Fraction(KROGER_TRADE) / 100 / wholesale
+    rest = (Fraction(str(TRADE)) / wholesale - share["Kroger"] * kroger) / (1 - share["Kroger"])
+    return dict((k, kroger if k == "Kroger" else rest) for k, v in share.items() if v)
+
+
 def own_site_dollars(year):
     """A8.01's 10% less Amazon's share of it (owner, 2026-09-15, item 12): DTC and the marketplace together
     are the 10%, so group 8's own-site rows apply to the remainder."""

@@ -259,9 +259,9 @@
   measured: 'COMPANY-WIDE gross margin across all departments. Center-store branded specialty items typically carry
     margins above the grocery blend, so each grocery figure is a floor; club margins are flat by design so Costco''s
     is close to the item-level figure. FINDING: seed_config.WHOLESALE_MULT (0.48–0.58 × MSRP) implies retailer margins
-    of 42–52% and ranks Costco second-highest — roughly double the filings and inverted in rank order. R2 derives
-    wholesale from shelf price and a banner margin anchor, never from an MSRP fraction (recorded as a rule, commit
-    621b296).'
+    of 42–52% and ranks Costco second-highest — roughly double the filings and inverted in rank order. Shelf
+    price comes from wholesale (owner, 2026-12-02, DECISIONS#u9-start): R2 derives the shelf from A3.04''s list, and
+    never from an MSRP fraction (recorded as a rule, commit 621b296).'
   sources:
   - source_url: https://www.sec.gov/Archives/edgar/data/104169/000010416925000021/wmt-20250131.htm
     figure: Walmart U.S. segment gross profit rate 27.2% (FY2025)
@@ -6809,6 +6809,38 @@
     counted whole on the denominator side (verification of 2026-09-22). The retired "150 direct" door split implies
     more than all of UNFI's dollars at per-door parity and cannot be used.
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#the-scan-identity-a703-a704-a707-a726-a728-a729
+- anchor_id: A7.31
+  tier: B
+  drives:
+  - R5
+  - A7.02
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: usd-curve
+  denominator: sales per store per year, all-commodity, the banner mean, the measure A7.01 takes for Kroger and Sprouts
+  value: 'STORE ACV FOR THE TWO BANNERS A7.01 DOES NOT COVER (owner, 2026-12-02, DECISIONS#u9-start): Regional $25M a store, band
+    $17.6M to $35.5M; the distributor-served independents and natural chains $8M a store, band $5.6M to $11.4M. PRACTITIONER, NO
+    SOURCE, MARKED: neither figure is sourced and neither may be cited as if it were. The bands borrow A7.01''s within-banner
+    spread, one log standard deviation of 0.35 either way; they are a stated width, not a measurement. VELOCITY DOES NOT READ THE
+    LEVEL: A7.02 divides each store by its own banner''s median, so the level cancels.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A7.01
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  owner_signed: '2026-12-02'
+  signed_figures: 7:164a3fbf44a0
+  signed_value: '2026-12-02|25|17.6|35.5|8|5.6|11.4|0.35'
+  signed_rest: 0:e3b0c44298fc
+  decision_ref: DECISIONS.md#u9-start
+  sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#stores-a701-a702-a705-a706-a722-a727
 - anchor_id: A8.01
   tier: D
   drives:
@@ -11854,8 +11886,9 @@
   owner: shawn
   two_endpoint: false
   unit: pct
-  denominator: trade spend on Kroger's own wholesale dollars (A5.38's Kroger line), rate card, excluding slotting and
-    free-fill as A4.14 excludes them
+  denominator: 'two bases, named in value: the signed band is on A4.14''s base, all gross including DTC and Amazon; the
+    rate the platform applies is on Kroger''s own wholesale dollars (A5.38''s Kroger line). Rate card, excluding slotting and
+    free-fill as A4.14 excludes them'
   value: 'KROGER''S TRADE RATE, ITS OWN ROW (owner, 2026-09-15, item 9). A4.14''s 14% is the brand-wide rate-card
     total; Kroger''s program mix - a scan-and-bill-heavy account with a division-level promotional calendar - sits above
     it. OWNER-SIGNED AT ABOUT 15-16%, practitioner, the shape A11.06''s OSA metric and A5.16 take. THE BAND IS WHAT IS
@@ -11865,21 +11898,30 @@
     carries no trade_spend_pct_kroger, and the package had read that borrowing as a CHARGEBACK proxy. It is not - it is
     trade spend, and A11.14 says so. PDHA reads THIS row, not A11.14''s deduction rate, which derives at 5.73% / 6.55% / 7.38% of Kroger''s wholesale and answers a different question. FOR U14: no published Kroger trade-rate figure was
     found, and the signature rests on the owner''s practice; a retailer-published program summary or a broker''s rate
-    card for a Kroger division is what would pin it.'
+    card for a Kroger division is what would pin it. THE BASE, IN WORDS (owner, 2026-12-02, DECISIONS#u9-start): A4.14''s 14% divides trade by ALL gross, and
+    a tenth of gross is DTC and Amazon (A8.01), which pays no rate-card trade. The signed 15-16% sits on that same base, so on
+    Kroger''s own wholesale dollars each rate is divided by the wholesale nine tenths: 17.22%, band 16.67 to 17.78%. THE RATE
+    CARD, on each account''s own wholesale dollars, y1 / y2 / y3: Kroger 17.22 / 17.22 / 17.22; the mass retailer (Walmart) 15.09 /
+    15.16 / 15.23. WALMART''S IS THE RESIDUAL, SHARED: no other account has a registered rate, so Walmart, Whole Foods, Regional,
+    UNFI, KeHE, DPI, small accounts, Sprouts and Costco all carry what A4.14''s total leaves after Kroger, and none is an
+    observation of that account. A4.13''s EDLP allowance is a piece inside Walmart''s rate, not beside it. Summed over A5.38, the card
+    is exactly 14% of gross in each year, and the gate checks it.'
   source_url: null
   source_date: null
   figure: null
   measured: null
   depends_on:
   - A4.14
+  - A5.38
+  - A8.01
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-10-19'
-  signed_figures: 12:47ef896de713
-  signed_value: '2026-10-19|9|14|15|16|15.5|02|5.73|6.55|7.38'
+  owner_signed: '2026-12-02'
+  signed_figures: 25:3c27b86a835d
+  signed_value: '2026-12-02|9|14|15|16|15.5|02|5.73|6.55|7.38|14|15|16|17.22|16.67|17.78|17.22|17.22|17.22|15.09|15.16|15.23|14'
   signed_rest: 3:dd9ce0b95ce1
   decision_ref: DECISIONS.md#A11.21-fourth-rulings
   plausibility_anchor: A4.14 puts the brand-wide rate-card total at 14% and the prior dataset's audited value at 10.5-13.7%, not the company's prior year; an account above the

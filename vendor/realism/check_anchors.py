@@ -786,6 +786,45 @@ def _achievable_input_mirrors(index, G, F):
     return bad
 
 
+def _trade_card_check(index, G):
+    """A11.29's per-account trade rates reconcile to A4.14's total, exactly (owner, 2026-12-02, DECISIONS#u9-start).
+
+    The sum reads A5.38's mix, A8.01's share and A4.14's total off the rows' own prose, not the constants the card is
+    built from, so a card that drops an account, or is built on a stale mix, share or total, fails. The printed rates are
+    held to the card at the precision they print.
+    """
+    from fractions import Fraction
+    text = " ".join(str(index["A11.29"]["value"]).split())
+    rate = r"(\d+\.\d+) / (\d+\.\d+) / (\d+\.\d+)"
+    kr, wm = re.search(r": Kroger " + rate, text), re.search(r"the mass retailer \(Walmart\) " + rate, text)
+    band = re.search(r"nine tenths: (\d+\.\d+)%, band (\d+\.\d+) to (\d+\.\d+)%", text)
+    signed = re.search(r"OWNER-SIGNED AT ABOUT (\d+)-(\d+)%", text)
+    total = re.search(r"Total rate-card trade (\d+(?:\.\d+)?)% of gross", " ".join(str(index["A4.14"]["value"]).split()))
+    dtc = re.search(r"DTC SHARE OF GROSS[^=]*= (\d+(?:\.\d+)?)%", " ".join(str(index["A8.01"]["value"]).split()))
+    if not (kr and wm and band and signed and total and dtc):
+        return ["A11.29's, A4.14's or A8.01's prose no longer states the trade card -- the check cannot read it"]
+    mix, wholesale, bad = _a538_registered(index), 1 - Fraction(dtc.group(1)) / 100, []
+    for y in range(3):
+        card = G.trade_rate_card(y)
+        live = dict((k, Fraction(str(v[y]))) for k, v in mix.items() if v[y])
+        if set(card) != set(live):
+            bad.append("y%d: the trade card's accounts %s are not A5.38's %s" % (y + 1, sorted(card), sorted(live)))
+            continue
+        got = sum(live[k] * card[k] for k in live) * wholesale
+        if got != Fraction(total.group(1)):
+            bad.append("y%d: the per-account trade rates sum to %s%% of gross; A4.14 registers %s%%"
+                       % (y + 1, float(got), total.group(1)))
+        for name, key, m in (("Kroger", "Kroger", kr), ("Walmart", "Walmart", wm)):
+            if "%.2f" % float(card[key] * 100) != m.group(y + 1):
+                bad.append("y%d: A11.29 prints %s at %s%%; the card gives %.4f%%"
+                           % (y + 1, name, m.group(y + 1), float(card[key] * 100)))
+    lo, hi = Fraction(signed.group(1)), Fraction(signed.group(2))
+    want = ["%.2f" % float(x / wholesale) for x in ((lo + hi) / 2, lo, hi)]
+    if list(band.groups()) != want:
+        bad.append("A11.29 prints %s on Kroger's wholesale; the signed band gives %s" % (list(band.groups()), want))
+    return bad
+
+
 def _a906_mirror(index, F):
     """A9.06's dispute FTE against group10_floors.A906_DISPUTE_FTE, which A4.06's FTE-needed figure reads
     (fte_for_count_rate). The gate carried the copy until 2026-09-23; the owner moved it into the generator."""
@@ -1052,6 +1091,7 @@ def check_generator_mirrors(index):
     bad.extend(_a811_mirror(index, G))
     bad.extend(_achievable_input_mirrors(index, G, F))
     bad.extend(_a906_mirror(index, F))
+    bad.extend(_trade_card_check(index, G))
     bad.extend(_a301_mirror(index, G))
     bad.extend(_a1130_mirror(index, G))
     bad.extend(_a201_line_mirror(F))
@@ -6809,6 +6849,34 @@ def self_test(rows, index, enums):
     cases.append(("A11.30's band at a third", check_generator_mirrors,
                   mirrored("A11.30", "plausibility_anchor", "ACoS of 20-30% of the sale", "ACoS of 20-33% of the sale"),
                   gm))
+    # A11.29's trade card (DECISIONS#u9-start), called alone so no other mirror can answer for it: each input the
+    # reconciliation reads, each series the row prints, and a card built without one account.
+    import group9_ledger as G
+
+    def card_case(label, rows, gen=G):
+        def run():
+            report(BLOCK, gm, _trade_card_check(rows, gen))
+        cases.append((label, run, (), gm))
+    for label, rid, old, new in (
+            ("A4.14's total moved off the trade card", "A4.14", "Total rate-card trade 14%", "Total rate-card trade 14.1%"),
+            ("A8.01's share moved off the trade card", "A8.01", "(A1.03) = 10%", "(A1.03) = 10.1%"),
+            ("A5.38's mix moved off the trade card", "A5.38", "Kroger 22/19/16.5", "Kroger 21/19/16.5"),
+            ("A11.29's Kroger rate misprinted", "A11.29", "Kroger 17.22 / 17.22", "Kroger 17.22 / 17.23"),
+            ("A11.29's mass-retailer rate misprinted", "A11.29", "15.09 /", "15.08 /"),
+            ("A11.29's band misprinted", "A11.29", "band 16.67 to", "band 16.66 to")):
+        card_case(label, mirrored(rid, "value", old, new)[0])
+
+    class _Dropped(object):
+        @staticmethod
+        def trade_rate_card(y):
+            return dict((k, v) for k, v in G.trade_rate_card(y).items() if k != "UNFI")
+
+    class _Nudged(object):
+        @staticmethod
+        def trade_rate_card(y):
+            return dict((k, v + (Fraction(1, 10 ** 9) if k == "Costco" else 0)) for k, v in G.trade_rate_card(y).items())
+    card_case("a trade card without UNFI", fresh()[1], _Dropped)
+    card_case("a trade card a billionth off in one account", fresh()[1], _Nudged)
     # Group 2's line table as it stood before the 33.8 fl oz oil was marked club
     import group10_floors as F
     table_before = doctor(rd(GROUP2_DOC), "| 8 (7 glass, 1 tin) | 1 |", "| 8 (7 glass, 1 tin) | 0 |")

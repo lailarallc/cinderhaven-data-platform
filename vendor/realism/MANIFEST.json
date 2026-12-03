@@ -1,21 +1,21 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "6a6369648efdaa1134fbb55970fa6fcb055c016c45f922e2d2eab03845b2273f",
-    "check_anchors.py": "201ebd49134ec09bc74316ff15a9d35a87d3957dd28fb8fd13a0fc437c8fa84c",
+    "anchors.yml": "b0e74b2742e287107c166ef33b28ffad9289f63b41d570b4db22b89ae942565b",
+    "check_anchors.py": "c39da6c47b9933fd6c0cff46451ce3e7d2be037e43e8d641805423ad9ff0a2d1",
     "group10_floors.py": "b17e87bece83a415ff6e26648ea8c0f9796d99eb1f8a92cd8477a8af00ec0ec1",
     "group11_compliance.py": "e022469f0b44f431c295aba919f4c8a0dff15f89b4c58510373892aefbced2c5",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
-    "group9_ledger.py": "470552084b6996d9d1222c84326670f20b411417468e276109361fcd63417fa2",
-    "outputs.json": "0af66e1798672b661da4134c679070b1faee5e4ffcad0450a2622920d4b21cd3",
-    "unit_status.json": "966c238786a6710aea05214e390c6116af7f7505ca2ba3a57cefb4a47abb04f2"
+    "group9_ledger.py": "cc86ac217bb89a369f47bc6074ccfcd41519735f3a1010965e0cb71d1e2d3593",
+    "outputs.json": "820b36e8094df54d8e0893a62a6cfd2bccdb800bd4d08d67132baa9f705c062a",
+    "unit_status.json": "92a7d0a3344d4ceeff49f593faced5cd8bfac637bc8d34f0abdcb58d624e54ff"
   },
-  "memo_sha256": "632864a4d84e425fa7721bbc84dac5faad3a7f9222044572e70176ccb4dfc52c",
+  "memo_sha256": "6cf0d47737b6e424ab2628e018a915c2d625ca4d40760b58459db4fee058cebc",
   "pinned_trial": {
     "digest": "334d15e3b2441aa3f0824bb55f75cc7e6efc1fd31d893c5cef71335d82f5e2ee",
     "index": 0
   },
-  "spec_commit": "c1504121bf25ea3a53dda5e87b80c6bf6def96f4",
+  "spec_commit": "7fbb4e93a5a8d8d4b9353f10f849ee0dee27b335",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
