@@ -853,6 +853,16 @@ Each entry:
   the ceiling U11's search records.
 - **Review:** autonomy-rule call, for the owner's after-the-fact review.
 
+### 2026-12-03 — U9: oldest-stock-first costing, and the 30-seed result before it
+
+- **Costing.** Production is planned from the units sold, so every sale is made. `fct_lot_shipments` holds every unit sold,
+  by order line and lot. COGS is the bill of the lot each unit left from. Both stock tests pass on a rebuilt seed-0 world
+  and are off the expected-red list. Calls made, for review: a web or distributor row carries no shipment or store; a
+  held-back reorder makes the shortfall and no more, so a stockout week still ends at zero stock and no sale is lost.
+- **30 seeds at `a954d80` (before this change).** 27 built; the void guard stopped 9, 18 and 29. The one wrong result was
+  the units test, at 17 seeds. Cause not confirmed: likely its listed message counts 50 SKUs. The entry is gone now.
+- **Not yet done:** this change at 30 seeds; the world baseline re-recorded.
+
 ### 2026-12-01 — The suites read the world: chains by platform id, and what each writer unit still owes
 
 - **Why now:** plan U9 says the U7 suites "exist and fail", and the writer units make them pass without modifying

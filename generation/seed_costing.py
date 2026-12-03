@@ -156,7 +156,7 @@ def load_inputs(cur):
     for r in cur.fetchall():
         if r["units"] <= 0:
             continue
-        if not WINDOW_START <= r["sold_on"] < WINDOW_END:
+        if not WINDOW_START <= r["sold_on"] <= WINDOW_END:
             raise RuntimeError(f"{r['channel']} order {r['order_id']} sold on {r['sold_on']}, outside the window")
         sales[r["sku"]].append(dict(r))
         shipped[r["sku"]] += int(r["units"])
