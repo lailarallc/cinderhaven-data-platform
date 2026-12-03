@@ -1136,13 +1136,13 @@ This preserves the history of why something is the way it is.
 - **45 against 37:** 37 was the count at `29b0626` (33 plus 4). `c2df601` added eight red tests the same evening, after the
   handoff was written: `test_costing_dollars`'s stock identity in dollars, and in `test_generator_parity` Amazon's
   referral, advertising, fulfilment less the peak, fulfilment a jar, pack card fee and fee a jar, and the own-site 3PL.
-- **48 on the list:** those 45, the two former strict-xfails (the co-packer paid dates, the canonical provenance), and the
-  live-page headline test, which is outside the database tier.
+- **47 on the list:** those 45 and the two former strict-xfails (the co-packer paid dates, the canonical provenance). The
+  live-page headline test was listed first, with 100 findings; before the merge another session's fix went live, the test
+  passed, and the rule made it leave.
 - **Found by it:** the company-character suite still waited on U15, which is DONE. Moved to U13. A test now fails on any
   owed line that names a DONE unit.
 - **Limits:** DONE is read from the vendored copy, so a unit counts as done here only once the spec is re-vendored; U20
-  still reads not done. A pinned failure hides a worse count of the same failure: more live-page findings, or a larger
-  gap. The truth-leak test is red only where no truth-side seed gate has run; it depends on local files.
+  still reads not done. A pinned failure hides a worse count of the same failure, such as a larger gap. The truth-leak test is red only where no truth-side seed gate has run; it depends on local files.
 - **The test that failed once** (`test_a_passing_probe_exits_zero`): the probe's nested pytest also listed every folder
   above its own, up to `AppData/Local`, and exited 2 when another process deleted a folder there. Reproduced, 5 of 12
   runs with folders made and deleted beside it; with `--confcutdir`, 0 of 14. Its two siblings accepted any non-zero

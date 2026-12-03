@@ -174,11 +174,6 @@
   "unit": "U10",
   "why": "U10 writes subscriptions"
  },
- "tests/acceptance/test_name_scan.py::test_no_live_page_names_a_retailer_in_a_headline_or_a_competitor_anywhere[CD]": {
-  "shows": "finding(s):",
-  "unit": "U22",
-  "why": "retailer names in headlines on live pages; U22 fixes class C"
- },
  "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": {
   "shows": "awaiting: U10:",
   "unit": "U12",

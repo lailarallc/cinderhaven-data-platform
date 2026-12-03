@@ -117,7 +117,6 @@ CEILING = {
     "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "U10",
     "tests/acceptance/test_generator_parity.py::test_small_account_gross_equals_the_ladder": "U13",
     "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": "U10",
-    "tests/acceptance/test_name_scan.py::test_no_live_page_names_a_retailer_in_a_headline_or_a_competitor_anywhere[CD]": "U22",
     "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": "U12",
     "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": "U10",
     "tests/acceptance/test_pre_registered_gates.py::test_test_a_passes_on_the_replayed_trial": "U9",
