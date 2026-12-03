@@ -91,14 +91,20 @@ CHART = (".gtitle", ".js-plotly-plot .annotation-text", "svg text.title", "svg .
 VERDICT = ("[class*='verdict']", "[class*='Verdict']", "[class*='banner']", "[class*='Banner']", "[class*='callout']",
            "[class*='hero']", "[class*='headline']")
 #: Published-rule pages (owner, 2026-12-02, spec:DECISIONS.md#u19-start): the page's subject is the retailer's own published
-#: requirement and the page links to the retailer's own source. {(host, path): {name as printed: source URL}}. A third
-#: party's account of the rule does not qualify. `--rules-only` writes this onto the existing file without a crawl.
+#: requirement and the page cites the retailer's own source: its URL, or {document, portal, read} where no public page
+#: exists. A third party's account of the rule does not qualify. `--rules-only` writes this without a crawl.
 _WFM = "https://www.wholefoodsmarket.com/quality-standards/food-ingredient-standards"
 PUBLISHED_RULE = {
     (MAIN, "/blog/fsma-204-traceability-requirements"): {
         "Walmart": "https://enablement.walmart.com/content/food-safety/en_us/food-safety-requirements/food-traceability.html"},
     (MAIN, "/blog/walmart-item-360-item-setup"): {
         "Walmart": "https://marketplacelearn.walmart.com/guides/Policies%20&%20standards/Product%20listings/Choose-a-product-identifier"},
+    (MAIN, "/blog/spins-data-vs-retail-link-comparison"): {"Walmart": "https://retaillink.login.wal-mart.com/"},
+    (MAIN, "/blog/syndigo-vs-1worldsync"): {
+        "Kroger": "https://www.thekrogerco.com/wp-content/uploads/2026/02/FAQ-Letter_2.26.26.pdf"},
+    # Costco's own document. Costco's share link is a file store, so the copy is a certification body's.
+    (MAIN, "/blog/costco-supplier-food-safety-requirements"): {
+        "Costco": "https://azzule.com/wp-content/uploads/2025/08/Food-Safety-Quality-Audit-Expectations-V3.pdf"},
     (MAIN, "/blog/sprouts-farmers-market-supplier-requirements"): {"Sprouts": "https://about.sprouts.com/vendor-policies-2/"},
     (MAIN, "/blog/how-to-scale-into-whole-foods-data-requirements"): {"Whole Foods": _WFM, "WFM": _WFM},
 }

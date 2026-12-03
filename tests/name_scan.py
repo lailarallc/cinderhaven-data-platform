@@ -4,9 +4,9 @@ Four arms:
 - headline: no real retailer, distributor or marketplace name on a headline surface of a published page. The surfaces
   are SURFACES plus the chart-title and verdict selectors each route declares. The same name in a table cell or body
   text passes. One allowed class (owner, 2026-12-02, spec:DECISIONS.md#u19-start): a published-rule page, whose subject
-  is a named retailer's own published requirement and which links to that retailer's source. Its route lists each
-  allowed name with the source URL (`published_rule`). The name passes on that page only while the page carries the
-  link, and passes on another page only in a headline that links to that page. A headline that also says Cinderhaven
+  is a named retailer's own published requirement and which cites that retailer's source. Its route lists each allowed
+  name with the source (`published_rule`): a URL, or where no public page exists {document, portal, read}. The name
+  passes on that page only while the page carries the link, or shows all three in its text, and passes on another page only in a headline that links to that page. A headline that also says Cinderhaven
   never passes.
 - r7: no such name in any cell of a row that blames a counterparty (R7's retailer-initiated rows; `r7_rows` selectors).
 - competitor: no blocklisted brand, found by hashing word runs, in a page, a tracked file, a commit message or a table.
@@ -151,16 +151,24 @@ def _read(html: str) -> _Reader:
     return r
 
 
+def cites(source, hrefs, text: str) -> bool:
+    """The page carries the source: its link, or a document's name, portal and date read, all visible and none blank."""
+    if isinstance(source, str):
+        return source in hrefs
+    return all(str(source.get(k) or "").strip() and str(source[k]) in text for k in ("document", "portal", "read"))
+
+
 def headline_hits(html: str, pattern: re.Pattern | None = None, rule: dict | None = None,
                   linked: dict | None = None) -> list[tuple[str, str]]:
     """(surface, name) for each real name on a headline surface, or in a counterparty-error row.
 
-    `rule`: this page's published_rule, {name: source URL}. `linked`: {path: names} of every published-rule page.
+    `rule`: this page's published_rule, {name: source}. `linked`: {path: names} of every published-rule page.
     """
     pattern = pattern or retailer_pattern()
     found = []
     r = _read(html)
-    cited = {n for n, url in (rule or {}).items() if url in r.hrefs}
+    text = " ".join(" ".join(r.words).split())
+    cited = {n for n, source in (rule or {}).items() if cites(source, r.hrefs, text)}
     for e in r.out:
         if e.surface in SURFACES or e.surface == R7_MARK:
             ok = set()

@@ -216,6 +216,8 @@ pages:
     - path: /blog/costco-supplier-food-safety-requirements
       chart_titles: []
       verdicts: []
+      published_rule:
+        Costco: https://azzule.com/wp-content/uploads/2025/08/Food-Safety-Quality-Audit-Expectations-V3.pdf
     - path: /blog/cpg-channel-profitability-analysis
       chart_titles: []
       verdicts: []
@@ -416,6 +418,8 @@ pages:
     - path: /blog/spins-data-vs-retail-link-comparison
       chart_titles: []
       verdicts: []
+      published_rule:
+        Walmart: https://retaillink.login.wal-mart.com/
     - path: /blog/sprouts-farmers-market-supplier-requirements
       chart_titles: []
       verdicts: []
@@ -427,6 +431,8 @@ pages:
     - path: /blog/syndigo-vs-1worldsync
       chart_titles: []
       verdicts: []
+      published_rule:
+        Kroger: https://www.thekrogerco.com/wp-content/uploads/2026/02/FAQ-Letter_2.26.26.pdf
     - path: /blog/synthetic-data-for-business-intelligence
       chart_titles: []
       verdicts: []

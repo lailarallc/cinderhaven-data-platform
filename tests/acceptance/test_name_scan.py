@@ -67,6 +67,8 @@ def test_a_retailer_in_a_counterparty_error_row_fails_and_in_an_ordinary_row_pas
 
 SRC = "https://walmart.example/rule"
 RULE = {"Walmart": SRC}
+DOC = {"Walmart": {"document": "Deduction Key", "portal": "Supplier Portal", "read": "December 2, 2026"}}
+READ = "<p>Deduction Key, Supplier Portal, read December 2, 2026.</p>"
 CITE = f'<p><a href="{SRC}">the rule</a></p>'
 
 
@@ -77,6 +79,12 @@ CITE = f'<p><a href="{SRC}">the rule</a></p>'
     ("<h1>Walmart and Kroger</h1>" + CITE, RULE, None, ["Kroger"]),              # only the listed retailer
     ("<h1>Walmart took $9 from Cinderhaven</h1>" + CITE, RULE, None, ["Walmart"]),
     ("<h1>Walmart</h1>" + CITE, None, None, ["Walmart"]),                        # not in the class
+    ("<h1>Walmart codes</h1>" + READ, DOC, None, []),                            # no public page: the three parts shown
+    ("<h1>Walmart codes</h1>" + READ.replace("Deduction Key, ", ""), DOC, None, ["Walmart"]),
+    ("<h1>Walmart codes</h1>" + READ.replace("Supplier Portal, ", ""), DOC, None, ["Walmart"]),
+    ("<h1>Walmart codes</h1>" + READ.replace("December 2, 2026", "today"), DOC, None, ["Walmart"]),
+    ("<h1>Walmart codes</h1>" + READ, {"Walmart": {"document": "Deduction Key", "portal": "", "read": ""}}, None, ["Walmart"]),
+    ("<h1>Walmart took $9 from Cinderhaven</h1>" + READ, DOC, None, ["Walmart"]),
     ('<a href="/blog/w"><h3>Walmart rule</h3></a>', None, {"/blog/w": ("Walmart",)}, []),
     ('<h2><a href="/blog/w">Walmart rule</a></h2>', None, {"/blog/w": ("Walmart",)}, []),
     ('<a href="/blog/x"><h3>Walmart rule</h3></a>', None, {"/blog/w": ("Walmart",)}, ["Walmart"]),
@@ -91,7 +99,8 @@ def test_the_population_carries_the_builders_published_rules():
     from build_published_pages import PUBLISHED_RULE
     got = {(h, r["path"]): r["published_rule"] for _, h, r in ns.routes("ABCD") if r.get("published_rule")}
     assert got == PUBLISHED_RULE and got
-    assert all(u.startswith("https://") for rule in got.values() for u in rule.values())
+    for source in (s for rule in got.values() for s in rule.values()):
+        assert source.startswith("https://") if isinstance(source, str) else set(source) == {"document", "portal", "read"}
 
 
 # ---------------------------------------------------------------- competitor arm
