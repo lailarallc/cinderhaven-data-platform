@@ -119,18 +119,22 @@ CREATE TABLE costing.fct_inventory_snapshot (
 -- units_within_30d_exp intentionally absent: it is a rollup of fct_lot_balances
 -- joined to dim_inventory_lots.expiry_date. Derived, not stored.
 
--- shipment_id references raw.retailer_shipments(shipment_id) logically; no FK,
--- per the isolation note above. store_id is a MODELLED DC-to-store allocation,
--- not an observed fact -- raw.retailer_shipments ships to a retailer DC and
--- carries no store_id.
+-- Every unit sold, by the lot it left from, oldest lot first (owner, 2026-12-02). channel + order_id + sku is the
+-- order line in raw; shipment_id and store_id are a retailer order's alone. No FKs, per the isolation note above.
+-- store_id is a MODELLED DC-to-store allocation, not an observed fact -- raw.retailer_shipments ships to a retailer
+-- DC and carries no store_id.
 CREATE TABLE costing.fct_lot_shipments (
     lot_code    text NOT NULL REFERENCES costing.dim_inventory_lots(lot_code),
-    shipment_id text NOT NULL,
-    store_id    text NOT NULL,
+    channel     text NOT NULL CHECK (channel IN ('retailer','distributor','dtc')),
+    order_id    text NOT NULL,
+    shipment_id text,
+    store_id    text,
     sku         text NOT NULL,
     units       int  NOT NULL CHECK (units > 0),
-    ship_date   date NOT NULL,
-    PRIMARY KEY (lot_code, shipment_id, store_id)
+    sold_on     date NOT NULL,
+    ship_date   date,
+    PRIMARY KEY (lot_code, channel, order_id),
+    CHECK (channel = 'retailer' OR (shipment_id IS NULL AND store_id IS NULL))
 );
 
 CREATE TABLE costing.fct_supplier_invoices (

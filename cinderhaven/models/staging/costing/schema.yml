@@ -85,20 +85,18 @@ models:
           column_name: "sku || '|' || snapshot_date::text"
 
   - name: stg_costing_lot_shipments
-    description: Lot-to-store shipment allocation.
+    description: Every unit sold, by the lot it left from; shipment and store on retailer orders only.
     columns:
       - name: lot_code
         tests: [not_null]
       - name: shipment_id
         tests:
-          - not_null
           - relationships:
               arguments:
                 to: ref('stg_retailer_shipments')
                 field: shipment_id
       - name: store_id
         tests:
-          - not_null
           - relationships:
               arguments:
                 to: ref('stg_stores')

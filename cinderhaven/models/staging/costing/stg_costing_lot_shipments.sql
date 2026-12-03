@@ -4,9 +4,12 @@ with source as (
 
 select
     lot_code,
+    channel,
+    order_id,
     shipment_id,
     store_id,
     sku,
     units,
+    sold_on,
     ship_date
 from source

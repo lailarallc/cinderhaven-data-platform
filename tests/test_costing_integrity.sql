@@ -41,6 +41,13 @@ SELECT 'lot balance increased over time', COUNT(*) FROM (
 HAVING COUNT(*) > 0
 
 UNION ALL
+SELECT 'units sold without a lot', COUNT(*) FROM (
+    SELECT sku, SUM(units_basis) AS u FROM costing.fct_product_costs GROUP BY 1) c
+FULL JOIN (SELECT sku, SUM(units) AS u FROM costing.fct_lot_shipments GROUP BY 1) s USING (sku)
+WHERE COALESCE(c.u, 0) <> COALESCE(s.u, 0)
+HAVING COUNT(*) > 0
+
+UNION ALL
 SELECT 'supplier invoices vs COGS outside 2pct', 1
 WHERE ABS(
     ((SELECT SUM(invoice_amount) FROM costing.fct_supplier_invoices)

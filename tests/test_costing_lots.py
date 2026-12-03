@@ -1,0 +1,119 @@
+"""U9: every unit sold leaves the oldest lot, at what that lot was billed. Pure functions; the world's own tests are
+tests/acceptance/test_costing_reconciliation.py and test_costing_dollars.py, which these import."""
+from __future__ import annotations
+
+import random
+import sys
+from collections import defaultdict
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests" / "acceptance")]
+
+import seed_costing as sc  # noqa: E402
+from test_costing_dollars import dollar_gaps  # noqa: E402
+from test_costing_reconciliation import unit_gaps  # noqa: E402
+
+WEEKS = [date(2023, 1, 7) + timedelta(days=7 * i) for i in range(156)]
+PRODUCTS = {s: {"product_line": "Artisan Sauces", "cogs_per_unit": 2.10} for s in ("a", "b")}
+
+
+def _sales(seed=1):
+    rng = random.Random(seed)
+    out = {}
+    for s, mean in (("a", 40), ("b", 900)):
+        out[s] = [dict(sold_on=date(2023, 1, 1) + timedelta(days=d), channel="dtc", order_id=f"{s}{d}",
+                       units=rng.randint(1, 2 * mean) * (6 if d % 365 > 300 else 1))
+                  for d in range(0, 1097, rng.choice((1, 2)))]
+    return out
+
+
+def _world(sales=None, outs=None):
+    sales = _sales() if sales is None else sales
+    demand = {s: {w: 1 for w in WEEKS} for s in PRODUCTS}
+    runs, lots, balances, snaps, issues = sc.simulate(PRODUCTS, demand, sales, outs or {}, ["b"])
+    sold = {s: sum(x["units"] for x in v) for s, v in sales.items()}
+    prices = sc.bill_prices(PRODUCTS, sold)
+    return dict(sales=sales, runs=runs, lots=lots, balances=balances, snaps=snaps, issues=issues, sold=sold,
+                prices=prices, cogs=sc.cogs_by_month(issues, lots, runs, prices))
+
+
+OUTS = {"b": {WEEKS[60], WEEKS[61], WEEKS[110]}, "a": {WEEKS[5], WEEKS[155]}}
+
+
+@pytest.fixture(scope="module", params=[None, OUTS], ids=["plain", "stockout weeks"])
+def w(request):
+    return _world(outs=request.param)
+
+
+def _held(w):
+    last = max(x[0] for x in w["snaps"])
+    return {s: oh + it for d, s, oh, it, _ in w["snaps"] if d == last}
+
+
+def test_units_made_are_units_sold_plus_stock(w):
+    made = defaultdict(int)
+    for r in w["runs"]:
+        made[r[1]] += r[5]
+    assert unit_gaps(made, w["sold"], _held(w)) == {}
+
+
+def test_goods_billed_are_cogs_plus_stock_at_cost(w):
+    basis = defaultdict(int)
+    for s, v in w["sales"].items():
+        for x in v:
+            basis[s, sc.month_start(x["sold_on"])] += x["units"]
+    runs = [(r[1], r[4], r[5], str(sc.goods_billed(w["prices"], r))) for r in w["runs"]]
+    costs = [(s, mo, u, str(w["cogs"][s, mo])) for (s, mo), u in basis.items()]
+    assert dollar_gaps(runs, costs, _held(w)) == {}
+    month_cost = [(s, mo, u, str(w["prices"][s, mo])) for (s, mo), u in basis.items()]
+    assert dollar_gaps(runs, month_cost, _held(w)), "costed at the month's own price, it must not close"
+
+
+def test_every_unit_sold_has_a_lot_made_by_then(w):
+    made_on = {lc: d for lc, _, _, d, _, _ in w["lots"]}
+    size = {lc: u for lc, *_, u in w["lots"]}
+    by_line, by_lot = defaultdict(int), defaultdict(int)
+    for lc, s, x, n in w["issues"]:
+        assert made_on[lc] <= x["sold_on"]
+        by_line[s, x["order_id"]] += n
+        by_lot[lc] += n
+    assert by_line == {(s, x["order_id"]): x["units"] for s, v in w["sales"].items() for x in v}
+    assert all(n <= size[lc] for lc, n in by_lot.items())
+
+
+def test_the_oldest_lot_leaves_first(w):
+    order = {lc: i for i, (lc, *_) in enumerate(w["lots"])}
+    for s in PRODUCTS:
+        seq = [order[lc] for lc, sku, _, _ in w["issues"] if sku == s]
+        assert seq == sorted(seq)
+
+
+def test_the_balances_are_the_snapshot(w):
+    by = defaultdict(int)
+    for d, _, s, u in w["balances"]:
+        by[d, s] += u
+    assert all(by[d, s] == oh for d, s, oh, _, _ in w["snaps"])
+
+
+def test_a_held_back_reorder_runs_stock_down_to_nothing():
+    """With no week held back, stock never reaches zero; held back throughout, it does, and every sale is still met."""
+    def empty(x):
+        return sum(1 for d, s, oh, *_ in x["snaps"] if s == "b" and oh == 0 and d < WEEKS[-30])
+    dark = _world(outs={"b": set(WEEKS)})
+    assert empty(_world()) == 0 < empty(dark)
+    assert sum(n for _, s, _, n in dark["issues"] if s == "b") == dark["sold"]["b"]
+
+
+def test_sales_past_the_last_scan_week_are_inside_a_snapshot():
+    sales = {"a": [dict(sold_on=date(2026, 1, 1), channel="dtc", order_id="x", units=3)]}
+    x = _world(sales)
+    assert max(s[0] for s in x["snaps"]) >= date(2026, 1, 1) and sum(n for *_, n in x["issues"]) == 3
+
+
+def test_no_sales_is_an_error():
+    with pytest.raises(RuntimeError, match="no units sold"):
+        sc.simulate(PRODUCTS, {}, {}, {}, [])

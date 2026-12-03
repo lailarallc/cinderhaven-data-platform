@@ -171,7 +171,7 @@ def test_a_mart_reconciles_to_its_source(db, name):
 # One planted row per link, copied from a real row with the key broken. Values are
 # SQL expressions over the row `t`; the primary key is made new where it must be.
 NEW_LOT = ("(SELECT l.lot_code FROM costing.dim_inventory_lots l WHERE NOT EXISTS (SELECT 1 FROM "
-           "costing.fct_lot_shipments s WHERE s.lot_code = l.lot_code AND s.shipment_id = t.shipment_id) LIMIT 1)")
+           "costing.fct_lot_shipments s WHERE s.lot_code = l.lot_code AND s.order_id = t.order_id) LIMIT 1)")
 BAD = "'U20-ORPHAN'"
 PLANTS = {
     ("fct_product_costs", "sku"): {"sku": BAD},
@@ -180,8 +180,8 @@ PLANTS = {
     ("fct_lot_balances", "sku"): {"sku": BAD, "snapshot_date": "DATE '1900-01-01'"},
     ("fct_inventory_snapshot", "sku"): {"sku": BAD},
     ("fct_lot_shipments", "sku"): {"sku": BAD, "lot_code": NEW_LOT},
-    ("fct_lot_shipments", "store_id"): {"store_id": BAD},
-    ("fct_lot_shipments", "shipment_id"): {"shipment_id": BAD},
+    ("fct_lot_shipments", "store_id"): {"store_id": BAD, "lot_code": NEW_LOT, "channel": "'retailer'"},
+    ("fct_lot_shipments", "shipment_id"): {"shipment_id": BAD, "lot_code": NEW_LOT, "channel": "'retailer'"},
 }
 
 

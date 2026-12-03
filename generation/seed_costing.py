@@ -20,6 +20,7 @@ import os
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 import psycopg2
 import psycopg2.extras
@@ -128,41 +129,38 @@ def load_inputs(cur):
     for r in cur.fetchall():
         demand[r["sku"]][r["week_ending"]] = int(r["units"])
 
-    # Shipped units per sku — inventory is drawn down by shipments, so the scan
-    # shape is rescaled to shipped volume.
+    # Units sold, line by line: the one read that production, the lots and COGS all use. A retailer or distributor
+    # order is sold on its PO date and a web order on the day it was placed. The first shipment of a retailer order
+    # carries the shipment id; the other channels have none to carry.
     cur.execute("""
-        SELECT sku, SUM(units)::bigint AS units FROM (
-            SELECT ol.sku, SUM(ol.units_ordered) AS units
-            FROM public_staging.stg_retailer_order_lines ol GROUP BY 1
-            UNION ALL
-            SELECT ol.sku, SUM(ol.units_ordered) FROM public_staging.stg_distributor_order_lines ol GROUP BY 1
-            UNION ALL
-            SELECT ol.sku, SUM(ol.quantity) FROM public_staging.stg_shopify_order_lines ol GROUP BY 1
-        ) x GROUP BY sku
+        SELECT ol.sku, o.po_date AS sold_on, 'retailer' AS channel, o.order_id, ol.units_ordered AS units,
+               s.shipment_id, s.ship_date, o.retailer_id
+        FROM public_staging.stg_retailer_order_lines ol
+        JOIN public_staging.stg_retailer_orders o USING (order_id)
+        LEFT JOIN (SELECT DISTINCT ON (order_id) order_id, shipment_id, ship_date FROM raw.retailer_shipments
+                   ORDER BY order_id, ship_date, shipment_id) s USING (order_id)
+        UNION ALL
+        SELECT ol.sku, o.po_date, 'distributor', o.order_id, ol.units_ordered, NULL, s.ship_date, NULL
+        FROM public_staging.stg_distributor_order_lines ol
+        JOIN public_staging.stg_distributor_orders o USING (order_id)
+        LEFT JOIN (SELECT order_id, min(ship_date) AS ship_date FROM raw.distributor_shipments
+                   GROUP BY 1) s USING (order_id)
+        UNION ALL
+        SELECT ol.sku, o.created_at::date, 'dtc', o.order_id, ol.quantity, NULL, NULL, NULL
+        FROM public_staging.stg_shopify_order_lines ol
+        JOIN public_staging.stg_shopify_orders o USING (order_id)
+        ORDER BY 1, 2, 3, 4
     """)
-    shipped = {r["sku"]: int(r["units"]) for r in cur.fetchall()}
-
-    # Shipped units per sku-MONTH. This is the COGS basis: cost flows with
-    # actual shipments, not with sell-through. The scan curve drives inventory
-    # timing (below), not the cost basis.
-    cur.execute("""
-        SELECT sku, date_trunc('month', d)::date AS mo, SUM(u)::bigint AS units FROM (
-            SELECT ol.sku, o.po_date AS d, ol.units_ordered AS u
-            FROM public_staging.stg_retailer_order_lines ol
-            JOIN public_staging.stg_retailer_orders o USING (order_id)
-            UNION ALL
-            SELECT ol.sku, o.po_date, ol.units_ordered
-            FROM public_staging.stg_distributor_order_lines ol
-            JOIN public_staging.stg_distributor_orders o USING (order_id)
-            UNION ALL
-            SELECT ol.sku, o.created_at::date, ol.quantity
-            FROM public_staging.stg_shopify_order_lines ol
-            JOIN public_staging.stg_shopify_orders o USING (order_id)
-        ) x GROUP BY 1,2
-    """)
-    units_by_month = defaultdict(dict)
+    sales = defaultdict(list)
+    shipped, units_by_month = defaultdict(int), defaultdict(lambda: defaultdict(int))
     for r in cur.fetchall():
-        units_by_month[r["sku"]][r["mo"]] = int(r["units"])
+        if r["units"] <= 0:
+            continue
+        if not WINDOW_START <= r["sold_on"] < WINDOW_END:
+            raise RuntimeError(f"{r['channel']} order {r['order_id']} sold on {r['sold_on']}, outside the window")
+        sales[r["sku"]].append(dict(r))
+        shipped[r["sku"]] += int(r["units"])
+        units_by_month[r["sku"]][month_start(r["sold_on"])] += int(r["units"])
 
     # Stockout anchors: sku-weeks where active store coverage drops (the
     # internal scan gaps and went-dark events already in the data).
@@ -200,14 +198,7 @@ def load_inputs(cur):
     cur.execute("SELECT store_id, retailer_id FROM raw.stores ORDER BY store_id")
     stores = [(r["store_id"], r["retailer_id"]) for r in cur.fetchall()]
 
-    cur.execute("""
-        SELECT s.shipment_id, s.ship_date, o.retailer_id
-        FROM raw.retailer_shipments s JOIN raw.retailer_orders o USING (order_id)
-        ORDER BY s.ship_date, s.shipment_id
-    """)
-    shipments = [dict(r) for r in cur.fetchall()]
-
-    return products, demand, shipped, units_by_month, stockout_weeks, slug_skus, stores, shipments
+    return products, demand, shipped, units_by_month, stockout_weeks, slug_skus, stores, sales
 
 
 # ── Suppliers ───────────────────────────────────────────────────────
@@ -229,13 +220,68 @@ def build_suppliers(products, bundle):
 
 # ── Product costs ───────────────────────────────────────────────────
 
-def build_product_costs(products, demand, shipped, units_by_month, revenue_total):
-    """sku x month. Freight from weight/class, anchored to the landed total."""
+def window_months():
     months = []
     m = month_start(WINDOW_START)
     while m < WINDOW_END:
         months.append(m)
         m = add_months(m, 1)
+    return months
+
+
+def bill_prices(products, shipped):
+    """{(sku, month): manufactured cost a unit the co-packer bills for a run completed that month}, to the fourth
+    decimal. A run completed past the window is billed at the last month's price."""
+    import math
+    months = window_months()
+    # Ingredient scale effect: higher-volume SKUs get better pricing. Derived from actual volumes.
+    vols = {s: shipped.get(s, 1) for s in products}
+    median_vol = sorted(vols.values())[len(vols) // 2] or 1
+    out = {}
+    for s, p in products.items():
+        scale = max(-0.03, min(0.03, -0.012 * math.log((vols[s] or 1) / median_vol)))
+        for i, mo in enumerate(months):
+            drift = DRIFT_START + (DRIFT_END - DRIFT_START) * (i / max(1, len(months) - 1))
+            out[s, mo] = round(float(p["cogs_per_unit"]) * (1.0 + drift + scale), 4)
+    return out
+
+
+def price_at(prices, sku, day):
+    return prices[sku, min(month_start(day), window_months()[-1])]
+
+
+def goods_billed(prices, run):
+    """A run's goods, to the cent. run: (run_id, sku, supplier_id, scheduled, completed, units, reason)."""
+    return round(run[5] * price_at(prices, run[1], run[4]), 2)
+
+
+def cogs_by_month(issues, lots, runs, prices):
+    """{(sku, month): manufactured cost a unit of that month's units sold}: each unit at the bill of the lot it left
+    from (owner, 2026-12-02). A month with no sale carries the last cost."""
+    goods = {r[0]: Decimal(str(goods_billed(prices, r))) / r[5] for r in runs}
+    cost = {lc: goods[rid] for lc, _, rid, *_ in lots}
+    dollars, units = defaultdict(Decimal), defaultdict(int)
+    for lc, sku, sale, n in issues:
+        k = (sku, month_start(sale["sold_on"]))
+        dollars[k] += cost[lc] * n
+        units[k] += n
+    first = {}
+    for lc, sku, *_ in lots:
+        first.setdefault(sku, cost[lc])
+    out = {}
+    for sku in first:
+        last = first[sku]
+        for mo in window_months():
+            if units[sku, mo]:
+                last = dollars[sku, mo] / units[sku, mo]
+            out[sku, mo] = last.quantize(Decimal("0.0001"), ROUND_HALF_UP)
+    return out
+
+
+def build_product_costs(products, shipped, units_by_month, revenue_total, cogs):
+    """sku x month. Manufactured cost is `cogs`, what the lots that left were billed at. Freight from weight/class,
+    anchored to the landed total."""
+    months = window_months()
 
     # Units per sku-month = actual shipments. COGS follows goods sold, not
     # sell-through; the scan curve drives inventory timing instead.
@@ -287,14 +333,8 @@ def build_product_costs(products, demand, shipped, units_by_month, revenue_total
         else:
             v["penalty"] = 0.0
 
-    # Ingredient scale effect: higher-volume SKUs get better pricing. Derived
-    # from actual volumes, so it re-ranks if demand changes.
     vols = {s: shipped.get(s, 1) for s in products}
     median_vol = sorted(vols.values())[len(vols) // 2] or 1
-    scale_adj = {}
-    for s, v in vols.items():
-        import math
-        scale_adj[s] = max(-0.03, min(0.03, -0.012 * math.log((v or 1) / median_vol)))
 
     # Overhead is absorbed inversely to volume: short runs carry more handling,
     # QA and changeover cost per unit than long ones. Total is held constant, so
@@ -306,13 +346,11 @@ def build_product_costs(products, demand, shipped, units_by_month, revenue_total
     overhead_by_sku = {s: ov_rate * ov_weight[s] for s in products}
 
     rows = []
-    n_months = len(months)
     for sku, p in sorted(products.items()):
         std = float(p["cogs_per_unit"])
         f = raw_freight[sku]
-        for i, mo in enumerate(months):
-            drift = DRIFT_START + (DRIFT_END - DRIFT_START) * (i / max(1, n_months - 1))
-            actual = std * (1.0 + drift + scale_adj[sku])
+        for mo in months:
+            actual = float(cogs[sku, mo])
             # Split manufactured into its three parts. Packaging is the
             # cost-proportional component (which is what the legacy landed
             # uplift actually behaved like); conversion is co-pack labour.
@@ -332,97 +370,110 @@ def build_product_costs(products, demand, shipped, units_by_month, revenue_total
 
 # ── Inventory simulation ────────────────────────────────────────────
 
-def simulate(products, demand, shipped, stockout_weeks, slug_skus, rng):
-    """Walk weekly inventory per SKU. Runs fire on reorder-point crossing;
-    run size is forward-looking coverage, so build-ahead emerges from whatever
-    the demand curve says."""
-    weeks = sorted({w for d in demand.values() for w in d})
-    runs, lots, balances, snaps = [], [], [], []
-    run_n = lot_n = 0
+def week_ends(scan_weeks, last_sale):
+    """The scan weeks, carried on a week at a time until the last sale is inside one."""
+    weeks = sorted(scan_weeks)
+    while weeks[-1] < last_sale:
+        weeks.append(weeks[-1] + timedelta(days=7))
+    if any(b - a != timedelta(days=7) for a, b in zip(weeks, weeks[1:])):
+        raise RuntimeError("the scan weeks are not seven days apart")
+    return weeks
+
+
+def simulate(products, demand, sales, stockout_weeks, slug_skus):
+    """Walk weekly inventory per SKU. Runs fire on reorder-point crossing; run size is forward-looking coverage, so
+    build-ahead emerges from whatever the sales say. Every unit sold is made and leaves the oldest lot (owner,
+    2026-12-02): where a held-back reorder would leave a sale with no stock, the run is the shortfall and no more, so
+    stock still runs down to the stockout weeks the scans show. A run completes at a week's end and is received
+    for the next week: at that week's end it is in transit.
+
+    Returns runs, lots, balances, snaps and issues: (lot, sku, sale, units), one a sale and lot."""
+    if not any(sales.values()):
+        raise RuntimeError("no units sold: raw and staging are not built")
+    weeks = week_ends({w for d in demand.values() for w in d}, max(x["sold_on"] for v in sales.values() for x in v))
+    widx = {w: i for i, w in enumerate(weeks)}
+    lead_weeks = LEAD_TIME_DAYS // 7
+    if LEAD_TIME_DAYS % 7:
+        raise RuntimeError("the lead time is not whole weeks")
+    runs, lots, balances, snaps, issues = [], [], [], [], []
 
     for sku, p in sorted(products.items()):
-        wk = demand.get(sku, {})
-        if not wk:
+        sold = sorted(sales.get(sku, ()), key=lambda x: (x["sold_on"], x["channel"], x["order_id"]))
+        if not sold:
             continue
-        tot = sum(wk.values()) or 1
-        scale = shipped.get(sku, 0) / tot
-        dem = {w: wk.get(w, 0) * scale for w in weeks}
+        by_week = [[] for _ in weeks]
+        for x in sold:
+            by_week[max(0, (x["sold_on"] - weeks[0]).days + 6) // 7].append(x)
+        need = [sum(int(x["units"]) for x in v) for v in by_week]
         shelf_days = SHELF_LIFE_MONTHS[p["product_line"]] * 30
-        avg_daily = (sum(dem.values()) / max(1, len(weeks))) / 7.0
+        avg_daily = (sum(need) / len(weeks)) / 7.0
 
-        outs = stockout_weeks.get(sku, set())
-        # Replenishment blackout: skip reordering in the lead-time window ahead
-        # of each anchored coverage-collapse week, so on-hand depletes to zero
-        # at exactly the weeks scan_data already shows going dark.
-        lead_weeks = max(1, LEAD_TIME_DAYS // 7)
-        widx = {w: i for i, w in enumerate(weeks)}
-        suppress_idx = set()
-        for ow in outs:
-            oi = widx.get(ow)
-            if oi is not None:
-                suppress_idx.update(range(max(0, oi - lead_weeks - 2), oi + 1))
+        # Replenishment blackout: skip reordering in the lead-time window ahead of each anchored coverage-collapse
+        # week, so on-hand runs down at the weeks scan_data already shows going dark.
+        suppress = set()
+        for ow in stockout_weeks.get(sku, ()):
+            if ow in widx:
+                suppress.update(range(max(0, widx[ow] - lead_weeks - 2), widx[ow] + 1))
 
-        on_hand = 0.0
-        pipeline = []          # (arrival_week_index, units, run_id)
-        open_lots = []         # [lot_code, units_remaining, expiry]
+        shelf = []             # [lot_code, units left], oldest first
+        pipeline = []          # (arrival week index, units, run_id)
 
-        # Launch build: initial stocking run before the window opens.
-        init = sum(list(dem.values())[:LAUNCH_BUILD_WEEKS])
-        run_n += 1; lot_n += 1
-        rid, lc = f"RUN-{run_n:05d}", f"LOT-{lot_n:05d}"
-        runs.append((rid, sku, None, WINDOW_START - timedelta(days=LEAD_TIME_DAYS),
-                     WINDOW_START, max(1, int(init)), "launch_build"))
-        lots.append((lc, sku, rid, WINDOW_START, WINDOW_START + timedelta(days=shelf_days), max(1, int(init))))
-        open_lots.append([lc, float(max(1, int(init))), WINDOW_START + timedelta(days=shelf_days)])
-        on_hand = float(max(1, int(init)))
+        def make(day, done, units, reason, receive):
+            rid = f"RUN-{len(runs) + 1:05d}"
+            runs.append((rid, sku, None, day, done, units, reason))
+            if receive:
+                stock(rid, done, units)
+            return rid
+
+        def stock(rid, day, units):
+            lc = f"LOT-{len(lots) + 1:05d}"
+            lots.append((lc, sku, rid, day, day + timedelta(days=shelf_days), units))
+            shelf.append([lc, units])
+
+        # Launch build: the stocking run before the window opens.
+        make(WINDOW_START - timedelta(days=LEAD_TIME_DAYS), WINDOW_START,
+             max(1, sum(need[:LAUNCH_BUILD_WEEKS])), "launch_build", True)
 
         for wi, w in enumerate(weeks):
-            for arr in [x for x in pipeline if x[0] == wi]:
-                on_hand += arr[1]
-                lot_n += 1
-                lc2 = f"LOT-{lot_n:05d}"
-                lots.append((lc2, sku, arr[2], w, w + timedelta(days=shelf_days), int(arr[1])))
-                open_lots.append([lc2, float(arr[1]), w + timedelta(days=shelf_days)])
-            pipeline = [x for x in pipeline if x[0] != wi]
+            for k, u, rid in [x for x in pipeline if x[0] == wi - 1]:
+                stock(rid, weeks[k], u)
+            pipeline = [x for x in pipeline if x[0] != wi - 1]
 
-            d = dem.get(w, 0.0)
-            # Stockouts are caused by suppressed replenishment (below), not by
-            # consuming stock. Unmet demand is lost, never written off, so
-            # production still reconciles to sales plus inventory change.
-            take = min(on_hand, d)
-            on_hand -= take
+            for x in by_week[wi]:
+                left = int(x["units"])
+                while left:
+                    if not shelf:
+                        raise RuntimeError(f"{sku} sold {left} units on {x['sold_on']} that no lot holds")
+                    n = min(left, shelf[0][1])
+                    issues.append((shelf[0][0], sku, x, n))
+                    shelf[0][1] -= n
+                    left -= n
+                    if not shelf[0][1]:
+                        shelf.pop(0)
 
-            # FEFO draw
-            rem = take
-            open_lots.sort(key=lambda x: x[2])
-            for L in open_lots:
-                if rem <= 0:
-                    break
-                use = min(L[1], rem)
-                L[1] -= use
-                rem -= use
-            open_lots = [L for L in open_lots if L[1] > 0.5]
-
-            reorder = avg_daily * LEAD_TIME_DAYS + avg_daily * SAFETY_DAYS
+            on_hand = sum(u for _, u in shelf)
             incoming = sum(x[1] for x in pipeline)
-            if on_hand + incoming < reorder and wi not in suppress_idx:
-                fwd = sum(dem.get(x, 0.0) for x in weeks[wi:wi + COVERAGE_WEEKS])
-                size = max(int(fwd), int(avg_daily * 30))
+            fwd = sum(need[wi + 1:wi + 1 + COVERAGE_WEEKS])
+            # what has to be here by the week a run ordered now first serves
+            short = sum(need[wi + 1:wi + lead_weeks + 2]) - on_hand - incoming
+            size = 0
+            if wi in suppress:
+                size = max(0, short)
+            elif on_hand + incoming < avg_daily * (LEAD_TIME_DAYS + SAFETY_DAYS) or short > 0:
+                size = max(fwd, int(avg_daily * 30), short)
                 if sku in slug_skus and date(2024, 1, 1) <= w <= date(2024, 6, 30):
-                    size = int(size * 2.4)      # over-production ahead of a
-                                                # retailer launch that underperformed
-                run_n += 1
-                rid = f"RUN-{run_n:05d}"
-                lead_w = max(1, LEAD_TIME_DAYS // 7)
-                runs.append((rid, sku, None, w, w + timedelta(days=LEAD_TIME_DAYS), size,
-                             "build_ahead" if fwd > avg_daily * 7 * COVERAGE_WEEKS else "reorder_point"))
-                pipeline.append((wi + lead_w, float(size), rid))
+                    size = int(size * 2.4)      # over-production ahead of a retailer launch that underperformed
+            if size:
+                rid = make(w, w + timedelta(days=LEAD_TIME_DAYS), size,
+                           "build_ahead" if fwd > avg_daily * 7 * COVERAGE_WEEKS else "reorder_point", False)
+                pipeline.append((wi + lead_weeks, size, rid))
+                incoming += size
 
-            for L in open_lots:
-                balances.append((w, L[0], sku, int(L[1])))
-            snaps.append((w, sku, int(on_hand), int(sum(x[1] for x in pipeline)), avg_daily * 7 / 7.0))
+            for lc, u in shelf:
+                balances.append((w, lc, sku, u))
+            snaps.append((w, sku, on_hand, incoming, avg_daily))
 
-    return runs, lots, balances, snaps
+    return runs, lots, balances, snaps, issues
 
 
 def plan(bundle, invoices):
@@ -475,7 +526,7 @@ def main():
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
     print("Loading inputs from raw + staging ...")
-    products, demand, shipped, ubm, outs, slug, stores, shipments = load_inputs(cur)
+    products, demand, shipped, ubm, outs, slug, stores, sales = load_inputs(cur)
 
     cur.execute("""
         SELECT (SELECT SUM(total_value) FROM public_staging.stg_retailer_orders)
@@ -494,18 +545,22 @@ def main():
         VALUES %s""", sup)
     copack_by_line = {r[3]: r[0] for r in sup if r[2] == "copacker"}
 
+    print("Simulating inventory ...")
+    runs, lots, balances, snaps, issues = simulate(products, demand, sales, outs, slug)
+    runs = [(r[0], r[1], copack_by_line[products[r[1]]["product_line"]], r[3], r[4], r[5], r[6]) for r in runs]
+
     print("Building product costs ...")
-    pc, months, units, freight = build_product_costs(products, demand, shipped, ubm, revenue_total)
+    prices = bill_prices(products, shipped)
+    cogs = cogs_by_month(issues, lots, runs, prices)
+    unsold = sorted(set(products) - {sku for sku, _ in cogs})
+    cogs.update({(s, mo): Decimal(str(prices[s, mo])) for s in unsold for mo in window_months()})
+    pc, months, units, freight = build_product_costs(products, shipped, ubm, revenue_total, cogs)
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.fct_product_costs (sku, cost_period, units_basis,
             standard_cost_per_unit, ingredient_cost_per_unit, packaging_cost_per_unit,
             conversion_cost_per_unit, freight_in_cost_per_unit, overhead_per_unit,
             freight_class, density_lb_per_cuft, dims_complete, freight_penalty_per_unit)
         VALUES %s""", pc, page_size=1000)
-
-    print("Simulating inventory ...")
-    runs, lots, balances, snaps = simulate(products, demand, shipped, outs, slug, rng)
-    runs = [(r[0], r[1], copack_by_line[products[r[1]]["product_line"]], r[3], r[4], r[5], r[6]) for r in runs]
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.fct_production_runs (run_id, sku, supplier_id,
             scheduled_date, completed_date, units_produced, run_reason) VALUES %s""",
@@ -514,13 +569,18 @@ def main():
         INSERT INTO costing.dim_inventory_lots (lot_code, sku, run_id, produced_date,
             expiry_date, units_produced) VALUES %s""", lots, page_size=1000)
 
-    # cost lookup for snapshot valuation
-    cost_by = {(r[0], r[1]): (r[3], r[4] + r[5] + r[6] + r[7] + r[8]) for r in pc}
+    # A snapshot's stock is valued at what its own lots were billed, plus the month's freight and overhead.
+    billed = {r[0]: goods_billed(prices, r) / r[5] for r in runs}
+    lot_cost = {lc: billed[rid] for lc, _, rid, *_ in lots}
+    held = defaultdict(list)
+    for w, lc, sku, u in balances:
+        held[w, sku].append((u, lot_cost[lc]))
+    month_row = {(r[0], r[1]): r for r in pc}
     snap_rows = []
     for w, sku, oh, it, dr in snaps:
-        k = (sku, month_start(w))
-        std, act = cost_by.get(k, (0, 0))
-        snap_rows.append((w, sku, oh, it, std, act, round(dr, 4)))
+        r = month_row[sku, min(month_start(w), months[-1])]
+        mfg = sum(u * c for u, c in held[w, sku]) / oh if oh else r[4] + r[5] + r[6]
+        snap_rows.append((w, sku, oh, it, r[3], round(mfg + r[7] + r[8], 4), round(dr, 4)))
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.fct_inventory_snapshot (snapshot_date, sku, units_on_hand,
             units_in_transit, standard_cost_at_snapshot, actual_cost_at_snapshot,
@@ -533,13 +593,7 @@ def main():
     inv = []
     n = 0
     for rid, sku, sid, sched, comp, u, reason in runs:
-        k = (sku, month_start(comp))
-        std, act = cost_by.get(k, (0, 0))
-        mfg = cost_by.get(k, (0, 0))[1]
-        # copack invoices the manufactured cost -- they ARE the COGS
-        pcm = [r for r in pc if r[0] == sku and r[1] == month_start(comp)]
-        man = (pcm[0][4] + pcm[0][5] + pcm[0][6]) if pcm else float(products[sku]["cogs_per_unit"])
-        goods = round(u * man, 2)
+        goods = goods_billed(prices, (rid, sku, sid, sched, comp, u, reason))   # the co-packer's bill IS the COGS
         n += 1
         # modelled +/-2% causes
         surcharge = round(goods * rng.uniform(0.004, 0.018), 2) if rng.random() < 0.35 else 0
@@ -559,39 +613,18 @@ def main():
             invoice_date, due_date, paid_date, invoice_type, goods_amount,
             freight_surcharge, moq_fee, short_ship_credit) VALUES %s""", inv, page_size=1000)
 
-    print("Allocating lots to stores ...")
-    ship_by_month = defaultdict(list)
-    for s in shipments:
-        ship_by_month[month_start(s["ship_date"])].append(s)
+    print("Writing each unit sold to its lot ...")
     stores_by_ret = defaultdict(list)
     for sid_, rid_ in stores:
         stores_by_ret[rid_].append(sid_)
-
-    ls, seen = [], set()
-    lots_by_sku = defaultdict(list)
-    for lc, sku, rid, pd_, ed, u in lots:
-        lots_by_sku[sku].append((pd_, lc, u))
-    for sku in lots_by_sku:
-        lots_by_sku[sku].sort()
-    for mo, sl in sorted(ship_by_month.items()):
-        for s in sl[:40]:
-            for sku in rng.sample(sorted(products), 3):
-                cand = [x for x in lots_by_sku[sku] if x[0] <= s["ship_date"]]
-                if not cand:
-                    continue
-                lc = cand[-1][1]
-                st = stores_by_ret.get(s["retailer_id"]) or []
-                if not st:
-                    continue
-                stq = rng.choice(st)
-                key = (lc, s["shipment_id"], stq)
-                if key in seen:
-                    continue
-                seen.add(key)
-                ls.append((lc, s["shipment_id"], stq, sku, rng.randint(6, 60), s["ship_date"]))
+    ls = []
+    for lc, sku, x, u in issues:
+        st = stores_by_ret.get(x["retailer_id"]) if x["shipment_id"] else None
+        ls.append((lc, x["channel"], x["order_id"], x["shipment_id"], rng.choice(st) if st else None, sku, u,
+                   x["sold_on"], x["ship_date"]))
     psycopg2.extras.execute_values(cur, """
-        INSERT INTO costing.fct_lot_shipments (lot_code, shipment_id, store_id, sku, units, ship_date)
-        VALUES %s ON CONFLICT DO NOTHING""", ls, page_size=2000)
+        INSERT INTO costing.fct_lot_shipments (lot_code, channel, order_id, shipment_id, store_id, sku, units,
+            sold_on, ship_date) VALUES %s""", ls, page_size=5000)
 
     conn.commit()
     for t in ("dim_suppliers", "fct_product_costs", "fct_production_runs",
