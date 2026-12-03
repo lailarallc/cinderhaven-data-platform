@@ -9,6 +9,16 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-03 (wrap of the SKU session): SKU label counts restated; old ones retired
+
+**Did:** Canon producer reads the rebuilt SKU score (`03d0c69`, owner signed): 2 kill, 22 review, 18 maintain, 8 double down. Six old phrases are on the retired list (`8c76aa3`). Vendored in lailara-website (`3818378`) and the-ten-decisions (`57a809f`).
+
+**State:** CI and drift passed on `8c76aa3`. Three tests could not run locally because they need the test database. No database touched.
+
+**Next:** sku-rationalization-framework vendors the new retired list on its next refresh (tested clean). Other consumer repos were not refreshed or checked against the new phrases.
+
+---
+
 ## 2026-12-02 (U20 session): U20 is done; dbt covers the costing schema
 
 **Started from:** the regen plan's U20 (N15), not started.
