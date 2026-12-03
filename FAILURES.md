@@ -30,6 +30,45 @@ failed and may have its own entry below]
 
 ## Entries
 
+### 2026-12-02 — The page crawl read a refused request as "no page list"
+
+**Attempted:** `build_published_pages.py` fetched each host's sitemap and treated any error as "none".
+
+**Why it didn't work:** lailarallc.com refused Python's default user agent. The crawl fell back to following links and
+stopped at 60 of 187 pages. Only the page limit showed the gap.
+
+**What we tried instead:** A plain user agent, and only a 404 counts as no sitemap; any other error raises.
+
+**Status:** Resolved. All hosts share the function and were rechecked.
+
+**Tags:** crawl, sitemap, swallowed error, published_pages
+
+### 2026-12-02 — Heredoc scripts lost their backslashes and broke files
+
+**Attempted:** Edited Python, YAML and Markdown with scripts written in Bash heredocs.
+
+**Why it didn't work:** One backslash level was dropped, so an escaped newline became a real one. A test file stopped
+parsing and a workflow line split in two. Each was caught by running or reading the file.
+
+**What we tried instead:** `chr(10)`, or the Write tool.
+
+**Status:** Recurring (see U15's entry of the same day). Use Write or Edit for text with escapes.
+
+**Tags:** heredoc, backslash, shell, editing
+
+### 2026-12-02 — U7's file list was checked after the suites were built
+
+**Attempted:** Treated the named suites as all of U7.
+
+**Why it didn't work:** The plan's file list also had canon sums, parity arms, restated limits and a survivability run.
+They were built late and thin; see HANDOFF's weak spots.
+
+**What we tried instead:** Read the whole unit in the plan, then worked the list.
+
+**Status:** Open until U7 closes.
+
+**Tags:** plan, scope, U7
+
 ### 2026-12-02 — U15 reported checks as run after a merge when they ran before it
 
 **Attempted:** U15 merged `origin/main` into its branch, reran the fast tier, and reported every check's result as

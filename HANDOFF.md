@@ -9,6 +9,39 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-02 19:10 (U7 session): U7's suites are merged; U7 is still open
+
+**Started from:** U7's last suites built but uncommitted, and the owner's stale-price ruling just made.
+
+**Did:**
+- Platform `29b0626`: both stale-price causes, the name scan and its page list, the hashed competitor list, the
+  pre-registered gates, the Amazon and small-account canon sums, U7's parity arms. Spec `783883c`: the ruling.
+- price-point-architecture `777c264`: Test A fixed, issue 1 closed. Keep its checkout `price-point-architecture-gate`.
+- Live pages scanned: 219 retailer names in headline spots (204 on lailarallc.com), no competitor name.
+
+**State:** Fast tier 560 passed and CI green at `29b0626`. Database tier: 33 red, plus 4 from new tests. The full tier
+ran before the last edits; only the changed database tests ran after. Production untouched. The changed
+`verify-production-figures.yml` has not been run.
+
+**Weak spots to fix or rule on:**
+1. The eight U7 parity keys all point at the Amazon fee-row test. Four are not fees it can test: the own-site 3PL
+   figures, the price-share anchor, the per-jar fee and the pack fees. Lowering `OWED_CEILING` to 0 overstates that.
+2. The slotting test checks functions in `tests/rate_queries.py`. No suite uses them on real rows yet.
+3. The costing check is in units only; the $1.45M gap is a one-off measure, not a test.
+4. The subscription-order rule (nearest whole number a year) is a choice, not group 8's own rule.
+5. N8 chargeback queries: U7's plan list has them; this session moved them to U12. For the owner's review.
+6. Not checked: B2B unit and order counts, and the all-time margins, for the new channels.
+
+**Next:**
+1. Finish the 30-seed run: `tests/resume_seed_run.ps1` in `cinderhaven-data-platform-u7` (three seeds saved at wrap).
+   Do not commit in that worktree before it ends.
+2. Set the supplier-fee, dispute-recovery and any other seed-0 limit from it.
+3. Fix items 1-3 above. Sort the 219 hits; bring the headline ruling. Then close U7.
+4. Owner's answers on U9's four start decisions (#2 Kroger trade rate, #3 store sizes, #4 A1.05 text need signatures).
+   A10.17 at U10.
+
+---
+
 ## 2026-12-02 (wrap of the U15 session): U15 is merged; five corrections to what it reported
 
 **Started from:** platform `4e28226`, with three U18 rows needing the owner's ruling.
