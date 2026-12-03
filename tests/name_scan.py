@@ -3,7 +3,11 @@
 Four arms:
 - headline: no real retailer, distributor or marketplace name on a headline surface of a published page. The surfaces
   are SURFACES plus the chart-title and verdict selectors each route declares. The same name in a table cell or body
-  text passes.
+  text passes. One allowed class (owner, 2026-12-02, spec:DECISIONS.md#u19-start): a published-rule page, whose subject
+  is a named retailer's own published requirement and which links to that retailer's source. Its route lists each
+  allowed name with the source URL (`published_rule`). The name passes on that page only while the page carries the
+  link, and passes on another page only in a headline that links to that page. A headline that also says Cinderhaven
+  never passes.
 - r7: no such name in any cell of a row that blames a counterparty (R7's retailer-initiated rows; `r7_rows` selectors).
 - competitor: no blocklisted brand, found by hashing word runs, in a page, a tracked file, a commit message or a table.
 - people: every value in a person-shaped column is in the generator's declared form.
@@ -78,12 +82,14 @@ def retailer_pattern() -> re.Pattern:
 class Element:
     surface: str
     text: str
+    links: tuple = ()      # hrefs around or inside the element
 
 
 class _Reader(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.stack, self.out, self.words, self.svg = [], [], [], 0
+        self.hrefs = set()
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -97,51 +103,78 @@ class _Reader(HTMLParser):
         surface = a.get("data-scan")
         if surface is None and tag in TAGS:
             surface = tag
-        self.stack.append((tag, surface, []))
+        around = {h for t, _, _, hs in self.stack if t == "a" for h in hs}
+        own = {a["href"]} if tag == "a" and a.get("href") else set()
+        self.hrefs |= own
+        for _, s, _, hs in self.stack:
+            if s:
+                hs |= own
+        self.stack.append((tag, surface, [], own | (around if surface else set())))
 
     def handle_startendtag(self, tag, attrs):
         if tag == "meta":
             self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag):
-        if tag not in [t for t, _, _ in self.stack]:
+        if tag not in [t for t, _, _, _ in self.stack]:
             return
         while self.stack:
-            t, surface, text = self.stack.pop()
+            t, surface, text, links = self.stack.pop()
             if surface:
                 for s in surface.split():
-                    self.out.append(Element(s, " ".join("".join(text).split())))
+                    self.out.append(Element(s, " ".join("".join(text).split()), tuple(sorted(links))))
             if t == tag:
                 return
 
     def handle_data(self, data):
-        if any(t in ("script", "style") for t, _, _ in self.stack):
+        if any(t in ("script", "style") for t, _, _, _ in self.stack):
             return
         self.words.append(data)
-        for _, surface, text in self.stack:
+        for _, surface, text, _ in self.stack:
             if surface:
                 text.append(data + " ")
 
 
 def elements(html: str) -> tuple[list[Element], str]:
     """Every headline-surface and R7-row element of rendered HTML, and the page's whole visible text."""
-    r = _Reader()
-    r.feed(html)
-    r.close()
-    for _, surface, text in r.stack:          # tags left open at the end
-        if surface:
-            r.out += [Element(s, " ".join("".join(text).split())) for s in surface.split()]
+    r = _read(html)
     return r.out, " ".join(" ".join(r.words).split())
 
 
-def headline_hits(html: str, pattern: re.Pattern | None = None) -> list[tuple[str, str]]:
-    """(surface, name) for each real name on a headline surface, or in a counterparty-error row."""
+def _read(html: str) -> _Reader:
+    r = _Reader()
+    r.feed(html)
+    r.close()
+    for _, surface, text, links in r.stack:          # tags left open at the end
+        if surface:
+            r.out += [Element(s, " ".join("".join(text).split()), tuple(sorted(links))) for s in surface.split()]
+    return r
+
+
+def headline_hits(html: str, pattern: re.Pattern | None = None, rule: dict | None = None,
+                  linked: dict | None = None) -> list[tuple[str, str]]:
+    """(surface, name) for each real name on a headline surface, or in a counterparty-error row.
+
+    `rule`: this page's published_rule, {name: source URL}. `linked`: {path: names} of every published-rule page.
+    """
     pattern = pattern or retailer_pattern()
     found = []
-    for e in elements(html)[0]:
+    r = _read(html)
+    cited = {n for n, url in (rule or {}).items() if url in r.hrefs}
+    for e in r.out:
         if e.surface in SURFACES or e.surface == R7_MARK:
-            found += [(e.surface, m.group(0)) for m in pattern.finditer(e.text)]
+            ok = set()
+            if e.surface != R7_MARK and "cinderhaven" not in e.text.lower():
+                ok = set(cited)
+                for h in e.links:
+                    ok |= set((linked or {}).get(h.removeprefix("https://lailarallc.com").rstrip("/"), ()))
+            found += [(e.surface, m.group(0)) for m in pattern.finditer(e.text) if m.group(0) not in ok]
     return found
+
+
+def published_rules(pages=None) -> dict[str, tuple]:
+    """{path: allowed names} of every published-rule page, for headlines that link to one."""
+    return {r["path"]: tuple(r["published_rule"]) for _, _, r in routes("ABCD", pages) if r.get("published_rule")}
 
 
 # ---------------------------------------------------------------- the competitor blocklist
@@ -231,7 +264,7 @@ def scan_pages(classes: str, block: Blocklist) -> tuple[list[str], list[str]]:
     """(findings, failures to render) over the live pages of the read-map classes."""
     from playwright.sync_api import sync_playwright
 
-    pattern = retailer_pattern()
+    pattern, linked = retailer_pattern(), published_rules()
     bad, failed = [], []
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -243,7 +276,7 @@ def scan_pages(classes: str, block: Blocklist) -> tuple[list[str], list[str]]:
             except Exception as e:  # noqa: BLE001 -- a page that cannot be read is a failure, never a pass
                 failed.append(f"{where}: {type(e).__name__}")
                 continue
-            for surface, name in sorted(set(headline_hits(html, pattern))):
+            for surface, name in sorted(set(headline_hits(html, pattern, route.get("published_rule"), linked))):
                 bad.append(f"{where}: {name} in {surface}")
             found, text = elements(html)
             if any(block.hit(t) for t in [text] + [e.text for e in found]):

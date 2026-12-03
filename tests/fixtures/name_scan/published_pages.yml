@@ -1,5 +1,6 @@
 # The name-scan's page population. Built from the deployed routes by scripts/build_published_pages.py;
 # do not hand-edit. `r7`: renders retailer-attributed deductions, chargebacks or discrepancies.
+# `published_rule`: the page's subject is that retailer's own published requirement; name -> its source.
 pages:
 - repo: MsShawnP
   class: C
@@ -287,6 +288,8 @@ pages:
     - path: /blog/fsma-204-traceability-requirements
       chart_titles: []
       verdicts: []
+      published_rule:
+        Walmart: https://enablement.walmart.com/content/food-safety/en_us/food-safety-requirements/food-traceability.html
     - path: /blog/ga4-data-driven-attribution-vs-last-click
       chart_titles: []
       verdicts: []
@@ -323,6 +326,9 @@ pages:
     - path: /blog/how-to-scale-into-whole-foods-data-requirements
       chart_titles: []
       verdicts: []
+      published_rule:
+        Whole Foods: https://www.wholefoodsmarket.com/quality-standards/food-ingredient-standards
+        WFM: https://www.wholefoodsmarket.com/quality-standards/food-ingredient-standards
     - path: /blog/kehe-deductions-explained
       chart_titles: []
       verdicts: []
@@ -413,6 +419,8 @@ pages:
     - path: /blog/sprouts-farmers-market-supplier-requirements
       chart_titles: []
       verdicts: []
+      published_rule:
+        Sprouts: https://about.sprouts.com/vendor-policies-2/
     - path: /blog/sps-commerce-vs-truecommerce
       chart_titles: []
       verdicts: []
@@ -485,6 +493,8 @@ pages:
     - path: /blog/walmart-item-360-item-setup
       chart_titles: []
       verdicts: []
+      published_rule:
+        Walmart: https://marketplacelearn.walmart.com/guides/Policies%20&%20standards/Product%20listings/Choose-a-product-identifier
     - path: /campaign-analytics
       chart_titles: []
       verdicts: []

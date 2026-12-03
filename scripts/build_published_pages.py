@@ -90,6 +90,18 @@ CHART = (".gtitle", ".js-plotly-plot .annotation-text", "svg text.title", "svg .
          "[class*='chartTitle']", "[class*='ChartTitle']", ".highcharts-title", ".recharts-label", ".vega-embed .role-title-text")
 VERDICT = ("[class*='verdict']", "[class*='Verdict']", "[class*='banner']", "[class*='Banner']", "[class*='callout']",
            "[class*='hero']", "[class*='headline']")
+#: Published-rule pages (owner, 2026-12-02, spec:DECISIONS.md#u19-start): the page's subject is the retailer's own published
+#: requirement and the page links to the retailer's own source. {(host, path): {name as printed: source URL}}. A third
+#: party's account of the rule does not qualify. `--rules-only` writes this onto the existing file without a crawl.
+_WFM = "https://www.wholefoodsmarket.com/quality-standards/food-ingredient-standards"
+PUBLISHED_RULE = {
+    (MAIN, "/blog/fsma-204-traceability-requirements"): {
+        "Walmart": "https://enablement.walmart.com/content/food-safety/en_us/food-safety-requirements/food-traceability.html"},
+    (MAIN, "/blog/walmart-item-360-item-setup"): {
+        "Walmart": "https://marketplacelearn.walmart.com/guides/Policies%20&%20standards/Product%20listings/Choose-a-product-identifier"},
+    (MAIN, "/blog/sprouts-farmers-market-supplier-requirements"): {"Sprouts": "https://about.sprouts.com/vendor-policies-2/"},
+    (MAIN, "/blog/how-to-scale-into-whole-foods-data-requirements"): {"Whole Foods": _WFM, "WFM": _WFM},
+}
 SKIP = re.compile(r"\.(png|jpe?g|svg|pdf|csv|zip|xlsx|ico|json|xml|txt|md|docx|webp|woff2?)$", re.I)
 MAX_ROUTES = 60
 
@@ -159,14 +171,44 @@ def crawl(browser, host: str) -> tuple[list[dict], list[str]]:
     return sorted(routes, key=lambda r: r["path"]), bad
 
 
-def main(argv: list[str]) -> int:
-    from playwright.sync_api import sync_playwright
+HEAD = ("# The name-scan's page population. Built from the deployed routes by scripts/build_published_pages.py;\n"
+        "# do not hand-edit. `r7`: renders retailer-attributed deductions, chargebacks or discrepancies.\n"
+        "# `published_rule`: the page's subject is that retailer's own published requirement; name -> its source.\n")
 
+
+def apply_rules(entries: list[dict]) -> list[str]:
+    """Write PUBLISHED_RULE onto the routes. Returns the rules that match no route."""
+    left = dict(PUBLISHED_RULE)
+    for e in entries:
+        for h in e.get("hosts", []):
+            for r in h["routes"]:
+                r.pop("published_rule", None)
+                rule = left.pop((h["host"], r["path"]), None)
+                if rule:
+                    r["published_rule"] = dict(rule)
+    return [f"{h}{p}: a published-rule page that no route serves" for h, p in left]
+
+
+def write(entries: list[dict], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(HEAD + yaml.safe_dump({"pages": entries}, sort_keys=False, width=110), encoding="utf-8", newline="\n")
+
+
+def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--only", nargs="*")
     p.add_argument("--out", type=Path, default=OUT)
     p.add_argument("--read-map", type=Path, default=READ_MAP)
+    p.add_argument("--rules-only", action="store_true", help="rewrite published_rule on the existing file; no crawl")
     args = p.parse_args(argv)
+    if args.rules_only:
+        entries = yaml.safe_load(args.out.read_text(encoding="utf-8"))["pages"]
+        bad = apply_rules(entries)
+        write(entries, args.out)
+        print("\n".join([f"{len(bad)} finding(s)"] + bad))
+        return 1 if bad else 0
+    from playwright.sync_api import sync_playwright
+
     text = args.read_map.read_text(encoding="utf-8")
     listed = parse_list(text)
     rows, _ = parse_table(text)
@@ -197,11 +239,9 @@ def main(argv: list[str]) -> int:
                     print(f"{repo}: {host}: {len(routes)} route(s)", flush=True)
             entries.append(e)
         browser.close()
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    head = ("# The name-scan's page population. Built from the deployed routes by scripts/build_published_pages.py;\n"
-            "# do not hand-edit. `r7`: renders retailer-attributed deductions, chargebacks or discrepancies.\n")
-    args.out.write_text(head + yaml.safe_dump({"pages": entries}, sort_keys=False, width=110), encoding="utf-8",
-                        newline="\n")
+    if not args.only:
+        bad += apply_rules(entries)
+    write(entries, args.out)
     print(f"{len(bad)} finding(s)")
     for b in bad:
         print(f"  {b}")

@@ -65,6 +65,35 @@ def test_a_retailer_in_a_counterparty_error_row_fails_and_in_an_ordinary_row_pas
     assert ns.headline_hits("<table><tr><td>Walmart</td></tr></table>") == []
 
 
+SRC = "https://walmart.example/rule"
+RULE = {"Walmart": SRC}
+CITE = f'<p><a href="{SRC}">the rule</a></p>'
+
+
+@pytest.mark.parametrize("page,rule,linked,hits", [
+    ("<h1>Walmart's deadline</h1>" + CITE, RULE, None, []),                      # subject and citation: passes
+    ('<meta name="description" content="Walmart">' + CITE, RULE, None, []),
+    ("<h1>Walmart's deadline</h1>", RULE, None, ["Walmart"]),                    # the link is gone
+    ("<h1>Walmart and Kroger</h1>" + CITE, RULE, None, ["Kroger"]),              # only the listed retailer
+    ("<h1>Walmart took $9 from Cinderhaven</h1>" + CITE, RULE, None, ["Walmart"]),
+    ("<h1>Walmart</h1>" + CITE, None, None, ["Walmart"]),                        # not in the class
+    ('<a href="/blog/w"><h3>Walmart rule</h3></a>', None, {"/blog/w": ("Walmart",)}, []),
+    ('<h2><a href="/blog/w">Walmart rule</a></h2>', None, {"/blog/w": ("Walmart",)}, []),
+    ('<a href="/blog/x"><h3>Walmart rule</h3></a>', None, {"/blog/w": ("Walmart",)}, ["Walmart"]),
+    ('<a href="/blog/w">x</a><h3>Walmart rule</h3>', None, {"/blog/w": ("Walmart",)}, ["Walmart"]),
+    ('<table><tr data-scan="r7-row"><td>Walmart</td></tr></table>' + CITE, RULE, None, ["Walmart"]),
+])
+def test_the_published_rule_class(page, rule, linked, hits):
+    assert [n for _, n in ns.headline_hits(page, None, rule, linked)] == hits
+
+
+def test_the_population_carries_the_builders_published_rules():
+    from build_published_pages import PUBLISHED_RULE
+    got = {(h, r["path"]): r["published_rule"] for _, h, r in ns.routes("ABCD") if r.get("published_rule")}
+    assert got == PUBLISHED_RULE and got
+    assert all(u.startswith("https://") for rule in got.values() for u in rule.values())
+
+
 # ---------------------------------------------------------------- competitor arm
 def test_the_canary_fails_in_a_page_a_row_and_a_message(block):
     assert block.hit(f"<h1>{CANARY}</h1>") and block.hit(f"Sauce by {CANARY.upper()}, 12 oz")
