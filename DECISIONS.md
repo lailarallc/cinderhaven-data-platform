@@ -1151,6 +1151,11 @@ This preserves the history of why something is the way it is.
 - **README counts** refreshed from the build: 62 raw tables, 52 / 14 / 35 models, 440 dbt tests.
 
 ### 2026-12-02 — The 30-seed limits, set by rule (U7)
+- **INTERIM (owner, 2026-12-03).** These limits stand only until U9's own 30-seed run. They are centred on what the run
+  measured, which spec ruling 17(a) does not allow: a limit's centre comes from the registry, and only its width from the
+  seeds. U9 sets the final ones: dispute recovery centred on A6.20's 0.625 / 0.275 / 0.125, width 1.96 x sd / sqrt(30),
+  tested on the cross-seed mean. One seed's miss is recorded, never failed. They are never centred on the measurement.
+  The calls below that centre on the measured means, and "the rule stays" in the Limit line, are withdrawn.
 - **Run.** Code `ebb54b8`, record `20261203T040712Z`, 30 seeds tried, 26 built, seed 0 rebuilt identical. Not built: 9, 18
   and 29, void deletion guard (1.63%, 1.59%, 1.54% against 1.5%); 10, the dispute band. 27 seeds were measured: the 26
   and seed 10, whose models built. The void guard's seeds are U9's; 18 and 29 also tripped in U2's count of four.

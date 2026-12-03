@@ -160,7 +160,7 @@ def test_a_seed_that_cannot_be_built_fails_the_run_loudly():
 def test_the_record_is_written_with_commit_seeds_and_verdicts(tmp_path):
     rec = seed_runs.run([0, 1, 2], lambda s: None, _stub_gates())
     data = json.loads(seed_runs.write_record(rec, tmp_path).read_text())
-    assert set(data) == {"commit", "inputs", "built_at", "mode", "seeds", "passed", "outcomes", "verdicts", "not_built", "measures",
+    assert set(data) == {"commit", "inputs", "built_at", "mode", "seeds", "passed", "outcomes", "verdicts", "not_built", "measures", "acceptance",
                          "band_spread"}
     assert data["seeds"] == [0, 1, 2]
 
@@ -224,7 +224,7 @@ def inputs_repo(tmp_path, monkeypatch):
     return commit
 
 
-@pytest.mark.parametrize("path", ["DECISIONS.md", "tests/acceptance/test_x.py", "docs/new.md"])
+@pytest.mark.parametrize("path", ["DECISIONS.md", "README.md", "docs/new.md"])
 def test_a_commit_that_changes_no_run_input_keeps_the_finished_seeds(path, inputs_repo, tmp_path):
     progress, built = tmp_path / "progress.jsonl", []
     _interrupted(progress, [0, 1, 2], stop_at=2)

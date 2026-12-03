@@ -127,6 +127,7 @@ class RunRecord:
     worlds: dict[int, dict] = field(default_factory=dict)  # seed -> table hashes, built seeds only
     repeat: Optional[dict] = None  # {"repeat_of": seed, "world": ...}: a second rebuild of one seed
     measures: dict[int, dict] = field(default_factory=dict)  # seed -> band_measures.measure(), seeds whose models built
+    acceptance: dict[int, dict] = field(default_factory=dict)  # seed -> {test: outcome}, seeds whose models built
 
     @property
     def passed(self) -> bool:
@@ -141,10 +142,7 @@ def _commit() -> str:
 #: The files that determine a seed's result: what a rebuild, its gates and its measures read. Uncommitted edits here
 #: are refused, and the hash of these files as committed keys the saved seeds.
 RUN_INPUTS = ("generation", "sql", "cinderhaven", "orchestration", "vendor/realism", "requirements.txt",
-              "scripts/check_anchor_coverage.py", "tests/harness.py", "tests/harness_dbt", "tests/seed_runs.py",
-              "tests/table_hashes.py", "tests/test_costing_integrity.sql", "tests/test_supplier_fees.sql",
-              "tests/band_measures.py", "tests/fixtures/band_values_30seeds.json",
-              "tests/truth_store.py")
+              "scripts", "reference", "pytest.ini", "tests")  # every acceptance test runs at every seed
 
 
 def inputs_key(root: Path = ROOT) -> str:
@@ -196,7 +194,8 @@ def _save(progress: Optional[Path], entry: dict) -> None:
 
 def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
         progress: Optional[Path] = None, fingerprint: Optional[Callable[[int], dict]] = None,
-        measure: Optional[Callable[[int], dict]] = None, truth_store=None) -> RunRecord:
+        measure: Optional[Callable[[int], dict]] = None, truth_store=None,
+        accept: Optional[Callable[[int], dict]] = None) -> RunRecord:
     """Rebuild at each seed, record one outcome per gate per seed, then judge across seeds.
 
     With `progress`, each seed's result is appended to that file the moment the
@@ -216,6 +215,8 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
     measured (tests/band_measures.py): a built seed, and a seed refused only
     because dbt tests failed, whose skipped models are built after it (owner, 2026-11-14).
 
+    With `accept`, the same seeds save every acceptance test's outcome, the expected-red list applied.
+
     A truth-side gate needs `truth_store`: its statistic is written there, and
     the progress file and record hold its boolean only.
     """
@@ -226,7 +227,7 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
     rec, done, repeat = _start(seeds, gates, progress)
 
     def one(seed: int) -> dict:
-        return seed_entry(seed, rebuild, gates, fingerprint, measure, truth_store)
+        return seed_entry(seed, rebuild, gates, fingerprint, measure, truth_store, accept)
 
     results: list[dict] = []  # one entry per element of `seeds`, in order (--repeat lists seed 0 N times)
     for seed in seeds:
@@ -261,7 +262,8 @@ def _start(seeds: list[int], gates: list[Gate], progress: Optional[Path]):
     return rec, done, repeat
 
 
-def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=None, truth_store=None) -> dict:
+def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=None, truth_store=None,
+               accept=None) -> dict:
     """Rebuild one seed and return its progress line: every gate's outcome, or what refused the build."""
     try:
         rebuild(seed)
@@ -270,6 +272,8 @@ def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=
         entry = {"seed": seed, "commit": _commit(), "not_built": e.detail}
         if measure is not None and e.detail.get("guard") == "dbt_tests":
             entry["measures"] = measure(seed)
+        if accept is not None and e.detail.get("guard") == "dbt_tests":
+            entry["acceptance"] = accept(seed)
         return entry
     outcomes = {}
     for g in gates:
@@ -288,6 +292,8 @@ def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=
         entry["world"] = fingerprint(seed)
     if measure is not None:
         entry["measures"] = measure(seed)
+    if accept is not None:  # last: the world is hashed and measured before any test runs on it
+        entry["acceptance"] = accept(seed)
     return entry
 
 
@@ -315,6 +321,7 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.built_at = {e["seed"]: e["commit"] for e in results}
     rec.not_built = {e["seed"]: e["not_built"] for e in results if "not_built" in e}
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
+    rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
     rec.repeat = repeat
     for g in gates:
         rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store)
@@ -397,6 +404,24 @@ def run_seed_machinery(rec: RunRecord, baseline: Optional[dict]) -> dict:
             "guard_trips": {str(s): d for s, d in sorted(rec.not_built.items())}}
 
 
+#: Outcomes that are right: a pass, or a listed test failing as listed.
+EXPECTED = ("passed", "xfailed")
+
+
+def acceptance_verdict(rec: RunRecord) -> dict:
+    """Every acceptance test, at every seed, passed or failed as the expected-red list says. A seed with no result
+    fails it, and so does a test that some seeds ran and others did not."""
+    by_seed = rec.acceptance
+    tests = sorted(set().union(*by_seed.values())) if by_seed else []
+    wrong = {t: {o: [s for s in sorted(by_seed) if by_seed[s].get(t, "not run") == o]
+                 for o in ("failed", "skipped", "not run")} for t in tests}
+    wrong = {t: {o: s for o, s in w.items() if s} for t, w in wrong.items() if any(w.values())}
+    not_run = [s for s in rec.seeds if s not in by_seed]
+    return {"kind": "acceptance", "passed": bool(tests) and not wrong and not not_run, "tests": len(tests),
+            "seeds": len(by_seed), "seeds_not_run": not_run, "wrong": wrong,
+            "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
+
+
 def judge_truth_side(gate: Gate, outcomes: list[dict], truth_store) -> dict:
     """The cross-seed mean and its band, computed from the truth-side store. Only pass or fail leaves: the verdict
     names no mean, no band, no seed count. A built seed the store does not hold fails the gate."""
@@ -437,6 +462,7 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
                                 "outcomes": rec.outcomes, "verdicts": rec.verdicts,
                                 "not_built": {str(s): d for s, d in rec.not_built.items()},
                                 "measures": {str(s): m for s, m in rec.measures.items()},
+                                "acceptance": {str(s): a for s, a in rec.acceptance.items()},
                                 "band_spread": band_spread(rec)}, indent=2))
     return path
 
@@ -517,6 +543,28 @@ def _platform_world(seed: int) -> dict:
     """The seed's world as sql/world_hashes.sql hashes it: the U2 baseline's form."""
     import harness
     return {t: {"rows": n, "hash": h} for t, n, h in harness.world_hashes(harness.harness_values())}
+
+
+def _platform_acceptance(seed: int) -> dict[str, str]:
+    """Every acceptance test on this lane's world: {test: outcome}. Live-page tests are left out: no seed moves a
+    page. A test marked seed0 compares with run seed 0's recorded world and runs there only. The output is dropped,
+    because a failure's text can hold a truth value."""
+    import harness
+    vals = harness.harness_values()
+    harness.guard(vals)
+    marks = "acceptance and not pages" + ("" if seed == 0 else " and not seed0")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "outcomes.json"
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, "tests"],
+                           cwd=ROOT, env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(out)},
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if r.returncode not in (0, 1) or not out.exists():
+            raise RuntimeError(f"seed {seed}: the acceptance run did not finish (pytest exit {r.returncode}); run "
+                               f'pytest -m "{marks}" tests on this world to see why')
+        outcomes = json.loads(out.read_text(encoding="utf-8"))
+    if (r.returncode == 0) != all(o in EXPECTED for o in outcomes.values()):
+        raise RuntimeError(f"seed {seed}: pytest exit {r.returncode} does not match the outcomes it reported")
+    return outcomes
 
 
 def _validator_conn():
@@ -602,7 +650,7 @@ def _lane_child(args) -> int:
     else:
         store = truth_store.TruthStore(Path(args.lane_truth), _validator_conn)
         entry = seed_entry(args.lane_seed, _platform_rebuild, _platform_gates(), _platform_world,
-                           _platform_measures, store)
+                           _platform_measures, store, _platform_acceptance)
     Path(args.lane_out).write_text(json.dumps(entry), encoding="utf-8")
     return 0
 
@@ -670,8 +718,9 @@ def main(argv: list[str]) -> int:
             rec = run_lanes(seeds, lanes, _platform_gates(), progress, truth_store=store)
         else:
             rec = run(seeds, _platform_rebuild, _platform_gates(), progress, _platform_world,
-                      _platform_measures, truth_store=store)
+                      _platform_measures, truth_store=store, accept=_platform_acceptance)
         baseline = json.loads(U2_BASELINE.read_text())["tables"]
+        rec.verdicts["acceptance"] = acceptance_verdict(rec)
         rec.verdicts["u2_run_seed"] = run_seed_machinery(rec, baseline)
     path = write_record(rec)
     print(f"record: {path}  ({rec.mode})")
@@ -682,6 +731,12 @@ def main(argv: list[str]) -> int:
         print(f"  {len(m['built'])} of {len(rec.seeds)} seeds built; deterministic: {m['deterministic']} "
               f"(seed {m['repeat_of']} rebuilt); distinct: {m['distinct']}; seed 0 = baseline: "
               f"{m['seed0_is_baseline']}")
+    a = rec.verdicts.get("acceptance")
+    if a:
+        print(f"  acceptance: {a['tests']} tests at {a['seeds']} of {len(rec.seeds)} seeds; "
+              f"{len(a['expected_red'])} red as listed; no result at seeds {a['seeds_not_run']}")
+        for t, w in a["wrong"].items():
+            print(f"  acceptance wrong: {t}: " + "; ".join(f"{o} at {s}" for o, s in w.items()))
     for s, d in sorted(rec.not_built.items()):
         what = (f"{d['retailer']} {d['loss']:.2%} > limit {d['limit']:.1%}" if d.get("guard") == "void_deletion"
                 else f"dbt tests failed: {', '.join(d.get('tests', []))}" if d.get("guard") == "dbt_tests"

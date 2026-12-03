@@ -575,6 +575,7 @@ def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
 
 # ---------------------------------------------------------------- characterization (U15 step 5)
 @pytest.mark.db
+@pytest.mark.seed0
 def test_seed_costing_moves_nothing_but_due_and_paid_dates(db):
     """On the same raw input, seed_costing writes the rows it wrote before U15, except paid dates (and the
     days_vs_terms they generate) once the ledger's rule is on: a moved surcharge, MOQ fee, credit or lot shipment
