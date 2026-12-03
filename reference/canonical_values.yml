@@ -734,11 +734,10 @@ deductions_recovery:
 sku_scoring:  # keys batch 7 (U19, 2026-11-17): sku-rationalization-framework's calibrated thresholds
   velocity_uspw_p25: {all_time: 4.3606}
   loaded_margin_pct_p25: {all_time: 48.43}
-  shelf_cost_p75: {all_time: 119627.83}
-  complexity_ratio_p75: {all_time: 0.3012}
-  cannibalization_risk_p75: {all_time: 0.07455}
-  quadrant_kill_count: {all_time: 19}                # keys batch 8: its scored export (producers: block)
-  quadrant_fix_or_kill_count: {all_time: 13}
+  # Retired 2026-12-02 (owner, signed): shelf_cost_p75, complexity_ratio_p75, cannibalization_risk_p75.
+  # Shelf cost is no longer scored, complexity is dropped, cannibalization needs 30 solo stores (1 SKU has them).
+  quadrant_kill_count: {all_time: 2}                 # was 19; its scored export (producers: block)
+  quadrant_review_count: {all_time: 22}              # was quadrant_fix_or_kill_count, 13
 disputes:
   cross_channel_filed: {all_time: 6011}
   cross_channel_recovered: {all_time: 196694.71}
@@ -811,7 +810,7 @@ producers:
   revenue.kroger_gross_annual_avg.fy2024_2026: {kind: export, repo: channel-profitability-analysis, file: src/data/layers.json, json: 0.channels.7.value}
   revenue.whole_foods_gross_annual_avg.fy2024_2026: {kind: export, repo: channel-profitability-analysis, file: src/data/layers.json, json: 0.channels.5.value}
   sku_scoring.quadrant_kill_count.all_time: {kind: export, repo: sku-rationalization-framework, file: data/cinderhaven_scored.json, json: meta.quadrant_counts.kill}
-  sku_scoring.quadrant_fix_or_kill_count.all_time: {kind: export, repo: sku-rationalization-framework, file: data/cinderhaven_scored.json, json: meta.quadrant_counts.fix_or_kill}
+  sku_scoring.quadrant_review_count.all_time: {kind: export, repo: sku-rationalization-framework, file: data/cinderhaven_scored.json, json: meta.quadrant_counts.review}
   margin.distributor_minus_retail_contribution_per_1m.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: capital_allocation.delta}
   margin.contribution_retail_blended.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: capital_allocation.retailer.margin_pct}
   margin.contribution_distributor_blended.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: capital_allocation.distributor.margin_pct}

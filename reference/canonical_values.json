@@ -2,7 +2,7 @@
  "_generated": {
   "generated": "2026-12-02",
   "generator": "scripts/verify_canonical.py",
-  "platform_head": "99b41df",
+  "platform_head": "53f53a6",
   "source": "reference/canonical_values.yml",
   "verified_against_production": "2026-07-29"
  },
@@ -735,15 +735,15 @@
    "kind": "export",
    "repo": "short-ship-cost"
   },
-  "sku_scoring.quadrant_fix_or_kill_count.all_time": {
-   "file": "data/cinderhaven_scored.json",
-   "json": "meta.quadrant_counts.fix_or_kill",
-   "kind": "export",
-   "repo": "sku-rationalization-framework"
-  },
   "sku_scoring.quadrant_kill_count.all_time": {
    "file": "data/cinderhaven_scored.json",
    "json": "meta.quadrant_counts.kill",
+   "kind": "export",
+   "repo": "sku-rationalization-framework"
+  },
+  "sku_scoring.quadrant_review_count.all_time": {
+   "file": "data/cinderhaven_scored.json",
+   "json": "meta.quadrant_counts.review",
    "kind": "export",
    "repo": "sku-rationalization-framework"
   },
@@ -995,23 +995,14 @@
   }
  },
  "sku_scoring": {
-  "cannibalization_risk_p75": {
-   "all_time": 0.07455
-  },
-  "complexity_ratio_p75": {
-   "all_time": 0.3012
-  },
   "loaded_margin_pct_p25": {
    "all_time": 48.43
   },
-  "quadrant_fix_or_kill_count": {
-   "all_time": 13
-  },
   "quadrant_kill_count": {
-   "all_time": 19
+   "all_time": 2
   },
-  "shelf_cost_p75": {
-   "all_time": 119627.83
+  "quadrant_review_count": {
+   "all_time": 22
   },
   "velocity_uspw_p25": {
    "all_time": 4.3606
