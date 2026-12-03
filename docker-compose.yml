@@ -27,6 +27,19 @@ services:
     volumes:
       - harness_pgdata:/var/lib/postgresql/data
 
+  # The second lane's database (tests/seed_runs.py --lanes 2). Same test credentials.
+  harness-db-2:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${HARNESS_PG_DB:?run python tests/make_harness_env.py}
+      POSTGRES_USER: ${HARNESS_PG_USER:?run python tests/make_harness_env.py}
+      POSTGRES_PASSWORD: ${HARNESS_PG_PASSWORD:?run python tests/make_harness_env.py}
+    ports:
+      - "127.0.0.1:${HARNESS_PG_PORT_2:-55434}:5432"
+    volumes:
+      - harness_pgdata_2:/var/lib/postgresql/data
+
 volumes:
   pgdata:
   harness_pgdata:
+  harness_pgdata_2:

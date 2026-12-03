@@ -36,6 +36,14 @@ saved seed carries the commit it was built at.
 After a shutdown, one line starts Docker, the harness database and the run:
 
     powershell -ExecutionPolicy Bypass -File tests/resume_seed_run.ps1
+
+Two databases at once (`--lanes 2`): each lane is its own harness database and its
+own checkout at this commit, because seed_all.py reads dbt's run_results.json from
+its checkout's target/ and two runs in one checkout would read each other's. This
+process hands out seeds and is the progress file's only writer, so the file is the
+one a single-database run writes: either can resume the other.
+
+    python tests/seed_runs.py --seeds 30 --lanes 2
 """
 from __future__ import annotations
 
@@ -44,8 +52,11 @@ import hashlib
 import json
 import math
 import os
+import queue
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -211,6 +222,28 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
         raise ValueError("no gates: a run that judges nothing would pass vacuously")
     if truth_store is None and any(g.truth_side for g in gates):
         raise ValueError("a mean gate that reads truth needs the truth-side store: its statistic may not be recorded")
+    rec, done, repeat = _start(seeds, gates, progress)
+
+    def one(seed: int) -> dict:
+        return seed_entry(seed, rebuild, gates, fingerprint, measure, truth_store)
+
+    results: list[dict] = []  # one entry per element of `seeds`, in order (--repeat lists seed 0 N times)
+    for seed in seeds:
+        if seed in done:  # saved by an earlier, interrupted run on these inputs
+            results.append(done[seed])
+            continue
+        entry = one(seed)
+        _save(progress, entry)
+        results.append(entry)
+    again = _first_built(results)
+    if fingerprint is not None and again is not None and repeat is None:
+        repeat = repeat_entry(again, rebuild, fingerprint)
+        _save(progress, repeat)
+    return _judged(rec, results, repeat, gates, truth_store)
+
+
+def _start(seeds: list[int], gates: list[Gate], progress: Optional[Path]):
+    """The run's record, and what its progress file already holds (created if absent)."""
     commit, inputs = _commit(), inputs_key()
     names = [g.name for g in gates]
     rec = RunRecord(commit=commit, inputs=inputs, seeds=list(seeds), outcomes={n: [] for n in names})
@@ -224,54 +257,58 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
             progress.parent.mkdir(parents=True, exist_ok=True)
             progress.write_text(json.dumps({"inputs": inputs, "commit": commit, "seeds": list(seeds),
                                             "gates": names}) + "\n", encoding="utf-8")
-    results: list[dict] = []  # one entry per element of `seeds`, in order (--repeat lists seed 0 N times)
-    for seed in seeds:
-        if seed in done:  # saved by an earlier, interrupted run on these inputs
-            results.append(done[seed])
-            continue
-        try:
-            rebuild(seed)
-        except SeedNotBuilt as e:
-            print(f"seed {seed}: not built, {e.detail}", flush=True)
-            entry = {"seed": seed, "commit": commit, "not_built": e.detail}
-            if measure is not None and e.detail.get("guard") == "dbt_tests":
-                entry["measures"] = measure(seed)
-            _save(progress, entry)
-            results.append(entry)
-            continue
-        outcomes = {}
-        for g in gates:
-            o = g.check(seed)
-            stat = o.statistic
-            if g.truth_side:
-                if stat is None:
-                    raise ValueError(f"gate {g.name}: a truth-side gate measured nothing at seed {seed}")
-                truth_store.write(g.name, seed, stat)
-                stat = None
-            elif g.reads_truth and stat is not None:
-                raise ValueError(f"gate {g.name} reads truth; its record may hold a boolean only")
-            outcomes[g.name] = {"seed": seed, "passed": bool(o.passed), "statistic": stat}
-        entry = {"seed": seed, "commit": commit, "outcomes": outcomes}
-        if fingerprint is not None:
-            entry["world"] = fingerprint(seed)
-        if measure is not None:
+    return rec, done, repeat
+
+
+def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=None, truth_store=None) -> dict:
+    """Rebuild one seed and return its progress line: every gate's outcome, or what refused the build."""
+    try:
+        rebuild(seed)
+    except SeedNotBuilt as e:
+        print(f"seed {seed}: not built, {e.detail}", flush=True)
+        entry = {"seed": seed, "commit": _commit(), "not_built": e.detail}
+        if measure is not None and e.detail.get("guard") == "dbt_tests":
             entry["measures"] = measure(seed)
-        _save(progress, entry)
-        results.append(entry)
-    built = [e["seed"] for e in results if "outcomes" in e]
-    if fingerprint is not None and built and repeat is None:
-        again = built[0]
-        try:
-            rebuild(again)
-            repeat = {"repeat_of": again, "world": fingerprint(again)}
-        except SeedNotBuilt as e:  # it built the first time: that is nondeterminism, recorded
-            repeat = {"repeat_of": again, "not_built": e.detail}
-        _save(progress, repeat)
+        return entry
+    outcomes = {}
+    for g in gates:
+        o = g.check(seed)
+        stat = o.statistic
+        if g.truth_side:
+            if stat is None:
+                raise ValueError(f"gate {g.name}: a truth-side gate measured nothing at seed {seed}")
+            truth_store.write(g.name, seed, stat)
+            stat = None
+        elif g.reads_truth and stat is not None:
+            raise ValueError(f"gate {g.name} reads truth; its record may hold a boolean only")
+        outcomes[g.name] = {"seed": seed, "passed": bool(o.passed), "statistic": stat}
+    entry = {"seed": seed, "commit": _commit(), "outcomes": outcomes}
+    if fingerprint is not None:
+        entry["world"] = fingerprint(seed)
+    if measure is not None:
+        entry["measures"] = measure(seed)
+    return entry
+
+
+def repeat_entry(again: int, rebuild, fingerprint) -> dict:
+    """Rebuild a built seed once more: its line for the determinism verdict."""
+    try:
+        rebuild(again)
+        return {"repeat_of": again, "world": fingerprint(again)}
+    except SeedNotBuilt as e:  # it built the first time: that is nondeterminism, recorded
+        return {"repeat_of": again, "not_built": e.detail}
+
+
+def _first_built(results: list[dict]) -> Optional[int]:
+    return next((e["seed"] for e in results if "outcomes" in e), None)
+
+
+def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: list[Gate], truth_store) -> RunRecord:
     for e in results:
         if "outcomes" not in e:
             continue
-        for n in names:
-            rec.outcomes[n].append(e["outcomes"][n])
+        for g in gates:
+            rec.outcomes[g.name].append(e["outcomes"][g.name])
         if "world" in e:
             rec.worlds[e["seed"]] = e["world"]
     rec.built_at = {e["seed"]: e["commit"] for e in results}
@@ -281,6 +318,66 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
     for g in gates:
         rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store)
     return rec
+
+
+def run_lanes(seeds: list[int], lanes: list[Callable[[int, bool], dict]], gates: list[Gate], progress: Path,
+              truth_store=None) -> RunRecord:
+    """`run`, with the seeds shared out over lanes that rebuild at the same time.
+
+    A lane is a callable (seed, world_only) -> that seed's progress line; world_only
+    asks for the repeat line. Each lane takes the next unfinished seed as it frees up.
+    Only this process writes the progress file, under a lock, so its format and its
+    resume are `run`'s. Lines land in finishing order; results are judged in seed
+    order, as in `run`.
+
+    The repeat runs on the last lane. A fresh run builds seed 0 on the first, so there
+    the determinism verdict also compares two databases.
+
+    A lane that raises stops the others after their current seed, whose line is saved.
+    """
+    if not gates:
+        raise ValueError("no gates: a run that judges nothing would pass vacuously")
+    if truth_store is None and any(g.truth_side for g in gates):
+        raise ValueError("a mean gate that reads truth needs the truth-side store: its statistic may not be recorded")
+    if len(set(seeds)) != len(seeds):
+        raise ValueError("lanes run distinct seeds; --repeat is single-database")
+    rec, done, repeat = _start(seeds, gates, progress)
+    todo: queue.SimpleQueue = queue.SimpleQueue()
+    for s in seeds:
+        if s not in done:
+            todo.put(s)
+    lock, stop, errors = threading.Lock(), threading.Event(), []
+
+    def work(lane: Callable[[int, bool], dict]) -> None:
+        try:
+            while not stop.is_set():
+                try:
+                    seed = todo.get_nowait()
+                except queue.Empty:
+                    return
+                entry = lane(seed, False)
+                if entry.get("seed") != seed:
+                    raise RuntimeError(f"a lane asked for seed {seed} returned {entry.get('seed')}")
+                with lock:
+                    _save(progress, entry)
+                    done[seed] = entry
+        except BaseException as e:  # noqa: BLE001 - re-raised below, after the other lanes stop
+            errors.append(e)
+            stop.set()
+
+    threads = [threading.Thread(target=work, args=(lane,)) for lane in lanes]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if errors:
+        raise errors[0]
+    results = [done[s] for s in seeds]
+    again = _first_built(results)
+    if again is not None and repeat is None:
+        repeat = lanes[-1](again, True)
+        _save(progress, repeat)
+    return _judged(rec, results, repeat, gates, truth_store)
 
 
 def run_seed_machinery(rec: RunRecord, baseline: Optional[dict]) -> dict:
@@ -432,6 +529,101 @@ def _validator_conn():
     return conn
 
 
+# ── Lanes: one database and one checkout each ───────────────────────
+
+def lane_port(i: int, vals: dict[str, str]) -> str:
+    """Lane 0 is HARNESS_PG_PORT, the single-database run's. Lane i is harness-db-<i+1>'s HARNESS_PG_PORT_<i+1>."""
+    import harness
+    from dotenv import dotenv_values
+    if i == 0:
+        return vals["HARNESS_PG_PORT"]
+    key = f"HARNESS_PG_PORT_{i + 1}"
+    file_vals = dotenv_values(harness.HARNESS_ENV) if harness.HARNESS_ENV.exists() else {}
+    return os.environ.get(key) or file_vals.get(key) or str(55433 + i)  # docker-compose.yml's default
+
+
+def _git(*args: str, cwd: Path = ROOT) -> str:
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout.strip()
+
+
+def lane_tree(i: int, commit: str) -> Path:
+    """Lane i's checkout: this one for lane 0, else a detached worktree beside it at `commit`.
+    A lane tree with changes of its own is refused, never reset."""
+    if i == 0:
+        return ROOT
+    tree = ROOT.parent / f"{ROOT.name}-lane{i + 1}"
+    if not tree.exists():
+        _git("worktree", "add", "--detach", str(tree), commit)
+        return tree
+    dirty = _git("status", "--porcelain", cwd=tree)
+    if dirty:
+        raise RuntimeError(f"lane checkout {tree} has changes; commit or remove them first:\n{dirty}")
+    if _git("rev-parse", "HEAD", cwd=tree) != commit:
+        if subprocess.run(["git", "symbolic-ref", "-q", "HEAD"], cwd=tree, capture_output=True).returncode == 0:
+            raise RuntimeError(f"lane checkout {tree} is on a branch; it must be a detached lane tree")
+        _git("checkout", "--detach", commit, cwd=tree)
+    return tree
+
+
+def database_lane(i: int, tree: Path, port: str, truth: Path) -> Callable[[int, bool], dict]:
+    """A lane that rebuilds in `tree` against the harness database on `port`, in a child process."""
+    import harness
+    env = {**os.environ, **harness.harness_values(), "HARNESS_PG_PORT": port}
+    log = OUT_DIR / f"lane{i + 1}.log"
+    lane_truth = truth if i == 0 else truth.with_name(f"{truth.stem}.lane{i + 1}.jsonl")
+
+    def lane(seed: int, world_only: bool) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "entry.json"
+            cmd = [sys.executable, "tests/seed_runs.py", "--lane-seed", str(seed), "--lane-out", str(out),
+                   "--lane-truth", str(lane_truth)] + (["--lane-world-only"] if world_only else [])
+            t0 = time.time()
+            with log.open("a", encoding="utf-8") as f:
+                r = subprocess.run(cmd, cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT)
+            if r.returncode != 0 or not out.exists():
+                raise RuntimeError(f"lane {i + 1}, seed {seed}: exit {r.returncode}; see {log}")
+            entry = json.loads(out.read_text(encoding="utf-8"))
+        print(f"lane {i + 1}: seed {seed}{' (repeat)' if world_only else ''} "
+              f"{'not built' if 'not_built' in entry else 'done'} in {time.time() - t0:.0f}s", flush=True)
+        return entry
+
+    return lane
+
+
+def _lane_child(args) -> int:
+    """One seed on this lane's database; its line goes to --lane-out, never the progress file."""
+    import truth_store
+    if args.lane_world_only:
+        entry = repeat_entry(args.lane_seed, _platform_rebuild, _platform_world)
+    else:
+        store = truth_store.TruthStore(Path(args.lane_truth), _validator_conn)
+        entry = seed_entry(args.lane_seed, _platform_rebuild, _platform_gates(), _platform_world,
+                           _platform_measures, store)
+    Path(args.lane_out).write_text(json.dumps(entry), encoding="utf-8")
+    return 0
+
+
+def _check_lane_databases(ports: list[str]) -> None:
+    """Every lane answers, and no two are one database: a shared one would be rebuilt by two seeds at once."""
+    import psycopg2
+    import harness
+    vals = harness.harness_values()
+    seen: dict[str, str] = {}
+    for port in ports:
+        v = {**vals, "HARNESS_PG_PORT": port}
+        harness.guard(v)
+        with psycopg2.connect(harness.dsn(v), connect_timeout=5) as conn, conn.cursor() as cur:
+            cur.execute("select system_identifier::text from pg_control_system()")
+            ident = cur.fetchone()[0]
+        conn.close()
+        if ident in seen:
+            raise RuntimeError(f"ports {seen[ident]} and {port} are one database server; lanes need one each")
+        seen[ident] = port
+
+
 U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_before_u2.json"
 
 
@@ -443,7 +635,15 @@ def main(argv: list[str]) -> int:
     g.add_argument("--seeds", type=int, default=RULED_SEED_COUNT)
     g.add_argument("--repeat", type=int, metavar="N",
                    help="N rebuilds of run seed 0 (determinism), recorded as repeats, not seeds")
+    p.add_argument("--lanes", type=int, choices=(1, 2), default=1, help="harness databases to run on at once")
+    for flag, kind in (("--lane-seed", int), ("--lane-out", str), ("--lane-truth", str)):
+        p.add_argument(flag, type=kind, help=argparse.SUPPRESS)  # a lane's child process
+    p.add_argument("--lane-world-only", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
+    if args.repeat and args.lanes > 1:
+        p.error("--repeat is single-database")
+    if args.lane_seed is not None:
+        return _lane_child(args)
     if args.repeat:
         rec = run([0] * args.repeat, _platform_rebuild, _platform_gates() + [_repeat_gate()])
         rec.mode = f"repeat: {args.repeat} rebuilds of run seed 0; not a multi-seed run"
@@ -457,8 +657,18 @@ def main(argv: list[str]) -> int:
         progress = OUT_DIR / f"progress-{key}-{args.seeds}seeds.jsonl"
         store = truth_store.TruthStore(truth_store.TRUTH_DIR / f"{key}-{args.seeds}seeds.jsonl",
                                        _validator_conn)
-        rec = run(list(range(args.seeds)), _platform_rebuild, _platform_gates(), progress, _platform_world,
-                  _platform_measures, truth_store=store)
+        seeds = list(range(args.seeds))
+        if args.lanes > 1:
+            import harness
+            vals, commit = harness.harness_values(), _commit()
+            ports = [lane_port(i, vals) for i in range(args.lanes)]
+            _check_lane_databases(ports)
+            OUT_DIR.mkdir(parents=True, exist_ok=True)
+            lanes = [database_lane(i, lane_tree(i, commit), ports[i], store.path) for i in range(args.lanes)]
+            rec = run_lanes(seeds, lanes, _platform_gates(), progress, truth_store=store)
+        else:
+            rec = run(seeds, _platform_rebuild, _platform_gates(), progress, _platform_world,
+                      _platform_measures, truth_store=store)
         baseline = json.loads(U2_BASELINE.read_text())["tables"]
         rec.verdicts["u2_run_seed"] = run_seed_machinery(rec, baseline)
     path = write_record(rec)

@@ -34,6 +34,11 @@ The Makefile wraps each command (`make harness-db`, `make rebuild`, `make test`,
 `mean` checks the across-seed mean against a band computed by rule (`poisson_band`: mean ± 1.96·√(mean/n)), never
 a typed number. A gate that reads `truth` records a boolean only. Records go to `output/seed_runs/` (gitignored).
 
+`--lanes 2` runs the seeds on two databases at once (`harness-db` and `harness-db-2`), about half the wall time.
+Each lane also has its own checkout: lane 2 is a detached worktree, `<this checkout>-lane2`, made at the commit being
+run, because `seed_all.py` reads dbt's results from its own checkout. One process writes the progress file, so a run
+started on one database resumes on two, and the reverse.
+
 The ruled seed count is 30 (U18). Today `seed_all.py` takes no run seed — U2 gives it one — so only run seed 0
 exists and the runner refuses any other. `--repeat N` rebuilds run seed 0 N times with a hard gate that every
 rebuild hashes identical to the first (`tests/table_hashes.py`): a determinism proof, recorded as repeats, never

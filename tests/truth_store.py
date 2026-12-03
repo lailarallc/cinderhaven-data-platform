@@ -59,10 +59,17 @@ class TruthStore:
         """{seed: statistic} for one gate. A torn last line (power cut mid-write) is dropped; that seed has no
         statistic and the gate fails until it reruns."""
         self._as_validator()
-        if not self.path.exists():
-            return {}
+        # A run on several databases keeps one file per lane (two processes never append to one file).
         out: dict[int, float] = {}
-        lines = self.path.read_text(encoding="utf-8").splitlines()
+        for path in [self.path, *sorted(self.path.parent.glob(f"{self.path.stem}.lane*.jsonl"))]:
+            if path.exists():
+                out.update(self._read_file(path, gate))
+        return out
+
+    @staticmethod
+    def _read_file(path: Path, gate: str) -> dict[int, float]:
+        out: dict[int, float] = {}
+        lines = path.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines, start=1):
             try:
                 e = json.loads(line)
