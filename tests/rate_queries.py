@@ -21,3 +21,24 @@ def trade_rate(rows, gross: float, types=TRADE_TYPES) -> float:
 def slotting_counted(rate, rows, gross: float, types) -> bool:
     """Whether adding a slotting row moves the rate."""
     return rate([*rows, ("slotting", gross)], gross, types) != rate(rows, gross, types)
+
+
+# ---------------------------------------------------------------- the world
+WINDOW = ("2023-01-01", "2025-12-31")
+
+
+def read_rows(conn) -> list:
+    """Every deduction of the window, retailers and distributors, as (type, dollars)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT deduction_type, amount FROM raw.retailer_deductions WHERE deduction_date BETWEEN %s AND %s "
+                    "UNION ALL SELECT deduction_type, amount FROM raw.distributor_deductions "
+                    "WHERE deduction_date BETWEEN %s AND %s ORDER BY 1, 2", WINDOW * 2)
+        return cur.fetchall()
+
+
+def read_gross(conn) -> float:
+    """Gross invoiced over the window, retailers and distributors."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT (SELECT sum(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN %s AND %s) + "
+                    "(SELECT sum(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN %s AND %s)", WINDOW * 2)
+        return float(cur.fetchone()[0])

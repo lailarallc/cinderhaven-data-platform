@@ -1,8 +1,8 @@
 """Check 1 of the restated invoices-vs-COGS band (owner, 2026-11-14): goods billed = COGS + change in inventory at cost.
 
-PYTEST_DONT_REWRITE. Exact, SKU by SKU, in units. It does not close in today's world (finding in platform DECISIONS,
-2026-12-02), so the world test is red until U9 regenerates costing. Units leave the cost out of it: if the units do not
-close, no cost basis can.
+PYTEST_DONT_REWRITE. Exact, SKU by SKU, in units; `test_costing_dollars.py` is the dollars arm. It does not close in
+today's world (platform DECISIONS 2026-12-02), so the world test is red until U9 regenerates costing. Units leave the
+cost out of it: if the units do not close, no cost basis can.
 """
 from __future__ import annotations
 

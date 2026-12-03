@@ -2710,7 +2710,7 @@
  },
  "group9_ledger|printed|A11.22|A11.22's referral blended over A11.03's mix, $K": {
   "route": "arm",
-  "test": "test_amazons_fee_rows_equal_group_9s_components"
+  "test": "test_amazons_referral_rows_equal_a11_22"
  },
  "group9_ledger|printed|A11.25|A11.25 revenue test, 2024 gross $M": {
   "route": "unread",
@@ -2718,27 +2718,27 @@
  },
  "group9_ledger|printed|A11.30|A11.30's ACoS point": {
   "route": "arm",
-  "test": "test_amazons_fee_rows_equal_group_9s_components"
+  "test": "test_amazons_advertising_rows_equal_the_acos_point"
  },
  "group9_ledger|printed|A11.31|A11.31's FBA fulfilment at the non-peak rate, which the row publishes beside it": {
   "route": "arm",
-  "test": "test_amazons_fee_rows_equal_group_9s_components"
+  "test": "test_amazons_fulfilment_less_the_peak_equals_the_non_peak_line"
  },
  "group9_ledger|printed|A11.31|A11.31's fee a jar against A3.18's price, and its share of it, the plausibility anchor": {
   "route": "arm",
-  "test": "test_amazons_fee_rows_equal_group_9s_components"
+  "test": "test_amazons_fee_a_jar_is_its_share_of_the_price"
  },
  "group9_ledger|printed|A11.31|A11.31's fee a jar, weighted over A11.03's mix": {
   "route": "arm",
-  "test": "test_amazons_fee_rows_equal_group_9s_components"
+  "test": "test_amazons_fulfilment_a_jar_equals_the_fee_a_jar"
  },
  "group9_ledger|printed|A11.31|A11.31's three pack fees, single / 2-pack / 3-pack": {
   "route": "arm",
-  "test": "test_amazons_fee_rows_equal_group_9s_components"
+  "test": "test_each_amazon_pack_is_charged_its_card_fee"
  },
  "group9_ledger|printed|A11.31|A8.13's own-site 3PL on a one-time order and a jar, and A8.12's y1 parcel rate, in A11.31's plausibility anchor": {
   "route": "arm",
-  "test": "test_amazons_fee_rows_equal_group_9s_components"
+  "test": "test_own_site_one_time_orders_cost_the_3pl_a8_13_prints"
  },
  "group9_ledger|printed|A11.32|A11.32 on the P&L's basis, by window year": {
   "route": "unread",

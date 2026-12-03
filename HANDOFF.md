@@ -24,10 +24,11 @@ ran before the last edits; only the changed database tests ran after. Production
 `verify-production-figures.yml` has not been run.
 
 **Weak spots to fix or rule on:**
-1. The eight U7 parity keys all point at the Amazon fee-row test. Four are not fees it can test: the own-site 3PL
-   figures, the price-share anchor, the per-jar fee and the pack fees. Lowering `OWED_CEILING` to 0 overstates that.
-2. The slotting test checks functions in `tests/rate_queries.py`. No suite uses them on real rows yet.
-3. The costing check is in units only; the $1.45M gap is a one-off measure, not a test.
+1. Fixed 2026-12-02: each of the eight parity keys has its own test. No table holds 3PL or parcel bills; the parcel
+   rate is checked against its constant only.
+2. Fixed 2026-12-02: the slotting test reads real rows.
+3. Fixed 2026-12-02: the stock identity is a standing test in units and in dollars. COGS is $538K over the bills even
+   with units shut; for U9.
 4. The subscription-order rule (nearest whole number a year) is a choice, not group 8's own rule.
 5. N8 chargeback queries: U7's plan list has them; this session moved them to U12. For the owner's review.
 6. Not checked: B2B unit and order counts, and the all-time margins, for the new channels.
@@ -36,7 +37,7 @@ ran before the last edits; only the changed database tests ran after. Production
 1. Finish the 30-seed run: `tests/resume_seed_run.ps1` in `cinderhaven-data-platform-u7` (three seeds saved at wrap).
    Do not commit in that worktree before it ends.
 2. Set the supplier-fee, dispute-recovery and any other seed-0 limit from it.
-3. Fix items 1-3 above. Sort the 219 hits; bring the headline ruling. Then close U7.
+3. Sort the 219 hits; bring the headline ruling. Then close U7.
 4. Owner's answers on U9's four start decisions (#2 Kroger trade rate, #3 store sizes, #4 A1.05 text need signatures).
    A10.17 at U10.
 

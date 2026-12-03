@@ -287,13 +287,274 @@ def test_an_order_moved_between_the_types_fails(bundle):
     assert order_type_problems(bundle, {**good, a: good[a] - 1, b: good[b] + 1})
 
 
+# ---- U7's eight keys, each its own arm. A key's test reads no other key of the eight, so a moved figure fails its own.
+G9 = "group9_ledger"
+REFERRAL = (G9, "A11.22", "A11.22's referral blended over A11.03's mix, $K")
+ACOS = (G9, "A11.30", "A11.30's ACoS point")
+NON_PEAK = (G9, "A11.31", "A11.31's FBA fulfilment at the non-peak rate, which the row publishes beside it")
+PER_JAR = (G9, "A11.31", "A11.31's fee a jar, weighted over A11.03's mix")
+PACK_FEES = (G9, "A11.31", "A11.31's three pack fees, single / 2-pack / 3-pack")
+PRICE_SHARE = (G9, "A11.31", "A11.31's fee a jar against A3.18's price, and its share of it, the plausibility anchor")
+THREEPL = (G9, "A11.31", "A8.13's own-site 3PL on a one-time order and a jar, and A8.12's y1 parcel rate, in A11.31's "
+                         "plausibility anchor")
+PEAK = (G9, "A9.01", "A11.31's peak charge on the window's days")     # not one of the eight
+CENT = 0.01
+
+
+def by_year(want, got: dict, tol) -> list[str]:
+    """want and tol: a value a window year; got: {year: value}. A year outside the window is a problem too."""
+    ok = lambda t, y: y in got and abs(float(got[y]) - want[t]) <= tol[t] + 1e-9  # noqa: E731
+    return ([f"{y}: {got.get(y)} against {want[t]}" for t, y in enumerate(YEARS) if not ok(t, y)]
+            + [f"{y}: outside the window" for y in sorted(set(got) - set(YEARS))])
+
+
+def referral_problems(bundle, w: dict) -> list[str]:
+    return by_year([k * 1e3 for k in bundle.printed(*REFERRAL)], w["referral"], [CENT / 2] * 3)
+
+
+def acos_problems(bundle, w: dict) -> list[str]:
+    """The advertising charged, as a share of the year's order value, within half a cent of the dollars."""
+    [pct] = bundle.printed(*ACOS)
+    return by_year([float(w["value"].get(y, 0)) * pct / 100 for y in YEARS], w["advertising"], [CENT] * 3)
+
+
+def _non_peak(bundle, w) -> dict:
+    """Fulfilment charged less the peak uplift, by year."""
+    return {y: float(v) - bundle.printed(*PEAK)[YEARS.index(y)] * 1e6 for y, v in w["fulfilment"].items() if y in YEARS}
+
+
+def non_peak_problems(bundle, w: dict) -> list[str]:
+    return by_year([m * 1e6 for m in bundle.printed(*NON_PEAK)], _non_peak(bundle, w), [CENT] * 3)
+
+
+def per_jar_problems(bundle, w: dict) -> list[str]:
+    """Non-peak dollars against whole jars times the fee: jars are whole, so half a jar's fee is the room."""
+    [fee] = bundle.printed(*PER_JAR)
+    return by_year([w["jars"].get(y, 0) * fee for y in YEARS], _non_peak(bundle, w), [fee / 2 + CENT] * 3)
+
+
+def pack_fee_problems(bundle, w: dict) -> list[str]:
+    """w["orders"]: (jars, in peak, fulfilment fee), distinct. An Amazon order is one pack, so outside the peak window
+    its fee is its pack's card fee to the cent, every pack size is sold, and no other size is."""
+    card = dict(enumerate(bundle.printed(*PACK_FEES), 1))
+    plain = {(j, f) for j, peak, f in w["orders"] if not peak}
+    return ([f"a {j}-jar order charged {f}" for j, f in sorted(plain) if j not in card or cents(f) != cents(card[j])]
+            + [f"no {j}-jar order" for j in card if j not in {j for j, _ in plain}])
+
+
+def price_share_problems(bundle, w: dict) -> list[str]:
+    """Three figures: the fee a jar, the price a jar (jars are whole: half a jar's room), and the fee's share of it."""
+    fee, price, share = bundle.printed(*PRICE_SHARE)
+    got, value = _non_peak(bundle, w), {y: float(v) for y, v in w["value"].items()}
+    jars = [w["jars"].get(y, 0) for y in YEARS]
+    return (by_year([j * fee for j in jars], got, [fee / 2 + CENT] * 3)
+            + by_year([j * price for j in jars], value, [price / 2 + CENT] * 3)
+            + by_year([value.get(y, 0) * share / 100 for y in YEARS], got, [2 * CENT] * 3))
+
+
+def threepl_problems(bundle, w: dict) -> list[str]:
+    """The four figures. No table holds a 3PL bill or a parcel bill (N-list has none), so the rates are the
+    generator's own constants; the jars an order are the rows'. The parcel rate is checked against its constant only.
+
+    w["site"]: {year: (one-time orders, jars)}; jars are whole, so half a jar a year is the room."""
+    order, jars, each, parcel = bundle.printed(*THREEPL)
+    c = lambda n: bundle.constant(G9, n)  # noqa: E731
+    bad = []
+    for y in YEARS:
+        n, got = w["site"].get(y, (0, 0))
+        if not n:
+            bad.append(f"{y}: no one-time order")
+            continue
+        j, room = got / n, 0.5 / n + 1e-9
+        cost = c("PICK") + c("PACK_MATERIAL") + j * c("PER_UNIT")
+        bad += [f"{y}: {what} {a} against {b}" for what, a, b, tol in (
+            ("jars an order", j, jars, room), ("3PL an order", cost, order, room * c("PER_UNIT")),
+            ("3PL a jar", cost / j, each, room * cost / j)) if abs(a - b) > tol]
+    if abs(c("SHIPPING_NET")[0] * 100 - parcel) > 1e-9:
+        bad.append(f"the parcel rate {parcel} against {c('SHIPPING_NET')[0]}")
+    return bad
+
+
+def fee_component_problems(bundle, w: dict) -> list[str]:
+    return fee_problems(bundle, w["fees"])
+
+
+EIGHT = {FEES: fee_component_problems, REFERRAL: referral_problems, ACOS: acos_problems, NON_PEAK: non_peak_problems,
+         PER_JAR: per_jar_problems, PACK_FEES: pack_fee_problems, PRICE_SHARE: price_share_problems,
+         THREEPL: threepl_problems}
+EIGHT_IDS = ["components", "referral", "acos", "non_peak", "per_jar", "pack_fees", "price_share", "threepl"]
+
+
+def _good(bundle) -> dict:
+    """What the rows must say, built as a writer would: dollars to the cent, whole jars, whole orders."""
+    fees = {(y, FEE_TYPES[k]): round(v * 1e6, 2) for k, vs in bundle.printed(*FEES).items() for y, v in zip(YEARS, vs)}
+    col = lambda t: {y: fees[y, t] for y in YEARS}  # noqa: E731
+    fee, price, _ = bundle.printed(*PRICE_SHARE)
+    value = {y: round(v / (bundle.printed(*ACOS)[0] / 100), 2) for y, v in col("advertising").items()}
+    orders = 20000
+    return {"fees": fees, "referral": col("referral"), "advertising": col("advertising"),
+            "fulfilment": col("fba_fulfillment"), "value": value, "jars": {y: round(v / price) for y, v in value.items()},
+            "orders": [(j, False, f) for j, f in enumerate(bundle.printed(*PACK_FEES), 1)] + [(1, True, 4.52)],
+            "site": {y: (orders, round(orders * bundle.printed(*THREEPL)[1])) for y in YEARS}}
+
+
+def _scaled(value, i, by):
+    """The printed value with its i-th figure moved; FEES is a dict of series, the others are lists."""
+    if isinstance(value, dict):
+        k = sorted(value)[i // 3]
+        return dict(value, **{k: [v * by if n == i % 3 else v for n, v in enumerate(value[k])]})
+    return [v * by if n == i else v for n, v in enumerate(value)]
+
+
+def _figures(bundle, key) -> int:
+    v = bundle.printed(*key)
+    return sum(len(x) for x in v.values()) if isinstance(v, dict) else len(v)
+
+
+@pytest.mark.parametrize("key", list(EIGHT), ids=EIGHT_IDS)
+def test_each_of_the_eight_passes_on_its_own_figures_and_fails_when_any_moves(bundle, key):
+    """Every figure of the key, one at a time, up and down one part in a hundred; and no other key's arm moves with it,
+    so no arm is another's test under a second name. FEES moves the peak's base too, and only its own arm reads it."""
+    w = _good(bundle)
+    assert EIGHT[key](bundle, w) == []
+    for i in range(_figures(bundle, key)):
+        for by in (1.01, 0.99):
+            moved = bundle.patched(("printed",) + key, _scaled(bundle.printed(*key), i, by))
+            assert EIGHT[key](moved, w), f"figure {i} x{by} moved and its arm passed"
+            others = [k[2] for k in EIGHT if k != key and EIGHT[k](moved, w)]
+            assert others == [], f"another arm reads this key: {others}"
+
+
+def test_each_of_the_eight_routes_to_a_test_of_its_own():
+    """All eight once routed to the fee-row test, which could fail for only one of them (owner, 2026-12-02)."""
+    tests = [ROUTES["|".join((k[0], "printed", *k[1:]))]["test"] for k in EIGHT]
+    assert sorted(tests) == sorted(set(tests))
+
+
+def _moved_rows(w):
+    """Rows moved in each place an arm reads, the arm named by its key."""
+    y = YEARS[1]
+    bump = lambda n, d: {**w, n: {**w[n], y: w[n][y] + d}}  # noqa: E731
+    return {
+        "components": (FEES, {**w, "fees": {**w["fees"], (y, "storage"): w["fees"][y, "storage"] + 0.02}}),
+        "referral a cent over": (REFERRAL, bump("referral", 0.01)),
+        "advertising two cents over": (ACOS, bump("advertising", 0.02)),
+        "order value $1 over": (ACOS, bump("value", 1.0)),
+        "fulfilment two cents over": (NON_PEAK, bump("fulfilment", 0.02)),
+        "a year with no fulfilment": (NON_PEAK, {**w, "fulfilment": {}}),
+        "one jar more": (PER_JAR, bump("jars", 1)),
+        "a 2-pack charged as two singles": (PACK_FEES, {**w, "orders": w["orders"] + [(2, False, 8.44)]}),
+        "a 4-jar order": (PACK_FEES, {**w, "orders": w["orders"] + [(4, False, 7.16)]}),
+        "no 3-pack": (PACK_FEES, {**w, "orders": [o for o in w["orders"] if o[0] != 3]}),
+        "a jar sold at 2% less": (PRICE_SHARE, bump("value", -w["value"][y] * 0.02)),
+        "one jar more an own-site year": (THREEPL, {**w, "site": {**w["site"], y: (w["site"][y][0], w["site"][y][1] + 1)}}),
+        "an own-site year with no order": (THREEPL, {**w, "site": {}}),
+    }
+
+
+@pytest.mark.parametrize("what", ["components", "referral a cent over", "advertising two cents over",
+                                  "order value $1 over", "fulfilment two cents over", "a year with no fulfilment",
+                                  "one jar more", "a 2-pack charged as two singles", "a 4-jar order", "no 3-pack",
+                                  "a jar sold at 2% less", "one jar more an own-site year",
+                                  "an own-site year with no order"])
+def test_a_moved_row_fails_its_arm(bundle, what):
+    key, w = _moved_rows(_good(bundle))[what]
+    assert EIGHT[key](bundle, w)
+
+
+@pytest.mark.parametrize("name", ["PICK", "PER_UNIT", "PACK_MATERIAL"])
+def test_a_moved_3pl_rate_fails_the_own_site_arm(bundle, name):
+    moved = bundle.patched(("constant", G9, name), bundle.constant(G9, name) + 0.01)
+    assert threepl_problems(moved, _good(bundle))
+
+
+def test_a_moved_parcel_rate_fails_the_own_site_arm(bundle):
+    ship = bundle.constant(G9, "SHIPPING_NET")
+    moved = bundle.patched(("constant", G9, "SHIPPING_NET"), [ship[0] + 0.001, *ship[1:]])
+    assert threepl_problems(moved, _good(bundle))
+
+
+def _amazon(db) -> dict:
+    """The Amazon rows every arm reads, or the named failure while U13 has written none."""
+    fees = {(y, t): v for y, t, v in _grouped(
+        db, "SELECT extract(year FROM fee_date)::int, fee_type, sum(amount) FROM raw.amazon_fees GROUP BY 1, 2")}
+    assert fees, "not yet generated: raw.amazon_fees (U13)"
+    col = lambda t: {y: v for (y, k), v in fees.items() if k == t}  # noqa: E731
+    year = "extract(year FROM o.order_date)::int"
+    return {
+        "fees": fees, "referral": col("referral"), "advertising": col("advertising"),
+        "fulfilment": col("fba_fulfillment"),
+        "value": dict(_grouped(db, f"SELECT {year}, sum(total_value) FROM raw.amazon_orders o GROUP BY 1")),
+        "jars": dict(_grouped(db, f"SELECT {year}, sum(l.quantity)::int FROM raw.amazon_orders o "
+                                  "JOIN raw.amazon_order_lines l USING (order_id) GROUP BY 1")),
+        # A11.31's peak: 15 October to 14 January
+        "orders": _grouped(db, "SELECT DISTINCT j.n, (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
+                               ">= (10, 15) OR (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
+                               "<= (1, 14), f.amt FROM raw.amazon_orders o "
+                               "JOIN (SELECT order_id, sum(quantity)::int n FROM raw.amazon_order_lines GROUP BY 1) j "
+                               "USING (order_id) JOIN (SELECT order_id, sum(amount) amt FROM raw.amazon_fees "
+                               "WHERE fee_type = 'fba_fulfillment' GROUP BY 1) f USING (order_id)"),
+    }
+
+
+def test_the_peak_window_is_the_generators_days(bundle):
+    days = [date(2023, 1, 1) + timedelta(n) for n in range(365)]
+    assert sum((d.month, d.day) >= (10, 15) or (d.month, d.day) <= (1, 14) for d in days) == bundle.constant(
+        G9, "FBA_PEAK_DAYS")
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_amazons_fee_rows_equal_group_9s_components(db, bundle):
-    rows = _grouped(db, "SELECT extract(year FROM fee_date)::int, fee_type, sum(amount) FROM raw.amazon_fees "
-                        "GROUP BY 1, 2")
-    assert rows, "not yet generated: raw.amazon_fees (U13)"
-    assert fee_problems(bundle, {(y, t): v for y, t, v in rows}) == []
+    assert fee_component_problems(bundle, _amazon(db)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_amazons_referral_rows_equal_a11_22(db, bundle):
+    assert referral_problems(bundle, _amazon(db)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_amazons_advertising_rows_equal_the_acos_point(db, bundle):
+    assert acos_problems(bundle, _amazon(db)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_amazons_fulfilment_less_the_peak_equals_the_non_peak_line(db, bundle):
+    assert non_peak_problems(bundle, _amazon(db)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_amazons_fulfilment_a_jar_equals_the_fee_a_jar(db, bundle):
+    assert per_jar_problems(bundle, _amazon(db)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_each_amazon_pack_is_charged_its_card_fee(db, bundle):
+    assert pack_fee_problems(bundle, _amazon(db)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_amazons_fee_a_jar_is_its_share_of_the_price(db, bundle):
+    assert price_share_problems(bundle, _amazon(db)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
+    """Today's one-time orders are not yet group 8's (U10 writes them), so this is red until U10."""
+    rows = _grouped(db, "SELECT extract(year FROM o.created_at)::int, count(DISTINCT o.order_id)::int, "
+                        "sum(l.quantity)::int FROM raw.shopify_orders o JOIN raw.shopify_order_lines l USING (order_id) "
+                        "WHERE o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31' "
+                        "GROUP BY 1")
+    assert rows, "not yet generated: raw.shopify_orders"
+    assert threepl_problems(bundle, {"site": {y: (n, j) for y, n, j in rows}}) == []
 
 
 @pytest.mark.db

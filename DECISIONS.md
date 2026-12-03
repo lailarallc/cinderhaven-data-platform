@@ -991,6 +991,23 @@ Each entry:
   closing stock ($37.55M against $36.91M + $2.09M). Production runs follow the shelf-scan demand curve while COGS
   follows shipments. U9 regenerates costing; `test_costing_reconciliation.py` is red until it closes. The 2% band in
   `test_costing_integrity.sql` stays the seed gate until then, because an always-red line there would fail every seed.
+- **The three weak spots, fixed before U7 closes (owner, 2026-12-02: "prove each can fail").**
+  - *Parity.* Each of the eight keys has its own arm and its own test. Each figure moved 1% up and down fails its own arm
+    and no other; a guard fails if two keys share a test. Calls made, for review: an Amazon order is one pack, so its
+    fee outside the peak window is its pack's card fee; jars are whole, so a per-jar figure has half a jar's room.
+    *Limit:* no table holds a 3PL or parcel bill. The 3PL rates come from the generator's constants and the jars an order
+    from the rows; the parcel rate is checked against its constant alone.
+  - *Slotting.* The rates are read from real deduction rows. A $1M slotting row planted in each table (rolled back)
+    moves neither rate. With slotting added to the trade types, all three tests fail. Today's type names match only two
+    of A4.05's ten, so the deduction rate here is not A4.01's level until U9 renames them.
+  - *Stock identity.* A standing test in dollars at what was billed, oldest units first, with no adjusting term. A first
+    version with a monthly revaluation was dropped: it could not see a wrong cost in a month with no run.
+- **Second costing finding, for the owner at U9's start.** With the unit gap forced shut, COGS is still $538,196 over the
+  bills in today's world: costing books COGS at the month's own cost, not at the cost paid for the units sold. The check
+  as ruled is exact, so U9 either books COGS at the bills' cost (recommended) or adds an owner-ruled variance line.
+- **Why no hook caught FAILURES.md's line endings.** The CRLF hook is in the spec repo only; this repo's pre-commit
+  runs gitleaks alone. That hook also refuses CRLF, and this change was the reverse, CRLF to LF. Git's `autocrlf` does
+  not convert a file already committed with CRLF. Restored; nothing else in that commit flipped.
 - **Not done in this change:** canon queries on N8's chargeback keys. No canon figure reads them, they are empty until
   U11, and production lacks the columns until U12, so U12 adds them with its rebuild. The bands restated from 30 seeds. The fees check (check 2) is measured at each seed from
   here (`tests/test_supplier_fees.sql`); its band, and the dispute-recovery band, come from the next 30-seed run.
