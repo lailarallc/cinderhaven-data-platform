@@ -108,6 +108,16 @@ PUBLISHED_RULE = {
     (MAIN, "/blog/sprouts-farmers-market-supplier-requirements"): {"Sprouts": "https://about.sprouts.com/vendor-policies-2/"},
     (MAIN, "/blog/how-to-scale-into-whole-foods-data-requirements"): {"Whole Foods": _WFM, "WFM": _WFM},
 }
+#: Experience-compiled, disclosed (owner, 2026-12-02): a page about real retailers' own rules that can name no source and
+#: carries the owner's line. A ceiling: a page moves to PUBLISHED_RULE when it gains a source, and none is added.
+EXPERIENCE = {
+    (MAIN, "/blog/walmart-deduction-codes-explained"): ["Walmart"],
+    (MAIN, "/blog/kroger-deduction-codes-explained"): ["Kroger"],
+    (MAIN, "/blog/unfi-deduction-codes-explained"): ["UNFI"],
+    (MAIN, "/blog/kehe-deductions-explained"): ["KeHE"],
+    (MAIN, "/blog/unfi-vs-kehe-item-data-requirements-comparison"): ["UNFI", "KeHE"],
+    (MAIN, "/deductions/codes"): ["Walmart", "Kroger", "UNFI", "KeHE"],
+}
 SKIP = re.compile(r"\.(png|jpe?g|svg|pdf|csv|zip|xlsx|ico|json|xml|txt|md|docx|webp|woff2?)$", re.I)
 MAX_ROUTES = 60
 
@@ -179,12 +189,13 @@ def crawl(browser, host: str) -> tuple[list[dict], list[str]]:
 
 HEAD = ("# The name-scan's page population. Built from the deployed routes by scripts/build_published_pages.py;\n"
         "# do not hand-edit. `r7`: renders retailer-attributed deductions, chargebacks or discrepancies.\n"
-        "# `published_rule`: the page's subject is that retailer's own published requirement; name -> its source.\n")
+        "# `published_rule`: the page's subject is that retailer's own published requirement; name -> its source.\n"
+        "# `experience_compiled`: no source to name; passes only while the page shows the owner's line. A ceiling.\n")
 
 
 def apply_rules(entries: list[dict]) -> list[str]:
-    """Write PUBLISHED_RULE onto the routes. Returns the rules that match no route."""
-    left = dict(PUBLISHED_RULE)
+    """Write PUBLISHED_RULE and EXPERIENCE onto the routes. Returns the rules that match no route."""
+    left, unsourced = dict(PUBLISHED_RULE), dict(EXPERIENCE)
     for e in entries:
         for h in e.get("hosts", []):
             for r in h["routes"]:
@@ -192,7 +203,12 @@ def apply_rules(entries: list[dict]) -> list[str]:
                 rule = left.pop((h["host"], r["path"]), None)
                 if rule:
                     r["published_rule"] = dict(rule)
-    return [f"{h}{p}: a published-rule page that no route serves" for h, p in left]
+                r.pop("experience_compiled", None)
+                names = unsourced.pop((h["host"], r["path"]), None)
+                if names:
+                    r["experience_compiled"] = {"source": "none", "names": list(names)}
+    return ([f"{h}{p}: a published-rule page that no route serves" for h, p in left]
+            + [f"{h}{p}: an experience-compiled page that no route serves" for h, p in unsourced])
 
 
 def write(entries: list[dict], out: Path) -> None:

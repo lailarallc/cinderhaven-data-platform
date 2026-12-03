@@ -103,6 +103,69 @@ def test_the_population_carries_the_builders_published_rules():
         assert source.startswith("https://") if isinstance(source, str) else set(source) == {"document", "portal", "read"}
 
 
+LINE = "<p>Compiled from supplier-side experience; confirm in your supplier portal.</p>"
+PART = "<p>Compiled from the supplier guides linked below and supplier-side experience; confirm in your supplier portal.</p>"
+NOSRC = {"source": "none", "names": ["Walmart"]}
+
+
+@pytest.mark.parametrize("page,disclosed,hits", [
+    ("<h1>Walmart codes</h1>" + LINE, NOSRC, []),
+    ("<h1>Walmart codes</h1>" + PART, NOSRC, []),
+    ("<h1>Walmart codes</h1>", NOSRC, ["Walmart"]),                                             # the line is gone
+    ("<h1>Walmart codes</h1>" + LINE.replace("; confirm in your supplier portal", ""), NOSRC, ["Walmart"]),
+    ("<h1>Walmart codes</h1><script>" + LINE[3:-4] + "</script>", NOSRC, ["Walmart"]),          # not visible
+    ('<meta name="description" content="' + LINE[3:-4] + '"><h1>Walmart</h1>', NOSRC, ["Walmart"]),
+    ("<h1>Walmart codes</h1>" + LINE, None, ["Walmart"]),                                       # not in the class
+    ("<h1>Walmart and Kroger</h1>" + LINE, NOSRC, ["Kroger"]),
+    ("<h1>Walmart took $9 from Cinderhaven</h1>" + LINE, NOSRC, ["Walmart"]),
+    ('<table><tr data-scan="r7-row"><td>Walmart</td></tr></table>' + LINE, NOSRC, ["Walmart"]),
+])
+def test_the_experience_compiled_class(page, disclosed, hits):
+    assert [n for _, n in ns.headline_hits(page, None, None, None, disclosed)] == hits
+
+
+#: The six pages the class opened with (owner, 2026-12-02). Never add one; a page leaves only by gaining a source.
+CEILING = {
+    "/blog/walmart-deduction-codes-explained": {"Walmart"},
+    "/blog/kroger-deduction-codes-explained": {"Kroger"},
+    "/blog/unfi-deduction-codes-explained": {"UNFI"},
+    "/blog/kehe-deductions-explained": {"KeHE"},
+    "/blog/unfi-vs-kehe-item-data-requirements-comparison": {"UNFI", "KeHE"},
+    "/deductions/codes": {"Walmart", "Kroger", "UNFI", "KeHE"},
+}
+
+
+def ceiling_breaches(listed: dict, sourced: dict) -> list[str]:
+    out = [f"{p}: joined" for p in listed if p not in CEILING]
+    out += [f"{p}: a name joined" for p in listed if p in CEILING and not set(listed[p]) <= CEILING[p]]
+    out += [f"{p}: in both classes" for p in listed if p in sourced]
+    for p, names in CEILING.items():
+        if names - set(listed.get(p, ())) - set(sourced.get(p, ())):
+            out.append(f"{p}: a name left without a source")
+    return out
+
+
+def test_the_experience_compiled_list_only_shrinks_to_a_source():
+    routes = [r for _, _, r in ns.routes("ABCD")]
+    listed = {r["path"]: r["experience_compiled"]["names"] for r in routes if r.get("experience_compiled")}
+    sourced = {r["path"]: r["published_rule"] for r in routes if r.get("published_rule")}
+    assert ceiling_breaches(listed, sourced) == []
+    assert all(r["experience_compiled"]["source"] == "none" for r in routes if r.get("experience_compiled"))
+    p = "/blog/unfi-deduction-codes-explained"
+    less = {k: v for k, v in listed.items() if k != p}
+    assert ceiling_breaches(less, {**sourced, p: {"UNFI": SRC}}) == []                   # it gained a source
+    assert ceiling_breaches(less, sourced) == [f"{p}: a name left without a source"]
+    assert ceiling_breaches({**listed, "/blog/new": ["Walmart"]}, sourced) == ["/blog/new: joined"]
+    assert ceiling_breaches({**listed, p: ["UNFI", "Kroger"]}, sourced) == [f"{p}: a name joined"]
+    assert ceiling_breaches(listed, {**sourced, p: {"UNFI": SRC}}) == [f"{p}: in both classes"]
+
+
+def test_the_population_carries_the_builders_experience_pages():
+    from build_published_pages import EXPERIENCE
+    got = {(h, r["path"]): r["experience_compiled"]["names"] for _, h, r in ns.routes("ABCD") if r.get("experience_compiled")}
+    assert got == EXPERIENCE
+
+
 # ---------------------------------------------------------------- competitor arm
 def test_the_canary_fails_in_a_page_a_row_and_a_message(block):
     assert block.hit(f"<h1>{CANARY}</h1>") and block.hit(f"Sauce by {CANARY.upper()}, 12 oz")

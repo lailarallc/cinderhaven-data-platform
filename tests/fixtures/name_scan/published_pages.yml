@@ -1,6 +1,7 @@
 # The name-scan's page population. Built from the deployed routes by scripts/build_published_pages.py;
 # do not hand-edit. `r7`: renders retailer-attributed deductions, chargebacks or discrepancies.
 # `published_rule`: the page's subject is that retailer's own published requirement; name -> its source.
+# `experience_compiled`: no source to name; passes only while the page shows the owner's line. A ceiling.
 pages:
 - repo: MsShawnP
   class: C
@@ -334,9 +335,17 @@ pages:
     - path: /blog/kehe-deductions-explained
       chart_titles: []
       verdicts: []
+      experience_compiled:
+        source: none
+        names:
+        - KeHE
     - path: /blog/kroger-deduction-codes-explained
       chart_titles: []
       verdicts: []
+      experience_compiled:
+        source: none
+        names:
+        - Kroger
     - path: /blog/monday-morning-report-cpg
       chart_titles: []
       verdicts: []
@@ -472,9 +481,18 @@ pages:
     - path: /blog/unfi-deduction-codes-explained
       chart_titles: []
       verdicts: []
+      experience_compiled:
+        source: none
+        names:
+        - UNFI
     - path: /blog/unfi-vs-kehe-item-data-requirements-comparison
       chart_titles: []
       verdicts: []
+      experience_compiled:
+        source: none
+        names:
+        - UNFI
+        - KeHE
     - path: /blog/units-per-store-per-week-cpg-benchmark
       chart_titles: []
       verdicts: []
@@ -496,6 +514,10 @@ pages:
     - path: /blog/walmart-deduction-codes-explained
       chart_titles: []
       verdicts: []
+      experience_compiled:
+        source: none
+        names:
+        - Walmart
     - path: /blog/walmart-item-360-item-setup
       chart_titles: []
       verdicts: []
@@ -516,6 +538,13 @@ pages:
     - path: /deductions/codes
       chart_titles: []
       verdicts: []
+      experience_compiled:
+        source: none
+        names:
+        - Walmart
+        - Kroger
+        - UNFI
+        - KeHE
     - path: /edi-checklist
       chart_titles: []
       verdicts: []
