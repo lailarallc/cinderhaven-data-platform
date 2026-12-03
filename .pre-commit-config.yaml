@@ -4,3 +4,13 @@ repos:
     hooks:
       - id: gitleaks
         args: ["--config", ".gitleaks.toml"]
+  # Line endings stay as committed, in both directions: this repo stores some files with CRLF and some with LF, and
+  # FAILURES.md was flipped whole on 2026-12-02. Local, standard library only.
+  - repo: local
+    hooks:
+      - id: line-endings
+        name: line endings unchanged (both directions)
+        language: system
+        entry: python scripts/check_line_endings.py
+        pass_filenames: false
+        always_run: true

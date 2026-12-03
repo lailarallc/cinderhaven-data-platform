@@ -1004,10 +1004,14 @@ Each entry:
     version with a monthly revaluation was dropped: it could not see a wrong cost in a month with no run.
 - **Second costing finding, for the owner at U9's start.** With the unit gap forced shut, COGS is still $538,196 over the
   bills in today's world: costing books COGS at the month's own cost, not at the cost paid for the units sold. The check
-  as ruled is exact, so U9 either books COGS at the bills' cost (recommended) or adds an owner-ruled variance line.
+  as ruled is exact. *Ruled the same day (owner):* U9 books COGS at the cost billed, by lot, oldest first, and both stock
+  tests go green there; the margin mart keeps its standard cost (spec:DECISIONS.md#u9-cogs-billed).
+  `costing.fct_lot_shipments` is a sample that takes the newest lot, so U9 rewrites it.
 - **Why no hook caught FAILURES.md's line endings.** The CRLF hook is in the spec repo only; this repo's pre-commit
   runs gitleaks alone. That hook also refuses CRLF, and this change was the reverse, CRLF to LF. Git's `autocrlf` does
   not convert a file already committed with CRLF. Restored; nothing else in that commit flipped.
+  The hook is added (owner, same day): `scripts/check_line_endings.py` compares what is staged with the last commit and
+  refuses CRLF to LF and LF to CRLF, whole file or one line. Run on the commit that caused this, it refuses it.
 - **Not done in this change:** canon queries on N8's chargeback keys. No canon figure reads them, they are empty until
   U11, and production lacks the columns until U12, so U12 adds them with its rebuild. The bands restated from 30 seeds. The fees check (check 2) is measured at each seed from
   here (`tests/test_supplier_fees.sql`); its band, and the dispute-recovery band, come from the next 30-seed run.
