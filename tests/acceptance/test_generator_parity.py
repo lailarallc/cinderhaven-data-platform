@@ -577,18 +577,19 @@ def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
 @pytest.mark.db
 @pytest.mark.seed0
 def test_seed_costing_moves_nothing_but_due_and_paid_dates(db):
-    """On the same raw input, seed_costing writes the rows it wrote before U15, except paid dates (and the
+    """On the same raw input, seed_costing writes the rows U9's oldest-lot-first costing writes (recorded in
+    costing_world_u9.json; re-recorded only by a unit that means to move them), except paid dates (and the
     days_vs_terms they generate) once the ledger's rule is on: a moved surcharge, MOQ fee, credit or lot shipment
     means the stream moved. Due dates do not move: A9.11's co-packer terms are the 30 days the seeder typed. With
     the rule off the whole world is unchanged, which the baseline check proves."""
     from psycopg2 import sql
-    before = json.loads((ROOT / "tests" / "fixtures" / "costing_invoices_before_u15.json").read_text(encoding="utf-8"))
+    before = json.loads((ROOT / "tests" / "fixtures" / "costing_world_u9.json").read_text(encoding="utf-8"))
     with db.cursor() as cur:
         cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(r, '|' ORDER BY r), '')) FROM "
                             "(SELECT ROW({})::text r FROM costing.fct_supplier_invoices t) s").format(
             sql.SQL(", ").join(sql.SQL("t.") + sql.Identifier(c) for c in before["columns"])))
         assert cur.fetchone() == (before["rows"], before["hash"])
-        world = json.loads((ROOT / "tests" / "fixtures" / "world_hashes_before_u2.json").read_text())["tables"]
+        world = before["tables"]
         for t in ("dim_suppliers", "fct_product_costs", "fct_production_runs", "dim_inventory_lots",
                   "fct_lot_balances", "fct_inventory_snapshot", "fct_lot_shipments"):
             cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "

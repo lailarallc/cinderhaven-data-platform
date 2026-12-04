@@ -89,10 +89,14 @@ MEASURES: dict[str, tuple[str, str]] = {
                  + (select sum(total_value) from public_staging.stg_distributor_orders) as invoiced)
         select 'wholesale', leakage / invoiced, 0.01, 0.09 from l where invoiced > 0"""),
     "supplier_invoices_vs_cogs": ("tests/test_costing_integrity.sql", """
-        with t as (select (select sum(invoice_amount) from costing.fct_supplier_invoices) as invoices,
+        with t as (select (select sum(i.goods_amount * s.units / r.units_produced)
+                           from costing.fct_lot_shipments s
+                           join costing.dim_inventory_lots l using (lot_code)
+                           join costing.fct_production_runs r using (run_id)
+                           join costing.fct_supplier_invoices i using (run_id)) as billed_sold,
                           (select sum(units_basis * manufactured_cost_per_unit)
                            from costing.fct_product_costs) as cogs)
-        select 'all', (invoices - cogs) / nullif(cogs, 0), -0.02, 0.02 from t"""),
+        select 'all', (billed_sold - cogs) / nullif(cogs, 0), -0.0001, 0.0001 from t"""),
     "supplier_fees_vs_goods": ("tests/test_supplier_fees.sql", f"""
         select t.* , b.lo, b.hi from (select 'all', (sum(invoice_amount) - sum(goods_amount)) / nullif(sum(goods_amount), 0)
         from costing.fct_supplier_invoices) t, (values {_values_sql("supplier_fees_vs_goods")}) b(k, lo, hi)"""),

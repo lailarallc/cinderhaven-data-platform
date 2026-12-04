@@ -117,7 +117,7 @@ def test_a_measure_is_out_of_band_exactly_where_its_test_fails(db, name):
         else:
             cur.execute((ROOT / path).read_text(encoding="utf-8"))
             checks = [r[0] for r in cur.fetchall()]
-            line = {"supplier_invoices_vs_cogs": "supplier invoices vs COGS outside 2pct",
+            line = {"supplier_invoices_vs_cogs": "billed goods of units sold vs COGS outside 0.01pct",
                     "supplier_fees_vs_goods": "supplier fees vs goods outside band"}[name]
             assert (line in checks) == bool(bad), (checks, bad)
     db.rollback()

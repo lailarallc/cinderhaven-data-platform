@@ -48,9 +48,32 @@ WHERE COALESCE(c.u, 0) <> COALESCE(s.u, 0)
 HAVING COUNT(*) > 0
 
 UNION ALL
-SELECT 'supplier invoices vs COGS outside 2pct', 1
-WHERE ABS(
-    ((SELECT SUM(invoice_amount) FROM costing.fct_supplier_invoices)
-   - (SELECT SUM(units_basis * manufactured_cost_per_unit) FROM costing.fct_product_costs))
-  / NULLIF((SELECT SUM(units_basis * manufactured_cost_per_unit) FROM costing.fct_product_costs), 0)
-) > 0.02;
+-- U9: every bill is for units sold, stock still held, or a run delivered after the last lot. Fees are outside goods.
+SELECT 'billed goods are not sold + held + not yet delivered', 1
+FROM (
+    SELECT SUM(i.goods_amount) AS billed,
+           SUM(i.goods_amount * COALESCE(s.u, 0) / r.units_produced) AS sold,
+           SUM(i.goods_amount * (l.units_produced - COALESCE(s.u, 0)) / r.units_produced) AS held,
+           SUM(i.goods_amount) FILTER (WHERE l.lot_code IS NULL) AS undelivered
+    FROM costing.fct_supplier_invoices i
+    JOIN costing.fct_production_runs r USING (run_id)
+    LEFT JOIN costing.dim_inventory_lots l USING (run_id)
+    LEFT JOIN (SELECT lot_code, SUM(units) AS u FROM costing.fct_lot_shipments GROUP BY 1) s USING (lot_code)
+) b
+WHERE ABS(billed - COALESCE(sold, 0) - COALESCE(held, 0) - COALESCE(undelivered, 0)) > 1
+
+UNION ALL
+SELECT 'billed goods of units sold vs COGS outside 0.01pct', 1
+FROM (
+    SELECT SUM(i.goods_amount * s.units / r.units_produced) AS sold
+    FROM costing.fct_lot_shipments s
+    JOIN costing.dim_inventory_lots l USING (lot_code)
+    JOIN costing.fct_production_runs r USING (run_id)
+    JOIN costing.fct_supplier_invoices i USING (run_id)
+) b, (SELECT SUM(units_basis * manufactured_cost_per_unit) AS cogs FROM costing.fct_product_costs) c
+WHERE ABS(b.sold - c.cogs) / NULLIF(c.cogs, 0) > 0.0001
+
+UNION ALL
+SELECT 'invoice charges and credits outside 2pct of goods', 1
+FROM (SELECT SUM(invoice_amount) AS total, SUM(goods_amount) AS goods FROM costing.fct_supplier_invoices) f
+WHERE ABS(total - goods) / NULLIF(goods, 0) > 0.02;

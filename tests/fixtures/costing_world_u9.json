@@ -1,0 +1,53 @@
+{
+ "recorded_at": "e995b11 (U9 oldest-lot-first costing), run seed 0, spec bundle 866f965",
+ "table": "costing.fct_supplier_invoices",
+ "excluded": [
+  "paid_date",
+  "days_vs_terms"
+ ],
+ "columns": [
+  "invoice_id",
+  "supplier_id",
+  "run_id",
+  "invoice_date",
+  "due_date",
+  "invoice_type",
+  "goods_amount",
+  "freight_surcharge",
+  "moq_fee",
+  "short_ship_credit",
+  "invoice_amount"
+ ],
+ "rows": 513,
+ "hash": "9fb36e806b2a0873f49f9a7cf294b8d7",
+ "tables": {
+  "costing.dim_suppliers": {
+   "rows": 7,
+   "hash": "56215f1c197ecb089ae99863542aade0"
+  },
+  "costing.fct_product_costs": {
+   "rows": 1850,
+   "hash": "44ea7396db1dfddfe0b06481aa507b99"
+  },
+  "costing.fct_production_runs": {
+   "rows": 513,
+   "hash": "82f2cfbd6258bd0203701689529c6a6e"
+  },
+  "costing.dim_inventory_lots": {
+   "rows": 462,
+   "hash": "d03cc9a71aea450e70be73e4d54c76d0"
+  },
+  "costing.fct_lot_balances": {
+   "rows": 7914,
+   "hash": "9774ca1bde4ec9726e7ae78381eb8182"
+  },
+  "costing.fct_inventory_snapshot": {
+   "rows": 7850,
+   "hash": "60cdd99e1113b4c325c6d6dab826b31a"
+  },
+  "costing.fct_lot_shipments": {
+   "rows": 272663,
+   "hash": "2efc3ceb593dd3e71003f2a486122fa5"
+  }
+ }
+}
