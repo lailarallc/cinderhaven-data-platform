@@ -238,7 +238,7 @@ def cadence_on_volume(sigma=SIGMA, acct=None, trials=CADENCE_TRIALS):
     per = []
     for trial in range(trials):
         state, _ = F.window_start(trial, sigma, acct=acct)
-        vol = F.units(state, 0, dict(state["m"]))
+        vol = F.real_units(state, F.units(state, 0, dict(state["m"])))
         by = {}
         for i in state["live"]:
             if state["mode"][i] == "in":
@@ -353,7 +353,7 @@ def launch_rules(L, t, e, env, accounts_only=False):
     if accounts_only or months < GUARANTEED_SALE_MONTHS:
         return None
     for d in F.DISTRIBUTORS:
-        if L["dcs"][d] and U[d] / F.dcs(d, y) * e / env["mass"] / 52.0 / F.CASE_UNITS < F.VIABILITY_CASES:
+        if L["dcs"][d] and U[d] / F.dcs(d, y) * e / env["mass"] / 52.0 / F.CASE_UNITS * F.MODE_CASES[L["mode"]] < F.VIABILITY_CASES:
             L["dcs"][d] = False
             if L["dc_loss"] is None:
                 L["dc_loss"] = t
@@ -361,7 +361,7 @@ def launch_rules(L, t, e, env, accounts_only=False):
         return "no account"
     retail = sum(U[a] * share[a] for a in LAUNCH_ACCOUNTS if L["accounts"][a])
     rest = env["jars"] + sum(U[k] for k in F.SHARE_ACCOUNTS) + sum(U[d] for d in F.DISTRIBUTORS if L["dcs"][d])
-    if retail + rest * e / env["mass"] < F.RUN_FLOOR[L["mode"]]:
+    if (retail + rest * e / env["mass"]) * F.MODE_UNITS[L["mode"]] < F.RUN_FLOOR[L["mode"]]:
         return "run floor"
     return None
 
@@ -1019,7 +1019,7 @@ def _values(acct):
     headroom = []
     for trial in range(2000):
         state, _ = F.window_start(trial, acct=acct)
-        vol = F.units(state, 0, dict(state["m"]))
+        vol = F.real_units(state, F.units(state, 0, dict(state["m"])))
         i = sorted(state["live"])[trial % len(state["live"])]
         mates = [j for j in state["live"] if state["recipe"][j] == state["recipe"][i]]
         headroom.append((sum(vol[j] for j in mates if j != i) + vol[i] * (1 - DECLINE["fading"]) ** 3)

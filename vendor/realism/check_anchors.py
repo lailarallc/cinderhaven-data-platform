@@ -997,6 +997,18 @@ def _group7_mirrors(index, F):
     return bad
 
 
+def check_price_list(index):
+    """A3.30's price list holds every price rule (owner, 2026-12-03), and Amazon's assortment rule leaves out only what
+    A11.03 names. The rules are `group10_floors.price_failures()`'s: A3.06's ceilings, the shelf ranges, A3.27's step,
+    cost below the distributors, A3.07's club per ounce, A3.02's shares. `index` is unused: the rows mirror the constants."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import group10_floors as F
+    bad = list(F.price_failures())
+    if F.amazon_unlisted() != [("snack", 1.4)]:
+        bad.append("A11.03's rule leaves out %s; the row names the 1.4 oz snack single alone" % F.amazon_unlisted())
+    report(BLOCK, "A3.30's price list holds every price rule", bad)
+
+
 def check_door_plan_minimum(index):
     """A7.04's plan is the SMALLEST whole-door plan grown from the 2026-09-05 one that clears A5.28's floor.
 
@@ -1637,6 +1649,23 @@ _RECIPE_KIND = (("sauce", r"sauce recipes(?= \d)"), ("condiment jar", r"condimen
                 ("condiment tub", r"condiment tub recipes(?= \d)"), ("dried", r"dried recipes(?= \d)"),
                 ("snack", r"snack recipes(?= \d)"))
 MIRROR_LOCATORS.update({
+    # A3.30 and A3.31 (U9, 2026-12-03)
+    ("group10_floors", "A330_LIST"): (1.0, dict(("[%r][%d]" % (k, j), _at(r"%s(?= \d+\.\d\d)" % p, j))
+        for k, p, n in (("sauce", "sauce", 2), ("condiment jar", "condiment jar", 2),
+                        ("condiment tub", "condiment tub", 2), ("oil", "oil", 2), ("honey", "honey", 2),
+                        ("maple", "maple", 2), ("spice", "spice", 1), ("dried", "dried", 2), ("snack", "snack", 2))
+        for j in range(n)), {}),
+    ("group10_floors", "A203_SIZE"): (1.0, {"['sauce'][0]": _at("sauces"), "['sauce'][1]": _at("sauces", 1),
+        "['condiment jar'][0]": _at("condiments"), "['condiment jar'][1]": _at("condiments", 1),
+        "['condiment tub'][0]": _at("condiments"), "['condiment tub'][1]": _at("condiments", 1),
+        "['oil'][0]": _at("oil"), "['oil'][1]": _at("oil", 1), "['honey'][0]": _at("honey"), "['honey'][1]": _at("honey", 1),
+        "['maple'][0]": _at("maple"), "['maple'][1]": _at("maple", 1), "['spice'][0]": _at("one spice"),
+        "['dried'][0]": _at("dried"), "['dried'][1]": _at("dried", 1), "['snack'][0]": _at("snack single")}, {}),
+    ("group10_floors", "A205_PACK"): (1.0, {"['snack'][0]": _at("snack single"), "['snack'][1]": _at("6-ct")}, {}),
+    ("group10_floors", "A330_RANGE"): (1.0, dict(("[%r][%d]" % (k, j), _at(r"%s(?= \d+\.\d\d-)" % k, j))
+        for k in ("condiment jar", "condiment tub", "oil", "honey", "maple", "spice", "dried", "snack") for j in (0, 1)), {}),
+    ("group10_floors", "A330_LOW"): (1.0, {"": _at("where the list is under")}, {}),
+    ("group10_floors", "A331_STEP"): (100.0, {"[0]": _at("is checked inside"), "[1]": _at("is checked inside", 1)}, {}),
     # A10.02's line table: each level read in its own account's clause (the supplier's 0 target, unlocated,
     # passed on another clause's figure).
     ("group10_floors", "A1002_LINES"): (1.0, {"[0][3][0]": _at(r"Walmart in-full(?= 98 ->)", 0),
@@ -6665,6 +6694,24 @@ def self_test(rows, index, enums):
             finally:
                 F.A704_DOORS = saved
         return run
+    def price_case(name, value):
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import group10_floors as F
+
+        def run():
+            saved = getattr(F, name)
+            setattr(F, name, dict(saved, **value))
+            try:
+                check_price_list(None)
+            finally:
+                setattr(F, name, saved)
+        return run
+    for what, name, value in (("a jar priced over a ceiling or its range", "A330_LIST", {"condiment jar": ("4.35", "9.90")}),
+                              ("a club pack dearer per ounce", "A330_CLUB", {"snack": "13.60"}),
+                              ("a shelf outside its small-size range", "A330_RANGE", {"oil": (11.99, 16.99)}),
+                              ("a shelf outside its large-size range", "A331_RANGE", {"honey": (12.99, 16.99)}),
+                              ("a snack single dear enough for Amazon", "A330_LIST", {"snack": ("3.95", "6.75")})):
+        cases.append((what, price_case(name, value), (), "A3.30's price list holds every price rule"))
     cases.append(("the door plan before the ruling", door_plan_case(None), (),
                   "the door plan is the minimum that clears A5.28's floor"))
     cases.append(("the door plan the solver's epsilon produced", door_plan_case(
@@ -7118,6 +7165,7 @@ def _run_all(rows, index, enums, exceptions):
     check_closed_forms()
     check_group10_figures(index)
     check_door_plan_minimum(index)
+    check_price_list(index)
     check_equity_call(index)
     check_daily_dates(index)
     check_daily_flows()

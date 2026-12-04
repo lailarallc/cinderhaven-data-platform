@@ -427,7 +427,7 @@
   value: 'Roster: 4 retailers at window start -> 6 at window end, one new national account a year - a proposal,
     practitioner. CATALOGUE NET GROWTH IS DERIVED, NOT REGISTERED HERE (ruled 2026-09-14): launches (A7.09, the
     input) less catalogue exits (A10.09, derived in A11.21), with Costco''s two club packs joining in y3 (A2.01),
-    net 1.87 / -1.15 / 2.26 SKUs a year - the catalogue SHRINKS in y2, the year A11.26''s first planning cycle clears
+    net 1.90 / -1.22 / 2.24 SKUs a year - the catalogue SHRINKS in y2, the year A11.26''s first planning cycle clears
     the standing tail of slow sizes. A11.26 is named here, not depended on: it acts inside A11.21''s draw, which
     this row''s net reads, so an edge back would close a cycle the gate blocks. R4 requires at least 6 launches in the window; its exit gate reads drawn exits per
     seed against the mechanism''s own 10th percentile, 5 (A11.21); the pre-period is 2022, registered catalogue
@@ -824,7 +824,7 @@
     lose 20% of their velocity a year and fading SKUs 35%, from window start and through the window, with exits
     deriving through A5.29''s run floor - 0.04 at-risk and 0.08 fading exits over the window on A11.21''s draw,
     4 and 3 of 39 by the integer rule. MOST OF THE DECLINERS NOW LEAVE THROUGH A11.26, the brand''s own rationalization
-    at the annual planning cycle, not through the run floor: it takes 0.70 at-risk and 0.86 fading sizes over the
+    at the annual planning cycle, not through the run floor: it takes 0.72 at-risk and 0.87 fading sizes over the
     window (2026-09-16), which is why the two figures above fell.'
   history: 'Archetype shares: the earlier reading stated the shares over all 50 designs, club designs included, while the generator applied them to the 39 sellable; the ruling of 2026-09-17 settles it on the sellable population, the one the code already used.'
   source_url: null
@@ -836,9 +836,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 24:e58fe1013883
-  signed_value: '2026-11-30|15|8|40|12|10|8|7|100|39|39|3|4|1|2|-1|20|35|0.04|0.08|4|3|39|0.70|0.86'
+  owner_signed: '2026-12-03'
+  signed_figures: 24:a9d57e7c505b
+  signed_value: '2026-12-03|15|8|40|12|10|8|7|100|39|39|3|4|1|2|-1|20|35|0.04|0.08|4|3|39|0.72|0.87'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A2.09
   plausibility_anchor: 'Pareto-shaped portfolio: a minority of stars, a long moderate middle, a visible tail'
@@ -2094,6 +2094,78 @@
     moves with its cost or holds on its ending. Without a rule the y1 and y2 shelf, and every dollar figure divided
     by it, was undetermined.
   sourcing_note: docs/anchors/sourcing/group-3-price-waterfall.md#shelf-prices-by-window-year-a308-a328
+- anchor_id: A3.30
+  tier: D
+  drives:
+  - R1
+  - R2
+  - A5.29
+  - A10.06
+  status: decided
+  owner: shawn
+  two_endpoint: false
+  owner_signed: '2026-12-03'
+  signed_figures: 42:0c9e0fbf7724
+  signed_value: '2026-12-03|2025|5.00|6.75|4.35|7.10|4.60|7.35|5.75|10.30|5.50|9.90|6.00|8.10|3.95|3.95|7.10|1.24|6.75|11.30|11.90|33.8|17.24|12|11.30|2025|2.00|5.99|9.99|5.99|9.99|8.99|16.99|7.99|13.99|8.99|14.99|4.99|8.99|4.49|7.99|1.99|3.49'
+  signed_rest: 0:e3b0c44298fc
+  unit: usd-curve
+  denominator: null
+  value: 'PRICE LIST BY LINE AND SIZE, $ at A3.04''s natural list and its 2025 base, small size then large (A2.03): sauce 5.00 / 6.75,
+    unmoved; condiment jar 4.35 / 7.10; condiment tub 4.60 / 7.35; oil 5.75 / 10.30; honey 5.50 / 9.90; maple 6.00 / 8.10; spice
+    3.95; dried 3.95 / 7.10; snack 1.24 / 6.75. Every other channel prices at A3.04''s ratio to its natural list. CLUB PACKS, $:
+    sauce twin 11.30; condiment twin 11.90; oil 33.8 fl oz 17.24; snack 12-count 11.30. COST is the sauce''s cost share at the same
+    size, A3.01 and A3.27; oil alone reads its own input, A9.16''s 2025 olive price. No other line has one here. SHELF is A3.08''s rule, and where the list is under $2.00 the
+    shelf may end in nine cents at any ten-cent step. BELIEVABLE SHELF AT WHOLE FOODS, small size, $ - TIER B, NO SOURCE, MARKED:
+    condiment jar 5.99-9.99; condiment tub 5.99-9.99; oil 8.99-16.99; honey 7.99-13.99; maple 8.99-14.99; spice 4.99-8.99; dried
+    4.49-7.99; snack 1.99-3.49. A LAUNCH HAS NO LINE and reads its production mode''s mean size. No price was tuned to a floor.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A3.04
+  - A3.25
+  - A3.27
+  - A3.01
+  - A2.03
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: owner-judgment
+  verified_by: null
+  decision_ref: DECISIONS.md#A3.30
+  plausibility_anchor: each price sits on the sauce list by size, and the gate checks every margin, per-ounce and cost-share rule on it
+  rationale: A3.04 and A3.27 price the sauce alone, and the physical floors count units at each product's own price.
+  sourcing_note: docs/anchors/sourcing/group-3-price-waterfall.md#a330-and-a331--the-price-list-by-line-and-size
+- anchor_id: A3.31
+  tier: B
+  drives:
+  - R1
+  - R2
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: usd-curve
+  denominator: null
+  value: 'BELIEVABLE SHELF AT WHOLE FOODS, A3.30''s large size, $ - PRACTITIONER, NO SOURCE, MARKED, and none may be cited as if it
+    were sourced: condiment jar 9.99-15.99; condiment tub 9.99-15.99; oil 14.99-26.99; honey 12.99-22.99; maple 11.99-19.99; dried
+    8.99-14.99; snack 8.99-14.99. THE PER-OUNCE STEP between the sizes, A3.27''s tenth, is checked inside 8-11%.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A3.30
+  - A3.27
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#A3.30
+  plausibility_anchor: each price sits on the sauce list by size, and the gate checks every margin, per-ounce and cost-share rule on it
+  rationale: A3.04 and A3.27 price the sauce alone, and the physical floors count units at each product's own price.
+  sourcing_note: docs/anchors/sourcing/group-3-price-waterfall.md#a330-and-a331--the-price-list-by-line-and-size
 - anchor_id: A4.01
   tier: B
   drives:
@@ -4226,7 +4298,8 @@
     when a specialty ingredient must be ordered; co-pack 6-8 weeks. Minimum economic run: in-house 2,000 units (one
     kettle batch), co-pack 5,000 units. Run floor: two minimum economic runs a year on a recipe''s live sizes together,
     4,000 units in-house and 10,000 co-pack; a recipe below it is discontinued at the next planning cycle, every
-    size with it (registered 2026-09-25).'
+    size with it (registered 2026-09-25). THE FLOORS COUNT REAL UNITS, at each product''s own size and price (owner, 2026-12-03,
+    DECISIONS#split-by-kind).'
   source_url: null
   source_date: null
   figure: null
@@ -6088,7 +6161,7 @@
   two_endpoint: true
   unit: pct
   denominator: brand velocity per facing / category velocity per facing
-  value: 'Velocity index vs category (brand u/s/w per facing / category average per facing x 100): 85 / 77.5 / 70 y1 / y2 / y3 at grocery and mass (the decline problem 7 predicts), 105 / 100 / 95 at natural. Each y2 index is the midpoint of its registered endpoints. Retailer velocity FLOOR (the percentile
+  value: 'COMMERCIAL RULE, READ IN DOLLAR VELOCITY expressed in 12 oz sauce units (owner, 2026-12-03, DECISIONS#split-by-kind). Velocity index vs category (brand u/s/w per facing / category average per facing x 100): 85 / 77.5 / 70 y1 / y2 / y3 at grocery and mass (the decline problem 7 predicts), 105 / 100 / 95 at natural. Each y2 index is the midpoint of its registered endpoints. Retailer velocity FLOOR (the percentile
     below which facings are cut, then delisted): Kroger 60% of category average after two consecutive reviews; Whole
     Foods 50% at the 90-day check; Sprouts 55%; Walmart bottom-quintile of the modular at reset, the lowest 20%
     of its items by velocity. Achievable, at grocery and mass only: index held at 95 -> 90. Natural, above category
@@ -6119,7 +6192,7 @@
   two_endpoint: true
   unit: pct
   denominator: new listings dropped at the first review / new listings; cumulative within 24 months
-  value: '90-day velocity check: bar in units/store/week for a new item - Walmart 2.0, Kroger 1.5, Sprouts 1.2,
+  value: 'COMMERCIAL RULE, READ IN DOLLAR VELOCITY expressed in 12 oz sauce units (owner, 2026-12-03, DECISIONS#split-by-kind). 90-day velocity check: bar in units/store/week for a new item - Walmart 2.0, Kroger 1.5, Sprouts 1.2,
     Whole Foods 1.0, Regional 1.0, distributors 0.8 (cases-per-DC-week equivalents). THE POST-REVIEW DELIST RATES
     RESTATE TO WHAT DERIVES (ruled 2026-09-14): they are an output of selection, floors and cuts, not an input.
     On A5.38''s units, with A7.10''s 40% acceptance on A11.23''s signed forecast error of 0.60, an account factor
@@ -8998,6 +9071,37 @@
     told them. Log-normal is the standard shape for claim amounts and the mean/median pair pins its one parameter
     from a row already registered.
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#people-a904--a908
+- anchor_id: A9.20
+  tier: B
+  drives:
+  - costing
+  - N17
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  owner_signed: '2026-12-03'
+  signed_figures: 8:61af4d497898
+  signed_value: '2026-12-03|45|2|10|21|30|60|15|30'
+  signed_rest: 0:e3b0c44298fc
+  unit: count
+  value: 'PAYMENT TERMS FOR THE PACKAGING AND FREIGHT SUPPLIERS (DECISIONS#u9-supplier-terms): packaging net 45, with 2% off if
+    paid in 10 days; freight net 21. Bands: packaging 30 to 60 days, freight 15 to 30. PRACTITIONER, NO SOURCE, MARKED: neither
+    may be cited as if it were sourced. They are the terms the platform already typed; A9.11 prints terms for ingredients, glass and
+    co-packers only, and A5.24 prints freight cost, not terms. The packaging figure is its own, not a reading of A9.11''s glass
+    line. No cash figure reads either: DPO is A9.11''s.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A9.11
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u9-supplier-terms
+  sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#working-capital-and-cash-a911--a915
 - anchor_id: A10.01
   tier: D
   drives:
@@ -9189,8 +9293,8 @@
     below 90 and their velocity toward the floor - A7.12''s grocery index runs 85 / 78 / 70 against a floor of 60,
     so the BRAND MEAN clears it in every year and only dispersion puts an individual SKU below. THE AUTHORIZATION
     RULE IS NOW REGISTERED ON A10.16 and the count derives from the draw rather than from a tail integral: authorize
-    on forecast, measure the floor on actual, and Kroger''s authorized SKUs below the floor run 4.68 / 5.20 / 5.86
-    per annual category review for 9.887 delists over the window (A10.16), with the SKU x account factor the owner
+    on forecast, measure the floor on actual, and Kroger''s authorized SKUs below the floor run 4.69 / 5.21 / 5.86
+    per annual category review for 9.894 delists over the window (A10.16), with the SKU x account factor the owner
     signed as structure on 2026-09-14. THESE ARE ACCOUNT-LEVEL DELISTS. R4''s exit gate counts SKUs leaving the
     catalogue, drawn per seed in A10.09 and A11.21, and the earlier reading that this row left the gate unsatisfied
     counted one level against the other; it is withdrawn. WHOLE FOODS: fill below 90 for two quarters is A10.02''s
@@ -9238,9 +9342,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 33:9b751d8b83e7
-  signed_value: '2026-11-30|95|95|60|60|50|90|55|15|4|7|90|85|78|70|60|4.68|5.20|5.86|9.887|90|3|90|3.12|1.93|0.73|1|1,207,456|5.39|13.66|91.1|14|12|10'
+  owner_signed: '2026-12-03'
+  signed_figures: 33:3ef582ae68d4
+  signed_value: '2026-12-03|95|95|60|60|50|90|55|15|4|7|90|85|78|70|60|4.69|5.21|5.86|9.894|90|3|90|3.12|1.93|0.73|1|1,207,456|5.39|13.66|91.1|14|12|10'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A10.04
   plausibility_anchor: A7.12's registered floors; A5.38's registered WF direct-to-UNFI migration
@@ -9319,7 +9423,7 @@
     supplier refunds all unsold inventory of products UNFI deems "no longer commercially viable", and on termination;
     4a.iv at least 75% of shelf life remaining at receipt; 5a.ii 90 days'' notice on price changes; 5e deductions
     taken net and billed if not deductible within 30 days; 4a.iii UNFI may cancel any order if the supplier fails
-    to make progress. THE MECHANISM IS TIER A MATERIAL AND THE ROW IS TIER B, because its operative THRESHOLD is
+    to make progress. A CASE IS THE PRODUCT''S OWN CASE, A2.05 (DECISIONS#split-by-kind). THE MECHANISM IS TIER A MATERIAL AND THE ROW IS TIER B, because its operative THRESHOLD is
     not published: an item below 1 case per DC per week over 13 weeks is treated as no longer commercially viable
     (owner-signed practitioner), triggering DC-level discontinuation with the remaining inventory refunded by the
     supplier. THAT REFUND IS NOT A NEW FEE LINE - it is a deduction of A4.05''s damaged/unsaleables type, and registering
@@ -9327,11 +9431,11 @@
     net, billed after 30 days. KeHE: fill 98 with a 3% fee on shorted value (A5.15), the same DC-discontinuation
     shape, quarterly DC item review. THE COUNT DERIVES, RESTATED 2026-09-14 ON A5.38''S UNITS (ruled). Each distributor''s
     units are its A5.38 dollars over A3.04''s price, split across A5.32''s DCs and over the SKUs it still carries,
-    in proportion to velocity. A catalogue drawn at A10.16''s sigma of 0.941 carries 18.85 SKU-DC pairs below the
+    in proportion to velocity. A catalogue drawn at A10.16''s sigma of 0.941 carries 15.91 SKU-DC pairs below the
     floor at its first review - a START-UP ARTIFACT: the distributors discontinued those pairs in the year before
     the window, and the window opens without them. IN THE WINDOW, with launches and A2.09''s decliners and A11.26''s
-    brand-side pruning (A11.21), 6.53 / 2.56 / 3.26 pairs are discontinued, 12.36 in all, summed unrounded, persistent
-    - a pair gone stays gone; 0.78 of them a seed belong to SKUs leaving the catalogue in the same quarter, and
+    brand-side pruning (A11.21), 5.72 / 1.76 / 2.32 pairs are discontinued, 9.81 in all, summed unrounded, persistent
+    - a pair gone stays gone; 0.57 of them a seed belong to SKUs leaving the catalogue in the same quarter, and
     the two levels are not summed. THE COUNT FELL WHEN A11.26 LANDED (2026-09-16): a size the brand discontinues
     takes its live pairs with it, so fewer pairs remain to fail the floor later, and more of the pairs that do go,
     go with their SKU. A11.26 IS NAMED HERE, NOT DEPENDED ON: this row feeds A11.21''s draw, which A11.26 acts inside,
@@ -9373,9 +9477,9 @@
     the row A on the strength of the mechanism would let the citation cover a practitioner number, which is the
     defect A9.14 records.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1006--unfi-and-kehe
-  owner_signed: '2026-11-30'
-  signed_figures: 38:6febd86e7cd9
-  signed_value: '2026-11-30|2023|2025|6|6|6|4|75|5|90|5|30|4|1|13|75|30|98|3|0.941|18.85|6.53|2.56|3.26|12.36|0.78|90'
+  owner_signed: '2026-12-03'
+  signed_figures: 38:f9bb5342aa67
+  signed_value: '2026-12-03|2023|2025|6|6|6|4|75|5|90|5|30|4|1|13|75|30|98|3|0.941|15.91|5.72|1.76|2.32|9.81|0.57|90'
   signed_rest: 12:8c01ad0dc16c
 - anchor_id: A10.07
   tier: B
@@ -9552,12 +9656,12 @@
     runs a recipe''s sizes as one campaign) is discontinued at the next planning cycle, every size with it. A10.06''s
     per-DC floor acts on the same SKUs, so the two are derived together, and a launch no national account carries
     is discontinued at the next cycle (A11.24). THE START-UP CULL IS RETIRED (ruled): a catalogue drawn on these
-    units carries 0.179 sizes in 0.129 recipes below the run floor at its first cycle; the brand culled them in
-    the year before the window, each culled size is redrawn in its slot - 0.19 redraws a window start - and none
-    is an in-window exit. IN-WINDOW CATALOGUE EXITS, derived in A11.21 and drawn per seed: 1.13
-    / 4.15 / 2.74 = 8.02 - 2022''s launches 0.36 / 0.08 / 0.05; the window''s launches 0.63 / 1.14 / 1.40; A2.09''s
-    at-risk SKUs 0.03 / 0.01 / 0.01 and fading SKUs 0.04 / 0.02 / 0.03; other mature sizes culled with their recipe
-    0.08 / 0.00 / 0.00; A11.26''s brand-side pruning 0.00 / 2.90 / 1.25; club packs 0.00 / 0.00 / 0.00. A11.26 IS WHAT MAKES THE MATURE CATALOGUE LEAVE AT ALL (2026-09-16): the run floor binds the recipe,
+    units carries 0.118 sizes in 0.084 recipes below the run floor at its first cycle; the brand culled them in
+    the year before the window, each culled size is redrawn in its slot - 0.12 redraws a window start - and none
+    is an in-window exit. IN-WINDOW CATALOGUE EXITS, derived in A11.21 and drawn per seed: 1.10
+    / 4.22 / 2.76 = 8.07 - 2022''s launches 0.36 / 0.08 / 0.06; the window''s launches 0.62 / 1.14 / 1.40; A2.09''s
+    at-risk SKUs 0.02 / 0.01 / 0.01 and fading SKUs 0.03 / 0.03 / 0.02; other mature sizes culled with their recipe
+    0.07 / 0.02 / 0.00; A11.26''s brand-side pruning 0.00 / 2.95 / 1.27; club packs 0.00 / 0.00 / 0.00. A11.26 IS WHAT MAKES THE MATURE CATALOGUE LEAVE AT ALL (2026-09-16): the run floor binds the recipe,
     so nothing here discontinued a declining size for the better part of a decade. R4''S GATE COUNTS THREE KINDS
     OF EXIT (owner, 2026-09-15, item 1): a launch that leaves through the floors or A11.24, a size the brand prunes
     at its planning cycle (A11.26), and A SIZE CULLED WITH ITS RECIPE - the criterion is a production run and a
@@ -9565,8 +9669,8 @@
     2): 2022''s 0.58 lost launches and A10.16''s 0.85 pre-period delists shape the window-start catalogue and are
     not window exits. The gate reads drawn exits per seed against the mechanism''s own 10th percentile, 5 (A11.21)
     - the first revision in which the pre-registered >=3 is met rather than failed. ACCOUNT-LEVEL - a SKU leaves
-    one shelf and keeps selling elsewhere: A10.16''s 12.05 floor delists, from its own draw with no launches; A10.18''s
-    rationalization cuts; and A10.06''s SKU-DC discontinuations, 6.53 / 2.56 / 3.26. Also in the window: 1 Whole
+    one shelf and keeps selling elsewhere: A10.16''s 12.07 floor delists, from its own draw with no launches; A10.18''s
+    rationalization cuts; and A10.06''s SKU-DC discontinuations, 5.72 / 1.76 / 2.32. Also in the window: 1 Whole
     Foods direct-to-UNFI migration (A5.38), 1 Costco not-renewed in December y3 (A10.05), 1 DISTRIBUTOR CONSOLIDATION
     - DPI ends 2023-12-31 on KeHE''s acquisition, registered as a consequence event on 2026-09-15 - and 0 account
     terminations, since none of the three is a partner lost on service. THE CONCURRENCY CAP covers retailer consequence
@@ -9603,9 +9707,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 50:08713b2ed435
-  signed_value: '2026-11-30|2|2,000|2|5,000|0.179|0.129|0.19|1.13|4.15|2.74|8.02|2022|0.36|0.08|0.05|0.63|1.14|1.40|0.03|0.01|0.01|0.04|0.02|0.03|0.08|0.00|0.00|0.00|2.90|1.25|0.00|0.00|0.00|1|2|2022|0.58|0.85|10|5|3|12.05|6.53|2.56|3.26|1|1|1|0'
+  owner_signed: '2026-12-03'
+  signed_figures: 50:847784d565f0
+  signed_value: '2026-12-03|2|2,000|2|5,000|0.118|0.084|0.12|1.10|4.22|2.76|8.07|2022|0.36|0.08|0.06|0.62|1.14|1.40|0.02|0.01|0.01|0.03|0.03|0.02|0.07|0.02|0.00|0.00|2.95|1.27|0.00|0.00|0.00|1|2|2022|0.58|0.85|10|5|3|12.07|5.72|1.76|2.32|1|1|1|0'
   signed_rest: 1:c2356069e9d1
   decision_ref: DECISIONS.md#A10.09
   plausibility_anchor: A11.20's branded launch survival, against which A11.21 prints the share of launches gone
@@ -9975,12 +10079,12 @@
   value: 'SKU-LEVEL VELOCITY DISPERSION - the catalogue multiplier, log-normal across the 39-SKU window-start catalogue
     (A2.01, restated), SIGMA = 0.941, READ FROM A7.03 rather than inferred, and pinned there by A5.28''s cadence
     read as a bound (#sigma-within-set). Read as a cap, the bound holds on the multiplier, 2.86 : 1, and not on
-    the in-house recipe volume the catalogue generates, 4.42 : 1 (A11.21); read as censored, as the rationale below
+    the in-house recipe volume the catalogue generates, 4.43 : 1 (A11.21); read as censored, as the rationale below
     reads cadence, it is a floor that volume does not breach. Which reading holds is with the owner. THE CATALOGUE-SIGMA
     / FACTOR SPLIT IS SIGNED ON PLAUSIBILITY, AND THE ALTERNATIVE IS PRINTED (owner, 2026-09-14, third rulings 2):
     with A5.28''s cap withdrawn, no registered row pins the split, so it is a decision - catalogue 0.941, the factor
-    solved. THE ALTERNATIVE IS CATALOGUE SIGMA 2.0 WITH NO FACTOR AT ALL: it spreads the carried sets 0.949 and
-    culls 8.7 sizes at the first draw against this reading''s 0.179 - which is why it is not taken. Its plausibility
+    solved. THE ALTERNATIVE IS CATALOGUE SIGMA 2.0 WITH NO FACTOR AT ALL: it spreads the carried sets 0.957 and
+    culls 8.2 sizes at the first draw against this reading''s 0.118 - which is why it is not taken. Its plausibility
     fails on its own terms as well: at 2.0 the 90th-percentile SKU sells 168 times the 10th and the top decile''s
     mean runs about 1,480 times the bottom decile''s, where 0.941 gives 11.2 and 28, and no specialty catalogue
     shows the former. A7.03 registers the distribution directly: a 2.97 u/s/w mean in y3 with a top quintile of
@@ -10002,13 +10106,13 @@
     group 11''s draw, so this row''s delists read an A11.21 output; the registry records the edge one way, into
     A11.21 (#sigma-within-set). WHAT DERIVES, seeded draw: a SKU''s velocity index at an account is the brand index
     times its velocity there over the mean of the set the account carries. Kroger authorized SKUs below A7.12''s
-    floor of 60 give 9.887 delists over the window; Walmart''s bottom quintile of the modular computes to index
+    floor of 60 give 9.894 delists over the window; Walmart''s bottom quintile of the modular computes to index
     29.1 at the door-SKU-week sigma of 0.941 derived from A7.03 - if the category carries that spread, which no row registers - and gives
-    2.162. TOTAL 12.049 FLOOR DELISTS. WALMART IS REMOVED AT THE FIRST RESET as A7.12 says, not the second (corrected
+    2.172. TOTAL 12.066 FLOOR DELISTS. WALMART IS REMOVED AT THE FIRST RESET as A7.12 says, not the second (corrected
     2026-09-16: the two-consecutive test had been run for both accounts, and group 11''s launch rules already read
     the quintile as one strike). THE PRE-PERIOD''S REVIEW IS SIMULATED (owner, 2026-09-15, item 4): 2022 is reviewed first, on y1''s index and counts. Its own delists, 0.00
     / 0.85 / 0.85 for Kroger, Walmart and both, fall OUTSIDE the window - not window exits, not R4''s (item 2) -
-    and the strikes it carries into y1 are 4.68 / 0.00 / 4.68. Before this, the window opened with every strike
+    and the strikes it carries into y1 are 4.69 / 0.00 / 4.69. Before this, the window opened with every strike
     count at zero and nothing could leave until the second in-window review. THE DRAW IS ITS OWN: it runs on the
     window-start catalogue with no launches, and no account floor feeds A10.09''s catalogue exits. THESE ARE ACCOUNT-LEVEL - a SKU leaving one shelf. They are not R4''s exit gate, which counts SKUs
     leaving the catalogue, derived in A10.09 and A11.21.'
@@ -10040,9 +10144,9 @@
     of 2026-09-14 the 0.941 is the spread within a carried set and an account factor carries the rest; the delists
     derive from that, and tuning sigma until a chosen count appeared would have been the retracted pattern.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1016--velocity-dispersion
-  owner_signed: '2026-11-30'
-  signed_figures: 72:e584a4e5c0ad
-  signed_value: '2026-11-30|39|0.941|2.86|1|4.42|1|2|0.941|2.0|0.949|8.7|0.179|2.0|90|168|10|1,480|0.941|11.2|28|2.97|6|10|0.2|8|0.55|0.3|0.8|10|2.86|1|38|41.5|45|0.446|0.482|0.517|0.941|0.55|0.30|0.702|0.57|11|0.70|10|0.76|0.79|0.82|0.82|0.44|0.79|11|60|9.887|29.1|0.941|2.162|12.049|11|4|2022|0.00|0.85|0.85|2|4.68|0.00|4.68'
+  owner_signed: '2026-12-03'
+  signed_figures: 72:e13f184d0891
+  signed_value: '2026-12-03|39|0.941|2.86|1|4.43|1|2|0.941|2.0|0.957|8.2|0.118|2.0|90|168|10|1,480|0.941|11.2|28|2.97|6|10|0.2|8|0.55|0.3|0.8|10|2.86|1|38|41.5|45|0.446|0.482|0.517|0.941|0.55|0.30|0.702|0.57|11|0.70|10|0.76|0.79|0.82|0.82|0.44|0.79|11|60|9.894|29.1|0.941|2.172|12.066|11|4|2022|0.00|0.85|0.85|2|4.69|0.00|4.69'
   signed_rest: 4:c4b7d5e9b6ad
 - anchor_id: A10.17
   tier: D
@@ -10107,7 +10211,7 @@
     account
   value: 'RATIONALIZATION, ONE-IN-ONE-OUT AT THE FORMAL-REVIEW ACCOUNTS - the ordinary exit, beneath which the velocity
     floor stays as the catastrophic layer. A new authorization at review takes a slot; the retailer frees one by
-    cutting the brand''s lowest-velocity-index authorized item unless the account''s net count grows. WHO TAKES
+    cutting the brand''s lowest-velocity-index authorized item, by dollar velocity in sauce units (DECISIONS#split-by-kind), unless the account''s net count grows. WHO TAKES
     A LAUNCH: it is pitched at every account''s next review and authorized at the top-k FORMAL-REVIEW accounts by
     A5.38 revenue rank, k = 3 owner-signed (band 2-4), with Whole Foods and UNFI one natural leg. So each of A7.09''s
     six launches after y1 goes to Walmart, Kroger and the WF/UNFI leg: 18 authorizations. CUTS = an account''s new
@@ -10123,7 +10227,7 @@
     is cut is A10.16''s forecast-ranked set measured on actual, so rationalization and the floor share one velocity
     distribution. IN A11.21''S DRAW the launches arrive at A7.09''s three a year from y1, and the cuts are 12.79
     over nine launches, 1.91 of them on launches; this row''s 14 counts the six after y1. THE LEVEL: these cuts
-    and A10.16''s 12.05 floor delists are ACCOUNT-level. R4''s exit gate counts SKUs leaving the catalogue, derived
+    and A10.16''s 12.07 floor delists are ACCOUNT-level. R4''s exit gate counts SKUs leaving the catalogue, derived
     in A10.09, and they are not added to it.'
   history: 'A10.18''s own decision_ref STILL STATED THE RETIRED 5 / 11 / 17 at 2-4 retailers a launch; it now carries a marker, because a dated entry takes markers and not edits. An earlier version of A10.18 netted all accounts'' growth (+7) against the launches and got 11 rationalization cuts - counting growth that frees no slot as though it offset one; the present total is 14.'
   source_url: null
@@ -10142,9 +10246,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 37:6b1dec6241ba
-  signed_value: '2026-11-30|3|2|4|18|3|1|3|1|2|2|3|1|3|0|2|3|3|0|3|1|3|2|15|14|4|5|5|18|3|2|1|12.79|1.91|14|12.05'
+  owner_signed: '2026-12-03'
+  signed_figures: 37:42df736a59e5
+  signed_value: '2026-12-03|3|2|4|18|3|1|3|1|2|2|3|1|3|0|2|3|3|0|3|1|3|2|15|14|4|5|5|18|3|2|1|12.79|1.91|14|12.07'
   signed_rest: 2:8afeca9cdcef
   decision_ref: DECISIONS.md#A10.18
   plausibility_anchor: A7.09's launch cadence and 2-4 retailers per launch; A7.26's registered net authorization
@@ -10391,7 +10495,8 @@
     product, so it cannot launch or exit, and A11.20''s survival curve never applies to it. The pack hierarchy A2.05
     and A2.06 carry - each to case, and each to inner to case - gains an `amazon_pack` flag on the listing, so R1''s
     ladder carries the equivalized unit the channel-conflict comparison divides by. NOT YET APPLIED TO GROUP 2:
-    those rows and their sourcing note gain the flag in group 2''s own edit. OWED: which UPCs are listed and which
+    those rows and their sourcing note gain the flag in group 2''s own edit. WHAT IS LISTED (owner, 2026-12-03, DECISIONS#amazon-assortment): Amazon lists no product whose lowest registered fee exceeds its
+    selling price, so the snack single, A2.03''s smallest size, is not listed. OWED: which other UPCs are listed and which
     carry a multipack, with A1.09''s size; whether any listing uses a variation parent; and the multipack''s own
     packaging weight - A11.31 reads 2.40 lb and 3.55 lb for the two packs against bare jar sums of 2.16 and 3.24,
     and the difference is the owner''s reading, not a registered quantity. It decides a weight band and so a fee.'
@@ -11310,7 +11415,7 @@
     the 258 unexplained against a list of 100-200 a year, the selection for those years unstated, and no IRI primary
     found. As a constant annual hazard it is 11.9% by the mean-age shortcut and 12.9% exactly at start-of-year ages,
     and 12.8% and 14.1% at mid-year ages. A11.21 prints its lifecycle against this row rather than solving to it,
-    and prints the draw''s mature hazard, 0.4 / 8.0 / 3.8% a year, against IRI''s - a hazard the brand''s own rationalization
+    and prints the draw''s mature hazard, 0.3 / 8.2 / 3.9% a year, against IRI''s - a hazard the brand''s own rationalization
     produces (A11.26) and the run floor never did.'
   source_url: https://doi.org/10.1080/08974438.2020.1795774
   source_date: '2021'
@@ -11409,9 +11514,9 @@
     holds on the multiplier, not on the volume it generates. With runs a year scaling as the square root of volume,
     the multiplier at 0.941 gives an A:C cadence of 2.86 : 1 and C items at 3.5 runs a year, inside A5.28''s 3-4,
     where a sigma of 2.0 would give 11.2 : 1 and 0.89 runs; A5.28''s midpoint, A 10 : C 3.5, reads as 0.941 and
-    its widest, A 12 : C 3, as 1.223. ON GENERATED IN-HOUSE RECIPE VOLUME the same rule gives 4.42 : 1 at 0.941
-    and C recipes at 2.3 runs a year, outside A5.28''s 3-4; A5.28''s widest is met at a catalogue sigma of 0.81
-    and its midpoint at 0.25, the factor held. That reads A5.28 as a cap; the package has read cadence as censored
+    its widest, A 12 : C 3, as 1.223. ON GENERATED IN-HOUSE RECIPE VOLUME the same rule gives 4.43 : 1 at 0.941
+    and C recipes at 2.3 runs a year, outside A5.28''s 3-4; A5.28''s widest is met at a catalogue sigma of 0.80
+    and its midpoint at 0.23, the factor held. That reads A5.28 as a cap; the package has read cadence as censored
     by the minimum run, the true spread at least as wide as cadence implies (DECISIONS#A10.16 and DECISIONS#A10.09-exits),
     and read that way A5.28 is a floor that generated volume does not breach. Both readings go back to the owner.
     WHAT DERIVES, over 6,000 seeded trials printed by scripts/group11_compliance.py, which reproduces group 10''s
@@ -11420,17 +11525,17 @@
     35% at 0.70 with the account factor held - against A11.20''s branded 29%, and inside the category''s 12-42%.
     A7.13 DERIVES AT 54% at the ninety-day check - Walmart 50, Kroger 67, Whole Foods 46 - and 60% of listings delisted
     or cut within two years; 2022''s launches, their 2022 quarters judged on the expected environment, give 53%
-    and 59%, and the window''s, on the draw, 55% and 60%. IN-WINDOW CATALOGUE EXITS 1.13 / 4.15 / 2.74 = 8.02: 2022''s
-    launches 0.36 / 0.08 / 0.05; the window''s launches 0.63 / 1.14 / 1.40; A2.09''s at-risk SKUs 0.03 / 0.01 /
-    0.01 and fading SKUs 0.04 / 0.02 / 0.03; other mature sizes culled with their recipe 0.08 / 0.00 / 0.00, 0.03
+    and 59%, and the window''s, on the draw, 55% and 60%. IN-WINDOW CATALOGUE EXITS 1.10 / 4.22 / 2.76 = 8.07: 2022''s
+    launches 0.36 / 0.08 / 0.06; the window''s launches 0.62 / 1.14 / 1.40; A2.09''s at-risk SKUs 0.02 / 0.01 /
+    0.01 and fading SKUs 0.03 / 0.03 / 0.02; other mature sizes culled with their recipe 0.07 / 0.02 / 0.00, 0.02
     of them beside a declining recipe-mate and none of them carried by a retailer in the quarter it left; A11.26''s
-    brand-side pruning 0.00 / 2.90 / 1.25; club packs 0.00 / 0.00 / 0.00; components are rounded. EVERY LAUNCH EXIT
+    brand-side pruning 0.00 / 2.95 / 1.27; club packs 0.00 / 0.00 / 0.00; components are rounded. EVERY LAUNCH EXIT
     comes through A11.24, 3.65 a seed, and none through the run floor or A11.26. 2022''s cohort loses 0.58 before
-    the window. R4: exits per seed have a 10th percentile of 5, a median of 8 and a mean of 8.02, so a seed passes
+    the window. R4: exits per seed have a 10th percentile of 5, a median of 8 and a mean of 8.07, so a seed passes
     at 5 or more. A1.10 DERIVES: A7.09''s launches and Costco''s two club packs, 3.00 / 3.00 / 5.00, less those
-    exits = net 1.87 / -1.15 / 2.26 SKUs a year, the catalogue shrinking in y2, the year A11.26''s first cycle clears
-    the standing tail. THE MATURE SET: its hazard in the draw is 0.4 / 8.0 / 3.8% a year against IRI''s 11.9-14.1%
-    (A11.20), and 0.40 / 0.15 / 0.26% with A11.26 off - A5.29''s floor binds the recipe, and a declining size''s
+    exits = net 1.90 / -1.22 / 2.24 SKUs a year, the catalogue shrinking in y2, the year A11.26''s first cycle clears
+    the standing tail. THE MATURE SET: its hazard in the draw is 0.3 / 8.2 / 3.9% a year against IRI''s 11.9-14.1%
+    (A11.20), and 0.31 / 0.17 / 0.19% with A11.26 off - A5.29''s floor binds the recipe, and a declining size''s
     recipe sells many times its two minimum runs, so A2.09''s decliners leave through the brand''s own rule rather
     than the floor. A10.18 COMPARED: its cuts in the draw are 12.79 over nine launches from y1, 1.91 of them on
     launches, against the 14 it registers for the six after y1; in the draw a launch cuts only when its account''s
@@ -11486,9 +11591,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 135:61c902856ff8
-  signed_value: '2026-11-30|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.70|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.42|1|0.941|2.3|3|4|0.81|0.25|6,000|10|33|6.75|32|0.50|35|0.70|29|12|42|54|50|67|46|60|2022|2022|53|59|55|60|1.13|4.15|2.74|8.02|2022|0.36|0.08|0.05|0.63|1.14|1.40|0.03|0.01|0.01|0.04|0.02|0.03|0.08|0.00|0.00|0.03|0.00|2.90|1.25|0.00|0.00|0.00|3.65|2022|0.58|10|5|8|8.02|5|3.00|3.00|5.00|1.87|-1.15|2.26|0.4|8.0|3.8|11.9|14.1|0.40|0.15|0.26|12.79|1.91|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1'
+  owner_signed: '2026-12-03'
+  signed_figures: 135:e44340687d00
+  signed_value: '2026-12-03|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.70|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.43|1|0.941|2.3|3|4|0.80|0.23|6,000|10|33|6.75|32|0.50|35|0.70|29|12|42|54|50|67|46|60|2022|2022|53|59|55|60|1.10|4.22|2.76|8.07|2022|0.36|0.08|0.06|0.62|1.14|1.40|0.02|0.01|0.01|0.03|0.03|0.02|0.07|0.02|0.00|0.02|0.00|2.95|1.27|0.00|0.00|0.00|3.65|2022|0.58|10|5|8|8.07|5|3.00|3.00|5.00|1.90|-1.22|2.24|0.3|8.2|3.9|11.9|14.1|0.31|0.17|0.19|12.79|1.91|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1'
   signed_rest: 3:f388ef617c66
   decision_ref: DECISIONS.md#A11.21
   plausibility_anchor: A11.20's branded catalogue survival, 71% at two years, and its category range; the lifecycle
@@ -11618,7 +11723,7 @@
     new products and 35-36% for improvements and market extensions. On a median-unbiased log-normal error, MAPE
     37% is sigma 0.44, 46% is 0.53, 53% is 0.59 and 60% is 0.65. So the band runs from just below new uses and markets
     to past new-to-the-world products; 0.60 sits at new category entries, and line extensions'' published error,
-    near 0.44, lies below the band. At 0.50 and 0.70 A11.21 prints 31.7% and 35.4% of launches gone by 24 months,
+    near 0.44, lies below the band. At 0.50 and 0.70 A11.21 prints 31.7% and 35.3% of launches gone by 24 months,
     the account factor held. OWED: which kind of launch A7.09''s launches are.'
   source_url: null
   source_date: null
@@ -11657,9 +11762,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 54:1ef83245e978
-  signed_value: '2026-11-30|40|0.60|0.50|0.70|29|0.60|54|43|66|50|40|60|0.47|0.65|40|60|2026|2014|2015|63|54|47|40|2002|58|17|2017|64|35|36|37|0.44|46|0.53|53|0.59|60|0.65|0.60|0.44|0.50|0.70|31.7|35.4|24'
+  owner_signed: '2026-12-03'
+  signed_figures: 54:edc9ec4432c3
+  signed_value: '2026-12-03|40|0.60|0.50|0.70|29|0.60|54|43|66|50|40|60|0.47|0.65|40|60|2026|2014|2015|63|54|47|40|2002|58|17|2017|64|35|36|37|0.44|46|0.53|53|0.59|60|0.65|0.60|0.44|0.50|0.70|31.7|35.3|24'
   signed_rest: 9:dbb40678d09f
   decision_ref: DECISIONS.md#A11.21-second-rulings
   plausibility_anchor: 'Kahn''s survey (Journal of Product Innovation Management, 2002), by type as his 2014 and
@@ -11824,10 +11929,10 @@
   unit: ratio
   denominator: median catalogue velocity of the live non-club sizes, in the same quarter
   value: 'THE BRAND PRUNES ITS OWN CATALOGUE AT THE ANNUAL PLANNING CYCLE (owner, 2026-09-14, third rulings 4):
-    discontinue a size below 25% OF MEDIAN CATALOGUE VELOCITY in 2 consecutive quarters that NO NATIONAL ACCOUNT
+    discontinue a size below 25% OF MEDIAN CATALOGUE VELOCITY (dollar velocity in sauce units, DECISIONS#split-by-kind) in 2 consecutive quarters that NO NATIONAL ACCOUNT
     AUTHORIZES. Mature pruning is the brand''s decision, not the run floor''s: at A2.09''s fading rate the ruling''s
     own arithmetic put a size at the draw''s y1 mean almost nine years from A5.29''s floor, and the run floor binds
-    the RECIPE, so a declining size survives beside a recipe-mate in a recipe selling a median 14.8 times its two
+    the RECIPE, so a declining size survives beside a recipe-mate in a recipe selling a median 14.6 times its two
     minimum runs. Brands cut on contribution and complexity long before that. THE THRESHOLD IS OWNER-SIGNED AND
     SET LOW, because a poorly managed brand keeps zombies; the count derives and is printed, and a count near zero
     is the finding, not a reason to move the threshold. FOUR READINGS CONFIRMED with the ruling: velocity is the
@@ -11836,19 +11941,19 @@
     is A11.24''s three launch accounts, where A11.19''s resets also count Sprouts and Costco; and the rule first
     applies at y2''s cycle, the first with two in-window quarters behind it. WHICH TWO QUARTERS IS A READING - the
     two the cycle has behind it, t-1 and t-2, each measured before that year''s fill and that quarter''s launch.
-    WHAT DERIVES, at 6,000 trials: 4.15 sizes over the window, 0.00 / 2.90 / 1.25 by year - other mature 2.59, A2.09
-    at-risk 0.70, fading 0.86, launches 0.00, since a launch no national account carries already exits through A11.24.
+    WHAT DERIVES, at 6,000 trials: 4.22 sizes over the window, 0.00 / 2.95 / 1.27 by year - other mature 2.64, A2.09
+    at-risk 0.72, fading 0.87, launches 0.00, since a launch no national account carries already exits through A11.24.
     Only 0.04% of them were carried at an account with a set in the quarter they went: these are zombies living
     on distributor and DTC volume. THE RULE DOES NOT MOVE THE ACCOUNT FACTOR - pruned sizes sit in no formal-review
     account''s set, so the y3 sets spread 0.70 either way and A11.21''s factor, A7.13''s shares and the 24-month
     share are unchanged to every published decimal (measured 2026-09-16). What it moves is exits, SKU-DC pairs and
-    the mature hazard: with the rule the draw''s hazard is 0.40 / 8.05 / 3.84% a year, and with the rule off the
-    draw gives 3.94 exits over the window, 1.13 / 1.27 / 1.55 a year, with R4''s pass mark there at 2 against a
+    the mature hazard: with the rule the draw''s hazard is 0.31 / 8.23 / 3.90% a year, and with the rule off the
+    draw gives 3.89 exits over the window, 1.10 / 1.28 / 1.52 a year, with R4''s pass mark there at 2 against a
     median of 4. See A10.09, A11.21 and A1.10. TWO REGISTERED READINGS THE RULE RECONCILES, neither of them its
     input. A2.01 reads the live catalogue as 39 sizes at window start: with the rule off the draw inflates it to
-    39.00 / 40.87 / 42.60 non-club sizes at each year''s start, ending the window at 44.06, because launches arrive
-    at three a year and almost nothing mature leaves. With it the draw gives 39.00 / 40.87 / 39.72, ending at 39.98.
-    The second is the hazard above: without the rule it is 0.40 / 0.15 / 0.26% a year, which the owner flagged against
+    39.00 / 40.90 / 42.63 non-club sizes at each year''s start, ending the window at 44.11, because launches arrive
+    at three a year and almost nothing mature leaves. With it the draw gives 39.00 / 40.90 / 39.69, ending at 39.93.
+    The second is the hazard above: without the rule it is 0.31 / 0.17 / 0.19% a year, which the owner flagged against
     the 5-8% expected when A2.09''s decline rates were signed.'
   source_url: null
   source_date: null
@@ -11864,9 +11969,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 41:c18212db572a
-  signed_value: '2026-11-30|4|25|2|14.8|1|2|6,000|4.15|0.00|2.90|1.25|2.59|0.70|0.86|0.00|0.04|0.70|24|0.40|8.05|3.84|3.94|1.13|1.27|1.55|2|4|39|39.00|40.87|42.60|44.06|39.00|40.87|39.72|39.98|0.40|0.15|0.26|5|8'
+  owner_signed: '2026-12-03'
+  signed_figures: 41:6db48d3bdcf9
+  signed_value: '2026-12-03|4|25|2|14.6|1|2|6,000|4.22|0.00|2.95|1.27|2.64|0.72|0.87|0.00|0.04|0.70|24|0.31|8.23|3.90|3.89|1.10|1.28|1.52|2|4|39|39.00|40.90|42.63|44.11|39.00|40.90|39.69|39.93|0.31|0.17|0.19|5|8'
   signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A11.26
   plausibility_anchor: No published rationalization threshold for a specialty food brand was found, and the ruling

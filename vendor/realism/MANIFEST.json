@@ -1,21 +1,21 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "b0e74b2742e287107c166ef33b28ffad9289f63b41d570b4db22b89ae942565b",
-    "check_anchors.py": "c39da6c47b9933fd6c0cff46451ce3e7d2be037e43e8d641805423ad9ff0a2d1",
-    "group10_floors.py": "b17e87bece83a415ff6e26648ea8c0f9796d99eb1f8a92cd8477a8af00ec0ec1",
-    "group11_compliance.py": "e022469f0b44f431c295aba919f4c8a0dff15f89b4c58510373892aefbced2c5",
+    "anchors.yml": "76b54c6a834860f173309c07b0f0211df7a2ebc4a014ee06e23369c7b2d50bf6",
+    "check_anchors.py": "311851c41659dff238614039c876d09a903561d2680d9fadb3b70fa0b09f1a8e",
+    "group10_floors.py": "3a8782640c1a704051c4bf959b44e45e5f2947760aa7eb67d41513a9cb68a0e8",
+    "group11_compliance.py": "059dc9db01e049a00166a2e5c99f23179b0c821d573d548721256a78d5f99e7a",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "cc86ac217bb89a369f47bc6074ccfcd41519735f3a1010965e0cb71d1e2d3593",
-    "outputs.json": "820b36e8094df54d8e0893a62a6cfd2bccdb800bd4d08d67132baa9f705c062a",
+    "outputs.json": "bba9a92b1af3bd1088a646f557012c940a652509bf17f28885dc562263b5355b",
     "unit_status.json": "92a7d0a3344d4ceeff49f593faced5cd8bfac637bc8d34f0abdcb58d624e54ff"
   },
-  "memo_sha256": "6cf0d47737b6e424ab2628e018a915c2d625ca4d40760b58459db4fee058cebc",
+  "memo_sha256": "72cda2e4f74692485ca6d0ec2d4230427dcf4334b205d0dd3983e5753ffdf686",
   "pinned_trial": {
-    "digest": "334d15e3b2441aa3f0824bb55f75cc7e6efc1fd31d893c5cef71335d82f5e2ee",
+    "digest": "65c7d4eb58646bfc5fa7fa326a225eee37765bf90f97135d48a21405a977fb3c",
     "index": 0
   },
-  "spec_commit": "7fbb4e93a5a8d8d4b9353f10f849ee0dee27b335",
+  "spec_commit": "866f965ce56587606d0e607cc641b2fb4fd33b34",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -180,12 +180,12 @@
         "name": "no generator constant is published only by a row's history"
       },
       {
-        "findings": 21,
+        "findings": 24,
         "level": "INFO",
         "name": "generator constants exempt from the mirror, each with its reason"
       },
       {
-        "findings": 31,
+        "findings": 32,
         "level": "INFO",
         "name": "generator constants (or elements) computed from other values: the figure checks cover them, this check covers what is typed"
       },
@@ -243,6 +243,11 @@
         "findings": 0,
         "level": "BLOCK",
         "name": "the door plan is the minimum that clears A5.28's floor"
+      },
+      {
+        "findings": 0,
+        "level": "BLOCK",
+        "name": "A3.30's price list holds every price rule"
       },
       {
         "findings": 0,
@@ -305,7 +310,7 @@
         "name": "slotting stays outside A4.05's types and A4.01's and A4.14's rates"
       },
       {
-        "findings": 1189,
+        "findings": 1186,
         "level": "INFO",
         "name": "figures printed past the print rule's precision (DECISIONS#print-rule)"
       },

@@ -895,6 +895,43 @@ def test_a_rate():
                 fail_pct=100.0 * (len(sets) - spans) / len(sets))
 
 
+# A3.30's price list at the natural list (owner-signed 2026-12-03): each line's small and large size, in $ as signed.
+A330_LIST = {"sauce": ("5.00", "6.75"), "condiment jar": ("4.35", "7.10"), "condiment tub": ("4.60", "7.35"),
+             "oil": ("5.75", "10.30"), "honey": ("5.50", "9.90"), "maple": ("6.00", "8.10"), "spice": ("3.95",),
+             "dried": ("3.95", "7.10"), "snack": ("1.24", "6.75")}
+A205_PACK = {"snack": (72, 8)}        # A2.05: units in a case, small then large; every other line packs 12 then 6
+A330_CLUB = {"sauce": "11.30", "condiment jar": "11.90", "oil": "17.24", "snack": "11.30"}   # A3.30's club packs
+_SLOT_LIST = [(kind, j, mode) for kind, sizes, mode in RECIPES for j in range(sizes)]        # beside SIZE_SLOTS
+# The split (owner, 2026-12-03): commercial rules read sauce units, physical rules read real units at each size's own
+# price and case. A unit of sauce dollars is this many real units of the slot's size: $5.00 over the size's list.
+SLOT_UNITS = [float(Fraction(A330_LIST["sauce"][0]) / Fraction(A330_LIST[k][j])) for k, j, _ in _SLOT_LIST]
+SLOT_PACK = [float(A205_PACK.get(k, (12, 6))[j]) for k, j, _ in _SLOT_LIST]
+# A launch has no line, so it reads its production mode's average size (signed with A3.30).
+MODE_UNITS = dict((md, sum(u for u, s in zip(SLOT_UNITS, _SLOT_LIST) if s[2] == md)
+                   / sum(s[2] == md for s in _SLOT_LIST)) for md in ("in", "co"))
+MODE_CASES = dict((md, sum(u * 12 / p for u, p, s in zip(SLOT_UNITS, SLOT_PACK, _SLOT_LIST) if s[2] == md)
+                   / sum(s[2] == md for s in _SLOT_LIST)) for md in ("in", "co"))   # mirror-exempt: the 12 is CASE_UNITS
+CLUB_UNITS = [float(Fraction(A330_CLUB["sauce"]) / Fraction(A330_CLUB[RECIPES[r][0]])) for r in CLUB_RECIPE]
+
+
+def unit_rate(state, i):
+    """Real units of size i per sauce unit."""
+    return SLOT_UNITS[state["slot"][i]] if i in state["slot"] else MODE_UNITS[state["mode"][i]]
+
+
+def case_rate(state, i):
+    """Real cases of size i, in sauce cases of 12."""
+    if i in state["slot"]:
+        k = state["slot"][i]
+        return SLOT_UNITS[k] * 12 / SLOT_PACK[k]
+    return MODE_CASES[state["mode"][i]]
+
+
+def real_units(state, vol):
+    """The physical count behind a sauce-unit volume."""
+    return dict((i, v * unit_rate(state, i)) for i, v in vol.items())
+
+
 RUN_FLOOR = {"in": 2 * 2000, "co": 2 * 5000}   # A5.29, two minimum economic runs a year, per recipe
 # A7.04's AUTHORIZED doors carrying the brand -- ONE transcription (there were two, RETAIL_DOORS and A704_DOORS,
 # with nothing comparing them). GROWN 2026-09-22 (owner, the level ruling, DECISIONS#A7.04-door-plan): the dollars
@@ -991,7 +1028,7 @@ def dc_floor(state, y, e, exempt=()):
         for i in carried:
             if i in exempt:
                 continue
-            if per_dc * e[i] / s / 52.0 / CASE_UNITS < VIABILITY_CASES:
+            if per_dc * e[i] / s / 52.0 / CASE_UNITS * case_rate(state, i) < VIABILITY_CASES:
                 state["dead"].add((d, i))
                 lost += dcs(d, y)
     return lost
@@ -1032,6 +1069,7 @@ def recipe_cull(state, vol, exempt=()):
     by = {}
     for i in state["live"]:
         by.setdefault(state["recipe"][i], []).append(i)
+    vol = real_units(state, vol)          # A5.29 counts physical units
     out = []
     for ids in by.values():
         if any(i in exempt for i in ids):
@@ -1077,17 +1115,19 @@ def window_start(trial, sigma=None, pre=None, acct=None):
     def draw():
         return (rng.lognormvariate(-sigma * sigma / 2, sigma), [rng.gauss(0, 1) for _ in range(3)],
                 account_factors(rng_eps, acct))
-    state = dict(m={}, noise={}, eps={}, mode={}, recipe={}, live=set(range(n)), dead=set(),
+    state = dict(slot={}, m={}, noise={}, eps={}, mode={}, recipe={}, live=set(range(n)), dead=set(),
                  launches=set(p["id"] for p in pre),
                  auth=dict((a, set()) for a in SET_ACCOUNTS),
                  gone=dict((a, set(p["id"] for p in pre if a in p.get("gone", ()))) for a in SET_ACCOUNTS))
     for i, k in enumerate(slots):
         state["m"][i], state["noise"][i], state["eps"][i] = draw()
         state["recipe"][i], state["mode"][i] = SIZE_SLOTS[k]
+        state["slot"][i] = k
     for p, k in zip(pre, taken):
         for key in ("m", "noise", "eps"):
             state[key][p["id"]] = p[key]
         state["recipe"][p["id"]], state["mode"][p["id"]] = SIZE_SLOTS[k]
+        state["slot"][p["id"]] = k
         state["live"].add(p["id"])
     startup, redraws = None, 0
     while True:
@@ -1107,6 +1147,8 @@ def window_start(trial, sigma=None, pre=None, acct=None):
         redraws += len(cull)
         if redraws > 10000:
             raise RuntimeError("window start did not clear the run floor")
+    rng = trial_rng(trial, "club")        # the clubs draw on a stream of their own (owner, 2026-12-03): on the
+    # catalogue's, a start-up redraw moved what Costco accepted (DECISIONS#club-stream)
     cm = [rng.lognormvariate(-sigma * sigma / 2, sigma) for _ in range(len(CLUB_DESIGN_MODE))]
     cfc = [cm[j] * math.exp(rng.gauss(0, SF[2])) for j in range(len(cm))]
     state.update(redraws=redraws, club_m=cm, club_fc=cfc)
@@ -1209,11 +1251,11 @@ def club_exits(state):
     _, costco_units = costco_annual_units()
     accepted = sorted(range(len(state["club_m"])), key=lambda j: -state["club_fc"][j])[:CLUB_ACCEPTED]
     share = sum(state["club_m"][j] for j in accepted)
-    vol = state.get("vol", {})
+    vol = real_units(state, state.get("vol", {}))
     out = 0
     for j in accepted:
         mates = sum(vol.get(i, 0.0) for i in state["live"] if state["recipe"][i] == CLUB_RECIPE[j])
-        out += costco_units * state["club_m"][j] / share + mates < RUN_FLOOR[CLUB_DESIGN_MODE[j]]
+        out += costco_units * state["club_m"][j] / share * CLUB_UNITS[j] + mates < RUN_FLOOR[CLUB_DESIGN_MODE[j]]
     return out
 
 
@@ -1514,6 +1556,120 @@ def tolerance_window(tol=None):
     while hi < 10 and pattern((hi + min(e for e in edges if e > hi)) / 2) == here:
         hi = min(e for e in edges if e > hi)
     return float(lo), float(hi)
+
+
+# ---------------------------------------------------------------- A3.30's price list, checked
+A203_SIZE = {"sauce": (12, 18), "condiment jar": (9, 16), "condiment tub": (9, 16), "oil": (8.5, 16.9),
+             "honey": (12, 24), "maple": (8, 12), "spice": (2.5,), "dried": (12, 24), "snack": (1.4, 8.4)}
+                                      # A2.03, oz or fl oz; mirror-exempt: A203_SIZE['snack'][1] -- six of the 1.4 oz
+A203_CLUB = {"sauce": 36, "condiment jar": 32, "oil": 33.8, "snack": 16.8}
+                                      # mirror-exempt: A203_CLUB -- A2.03's club sizes multiplied out
+A330_RANGE = {"condiment jar": (5.99, 9.99), "condiment tub": (5.99, 9.99), "oil": (8.99, 16.99),
+              "honey": (7.99, 13.99), "maple": (8.99, 14.99), "spice": (4.99, 8.99), "dried": (4.49, 7.99),
+              "snack": (1.99, 3.49)}  # A3.30: believable Whole Foods shelf $ for the small size, Tier B, no source
+A331_RANGE = {"condiment jar": (9.99, 15.99), "condiment tub": (9.99, 15.99), "oil": (14.99, 26.99),
+              "honey": (12.99, 22.99), "maple": (11.99, 19.99), "dried": (8.99, 14.99),
+              "snack": (8.99, 14.99)}  # A3.31: the same for the large size
+A331_STEP = (0.08, 0.11)              # A3.31: A3.27's "~10%" per-ounce step, read as a band
+# A3.04: each banner against the natural list
+A304_MULT = dict((b, _q(G.PRICE[b]) / _q(G.PRICE["WF"])) for b in ("WF", "Sprouts", "Kroger", "Regional", "Walmart"))
+A330_LOW = 2.00                       # A3.30: below this list a shelf may end in 9 cents at any ten-cent step
+
+
+def _cent(x):
+    return Fraction(int(x * 100 + Fraction(1, 2)), 100)
+
+
+def price_list():
+    """A3.30's sizes, each with its list, cost and year-3 shelf by banner; exact rationals.
+
+    Cost: the sauce's cost share at the same size step, except oil, whose oil is A9.16's 2025 price and whose
+    packaging and conversion are A3.01's layers."""
+    layers = [_q(2.10) * _q(x) for x in (0.33, 0.22)]           # mirror-exempt: A3.01's 33% and 22% of 2.10
+    uplift = _q(G.COST_12) / _q(G.COST_MANUFACTURED)
+    share = (_q(G.COST_12) / Fraction(A330_LIST["sauce"][0]), _q(G.COST_18) / Fraction(A330_LIST["sauce"][1]))
+    out = []
+    for kind, prices in A330_LIST.items():
+        for j, p in enumerate(prices):
+            lst, oz = Fraction(p), _q(A203_SIZE[kind][j])
+            if kind == "oil":
+                fill = oz * _q(29.5735) * _q(0.916) / 1000000 * G.A916_SERIES["olive"][3]
+                cost = (fill + sum(layers) * (_q(G.COST_18) / _q(G.COST_12) if j else 1)) * uplift
+            else:
+                cost = share[j] * lst
+            shelf = {}
+            for b, m in A304_MULT.items():
+                c = _cent(lst * m)
+                lad = ([Fraction(i * 10 + 9, 100) for i in range(60)] if lst < _q(A330_LOW) else _ladder(b))
+                q = min(x for x in lad if x >= c / (1 - _q(A325_TARGET[b]) / 100))
+                shelf[b] = (q, _margin(q, c))
+            out.append(dict(kind=kind, j=j, list=lst, oz=oz, cost=cost, shelf=shelf))
+    return out
+
+
+def club_list():
+    """A3.30's club packs: price, cost, Costco's shelf and margin, per ounce against the line's own sizes."""
+    rows = dict(((r["kind"], r["j"]), r) for r in price_list())
+    out = []
+    for kind, p in A330_CLUB.items():
+        big, price = rows[(kind, len(A330_LIST[kind]) - 1)], Fraction(p)
+        cost = 2 * big["cost"]
+        q = min(x for x in _ladder("Costco") if x >= price / (1 - _q(A325_TARGET["Costco"]) / 100))
+        oz = _q(A203_CLUB[kind])
+        out.append(dict(kind=kind, price=price, cost=cost, shelf=q, margin=_margin(q, price), oz=oz,
+                        per_oz=price / oz, list_per_oz=big["list"] / big["oz"], shelf_per_oz=q / oz,
+                        grocery_per_oz=min(s[0] / r["oz"] for (k, _), r in rows.items() if k == kind
+                                           for s in r["shelf"].values())))
+    return out
+
+
+def amazon_unlisted():
+    """A11.03's rule (owner, 2026-12-03): Amazon lists no product whose lowest registered fee exceeds its selling
+    price. The fee is A11.31's lowest; the price is the natural shelf, A3.08's MSRP. Returns the sizes left out."""
+    fee = min(_q(v) for k, v in G.FBA_2025.items() if not k.endswith("over_3lb"))
+    return [(r["kind"], float(r["oz"])) for r in price_list() if r["shelf"]["WF"][0] < fee]
+
+
+def price_mix_share():
+    """The unweighted mean cost share over the 39 sizes, at the natural list, and sauce's alone."""
+    rows = dict(((r["kind"], r["j"]), r["cost"] / r["list"]) for r in price_list())
+    return (sum(rows[(k, j)] for k, j, _ in _SLOT_LIST) / len(_SLOT_LIST),
+            (rows[("sauce", 0)] + rows[("sauce", 1)]) / 2)
+
+
+def price_failures():
+    """Every A3.30 price rule that does not hold, as a message; empty when all do. The gate blocks on any."""
+    bad = []
+    rows = price_list()
+    for r in rows:
+        name = "%s %s oz" % (r["kind"], float(r["oz"]))
+        for b, (q, m) in r["shelf"].items():
+            if m > _q(A306_CEILING[b]):
+                bad.append("%s: %s margin %.2f is over A3.06's %s" % (name, b, m, A306_CEILING[b]))
+        if r["kind"] != "sauce":
+            lo, hi = (A331_RANGE if r["j"] else A330_RANGE)[r["kind"]]
+            if not _q(lo) <= r["shelf"]["WF"][0] <= _q(hi):
+                bad.append("%s: shelf %.2f is outside %s-%s" % (name, r["shelf"]["WF"][0], lo, hi))
+        low = min(_q(G.PRICE[d]) for d in DISTRIBUTORS) / _q(G.PRICE["WF"]) * r["list"]
+        if r["cost"] >= low:
+            bad.append("%s: cost %.2f is not below the lowest distributor price %.2f" % (name, r["cost"], low))
+    for kind, prices in A330_LIST.items():
+        if len(prices) == 2:
+            a, b = [_q(z) for z in A203_SIZE[kind]]
+            step = float(1 - (Fraction(prices[1]) / b) / (Fraction(prices[0]) / a))
+            if not A331_STEP[0] <= step <= A331_STEP[1]:
+                bad.append("%s: the per-ounce step is %.1f%%, outside A3.27's 8-11%%" % (kind, step * 100))
+    for c in club_list():
+        if c["margin"] > _q(A306_CEILING["Costco"]):
+            bad.append("%s club: margin %.2f is over A3.06's %s" % (c["kind"], c["margin"], A306_CEILING["Costco"]))
+        if c["shelf_per_oz"] >= c["grocery_per_oz"] or c["per_oz"] >= c["list_per_oz"]:
+            bad.append("%s club is not the cheapest per ounce (A3.07)" % c["kind"])
+    mix, sauce = price_mix_share()
+    for ch, p in G.PRICE.items():
+        a, b = (float(x * 100 * _q(G.PRICE["WF"]) / _q(p)) for x in (mix, _q(G.COST_12) / _q(G.PRICE["WF"])))
+        if round(a) != round(b):
+            bad.append("%s: the list's cost share prints %d, A3.02's %d" % (ch, round(a), round(b)))
+    return bad
 
 
 def coverage_sensitivity(shares=(0.5, 0.7)):
