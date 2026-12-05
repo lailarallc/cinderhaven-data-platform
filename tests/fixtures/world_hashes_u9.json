@@ -1,6 +1,6 @@
 {
- "platform": "0005dee",
- "proof": "DECISIONS 2026-12-04, U9 re-records seed 0's baseline in the commit that moves the world",
+ "platform": "0005dee+5(a)",
+ "proof": "DECISIONS 2026-12-04 and 2026-12-05: U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -88,7 +88,7 @@
    "rows": 1970
   },
   "raw.distributor_disputes": {
-   "hash": "976037644f74a5e66fa6127d34ee51e6",
+   "hash": "caa2ff0d565b40398d3c59fac6309fe8",
    "rows": 764
   },
   "raw.distributor_order_lines": {
@@ -172,7 +172,7 @@
    "rows": 22912
   },
   "raw.retailer_disputes": {
-   "hash": "7831e35eacac98bced713ce5bd6c2405",
+   "hash": "1da12edf2482f7f66351f4b3b061446b",
    "rows": 5247
   },
   "raw.retailer_edi_requirements": {

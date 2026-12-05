@@ -452,12 +452,12 @@ EVIDENCE_OUTCOME_WEIGHTS = {
     "moderate": {"won": 0.15, "partial": 0.25, "lost": 0.40, "pending": 0.20},
     "weak":     {"won": 0.05, "partial": 0.15, "lost": 0.55, "pending": 0.25},
 }
-# Partial outcomes recover a uniform fraction of the deduction
-# (midpoints 0.57 / 0.48 / 0.53 per the design's effective-rate math)
+# Partial outcomes recover a uniform fraction of the deduction: A6.20's 40-60%,
+# every tier (spec ruling 5(a), owner 2026-11-17; U9)
 PARTIAL_RECOVERY_RANGE = {
-    "strong":   (0.40, 0.74),
-    "moderate": (0.28, 0.68),
-    "weak":     (0.33, 0.73),
+    "strong":   (0.40, 0.60),
+    "moderate": (0.40, 0.60),
+    "weak":     (0.40, 0.60),
 }
 # Design §2.5 — evidence factor thresholds (weakest link sets the tier)
 EVIDENCE_DQ_STRONG_MIN = 75       # data quality score at/above -> strong factor
@@ -1041,6 +1041,7 @@ COVERAGE_KEYS = {
 
     # ---- keyed ----
     "seed_config.EVIDENCE_OUTCOME_WEIGHTS": {"key": "A4.07"},
+    "seed_config.PARTIAL_RECOVERY_RANGE": {"key": "A6.20"},
 
     # ---- owed: U9, catalogue, velocity driver, price waterfall (origin-R1, R5, R2) ----
     "seed_config.PRODUCT_LINES": {"owed": "U9", "why": "the catalogue: SKUs, prices, case packs"},
@@ -1051,7 +1052,6 @@ COVERAGE_KEYS = {
     "seed_config.TRADE_SPEND_PCT": {"owed": "U9", "why": "the price waterfall's trade rates"},
     "seed_config.ARCHETYPE_DISTRIBUTION": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
     "seed_config.ARCHETYPE_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
-    "seed_config.PARTIAL_RECOVERY_RANGE": {"owed": "U9", "why": "dispute recovery draws; U9 re-streams EVIDENCE_SEED"},
     "seed_scan_data._BORDERLINE_TARGETS": {"owed": "U9", "why": "scan velocity targets on the new catalogue"},
     "seed_void_patterns.NEVER_SCATTER_MIN_STORES": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
     "seed_void_patterns.NEVER_SCATTER_MAX_STORES": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},

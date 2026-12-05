@@ -340,11 +340,13 @@ def test_the_pre_u9_baseline_is_the_u2_baseline_plus_u8s_columns_and_empty_table
 #: The tables U9 moves on seed 0, against the pre-U9 baseline (DECISIONS 2026-12-04): costing only, every one named.
 U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "costing.fct_lot_balances",
             "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
-            "costing.fct_supplier_invoices"}
+            "costing.fct_supplier_invoices",
+            # 5(a): partials recover A6.20's 40-60%; the same rows, their recovered dollars only
+            "raw.distributor_disputes", "raw.retailer_disputes"}
 
 
 def test_u9s_baseline_moves_only_the_tables_it_names():
-    """Same 76 tables; the seven named costing tables moved, every raw, copack and voidfinder table byte-identical."""
+    """Same 76 tables; the seven costing tables and 5(a)'s two dispute tables moved, every other table identical."""
     fx = seed_runs.ROOT / "tests" / "fixtures"
     old = json.loads((fx / "world_hashes_before_u9.json").read_text())["tables"]
     new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
