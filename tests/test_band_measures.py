@@ -62,13 +62,28 @@ def test_the_spread_reports_the_observed_range_and_the_seeds_out_of_band():
 
 
 def test_the_seed_band_is_the_rule_worked_by_hand():
-    # mean 2, sd 1, n 3; 30 seeds: z = 3.14395, half = z * sqrt(4/3)
-    lo, hi = band_measures.seed_band([1.0, 2.0, 3.0], 30)
-    assert abs(hi - 2 - 3.14395 * (4 / 3) ** 0.5) < 1e-3 and abs(lo + hi - 4) < 1e-4
-    assert band_measures.seed_band([1.0, 2.0, 3.0], 60)[1] > hi
+    # centre 0.5 from the registry; values 1, 2, 3 have sd 1: half = 1.96
+    assert band_measures.seed_band(0.5, [1.0, 2.0, 3.0]) == (round(0.5 - 1.96, 5), round(0.5 + 1.96, 5))
 
 
-@pytest.mark.parametrize("name", sorted(band_measures.SEED_VALUES["values"]))
+def test_the_recovery_centre_is_a4_07_and_a6_20s_and_never_the_runs_mean():
+    centres = band_measures.registry_centre("dispute_recovery_rate")
+    assert centres == {"strong": 0.625, "moderate": 0.275, "weak": 0.125}  # won + partial x 50%, pending at 0
+    for tier, by_seed in band_measures.SEED_VALUES["values"]["dispute_recovery_rate"].items():
+        lo, hi = band_measures.restated("dispute_recovery_rate")[tier]
+        assert abs((lo + hi) / 2 - centres[tier]) < 1e-5
+        assert abs((lo + hi) / 2 - sum(by_seed.values()) / len(by_seed)) > 1e-5, tier
+
+
+def test_a_measure_with_no_registered_centre_has_none():
+    with pytest.raises(KeyError, match="no registry centre"):
+        band_measures.registry_centre("supplier_fees_vs_goods")
+
+
+BANDED = sorted(set(band_measures.SEED_VALUES["values"]) | set(band_measures.SANITY_BOUNDS))
+
+
+@pytest.mark.parametrize("name", BANDED)
 def test_the_band_a_test_types_is_the_rules(name):
     text = (ROOT / band_measures.MEASURES[name][0]).read_text(encoding="utf-8")
     for key, (lo, hi) in band_measures.restated(name).items():
@@ -76,11 +91,14 @@ def test_the_band_a_test_types_is_the_rules(name):
         assert want in text, f"{name}[{key}]: the test does not hold {want}"
 
 
-@pytest.mark.parametrize("name", sorted(band_measures.SEED_VALUES["values"]))
-def test_every_measured_seed_is_inside_the_restated_band_and_a_wider_value_is_not(name):
-    for key, by_seed in band_measures.SEED_VALUES["values"][name].items():
-        lo, hi = band_measures.restated(name)[key]
-        assert {s: v for s, v in by_seed.items() if not lo <= v <= hi} == {}
+def test_the_recovery_test_records_a_seeds_miss_and_never_fails_the_build():
+    text = (ROOT / band_measures.MEASURES["dispute_recovery_rate"][0]).read_text(encoding="utf-8")
+    assert text.lstrip().startswith("{{ config(severity='warn') }}")
+
+
+@pytest.mark.parametrize("name", BANDED)
+def test_a_value_just_outside_a_band_is_out(name):
+    for key, (lo, hi) in band_measures.restated(name).items():
         for moved in (lo - 1e-4, hi + 1e-4):
             assert band_measures.out_of_band({name: {key: [moved, lo, hi]}}) == {name: [key]}
 

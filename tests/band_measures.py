@@ -14,27 +14,40 @@ band here are exactly the rows the test itself returns.
 from __future__ import annotations
 
 import json
-import math
 import statistics
 from pathlib import Path
 
-#: The 30-seed run's value at every seed that built, for each band restated from it (plan U7).
+#: U9's 30-seed run's value at every seed that built, for each band centred on the registry (spec ruling 17(a)).
 SEED_VALUES = json.loads((Path(__file__).parent / "fixtures" / "band_values_30seeds.json").read_text(encoding="utf-8"))
 
+#: Wide sanity bounds with no registered centre: typed, and disclosed (17(a)). Supplier fees against goods is
+#: check (2) of the invoices-vs-COGS split (18(a)); no registry row prints a co-packer fee share, so its bound is
+#: the +/-2% the fee draws are modelled inside (generation/seed_costing.py).
+SANITY_BOUNDS = {"supplier_fees_vs_goods": {"all": (-0.02, 0.02)}}
 
-def seed_band(values, seeds: int) -> tuple[float, float]:
-    """The band one seed's value falls in, with 95% confidence that all of `seeds` fresh seeds do: mean +/- z * sd *
-    sqrt(1 + 1/n), z at 1 - 0.05 / (2 * seeds). A rule on the run's own spread, never a typed number; normal spread
-    assumed."""
-    n = len(values)
-    z = statistics.NormalDist().inv_cdf(1 - 0.05 / (2 * seeds))
-    half = z * statistics.stdev(values) * math.sqrt(1 + 1 / n)
-    mean = statistics.mean(values)
-    return round(mean - half, 5), round(mean + half, 5)
+
+def registry_centre(name: str) -> dict[str, float]:
+    """17(a)'s centre, from the registry: a tier's recovery is A4.07's won share plus its partial share at the
+    midpoint of A6.20's partial range, pending recovering nothing (both keyed constants in seed_config)."""
+    if name != "dispute_recovery_rate":
+        raise KeyError(f"{name}: no registry centre")
+    from seed_config import EVIDENCE_OUTCOME_WEIGHTS as W, PARTIAL_RECOVERY_RANGE as R
+    return {t: round(W[t]["won"] + W[t]["partial"] * (R[t][0] + R[t][1]) / 2, 5) for t in W}
+
+
+def seed_band(centre: float, values) -> tuple[float, float]:
+    """Where one seed's value is recorded as a miss: the registry centre +/- 1.96 sd, sd across the run's seeds.
+    The dbt test warns there and never fails; the gate is the cross-seed mean's (seed_runs.py, 17(a))."""
+    half = 1.96 * statistics.stdev(values)
+    return round(centre - half, 5), round(centre + half, 5)
 
 
 def restated(name: str) -> dict[str, tuple[float, float]]:
-    return {k: seed_band(list(v.values()), SEED_VALUES["seeds_run"]) for k, v in SEED_VALUES["values"][name].items()}
+    """Each key's band as its test types it."""
+    if name in SANITY_BOUNDS:
+        return dict(SANITY_BOUNDS[name])
+    centres = registry_centre(name)
+    return {k: seed_band(centres[k], list(v.values())) for k, v in SEED_VALUES["values"][name].items()}
 
 
 def _values_sql(name: str) -> str:

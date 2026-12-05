@@ -1161,6 +1161,7 @@ This preserves the history of why something is the way it is.
 - **README counts** refreshed from the build: 62 raw tables, 52 / 14 / 35 models, 440 dbt tests.
 
 ### 2026-12-02 — The 30-seed limits, set by rule (U7)
+- **Superseded 2026-12-05** by "U9's 30-seed run, and the limits by 17(a)".
 - **INTERIM (owner, 2026-12-03).** These limits stand only until U9's own 30-seed run. They are centred on what the run
   measured, which spec ruling 17(a) does not allow: a limit's centre comes from the registry, and only its width from the
   seeds. U9 sets the final ones: dispute recovery centred on A6.20's 0.625 / 0.275 / 0.125, width 1.96 x sd / sqrt(30),
@@ -1218,3 +1219,41 @@ This preserves the history of why something is the way it is.
   moves. Six new A11.32 keys routed `unread`; the retired band label's route removed.
 - **Do not:** re-record the baseline without rebuilding the commit before it; count a re-vendor's world move without
   that split.
+
+### 2026-12-05 — U9's 30-seed run, and the limits by 17(a)
+
+- **Run.** Code `5b86cbb`, record `20261205T064355Z`, two databases. 27 of 30 seeds built; seed 0 rebuilt identical and
+  equal to `world_hashes_u9.json`; the worlds are distinct. Acceptance: 467 tests, every one right at all 27 seeds, 45
+  red as listed (47 before U9's costing). The run reads FAIL on one count only: no result at seeds 9, 18 and 29.
+- **Not built: the void guard, as before.** Seed 9 RET-REGIONAL 1.63%, 18 RET-REGIONAL 1.59%, 29 RET-COSTCO 1.54%,
+  against 1.5%: the same three seeds and losses as U7's run. Accepted and named, for now (spec#u2-guard-trips allows
+  it): U9's catalogue step re-plants voidfinder's draws on the new doors and codes (plan U9), so a redraw on today's
+  catalogue would be thrown away. "Every run seed builds" stays open in U9.
+- **Limits, by spec ruling 17(a) (owner, 2026-12-04: "centre from the registry, width from the seeds").**
+  - *Dispute recovery:* three cross-seed mean gates in `seed_runs.py`, one a tier. Centre = A4.07's won share + its
+    partial share x the midpoint of A6.20's 40-60%, computed from the keyed constants, never typed: 0.625 / 0.275 /
+    0.125. Width 1.96 sd / sqrt(n), sd across the seeds judged, as `r7_ledger_check.seed_band` already reads 17(a).
+    A seed's rate is recorded, never failed: the dbt test now warns (`severity='warn'`), at centre +/- 1.96 sd with sd
+    from this run (`band_values_30seeds.json`, replaced).
+  - *Supplier fees against goods* (18(a)'s check (2)): no registry row prints a co-packer fee share, so it has no
+    centre. Under 17(a) it is a typed sanity bound, disclosed: -2% to +2%, the envelope the fee draws are modelled
+    in. Measured 0.30% to 0.44% across the 27 seeds; the interim 0.018% to 0.293% failed every seed, because U9's
+    costing ran 513 smaller runs where there were 294, and more of them pay the MOQ fee.
+- **This run, judged by 17(a): strong and moderate fail.** Means 0.6462 and 0.2714 against 0.625 +/- 0.0035 and 0.275
+  +/- 0.0031; weak 0.1270 passes against 0.125 +/- 0.0048. Cause: the code still drew partials at the design's
+  per-tier ranges (midpoints 57 / 48 / 53%), not A6.20's 40-60%.
+- **5(a) applied.** `PARTIAL_RECOVERY_RANGE` is A6.20's (0.40, 0.60) at every tier and keyed to A6.20; the "owed U9"
+  entry is gone. One uniform draw per partial, as before, so no other stream moves. Seed 0's baseline re-recorded
+  (`7f97791`): two tables move, values only, `raw.retailer_disputes` (5,247 rows) and `raw.distributor_disputes` (764).
+- **Calls made, for review.** (1) sqrt(n) of the seeds judged, not a fixed sqrt(30), as the R7 gate does: with 27
+  built the band is a little wider. (2) The width came from the run before 5(a): its sd is the wider ranges', so the
+  warn band is slightly generous; the cross-seed gate takes its sd from the run it judges. (3) The per-seed warn band,
+  centre +/- 1.96 sd, is this session's: 17(a) rules only the mean's test. (4) Supplier fees as a sanity bound, not a
+  registered centre; registering a co-packer fee share is a spec row, the owner's.
+- **Seed 0 after 5(a):** strong 0.598, moderate 0.296, weak 0.141; strong and moderate warn. Seed 0 sat as far out
+  under the old ranges (strong 0.623 against a mean of 0.646), so it is seed 0's draw, not 5(a)'s. Supplier fees 0.30%.
+- **Moves at U12's relock (owner's 5(a), flagged).** The canonical "~65% recovery rate on strong-evidence disputes"
+  reads off production, which is seed 0: about 60% after 5(a), 62.5% the registry's expectation. The blended "~42% win
+  rate per disputed dollar" falls with it. Production is untouched until the relock.
+- **Superseded:** the INTERIM entry of 2026-12-02, "The 30-seed limits, set by rule (U7)".
+- **Do not:** centre a band on what a run measured; fail a build on one seed's recovery rate.

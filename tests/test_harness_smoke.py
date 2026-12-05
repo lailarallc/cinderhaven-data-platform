@@ -132,6 +132,32 @@ def test_a_mean_gate_fails_outside_its_band_and_passes_inside():
     assert not outside.verdicts["mean"]["passed"]
 
 
+def test_a_17a_gate_centres_on_the_registry_and_takes_its_width_from_the_seeds():
+    # stats 0.60 / 0.62 / 0.64: mean 0.62, sd 0.02, half = 1.96 * 0.02 / sqrt(3) = 0.02263
+    stats = {0: 0.60, 1: 0.62, 2: 0.64}
+    on = seed_runs.run([0, 1, 2], lambda s: None, [Gate("r", "mean", lambda s: Outcome(True, stats[s]), centre=0.625)])
+    off = seed_runs.run([0, 1, 2], lambda s: None, [Gate("r", "mean", lambda s: Outcome(True, stats[s]), centre=0.65)])
+    lo, hi = on.verdicts["r"]["band"]
+    assert abs(hi - lo - 2 * 1.96 * 0.02 / 3 ** 0.5) < 1e-9 and abs((lo + hi) / 2 - 0.625) < 1e-9
+    assert on.verdicts["r"]["passed"] and not off.verdicts["r"]["passed"]  # 0.65 - 0.62 > 0.02263
+
+
+def test_a_17a_gate_never_fails_one_seed_and_is_never_centred_on_the_measurement():
+    stats = {0: 0.9, 1: 0.61, 2: 0.62}  # seed 0 far out; the mean is judged, not the seed
+    rec = seed_runs.run([0, 1, 2], lambda s: None, [Gate("r", "mean", lambda s: Outcome(True, stats[s]), centre=0.71)])
+    assert all(o["passed"] for o in rec.outcomes["r"])
+    assert rec.verdicts["r"]["band"] != [rec.verdicts["r"]["mean"]] * 2 and         abs(sum(rec.verdicts["r"]["band"]) / 2 - 0.71) < 1e-9
+
+
+def test_a_mean_gate_takes_a_band_rule_or_a_centre_never_both_and_never_a_centre_on_truth():
+    with pytest.raises(ValueError, match="not both"):
+        Gate("m", "mean", lambda s: Outcome(True, 1.0), band=lambda n: (0, 1), centre=0.5)
+    with pytest.raises(ValueError, match="not both"):
+        Gate("m", "mean", lambda s: Outcome(True, 1.0))
+    with pytest.raises(ValueError, match="band rule"):
+        Gate("m", "mean", lambda s: Outcome(True, 1.0), reads_truth=True, centre=0.5)
+
+
 def test_a_truth_reading_gate_cannot_record_a_statistic():
     g = Gate("ledger", "hard", lambda s: Outcome(True, 3.0), reads_truth=True)
     with pytest.raises(ValueError, match="reads truth"):

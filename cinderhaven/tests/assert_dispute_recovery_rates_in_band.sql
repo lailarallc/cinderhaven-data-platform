@@ -1,28 +1,28 @@
+{{ config(severity='warn') }}
 -- Per-tier effective dispute recovery outside its band
 -- (combined wholesale: retailer + distributor disputes in one pool,
 -- the Group D verification grain).
 --
 -- Effective recovery rate = recovered dollars / disputed deduction
 -- dollars for the tier. Pending disputes recover nothing yet but their
--- dollars stay in the denominator — that is the design's definition
--- ("recovered dollars / disputed dollars for that tier"), and it is
--- what makes Strong land at 65% rather than the 72% a closed-only
--- denominator would produce.
+-- dollars stay in the denominator: the design's definition
+-- ("recovered dollars / disputed dollars for that tier").
 --
--- Curve (CAUSAL_FULFILLMENT_DESIGN.md §2.4, frozen in seed_config
--- EVIDENCE_OUTCOME_WEIGHTS / PARTIAL_RECOVERY_RANGE):
---   strong 65% / moderate 27% / weak 13%.
+-- Centre, from the registry: A4.07's won share plus its partial share
+-- at the midpoint of A6.20's 40-60% (spec ruling 5(a)):
+--   strong 62.5% / moderate 27.5% / weak 12.5%.
 --
--- The band is each tier's spread across the 30-seed run, by rule
--- (tests/band_measures.py seed_band, plan U7). It replaced ±3pts,
--- tuned at seed 0, which failed at seed 10. A test holds the numbers
--- below to the rule; never edit one by hand.
+-- Spec ruling 17(a): one seed's miss is recorded, never failed, so this
+-- test warns. The band below is centre +/- 1.96 sd, sd across U9's
+-- 30-seed run (tests/band_measures.py); the gate is the cross-seed
+-- mean's, centre +/- 1.96 sd / sqrt(n), in tests/seed_runs.py. A test
+-- holds the numbers below to the rule; never edit one by hand.
 
 with band as (
     select * from (values
-        ('weak', 0.08446, 0.16962),
-        ('moderate', 0.24401, 0.29873),
-        ('strong', 0.61505, 0.67741)
+        ('weak', 0.09894, 0.15106),
+        ('moderate', 0.25825, 0.29175),
+        ('strong', 0.60591, 0.64409)
     ) as t (tier, lo, hi)
 ),
 

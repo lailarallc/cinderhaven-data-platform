@@ -9,6 +9,9 @@ seeds by its kind:
          its pass rate falls below its registered floor.
 - mean:  the mean of the per-seed statistic must sit inside the gate's band at
          the seed count in force (for late_cancel, `poisson_band` on A5.07's mean).
+         A gate with a `centre` is 17(a)'s: the registry's value, width
+         1.96 sd / sqrt(n), sd measured across the seeds judged; one seed's
+         miss is recorded, never failed.
 
 The seed count and tolerances are not the harness's to choose: U18 ruled 30
 seeds and the Poisson rule (owner, 2026-10-20, spec:DECISIONS#u18-rulings).
@@ -53,6 +56,7 @@ import json
 import math
 import os
 import queue
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -90,14 +94,17 @@ class Gate:
     reads_truth: bool = False
     min_pass_rate: Optional[float] = None  # draw gates
     band: Optional[Callable[[int], tuple[float, float]]] = None  # mean gates: seed count -> (lo, hi)
+    centre: Optional[float] = None  # 17(a) mean gates: the registry's value; the width comes from the seeds
 
     def __post_init__(self):
         if self.kind not in ("hard", "draw", "mean"):
             raise ValueError(f"gate {self.name}: unknown kind {self.kind!r}")
         if self.kind == "draw" and self.min_pass_rate is None:
             raise ValueError(f"gate {self.name}: a draw gate needs its registered min_pass_rate")
-        if self.kind == "mean" and self.band is None:
-            raise ValueError(f"gate {self.name}: a mean gate needs its band rule")
+        if self.kind == "mean" and (self.band is None) == (self.centre is None):
+            raise ValueError(f"gate {self.name}: a mean gate needs its band rule or its registry centre, not both")
+        if self.centre is not None and self.reads_truth:
+            raise ValueError(f"gate {self.name}: a truth-side gate is judged by its band rule")
 
     @property
     def truth_side(self) -> bool:
@@ -453,7 +460,13 @@ def judge(gate: Gate, outcomes: list[dict], truth_store=None) -> dict:
     if any(s is None for s in stats):
         return {"kind": "mean", "passed": False, "error": "a seed recorded no statistic"}
     mean = sum(stats) / n
-    lo, hi = gate.band(n)
+    if gate.centre is None:
+        lo, hi = gate.band(n)
+    elif n < 2:
+        return {"kind": "mean", "passed": False, "error": "a 17(a) band needs at least two seeds"}
+    else:  # 17(a): centre from the registry, width 1.96 sd / sqrt(n), sd across the seeds
+        half = 1.96 * statistics.stdev(stats) / math.sqrt(n)
+        lo, hi = gate.centre - half, gate.centre + half
     return {"kind": "mean", "passed": lo <= mean <= hi, "mean": mean, "band": [lo, hi], "n_seeds": n}
 
 
@@ -491,7 +504,22 @@ def _platform_gates() -> list[Gate]:
                 cur.execute(sql)
                 return Outcome(passed=cur.fetchall() == [])
 
-    return [Gate("costing_integrity", "hard", costing_integrity)]
+    import band_measures
+    rates: dict = {}
+
+    def recovery(tier: str):
+        def check(seed: int) -> Outcome:  # one seed's rate is recorded, never failed (17(a))
+            if seed not in rates:
+                with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(band_measures.MEASURES["dispute_recovery_rate"][1])
+                        rates[seed] = {k: float(v) for k, v, _, _ in cur.fetchall()}
+            return Outcome(passed=True, statistic=rates[seed][tier])
+        return check
+
+    centres = band_measures.registry_centre("dispute_recovery_rate")
+    return [Gate("costing_integrity", "hard", costing_integrity)] + [
+        Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())]
 
 
 def _repeat_gate() -> Gate:
