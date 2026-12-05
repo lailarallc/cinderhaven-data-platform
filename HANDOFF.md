@@ -9,6 +9,39 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-04 (U7 session): U7 is closed
+
+**Started from:** U7's suites merged; U7 open on the 30-seed run and its limits. HANDOFF said 37 tests red; U20 counted 45.
+
+**Did:**
+- `53f53a6`: saved seeds keyed on a hash of the files that set their results, not the commit.
+- `32aced8`: `tests/acceptance/expected_red.json`, 47 tests red by design, each with its unit and its failure's words;
+  `tests/expected_red.py` fails any other red, a listed test failing another way, still red after its unit is DONE, or
+  passing. The eight between 37 and 45 came from `c2df601`. The flickering probe test fixed (`--confcutdir`). README counts.
+- `f93ef10`: dispute recovery and supplier fees limits set by rule from the 30-seed run.
+- Spec `7fbb4e9`: U7 DONE. Three-world per-seed runs carried to U11; N8 chargeback queries to U12.
+
+**State:** Platform main green: fast tier, CI, and the database tier on a seed-0 world. U7's worktrees, branches and test
+databases removed; the run's record is in the main checkout's `output/seed_runs/`. Production untouched.
+
+**Next:**
+1. U9. Its start rulings are signed on spec main.
+2. U9 inherits: void-guard trips at seeds 9, 18, 29; the stock identity in units and dollars; a new
+   `tests/fixtures/band_values_30seeds.json` from its own 30-seed run.
+3. Owner review: the U11 and U12 carries (spec DECISIONS#u7-close); the limit rule (platform DECISIONS 2026-12-02).
+
+---
+
+## 2026-12-03 (wrap of the SKU session): SKU label counts restated; old ones retired
+
+**Did:** Canon producer reads the rebuilt SKU score (`03d0c69`, owner signed): 2 kill, 22 review, 18 maintain, 8 double down. Six old phrases are on the retired list (`8c76aa3`). Vendored in lailara-website (`3818378`) and the-ten-decisions (`57a809f`).
+
+**State:** CI and drift passed on `8c76aa3`. Three tests could not run locally because they need the test database. No database touched.
+
+**Next:** sku-rationalization-framework vendors the new retired list on its next refresh (tested clean). Other consumer repos were not refreshed or checked against the new phrases.
+
+---
+
 ## 2026-12-02 (U20 session): U20 is done; dbt covers the costing schema
 
 **Started from:** the regen plan's U20 (N15), not started.

@@ -658,3 +658,19 @@ cents per dollar — internally consistent. Headline changed from
 **Status:** Resolved — third approach works. Note: canonical 16%/42% still shift to ~14.7%/~50% because those rates were computed WITH slotting disputes in the population. This is a compositional effect, not an RNG issue.
 
 **Tags:** rng, determinism, seed, dispute, slotting, random-stream-preservation
+
+### 2026-12-04 — A new seed-run input, listed before it was committed, failed 26 tests
+
+**Attempted:** Added `tests/fixtures/band_values_30seeds.json` to `seed_runs.RUN_INPUTS` and ran the full suite before
+committing.
+
+**Why it didn't work:** `inputs_key()` hashes the committed tree and refuses an input that is not in it, by design. Every
+test that starts a run failed the same way.
+
+**What we tried instead:** Committed, then reran the fast tier: 742 passed.
+
+**Status:** Resolved
+
+**Tags:** seed_runs, RUN_INPUTS, inputs_key, uncommitted, test gate
+
+---
