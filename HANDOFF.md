@@ -9,6 +9,33 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-05 (U9, evening): A7.32/A7.33 signed, 17(a) family-wise, A2.21 drafted, R1 started
+
+**Did:**
+- Spec `21a65ef`: A7.32 (no-sales quarter share 6.6 / 6.9 / 7.1%) and A7.33 (gap-free run 0) registered at the
+  owner's signature; 17(a) amended under DECISIONS#u7-start (family-wise, z for 0.05/k).
+- Platform `a6fd55e`: seed_runs.family_z; 17(a) gates judged at k = the run's registry-centred gates (U9: 3, z 2.394).
+- Spec `544350f`: `docs/plans/u9-working/unit-dims-row.md`, A2.21 unit dimensions drafted on the owner's method,
+  unsigned, with four findings. The owner said "bring that row with the next table": batch it with the next stop.
+- Spec `04b76d7` + platform `f014917`: the trial exports `club_accepted` and each SKU's size slot; re-vendored;
+  `Bundle.catalogue()` returns the 39 sizes + trial 0's club packs (sauce twin, snack 12-count).
+
+**Learned:** never edit a spec generator while its gate runs. The gate keys its outputs cache on the source it hashes
+at start, so a mid-run edit cached old outputs under the new key, and the re-vendor's recompute refused. Fix:
+`check_anchors.py --no-cache`.
+
+**Next (R1, branch `u9-catalogue`, worktree `cinderhaven-data-platform-u9-cat`):**
+1. `seed_config`: ALL_SKUS from `Bundle.catalogue()`, with the names/codes in DECISIONS 2026-12-05 (base code -S/-L/-C);
+   the club SKUs exist from Q2 y3.
+2. `raw.product_master`: base_product_id, net_content_value/uom, equivalized_oz, pack_format; weights from A2.20;
+   dims stay as today until A2.21 is signed.
+3. Re-key every SKU-keyed list (the map in the entry below), the defect ledger writer, re-stream 42/300/400/700,
+   the tests that pin 50 SKUs; re-record the baseline, naming the tables that change.
+4. Then R5 (ACV/doors, void re-plant, Door Math tests vs A7.32/A7.33/A7.03), R2 (prices), costing loose ends,
+   the final 30-seed run.
+
+---
+
 ## 2026-12-05 (U9, later): recovery bias ruled out; Door Math recorded; R1 mapped
 
 **Did:**
