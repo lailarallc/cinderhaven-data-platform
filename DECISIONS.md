@@ -1245,6 +1245,12 @@ This preserves the history of why something is the way it is.
 - **5(a) applied.** `PARTIAL_RECOVERY_RANGE` is A6.20's (0.40, 0.60) at every tier and keyed to A6.20; the "owed U9"
   entry is gone. One uniform draw per partial, as before, so no other stream moves. Seed 0's baseline re-recorded
   (`7f97791`): two tables move, values only, `raw.retailer_disputes` (5,247 rows) and `raw.distributor_disputes` (764).
+- **Verification run after 5(a): the three 17(a) gates pass.** Code `529009e`, record `20261205T085426Z`, two
+  databases, 27 of 30 seeds built (9, 18, 29 not built, the same guard trips); seed 0 rebuilt identical and equal to
+  the re-recorded baseline; costing integrity passes. Means: strong 0.6217 in 0.6215-0.6285, moderate 0.2763 in
+  0.2718-0.2782, weak 0.1227 in 0.1201-0.1299. Strong clears its lower edge by 0.0002: disclosed, not tuned. Per-seed
+  warns, recorded not failed: weak seed 10; moderate seeds 0, 21, 23; strong seed 0. Supplier fees inside +/-2% at
+  every seed. Acceptance reads FAIL only for no result at the three unbuilt seeds.
 - **Calls made, for review.** (1) sqrt(n) of the seeds judged, not a fixed sqrt(30), as the R7 gate does: with 27
   built the band is a little wider. (2) The width came from the run before 5(a): its sd is the wider ranges', so the
   warn band is slightly generous; the cross-seed gate takes its sd from the run it judges. (3) The per-seed warn band,
