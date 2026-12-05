@@ -31,6 +31,10 @@ def registry_centre(name: str) -> dict[str, float]:
     midpoint of A6.20's partial range, pending recovering nothing (both keyed constants in seed_config)."""
     if name != "dispute_recovery_rate":
         raise KeyError(f"{name}: no registry centre")
+    import sys
+    generation = str(Path(__file__).resolve().parent.parent / "generation")
+    if generation not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
+        sys.path.append(generation)
     from seed_config import EVIDENCE_OUTCOME_WEIGHTS as W, PARTIAL_RECOVERY_RANGE as R
     return {t: round(W[t]["won"] + W[t]["partial"] * (R[t][0] + R[t][1]) / 2, 5) for t in W}
 

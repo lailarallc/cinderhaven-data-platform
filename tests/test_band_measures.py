@@ -75,6 +75,15 @@ def test_the_recovery_centre_is_a4_07_and_a6_20s_and_never_the_runs_mean():
         assert abs((lo + hi) / 2 - sum(by_seed.values()) / len(by_seed)) > 1e-5, tier
 
 
+def test_the_runner_can_load_the_measures_as_a_script_does():
+    """seed_runs.py runs as `python tests/seed_runs.py`: only tests/ is on its path, not pytest's pythonpath."""
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import band_measures",
+                        str(ROOT / "tests")], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode == 0, r.stderr[-800:]
+
+
 def test_a_measure_with_no_registered_centre_has_none():
     with pytest.raises(KeyError, match="no registry centre"):
         band_measures.registry_centre("supplier_fees_vs_goods")
