@@ -1571,6 +1571,24 @@ A331_RANGE = {"condiment jar": (9.99, 15.99), "condiment tub": (9.99, 15.99), "o
               "honey": (12.99, 22.99), "maple": (11.99, 19.99), "dried": (8.99, 14.99),
               "snack": (8.99, 14.99)}  # A3.31: the same for the large size
 A331_STEP = (0.08, 0.11)              # A3.31: A3.27's "~10%" per-ounce step, read as a band
+# A2.20 (U9): a unit's weight by size, lb - net contents, packaging, filled. TIER B, AND NONE IS MEASURED. The 12 oz
+# sauce is A2.08's owner figure (from an estimated ~13 lb case of 12); net contents are the label's, oil and maple by
+# fluid ounce at standard densities (0.916, 1.32); every other packaging weight is the session's estimate, carried at
+# +/-30% as A2.20's band. Filled is net plus packaging to the cent of a pound, the weight FBA's bands read (A11.31).
+A220_WEIGHT = {("sauce", 0): (0.75, 0.33, 1.08), ("sauce", 1): (1.125, 0.43, 1.56),
+               ("condiment jar", 0): (0.562, 0.27, 0.83), ("condiment jar", 1): (1.0, 0.4, 1.4),
+               ("condiment tub", 0): (0.562, 0.06, 0.62), ("condiment tub", 1): (1.0, 0.08, 1.08),
+               ("oil", 0): (0.508, 0.26, 0.77), ("oil", 1): (1.009, 0.41, 1.42),
+               ("honey", 0): (0.75, 0.26, 1.01), ("honey", 1): (1.5, 0.41, 1.91),
+               ("maple", 0): (0.688, 0.25, 0.94), ("maple", 1): (1.033, 0.33, 1.36),
+               ("spice", 0): (0.156, 0.1, 0.26), ("dried", 0): (0.75, 0.03, 0.78), ("dried", 1): (1.5, 0.05, 1.55),
+               ("snack", 0): (0.087, 0.01, 0.1), ("snack", 1): (0.525, 0.1, 0.62)}
+                                      # mirror-exempt: A220_WEIGHT -- check_anchors._u9_physical_mirrors reads A2.20 size by size
+A220_OWNER = (("sauce", 0),)          # A2.20: the one size whose packaging is A2.08's, not an estimate
+                                      # mirror-exempt: A220_OWNER -- a size index, the 12 oz; the mirror reads A2.20's mark
+A220_BAND = (0.70, 1.30)              # A2.20: the estimated packaging weights' band, x the point
+                                      # mirror-exempt: A220_BAND -- A2.20 prints it as +/-30%, which the mirror reads
+A1103_UNFULFILLABLE = ("condiment tub",)   # A11.03 (U9): FBA does not fulfil chilled foods; A2.19's refrigerated tubs
 # A3.04: each banner against the natural list
 A304_MULT = dict((b, _q(G.PRICE[b]) / _q(G.PRICE["WF"])) for b in ("WF", "Sprouts", "Kroger", "Regional", "Walmart"))
 A330_LOW = 2.00                       # A3.30: below this list a shelf may end in 9 cents at any ten-cent step
@@ -1625,9 +1643,69 @@ def club_list():
 
 def amazon_unlisted():
     """A11.03's rule (owner, 2026-12-03): Amazon lists no product whose lowest registered fee exceeds its selling
-    price. The fee is A11.31's lowest; the price is the natural shelf, A3.08's MSRP. Returns the sizes left out."""
-    fee = min(_q(v) for k, v in G.FBA_2025.items() if not k.endswith("over_3lb"))
-    return [(r["kind"], float(r["oz"])) for r in price_list() if r["shelf"]["WF"][0] < fee]
+    price, and (U9) none its fulfilment network cannot accept - Amazon does not fulfil chilled foods, so A2.19's
+    refrigerated tubs. The fee is A11.31's lowest; the price is the natural shelf, A3.08's MSRP. Returns the sizes
+    left out."""
+    fee = min(_q(lo) for _, lo, _ in G.FBA_2025_LARGE)
+    return [(r["kind"], float(r["oz"])) for r in price_list()
+            if r["shelf"]["WF"][0] < fee or r["kind"] in A1103_UNFULFILLABLE]
+
+
+def amazon_mix(scale=1.0):
+    """Amazon's listed products by year, U9: the catalogue's dollar share by slot (the real-units fixture) over
+    the sizes amazon_unlisted() leaves in, each counted in its own units at A3.18's $8.99 times its list over the
+    sauce's, and each paying its own A11.31 band at its own A2.20 filled weight and price, over A11.03's pack mix.
+    `scale` moves every estimated packaging weight (A2.20's band); A2.08's 12 oz sauce never moves.
+    Returns per year: units over sauce-equivalent units (ratio), fee and peak uplift per unit, referral rate per
+    dollar, packaging and filled lb per unit."""
+    out = _AMAZON_MIX.get(scale)
+    if out is not None:
+        return out
+    if G.REAL_UNITS is None:      # only while the fixture is first written; the gate blocks a missing fixture
+        return [dict(ratio=1.0, fee=G.fba_per_jar()[0], uplift=G.fba_peak_per_jar()[2], ref=G.referral_blend(),
+                     pack=A220_WEIGHT[("sauce", 0)][1], fill=A220_WEIGHT[("sauce", 0)][2])] * 3
+    off = set((r[0], A203_SIZE[r[0]].index(r[1]) if r[1] in A203_SIZE[r[0]] else None) for r in amazon_unlisted())
+    slots = [(k, j) for k, j, _ in _SLOT_LIST]
+    multi = dict((n, G.PACK_LB[n] / round(n * G.PACK_LB[1], 2)) for n in G.PACK_MIX)   # over the bare jar sum
+
+    def unit(kj):
+        net, pack, filled = A220_WEIGHT[kj]
+        if kj not in A220_OWNER:
+            filled, pack = round(filled + (scale - 1) * pack, 2), pack * scale
+        price = G.AMAZON_PRICE * float(A330_LIST[kj[0]][kj[1]]) / float(A330_LIST["sauce"][0])
+        fee = up = ref = 0.0
+        for n, share in G.PACK_MIX.items():
+            lb = G.PACK_LB[n] if kj == ("sauce", 0) else round(n * filled * multi[n], 2)
+            f, u = G.fba_large_standard(lb, price * n)
+            fee += share * f / n
+            up += share * u / n
+            ref += share * (G.REFERRAL_BY_PACK[1] if price * n <= 15 else G.REFERRAL_BY_PACK[2])
+        return fee, up, ref, pack, filled
+
+    U = dict((kj, unit(kj)) for kj in A220_WEIGHT)
+    res = []
+    for y in range(3):
+        tot = real = fee = up = ref = pack = fill = 0.0
+        for key, w in G.REAL_UNITS["amazon_slots"].items():
+            yy, s = key.split("|", 1)
+            if int(yy) != y:
+                continue
+            if s.startswith("launch_"):
+                live = [(k, j) for k, j, m in _SLOT_LIST if m == s[7:] and (k, j) not in off]
+                parts = [(kj, w / len(live)) for kj in live]
+            else:
+                parts = [(slots[int(s)], w)] if slots[int(s)] not in off else []
+            for kj, x in parts:
+                u = x * float(A330_LIST["sauce"][0]) / float(A330_LIST[kj[0]][kj[1]])
+                f, p, r, pk, fl = U[kj]
+                tot += x; real += u; fee += u * f; up += u * p; ref += x * r; pack += u * pk; fill += u * fl
+        res.append(dict(ratio=real / tot, fee=fee / real, uplift=up / real, ref=ref / tot, pack=pack / real,
+                        fill=fill / real))
+    _AMAZON_MIX[scale] = res
+    return res
+
+
+_AMAZON_MIX = {}
 
 
 def price_mix_share():
@@ -2047,8 +2125,9 @@ def scored_infull(year, c):
     """Retailer-scored in-full in window year t on A5.12's components `c`, A5.18's rules account by account, weighted
     by each account's wholesale units (A5.38 over A3.04). Per account, on original units:
     scored = 1 - (uncredited rr + late cancels + uncredited cr + ff) / (100 - credited rr + credited ri),
-    with over-ship never credited (A5.12). Returns the weighted value and each account's."""
-    units = G.units_by_account(year)
+    with over-ship never credited (A5.12). Returns the weighted value and each account's. U9: weighted by each
+    account's units counted as its own products (G.real_accounts)."""
+    units = G.real_accounts(year)
     lc = late_cancels(year)
     lc_pct = dict((a, (lc["by_account"][a] / POS[a][year] * 100 if POS[a][year] else 0.0)) for a in POS)
     weight = dict((a, u) for a, u in units.items() if u > 0)
@@ -2253,7 +2332,7 @@ def penetration():
     """A7.20's panel identity in units, %: A7.03's measured units over A7.28's coverage, plus own-site jars and
     Amazon's units, over households x the buying rate."""
     S = scan_identity()
-    return [(S[t]["units"] * 1e6 / S[t]["coverage"] + G.dtc_jars(t) + G.amazon_units(t))
+    return [((S[t]["units"] * 1e6 / S[t]["coverage"] + G.dtc_jars(t)) * G.FR("flat", t) + G.real_amz(t))
             / (A720_PANEL[0] * 1e6 * A720_PANEL[1]) * 100 for t in range(3)]
 
 

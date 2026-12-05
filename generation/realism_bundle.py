@@ -61,11 +61,14 @@ def gate_module(vendor: Path):
 
 def memo_key(generators: Path, gate) -> str:
     """The spec gate's own cache key (its `_outputs`): the SHA-256 of the generators it lists, read as text, in its
-    order, then of `_outputs_compute`'s source. Full hex; the gate names its cache file by the first 20."""
+    order, then of `_outputs_compute`'s source, then of U9's real-units fixture (b"no fixture" when there is none).
+    Full hex; the gate names its cache file by the first 20."""
     h = hashlib.sha256()
     for rel in gate.GENERATORS:
         h.update((generators / Path(rel).name).read_text(encoding="utf-8").encode("utf-8"))
     h.update(inspect.getsource(gate._outputs_compute).encode("utf-8"))
+    fixture = generators / "fixtures" / "u9_real_units.json"
+    h.update(fixture.read_text(encoding="utf-8").encode("utf-8") if fixture.is_file() else b"no fixture")
     return h.hexdigest()
 
 

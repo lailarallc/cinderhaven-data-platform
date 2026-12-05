@@ -29,7 +29,9 @@ charge is read): A5.21's write-offs, Faire's commission and processing, the orga
 Oregon's packaging fee. The recall cost is a draw at generation and is not in this P&L.
 """
 import calendar
+import json
 import math
+import os
 import sys
 from datetime import date, timedelta
 from fractions import Fraction
@@ -44,6 +46,52 @@ OVERSETTLE = 0.115                        # A4.15 midpoint, owner-signed; band 0
 OVERSETTLE_ACHIEVABLE = 0.0               # A4.15 achievable: settlements within +/-2% of accrual, accrued at the
                                           # event. The band's midpoint, as OVERSETTLE is the current band's.
 SETTLE_LAG = 45                           # A4.30 30-60 day lag, midpoint
+# U9 REAL UNITS (Table D): every physical total counts each product's own units. The catalogue draw (group 11) is too
+# slow to run here, so its per-account results are a fixture written by `group11_compliance.py --real-units`, stamped
+# with the inputs it read; the gate checks the stamp. Dollars do not move: only counts, weights and per-unit fees do.
+REAL_UNITS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "u9_real_units.json")
+REAL_UNITS = json.load(open(REAL_UNITS_PATH, encoding="utf-8")) if os.path.exists(REAL_UNITS_PATH) else None
+PACK_SCALE = 1.0                          # A2.20's band on the estimated packaging weights; 1.0 is the point
+
+
+def FR(k, t):
+    """Real units per sauce-equivalent unit at account k in year t; Costco's club packs are counted as jars already,
+    and an account the fixture does not carry takes the catalogue's flat spread."""
+    if k == "Costco" or REAL_UNITS is None:      # None only while the fixture is first written; the gate blocks it
+        return 1.0
+    A = REAL_UNITS["accounts"]
+    return (A.get("%s|%d" % (k, t)) or A["flat|%d" % t])[0]
+
+
+def real_accounts(t):
+    """units_by_account(t) in each product's own units."""
+    return dict((k, v * FR(k, t)) for k, v in units_by_account(t).items())
+
+
+def real_dtc(t):
+    """The own site's jars in each product's own units: the catalogue's flat spread."""
+    return dtc_jars(t) * FR("flat", t)
+
+
+def amazon_mix(t, scale=None):
+    """group10_floors.amazon_mix's year t at A2.20's point or `scale`."""
+    import group10_floors as F
+    return F.amazon_mix(PACK_SCALE if scale is None else scale)[t]
+
+
+def real_amz(t):
+    """Amazon's units in each listed product's own units (A11.03's listing rule applied)."""
+    return amazon_units(t) * amazon_mix(t)["ratio"]
+
+
+def pack_lb(k, what, t=1):
+    """lb per real unit at account k: what='pack' the packaging, 'fill' the filled unit, at PACK_SCALE."""
+    if REAL_UNITS is None:      # only while the fixture is first written; the gate blocks it
+        return UNIT_LB - NET_CONTENTS_LB if what == "pack" else UNIT_LB
+    r, own, est, fill = REAL_UNITS["accounts"]["%s|%d" % (k, t)]
+    return ((own + PACK_SCALE * est) if what == "pack" else (fill + (PACK_SCALE - 1) * est)) / r
+
+
 COST_12 = 2.61                            # A3.01 fully loaded, 2025 base, owner-signed
 COST_MANUFACTURED = 2.10                  # A3.01's MANUFACTURED cost, ingredient + packaging + conversion, the base
                                           # A3.29's rolled standard reads (U21: typed here, was read from A3.01's prose)
@@ -194,7 +242,21 @@ JARS_PER_ORDER = {"one_time": AOV["one_time"] / JAR_ONE_TIME, "subscription": AO
 # transcription, and a local session read the page and confirmed every figure on 2026-09-22 (A11.31).
 FBA_2025 = {"1-1.25lb_under10": 4.22, "1-1.25lb_10to50": 4.99, "2.25-2.5lb": 6.05,
             "3-20lb_base": 6.92, "3-20lb_per_4oz_over_3lb": 0.08}
+                                          # mirror-exempt: FBA_2025 -- check_anchors._u9_physical_mirrors reads A11.31's NON-PEAK 2025 sentence cell by cell
 FBA_LOW_PRICE = 10.00                     # A11.31: the under-$10 column A3.18's $8.99 single takes
+# A11.31 (U9): the whole 2025 non-peak LARGE STANDARD card, excluding apparel - each band's top in lb, the under-$10
+# fee, the $10-50 fee - and over 3 lb a base and $0.08 per 4 oz. Read from Seller Central's "2026 US FBA fulfillment
+# fee changes" page as a session saved it on 2026-09-22; the page now shows only 2026 and 2027. Every size Amazon
+# lists is taken as large standard (glass, tins and 6-count packs are thicker than small standard's 0.75 in).
+FBA_2025_LARGE = (("0.25", 2.91, 3.68), ("0.5", 3.13, 3.90), ("0.75", 3.38, 4.15), ("1", 3.78, 4.55),
+                  ("1.25", 4.22, 4.99), ("1.5", 4.60, 5.37), ("1.75", 4.75, 5.52), ("2", 5.00, 5.77),
+                  ("2.25", 5.10, 5.87), ("2.5", 5.28, 6.05), ("2.75", 5.44, 6.21), ("3", 5.85, 6.62))
+                                          # mirror-exempt: FBA_2025_LARGE -- check_anchors._u9_physical_mirrors reads A11.31's card band for band
+FBA_2025_OVER_3LB = (6.15, 6.92, 0.08)    # A11.31: base under $10, base $10-50, then per 4 oz over 3 lb
+                                          # mirror-exempt: FBA_2025_OVER_3LB -- check_anchors._u9_physical_mirrors reads it
+FBA_PEAK_BY_BAND = (0.24, 0.26, 0.28, 0.29, 0.30, 0.31, 0.32, 0.33, 0.37, 0.39, 0.40, 0.41, 0.54)
+                                          # A11.31, TIER B: 2026 peak less 2026 non-peak, under-$10 column, by band
+                                          # as above and then over 3 lb; carried to 2025 as FBA_PEAK_UPLIFT is
 FBA_PEAK_UPLIFT = {"1-1.25lb_under10": 0.30, "1-1.25lb_10to50": 0.30, "2.25-2.5lb": 0.39,
                    "3-20lb_base": 0.54}   # A11.31, TIER B: the per-unit increase peak takes over non-peak,
                                           # measured on the 2026 columns and carried back to 2025 on Amazon's
@@ -458,15 +520,19 @@ def oregon():
     into Oregon by the brand exactly as an own-site one is - the brand is the producer under ORS 459A.866 either way.
     Leaving it inside DTC would have silently dropped it when the split landed. The weight is the ruling's 1.08 lb and, beside it, that
     less a unit's 12 oz of contents - the packaging a fee reads, WHICH IS THE ONE A9.02 NOW READS (item 3)."""
-    u = units_by_account(1)
+    u = real_accounts(1)
     share = OREGON_POP
     into = dict(Walmart=u["Walmart"] * WALMART_OREGON[0] / float(WALMART_OREGON[1]),
-                DTC=dtc_jars(1) * share, Amazon=amazon_units(1) * share, small=u["small"] * share,
+                DTC=real_dtc(1) * share, Amazon=real_amz(1) * share, small=u["small"] * share,
                 distributors=(u["UNFI"] + u["KeHE"]) * share, DPI=u["DPI"] * share)
     units_in = sum(into.values())
     out = dict(into=into, units=units_in)
-    for label, lb in (("ruled", UNIT_LB), ("packaging", UNIT_LB - NET_CONTENTS_LB)):
-        pounds = units_in * lb
+    for label, what in (("ruled", "fill"), ("packaging", "pack")):
+        dist = (u["UNFI"] * pack_lb("UNFI", what) + u["KeHE"] * pack_lb("KeHE", what)) / (u["UNFI"] + u["KeHE"])
+        w = dict(Walmart=pack_lb("Walmart", what), DTC=pack_lb("flat", what), small=pack_lb("flat", what),
+                 DPI=pack_lb("flat", what), distributors=dist, Amazon=amazon_mix(1)[what])
+        pounds = sum(into[k] * w[k] for k in into)      # U9: each account's own products at A2.20's weights
+        lb = pounds / units_in
         out[label] = dict(lb=lb, pounds=pounds, tons=pounds / METRIC_TON_LB, fee=pounds * GLASS_RATE / 1e6,
                           obligated=pounds / METRIC_TON_LB >= 1.0,
                           tons_without_distributors=(units_in - into["distributors"] - into["DPI"]) * lb / METRIC_TON_LB)
@@ -630,6 +696,19 @@ def fba_pack_fee(jars):
     raise ValueError("pack of %d jars at %.2f lb falls in no transcribed band" % (jars, lb))
 
 
+def fba_large_standard(lb, price):
+    """A11.31's 2025 non-peak fee for one shipped unit of `lb` at `price`, and its peak uplift (U9). Exact, as
+    fba_pack_fee is: the weight is the rational it is written as, and the over-3-lb steps an integer ceil."""
+    w = Fraction(str(lb))
+    col = 1 if price < FBA_LOW_PRICE else 2
+    for i, row in enumerate(FBA_2025_LARGE):
+        if w <= Fraction(row[0]):
+            return row[col], FBA_PEAK_BY_BAND[i]
+    if w > 20:
+        raise ValueError("%.2f lb is past large standard" % lb)
+    return FBA_2025_OVER_3LB[col - 1] + math.ceil((w - 3) * 4) * FBA_2025_OVER_3LB[2], FBA_PEAK_BY_BAND[-1]
+
+
 def fba_peak_per_jar():
     """A11.31's peak fee a jar, and the uplift over non-peak. $3.153 a jar, +$0.209.
 
@@ -655,7 +734,7 @@ def fba_peak_cost(t):
     units are Q4-weighted - and a gift-season grocery item plausibly is - this understates the
     charge, and the row says so rather than reaching for a curve nothing registers.
     """
-    return amazon_units(t) * fba_peak_per_jar()[2] * (FBA_PEAK_DAYS / 365.0) / 1e6
+    return real_amz(t) * amazon_mix(t)["uplift"] * (FBA_PEAK_DAYS / 365.0) / 1e6
 
 
 def fba_per_jar():
@@ -695,7 +774,7 @@ def bundle_alternative(t):
     Printed beside the signed figure, never applied to it (the A1.07 Do-not). Each jar is picked and
     charged alone: the single's $4.22 and the single's 8% referral.
     """
-    units = amazon_units(t)
+    units = real_amz(t)
     return dict(fulfilment=units * FBA_2025["1-1.25lb_under10"] / 1e6,
                 referral=amazon_dollars(t) * REFERRAL_BY_PACK[1] / 1e6)
 
@@ -737,9 +816,9 @@ def marketplace_fees(t):
     fba_peak_cost takes the peak window's days at their share of the year, a reading. Storage, inbound
     placement and returnless refunds are read, at Tier B.
     """
-    dollars, units = amazon_dollars(t), amazon_units(t)
-    per_jar, per_pack = fba_per_jar()
-    out = dict(referral=dollars * referral_blend() / 1e6,
+    dollars, units = amazon_dollars(t), real_amz(t)
+    per_jar, per_pack = amazon_mix(t)["fee"], fba_per_jar()[1]     # U9: each listed product's own band
+    out = dict(referral=dollars * amazon_mix(t)["ref"] / 1e6,
                plan=AMAZON_PLAN / 1e6,
                fulfilment=units * per_jar / 1e6 + fba_peak_cost(t),
                peak=fba_peak_cost(t),
@@ -747,7 +826,7 @@ def marketplace_fees(t):
                inbound=units * FBA_INBOUND_UNIT / 1e6,
                returnless=dollars * RETURNLESS_SHARE / 1e6,
                advertising=dollars * ACOS / 1e6,
-               per_jar=per_jar, per_pack=per_pack, rate=referral_blend(),
+               per_jar=per_jar, per_pack=per_pack, rate=amazon_mix(t)["ref"],
                alternative=bundle_alternative(t))
     out["total"] = sum(out[k] for k in ("referral", "plan", "fulfilment", "storage", "inbound",
                                         "returnless", "advertising"))
@@ -1448,7 +1527,7 @@ def _values():
                  parcel_carve=[amazon_parcel_in_freight(t) for t in range(3)],
                  per_jar=fba_per_jar()[0],
                  per_pack=[fba_per_jar()[1][n] for n in sorted(PACK_MIX)],
-                 fba_non_peak=[amazon_units(t) * fba_per_jar()[0] / 1e6 for t in range(3)],
+                 fba_non_peak=[real_amz(t) * amazon_mix(t)["fee"] / 1e6 for t in range(3)],
                  peak=[marketplace_fees(t)["peak"] for t in range(3)],
                  peak_per_jar=fba_peak_per_jar()[0]),
         oregon=oregon(),
@@ -1804,8 +1883,12 @@ def _printed_amazon_basis(V):
     """A3.29's rolled standard and A11.32's two bases and the gap between them (owner, 2026-10-12), as the gate's
     _amazon_basis_figures reads them. The mart costs a jar at A3.29's standard, A3.01's manufactured cost rolled once
     at _cost_index()'s 2023 level, to the cent; the P&L costs it at A3.01's landed cost at A9.16's index and A9.17's
-    tariff, as pnl() does. The window band runs A11.30's ACoS band, high ACoS first."""
+    tariff, as pnl() does. U9: each basis carries a band by window year over A11.30's ACoS band and A2.20's packaging
+    weights, the two inputs under it that are uncertain; the window band runs the same corners. The sign is not
+    established on either basis; the gap is, and it is the same at every corner because the corners move fees, which
+    both bases carry alike."""
     from decimal import Decimal, ROUND_HALF_UP
+    import group10_floors as F
     idx = _cost_index()
     std = float((Decimal(repr(COST_MANUFACTURED)) * Decimal(repr(idx[0]))).quantize(Decimal("0.01"),
                                                                                     rounding=ROUND_HALF_UP))
@@ -1813,38 +1896,52 @@ def _printed_amazon_basis(V):
     dollars = [amazon_dollars(t) for t in range(3)]
     units = [amazon_units(t) for t in range(3)]
 
-    def fees(acos):
-        global ACOS
-        saved, ACOS = ACOS, acos
+    def fees(acos, scale=None):
+        global ACOS, PACK_SCALE
+        saved, ACOS, kept = ACOS, acos, PACK_SCALE
+        PACK_SCALE = kept if scale is None else scale
         try:
             return [marketplace_fees(t)["total"] * 1e6 for t in range(3)]
         finally:
-            ACOS = saved
+            ACOS, PACK_SCALE = saved, kept
 
-    f = fees(ACOS)
-
-    def margin(cost, t):
-        return (1 - f[t] / dollars[t] - units[t] * cost[t] / dollars[t]) * 100
+    def margin(fs, cost, t):
+        return (1 - fs[t] / dollars[t] - units[t] * cost[t] / dollars[t]) * 100
 
     def pooled(fs):
         return (1 - sum(fs) / sum(dollars) - sum(units) * std / sum(dollars)) * 100
 
+    f = fees(ACOS)
+    corners = [fees(a, k) for a in ACOS_BAND for k in F.A220_BAND]
+    mart = [[margin(c, [std] * 3, t) for t in range(3)] for c in corners]
+    pl = [[margin(c, landed, t) for t in range(3)] for c in corners]
     gap = [(landed[t] - std) * units[t] for t in range(3)]
+    spread = max(abs(m[t] - p[t] - gap[t] / dollars[t] * 100) for m, p in zip(mart, pl) for t in range(3))
     return [
         ('A3.29', "A3.29's rolled standard, the mart's cost a jar",
          [std]),
         ('A11.32', "A11.32 on the mart's basis, by window year",
-         [margin([std] * 3, t) for t in range(3)]),
+         [margin(f, [std] * 3, t) for t in range(3)]),
+        ('A11.32', "A11.32 on the mart's basis, its band's low by window year",
+         [min(m[t] for m in mart) for t in range(3)]),
+        ('A11.32', "A11.32 on the mart's basis, its band's high by window year",
+         [max(m[t] for m in mart) for t in range(3)]),
         ('A11.32', "A11.32 over the window, the mart's all-time row",
          [pooled(f)]),
-        ('A11.32', "A11.32's window band, from A11.30's ACoS band",
-         [pooled(fees(ACOS_BAND[1])), pooled(fees(ACOS_BAND[0]))]),
+        ('A11.32', "A11.32's window band, A11.30's ACoS band by A2.20's weights",
+         [min(pooled(c) for c in corners), max(pooled(c) for c in corners)]),
         ('A11.32', "A11.32 on the P&L's basis, by window year",
-         [margin(landed, t) for t in range(3)]),
+         [margin(f, landed, t) for t in range(3)]),
+        ('A11.32', "A11.32 on the P&L's basis, its band's low by window year",
+         [min(p[t] for p in pl) for t in range(3)]),
+        ('A11.32', "A11.32 on the P&L's basis, its band's high by window year",
+         [max(p[t] for p in pl) for t in range(3)]),
         ('A11.32', "A11.32's gap, landed less standard on Amazon's units, points of Amazon sales",
          [gap[t] / dollars[t] * 100 for t in range(3)]),
         ('A11.32', "A11.32's gap in dollars, $K",
          [g / 1e3 for g in gap]),
+        ('A11.32', "A11.32's gap at every corner: the largest move from the point, points",
+         [spread]),
     ]
 
 

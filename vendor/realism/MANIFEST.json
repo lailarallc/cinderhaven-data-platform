@@ -1,21 +1,22 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "76b54c6a834860f173309c07b0f0211df7a2ebc4a014ee06e23369c7b2d50bf6",
-    "check_anchors.py": "311851c41659dff238614039c876d09a903561d2680d9fadb3b70fa0b09f1a8e",
-    "group10_floors.py": "3a8782640c1a704051c4bf959b44e45e5f2947760aa7eb67d41513a9cb68a0e8",
-    "group11_compliance.py": "059dc9db01e049a00166a2e5c99f23179b0c821d573d548721256a78d5f99e7a",
+    "anchors.yml": "53fff05bd65bb498fe39063748f2e6492a5cf4afea57992eac1882e5ef8ab31c",
+    "check_anchors.py": "3fec7c2077d2256cfb5691c845876a49a1f7febc74cdf25f9727f64b91e5377f",
+    "fixtures/u9_real_units.json": "bce52ac08403f8798f68b347606fe3ccf2c8ff260713c00cc03a68df71100f31",
+    "group10_floors.py": "4ef4d40cabe9e6596e74bed2969f5036ef66111ef6b88c5b32653e9958ffcbf0",
+    "group11_compliance.py": "317936f17ad7a543f63b2e78f2ca06f012feae2b8429d902aaeca639a5b5c28a",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
-    "group9_ledger.py": "cc86ac217bb89a369f47bc6074ccfcd41519735f3a1010965e0cb71d1e2d3593",
-    "outputs.json": "bba9a92b1af3bd1088a646f557012c940a652509bf17f28885dc562263b5355b",
+    "group9_ledger.py": "58a799a97fd876f55e8a113a88832a745f7f6942fe31a6164828d82ed2e8fa70",
+    "outputs.json": "7376092c1ed558c0ff7f04a82095ffe5ebe5c4d801916bd1e6585c1f63216906",
     "unit_status.json": "92a7d0a3344d4ceeff49f593faced5cd8bfac637bc8d34f0abdcb58d624e54ff"
   },
-  "memo_sha256": "72cda2e4f74692485ca6d0ec2d4230427dcf4334b205d0dd3983e5753ffdf686",
+  "memo_sha256": "a32c7f4a9822173539c486b1ef50136b99d3ef146a66a3a174f6f5f3c5ac1a76",
   "pinned_trial": {
     "digest": "65c7d4eb58646bfc5fa7fa326a225eee37765bf90f97135d48a21405a977fb3c",
     "index": 0
   },
-  "spec_commit": "866f965ce56587606d0e607cc641b2fb4fd33b34",
+  "spec_commit": "04a345e6d19cd76103fad2122267cf3a0426d81f",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -150,7 +151,7 @@
         "name": "credits owed to a later closure unit"
       },
       {
-        "findings": 27,
+        "findings": 25,
         "level": "INFO",
         "name": "a figure another row retired, printed beside its id"
       },
@@ -180,12 +181,12 @@
         "name": "no generator constant is published only by a row's history"
       },
       {
-        "findings": 24,
+        "findings": 31,
         "level": "INFO",
         "name": "generator constants exempt from the mirror, each with its reason"
       },
       {
-        "findings": 32,
+        "findings": 33,
         "level": "INFO",
         "name": "generator constants (or elements) computed from other values: the figure checks cover them, this check covers what is typed"
       },
@@ -307,10 +308,15 @@
       {
         "findings": 0,
         "level": "BLOCK",
+        "name": "U9's real-units fixture exists and is stamped with the solved factor and today's inputs"
+      },
+      {
+        "findings": 0,
+        "level": "BLOCK",
         "name": "slotting stays outside A4.05's types and A4.01's and A4.14's rates"
       },
       {
-        "findings": 1186,
+        "findings": 1200,
         "level": "INFO",
         "name": "figures printed past the print rule's precision (DECISIONS#print-rule)"
       },

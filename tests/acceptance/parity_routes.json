@@ -2744,11 +2744,31 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group9_ledger|printed|A11.32|A11.32 on the P&L's basis, its band's high by window year": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group9_ledger|printed|A11.32|A11.32 on the P&L's basis, its band's low by window year": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
  "group9_ledger|printed|A11.32|A11.32 on the mart's basis, by window year": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group9_ledger|printed|A11.32|A11.32 on the mart's basis, its band's high by window year": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group9_ledger|printed|A11.32|A11.32 on the mart's basis, its band's low by window year": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
  "group9_ledger|printed|A11.32|A11.32 over the window, the mart's all-time row": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group9_ledger|printed|A11.32|A11.32's gap at every corner: the largest move from the point, points": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
@@ -2760,7 +2780,7 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
- "group9_ledger|printed|A11.32|A11.32's window band, from A11.30's ACoS band": {
+ "group9_ledger|printed|A11.32|A11.32's window band, A11.30's ACoS band by A2.20's weights": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },

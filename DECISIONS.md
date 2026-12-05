@@ -1194,3 +1194,27 @@ This preserves the history of why something is the way it is.
   dropped, because a failure's text can hold a truth value and the run's files are public.
 - **Cost.** All of `tests`, `scripts`, `reference` and `pytest.ini` are run inputs now, so a test edit starts saved seeds over.
 - **Do not:** skip a seed because its list differs; write a test's output to `output/seed_runs/`.
+
+### 2026-12-04 — U9's re-vendor at spec Table D, and seed 0's baseline re-recorded
+
+- **Vendored** spec `04a345e` (Table D signed by the owner, 2026-12-04). Seven files moved: `anchors.yml`,
+  `check_anchors.py`, `group9_ledger.py`, `group10_floors.py`, `group11_compliance.py`, `outputs.json`, and new,
+  `fixtures/u9_real_units.json`. Memo key `a32c7f4a9822173539c4`, the spec gate's own cache file.
+- **The bundle carries U9's real-units fixture.** Without it the vendored group 9 falls back to the sauce-equivalent
+  basis with no error. `scripts/vendor_realism.py` copies it, and `realism_bundle.memo_key` hashes it as the spec gate
+  does, so a bundle without it refuses to load.
+- **Baseline.** `seed_runs.py` compares seed 0 with `tests/fixtures/world_hashes_u9.json`, rebuilt from this commit.
+  Against `world_hashes_before_u9.json`, seven tables move, all costing: `dim_inventory_lots` (288 to 462 rows),
+  `fct_inventory_snapshot` (7,800 to 7,850), `fct_lot_balances` (8,075 to 7,914), `fct_lot_shipments` (4,440 to
+  272,663), `fct_product_costs` (1,850, values only), `fct_production_runs` and `fct_supplier_invoices` (294 to 513).
+  Every raw, copack and voidfinder table is byte-identical. A fast test names the seven.
+- **Which change moved them.** Seed 0 rebuilt at `0005dee`, before the re-vendor, gives the same 76 hashes as after
+  it. All seven moved with U9's costing (`628649b`, `01a00ef`, 2026-12-03). The re-vendor moves no hashed table:
+  no seeder writes Table D's rows yet. The hashes do not cover dbt's marts or `truth`.
+- **Two parity arms restated (call made, for review).** A11.31's fee a jar ($2.94) is the 12 oz sauce's card. Since
+  U9, Amazon's jars are each listed product's own units, about 0.87 of the sauce-equivalent count, and each pays its
+  own band, about $2.965 a unit. The per-jar and price-share arms read the printed figures through the vendored
+  generator's ratio and fee (`_real` in `test_generator_parity.py`); every printed figure still fails its arm when it
+  moves. Six new A11.32 keys routed `unread`; the retired band label's route removed.
+- **Do not:** re-record the baseline without rebuilding the commit before it; count a re-vendor's world move without
+  that split.

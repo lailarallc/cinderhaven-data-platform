@@ -325,10 +325,21 @@ def non_peak_problems(bundle, w: dict) -> list[str]:
     return by_year([m * 1e6 for m in bundle.printed(*NON_PEAK)], _non_peak(bundle, w), [CENT] * 3)
 
 
+def _real(bundle, y) -> tuple[float, float]:
+    """U9's real units (spec Table D, signed 2026-12-04): Amazon's jars are each listed product's own units, and each
+    pays its own A11.31 band. Returns the year's real units over sauce-equivalent units, and its fee a real unit over
+    the 12 oz sauce's card fee, which A11.31 prints as the fee a jar. Both from the vendored generator, never from a
+    printed key, so a moved printed figure still fails its arm."""
+    g = bundle.constant(G9, "amazon_mix")(YEARS.index(y))
+    return g["ratio"], g["fee"] / bundle.constant(G9, "fba_per_jar")()[0]
+
+
 def per_jar_problems(bundle, w: dict) -> list[str]:
-    """Non-peak dollars against whole jars times the fee: jars are whole, so half a jar's fee is the room."""
+    """Non-peak dollars against whole real jars times the fee, at the year's mix over the card: jars are whole, so
+    half a jar's fee is the room."""
     [fee] = bundle.printed(*PER_JAR)
-    return by_year([w["jars"].get(y, 0) * fee for y in YEARS], _non_peak(bundle, w), [fee / 2 + CENT] * 3)
+    want = [w["jars"].get(y, 0) * fee * _real(bundle, y)[1] for y in YEARS]
+    return by_year(want, _non_peak(bundle, w), [fee * _real(bundle, y)[1] / 2 + CENT for y in YEARS])
 
 
 def pack_fee_problems(bundle, w: dict) -> list[str]:
@@ -341,13 +352,15 @@ def pack_fee_problems(bundle, w: dict) -> list[str]:
 
 
 def price_share_problems(bundle, w: dict) -> list[str]:
-    """Three figures: the fee a jar, the price a jar (jars are whole: half a jar's room), and the fee's share of it."""
+    """Three figures: the fee a jar, the price a jar (jars are whole: half a jar's room), and the fee's share of it.
+    The jars are real units and the price is A3.18's sauce-equivalent price, so each figure is read through _real."""
     fee, price, share = bundle.printed(*PRICE_SHARE)
     got, value = _non_peak(bundle, w), {y: float(v) for y, v in w["value"].items()}
     jars = [w["jars"].get(y, 0) for y in YEARS]
-    return (by_year([j * fee for j in jars], got, [fee / 2 + CENT] * 3)
-            + by_year([j * price for j in jars], value, [price / 2 + CENT] * 3)
-            + by_year([value.get(y, 0) * share / 100 for y in YEARS], got, [2 * CENT] * 3))
+    r = [_real(bundle, y) for y in YEARS]
+    return (by_year([j * fee * f for j, (_, f) in zip(jars, r)], got, [fee * f / 2 + CENT for _, f in r])
+            + by_year([j / k * price for j, (k, _) in zip(jars, r)], value, [price / k / 2 + CENT for k, _ in r])
+            + by_year([value.get(y, 0) * share / 100 * k * f for y, (k, f) in zip(YEARS, r)], got, [2 * CENT] * 3))
 
 
 def threepl_problems(bundle, w: dict) -> list[str]:
@@ -391,7 +404,8 @@ def _good(bundle) -> dict:
     value = {y: round(v / (bundle.printed(*ACOS)[0] / 100), 2) for y, v in col("advertising").items()}
     orders = 20000
     return {"fees": fees, "referral": col("referral"), "advertising": col("advertising"),
-            "fulfilment": col("fba_fulfillment"), "value": value, "jars": {y: round(v / price) for y, v in value.items()},
+            "fulfilment": col("fba_fulfillment"), "value": value,
+            "jars": {y: round(v / price * _real(bundle, y)[0]) for y, v in value.items()},
             "orders": [(j, False, f) for j, f in enumerate(bundle.printed(*PACK_FEES), 1)] + [(1, True, 4.52)],
             "site": {y: (orders, round(orders * bundle.printed(*THREEPL)[1])) for y in YEARS}}
 

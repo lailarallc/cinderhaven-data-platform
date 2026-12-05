@@ -68,14 +68,15 @@ def test_a_clean_gate_vendors_every_file_and_records_every_check_with_its_level(
     out = tmp_path / "vendor"
     m = _vendor(spec, out)
     assert sorted(p.name for p in out.iterdir()) == ["MANIFEST.json", "anchor_enums.yml", "anchors.yml",
-                                                     "check_anchors.py", "group10_floors.py",
+                                                     "check_anchors.py", "fixtures", "group10_floors.py",
                                                      "group11_compliance.py", "group8_dtc.py", "group9_ledger.py",
                                                      "outputs.json", "unit_status.json"]
     saved = json.loads((out / "MANIFEST.json").read_text())
     assert saved["spec_gate"] == {"clean": True, "blocking_findings": 0, "checks": CLEAN}
     assert saved["files"]["anchors.yml"] == vendor_realism.sha256(out / "anchors.yml")
     assert saved["files"]["unit_status.json"] == vendor_realism.sha256(out / "unit_status.json")
-    assert m["moved"] == ["anchor_enums.yml", "anchors.yml", "check_anchors.py", "group10_floors.py",
+    assert m["moved"] == ["anchor_enums.yml", "anchors.yml", "check_anchors.py", "fixtures/u9_real_units.json",
+                          "group10_floors.py",
                           "group11_compliance.py", "group8_dtc.py", "group9_ledger.py", "outputs.json",
                           "unit_status.json"]
     for name, rel in vendor_realism.BUNDLE.items():              # byte copies

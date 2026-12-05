@@ -899,6 +899,57 @@ def _a1130_mirror(index, G):
     return bad
 
 
+def _u9_physical_mirrors(index, G, F):
+    """U9's physical inputs against the rows that register them (2026-12-04): A2.20's weights by size, each part
+    marked; A11.31's whole 2025 large-standard card and its peak uplift by band; A11.03's sizes FBA does not fulfil.
+    Each is a generator constant a registry edit must move with, so each is read back from the row's own prose."""
+    bad = []
+    v = " ".join(str(index["A2.20"]["value"]).split()) if "A2.20" in index else ""
+    got, owner = {}, []
+    for m in re.finditer(r"([a-z]+(?: [a-z]+)?) (\d+(?:\.\d+)?) (?:fl )?oz: (\d+(?:\.\d+)?) \+ (\d+(?:\.\d+)?) = "
+                         r"(\d+(?:\.\d+)?) lb \(net (label|by density), packaging (A2\.08's|estimated)\)", v):
+        kind, size = m.group(1), float(m.group(2))
+        sizes = F.A203_SIZE.get(kind, ())
+        if size not in sizes:
+            bad.append("A2.20 prints a %s at %s oz that A2.03 does not carry" % (kind, m.group(2)))
+            continue
+        key = (kind, sizes.index(size))
+        got[key] = (float(m.group(3)), float(m.group(4)), float(m.group(5)))
+        if m.group(7) == "A2.08's":
+            owner.append(key)
+        if (m.group(6) == "by density") != (kind in ("oil", "maple")):
+            bad.append("A2.20 marks the %s %s oz's net contents %s" % (kind, m.group(2), m.group(6)))
+    if got != dict(F.A220_WEIGHT):
+        miss = sorted(set(F.A220_WEIGHT) ^ set(got)) or sorted(k for k in got if got[k] != F.A220_WEIGHT[k])
+        bad.append("group10_floors.A220_WEIGHT and A2.20's weights differ at %s" % miss)
+    if tuple(sorted(owner)) != tuple(sorted(F.A220_OWNER)):
+        bad.append("A2.20 marks %s as A2.08's; group10_floors.A220_OWNER says %s" % (owner, F.A220_OWNER))
+    band = re.search(r"ESTIMATED PACKAGING WEIGHTS CARRY \+/-(\d+)%", v)
+    if not band or (round(1 - int(band.group(1)) / 100.0, 6), round(1 + int(band.group(1)) / 100.0, 6)) \
+            != tuple(round(x, 6) for x in F.A220_BAND):
+        bad.append("A2.20 does not state group10_floors.A220_BAND = %s as +/-N%%" % (F.A220_BAND,))
+    c = " ".join(str(index["A11.31"]["value"]).split())
+    card = re.findall(r"to (\d+(?:\.\d+)?) lb \$(\d+\.\d\d) / \$(\d+\.\d\d)", c)
+    want = [(lb, "%.2f" % a, "%.2f" % b) for lb, a, b in G.FBA_2025_LARGE]
+    if card != want:
+        bad.append("A11.31's 2025 large-standard card does not read group9_ledger.FBA_2025_LARGE band for band")
+    np = re.search(r"NON-PEAK 2025: 1-1\.25 lb \$(\d+\.\d\d) under \$10 and \$(\d+\.\d\d) at \$10-50; 2\.25-2\.5 lb "
+                   r"\$(\d+\.\d\d); 3-20 lb \$(\d+\.\d\d) plus \$(\d+\.\d\d) per 4 oz over 3 lb", c)
+    keys = ("1-1.25lb_under10", "1-1.25lb_10to50", "2.25-2.5lb", "3-20lb_base", "3-20lb_per_4oz_over_3lb")
+    if not np or tuple(float(x) for x in np.groups()) != tuple(G.FBA_2025[k] for k in keys):
+        bad.append("A11.31's NON-PEAK 2025 sentence does not state group9_ledger.FBA_2025 = %s" % (G.FBA_2025,))
+    over = re.search(r"over 3 lb \$(\d+\.\d\d) / \$(\d+\.\d\d) plus \$(\d+\.\d\d) per 4 oz", c)
+    if not over or tuple(float(x) for x in over.groups()) != tuple(G.FBA_2025_OVER_3LB):
+        bad.append("A11.31 does not state group9_ledger.FBA_2025_OVER_3LB = %s" % (G.FBA_2025_OVER_3LB,))
+    peak = re.search(r"PEAK UPLIFT BY BAND[^:]*: ((?:\+\$\d+\.\d\d(?: / )?)+)", c)
+    if not peak or tuple(float(x) for x in re.findall(r"\d+\.\d\d", peak.group(1))) != tuple(G.FBA_PEAK_BY_BAND):
+        bad.append("A11.31 does not state group9_ledger.FBA_PEAK_BY_BAND = %s" % (G.FBA_PEAK_BY_BAND,))
+    u = re.search(r"FBA DOES NOT FULFIL ([a-z ,]+?)s? \(A2\.19", " ".join(str(index["A11.03"]["value"]).split()))
+    if not u or tuple(x.strip() for x in u.group(1).split(",")) != tuple(F.A1103_UNFULFILLABLE):
+        bad.append("A11.03 does not name group10_floors.A1103_UNFULFILLABLE = %s" % (F.A1103_UNFULFILLABLE,))
+    return bad
+
+
 def _group7_mirrors(index, F):
     """A3.25's targets, A3.08's endings, A3.28's tolerance, A7.08's ramps and A7.03's band against the
     constants `group10_floors` transcribes for the scan identity (2026-09-22). Checked from the day they exist,
@@ -999,13 +1050,15 @@ def _group7_mirrors(index, F):
 
 def check_price_list(index):
     """A3.30's price list holds every price rule (owner, 2026-12-03), and Amazon's assortment rule leaves out only what
-    A11.03 names. The rules are `group10_floors.price_failures()`'s: A3.06's ceilings, the shelf ranges, A3.27's step,
+    A11.03 names: the snack single, and since U9 both refrigerated tub sizes. The rules are `group10_floors.price_failures()`'s: A3.06's ceilings, the shelf ranges, A3.27's step,
     cost below the distributors, A3.07's club per ounce, A3.02's shares. `index` is unused: the rows mirror the constants."""
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import group10_floors as F
     bad = list(F.price_failures())
-    if F.amazon_unlisted() != [("snack", 1.4)]:
-        bad.append("A11.03's rule leaves out %s; the row names the 1.4 oz snack single alone" % F.amazon_unlisted())
+    want = [("condiment tub", 9.0), ("condiment tub", 16.0), ("snack", 1.4)]   # A11.03: the single, and the chilled tubs
+    if F.amazon_unlisted() != want:
+        bad.append("A11.03's rule leaves out %s; the row names the 1.4 oz snack single and both tub sizes"
+                   % F.amazon_unlisted())
     report(BLOCK, "A3.30's price list holds every price rule", bad)
 
 
@@ -1105,6 +1158,7 @@ def check_generator_mirrors(index):
     bad.extend(_a906_mirror(index, F))
     bad.extend(_trade_card_check(index, G))
     bad.extend(_a301_mirror(index, G))
+    bad.extend(_u9_physical_mirrors(index, G, F))
     bad.extend(_a1130_mirror(index, G))
     bad.extend(_a201_line_mirror(F))
     reg = _a538_registered(index)
@@ -1648,6 +1702,7 @@ _CYCLE = r"ONE ORDER CYCLE, IN DAYS:[^;]*?"
 _RECIPE_KIND = (("sauce", r"sauce recipes(?= \d)"), ("condiment jar", r"condiment jar recipes(?= \d)"),
                 ("condiment tub", r"condiment tub recipes(?= \d)"), ("dried", r"dried recipes(?= \d)"),
                 ("snack", r"snack recipes(?= \d)"))
+
 MIRROR_LOCATORS.update({
     # A3.30 and A3.31 (U9, 2026-12-03)
     ("group10_floors", "A330_LIST"): (1.0, dict(("[%r][%d]" % (k, j), _at(r"%s(?= \d+\.\d\d)" % p, j))
@@ -1755,6 +1810,11 @@ MIRROR_LOCATORS.update({
                                             "[3]": _at("2-packs,")}, {}),
     ("group9_ledger", "PACK_LB"): (1.0, {"[1]": _at("case over", 1), "[2]": _at("the 2-pack weighs"),
                                          "[3]": _at("and the 3-pack")}, {}),
+    # U9 (2026-12-04): A11.31's whole card and its peak by band, A2.20's weights; each read at its own label, since
+    # the card prints many two-place fees that a one-cent drift lands on
+    ("group9_ledger", "FBA_PEAK_UPLIFT"): (1.0, dict(("[%r]" % k, _at("non-peak column of", i)) for i, k in
+        enumerate(("1-1.25lb_under10", "1-1.25lb_10to50", "2.25-2.5lb", "3-20lb_base"))), {}),
+    ("group9_ledger", "FBA_PEAK_BY_BAND"): (1.0, dict(("[%d]" % i, _at("for the same reason:", i)) for i in range(13)), {}),
     # ---- group 8 (U4's slice, 2026-10-02): each input read beside its label, since A8.03 and A8.05 print several
     # small rates and counts and A8.04 prints its CNP band beside its own rate
     ("group8_dtc", "CB_PEAK"): (100.0, {"[0]": _at("ratio that drifts"), "[1]": _at("ratio that drifts", 1),
@@ -3212,6 +3272,34 @@ def check_card_network_floors(floors=None):
     report(BLOCK, CARD_NETWORK_CHECK, bad)
 
 
+REAL_UNITS_CHECK = "U9's real-units fixture exists and is stamped with the solved factor and today's inputs"
+
+
+def check_real_units_fixture(fixture=None, acct=None, inputs=None):
+    """U9's real units are a static precompute (scripts/fixtures/u9_real_units.json): groups 9 and 10 read it and fall
+    back to the sauce-equivalent bootstrap when it is absent, so a missing or stale fixture would print D's figures on
+    the wrong basis without an error. Blocks when the file is missing, when its account factor is not the one group 10
+    solves, or when its inputs stamp is not group 11's real_units_inputs() of that factor. The arguments replace the
+    file's object, the solved factor and the stamp -- the self-test's doctored copies."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import group9_ledger as G
+    import group11_compliance as L
+    if fixture is None:
+        fixture = G.REAL_UNITS if os.path.exists(G.REAL_UNITS_PATH) else {}
+    acct = _outputs()["group10_floors"]["printed"]["A11.27"][FACTOR] if acct is None else acct
+    bad = []
+    if not fixture:
+        bad.append("%s is missing: run `python scripts/group11_compliance.py --real-units`"
+                   % os.path.relpath(G.REAL_UNITS_PATH, ROOT).replace(os.sep, "/"))
+    else:
+        if fixture.get("acct") != acct:
+            bad.append("the fixture is at account factor %r, group 10 solves %r" % (fixture.get("acct"), acct))
+        want = L.real_units_inputs(acct) if inputs is None else inputs
+        if fixture.get("inputs") != want:
+            bad.append("the fixture's inputs stamp %s is not today's %s: regenerate it" % (fixture.get("inputs"), want))
+    report(BLOCK, REAL_UNITS_CHECK, bad)
+
+
 def check_equity_call(index):
     """A10.19's REGISTERED size funds what it was registered for (U8, owner, 2026-10-06; on U16's daily ledger,
     2026-10-22, DECISIONS#u16-daily-ledger).
@@ -3613,7 +3701,7 @@ def check_daily_dates(index, doc10=None):
             "A10.07": ["note lands %s" % D(call), "the same note on %s" % D(cf)],
             "A9.13": ["dates the springs to %s, %s and %s" % tuple(D(s) for s in springs),
                       "the first on %s" % D(DT["first_held"]), "ceiling touch, on %s" % D(springs[0]),
-                      "dated %s, the day after the daily ledger's first credit hold on %s" % (D(call), D(hold)),
+                      "dated %s, the first of the month after the daily ledger's first credit hold on %s" % (D(call), D(hold)),
                       "a call on %s is the counterfactual" % D(cf),
                       "first hold lands %s, so A10.19 lands %s" % (D(hold), D(call))],
             "A9.02": ["dated %s by the daily ledger's %s y%d hold notice"
@@ -4220,7 +4308,7 @@ def _outputs():
     """_outputs_compute's object, cached on disk.
 
     The draw takes minutes and the gate runs after every edit. The cache key is the SHA-256 of the four generators'
-    source and of _outputs_compute's own, so a change to either recomputes; the cache lives in the system temp
+    source, of _outputs_compute's own and of U9's real-units fixture, so a change to any recomputes; the cache lives in the system temp
     directory, never in the repository; --no-cache recomputes regardless. A first run and a cached run read one form:
     the object passes through JSON either way, exactly (_encode).
     """
@@ -4232,6 +4320,8 @@ def _outputs():
     for rel in GENERATORS:
         h.update(rd(rel).encode("utf-8"))
     h.update(inspect.getsource(_outputs_compute).encode("utf-8"))
+    fixture = os.path.join(ROOT, "scripts", "fixtures", "u9_real_units.json")   # U9: groups 9 and 10 read it
+    h.update(rd(os.path.relpath(fixture, ROOT)).encode("utf-8") if os.path.exists(fixture) else b"no fixture")
     path = os.path.join(tempfile.gettempdir(), "cinderhaven-check-anchors", "outputs-%s.json" % h.hexdigest()[:20])
     if "--no-cache" not in sys.argv and os.path.exists(path):
         with io.open(path, encoding="utf-8") as f:
@@ -5160,14 +5250,24 @@ def _amazon_basis_figures():
          False, r"(?:MART BASIS, BY WINDOW YEAR:|cogs_per_unit`\s+—\s+the channel is)\s+"),
         ("A11.32 over the window, the mart's all-time row", PRINTED, ("A11.32",), 2, False,
          r"band test read:\s+"),
-        ("A11.32's window band, from A11.30's ACoS band", PRINTED, ("A11.32", D), 1,
+        ("A11.32 on the mart's basis, its band's low by window year", PRINTED, ("A11.32",), 2, False,
+         r"MART BAND LOW, BY WINDOW YEAR:\s+"),
+        ("A11.32 on the mart's basis, its band's high by window year", PRINTED, ("A11.32",), 2, False,
+         r"MART BAND HIGH, BY WINDOW YEAR:\s+"),
+        ("A11.32's window band, A11.30's ACoS band by A2.20's weights", PRINTED, ("A11.32", D), 1,
          False, r"band\s+(?:is\s+)?"),
         ("A11.32 on the P&L's basis, by window year", PRINTED, ("A11.32", D), 1, False,
          r"tariff,\s+(?:BY WINDOW YEAR:|the channel is)\s+"),
+        ("A11.32 on the P&L's basis, its band's low by window year", PRINTED, ("A11.32",), 1, False,
+         r"P&L BAND LOW, BY WINDOW YEAR:\s+"),
+        ("A11.32 on the P&L's basis, its band's high by window year", PRINTED, ("A11.32",), 1, False,
+         r"P&L BAND HIGH, BY WINDOW YEAR:\s+"),
         ("A11.32's gap, landed less standard on Amazon's units, points of Amazon sales",
          PRINTED, ("A11.32", D), 1, False,
          r"(?:THE GAP, BY WINDOW YEAR:|The gap,)\s+"),
         ("A11.32's gap in dollars, $K", PRINTED, ("A11.32",), 0, False, r"points of Amazon sales, \$"),
+        ("A11.32's gap at every corner: the largest move from the point, points", PRINTED, ("A11.32",), 2, False,
+         r"LARGEST MOVE AT ANY CORNER:\s+"),
     ]
 
 
@@ -5574,7 +5674,7 @@ def group11_figures():
         ("A11.25 packaging alone: lb a unit, tons, without the distributors, the fee",
          PRINTED, (D,), [2, 1, 1, 0], False,
          r"\|\s+(?=[\d.]+ lb, packaging alone)"),
-        ("A11.25 the ruled weight's lb, row", PRINTED, ("A11.25",), 2, False, r"At #'s\s+"),
+        ("A11.25 the ruled weight's lb, row", PRINTED, ("A11.25",), 2, False, r"At\s+(?=[\d.]+ lb a unit, the mean)"),
         ("A11.25 the ruled weight's tons, row", PRINTED, ("A11.25",), 1, False, r"that is\s+"),
         ("A11.25 packaging alone, then both readings without the distributors, row",
          PRINTED,
@@ -6101,7 +6201,9 @@ def self_test(rows, index, enums):
                   EQUITY_CALL_CHECK))
     # U16 (2026-10-22): A10.07's y2 hold moved a month, its day untouched -- only the whole-date check can see it
     r, i = fresh()
-    moved, hits = re.subn(r"THE CREDIT HOLD on November", "THE CREDIT HOLD on December", i["A10.07"]["value"])
+    _mo = "January February March April May June July August September October November December".split()
+    moved, hits = re.subn(r"THE CREDIT HOLD on (%s)" % "|".join(_mo),
+                          lambda mm: "THE CREDIT HOLD on " + _mo[(_mo.index(mm.group(1)) + 1) % 12], i["A10.07"]["value"])
     if hits != 1:
         raise AssertionError("A10.07 no longer prints its y2 hold; the U16 date case has nothing to doctor")
     i["A10.07"] = dict(i["A10.07"], value=moved)
@@ -6200,11 +6302,14 @@ def self_test(rows, index, enums):
     # ...and the hold claim dropped from A10.19 while every timing still reaches the line (U14, 2026-10-27: the edge
     # claim retired with "at 45", so the case doctors the claim the rows now carry)
     r, i = fresh()
-    dropped, hits = re.subn(r"HOLD REACHES AT EVERY AP TIMING", "HOLD", i["A10.19"]["value"])
+    # U9 (2026-12-04, DECISIONS#table-d): the edge returned at the point, so the case doctors whichever claim A10.19
+    # carries -- "reaches at every AP timing" or "is at the edge"
+    claim = "HOLD REACHES AT EVERY AP TIMING" if "HOLD REACHES AT EVERY AP TIMING" in i["A10.19"]["value"]         else "HOLD IS AT THE EDGE"
+    dropped, hits = re.subn(claim, "HOLD", i["A10.19"]["value"])
     if hits != 1:
-        raise AssertionError("A10.19 no longer says the y2 hold reaches at every timing; the case has nothing to doctor")
+        raise AssertionError("A10.19 no longer states the y2 hold's reach; the case has nothing to doctor")
     i["A10.19"] = dict(i["A10.19"], value=dropped)
-    cases.append(("U16: A10.19 no longer says the y2 hold reaches at every AP timing", check_daily_dates, (i,),
+    cases.append(("U16: A10.19 drops its claim on the y2 hold's reach across AP timings", check_daily_dates, (i,),
                   DAILY_DATES_CHECK))
     # U16 (2026-10-22): the daily ledger's own checks, each fed a doctored ledger
     DL16 = F_date._daily()
@@ -6317,6 +6422,12 @@ def self_test(rows, index, enums):
     # the near-miss crossed: VDMP's floor lowered to 90, under the 92.4 the 65% corner reaches
     cases.append(("a card-network floor reached at a corner of A8.21's band", check_card_network_floors,
                   ((90, 0.015, 1500),), CARD_NETWORK_CHECK))
+    # U9's fixture: missing; at another account factor; stamped with other inputs
+    cases.append(("U9's real-units fixture missing", check_real_units_fixture, ({}, 0.5, "x"), REAL_UNITS_CHECK))
+    cases.append(("U9's real-units fixture at another account factor", check_real_units_fixture,
+                  ({"acct": 0.5, "inputs": "x"}, 0.6, "x"), REAL_UNITS_CHECK))
+    cases.append(("U9's real-units fixture stale", check_real_units_fixture,
+                  ({"acct": 0.5, "inputs": "old"}, 0.5, "new"), REAL_UNITS_CHECK))
     # slotting leaking into A4.01's rate: A4.05's mix given a slotting type; and net revenue with the deducted share
     # folded back into the rates instead of taken off separately
     import group10_floors as F_slot
@@ -6885,6 +6996,16 @@ def self_test(rows, index, enums):
     # A4.01's y3 line read on the 6.54 bucket base, the confusion the retired achievable's deduction term made
     cases.append(("A4.01's y3 on the bucket base", check_generator_mirrors,
                   mirrored("A4.01", "value", "/ 6.0% of gross", "/ 6.54% of gross"), gm))
+    # U9 (2026-12-04): A11.31's NON-PEAK 2025 cell moved a cent, a card band moved, A2.20's oil 8.5 oz filled weight
+    # moved, and A11.03's unfulfilled sizes dropping the tubs -- each read by _u9_physical_mirrors, not by a locator
+    cases.append(("U9: A11.31's 2025 1-1.25 lb $10-50 fee a cent off", check_generator_mirrors,
+                  mirrored("A11.31", "value", "under $10 and $4.99 at $10-50; 2.25-2.5 lb $6.05; 3-20 lb $6.92",
+                           "under $10 and $5.00 at $10-50; 2.25-2.5 lb $6.05; 3-20 lb $6.92"), gm))
+    cases.append(("U9: A11.31's card at 2.5 lb a cent off", check_generator_mirrors,
+                  mirrored("A11.31", "value", "to 2.5 lb $5.28 / $6.05;", "to 2.5 lb $5.29 / $6.05;"), gm))
+    cases.append(("U9: A2.20's oil 8.5 oz filled weight moved", check_generator_mirrors,
+                  mirrored("A2.20", "value", "oil 8.5 fl oz: 0.508 + 0.26 = 0.77", "oil 8.5 fl oz: 0.508 + 0.26 = 0.78"),
+                  gm))
     # A9.06's FTE back at the 0.3 A4.06 once cited
     cases.append(("A9.06's FTE at the cited 0.3", check_generator_mirrors,
                   mirrored("A9.06", "value", "dispute share is 0.45 FTE (y1, y2) / 0.50 (y3)",
@@ -7177,6 +7298,7 @@ def _run_all(rows, index, enums, exceptions):
     check_packet_figures(index)
     check_small_channel()
     check_card_network_floors()
+    check_real_units_fixture()
     check_slotting_outside_rates()
     check_group11_figures(index)
     check_locator_hygiene()

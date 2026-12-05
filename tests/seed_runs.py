@@ -676,8 +676,9 @@ def _check_lane_databases(ports: list[str]) -> None:
         seen[ident] = port
 
 
-# Seed 0 as it stands before U9: the U2 baseline plus U8's columns and empty tables (DECISIONS 2026-12-02).
-U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_before_u9.json"
+# Seed 0 as U9 leaves it: the pre-U9 baseline with U9's costing tables moved (DECISIONS 2026-12-04). The pre-U9
+# fixture stays, held to the U2 baseline by a fast test.
+U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_u9.json"
 
 
 def main(argv: list[str]) -> int:

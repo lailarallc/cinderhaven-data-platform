@@ -855,10 +855,10 @@ def units():
     dropped the complaint base by the share the split moved."""
     out = []
     for y in range(3):
-        u = G.units_by_account(y)
+        u = G.real_accounts(y)                     # U9: each product's own units
         club = u.pop("Costco")
         whole = sum(u.values())
-        dtc, amazon = G.dtc_jars(y), G.amazon_units(y)
+        dtc, amazon = G.real_dtc(y), G.real_amz(y)
         out.append(dict(wholesale=whole, club=club, dtc=dtc, amazon=amazon,
                         total=whole + club + dtc + amazon))
     return out
@@ -871,8 +871,16 @@ def complaints_and_lots():
     """A11.08: complaints at the signed rate; in-house kettle lots on the in-house share of SKUs, and of
     the club designs for Costco's jars (count proxies - volume by line is not registered)."""
     return [dict(complaints=u["total"] * COMPLAINTS_PER_UNIT, per_day=u["total"] * COMPLAINTS_PER_UNIT / WORKING_DAYS,
-                 lots=((u["wholesale"] + u["dtc"]) * IN_HOUSE_SHARE + u["club"] * CLUB_IN_HOUSE_SHARE) / LOT_UNITS_IN_HOUSE)
-            for u in units()]
+                 lots=((u["wholesale"] + u["dtc"]) / G.FR("flat", y) * _inhouse_real(y) * IN_HOUSE_SHARE
+                       + u["club"] * CLUB_IN_HOUSE_SHARE) / LOT_UNITS_IN_HOUSE)
+            for y, u in enumerate(units())]
+
+
+def _inhouse_real(y):
+    """U9: in-house real units per in-house sauce-equivalent unit, from the real-units fixture: kettle lots count
+    the in-house products' own units."""
+    real, eq = G.REAL_UNITS["accounts"]["inhouse|%d" % y][:2]
+    return real / eq
 
 
 def small_accounts():
@@ -904,7 +912,7 @@ def amazon():
     out = []
     for y in range(3):
         f = G.amazon_fees(y)
-        out.append(dict(dollars=G.amazon_dollars(y), own_site=G.own_site_dollars(y), units=G.amazon_units(y),
+        out.append(dict(dollars=G.amazon_dollars(y), own_site=G.own_site_dollars(y), units=G.real_amz(y),
                         jars=G.dtc_jars(y), share=G.AMAZON_SHARE[y], referral=f["referral"], plan=f["plan"],
                         total=f["total"], band=f["band"]))
     return out
@@ -1358,13 +1366,13 @@ def _printed_group11(V):
         ('A11.25', "A11.25 the units over the ruling's 2,000 jars",
          [ore["units"] / 2000.0]),
         ('A2.08', "A2.08's packaging weight, where it derives",
-         [pack["lb"]]),
+         [G.UNIT_LB - G.NET_CONTENTS_LB]),
         ('A2.08', "A2.08's packaging weight, the column it owes",
-         [pack["lb"]]),
+         [G.UNIT_LB - G.NET_CONTENTS_LB]),
         ('A11.22', "A2.08's packaging weight, A11.22's copy",
-         [pack["lb"]]),
+         [G.UNIT_LB - G.NET_CONTENTS_LB]),
         ('A2.08', "A2.08's two weights, group 11's owner list",
-         [ruled["lb"], pack["lb"]]),
+         [G.UNIT_LB, G.UNIT_LB - G.NET_CONTENTS_LB]),          # U9: the 12 oz bottle's own; Oregon's mean is A11.25's
         ('A11.20', 'A11.20 Pacesetter hazard',
          [hz["start"]["shortcut"] * 100, hz["start"]["exact"] * 100, hz["mid"]["shortcut"] * 100, hz["mid"]["exact"] * 100]),
         ('A11.14', 'A11.14 Kroger, row order: fines, other types, wholesale, rate, pool',
@@ -1494,7 +1502,94 @@ def _s(v, p=3):
     return " / ".join(("%." + str(p) + "f") % x for x in v)
 
 
+REAL_UNITS_TRIALS = 3000                    # mirror-exempt: the real-units fixture's sample size, not a figure; seeded
+
+
+def real_units_inputs(acct):
+    """The fingerprint the real-units fixture is stamped with: what it reads that a registry edit can move - the
+    account factor, the sample, A3.30's prices, A2.03's sizes, the slot list and A2.20's weights. The gate compares
+    it; a change to the catalogue's code is not in it, and regenerating after one is the author's duty."""
+    import hashlib
+    import json
+    blob = json.dumps(dict(acct=acct, trials=REAL_UNITS_TRIALS, base=TRIALS, prices=F.A330_LIST, sizes=F.A203_SIZE,
+                           slots=F._SLOT_LIST, weights=sorted([list(k), v] for k, v in F.A220_WEIGHT.items()),
+                           owner=F.A220_OWNER), sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def real_units_fixture(acct=None, trials=REAL_UNITS_TRIALS):
+    """U9's real units, precomputed on the catalogue draw (static precompute: groups 9 and 10 read it, and the draw
+    is too slow to run inside them). Per account and year, over 3,000 seeded trials at the solved account factor:
+    real units per sauce-equivalent unit, A2.08's and the estimated packaging lb per sauce-equivalent unit, and the
+    filled lb; the in-house and all-SKU unit totals; and each slot's share of Amazon's dollars (Amazon carries the
+    catalogue's flat spread). Written by `python scripts/group11_compliance.py --real-units`."""
+    acct = F.account_sigma() if acct is None else acct
+    base_at(acct, TRIALS)
+    slots = [(k, j) for k, j, _ in F._SLOT_LIST]
+    modes = dict((m, [s for s, x in enumerate(F._SLOT_LIST) if x[2] == m]) for m in ("in", "co"))
+    W = [F.A220_WEIGHT[kj] for kj in slots]
+    own = [kj in F.A220_OWNER for kj in slots]
+    U = F.SLOT_UNITS
+    acc, share, calls = {}, {}, [0, 0, 0]
+    inner = F.units
+
+    def per(state, i):
+        ss = [state["slot"][i]] if i in state["slot"] else modes[state["mode"][i]]
+        n = float(len(ss))
+        return (sum(U[s] for s in ss) / n, sum(U[s] * W[s][1] for s in ss if own[s]) / n,
+                sum(U[s] * W[s][1] for s in ss if not own[s]) / n, sum(U[s] * W[s][2] for s in ss) / n)
+
+    def hook(state, y, e):
+        live = sorted(state["live"])
+        R = dict((i, per(state, i)) for i in live)
+
+        def add(k, ws):
+            tot = sum(w for _, w in ws)
+            if tot:
+                a = acc.setdefault("%s|%d" % (k, y), [0.0, 0.0, 0.0, 0.0, 0])
+                for q in range(4):
+                    a[q] += sum(w * R[i][q] for i, w in ws) / tot
+                a[4] += 1
+        add("flat", [(i, e[i]) for i in live])
+        for d in F.DISTRIBUTORS:
+            add(d, [(i, e[i]) for i in live if (d, i) not in state["dead"]])
+        for a in F.SET_ACCOUNTS:
+            add(a, [(i, e[i] * state["eps"][i][a]) for i in state["auth"][a] if i in state["live"]])
+        tot = sum(e[i] for i in live)
+        calls[y] += 1
+        for i in live:
+            k = str(state["slot"][i]) if i in state["slot"] else "launch_" + state["mode"][i]
+            share["%d|%s" % (y, k)] = share.get("%d|%s" % (y, k), 0.0) + e[i] / tot
+        v = inner(state, y, e)
+        for k, sel in (("inhouse", lambda i: state["mode"][i] == "in"), ("all", lambda i: True)):
+            z = acc.setdefault("%s|%d" % (k, y), [0.0, 0.0, 0])
+            z[0] += sum(v[i] * R[i][0] for i in live if sel(i))
+            z[1] += sum(v[i] for i in live if sel(i))
+            z[2] += 1
+        return v
+    F.units = hook
+    try:
+        catalogue_draws(acct=acct, trials=trials, base_trials=TRIALS)
+    finally:
+        F.units = inner
+    out = dict(inputs=real_units_inputs(acct), acct=acct,
+               note="U9 real units; regenerate with python scripts/group11_compliance.py --real-units",
+               accounts=dict((k, [x / a[-1] for x in a[:-1]]) for k, a in acc.items()),
+               amazon_slots=dict((k, v / calls[int(k.split("|")[0])]) for k, v in share.items()))
+    return out
+
+
 def main():
+    if "--real-units" in sys.argv:
+        import json
+        i = sys.argv.index("--real-units")
+        given = float(sys.argv[i + 1]) if len(sys.argv) > i + 1 else None   # the solved factor, to skip the solve;
+        out = real_units_fixture(given)                                     # the gate checks it against the solve
+        with open(G.REAL_UNITS_PATH, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(out, f, indent=1, sort_keys=True)
+            f.write("\n")
+        print("wrote %s, inputs %s" % (G.REAL_UNITS_PATH, out["inputs"]))
+        return 0
     print("GROUP 11 -- the launch lifecycle on the registered floors, and what the rest of the group derives")
     print("")
     print("FREE INPUTS AND READINGS (the rest is read from registered rows)")

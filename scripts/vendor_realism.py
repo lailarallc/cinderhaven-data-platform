@@ -22,6 +22,9 @@ Copies into vendor/realism/:
   them, never a copy that can drift (platform DECISIONS 2026-11-15);
 - group8_dtc.py, group9_ledger.py, group10_floors.py, group11_compliance.py:
   the four generators, byte copies; at generation time they are platform code;
+- fixtures/u9_real_units.json: U9's real units, the static precompute groups 9
+  and 10 read from beside them; the memo key covers it, as the spec gate's
+  cache key does;
 - outputs.json: every entry function's return, as the spec gate exported it;
 - unit_status.json: derived from the regen plan's `**Status (date):**` line per
   unit: its date and whether it reads DONE. Only that, never the plan's prose:
@@ -63,7 +66,10 @@ BUNDLE = {"anchors.yml": "reference/anchors.yml",
           "group8_dtc.py": "scripts/group8_dtc.py",
           "group9_ledger.py": "scripts/group9_ledger.py",
           "group10_floors.py": "scripts/group10_floors.py",
-          "group11_compliance.py": "scripts/group11_compliance.py"}
+          "group11_compliance.py": "scripts/group11_compliance.py",
+          # U9: groups 9 and 10 read their real units from this static precompute beside them, and fall back to
+          # the sauce-equivalent basis without it; the spec gate's cache key covers it, so the memo key does too
+          "fixtures/u9_real_units.json": "scripts/fixtures/u9_real_units.json"}
 OUTPUTS = realism_bundle.OUTPUTS
 #: the regen plan, read for unit_status.json only
 PLAN = "docs/plans/2026-09-02-001-feat-cinderhaven-realism-regen-plan.md"
@@ -220,6 +226,7 @@ def vendor(spec: Path, commit: str, out: Path = VENDOR, gate=run_spec_gate, expo
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
         for name, rel in BUNDLE.items():
+            (stage / name).parent.mkdir(parents=True, exist_ok=True)
             (stage / name).write_bytes((spec / rel).read_bytes())
         (stage / OUTPUTS).write_bytes(exported)
         (stage / UNIT_STATUS).write_bytes(status)
@@ -234,6 +241,7 @@ def vendor(spec: Path, commit: str, out: Path = VENDOR, gate=run_spec_gate, expo
         old = json.loads(old_path.read_text(encoding="utf-8")) if old_path.exists() else None
         out.mkdir(parents=True, exist_ok=True)
         for n in names:
+            (out / n).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(stage / n, out / n)
     old_path.write_text(json.dumps(new, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     new["moved"] = moved(old, new)
