@@ -9,6 +9,28 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-05 (U9 session): Table D vendored, 5(a) applied, limits by 17(a)
+
+**Started from:** owner signed Table D at spec `bf70e54`; asked for stamp, merge, re-vendor, baseline, the 30-seed run,
+the A11.32 label fix, and limits by 17(a).
+
+**Did (platform main, fast-forwarded to `5ab72fb`):**
+- `5b86cbb`: realism re-vendored at spec `04a345e`; seed 0's baseline re-recorded.
+- `7f97791`: 5(a), partials recover A6.20's 40-60% at every tier; baseline re-recorded (two dispute tables move).
+- `cc8d298`, `529009e`: 30-seed limits by 17(a). Dispute recovery: three cross-seed mean gates centred on the registry;
+  the dbt test warns per seed. Supplier fees: typed sanity bound +/-2%, disclosed.
+- Verification run `20261205T085426Z`: all three 17(a) gates pass (strong by 0.0002 at its lower edge); seed 0 =
+  baseline; costing integrity passes. Fast tier 777 passed, 1 xfailed; anchor coverage clean.
+
+**State:** Production untouched. Seeds 9, 18, 29 still trip the void guard (same as U7).
+
+**Next:**
+1. U9's remaining steps: catalogue, ACV and price; the void re-plant ("every run seed builds").
+2. Owner review: the four 17(a) calls and the verification result (DECISIONS 2026-12-05); supplier fees as a sanity
+   bound (or register a co-packer fee-share row); canonical "~65%" and "~42%" moving at U12's relock.
+
+---
+
 ## 2026-12-04 (U7 session): U7 is closed
 
 **Started from:** U7's suites merged; U7 open on the 30-seed run and its limits. HANDOFF said 37 tests red; U20 counted 45.
