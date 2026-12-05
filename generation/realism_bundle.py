@@ -40,6 +40,14 @@ PINNED_TRIAL = 0
 AP_SCHEDULE = ("group9_ledger", "A9.11", "the AP-run schedule, A10.19's note in it, $M")
 
 
+#: A2.03 states oil and maple in fluid ounces and every other size by weight
+FLUID_KINDS = {"oil": "fl oz", "maple": "fl oz"}
+#: A2.05: every line but the snack packs 12 then 6 (group 10's A205_PACK carries only the exception)
+DEFAULT_PACKS = (12, 6)  # mirror-exempt: A2.05's default, the rule group10_floors.SLOT_PACK applies
+#: A2.05's club cases: twin-packs 6 (12 eaches), the 33.8 fl oz oil 4, the 12-count snack 4
+CLUB_PACKS = {"sauce": 6, "condiment jar": 6, "oil": 4, "snack": 4}  # mirror-exempt: A2.05, no group 10 constant
+
+
 class BundleError(RuntimeError):
     pass
 
@@ -170,6 +178,37 @@ class Bundle:
                                   f"the spec side recorded {want}")
             self._trial = json.loads(json.dumps(as_json), object_hook=self._gate._decode)
         return self._trial
+
+    # ---- R1's catalogue (plan U9): A2.01's sellable sizes at window start, and Costco's accepted club packs
+    def catalogue(self) -> list[dict]:
+        """Every sellable SKU group 10's tables define, one dict each, in slot order, then the club packs Costco
+        accepts on the pinned trial.
+
+        A size slot is a recipe's size (SIZE_SLOTS, A2.01's 39); every slot holds a SKU at window start, the 2022
+        cohort's surviving launches included, so the 39 are the catalogue whatever the trial. A club pack is one of
+        A2.04's designs on its recipe; only the CLUB_ACCEPTED Costco takes on the pinned trial exist, from Q2 y3.
+        Sizes are A2.03's, packs A2.05's, list prices A3.30's, weights A2.20's (None where A2.20 registers none:
+        the club sizes). Names and codes are the platform's (seed_config)."""
+        F = self._m["group10_floors"]
+        first = {}
+        for k, (r, _) in enumerate(F.SIZE_SLOTS):
+            first.setdefault(r, k)
+        out = []
+        for k, (r, mode) in enumerate(F.SIZE_SLOTS):
+            kind, j = F.RECIPES[r][0], k - first[r]
+            out.append(dict(slot=k, recipe=r, kind=kind, line=F.A201_LINE[kind], mode=mode, size_index=j,
+                            size=F.A203_SIZE[kind][j], uom=FLUID_KINDS.get(kind, "oz"),
+                            case_pack=F.A205_PACK.get(kind, DEFAULT_PACKS)[j], list_price=F.A330_LIST[kind][j],
+                            weight=F.A220_WEIGHT.get((kind, j)), club=None))
+        accepted = self.trial().get("club_accepted")
+        if accepted is None:
+            raise BundleError("the vendored trial exports no club_accepted: re-vendor at a spec commit that does")
+        for j, r, mode in accepted:
+            kind = F.RECIPES[r][0]
+            out.append(dict(slot=None, recipe=r, kind=kind, line=F.A201_LINE[kind], mode=mode, size_index=None,
+                            size=F.A203_CLUB[kind], uom=FLUID_KINDS.get(kind, "oz"), case_pack=CLUB_PACKS[kind],
+                            list_price=F.A330_CLUB[kind], weight=None, club=j))
+        return out
 
     # ---- the probe method's patched copy (the perturbation test)
     def patched(self, key: tuple, value) -> "Bundle":

@@ -1,22 +1,22 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "53fff05bd65bb498fe39063748f2e6492a5cf4afea57992eac1882e5ef8ab31c",
+    "anchors.yml": "0748030d92d00cc494cc21553dac47e98986c516af7d0797bd78860d0a2bc208",
     "check_anchors.py": "3fec7c2077d2256cfb5691c845876a49a1f7febc74cdf25f9727f64b91e5377f",
     "fixtures/u9_real_units.json": "bce52ac08403f8798f68b347606fe3ccf2c8ff260713c00cc03a68df71100f31",
-    "group10_floors.py": "4ef4d40cabe9e6596e74bed2969f5036ef66111ef6b88c5b32653e9958ffcbf0",
-    "group11_compliance.py": "317936f17ad7a543f63b2e78f2ca06f012feae2b8429d902aaeca639a5b5c28a",
+    "group10_floors.py": "7c1395d49155301b1034db97a24dadf948b59e1f4f0ec3ac008bf01996ce2937",
+    "group11_compliance.py": "00d2dada952dbeb225c561e8fb4393653ff9b95a8f3bb6f2664a9d7e7e275b48",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "58a799a97fd876f55e8a113a88832a745f7f6942fe31a6164828d82ed2e8fa70",
-    "outputs.json": "7376092c1ed558c0ff7f04a82095ffe5ebe5c4d801916bd1e6585c1f63216906",
+    "outputs.json": "bd2867e1ee898256988fe4b873571d0a0dfd3139eda0da4b11e0eda2e9c08a37",
     "unit_status.json": "92a7d0a3344d4ceeff49f593faced5cd8bfac637bc8d34f0abdcb58d624e54ff"
   },
-  "memo_sha256": "a32c7f4a9822173539c486b1ef50136b99d3ef146a66a3a174f6f5f3c5ac1a76",
+  "memo_sha256": "0dc76db70b5bf6c47cd8710a9f72a97f2b6db7ac76b7ff303ac5f0e42d65b027",
   "pinned_trial": {
-    "digest": "65c7d4eb58646bfc5fa7fa326a225eee37765bf90f97135d48a21405a977fb3c",
+    "digest": "29e120a3f8f57fff4668efdd2da9b7754553dea465336ff52b6c25e90c7c65e3",
     "index": 0
   },
-  "spec_commit": "04a345e6d19cd76103fad2122267cf3a0426d81f",
+  "spec_commit": "04b76d78dfb7d6b8906161eb582e19cebb032f2d",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [

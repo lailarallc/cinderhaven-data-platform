@@ -437,10 +437,10 @@ def _median(values):
 
 
 def _catalogue(state):
-    """A trial's catalogue as the platform seeds it: the live SKUs, each with its recipe and mode, and the set each
-    account carries."""
+    """A trial's catalogue as the platform seeds it: the live SKUs, each with its recipe, mode and size slot (an index
+    into group 10's SIZE_SLOTS, None for a window launch, which has no recipe), and the set each account carries."""
     live = sorted(state["live"])
-    return dict(skus=[[i, state["recipe"][i], state["mode"][i]] for i in live],
+    return dict(skus=[[i, state["recipe"][i], state["mode"][i], state["slot"].get(i)] for i in live],
                 carried=dict((a, sorted(i for i in state["auth"][a] if i in state["live"])) for a in F.SET_ACCOUNTS))
 
 
@@ -677,7 +677,8 @@ def catalogue_draws(sigma_pred=SIGMA_PRED, trials=TRIALS, launches=True, decline
         by_year["club packs"][2] += c
         total += c
         if rec is not None:
-            rec.update(club_exits_y3=c, window_end=_catalogue(state))
+            rec.update(club_exits_y3=c, window_end=_catalogue(state),
+                       club_accepted=[[j, F.CLUB_RECIPE[j], F.CLUB_DESIGN_MODE[j]] for j in F.club_accepted(state)])
         totals.append(total)
         for L in cohort.values():
             c_ = "2022" if L["q0"] < 0 else "window"
@@ -1481,6 +1482,7 @@ def outputs(acct=None, trial=0):
     `printed` holds every value the registry prints from this generator, keyed by the anchor id that prints it and
     then by the gate entry that reads it, at full precision. `trial` is the replayed trial's catalogue lifecycle on the
     generator's own streams (trial_rng): its window-start and window-end catalogues, decliners, launches and exits,
+    and the club designs Costco accepts (club_accepted: index into CLUB_RECIPE, recipe, mode), for R1's catalogue;
     trial 0 by the owner's ruling of 2026-10-14 (DECISIONS#u18-rulings). It names which SKUs the world declines, the
     answer a detection tool is scored against, so no row prints it and the gate checks none of it. Given `acct`, the
     solved factor, account_sigma() returns it and solve_account_factor() is never called; omitted, it is solved."""

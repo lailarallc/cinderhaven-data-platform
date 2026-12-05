@@ -1286,3 +1286,21 @@ This preserves the history of why something is the way it is.
   pinned ceiling both say U10 now, the ceiling with the owner's date.
 - **Do not:** widen a 17(a) band or re-tune a generator because one run's mean sat near an edge; work out the
   expectation from the code first.
+
+### 2026-12-05 — 17(a) family-wise, as implemented; R1's names and codes
+
+- **17(a) amended (owner, 2026-12-05, spec:DECISIONS#u7-start).** The cross-seed mean test uses z for 0.05/k.
+  Engineering calls, for review:
+  - **Two-sided.** z = inverse-normal(1 - 0.05/2k), so k = 1 is 1.95996, the 1.96 the rule had.
+  - **k counts the run's 17(a) gates, those with a registry centre.** The Poisson-band mean gates (U18's late_cancel
+    rule) and the truth-side means keep their own rules and are not in the family. U9's run has k = 3, z = 2.394.
+  - **Per-seed warn bands stay at 1.96.** They record and never fail, so the family rule does not reach them.
+  - Each verdict records `family_k` and `z`, and the run prints them.
+- **R1's catalogue keeps the old names, one recipe to one old product.** Group 10's 20 recipes take the 50-SKU
+  catalogue's names where the product fits the recipe's kind: six sauces (AS-001 to 006), two condiment jars
+  (Bourbon Bacon Jam, Caramelized Onion Spread), two refrigerated tubs (Roasted Red Pepper Hummus, Artichoke Spinach
+  Dip), the oil, honey, maple and spice (Extra Virgin Olive Oil, Wildflower Honey, Maple Syrup Grade A, Smoked
+  Paprika), three dried goods (Wild Rice Blend, Quinoa Medley, Organic Lentils) and three snacks (Dark Chocolate Sea
+  Salt Bites, Almond Butter Protein Bites, Coconut Cashew Clusters). The old code is the base product id. Each size
+  is the base plus -S or -L, and a club pack is the base plus -C. Reversible: the codes are presentation and nothing
+  in the spec reads them.

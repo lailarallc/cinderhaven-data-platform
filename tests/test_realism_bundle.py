@@ -129,8 +129,27 @@ def test_loading_and_replaying_the_pinned_trial_never_solve_and_the_replay_hashe
     r = subprocess.run([sys.executable, "-c", NEVER_SOLVES.format(vendor=str(VENDOR), generation=str(GENERATION))],
                        capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "REPLAYED ['club_exits_y3', 'decliners', 'exits', 'launches', 'trial', 'window_end', 'window_start']" \
+    assert "REPLAYED ['club_accepted', 'club_exits_y3', 'decliners', 'exits', 'launches', 'trial', 'window_end', "            "'window_start']" \
         in r.stdout
+
+
+def test_the_catalogue_is_a201s_39_sizes_and_the_clubs_costco_accepts(bundle):
+    """R1 (plan U9): every size slot is a SKU at window start; the club packs are the pinned trial's accepted ones."""
+    cat = bundle.catalogue()
+    sizes = [c for c in cat if c["club"] is None]
+    clubs = [c for c in cat if c["club"] is not None]
+    accepted = bundle.constant("group10_floors", "CLUB_ACCEPTED")
+    assert len(sizes) == len(bundle.constant("group10_floors", "SIZE_SLOTS")) and len(clubs) == accepted
+    assert [c["slot"] for c in sizes] == list(range(len(sizes)))
+    # the window-start catalogue holds every slot, whatever the trial
+    assert sorted(s[3] for s in bundle.trial()["window_start"]["skus"]) == list(range(len(sizes)))
+    by = {(c["kind"], c["size_index"]): c for c in sizes}
+    assert by[("sauce", 0)]["size"] == 12 and by[("sauce", 0)]["case_pack"] == 12 and by[("sauce", 1)]["case_pack"] == 6
+    assert by[("snack", 0)]["case_pack"] == 72 and by[("oil", 0)]["uom"] == "fl oz"
+    assert by[("sauce", 0)]["weight"] == (0.75, 0.33, 1.08)
+    # Test A's ladder: a club pack gives its base product a third distinct size
+    for c in clubs:
+        assert c["size"] not in {s["size"] for s in sizes if s["recipe"] == c["recipe"]}
 
 
 def test_a_patched_bundle_moves_only_what_it_patches(bundle):

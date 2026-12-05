@@ -1245,11 +1245,16 @@ def quarter(state, t, e, hook=None, exempt=(), reserve=0):
     return out, lost
 
 
+def club_accepted(state):
+    """A2.04's club designs Costco accepts: the CLUB_ACCEPTED it forecasts best, indices into CLUB_RECIPE."""
+    return sorted(range(len(state["club_m"])), key=lambda j: -state["club_fc"][j])[:CLUB_ACCEPTED]
+
+
 def club_exits(state):
     """A10.05's club packs: Costco takes the two designs it forecasts best, from Q2 y3, on its volume. A club pack
     runs in its recipe's campaign, so its recipe's live sizes count toward the floor with it."""
     _, costco_units = costco_annual_units()
-    accepted = sorted(range(len(state["club_m"])), key=lambda j: -state["club_fc"][j])[:CLUB_ACCEPTED]
+    accepted = club_accepted(state)
     share = sum(state["club_m"][j] for j in accepted)
     vol = real_units(state, state.get("vol", {}))
     out = 0
