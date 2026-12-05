@@ -138,8 +138,25 @@ def test_a_17a_gate_centres_on_the_registry_and_takes_its_width_from_the_seeds()
     on = seed_runs.run([0, 1, 2], lambda s: None, [Gate("r", "mean", lambda s: Outcome(True, stats[s]), centre=0.625)])
     off = seed_runs.run([0, 1, 2], lambda s: None, [Gate("r", "mean", lambda s: Outcome(True, stats[s]), centre=0.65)])
     lo, hi = on.verdicts["r"]["band"]
-    assert abs(hi - lo - 2 * 1.96 * 0.02 / 3 ** 0.5) < 1e-9 and abs((lo + hi) / 2 - 0.625) < 1e-9
+    assert abs(hi - lo - 2 * seed_runs.family_z(1) * 0.02 / 3 ** 0.5) < 1e-9 and abs((lo + hi) / 2 - 0.625) < 1e-9
     assert on.verdicts["r"]["passed"] and not off.verdicts["r"]["passed"]  # 0.65 - 0.62 > 0.02263
+
+
+def test_17a_is_family_wise_over_the_gates_a_run_tests():
+    # 17(a) amended (owner, 2026-12-05): z for 0.05 / k two-sided, k the 17(a) gates in the run
+    assert abs(seed_runs.family_z(1) - 1.959964) < 1e-5 and abs(seed_runs.family_z(3) - 2.393980) < 1e-5
+    stats = {0: 0.60, 1: 0.62, 2: 0.64}
+    gates = [Gate(f"r{i}", "mean", lambda s: Outcome(True, stats[s]), centre=0.62) for i in range(3)]
+    rec = seed_runs.run([0, 1, 2], lambda s: None, gates)
+    v = rec.verdicts["r0"]
+    lo, hi = v["band"]
+    assert v["family_k"] == 3 and abs(hi - lo - 2 * seed_runs.family_z(3) * 0.02 / 3 ** 0.5) < 1e-9
+    # a mean 2.1 standard errors under its centre: out at one test's 1.96, in at k = 3's 2.394
+    off = Gate("o", "mean", lambda s: Outcome(True, 0.0), centre=0.62 + 2.1 * 0.02 / 3 ** 0.5)
+    seeds = [{"passed": True, "statistic": x} for x in (0.60, 0.62, 0.64)]
+    assert not seed_runs.judge(off, seeds, k=1)["passed"] and seed_runs.judge(off, seeds, k=3)["passed"]
+    with pytest.raises(ValueError):
+        seed_runs.family_z(0)
 
 
 def test_a_17a_gate_never_fails_one_seed_and_is_never_centred_on_the_measurement():

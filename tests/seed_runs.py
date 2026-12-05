@@ -10,8 +10,10 @@ seeds by its kind:
 - mean:  the mean of the per-seed statistic must sit inside the gate's band at
          the seed count in force (for late_cancel, `poisson_band` on A5.07's mean).
          A gate with a `centre` is 17(a)'s: the registry's value, width
-         1.96 sd / sqrt(n), sd measured across the seeds judged; one seed's
-         miss is recorded, never failed.
+         z sd / sqrt(n), sd measured across the seeds judged; one seed's
+         miss is recorded, never failed. z is family-wise (17(a) amended,
+         owner 2026-12-05): two-sided at 0.05 / k, k the number of 17(a)
+         gates the run tests, so k = 1 keeps 1.96 and k = 3 is 2.394.
 
 The seed count and tolerances are not the harness's to choose: U18 ruled 30
 seeds and the Poisson rule (owner, 2026-10-20, spec:DECISIONS#u18-rulings).
@@ -330,8 +332,9 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
     rec.repeat = repeat
+    k = sum(1 for g in gates if g.centre is not None and not g.truth_side)  # 17(a)'s family, this run
     for g in gates:
-        rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store)
+        rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store, k=max(k, 1))
     return rec
 
 
@@ -444,7 +447,15 @@ def judge_truth_side(gate: Gate, outcomes: list[dict], truth_store) -> dict:
     return {"kind": "mean", "truth_side": True, "passed": bool(lo <= mean <= hi)}
 
 
-def judge(gate: Gate, outcomes: list[dict], truth_store=None) -> dict:
+def family_z(k: int) -> float:
+    """17(a) amended (owner, 2026-12-05, spec:DECISIONS#u7-start): the cross-seed mean test is family-wise 95%,
+    z for 0.05 / k two-sided, k the number of banded measures the run tests. k = 1 is 1.96."""
+    if k < 1:
+        raise ValueError("a family needs at least one test")
+    return statistics.NormalDist().inv_cdf(1 - 0.05 / (2 * k))
+
+
+def judge(gate: Gate, outcomes: list[dict], truth_store=None, k: int = 1) -> dict:
     if gate.truth_side:
         return judge_truth_side(gate, outcomes, truth_store)
     n = len(outcomes)
@@ -464,9 +475,12 @@ def judge(gate: Gate, outcomes: list[dict], truth_store=None) -> dict:
         lo, hi = gate.band(n)
     elif n < 2:
         return {"kind": "mean", "passed": False, "error": "a 17(a) band needs at least two seeds"}
-    else:  # 17(a): centre from the registry, width 1.96 sd / sqrt(n), sd across the seeds
-        half = 1.96 * statistics.stdev(stats) / math.sqrt(n)
+    else:  # 17(a): centre from the registry, width z sd / sqrt(n), sd across the seeds, z family-wise over k
+        z = family_z(k)
+        half = z * statistics.stdev(stats) / math.sqrt(n)
         lo, hi = gate.centre - half, gate.centre + half
+        return {"kind": "mean", "passed": lo <= mean <= hi, "mean": mean, "band": [lo, hi], "n_seeds": n,
+                "family_k": k, "z": round(z, 4)}
     return {"kind": "mean", "passed": lo <= mean <= hi, "mean": mean, "band": [lo, hi], "n_seeds": n}
 
 
@@ -757,7 +771,8 @@ def main(argv: list[str]) -> int:
     path = write_record(rec)
     print(f"record: {path}  ({rec.mode})")
     for name, v in rec.verdicts.items():
-        print(f"  {name:30s} {'PASS' if v['passed'] else 'FAIL'}")
+        fam = f"  (mean {v['mean']:.4f} in {v['band'][0]:.5f}..{v['band'][1]:.5f}; family k={v['family_k']}, z={v['z']})"             if "family_k" in v else ""
+        print(f"  {name:30s} {'PASS' if v['passed'] else 'FAIL'}{fam}")
     m = rec.verdicts.get("u2_run_seed")
     if m:
         print(f"  {len(m['built'])} of {len(rec.seeds)} seeds built; deterministic: {m['deterministic']} "
