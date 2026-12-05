@@ -181,8 +181,8 @@
  },
  "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": {
   "shows": "bottom quartile's share:",
-  "unit": "U9",
-  "why": "U9 writes the velocity driver"
+  "unit": "U10",
+  "why": "the bottom quartile under A2.11's target closes with R3's dispersion in U10 (plan U9, gates this unit does not close)"
  },
  "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": {
   "shows": "awaiting: U9:",

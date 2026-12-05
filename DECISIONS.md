@@ -1263,3 +1263,26 @@ This preserves the history of why something is the way it is.
   rate per disputed dollar" falls with it. Production is untouched until the relock.
 - **Superseded:** the INTERIM entry of 2026-12-02, "The 30-seed limits, set by rule (U7)".
 - **Do not:** centre a band on what a run measured; fail a build on one seed's recovery rate.
+
+### 2026-12-05 — Strong recovery's thin pass is chance, not bias; the bottom quartile is U10's
+
+- **Asked (owner, 2026-12-05):** strong recovery passed by 0.0002, mean 1.9 sd under its centre; work out the
+  generator's expected value from its code, and fix the generator if it is biased.
+- **From the code, the expectation is 0.625 exactly.** `generate_causal_disputes` (retailer and distributor) draws each
+  dispute's outcome from A4.07's weights for its tier, independent of the deduction's amount: won recovers the amount,
+  partial a uniform 40-60% of it, lost and pending nothing. The measure is dollar-weighted, sum(recovered) /
+  sum(disputed amount); with the amounts fixed and the outcomes independent of them, its expectation given any world is
+  0.45 + 0.35 x 0.50 = 0.625. Nothing else writes or edits a dispute: the legacy stream is drawn and discarded, the
+  staging models pass `recovered_amount` through, and run seeds offset every stream by 1,000,000.
+- **Checked on the code itself:** the real function on 400 synthetic worlds of 1,500 strong disputes with log-normal
+  amounts averages 0.6257 +/- 0.0019.
+- **So the run's -1.84 sd is chance.** Two-sided, about 7% for one tier; with three tiers, one at least that far out
+  about 18% of the time. Moderate sat at +0.76 sd and weak at -0.90 in the same run. No generator change; the band
+  stays as 17(a) sets it.
+- **Flagged, the owner's (17(a) is a ruling):** a 95% mean gate fails an unbiased generator 5% of runs per tier,
+  about 14% of runs across three tiers. A fail at the final run would need this same check before anything is fixed.
+- **The bottom quartile moves to U10** (owner, 2026-12-05). `test_the_bottom_quartile_sits_under_its_target` was listed
+  as U9's; the plan closes it in U10 with R3's dispersion (plan U9, "gates this unit does not close"). The list and its
+  pinned ceiling both say U10 now, the ceiling with the owner's date.
+- **Do not:** widen a 17(a) band or re-tune a generator because one run's mean sat near an edge; work out the
+  expectation from the code first.
