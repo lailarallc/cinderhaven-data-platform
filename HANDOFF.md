@@ -9,6 +9,40 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-05 (U9, later): recovery bias ruled out; Door Math recorded; R1 mapped
+
+**Did:**
+- Platform `04c9a93`: strong recovery's expectation from the code is 0.625 exactly (real function, 400 synthetic
+  worlds: 0.6257 +/- 0.0019); the run's -1.84 sd is chance. Bottom quartile moved to U10 (owner).
+- Spec `a55f2d6`: Door Math's three measures recorded under DECISIONS#u9-start, item 5. (c) reads A7.03.
+- Spec `3e4e99f`: `docs/plans/u9-working/door-math-rows.md`, rows A7.32 and A7.33 proposed for (a) and (b), unsigned.
+
+**R1 (catalogue) map, from a read-only survey of this tree:**
+- No catalogue accessor in `generation/realism_bundle.py`; write one over `vendor/realism/group10_floors.py`'s
+  `RECIPES` :868, `CLUB_RECIPE` :873, `A201_LINE` :882, `A330_LIST` :899, `A205_PACK` :902, `A203_SIZE` :1562,
+  `A220_WEIGHT` :1575, and `Bundle.trial()`'s `window_start["skus"]` (39 sellable: `[id, recipe, mode]`).
+- **Gaps:** (1) unit dimensions exist only for the 12 oz sauce (A2.08's worked case); case dims and Ti/Hi (A2.07)
+  derive from them, so a row is owed (owner). (2) Costco's accepted club designs are drawn on group 10's club stream
+  (`group10_floors.py:1150`) but `group11_compliance._catalogue()` (:439) does not export them; Test A needs a third
+  rung per base product, which only a club SKU gives. A spec-side export, then a re-vendor.
+- SKU-keyed sites: `seed_config.py` PRODUCT_LINES :51-112, risk/void lists :134-178, copack rules and the 50 literal
+  copack rows :185-288, SKU_ARCHETYPES :631, SKU_SEASONAL_PROFILE :736, SKU_PACKAGING :823, compute_defect_profile
+  :950; `seed_product_master_history.py` :10-11, :64-75; `seed_void_patterns.py` :53, :65, :80; `seed_copack.py:64`;
+  `seed_shared.py:44-84` (random weights and dims), :174-198; `seed_retailer.py:260` (pallets = units // 48).
+- `raw.product_master` (`sql/raw_schema.sql:14-31`) lacks base_product_id, net_content_value/uom, equivalized_oz,
+  pack_format; 25 FKs reference it. `truth.defect_ledger` exists (`sql/truth_schema.sql:89`), no writer yet.
+- Tests that pin 50 SKUs: `tests/test_u2_world.py:71`, `tests/test_generation_paths.py:32`,
+  `tests/test_verify_canonical.py:29,153,165`, `sql/canonical_gather.sql:112,550`.
+- Test A (`test_pre_registered_gates.py:110`) reads ladders from `unit_weight_lbs`, not net content: >= 2 lines with a
+  base product at >= 3 distinct weights. Colliding streams: 42, 300, 400, 700 (see plan U9).
+
+**Next:**
+1. Owner: sign or amend A7.32 and A7.33; rule the unit-dimensions row.
+2. R1 on branch `u9-catalogue` (worktree `cinderhaven-data-platform-u9-cat`), starting with the club-acceptance export
+   on the spec side.
+
+---
+
 ## 2026-12-05 (U9 session): Table D vendored, 5(a) applied, limits by 17(a)
 
 **Started from:** owner signed Table D at spec `bf70e54`; asked for stamp, merge, re-vendor, baseline, the 30-seed run,
