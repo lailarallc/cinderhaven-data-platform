@@ -9,6 +9,27 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-05 (side session): GTIN prefix moved to GS1's demonstration prefix 0614141
+
+**Did (branch `gtin-prefix-0614141`, not merged):** `generation/seed_config.py` builds GTIN-14 as
+`"00614141" + 5-digit item ref + check` (was `"0061414" + 6-digit item ref`, i.e. prefix 0614140). Owner ruling:
+generator only, no production patch; R1's rebuild carries it. Proved on a local run, old vs new: the same 12 SKUs
+fail the check digit, the UPC failures are the same set, every non-GTIN field of the defect profile hashes the same,
+and `generate_chargebacks` returns byte-identical rows (tags and dollars unchanged). Chargeback logic reads only
+`gtin_valid`, `missing_fields` and `quality_score`, never the digits.
+
+**For the platform session (owner: do not act on it here):** the canon carries "GTIN check digit invalid 10"
+(spec repo cinderhaven-data-realism: `scripts/group11_compliance.py:783` and `reference/anchors.yml:11356`, owner-signed starting values),
+but the generated data has 12 SKUs failing the GTIN-14 check digit (same 12 before and after this change). Reconcile
+in R1 or record why they differ.
+
+**Consumers still on 0614140 until they re-export after R1:** item-setup-form-preflight (product_master CSVs,
+results JSONs, case study), product-data-health-audit (engagement fixtures, raw_tables.rds), product-master-data-model
+(3 SQL files, 2 Astro components), and the local SQLite exports in retail-velocity-decision-tool,
+retailer-deduction-recovery and trade-spend-data-diagnostic.
+
+---
+
 ## 2026-12-05 (U9, evening): A7.32/A7.33 signed, 17(a) family-wise, A2.21 drafted, R1 started
 
 **Did:**
