@@ -24,6 +24,8 @@ For things that didn't work, see FAILURES.md.
 at start, so a mid-run edit cached old outputs under the new key, and the re-vendor's recompute refused. Fix:
 `check_anchors.py --no-cache`.
 
+**State (wrapped 2026-12-06):** platform main = ac0afb1 + this wrap; fast tier 779 passed, 1 xfailed; spec gate clean at 04b76d7. Nothing broken. Unsigned and held for the owner's next table: A2.21 (`unit-dims-row.md`, four findings).
+
 **Next (R1, branch `u9-catalogue`, worktree `cinderhaven-data-platform-u9-cat`):**
 1. `seed_config`: ALL_SKUS from `Bundle.catalogue()`, with the names/codes in DECISIONS 2026-12-05 (base code -S/-L/-C);
    the club SKUs exist from Q2 y3.
