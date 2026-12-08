@@ -47,6 +47,7 @@ def seed_product_master(cur, rng):
         "case_pack_qty", "unit_weight_lbs", "case_weight_lbs",
         "case_length_in", "case_width_in", "case_height_in",
         "msrp", "brand_owner", "country_of_origin", "last_updated",
+        "base_product_id", "net_content_value", "net_content_uom", "equivalized_oz", "pack_format",
     ]
 
     defect = compute_defect_profile()
@@ -57,13 +58,14 @@ def seed_product_master(cur, rng):
         dp = defect[sku]
         missing = dp["missing_fields"]
 
-        # Main rng calls preserved exactly (same consumption pattern as before)
-        unit_wt = round(rng.uniform(0.4, 2.0), 4)
+        # U9 R1 step 2: weights are A2.20's filled unit and A2.21's case with A2.23's carton; dims A2.21's case.
+        # The four draws stay, values unused, so the shared stream the later seeders read does not move.
+        for lo, hi in ((0.4, 2.0), (10, 18), (8, 14), (6, 12)):
+            rng.uniform(lo, hi)
         cpq = p["case_pack_qty"]
-        case_wt = round(unit_wt * cpq * 1.05, 4)
-        case_len = round(rng.uniform(10, 18), 2)
-        case_wid = round(rng.uniform(8, 14), 2)
-        case_ht = round(rng.uniform(6, 12), 2)
+        unit_wt = p["unit_weights"][2]
+        case_wt = p["case_weight_lbs"]
+        case_len, case_wid, case_ht = p["case_dims"]
 
         rows.append((
             sku, p["product_name"], p["product_line"],
@@ -78,6 +80,8 @@ def seed_product_master(cur, rng):
             None if missing.get("brand_owner") else "Cinderhaven Provisions",
             None if missing.get("country_of_origin") else "USA",
             "2025-01-15",
+            p["base_product_id"], p["net_content_value"], p["net_content_uom"], p["equivalized_oz"],
+            p["pack_format"],
         ))
     copy_rows(cur, "raw.product_master", cols, rows)
     print(f"  product_master: {len(rows)} rows")

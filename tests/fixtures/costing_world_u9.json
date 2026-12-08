@@ -1,5 +1,5 @@
 {
- "recorded_at": "f7e0416 (U9 R1 step 1, the 39-size catalogue), run seed 0, spec bundle 04b76d7",
+ "recorded_at": "3cf4659+R1.2 (U9 R1 step 2, A2.20-A2.23 weights and dims), run seed 0, spec bundle 1fc576a",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -27,7 +27,7 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "582ce06780d433a8707a6aa354ce84e6"
+   "hash": "3590725a5c5a389616a75bc41c88fd1e"
   },
   "costing.fct_production_runs": {
    "rows": 411,
@@ -43,7 +43,7 @@
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "630a59282cc2f9c2d2fea12da9cf4674"
+   "hash": "05a470baa91e4da6c4f261c392e65756"
   },
   "costing.fct_lot_shipments": {
    "rows": 271503,

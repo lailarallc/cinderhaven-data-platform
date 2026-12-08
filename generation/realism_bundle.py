@@ -187,8 +187,8 @@ class Bundle:
         A size slot is a recipe's size (SIZE_SLOTS, A2.01's 39); every slot holds a SKU at window start, the 2022
         cohort's surviving launches included, so the 39 are the catalogue whatever the trial. A club pack is one of
         A2.04's designs on its recipe; only the CLUB_ACCEPTED Costco takes on the pinned trial exist, from Q2 y3.
-        Sizes are A2.03's, packs A2.05's, list prices A3.30's, weights A2.20's (None where A2.20 registers none:
-        the club sizes). Names and codes are the platform's (seed_config)."""
+        Sizes are A2.03's, packs A2.05's, list prices A3.30's, weights A2.20's (club sizes from A220_CLUB), case
+        and pallet from A2.21/A2.22/A2.23/A2.07 (_physical). Names and codes are the platform's (seed_config)."""
         F = self._m["group10_floors"]
         first = {}
         for k, (r, _) in enumerate(F.SIZE_SLOTS):
@@ -199,7 +199,7 @@ class Bundle:
             out.append(dict(slot=k, recipe=r, kind=kind, line=F.A201_LINE[kind], mode=mode, size_index=j,
                             size=F.A203_SIZE[kind][j], uom=FLUID_KINDS.get(kind, "oz"),
                             case_pack=F.A205_PACK.get(kind, DEFAULT_PACKS)[j], list_price=F.A330_LIST[kind][j],
-                            weight=F.A220_WEIGHT.get((kind, j)), club=None))
+                            weight=F.A220_WEIGHT.get((kind, j)), club=None, **self._physical(kind, j)))
         accepted = self.trial().get("club_accepted")
         if accepted is None:
             raise BundleError("the vendored trial exports no club_accepted: re-vendor at a spec commit that does")
@@ -207,8 +207,20 @@ class Bundle:
             kind = F.RECIPES[r][0]
             out.append(dict(slot=None, recipe=r, kind=kind, line=F.A201_LINE[kind], mode=mode, size_index=None,
                             size=F.A203_CLUB[kind], uom=FLUID_KINDS.get(kind, "oz"), case_pack=CLUB_PACKS[kind],
-                            list_price=F.A330_CLUB[kind], weight=None, club=j))
+                            list_price=F.A330_CLUB[kind], weight=F.A220_CLUB.get(kind), club=j,
+                            **self._physical(kind, "club")))
         return out
+
+    def _physical(self, kind, j) -> dict:
+        """A2.21's case, A2.23's carton and A2.07's Ti x Hi on each channel (A2.22's central tare, A2.23's central
+        carton) for one size; j is the size index or "club". The spec's own functions, so the platform cannot drift
+        from the signed tables."""
+        F = self._m["group10_floors"]
+        if not hasattr(F, "case_spec"):
+            raise BundleError("the vendored group10_floors exports no case_spec: re-vendor at a spec commit that does")
+        s = F.case_spec(kind, j)
+        return dict(case_dims=s["case"], case_product_lb=s["product"], carton_lb=s["carton"][1],
+                    pallet={ch: F.pallet(kind, j, ch) for ch in F.A207_LIMIT})
 
     # ---- the probe method's patched copy (the perturbation test)
     def patched(self, key: tuple, value) -> "Bundle":

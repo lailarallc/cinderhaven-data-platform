@@ -27,7 +27,12 @@ CREATE TABLE raw.product_master (
     msrp                    NUMERIC(8,2) NOT NULL,
     brand_owner             TEXT,
     country_of_origin       TEXT,
-    last_updated            TEXT
+    last_updated            TEXT,
+    base_product_id         TEXT,                   -- U9: the recipe; every size of it shares one
+    net_content_value       NUMERIC(8,2),           -- U9: A2.03's label size
+    net_content_uom         TEXT,                   -- U9: oz or fl oz
+    equivalized_oz          NUMERIC(8,2),           -- U9: label ounces, fl oz counted as oz
+    pack_format             TEXT                    -- U9: each or club
 );
 
 -- Point-in-time data quality history (one row per SKU per monthly snapshot).

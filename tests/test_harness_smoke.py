@@ -389,6 +389,8 @@ U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "cos
             # R1 step 1 (DECISIONS 2026-12-08): the 39-size catalogue moves every SKU-keyed table, and every table
             # drawn after a per-SKU draw on a shared stream: seed_shared's one rng runs product_master, then stores,
             # deduction codes and EDI requirements (the last two move rows, not only values). Step 3 re-streams.
+            # R1 step 2 moves four already named here: product_master (A2.20 weights, A2.21 case, new columns),
+            # retailer_shipments (A2.07 pallets), and costing's product costs and inventory snapshot, which read them.
             "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config",
             "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
             "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",

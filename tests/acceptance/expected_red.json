@@ -175,9 +175,9 @@
   "why": "U10 writes catalogue exits"
  },
  "tests/acceptance/test_pre_registered_gates.py::test_test_a_passes_on_the_replayed_trial": {
-  "shows": "raw.product_master has no base_product_id",
+  "shows": "but only 0 hold one product at 3+ sizes",
   "unit": "U9",
-  "why": "U9 writes the pack ladder"
+  "why": "U9 writes the pack ladder: R1 step 2 wrote the size columns; the third rung is the club pack, which step 3 writes"
  },
  "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": {
   "shows": "bottom quartile's share:",

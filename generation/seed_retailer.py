@@ -82,6 +82,24 @@ RETAILER_KEY = {
     "RET-REGIONAL": "regional",
 }
 
+# U9 R1 step 2: a shipment's pallets are A2.07's, per SKU on the receiving channel (Walmart's loaded cap, the club
+# limits, grocery's height), with A2.22's central tare and A2.23's central carton: each line's cases fill a share of
+# one pallet, and a shipment takes the shares' sum rounded up. Replaces units // 48.
+PALLET_CHANNEL = {"walmart": "walmart", "costco": "club"}   # every other banner ships on grocery's limits
+_PALLET_OF = {p["sku"]: (p["case_pack_qty"], p["pallet"]) for p in ALL_SKUS}
+
+
+def pallets_for(retailer_key, line_rows):
+    """Pallets for one shipment: sum over lines of cases / (Ti x Hi) on the channel, rounded up; at least one."""
+    channel = PALLET_CHANNEL.get(retailer_key, "grocery")
+    load = 0.0
+    for sku, _units, shipped, _reason in line_rows:
+        pack, pallet = _PALLET_OF[sku]
+        ti, hi = pallet[channel]
+        load += math.ceil(shipped / pack) / (ti * hi)
+    return max(1, math.ceil(load - 1e-9))
+
+
 def generate_orders_and_lines(rng):
     """Generate retailer orders and their line items."""
     orders = []
@@ -257,7 +275,7 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, timing_rng,
 
         shipment_id = f"RS-{i+1:06d}"
         key_by_shipment[shipment_id] = retailer_key
-        pallets = max(1, units_shipped // 48)
+        pallets = pallets_for(retailer_key, order_line_rows)
 
         shipments.append((
             shipment_id, order_id, str(ship_date),

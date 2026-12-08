@@ -1341,3 +1341,39 @@ This preserves the history of why something is the way it is.
   "only by a unit that means to move them", and R1 does. The fixture now holds 411 supplier invoices (was 513) and the
   seven costing tables at the 39-size world. `dim_suppliers` is unchanged. Database tier at `f7e0416`: 188 passed,
   44 expected-red, and this one test failed until the fixture was re-recorded.
+
+### 2026-12-08 — R1 step 2: product_master's physical figures and the shipment's pallets are the spec's
+
+- **Done (session, under the autonomy rule).** Vendored spec `1fc576a` (A2.23 signed; `case_spec` and `pallet` exported
+  from `group10_floors`). `Bundle.catalogue()` now carries each size's A2.21 case, A2.23 central carton and A2.07 Ti x Hi
+  on the club, Walmart and grocery limits, by calling the spec's own functions, so the platform cannot drift from the
+  signed tables. Club sizes take A220_CLUB's weights.
+- **raw.product_master:** `unit_weight_lbs` is A2.20's filled unit; `case_weight_lbs` is the case's product plus
+  A2.23's central carton (the 12 oz sauce reads 13.63, A2.08's figure); dims are A2.21's case. Five new columns:
+  `base_product_id`, `net_content_value`, `net_content_uom`, `equivalized_oz`, `pack_format`.
+  - **Engineering call:** `equivalized_oz` is label ounces, fluid ounces counted as ounces. A2.03's sizes are label
+    sizes and its club sizes are already multiplied out (36 oz for the sauce twin), so no density conversion. A
+    weight-based equivalence would need a ruling on what "equivalized" means for oil and maple, so it is not invented here.
+  - The four old weight and dim draws stay, values unused, so the shared stream does not move. Seed 0 confirms it: only
+    the tables that read these columns move.
+- **Pallets** (`seed_retailer.pallets_for`): each line's cases, `ceil(units / pack)`, fill a share of one pallet on the
+  receiving channel (Walmart: Walmart's loaded cap; Costco: the club limits; every other banner: grocery). A shipment
+  takes the shares' sum, rounded up, with a minimum of one. This replaces `units // 48`, which counted 48 units as a pallet.
+  - **What it shows:** across 46,577 shipments, pallets fall from ~5.4 per shipment to ~1.0 (Walmart 57,088 -> 10,468;
+    Costco 33,934 -> 6,321). The old generator's POs average ~275 units (~23 cases), less than one pallet. The count is
+    now physically right for the POs as they are. The PO sizes themselves are the 50-SKU generator's, and A5.37's cases
+    per line (Costco 75) restates them with step 3's order re-key, which is where the pallet counts take their real size.
+    `pallets_shipped` is written only. Nothing downstream reads it, so no printed figure moves.
+- **Club packs are still not written (engineering call, deferred).** product_master has no start date, and nothing
+  sells the two packs until step 3 re-keys the orders onto A5.37. Writing them now would add two SKUs with no lines to
+  `universe.skus_total`. Step 3 writes them with their Q2-y3 start.
+- **Seed 0 re-recorded in this commit.** Against step 1's fixture, four tables move: `raw.product_master`,
+  `raw.retailer_shipments`, `costing.fct_product_costs` and `costing.fct_inventory_snapshot` (costing reads case weight
+  and dims). All four were already in `U9_MOVED`, so its set is unchanged; a comment names them.
+- **Costing's characterization fixture re-recorded** (`costing_world_u9.json`): `fct_product_costs` and
+  `fct_inventory_snapshot` move with the case weights and dims; invoices and the other five tables hold.
+- **Test A stays expected-red, for a new reason.** Its expected-red entry showed "raw.product_master has no
+  base_product_id". The column now exists, so the pinned gate finds the size columns and fails on the ladder instead:
+  every base product has two sizes, and the rule wants one product at three or more in two lines. The third rung is
+  the club pack, which step 3 writes. The entry's `shows` now names that failure, so the test still fails red, and
+  for the right reason.

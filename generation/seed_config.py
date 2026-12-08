@@ -102,7 +102,11 @@ def _build_catalogue():
             "net_content_value": c["size"],
             "net_content_uom": c["uom"],
             "list_price": c["list_price"],
-            "unit_weights": c["weight"],          # (net, packaging, filled) lb, A2.20; None for club until re-vendor
+            "unit_weights": c["weight"],          # (net, packaging, filled) lb, A2.20 (club sizes: A220_CLUB)
+            "equivalized_oz": float(c["size"]),   # label ounces, fl oz as oz; A2.03's club sizes are already multiplied out
+            "case_dims": c["case_dims"],          # (L, W, H) in, A2.21
+            "case_weight_lbs": round(c["case_product_lb"] + c["carton_lb"], 2),   # A2.21 product + A2.23 carton
+            "pallet": c["pallet"],                # {channel: (Ti, Hi)}, A2.07 at A2.22's and A2.23's central
             "msrp": round(msrp0 * ratio, 2),
             "case_pack_qty": c["case_pack"],
             "cogs_per_unit": round(cogs0 * ratio, 2),

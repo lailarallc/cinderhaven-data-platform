@@ -1,6 +1,6 @@
 {
- "platform": "6dfa898+R1.1",
- "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 step 1): U9 re-records seed 0's baseline in the commit that moves the world",
+ "platform": "3cf4659+R1.2",
+ "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1 and 2): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -32,7 +32,7 @@
    "rows": 7
   },
   "costing.fct_inventory_snapshot": {
-   "hash": "630a59282cc2f9c2d2fea12da9cf4674",
+   "hash": "05a470baa91e4da6c4f261c392e65756",
    "rows": 6123
   },
   "costing.fct_lot_balances": {
@@ -44,7 +44,7 @@
    "rows": 271503
   },
   "costing.fct_product_costs": {
-   "hash": "582ce06780d433a8707a6aa354ce84e6",
+   "hash": "3590725a5c5a389616a75bc41c88fd1e",
    "rows": 1443
   },
   "costing.fct_production_runs": {
@@ -144,7 +144,7 @@
    "rows": 319
   },
   "raw.product_master": {
-   "hash": "5bd8583b89e21ac775e9d10d0671b640",
+   "hash": "c1c3ac454199eb9e5dd935410bc870a6",
    "rows": 39
   },
   "raw.product_master_history": {
@@ -216,7 +216,7 @@
    "rows": 188562
   },
   "raw.retailer_shipments": {
-   "hash": "3eb8f5021fd2b7c40c95dc08ef5f8afe",
+   "hash": "0615c6605e4314f8e5d789f6d0ce23f4",
    "rows": 46577
   },
   "raw.retailers": {
