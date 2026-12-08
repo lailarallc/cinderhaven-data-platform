@@ -9,6 +9,37 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-08 (side session): PR 7 merged; A2.21 / A2.22 signed; check digits go with R1's ledger writer
+
+**Did:**
+- PR 7 merged (`5b96533`): GTINs carry GS1's demonstration prefix 0614141. Main merged into the branch first; fast
+  tier 773 passed, 1 xfailed, DB env cleared (the same count PR 7 recorded; the 779 in the entry below is not this
+  change's). The rebuild workflow still refuses until U12, so nothing reached production.
+- Spec `60bd7f6`: A2.21 (unit and case dimensions by size) and A2.22 (pallet tare, 40-50 lb, 45 central, estimated)
+  registered on the owner's signature; A2.20 gains the four club weights (oil 33.8 fl oz 2.67 lb, sauce twin 3.12,
+  condiment twin 2.8, snack 12-count 1.24); A2.08's wording restated to the 0.10 in pitch. No grocery weight cap, by
+  ruling. With tare, no layer count changes at Walmart or club; the 16.9 fl oz oil sits 5.2 lb under Walmart's cap.
+  Case weight carries no corrugate term (spec DECISIONS#u9-unit-dims, flagged).
+- Spec `f4943c7`: A4.10 signed. Dispute windows per account at published figures (Kroger and KeHE 180 days, UNFI
+  12 months); the late share derives per account. U11 adds `raw.distributor_deductions.dispute_deadline`; U13 removes
+  the filing-delay clip at `generation/seed_retailer.py:609-611` (spec DECISIONS#u13-start).
+
+**Not done, on purpose: the check digits at A2.14's rate.** The owner asked for them after PR 7. They land in R1 step 3
+below, with the defect-ledger writer, not on today's catalogue:
+- `compute_defect_profile` draws the GTIN flip, every missing field and the quality score from one `DEFECT_SEED`
+  stream. Moving `GTIN_INVALID_RATE` from 0.20 to A2.14's 2% reshuffles every SKU's profile and the tests that pin it,
+  then the catalogue swap reshuffles it again: two baseline re-records instead of one.
+- Nothing writes `truth.defect_ledger` yet (`sql/truth_schema.sql:89`); the writer is step 3's.
+- The rule to build: k = round(2% x catalogue SKUs) planted, drawn from their own stream so the rest of the profile
+  does not move with the count; each one a `truth.defect_ledger` row; the test asserts the planted set equals the
+  failing set. On the new catalogue that is about 1 SKU against today's 12, and the canon's 10. gtin-validator and
+  product-data-health-audit print the old count; they restate at the relock (U12 / U22).
+
+**Next (R1, unchanged order, branch `u9-catalogue`):** step 1, `ALL_SKUS` from `Bundle.catalogue()`. Step 2's dims
+now read A2.21 (signed) and pallets A2.07 with A2.22's tare. Step 3 adds the check-digit rule above.
+
+---
+
 ## 2026-12-05 (side session): GTIN prefix moved to GS1's demonstration prefix 0614141
 
 **Did (branch `gtin-prefix-0614141`, not merged):** `generation/seed_config.py` builds GTIN-14 as
