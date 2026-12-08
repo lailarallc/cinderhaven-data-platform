@@ -9,7 +9,7 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
-## 2026-12-08 (evening): A2.23 signed, Costco's pallet restated, R1 step 1 on its branch (not merged)
+## 2026-12-08 (evening): A2.23 signed, Costco's pallet restated, R1 step 1 merged
 
 **Did:**
 - Spec `787c9c8`: A2.23, corrugated case tare by case size, signed. Six Walmart pallets lose a layer at central
@@ -17,20 +17,20 @@ For things that didn't work, see FAILURES.md.
   and A2.22 are restated, and A2.21 and A2.22 re-signed. A5.37's Costco cases per line goes 96 -> 75, the twin's own
   pallet. No generator reads it, no signature lapses, and A5.02's test does not move (spec DECISIONS#u9-carton-tare).
 - Platform `f254076`: the runner-load test runs `-E -P`, not `-I`. Local and CI now agree.
-- Platform `f7e0416` (branch `u9-catalogue`, pushed, NOT merged): R1 step 1. `ALL_SKUS` is the bundle's 39 sizes; `CLUB_SKUS` holds the
+- Platform `f7e0416` + `715e88c`, merged to main at `f7294f5`: R1 step 1. `ALL_SKUS` is the bundle's 39 sizes; `CLUB_SKUS` holds the
   two club packs, not yet written. Prices and costs are interim, and the lists are re-keyed to the base's sizes until
   step 3 (DECISIONS 2026-12-08). Seed 0 is re-recorded: 50 of 76 tables move, every one named in `U9_MOVED`.
 - Removed two empty, unregistered folders: `cinderhaven-data-platform-u8f` and `-u9-regen`.
 
-**Not merged, why:** the fast tier passes (779, 1 xfailed), but the database tier has not run. Docker's backend
-exited twice today (20:24 and 20:40 UTC), the second time during `harness.py test-db` with no update running, so every
-DB test errored in setup. Merge when `python tests/harness.py test-db` matches the expected-red list (47).
+**Gate before the merge:** seed 0 rebuilt identical to the recorded baseline (76/76). Database tier 189 passed,
+44 expected-red, 0 failed, after costing's characterization fixture was re-recorded (`costing_world_u9.json`, 513 -> 411
+invoices; its test says only a unit that means to move it re-records it). Docker's backend exited twice today; the
+owner restarted it.
 
 **Learned:** Docker Desktop auto-updated mid-build and killed the harness database ("terminating connection due to
 administrator command"). If a build dies that way, check for `Docker Desktop Installer` in tasklist before debugging.
 
 **Next (R1, branch `u9-catalogue`):**
-0. Get Docker stable (owner: the machine's workaround), run the DB tier on `f7e0416`'s seed-0 world, merge.
 1. Step 2 needs A2.21's dimensions and A2.23's carton as data. Today they are only row text. Add a spec-side export
    (as `club_accepted` was done), then re-vendor at it. Then: product_master gains base_product_id,
    net_content_value/uom, equivalized_oz and pack_format; weights come from A2.20; dims from A2.21. Pallets come from
