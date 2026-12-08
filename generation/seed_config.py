@@ -78,6 +78,7 @@ _RECIPE_BASE = [  # group 10 recipe index -> (base code, name, era msrp, era cog
     ("CHP-SB-003", "Coconut Cashew Clusters", 8.49, 2.10),
 ]
 _SIZE_SUFFIX = ("-S", "-L")
+CLUB_FROM = date(2025, 4, 1)   # A7.26: Costco takes its accepted club packs from Q2 y3 (window y1 = 2023)
 _ANCHOR_SIZE = {"snack": 1}   # size index the era msrp/cogs belong to; 0 otherwise
 
 
@@ -111,6 +112,7 @@ def _build_catalogue():
             "case_pack_qty": c["case_pack"],
             "cogs_per_unit": round(cogs0 * ratio, 2),
             "pack_format": "club" if c["club"] is not None else "each",
+            "available_from": CLUB_FROM if c["club"] is not None else WINDOW_START,
         }
         (club if c["club"] is not None else sellable).append(row)
     return sellable, club
@@ -1004,11 +1006,14 @@ def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
 
     # A2.14's check-digit share, planted on its own stream (U9 R1 step 3): exactly k SKUs, each with a wrong
     # check digit and its score penalty; the main stream below never sees the count.
+    # The catalogue product_master carries: the sellable sizes, then the club packs (step 3b), so the sellable
+    # sizes' draws on the main stream do not move with the club packs.
+    catalogue = ALL_SKUS + CLUB_SKUS
     cd_rng = init_rng(CHECK_DIGIT_SEED)
-    k = max(1, round(GTIN_INVALID_RATE * len(ALL_SKUS)))
-    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(len(ALL_SKUS)), k))}
+    k = max(1, round(GTIN_INVALID_RATE * len(catalogue)))
+    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(len(catalogue)), k))}
 
-    for i, p in enumerate(ALL_SKUS):
+    for i, p in enumerate(catalogue):
         sku = p["sku"]
 
         # Valid GTIN-14: indicator "0" + GS1 demonstration company prefix "0614141"

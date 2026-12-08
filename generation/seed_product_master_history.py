@@ -1,6 +1,6 @@
 """Seed product_master_history with synthetic point-in-time data quality snapshots.
 
-Generates monthly snapshots for all 50 SKUs from 2024-01-01 through 2027-02-01,
+Generates monthly snapshots for every catalogue SKU from its start through SNAPSHOT_END,
 introducing realistic data quality gaps that resolve monotonically over time.
 
 Used by the chargeback-prediction-model to reconstruct data quality state at
@@ -24,14 +24,17 @@ from datetime import date
 # Allow running from project root
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 
-from seed_config import DATABASE_URL, PRODUCT_MASTER_HISTORY_SKUS, WINDOW_START, init_rng
+from seed_config import CLUB_SKUS, DATABASE_URL, PRODUCT_MASTER_HISTORY_SKUS, WINDOW_START, init_rng
 
 import psycopg2
 
 SEED = 42
 SNAPSHOT_END = date(2026, 2, 1)
 
-ALL_SKUS = PRODUCT_MASTER_HISTORY_SKUS  # seed_config, this path's order
+# seed_config, this path's order; the club packs follow (U9 R1 step 3b), so the 39's draws do not move, and their
+# history starts on the day they enter the catalogue
+ALL_SKUS = PRODUCT_MASTER_HISTORY_SKUS + [p["sku"] for p in CLUB_SKUS]
+START = {p["sku"]: p["available_from"] for p in CLUB_SKUS}
 
 
 def months_range(start: date, end: date):
@@ -78,6 +81,7 @@ def build_sku_profiles(rng: random.Random) -> dict[str, dict[str, date | None]]:
     for sku in ALL_SKUS:
         if sku in profiles:
             continue
+        start = START.get(sku, WINDOW_START)
 
         profile: dict[str, date | None] = {
             "gtin14": None,
@@ -88,19 +92,19 @@ def build_sku_profiles(rng: random.Random) -> dict[str, dict[str, date | None]]:
 
         # 36% chance of GTIN14 issue, resolved in months 3-24 after window start
         if rng.random() < 0.36:
-            profile["gtin14"] = add_months(WINDOW_START, rng.randint(3, 24))
+            profile["gtin14"] = add_months(start, rng.randint(3, 24))
 
         # 30% chance of case_dims issue, resolved in months 2-30
         if rng.random() < 0.30:
-            profile["case_dims"] = add_months(WINDOW_START, rng.randint(2, 30))
+            profile["case_dims"] = add_months(start, rng.randint(2, 30))
 
         # 24% chance of case_weight issue, resolved in months 2-24
         if rng.random() < 0.24:
-            profile["case_weight"] = add_months(WINDOW_START, rng.randint(2, 24))
+            profile["case_weight"] = add_months(start, rng.randint(2, 24))
 
         # 16% chance of UPC issue, resolved in months 1-18
         if rng.random() < 0.16:
-            profile["upc"] = add_months(WINDOW_START, rng.randint(1, 18))
+            profile["upc"] = add_months(start, rng.randint(1, 18))
 
         profiles[sku] = profile
 
@@ -108,11 +112,10 @@ def build_sku_profiles(rng: random.Random) -> dict[str, dict[str, date | None]]:
 
 
 def generate_rows(profiles: dict[str, dict[str, date | None]]) -> list[tuple]:
-    snapshots = list(months_range(WINDOW_START, SNAPSHOT_END))
     rows = []
     for sku in ALL_SKUS:
         p = profiles[sku]
-        for snap in snapshots:
+        for snap in months_range(START.get(sku, WINDOW_START), SNAPSHOT_END):
             gtin14 = p["gtin14"] is None or snap >= p["gtin14"]
             upc = p["upc"] is None or snap >= p["upc"]
             case_dims = p["case_dims"] is None or snap >= p["case_dims"]
@@ -151,14 +154,14 @@ def main() -> None:
 
     # Print summary of which SKUs have issues
     sku_with_issues = [s for s, p in profiles.items() if any(v is not None for v in p.values())]
-    print(f"SKUs with historical data quality gaps: {len(sku_with_issues)}/50")
+    print(f"SKUs with historical data quality gaps: {len(sku_with_issues)}/{len(ALL_SKUS)}")
     for sku in sorted(sku_with_issues):
         p = profiles[sku]
         flags = [f for f, d in p.items() if d is not None]
         print(f"  {sku}: {', '.join(flags)}")
 
     rows = generate_rows(profiles)
-    print(f"\nGenerating {len(rows):,} snapshots ({len(ALL_SKUS)} SKUs x {len(rows)//len(ALL_SKUS)} months)")
+    print(f"\nGenerating {len(rows):,} snapshots ({len(ALL_SKUS)} SKUs, monthly from each one's start)")
     load_rows(rows)
     print("Done.")
 

@@ -32,7 +32,8 @@ CREATE TABLE raw.product_master (
     net_content_value       NUMERIC(8,2),           -- U9: A2.03's label size
     net_content_uom         TEXT,                   -- U9: oz or fl oz
     equivalized_oz          NUMERIC(8,2),           -- U9: label ounces, fl oz counted as oz
-    pack_format             TEXT                    -- U9: each or club
+    pack_format             TEXT,                   -- U9: each or club
+    available_from          DATE                    -- U9: in the catalogue from (club packs: A7.26's Q2 y3)
 );
 
 -- Point-in-time data quality history (one row per SKU per monthly snapshot).

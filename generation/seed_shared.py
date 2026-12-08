@@ -24,7 +24,7 @@ import truth_writer
 from datetime import date, timedelta
 
 from seed_config import (
-    ALL_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
+    ALL_SKUS, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
     RETAILERS, RETAILER_STORE_COUNTS, REGIONS, STATES_BY_REGION,
     VOLUME_TIERS, WHOLESALE_MULT, TRADE_SPEND_PCT,
     WINDOW_START, WINDOW_END, DEDUCTION_TYPES, SEASONALITY,
@@ -51,20 +51,22 @@ def seed_product_master(cur, rng):
         "case_length_in", "case_width_in", "case_height_in",
         "msrp", "brand_owner", "country_of_origin", "last_updated",
         "base_product_id", "net_content_value", "net_content_uom", "equivalized_oz", "pack_format",
+        "available_from",
     ]
 
     defect = compute_defect_profile()
 
     rows = []
-    for i, p in enumerate(ALL_SKUS):
+    for i, p in enumerate(ALL_SKUS + CLUB_SKUS):   # the club packs last: the shared stream's 39 draws hold
         sku = p["sku"]
         dp = defect[sku]
         missing = dp["missing_fields"]
 
         # U9 R1 step 2: weights are A2.20's filled unit and A2.21's case with A2.23's carton; dims A2.21's case.
         # The four draws stay, values unused, so the shared stream the later seeders read does not move.
-        for lo, hi in ((0.4, 2.0), (10, 18), (8, 14), (6, 12)):
-            rng.uniform(lo, hi)
+        if p["pack_format"] == "each":   # the 39 drew these before; a club pack draws nothing
+            for lo, hi in ((0.4, 2.0), (10, 18), (8, 14), (6, 12)):
+                rng.uniform(lo, hi)
         cpq = p["case_pack_qty"]
         unit_wt = p["unit_weights"][2]
         case_wt = p["case_weight_lbs"]
@@ -84,7 +86,7 @@ def seed_product_master(cur, rng):
             None if missing.get("country_of_origin") else "USA",
             "2025-01-15",
             p["base_product_id"], p["net_content_value"], p["net_content_uom"], p["equivalized_oz"],
-            p["pack_format"],
+            p["pack_format"], p["available_from"],
         ))
     copy_rows(cur, "raw.product_master", cols, rows)
     print(f"  product_master: {len(rows)} rows")
@@ -98,7 +100,7 @@ def defect_ledger_rows(defect):
     """The DEFECT_SEED profile product_master carries, one row per planted defect (spec 03:158; U9 R1 step 3): each
     wrong check digit (A2.14's share) and each field written NULL. Undated: product_master is one snapshot."""
     out = []
-    for p in ALL_SKUS:
+    for p in ALL_SKUS + CLUB_SKUS:
         dp = defect[p["sku"]]
         if not dp["gtin_valid"]:
             out.append((p["sku"], "check_digit", "gtin14"))
