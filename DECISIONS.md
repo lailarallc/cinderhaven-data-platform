@@ -1337,3 +1337,7 @@ This preserves the history of why something is the way it is.
   `python -I`, which also drops user site-packages. A per-user Python keeps every package there, so the test failed
   here and passed in CI. It now runs `-E -P`, which drops PYTHONPATH and the cwd as the runner's own path does and keeps
   site-packages where the interpreter puts them. It passes in both places.
+- **Costing's characterization fixture re-recorded** (`tests/fixtures/costing_world_u9.json`). Its test re-records it
+  "only by a unit that means to move them", and R1 does. The fixture now holds 411 supplier invoices (was 513) and the
+  seven costing tables at the 39-size world. `dim_suppliers` is unchanged. Database tier at `f7e0416`: 188 passed,
+  44 expected-red, and this one test failed until the fixture was re-recorded.

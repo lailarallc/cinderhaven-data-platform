@@ -1,5 +1,5 @@
 {
- "recorded_at": "e995b11 (U9 oldest-lot-first costing), run seed 0, spec bundle 866f965",
+ "recorded_at": "f7e0416 (U9 R1 step 1, the 39-size catalogue), run seed 0, spec bundle 04b76d7",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -18,36 +18,36 @@
   "short_ship_credit",
   "invoice_amount"
  ],
- "rows": 513,
- "hash": "9fb36e806b2a0873f49f9a7cf294b8d7",
+ "rows": 411,
+ "hash": "632f9a5476ee53e920383ce2d9e3fb64",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 7,
    "hash": "56215f1c197ecb089ae99863542aade0"
   },
   "costing.fct_product_costs": {
-   "rows": 1850,
-   "hash": "44ea7396db1dfddfe0b06481aa507b99"
+   "rows": 1443,
+   "hash": "582ce06780d433a8707a6aa354ce84e6"
   },
   "costing.fct_production_runs": {
-   "rows": 513,
-   "hash": "82f2cfbd6258bd0203701689529c6a6e"
+   "rows": 411,
+   "hash": "bd418b60ccbcd3d7cf84c577690d3058"
   },
   "costing.dim_inventory_lots": {
-   "rows": 462,
-   "hash": "d03cc9a71aea450e70be73e4d54c76d0"
+   "rows": 373,
+   "hash": "e187204ce0d7f5a9352dbf81de50dcf0"
   },
   "costing.fct_lot_balances": {
-   "rows": 7914,
-   "hash": "9774ca1bde4ec9726e7ae78381eb8182"
+   "rows": 6176,
+   "hash": "1000cc2a162c2725c11dc194caaf201d"
   },
   "costing.fct_inventory_snapshot": {
-   "rows": 7850,
-   "hash": "60cdd99e1113b4c325c6d6dab826b31a"
+   "rows": 6123,
+   "hash": "630a59282cc2f9c2d2fea12da9cf4674"
   },
   "costing.fct_lot_shipments": {
-   "rows": 272663,
-   "hash": "2efc3ceb593dd3e71003f2a486122fa5"
+   "rows": 271503,
+   "hash": "c417452a3156a9038a97ee6375c63bf0"
   }
  }
 }
