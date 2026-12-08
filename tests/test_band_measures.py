@@ -79,7 +79,10 @@ def test_the_runner_can_load_the_measures_as_a_script_does():
     """seed_runs.py runs as `python tests/seed_runs.py`: only tests/ is on its path, not pytest's pythonpath."""
     import subprocess
     import sys
-    r = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import band_measures",
+    # -E -P, not -I: drop PYTHONPATH and the cwd as the runner's own path does, but keep site-packages wherever the
+    # interpreter installs them. -I also drops user site-packages, which is where a per-user (Microsoft Store) Python
+    # keeps every package, so the test failed locally and passed in CI on the same code (owner, 2026-12-08).
+    r = subprocess.run([sys.executable, "-E", "-P", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import band_measures",
                         str(ROOT / "tests")], capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0, r.stderr[-800:]
 
