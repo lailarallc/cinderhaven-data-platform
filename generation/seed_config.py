@@ -963,8 +963,9 @@ def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
     for i, p in enumerate(ALL_SKUS):
         sku = p["sku"]
 
-        # Valid GTIN-14: indicator "0" + company prefix "061414" + 6-digit item ref + check
-        prefix_13 = f"0061414{i:06d}"
+        # Valid GTIN-14: indicator "0" + GS1 demonstration company prefix "0614141"
+        # (owner, 2026-12-05) + 5-digit item ref + check
+        prefix_13 = f"00614141{i:05d}"
         check = _gtin14_check_digit(prefix_13)
         valid_gtin = prefix_13 + check
 
