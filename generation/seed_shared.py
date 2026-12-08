@@ -1,7 +1,8 @@
 """Seed generator for shared/cross-channel tables.
 
 Tables generated:
-  - product_master (30 SKUs)
+  - product_master (the catalogue's SKUs)
+  - truth.defect_ledger (product_master's planted defects, one row each)
   - sku_costs (30 rows, per-channel pricing)
   - retailers (6 retailers)
   - distributors (3 distributors)
@@ -18,6 +19,8 @@ from __future__ import annotations
 
 import io
 import psycopg2
+
+import truth_writer
 from datetime import date, timedelta
 
 from seed_config import (
@@ -85,7 +88,22 @@ def seed_product_master(cur, rng):
         ))
     copy_rows(cur, "raw.product_master", cols, rows)
     print(f"  product_master: {len(rows)} rows")
+    truth_writer.populate_truth(cur.connection, "defect_ledger", ("sku", "defect_type", "field_name"),
+                                defect_ledger_rows(defect))
+    print("  truth.defect_ledger: populated")   # never a count: the egress check keeps truth's values off stdout
     return rows
+
+
+def defect_ledger_rows(defect):
+    """The DEFECT_SEED profile product_master carries, one row per planted defect (spec 03:158; U9 R1 step 3): each
+    wrong check digit (A2.14's share) and each field written NULL. Undated: product_master is one snapshot."""
+    out = []
+    for p in ALL_SKUS:
+        dp = defect[p["sku"]]
+        if not dp["gtin_valid"]:
+            out.append((p["sku"], "check_digit", "gtin14"))
+        out.extend((p["sku"], "missing_field", f) for f, gone in dp["missing_fields"].items() if gone)
+    return out
 
 
 def seed_sku_costs(cur, rng):

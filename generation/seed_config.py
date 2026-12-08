@@ -965,7 +965,8 @@ def init_rng(seed: int = SEED) -> random.Random:
 # Changes here CANNOT cascade into trade/deduction/chargeback-count
 # generation because the defect_rng is a separate stream.
 DEFECT_SEED = 300
-GTIN_INVALID_RATE = 0.20  # ~20% of SKUs get corrupted check digit
+GTIN_INVALID_RATE = 0.02  # A2.14: check-digit failures, 2% of SKUs (k = round(rate x SKUs), at least one)
+CHECK_DIGIT_SEED = 350    # U9 R1 step 3: the check-digit plant's own stream, so the count moves nothing else
 
 MISSING_RATES = {
     "case_length_in": 0.12,
@@ -1001,6 +1002,12 @@ def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
     rng = init_rng(seed)
     profile = {}
 
+    # A2.14's check-digit share, planted on its own stream (U9 R1 step 3): exactly k SKUs, each with a wrong
+    # check digit and its score penalty; the main stream below never sees the count.
+    cd_rng = init_rng(CHECK_DIGIT_SEED)
+    k = max(1, round(GTIN_INVALID_RATE * len(ALL_SKUS)))
+    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(len(ALL_SKUS)), k))}
+
     for i, p in enumerate(ALL_SKUS):
         sku = p["sku"]
 
@@ -1008,15 +1015,8 @@ def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
         # (owner, 2026-12-05) + 5-digit item ref + check
         prefix_13 = f"00614141{i:05d}"
         check = _gtin14_check_digit(prefix_13)
-        valid_gtin = prefix_13 + check
-
-        # Corrupt ~20% by flipping the check digit
-        is_gtin_valid = rng.random() >= GTIN_INVALID_RATE
-        if is_gtin_valid:
-            gtin14 = valid_gtin
-        else:
-            bad_check = str((int(check) + rng.randint(1, 9)) % 10)
-            gtin14 = prefix_13 + bad_check
+        is_gtin_valid = i not in planted
+        gtin14 = prefix_13 + (check if is_gtin_valid else str((int(check) + planted[i][0]) % 10))
 
         upc = gtin14[1:]  # UPC-13 = GTIN-14 without indicator digit
 
@@ -1028,7 +1028,7 @@ def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
         # Quality score: calibrated to mean ~70, range 40-95
         score = 82
         if not is_gtin_valid:
-            score -= rng.randint(20, 35)
+            score -= planted[i][1]
         n_missing = sum(1 for v in missing_fields.values() if v)
         score -= n_missing * rng.randint(6, 12)
         score += rng.randint(-3, 5)
@@ -1072,6 +1072,7 @@ COVERAGE_KEYS = {
     "seed_config.REMITTANCE_SEED": {"exempt": "a random seed"},
     "seed_config.DTC_COST_SEED": {"exempt": "a random seed"},
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
+    "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
     "seed_costing.SEED": {"exempt": "a random seed"},
     "seed_product_master_history.SEED": {"exempt": "a random seed"},
@@ -1162,7 +1163,7 @@ COVERAGE_KEYS = {
     "seed_config.DIST_LATE_DED_ASSESS": {"owed": "U11", "why": "event-driven distributor deductions"},
     "seed_config.DIST_LATE_DED_RATE": {"owed": "U11", "why": "event-driven distributor deductions"},
     "seed_config.DIST_LATE_DED_CLAMP": {"owed": "U11", "why": "event-driven distributor deductions"},
-    "seed_config.GTIN_INVALID_RATE": {"owed": "U11", "why": "error injection (origin-R7)"},
+    "seed_config.GTIN_INVALID_RATE": {"key": "A2.14"},
     "seed_config.MISSING_RATES": {"owed": "U11", "why": "error injection (origin-R7)"},
     "seed_dtc.DISCOUNT_CODES": {"owed": "U11", "why": "promo migration (origin-R8)"},
 
