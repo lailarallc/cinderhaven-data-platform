@@ -9,6 +9,30 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-08 (late): R1 step 2 merged — spec weights, dims, sizes and pallets
+
+**Did:**
+- Spec `1fc576a`: `group10_floors` exports `case_spec(kind, j)` and `pallet(kind, j, channel)`, A2.21-A2.23's
+  constants with mirrors in `check_anchors._u9_case_mirrors` (six mutations caught). Gate CLEAN.
+- Platform `3cf4659`: re-vendored at `1fc576a`.
+- Platform `6378933`, on main: R1 step 2 (DECISIONS 2026-12-08, R1 step 2). product_master carries A2.20's weights,
+  A2.21's case and A2.23's carton (the 12 oz sauce case reads 13.63 lb, A2.08's figure). Five columns are added:
+  base_product_id, net_content_value/uom, equivalized_oz (label ounces) and pack_format. Pallets per shipment are A2.07's
+  per channel. Club packs are still not written; step 3 writes them.
+
+**Gate:** seed 0 moves four tables, all already in `U9_MOVED`; the shared stream held. Fast tier 783 passed. Database
+tier 189 passed, 44 expected-red, 0 failed, after costing's fixture was re-recorded (two tables). Test A's expected-red
+`shows` changed: the missing column is now present, and the third rung (club packs) is what is missing.
+
+**Finding:** pallets fall from ~5.4 to ~1.0 per shipment. The old count treated 48 units as a pallet. The POs are the old
+generator's, ~275 units (~23 cases), so the counts reach their real size only when step 3 re-keys orders onto A5.37.
+
+**Next (R1 step 3):** write the club packs from Q2 y3 (Test A's third rung); re-key orders onto A5.37; re-derive
+every SKU-keyed list (A2.09 shares, copack A5.22/A5.29); re-stream 42/300/400/700 and seed_shared's rng; build the
+defect ledger writer; plant check digits at A2.14's 2% on their own stream.
+
+---
+
 ## 2026-12-08 (evening): A2.23 signed, Costco's pallet restated, R1 step 1 merged
 
 **Did:**
