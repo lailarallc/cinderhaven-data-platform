@@ -46,83 +46,98 @@ DISTRIBUTORS = [
     {"distributor_id": "DIST-DPI",   "name": "DPI Northwest", "type": "regional", "margin_pct": 0.18, "payment_terms_days": 21, "banner_type": "distributor"},
 ]
 
-# -- Product lines (50 SKUs) --
+# -- Product catalogue (U9, origin-R1): A2.01's 39 sizes and Costco's accepted club packs --
+# Read from the spec bundle (generation/realism_bundle.py, Bundle.catalogue()): group 10's 20 recipes, their
+# sizes (A2.03), packs (A2.05), list prices (A3.30) and weights (A2.20). Names and codes (platform DECISIONS
+# 2026-12-05, "R1's names and codes"): each recipe takes one 50-SKU-era product's name; that old code is the
+# base product id; a size is the base plus -S or -L, a club pack the base plus -C.
+# INTERIM until R2 and the costing loose ends (DECISIONS 2026-12-08, "R1 step 1"): msrp and cogs_per_unit are
+# the base's 50-SKU-era figures for its anchor size (-S; -L for the snack, whose -S is a 1.4 oz single-serve),
+# scaled to every other size and the club pack by A3.30's list ratio.
 
-PRODUCT_LINES = {
-    "Artisan Sauces": [
-        ("CHP-AS-001", "Smoky Chipotle BBQ Sauce", 8.99, 12, 2.10),
-        ("CHP-AS-002", "Roasted Garlic Marinara", 7.49, 12, 1.85),
-        ("CHP-AS-003", "Spicy Habanero Hot Sauce", 6.99, 24, 1.45),
-        ("CHP-AS-004", "Sweet Thai Chili Sauce", 7.99, 12, 1.90),
-        ("CHP-AS-005", "Classic Tomato Basil", 6.49, 12, 1.60),
-        ("CHP-AS-006", "Balsamic Fig Glaze", 9.99, 12, 2.40),
-        ("CHP-AS-007", "Lemon Herb Chimichurri", 8.49, 12, 2.00),
-        ("CHP-AS-008", "Mango Jalapeño Salsa", 6.99, 12, 1.55),
-        ("CHP-AS-009", "Truffle Mushroom Sauce", 11.99, 12, 3.20),
-        ("CHP-AS-010", "Carolina Gold BBQ", 8.49, 12, 2.05),
-    ],
-    "Pantry Staples": [
-        ("CHP-PS-001", "Stone Ground Mustard", 5.99, 12, 1.30),
-        ("CHP-PS-002", "Wildflower Honey", 9.99, 12, 2.80),
-        ("CHP-PS-003", "Apple Cider Vinegar", 6.49, 12, 1.40),
-        ("CHP-PS-004", "Extra Virgin Olive Oil", 12.99, 6, 4.50),
-        ("CHP-PS-005", "Sea Salt Blend", 4.99, 24, 0.90),
-        ("CHP-PS-006", "Cracked Black Pepper", 5.49, 24, 1.00),
-        ("CHP-PS-007", "Smoked Paprika", 5.99, 24, 1.10),
-        ("CHP-PS-008", "Italian Seasoning Blend", 4.49, 24, 0.85),
-        ("CHP-PS-009", "Maple Syrup Grade A", 11.49, 12, 3.50),
-        ("CHP-PS-010", "Raw Agave Nectar", 7.99, 12, 2.20),
-    ],
-    "Specialty Condiments": [
-        ("CHP-SC-001", "Bourbon Bacon Jam", 9.99, 12, 2.60),
-        ("CHP-SC-002", "Caramelized Onion Spread", 8.49, 12, 2.15),
-        ("CHP-SC-003", "Pickled Jalapeño Relish", 6.99, 12, 1.50),
-        ("CHP-SC-004", "Sun-Dried Tomato Tapenade", 8.99, 12, 2.30),
-        ("CHP-SC-005", "Roasted Red Pepper Hummus", 5.99, 12, 1.35),
-        ("CHP-SC-006", "Artichoke Spinach Dip", 7.49, 12, 1.95),
-        ("CHP-SC-007", "Everything Bagel Spread", 6.99, 12, 1.55),
-        ("CHP-SC-008", "Herb Compound Butter", 7.99, 6, 2.40),
-        ("CHP-SC-009", "Raspberry Chipotle Glaze", 8.99, 12, 2.25),
-        ("CHP-SC-010", "Lemon Curd", 7.49, 12, 1.80),
-    ],
-    "Dried Goods": [
-        ("CHP-DG-001", "Wild Rice Blend", 7.99, 12, 1.85),
-        ("CHP-DG-002", "Quinoa Medley", 8.49, 12, 2.00),
-        ("CHP-DG-003", "Steel Cut Oats", 5.49, 24, 1.10),
-        ("CHP-DG-004", "Organic Lentils", 4.99, 24, 0.95),
-        ("CHP-DG-005", "Sun-Dried Tomatoes", 9.99, 12, 2.60),
-        ("CHP-DG-006", "Roasted Chickpeas", 6.49, 12, 1.40),
-        ("CHP-DG-007", "Trail Mix Premium", 8.99, 12, 2.30),
-        ("CHP-DG-008", "Dried Mango Slices", 7.49, 12, 1.75),
-        ("CHP-DG-009", "Coconut Flakes Unsweetened", 5.99, 12, 1.25),
-        ("CHP-DG-010", "Mixed Nut Butter Granola", 9.49, 12, 2.45),
-    ],
-    "Snack Bites": [
-        ("CHP-SB-001", "Dark Chocolate Sea Salt Bites", 6.99, 24, 1.50),
-        ("CHP-SB-002", "Almond Butter Protein Bites", 7.99, 24, 1.80),
-        ("CHP-SB-003", "Coconut Cashew Clusters", 8.49, 12, 2.10),
-        ("CHP-SB-004", "Spicy Sriracha Crackers", 4.99, 24, 0.95),
-        ("CHP-SB-005", "Rosemary Olive Oil Crisps", 5.49, 24, 1.05),
-        ("CHP-SB-006", "Honey Walnut Bites", 7.49, 12, 1.70),
-        ("CHP-SB-007", "Cheddar Herb Popcorn", 4.49, 24, 0.85),
-        ("CHP-SB-008", "Maple Pecan Clusters", 8.99, 12, 2.25),
-        ("CHP-SB-009", "Everything Seasoning Pretzels", 5.99, 24, 1.15),
-        ("CHP-SB-010", "Tahini Date Energy Bites", 7.99, 12, 1.90),
-    ],
-}
+_RECIPE_BASE = [  # group 10 recipe index -> (base code, name, era msrp, era cogs)
+    ("CHP-AS-001", "Smoky Chipotle BBQ Sauce", 8.99, 2.10),
+    ("CHP-AS-002", "Roasted Garlic Marinara", 7.49, 1.85),
+    ("CHP-AS-003", "Spicy Habanero Hot Sauce", 6.99, 1.45),
+    ("CHP-AS-004", "Sweet Thai Chili Sauce", 7.99, 1.90),
+    ("CHP-AS-005", "Classic Tomato Basil", 6.49, 1.60),
+    ("CHP-AS-006", "Balsamic Fig Glaze", 9.99, 2.40),
+    ("CHP-SC-001", "Bourbon Bacon Jam", 9.99, 2.60),
+    ("CHP-SC-002", "Caramelized Onion Spread", 8.49, 2.15),
+    ("CHP-SC-005", "Roasted Red Pepper Hummus", 5.99, 1.35),
+    ("CHP-SC-006", "Artichoke Spinach Dip", 7.49, 1.95),
+    ("CHP-PS-004", "Extra Virgin Olive Oil", 12.99, 4.50),
+    ("CHP-PS-002", "Wildflower Honey", 9.99, 2.80),
+    ("CHP-PS-009", "Maple Syrup Grade A", 11.49, 3.50),
+    ("CHP-PS-007", "Smoked Paprika", 5.99, 1.10),
+    ("CHP-DG-001", "Wild Rice Blend", 7.99, 1.85),
+    ("CHP-DG-002", "Quinoa Medley", 8.49, 2.00),
+    ("CHP-DG-004", "Organic Lentils", 4.99, 0.95),
+    ("CHP-SB-001", "Dark Chocolate Sea Salt Bites", 6.99, 1.50),
+    ("CHP-SB-002", "Almond Butter Protein Bites", 7.99, 1.80),
+    ("CHP-SB-003", "Coconut Cashew Clusters", 8.49, 2.10),
+]
+_SIZE_SUFFIX = ("-S", "-L")
+_ANCHOR_SIZE = {"snack": 1}   # size index the era msrp/cogs belong to; 0 otherwise
 
-# Flatten for easy access: list of (sku, name, msrp, case_pack, cogs)
-ALL_SKUS = []
-for line, products in PRODUCT_LINES.items():
-    for sku, name, msrp, case_pack, cogs in products:
-        ALL_SKUS.append({
-            "sku": sku,
-            "product_name": name,
-            "product_line": line,
-            "msrp": msrp,
-            "case_pack_qty": case_pack,
-            "cogs_per_unit": cogs,
-        })
+
+def _build_catalogue():
+    import realism_bundle  # deferred: generation/ is on sys.path for every seeder and test that reads this
+    cat = realism_bundle.load().catalogue()
+    first_list = {}
+    for c in cat:
+        if c["size_index"] is not None and c["size_index"] == _ANCHOR_SIZE.get(c["kind"], 0):
+            first_list[c["recipe"]] = float(c["list_price"])
+    sellable, club = [], []
+    for c in cat:
+        base, name, msrp0, cogs0 = _RECIPE_BASE[c["recipe"]]
+        ratio = float(c["list_price"]) / first_list[c["recipe"]]
+        size = f"{c['size']} {c['uom']}"
+        row = {
+            "sku": base + (_SIZE_SUFFIX[c["size_index"]] if c["club"] is None else "-C"),
+            "base_product_id": base,
+            "product_name": f"{name} {size}" + (" Club Pack" if c["club"] is not None else ""),
+            "product_line": c["line"],
+            "kind": c["kind"],
+            "net_content_value": c["size"],
+            "net_content_uom": c["uom"],
+            "list_price": c["list_price"],
+            "unit_weights": c["weight"],          # (net, packaging, filled) lb, A2.20; None for club until re-vendor
+            "msrp": round(msrp0 * ratio, 2),
+            "case_pack_qty": c["case_pack"],
+            "cogs_per_unit": round(cogs0 * ratio, 2),
+            "pack_format": "club" if c["club"] is not None else "each",
+        }
+        (club if c["club"] is not None else sellable).append(row)
+    return sellable, club
+
+
+ALL_SKUS, CLUB_SKUS = _build_catalogue()   # 39 sellable at window start; club packs exist from Q2 y3 (not sold yet)
+PRODUCT_LINES = {}
+for _p in ALL_SKUS:
+    PRODUCT_LINES.setdefault(_p["product_line"], []).append(
+        (_p["sku"], _p["product_name"], _p["msrp"], _p["case_pack_qty"], _p["cogs_per_unit"]))
+
+# Step 1 re-key (interim until R1 step 3): every list keyed on a 50-SKU-era code moves to the base product's sizes.
+# A per-SKU attribute (archetype, season, packaging) goes to every size of its base; a one-SKU membership (risk,
+# borderline, void, copack row, history profile) goes to the base's -S size. Retired codes drop out.
+SIZES_OF_BASE = {}
+for _p in ALL_SKUS:
+    SIZES_OF_BASE.setdefault(_p["base_product_id"], []).append(_p["sku"])
+
+
+def _rekey_one(code):
+    sizes = SIZES_OF_BASE.get(code)
+    return sizes[0] if sizes else None
+
+
+def _rekey_list(codes):
+    return [n for n in (_rekey_one(c) for c in codes) if n]
+
+
+def _rekey_attr(d):
+    return {s: v for c, v in d.items() for s in SIZES_OF_BASE.get(c, [])}
+
 
 # -- SKU sets the other paths key on (plan U2: one catalog) --
 # Moved here verbatim from seed_scan_data.py and seed_void_patterns.py; no
@@ -139,6 +154,8 @@ DELIST_RISK_SKUS = {
     "RET-KROGER": ["CHP-SC-002", "CHP-PS-008", "CHP-AS-004", "CHP-SC-009"],
     "RET-REGIONAL": ["CHP-PS-010", "CHP-AS-007", "CHP-SC-006"],
 }
+# R1 step 1 re-key (interim; step 3 re-derives)
+DELIST_RISK_SKUS = {r: _rekey_list(v) for r, v in DELIST_RISK_SKUS.items()}
 
 # 1-2 SKUs per retailer in the warning zone: above threshold but declining.
 # These started healthy and are losing velocity — early warning signal.
@@ -150,12 +167,16 @@ BORDERLINE_SKUS = {
     "RET-KROGER": ["CHP-AS-005", "CHP-SC-001"],
     "RET-REGIONAL": ["CHP-PS-001", "CHP-SC-009"],
 }
+# R1 step 1 re-key (interim; step 3 re-derives)
+BORDERLINE_SKUS = {r: _rekey_list(v) for r, v in BORDERLINE_SKUS.items()}
 
 # The void seeder's never-scanned cluster (seed_void_patterns.py).
 # Artisan Sauces spring line extension — star SKUs, deliberately NOT
 # in any curated delist-risk/borderline list for this retailer, so
 # the Velocity Decision Tool's stories stay untouched.
 VOID_CLUSTER_SKUS = ["CHP-AS-001", "CHP-AS-002", "CHP-AS-006"]
+# R1 step 1 re-key (interim; step 3 re-derives)
+VOID_CLUSTER_SKUS = _rekey_list(VOID_CLUSTER_SKUS)
 
 # The void seeder's never-scanned scatter: (retailer, sku, auth date).
 VOID_NEVER_SCATTER_ASSIGNMENTS = [
@@ -165,6 +186,9 @@ VOID_NEVER_SCATTER_ASSIGNMENTS = [
     ("RET-SPROUTS",    "CHP-SB-006", date(2025, 11,  7)),
     ("RET-REGIONAL",   "CHP-DG-010", date(2025, 10, 24)),
 ]
+# R1 step 1 re-key (interim; step 3 re-derives)
+VOID_NEVER_SCATTER_ASSIGNMENTS = [(r, _rekey_one(k), d) for r, k, d in VOID_NEVER_SCATTER_ASSIGNMENTS
+                                  if _rekey_one(k)]
 
 # SKUs whose velocity other tools curate; the void seeder never darkens them.
 # Derived: the two risk lists flattened, plus the cluster.
@@ -194,12 +218,14 @@ _COPACK_NOTES = {
     "CHP-AS-001": "Top-selling sauce. February 2025 OOS event. Hero demo SKU.",
     "CHP-SC-001": "Shares Line A with Artisan Sauces. Conflict demo SKU.",
 }
+# R1 step 1 re-key (interim; step 3 re-derives)
+_COPACK_NOTES = {_rekey_one(k): v for k, v in _COPACK_NOTES.items() if _rekey_one(k)}
 
 
 def _copack_rule(sku: str) -> tuple:
     code = sku[4:6]
     if code == "SC":
-        code = "SC-A" if int(sku[-3:]) <= 5 else "SC-B"
+        code = "SC-A" if int(sku[7:10]) <= 5 else "SC-B"   # the base's number; sizes carry -S/-L/-C
     return _COPACK_LINE_RULES[code]
 
 
@@ -228,6 +254,9 @@ COPACK_PRODUCTION_SCHEDULE = [
     ('RUN-015', 'CHP-PS-004', 'LINE-B', '2026-02-07', 400, 'booked'),
     ('RUN-016', 'CHP-DG-007', 'LINE-B', '2026-02-07', 350, 'booked'),
 ]
+# R1 step 1 re-key (interim; step 3 re-derives)
+COPACK_PRODUCTION_SCHEDULE = [(r, _rekey_one(k), *rest) for r, k, *rest in COPACK_PRODUCTION_SCHEDULE
+                              if _rekey_one(k)]
 
 # On-hand cases as of 2025-11-01, calibrated against the OOS-corrected forecast.
 COPACK_SKU_INVENTORY = [
@@ -287,6 +316,8 @@ COPACK_SKU_INVENTORY = [
     ('CHP-SB-009', "2025-11-01", 84, 'healthy'),
     ('CHP-SB-010', "2025-11-01", 690, 'stocks out ~week 10'),
 ]
+# R1 step 1 re-key (interim; step 3 re-derives)
+COPACK_SKU_INVENTORY = [(_rekey_one(k), *rest) for k, *rest in COPACK_SKU_INVENTORY if _rekey_one(k)]
 
 # -- Retailer store counts and volume tiers --
 
@@ -675,6 +706,8 @@ SKU_ARCHETYPES = {
     "CHP-DG-002": "fading",
     "CHP-SB-002": "fading",
 }
+# R1 step 1 re-key (interim; step 3 re-derives)
+SKU_ARCHETYPES = _rekey_attr(SKU_ARCHETYPES)
 
 ARCHETYPE_DISTRIBUTION = {
     "star":       (0.50, 0.65),
@@ -789,6 +822,8 @@ SKU_SEASONAL_PROFILE = {
     "CHP-SB-009": "snack_flat",    # Everything Seasoning Pretzels
     "CHP-SB-010": "emerging",      # Tahini Date Energy Bites
 }
+# R1 step 1 re-key (interim; step 3 re-derives)
+SKU_SEASONAL_PROFILE = _rekey_attr(SKU_SEASONAL_PROFILE)
 
 _UNIFORM_SEASONALITY_MEAN = sum(SEASONALITY.values()) / 12
 
@@ -861,6 +896,8 @@ SKU_PACKAGING = {
     "CHP-SB-007": "non_glass", "CHP-SB-008": "non_glass",
     "CHP-SB-009": "non_glass", "CHP-SB-010": "non_glass",
 }
+# R1 step 1 re-key (interim; step 3 re-derives)
+SKU_PACKAGING = _rekey_attr(SKU_PACKAGING)
 
 # Quarterly fulfillment cost as % of order total (base rate before
 # weight multiplier). Q4 is highest due to carrier surcharges and
@@ -948,7 +985,7 @@ def _gtin14_check_digit(digits_13: str) -> str:
 
 
 def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
-    """Deterministic defect profile for all 50 SKUs.
+    """Deterministic defect profile for every catalogue SKU (39 since U9 R1).
 
     Returns {sku: {gtin14, upc, gtin_valid, missing_fields, quality_score}}
     where quality_score is 0-100 (mean ~70, range 40-95).
@@ -1045,7 +1082,9 @@ COVERAGE_KEYS = {
     "seed_config.PARTIAL_RECOVERY_RANGE": {"key": "A6.20"},
 
     # ---- owed: U9, catalogue, velocity driver, price waterfall (origin-R1, R5, R2) ----
-    "seed_config.PRODUCT_LINES": {"owed": "U9", "why": "the catalogue: SKUs, prices, case packs"},
+    "seed_config._RECIPE_BASE": {"owed": "U9", "why": "R1 step 1: the catalogue is the bundle's; these are the "
+                                 "bases' 50-SKU-era msrp and cogs, interim until R2's prices and the costing loose ends"},
+    "seed_config._ANCHOR_SIZE": {"exempt": "a size index, which size the era figures belong to"},
     "seed_config.DISTRIBUTORS": {"owed": "U9", "why": "distributor margins in the price waterfall"},
     "seed_config.RETAILER_STORE_COUNTS": {"owed": "U9", "why": "store universe per retailer"},
     "seed_config.CHANNEL_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver"},

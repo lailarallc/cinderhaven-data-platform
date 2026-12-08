@@ -385,11 +385,28 @@ U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "cos
             "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
             "costing.fct_supplier_invoices",
             # 5(a): partials recover A6.20's 40-60%; the same rows, their recovered dollars only
-            "raw.distributor_disputes", "raw.retailer_disputes"}
+            "raw.distributor_disputes", "raw.retailer_disputes",
+            # R1 step 1 (DECISIONS 2026-12-08): the 39-size catalogue moves every SKU-keyed table, and every table
+            # drawn after a per-SKU draw on a shared stream: seed_shared's one rng runs product_master, then stores,
+            # deduction codes and EDI requirements (the last two move rows, not only values). Step 3 re-streams.
+            "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config",
+            "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
+            "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",
+            "raw.distributor_shipment_lines", "raw.distributor_shipments", "raw.price_history", "raw.product_master",
+            "raw.product_master_history", "raw.promotions", "raw.retailer_chargebacks",
+            "raw.retailer_deduction_codes", "raw.retailer_deductions", "raw.retailer_dispute_evidence",
+            "raw.retailer_edi_requirements", "raw.retailer_order_lines", "raw.retailer_orders",
+            "raw.retailer_pack_records", "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines",
+            "raw.retailer_remittances", "raw.retailer_requirements", "raw.retailer_rules",
+            "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.scan_data", "raw.shopify_chargebacks",
+            "raw.shopify_order_lines", "raw.shopify_orders", "raw.shopify_payouts", "raw.shopify_refunds",
+            "raw.shopify_transactions", "raw.sku_costs", "raw.sku_distributors", "raw.stores",
+            "voidfinder.store_addresses"}
 
 
 def test_u9s_baseline_moves_only_the_tables_it_names():
-    """Same 76 tables; the seven costing tables and 5(a)'s two dispute tables moved, every other table identical."""
+    """Same 76 tables; the seven costing tables, 5(a)'s two dispute tables and R1 step 1's tables moved, every other
+    table identical."""
     fx = seed_runs.ROOT / "tests" / "fixtures"
     old = json.loads((fx / "world_hashes_before_u9.json").read_text())["tables"]
     new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]

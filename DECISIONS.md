@@ -1304,3 +1304,36 @@ This preserves the history of why something is the way it is.
   Salt Bites, Almond Butter Protein Bites, Coconut Cashew Clusters). The old code is the base product id. Each size
   is the base plus -S or -L, and a club pack is the base plus -C. Reversible: the codes are presentation and nothing
   in the spec reads them.
+
+### 2026-12-08 — R1 step 1: the catalogue is the bundle's; interim prices and re-key until step 3
+
+- **Done (session, under the autonomy rule).** `ALL_SKUS` is `Bundle.catalogue()`'s 39 sizes at window start, in slot
+  order, coded by the 2026-12-05 rule. `CLUB_SKUS` holds Costco's two accepted club packs on the pinned trial
+  (CHP-AS-002-C, CHP-SB-003-C). They are built but not yet written or sold: they exist from Q2 y3, and step 2 writes
+  them with `pack_format` and their start date.
+- **Interim, engineering calls for review:**
+  - **msrp and cogs_per_unit** are each base's 50-SKU-era figures on its anchor size, scaled to the other sizes and
+    the club pack by A3.30's list ratio. The anchor is -S, except the snack, which uses -L: its -S is a 1.4 oz
+    single, and anchoring there priced the club pack at $77. Owed: R2's waterfall sets the prices, and the costing
+    loose ends set the cost. `_RECIPE_BASE` is keyed `owed U9` in COVERAGE_KEYS.
+  - **The re-key.** A per-SKU attribute (archetype, season, packaging) goes to every size of its base. A one-SKU
+    membership goes to the base's -S size: delist risk, borderline, the void cluster and scatter, copack runs, stock
+    and notes, and the two history profiles. Codes of retired products drop out. Step 3 re-derives every list:
+    archetypes on A2.09's shares, copack from A5.22 and A5.29, re-streamed draws. The result is thin on purpose. Walmart
+    keeps one delist-risk SKU, Regional has no borderline SKU, and the archetypes are 14 star, 6 hidden gem, 4 fading,
+    2 wide-dead and 2 question, with the rest moderate.
+  - **Tests pinned at 50** now read 39: `test_u2_world.py:71`, `test_generation_paths.py:48`.
+    `test_verify_canonical.py`'s 50 is a synthetic gather and is left as it is.
+- **Not changed here:** GTIN item references still come from catalogue position, so every GTIN is new. The
+  check-digit rate is still 20% on `DEFECT_SEED`; step 3 plants A2.14's 2% on its own stream.
+- **Seed 0 re-recorded in this commit** (`tests/fixtures/world_hashes_u9.json`; dbt 53 pass). Against the pre-U9
+  baseline, 50 of 76 tables move: the nine named before, and these 41 for R1 step 1.
+  - Every SKU-keyed table moves.
+  - So does every table drawn after a per-SKU draw on a shared stream. `seed_shared`'s one rng runs product_master, then
+    stores, deduction codes (102 -> 108 rows) and EDI requirements (49 -> 53). Step 3 re-streams them.
+  - `test_harness_smoke.U9_MOVED` lists all 50 by name.
+  - Copack's own checks read the catalogue's size, not 50. Stock rows exist for the -S sizes only (20), until step 3.
+- **Local equals CI (owner, 2026-12-08).** `test_the_runner_can_load_the_measures_as_a_script_does` ran
+  `python -I`, which also drops user site-packages. A per-user Python keeps every package there, so the test failed
+  here and passed in CI. It now runs `-E -P`, which drops PYTHONPATH and the cwd as the runner's own path does and keeps
+  site-packages where the interpreter puts them. It passes in both places.

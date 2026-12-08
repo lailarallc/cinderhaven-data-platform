@@ -7,8 +7,8 @@ Used by the chargeback-prediction-model to reconstruct data quality state at
 shipment time via: WHERE snapshot_date <= ship_date ORDER BY snapshot_date DESC LIMIT 1
 
 Two SKUs have hardcoded profiles for test verifiability:
-  CHP-AS-001: gtin14_present = FALSE before 2025-03-01, TRUE after
-  CHP-SC-002: case_dims_present = FALSE before 2025-07-01, TRUE after
+  CHP-AS-001-S: gtin14_present = FALSE before 2025-03-01, TRUE after
+  CHP-SC-002-S: case_dims_present = FALSE before 2025-07-01, TRUE after
 
 Usage (from project root or scripts/ directory):
     python generation/seed_product_master_history.py
@@ -61,13 +61,13 @@ def build_sku_profiles(rng: random.Random) -> dict[str, dict[str, date | None]]:
     """
     # Hardcoded profiles for test verifiability
     profiles: dict[str, dict[str, date | None]] = {
-        "CHP-AS-001": {
+        "CHP-AS-001-S": {
             "gtin14": date(2024, 3, 1),   # missing until 2024-03-01
             "upc": None,
             "case_dims": None,
             "case_weight": None,
         },
-        "CHP-SC-002": {
+        "CHP-SC-002-S": {
             "gtin14": None,
             "upc": None,
             "case_dims": date(2024, 7, 1),  # missing until 2024-07-01

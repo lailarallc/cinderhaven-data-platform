@@ -68,7 +68,7 @@ def test_product_master_history_holds_one_row_per_catalog_sku_per_snapshot_month
     rows, skus, months = cur.fetchone()
     cur.execute("SELECT count(*) FROM raw.product_master")
     catalog = cur.fetchone()[0]
-    assert months > 0 and skus == catalog == 50 and rows == skus * months, (rows, skus, months, catalog)
+    assert months > 0 and skus == catalog == 39 and rows == skus * months, (rows, skus, months, catalog)
 
 
 def test_store_addresses_hold_exactly_one_row_per_store(cur):

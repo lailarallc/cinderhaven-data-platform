@@ -54,14 +54,15 @@ def seed(cur) -> None:
 def verify(cur) -> None:
     """The original seeder's checks, against the qualified tables."""
     checks = [
-        ("SELECT count(*) FROM copack.sku_production_config", 50),
+        ("SELECT count(*) FROM copack.sku_production_config", len(COPACK_SKU_PRODUCTION_CONFIG)),
         ("SELECT count(*) FROM copack.production_schedule", len(COPACK_PRODUCTION_SCHEDULE)),
-        ("SELECT count(*) FROM copack.sku_inventory", 50),
+        # R1 step 1: stock rows for the bases' -S sizes only, until step 3 derives copack stock (A5.22, A5.29)
+        ("SELECT count(*) FROM copack.sku_inventory", len(COPACK_SKU_INVENTORY)),
         # every catalog SKU has a production config row
         ("SELECT count(*) FROM raw.product_master p LEFT JOIN copack.sku_production_config c "
          "ON c.sku = p.sku WHERE c.sku IS NULL", 0),
         # the hero SKU has exactly one booked run
-        ("SELECT count(*) FROM copack.production_schedule WHERE sku = 'CHP-AS-001'", 1),
+        ("SELECT count(*) FROM copack.production_schedule WHERE sku = 'CHP-AS-001-S'", 1),
     ]
     for sql, want in checks:
         cur.execute(sql)

@@ -45,7 +45,7 @@ def test_product_master_history_keeps_its_own_sku_order():
     lines = [s[4:6] for s in order]
     assert lines == sorted(lines) and lines[0] == "AS" and lines[-1] == "SC", \
         f"expected AS, DG, PS, SB, SC order, got {list(dict.fromkeys(lines))}"
-    assert len(order) == 50 == len(set(order))
+    assert len(order) == 39 == len(set(order))  # A2.01: 39 sellable sizes (U9 R1)
 
 
 # -- deploy-costing.yml: the pre-relock refusal (plan U2) --------------------
