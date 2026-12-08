@@ -947,6 +947,61 @@ def _u9_physical_mirrors(index, G, F):
     u = re.search(r"FBA DOES NOT FULFIL ([a-z ,]+?)s? \(A2\.19", " ".join(str(index["A11.03"]["value"]).split()))
     if not u or tuple(x.strip() for x in u.group(1).split(",")) != tuple(F.A1103_UNFULFILLABLE):
         bad.append("A11.03 does not name group10_floors.A1103_UNFULFILLABLE = %s" % (F.A1103_UNFULFILLABLE,))
+    bad.extend(_u9_case_mirrors(index, F))
+    return bad
+
+
+# A2.21's sizes in the order its value prints them; A2.23's carton list prints them in the same order.
+_A221_ORDER = [("sauce", 0), ("sauce", 1), ("condiment jar", 0), ("condiment jar", 1), ("oil", 0), ("oil", 1),
+               ("oil", "club"), ("honey", 0), ("honey", 1), ("maple", 0), ("maple", 1), ("sauce", "club"),
+               ("condiment jar", "club"), ("condiment tub", 0), ("condiment tub", 1), ("spice", 0), ("dried", 0),
+               ("dried", 1), ("snack", 0), ("snack", 1), ("snack", "club")]
+
+
+def _u9_case_mirrors(index, F):
+    """A2.21's cases, A2.20's club weights, A2.22's tare, A2.23's cartons and A2.07's limits against what
+    group10_floors.case_spec() and pallet() compute from them (U9 R1 step 2, 2026-12-08): the platform reads the
+    functions, so every printed case and carton is read back from the row, size by size."""
+    bad = []
+    t = lambda rid: " ".join(str(index[rid]["value"]).split()) if rid in index else ""  # noqa: E731
+    v21 = t("A2.21")
+    cases = [tuple(float(x) for x in m) for m in
+             re.findall(r"case (?:of \d+ as six inners, )?(\d+\.\d) x (\d+\.\d) x (\d+\.\d)", v21)]
+    want = [F.case_spec(k, j)["case"] for k, j in _A221_ORDER]
+    if cases != want:
+        bad.append("A2.21's printed cases do not read group10_floors.case_spec() size by size: %s"
+                   % [(kj, c, w) for kj, c, w in zip(_A221_ORDER, cases, want) if c != w][:3])
+    v20 = t("A2.20")
+    for kind, label in (("oil", r"oil 33\.8 fl oz"), ("sauce", r"sauce club twin 36 oz"),
+                        ("condiment jar", r"condiment jar club twin 32 oz"),
+                        ("snack", r"snack club 12-count 16\.8 oz")):
+        m = re.search(label + r": (\d+\.\d+) \+ (\d+\.\d+) = (\d+\.\d+) lb", v20)
+        if not m or tuple(float(x) for x in m.groups()) != tuple(F.A220_CLUB[kind]):
+            bad.append("A2.20 does not print group10_floors.A220_CLUB[%r] = %s" % (kind, F.A220_CLUB[kind]))
+    v22 = t("A2.22")
+    m = re.search(r"about (\d+)-(\d+) lb; (\d+) lb central", v22)
+    if not m or (int(m.group(1)), int(m.group(3)), int(m.group(2))) != tuple(F.A222_TARE):
+        bad.append("A2.22 does not print group10_floors.A222_TARE = %s" % (F.A222_TARE,))
+    v23 = t("A2.23")
+    for name, const in (("Board at", F.A223_BOARD), ("partitions:", F.A223_PARTITION)):
+        m = re.search(re.escape(name) + r".*? (\d+) lb per 1,000 sq ft central, the band (\d+)-(\d+)", v23)
+        if not m or (int(m.group(2)), int(m.group(1)), int(m.group(3))) != tuple(const):
+            bad.append("A2.23 does not print its %s band as group10_floors has it, %s" % (name, const))
+    if "+ %s in joint" % F.A223_JOINT not in v23:
+        bad.append("A2.23 does not print group10_floors.A223_JOINT = %s" % F.A223_JOINT)
+    seg = v23.partition("Carton weight at central, lb:")[2].partition(". Case weight")[0]
+    got = [float(x) for x in re.findall(r" (\d+\.\d\d)(?:,|$)", seg)]
+    want = [F.case_spec(k, j)["carton"][1] for k, j in _A221_ORDER]
+    if got != want:
+        bad.append("A2.23's central cartons do not read group10_floors.case_spec() size by size: %s"
+                   % [(kj, g, w) for kj, g, w in zip(_A221_ORDER, got, want) if g != w][:3])
+    v07 = t("A2.07")
+    lim = re.search(r"H_max = (\d+) in club .*?, (\d+) in Walmart .*?, (\d+) in other grocery .*?; pallet weight <= "
+                    r"([\d,]+) lb club, ([\d,]+) lb loaded at Walmart", v07)
+    if not lim or {"club": (int(lim.group(1)), int(lim.group(4).replace(",", ""))),
+                   "walmart": (int(lim.group(2)), int(lim.group(5).replace(",", ""))),
+                   "grocery": (int(lim.group(3)), None)} != dict(F.A207_LIMIT):
+        bad.append("A2.07 does not print group10_floors.A207_LIMIT = %s" % (F.A207_LIMIT,))
     return bad
 
 

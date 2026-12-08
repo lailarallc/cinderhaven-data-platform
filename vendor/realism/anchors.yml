@@ -725,16 +725,17 @@
   two_endpoint: false
   unit: formula
   denominator: null
-  value: 'Ti = floor(48/L) x floor(40/W) (best orientation); Hi = floor((H_max - 5.5)/case_H); H_max = 58 in club
-    (Costco, a vendor restatement), 85 in Walmart (its full-pallet-pull limit), 60 in other grocery (practitioner);
-    pallet weight <= 2,500 lb club, 2,100 lb loaded at Walmart (a Grade A pallet). Worked: 12 oz sauce case -> Ti 16.
-    Club and grocery: Hi 6, 96 cases, 56.5 in loaded (5.5 in pallet + 6 x 8.5 in cases), ~1,250 lb net of pallet --
-    1.5 in under the 58 in club limit, 3.5 in under 60 in. Walmart: Hi 9, 144 cases, 82 in loaded, ~1,875 lb net. The
-    guide allows a single pallet to 96 in otherwise, where height gives Hi 10 (160 cases, ~2,083 lb net) and the 2,100
-    lb loaded cap cuts it back to 9 once the empty pallet weighs more than 17 lb, so 9 layers land on either limit; its
-    "single stack or double stack" wording, read as 96 in for two pallets together, would give 5, and the figure stands
-    on the single-pallet reading (owner, 2026-11-09, U14). A5.02''s one-pallet floor stays at 96 cases, the smallest
-    registered pallet. pallets_shipped becomes derived.'
+  value: 'Ti = floor(48/L) x floor(40/W) (best orientation); Hi = floor((H_max - 5.5)/case_H); H_max = 58 in club (Costco,
+    a vendor restatement), 85 in Walmart (its full-pallet-pull limit), 60 in other grocery (practitioner); pallet weight
+    <= 2,500 lb club, 2,100 lb loaded at Walmart (a Grade A pallet). Worked: 12 oz sauce case -> Ti 16. Club and grocery:
+    Hi 6, 96 cases, 56.5 in loaded (5.5 in pallet + 6 x 8.5 in cases), ~1,310 lb of cased product with A2.23''s carton,
+    1,353 lb loaded -- 1.5 in under the 58 in club limit, 3.5 in under 60 in. Walmart: Hi 9, 144 cases, 82 in loaded, ~1,965
+    lb of cased product, 2,008 lb loaded. The guide allows a single pallet to 96 in otherwise, where height gives Hi 10
+    (160 cases, ~2,181 lb of cased product) and the 2,100 lb loaded cap cuts it back to 9 before any pallet tare is counted,
+    so 9 layers land on either limit; its "single stack or double stack" wording, read as 96 in for two pallets together,
+    would give 5, and the figure stands on the single-pallet reading (owner, 2026-11-09, U14). A5.02''s one-pallet floor
+    stays at 96 cases, the 12 oz sauce''s club and grocery pallet (A2.21 registers smaller pallets since 2026-12-08; the
+    floor is this worked case''s, restated 2026-12-08). pallets_shipped becomes derived.'
   source_url: https://igps.net/resources/costco-pallet-requirements/
   source_date: '2025-01-01'
   figure: '48x40 GMA pallet; Costco max 58 in, 2,500 lb; Walmart: 96 in maximum pallet height, 85 in for a full
@@ -774,18 +775,20 @@
   two_endpoint: false
   unit: formula
   denominator: null
-  value: 'Case dims derived from unit dims + partition layout + 0.15 in allowance, never asserted. Worked: 12 oz
-    glass bottle ~2.6 in dia x 8.0 in -> 3x4 case ~10.8 x 8.1 x 8.5 in = 0.43 cu ft, ~13 lb. The derived figure
-    replaces 07:112''s asserted case; the ''physically impossible 144'' verdict holds (144 bottles need ~5.2 cu
-    ft). BOTH WEIGHTS STAND, EACH IN ITS PLACE (owner, 2026-09-15, item 3) - they are different quantities and there
-    was never a conflict. THE FILLED UNIT is the ~13 lb case over 12, 1.08 lb, which FBA''s weight bands read (A11.31).
-    THE PACKAGING ALONE is that less a unit''s 12 oz (0.75 lb) of net contents, 0.33 lb, which an EPR fee reads
-    (A11.10, A11.25): a producer fee is charged on packaging placed into a state, not on the sauce inside it, and
-    A9.02 reads Oregon on the packaging weight. A2 STILL OWES A PER-SKU PACKAGING-WEIGHT COLUMN - 0.33 lb is derived
-    here for the 12 oz bottle alone, and A11.25''s other sizes wait on it, as does an FBA band for any size A11.31
-    does not register. THE AMAZON MULTIPACKS (A11.03) each ship as one unit: the 2-pack weighs 2.40 lb and the 3-pack
-    3.55 lb, the owner''s weights (registered 2026-09-25), and A11.31''s weight bands read them. Each is above its
-    bare jar sum, 2.16 and 3.24 lb, by the multipack''s own packaging, which A2 does not register on its own.'
+  value: 'Case dims derived from unit dims + partition layout, never asserted: each cell is the unit''s footprint plus
+    0.10 in, and the case is the unit''s height plus 0.5 in (restated 2026-12-08 from "0.15 in allowance" to the rule the
+    worked case already used; owner, DECISIONS#u9-unit-dims). Worked: 12 oz glass bottle ~2.6 in dia x 8.0 in -> 3x4 case
+    ~10.8 x 8.1 x 8.5 in = 0.43 cu ft, ~13 lb of product (12.96), 13.63 lb shipped with A2.23''s carton (restated 2026-12-08).
+    The derived figure replaces 07:112''s asserted case; the ''physically impossible 144'' verdict holds (144 bottles need
+    ~5.2 cu ft). BOTH WEIGHTS STAND, EACH IN ITS PLACE (owner, 2026-09-15, item 3) - they are different quantities and
+    there was never a conflict. THE FILLED UNIT is the ~13 lb case over 12, 1.08 lb, which FBA''s weight bands read (A11.31).
+    THE PACKAGING ALONE is that less a unit''s 12 oz (0.75 lb) of net contents, 0.33 lb, which an EPR fee reads (A11.10,
+    A11.25): a producer fee is charged on packaging placed into a state, not on the sauce inside it, and A9.02 reads Oregon
+    on the packaging weight. A2 STILL OWES A PER-SKU PACKAGING-WEIGHT COLUMN - 0.33 lb is derived here for the 12 oz bottle
+    alone, and A11.25''s other sizes wait on it, as does an FBA band for any size A11.31 does not register. THE AMAZON
+    MULTIPACKS (A11.03) each ship as one unit: the 2-pack weighs 2.40 lb and the 3-pack 3.55 lb, the owner''s weights (registered
+    2026-09-25), and A11.31''s weight bands read them. Each is above its bare jar sum, 2.16 and 3.24 lb, by the multipack''s
+    own packaging, which A2 does not register on its own.'
   history: 'Case dims for the 12 oz sauce case: the 12x8x6 in at 07:112 is retired for the derived figure (~10.8
     x 8.1 x 8.5 in). Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A2.08 printed the packaging
     weight as 0.333 lb, twice, on a filled unit derived from the ~13 lb case over twelve rather than the weight
@@ -1130,9 +1133,9 @@
   status: practitioner
   owner: shawn
   two_endpoint: false
-  owner_signed: '2026-12-04'
-  signed_figures: 78:d43831054622
-  signed_value: '2026-12-04|0.916|1.32|12|0.75|0.33|1.08|18|1.125|0.43|1.56|9|0.562|0.27|0.83|16|1.0|0.4|1.4|9|0.562|0.06|0.62|16|1.0|0.08|1.08|8.5|0.508|0.26|0.77|16.9|1.009|0.41|1.42|12|0.75|0.26|1.01|24|1.5|0.41|1.91|8|0.688|0.25|0.94|12|1.033|0.33|1.36|2.5|0.156|0.1|0.26|12|0.75|0.03|0.78|24|1.5|0.05|1.55|1.4|0.087|0.01|0.1|8.4|0.525|0.1|0.62|12|1.08|0.33|0.75|-30'
+  owner_signed: '2026-12-08'
+  signed_figures: 99:6ed2b76041c9
+  signed_value: '2026-12-08|0.916|1.32|12|0.75|0.33|1.08|18|1.125|0.43|1.56|9|0.562|0.27|0.83|16|1.0|0.4|1.4|9|0.562|0.06|0.62|16|1.0|0.08|1.08|8.5|0.508|0.26|0.77|16.9|1.009|0.41|1.42|12|0.75|0.26|1.01|24|1.5|0.41|1.91|8|0.688|0.25|0.94|12|1.033|0.33|1.36|2.5|0.156|0.1|0.26|12|0.75|0.03|0.78|24|1.5|0.05|1.55|1.4|0.087|0.01|0.1|8.4|0.525|0.1|0.62|33.8|2.019|0.65|2.67|16.9|36|2.25|0.86|3.12|18|32|2.0|0.8|2.8|16|12|16.8|1.05|0.19|1.24|8.4|12|1.08|0.33|0.75|-30'
   signed_rest: 3:f2bd6d47136c
   unit: formula
   denominator: null
@@ -1151,7 +1154,11 @@
     density, packaging estimated); spice 2.5 oz: 0.156 + 0.1 = 0.26 lb (net label, packaging estimated); dried 12
     oz: 0.75 + 0.03 = 0.78 lb (net label, packaging estimated); dried 24 oz: 1.5 + 0.05 = 1.55 lb (net label,
     packaging estimated); snack 1.4 oz: 0.087 + 0.01 = 0.1 lb (net label, packaging estimated); snack 8.4 oz: 0.525
-    + 0.1 = 0.62 lb (net label, packaging estimated). THE 12 OZ SAUCE IS THE OWNER''S FIGURE: A2.08''s 1.08 lb
+    + 0.1 = 0.62 lb (net label, packaging estimated). CLUB SIZES (owner, 2026-12-08, DECISIONS#u9-unit-dims): oil
+    33.8 fl oz: 2.019 + 0.65 = 2.67 lb (net by density, packaging the 16.9 fl oz bottle''s scaled by surface area,
+    estimated); sauce club twin 36 oz: 2.25 + 0.86 = 3.12 lb (two 18 oz units); condiment jar club twin 32 oz: 2.0 +
+    0.8 = 2.8 lb (two 16 oz units); snack club 12-count 16.8 oz: 1.05 + 0.19 = 1.24 lb (two 8.4 oz cartons''
+    filled weight). The twins add no banding weight. THE 12 OZ SAUCE IS THE OWNER''S FIGURE: A2.08''s 1.08 lb
     filled unit, 0.33 lb of glass, cap and label on 0.75 lb of sauce. EVERY OTHER PACKAGING WEIGHT IS AN ESTIMATE
     from the container the catalogue names - glass for the jars, oil, honey and maple; a plastic tub; a tin; a
     pouch; a film wrap and a carton for the snack. ESTIMATED PACKAGING WEIGHTS CARRY +/-30% as this row''s band,
@@ -1179,6 +1186,147 @@
     sauce-equivalent weight charged a snack single a jar''s fee and a tub a glass jar''s; the physical rules need
     each size''s own weight, and the estimates need a band because none is weighed.'
   sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a220-weights-by-size-tier-b-u9
+- anchor_id: A2.21
+  tier: B
+  drives:
+  - G2
+  - A2.07
+  - group-5 freight
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  owner_signed: '2026-12-08'
+  signed_figures: 189:2787c56d9fef
+  signed_value: '2026-12-08|12|2.6|8.0|1.42|0.916|1.32|0.10|0.5|12|2.6|8.0|12|4|3|10.8|8.1|8.5|18|3.0|9.2|6|3|2|9.3|6.2|9.7|9|2.4|7.3|12|10.0|7.5|7.8|16|2.9|8.8|6|9.0|6.0|9.3|8.5|2.4|7.2|12|10.0|7.5|7.7|16.9|3.0|9.1|6|9.3|6.2|9.6|33.8|3.7|11.5|4|2|2|7.6|7.6|12.0|12|2.3|7.1|12|9.6|7.2|7.6|24|2.9|9.0|6|9.0|6.0|9.5|8|2.3|7.1|12|9.6|7.2|7.6|12|2.6|8.1|6|8.1|5.4|8.6|36|18|6.0|3.0|9.2|6|12.4|9.3|9.7|32|5.8|2.9|8.8|6|12.0|9.0|9.3|9|4.5|4.5|2.4|12|3|2|2|13.8|9.2|5.3|16|4.5|4.5|3.4|6|13.8|9.2|3.9|2.5|3.0|3.0|2.3|12|12.4|9.3|2.8|12|2.5|6.0|9.0|12|6|2|15.6|12.2|9.5|24|3.0|7.5|11.0|6|9.3|15.2|11.5|1.4|1.0|4.5|6.0|12|72|20.1|18.6|7.0|8.4|6.9|4.8|6.3|8|2|2|2|14.0|9.8|13.1|12|16.8|6.9|9.3|6.3|4|2|2|14.0|18.8|6.8'
+  signed_rest: 5:954b108f410e
+  unit: formula
+  denominator: null
+  value: 'UNIT AND CASE DIMENSIONS BY SIZE (owner, 2026-12-08, DECISIONS#u9-unit-dims). GLASS IS DERIVED: each glass
+    unit is A2.08''s 12 oz bottle, 2.6 in across by 8.0 in tall, scaled in every direction by the cube root of its fill
+    volume over that bottle''s; fluid-ounce sizes read their label, weight-labelled sizes read label ounces at water''s
+    density, and honey reads them at a density of 1.42 (A2.20 reads oil at 0.916 and maple at 1.32). NOT GLASS IS ESTIMATED,
+    each from the container the catalogue names. CASES follow A2.08''s rule: a cell is the unit''s footprint plus 0.10
+    in, the case the unit''s height plus 0.5 in, glass one tier with partitions. Unit (diameter or L x W, by height) and
+    case (L x W x H), in inches. DERIVED: sauce 12 oz 2.6 x 8.0, 12 as 4 x 3, case 10.8 x 8.1 x 8.5; sauce 18 oz 3.0 x
+    9.2, 6 as 3 x 2, case 9.3 x 6.2 x 9.7; condiment jar 9 oz 2.4 x 7.3, 12, case 10.0 x 7.5 x 7.8; condiment jar 16 oz
+    2.9 x 8.8, 6, case 9.0 x 6.0 x 9.3; oil 8.5 fl oz 2.4 x 7.2, 12, case 10.0 x 7.5 x 7.7; oil 16.9 fl oz 3.0 x 9.1, 6,
+    case 9.3 x 6.2 x 9.6; oil 33.8 fl oz (club) 3.7 x 11.5, 4 as 2 x 2, case 7.6 x 7.6 x 12.0; honey 12 oz 2.3 x 7.1, 12,
+    case 9.6 x 7.2 x 7.6; honey 24 oz 2.9 x 9.0, 6, case 9.0 x 6.0 x 9.5; maple 8 fl oz 2.3 x 7.1, 12, case 9.6 x 7.2 x
+    7.6; maple 12 fl oz 2.6 x 8.1, 6, case 8.1 x 5.4 x 8.6; sauce club twin 36 oz, two 18 oz bottles side by side, 6.0
+    x 3.0 x 9.2, 6 twins, case 12.4 x 9.3 x 9.7; condiment jar club twin 32 oz, 5.8 x 2.9 x 8.8, 6 twins, case 12.0 x 9.0
+    x 9.3. ESTIMATED: condiment tub 9 oz 4.5 x 4.5 x 2.4, 12 as 3 x 2 x 2, case 13.8 x 9.2 x 5.3; condiment tub 16 oz 4.5
+    x 4.5 x 3.4, 6, case 13.8 x 9.2 x 3.9; spice tin 2.5 oz 3.0 x 3.0 x 2.3, 12, case 12.4 x 9.3 x 2.8; dried pouch 12
+    oz 2.5 x 6.0 x 9.0, 12 as 6 x 2, case 15.6 x 12.2 x 9.5; dried pouch 24 oz 3.0 x 7.5 x 11.0, 6, case 9.3 x 15.2 x 11.5;
+    snack 1.4 oz pouch 1.0 x 4.5 x 6.0, inner of 12 (A2.06), case of 72 as six inners, 20.1 x 18.6 x 7.0; snack 8.4 oz
+    carton 6.9 x 4.8 x 6.3, 8 as 2 x 2 x 2, case 14.0 x 9.8 x 13.1; snack club 12-count 16.8 oz carton 6.9 x 9.3 x 6.3,
+    4 as 2 x 2, case 14.0 x 18.8 x 6.8. Case weight is pack x A2.20''s filled unit plus A2.23''s carton (restated 2026-12-08;
+    signed at first with no corrugate term). Every case fits A2.07''s three pallets inside their limits, with A2.22''s
+    tare and A2.23''s carton counted.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A2.03
+  - A2.05
+  - A2.06
+  - A2.08
+  - A2.19
+  - A2.20
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u9-unit-dims
+  plausibility_anchor: a 12 oz glass sauce bottle about 2.6 in across and 8 in tall; a 2.5 oz spice tin about 3 in across
+  rationale: 'A2.07''s Ti/Hi and A2.08''s case rule need each size''s own unit, and only the 12 oz bottle had one. Glass
+    scales by volume from that bottle; the rest is typed and marked, because nothing is measured.'
+  sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a221-unit-dimensions-by-size-tier-b-u9
+- anchor_id: A2.22
+  tier: B
+  drives:
+  - A2.07
+  - group-5 freight
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  owner_signed: '2026-12-08'
+  signed_figures: 14:beb8cfb2c0b1
+  signed_value: '2026-12-08|48|40|40|50|45|40|50|2,100|2,500|18|8.5|16.9|8|12'
+  signed_rest: 0:e3b0c44298fc
+  unit: formula
+  denominator: null
+  value: 'PALLET TARE, ESTIMATED (owner, 2026-12-08, DECISIONS#u9-unit-dims): a standard 48 x 40 GMA wood pallet weighs
+    about 40-50 lb; 45 lb central, the band 40-50 lb. No pallet is weighed and no page is recorded. A2.07''s weight limits
+    are on the loaded pallet, so product plus tare stays at or under them: Walmart''s 2,100 lb (its Grade A loaded maximum)
+    and club''s 2,500 lb, read as loaded. Across the tare band alone no layer count changes at either. With A2.23''s carton
+    counted (restated 2026-12-08), six Walmart pallets lose a layer at central: sauce 18 oz, oil 8.5 and 16.9 fl oz, maple
+    8 and 12 fl oz, and the sauce club twin; none at club. No grocery weight cap is registered: none is sourced and none
+    is read, and that absence is disclosed rather than filled.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A2.07
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u9-unit-dims
+  rationale: A loaded-weight limit cannot be applied without the pallet's own weight; A2.07 registered the limit and
+    not the tare.
+  sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a222-pallet-tare-tier-b-u9
+- anchor_id: A2.23
+  tier: B
+  drives:
+  - A2.07
+  - A2.21
+  - group-5 freight
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  owner_signed: '2026-12-08'
+  signed_figures: 82:5002f1ba3d2a
+  signed_value: '2026-12-08|32|2|2|1.25|110|1,000|90|130|1|1|0.5|70|1,000|50|90|12|0.67|18|0.49|9|0.57|16|0.46|8.5|0.57|16.9|0.49|33.8|0.56|12|0.53|24|0.46|8|0.53|12|0.38|0.88|0.82|9|0.52|16|0.47|0.41|12|0.94|24|1.02|1.4|1.54|8.4|0.85|12|1.31|45|18|7|6|8.5|9|8|16.9|8|7|8|7|6|12|7|6|7|6|8.5|16.9|12|18|8|45|12|9|2,008|1.4'
+  signed_rest: 0:e3b0c44298fc
+  unit: formula
+  denominator: null
+  value: 'CORRUGATED CASE TARE BY CASE SIZE, ESTIMATED (owner, 2026-12-08, DECISIONS#u9-carton-tare): every case is a
+    regular slotted container of single-wall C-flute 32 ECT board; its blank is (2L + 2W + 1.25 in joint) x (H + W), from
+    A2.21''s case dimensions. Board at 110 lb per 1,000 sq ft central, the band 90-130. Glass cases (A2.21''s derived sizes)
+    add partitions: (b-1) dividers of the case length and (a-1) of its width for an a x b layout, each the case height
+    less 0.5 in, at 70 lb per 1,000 sq ft central, the band 50-90. The two boards move together across the band, as A2.20''s
+    packaging does. Carton weight at central, lb: sauce 12 oz 0.67, sauce 18 oz 0.49, condiment jar 9 oz 0.57, condiment
+    jar 16 oz 0.46, oil 8.5 fl oz 0.57, oil 16.9 fl oz 0.49, oil 33.8 fl oz 0.56, honey 12 oz 0.53, honey 24 oz 0.46, maple
+    8 fl oz 0.53, maple 12 fl oz 0.38, sauce club twin 0.88, condiment jar club twin 0.82, condiment tub 9 oz 0.52, condiment
+    tub 16 oz 0.47, spice 0.41, dried 12 oz 0.94, dried 24 oz 1.02, snack 1.4 oz case 1.54, snack 8.4 oz 0.85, snack club
+    12-count 1.31. Case weight is pack x A2.20''s filled unit plus this carton. At central with A2.22''s 45 lb tare, six
+    Walmart pallets lose a layer: sauce 18 oz 7 to 6, oil 8.5 fl oz 9 to 8, oil 16.9 fl oz 8 to 7, maple 8 fl oz 7 to 6,
+    maple 12 fl oz 7 to 6, sauce club twin 7 to 6; oil 8.5, oil 16.9 and maple 12 lose it everywhere in the band, sauce
+    18 and maple 8 at central and high only, the twin at central with 45 lb or more of tare and everywhere at high. None
+    moves at club; grocery has no cap. A2.08''s worked 12 oz case holds at Hi 9 at Walmart, 2,008 lb loaded. Not counted:
+    the 1.4 oz snack''s inner display cartons and stretch wrap, neither able to move a layer. No board is weighed and no
+    page is recorded.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A2.07
+  - A2.21
+  - A2.22
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u9-carton-tare
+  rationale: 'A2.07''s caps are on the loaded pallet, and a case ships in a carton; A2.21 carried the product alone,
+    so pallets near Walmart''s cap were counted a layer too high.'
+  sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a223-corrugated-case-tare-tier-b-u9
 - anchor_id: A3.01
   tier: D
   drives:
@@ -2617,20 +2765,43 @@
   owner: shawn
   two_endpoint: false
   unit: pct
-  denominator: late filings / disputes filed, by count
-  value: 'Dispute deadlines: Walmart 60 days, Kroger 90, Whole Foods 60, Sprouts 90, Regional 120, distributors
-    90. 25% of filed disputes are late; 100% of late filings auto-denied; late filings still consume labor.'
+  denominator: late filings / disputes filed, by count, per account
+  value: 'Dispute windows from the deduction date, per account: Kroger 180 days, KeHE 180 days, UNFI 12 months
+    (published, see measured); Walmart 60 days, Whole Foods 60, Sprouts 90, Regional 120 (practitioner). A filing
+    after its account''s window is late: every late filing is auto-denied and still consumes labor. The late share
+    is DERIVED per account, from the filing delay against that account''s own window; no brand-wide share is set.'
+  history: 'Restated 2026-12-07 (owner, DECISIONS#u13-start; gap list 2026-12-06 item 9). Until then the row read
+    "Dispute deadlines: Walmart 60 days, Kroger 90, Whole Foods 60, Sprouts 90, Regional 120, distributors 90. 25%
+    of filed disputes are late; 100% of late filings auto-denied", all practitioner. Kroger, KeHE and UNFI moved to
+    their published windows; the brand-wide 25% late share was retired for a per-account derivation, because a
+    flat quarter of filings late cannot hold at a 12-month window.'
   source_url: null
   source_date: null
   figure: null
-  measured: Per-retailer deadlines are practitioner (some in retailer_rules today), as is the late share. Retailers
-    publish their deadlines inside supplier portals, but no retailer page is recorded here, so they stay
-    practitioner until one is (owner, 2026-11-03, DECISIONS#u14).
+  measured: 'PUBLISHED, per account. KROGER: "All claims are due within 180 days of the deduction date" - Kroger,
+    Manufacturing (MFG) Supplier Training: Creating and Viewing a Claim (Lavante), Manufacturing Claims Policies,
+    https://www.thekrogerco.com/wp-content/uploads/2022/07/Supplier-How-To-Creating-and-Viewing-Claims-in-Lavante.pdf,
+    read 2026-12-07. SCOPE: the policy is written for suppliers to Kroger''s manufacturing plants, not warehouse
+    vendors; used as the nearest published figure. KEHE: a dispute within 180 days of the deduction or the objection
+    is waived - KeHE Supplier Policies and Procedures, section 4.4, effective 2025-11-01,
+    https://us-east-1.graphassets.com/AaZQD68KNQ46abk6wQUdWz/cmox8mhkjb3ha07k5xeill5pr, read 2026-12-07. Applied
+    across the window: before its November 2025 effective date that is an ASSUMPTION, not a reading. UNFI: 12 months
+    from the date a deduction is taken, 60 days recommended - UNFI supplier overview, June 2023,
+    https://unfinc.zendesk.com/hc/en-us/article_attachments/17416941530515, AS CITED by lailarallc.com, NOT RE-READ
+    (the host refuses automated reads); Tier B within this row until someone reads the document. PRACTITIONER:
+    Walmart (no published deadline; the portal shows one per code), Whole Foods, Sprouts and Regional. The late
+    share''s input, the filing-delay distribution, is a platform constant today (RET_FILING_DELAY_P,
+    DIST_FILING_DELAY_P in generation/seed_config.py), not a registered row.'
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
+  owner_signed: '2026-12-07'
+  signed_figures: 18:0492a1e3fbd8
+  signed_value: '2026-12-07|180|180|12|60|60|90|120'
+  signed_rest: 11:1ae3e1ea3101
+  decision_ref: DECISIONS.md#u13-start
   sourcing_note: docs/anchors/sourcing/group-4-trade-deductions.md#disputes-a406--a412
 - anchor_id: A4.11
   tier: D
@@ -4570,10 +4741,11 @@
   owner: shawn
   two_endpoint: false
   unit: count
-  value: 'Lines per PO (mean; log-normal, sd ~0.5 in log space; floor 1): Walmart 8; Kroger 10; Whole Foods 12;
-    Sprouts 10; Regional 8; Costco 2; UNFI 16; KeHE 14; DPI 10; small accounts 4. Units per line = cases x case
-    pack (A2), cases per line log-normal with account mean: Walmart 40, Kroger 24, WF 12, Sprouts 12, Regional 12,
-    Costco 96 (one pallet, club twin), UNFI/KeHE 10, DPI 8, small 2. MOQ floors from A2.'
+  value: 'Lines per PO (mean; log-normal, sd ~0.5 in log space; floor 1): Walmart 8; Kroger 10; Whole Foods 12; Sprouts
+    10; Regional 8; Costco 2; UNFI 16; KeHE 14; DPI 10; small accounts 4. Units per line = cases x case pack (A2), cases
+    per line log-normal with account mean: Walmart 40, Kroger 24, WF 12, Sprouts 12, Regional 12, Costco 75 (one club pallet
+    of the sauce twin: A2.07 on A2.21''s case, with A2.22''s tare and A2.23''s carton; restated 2026-12-08 from 96, the
+    12 oz sauce''s pallet), UNFI/KeHE 10, DPI 8, small 2. MOQ floors from A2.'
   source_url: null
   source_date: null
   figure: null

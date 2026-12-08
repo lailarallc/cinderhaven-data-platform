@@ -1593,6 +1593,85 @@ A220_OWNER = (("sauce", 0),)          # A2.20: the one size whose packaging is A
                                       # mirror-exempt: A220_OWNER -- a size index, the 12 oz; the mirror reads A2.20's mark
 A220_BAND = (0.70, 1.30)              # A2.20: the estimated packaging weights' band, x the point
                                       # mirror-exempt: A220_BAND -- A2.20 prints it as +/-30%, which the mirror reads
+A220_CLUB = {"oil": (2.019, 0.65, 2.67), "sauce": (2.25, 0.86, 3.12), "condiment jar": (2.0, 0.8, 2.8),
+             "snack": (1.05, 0.19, 1.24)}
+                                      # mirror-exempt: A220_CLUB -- check_anchors._u9_physical_mirrors reads A2.20's club sizes
+# A2.21 / A2.22 / A2.23 (U9, owner 2026-12-08): unit and case dimensions, the pallet's tare and the carton. TIER B, NONE
+# MEASURED. Glass is A2.08's 12 oz bottle scaled by the cube root of its fill volume; the rest is typed as estimates.
+# Cases follow A2.08's rule (a 0.10 in cell pitch, 0.5 in over the unit). The carton is an RSC blank at A2.23's board
+# weight, glass cases adding partitions; case weight is pack x A2.20's filled unit plus the carton. Pallets are A2.07's
+# Ti/Hi, cut back where product, carton and A2.22's tare would pass a loaded cap. case_spec() and pallet() are the
+# platform's reading of all four rows (plan U9, R1 step 2).
+A221_REF = (2.6, 8.0)                 # mirror-exempt: A221_REF -- A2.08's bottle; the mirror reads every derived size
+A221_HONEY = 1.42                     # mirror-exempt: A221_HONEY -- the mirror reads every derived size
+A221_GLASS = ("sauce", "condiment jar", "oil", "honey", "maple")
+A221_EST = {("condiment tub", 0): ((4.5, 4.5, 2.4), (3, 2, 2)), ("condiment tub", 1): ((4.5, 4.5, 3.4), (3, 2, 1)),
+            ("spice", 0): ((3.0, 3.0, 2.3), (4, 3, 1)), ("dried", 0): ((2.5, 6.0, 9.0), (6, 2, 1)),
+            ("dried", 1): ((3.0, 7.5, 11.0), (3, 2, 1)), ("snack", 1): ((6.9, 4.8, 6.3), (2, 2, 2)),
+            ("snack", "club"): ((6.9, 9.3, 6.3), (2, 2, 1))}
+                                      # mirror-exempt: A221_EST -- check_anchors._u9_physical_mirrors reads A2.21 size by size
+A221_SNACK_POUCH = (1.0, 4.5, 6.0)    # mirror-exempt: A221_SNACK_POUCH -- the mirror reads the 1.4 oz case
+A222_TARE = (40, 45, 50)              # mirror-exempt: A222_TARE -- the mirror reads A2.22's band and central
+A223_BOARD = (90, 110, 130)           # mirror-exempt: A223_BOARD -- the mirror reads every carton A2.23 prints
+A223_PARTITION = (50, 70, 90)         # mirror-exempt: A223_PARTITION -- the mirror reads every carton A2.23 prints
+A223_JOINT = 1.25                     # mirror-exempt: A223_JOINT -- the mirror reads every carton A2.23 prints
+A207_LIMIT = {"club": (58, 2500), "walmart": (85, 2100), "grocery": (60, None)}
+                                      # mirror-exempt: A207_LIMIT -- A2.07 prints each; the mirror reads them
+
+
+def _a221_case(l, w, h, layout):
+    a, b, t = layout
+    return (round(a * (l + 0.1), 1), round(b * (w + 0.1), 1), round(t * h + 0.5, 1))
+
+
+def case_spec(kind, j):
+    """A2.21's unit and case, A2.20's filled weight and A2.23's carton for one size: j is the size index, or "club"
+    for A2.03's club size. Returns unit (in), layout, pack, case (in), product lb, carton lb (low, central, high),
+    and glass. The glass arithmetic is the signed draft's (docs/plans/u9-working/unit-dims-row.md), step for step."""
+    glass = kind in A221_GLASS
+    twin = j == "club" and kind in ("sauce", "condiment jar")
+    if j == "club":
+        pack = {"oil": 4, "sauce": 6, "condiment jar": 6, "snack": 4}[kind]
+        product = round(pack * A220_CLUB[kind][2], 2)
+    else:
+        pack = A205_PACK.get(kind, (12, 6))[j]
+        product = round(pack * A220_WEIGHT[(kind, j)][2], 2)
+    if glass:
+        jj = 1 if twin else j
+        size = A203_CLUB[kind] if (j == "club" and not twin) else A203_SIZE[kind][jj]
+        fl = kind in ("oil", "maple")
+        dens = A221_HONEY if kind == "honey" else 1.0
+        vol = size if fl else size / 1.0432 / dens
+        f = (vol / (12 / 1.0432)) ** (1 / 3)
+        d, h = round(A221_REF[0] * f, 1), round(A221_REF[1] * f, 1)
+        layout = (4, 3, 1) if twin else {12: (4, 3, 1), 6: (3, 2, 1), 4: (2, 2, 1)}[pack]
+        unit = (2 * d, d, h) if twin else (d, d, h)
+        case = _a221_case(d, d, h, layout)
+    elif (kind, j) == ("snack", 0):
+        unit, layout = A221_SNACK_POUCH, (3, 2, 1)
+        case = _a221_case(*_a221_case(*A221_SNACK_POUCH, (6, 2, 1)), layout)
+    else:
+        unit, layout = A221_EST[(kind, j)]
+        case = _a221_case(*unit, layout)
+    L, W, H = case
+    blank = (2 * (L + W) + A223_JOINT) * (H + W)
+    a, b, t = layout
+    part = ((b - 1) * L + (a - 1) * W) * (H - 0.5) * t if glass else 0.0
+    carton = tuple(round((blank * bd + part * pt) / 144 / 1000, 2) for bd, pt in zip(A223_BOARD, A223_PARTITION))
+    return dict(unit=unit, layout=layout, pack=pack, case=case, product=product, carton=carton, glass=glass)
+
+
+def pallet(kind, j, channel, tare=A222_TARE[1], band=1):
+    """A2.07's Ti and Hi on one channel ("club", "walmart", "grocery"), with A2.22's tare and A2.23's carton at a band
+    point (0 low, 1 central, 2 high): Hi is cut back where the loaded pallet would pass the channel's cap."""
+    s = case_spec(kind, j)
+    L, W, H = s["case"]
+    hmax, cap = A207_LIMIT[channel]
+    ti = int(max((48 // L) * (40 // W), (48 // W) * (40 // L)))
+    hi = int((hmax - 5.5) // H)
+    if cap:
+        hi = min(hi, int((cap - tare) // (ti * (s["product"] + s["carton"][band]))))
+    return ti, hi
 A1103_UNFULFILLABLE = ("condiment tub",)   # A11.03 (U9): FBA does not fulfil chilled foods; A2.19's refrigerated tubs
 # A3.04: each banner against the natural list
 A304_MULT = dict((b, _q(G.PRICE[b]) / _q(G.PRICE["WF"])) for b in ("WF", "Sprouts", "Kroger", "Regional", "Walmart"))
