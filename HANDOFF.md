@@ -9,6 +9,38 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-08 (evening): A2.23 signed, Costco's pallet restated, R1 step 1 on its branch (not merged)
+
+**Did:**
+- Spec `787c9c8`: A2.23, corrugated case tare by case size, signed. Six Walmart pallets lose a layer at central
+  (sauce 18 oz, oil 8.5 and 16.9 fl oz, maple 8 and 12 fl oz, sauce club twin); none moves at club. A2.07, A2.08, A2.21
+  and A2.22 are restated, and A2.21 and A2.22 re-signed. A5.37's Costco cases per line goes 96 -> 75, the twin's own
+  pallet. No generator reads it, no signature lapses, and A5.02's test does not move (spec DECISIONS#u9-carton-tare).
+- Platform `f254076`: the runner-load test runs `-E -P`, not `-I`. Local and CI now agree.
+- Platform `f7e0416` (branch `u9-catalogue`, pushed, NOT merged): R1 step 1. `ALL_SKUS` is the bundle's 39 sizes; `CLUB_SKUS` holds the
+  two club packs, not yet written. Prices and costs are interim, and the lists are re-keyed to the base's sizes until
+  step 3 (DECISIONS 2026-12-08). Seed 0 is re-recorded: 50 of 76 tables move, every one named in `U9_MOVED`.
+- Removed two empty, unregistered folders: `cinderhaven-data-platform-u8f` and `-u9-regen`.
+
+**Not merged, why:** the fast tier passes (779, 1 xfailed), but the database tier has not run. Docker's backend
+exited twice today (20:24 and 20:40 UTC), the second time during `harness.py test-db` with no update running, so every
+DB test errored in setup. Merge when `python tests/harness.py test-db` matches the expected-red list (47).
+
+**Learned:** Docker Desktop auto-updated mid-build and killed the harness database ("terminating connection due to
+administrator command"). If a build dies that way, check for `Docker Desktop Installer` in tasklist before debugging.
+
+**Next (R1, branch `u9-catalogue`):**
+0. Get Docker stable (owner: the machine's workaround), run the DB tier on `f7e0416`'s seed-0 world, merge.
+1. Step 2 needs A2.21's dimensions and A2.23's carton as data. Today they are only row text. Add a spec-side export
+   (as `club_accepted` was done), then re-vendor at it. Then: product_master gains base_product_id,
+   net_content_value/uom, equivalized_oz and pack_format; weights come from A2.20; dims from A2.21. Pallets come from
+   A2.07 with A2.22's tare and A2.23's carton, replacing `seed_retailer.py:260`. The club packs are written from Q2 y3.
+2. Step 3 per the 2026-12-05 map, with check digits on their own stream as ledger rows (entry below). Re-stream
+   seed_shared's rng, which today moves stores, deduction codes and EDI requirements with the catalogue.
+3. Interim to replace: `_RECIPE_BASE` prices and costs (R2, costing). Copack stock covers -S only (step 3, A5.22/A5.29).
+
+---
+
 ## 2026-12-08 (side session): PR 7 merged; A2.21 / A2.22 signed; check digits go with R1's ledger writer
 
 **Did:**
