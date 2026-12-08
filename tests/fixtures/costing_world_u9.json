@@ -1,5 +1,5 @@
 {
- "recorded_at": "3cf4659+R1.2 (U9 R1 step 2, A2.20-A2.23 weights and dims), run seed 0, spec bundle 1fc576a",
+ "recorded_at": "d7b9592+R1.3a (U9 R1 step 3, DEFECT_SEED re-streamed), run seed 0, spec bundle 1fc576a",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -27,7 +27,7 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "3590725a5c5a389616a75bc41c88fd1e"
+   "hash": "04b144a8d463a350b5f08eaebd07090c"
   },
   "costing.fct_production_runs": {
    "rows": 411,
@@ -43,7 +43,7 @@
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "05a470baa91e4da6c4f261c392e65756"
+   "hash": "a1af3e4c6a2f01acc9231005923d8510"
   },
   "costing.fct_lot_shipments": {
    "rows": 271503,

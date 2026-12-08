@@ -95,7 +95,9 @@ def test_every_populated_generated_table_refuses_by_name_without_force_recreate(
     # U8's write targets are empty until their writers run (seed_all.AWAITING_WRITER): an empty table
     # is not refused, so the populated set is still the pre-U8 41 raw tables.
     assert len(tables) == 54, f"expected populated raw 41 + costing 8 + copack 5, found {len(tables)}"
-    want = sorted(f"populated: {t} (re-dispatch with force_recreate to drop it)" for t in tables)
+    want = sorted([f"populated: {t} (re-dispatch with force_recreate to drop it)" for t in tables]
+                  # U9 R1 step 3 writes truth.defect_ledger, so a built world's truth is populated too
+                  + ["truth: populated (re-dispatch with force_recreate to drop it)"])
     assert sorted(got) == want
 
 

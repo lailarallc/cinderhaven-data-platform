@@ -1377,3 +1377,32 @@ This preserves the history of why something is the way it is.
   every base product has two sizes, and the rule wants one product at three or more in two lines. The third rung is
   the club pack, which step 3 writes. The entry's `shows` now names that failure, so the test still fails red, and
   for the right reason.
+
+### 2026-12-08 — R1 step 3a: check digits at A2.14's 2% on their own stream, and the defect ledger's writer
+
+- **Done (session, under the autonomy rule; owner asked for check digits as ledger rows, 2026-12-08).**
+  `GTIN_INVALID_RATE` is A2.14's check-digit share, 0.02, keyed to A2.14 in COVERAGE_KEYS (was owed U11 at 0.20).
+  `compute_defect_profile` plants exactly k = max(1, round(rate x SKUs)) wrong check digits, picked on their own
+  stream, `CHECK_DIGIT_SEED` 350, along with each one's wrong digit and score penalty. On 39 SKUs k = 1
+  (CHP-PS-002-L), against 12 before and the canon's 10. gtin-validator and product-data-health-audit restate at the
+  relock (U12 / U22).
+- **The defect ledger's writer** (`seed_shared.defect_ledger_rows`, through `truth_writer.populate_truth`): one
+  `truth.defect_ledger` row per defect product_master carries. That means each wrong check digit (`check_digit`,
+  `gtin14`) and each field written NULL (`missing_field`, the column). The rows are undated because product_master is one
+  snapshot. The seeder prints "populated", never a count (the egress check). `tests/test_u9_defect_ledger.py` checks that
+  the planted check digits equal the GTINs that fail, that the null fields equal the ledger's missing-field rows, and
+  that k is A2.14's share.
+- **DEFECT_SEED is re-streamed by this, on purpose.** The old GTIN draws (a flip, a digit and a penalty for the flipped
+  20%) left the main stream, so every SKU's missing fields and score moved. Step 3 re-streams 300 anyway. Seed 0 moves
+  eleven tables, all already in `U9_MOVED`. Quality scores feed dispute evidence, so retailer disputes go 4,925 ->
+  5,904, evidence 21,430 -> 25,766, retailer chargebacks 2,815 -> 2,693 and distributor disputes 700 -> 755. Those
+  canonical keys (recoveries, the dispute funnel) already moved in step 1. They restate at the relock, and no
+  signature lapses.
+- **The drop guard now sees a populated truth** in every built world. `test_every_populated_generated_table_refuses...`
+  expects the truth line as well. Production's rebuild (U12) already dispatches with force_recreate.
+- **A5.37's re-key of orders is U13's, not R1's (engineering call, reversible).** A5.37's lines and cases per PO
+  (Walmart 8 x 40 cases) would multiply units per PO about ten to fifteen times. PO counts come from
+  `RETAILER_VOLUME_WEIGHT` and a weekly gauss(50, 10), owed to U13 (volume on group 9's split). Re-keying lines and
+  cases without re-deriving the PO count from revenue would move revenue by an order of magnitude. A5.37 lands with
+  U13's volume, where the PO count is revenue / (lines x cases x price). Until then pallets read about one per shipment
+  (step 2's finding).
