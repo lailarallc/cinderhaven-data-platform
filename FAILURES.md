@@ -674,3 +674,20 @@ test that starts a run failed the same way.
 **Tags:** seed_runs, RUN_INPUTS, inputs_key, uncommitted, test gate
 
 ---
+
+### 2026-12-05 — Edited a spec generator while its gate ran; the re-vendor refused
+
+**Attempted:** Changed `group11_compliance._catalogue` (added the size slot) in the spec while `check_anchors.py` was
+mid-run, then re-vendored at the new commit.
+
+**Why it didn't work:** The gate hashes the group 9/10/11 sources at start and caches outputs under that key. The
+mid-run edit left old outputs cached under the new source hash, so `vendor_realism.py`'s recompute did not equal
+outputs.json and it refused.
+
+**What we tried instead:** `python scripts/check_anchors.py --no-cache`, then re-vendored cleanly (spec 04b76d7).
+
+**Status:** Resolved. Rule: never edit a spec generator while its gate runs.
+
+**Tags:** check_anchors, outputs cache, vendor_realism, re-vendor, race
+
+---
