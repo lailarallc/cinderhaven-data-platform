@@ -17,12 +17,12 @@ For things that didn't work, see FAILURES.md.
 - Platform `31ab1f5` (3c, on main): archetypes on A2.09's shares with the pinned trial's seven decliners; risk lists
   at A2.09's per-retailer counts on their own stream; copack lead/minimum run from A5.29 by A5.22's mode, runs make
   every size of their recipe, stock covers all 39 sizes from generated demand. scan_data 1,206,506 -> 1,021,073.
-- Platform 3d (this branch, `u9-r1-3c`): every stream has its own seed (`tests/test_u9_streams.py` holds it);
+- Platform `22518f6` (3d, on main): every stream has its own seed (`tests/test_u9_streams.py` holds it);
   seed_shared's rng split into `SHARED_STREAMS`; product_master_history 920, Shopify orders 930, scan 940, DTC cost
   960. The re-stream tripped the void guard at seed 0 (Regional 2.05%), so the went-dark pick is now budgeted at 1.0%
   of each retailer's trailing-52w revenue, under the 1.5% guard (R5's "every run seed builds", pulled forward).
 
-**State (paused for the night):** 3d is a WIP commit on branch `u9-r1-3c`, NOT merged: its fast and database tiers were still running at the pause. First step tomorrow: re-run `python tests/harness.py test` and `test-db`; if green, merge to main. Seed 0 recorded at 3d; 29 tables moved, all in `U9_MOVED`; product_master unchanged. Worktree
+**State:** 3d merged to main after its gate: fast tier 792 passed, 1 xfailed; database tier 193 passed, 43 expected-red, 0 failed. Seed 0 recorded at 3d; 29 tables moved, all in `U9_MOVED`; product_master unchanged. Worktree
 `cinderhaven-data-platform-u9-3c`. Findings routed: copack's one co-packer row against A5.22/A5.30 (costing loose
 ends); CHP-SB-001-S is both a void scatter SKU and an at-risk decliner (R5's void re-plant).
 
