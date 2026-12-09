@@ -25,7 +25,7 @@ from collections import defaultdict
 from seed_config import (
     ALL_SKUS, DATABASE_URL, SEASONALITY,
     WINDOW_START, WINDOW_END, init_rng,
-    DTC_COST_SEED, SKU_PACKAGING,
+    DTC_COST_SEED, DTC_ORDER_SEED, SKU_PACKAGING,
     DTC_FULFILLMENT_RATE_BY_QUARTER, DTC_FULFILLMENT_WEIGHT_MULT,
     DTC_PLATFORM_FEE_RATE,
     DTC_RETURN_RATE_GLASS, DTC_RETURN_RATE_NON_GLASS,
@@ -340,7 +340,7 @@ def main():
     conn.autocommit = False
     cur = conn.cursor()
 
-    rng = init_rng(seed=300)
+    rng = init_rng(seed=DTC_ORDER_SEED)
     cost_rng = init_rng(seed=DTC_COST_SEED)
 
     print("\nGenerating Shopify orders and lines...")

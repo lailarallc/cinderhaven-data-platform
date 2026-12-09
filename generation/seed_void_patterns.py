@@ -82,6 +82,8 @@ CURATED_SKUS = VOID_CURATED_SKUS
 # Deletion guard: abort if any retailer loses more than this share of
 # its trailing-52-week scan revenue (locked canonical tolerance is 2%).
 MAX_RETAILER_REVENUE_DELETION = 0.015
+# U9 R5: the went-dark pick's own ceiling, a third under the guard's limit, so the guard never trips on a draw
+WENT_DARK_REVENUE_BUDGET = 0.010
 
 _CITIES = {
     "NY": ["Albany", "Buffalo", "Rochester"], "NJ": ["Newark", "Trenton"],
@@ -226,21 +228,42 @@ def pick_went_dark_pairs(cur):
             continue
         by_retailer.setdefault(retailer_id, []).append((sku, store_id))
 
-    picked = []
+    # U9 R5 (every run seed builds): a pair's cutoff is drawn when it is considered, and the pair is taken only while
+    # its retailer's trailing-52w deletions stay inside WENT_DARK_REVENUE_BUDGET, below the guard's limit. The
+    # target count is what the retailer reaches inside its budget; the guard below stays as the backstop.
+    trailing_start = WINDOW_END - timedelta(weeks=52)
+    earliest = WINDOW_END - timedelta(weeks=WENT_DARK_MAX_WEEKS)
+    cur.execute(
+        "SELECT s.retailer_id, SUM(sd.dollars_sold) FROM raw.scan_data sd "
+        "JOIN raw.stores s ON s.store_id = sd.store_id WHERE sd.week_ending >= %s GROUP BY 1",
+        (trailing_start,))
+    trailing = {r: float(d) for r, d in cur.fetchall()}
+    cur.execute(
+        "SELECT sku, store_id, week_ending, dollars_sold FROM raw.scan_data "
+        "WHERE week_ending > %s AND week_ending >= %s ORDER BY sku, store_id, week_ending",
+        (earliest, trailing_start))
+    weeks: dict[tuple, list] = {}
+    for sku, store_id, week, dollars in cur.fetchall():
+        weeks.setdefault((sku, store_id), []).append((week, float(dollars)))
+
+    cutoffs = {}
     for retailer_id, candidates in sorted(by_retailer.items()):
         k = max(
             WENT_DARK_MIN_PER_RETAILER,
             round(len(candidates) * WENT_DARK_TARGET_RATE),
         )
-        k = min(k, len(candidates))
-        picked.extend(rng.sample(candidates, k))
-
-    cutoffs = {
-        pair: WINDOW_END - timedelta(
-            weeks=rng.randint(WENT_DARK_MIN_WEEKS, WENT_DARK_MAX_WEEKS)
-        )
-        for pair in picked
-    }
+        budget = WENT_DARK_REVENUE_BUDGET * trailing.get(retailer_id, 0.0)
+        spent, taken = 0.0, 0
+        for pair in rng.sample(candidates, len(candidates)):
+            if taken == k:
+                break
+            cutoff = WINDOW_END - timedelta(weeks=rng.randint(WENT_DARK_MIN_WEEKS, WENT_DARK_MAX_WEEKS))
+            cost = sum(d for w, d in weeks.get(pair, ()) if w > cutoff)
+            if spent + cost > budget:
+                continue
+            cutoffs[pair] = cutoff
+            spent += cost
+            taken += 1
     return cutoffs
 
 

@@ -28,7 +28,7 @@ from seed_config import CLUB_SKUS, DATABASE_URL, PRODUCT_MASTER_HISTORY_SKUS, WI
 
 import psycopg2
 
-SEED = 42
+SEED = 920   # U9 R1 step 3d: its own stream (was 42, seed_shared's)
 SNAPSHOT_END = date(2026, 2, 1)
 
 # seed_config, this path's order; the club packs follow (U9 R1 step 3b), so the 39's draws do not move, and their

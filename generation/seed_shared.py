@@ -29,7 +29,7 @@ from seed_config import (
     VOLUME_TIERS, WHOLESALE_MULT, TRADE_SPEND_PCT,
     WINDOW_START, WINDOW_END, DEDUCTION_TYPES, SEASONALITY,
     SKU_ARCHETYPES, ARCHETYPE_DISTRIBUTION,
-    init_rng, compute_defect_profile,
+    init_rng, compute_defect_profile, SHARED_STREAMS,
 )
 
 
@@ -360,26 +360,28 @@ def main():
     conn.autocommit = False
     cur = conn.cursor()
 
-    rng = init_rng()
+    # U9 R1 step 3d: each mechanism draws on its own stream (seed_config.SHARED_STREAMS), so a catalogue change moves
+    # only the tables that read the catalogue. product_master keeps SEED's stream.
+    rng = {name: init_rng(seed) for name, seed in SHARED_STREAMS.items()}
 
     print("\nSeeding shared tables:")
-    seed_product_master(cur, rng)
-    seed_sku_costs(cur, rng)
+    seed_product_master(cur, rng["product_master"])
+    seed_sku_costs(cur, rng["sku_costs"])
     seed_retailers(cur)
     seed_distributors(cur)
-    seed_sku_distributors(cur, rng)
-    stores = seed_stores(cur, rng)
+    seed_sku_distributors(cur, rng["sku_distributors"])
+    stores = seed_stores(cur, rng["stores"])
 
     print("\nSeeding retailer reference tables:")
-    seed_retailer_rules(cur, rng)
-    seed_retailer_requirements(cur, rng)
-    deduction_codes = seed_retailer_deduction_codes(cur, rng)
-    seed_retailer_edi_requirements(cur, rng)
+    seed_retailer_rules(cur, rng["retailer_rules"])
+    seed_retailer_requirements(cur, rng["retailer_requirements"])
+    deduction_codes = seed_retailer_deduction_codes(cur, rng["deduction_codes"])
+    seed_retailer_edi_requirements(cur, rng["edi_requirements"])
 
     print("\nSeeding shared cross-channel tables:")
-    seed_distribution_log(cur, rng, stores)
-    seed_price_history(cur, rng)
-    seed_promotions(cur, rng)
+    seed_distribution_log(cur, rng["distribution_log"], stores)
+    seed_price_history(cur, rng["price_history"])
+    seed_promotions(cur, rng["promotions"])
 
     conn.commit()
     print("\nShared tables committed.")

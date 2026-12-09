@@ -9,6 +9,36 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-09 01:50 — R1 steps 3c and 3d: SKU lists derived, streams separated; seed 0 builds
+
+**Started from:** HANDOFF 2026-12-08 19:54: R1 step 3c next, then 3d, R5, R2, costing loose ends.
+
+**Did:**
+- Platform `31ab1f5` (3c, on main): archetypes on A2.09's shares with the pinned trial's seven decliners; risk lists
+  at A2.09's per-retailer counts on their own stream; copack lead/minimum run from A5.29 by A5.22's mode, runs make
+  every size of their recipe, stock covers all 39 sizes from generated demand. scan_data 1,206,506 -> 1,021,073.
+- Platform 3d (this branch, `u9-r1-3c`): every stream has its own seed (`tests/test_u9_streams.py` holds it);
+  seed_shared's rng split into `SHARED_STREAMS`; product_master_history 920, Shopify orders 930, scan 940, DTC cost
+  960. The re-stream tripped the void guard at seed 0 (Regional 2.05%), so the went-dark pick is now budgeted at 1.0%
+  of each retailer's trailing-52w revenue, under the 1.5% guard (R5's "every run seed builds", pulled forward).
+
+**State (paused for the night):** 3d is a WIP commit on branch `u9-r1-3c`, NOT merged: its fast and database tiers were still running at the pause. First step tomorrow: re-run `python tests/harness.py test` and `test-db`; if green, merge to main. Seed 0 recorded at 3d; 29 tables moved, all in `U9_MOVED`; product_master unchanged. Worktree
+`cinderhaven-data-platform-u9-3c`. Findings routed: copack's one co-packer row against A5.22/A5.30 (costing loose
+ends); CHP-SB-001-S is both a void scatter SKU and an at-risk decliner (R5's void re-plant).
+
+**Next (U9, in order):**
+1. R5: store universe from A7.04's doors (group 10 `A704_DOORS`, `live_door_sku_weeks`), A7.01 ACV, A7.22 geography,
+   distributor-served doors (`raw.stores.distributor_id`, retailer_id NULL), A7.14 outage episodes, zero-unit weeks
+   as rows; the void re-plant on the doors; Door Math's three measures as tests (A7.32, A7.33, A7.03). Scan grows to
+   A7.26's grid, so check seed time and U3's fixture size first. U18 rulings owed at U9's start: ACV for Regional and
+   the independents.
+2. R2: price waterfall from A3.04's list (`price_list`, `shelf_series`, `club_list`); retire `WHOLESALE_MULT` and
+   `_RECIPE_BASE`; the own-file stale price at A6.04's 2%, ledgered.
+3. Costing loose ends: paid-date rule on, slipped runs (A5.29 lead, A5.30 co-packers), A11.32's gap.
+4. The final 30-seed run (`tests/seed_runs.py --seeds 30 --lanes 2`), zero guard trips.
+
+---
+
 ## 2026-12-08 19:54
 
 **Started from:** HANDOFF 2026-12-08 (evening): R1 step 1 merged; step 2 needed A2.21/A2.23 as data and a re-vendor.

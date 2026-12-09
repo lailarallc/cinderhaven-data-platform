@@ -25,8 +25,8 @@ WINDOW_END = date(2026, 1, 2)
 # constant by RUN_SEED * RUN_SEED_STRIDE. Run seed 0 is today's world, stream
 # for stream. Any other run seed moves every stream, and a shift by one amount
 # keeps distinct constants distinct. The stride sits far above every stream
-# constant (all < 1000), so no two run seeds share a stream. Streams that
-# collide at run seed 0 collide at every run seed until U9 re-streams them.
+# constant (all < 1000), so no two run seeds share a stream. U9 R1 step 3d gave
+# every stream a constant of its own (tests/test_u9_streams.py holds it).
 RUN_SEED_STRIDE = 1_000_000
 _run_seed = os.environ.get("CINDERHAVEN_RUN_SEED", "0")
 if not _run_seed.isdigit():
@@ -838,7 +838,8 @@ def get_sku_seasonal(sku: str, month: int) -> float:
 # Shipping/fulfillment, packaging-aware returns, platform fees.
 # Isolated from SEED=42 order generation so existing order data is
 # unchanged. Only DTC cost columns are affected.
-DTC_COST_SEED = 700
+DTC_COST_SEED = 960    # U9 R1 step 3d: its own stream (was 700, VOID_SEED's)
+DTC_ORDER_SEED = 930   # U9 R1 step 3d: Shopify orders' own stream (was 300, DEFECT_SEED's)
 
 # SKU packaging type — drives return/damage rates in seed_dtc.py
 SKU_PACKAGING = {
@@ -931,6 +932,11 @@ DTC_REFUND_REASONS_NON_GLASS = [
 # generation because the defect_rng is a separate stream.
 DEFECT_SEED = 300
 GTIN_INVALID_RATE = 0.02  # A2.14: check-digit failures, 2% of SKUs (k = round(rate x SKUs), at least one)
+SCAN_SEED = 940        # U9 R1 step 3d: scan data's own stream (was 400, FULFILLMENT_SEED's)
+# U9 R1 step 3d: seed_shared's mechanisms, one stream each (was one rng, SEED, for all of them)
+SHARED_STREAMS = {"product_master": SEED, "sku_costs": 901, "sku_distributors": 902, "stores": 903,
+                  "retailer_rules": 904, "retailer_requirements": 905, "deduction_codes": 906, "edi_requirements": 907,
+                  "distribution_log": 908, "price_history": 909, "promotions": 910}
 CHECK_DIGIT_SEED = 350    # U9 R1 step 3: the check-digit plant's own stream, so the count moves nothing else
 
 MISSING_RATES = {
@@ -1041,6 +1047,9 @@ COVERAGE_KEYS = {
     "seed_config.DTC_COST_SEED": {"exempt": "a random seed"},
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
+    "seed_config.DTC_ORDER_SEED": {"exempt": "a random seed"},
+    "seed_config.SCAN_SEED": {"exempt": "a random seed"},
+    "seed_config.SHARED_STREAMS": {"exempt": "random seeds, one per seed_shared mechanism"},
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
     "seed_costing.SEED": {"exempt": "a random seed"},
     "seed_product_master_history.SEED": {"exempt": "a random seed"},
@@ -1073,6 +1082,8 @@ COVERAGE_KEYS = {
     "seed_void_patterns.WENT_DARK_MIN_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
     "seed_void_patterns.WENT_DARK_MAX_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
     "seed_void_patterns.MAX_RETAILER_REVENUE_DELETION": {"owed": "U9", "why": "the deletion guard; every run seed builds"},
+    "seed_void_patterns.WENT_DARK_REVENUE_BUDGET": {"owed": "U9", "why": "the went-dark pick's ceiling under the "
+                                                                 "deletion guard; every run seed builds"},
     "seed_costing.SHELF_LIFE_MONTHS": {"owed": "U9", "why": "shelf life by family on the new catalogue (A2.12)"},
     "seed_costing.NMFC_BREAKS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
     "seed_costing.NMFC_DEFAULT_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},

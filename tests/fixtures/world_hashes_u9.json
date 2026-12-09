@@ -1,6 +1,6 @@
 {
- "platform": "0525f08+R1.3c",
- "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c included): U9 re-records seed 0's baseline in the commit that moves the world",
+ "platform": "31ab1f5+R1.3d",
+ "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c and 3d included): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -24,36 +24,36 @@
    "rows": 41
   },
   "costing.dim_inventory_lots": {
-   "hash": "571d27a8af695dd916ed85c6cd1ad7a3",
-   "rows": 362
+   "hash": "e8aa2f3a8e52485510e1ddd38556bb03",
+   "rows": 360
   },
   "costing.dim_suppliers": {
    "hash": "56215f1c197ecb089ae99863542aade0",
    "rows": 7
   },
   "costing.fct_inventory_snapshot": {
-   "hash": "bb8ec64cd463dfedae952980e114e2c6",
+   "hash": "c8ca95c164435ecdf4369db3ba063705",
    "rows": 6123
   },
   "costing.fct_lot_balances": {
-   "hash": "f99a91a2b9f1705fa180382b41e133ab",
-   "rows": 6174
+   "hash": "d9a477d13c54d7c8ecbb50dbd6091671",
+   "rows": 6178
   },
   "costing.fct_lot_shipments": {
-   "hash": "d05ab16f50b51df43b75a3fb9fa99330",
-   "rows": 271500
+   "hash": "180c804023cfe2d34c10df4b22bb62a8",
+   "rows": 270493
   },
   "costing.fct_product_costs": {
-   "hash": "36e39126d834fbeb597c722ba78adb49",
+   "hash": "3a1e391d3421de855280d05c1331496e",
    "rows": 1443
   },
   "costing.fct_production_runs": {
-   "hash": "645afc95bd702c6245a06855382938d3",
-   "rows": 399
+   "hash": "a8e6b6df0489bf22f8994749fe0a9020",
+   "rows": 398
   },
   "costing.fct_supplier_invoices": {
-   "hash": "4fb2a999aebbeb207cf1a9ca040176a8",
-   "rows": 399
+   "hash": "4660468cebfdf3e88356f2e8a150db85",
+   "rows": 398
   },
   "raw.amazon_3p_listings": {
    "hash": "d41d8cd98f00b204e9800998ecf8427e",
@@ -76,8 +76,8 @@
    "rows": 0
   },
   "raw.distribution_log": {
-   "hash": "6fcd80aa69ca51b96248e669e2ff9eb1",
-   "rows": 7783
+   "hash": "536364f074b728750e2191c865acc6f4",
+   "rows": 7849
   },
   "raw.distributor_chargebacks": {
    "hash": "1519ffc7877dad96b0dedc39f7fdd7a7",
@@ -140,31 +140,31 @@
    "rows": 0
   },
   "raw.price_history": {
-   "hash": "0155c389188ca5a5ba468d7084ce9698",
-   "rows": 316
+   "hash": "fc1c8ef485955377ae57be1dfdd6a8b9",
+   "rows": 320
   },
   "raw.product_master": {
    "hash": "8bb9c28569ad3fea36058aab6c1c75bc",
    "rows": 41
   },
   "raw.product_master_history": {
-   "hash": "4114acc7ba5bb1733b168627a0b4847a",
+   "hash": "4df1adc4102685afda413e8d15088fb2",
    "rows": 1504
   },
   "raw.promotions": {
-   "hash": "d50c8e09b92dbe1257d35362b5166f85",
-   "rows": 103
+   "hash": "c889f387d09bab663bae05fd0b7b6fe2",
+   "rows": 85
   },
   "raw.retailer_chargebacks": {
-   "hash": "7e809b8ed74e5e92f8d5b260c6794d78",
-   "rows": 2693
+   "hash": "af06b5b50fede082fc25539c45d0f7f5",
+   "rows": 2530
   },
   "raw.retailer_deduction_codes": {
-   "hash": "6de473fcf0426954a1224364df3fad6d",
-   "rows": 108
+   "hash": "95868a6498efc20ffe132e93d1b5a848",
+   "rows": 111
   },
   "raw.retailer_deductions": {
-   "hash": "d627ecc6111190a7be0ccf3df405e8c6",
+   "hash": "b9a534692dd8f20a7584e86c14d4d860",
    "rows": 14855
   },
   "raw.retailer_dispute_evidence": {
@@ -176,8 +176,8 @@
    "rows": 5904
   },
   "raw.retailer_edi_requirements": {
-   "hash": "806d7d68749ce4a50f7194c1bbddef92",
-   "rows": 53
+   "hash": "75e87dfd9faea6e930164b45b778ecaa",
+   "rows": 45
   },
   "raw.retailer_order_lines": {
    "hash": "10a220e4efc2d28bfe246f18cf6f390d",
@@ -200,15 +200,15 @@
    "rows": 188562
   },
   "raw.retailer_remittances": {
-   "hash": "1f6ec78cfbd675885335e416727339b5",
+   "hash": "196d705e948b0b9565944fe5a27bde9d",
    "rows": 222
   },
   "raw.retailer_requirements": {
-   "hash": "197dc5b3da422de403e18bb0defcfb76",
+   "hash": "0e6f27c4a96ac7585143167b50f89733",
    "rows": 66
   },
   "raw.retailer_rules": {
-   "hash": "890a9a6a9b5969e7ddfb12fbe5e47e7f",
+   "hash": "b31f1bf2f80fa3875fd6de0aee529313",
    "rows": 54
   },
   "raw.retailer_shipment_lines": {
@@ -224,28 +224,28 @@
    "rows": 6
   },
   "raw.scan_data": {
-   "hash": "4eb3a876d5f1cd61a04b60b730b15ed9",
-   "rows": 1021073
+   "hash": "8737da56dfda07e1698293eaf61cc3d5",
+   "rows": 1029844
   },
   "raw.shopify_chargebacks": {
-   "hash": "538f7e33c32c4e592d53be65ecd4e4d6",
-   "rows": 70
+   "hash": "2fc60f45b559b2c49869c082557000c1",
+   "rows": 88
   },
   "raw.shopify_order_lines": {
-   "hash": "168eed600d4def214683957af9309ee7",
-   "rows": 35271
+   "hash": "f33c998807417adb0ffa643b3476effb",
+   "rows": 34262
   },
   "raw.shopify_orders": {
-   "hash": "424ac7e7c1fa797c1bc32547aed98235",
-   "rows": 18391
+   "hash": "9a7fd2fca7e424ca75dda41a7bf0a4f6",
+   "rows": 17908
   },
   "raw.shopify_payouts": {
-   "hash": "d29c7fd35b35f9794e9bbd29ddfa7c1b",
+   "hash": "75dab6e578043a009badbcdda5a5d8cd",
    "rows": 90
   },
   "raw.shopify_refunds": {
-   "hash": "2bb4a03807252cd34f49b0e66a793d40",
-   "rows": 914
+   "hash": "3ad59a9a50855c1bc3778683659d149d",
+   "rows": 874
   },
   "raw.shopify_subscription_cancellations": {
    "hash": "d41d8cd98f00b204e9800998ecf8427e",
@@ -256,16 +256,16 @@
    "rows": 0
   },
   "raw.shopify_transactions": {
-   "hash": "fc6ec95bf0d48593e1a3e41d78be5224",
-   "rows": 18391
+   "hash": "8bc7a8237517bf15456cb70251040278",
+   "rows": 17908
   },
   "raw.sku_costs": {
-   "hash": "329724e47302b38b7b8f90680e7d7076",
+   "hash": "24b9d3c8c29091bab12c15e53d265b9c",
    "rows": 39
   },
   "raw.sku_distributors": {
-   "hash": "c576619558c69660db296aa93132f7ac",
-   "rows": 79
+   "hash": "b427a7a1b5b5139c7b6d7ea7a86b6673",
+   "rows": 69
   },
   "raw.small_account_order_lines": {
    "hash": "d41d8cd98f00b204e9800998ecf8427e",
@@ -300,11 +300,11 @@
    "rows": 0
   },
   "raw.stores": {
-   "hash": "0c2c4e727239fa6c29ea0a58ae77e7cc",
+   "hash": "5f4976a2edc23d96806208fd41fa52f3",
    "rows": 640
   },
   "voidfinder.store_addresses": {
-   "hash": "0af5db3afbdc85f64bbc5ebad5c2bbb3",
+   "hash": "9072fd37ba1c67a8fea78c8591d31795",
    "rows": 640
   }
  }

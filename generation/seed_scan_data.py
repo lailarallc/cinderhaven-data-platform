@@ -28,7 +28,7 @@ from datetime import date, timedelta
 from seed_config import (
     ALL_SKUS, CHANNEL_VELOCITY_MULT, DATABASE_URL, RETAILERS, SEASONALITY,
     WINDOW_START, WINDOW_END, init_rng,
-    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_MULT,
+    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_MULT, SCAN_SEED,
     get_sku_seasonal,
     DELIST_RISK_SKUS, BORDERLINE_SKUS,
 )
@@ -133,7 +133,7 @@ def main():
     conn.autocommit = False
     cur = conn.cursor()
 
-    rng = init_rng(seed=400)
+    rng = init_rng(seed=SCAN_SEED)
 
     # Load stores from DB
     cur.execute("SELECT store_id, retailer_id, volume_tier FROM raw.stores")

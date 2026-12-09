@@ -1465,3 +1465,29 @@ This preserves the history of why something is the way it is.
   1's re-key (6 stars against 14); `raw.price_history` and `raw.promotions`, drawn after distribution_log on
   seed_shared's one rng (step 3d re-streams it); and costing's seven tables, which read scan and orders (supplier
   invoices 411 -> 399). Scan volume restates again in R5, on A7.04's doors. dbt 540 pass.
+
+### 2026-12-08 — R1 step 3d: every mechanism draws on its own stream; the went-dark pick is budgeted under the guard
+
+- **Done (session, under the autonomy rule).** No two streams on the generation path share a seed, derived offsets
+  included. `tests/test_u9_streams.py` parses every `init_rng` call under `generation/`, evaluates its seed in the
+  module's namespace (a parameter's default, a comprehension over a seed table), and fails on any shared seed or any
+  call it cannot resolve. A planted collision (scan back on 400) is caught.
+  - `seed_shared`'s one rng becomes `SHARED_STREAMS`, one stream per mechanism: product_master keeps SEED (42), so it
+    does not move; sku_costs, sku_distributors, stores, rules, requirements, deduction codes, EDI requirements,
+    distribution_log, price_history and promotions take 901-910.
+  - The four colliding pairs separate: product_master_history 42 -> 920; Shopify orders 300 -> `DTC_ORDER_SEED` 930
+    (DEFECT_SEED keeps 300); scan 400 -> `SCAN_SEED` 940 (fulfillment keeps 400); DTC cost 700 -> 960 (the void
+    seeder keeps 700).
+- **The went-dark pick is budgeted (U9's "every run seed builds", pulled forward from R5's void re-plant).** The
+  re-stream moved the went-dark draw, and seed 0 tripped the deletion guard: Regional would lose 2.05% (limit 1.5%).
+  The pick now considers each retailer's pairs in random order, draws each pair's cutoff as it is considered, and takes
+  it only while the retailer's trailing-52w deletions stay inside `WENT_DARK_REVENUE_BUDGET`, 1.0%. The target count
+  (2.2% of pairs, floor 12) is what a retailer reaches inside its budget. The guard stays as the backstop and cannot
+  trip on a draw. **Engineering call:** 1.0%, a third under the limit, leaves room for the guard's own rounding. Seed
+  0's deletions run 0.27-0.83%. Seeds 9, 18 and 29, which tripped before, are tested by the 30-seed run.
+- **Seed 0 re-recorded** (`world_hashes_u9.json`, `costing_world_u9.json`). Against step 3c, 29 tables move, all
+  already in `U9_MOVED`: every table on a moved stream (stores, sku_costs, sku_distributors 79 -> 69, the retailer
+  reference tables, deduction codes 108 -> 111, EDI requirements 53 -> 45, distribution_log, price_history,
+  promotions 103 -> 85, scan_data 1,021,073 -> 1,029,844, product_master_history, the Shopify tables, voidfinder's
+  addresses) and what reads them (retailer chargebacks 2,693 -> 2,530, deductions' values, remittances, costing's
+  seven, supplier invoices 399 -> 398). product_master does not move.

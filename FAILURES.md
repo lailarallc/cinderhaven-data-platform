@@ -720,3 +720,18 @@ separate command after checking the push.
 
 **Status:** Resolved. Rules: write files with an explicit `newline`; never put a branch delete after `;` behind a
 commit or push — check the result first.
+
+### 2026-12-08 — Two seed-0 rebuilds ran at once on one harness database
+
+**Attempted:** A rebuild (`harness.py characterize`) writing to a log, watched by a Monitor waiting for the log's
+`EXIT` line. The command ran a 13-second pytest before the rebuild truncated the log.
+
+**Why it didn't work:** The log still held the previous run's `EXIT 1` line, so the Monitor fired at once on stale
+content. Reading that as "finished", I started the next rebuild on the same database while the first was still
+seeding. One dropped and recreated the raw schema under the other, which failed on a missing `raw.distributors` row.
+
+**What we tried instead:** Waited for both background tasks to report done, then rebuilt alone to a new log file and
+used that world.
+
+**Status:** Resolved. Rules: every run writes a log file of its own name, deleted before the run starts; the
+background task's own completion notice, not a log line, says a rebuild is done; one rebuild at a time per database.
