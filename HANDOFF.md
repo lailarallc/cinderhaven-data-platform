@@ -25,8 +25,7 @@ For things that didn't work, see FAILURES.md.
 **Gate (3b):** fast tier 783 passed; database tier 193 passed, 43 expected-red, 0 failed.
 
 **Learned:** Python's `open(p, "w")` on Windows writes CRLF; the spec's `no-crlf` hook refuses it. Write with
-`newline="
-"` (or `""` to keep a file's own endings).
+an explicit `newline` argument (LF), or `newline=""` to keep a file's own endings.
 
 **Next (R1 step 3, the rest):**
 1. 3c: re-derive the SKU-keyed lists step 1 re-keyed by hand: archetypes on A2.09's shares, delist-risk and
