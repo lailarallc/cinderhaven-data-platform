@@ -1,6 +1,6 @@
 {
- "platform": "31ab1f5+R1.3d",
- "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c and 3d included): U9 re-records seed 0's baseline in the commit that moves the world",
+ "platform": "37c06e8+R5.1",
+ "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c, 3d and R5 part 1 included): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -24,36 +24,36 @@
    "rows": 41
   },
   "costing.dim_inventory_lots": {
-   "hash": "e8aa2f3a8e52485510e1ddd38556bb03",
-   "rows": 360
+   "hash": "2e26e0f7ad0d3e5c57e61813fcc63ff1",
+   "rows": 1089
   },
   "costing.dim_suppliers": {
    "hash": "56215f1c197ecb089ae99863542aade0",
    "rows": 7
   },
   "costing.fct_inventory_snapshot": {
-   "hash": "c8ca95c164435ecdf4369db3ba063705",
+   "hash": "4f253fd8117d70c0a59aaf10b816106d",
    "rows": 6123
   },
   "costing.fct_lot_balances": {
-   "hash": "d9a477d13c54d7c8ecbb50dbd6091671",
-   "rows": 6178
+   "hash": "8000c1bd3ca8e62162c0b9999ccae78f",
+   "rows": 5395
   },
   "costing.fct_lot_shipments": {
-   "hash": "180c804023cfe2d34c10df4b22bb62a8",
-   "rows": 270493
+   "hash": "dd907fa92b8a9d6bbe7b7d6178fc6e17",
+   "rows": 270492
   },
   "costing.fct_product_costs": {
-   "hash": "3a1e391d3421de855280d05c1331496e",
+   "hash": "419efb6c1bde15b02a9840612a741143",
    "rows": 1443
   },
   "costing.fct_production_runs": {
-   "hash": "a8e6b6df0489bf22f8994749fe0a9020",
-   "rows": 398
+   "hash": "a748edcd905683742eb18d12c0d9732f",
+   "rows": 1128
   },
   "costing.fct_supplier_invoices": {
-   "hash": "4660468cebfdf3e88356f2e8a150db85",
-   "rows": 398
+   "hash": "0bf912322c7a4de18b4b249c55b8cf76",
+   "rows": 1128
   },
   "raw.amazon_3p_listings": {
    "hash": "d41d8cd98f00b204e9800998ecf8427e",
@@ -76,8 +76,8 @@
    "rows": 0
   },
   "raw.distribution_log": {
-   "hash": "536364f074b728750e2191c865acc6f4",
-   "rows": 7849
+   "hash": "942cac0be346487ae922592eeb609960",
+   "rows": 63446
   },
   "raw.distributor_chargebacks": {
    "hash": "1519ffc7877dad96b0dedc39f7fdd7a7",
@@ -224,8 +224,8 @@
    "rows": 6
   },
   "raw.scan_data": {
-   "hash": "8737da56dfda07e1698293eaf61cc3d5",
-   "rows": 1029844
+   "hash": "b0c6bddced94524458bdf33710c80cdd",
+   "rows": 7164573
   },
   "raw.shopify_chargebacks": {
    "hash": "2fc60f45b559b2c49869c082557000c1",
@@ -300,12 +300,13 @@
    "rows": 0
   },
   "raw.stores": {
-   "hash": "5f4976a2edc23d96806208fd41fa52f3",
-   "rows": 640
+   "hash": "fca3c554d4ea950f339cd6f252f7510f",
+   "rows": 6827
   },
   "voidfinder.store_addresses": {
-   "hash": "9072fd37ba1c67a8fea78c8591d31795",
-   "rows": 640
+   "hash": "6cd3be7c749cfb36ac921992b0ae8640",
+   "rows": 6827
   }
- }
+ },
+ "entry_point": "generation/seed_all.py"
 }

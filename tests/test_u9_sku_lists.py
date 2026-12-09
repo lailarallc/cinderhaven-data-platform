@@ -40,12 +40,18 @@ def test_at_risk_and_fading_are_the_pinned_trials_decliners():
 
 
 def test_risk_lists_hold_a209s_per_retailer_counts_and_are_disjoint_within_a_retailer():
+    """A2.09's 3-4 and 1-2 a retailer, inside the retailer's own assortment (U9 R5). Costco authorizes A7.26's two
+    club packs, so it carries one of each (session call 2026-12-09, a finding for review)."""
     for r in c.DELIST_RISK_SKUS:
         delist, border = c.DELIST_RISK_SKUS[r], c.BORDERLINE_SKUS[r]
+        carried = set(c.BANNER_ASSORTMENT[c.RETAILER_BANNER[r]])
+        if r == "RET-COSTCO":
+            assert (len(delist), len(border)) == (1, 1) and set(delist) | set(border) == carried, r
+            continue
         assert 3 <= len(delist) <= 4, f"{r}: {len(delist)} delist-risk SKUs, A2.09 says 3-4"
         assert 1 <= len(border) <= 2, f"{r}: {len(border)} borderline SKUs, A2.09 says 1-2"
         assert len(set(delist) | set(border)) == len(delist) + len(border), f"{r}: a SKU is on both lists"
-        assert set(delist) | set(border) <= set(SELLABLE), f"{r}: a risk SKU is not in the catalogue"
+        assert set(delist) | set(border) <= carried, f"{r}: a risk SKU the retailer does not carry"
 
 
 def test_no_risk_list_curates_a_planted_void_sku():

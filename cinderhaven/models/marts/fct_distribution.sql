@@ -3,7 +3,7 @@ with distribution as (
 ),
 
 stores as (
-    select store_id, retailer_id, chain_name, region, state, volume_tier
+    select store_id, retailer_id, distributor_id, chain_name, region, state, volume_tier
     from {{ ref('stg_stores') }}
 ),
 
@@ -11,12 +11,13 @@ velocity as (
     select
         sku,
         store_id,
-        count(*) as weeks_with_sales,
+        -- U9 origin-R5: zero-unit weeks are rows, so a week with sales is a week with units
+        count(*) filter (where units_sold > 0) as weeks_with_sales,
         sum(units_sold) as total_units,
         sum(dollars_sold) as total_dollars,
         avg(units_sold)::numeric(10,2) as avg_weekly_units,
-        min(week_ending) as first_scan_week,
-        max(week_ending) as last_scan_week
+        min(week_ending) filter (where units_sold > 0) as first_scan_week,
+        max(week_ending) filter (where units_sold > 0) as last_scan_week
     from {{ ref('stg_scan_data') }}
     group by sku, store_id
 )
@@ -25,6 +26,7 @@ select
     d.sku,
     d.store_id,
     s.retailer_id,
+    s.distributor_id,
     s.chain_name,
     s.region,
     s.state,

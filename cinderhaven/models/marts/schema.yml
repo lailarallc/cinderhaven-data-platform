@@ -289,7 +289,10 @@ models:
       - name: store_id
         tests: [unique, not_null]
       - name: retailer
-        tests: [not_null]
+        tests:
+          - not_null:
+              config:
+                where: "distributor_id is null"
 
   - name: fct_scan_data
     description: Weekly POS scan data at SKU-store grain.
@@ -329,7 +332,10 @@ models:
       - name: store_id
         tests: [not_null]
       - name: retailer_id
-        tests: [not_null]
+        tests:
+          - not_null:
+              config:
+                where: "distributor_id is null"
 
   - name: dim_category_benchmarks
     description: Product line benchmarks — velocity, margin, and revenue.

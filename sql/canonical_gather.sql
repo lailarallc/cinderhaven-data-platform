@@ -293,7 +293,7 @@ ORDER BY 1;
 SELECT 'window.scan_data|'||MIN(week_ending)||'|'||MAX(week_ending)||'|'||COUNT(*) FROM raw.scan_data
 UNION ALL SELECT 'window.promotions|'||MIN(start_week)||'|'||MAX(end_week)||'|'||COUNT(*) FROM raw.promotions
 UNION ALL SELECT 'window.distribution_authorized|'||MIN(authorized_date)||'|'||MAX(authorized_date)||'|'||COUNT(*) FROM raw.distribution_log
-UNION ALL SELECT 'window.distribution_deauthorized|'||MIN(deauthorized_date)||'|'||MAX(deauthorized_date)||'|'||COUNT(deauthorized_date) FROM raw.distribution_log
+UNION ALL SELECT 'window.distribution_deauthorized|'||COALESCE(MIN(deauthorized_date)::text, '')||'|'||COALESCE(MAX(deauthorized_date)::text, '')||'|'||COUNT(deauthorized_date) FROM raw.distribution_log
 UNION ALL SELECT 'window.retailer_orders|'||MIN(po_date)||'|'||MAX(po_date)||'|'||COUNT(*) FROM raw.retailer_orders
 UNION ALL SELECT 'window.distributor_orders|'||MIN(po_date)||'|'||MAX(po_date)||'|'||COUNT(*) FROM raw.distributor_orders
 UNION ALL SELECT 'window.shopify_orders|'||MIN(created_at::date)||'|'||MAX(created_at::date)||'|'||COUNT(*) FROM raw.shopify_orders

@@ -215,7 +215,7 @@ def pick_went_dark_pairs(cur):
         SELECT s.retailer_id, sd.sku, sd.store_id
         FROM raw.scan_data sd
         JOIN raw.stores s ON s.store_id = sd.store_id
-        WHERE sd.week_ending >= %s
+        WHERE sd.week_ending >= %s AND sd.units_sold > 0 AND s.retailer_id IS NOT NULL
           AND NOT (s.retailer_id = %s AND s.region = %s)
         GROUP BY s.retailer_id, sd.sku, sd.store_id
         ORDER BY s.retailer_id, sd.sku, sd.store_id

@@ -1,41 +1,53 @@
-"""Seed generator for scan_data with velocity delist signals.
+"""Seed raw.scan_data on A7.26's grid (U9 origin-R5), and truth.outage_episodes.
 
-Generates weekly POS scan data (sku × store × week_ending) covering
-~2 years. Most SKU-store combinations have healthy velocity. A curated
-subset of 3-5 SKUs per retailer have organically low/declining velocity
-to trigger realistic delist risk signals in the Velocity Decision Tool.
+Every authorized door-SKU-week is a row, zero-unit weeks included (the one-unit floors are retired). A row's
+expected units are A7.03's solved velocity for its window year times the terms groups 10 and 11 register:
 
-Delist-risk patterns:
-  - Low baseline units_sold (1-3 per week vs healthy 5-20)
-  - Sparse weeks (gaps in reporting — missing weeks)
-  - Declining trend over time (units drop quarter over quarter)
-  - Different underperforming SKUs at different retailers
+    A7.02  (store ACV / banner median ACV) ** 0.6, sublinear
+    A10.16 the catalogue multiplier, log-normal at SIGMA_VELOCITY across the sizes, ranked by archetype
+    A11.21 the account factor, SKU x banner, log-normal at the solved SIGMA_ACCOUNT
+    A11.27 the door term, log-normal at SIGMA_DOOR less the part A7.02's ACV term already carries
+    A11.28 the week term, log-normal at SIGMA_WEEK, mean one
+    A7.08  60% -> 100% over a new authorization's first 8 weeks on shelf
+    A7.14  supplier-caused outage episodes, log-normal at a 5-day median and 25% past two weeks, planted at
+           A7.15's count; each one is a truth.outage_episodes row and removes its days from its weeks
+    the seasonal profile, and the story trends below
 
-Delist thresholds stay at realistic CPG industry values (10-15 USPW).
-The data tells the story — no artificial threshold inflation.
+and units are a Poisson draw on that rate. The level is solved per window year so the MEASURED mean equals A7.03:
+Costco out (club shares no POS; its own units over its own door-SKU-weeks set its level), the distributor-served
+independents weighted at A7.28's 0.60 on both sides, so their per-door rate is the others'. Dollars are units x
+msrp until R2 brings the banner shelf.
 
-Requires seed_shared.py to have been run first (stores, products exist).
+STORY TRENDS, INTERIM (owed U10, R3's decline half): at_risk and fading archetypes slide 1.3 -> 0.4 of their rate
+over the window, a retailer's delist-risk sizes 1.0 -> 0.5 there, its borderline sizes 1.5 -> 0.5. The trend's
+shapes are the pre-U9 generator's; their levels are now relative, so the solve absorbs them.
 
-Usage:
-    python generation/seed_scan_data.py
+Requires seed_shared.py (stores, distribution_log, product_master).
 """
 from __future__ import annotations
 
 import io
-import psycopg2
+import math
 from datetime import date, timedelta
 
+import psycopg2
+
+import truth_writer
 from seed_config import (
-    ALL_SKUS, CHANNEL_VELOCITY_MULT, DATABASE_URL, RETAILERS, SEASONALITY,
-    WINDOW_START, WINDOW_END, init_rng,
-    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_MULT, SCAN_SEED,
-    get_sku_seasonal,
-    DELIST_RISK_SKUS, BORDERLINE_SKUS,
+    ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
+    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_MULT, get_sku_seasonal, RETAILER_BANNER,
+    DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD,
 )
+
+CHUNK_SIZE = 50000
+A702_EXPONENT = 0.6          # A7.02: velocity ~ ACV ** 0.6
+A708_RAMP_WEEKS = 8          # A7.08: a new item ramps 60% -> 100% over its first 8 weeks on shelf
+A708_RAMP_FLOOR = 0.6
+A714_MEDIAN_DAYS = 5.0       # A7.14: episode median, days
 
 
 def get_week_endings(start: date, end: date) -> list[date]:
-    """Generate Saturday week-ending dates covering the window."""
+    """Saturday week-ending dates covering the window."""
     weeks = []
     current = start + timedelta(days=(5 - start.weekday()) % 7)
     while current <= end:
@@ -44,223 +56,162 @@ def get_week_endings(start: date, end: date) -> list[date]:
     return weeks
 
 
-def generate_healthy_velocity(rng, sku_info, week: date, volume_tier: str,
-                              channel_mult: float = 1.0,
-                              archetype_mult: float = 1.0,
-                              decline_factor: float = 1.0,
-                              seasonal: float | None = None) -> tuple[int, float]:
-    """Generate scan data for a SKU-store-week, scaled by archetype."""
-    base_units = {"high": 15, "medium": 8, "low": 4}[volume_tier]
-    if seasonal is None:
-        seasonal = SEASONALITY.get(week.month, 1.0)
-
-    line_mult = {
-        "Artisan Sauces": 1.2,
-        "Pantry Staples": 1.0,
-        "Specialty Condiments": 0.85,
-    }.get(sku_info["product_line"], 1.0)
-
-    adjusted = base_units * seasonal * line_mult * channel_mult * archetype_mult * decline_factor
-    std_dev = base_units * 0.3 * channel_mult * max(archetype_mult, 0.5)
-    units = max(1, int(rng.gauss(adjusted, std_dev)))
-    unit_price = sku_info["msrp"]
-    dollars = round(units * unit_price * rng.uniform(0.85, 1.05), 2)
-    return units, dollars
+def poisson(rng, lam: float) -> int:
+    """A Poisson draw: inversion below 30, the normal approximation above (club and the fastest doors)."""
+    if lam <= 0:
+        return 0
+    if lam >= 30:
+        return max(0, int(round(rng.gauss(lam, math.sqrt(lam)))))
+    x, p = 0, math.exp(-lam)
+    s, u = p, rng.random()
+    while u > s:
+        x += 1
+        p *= lam / x
+        s += p
+    return x
 
 
-def generate_delist_risk_velocity(rng, sku_info, week: date, volume_tier: str,
-                                  week_index: int, total_weeks: int,
-                                  channel_mult: float = 1.0,
-                                  seasonal: float | None = None) -> tuple[int, float] | None:
-    """Generate declining/sparse velocity for delist-risk SKUs.
-
-    Returns None to simulate a missing week (sparse reporting).
-    """
-    sparsity_rate = 0.15 + 0.15 * (week_index / total_weeks)
-    if rng.random() < sparsity_rate:
-        return None
-
-    base = rng.uniform(1.5, 3.5) * channel_mult
-
-    decline_factor = 1.0 - 0.5 * (week_index / total_weeks)
-    decline_factor = max(0.2, decline_factor)
-
-    if seasonal is None:
-        seasonal = SEASONALITY.get(week.month, 1.0)
-    units = max(1, int(base * decline_factor * seasonal + rng.gauss(0, 0.5 * channel_mult)))
-
-    unit_price = sku_info["msrp"]
-    dollars = round(units * unit_price * rng.uniform(0.80, 1.0), 2)
-    return units, dollars
+def catalogue_multiplier(rng, sigma: float) -> dict:
+    """A10.16: one log-normal draw per size, mean one, handed out by archetype rank (the pre-U9 multipliers'
+    midpoints order the archetypes) so the stories keep their places on a registered spread."""
+    skus = [p["sku"] for p in ALL_SKUS]
+    draws = sorted(rng.lognormvariate(-sigma * sigma / 2, sigma) for _ in skus)
+    rank = sorted(skus, key=lambda s: (sum(ARCHETYPE_VELOCITY_MULT[SKU_ARCHETYPES[s]]), s))
+    out = dict(zip(rank, draws))
+    for p in CLUB_SKUS:
+        out[p["sku"]] = 1.0        # club's level is solved on its own
+    return out
 
 
-# Per-retailer target velocity for borderline SKUs (just above threshold).
-# These values land in the warning zone: threshold < velocity < 1.5 * threshold.
-_BORDERLINE_TARGETS = {
-    "RET-WALMART": 3.0,     # threshold 2.5, warning zone 2.5-3.75
-    "RET-COSTCO": 12.0,     # threshold 10.0, warning zone 10.0-15.0
-    "RET-WHOLEFOODS": 2.1,  # threshold 1.5, warning zone 1.5-2.25 (higher to survive int rounding)
-    "RET-KROGER": 3.0,      # threshold 2.5, warning zone 2.5-3.75
-    "RET-SPROUTS": 2.1,     # threshold 1.5, warning zone 1.5-2.25
-    "RET-REGIONAL": 2.1,    # threshold 1.5, warning zone 1.5-2.25
-}
-
-
-def generate_borderline_velocity(rng, sku_info, week: date, volume_tier: str,
-                                 week_index: int, total_weeks: int,
-                                 target_v: float) -> tuple[int, float]:
-    """Generate velocity that starts healthy and declines into the warning zone.
-
-    Recent weeks produce velocity near target_v (just above threshold).
-    Earlier weeks produce higher velocity (so trailing > current = declining).
-    No seasonality — a product losing traction doesn't bounce back for holidays.
-    Low noise so the decline signal is clear in the 8-week rolling averages.
-    """
-    progress = week_index / total_weeks
-    period_mult = 3.0 - 2.0 * progress
-
-    base = target_v * period_mult
-    units = max(1, int(rng.gauss(base, base * 0.08)))
-
-    unit_price = sku_info["msrp"]
-    dollars = round(units * unit_price * rng.uniform(0.88, 1.02), 2)
-    return units, dollars
+def story_trend(sku: str, retailer_id, progress: float) -> float:
+    if retailer_id and sku in DELIST_RISK_SKUS.get(retailer_id, ()):
+        return max(0.2, 1.0 - 0.5 * progress)
+    if retailer_id and sku in BORDERLINE_SKUS.get(retailer_id, ()):
+        return 1.5 - 1.0 * progress
+    if SKU_ARCHETYPES.get(sku) in ("at_risk", "fading"):
+        return 1.3 - 0.9 * progress
+    return 1.0
 
 
 def main():
-    print("Connecting to Postgres...")
+    import realism_bundle
+    b = realism_bundle.load()
+    F = lambda name: b.constant("group10_floors", name)      # noqa: E731
+    ident = F("scan_identity")()
+    episodes_by_year = F("void_episodes")()
+    reporting = F("A728_DISTRIBUTOR_REPORTING")
+    upw = [ident[t]["upw"] for t in range(3)]
+    # Costco sells in y3 only: A10.05's volume, three quarters of A5.38's y3 share at the club twin's price, over its
+    # own live door-SKU-weeks
+    costco_upw = [0.0, 0.0, F("costco_annual_units")()[0] / F("live_door_sku_weeks")("Costco", 2)]
+    s_door = math.sqrt(F("SIGMA_DOOR") ** 2 - (A702_EXPONENT * STORE_ACV_LOG_SD) ** 2)
+    s_week, s_acct = F("SIGMA_WEEK"), F("SIGMA_ACCOUNT")
+    ep_sigma = episodes_by_year[0]["sigma"]
+
+    rng = init_rng(seed=SCAN_SEED)
     conn = psycopg2.connect(DATABASE_URL)
     conn.autocommit = False
     cur = conn.cursor()
 
-    rng = init_rng(seed=SCAN_SEED)
-
-    # Load stores from DB
-    cur.execute("SELECT store_id, retailer_id, volume_tier FROM raw.stores")
-    stores = cur.fetchall()
-    print(f"Loaded {len(stores)} stores")
-
-    # Build lookup
-    sku_map = {p["sku"]: p for p in ALL_SKUS}
+    cur.execute("SELECT store_id, retailer_id, acv_musd FROM raw.stores")
+    stores = {s: (r, float(a)) for s, r, a in cur.fetchall()}
+    banner = {s: (RETAILER_BANNER[r] if r else "independents") for s, (r, _a) in stores.items()}
+    median = {}
+    for bn in set(banner.values()):
+        acvs = sorted(a for s, (_r, a) in stores.items() if banner[s] == bn)
+        median[bn] = acvs[len(acvs) // 2]
+    cur.execute("SELECT sku, store_id, min(authorized_date) FROM raw.distribution_log GROUP BY 1, 2 ORDER BY 2, 1")
+    pairs = cur.fetchall()
+    price = {p["sku"]: p["msrp"] for p in ALL_SKUS + CLUB_SKUS}
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
-    total_weeks = len(weeks)
-    print(f"Generating scan data for {total_weeks} weeks...")
+    year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
+    n_weeks = len(weeks)
+    print(f"Loaded {len(stores):,} stores and {len(pairs):,} authorized door-SKUs; {n_weeks} weeks")
 
-    # Load distribution_log to know which SKUs are authorized at which stores
-    cur.execute("SELECT sku, store_id, authorized_date, deauthorized_date FROM raw.distribution_log")
-    dist_log = cur.fetchall()
-    authorized = {}
-    for sku, store_id, auth_date, deauth_date in dist_log:
-        auth = auth_date if isinstance(auth_date, date) else (date.fromisoformat(auth_date) if auth_date else WINDOW_START)
-        deauth = deauth_date if isinstance(deauth_date, date) else (date.fromisoformat(deauth_date) if deauth_date else WINDOW_END + timedelta(days=365))
-        if not deauth:
-            deauth = WINDOW_END + timedelta(days=365)
-        authorized[(sku, store_id)] = (auth, deauth)
+    cat = catalogue_multiplier(rng, F("SIGMA_VELOCITY"))
+    acct = {}
 
-    print(f"Loaded {len(authorized)} distribution authorizations")
+    # Pass 1: each door-SKU's static term, its episodes and its expected units by week (no week noise, mean one).
+    plan = []                     # (sku, store, first week index, static term, {week index: share of days out})
+    episodes = []
+    measured = [[0.0, 0.0] for _ in range(3)]       # weighted rate sum, weighted live weeks
+    club = [[0.0, 0.0] for _ in range(3)]
+    for sku, store, auth in pairs:
+        rid, acv = stores[store]
+        bn = banner[store]
+        key = (sku, bn)
+        if key not in acct:
+            acct[key] = rng.lognormvariate(-s_acct * s_acct / 2, s_acct)
+        static = (cat[sku] * acct[key] * (acv / median[bn]) ** A702_EXPONENT
+                  * rng.lognormvariate(-s_door * s_door / 2, s_door))
+        first = next((i for i, w in enumerate(weeks) if w >= auth), None)
+        if first is None:
+            continue
+        out = {}
+        for t in range(3):
+            live = [i for i in range(first, n_weeks) if year_of[i] == t]
+            if not live:
+                continue
+            # A7.15's planted episodes: a door-SKU's count in year t is Poisson at the year's rate per door-SKU
+            # times the share of the year it is live
+            for _ in range(poisson(rng, episodes_by_year[t]["per_door_sku"] * len(live) / 52.0)):
+                start = weeks[rng.choice(live)] - timedelta(days=rng.randint(0, 6))
+                days = max(1, int(round(rng.lognormvariate(math.log(A714_MEDIAN_DAYS), ep_sigma))))
+                end = min(start + timedelta(days=days - 1), WINDOW_END)
+                episodes.append((store, sku, start, end, "supplier"))
+                i = max(first, (start - weeks[0]).days // 7)
+                while i < n_weeks and weeks[i] - timedelta(days=6) <= end:
+                    lo, hi = max(start, weeks[i] - timedelta(days=6)), min(end, weeks[i])
+                    if hi >= lo:
+                        out[i] = min(1.0, out.get(i, 0.0) + ((hi - lo).days + 1) / 7.0)
+                    i += 1
+        late = auth > WINDOW_START     # A7.08's ramp is a new authorization's; window-start sets were on shelf
+        plan.append((sku, store, first, static, out, late))
+        for i in range(first, n_weeks):
+            t = year_of[i]
+            ramp = min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * (i - first) / A708_RAMP_WEEKS) \
+                if late else 1.0
+            e = (static * ramp * get_sku_seasonal(sku, weeks[i].month) * story_trend(sku, rid, i / n_weeks)
+                 * (1.0 - out.get(i, 0.0)))
+            if bn == "Costco":
+                club[t][0] += e
+                club[t][1] += 1
+            else:
+                wgt = reporting if bn == "independents" else 1.0
+                measured[t][0] += wgt * e
+                measured[t][1] += wgt
+    level = [upw[t] * measured[t][1] / measured[t][0] if measured[t][0] else 0.0 for t in range(3)]
+    club_level = [costco_upw[t] * club[t][1] / club[t][0] if club[t][0] else 0.0 for t in range(3)]
+    print(f"Solved levels {[round(x, 3) for x in level]}, club {[round(x, 3) for x in club_level]}; "
+          f"{len(episodes):,} episodes planted")
 
-    arch_rng = init_rng(seed=450)
-    sku_vel_mult = {}
-    for p in ALL_SKUS:
-        archetype = SKU_ARCHETYPES.get(p["sku"], "moderate")
-        low, high = ARCHETYPE_VELOCITY_MULT.get(archetype, (0.9, 1.8))
-        sku_vel_mult[p["sku"]] = arch_rng.uniform(low, high)
-
-    # Normalize so distribution-weighted mean velocity is 1.0
-    # (archetype multipliers average ~1.82× without this correction)
-    sku_slot_count = {}
-    for (sku, store_id) in authorized:
-        sku_slot_count[sku] = sku_slot_count.get(sku, 0) + 1
-    weighted_vel = sum(sku_vel_mult.get(sku, 1.0) * count for sku, count in sku_slot_count.items())
-    total_slots = sum(sku_slot_count.values())
-    weighted_mean = weighted_vel / total_slots if total_slots > 0 else 1.0
-    sku_vel_mult = {sku: v / weighted_mean for sku, v in sku_vel_mult.items()}
-    print(f"Velocity normalization: weighted_mean={weighted_mean:.4f}, total_slots={total_slots}")
-
-    CHUNK_SIZE = 50000
-    rows_buf = []
-    total_rows = 0
-
-    for week_idx, week in enumerate(weeks):
-        for store_id, retailer_id, volume_tier in stores:
-            store_skus = [
-                sku for sku in sku_map
-                if (sku, store_id) in authorized
-                and authorized[(sku, store_id)][0] <= week <= authorized[(sku, store_id)][1]
-            ]
-
-            delist_skus = set(DELIST_RISK_SKUS.get(retailer_id, []))
-            border_skus = set(BORDERLINE_SKUS.get(retailer_id, []))
-            ch_mult = CHANNEL_VELOCITY_MULT.get(retailer_id, 1.0)
-            border_target = _BORDERLINE_TARGETS.get(retailer_id, 2.0)
-
-            for sku in store_skus:
-                sku_info = sku_map[sku]
-                seasonal = get_sku_seasonal(sku, week.month)
-
-                if sku in delist_skus:
-                    result = generate_delist_risk_velocity(
-                        rng, sku_info, week, volume_tier or "medium",
-                        week_idx, total_weeks, ch_mult,
-                        seasonal=seasonal,
-                    )
-                    if result is None:
-                        continue
-                    units, dollars = result
-                elif sku in border_skus:
-                    units, dollars = generate_borderline_velocity(
-                        rng, sku_info, week, volume_tier or "medium",
-                        week_idx, total_weeks, border_target
-                    )
-                else:
-                    archetype = SKU_ARCHETYPES.get(sku, "moderate")
-                    decline = 1.0
-                    if archetype == "at_risk":
-                        progress = week_idx / total_weeks
-                        decline = 1.3 - 0.9 * progress
-                    elif archetype == "fading":
-                        progress = week_idx / total_weeks
-                        decline = 1.3 - 0.9 * progress
-                    units, dollars = generate_healthy_velocity(
-                        rng, sku_info, week, volume_tier or "medium", ch_mult,
-                        archetype_mult=sku_vel_mult[sku],
-                        decline_factor=decline,
-                        seasonal=seasonal,
-                    )
-
-                rows_buf.append((sku, store_id, str(week), units, dollars))
-
-                if len(rows_buf) >= CHUNK_SIZE:
-                    buf = io.StringIO()
-                    for row in rows_buf:
-                        buf.write("\t".join(str(v) for v in row) + "\n")
-                    buf.seek(0)
-                    sql = "COPY raw.scan_data (sku, store_id, week_ending, units_sold, dollars_sold) FROM STDIN WITH (FORMAT text)"
-                    cur.copy_expert(sql, buf)
-                    total_rows += len(rows_buf)
-                    rows_buf = []
-                    if total_rows % 200000 == 0:
-                        print(f"  ...{total_rows:,} rows written")
-
-    # Flush remaining
-    if rows_buf:
-        buf = io.StringIO()
-        for row in rows_buf:
-            buf.write("\t".join(str(v) for v in row) + "\n")
-        buf.seek(0)
-        sql = "COPY raw.scan_data (sku, store_id, week_ending, units_sold, dollars_sold) FROM STDIN WITH (FORMAT text)"
-        cur.copy_expert(sql, buf)
-        total_rows += len(rows_buf)
-
+    # Pass 2: the rows.
+    copy = "COPY raw.scan_data (sku, store_id, week_ending, units_sold, dollars_sold) FROM STDIN WITH (FORMAT text)"
+    buf, n, total_units = io.StringIO(), 0, [0, 0, 0]
+    for sku, store, first, static, out, late in plan:
+        rid, _acv = stores[store]
+        club_row = banner[store] == "Costco"
+        for i in range(first, n_weeks):
+            t = year_of[i]
+            ramp = min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * (i - first) / A708_RAMP_WEEKS) \
+                if late else 1.0
+            lam = ((club_level if club_row else level)[t] * static * ramp * get_sku_seasonal(sku, weeks[i].month)
+                   * story_trend(sku, rid, i / n_weeks) * (1.0 - out.get(i, 0.0))
+                   * rng.lognormvariate(-s_week * s_week / 2, s_week))
+            units = poisson(rng, lam)
+            total_units[t] += units
+            buf.write(f"{sku}\t{store}\t{weeks[i]}\t{units}\t{units * price[sku]:.2f}\n")
+            n += 1
+            if n % CHUNK_SIZE == 0:
+                buf.seek(0)
+                cur.copy_expert(copy, buf)
+                buf = io.StringIO()
+    buf.seek(0)
+    cur.copy_expert(copy, buf)
+    truth_writer.populate_truth(conn, "outage_episodes", ("store_id", "sku", "start_date", "end_date", "cause"),
+                                episodes)
     conn.commit()
-    print(f"\n  scan_data: {total_rows:,} rows committed")
-
-    # Print delist-risk summary
-    print("\nDelist-risk SKU assignments:")
-    for rid, skus in DELIST_RISK_SKUS.items():
-        names = [sku_map[s]["product_name"] for s in skus if s in sku_map]
-        print(f"  {rid}: {', '.join(names)}")
-
+    print(f"  scan_data: {n:,} rows, units by year {total_units}; outage_episodes: {len(episodes):,}")
     cur.close()
     conn.close()
 

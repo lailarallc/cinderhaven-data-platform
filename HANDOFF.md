@@ -9,6 +9,23 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-09 evening — R5 part 1: A7.04's doors, A7.26's authorizations, A7.03's velocity on the full grid
+
+**State:** merged to main. Seed 0 builds in 771s: 6,827 stores, 7.17M scan rows (zero weeks included), 159K
+episodes in `truth.outage_episodes`; dbt 540. Fast 792 passed; DB 199 passed, 43 expected-red. Design and findings:
+DECISIONS 2026-12-09 "U9 R5 part 1"; notes `side-session-notes/.../u9-r5-design.md`.
+
+**Next, in order:**
+1. R5 part 2: void re-plant at A7.15's mix (55 cluster / 30 scatter / 15 went-dark) and A7.14's 6% void rate, on
+   A7.26's assortments (the scatter and cluster still add sizes outside the plan); then A7.32 (6.6/6.9/7.1%,
+   cross-seed mean) and A7.33 (longest gap-free run 0) as tests.
+2. R2: the price waterfall; the own-file stale price at A6.04's 2%.
+3. Costing loose ends: paid-date rule on; slipped runs (A5.29 lead, A5.30's two co-packers, the copack table's single
+   co-packer); A11.32's gap; the stockout anchor that reads ramp and Poisson noise (runs 398 -> 1,128).
+4. The 30-seed run with no guard trips. Seed time is now about 13 minutes a seed.
+
+**Findings for review:** Costco's risk lists (A2.09 vs A7.26's two club packs); the anchor above.
+
 ## 2026-12-09 01:50 — R1 steps 3c and 3d: SKU lists derived, streams separated; seed 0 builds
 
 **Started from:** HANDOFF 2026-12-08 19:54: R1 step 3c next, then 3d, R5, R2, costing loose ends.

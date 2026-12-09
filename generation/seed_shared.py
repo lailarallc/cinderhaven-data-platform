@@ -7,7 +7,7 @@ Tables generated:
   - retailers (6 retailers)
   - distributors (3 distributors)
   - sku_distributors (SKU-distributor mapping)
-  - stores (~640 locations)
+  - stores (A7.04's doors, 6,827 at y3)
   - distribution_log (SKU-store authorizations)
   - price_history (wholesale price changes)
   - promotions (promotional events)
@@ -25,8 +25,9 @@ from datetime import date, timedelta
 
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
-    RETAILERS, RETAILER_STORE_COUNTS, REGIONS, STATES_BY_REGION,
-    VOLUME_TIERS, WHOLESALE_MULT, TRADE_SPEND_PCT,
+    RETAILERS, STATES_BY_REGION, WEST_OF_MISSISSIPPI, STORE_BANNERS, STORE_ACV_MUSD, STORE_ACV_A731,
+    STORE_ACV_LOG_SD, EAST_SHARE, DOOR_DISTRIBUTOR, BANNER_ASSORTMENT, ASSORTMENT_COUNTS,
+    WHOLESALE_MULT, TRADE_SPEND_PCT,
     WINDOW_START, WINDOW_END, DEDUCTION_TYPES, SEASONALITY,
     SKU_ARCHETYPES, ARCHETYPE_DISTRIBUTION,
     init_rng, compute_defect_profile, SHARED_STREAMS,
@@ -178,45 +179,146 @@ def seed_sku_distributors(cur, rng):
     print(f"  sku_distributors: {len(rows)} rows")
 
 
+YEAR_STARTS = [date(WINDOW_START.year + t, 1, 1) for t in range(3)]   # window years y1, y2, y3
+
+
+def _largest_remainder(shares: dict, total: int) -> dict:
+    raw = {k: v * total / sum(shares.values()) for k, v in shares.items()}
+    out = {k: int(v) for k, v in raw.items()}
+    for k in sorted(raw, key=lambda k: (out[k] - raw[k], k))[:total - sum(out.values())]:
+        out[k] += 1
+    return out
+
+
+def store_plan(bundle) -> list[dict]:
+    """A7.04's doors as store records, before ACV: banner, entry year, distributor, east or west (A7.22).
+
+    A store's entry year is the first year its banner's plan reaches its index. Footprint "east" banners sit wholly
+    east of the Mississippi, Sprouts half each; the national banners' east doors are solved by year so the window's
+    east share is EAST_SHARE, new doors east in proportion to each banner's new doors."""
+    doors = bundle.constant("group10_floors", "A704_DOORS")
+    share = bundle.constant("group10_floors", "SHARE")
+    leg = [float(x) for x in bundle.constant("group10_floors", "wf_leg_share")()]
+    plan = []
+    for b, (rid, chain, fmt, fp) in STORE_BANNERS.items():
+        for i in range(doors[b][2]):
+            t = next(t for t in range(3) if i < doors[b][t])
+            plan.append(dict(banner=b, retailer_id=rid, chain_name=chain, retail_format=fmt, footprint=fp, entry=t,
+                             idx=i))
+    # independents' distributor: by entry year, each distributor's non-Whole-Foods dollars (A5.38, A7.30)
+    for t in range(3):
+        new = [r for r in plan if r["banner"] == "independents" and r["entry"] == t]
+        flow = {"UNFI": share["UNFI"][t] * (1 - leg[t]), "KeHE": share["KeHE"][t], "DPI": share["DPI"][t]}
+        n = _largest_remainder({k: v for k, v in flow.items() if v > 0}, len(new))
+        it = iter(new)
+        for k in sorted(n):
+            for _ in range(n[k]):
+                next(it)["distributor_id"] = DOOR_DISTRIBUTOR[k]
+    # A7.22: east or west
+    east_nat_prev = 0
+    for t in range(3):
+        live = [r for r in plan if r["entry"] <= t]
+        fixed = sum(1 for r in live if r["footprint"] == "east")
+        split = [r for r in plan if r["footprint"] == "split" and r["entry"] == t]
+        for j, r in enumerate(split):
+            r["east"] = j % 2 == 0
+        for r in plan:
+            if r["footprint"] == "east":
+                r["east"] = True
+        fixed += sum(1 for r in live if r["footprint"] == "split" and r["east"])
+        want = round(EAST_SHARE[t] * len(live)) - fixed - east_nat_prev
+        new_nat = [r for r in plan if r["footprint"] == "national" and r["entry"] == t]
+        if not 0 <= want <= len(new_nat):
+            raise RuntimeError(f"A7.22's east share in year {t + 1} needs {want} of {len(new_nat)} new national doors")
+        by_b = {}
+        for r in new_nat:
+            by_b.setdefault(r["banner"], []).append(r)
+        n = _largest_remainder({b: len(v) for b, v in by_b.items()}, want) if want else {b: 0 for b in by_b}
+        for b, rows in by_b.items():
+            for j, r in enumerate(rows):
+                r["east"] = j < n[b]
+        east_nat_prev += want
+    return plan
+
+
 def seed_stores(cur, rng):
-    cols = ["store_id", "retailer_id", "chain_name", "region", "state", "volume_tier"]
-    rows = []
-    for ret in RETAILERS:
-        rid = ret["retailer_id"]
-        count = RETAILER_STORE_COUNTS[rid]
-        for i in range(count):
-            region = rng.choice(REGIONS)
-            state = rng.choice(STATES_BY_REGION[region])
-            tier = rng.choices(VOLUME_TIERS, weights=[25, 50, 25])[0]
-            store_id = f"{rid}-S{i+1:04d}"
-            rows.append((store_id, rid, ret["name"], region, state, tier))
-    copy_rows(cur, "raw.stores", cols, rows)
-    print(f"  stores: {len(rows)} rows")
-    return rows
+    """A7.04's doors (U9 origin-R5): geography per A7.22, ACV per A7.01 / A7.31 (log-normal, mean at the level,
+    log-sd 0.35), volume_tier the ACV quartile within the banner, retail_format by banner (N4)."""
+    import math
+    import realism_bundle
+    bundle = realism_bundle.load()
+    level = dict(STORE_ACV_MUSD, **STORE_ACV_A731)
+    level["Walmart"] = bundle.constant("group10_floors", "supercenter_acv")()
+    level["Sprouts"] = bundle.constant("group10_floors", "A701_WALMART")["sprouts"]   # A7.01's Sprouts box
+    region_of = {st: reg for reg, sts in STATES_BY_REGION.items() for st in sts}
+    footprint_states = {
+        "Kroger": [s_ for s_ in STATES_BY_REGION["Midwest"] + STATES_BY_REGION["Southeast"]
+                   if s_ not in WEST_OF_MISSISSIPPI],
+        "WF": STATES_BY_REGION["Northeast"] + STATES_BY_REGION["Southeast"],
+        "Regional": STATES_BY_REGION["Northeast"],
+        "Sprouts": STATES_BY_REGION["Southwest"] + STATES_BY_REGION["Southeast"],
+    }
+    every = [s_ for sts in STATES_BY_REGION.values() for s_ in sts]
+    plan = store_plan(bundle)
+    for r in plan:
+        pool = [s_ for s_ in footprint_states.get(r["banner"], every)
+                if (s_ not in WEST_OF_MISSISSIPPI) == r["east"]]
+        r["state"] = rng.choice(pool)
+        r["region"] = region_of[r["state"]]
+        mu = math.log(level[r["banner"]]) - STORE_ACV_LOG_SD ** 2 / 2
+        r["acv"] = round(rng.lognormvariate(mu, STORE_ACV_LOG_SD), 2)
+    for b in STORE_BANNERS:
+        rows = sorted((r for r in plan if r["banner"] == b), key=lambda r: r["acv"])
+        q = len(rows) // 4
+        for j, r in enumerate(rows):
+            r["volume_tier"] = "low" if j < q else ("high" if j >= len(rows) - q else "medium")
+    prefix = {b: (rid or "IND") for b, (rid, *_x) in STORE_BANNERS.items()}
+    cols = ["store_id", "retailer_id", "distributor_id", "chain_name", "region", "state", "volume_tier",
+            "retail_format", "acv_musd"]
+    out = []
+    for r in plan:
+        r["store_id"] = f"{prefix[r['banner']]}-S{r['idx'] + 1:04d}"
+        out.append((r["store_id"], r["retailer_id"], r.get("distributor_id"), r["chain_name"], r["region"],
+                    r["state"], r["volume_tier"], r["retail_format"], f"{r['acv']:.2f}"))
+    copy_rows(cur, "raw.stores", cols, out)
+    print(f"  stores: {len(out)} rows")
+    return plan
 
 
 def seed_distribution_log(cur, rng, stores):
+    """A7.26's authorizations (U9 origin-R5): a banner door carries its banner's nested assortment, y1's count from
+    the door's start, each year's added sizes from that year's start; an independent draws its own nested set,
+    weighted as the banners' are. A door entering in a later year starts at A7.08's ramp: entry dates spread evenly
+    so the door's mean live share of its first year is the ramp. No deauthorization: delists are U10's (R3, R4)."""
+    import realism_bundle
+    ramp = realism_bundle.load().constant("group10_floors", "A708_RAMP")
+    weight = {p["sku"]: sum(ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]]) / 2 for p in ALL_SKUS}
     cols = ["sku", "store_id", "authorized_date", "deauthorized_date"]
     rows = []
-
-    sku_auth_rate = {}
-    for p in ALL_SKUS:
-        archetype = SKU_ARCHETYPES.get(p["sku"], "moderate")
-        low, high = ARCHETYPE_DISTRIBUTION[archetype]
-        sku_auth_rate[p["sku"]] = rng.uniform(low, high)
-
-    for store in stores:
-        store_id = store[0]
-        for p in ALL_SKUS:
-            sku = p["sku"]
-            if rng.random() < sku_auth_rate[sku]:
-                auth_date = WINDOW_START + timedelta(days=rng.randint(0, 180))
-                deauth = None
-                if rng.random() < 0.08:
-                    deauth = auth_date + timedelta(days=rng.randint(90, 500))
-                    if deauth > WINDOW_END:
-                        deauth = None
-                rows.append((sku, store_id, str(auth_date), str(deauth) if deauth else None))
+    by_entry = {}
+    for st in stores:
+        by_entry.setdefault((st["banner"], st["entry"]), []).append(st)
+    for (b, t), group in sorted(by_entry.items()):
+        r = ramp.get(b, [1.0, 1.0, 1.0])[t]
+        span = 2 * (1 - r) * 364          # uniform over [0, span) days has mean live share r
+        for j, st in enumerate(group):
+            st["start"] = YEAR_STARTS[t] + timedelta(days=int(span * (j + 0.5) / len(group)))
+    for st in stores:
+        b = st["banner"]
+        counts = ASSORTMENT_COUNTS[b]
+        if b == "independents":
+            pool, order = sorted(weight), []
+            for _ in range(max(counts)):
+                pick = rng.choices(pool, weights=[weight[x] for x in pool])[0]
+                pool.remove(pick)
+                order.append(pick)
+        else:
+            order = BANNER_ASSORTMENT[b]
+        for t in range(st["entry"], 3):
+            first = 0 if t == st["entry"] else counts[t - 1]
+            when = st["start"] if t == st["entry"] else YEAR_STARTS[t]
+            for sku in order[first:counts[t]]:
+                rows.append((sku, st["store_id"], str(when), None))
     copy_rows(cur, "raw.distribution_log", cols, rows)
     print(f"  distribution_log: {len(rows)} rows")
 

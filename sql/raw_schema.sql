@@ -483,13 +483,19 @@ CREATE TABLE raw.shopify_chargebacks (
 -- SHARED: STORES + DISTRIBUTION + PRICING + PROMOTIONS
 -- ============================================================
 
+-- U9 origin-R5: A7.04's doors. A distributor-served door carries distributor_id and no retailer_id; every
+-- banner door the reverse (plan U9). acv_musd is A7.01's store ACV, $M a year; retail_format is N4's.
 CREATE TABLE raw.stores (
     store_id                TEXT PRIMARY KEY,
-    retailer_id             TEXT NOT NULL REFERENCES raw.retailers(retailer_id),
+    retailer_id             TEXT REFERENCES raw.retailers(retailer_id),
+    distributor_id          TEXT REFERENCES raw.distributors(distributor_id),
     chain_name              TEXT NOT NULL,
     region                  TEXT,
     state                   TEXT,
-    volume_tier             TEXT
+    volume_tier             TEXT,
+    retail_format           TEXT NOT NULL,
+    acv_musd                NUMERIC(8,2) NOT NULL CHECK (acv_musd > 0),
+    CHECK ((retailer_id IS NULL) <> (distributor_id IS NULL))
 );
 CREATE INDEX idx_stores_retailer ON raw.stores(retailer_id);
 

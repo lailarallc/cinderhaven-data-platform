@@ -163,14 +163,23 @@ def load_inputs(cur):
         units_by_month[r["sku"]][month_start(r["sold_on"])] += int(r["units"])
 
     # Stockout anchors: sku-weeks where active store coverage drops (the
-    # internal scan gaps and went-dark events already in the data).
+    # internal scan gaps and went-dark events already in the data). U9 origin-R5: zero-unit weeks are rows and the
+    # door plan grows, so coverage is the share of the week's authorized doors that sold, against its median.
     cur.execute("""
-        WITH pair_weeks AS (
-            SELECT sku, store_id, week_ending FROM raw.scan_data
+        WITH sold AS (
+            SELECT sku, week_ending, COUNT(*) AS n FROM raw.scan_data WHERE units_sold > 0 GROUP BY 1,2
+        ),
+        authorized AS (
+            SELECT d.sku, w.week_ending, COUNT(DISTINCT d.store_id) AS n
+            FROM raw.distribution_log d
+            JOIN (SELECT DISTINCT week_ending FROM raw.scan_data) w
+              ON w.week_ending >= d.authorized_date
+             AND (d.deauthorized_date IS NULL OR w.week_ending < d.deauthorized_date)
+            GROUP BY 1,2
         ),
         cov AS (
-            SELECT sku, week_ending, COUNT(DISTINCT store_id) AS stores
-            FROM pair_weeks GROUP BY 1,2
+            SELECT a.sku, a.week_ending, COALESCE(s.n, 0)::numeric / a.n AS stores
+            FROM authorized a LEFT JOIN sold s USING (sku, week_ending)
         ),
         med AS (
             SELECT sku, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY stores) AS m

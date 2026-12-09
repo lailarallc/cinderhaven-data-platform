@@ -26,12 +26,16 @@ models:
         tests: [not_null]
 
   - name: stg_stores
-    description: 640 retail locations across 6 retailers.
+    description: A7.04's authorized doors, the six retailers' and the distributor-served independents' (U9 origin-R5).
     columns:
       - name: store_id
         tests: [unique, not_null]
       - name: retailer_id
-        tests: [not_null]
+        description: Null for a distributor-served door, which carries distributor_id instead.
+        tests:
+          - not_null:
+              config:
+                where: "distributor_id is null"
       - name: chain_name
         tests: [not_null]
 

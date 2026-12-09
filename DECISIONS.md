@@ -1491,3 +1491,52 @@ This preserves the history of why something is the way it is.
   promotions 103 -> 85, scan_data 1,021,073 -> 1,029,844, product_master_history, the Shopify tables, voidfinder's
   addresses) and what reads them (retailer chargebacks 2,693 -> 2,530, deductions' values, remittances, costing's
   seven, supplier invoices 399 -> 398). product_master does not move.
+
+## 2026-12-09 — U9 R5 part 1: A7.04's doors, A7.26's authorizations, A7.03's velocity on the full grid
+
+- **Stores.** `raw.stores` is A7.04's door plan at y3, 6,827 doors (was 640). A door enters in the first year its
+  banner's plan reaches it. The 2,347 distributor-served independents carry `distributor_id` and no `retailer_id`;
+  every banner door the reverse (plan U9). Their distributor is set by entry year, each distributor's
+  non-Whole-Foods dollars (A5.38, less A7.30's leg); DPI's y1 doors carry KeHE, which took DPI's line after y1.
+- **ACV.** `acv_musd` is log-normal at A7.01's within-banner 0.35, its MEAN at the banner level: Walmart the
+  Supercenter grocery ACV group 10 computes (its doors are Supercenters, as `acv_share()` reads them), Kroger 54,
+  Whole Foods 40, Sprouts 17.5, Costco 300; Regional 25 and the independents 8 (A7.31). `volume_tier` is the ACV
+  quartile within the banner (top and bottom quarters), keeping the old 25/50/25 mix for spinrate and voidfinder.
+  `retail_format` (N4): supercenter, conventional, natural, club, independent.
+- **Geography (A7.22).** Kroger in its Midwest and Southeast divisions, east of the Mississippi; Whole Foods and
+  Regional in the Northeast, Mid-Atlantic and Southeast as registered; Sprouts half Southwest, half Southeast; the
+  national banners' east doors are solved by year so the window's share is 60 / 54 / 48% (y2 the midpoint, as
+  A7.14's y2 is). MD and DE join the Northeast list as Mid-Atlantic states. The registered plan leaves the national
+  banners about a third east: that is what A7.22 and A7.04 give together, not a choice.
+- **Authorizations (A7.26).** Chain-level: each banner carries one nested assortment (y1 within y2 within y3),
+  drawn once on its own stream (ASSORTMENT_SEED 380) by the archetype's authorization midpoint; Costco's is its
+  two accepted club packs; each independent draws its own. A door entering after y1 starts at A7.08's ramp (start
+  dates spread so its mean live share of the year is the ramp); added sizes start on 1 January. No deauthorization:
+  delists are U10's (R3, R4).
+- **Risk lists.** A2.09's per-retailer counts, drawn inside each retailer's assortment. **FINDING, for review:**
+  Costco carries two packs under A7.26 and cannot hold A2.09's 3-4 delist-risk and 1-2 borderline sizes; it carries
+  one of each. A2.09's count against A7.26's club assortment is a registry conflict the session decided, not ruled.
+- **Scan.** Every authorized door-SKU-week is a row, zero-unit weeks included. Expected units: A7.03's velocity by
+  year, solved so the measured mean (Costco out, the independents at A7.28's 0.60 on both sides) equals it, times
+  A7.02's (ACV / banner median) ** 0.6, A10.16's catalogue multiplier ranked by archetype, the account factor
+  (SIGMA_ACCOUNT), A11.27's door term less A7.02's share of it, A11.28's week term, A7.08's 60 -> 100% ramp on new
+  authorizations, the seasonal profile, and A7.15's supplier-caused episodes (log-normal, A7.14's 5-day median)
+  written to `truth.outage_episodes`; units are Poisson on that. Costco's level is its own units over its own
+  door-SKU-weeks. Dollars are units x msrp until R2; the three jitters are retired. Story trends (at_risk and fading
+  1.3 -> 0.4, delist-risk 1.0 -> 0.5, borderline 1.5 -> 0.5) are kept as relative shapes, interim, owed to U10's R3.
+- **Costing.** The stockout anchor reads coverage as the share of the week's authorized doors that sold, against
+  its median, because the door plan grows and zero weeks are rows.
+- **Seed 0, measured.** 6,827 stores; 63,446 authorizations; 7,166,485 scan rows (A7.26's live grid is 7.16M);
+  159,352 episodes (A7.15: 163K); units 6.68M / 8.30M / 9.01M; the measured mean equals A7.03 to 2% a year
+  (`tests/test_catalogue_store_universe.py`). Went-dark deletions 0.16-0.29% of trailing revenue. dbt 540 pass.
+  Build 771s (was about 330s). Moved against 3d: stores, distribution_log, scan_data, voidfinder's addresses and the
+  seven costing tables, all already in `U9_MOVED`.
+- **FINDING, routed to the costing loose ends:** production runs rise 398 -> 1,128, mostly reorder-point runs. The
+  stockout anchor reads a 15% dip in the share of doors that sold, which on the new grid is mostly Poisson noise and
+  ramp weeks (1,165 anchor weeks over 32 sizes); each anchor opens a replenishment blackout and a shortfall run.
+  R5's scan has no chain-wide stockout (A7.14's episodes are door-level), so the anchor should read the
+  manufacturer's outages, U10's register row, or none.
+- **`window.distribution_deauthorized`** in `sql/canonical_gather.sql` prints empty dates when nothing is
+  deauthorized (its count is 0): R5 writes no deauthorization until U10.
+- **Not in part 1:** the void re-plant at A7.15's mix and A7.14's 6% void rate, with Door Math's (a) and (b) (A7.32, A7.33), are part 2; (c), A7.03, is tested here.
+- **Owner:** session under the autonomy rule, 2026-12-09.

@@ -9,9 +9,12 @@ retailers as (
 select
     s.store_id,
     r.retailer_name as retailer,
+    s.distributor_id,
     s.region,
     s.state,
-    s.volume_tier
+    s.volume_tier,
+    s.retail_format,
+    s.acv_musd
 
 from stores s
-inner join retailers r on s.retailer_id = r.retailer_id
+left join retailers r on s.retailer_id = r.retailer_id

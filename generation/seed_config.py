@@ -189,33 +189,6 @@ VOID_NEVER_SCATTER_ASSIGNMENTS = [
 VOID_NEVER_SCATTER_ASSIGNMENTS = [(r, _rekey_one(k), d) for r, k, d in VOID_NEVER_SCATTER_ASSIGNMENTS
                                   if _rekey_one(k)]
 
-# U9 R1 step 3c: delist-risk and borderline at A2.09's per-retailer counts (3-4 and 1-2 a retailer, "as today": each
-# retailer keeps its pre-U9 count). Members are drawn on their own stream from the sellable sizes, never the void
-# cluster or a scatter SKU, which the void seeder plants as uncurated; a retailer's two lists are disjoint.
-RISK_SEED = 370
-DELIST_RISK_COUNT = {"RET-WALMART": 4, "RET-COSTCO": 3, "RET-WHOLEFOODS": 4, "RET-SPROUTS": 3, "RET-KROGER": 4,
-                     "RET-REGIONAL": 3}
-BORDERLINE_COUNT = {r: 2 for r in DELIST_RISK_COUNT}
-
-
-def _risk_lists():
-    rng = init_rng(RISK_SEED)
-    planted = set(VOID_CLUSTER_SKUS) | {k for _r, k, _d in VOID_NEVER_SCATTER_ASSIGNMENTS}
-    pool = [p["sku"] for p in ALL_SKUS if p["sku"] not in planted]
-    delist, border = {}, {}
-    for r, n in DELIST_RISK_COUNT.items():
-        picked = rng.sample(pool, n + BORDERLINE_COUNT[r])
-        delist[r], border[r] = picked[:n], picked[n:]
-    return delist, border
-
-
-DELIST_RISK_SKUS, BORDERLINE_SKUS = _risk_lists()
-
-# SKUs whose velocity other tools curate; the void seeder never darkens them.
-# Derived: the two risk lists flattened, plus the cluster.
-VOID_CURATED_SKUS = ({s for skus in DELIST_RISK_SKUS.values() for s in skus}
-                     | {s for skus in BORDERLINE_SKUS.values() for s in skus}
-                     | set(VOID_CLUSTER_SKUS))
 
 # seed_product_master_history.py draws per SKU in code order (AS, DG, PS,
 # SB, SC); ALL_SKUS runs in catalog order (AS, PS, SC, DG, SB). Derived
@@ -326,16 +299,32 @@ _COVER_WEEKS_BY_BASE = {
 COPACK_COVER_WEEKS = {p["sku"]: (_COVER_WEEKS_BY_BASE[p["base_product_id"]] or HEALTHY_COVER_WEEKS)
                       for p in ALL_SKUS}
 
-# -- Retailer store counts and volume tiers --
-
-RETAILER_STORE_COUNTS = {
-    "RET-WALMART": 180,
-    "RET-COSTCO": 60,
-    "RET-WHOLEFOODS": 120,
-    "RET-SPROUTS": 90,
-    "RET-KROGER": 150,
-    "RET-REGIONAL": 40,
+# -- Store universe (U9 origin-R5): A7.04's door plan, A7.01's ACV, A7.22's geography --
+# The doors are group 10's (A704_DOORS, read through the bundle in seed_shared); a store's entry year is the first
+# year its banner's plan reaches it. Banner -> (retailer_id, chain_name, retail_format, footprint). Footprint "east"
+# is a banner whose registered regions all sit east of the Mississippi (A7.22: Kroger's Midwest and Southeast
+# divisions, Whole Foods' Northeast, Mid-Atlantic and Southeast, Regional's Northeast and Mid-Atlantic); "split" is
+# Sprouts' Southwest and Southeast, half each; "national" banners take the east share A7.22 leaves them.
+STORE_BANNERS = {
+    "Walmart": ("RET-WALMART", "Walmart", "supercenter", "national"),
+    "Kroger": ("RET-KROGER", "Kroger", "conventional", "east"),
+    "WF": ("RET-WHOLEFOODS", "Whole Foods", "natural", "east"),
+    "Regional": ("RET-REGIONAL", "Regional Group", "conventional", "east"),
+    "Sprouts": ("RET-SPROUTS", "Sprouts", "natural", "split"),
+    "Costco": ("RET-COSTCO", "Costco", "club", "national"),
+    "independents": (None, "Independent", "independent", "national"),
 }
+# A7.01's store ACV, $M a year, the banner MEAN (10-K revenue over stores); Walmart's doors are Supercenters, their
+# grocery ACV and Sprouts' box read from group 10 in seed_shared. Regional and the independents are A7.31's (owner,
+# 2026-12-02).
+STORE_ACV_MUSD = {"Kroger": 54.0, "WF": 40.0, "Costco": 300.0}
+STORE_ACV_A731 = {"Regional": 25.0, "independents": 8.0}
+STORE_ACV_LOG_SD = 0.35      # A7.01: within-banner log-normal spread
+# A7.22: doors east of the Mississippi 60% y1 -> 48% y3; y2 the midpoint, as A7.14's y2 is.
+EAST_SHARE_ENDS = (0.60, 0.48)
+EAST_SHARE = (EAST_SHARE_ENDS[0], sum(EAST_SHARE_ENDS) / 2, EAST_SHARE_ENDS[1])
+# A5.38 ended DPI's line after y1 and moved it to KeHE: a DPI-served door's distributor at window end is KeHE.
+DOOR_DISTRIBUTOR = {"UNFI": "DIST-UNFI", "KeHE": "DIST-KEHE", "DPI": "DIST-KEHE"}
 
 # Club-channel stores (Costco) move 2.5x the units per location vs grocery.
 CHANNEL_VELOCITY_MULT = {
@@ -349,13 +338,15 @@ CHANNEL_VELOCITY_MULT = {
 
 VOLUME_TIERS = ["high", "medium", "low"]
 REGIONS = ["Northeast", "Southeast", "Midwest", "West", "Southwest"]
+# MD and DE join the Northeast as Mid-Atlantic states (A7.22 places Regional and Whole Foods there).
 STATES_BY_REGION = {
-    "Northeast": ["NY", "NJ", "PA", "CT", "MA", "NH", "VT", "ME", "RI"],
+    "Northeast": ["NY", "NJ", "PA", "CT", "MA", "NH", "VT", "ME", "RI", "MD", "DE"],
     "Southeast": ["FL", "GA", "NC", "SC", "VA", "TN", "AL", "MS", "LA"],
     "Midwest": ["IL", "OH", "MI", "IN", "WI", "MN", "IA", "MO", "KS"],
     "West": ["CA", "WA", "OR", "CO", "AZ", "NV", "UT", "HI"],
     "Southwest": ["TX", "NM", "OK", "AR"],
 }
+WEST_OF_MISSISSIPPI = {"MN", "IA", "MO", "KS"} | set(STATES_BY_REGION["West"]) | set(STATES_BY_REGION["Southwest"])
 
 CARRIERS = ["FedEx", "UPS", "USPS", "LTL Freight", "R+L Carriers"]
 
@@ -716,6 +707,69 @@ ARCHETYPE_VELOCITY_MULT = {
 }
 # ── END QUADRANT ARCHETYPES ─────────────────────────────────────
 
+# U9 origin-R5: A7.26's authorizations are chain-level counts (A7.26; A5.33's slotting reads them so), so each banner
+# carries ONE assortment: a nested set, y1 inside y2 inside y3, of A7.26's per-door counts, drawn once on its own
+# stream from the sellable sizes, weighted by the archetype's authorization midpoint (ARCHETYPE_DISTRIBUTION). Costco's
+# is its accepted club packs. The distributor-served independents draw per door, in seed_shared, from the same
+# weights. Counts are read from group 10 (AUTH_ALL); assortment order is the order sizes were drawn.
+ASSORTMENT_SEED = 380
+
+
+def _banner_assortments():
+    import realism_bundle  # deferred, as in _build_catalogue
+    auth = realism_bundle.load().constant("group10_floors", "AUTH_ALL")
+    rng = init_rng(ASSORTMENT_SEED)
+    weight = {p["sku"]: sum(ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]]) / 2 for p in ALL_SKUS}
+    out = {}
+    for b, (rid, _c, _f, _fp) in STORE_BANNERS.items():
+        if rid is None:
+            continue
+        k = max(auth[b])
+        if b == "Costco":
+            out[b] = [p["sku"] for p in CLUB_SKUS][:k]
+            continue
+        pool, drawn = sorted(weight), []
+        for _ in range(k):
+            pick = rng.choices(pool, weights=[weight[s] for s in pool])[0]
+            pool.remove(pick)
+            drawn.append(pick)
+        out[b] = drawn
+    return auth, out
+
+
+ASSORTMENT_COUNTS, BANNER_ASSORTMENT = _banner_assortments()
+RETAILER_BANNER = {rid: b for b, (rid, _c, _f, _fp) in STORE_BANNERS.items() if rid}
+
+# U9 R1 step 3c, restated in R5: delist-risk and borderline at A2.09's per-retailer counts (3-4 and 1-2 a retailer,
+# "as today"), drawn on their own stream from the retailer's own assortment (a SKU a retailer does not carry cannot
+# be at risk there), never the void cluster or a scatter SKU; a retailer's two lists are disjoint. COSTCO carries
+# A7.26's 2 club packs, so it cannot hold A2.09's count: one each, on its two packs (session call 2026-12-09, a
+# finding for review: A2.09's per-retailer count against A7.26's club assortment).
+RISK_SEED = 370
+DELIST_RISK_COUNT = {"RET-WALMART": 4, "RET-COSTCO": 1, "RET-WHOLEFOODS": 4, "RET-SPROUTS": 3, "RET-KROGER": 4,
+                     "RET-REGIONAL": 3}
+BORDERLINE_COUNT = {r: (1 if r == "RET-COSTCO" else 2) for r in DELIST_RISK_COUNT}
+
+
+def _risk_lists():
+    rng = init_rng(RISK_SEED)
+    planted = set(VOID_CLUSTER_SKUS) | {k for _r, k, _d in VOID_NEVER_SCATTER_ASSIGNMENTS}
+    delist, border = {}, {}
+    for r, n in DELIST_RISK_COUNT.items():
+        pool = [s for s in sorted(BANNER_ASSORTMENT[RETAILER_BANNER[r]]) if s not in planted]
+        picked = rng.sample(pool, n + BORDERLINE_COUNT[r])
+        delist[r], border[r] = picked[:n], picked[n:]
+    return delist, border
+
+
+DELIST_RISK_SKUS, BORDERLINE_SKUS = _risk_lists()
+
+# SKUs whose velocity other tools curate; the void seeder never darkens them.
+# Derived: the two risk lists flattened, plus the cluster.
+VOID_CURATED_SKUS = ({s for skus in DELIST_RISK_SKUS.values() for s in skus}
+                     | {s for skus in BORDERLINE_SKUS.values() for s in skus}
+                     | set(VOID_CLUSTER_SKUS))
+
 # ── SKU-LEVEL SEASONAL PROFILES ──────────────────────────────────
 # Replaces the uniform SEASONALITY with per-SKU monthly multipliers.
 # Each profile shape is month → raw multiplier (unnormalized).
@@ -1068,13 +1122,21 @@ COVERAGE_KEYS = {
                                  "bases' 50-SKU-era msrp and cogs, interim until R2's prices and the costing loose ends"},
     "seed_config._ANCHOR_SIZE": {"exempt": "a size index, which size the era figures belong to"},
     "seed_config.DISTRIBUTORS": {"owed": "U9", "why": "distributor margins in the price waterfall"},
-    "seed_config.RETAILER_STORE_COUNTS": {"owed": "U9", "why": "store universe per retailer"},
+    "seed_config.STORE_ACV_MUSD": {"key": "A7.01"},
+    "seed_config.ASSORTMENT_SEED": {"exempt": "a random seed"},
+    "seed_config.STORE_ACV_A731": {"key": "A7.31"},
+    "seed_config.STORE_ACV_LOG_SD": {"key": "A7.01"},
+    "seed_config.EAST_SHARE_ENDS": {"key": "A7.22"},
+    "seed_scan_data.A702_EXPONENT": {"key": "A7.02"},
+    "seed_scan_data.A708_RAMP_FLOOR": {"key": "A7.08"},
+    "seed_scan_data.A708_RAMP_WEEKS": {"key": "A7.08"},
+    "seed_scan_data.A714_MEDIAN_DAYS": {"key": "A7.14"},
+    "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_config.CHANNEL_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver"},
     "seed_config.WHOLESALE_MULT": {"owed": "U9", "why": "the price waterfall's wholesale step"},
     "seed_config.TRADE_SPEND_PCT": {"owed": "U9", "why": "the price waterfall's trade rates"},
     "seed_config.ARCHETYPE_DISTRIBUTION": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
     "seed_config.ARCHETYPE_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
-    "seed_scan_data._BORDERLINE_TARGETS": {"owed": "U9", "why": "scan velocity targets on the new catalogue"},
     "seed_void_patterns.NEVER_SCATTER_MIN_STORES": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
     "seed_void_patterns.NEVER_SCATTER_MAX_STORES": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
     "seed_void_patterns.WENT_DARK_TARGET_RATE": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},

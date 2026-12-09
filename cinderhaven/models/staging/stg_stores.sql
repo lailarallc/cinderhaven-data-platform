@@ -5,8 +5,11 @@ with source as (
 select
     store_id,
     retailer_id,
+    distributor_id,
     chain_name,
     region,
     state,
-    volume_tier
+    volume_tier,
+    retail_format,
+    acv_musd
 from source
