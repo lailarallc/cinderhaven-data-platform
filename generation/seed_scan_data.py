@@ -33,6 +33,7 @@ from datetime import date, timedelta
 import psycopg2
 
 import truth_writer
+from seed_void_patterns import never_stocked
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
     SKU_ARCHETYPES, ARCHETYPE_VELOCITY_MULT, get_sku_seasonal, RETAILER_BANNER,
@@ -113,8 +114,9 @@ def main():
     conn.autocommit = False
     cur = conn.cursor()
 
-    cur.execute("SELECT store_id, retailer_id, acv_musd FROM raw.stores")
-    stores = {s: (r, float(a)) for s, r, a in cur.fetchall()}
+    cur.execute("SELECT store_id, retailer_id, acv_musd, region, state FROM raw.stores")
+    rows = cur.fetchall()
+    stores = {s: (r, float(a)) for s, r, a, _g, _st in rows}
     banner = {s: (RETAILER_BANNER[r] if r else "independents") for s, (r, _a) in stores.items()}
     median = {}
     for bn in set(banner.values()):
@@ -122,11 +124,15 @@ def main():
         median[bn] = acvs[len(acvs) // 2]
     cur.execute("SELECT sku, store_id, min(authorized_date) FROM raw.distribution_log GROUP BY 1, 2 ORDER BY 2, 1")
     pairs = cur.fetchall()
+    # U9 R5 part 2: A7.14's never-stocked voids (seed_void_patterns) have no rows, no episodes, no weight in the solve
+    void = never_stocked(pairs, {s: (r, g, st) for s, r, _a, g, st in rows})
+    pairs = [p for p in pairs if (p[0], p[1]) not in void]
     price = {p["sku"]: p["msrp"] for p in ALL_SKUS + CLUB_SKUS}
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
     n_weeks = len(weeks)
-    print(f"Loaded {len(stores):,} stores and {len(pairs):,} authorized door-SKUs; {n_weeks} weeks")
+    print(f"Loaded {len(stores):,} stores and {len(pairs) + len(void):,} authorized door-SKUs, {len(void):,} never "
+          f"stocked; {n_weeks} weeks")
 
     cat = catalogue_multiplier(rng, F("SIGMA_VELOCITY"))
     acct = {}

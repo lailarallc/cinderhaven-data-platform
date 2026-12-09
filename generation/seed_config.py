@@ -169,25 +169,8 @@ def _rekey_attr(d):
 # value changed (origin-R1 re-keys them in U9). Each path keeps its own
 # iteration order: these are read in the order written.
 
-# The void seeder's never-scanned cluster (seed_void_patterns.py).
-# Artisan Sauces spring line extension — star SKUs, deliberately NOT
-# in any curated delist-risk/borderline list for this retailer, so
-# the Velocity Decision Tool's stories stay untouched.
-VOID_CLUSTER_SKUS = ["CHP-AS-001", "CHP-AS-002", "CHP-AS-006"]
-# R1 step 1 re-key (interim; R5's void re-plant re-derives the void sets on the door plan)
-VOID_CLUSTER_SKUS = _rekey_list(VOID_CLUSTER_SKUS)
-
-# The void seeder's never-scanned scatter: (retailer, sku, auth date).
-VOID_NEVER_SCATTER_ASSIGNMENTS = [
-    ("RET-WALMART",    "CHP-DG-007", date(2025, 10, 24)),
-    ("RET-COSTCO",     "CHP-SB-001", date(2025, 11,  7)),
-    ("RET-WHOLEFOODS", "CHP-DG-002", date(2025, 10, 31)),
-    ("RET-SPROUTS",    "CHP-SB-006", date(2025, 11,  7)),
-    ("RET-REGIONAL",   "CHP-DG-010", date(2025, 10, 24)),
-]
-# R1 step 1 re-key (interim; R5's void re-plant)
-VOID_NEVER_SCATTER_ASSIGNMENTS = [(r, _rekey_one(k), d) for r, k, d in VOID_NEVER_SCATTER_ASSIGNMENTS
-                                  if _rekey_one(k)]
+# The void seeder's cluster and scatter are drawn on the door plan, inside A7.26's assortments (U9 R5 part 2,
+# seed_void_patterns.never_stocked); no SKU list is fixed here.
 
 
 # seed_product_master_history.py draws per SKU in code order (AS, DG, PS,
@@ -742,8 +725,8 @@ RETAILER_BANNER = {rid: b for b, (rid, _c, _f, _fp) in STORE_BANNERS.items() if 
 
 # U9 R1 step 3c, restated in R5: delist-risk and borderline at A2.09's per-retailer counts (3-4 and 1-2 a retailer,
 # "as today"), drawn on their own stream from the retailer's own assortment (a SKU a retailer does not carry cannot
-# be at risk there), never the void cluster or a scatter SKU; a retailer's two lists are disjoint. COSTCO carries
-# A7.26's 2 club packs, so it cannot hold A2.09's count: one each, on its two packs (session call 2026-12-09, a
+# be at risk there); a retailer's two lists are disjoint, and the voids avoid them (VOID_CURATED_SKUS). COSTCO
+# carries A7.26's 2 club packs, so it cannot hold A2.09's count: one each, on its two packs (session call 2026-12-09, a
 # finding for review: A2.09's per-retailer count against A7.26's club assortment).
 RISK_SEED = 370
 DELIST_RISK_COUNT = {"RET-WALMART": 4, "RET-COSTCO": 1, "RET-WHOLEFOODS": 4, "RET-SPROUTS": 3, "RET-KROGER": 4,
@@ -753,10 +736,9 @@ BORDERLINE_COUNT = {r: (1 if r == "RET-COSTCO" else 2) for r in DELIST_RISK_COUN
 
 def _risk_lists():
     rng = init_rng(RISK_SEED)
-    planted = set(VOID_CLUSTER_SKUS) | {k for _r, k, _d in VOID_NEVER_SCATTER_ASSIGNMENTS}
     delist, border = {}, {}
     for r, n in DELIST_RISK_COUNT.items():
-        pool = [s for s in sorted(BANNER_ASSORTMENT[RETAILER_BANNER[r]]) if s not in planted]
+        pool = sorted(BANNER_ASSORTMENT[RETAILER_BANNER[r]])
         picked = rng.sample(pool, n + BORDERLINE_COUNT[r])
         delist[r], border[r] = picked[:n], picked[n:]
     return delist, border
@@ -764,11 +746,8 @@ def _risk_lists():
 
 DELIST_RISK_SKUS, BORDERLINE_SKUS = _risk_lists()
 
-# SKUs whose velocity other tools curate; the void seeder never darkens them.
-# Derived: the two risk lists flattened, plus the cluster.
-VOID_CURATED_SKUS = ({s for skus in DELIST_RISK_SKUS.values() for s in skus}
-                     | {s for skus in BORDERLINE_SKUS.values() for s in skus}
-                     | set(VOID_CLUSTER_SKUS))
+# SKUs whose velocity other tools curate, by retailer; the void seeder never voids or darkens them there.
+VOID_CURATED_SKUS = {r: set(DELIST_RISK_SKUS[r]) | set(BORDERLINE_SKUS[r]) for r in DELIST_RISK_SKUS}
 
 # ── SKU-LEVEL SEASONAL PROFILES ──────────────────────────────────
 # Replaces the uniform SEASONALITY with per-SKU monthly multipliers.
@@ -1137,10 +1116,8 @@ COVERAGE_KEYS = {
     "seed_config.TRADE_SPEND_PCT": {"owed": "U9", "why": "the price waterfall's trade rates"},
     "seed_config.ARCHETYPE_DISTRIBUTION": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
     "seed_config.ARCHETYPE_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
-    "seed_void_patterns.NEVER_SCATTER_MIN_STORES": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
-    "seed_void_patterns.NEVER_SCATTER_MAX_STORES": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
-    "seed_void_patterns.WENT_DARK_TARGET_RATE": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
-    "seed_void_patterns.WENT_DARK_MIN_PER_RETAILER": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
+    "seed_void_patterns.A714_VOID_RATE": {"key": "A7.14"},
+    "seed_void_patterns.A715_MIX": {"key": "A7.15"},
     "seed_void_patterns.WENT_DARK_MIN_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
     "seed_void_patterns.WENT_DARK_MAX_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
     "seed_void_patterns.MAX_RETAILER_REVENUE_DELETION": {"owed": "U9", "why": "the deletion guard; every run seed builds"},

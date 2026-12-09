@@ -531,9 +531,29 @@ def _platform_gates() -> list[Gate]:
             return Outcome(passed=True, statistic=rates[seed][tier])
         return check
 
+    import door_math
+    shares: dict = {}
+
+    def no_sales(t: int):
+        def check(seed: int) -> Outcome:  # A7.32, Door Math (a): one seed's share is recorded, never failed (17(a))
+            if seed not in shares:
+                with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
+                    with conn.cursor() as cur:
+                        shares[seed] = door_math.no_sales_share(cur)
+            return Outcome(passed=True, statistic=shares[seed][t])
+        return check
+
+    def gap_free(seed: int) -> Outcome:  # A7.33, Door Math (b): a count, hard at every seed
+        with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
+            with conn.cursor() as cur:
+                return Outcome(passed=door_math.longest_gap_free_run(cur) == 0)
+
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
-        Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())]
+        Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [
+        Gate(f"a732_no_sales_quarter_share[y{t + 1}]", "mean", no_sales(t), centre=c)
+        for t, c in enumerate(door_math.a732_centre())] + [
+        Gate("a733_longest_gap_free_run", "hard", gap_free, reads_truth=True)]
 
 
 def _repeat_gate() -> Gate:

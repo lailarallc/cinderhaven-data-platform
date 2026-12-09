@@ -1,8 +1,8 @@
 """U9 origin-R5: the store universe is A7.04's door plan, authorized at A7.26's per-door counts (database tier).
 
 Reads the harness's rebuilt world at run seed 0. The door plan and the counts are group 10's, read through the
-bundle; every comparison is exact. The void seeder's planted authorizations (the Kroger cluster, the scatter) sit
-on top of the plan: a banner's plan is its assortment, so a plant is a size outside it.
+bundle; every comparison is exact. Since R5 part 2 the void seeder authorizes nothing: its voids are pairs of the
+plan that never scan (tests/test_door_math.py).
 """
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def test_a_distributor_served_door_carries_a_distributor_and_no_retailer(cur):
 
 
 def test_authorized_skus_per_door_are_a726s_counts_at_each_year_end(cur):
-    """A banner door's plan is its banner's assortment; the void seeder's plants are sizes outside it."""
+    """A banner door's plan is its banner's assortment."""
     cur.execute("SELECT s.retailer_id, d.store_id, d.sku, d.authorized_date FROM raw.distribution_log d "
                 "JOIN raw.stores s USING (store_id)")
     per = {}
@@ -97,7 +97,7 @@ def test_a703s_velocity_is_the_measured_mean_per_live_door_sku_week(cur):
     """Door Math's measure (c), read as A7.03 registers it (owner, 2026-12-05): units over MEASURED live
     door-SKU-weeks, Costco out and the independents at A7.28's 0.60 on both sides, so the per-door mean of the
     measured doors. Door Math's own divisor, selling pairs, leaves out the zero weeks and reads higher. Before the
-    void re-plant the identity holds to the Poisson and week noise of a seed: within 2% a year."""
+    void re-plant, and after it (a never-stocked void has no rows), the identity holds to the Poisson and week noise of a seed: within 2% a year."""
     ident = B.constant("group10_floors", "scan_identity")()
     w = B.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")
     cur.execute("SELECT extract(year FROM sd.week_ending)::int, s.retailer_id IS NULL, sum(sd.units_sold), count(*) "

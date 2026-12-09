@@ -54,10 +54,11 @@ def test_risk_lists_hold_a209s_per_retailer_counts_and_are_disjoint_within_a_ret
         assert set(delist) | set(border) <= carried, f"{r}: a risk SKU the retailer does not carry"
 
 
-def test_no_risk_list_curates_a_planted_void_sku():
-    planted = set(c.VOID_CLUSTER_SKUS) | {k for _r, k, _d in c.VOID_NEVER_SCATTER_ASSIGNMENTS}
-    curated = {s for v in (*c.DELIST_RISK_SKUS.values(), *c.BORDERLINE_SKUS.values()) for s in v}
-    assert not planted & curated, f"planted void SKUs on a risk list: {sorted(planted & curated)}"
+def test_the_voids_avoid_exactly_each_retailers_risk_lists():
+    """U9 R5 part 2: the voids are drawn on the door plan, so the risk lists no longer avoid a fixed void list; the
+    void seeder avoids, at each retailer, the sizes that retailer's two lists curate."""
+    assert c.VOID_CURATED_SKUS == {r: set(c.DELIST_RISK_SKUS[r]) | set(c.BORDERLINE_SKUS[r])
+                                   for r in c.DELIST_RISK_SKUS}
 
 
 def test_copack_lead_and_minimum_run_are_a529s_by_the_sizes_a522_mode():

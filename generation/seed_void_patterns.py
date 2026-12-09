@@ -1,83 +1,60 @@
 """Seed void patterns for Void Finder (tool #5).
 
-Three patterns, mirroring how voids happen in the wild:
+U9 R5 part 2: A7.14's void rate (6% of authorized door-SKUs never stocked) in A7.15's mix (cluster 55 / scatter 30 /
+went-dark 15), every void inside A7.26's assortments: nothing is authorized here.
 
-1. NEVER-SCANNED CLUSTER — the "aha": a mid-2025 planogram reset at
-   one retailer+region authorized a product line's star items in
-   stores that didn't previously carry them, and the shelf set never
-   happened. Implemented as INSERTs into raw.distribution_log for
-   (sku, store) pairs that were NOT previously authorized. No scan
-   rows exist for those pairs, so nothing is deleted and the locked
-   canonical revenue figures cannot move.
+1. NEVER-SCANNED CLUSTER -- the "aha": whole DC cells (a retailer's region, one size) whose shelf set never happened,
+   the Kroger Southeast cell first. No scan rows at all.
 
-1b. NEVER-SCANNED SCATTER — isolated new-item setup failures happen at
-   every banner, not just the cluster retailer. A handful of stores
-   (1-3 per non-cluster banner) were authorized for a healthy item and
-   the shelf set never happened. Same INSERT-only mechanism as the
-   cluster (no scans, no revenue movement), sized so each banner shows
-   a small nonzero never-scanned bar while the cluster stays dominant.
+1b. NEVER-SCANNED SCATTER -- isolated door-SKUs at every banner and among the independents, the same failure one
+   door at a time. No scan rows at all.
 
-2. WENT-DARK SCATTER — items that were selling and quietly stopped:
-   a deterministic sample of healthy (sku, store) pairs across all
-   retailers loses its scan rows after a cutoff week. Deletions are
-   guarded: the script aborts if any retailer loses more than 1% of
-   its trailing-52-week scan revenue (canonical tolerance is 2%).
+   Both are chosen by never_stocked(), which seed_scan_data calls before it writes: a never-stocked pair gets no rows,
+   no episodes and no weight in the velocity solve, so nothing is deleted for them.
+
+2. WENT-DARK SCATTER -- items that were selling and quietly stopped: A7.15's went-dark share, against the
+   never-stocked count, of healthy (sku, store) pairs loses its scan rows after a cutoff week. Deletions are guarded:
+   the script aborts if any retailer loses more than 1.5% of its trailing-52-week scan revenue.
 
 Also creates the voidfinder schema (copack pattern — survives raw
 reseeds) with deterministic broker-facing store addresses.
 
 Runs AFTER seed_scan_data. Deterministic: isolated RNG streams
-(seed=700 for went-dark, seed=710 for addresses); the cluster is
-rule-based (no randomness).
+(seed=700 for went-dark, 710 for addresses, 720 for the never-stocked pick).
 
 Usage:
     python generation/seed_void_patterns.py
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import psycopg2
 
-from seed_config import (
-    DATABASE_URL, VOID_CLUSTER_SKUS, VOID_CURATED_SKUS, VOID_NEVER_SCATTER_ASSIGNMENTS, WINDOW_END, init_rng,
-)
+from seed_config import DATABASE_URL, VOID_CURATED_SKUS, WINDOW_END, init_rng
 
-# ── FROZEN void-pattern constants (cinderhaven-data-v2 addendum) ──
+# ── void-pattern constants ──
 VOID_SEED = 700
 ADDRESS_SEED = 710
+NEVER_SCATTER_SEED = 720
 
-# Never-scanned cluster: the botched mod reset.
+# U9 R5 part 2: the voids are planted INSIDE A7.26's assortments, at A7.14's void rate and A7.15's mix.
+# A never-stocked pair (cluster or scatter) is an authorized door-SKU whose shelf set never happened: it has no scan
+# rows at all, so seed_scan_data asks never_stocked() for the set before it writes, and the pair has no episodes and
+# no place in the velocity solve. Went-dark pairs scanned, then stopped: their rows after a cutoff are deleted here,
+# under the unchanged guard.
+A714_VOID_RATE = 0.06                                      # A7.14: void rate (authorized, never stocked), door-SKUs
+A715_MIX = {"cluster": 55, "scatter": 30, "went_dark": 15}  # A7.15: void pattern mix
+
+# The cluster's story cell: a DC's stores, the poorly-managed brand's distribution-execution failure. Whole
+# (retailer, region, SKU) cells, this one first, are taken while they bring the cluster nearer its share.
 CLUSTER_RETAILER = "RET-KROGER"
 CLUSTER_REGION = "Southeast"
-CLUSTER_SKUS = VOID_CLUSTER_SKUS
-MOD_RESET_AUTH_DATE = date(2025, 6, 30)
 
-# Never-scanned SCATTER — isolated new-item setup failures at the five
-# non-cluster banners. One healthy, uncurated item per banner (Dried
-# Goods / Snack Bites lines — no other tool curates their velocity, and
-# each scans at every banner so the void gets clean tier+region
-# comparables). Authorized in a recent reset with no scan rows, so each
-# banner shows a small nonzero never-scanned bar while the Kroger-SE
-# cluster stays the dominant story. INSERT-only: canonical revenue can't
-# move. Recent auth dates keep void_weeks (hence dollars) small.
-NEVER_SCATTER_SEED = 720
-NEVER_SCATTER_MIN_STORES = 1
-NEVER_SCATTER_MAX_STORES = 3
-NEVER_SCATTER_ASSIGNMENTS = VOID_NEVER_SCATTER_ASSIGNMENTS
-
-# Went-dark scatter — realistic background voids at every banner. Real
-# CPG brands carry ~1-3% of item-store combos dark at any time, skewed
-# but never zero. We sample a share of each retailer's currently-
-# scanning pairs (with a floor so the small banners still show), so all
-# six retailers and all five regions carry nonzero background voids
-# while the Kroger-SE never-scanned cluster stays the dominant story.
-WENT_DARK_TARGET_RATE = 0.022      # ~2.2% of each retailer's live pairs
-WENT_DARK_MIN_PER_RETAILER = 12    # floor so small banners aren't ~zero
+# Went-dark scatter: scanned, then stopped, still authorized. The count is A7.15's went-dark share against the
+# never-stocked count; each retailer takes its share of the live pairs.
 WENT_DARK_MIN_WEEKS = 6            # dark at least this many weeks by WINDOW_END
 WENT_DARK_MAX_WEEKS = 40           # varied staleness
-# Never touch SKUs whose velocity patterns other tools curate.
-CURATED_SKUS = VOID_CURATED_SKUS
 
 # Deletion guard: abort if any retailer loses more than this share of
 # its trailing-52-week scan revenue (locked canonical tolerance is 2%).
@@ -114,100 +91,71 @@ _STREETS = [
 ]
 
 
-def seed_cluster(cur) -> int:
-    """Authorize the cluster SKUs across every cluster store that
-    doesn't already carry them. Returns pairs inserted."""
-    cur.execute(
-        "SELECT store_id FROM raw.stores WHERE retailer_id = %s AND region = %s "
-        "ORDER BY store_id",
-        (CLUSTER_RETAILER, CLUSTER_REGION),
-    )
-    cluster_stores = [r[0] for r in cur.fetchall()]
+def never_stocked(pairs, stores) -> dict:
+    """The never-stocked voids, {(sku, store_id): "cluster" | "scatter"}: A7.14's void rate of the authorized
+    door-SKUs, split by A7.15's cluster and scatter shares.
 
-    inserted_pairs = []
-    for sku in CLUSTER_SKUS:
-        cur.execute(
-            "SELECT store_id FROM raw.distribution_log WHERE sku = %s",
-            (sku,),
-        )
-        already = {r[0] for r in cur.fetchall()}
-        for store_id in cluster_stores:
-            if store_id in already:
-                continue
-            cur.execute(
-                "INSERT INTO raw.distribution_log "
-                "(sku, store_id, authorized_date, deauthorized_date) "
-                "VALUES (%s, %s, %s, NULL)",
-                (sku, store_id, MOD_RESET_AUTH_DATE),
-            )
-            inserted_pairs.append((sku, store_id))
-
-    # Defensive: a reseeded scan table generated after these auths could
-    # carry scans for the NEWLY-authorized pairs — the mod reset means
-    # their shelf set never happened, so those rows must not exist. Only
-    # the inserted pairs are cleared; pre-existing pairs that already
-    # carried a cluster SKU keep scanning, so we never manufacture
-    # spurious went-dark voids at the cluster retailer.
-    for sku, store_id in inserted_pairs:
-        cur.execute(
-            "DELETE FROM raw.scan_data WHERE sku = %s AND store_id = %s "
-            "AND week_ending >= %s",
-            (sku, store_id, MOD_RESET_AUTH_DATE),
-        )
-    return len(inserted_pairs)
-
-
-def seed_never_scanned_scatter(cur) -> int:
-    """Authorize a small, unclustered set of never-scanned voids across
-    the five non-cluster banners. One healthy uncurated item per banner,
-    1-3 stores that don't already carry it, authorized recently with no
-    scans. Returns pairs inserted. INSERT-only, like the cluster: no scan
-    rows exist for these pairs, so locked canonical revenue cannot move."""
+    `pairs` is every authorized (sku, store_id, first authorized date); `stores` maps store_id to (retailer_id,
+    region, state). A void is planted on the reset that authorized it, so the rate holds in every year's cohort, the pairs
+    first authorized that year, and so in every year's population (A7.32 reads the rate year by year). In each
+    cohort the cluster is whole (retailer, state, SKU) cells, every door of a DC's stores that reset (a DC serves
+    a state's doors): the story cells (CLUSTER_RETAILER's states in CLUSTER_REGION) first, in a drawn order, then the other banner cells, largest first,
+    each taken while it brings the cluster nearer its share and leaves the cohort inside its void count. The scatter is isolated
+    door-SKUs drawn from the cohort's rest, so the two together are the cohort's void count to the pair. A SKU a
+    retailer's risk lists curate is never voided there (VOID_CURATED_SKUS)."""
     rng = init_rng(seed=NEVER_SCATTER_SEED)
-    inserted_pairs = []
-    for retailer_id, sku, auth_date in NEVER_SCATTER_ASSIGNMENTS:
-        cur.execute(
-            "SELECT store_id FROM raw.distribution_log WHERE sku = %s",
-            (sku,),
-        )
-        already = {r[0] for r in cur.fetchall()}
-        cur.execute(
-            "SELECT store_id FROM raw.stores WHERE retailer_id = %s ORDER BY store_id",
-            (retailer_id,),
-        )
-        candidates = [r[0] for r in cur.fetchall() if r[0] not in already]
-        if not candidates:
-            continue
-        k = min(
-            rng.randint(NEVER_SCATTER_MIN_STORES, NEVER_SCATTER_MAX_STORES),
-            len(candidates),
-        )
-        for store_id in rng.sample(candidates, k):
-            cur.execute(
-                "INSERT INTO raw.distribution_log "
-                "(sku, store_id, authorized_date, deauthorized_date) "
-                "VALUES (%s, %s, %s, NULL)",
-                (sku, store_id, auth_date),
-            )
-            inserted_pairs.append((sku, store_id, auth_date))
+    never = A715_MIX["cluster"] + A715_MIX["scatter"]
 
-    # Defensive (mirrors the cluster): a scan table regenerated after
-    # these auths must not carry scans for the never-scanned pairs.
-    for sku, store_id, auth_date in inserted_pairs:
-        cur.execute(
-            "DELETE FROM raw.scan_data WHERE sku = %s AND store_id = %s "
-            "AND week_ending >= %s",
-            (sku, store_id, auth_date),
-        )
-    return len(inserted_pairs)
+    def eligible(sku, store):
+        return sku not in VOID_CURATED_SKUS.get(stores[store][0], ())
+
+    cohorts: dict = {}
+    for sku, store, first in sorted(set(pairs)):
+        cohorts.setdefault(first.year, []).append((sku, store))
+    out = {}
+    for year, members in sorted(cohorts.items()):
+        total = round(A714_VOID_RATE * len(members))
+        target = total * A715_MIX["cluster"] / never
+        cells: dict = {}
+        for sku, store in members:
+            rid, region, state = stores[store]
+            if rid is not None and eligible(sku, store):
+                cells.setdefault((rid, region, state, sku), []).append(store)
+        keys = sorted(cells)
+        story = [k for k in keys if k[:2] == (CLUSTER_RETAILER, CLUSTER_REGION)]
+        rest = [k for k in keys if k[:2] != (CLUSTER_RETAILER, CLUSTER_REGION)]
+        taken = 0
+        rest = sorted(rng.sample(rest, len(rest)), key=lambda k: -len(cells[k]))   # largest first: small ones top up
+        for k in rng.sample(story, len(story)) + rest:
+            n = len(cells[k])
+            if taken + n <= total and abs(taken + n - target) < abs(taken - target):
+                for store in cells[k]:
+                    out[(k[3], store)] = "cluster"
+                taken += n
+        pool = [p for p in members if p not in out and eligible(*p)]
+        for p in rng.sample(pool, total - taken):
+            out[p] = "scatter"
+    return out
 
 
-def pick_went_dark_pairs(cur):
-    """Deterministic, retailer-stratified sample of healthy, currently-
-    scanning pairs. Each retailer contributes a share of its own live
-    pairs (with a floor), so background voids scatter across all six
-    banners and all five regions instead of piling onto one. The
-    Kroger-SE cluster cell is reserved for the never-scanned story."""
+def went_dark_count(n_never_stocked: int) -> int:
+    """A7.15's went-dark share, against the never-stocked count A7.14's void rate fixes."""
+    return round(n_never_stocked * A715_MIX["went_dark"] / (A715_MIX["cluster"] + A715_MIX["scatter"]))
+
+
+def authorized_pairs(cur):
+    """Every authorized (sku, store_id, first authorized date), and each store's (retailer_id, region, state):
+    never_stocked()'s inputs."""
+    cur.execute("SELECT sku, store_id, min(authorized_date) FROM raw.distribution_log GROUP BY 1, 2")
+    pairs = cur.fetchall()
+    cur.execute("SELECT store_id, retailer_id, region, state FROM raw.stores")
+    return pairs, {s: (r, g, st) for s, r, g, st in cur.fetchall()}
+
+
+def pick_went_dark_pairs(cur, k_total: int):
+    """Deterministic, retailer-stratified sample of k_total healthy, currently-scanning pairs: each retailer takes its
+    share of the live pairs (largest remainder), so background voids scatter across the banners. The distributor-
+    served independents are left out: the guard is a retailer's."""
     rng = init_rng(seed=VOID_SEED)
     recent_cutoff = WINDOW_END - timedelta(weeks=4)
     cur.execute(
@@ -216,17 +164,21 @@ def pick_went_dark_pairs(cur):
         FROM raw.scan_data sd
         JOIN raw.stores s ON s.store_id = sd.store_id
         WHERE sd.week_ending >= %s AND sd.units_sold > 0 AND s.retailer_id IS NOT NULL
-          AND NOT (s.retailer_id = %s AND s.region = %s)
         GROUP BY s.retailer_id, sd.sku, sd.store_id
         ORDER BY s.retailer_id, sd.sku, sd.store_id
         """,
-        (recent_cutoff, CLUSTER_RETAILER, CLUSTER_REGION),
+        (recent_cutoff,),
     )
     by_retailer: dict[str, list] = {}
     for retailer_id, sku, store_id in cur.fetchall():
-        if sku in CURATED_SKUS:
+        if sku in VOID_CURATED_SKUS.get(retailer_id, ()):
             continue
         by_retailer.setdefault(retailer_id, []).append((sku, store_id))
+    live = sum(len(v) for v in by_retailer.values())
+    quota = {r: k_total * len(v) / live for r, v in by_retailer.items()}
+    share = {r: int(q) for r, q in quota.items()}
+    for r in sorted(quota, key=lambda r: (-(quota[r] - share[r]), r))[:k_total - sum(share.values())]:
+        share[r] += 1
 
     # U9 R5 (every run seed builds): a pair's cutoff is drawn when it is considered, and the pair is taken only while
     # its retailer's trailing-52w deletions stay inside WENT_DARK_REVENUE_BUDGET, below the guard's limit. The
@@ -246,24 +198,33 @@ def pick_went_dark_pairs(cur):
     for sku, store_id, week, dollars in cur.fetchall():
         weeks.setdefault((sku, store_id), []).append((week, float(dollars)))
 
-    cutoffs = {}
+    # A retailer whose budget runs out before its share passes the rest of its share on: the others, those with the
+    # most live pairs first, take it inside their own budgets, so the count is A7.15's wherever the budgets allow.
+    cutoffs, spent, order = {}, {}, {}
     for retailer_id, candidates in sorted(by_retailer.items()):
-        k = max(
-            WENT_DARK_MIN_PER_RETAILER,
-            round(len(candidates) * WENT_DARK_TARGET_RATE),
-        )
+        order[retailer_id] = iter(rng.sample(candidates, len(candidates)))
+        spent[retailer_id] = 0.0
+
+    def take(retailer_id, k):
         budget = WENT_DARK_REVENUE_BUDGET * trailing.get(retailer_id, 0.0)
-        spent, taken = 0.0, 0
-        for pair in rng.sample(candidates, len(candidates)):
-            if taken == k:
+        taken = 0
+        while taken < k:
+            pair = next(order[retailer_id], None)
+            if pair is None:
                 break
             cutoff = WINDOW_END - timedelta(weeks=rng.randint(WENT_DARK_MIN_WEEKS, WENT_DARK_MAX_WEEKS))
             cost = sum(d for w, d in weeks.get(pair, ()) if w > cutoff)
-            if spent + cost > budget:
+            if spent[retailer_id] + cost > budget:
                 continue
             cutoffs[pair] = cutoff
-            spent += cost
+            spent[retailer_id] += cost
             taken += 1
+        return taken
+
+    left = sum(share[r] - take(r, share[r]) for r in sorted(by_retailer))
+    for retailer_id in sorted(by_retailer, key=lambda r: (-len(by_retailer[r]), r)):
+        if left:
+            left -= take(retailer_id, left)
     return cutoffs
 
 
@@ -366,21 +327,17 @@ def main():
     conn.autocommit = False
     cur = conn.cursor()
 
-    print("Seeding never-scanned cluster "
-          f"({CLUSTER_RETAILER} × {CLUSTER_REGION} × {len(CLUSTER_SKUS)} SKUs)...")
-    inserted = seed_cluster(cur)
-    print(f"  cluster authorizations inserted: {inserted}")
-
-    print("Seeding never-scanned scatter "
-          f"({len(NEVER_SCATTER_ASSIGNMENTS)} non-cluster banners)...")
-    scattered = seed_never_scanned_scatter(cur)
-    print(f"  never-scanned scatter authorizations inserted: {scattered}")
+    pairs, stores = authorized_pairs(cur)
+    never = never_stocked(pairs, stores)
+    kinds = {k: sum(1 for v in never.values() if v == k) for k in ("cluster", "scatter")}
+    print(f"Never-stocked voids (no scan rows, planted by seed_scan_data): {len(never):,} of {len(pairs):,} "
+          f"authorized door-SKUs, cluster {kinds['cluster']:,}, scatter {kinds['scatter']:,}")
 
     print("Seeding went-dark scatter (retailer-stratified)...")
-    cutoffs = pick_went_dark_pairs(cur)
+    cutoffs = pick_went_dark_pairs(cur, went_dark_count(len(never)))
     deleted = apply_went_dark(cur, cutoffs)
     check_deletion_guard(cur, deleted)
-    print(f"  pairs darkened: {len(cutoffs)}")
+    print(f"  pairs darkened: {len(cutoffs)} (A7.15's share: {went_dark_count(len(never))})")
 
     print("Seeding voidfinder.store_addresses...")
     addr = seed_addresses(cur)
