@@ -174,20 +174,15 @@
   "unit": "U10",
   "why": "U10 writes catalogue exits"
  },
- "tests/acceptance/test_pre_registered_gates.py::test_test_a_passes_on_the_replayed_trial": {
-  "shows": "but only 0 hold one product at 3+ sizes",
-  "unit": "U9",
-  "why": "U9 writes the pack ladder: R1 step 2 wrote the size columns; the third rung is the club pack, which step 3 writes"
- },
  "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": {
   "shows": "bottom quartile's share:",
   "unit": "U10",
   "why": "the bottom quartile under A2.11's target closes with R3's dispersion in U10 (plan U9, gates this unit does not close)"
  },
  "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": {
-  "shows": "awaiting: U9:",
+  "shows": "awaiting: U10:",
   "unit": "U10",
-  "why": "inputs owed by U9 and U10; U10 lands last"
+  "why": "inputs owed by U10 (U9's paid in R1 steps 2 and 3b)"
  },
  "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": {
   "shows": "unledgered, by invariant: 10:",

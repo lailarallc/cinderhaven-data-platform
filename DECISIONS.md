@@ -1400,9 +1400,10 @@ This preserves the history of why something is the way it is.
   signature lapses.
 - **The drop guard now sees a populated truth** in every built world. `test_every_populated_generated_table_refuses...`
   expects the truth line as well. Production's rebuild (U12) already dispatches with force_recreate.
-- **A5.37's re-key of orders is U13's, not R1's (engineering call, reversible).** A5.37's lines and cases per PO
+- **A5.37's re-key of orders is U10's, on U13's PO counts, not R1's (engineering call, reversible).** A5.37's lines and cases per PO
   (Walmart 8 x 40 cases) would multiply units per PO about ten to fifteen times. PO counts come from
   `RETAILER_VOLUME_WEIGHT` and a weekly gauss(50, 10), owed to U13 (volume on group 9's split). Re-keying lines and
-  cases without re-deriving the PO count from revenue would move revenue by an order of magnitude. A5.37 lands with
-  U13's volume, where the PO count is revenue / (lines x cases x price). Until then pallets read about one per shipment
+  cases without re-deriving the PO count from revenue would move revenue by an order of magnitude. A5.37 lands in
+  U10 (origin-R6, the PO lifecycle A5.37 drives), on U13's volume, where the PO count is revenue / (lines x cases x
+  price). Recorded in U10's Dependencies (spec `5181a87`). Until then pallets read about one per shipment
   (step 2's finding).

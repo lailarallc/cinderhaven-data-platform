@@ -235,9 +235,10 @@ def _copack_rule(sku: str) -> tuple:
     return _COPACK_LINE_RULES[code]
 
 
-# (sku, line_id, lead_time_weeks, min_run_cases, notes), catalog order
+# (sku, line_id, lead_time_weeks, min_run_cases, notes), catalog order; the club packs last (U9 R1 step 3b: every
+# product_master SKU has a production config, and a club pack runs on its recipe's line)
 COPACK_SKU_PRODUCTION_CONFIG = [(p["sku"], *_copack_rule(p["sku"]), _COPACK_NOTES.get(p["sku"]))
-                                for p in ALL_SKUS]
+                                for p in ALL_SKUS + CLUB_SKUS]
 
 # Booked runs as of 2025-11-01; the 2026-02-07 cluster lands after those SKUs stock out.
 # (run_id, sku, line_id, scheduled_week, quantity_cases, status)

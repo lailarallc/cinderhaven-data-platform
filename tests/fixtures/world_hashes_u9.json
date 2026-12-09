@@ -1,5 +1,5 @@
 {
- "platform": "d7b9592+R1.3a",
+ "platform": "2d2a2f9+R1.3b",
  "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
@@ -20,8 +20,8 @@
    "rows": 20
   },
   "copack.sku_production_config": {
-   "hash": "a3d98a0cb8c495f096ea4f717be990ba",
-   "rows": 39
+   "hash": "7f419344c99cb9775fa86702c39c9f49",
+   "rows": 41
   },
   "costing.dim_inventory_lots": {
    "hash": "e187204ce0d7f5a9352dbf81de50dcf0",
@@ -144,12 +144,12 @@
    "rows": 319
   },
   "raw.product_master": {
-   "hash": "be8e092dcbf686464fdfa419bf94b678",
-   "rows": 39
+   "hash": "8bb9c28569ad3fea36058aab6c1c75bc",
+   "rows": 41
   },
   "raw.product_master_history": {
-   "hash": "c4e9ca2fc8cc9705c51f505c73d6ed9f",
-   "rows": 1482
+   "hash": "4114acc7ba5bb1733b168627a0b4847a",
+   "rows": 1504
   },
   "raw.promotions": {
    "hash": "bdd75783a5bbbc8d1b27016ff50622c1",

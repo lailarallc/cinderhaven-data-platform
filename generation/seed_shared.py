@@ -120,10 +120,12 @@ def seed_sku_costs(cur, rng):
         "trade_spend_pct_unfi", "trade_spend_pct_kehe", "trade_spend_pct_dtc",
     ]
     rows = []
-    for p in ALL_SKUS:
+    for p in ALL_SKUS + CLUB_SKUS:
         msrp = p["msrp"]
         cogs = p["cogs_per_unit"]
-        landed = round(cogs * rng.uniform(1.10, 1.25), 2)
+        # a club pack (U9 R1 step 3b) draws nothing, so the shared stream holds: the band's midpoint, interim with
+        # _RECIPE_BASE's costs until the costing loose ends set them
+        landed = round(cogs * (rng.uniform(1.10, 1.25) if p["pack_format"] == "each" else 1.175), 2)
         base_wholesale = round(msrp * 0.52, 2)
         rows.append((
             p["sku"], cogs, landed, base_wholesale,
