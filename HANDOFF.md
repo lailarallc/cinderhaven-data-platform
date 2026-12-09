@@ -9,6 +9,28 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-08 19:54
+
+**Started from:** HANDOFF 2026-12-08 (evening): R1 step 1 merged; step 2 needed A2.21/A2.23 as data and a re-vendor.
+
+**Did:** Spec `1fc576a` exports `case_spec`/`pallet` (re-vendored, platform `3cf4659`). R1 step 2 (`6378933`):
+product_master weights, dims and five size columns from A2.20-A2.23; pallets per shipment from A2.07. Step 3a
+(`7a087b1`): check digits at A2.14's 2% on their own stream, `truth.defect_ledger` writer. Step 3b (`ee50982`): two
+club packs listed from 2025-04-01, not sold or costed; Test A passes. Spec `5181a87`: A5.37's order re-key recorded
+in U10's Dependencies (on U13's PO counts).
+
+**State:** Platform main `73424ff`; fast tier 783 passed, database tier 193 passed, 43 expected-red, 0 failed. Seed 0
+recorded at step 3b. Pallets read ~1 per shipment until U10 writes A5.37's PO sizes. `_RECIPE_BASE` prices interim.
+Worktree `cinderhaven-data-platform-u9-cat` on branch `wrap-2026-12-08`; spec worktree `-carton` on `u9-dims-export`
+(at spec main).
+
+**Next:** R1 step 3c: re-derive the SKU-keyed lists step 1 re-keyed by hand (archetypes on A2.09's shares;
+delist-risk and borderline at A2.09's per-retailer counts; copack schedule and stock from A5.22/A5.29, stock covers -S
+only today). Then 3d: re-stream 42/400/700 and seed_shared's rng. Then R5, R2 (replaces `_RECIPE_BASE`), costing loose
+ends.
+
+---
+
 ## 2026-12-08 (night): R1 steps 3a and 3b merged — check digits, defect ledger, club packs; Test A green
 
 **Did:**

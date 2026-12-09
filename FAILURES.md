@@ -691,3 +691,32 @@ outputs.json and it refused.
 **Tags:** check_anchors, outputs cache, vendor_realism, re-vendor, race
 
 ---
+
+### 2026-12-08 — Gave the unsold club packs cost rows; costing priced them two years early and moved every SKU
+
+**Attempted:** R1 step 3b wrote `raw.sku_costs` rows for the two club packs so the parity check ("every catalogue
+SKU costed") would pass.
+
+**Why it didn't work:** Costing costs every SKU in `product_master JOIN sku_costs` over the whole window. The packs got
+37 months of cost rows from 2023-01, two years before they exist (2025-04-01), with no runs, so the dollar identity
+raised "never billed". Their zero volume also entered the freight-class and volume medians, so every other SKU's cost
+moved (supplier invoice hash changed).
+
+**What we tried instead:** No `sku_costs` row until the packs sell (U10). The parity query reads A2.01's sellable
+sizes (`pack_format = 'each'`), which is what its register row says. Costing returned to step 3a's hashes exactly.
+
+**Status:** Resolved. Rule: a SKU enters costing when it has volume; a catalogue row alone is not volume.
+
+### 2026-12-08 — A `;`-chained commit failed and the rest of the chain ran anyway
+
+**Attempted:** One shell line: commit (spec plan note), `&&` push, then `;` delete the branch and switch.
+
+**Why it didn't work:** The commit was refused by the spec's `no-crlf` hook, because Python's `open(p, "w")` on
+Windows writes CRLF. The `;` steps still ran: the push was a no-op (HEAD had not moved) and the branch was deleted
+with the change still staged. Nothing bad reached the remote, but only by luck.
+
+**What we tried instead:** Rewrote the file with LF bytes, recommitted on a fresh branch, pushed, and cleaned up in a
+separate command after checking the push.
+
+**Status:** Resolved. Rules: write files with an explicit `newline`; never put a branch delete after `;` behind a
+commit or push — check the result first.
