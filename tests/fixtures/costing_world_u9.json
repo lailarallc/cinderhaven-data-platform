@@ -1,5 +1,5 @@
 {
- "recorded_at": "4fe6594+R1.3b (U9 R1 step 3b, club packs costed), run seed 0, spec bundle 1fc576a",
+ "recorded_at": "09e0789+R1.3b (U9 R1 step 3b, club packs listed, not costed), run seed 0, spec bundle 1fc576a",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,15 +19,15 @@
   "invoice_amount"
  ],
  "rows": 411,
- "hash": "9d55fbbb66afc9b7f24b086888fc23f4",
+ "hash": "632f9a5476ee53e920383ce2d9e3fb64",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 7,
    "hash": "56215f1c197ecb089ae99863542aade0"
   },
   "costing.fct_product_costs": {
-   "rows": 1517,
-   "hash": "9ff45125d7ec2c0e5b4b7b840f887cc7"
+   "rows": 1443,
+   "hash": "04b144a8d463a350b5f08eaebd07090c"
   },
   "costing.fct_production_runs": {
    "rows": 411,
@@ -43,7 +43,7 @@
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "cb466f8dd89303a498f24348b14ef6be"
+   "hash": "a1af3e4c6a2f01acc9231005923d8510"
   },
   "costing.fct_lot_shipments": {
    "rows": 271503,

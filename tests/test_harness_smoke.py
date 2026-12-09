@@ -393,6 +393,7 @@ U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "cos
             # retailer_shipments (A2.07 pallets), and costing's product costs and inventory snapshot, which read them.
             # R1 step 3a re-streams DEFECT_SEED (the check-digit plant has its own stream): product_master's missing
             # fields and quality scores move, and with them disputes, evidence, chargebacks and costing's two tables.
+            # R1 step 3b adds the two club packs: product_master, copack config and history gain their rows.
             "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config",
             "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
             "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",

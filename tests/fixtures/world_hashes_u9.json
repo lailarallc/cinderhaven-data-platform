@@ -1,5 +1,5 @@
 {
- "platform": "4fe6594+R1.3b",
+ "platform": "09e0789+R1.3b",
  "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
@@ -32,7 +32,7 @@
    "rows": 7
   },
   "costing.fct_inventory_snapshot": {
-   "hash": "cb466f8dd89303a498f24348b14ef6be",
+   "hash": "a1af3e4c6a2f01acc9231005923d8510",
    "rows": 6123
   },
   "costing.fct_lot_balances": {
@@ -44,15 +44,15 @@
    "rows": 271503
   },
   "costing.fct_product_costs": {
-   "hash": "9ff45125d7ec2c0e5b4b7b840f887cc7",
-   "rows": 1517
+   "hash": "04b144a8d463a350b5f08eaebd07090c",
+   "rows": 1443
   },
   "costing.fct_production_runs": {
    "hash": "bd418b60ccbcd3d7cf84c577690d3058",
    "rows": 411
   },
   "costing.fct_supplier_invoices": {
-   "hash": "3384e306d7ae51ff8bec33987905d8c4",
+   "hash": "35a44df527a368613c2a1fdfc1333a5e",
    "rows": 411
   },
   "raw.amazon_3p_listings": {
@@ -260,8 +260,8 @@
    "rows": 18391
   },
   "raw.sku_costs": {
-   "hash": "7e8db4e2255f8a1c6c7d109abcb71a0b",
-   "rows": 41
+   "hash": "329724e47302b38b7b8f90680e7d7076",
+   "rows": 39
   },
   "raw.sku_distributors": {
    "hash": "c576619558c69660db296aa93132f7ac",
