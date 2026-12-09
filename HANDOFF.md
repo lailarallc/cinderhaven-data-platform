@@ -9,6 +9,34 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-08 (night): R1 steps 3a and 3b merged — check digits, defect ledger, club packs; Test A green
+
+**Did:**
+- Platform `7a087b1` (3a): check digits at A2.14's 2% on their own stream (`CHECK_DIGIT_SEED` 350); k = 1 of 39
+  (was 12). `truth.defect_ledger` has its writer: one row per wrong check digit and per NULL field. Test: the planted
+  set equals the failing set. DEFECT_SEED re-streamed; 11 tables move (disputes 4,925 -> 5,904 via quality scores).
+  The drop guard now sees a populated truth, which is correct, and its test expects it.
+- Platform `ee50982` (3b): the two club packs are in product_master from 2025-04-01 (`available_from`, A7.26's
+  Q2 y3), with GTINs, history and copack config. They are not sold or costed until U10. Test A passes and is off the
+  expected-red list; U9's line is off the gates' OWED list.
+- Spec `5181a87`: U10's Dependencies records that A5.37's lines and cases per PO land in U10 on U13's PO counts. R1
+  did not re-key orders, because on today's PO count units per PO would grow ten to fifteen times.
+
+**Gate (3b):** fast tier 783 passed; database tier 193 passed, 43 expected-red, 0 failed.
+
+**Learned:** Python's `open(p, "w")` on Windows writes CRLF; the spec's `no-crlf` hook refuses it. Write with
+`newline="
+"` (or `""` to keep a file's own endings).
+
+**Next (R1 step 3, the rest):**
+1. 3c: re-derive the SKU-keyed lists step 1 re-keyed by hand: archetypes on A2.09's shares, delist-risk and
+   borderline at A2.09's per-retailer counts, copack schedule and stock from A5.22 / A5.29 (stock covers -S only today).
+2. 3d: re-stream 42 / 400 / 700 and seed_shared's rng, so a catalogue change stops moving stores, deduction codes and
+   EDI requirements.
+3. Then R5, R2 and the costing loose ends; `_RECIPE_BASE`'s interim prices and costs go with R2.
+
+---
+
 ## 2026-12-08 (late): R1 step 2 merged — spec weights, dims, sizes and pallets
 
 **Did:**
