@@ -1425,3 +1425,43 @@ This preserves the history of why something is the way it is.
   sizes: sauce 12 / 18 / 36 oz and snack 1.4 / 8.4 / 16.8 oz. It comes off the expected-red list. U9's line comes off
   the gates' OWED list (base_product_id and net content, paid in step 2). The "named until it lands" entry now shows
   "awaiting: U10:", its unit unchanged.
+
+### 2026-12-08 — R1 step 3c: the SKU-keyed lists are derived, not re-keyed
+
+- **Done (session, under the autonomy rule).** Step 1's hand re-key is gone from every list it touched except the void
+  sets, which R5's void re-plant owns.
+  - **Archetypes** are A2.09's shares on the 39 sellable sizes, in integers by A2.09's largest-remainder rule (group
+    10's one definition, read through the bundle): star 6, hidden gem 3, moderate 15, question 5, at-risk 4, fading 3,
+    wide-dead 3. The seven at-risk and fading sizes are the pinned trial's decliners, the sizes group 11 draws and
+    declines, mapped from trial id to size slot; the seeder refuses if their count differs from A2.09's. The other
+    five archetypes are drawn among the remaining 32 on their own stream (`ARCHETYPE_SEED` 360). Group 11's "gem" is
+    the platform's `hidden_gem`.
+  - **Delist-risk and borderline** keep each retailer's pre-U9 count (delist 4/3/4/3/4/3, borderline 2 each), inside
+    A2.09's 3-4 and 1-2 ("as today"). Members are drawn on their own stream (`RISK_SEED` 370) from the sellable sizes,
+    never the void cluster or a scatter SKU (the void seeder plants those as uncurated), and a retailer's two lists
+    are disjoint. 24 of 39 sizes are curated, so 15 remain for the went-dark scatter.
+  - **Copack config:** lead time and minimum run are A5.29's by the size's A5.22 mode (group 10's in-house or co-packed
+    recipe, now carried on each catalogue row as `mode`): in-house 3 weeks and 2,000 units, co-pack 8 weeks and 5,000
+    units, the run in whole cases of the size's pack. **Engineering call:** A5.29 gives 2-3 and 6-8 weeks; the longer
+    lead is the one a planner books against. The line stays the copack schema's contract (Line A shared).
+  - **Copack schedule:** a booked run makes every live size of its recipe (A5.29's run floor counts a recipe's sizes
+    together), each at its own minimum run. Runs of retired recipes go: 16 runs become 13 rows on 7 recipes. The weeks,
+    lines, the hero's late run and Line A's conflict week are the schedule's story and hold.
+  - **Copack stock** covers all 39 sizes (was the 20 -S sizes). `seed_copack` derives on-hand cases at generation
+    time: weeks of cover times the size's weekly demand in cases, from the retailer and distributor order lines in the
+    13 weeks to 2025-11-01, as `seed_costing` derives anything demand-dependent. Each recipe keeps its pre-U9 cover
+    (the forecast's story of what stocks out, and when), shared by its sizes, which run together. **Engineering call:**
+    a healthy SKU holds 16 weeks, past the forecast's 13-week horizon and A5.29's longest lead.
+  - **Seasonal profile and packaging** are a recipe's attributes; every size carries its base's. Step 1's re-key is
+    that derivation, and its comment now says so.
+- **Finding, routed to the costing loose ends (A5.30):** copack's one co-packer row ("single co-packer for all
+  Cinderhaven product lines") contradicts A5.22 (sauces and condiments in-house) and A5.30 (two co-packers). The table
+  is production-demand-forecast's contract; the costing layer's `dim_suppliers` takes A5.30's co-packers in this unit.
+- **Finding, routed to R5's void re-plant:** CHP-SB-001-S, a scatter SKU planted as "healthy and uncurated", is now an
+  at-risk decliner by the trial. R5 re-plants the scatter on the door plan.
+- **Seed 0 re-recorded in this commit** (`world_hashes_u9.json`, `costing_world_u9.json`). Against step 3b's fixture
+  ten tables move, all already in `U9_MOVED`: copack's three SKU tables; `raw.distribution_log` (9,012 -> 7,783) and
+  `raw.scan_data` (1,206,506 -> 1,021,073 rows), because A2.09's mix has fewer wide-distribution archetypes than step
+  1's re-key (6 stars against 14); `raw.price_history` and `raw.promotions`, drawn after distribution_log on
+  seed_shared's one rng (step 3d re-streams it); and costing's seven tables, which read scan and orders (supplier
+  invoices 411 -> 399). Scan volume restates again in R5, on A7.04's doors. dbt 540 pass.

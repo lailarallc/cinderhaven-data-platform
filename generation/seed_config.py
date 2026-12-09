@@ -20,6 +20,24 @@ SEED = 42
 WINDOW_START = date(2023, 1, 1)
 WINDOW_END = date(2026, 1, 2)
 
+# ── RUN SEED (plan U2) ────────────────────────────────────────────
+# Every stream on the generation path is built by init_rng, which shifts its
+# constant by RUN_SEED * RUN_SEED_STRIDE. Run seed 0 is today's world, stream
+# for stream. Any other run seed moves every stream, and a shift by one amount
+# keeps distinct constants distinct. The stride sits far above every stream
+# constant (all < 1000), so no two run seeds share a stream. Streams that
+# collide at run seed 0 collide at every run seed until U9 re-streams them.
+RUN_SEED_STRIDE = 1_000_000
+_run_seed = os.environ.get("CINDERHAVEN_RUN_SEED", "0")
+if not _run_seed.isdigit():
+    raise ValueError(f"CINDERHAVEN_RUN_SEED must be a whole number >= 0, got {_run_seed!r}")
+RUN_SEED = int(_run_seed)
+
+
+def init_rng(seed: int = SEED) -> random.Random:
+    """Create a seeded RNG for deterministic generation: the stream constant, shifted by the run seed."""
+    return random.Random(seed + RUN_SEED * RUN_SEED_STRIDE)
+
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
     f"host=localhost port=5432 dbname=cinderhaven user=postgres password={os.environ.get('POSTGRES_PASSWORD', '')}"
@@ -100,6 +118,7 @@ def _build_catalogue():
             "product_name": f"{name} {size}" + (" Club Pack" if c["club"] is not None else ""),
             "product_line": c["line"],
             "kind": c["kind"],
+            "mode": c["mode"],                    # A5.22: group 10's in-house ("in") or co-packed ("co") recipe
             "net_content_value": c["size"],
             "net_content_uom": c["uom"],
             "list_price": c["list_price"],
@@ -150,38 +169,12 @@ def _rekey_attr(d):
 # value changed (origin-R1 re-keys them in U9). Each path keeps its own
 # iteration order: these are read in the order written.
 
-# Map each retailer to 3-5 SKUs that will underperform at that retailer.
-# Different SKUs struggle at different retailers — realistic pattern.
-DELIST_RISK_SKUS = {
-    "RET-WALMART": ["CHP-SC-008", "CHP-PS-007", "CHP-AS-009", "CHP-SC-010"],
-    "RET-COSTCO": ["CHP-AS-003", "CHP-PS-006", "CHP-SC-005"],
-    "RET-WHOLEFOODS": ["CHP-PS-001", "CHP-AS-010", "CHP-SC-003", "CHP-AS-005"],
-    "RET-SPROUTS": ["CHP-AS-006", "CHP-PS-004", "CHP-SC-007"],
-    "RET-KROGER": ["CHP-SC-002", "CHP-PS-008", "CHP-AS-004", "CHP-SC-009"],
-    "RET-REGIONAL": ["CHP-PS-010", "CHP-AS-007", "CHP-SC-006"],
-}
-# R1 step 1 re-key (interim; step 3 re-derives)
-DELIST_RISK_SKUS = {r: _rekey_list(v) for r, v in DELIST_RISK_SKUS.items()}
-
-# 1-2 SKUs per retailer in the warning zone: above threshold but declining.
-# These started healthy and are losing velocity — early warning signal.
-BORDERLINE_SKUS = {
-    "RET-WALMART": ["CHP-AS-002", "CHP-SC-004"],
-    "RET-COSTCO": ["CHP-PS-009", "CHP-SC-007"],
-    "RET-WHOLEFOODS": ["CHP-SC-002", "CHP-AS-008"],
-    "RET-SPROUTS": ["CHP-SC-001", "CHP-PS-003"],
-    "RET-KROGER": ["CHP-AS-005", "CHP-SC-001"],
-    "RET-REGIONAL": ["CHP-PS-001", "CHP-SC-009"],
-}
-# R1 step 1 re-key (interim; step 3 re-derives)
-BORDERLINE_SKUS = {r: _rekey_list(v) for r, v in BORDERLINE_SKUS.items()}
-
 # The void seeder's never-scanned cluster (seed_void_patterns.py).
 # Artisan Sauces spring line extension — star SKUs, deliberately NOT
 # in any curated delist-risk/borderline list for this retailer, so
 # the Velocity Decision Tool's stories stay untouched.
 VOID_CLUSTER_SKUS = ["CHP-AS-001", "CHP-AS-002", "CHP-AS-006"]
-# R1 step 1 re-key (interim; step 3 re-derives)
+# R1 step 1 re-key (interim; R5's void re-plant re-derives the void sets on the door plan)
 VOID_CLUSTER_SKUS = _rekey_list(VOID_CLUSTER_SKUS)
 
 # The void seeder's never-scanned scatter: (retailer, sku, auth date).
@@ -192,9 +185,31 @@ VOID_NEVER_SCATTER_ASSIGNMENTS = [
     ("RET-SPROUTS",    "CHP-SB-006", date(2025, 11,  7)),
     ("RET-REGIONAL",   "CHP-DG-010", date(2025, 10, 24)),
 ]
-# R1 step 1 re-key (interim; step 3 re-derives)
+# R1 step 1 re-key (interim; R5's void re-plant)
 VOID_NEVER_SCATTER_ASSIGNMENTS = [(r, _rekey_one(k), d) for r, k, d in VOID_NEVER_SCATTER_ASSIGNMENTS
                                   if _rekey_one(k)]
+
+# U9 R1 step 3c: delist-risk and borderline at A2.09's per-retailer counts (3-4 and 1-2 a retailer, "as today": each
+# retailer keeps its pre-U9 count). Members are drawn on their own stream from the sellable sizes, never the void
+# cluster or a scatter SKU, which the void seeder plants as uncurated; a retailer's two lists are disjoint.
+RISK_SEED = 370
+DELIST_RISK_COUNT = {"RET-WALMART": 4, "RET-COSTCO": 3, "RET-WHOLEFOODS": 4, "RET-SPROUTS": 3, "RET-KROGER": 4,
+                     "RET-REGIONAL": 3}
+BORDERLINE_COUNT = {r: 2 for r in DELIST_RISK_COUNT}
+
+
+def _risk_lists():
+    rng = init_rng(RISK_SEED)
+    planted = set(VOID_CLUSTER_SKUS) | {k for _r, k, _d in VOID_NEVER_SCATTER_ASSIGNMENTS}
+    pool = [p["sku"] for p in ALL_SKUS if p["sku"] not in planted]
+    delist, border = {}, {}
+    for r, n in DELIST_RISK_COUNT.items():
+        picked = rng.sample(pool, n + BORDERLINE_COUNT[r])
+        delist[r], border[r] = picked[:n], picked[n:]
+    return delist, border
+
+
+DELIST_RISK_SKUS, BORDERLINE_SKUS = _risk_lists()
 
 # SKUs whose velocity other tools curate; the void seeder never darkens them.
 # Derived: the two risk lists flattened, plus the cluster.
@@ -208,37 +223,46 @@ VOID_CURATED_SKUS = ({s for skus in DELIST_RISK_SKUS.values() for s in skus}
 PRODUCT_MASTER_HISTORY_SKUS = sorted(p["sku"] for p in ALL_SKUS)
 
 # -- copack (plan U2; ported from production-demand-forecast's db/seed_copack.py) --
-# Values unchanged. Production config is derived from the catalog by line; the
-# schedule and on-hand inventory are calibrated literals, moved here verbatim.
-# (line_id, lead_time_weeks, min_run_cases) by product-line code; Specialty
-# Condiments 001-005 share Line A with the sauces, 006-010 run on Line B.
+# Production config and the schedule derive from the catalog (U9 R1 step 3c); stock derives from the generated
+# orders in seed_copack. The line by product-line code is the copack schema's contract; Specialty Condiments
+# 001-005 share Line A with the sauces, 006-010 run on Line B.
 _COPACK_LINE_RULES = {
-    "AS": ("LINE-A", 10, 500),
-    "SC-A": ("LINE-A", 8, 300),
-    "SC-B": ("LINE-B", 8, 300),
-    "DG": ("LINE-B", 10, 350),
-    "PS": ("LINE-B", 12, 400),
-    "SB": ("LINE-B", 8, 300),
+    "AS": "LINE-A",
+    "SC-A": "LINE-A",
+    "SC-B": "LINE-B",
+    "DG": "LINE-B",
+    "PS": "LINE-B",
+    "SB": "LINE-B",
 }
 _COPACK_NOTES = {
     "CHP-AS-001": "Top-selling sauce. February 2025 OOS event. Hero demo SKU.",
     "CHP-SC-001": "Shares Line A with Artisan Sauces. Conflict demo SKU.",
 }
-# R1 step 1 re-key (interim; step 3 re-derives)
+# The two story SKUs' notes go to the base's -S size, the size the schedule's checks name
 _COPACK_NOTES = {_rekey_one(k): v for k, v in _COPACK_NOTES.items() if _rekey_one(k)}
 
 
-def _copack_rule(sku: str) -> tuple:
+# U9 R1 step 3c: lead time and minimum run are A5.29's, by the size's A5.22 mode (group 10's in-house or co-packed
+# recipe): in-house 2-3 weeks and 2,000 units, co-pack 6-8 weeks and 5,000 units. The longer lead is the one a planner
+# books against; the run is in whole cases of the size's pack. The line stays the copack schema's contract.
+A529_LEAD_WEEKS = {"in": 3, "co": 8}
+A529_MIN_RUN_UNITS = {"in": 2000, "co": 5000}
+
+
+def _copack_rule(p: dict) -> tuple:
+    sku = p["sku"]
     code = sku[4:6]
     if code == "SC":
         code = "SC-A" if int(sku[7:10]) <= 5 else "SC-B"   # the base's number; sizes carry -S/-L/-C
-    return _COPACK_LINE_RULES[code]
+    line = _COPACK_LINE_RULES[code]
+    return line, A529_LEAD_WEEKS[p["mode"]], -(-A529_MIN_RUN_UNITS[p["mode"]] // p["case_pack_qty"])
 
 
 # (sku, line_id, lead_time_weeks, min_run_cases, notes), catalog order; the club packs last (U9 R1 step 3b: every
 # product_master SKU has a production config, and a club pack runs on its recipe's line)
-COPACK_SKU_PRODUCTION_CONFIG = [(p["sku"], *_copack_rule(p["sku"]), _COPACK_NOTES.get(p["sku"]))
+COPACK_SKU_PRODUCTION_CONFIG = [(p["sku"], *_copack_rule(p), _COPACK_NOTES.get(p["sku"]))
                                 for p in ALL_SKUS + CLUB_SKUS]
+_MIN_RUN_CASES = {sku: cases for sku, _l, _w, cases, _n in COPACK_SKU_PRODUCTION_CONFIG}
 
 # Booked runs as of 2025-11-01; the 2026-02-07 cluster lands after those SKUs stock out.
 # (run_id, sku, line_id, scheduled_week, quantity_cases, status)
@@ -261,70 +285,46 @@ COPACK_PRODUCTION_SCHEDULE = [
     ('RUN-015', 'CHP-PS-004', 'LINE-B', '2026-02-07', 400, 'booked'),
     ('RUN-016', 'CHP-DG-007', 'LINE-B', '2026-02-07', 350, 'booked'),
 ]
-# R1 step 1 re-key (interim; step 3 re-derives)
-COPACK_PRODUCTION_SCHEDULE = [(r, _rekey_one(k), *rest) for r, k, *rest in COPACK_PRODUCTION_SCHEDULE
-                              if _rekey_one(k)]
+# U9 R1 step 3c: a booked run makes every live size of its recipe (A5.29's run floor counts a recipe's sizes
+# together), one row a size at that size's minimum run; the runs of retired recipes go. The weeks, lines and the late
+# cluster are the schedule's own story (the hero's run lands after it stocks out, Line A's conflict week).
+COPACK_PRODUCTION_SCHEDULE = [
+    (f"RUN-{n:03d}", sku, line, week, _MIN_RUN_CASES[sku], status)
+    for n, (sku, line, week, status) in enumerate(
+        ((sku, line, week, status) for _r, base, line, week, _q, status in COPACK_PRODUCTION_SCHEDULE
+         for sku in SIZES_OF_BASE.get(base, [])), start=1)]
 
-# On-hand cases as of 2025-11-01, calibrated against the OOS-corrected forecast.
-COPACK_SKU_INVENTORY = [
-    # --- Artisan Sauces ---
-    ('CHP-AS-001', "2025-11-01", 1604, 'stocks out ~week 5'),
-    ('CHP-AS-002', "2025-11-01", 4916, 'healthy'),
-    ('CHP-AS-003', "2025-11-01", 278, 'stocks out ~week 11'),
-    ('CHP-AS-004', "2025-11-01", 333, 'stocks out ~week 7'),
-    ('CHP-AS-005', "2025-11-01", 1006, 'stocks out ~week 12'),
-    ('CHP-AS-006', "2025-11-01", 8865, 'stocks out ~week 10'),
-    ('CHP-AS-007', "2025-11-01", 479, 'stocks out ~week 8'),
-    ('CHP-AS-008', "2025-11-01", 190, 'healthy'),
-    ('CHP-AS-009', "2025-11-01", 1421, 'stocks out ~week 11'),
-    ('CHP-AS-010', "2025-11-01", 184, 'stocks out ~week 6'),
-    # --- Specialty Condiments ---
-    ('CHP-SC-001', "2025-11-01", 3290, 'stocks out ~week 8'),
-    ('CHP-SC-002', "2025-11-01", 488, 'stocks out ~week 10'),
-    ('CHP-SC-003', "2025-11-01", 388, 'healthy'),
-    ('CHP-SC-004', "2025-11-01", 1346, 'stocks out ~week 11'),
-    ('CHP-SC-005', "2025-11-01", 275, 'stocks out ~week 9'),
-    ('CHP-SC-006', "2025-11-01", 159, 'healthy'),
-    ('CHP-SC-007', "2025-11-01", 213, 'stocks out ~week 10'),
-    ('CHP-SC-008', "2025-11-01", 1037, 'stocks out ~week 5'),
-    ('CHP-SC-009', "2025-11-01", 1083, 'healthy'),
-    ('CHP-SC-010', "2025-11-01", 568, 'stocks out ~week 11'),
-    # --- Dried Goods ---
-    ('CHP-DG-001', "2025-11-01", 1972, 'healthy'),
-    ('CHP-DG-002', "2025-11-01", 1303, 'stocks out ~week 10'),
-    ('CHP-DG-003', "2025-11-01", 420, 'stocks out ~week 9'),
-    ('CHP-DG-004', "2025-11-01", 295, 'stocks out ~week 12'),
-    ('CHP-DG-005', "2025-11-01", 734, 'healthy'),
-    ('CHP-DG-006', "2025-11-01", 80, 'stocks out ~week 11'),
-    ('CHP-DG-007', "2025-11-01", 1637, 'stocks out ~week 4'),
-    ('CHP-DG-008', "2025-11-01", 812, 'healthy'),
-    ('CHP-DG-009', "2025-11-01", 248, 'stocks out ~week 10'),
-    ('CHP-DG-010', "2025-11-01", 889, 'stocks out ~week 7'),
-    # --- Pantry Staples ---
-    ('CHP-PS-001', "2025-11-01", 729, 'healthy'),
-    ('CHP-PS-002', "2025-11-01", 8580, 'stocks out ~week 10'),
-    ('CHP-PS-003', "2025-11-01", 687, 'stocks out ~week 12'),
-    ('CHP-PS-004', "2025-11-01", 550, 'stocks out ~week 6'),
-    ('CHP-PS-005', "2025-11-01", 422, 'healthy'),
-    ('CHP-PS-006', "2025-11-01", 244, 'stocks out ~week 11'),
-    ('CHP-PS-007', "2025-11-01", 879, 'healthy'),
-    ('CHP-PS-008', "2025-11-01", 276, 'stocks out ~week 12'),
-    ('CHP-PS-009', "2025-11-01", 4316, 'stocks out ~week 8'),
-    ('CHP-PS-010', "2025-11-01", 1248, 'healthy'),
-    # --- Snack Bites ---
-    ('CHP-SB-001', "2025-11-01", 3563, 'healthy'),
-    ('CHP-SB-002', "2025-11-01", 492, 'stocks out ~week 9'),
-    ('CHP-SB-003', "2025-11-01", 1635, 'stocks out ~week 10'),
-    ('CHP-SB-004', "2025-11-01", 98, 'stocks out ~week 6'),
-    ('CHP-SB-005', "2025-11-01", 533, 'healthy'),
-    ('CHP-SB-006', "2025-11-01", 2405, 'stocks out ~week 8'),
-    ('CHP-SB-007', "2025-11-01", 289, 'stocks out ~week 11'),
-    ('CHP-SB-008', "2025-11-01", 581, 'stocks out ~week 7'),
-    ('CHP-SB-009', "2025-11-01", 84, 'healthy'),
-    ('CHP-SB-010', "2025-11-01", 690, 'stocks out ~week 10'),
-]
-# R1 step 1 re-key (interim; step 3 re-derives)
-COPACK_SKU_INVENTORY = [(_rekey_one(k), *rest) for k, *rest in COPACK_SKU_INVENTORY if _rekey_one(k)]
+# U9 R1 step 3c: on-hand stock is weeks of cover times the size's own demand, so every live size has a row.
+# seed_copack derives the cases at generation time from the generated orders (the 13 weeks to the as-of date), as
+# seed_costing does for anything demand-dependent. Each recipe keeps its pre-U9 cover (the forecast's story of which
+# products stock out, and when), shared by its sizes, which run together; None is a healthy SKU, which holds
+# HEALTHY_COVER_WEEKS, past the forecast's 13-week horizon and A5.29's longest lead.
+COPACK_STOCK_AS_OF = date(2025, 11, 1)
+HEALTHY_COVER_WEEKS = 16
+_COVER_WEEKS_BY_BASE = {
+    "CHP-AS-001": 5,
+    "CHP-AS-002": None,
+    "CHP-AS-003": 11,
+    "CHP-AS-004": 7,
+    "CHP-AS-005": 12,
+    "CHP-AS-006": 10,
+    "CHP-SC-001": 8,
+    "CHP-SC-002": 10,
+    "CHP-SC-005": 9,
+    "CHP-SC-006": None,
+    "CHP-DG-001": None,
+    "CHP-DG-002": 10,
+    "CHP-DG-004": 12,
+    "CHP-PS-002": 10,
+    "CHP-PS-004": 6,
+    "CHP-PS-007": None,
+    "CHP-PS-009": 8,
+    "CHP-SB-001": None,
+    "CHP-SB-002": 9,
+    "CHP-SB-003": 10,
+}
+COPACK_COVER_WEEKS = {p["sku"]: (_COVER_WEEKS_BY_BASE[p["base_product_id"]] or HEALTHY_COVER_WEEKS)
+                      for p in ALL_SKUS}
 
 # -- Retailer store counts and volume tiers --
 
@@ -666,55 +666,34 @@ VAGUE_TEMPLATES = [
 # for the Spin Rate quadrant chart. NOT frozen — can be adjusted
 # without re-baselining portfolio financials.
 
-SKU_ARCHETYPES = {
-    # Stars: wide distribution + high velocity (upper-right quadrant)
-    "CHP-AS-001": "star",
-    "CHP-AS-002": "star",
-    "CHP-AS-006": "star",
-    "CHP-PS-002": "star",
-    "CHP-PS-009": "star",
-    "CHP-SC-001": "star",
-    "CHP-DG-007": "star",
-    "CHP-SB-001": "star",
+# U9 R1 step 3c: A2.09's shares on the sellable catalogue, integers by its largest-remainder rule (group 10's one
+# definition). The at-risk and fading SKUs are the pinned trial's decliners, the sizes group 11 draws and declines;
+# the other five archetypes are drawn among the rest on their own stream. Group 11 names hidden gems "gem".
+ARCHETYPE_SEED = 360
+_ARCHETYPE_NAME = {"star": "star", "gem": "hidden_gem", "moderate": "moderate", "question": "question",
+                   "at_risk": "at_risk", "fading": "fading", "wide_dead": "wide_dead"}
 
-    # Hidden Gems: narrow distribution + high velocity (upper-left)
-    "CHP-AS-009": "hidden_gem",
-    "CHP-PS-004": "hidden_gem",
-    "CHP-SC-002": "hidden_gem",
-    "CHP-SC-009": "hidden_gem",
-    "CHP-DG-005": "hidden_gem",
-    "CHP-SB-003": "hidden_gem",
-    "CHP-SB-008": "hidden_gem",
 
-    # Wide but Dead: wide distribution + low velocity (lower-right)
-    "CHP-PS-005": "wide_dead",
-    "CHP-PS-006": "wide_dead",
-    "CHP-PS-008": "wide_dead",
-    "CHP-DG-003": "wide_dead",
-    "CHP-DG-004": "wide_dead",
-    "CHP-SB-004": "wide_dead",
-    "CHP-SB-007": "wide_dead",
+def _archetypes():
+    import realism_bundle  # deferred, as in _build_catalogue
+    b = realism_bundle.load()
+    counts = b.largest_remainder(b.constant("group11_compliance", "A209"), len(ALL_SKUS))
+    trial = b.trial()
+    slot = {i: k for i, _r, _m, k in trial["window_start"]["skus"]}
+    out = {ALL_SKUS[slot[i]]["sku"]: kind for i, kind in trial["decliners"]}   # ALL_SKUS is in slot order
+    for kind in ("at_risk", "fading"):
+        if sum(1 for v in out.values() if v == kind) != counts[kind]:
+            raise ValueError(f"the pinned trial's {kind} decliners do not match A2.09's count {counts[kind]}")
+    rest = [p["sku"] for p in ALL_SKUS if p["sku"] not in out]
+    init_rng(ARCHETYPE_SEED).shuffle(rest)
+    for kind in ("star", "gem", "moderate", "question", "wide_dead"):
+        for sku in rest[:counts[kind]]:
+            out[sku] = kind
+        rest = rest[counts[kind]:]
+    return {sku: _ARCHETYPE_NAME[kind] for sku, kind in out.items()}
 
-    # Question Marks: narrow distribution + low velocity (lower-left)
-    "CHP-AS-008": "question",
-    "CHP-SC-006": "question",
-    "CHP-SC-007": "question",
-    "CHP-DG-006": "question",
-    "CHP-DG-009": "question",
-    "CHP-SB-009": "question",
 
-    # At-Risk: moderate distribution + declining velocity
-    "CHP-AS-010": "at_risk",
-    "CHP-SC-010": "at_risk",
-    "CHP-SB-010": "at_risk",
-
-    # Fading: above-median velocity declining over time (watchlist candidates)
-    "CHP-PS-001": "fading",
-    "CHP-DG-002": "fading",
-    "CHP-SB-002": "fading",
-}
-# R1 step 1 re-key (interim; step 3 re-derives)
-SKU_ARCHETYPES = _rekey_attr(SKU_ARCHETYPES)
+SKU_ARCHETYPES = _archetypes()
 
 ARCHETYPE_DISTRIBUTION = {
     "star":       (0.50, 0.65),
@@ -829,7 +808,7 @@ SKU_SEASONAL_PROFILE = {
     "CHP-SB-009": "snack_flat",    # Everything Seasoning Pretzels
     "CHP-SB-010": "emerging",      # Tahini Date Energy Bites
 }
-# R1 step 1 re-key (interim; step 3 re-derives)
+# A recipe's attribute: every size of the base carries it (R1 step 3c: the re-key is the derivation)
 SKU_SEASONAL_PROFILE = _rekey_attr(SKU_SEASONAL_PROFILE)
 
 _UNIFORM_SEASONALITY_MEAN = sum(SEASONALITY.values()) / 12
@@ -903,7 +882,7 @@ SKU_PACKAGING = {
     "CHP-SB-007": "non_glass", "CHP-SB-008": "non_glass",
     "CHP-SB-009": "non_glass", "CHP-SB-010": "non_glass",
 }
-# R1 step 1 re-key (interim; step 3 re-derives)
+# A recipe's attribute: every size of the base carries it (R1 step 3c: the re-key is the derivation)
 SKU_PACKAGING = _rekey_attr(SKU_PACKAGING)
 
 # Quarterly fulfillment cost as % of order total (base rate before
@@ -945,23 +924,6 @@ DTC_REFUND_REASONS_NON_GLASS = [
 # ── END DTC COST LAYERS ──────────────────────────────────────────
 
 
-# ── RUN SEED (plan U2) ────────────────────────────────────────────
-# Every stream on the generation path is built by init_rng, which shifts its
-# constant by RUN_SEED * RUN_SEED_STRIDE. Run seed 0 is today's world, stream
-# for stream. Any other run seed moves every stream, and a shift by one amount
-# keeps distinct constants distinct. The stride sits far above every stream
-# constant (all < 1000), so no two run seeds share a stream. Streams that
-# collide at run seed 0 collide at every run seed until U9 re-streams them.
-RUN_SEED_STRIDE = 1_000_000
-_run_seed = os.environ.get("CINDERHAVEN_RUN_SEED", "0")
-if not _run_seed.isdigit():
-    raise ValueError(f"CINDERHAVEN_RUN_SEED must be a whole number >= 0, got {_run_seed!r}")
-RUN_SEED = int(_run_seed)
-
-
-def init_rng(seed: int = SEED) -> random.Random:
-    """Create a seeded RNG for deterministic generation: the stream constant, shifted by the run seed."""
-    return random.Random(seed + RUN_SEED * RUN_SEED_STRIDE)
 
 
 # ── DEFECT PROFILE (isolated RNG stream, seed=300) ────────────────
@@ -1200,14 +1162,25 @@ COVERAGE_KEYS = {
                                                         "supplier's terms (A5.24 does not)"},
     "seed_costing.PACKAGING_TERMS": {"owed": "U9", "why": "a registry row is owed: no row prints the packaging "
                                                           "supplier's terms (A9.11's glass is not it)"},
-    "seed_config._COPACK_LINE_RULES": {"owed": "U10", "why": "copack's runs: derived from the co-packed share and "
-                                                            "A5.29's run floor, or registered (owner ruling at U10's start)"},
-    "seed_config.COPACK_PRODUCTION_SCHEDULE": {"owed": "U10", "why": "copack's runs: derived from the co-packed "
-                                                                    "share and A5.29's run floor, or registered "
-                                                                    "(owner ruling at U10's start)"},
-    "seed_config.COPACK_SKU_INVENTORY": {"owed": "U10", "why": "copack's stock: derived from the co-packed share and "
-                                                              "A5.29's run floor, or registered (owner ruling at "
-                                                              "U10's start)"},
+    # U9 R1 step 3c: copack's config and stock derive from A5.22's modes and A5.29's runs; what is left typed is the
+    # schedule's story (its weeks) and the stock's cover, owed to U10 as before
+    "seed_config.A529_LEAD_WEEKS": {"key": "A5.29"},
+    "seed_config.A529_MIN_RUN_UNITS": {"key": "A5.29"},
+    "seed_config.COPACK_PRODUCTION_SCHEDULE": {"owed": "U10", "why": "copack's runs: the booked weeks are the "
+                                                                    "forecast's story; their quantities are A5.29's "
+                                                                    "minimum runs (R1 step 3c); the weeks derive or "
+                                                                    "are registered (owner ruling at U10's start)"},
+    "seed_config._COVER_WEEKS_BY_BASE": {"owed": "U10", "why": "copack's stock: each recipe's pre-U9 weeks of cover "
+                                                              "times its generated demand (R1 step 3c); the cover "
+                                                              "derives from the PO lifecycle or is registered (owner "
+                                                              "ruling at U10's start)"},
+    "seed_config.HEALTHY_COVER_WEEKS": {"owed": "U10", "why": "copack's stock: a healthy SKU's cover, with "
+                                                             "_COVER_WEEKS_BY_BASE"},
+    "seed_copack.DEMAND_WEEKS": {"owed": "U10", "why": "copack's stock: the trailing demand window, with "
+                                                      "_COVER_WEEKS_BY_BASE"},
+    "seed_config.DELIST_RISK_COUNT": {"key": "A2.09"},
+    "seed_config.ARCHETYPE_SEED": {"exempt": "a random seed"},
+    "seed_config.RISK_SEED": {"exempt": "a random seed"},
 }
 
 

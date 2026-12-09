@@ -1,8 +1,10 @@
 """Seed the copack schema's five co-packer tables (plan U2).
 
-Ported from production-demand-forecast's db/seed_copack.py: same rows, same
-columns. Draws nothing at random. The SKU-keyed rows come from seed_config.py
-(the one catalog); the co-packer and its two lines stay here.
+Ported from production-demand-forecast's db/seed_copack.py: same tables, same
+columns. Draws nothing at random. The SKU-keyed config and schedule come from
+seed_config.py (the one catalog); on-hand stock is each size's weeks of cover
+times its generated demand (U9 R1 step 3c), read from the order lines this run
+wrote. The co-packer and its two lines stay here.
 
 seed_all.py's DDL step applies sql/copack_schema.sql, which drops and recreates
 only these five tables (that repo's forecast snapshot tables in copack are left
@@ -10,11 +12,16 @@ alone); this module inserts their rows and checks them. seed_all.py runs it.
 """
 from __future__ import annotations
 
+from datetime import timedelta
+
 import psycopg2
 
 from seed_config import (
-    COPACK_PRODUCTION_SCHEDULE, COPACK_SKU_INVENTORY, COPACK_SKU_PRODUCTION_CONFIG, DATABASE_URL,
+    ALL_SKUS, COPACK_COVER_WEEKS, COPACK_PRODUCTION_SCHEDULE, COPACK_SKU_PRODUCTION_CONFIG, COPACK_STOCK_AS_OF,
+    DATABASE_URL, HEALTHY_COVER_WEEKS,
 )
+
+DEMAND_WEEKS = 13   # the trailing quarter of orders, to the as-of date, sets a size's weekly demand
 
 CO_PACKERS = [
     ("COPACK-001", "Midwest Production Partners, LLC", "Racine, WI",
@@ -40,24 +47,50 @@ INSERTS = [
      COPACK_SKU_PRODUCTION_CONFIG),
     ("copack.production_schedule (run_id, sku, line_id, scheduled_week, quantity_cases, status)",
      COPACK_PRODUCTION_SCHEDULE),
-    ("copack.sku_inventory (sku, as_of_date, on_hand_cases, notes)", COPACK_SKU_INVENTORY),
 ]
+INVENTORY_TARGET = "copack.sku_inventory (sku, as_of_date, on_hand_cases, notes)"
 
 
-def seed(cur) -> None:
-    for target, rows in INSERTS:
+def inventory_rows(cur) -> list[tuple]:
+    """One row per sellable size: weeks of cover times the size's weekly demand in cases, the units its retailer and
+    distributor orders asked for in the DEMAND_WEEKS before the as-of date."""
+    start = COPACK_STOCK_AS_OF - timedelta(weeks=DEMAND_WEEKS)
+    cur.execute(
+        "SELECT sku, sum(units) FROM ("
+        " SELECT l.sku, l.units_ordered AS units FROM raw.retailer_order_lines l"
+        " JOIN raw.retailer_orders o USING (order_id) WHERE o.po_date >= %(s)s AND o.po_date < %(e)s"
+        " UNION ALL"
+        " SELECT l.sku, l.units_ordered FROM raw.distributor_order_lines l"
+        " JOIN raw.distributor_orders o USING (order_id) WHERE o.po_date >= %(s)s AND o.po_date < %(e)s"
+        ") d GROUP BY sku", {"s": start, "e": COPACK_STOCK_AS_OF})
+    units = dict(cur.fetchall())
+    rows = []
+    for p in ALL_SKUS:
+        weekly_cases = units.get(p["sku"], 0) / DEMAND_WEEKS / p["case_pack_qty"]
+        cover = COPACK_COVER_WEEKS[p["sku"]]
+        note = "healthy" if cover == HEALTHY_COVER_WEEKS else f"stocks out ~week {cover}"
+        rows.append((p["sku"], COPACK_STOCK_AS_OF.isoformat(), round(cover * weekly_cases), note))
+    return rows
+
+
+def seed(cur) -> list[tuple]:
+    inventory = inventory_rows(cur)
+    for target, rows in INSERTS + [(INVENTORY_TARGET, inventory)]:
         n_cols = len(rows[0])
         cur.executemany(f"INSERT INTO {target} VALUES ({', '.join(['%s'] * n_cols)})", rows)
         print(f"  {target.split(' ')[0]}: {len(rows)} rows")
+    return inventory
 
 
-def verify(cur) -> None:
+def verify(cur, inventory: list[tuple]) -> None:
     """The original seeder's checks, against the qualified tables."""
     checks = [
         ("SELECT count(*) FROM copack.sku_production_config", len(COPACK_SKU_PRODUCTION_CONFIG)),
         ("SELECT count(*) FROM copack.production_schedule", len(COPACK_PRODUCTION_SCHEDULE)),
-        # R1 step 1: stock rows for the bases' -S sizes only, until step 3 derives copack stock (A5.22, A5.29)
-        ("SELECT count(*) FROM copack.sku_inventory", len(COPACK_SKU_INVENTORY)),
+        ("SELECT count(*) FROM copack.sku_inventory", len(inventory)),
+        # U9 R1 step 3c: every sellable size has stock
+        ("SELECT count(*) FROM raw.product_master p LEFT JOIN copack.sku_inventory i "
+         "ON i.sku = p.sku WHERE i.sku IS NULL AND p.pack_format = 'each'", 0),
         # every catalog SKU has a production config row
         ("SELECT count(*) FROM raw.product_master p LEFT JOIN copack.sku_production_config c "
          "ON c.sku = p.sku WHERE c.sku IS NULL", 0),
@@ -79,8 +112,7 @@ def verify(cur) -> None:
 def main() -> None:
     print("Seeding copack...")
     with psycopg2.connect(DATABASE_URL) as conn, conn.cursor() as cur:
-        seed(cur)
-        verify(cur)
+        verify(cur, seed(cur))
     conn.close()
     print("copack seeded and verified.")
 

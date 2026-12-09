@@ -394,6 +394,8 @@ U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "cos
             # R1 step 3a re-streams DEFECT_SEED (the check-digit plant has its own stream): product_master's missing
             # fields and quality scores move, and with them disputes, evidence, chargebacks and costing's two tables.
             # R1 step 3b adds the two club packs: product_master, copack config and history gain their rows.
+            # R1 step 3c derives the SKU-keyed lists: A2.09's archetypes move distribution_log and scan_data (and, on
+            # seed_shared's one rng, price_history and promotions), so costing moves; copack's three SKU tables move.
             "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config",
             "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
             "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",

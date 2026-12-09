@@ -1,0 +1,75 @@
+"""U9 R1 step 3c: the SKU-keyed lists are derived from the catalogue and the registry, not re-keyed by hand.
+
+Config-level (no database): archetypes at A2.09's shares on the sellable catalogue with the pinned trial's decliners,
+delist-risk and borderline at A2.09's per-retailer counts, and copack's config and schedule on A5.22's modes and
+A5.29's runs. Stock is derived from generated orders at seed time; seed_copack's own check covers every size.
+"""
+from __future__ import annotations
+
+import collections
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "generation"))
+
+import realism_bundle  # noqa: E402
+import seed_config as c  # noqa: E402
+
+SELLABLE = [p["sku"] for p in c.ALL_SKUS]
+
+
+def test_every_sellable_size_has_an_archetype_and_nothing_else_does():
+    assert sorted(c.SKU_ARCHETYPES) == sorted(SELLABLE)
+
+
+def test_archetype_counts_are_a209s_shares_by_its_largest_remainder_rule():
+    b = realism_bundle.load()
+    want = b.largest_remainder(b.constant("group11_compliance", "A209"), len(SELLABLE))
+    want = {c._ARCHETYPE_NAME[k]: n for k, n in want.items()}
+    got = dict(collections.Counter(c.SKU_ARCHETYPES.values()))
+    assert got == want, f"archetype counts {got}, A2.09 on {len(SELLABLE)} SKUs gives {want}"
+
+
+def test_at_risk_and_fading_are_the_pinned_trials_decliners():
+    trial = realism_bundle.load().trial()
+    slot = {i: k for i, _r, _m, k in trial["window_start"]["skus"]}
+    want = {c.ALL_SKUS[slot[i]]["sku"]: kind for i, kind in trial["decliners"]}
+    got = {s: a for s, a in c.SKU_ARCHETYPES.items() if a in ("at_risk", "fading")}
+    assert got == want
+
+
+def test_risk_lists_hold_a209s_per_retailer_counts_and_are_disjoint_within_a_retailer():
+    for r in c.DELIST_RISK_SKUS:
+        delist, border = c.DELIST_RISK_SKUS[r], c.BORDERLINE_SKUS[r]
+        assert 3 <= len(delist) <= 4, f"{r}: {len(delist)} delist-risk SKUs, A2.09 says 3-4"
+        assert 1 <= len(border) <= 2, f"{r}: {len(border)} borderline SKUs, A2.09 says 1-2"
+        assert len(set(delist) | set(border)) == len(delist) + len(border), f"{r}: a SKU is on both lists"
+        assert set(delist) | set(border) <= set(SELLABLE), f"{r}: a risk SKU is not in the catalogue"
+
+
+def test_no_risk_list_curates_a_planted_void_sku():
+    planted = set(c.VOID_CLUSTER_SKUS) | {k for _r, k, _d in c.VOID_NEVER_SCATTER_ASSIGNMENTS}
+    curated = {s for v in (*c.DELIST_RISK_SKUS.values(), *c.BORDERLINE_SKUS.values()) for s in v}
+    assert not planted & curated, f"planted void SKUs on a risk list: {sorted(planted & curated)}"
+
+
+def test_copack_lead_and_minimum_run_are_a529s_by_the_sizes_a522_mode():
+    by_sku = {p["sku"]: p for p in c.ALL_SKUS + c.CLUB_SKUS}
+    for sku, _line, lead, cases, _note in c.COPACK_SKU_PRODUCTION_CONFIG:
+        p = by_sku[sku]
+        assert lead == {"in": 3, "co": 8}[p["mode"]], sku
+        units = {"in": 2000, "co": 5000}[p["mode"]]
+        assert cases * p["case_pack_qty"] >= units > (cases - 1) * p["case_pack_qty"], sku
+
+
+def test_a_booked_run_makes_every_live_size_of_its_recipe():
+    runs = collections.defaultdict(set)
+    for _id, sku, _line, week, _q, _s in c.COPACK_PRODUCTION_SCHEDULE:
+        runs[(sku.rsplit("-", 1)[0], week)].add(sku)
+    for (base, week), skus in runs.items():
+        assert skus == set(c.SIZES_OF_BASE[base]), f"{base} on {week}: runs {sorted(skus)}"
+
+
+def test_every_sellable_size_has_a_cover_for_its_stock():
+    assert sorted(c.COPACK_COVER_WEEKS) == sorted(SELLABLE)
