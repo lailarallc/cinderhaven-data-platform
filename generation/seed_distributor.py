@@ -26,7 +26,7 @@ from datetime import date, timedelta
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
     DISPUTE_OUTCOMES, SEASONALITY,
-    WINDOW_START, WINDOW_END, init_rng, WHOLESALE_MULT,
+    WINDOW_START, WINDOW_END, init_rng, wholesale_price,
     compute_defect_profile, DEFECT_SEED,
     FULFILLMENT_SEED, DISTRIBUTOR_FILL_TARGET, Q4_FILL_DIP,
     DISTRIBUTOR_SHORTFALL_MIX, EVIDENCE_DQ_STRONG_MIN,
@@ -99,17 +99,12 @@ def generate_orders_and_lines(rng):
                 total_value = 0.0
                 order_lines = []
 
-                key = dist["name"].lower().replace(" ", "_")
-                if key == "dpi_northwest":
-                    key = "dpi"
-                mult = WHOLESALE_MULT.get(key, 0.45)
-
                 for sku_info in chosen_skus:
                     units = rng.choices(
                         [48, 72, 144, 240, 360],
                         weights=[15, 30, 30, 15, 10]
                     )[0]
-                    unit_price = round(sku_info["msrp"] * mult, 2)
+                    unit_price = wholesale_price(dist["distributor_id"], sku_info["sku"], po_date)   # A3.04/A3.05
                     line_total = round(units * unit_price, 2)
 
                     total_units += units

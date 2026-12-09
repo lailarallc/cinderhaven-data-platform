@@ -512,6 +512,7 @@ CREATE TABLE raw.price_history (
     retailer_id             TEXT NOT NULL REFERENCES raw.retailers(retailer_id),
     effective_date          DATE NOT NULL,
     wholesale_price         NUMERIC(8,2) NOT NULL,
+    shelf_price             NUMERIC(8,2),           -- U9 R2: A3.08's everyday shelf at the retailer's banner; NULL where it shelves no single size (Costco)
     PRIMARY KEY (sku, retailer_id, effective_date)
 );
 

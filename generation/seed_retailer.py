@@ -45,10 +45,52 @@ from seed_config import (
     PACK_VERIFICATION_TIER, RET_DISPUTE_PROPENSITY, LABOR_HOURS_BY_TIER,
     DISPUTE_METHOD_PHONE_P, DISPUTE_CLOSE_DAYS,
     TRADE_SPEND_PCT, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
+    wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
+from truth_writer import populate_truth
 
 
 COPY_CHUNK_SIZE = 50_000
+STALE_PRICE_SEED = 980          # U9 R2: the own-file stale price's own stream
+A604_PRICE_FILE_DRIFT = 0.02    # A6.04: the system's price-file drift, per SKU-quarter
+A612_PRICING_AT_ORDER = 0.05    # A6.12: cost_if_caught for a pricing error caught at order
+LEDGER_COLUMNS = ["row_class", "occurred_date", "actor", "actor_detail", "error_type", "entity_type", "entity_id",
+                  "magnitude", "expected_cost", "detected_date", "resolution", "error_event_id", "preventable_by",
+                  "cost_if_caught", "benchmark_detection_rate"]
+
+
+def stale_price_own_file(orders, lines):
+    """U9 R2: A6.04's system price-file drift, the own-file stale price (owner, 2026-12-02).
+
+    round(2% x the window's SKU-quarters) SKU-quarters are drawn among y2's and y3's, the quarters that have a
+    superseded list (A3.22 raises it each 1 January; y1 has none on file). In a drifted SKU-quarter the brand's own
+    price file still holds last year's list: every retailer line for that SKU on a PO dated in the quarter is
+    invoiced at its account's previous-year price. The brand underbills itself, so no deduction follows; each line
+    is one truth.injection_ledger row keyed order|SKU, undetected, preventable by price-book governance (A6.26's map,
+    A6.13's rate). Returns (orders, lines, ledger rows)."""
+    import realism_bundle
+    detection = realism_bundle.load().constant("group10_floors", "A613_RATE")["price_book_governance"]
+    rng = init_rng(STALE_PRICE_SEED)
+    cells = [(p["sku"], y, q) for p in ALL_SKUS for y in range(WINDOW_START.year, WINDOW_START.year + 3)
+             for q in range(1, 5)]
+    eligible = [c for c in cells if c[1] > WINDOW_START.year]
+    drift = set(rng.sample(eligible, round(A604_PRICE_FILE_DRIFT * len(cells))))
+    po = {o[0]: (o[1], date.fromisoformat(o[3])) for o in orders}
+    delta, out, ledger = {}, [], []
+    for order_id, sku, units, price, total in lines:
+        rid, day = po[order_id]
+        if (sku, day.year, (day.month - 1) // 3 + 1) in drift:   # a 2026 PO is no window-year quarter
+            old = WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[rid], day.year - WINDOW_START.year - 1)]
+            if old < price:
+                short = round((price - old) * units, 2)
+                delta[order_id] = delta.get(order_id, 0.0) + short
+                ledger.append(("injected_error", day, "system", "brand price file", "stale_price_own_file",
+                               "retailer_order_line", f"{order_id}|{sku}", round(price - old, 4), short, None,
+                               "undetected", None, "price_book_governance", A612_PRICING_AT_ORDER, detection))
+                price, total = old, round(units * old, 2)
+        out.append((order_id, sku, units, price, total))
+    orders = [o[:6] + (round(o[6] - delta[o[0]], 2),) if o[0] in delta else o for o in orders]
+    return orders, out, ledger
 
 def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
     cols = ", ".join(columns)
@@ -134,12 +176,7 @@ def generate_orders_and_lines(rng):
                         [24, 48, 72, 96, 144],
                         weights=[15, 30, 30, 15, 10]
                     )[0]
-                    key = ret["name"].lower().replace(" ", "_")
-                    if key == "regional_group":
-                        key = "regional"
-                    from seed_config import WHOLESALE_MULT
-                    mult = WHOLESALE_MULT.get(key, 0.52)
-                    unit_price = round(sku_info["msrp"] * mult, 2)
+                    unit_price = wholesale_price(ret["retailer_id"], sku_info["sku"], po_date)   # A3.04 (R2)
                     line_total = round(units * unit_price, 2)
 
                     total_units += units
@@ -1113,6 +1150,9 @@ def main():
 
     print("\nGenerating retailer orders and lines...")
     orders, lines = generate_orders_and_lines(rng)
+    orders, lines, stale = stale_price_own_file(orders, lines)
+    populate_truth(conn, "injection_ledger", LEDGER_COLUMNS, stale)
+    print(f"  stale_price_own_file: {len(stale)} underbilled lines ledgered")
     copy_rows(cur, "raw.retailer_orders",
               ["order_id", "retailer_id", "po_number", "po_date",
                "requested_ship_date", "total_units", "total_value"],

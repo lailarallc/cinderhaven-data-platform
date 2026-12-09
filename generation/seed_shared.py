@@ -27,7 +27,7 @@ from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
     RETAILERS, STATES_BY_REGION, WEST_OF_MISSISSIPPI, STORE_BANNERS, STORE_ACV_MUSD, STORE_ACV_A731,
     STORE_ACV_LOG_SD, EAST_SHARE, DOOR_DISTRIBUTOR, BANNER_ASSORTMENT, ASSORTMENT_COUNTS,
-    WHOLESALE_MULT, TRADE_SPEND_PCT,
+    TRADE_SPEND_PCT, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR,
     WINDOW_START, WINDOW_END, DEDUCTION_TYPES, SEASONALITY,
     SKU_ARCHETYPES, ARCHETYPE_DISTRIBUTION,
     init_rng, compute_defect_profile, SHARED_STREAMS,
@@ -122,20 +122,14 @@ def seed_sku_costs(cur, rng):
     ]
     rows = []
     for p in ALL_SKUS:   # the club packs are costed when they sell (U10, A5.37 on U13's volume), not before
-        msrp = p["msrp"]
         cogs = p["cogs_per_unit"]
         landed = round(cogs * rng.uniform(1.10, 1.25), 2)
-        base_wholesale = round(msrp * 0.52, 2)
+        # U9 R2: A3.04's list in effect at window end (y3), by account; wholesale_price is the natural list (WF's)
+        y3 = {a: WHOLESALE_BY_YEAR[(p["sku"], PRICE_ACCOUNT[a], 2)] for a in PRICE_ACCOUNT}
         rows.append((
-            p["sku"], cogs, landed, base_wholesale,
-            round(msrp * WHOLESALE_MULT["walmart"], 2),
-            round(msrp * WHOLESALE_MULT["costco"], 2),
-            round(msrp * WHOLESALE_MULT["whole_foods"], 2),
-            round(msrp * WHOLESALE_MULT["sprouts"], 2),
-            round(msrp * WHOLESALE_MULT["regional"], 2),
-            round(msrp * WHOLESALE_MULT["unfi"], 2),
-            round(msrp * WHOLESALE_MULT["kehe"], 2),
-            round(msrp * WHOLESALE_MULT["dtc"], 2),
+            p["sku"], cogs, landed, y3["RET-WHOLEFOODS"],
+            y3["RET-WALMART"], y3["RET-COSTCO"], y3["RET-WHOLEFOODS"], y3["RET-SPROUTS"], y3["RET-REGIONAL"],
+            y3["DIST-UNFI"], y3["DIST-KEHE"], p["msrp"],   # DTC sells at MSRP, the natural shelf (A3.18)
             TRADE_SPEND_PCT["walmart"],
             TRADE_SPEND_PCT["costco"],
             TRADE_SPEND_PCT["whole_foods"],
@@ -324,22 +318,18 @@ def seed_distribution_log(cur, rng, stores):
 
 
 def seed_price_history(cur, rng):
-    cols = ["sku", "retailer_id", "effective_date", "wholesale_price"]
+    """U9 R2: A3.04's list by retailer and A3.08's everyday shelf at its banner, one row a window year from 1 January
+    (A3.22's increases). Costco's single sizes carry no shelf: Costco shelves only its club packs (A7.26). The rng
+    is the shared stream's slot and makes no draw (the random change it drove retires)."""
+    cols = ["sku", "retailer_id", "effective_date", "wholesale_price", "shelf_price"]
     rows = []
     for p in ALL_SKUS:
         for ret in RETAILERS:
             rid = ret["retailer_id"]
-            key = ret["name"].lower().replace(" ", "_")
-            if key == "regional_group":
-                key = "regional"
-            mult = WHOLESALE_MULT.get(key, 0.52)
-            base_price = round(p["msrp"] * mult, 2)
-            rows.append((p["sku"], rid, str(WINDOW_START), base_price))
-            if rng.random() < 0.35:
-                change_date = WINDOW_START + timedelta(days=rng.randint(180, 600))
-                if change_date <= WINDOW_END:
-                    new_price = round(base_price * rng.uniform(1.02, 1.08), 2)
-                    rows.append((p["sku"], rid, str(change_date), new_price))
+            for t in range(3):
+                start = WINDOW_START.replace(year=WINDOW_START.year + t)
+                rows.append((p["sku"], rid, str(start), WHOLESALE_BY_YEAR[(p["sku"], PRICE_ACCOUNT[rid], t)],
+                             SHELF_BY_YEAR.get((p["sku"], RETAILER_BANNER[rid], t))))
     copy_rows(cur, "raw.price_history", cols, rows)
     print(f"  price_history: {len(rows)} rows")
 

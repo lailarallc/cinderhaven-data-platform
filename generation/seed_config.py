@@ -69,9 +69,9 @@ DISTRIBUTORS = [
 # sizes (A2.03), packs (A2.05), list prices (A3.30) and weights (A2.20). Names and codes (platform DECISIONS
 # 2026-12-05, "R1's names and codes"): each recipe takes one 50-SKU-era product's name; that old code is the
 # base product id; a size is the base plus -S or -L, a club pack the base plus -C.
-# INTERIM until R2 and the costing loose ends (DECISIONS 2026-12-08, "R1 step 1"): msrp and cogs_per_unit are
-# the base's 50-SKU-era figures for its anchor size (-S; -L for the snack, whose -S is a 1.4 oz single-serve),
-# scaled to every other size and the club pack by A3.30's list ratio.
+# INTERIM until the costing loose ends (DECISIONS 2026-12-08, "R1 step 1"): cogs_per_unit is the base's 50-SKU-era
+# figure for its anchor size (-S; -L for the snack, whose -S is a 1.4 oz single-serve), scaled to every other size
+# and the club pack by A3.30's list ratio. The era msrp is overwritten by R2's natural shelf below.
 
 _RECIPE_BASE = [  # group 10 recipe index -> (base code, name, era msrp, era cogs)
     ("CHP-AS-001", "Smoky Chipotle BBQ Sauce", 8.99, 2.10),
@@ -118,6 +118,7 @@ def _build_catalogue():
             "product_name": f"{name} {size}" + (" Club Pack" if c["club"] is not None else ""),
             "product_line": c["line"],
             "kind": c["kind"],
+            "size_index": c["size_index"],        # A2.03's size within the recipe; None for a club pack
             "mode": c["mode"],                    # A5.22: group 10's in-house ("in") or co-packed ("co") recipe
             "net_content_value": c["size"],
             "net_content_uom": c["uom"],
@@ -138,6 +139,80 @@ def _build_catalogue():
 
 
 ALL_SKUS, CLUB_SKUS = _build_catalogue()   # 39 sellable at window start; club packs exist from Q2 y3 (not sold yet)
+
+# -- U9 origin-R2: the price waterfall --
+# Wholesale is A3.04's list by account: A3.30's list for the size (the natural list, Whole Foods'), times the account's
+# A3.04 price over Whole Foods' (A3.05: a distributor's is list less its margin on the sell price), back-cast to y1 and
+# y2 through A3.22's increases (Walmart on its realized increase after A4.13's give-back): group 9's _price_index. The
+# club packs take A3.30's club price on Costco's index. The shelf is A3.08's: A3.30's y3 shelf by banner for each size
+# (group 10's price_list, club_list); in y1 and y2 a banner whose 12 oz steps in group 10's shelf_series (Kroger) sits
+# one banner ending lower on every size, and holds where the 12 oz holds. A distributor-served door prices as Whole
+# Foods does (SHELF_OF). MSRP and DTC's everyday price are the natural shelf (A3.08, A3.18). Prices change each
+# 1 January. INTERIM (DECISIONS 2026-12-09, R2): Costco's orders still sample the 39 single sizes, which A3.04 prices
+# for no club; they take Walmart's list until U10 gives Costco its club lines (A5.37).
+PRICE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": "WF", "RET-SPROUTS": "Sprouts",
+                 "RET-REGIONAL": "Regional", "RET-COSTCO": "Walmart", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE",
+                 "DIST-DPI": "DPI"}
+
+
+def _cents(x) -> float:
+    """An exact price to the cent, half up."""
+    from fractions import Fraction
+    return float(Fraction(int(Fraction(x) * 100 + Fraction(1, 2)), 100))
+
+
+def _price_tables():
+    from fractions import Fraction
+    import realism_bundle  # deferred, as in _build_catalogue
+    b = realism_bundle.load()
+    g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
+    g10 = lambda n: b.constant("group10_floors", n)    # noqa: E731
+    q = lambda x: Fraction(str(x))                     # noqa: E731
+    index = g9("_price_index")([q(a) for a in g9("ASK")], q(g9("GIVEBACK")))
+    price = g9("PRICE")
+    series = g10("shelf_series")()
+    low = q(g10("A330_LOW"))
+    rows = {(r["kind"], r["j"]): r for r in g10("price_list")()}
+    clubs = {c["kind"]: c for c in g10("club_list")()}
+    whole, shelf = {}, {}
+    for p in ALL_SKUS + CLUB_SKUS:
+        sku = p["sku"]
+        if p["pack_format"] == "club":
+            for t in range(3):
+                whole[(sku, "Costco", t)] = _cents(q(g10("A330_CLUB")[p["kind"]]) * index["Costco"][t])
+                shelf[(sku, "Costco", t)] = _cents(clubs[p["kind"]]["shelf"])
+            continue
+        r = rows[(p["kind"], p["size_index"])]
+        for acct in price:
+            if acct != "small":
+                for t in range(3):
+                    whole[(sku, acct, t)] = _cents(r["list"] * q(price[acct]) / q(price["WF"]) * index[acct][t])
+        for bn, (top, _margin) in r["shelf"].items():
+            ladder = [Fraction(i * 10 + 9, 100) for i in range(600)] if r["list"] < low else g10("_ladder")(bn)
+            lower = max(x for x in ladder if x < top)
+            for t in range(3):
+                stepped = series[bn]["shelf"][t] < series[bn]["shelf"][2]
+                shelf[(sku, bn, t)] = _cents(lower if stepped else top)
+    return whole, shelf
+
+
+WHOLESALE_BY_YEAR, SHELF_BY_YEAR = _price_tables()
+for _p in ALL_SKUS + CLUB_SKUS:   # MSRP is the natural shelf in the list's base year (A3.08), y3
+    _p["msrp"] = SHELF_BY_YEAR[(_p["sku"], "Costco" if _p["pack_format"] == "club" else "WF", 2)]
+
+
+def window_year(day) -> int:
+    return min(2, max(0, day.year - WINDOW_START.year))
+
+
+def wholesale_price(account_id: str, sku: str, day) -> float:
+    """A3.04's list for this account and size in effect on `day`."""
+    return WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[account_id], window_year(day))]
+
+
+def shelf_price(banner: str, sku: str, t: int) -> float:
+    """A3.08's everyday shelf at a banner in window year t; the independents price as Whole Foods (SHELF_OF)."""
+    return SHELF_BY_YEAR[(sku, "WF" if banner == "independents" else banner, t)]
 PRODUCT_LINES = {}
 for _p in ALL_SKUS:
     PRODUCT_LINES.setdefault(_p["product_line"], []).append(
@@ -351,20 +426,7 @@ SEASONALITY = {
 # Editing re-baselines the entire portfolio.
 # Additive regens MUST NOT touch this block.
 
-# Wholesale pricing multipliers (off MSRP)
-# Retailers buy at ~50-65% of MSRP depending on channel
-WHOLESALE_MULT = {
-    "walmart": 0.50,
-    "costco": 0.48,
-    "whole_foods": 0.58,
-    "sprouts": 0.55,
-    "kroger": 0.52,
-    "regional": 0.52,
-    "unfi": 0.45,
-    "kehe": 0.46,
-    "dpi": 0.44,
-    "dtc": 1.00,  # DTC sells at MSRP
-}
+# WHOLESALE_MULT (wholesale as a fraction of MSRP) retired in U9 R2: the price waterfall above reads A3.04's list.
 
 TRADE_SPEND_PCT = {  # drives structural trade cost ($9.7M/36mo after 2026-06-12 rate_map relock)
     "walmart": 0.12,
@@ -1098,7 +1160,7 @@ COVERAGE_KEYS = {
 
     # ---- owed: U9, catalogue, velocity driver, price waterfall (origin-R1, R5, R2) ----
     "seed_config._RECIPE_BASE": {"owed": "U9", "why": "R1 step 1: the catalogue is the bundle's; these are the "
-                                 "bases' 50-SKU-era msrp and cogs, interim until R2's prices and the costing loose ends"},
+                                 "bases' 50-SKU-era cogs (R2 replaced their msrp), interim until the costing loose ends"},
     "seed_config._ANCHOR_SIZE": {"exempt": "a size index, which size the era figures belong to"},
     "seed_config.DISTRIBUTORS": {"owed": "U9", "why": "distributor margins in the price waterfall"},
     "seed_config.STORE_ACV_MUSD": {"key": "A7.01"},
@@ -1112,7 +1174,9 @@ COVERAGE_KEYS = {
     "seed_scan_data.A714_MEDIAN_DAYS": {"key": "A7.14"},
     "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_config.CHANNEL_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver"},
-    "seed_config.WHOLESALE_MULT": {"owed": "U9", "why": "the price waterfall's wholesale step"},
+    "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
+    "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
+    "seed_retailer.A612_PRICING_AT_ORDER": {"key": "A6.12"},
     "seed_config.TRADE_SPEND_PCT": {"owed": "U9", "why": "the price waterfall's trade rates"},
     "seed_config.ARCHETYPE_DISTRIBUTION": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
     "seed_config.ARCHETYPE_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},

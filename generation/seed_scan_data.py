@@ -16,7 +16,7 @@ expected units are A7.03's solved velocity for its window year times the terms g
 and units are a Poisson draw on that rate. The level is solved per window year so the MEASURED mean equals A7.03:
 Costco out (club shares no POS; its own units over its own door-SKU-weeks set its level), the distributor-served
 independents weighted at A7.28's 0.60 on both sides, so their per-door rate is the others'. Dollars are units x
-msrp until R2 brings the banner shelf.
+the banner's everyday shelf in the week's window year (R2, A3.08; the promoted shelf is U11's).
 
 STORY TRENDS, INTERIM (owed U10, R3's decline half): at_risk and fading archetypes slide 1.3 -> 0.4 of their rate
 over the window, a retailer's delist-risk sizes 1.0 -> 0.5 there, its borderline sizes 1.5 -> 0.5. The trend's
@@ -37,7 +37,7 @@ from seed_void_patterns import never_stocked
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
     SKU_ARCHETYPES, ARCHETYPE_VELOCITY_MULT, get_sku_seasonal, RETAILER_BANNER,
-    DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD,
+    DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, shelf_price,
 )
 
 CHUNK_SIZE = 50000
@@ -127,7 +127,6 @@ def main():
     # U9 R5 part 2: A7.14's never-stocked voids (seed_void_patterns) have no rows, no episodes, no weight in the solve
     void = never_stocked(pairs, {s: (r, g, st) for s, r, _a, g, st in rows})
     pairs = [p for p in pairs if (p[0], p[1]) not in void]
-    price = {p["sku"]: p["msrp"] for p in ALL_SKUS + CLUB_SKUS}
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
     n_weeks = len(weeks)
@@ -206,7 +205,7 @@ def main():
                    * rng.lognormvariate(-s_week * s_week / 2, s_week))
             units = poisson(rng, lam)
             total_units[t] += units
-            buf.write(f"{sku}\t{store}\t{weeks[i]}\t{units}\t{units * price[sku]:.2f}\n")
+            buf.write(f"{sku}\t{store}\t{weeks[i]}\t{units}\t{units * shelf_price(banner[store], sku, t):.2f}\n")
             n += 1
             if n % CHUNK_SIZE == 0:
                 buf.seek(0)

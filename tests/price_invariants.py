@@ -318,8 +318,6 @@ OWED = ("U9: the shelf series by banner and week (A3.08), with promo retail and 
         "U9: A3.06's per-banner bands and A3.05's distributor margins, read from the bundle",
         "U10/U11: the DTC effective price by SKU and week, after promotion and shipping",
         "U11: N37's small-account landed cost per unit (A3.17), and Amazon's listed price",
-        "U9: stale_price_own_file, one injection-ledger row per underbilled line, keyed by order and SKU, at A6.04's "
-        "system price-file drift (owner, 2026-12-02)",
         "U10: stale_price_retailer_file, the PO price beside the invoice price, its ledger row and its pricing_error "
         "deduction; the rate is U10's start ruling (A3.21 against A4.05)",
         "U11: the ledger key of every other price violation, (invariant, sku, account, week), and the registered "
