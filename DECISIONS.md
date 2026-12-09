@@ -1407,3 +1407,21 @@ This preserves the history of why something is the way it is.
   U10 (origin-R6, the PO lifecycle A5.37 drives), on U13's volume, where the PO count is revenue / (lines x cases x
   price). Recorded in U10's Dependencies (spec `5181a87`). Until then pallets read about one per shipment
   (step 2's finding).
+
+### 2026-12-08 — R1 step 3b: the two club packs enter the catalogue from A7.26's Q2 y3; Test A passes
+
+- **Done (session, under the autonomy rule).** product_master writes `CLUB_SKUS` (CHP-AS-002-C, CHP-SB-003-C) after
+  the 39, with `pack_format` club and a new `available_from` column (2025-04-01, A7.26's Q2 y3; the 39 carry window
+  start). Each club pack has a GTIN and a defect profile (the check-digit plant now draws over 41; k stays 1), a
+  copack production config on its recipe's line (copack's own check wants one for every product_master SKU), and
+  history rows monthly from its start. The shared stream holds: a club pack makes no draw on seed_shared's rng.
+- **The packs are neither sold nor costed yet (engineering call, reversible).** Orders still sample the 39; Costco's
+  club lines come with A5.37 in U10, on U13's volume (step 3a). A first try gave them `sku_costs` rows. Costing then
+  priced them from 2023-01, two years before they exist, with no runs. Their zero volume also shifted the portfolio's
+  freight and volume medians, and with them every other SKU's cost. So they get no `sku_costs` row until they sell.
+  The carry-forward parity check's "every A2.01 SKU costed" now reads A2.01's sellable sizes (`pack_format = 'each'`),
+  as its register row says; A2.04's packs are not A2.01's.
+- **Test A passes on the replayed trial.** Two lines (Artisan Sauces, Snack Bites) now hold one product at three
+  sizes: sauce 12 / 18 / 36 oz and snack 1.4 / 8.4 / 16.8 oz. It comes off the expected-red list. U9's line comes off
+  the gates' OWED list (base_product_id and net content, paid in step 2). The "named until it lands" entry now shows
+  "awaiting: U10:", its unit unchanged.

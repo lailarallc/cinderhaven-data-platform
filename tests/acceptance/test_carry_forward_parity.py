@@ -28,7 +28,10 @@ def costing_layer(conn) -> list[str]:
             cur.execute(f"select exists (select 1 from {t})")
             if not cur.fetchone()[0]:
                 bad.append(f"{t} is empty")
-        cur.execute("select sku from raw.product_master except select sku from costing.fct_product_costs")
+        # A2.01's SKUs, as the register row says: the sellable sizes. A2.04's club packs enter product_master from
+        # Q2 y3 (U9 R1 step 3b) and are costed once they sell (U10).
+        cur.execute("select sku from raw.product_master where pack_format = 'each' "
+                    "except select sku from costing.fct_product_costs")
         bad += [f"{s}: in the catalogue, never costed" for (s,) in cur.fetchall()]
     return bad
 
