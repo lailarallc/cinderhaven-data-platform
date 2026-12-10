@@ -1,5 +1,5 @@
 {
- "recorded_at": "6356505+R5.2 (U9 R5 part 2: the voids inside A7.26's assortments), run seed 0, spec bundle 1fc576a",
+ "recorded_at": "f0bbeb9 (U9 R2's price waterfall and the costing loose ends: the stockout anchor, A3.29's standard), run seed 0, spec bundle 1fc576a",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -18,8 +18,8 @@
   "short_ship_credit",
   "invoice_amount"
  ],
- "rows": 1150,
- "hash": "3263ca44b7c65231836545b321714551",
+ "rows": 641,
+ "hash": "a9936160d873677db17b0fe795a8b3d1",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 7,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "f8957ec8e3c4ba18ad2335bbfb123bac"
+   "hash": "9ab635e15cba4116da2359d81b4fadab"
   },
   "costing.fct_production_runs": {
-   "rows": 1150,
-   "hash": "64c683a38e09840830bfbe7c650a444f"
+   "rows": 641,
+   "hash": "c71e2f572a9a44db4876df6510d85535"
   },
   "costing.dim_inventory_lots": {
-   "rows": 1111,
-   "hash": "d6e2ac1961ab28c48ccd5af8b23a0e66"
+   "rows": 600,
+   "hash": "1f18c939deb37c3be4a1c7fe751d3225"
   },
   "costing.fct_lot_balances": {
-   "rows": 5377,
-   "hash": "81651d61d2500426c92c009eafdc9fd2"
+   "rows": 5973,
+   "hash": "87b706169fd0b79a249ee1ed4e1b1d74"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "6e11715e691ba2cc4cd3455d648c2892"
+   "hash": "025df094cd36106f78849b934a6bc94e"
   },
   "costing.fct_lot_shipments": {
-   "rows": 270488,
-   "hash": "1f64ee67d6f620505fd8fa689f2ff284"
+   "rows": 271350,
+   "hash": "c33af5bad91b18c1e48180f3f73ca1e9"
   }
  }
 }

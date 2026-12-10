@@ -1570,3 +1570,50 @@ This preserves the history of why something is the way it is.
   earlier seed-0 build the chance zeros were 1.4 / 1.6 / 2.1 points. Recommendation: restate the derivation with the
   chance term; the generator is not tuned to the row. The 30-seed A7.32 gate fails until it is ruled.
 - **Owner:** session under the autonomy rule, 2026-12-09.
+
+## 2026-12-09 — U9 R2: the price waterfall from A3.04's list; the own-file stale price at A6.04's 2%
+
+- **Wholesale is A3.04's list, never an MSRP fraction.** A size's wholesale at an account is A3.30's list for it (the
+  natural list, Whole Foods') times the account's A3.04 price over Whole Foods' (a distributor's is list less its
+  margin, A3.05), back-cast through A3.22's increases by group 9's `_price_index` (Walmart on its realized increase),
+  in exact rationals, to the cent half up. Order lines, `raw.sku_costs` (the y3 list; `wholesale_price` is the natural
+  list, `wholesale_dtc` the MSRP) and `raw.price_history` read it. `WHOLESALE_MULT` retires.
+- **The shelf gets its column.** `raw.price_history` holds one row per retailer, size and window year from 1 January,
+  with `shelf_price`: A3.30's y3 shelf at the retailer's banner (group 10's `price_list`); in y1 and y2 a banner whose
+  12 oz steps in `shelf_series` (Kroger) sits one banner ending lower on every size, and holds where the 12 oz holds
+  (session's reading: the step's transfer to the other sizes). Costco's single sizes carry no shelf. Scan dollars are
+  units x the banner shelf by window year; the independents shelve as Whole Foods (SHELF_OF). MSRP and DTC's price are
+  the natural shelf (A3.08, A3.18). Realized margins at seed 0 match `shelf_series`: Kroger 32.8 / 31.5 / 33.9%,
+  Whole Foods 46.7 / 45.7 / 44.0%, Walmart 33.8 / 33.0 / 31.8%.
+- **Costco's single-size order lines take Walmart's list (interim, engineering call).** Orders still sample the 39
+  sizes at every retailer; A3.04 prices no single size for a club. U10 gives Costco its club lines (A5.37).
+- **The own-file stale price (owner, 2026-12-02).** round(A6.04's 2% x 468 window SKU-quarters) = 9 SKU-quarters,
+  drawn among y2's and y3's on their own stream (`STALE_PRICE_SEED` 980): every retailer line for that SKU on a PO in
+  the quarter invoices at last year's list. One `truth.injection_ledger` row per line (`injected_error`, actor
+  `system`, keyed `order|SKU`, undetected, `price_book_governance` at A6.13's 0.85, A6.12's 0.05 caught at order).
+  Seed 0: 3,523 lines, $33.1K underbilled. Its entry leaves `price_invariants.OWED`; R7's "the ledger has injected
+  rows" test passes and leaves the expected-red list (43 remain). Distributor lines carry no stale price (invariant
+  10 reads retailer lines only).
+- **Not in this unit:** promo retail and its floor (no promoted shelf exists before U11), A3.06's bands as a check,
+  `TRADE_SPEND_PCT` (still owed U9), DPI's line ending after y1 (A5.38, order volume is U10/U13's).
+- **For the owner's review (not a stop):** wholesale revenue at seed 0 is retailers $21.7M / $22.4M / $22.7M and
+  distributors $9.9M / $10.3M / $10.3M by window year. Prices are now the registry's; order volume is still the
+  pre-U9 generator's (U13's group 9 split), so the totals are not yet A1.01's ladder.
+
+## 2026-12-09 — U9 costing loose ends, part 1: the stockout anchor and A11.32's standard
+
+- **The stockout anchor reads the planted outages, not the scans' dips.** A SKU-week's out share is its
+  `truth.outage_episodes` door-days over 7 x its live door rows; it anchors only above its window year's pooled share
+  by more than chance at a family-wise two-sided 0.05 over every SKU-week (as 17(a)). R5 plants door-level episodes
+  only, so almost none cross: production runs 1,150 -> 641 at seed 0 (398 before R5).
+- **`cogs_per_unit` is A3.29's rolled standard** (2.06 for the 12 oz, read from group 9's print) carried to each size
+  and club pack by A3.30's cost over the 12 oz's, to the cent: the mart's basis for A11.32. `_RECIPE_BASE` keeps names
+  and codes only and leaves `COVERAGE_KEYS`.
+- **NOT DONE: the paid-date rule stays OFF, and the slipped runs wait for it.** On this build's copack invoices
+  (641; $19.4M / $14.6M / $14.0M) `plan()` pays up to 126 / 127 / 9 days past terms by year, against the ledger's
+  worst of about 48 (y2) and 79 (y3). The ledger's co-pack purchases are about 30% of $18.1M / $22.7M / $28.7M a
+  year, and rise where the platform's fall. Rebuilding the invoices "from the daily ledger's purchases" needs the
+  ledger's daily co-pack purchases by co-packer, which the bundle does not print (only the AP runs' totals); a seeder
+  that recomputed them would be solving group 9 at seed time. Owed: a spec-side print of the daily co-pack purchases
+  by A5.30's co-packer, then the invoices from it, the rule on, and the held co-packer's slipped runs (A5.29's lead).
+- **Owner:** session under the autonomy rule, 2026-12-09.

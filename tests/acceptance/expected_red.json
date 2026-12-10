@@ -199,11 +199,6 @@
   "unit": "U10",
   "why": "U10 writes the PO lifecycle"
  },
- "tests/acceptance/test_r7_ledger.py::test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns": {
-  "shows": "the ledger is empty until U11 injects",
-  "unit": "U11",
-  "why": "U11 injects"
- },
  "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": {
   "shows": "awaiting U11:",
   "unit": "U11",
