@@ -1,5 +1,5 @@
 {
- "recorded_at": "f0bbeb9 (U9 R2's price waterfall and the costing loose ends: the stockout anchor, A3.29's standard), run seed 0, spec bundle 1fc576a",
+ "recorded_at": "U9 owner's rulings 2026-12-10: co-pack invoices from the daily ledger, A5.30's co-packers, paid-date rule on",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -18,12 +18,12 @@
   "short_ship_credit",
   "invoice_amount"
  ],
- "rows": 641,
- "hash": "a9936160d873677db17b0fe795a8b3d1",
+ "rows": 2192,
+ "hash": "fd3eda3ecda37f8ae89bf5c951b00df4",
  "tables": {
   "costing.dim_suppliers": {
-   "rows": 7,
-   "hash": "56215f1c197ecb089ae99863542aade0"
+   "rows": 5,
+   "hash": "1cae22229f0ada167baee37fa588e0f3"
   },
   "costing.fct_product_costs": {
    "rows": 1443,
@@ -31,7 +31,7 @@
   },
   "costing.fct_production_runs": {
    "rows": 641,
-   "hash": "c71e2f572a9a44db4876df6510d85535"
+   "hash": "5d7621047463ca27eb8b025df28f099d"
   },
   "costing.dim_inventory_lots": {
    "rows": 600,

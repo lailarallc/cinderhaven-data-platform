@@ -383,7 +383,7 @@ def test_the_pre_u9_baseline_is_the_u2_baseline_plus_u8s_columns_and_empty_table
 #: The tables U9 moves on seed 0, against the pre-U9 baseline (DECISIONS 2026-12-04): costing only, every one named.
 U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "costing.fct_lot_balances",
             "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
-            "costing.fct_supplier_invoices",
+            "costing.fct_supplier_invoices", "costing.dim_suppliers",
             # 5(a): partials recover A6.20's 40-60%; the same rows, their recovered dollars only
             "raw.distributor_disputes", "raw.retailer_disputes",
             # R1 step 1 (DECISIONS 2026-12-08): the 39-size catalogue moves every SKU-keyed table, and every table
@@ -402,6 +402,7 @@ U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "cos
             # R5 part 1 (DECISIONS 2026-12-09) puts A7.04's doors, A7.26's authorizations and A7.03's velocity on
             # the full grid: stores, distribution_log, scan_data, voidfinder's addresses and costing move.
             # R5 part 2 re-plants the voids inside the assortments: distribution_log, scan_data and costing move.
+            # The rulings of 2026-12-10 build A5.30's two co-packers and an ingredient supplier: costing's suppliers move.
             "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config",
             "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
             "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",

@@ -139,11 +139,6 @@
   "unit": "U13",
   "why": "U13 writes Amazon's fees"
  },
- "tests/acceptance/test_generator_parity.py::test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule": {
-  "shows": "the ledger gives due",
-  "unit": "U9",
-  "why": "U9 rebuilds the invoices and turns the rule on"
- },
  "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": {
   "shows": "jars an order",
   "unit": "U10",

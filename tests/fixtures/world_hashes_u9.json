@@ -1,6 +1,6 @@
 {
- "platform": "f0bbeb9+R2",
- "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c, 3d and R5 parts 1 and 2, R2 and the costing loose ends included): U9 re-records seed 0's baseline in the commit that moves the world",
+ "platform": "0160fab",
+ "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c, 3d and R5 parts 1 and 2, R2 and the costing loose ends and the owner's rulings of 2026-12-10 included): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -28,8 +28,8 @@
    "rows": 600
   },
   "costing.dim_suppliers": {
-   "hash": "56215f1c197ecb089ae99863542aade0",
-   "rows": 7
+   "hash": "1cae22229f0ada167baee37fa588e0f3",
+   "rows": 5
   },
   "costing.fct_inventory_snapshot": {
    "hash": "025df094cd36106f78849b934a6bc94e",
@@ -48,12 +48,12 @@
    "rows": 1443
   },
   "costing.fct_production_runs": {
-   "hash": "c71e2f572a9a44db4876df6510d85535",
+   "hash": "5d7621047463ca27eb8b025df28f099d",
    "rows": 641
   },
   "costing.fct_supplier_invoices": {
-   "hash": "71c8067c197753982c3b1cbd26ab4188",
-   "rows": 641
+   "hash": "9f7caffa3edc2b3e61621162d3e2a667",
+   "rows": 2192
   },
   "raw.amazon_3p_listings": {
    "hash": "d41d8cd98f00b204e9800998ecf8427e",

@@ -114,7 +114,6 @@ CEILING = {
     "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_less_the_peak_equals_the_non_peak_line": "U13",
     "tests/acceptance/test_generator_parity.py::test_amazons_referral_rows_equal_a11_22": "U13",
     "tests/acceptance/test_generator_parity.py::test_each_amazon_pack_is_charged_its_card_fee": "U13",
-    "tests/acceptance/test_generator_parity.py::test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule": "U9",
     "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": "U10",
     "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "U10",
     "tests/acceptance/test_generator_parity.py::test_small_account_gross_equals_the_ladder": "U13",
