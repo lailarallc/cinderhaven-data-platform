@@ -85,8 +85,8 @@ def test_no_void_falls_on_a_size_its_retailers_risk_lists_curate(cur, never):
     assert not bad, f"{len(bad)} voids on curated sizes, e.g. {bad[:5]}"
 
 
-@pytest.mark.xfail(strict=True, reason="R5 part 2 finding for the owner's ruling (DECISIONS 2026-12-09, U9 R5 part 2): A7.32's "
-                   "signed derivation leaves out the quarters a stocked slow door-SKU sells nothing by chance")
+@pytest.mark.xfail(strict=True, reason="A7.32 restated with its chance term (owner, 2026-12-10); one seed's "
+                   "spread across seeds is wider than this seed tolerance, and the row is judged at 30 seeds")
 def test_a732s_no_sales_quarter_share_at_this_seed(cur):
     got, want = door_math.no_sales_share(cur), door_math.a732_centre()
     off = [(t + 1, round(g, 5), round(w, 5)) for t, (g, w) in enumerate(zip(got, want))

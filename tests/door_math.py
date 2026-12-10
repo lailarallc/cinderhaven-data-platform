@@ -8,7 +8,11 @@ Shared by the database tier (tests/test_door_math.py, run seed 0) and the 30-see
     quarter and none in it went dark before the quarter; A7.32 leaves those out, named, so the measure does too. Its
     centre is the row's own derivation, from the bundle and the void seeder's keyed rate: the void rate, plus the
     stocked pairs dark the whole 91-day quarter from one supplier-caused episode, episodes a day x E[(D - 91)+] for D
-    log-normal at A7.14's median and the episodes' sigma.
+    log-normal at A7.14's median and the episodes' sigma, plus (owner, 2026-12-10) the stocked pairs that are not
+    dark and sell nothing in the quarter by chance: units are Poisson on A7.03's velocity for the year times a
+    mean-one log-normal door-SKU term (A10.16's catalogue spread, A11.21's account factor and A11.27's door term,
+    variances added) and, week by week, A11.28's mean-one week term, so the chance is
+    E_M[(E_W[exp(-v M W)])^13], integrated numerically -- read from the rows, never from a seed.
 
 (b) A7.33: the longest run of quarters with no planted supplier-caused episode (truth.outage_episodes). The row
     registers 0: every quarter has gaps.
@@ -29,8 +33,53 @@ if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pyth
 A732_QUARTER_DAYS = 91
 
 
+#: A7.32's quarter in weeks (the chance term's)
+A732_QUARTER_WEEKS = 13
+#: the numerical integral's grid over a standard normal, in standard deviations and points
+_GRID_SD, _GRID_POINTS = 8.0, 801
+
+
+def _normal_grid() -> list[tuple[float, float]]:
+    """(z, weight) on a trapezoid over N(0, 1), weights summing to one."""
+    h = 2 * _GRID_SD / (_GRID_POINTS - 1)
+    pts = [(-_GRID_SD + i * h, math.exp(-0.5 * (-_GRID_SD + i * h) ** 2)) for i in range(_GRID_POINTS)]
+    total = sum(w for _z, w in pts)
+    return [(z, w / total) for z, w in pts]
+
+
+def a732_chance() -> list[float]:
+    """By window year, the chance a stocked door-SKU not dark sells nothing in a quarter (the derivation's third
+    term): E_M[(E_W[exp(-v M W)])^13], M and W mean-one log-normals at the registered sigmas."""
+    import realism_bundle
+    F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
+    s_m = math.sqrt(F("SIGMA_VELOCITY") ** 2 + F("SIGMA_ACCOUNT") ** 2 + F("SIGMA_DOOR") ** 2)
+    s_w = F("SIGMA_WEEK")
+    grid = _normal_grid()
+    week = [(math.exp(-s_w * s_w / 2 + s_w * z), w) for z, w in grid]
+    out = []
+    for ident in (F("scan_identity")()[t] for t in range(3)):
+        v = ident["upw"]
+        total = 0.0
+        for z, w in grid:
+            m = math.exp(-s_m * s_m / 2 + s_m * z)
+            total += w * sum(ww * math.exp(-v * m * x) for x, ww in week) ** A732_QUARTER_WEEKS
+        out.append(total)
+    return out
+
+
+def a732_derivation() -> list[tuple[float, float, float]]:
+    """By window year: (the void and dark-quarter terms, the chance term, A7.32's centre)."""
+    base = _a732_void_and_dark()
+    return [(b, c, b + (1 - b) * c) for b, c in zip(base, a732_chance())]
+
+
 def a732_centre() -> list[float]:
     """A7.32's no-sales quarter share by window year, derived as the row derives it (no free figure)."""
+    return [centre for _b, _c, centre in a732_derivation()]
+
+
+def _a732_void_and_dark() -> list[float]:
+    """The derivation's first two terms: the void rate, plus the stocked pairs dark the whole quarter."""
     import realism_bundle
     import seed_void_patterns
     F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
