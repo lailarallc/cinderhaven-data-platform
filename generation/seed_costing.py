@@ -16,11 +16,13 @@ Usage: python generation/seed_all.py (it applies the costing DDL this reads).
 """
 from __future__ import annotations
 
+import math
 import os
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from statistics import NormalDist
 
 import psycopg2
 import psycopg2.extras
@@ -82,6 +84,8 @@ DRIFT_START = -0.085
 DRIFT_END = 0.090
 
 OVERHEAD_PCT_OF_REVENUE = 0.010
+
+STOCKOUT_ALPHA = 0.05      # the stockout anchor's family-wise test size (two-sided), as seed_runs' 17(a)
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
@@ -162,37 +166,37 @@ def load_inputs(cur):
         shipped[r["sku"]] += int(r["units"])
         units_by_month[r["sku"]][month_start(r["sold_on"])] += int(r["units"])
 
-    # Stockout anchors: sku-weeks where active store coverage drops (the
-    # internal scan gaps and went-dark events already in the data). U9 origin-R5: zero-unit weeks are rows and the
-    # door plan grows, so coverage is the share of the week's authorized doors that sold, against its median.
+    # Stockout anchors (U9 costing loose ends): the SKU-weeks a supplier-caused outage really takes out of the
+    # chain, read from A7.14's planted episodes (truth.outage_episodes), not from dips in the scans. A SKU-week's
+    # out share is its episode door-days over 7 x its live door rows; it anchors only where that share stands above
+    # its window year's pooled share by more than chance at a family-wise test (two-sided 0.05 over every SKU-week,
+    # as seed_runs' 17(a) bands). Independent door-level episodes rarely cross it: R5 plants no chain-wide outage.
     cur.execute("""
-        WITH sold AS (
-            SELECT sku, week_ending, COUNT(*) AS n FROM raw.scan_data WHERE units_sold > 0 GROUP BY 1,2
-        ),
-        authorized AS (
-            SELECT d.sku, w.week_ending, COUNT(DISTINCT d.store_id) AS n
-            FROM raw.distribution_log d
-            JOIN (SELECT DISTINCT week_ending FROM raw.scan_data) w
-              ON w.week_ending >= d.authorized_date
-             AND (d.deauthorized_date IS NULL OR w.week_ending < d.deauthorized_date)
-            GROUP BY 1,2
-        ),
-        cov AS (
-            SELECT a.sku, a.week_ending, COALESCE(s.n, 0)::numeric / a.n AS stores
-            FROM authorized a LEFT JOIN sold s USING (sku, week_ending)
-        ),
-        med AS (
-            SELECT sku, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY stores) AS m
-            FROM cov GROUP BY sku
+        WITH live AS (SELECT sku, week_ending, COUNT(*) AS n FROM raw.scan_data GROUP BY 1, 2),
+        weeks AS (SELECT DISTINCT week_ending FROM raw.scan_data),
+        out_days AS (
+            SELECT e.sku, w.week_ending,
+                   SUM(LEAST(e.end_date, w.week_ending) - GREATEST(e.start_date, w.week_ending - 6) + 1) AS days
+            FROM truth.outage_episodes e
+            JOIN weeks w ON e.start_date <= w.week_ending AND e.end_date >= w.week_ending - 6
+            GROUP BY 1, 2
         )
-        SELECT c.sku, c.week_ending
-        FROM cov c JOIN med m USING (sku)
-        WHERE c.stores < m.m * 0.85
-        ORDER BY 1,2
+        SELECT l.sku, l.week_ending, l.n, COALESCE(o.days, 0) AS days
+        FROM live l LEFT JOIN out_days o USING (sku, week_ending)
+        ORDER BY 1, 2
     """)
+    cells = [(r["sku"], r["week_ending"], int(r["n"]), int(r["days"])) for r in cur.fetchall()]
+    pooled = defaultdict(lambda: [0, 0])
+    for _sku, w, n, days in cells:
+        pooled[min(2, max(0, w.year - WINDOW_START.year))][0] += days
+        pooled[min(2, max(0, w.year - WINDOW_START.year))][1] += 7 * n
+    z = NormalDist().inv_cdf(1 - STOCKOUT_ALPHA / (2 * max(1, len(cells))))
     stockout_weeks = defaultdict(set)
-    for r in cur.fetchall():
-        stockout_weeks[r["sku"]].add(r["week_ending"])
+    for sku, w, n, days in cells:
+        d, live = pooled[min(2, max(0, w.year - WINDOW_START.year))]
+        m = d / live
+        if days / (7 * n) > m + z * math.sqrt(m * (1 - m) / (7 * n)):
+            stockout_weeks[sku].add(w)
 
     # The DIO cause: SKUs hit hardest by the 2024 deauthorization wave. These
     # carry the over-production slug that never cleared.

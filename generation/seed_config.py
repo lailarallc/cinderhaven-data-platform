@@ -69,48 +69,40 @@ DISTRIBUTORS = [
 # sizes (A2.03), packs (A2.05), list prices (A3.30) and weights (A2.20). Names and codes (platform DECISIONS
 # 2026-12-05, "R1's names and codes"): each recipe takes one 50-SKU-era product's name; that old code is the
 # base product id; a size is the base plus -S or -L, a club pack the base plus -C.
-# INTERIM until the costing loose ends (DECISIONS 2026-12-08, "R1 step 1"): cogs_per_unit is the base's 50-SKU-era
-# figure for its anchor size (-S; -L for the snack, whose -S is a 1.4 oz single-serve), scaled to every other size
-# and the club pack by A3.30's list ratio. The era msrp is overwritten by R2's natural shelf below.
+# msrp and cogs_per_unit are set with the price waterfall below (R2; the costing loose ends).
 
-_RECIPE_BASE = [  # group 10 recipe index -> (base code, name, era msrp, era cogs)
-    ("CHP-AS-001", "Smoky Chipotle BBQ Sauce", 8.99, 2.10),
-    ("CHP-AS-002", "Roasted Garlic Marinara", 7.49, 1.85),
-    ("CHP-AS-003", "Spicy Habanero Hot Sauce", 6.99, 1.45),
-    ("CHP-AS-004", "Sweet Thai Chili Sauce", 7.99, 1.90),
-    ("CHP-AS-005", "Classic Tomato Basil", 6.49, 1.60),
-    ("CHP-AS-006", "Balsamic Fig Glaze", 9.99, 2.40),
-    ("CHP-SC-001", "Bourbon Bacon Jam", 9.99, 2.60),
-    ("CHP-SC-002", "Caramelized Onion Spread", 8.49, 2.15),
-    ("CHP-SC-005", "Roasted Red Pepper Hummus", 5.99, 1.35),
-    ("CHP-SC-006", "Artichoke Spinach Dip", 7.49, 1.95),
-    ("CHP-PS-004", "Extra Virgin Olive Oil", 12.99, 4.50),
-    ("CHP-PS-002", "Wildflower Honey", 9.99, 2.80),
-    ("CHP-PS-009", "Maple Syrup Grade A", 11.49, 3.50),
-    ("CHP-PS-007", "Smoked Paprika", 5.99, 1.10),
-    ("CHP-DG-001", "Wild Rice Blend", 7.99, 1.85),
-    ("CHP-DG-002", "Quinoa Medley", 8.49, 2.00),
-    ("CHP-DG-004", "Organic Lentils", 4.99, 0.95),
-    ("CHP-SB-001", "Dark Chocolate Sea Salt Bites", 6.99, 1.50),
-    ("CHP-SB-002", "Almond Butter Protein Bites", 7.99, 1.80),
-    ("CHP-SB-003", "Coconut Cashew Clusters", 8.49, 2.10),
+_RECIPE_BASE = [  # group 10 recipe index -> (base code, name)
+    ("CHP-AS-001", "Smoky Chipotle BBQ Sauce"),
+    ("CHP-AS-002", "Roasted Garlic Marinara"),
+    ("CHP-AS-003", "Spicy Habanero Hot Sauce"),
+    ("CHP-AS-004", "Sweet Thai Chili Sauce"),
+    ("CHP-AS-005", "Classic Tomato Basil"),
+    ("CHP-AS-006", "Balsamic Fig Glaze"),
+    ("CHP-SC-001", "Bourbon Bacon Jam"),
+    ("CHP-SC-002", "Caramelized Onion Spread"),
+    ("CHP-SC-005", "Roasted Red Pepper Hummus"),
+    ("CHP-SC-006", "Artichoke Spinach Dip"),
+    ("CHP-PS-004", "Extra Virgin Olive Oil"),
+    ("CHP-PS-002", "Wildflower Honey"),
+    ("CHP-PS-009", "Maple Syrup Grade A"),
+    ("CHP-PS-007", "Smoked Paprika"),
+    ("CHP-DG-001", "Wild Rice Blend"),
+    ("CHP-DG-002", "Quinoa Medley"),
+    ("CHP-DG-004", "Organic Lentils"),
+    ("CHP-SB-001", "Dark Chocolate Sea Salt Bites"),
+    ("CHP-SB-002", "Almond Butter Protein Bites"),
+    ("CHP-SB-003", "Coconut Cashew Clusters"),
 ]
 _SIZE_SUFFIX = ("-S", "-L")
 CLUB_FROM = date(2025, 4, 1)   # A7.26: Costco takes its accepted club packs from Q2 y3 (window y1 = 2023)
-_ANCHOR_SIZE = {"snack": 1}   # size index the era msrp/cogs belong to; 0 otherwise
 
 
 def _build_catalogue():
     import realism_bundle  # deferred: generation/ is on sys.path for every seeder and test that reads this
     cat = realism_bundle.load().catalogue()
-    first_list = {}
-    for c in cat:
-        if c["size_index"] is not None and c["size_index"] == _ANCHOR_SIZE.get(c["kind"], 0):
-            first_list[c["recipe"]] = float(c["list_price"])
     sellable, club = [], []
     for c in cat:
-        base, name, msrp0, cogs0 = _RECIPE_BASE[c["recipe"]]
-        ratio = float(c["list_price"]) / first_list[c["recipe"]]
+        base, name = _RECIPE_BASE[c["recipe"]]
         size = f"{c['size']} {c['uom']}"
         row = {
             "sku": base + (_SIZE_SUFFIX[c["size_index"]] if c["club"] is None else "-C"),
@@ -128,9 +120,9 @@ def _build_catalogue():
             "case_dims": c["case_dims"],          # (L, W, H) in, A2.21
             "case_weight_lbs": round(c["case_product_lb"] + c["carton_lb"], 2),   # A2.21 product + A2.23 carton
             "pallet": c["pallet"],                # {channel: (Ti, Hi)}, A2.07 at A2.22's and A2.23's central
-            "msrp": round(msrp0 * ratio, 2),
+            "msrp": None,                         # the natural shelf (R2, below)
             "case_pack_qty": c["case_pack"],
-            "cogs_per_unit": round(cogs0 * ratio, 2),
+            "cogs_per_unit": None,                # A3.29's rolled standard for the size (below)
             "pack_format": "club" if c["club"] is not None else "each",
             "available_from": CLUB_FROM if c["club"] is not None else WINDOW_START,
         }
@@ -196,9 +188,29 @@ def _price_tables():
     return whole, shelf
 
 
+def _standard_costs() -> dict:
+    """A3.29's rolled standard by size (U9 costing loose ends, A11.32): the 12 oz's printed standard, A3.01's
+    manufactured cost rolled once at the 2023 cost level, carried to each size and club pack by A3.30's cost for it
+    over the 12 oz's (group 10's price_list and club_list), to the cent. The mart costs a unit here; the P&L at
+    landed, so A11.32's gap is the mart's."""
+    from fractions import Fraction
+    import realism_bundle  # deferred, as in _build_catalogue
+    b = realism_bundle.load()
+    g10 = lambda n: b.constant("group10_floors", n)    # noqa: E731
+    std = Fraction(str(b.printed("group9_ledger", "A3.29", "A3.29's rolled standard, the mart's cost a jar")[0]))
+    cost12 = Fraction(str(b.constant("group9_ledger", "COST_12")))
+    rows = {(r["kind"], r["j"]): Fraction(r["cost"]) for r in g10("price_list")()}
+    clubs = {c["kind"]: Fraction(c["cost"]) for c in g10("club_list")()}
+    return {p["sku"]: _cents(std * (clubs[p["kind"]] if p["pack_format"] == "club"
+                                    else rows[(p["kind"], p["size_index"])]) / cost12)
+            for p in ALL_SKUS + CLUB_SKUS}
+
+
 WHOLESALE_BY_YEAR, SHELF_BY_YEAR = _price_tables()
+_STANDARD = _standard_costs()
 for _p in ALL_SKUS + CLUB_SKUS:   # MSRP is the natural shelf in the list's base year (A3.08), y3
     _p["msrp"] = SHELF_BY_YEAR[(_p["sku"], "Costco" if _p["pack_format"] == "club" else "WF", 2)]
+    _p["cogs_per_unit"] = _STANDARD[_p["sku"]]
 
 
 def window_year(day) -> int:
@@ -1159,9 +1171,6 @@ COVERAGE_KEYS = {
     "seed_config.PARTIAL_RECOVERY_RANGE": {"key": "A6.20"},
 
     # ---- owed: U9, catalogue, velocity driver, price waterfall (origin-R1, R5, R2) ----
-    "seed_config._RECIPE_BASE": {"owed": "U9", "why": "R1 step 1: the catalogue is the bundle's; these are the "
-                                 "bases' 50-SKU-era cogs (R2 replaced their msrp), interim until the costing loose ends"},
-    "seed_config._ANCHOR_SIZE": {"exempt": "a size index, which size the era figures belong to"},
     "seed_config.DISTRIBUTORS": {"owed": "U9", "why": "distributor margins in the price waterfall"},
     "seed_config.STORE_ACV_MUSD": {"key": "A7.01"},
     "seed_config.ASSORTMENT_SEED": {"exempt": "a random seed"},
@@ -1175,6 +1184,7 @@ COVERAGE_KEYS = {
     "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_config.CHANNEL_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver"},
     "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
+    "seed_costing.STOCKOUT_ALPHA": {"exempt": "a family-wise test size, a convention (seed_runs' 17(a)), not a figure"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
     "seed_retailer.A612_PRICING_AT_ORDER": {"key": "A6.12"},
     "seed_config.TRADE_SPEND_PCT": {"owed": "U9", "why": "the price waterfall's trade rates"},
