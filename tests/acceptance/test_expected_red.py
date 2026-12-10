@@ -82,6 +82,7 @@ def test_a_listed_name_no_test_has_fails_a_run_over_all_the_tests(tmp_path):
 # ---------------------------------------------------------------- the list itself
 #: The list as first pinned (owner, 2026-12-02). Only ever remove a line.
 #: One unit moved by the owner's word since: the bottom quartile, U9 to U10 (2026-12-05).
+#: One test added by the owner's word since: wholesale gross by account, U13 (2026-12-10).
 CEILING = {
     "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": "U12",
@@ -117,6 +118,7 @@ CEILING = {
     "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": "U10",
     "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "U10",
     "tests/acceptance/test_generator_parity.py::test_small_account_gross_equals_the_ladder": "U13",
+    "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder": "U13",
     "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": "U10",
     "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": "U12",
     "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": "U10",
