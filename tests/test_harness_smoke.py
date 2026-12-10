@@ -401,6 +401,7 @@ U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "cos
             # does not. From here a catalogue change no longer moves stores, deduction codes or EDI requirements.
             # R5 part 1 (DECISIONS 2026-12-09) puts A7.04's doors, A7.26's authorizations and A7.03's velocity on
             # the full grid: stores, distribution_log, scan_data, voidfinder's addresses and costing move.
+            # R5 part 2 re-plants the voids inside the assortments: distribution_log, scan_data and costing move.
             "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config",
             "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
             "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",

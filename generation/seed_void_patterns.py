@@ -190,6 +190,8 @@ def pick_went_dark_pairs(cur, k_total: int):
         "JOIN raw.stores s ON s.store_id = sd.store_id WHERE sd.week_ending >= %s GROUP BY 1",
         (trailing_start,))
     trailing = {r: float(d) for r, d in cur.fetchall()}
+    cur.execute("SELECT sku, store_id, min(week_ending) FROM raw.scan_data GROUP BY 1, 2")
+    first_week = {(k, st): w for k, st, w in cur.fetchall()}
     cur.execute(
         "SELECT sku, store_id, week_ending, dollars_sold FROM raw.scan_data "
         "WHERE week_ending > %s AND week_ending >= %s ORDER BY sku, store_id, week_ending",
@@ -213,6 +215,8 @@ def pick_went_dark_pairs(cur, k_total: int):
             if pair is None:
                 break
             cutoff = WINDOW_END - timedelta(weeks=rng.randint(WENT_DARK_MIN_WEEKS, WENT_DARK_MAX_WEEKS))
+            if first_week[pair] > cutoff:   # dark before its first week on shelf is a never-stocked void, not this
+                continue
             cost = sum(d for w, d in weeks.get(pair, ()) if w > cutoff)
             if spent[retailer_id] + cost > budget:
                 continue

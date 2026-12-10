@@ -1540,3 +1540,33 @@ This preserves the history of why something is the way it is.
   deauthorized (its count is 0): R5 writes no deauthorization until U10.
 - **Not in part 1:** the void re-plant at A7.15's mix and A7.14's 6% void rate, with Door Math's (a) and (b) (A7.32, A7.33), are part 2; (c), A7.03, is tested here.
 - **Owner:** session under the autonomy rule, 2026-12-09.
+
+## 2026-12-09 — U9 R5 part 2: the voids inside A7.26's assortments; Door Math's tests
+
+- **Never-stocked voids are A7.14's 6% of each year's authorized cohort (engineering call, reversible).** A pair's
+  cohort is the year of its first authorization. Each cohort plants round(6% x its pairs), split at A7.15's mix of
+  the never-stocked kinds (55 cluster : 30 scatter). A void has no scan row and no outage episode, and the scan
+  seeder leaves it out of the velocity solve. Planting over the whole window at once put every cluster cell in y1
+  (8.7 / 7.4 / 6.3% by year); per cohort is exact each year.
+- **The cluster is whole (retailer, state, SKU) cells: a DC's reset (session's reading).** A DC serves a state's
+  doors. Kroger Southeast's cells go first (the story), then the rest, largest first, each taken only while it brings
+  the cohort nearer A7.15's cluster share inside its void total. Region-wide cells were too coarse: one 774-door
+  Kroger cell overshot y2's cluster by half. Seed 0: 2,446 cluster and 1,215 scatter (A7.15's split of 3,661 is
+  2,369 : 1,292), 54 cells.
+- **Went-dark is A7.15's 15 against the never-stocked count** (646 at seed 0, all placed), among live direct-retailer
+  pairs (the independents have no retailer to budget), each retailer's share by its live pairs, under the unchanged
+  1.5% deletion guard with a 1.0% per-retailer budget that rolls to retailers with room. A pair never goes dark
+  before its first week on shelf: that would be a never-stocked void with no ledger as one (the DB test caught 4).
+- **No void falls on a size a retailer's risk lists curate** (`VOID_CURATED_SKUS`); the risk lists no longer exclude
+  planted void sizes, since the voids are drawn after them. Episodes fall about 6% (159K -> 150K): voids carry none.
+- **Door Math as tests.** `tests/test_door_math.py` (DB tier): the void rate per cohort, the cluster split, the
+  went-dark share, curated sizes, A7.33 (longest gap-free run 0; passes) and A7.32 (strict xfail, the finding below).
+  `tests/seed_runs.py` gates A7.32 as a 17(a) cross-seed mean by window year (centre `door_math.a732_centre()`) and
+  A7.33 hard. Seed 0 re-recorded (`world_hashes_u9.json`, `costing_world_u9.json`: production runs 1,128 -> 1,150).
+  Fast 792 passed; DB 204 passed, 44 xfailed (43 expected-red and A7.32).
+- **FINDING for the owner's ruling (A7.32, a signed row).** A7.32's derivation counts a no-sales quarter only from
+  voids and whole-quarter outage episodes. A stocked slow door-SKU also sells nothing in a quarter by chance
+  (Poisson at A7.03's velocity). Seed 0 measures 7.77 / 9.07 / 9.97% against the centre 6.59 / 6.86 / 7.13%; at an
+  earlier seed-0 build the chance zeros were 1.4 / 1.6 / 2.1 points. Recommendation: restate the derivation with the
+  chance term; the generator is not tuned to the row. The 30-seed A7.32 gate fails until it is ruled.
+- **Owner:** session under the autonomy rule, 2026-12-09.

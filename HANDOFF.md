@@ -9,6 +9,14 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-09 night — R5 part 2: voids inside the assortments; Door Math's tests
+
+**State:** R5 part 2 on `u9-r5-2`, merged to main. Seed 0 builds (886 s): 3,661 never-stocked voids (6% of each
+cohort; 2,446 cluster / 1,215 scatter), 646 went-dark under the guard, 150K episodes. Fast 792; DB 204 passed, 44
+xfailed. A7.33 = 0. A7.32 strict-xfailed for the owner (DECISIONS 2026-12-09, "U9 R5 part 2").
+
+**Next, in order:** R2 (branch `u9-r2`), the costing loose ends, the 30-seed run.
+
 ## 2026-12-09 evening — R5 part 1: A7.04's doors, A7.26's authorizations, A7.03's velocity on the full grid
 
 **State:** merged to main. Seed 0 builds in 771s: 6,827 stores, 7.17M scan rows (zero weeks included), 159K
