@@ -224,15 +224,24 @@ def _shortfall_reason(fill_rng, mix, sku, carrier, defect, eligible_share):
     realized portfolio share still lands on the §1.4 mix; ineligible SKUs
     redistribute the data weight proportionally across the other reasons.
     Exactly one fill_rng draw either way — fill outcomes are unaffected.
+
+    When eligible_share is at or below the mix's data weight (a run seed
+    whose defect profile leaves few SKUs below the strong threshold, as
+    run seed 20's 17.95% against Whole Foods' 25%), the mix cannot be
+    reached: every eligible SKU's short is a data_defect, the nearest the
+    realized share can come, and the rescale above is not used (it turns
+    negative there, and the draw fails).
     """
     w = dict(mix)
     if carrier in LTL_CARRIERS:
         w["carrier"] = w["carrier"] * 1.5
     w_d = mix["data_defect"]
-    if defect[sku]["quality_score"] < EVIDENCE_DQ_STRONG_MIN:
+    if defect[sku]["quality_score"] >= EVIDENCE_DQ_STRONG_MIN:
+        w["data_defect"] = 0.0
+    elif eligible_share > w_d:
         w["data_defect"] = w_d * (1.0 - w_d) / (eligible_share - w_d)
     else:
-        w["data_defect"] = 0.0
+        w = {r: float(r == "data_defect") for r in w}
     reasons = list(w.keys())
     return fill_rng.choices(reasons, weights=[w[r] for r in reasons])[0]
 
