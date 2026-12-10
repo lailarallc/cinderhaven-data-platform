@@ -71,6 +71,11 @@ FREIGHT_TERMS = 21
 # co-pack purchases (owner, 2026-12-10): one invoice per co-packer per ledger day, so each paid date is the ledger's.
 PAID_DATES_FROM_LEDGER = True
 
+# U16's slipped runs (slip_windows(), below), OFF: sales are written before costing and do not fall during A10.07's
+# hold, so a run slipped to the held co-packer's release plus A5.29's lead leaves 174,374 units sold at 8 of its 13
+# sizes with no lot to hold them at seed 0 (owner's ruling owed, 2026-12-10). On when the hold reaches the sales.
+SLIP_HELD_RUNS = False
+
 # A5.30: two co-packers, both net 30. The larger runs 70% of co-packed volume (snack bites, both dried lines), the
 # smaller the spice blend. Which sizes are co-packed is A5.22's mode in the catalogue; the line says which co-packer.
 A530_COPACKER_OF_LINE = {"Snack Bites": "larger", "Dried Goods": "larger", "Pantry Staples": "smaller"}
@@ -641,7 +646,8 @@ def main():
         return MATERIALS_ID
 
     print("Simulating inventory ...")
-    runs, lots, balances, snaps, issues = simulate(products, demand, sales, outs, slug, slip_windows(bundle, products))
+    runs, lots, balances, snaps, issues = simulate(products, demand, sales, outs, slug,
+                                          slip_windows(bundle, products) if SLIP_HELD_RUNS else None)
     runs = [(r[0], r[1], supplier_of(r[1]), r[3], r[4], r[5], r[6]) for r in runs]
 
     print("Building product costs ...")

@@ -291,12 +291,7 @@ def test_a_run_completing_inside_the_hold_fails_the_arm(bundle):
     assert slip_problems(bundle, [("RUN-1", "SUP-ING-01", hold[1])]) == []
 
 
-@pytest.mark.db
-def test_runs_at_the_held_co_packer_slip_past_its_release_plus_the_lead(db, bundle):
-    with db.cursor() as cur:
-        cur.execute("SELECT run_id, supplier_id, completed_date FROM costing.fct_production_runs ORDER BY run_id")
-        runs = cur.fetchall()
-    assert runs and slip_problems(bundle, runs) == []
+# The slip's database arm waits for seed_costing.SLIP_HELD_RUNS: sales do not fall during the hold (2026-12-10).
 
 # ---------------------------------------------------------------- U7's exact arms on U8's tables (red until U10, U13)
 YEARS = (2023, 2024, 2025)
