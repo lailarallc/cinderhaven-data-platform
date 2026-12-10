@@ -160,25 +160,35 @@ def test_the_co_packers_terms_move_their_supplier_rows(bundle):
 
 # ---------------------------------------------------------------- U15's exact arm: paid dates
 def paid_date_problems(bundle, rows) -> list[str]:
-    """rows: (invoice_id, invoice_date, due_date, paid_date, goods, surcharge, moq, credit) as written.
+    """rows: (invoice_id, supplier_id, invoice_date, due_date, paid_date, goods, surcharge, moq, credit) as written.
 
     Exact: each paid date equals the one the daily ledger's schedule and U18's oldest-first rule give. Then, read
     from the rows alone, each is a run day of the schedule (or the invoice's own run past the window), never before
-    the invoice's run, and at every run the invoices paid are older than every invoice left waiting."""
+    the invoice's run, and at every run the invoices paid are older than every invoice left waiting. An invoice the
+    ledger orders cash-in-advance after a release (A10.07) is paid the day it is raised, outside the queue."""
     import seed_costing
     bad = []
-    given = [(i, None, None, d, None, None, "copack", g, s, m, c) for i, d, _, _, g, s, m, c in rows]
+    given = [(i, sid, None, d, None, None, "copack", g, s, m, c) for i, sid, d, _, _, g, s, m, c in rows]
     want = {r[0]: (r[4], r[5]) for r in seed_costing.plan(bundle, given)}
     days = [r["day"] for r in bundle.ap_schedule()]
     last = days[-1]
-    for i, d, due, paid, *_ in rows:
+    role = {v: k for k, v in seed_costing.COPACKER_ID.items()}
+    advance = {(d["day"], c) for d in bundle.copack_purchases()["days"] for c in d["cia"]}
+    ahead = {i for i, sid, d, *_ in rows if (d, "co-pack " + role.get(sid, "")) in advance}
+    rows = [(i, d, due, paid) for i, _sid, d, due, paid, *_ in rows]
+    for i, d, due, paid in rows:
         if (due, paid) != want[i]:
             bad.append(f"{i}: due {due}, paid {paid}; the ledger gives due {want[i][0]}, paid {want[i][1]}")
+        if i in ahead:
+            if paid != d:
+                bad.append(f"{i}: ordered cash-in-advance on {d}, paid {paid}")
+            continue
         run = bundle.ap_run(d)
         if paid < run:
             bad.append(f"{i}: paid {paid}, before its AP run {run}")
         if paid not in days and not (run > last and paid == run):
             bad.append(f"{i}: paid {paid}, not an AP run of the ledger's schedule")
+    rows = [r for r in rows if r[0] not in ahead]
     order = {i: (d, i) for i, d, *_ in rows}
     run_of = {i: bundle.ap_run(d) for i, d, *_ in rows}
     paid_of = {r[0]: r[3] for r in rows}
@@ -193,7 +203,7 @@ def paid_date_problems(bundle, rows) -> list[str]:
 
 def _written(db):
     with db.cursor() as cur:
-        cur.execute("SELECT invoice_id, invoice_date, due_date, paid_date, goods_amount, freight_surcharge, moq_fee, "
+        cur.execute("SELECT invoice_id, supplier_id, invoice_date, due_date, paid_date, goods_amount, freight_surcharge, moq_fee, "
                     "short_ship_credit FROM costing.fct_supplier_invoices WHERE invoice_type = 'copack' "
                     "ORDER BY invoice_id")
         return cur.fetchall()
@@ -210,11 +220,83 @@ def test_one_invoice_paid_a_day_off_the_ledger_fails_the_arm(bundle):
     import seed_costing
     given = _invoices()[:200]
     planned = seed_costing.plan(bundle, given)
-    rows = [(r[0], r[3], r[4], r[5], r[7], r[8], r[9], r[10]) for r in planned]
+    rows = [(r[0], r[1], r[3], r[4], r[5], r[7], r[8], r[9], r[10]) for r in planned]
     assert paid_date_problems(bundle, rows) == []
-    i, d, due, paid, *rest = rows[57]
-    rows[57] = (i, d, due, paid + timedelta(1), *rest)
+    i, sid, d, due, paid, *rest = rows[57]
+    rows[57] = (i, sid, d, due, paid + timedelta(1), *rest)
     assert any(p.startswith(f"{i}:") for p in paid_date_problems(bundle, rows))
+
+
+# ---------------------------------------------------------------- U9: the ledger's worst days, and the slipped runs
+def worst_days_problems(bundle, rows) -> list[str]:
+    """rows: (invoice_id, supplier_id, invoice_date, paid_date). No copack invoice is past the noted ledger's worst
+    days (owner, 2026-11-15 and 2026-12-10), counted as the ledger counts them: an invoice held past its AP run is
+    past terms by its last day open less its invoice day less A9.11's co-packer terms, against the ledger's worst
+    for its co-packer in that day's window year. An invoice paid at its own run is not held, as in the ledger."""
+    import seed_costing
+    role = {v: k for k, v in seed_costing.COPACKER_ID.items()}
+    worst = bundle.copack_purchases()["max_past"]
+    terms = bundle.supplier_terms("co-packers")
+    bad = []
+    for i, sid, d, paid in rows:
+        if paid <= bundle.ap_run(d):
+            continue
+        last_open = paid - timedelta(1)
+        past, t = (last_open - d).days - terms, last_open.year - YEARS[0]
+        if 0 <= t < 3 and past > worst[role[sid]][t]:
+            bad.append(f"{i}: {past} days past terms in {last_open.year}, the ledger's worst {worst[role[sid]][t]}")
+    return bad
+
+
+def test_an_invoice_a_day_past_the_ledgers_worst_fails_the_arm(bundle):
+    import random
+    import seed_costing
+    planned = seed_costing.plan(bundle, seed_costing.copack_invoices(bundle, [], {}, random.Random(0)))
+    rows = [(r[0], r[1], r[3], r[5]) for r in planned]
+    assert worst_days_problems(bundle, rows) == []
+    held = max((r for r in rows if r[3] > bundle.ap_run(r[2])), key=lambda r: (r[3] - r[2]).days)
+    rows[rows.index(held)] = held[:3] + (held[3] + timedelta(1),)
+    assert worst_days_problems(bundle, rows)
+
+
+@pytest.mark.db
+def test_no_copack_invoice_is_past_the_ledgers_worst_days(db, bundle):
+    with db.cursor() as cur:
+        cur.execute("SELECT invoice_id, supplier_id, invoice_date, paid_date FROM costing.fct_supplier_invoices "
+                    "WHERE invoice_type = 'copack' ORDER BY invoice_id")
+        rows = cur.fetchall()
+    assert rows and worst_days_problems(bundle, rows) == []
+
+
+def slip_problems(bundle, runs) -> list[str]:
+    """runs: (run_id, supplier_id, completed_date). Runs at a held co-packer complete no earlier than its release plus
+    A5.29's co-pack lead: none completes on or after its A10.07 hold and before that day."""
+    import seed_costing
+    role = {v: k for k, v in seed_costing.COPACKER_ID.items()}
+    hold = bundle.copack_purchases()["hold"]
+    lead = timedelta(weeks=seed_costing.A529_LEAD_WEEKS["co"])
+    bad = []
+    for rid, sid, done in runs:
+        if sid in role and hold[role[sid]][0] and hold[role[sid]][0] <= done < hold[role[sid]][1] + lead:
+            bad.append(f"{rid} at {sid} completes {done}, inside its hold {hold[role[sid]][0]} to the release "
+                       f"{hold[role[sid]][1]} plus {lead.days} days")
+    return bad
+
+
+def test_a_run_completing_inside_the_hold_fails_the_arm(bundle):
+    hold = bundle.copack_purchases()["hold"]["larger"]
+    assert hold[0], "the noted ledger holds no co-packer"
+    assert slip_problems(bundle, [("RUN-1", "SUP-COPACK-01", hold[0] - timedelta(1))]) == []
+    assert slip_problems(bundle, [("RUN-1", "SUP-COPACK-01", hold[1])])
+    assert slip_problems(bundle, [("RUN-1", "SUP-ING-01", hold[1])]) == []
+
+
+@pytest.mark.db
+def test_runs_at_the_held_co_packer_slip_past_its_release_plus_the_lead(db, bundle):
+    with db.cursor() as cur:
+        cur.execute("SELECT run_id, supplier_id, completed_date FROM costing.fct_production_runs ORDER BY run_id")
+        runs = cur.fetchall()
+    assert runs and slip_problems(bundle, runs) == []
 
 # ---------------------------------------------------------------- U7's exact arms on U8's tables (red until U10, U13)
 YEARS = (2023, 2024, 2025)

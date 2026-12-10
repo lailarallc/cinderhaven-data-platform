@@ -38,6 +38,9 @@ GATE = "check_anchors.py"
 PINNED_TRIAL = 0
 #: the printed entry each accessor reads, by the label the spec gate reads it under
 AP_SCHEDULE = ("group9_ledger", "A9.11", "the AP-run schedule, A10.19's note in it, $M")
+#: the daily co-pack purchases that schedule pays, by A5.30's co-packer, with each one's worst days past terms by year
+#: and its A10.07 hold and release (owner, 2026-12-10)
+COPACK_PURCHASES = ("group9_ledger", "A5.30", "the daily co-pack purchases by co-packer, A10.19's note in it, $M")
 
 
 #: A2.03 states oil and maple in fluid ounces and every other size by weight
@@ -124,6 +127,11 @@ class Bundle:
     def ap_schedule(self) -> list:
         """The AP runs the noted daily ledger pays (U16): day, then $M due, held and paid at that run."""
         return self.printed(*AP_SCHEDULE)
+
+    def copack_purchases(self) -> dict:
+        """The noted daily ledger's co-pack purchases (U9, owner 2026-12-10): days [{day, larger, smaller, cia}] in
+        $M, max_past {co-packer: days by year}, hold {co-packer: [hold, release]}."""
+        return self.printed(*COPACK_PURCHASES)
 
     # ---- the generators' typed inputs and integer rules, read from the vendored modules
     def constant(self, module: str, name: str):

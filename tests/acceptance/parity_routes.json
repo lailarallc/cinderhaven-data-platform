@@ -2817,6 +2817,13 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group9_ledger|printed|A5.30|the daily co-pack purchases by co-packer, A10.19's note in it, $M": {
+  "class": "exact",
+  "note": "the copack invoices are built from it, one per co-packer per ledger day (owner, 2026-12-10)",
+  "route": "arm",
+  "test": "test_no_copack_invoice_is_past_the_ledgers_worst_days",
+  "writer": "U9"
+ },
  "group9_ledger|printed|A8.11|A8.11's DTC COGS by window year": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
@@ -3143,7 +3150,7 @@
  },
  "group9_ledger|printed|A9.11|the AP-run schedule, A10.19's note in it, $M": {
   "class": "exact",
-  "note": "built and off until U9 rebuilds the invoices from the ledger's purchases and turns it on (owner, 2026-11-15)",
+  "note": "on: U9 rebuilt the invoices from the ledger's purchases and turned it on (owner, 2026-12-10)",
   "route": "arm",
   "test": "test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule",
   "writer": "U9"

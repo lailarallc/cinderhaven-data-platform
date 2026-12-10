@@ -29,7 +29,7 @@ import psycopg2.extras
 
 import prod_guard
 import realism_bundle  # the one import of the spec generators' outputs (plan U15)
-from seed_config import init_rng  # the run seed shifts this stream too (plan U2)
+from seed_config import A529_LEAD_WEEKS, ALL_SKUS, init_rng  # the run seed shifts this stream too (plan U2)
 
 # Isolated RNG stream — cannot cascade into trade/count generation.
 SEED = 800
@@ -67,10 +67,18 @@ FREIGHT_BASE_RATE_PER_CWT = 18.00   # scaled to the anchor; shape only
 PACKAGING_TERMS = 45
 FREIGHT_TERMS = 21
 
-# U15's paid-date rule (plan(), below) is built and OFF (owner, 2026-11-15): on today's invoices it writes y2 days
-# past terms the ledger cannot hold (164 against its ~48). U9 rebuilds the invoices from the ledger's purchases and
-# turns it on; until then the AP scatter below writes paid dates, and the baseline does not move.
-PAID_DATES_FROM_LEDGER = False
+# U15's paid-date rule (plan(), below), ON since U9 rebuilt the copack invoices from the noted daily ledger's own
+# co-pack purchases (owner, 2026-12-10): one invoice per co-packer per ledger day, so each paid date is the ledger's.
+PAID_DATES_FROM_LEDGER = True
+
+# A5.30: two co-packers, both net 30. The larger runs 70% of co-packed volume (snack bites, both dried lines), the
+# smaller the spice blend. Which sizes are co-packed is A5.22's mode in the catalogue; the line says which co-packer.
+A530_COPACKER_OF_LINE = {"Snack Bites": "larger", "Dried Goods": "larger", "Pantry Staples": "smaller"}
+COPACKER_ID = {"larger": "SUP-COPACK-01", "smaller": "SUP-COPACK-02"}
+#: the in-house kitchen's runs are funded by group 9's "materials" purchases (A5.22's other 70%), at ingredient terms
+MATERIALS_ID = "SUP-ING-01"
+#: A5.22's mode by size, the catalogue's
+MODE = {p["sku"]: p["mode"] for p in ALL_SKUS}
 
 # Inventory policy
 LEAD_TIME_DAYS = 35
@@ -217,13 +225,15 @@ def load_inputs(cur):
 # ── Suppliers ───────────────────────────────────────────────────────
 
 def build_suppliers(products, bundle):
-    lines = sorted({p["product_line"] for p in products.values()})
+    """A5.30's two co-packers (U9; were one per product line), the materials supplier the in-house runs buy from,
+    packaging and freight. A co-packer's product_line names the lines it runs, A5.30's order."""
+    terms = bundle.supplier_terms("co-packers")
     rows = []
-    for i, line in enumerate(lines, 1):
-        rows.append((
-            f"SUP-COPACK-{i:02d}", f"{line.split()[0]} Co-Pack Partners",
-            "copacker", line, bundle.supplier_terms("co-packers"), "Net 30", 0, None, date(2022, 10, 1),
-        ))
+    for role, name in (("larger", "Northfield Co-Pack Partners"), ("smaller", "Ridgeway Spice Co-Packing")):
+        lines = ", ".join(k for k, v in A530_COPACKER_OF_LINE.items() if v == role)
+        rows.append((COPACKER_ID[role], name, "copacker", lines, terms, f"Net {terms}", 0, None, date(2022, 10, 1)))
+    rows.append((MATERIALS_ID, "Cascade Valley Ingredients", "ingredient", None, bundle.supplier_terms("ingredients"),
+                 f"Net {bundle.supplier_terms('ingredients')}", 0, None, date(2022, 10, 1)))
     rows.append(("SUP-PKG-01", "Cascade Packaging Group", "packaging", None,
                  PACKAGING_TERMS, "2/10 Net 45", 0.02, 10, date(2022, 11, 1)))
     rows.append(("SUP-FRT-01", "Meridian Freight Systems", "freight", None,
@@ -393,14 +403,32 @@ def week_ends(scan_weeks, last_sale):
     return weeks
 
 
-def simulate(products, demand, sales, stockout_weeks, slug_skus):
+def slip_windows(bundle, products):
+    """{sku: (hold, until)} for each co-packed size: a run at its co-packer completing on or after the co-packer's
+    A10.07 hold and before its release plus A5.29's co-pack lead completes at that day (U16's slipped runs)."""
+    out = {}
+    hold = bundle.copack_purchases()["hold"]
+    for sku, p in products.items():
+        if MODE.get(sku) != "co":
+            continue
+        on, off = hold[A530_COPACKER_OF_LINE[p["product_line"]]]
+        if on and off:
+            out[sku] = (on, off + timedelta(weeks=A529_LEAD_WEEKS["co"]))
+    return out
+
+
+def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
     """Walk weekly inventory per SKU. Runs fire on reorder-point crossing; run size is forward-looking coverage, so
     build-ahead emerges from whatever the sales say. Every unit sold is made and leaves the oldest lot (owner,
     2026-12-02): where a held-back reorder would leave a sale with no stock, the run is the shortfall and no more, so
     stock still runs down to the stockout weeks the scans show. A run completes at a week's end and is received
     for the next week: at that week's end it is in transit.
 
+    `slip` is slip_windows()'s: a run at a held co-packer completes at the release plus A5.29's lead, and is
+    received the week after.
+
     Returns runs, lots, balances, snaps and issues: (lot, sku, sale, units), one a sale and lot."""
+    slip = slip or {}
     if not any(sales.values()):
         raise RuntimeError("no units sold: raw and staging are not built")
     weeks = week_ends({w for d in demand.values() for w in d}, max(x["sold_on"] for v in sales.values() for x in v))
@@ -477,9 +505,14 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus):
                 if sku in slug_skus and date(2024, 1, 1) <= w <= date(2024, 6, 30):
                     size = int(size * 2.4)      # over-production ahead of a retailer launch that underperformed
             if size:
-                rid = make(w, w + timedelta(days=LEAD_TIME_DAYS), size,
+                done, arrive = w + timedelta(days=LEAD_TIME_DAYS), wi + lead_weeks
+                if sku in slip and slip[sku][0] <= done < slip[sku][1]:
+                    # completes at the week's end on or after the release plus the lead, as every run completes
+                    arrive = next((k for k, x in enumerate(weeks) if x >= slip[sku][1]), len(weeks))
+                    done = weeks[arrive] if arrive < len(weeks) else slip[sku][1]
+                rid = make(w, done, size,
                            "build_ahead" if fwd > avg_daily * 7 * COVERAGE_WEEKS else "reorder_point", False)
-                pipeline.append((wi + lead_weeks, size, rid))
+                pipeline.append((arrive, size, rid))
                 incoming += size
 
             for lc, u in shelf:
@@ -501,15 +534,19 @@ def plan(bundle, invoices):
       waits whole, with every newer one, for the next run (U18: a part-held run pays oldest first). The ledger's
       dated release is the run that pays them;
     - an invoice whose run falls after the schedule's last, outside the window, is paid at its run.
-    Runs at the held co-packer slip in U9, which builds A5.30's co-packers (platform DECISIONS 2026-11-15, U15).
+    - an invoice raised on a day the ledger orders from its co-packer cash-in-advance (A10.07's release terms) is
+      paid the day it is raised, outside the queue.
     """
     runs = bundle.ap_schedule()
+    role = {v: k for k, v in COPACKER_ID.items()}
+    advance = {(d["day"], c) for d in bundle.copack_purchases()["days"] for c in d["cia"]}
     last = runs[-1]["day"]
     run_of = {r[0]: bundle.ap_run(r[3]) for r in invoices}
     terms = timedelta(days=bundle.supplier_terms("co-packers"))
     amount = {r[0]: float(r[7]) + float(r[8]) + float(r[9]) - float(r[10]) for r in invoices}
     queue = sorted(invoices, key=lambda r: (r[3], r[0]))
-    paid = {}
+    paid = {r[0]: r[3] for r in invoices if (r[3], "co-pack " + role.get(r[1], "")) in advance}
+    queue = [r for r in queue if r[0] not in paid]
     for run in runs:
         due = [r[0] for r in queue if r[0] not in paid and run_of[r[0]] <= run["day"]]
         if not due:
@@ -528,6 +565,43 @@ def plan(bundle, invoices):
                 raise RuntimeError(f"{r[0]} is left unpaid at the daily ledger's last AP run, {last}")
             paid[r[0]] = run_of[r[0]]
     return [r[:4] + (r[3] + terms, paid[r[0]]) + r[6:] for r in invoices]
+
+
+def copack_invoices(bundle, runs, prices, rng):
+    """The copack invoices (U9, owner 2026-12-10): one per co-packer per day of the noted daily ledger, its goods the
+    ledger's co-pack purchase that day, to the cent. Each carries the co-packer's latest run completed by then, and
+    the run-level causes (a freight surcharge, an MOQ fee, a short-ship credit) of its runs completed since its
+    previous invoice; a run completing after the ledger's last day bills outside the window, and is not written.
+    Every run still takes its draws in the order it did, so the later streams (lot shipments) hold."""
+    terms = timedelta(days=bundle.supplier_terms("co-packers"))
+    fees = {}                                      # run id -> billed
+    done = defaultdict(list)                       # co-packer -> [(completed, run id, surcharge, moq, credit)]
+    for rid, sku, sid, sched, comp, u, reason in runs:
+        goods = goods_billed(prices, (rid, sku, sid, sched, comp, u, reason))
+        # modelled +/-2% causes, drawn for every run in the pre-U9 order (the stream)
+        surcharge = round(goods * rng.uniform(0.004, 0.018), 2) if rng.random() < 0.35 else 0
+        moq = round(rng.uniform(150, 600), 2) if u < 4000 else 0
+        credit = round(goods * rng.uniform(0.003, 0.02), 2) if rng.random() < 0.18 else 0
+        rng.gauss(0, 6)                            # the retired AP scatter's draw, kept so the stream holds
+        if sid in COPACKER_ID.values():
+            done[sid].append((comp, rid, surcharge, moq, credit))
+    for sid in done:
+        done[sid].sort()
+    inv, n = [], 0
+    for d in bundle.copack_purchases()["days"]:
+        for role in ("larger", "smaller"):
+            goods = Decimal(str(d[role] * 1e6)).quantize(Decimal("0.01"), ROUND_HALF_UP)
+            if goods <= 0:
+                continue
+            sid = COPACKER_ID[role]
+            prior = [x for x in done.get(sid, ()) if x[0] <= d["day"]]
+            billed = [x for x in prior if x[1] not in fees]
+            fees.update((x[1], True) for x in billed)
+            s, m, c = (sum(col) for col in zip(*[x[2:] for x in billed])) if billed else (0, 0, 0)
+            n += 1
+            inv.append((f"SINV-{n:06d}", sid, prior[-1][1] if prior else None, d["day"], d["day"] + terms, None,
+                        "copack", float(goods), round(s, 2), round(m, 2), round(c, 2)))
+    return inv
 
 
 def main():
@@ -556,11 +630,19 @@ def main():
         INSERT INTO costing.dim_suppliers (supplier_id, supplier_name, supplier_type,
             product_line, payment_terms_days, terms_code, discount_pct, discount_days, onboarded_date)
         VALUES %s""", sup)
-    copack_by_line = {r[3]: r[0] for r in sup if r[2] == "copacker"}
+    unmapped = sorted(s for s in products if MODE.get(s) == "co" and products[s]["product_line"] not in
+                      A530_COPACKER_OF_LINE)
+    if unmapped or any(s not in MODE for s in products):
+        raise RuntimeError(f"sizes with no A5.22 mode or A5.30 co-packer: {unmapped or sorted(set(products) - set(MODE))}")
+
+    def supplier_of(sku):
+        if MODE[sku] == "co":
+            return COPACKER_ID[A530_COPACKER_OF_LINE[products[sku]["product_line"]]]
+        return MATERIALS_ID
 
     print("Simulating inventory ...")
-    runs, lots, balances, snaps, issues = simulate(products, demand, sales, outs, slug)
-    runs = [(r[0], r[1], copack_by_line[products[r[1]]["product_line"]], r[3], r[4], r[5], r[6]) for r in runs]
+    runs, lots, balances, snaps, issues = simulate(products, demand, sales, outs, slug, slip_windows(bundle, products))
+    runs = [(r[0], r[1], supplier_of(r[1]), r[3], r[4], r[5], r[6]) for r in runs]
 
     print("Building product costs ...")
     prices = bill_prices(products, shipped)
@@ -603,22 +685,7 @@ def main():
         VALUES %s ON CONFLICT DO NOTHING""", balances, page_size=5000)
 
     print("Building supplier invoices ...")
-    inv = []
-    n = 0
-    for rid, sku, sid, sched, comp, u, reason in runs:
-        goods = goods_billed(prices, (rid, sku, sid, sched, comp, u, reason))   # the co-packer's bill IS the COGS
-        n += 1
-        # modelled +/-2% causes
-        surcharge = round(goods * rng.uniform(0.004, 0.018), 2) if rng.random() < 0.35 else 0
-        moq = round(rng.uniform(150, 600), 2) if u < 4000 else 0
-        credit = round(goods * rng.uniform(0.003, 0.02), 2) if rng.random() < 0.18 else 0
-        # AP scatter, with a visible stretch during pre-peak build months. With the ledger's rule on, this draw is
-        # still taken where it stood, so every later charge and lot shipment keeps its stream; plan() replaces it.
-        due = comp + timedelta(days=bundle.supplier_terms("co-packers"))
-        stretch = 12 if comp.month in (10, 11, 12) else 0
-        paid = due + timedelta(days=int(rng.gauss(2 + stretch, 6)))
-        inv.append((f"SINV-{n:06d}", sid, rid, comp, due, paid, "copack",
-                    goods, surcharge, moq, credit))
+    inv = copack_invoices(bundle, runs, prices, rng)
     if PAID_DATES_FROM_LEDGER:
         inv = plan(bundle, inv)
     psycopg2.extras.execute_values(cur, """
