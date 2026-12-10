@@ -3468,6 +3468,48 @@ def check_ap_schedule(doc=None):
     report(BLOCK, AP_SCHEDULE_CHECK, bad)
 
 
+COPACK_PRINT_CHECK = "group 9 prints the daily co-pack purchases its ledger schedules, by A5.30's co-packer"
+
+
+COPACK_PRINT = "the daily co-pack purchases by co-packer, A10.19's note in it, $M"
+
+
+def check_copack_purchases(index, printed=None):
+    """The daily co-pack purchases U15's seeders invoice (owner, 2026-12-10), read from outputs() under A5.30: every
+    day of the noted daily ledger's printed window once and in order, each day split by A5.30's larger share as the
+    row prints it, each co-packer's worst days past terms one per window year, and its hold before its release, both
+    inside the window. `printed` is the self-test's doctored print."""
+    v = _pv(COPACK_PRINT) if printed is None else printed
+    ledger = _pv("the daily ledger, A10.19's note in it")
+    m = re.search(r"larger runs (\d+)% of co-packed volume", index["A5.30"]["value"])
+    bad = []
+    if v is None or ledger is None:
+        bad.append("outputs() prints no %r or no noted daily ledger" % COPACK_PRINT)
+    elif not m:
+        bad.append("A5.30's value no longer states the larger co-packer's share -- the check cannot read it")
+    else:
+        share = int(m.group(1)) / 100.0
+        days = [r["day"] for r in v["days"]]
+        if days != list(ledger["day"]):
+            bad.append("the print's days are not the noted ledger's, day by day (%d against %d)"
+                       % (len(days), len(ledger["day"])))
+        for r in v["days"]:
+            tot = r["larger"] + r["smaller"]
+            if min(r["larger"], r["smaller"]) < 0 or (tot and abs(r["larger"] / tot - share) > 1e-12):
+                bad.append("%s: larger %r, smaller %r, not A5.30's %d%% split" % (r["day"], r["larger"], r["smaller"],
+                                                                                  share * 100))
+                break
+        lo, hi = ledger["day"][0], ledger["day"][-1]
+        for k in ("larger", "smaller"):
+            past, hold = v["max_past"].get(k), v["hold"].get(k)
+            if not (isinstance(past, list) and len(past) == 3 and all(isinstance(x, int) and x >= 0 for x in past)):
+                bad.append("%s's worst days past terms are not three window years of whole days: %r" % (k, past))
+            if not (isinstance(hold, list) and len(hold) == 2 and (hold[0] is None or (
+                    lo <= hold[0] <= hi and (hold[1] is None or hold[0] < hold[1] <= hi)))):
+                bad.append("%s's hold and release are not a hold before its release inside the window: %r" % (k, hold))
+    report(BLOCK, COPACK_PRINT_CHECK, bad)
+
+
 PACKET_DOC = "docs/anchors/FIRST-ORDER-PACKET.md"
 PNL_FOOTS_CHECK = "every printed P&L bridge subtracts to its own totals at printed precision (DECISIONS#u17-start)"
 _PNL_NUM = r"(−?-?[\d,]+\.\d+)"
@@ -5984,7 +6026,7 @@ def check_group11_figures(index, doc=None, docs=None, entries=None, unfound=None
 ENTRY_OUTPUT_CHECK = "the figure checks read the generators only through outputs(), and read all it prints"
 FIGURE_CHECKS = ("check_generator_figures", "check_group10_figures", "check_group11_figures", "group11_figures",
                  "_a901_opex_figures", "_a6_chain_figures", "_restated_21_figures", "_amazon_basis_figures",
-                 "check_daily_dates", "check_ap_schedule")
+                 "check_daily_dates", "check_ap_schedule", "check_copack_purchases")
 FACTOR = "the SKU x account factor's log-sd, solved on the window's own carried sets"
 A518_READINGS_LABEL = "A5.12's scored in-full readings, A5.18 account by account, the row"
 A1002_LINES_LABEL = "A10.02's lines, by account and metric: target, tolerance, drop, duration, consequence"
@@ -6384,6 +6426,18 @@ def self_test(rows, index, enums):
     row = re.search(r"\| 2024-12-01 \| [\d]+ \| [\d]+ \| [\d]+ \|", sched).group(0)
     cases.append(("U16: one AP run of the schedule doctored in group 9's doc", check_ap_schedule,
                   (sched.replace(row, row.replace("| 2024-12-01 |", "| 2024-12-02 |")),), AP_SCHEDULE_CHECK))
+    cp = _pv(COPACK_PRINT)
+    if cp is not None:
+        moved = [dict(r) for r in cp["days"]]
+        moved[400] = dict(moved[400], larger=moved[400]["larger"] + 1e-9)
+        cases.append(("2026-12-10: one day's co-pack purchase off A5.30's split in group 9's print",
+                      check_copack_purchases, (index, dict(cp, days=moved)), COPACK_PRINT_CHECK))
+        cases.append(("2026-12-10: one ledger day dropped from group 9's co-pack print", check_copack_purchases,
+                      (index, dict(cp, days=cp["days"][:400] + cp["days"][401:])), COPACK_PRINT_CHECK))
+        cases.append(("2026-12-10: a co-packer released before its hold in group 9's print", check_copack_purchases,
+                      (index, dict(cp, hold=dict(cp["hold"], smaller=[cp["hold"]["smaller"][0],
+                                                                      cp["hold"]["smaller"][0] - datetime.timedelta(1)]))),
+                      COPACK_PRINT_CHECK))
     # U17 (2026-11-11): the printed P&L bridges foot. The packet as the owner found it, the two lines between opex
     # and EBITDA missing; one of group 9's opex detail lines moved; and the rounding bound from both sides -- y1's
     # EBITDA a unit off, inside the rounding of its three lines and itself, stays quiet, three units off fires.
@@ -7349,6 +7403,7 @@ def _run_all(rows, index, enums, exceptions):
     check_daily_sawtooth()
     check_daily_part_held()
     check_ap_schedule()
+    check_copack_purchases(index)
     check_pnl_foots()
     check_packet_figures(index)
     check_small_channel()

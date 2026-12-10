@@ -1315,7 +1315,7 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
     sprung, spring_day, bump_from = [False] * 3, [None] * 3, [None] * 3
     cert = None
     out = dict(day=[], draw=[], avail=[], line=[], ap=[], late=[], past=[], late_fee=[0.0, 0.0, 0.0], run_detail=[],
-               interest=[0.0, 0.0, 0.0], held=[], runs=[],
+               interest=[0.0, 0.0, 0.0], held=[], runs=[], copack=[],
                supplier={}, eb=[0.0, 0.0, 0.0], capex=[0.0, 0.0, 0.0], fees=[0.0, 0.0, 0.0], over_line=0.0)
     cia_until = {}
     for s, _ in suppliers:
@@ -1344,12 +1344,17 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
         if call and d == call[1]:
             out["call_held"] = sum(q[3] for q in queue if q[1] < d)
             draw -= call[0]
+        cia_today = []
         for s, sh in suppliers:
             amt = purchase[i] * sh
             if cia_until.get(s) and d < cia_until[s]:                  # the order after a release, paid in advance
                 draw += amt; out["supplier"][s]["cia"] += amt
+                cia_today.append(s)
             else:
                 queue.append([d, _ap_run(d + timedelta(DPO), ap_timing), s, amt, 0])
+        # the day's co-pack purchases by A5.30's co-packer, what U15's seeders invoice (owner, 2026-12-10)
+        out["copack"].append(dict(day=d, larger=purchase[i] * suppliers[0][1], smaller=purchase[i] * suppliers[1][1],
+                                  cia=[s for s in cia_today if s.startswith("co-pack")]))
         if d.day in AP_RUN_DAYS:
             due = sorted((q for q in queue if q[1] <= d), key=lambda q: q[0])
             room = max(0.0, line - draw)
@@ -1945,6 +1950,7 @@ def _printed_amazon_basis(V):
     ]
 
 
+COPACK_PRINT = "the daily co-pack purchases by co-packer, A10.19's note in it, $M"
 LEDGER_PRINTED = ("day", "draw", "avail", "line", "ap", "late", "eb", "capex", "run_detail", "held", "springs")
 
 
@@ -1971,6 +1977,14 @@ def outputs():
     printed["A9.13"]["the daily ledger, A10.19's note in it"] = dict((k, noted[k]) for k in LEDGER_PRINTED)
     printed.setdefault("A9.11", {})["the AP-run schedule, A10.19's note in it, $M"] = [
         dict(day=r["day"], due=r["due"], paid=r["due"] - r["held"], held=r["held"]) for r in noted["run_detail"]]
+    # the daily co-pack purchases the schedule pays, by A5.30's co-packer, each one's worst days past terms by year, and
+    # its A10.07 hold and release (owner, 2026-12-10): U15's seeders invoice these, so a paid date read from the schedule is the ledger's own
+    printed.setdefault("A5.30", {})[COPACK_PRINT] = dict(
+        days=noted["copack"],
+        max_past=dict((s.replace("co-pack ", ""), noted["supplier"][s]["max_past"]) for s in noted["supplier"]
+                      if s.startswith("co-pack")),
+        hold=dict((s.replace("co-pack ", ""), [noted["supplier"][s]["hold"], noted["supplier"][s]["release"]])
+                  for s in noted["supplier"] if s.startswith("co-pack")))
     return dict(printed=printed)
 
 

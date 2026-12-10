@@ -2,21 +2,21 @@
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
     "anchors.yml": "a3107a646545e89cbf06b7f79b692f45e85546df066d9f38e6526443df8cce11",
-    "check_anchors.py": "41dcaa2b31a4d69f1878b0756c5d17ded0edd3072907a84e98580a83e6a68855",
+    "check_anchors.py": "7e5ebebf91b189e3c381e89e5a056f498135bd44967a4c83cf38b3cda361e93d",
     "fixtures/u9_real_units.json": "bce52ac08403f8798f68b347606fe3ccf2c8ff260713c00cc03a68df71100f31",
     "group10_floors.py": "10b522f82f3fd305ff65c34d5d9e46d3aa3f784c43a540a7cf2f095851b4b11b",
     "group11_compliance.py": "00d2dada952dbeb225c561e8fb4393653ff9b95a8f3bb6f2664a9d7e7e275b48",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
-    "group9_ledger.py": "58a799a97fd876f55e8a113a88832a745f7f6942fe31a6164828d82ed2e8fa70",
-    "outputs.json": "f76420057db11331628f347fc8214a501f89de4c0d4c778aa806f027cf3f7332",
+    "group9_ledger.py": "1489384f24b108bc1770d3fd24cc721ab33bba5dfb2633342584f687e6081258",
+    "outputs.json": "673ad0f10f9d69b8b8005d2e653851df9522b9d6f8e452c04fb34d3c87164565",
     "unit_status.json": "92a7d0a3344d4ceeff49f593faced5cd8bfac637bc8d34f0abdcb58d624e54ff"
   },
-  "memo_sha256": "57725304e28184f5d64f7c1c95a8ec13472ffaf07567afca3bc34554ea4d111f",
+  "memo_sha256": "c6fff5e6797bbd315b6b90cc25dc98c55d3e4fac3d463f2fcba83e3c31b3da9a",
   "pinned_trial": {
     "digest": "29e120a3f8f57fff4668efdd2da9b7754553dea465336ff52b6c25e90c7c65e3",
     "index": 0
   },
-  "spec_commit": "1fc576a49fcd9353a58f2c828843a03c21473be5",
+  "spec_commit": "43a55ce5d0c50f322298b28ff06c3521d9905deb",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -284,6 +284,11 @@
         "findings": 0,
         "level": "BLOCK",
         "name": "group 9's doc prints the AP-run schedule the daily ledger pays"
+      },
+      {
+        "findings": 0,
+        "level": "BLOCK",
+        "name": "group 9 prints the daily co-pack purchases its ledger schedules, by A5.30's co-packer"
       },
       {
         "findings": 0,
