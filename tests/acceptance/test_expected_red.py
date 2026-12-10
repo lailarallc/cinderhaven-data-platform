@@ -82,7 +82,8 @@ def test_a_listed_name_no_test_has_fails_a_run_over_all_the_tests(tmp_path):
 # ---------------------------------------------------------------- the list itself
 #: The list as first pinned (owner, 2026-12-02). Only ever remove a line.
 #: One unit moved by the owner's word since: the bottom quartile, U9 to U10 (2026-12-05).
-#: One test added by the owner's word since: wholesale gross by account, U13 (2026-12-10).
+#: Two tests added by the owner's word since: wholesale gross by account, U13, and the co-pack invoices against
+#: the co-packed lots' cost, U13 (both 2026-12-10).
 CEILING = {
     "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": "U12",
@@ -105,7 +106,6 @@ CEILING = {
     "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[retailer]": "U13",
     "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[small_account]": "U13",
     "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": "U11",
-    "tests/acceptance/test_costing_dollars.py::test_goods_billed_equal_cogs_plus_the_change_in_stock_at_cost": "U9",
     "tests/acceptance/test_costing_reconciliation.py::test_goods_made_equal_goods_sold_plus_the_change_in_stock": "U9",
     "tests/acceptance/test_generator_parity.py::test_amazons_advertising_rows_equal_the_acos_point": "U13",
     "tests/acceptance/test_generator_parity.py::test_amazons_fee_a_jar_is_its_share_of_the_price": "U13",
@@ -113,6 +113,7 @@ CEILING = {
     "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_a_jar_equals_the_fee_a_jar": "U13",
     "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_less_the_peak_equals_the_non_peak_line": "U13",
     "tests/acceptance/test_generator_parity.py::test_amazons_referral_rows_equal_a11_22": "U13",
+    "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": "U13",
     "tests/acceptance/test_generator_parity.py::test_each_amazon_pack_is_charged_its_card_fee": "U13",
     "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": "U10",
     "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "U10",

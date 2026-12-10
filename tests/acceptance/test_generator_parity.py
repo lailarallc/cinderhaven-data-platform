@@ -165,16 +165,18 @@ def paid_date_problems(bundle, rows) -> list[str]:
     Exact: each paid date equals the one the daily ledger's schedule and U18's oldest-first rule give. Then, read
     from the rows alone, each is a run day of the schedule (or the invoice's own run past the window), never before
     the invoice's run, and at every run the invoices paid are older than every invoice left waiting. An invoice the
-    ledger orders cash-in-advance after a release (A10.07) is paid the day it is raised, outside the queue."""
+    ledger orders cash-in-advance after a release (A10.07) is paid the day it is raised, outside the queue. Co-pack and
+    materials invoices share the queue (owner, 2026-12-10), so the rows are both classes."""
     import seed_costing
     bad = []
     given = [(i, sid, None, d, None, None, "copack", g, s, m, c) for i, sid, d, _, _, g, s, m, c in rows]
     want = {r[0]: (r[4], r[5]) for r in seed_costing.plan(bundle, given)}
     days = [r["day"] for r in bundle.ap_schedule()]
     last = days[-1]
-    role = {v: k for k, v in seed_costing.COPACKER_ID.items()}
+    role = {v: "co-pack " + k for k, v in seed_costing.COPACKER_ID.items()} | {seed_costing.MATERIALS_ID: "materials"}
     advance = {(d["day"], c) for d in bundle.copack_purchases()["days"] for c in d["cia"]}
-    ahead = {i for i, sid, d, *_ in rows if (d, "co-pack " + role.get(sid, "")) in advance}
+    advance |= {(d["day"], "materials") for d in bundle.materials_purchases()["days"] if d["cia"]}
+    ahead = {i for i, sid, d, *_ in rows if (d, role.get(sid, "")) in advance}
     rows = [(i, d, due, paid) for i, _sid, d, due, paid, *_ in rows]
     for i, d, due, paid in rows:
         if (due, paid) != want[i]:
@@ -204,7 +206,7 @@ def paid_date_problems(bundle, rows) -> list[str]:
 def _written(db):
     with db.cursor() as cur:
         cur.execute("SELECT invoice_id, supplier_id, invoice_date, due_date, paid_date, goods_amount, freight_surcharge, moq_fee, "
-                    "short_ship_credit FROM costing.fct_supplier_invoices WHERE invoice_type = 'copack' "
+                    "short_ship_credit FROM costing.fct_supplier_invoices WHERE invoice_type IN ('copack', 'materials') "
                     "ORDER BY invoice_id")
         return cur.fetchall()
 
@@ -229,34 +231,37 @@ def test_one_invoice_paid_a_day_off_the_ledger_fails_the_arm(bundle):
 
 # ---------------------------------------------------------------- U9: the ledger's worst days, and the slipped runs
 def worst_days_problems(bundle, rows) -> list[str]:
-    """rows: (invoice_id, supplier_id, invoice_date, paid_date). No copack invoice is past the noted ledger's worst
-    days (owner, 2026-11-15 and 2026-12-10), counted as the ledger counts them: an invoice held past its AP run is
-    past terms by its last day open less its invoice day less A9.11's co-packer terms, against the ledger's worst
-    for its co-packer in that day's window year. An invoice paid at its own run is not held, as in the ledger."""
+    """rows: (invoice_id, supplier_id, invoice_date, paid_date). No co-pack or materials invoice is past the noted
+    ledger's worst days (owner, 2026-11-15 and 2026-12-10), counted as the ledger counts them: an invoice held past
+    its AP run is past terms by its last day open less its invoice day less A9.11's terms for its class, against the
+    ledger's worst for its co-packer, or the materials, in that day's window year. An invoice paid at its own run is
+    not held, as in the ledger."""
     import seed_costing
-    role = {v: k for k, v in seed_costing.COPACKER_ID.items()}
-    worst = bundle.copack_purchases()["max_past"]
-    terms = bundle.supplier_terms("co-packers")
+    role = {v: k for k, v in seed_costing.COPACKER_ID.items()} | {seed_costing.MATERIALS_ID: "materials"}
+    worst = dict(bundle.copack_purchases()["max_past"], materials=bundle.materials_purchases()["max_past"])
+    terms = {r: bundle.supplier_terms("ingredients" if r == "materials" else "co-packers") for r in worst}
     bad = []
     for i, sid, d, paid in rows:
         if paid <= bundle.ap_run(d):
             continue
         last_open = paid - timedelta(1)
-        past, t = (last_open - d).days - terms, last_open.year - YEARS[0]
+        past, t = (last_open - d).days - terms[role[sid]], last_open.year - YEARS[0]
         if 0 <= t < 3 and past > worst[role[sid]][t]:
             bad.append(f"{i}: {past} days past terms in {last_open.year}, the ledger's worst {worst[role[sid]][t]}")
     return bad
 
 
 def test_an_invoice_a_day_past_the_ledgers_worst_fails_the_arm(bundle):
-    import random
     import seed_costing
-    planned = seed_costing.plan(bundle, seed_costing.copack_invoices(bundle, [], {}, random.Random(0)))
+    planned = seed_costing.plan(bundle, _ledger_invoices(bundle))
     rows = [(r[0], r[1], r[3], r[5]) for r in planned]
     assert worst_days_problems(bundle, rows) == []
-    held = max((r for r in rows if r[3] > bundle.ap_run(r[2])), key=lambda r: (r[3] - r[2]).days)
-    rows[rows.index(held)] = held[:3] + (held[3] + timedelta(1),)
-    assert worst_days_problems(bundle, rows)
+    for materials in (False, True):
+        held = max((r for r in rows if r[3] > bundle.ap_run(r[2]) and (r[1] == seed_costing.MATERIALS_ID) == materials),
+                   key=lambda r: (r[3] - r[2]).days)
+        moved = list(rows)
+        moved[rows.index(held)] = held[:3] + (held[3] + timedelta(1),)
+        assert worst_days_problems(bundle, moved), materials
 
 
 @pytest.mark.db
@@ -264,6 +269,15 @@ def test_no_copack_invoice_is_past_the_ledgers_worst_days(db, bundle):
     with db.cursor() as cur:
         cur.execute("SELECT invoice_id, supplier_id, invoice_date, paid_date FROM costing.fct_supplier_invoices "
                     "WHERE invoice_type = 'copack' ORDER BY invoice_id")
+        rows = cur.fetchall()
+    assert rows and worst_days_problems(bundle, rows) == []
+
+
+@pytest.mark.db
+def test_no_materials_invoice_is_past_the_ledgers_worst_days(db, bundle):
+    with db.cursor() as cur:
+        cur.execute("SELECT invoice_id, supplier_id, invoice_date, paid_date FROM costing.fct_supplier_invoices "
+                    "WHERE invoice_type = 'materials' ORDER BY invoice_id")
         rows = cur.fetchall()
     assert rows and worst_days_problems(bundle, rows) == []
 
@@ -292,6 +306,93 @@ def test_a_run_completing_inside_the_hold_fails_the_arm(bundle):
 
 
 # The slip's database arm waits for seed_costing.SLIP_HELD_RUNS: sales do not fall during the hold (2026-12-10).
+
+
+# ---------------------------------------------------------------- the costing checks 2 and 3 (owner, 2026-12-10)
+#: Check 2's room: the ledger's purchases by class and window year, to $1K (owner, 2026-12-10)
+CLASS_ROOM = 1000.0
+COPACK_LOTS_SHOWS = "co-pack invoices off the co-packed lots' cost, by window year:"
+
+
+def _class_of(sid):
+    return "materials" if sid == seed_costing.MATERIALS_ID else "co-pack" if sid in seed_costing.COPACKER_ID.values() \
+        else None
+
+
+def class_problems(bundle, rows) -> list[str]:
+    """Check 2: rows (supplier_id, invoice_date, goods). The co-pack and materials invoices reconcile, class by class
+    and window year by window year, to the noted daily ledger's purchases group 9 prints, within $1K. Materials
+    invoices are NOT expected to equal the in-house lots' cost: the kitchen's conversion (labour, overhead) is never
+    billed, so the bills are the materials alone; check 1 values stock at lot cost."""
+    want = {}
+    for d in bundle.copack_purchases()["days"]:
+        k = ("co-pack", d["day"].year)
+        want[k] = want.get(k, 0.0) + (d["larger"] + d["smaller"]) * 1e6
+    for d in bundle.materials_purchases()["days"]:
+        k = ("materials", d["day"].year)
+        want[k] = want.get(k, 0.0) + d["materials"] * 1e6
+    got = {}
+    for sid, day, goods in rows:
+        k = (_class_of(sid), day.year)
+        got[k] = got.get(k, 0.0) + float(goods)
+    return [f"{c} {y}: invoiced ${got.get((c, y), 0.0):,.2f}, the ledger's ${want.get((c, y), 0.0):,.2f}"
+            for c, y in sorted(set(want) | set(got), key=str)
+            if abs(got.get((c, y), 0.0) - want.get((c, y), 0.0)) > CLASS_ROOM]
+
+
+def _ledger_invoices(bundle):
+    import random
+    inv = seed_costing.copack_invoices(bundle, [], {}, random.Random(0))
+    return inv + seed_costing.materials_invoices(bundle, [], len(inv))
+
+
+def test_an_invoice_a_thousand_dollars_off_the_ledger_fails_check_2(bundle):
+    rows = [(r[1], r[3], r[7]) for r in _ledger_invoices(bundle)]
+    assert class_problems(bundle, rows) == []
+    for cls in ("co-pack", "materials"):
+        i = next(i for i, r in enumerate(rows) if _class_of(r[0]) == cls)
+        # past the room by more than a year of cent rounding (365 days x half a cent)
+        moved = rows[:i] + [rows[i][:2] + (rows[i][2] + CLASS_ROOM + 2.0,)] + rows[i + 1:]
+        assert [p.split(":")[0] for p in class_problems(bundle, moved)] == [f"{cls} {rows[i][1].year}"]
+        assert class_problems(bundle, rows[:i] + rows[i + 1:]), cls     # a day's invoice missing
+
+
+@pytest.mark.db
+def test_supplier_invoices_reconcile_to_the_daily_ledgers_purchases_by_class(db, bundle):
+    with db.cursor() as cur:
+        cur.execute("SELECT supplier_id, invoice_date, goods_amount FROM costing.fct_supplier_invoices "
+                    "WHERE invoice_type IN ('copack', 'materials')")
+        rows = cur.fetchall()
+    assert rows and class_problems(bundle, rows) == []
+
+
+def copack_lot_problems(invoices, runs) -> list[str]:
+    """Check 3: invoices (supplier_id, invoice_date, goods), runs (supplier_id, completed_date, lot_cost). The co-pack
+    invoices equal the co-packed lots' cost window year by window year, within $1K. Red until U13 sets order volume
+    on group 9's split: the ledger's purchases are group 9's, the lots the platform's own volume."""
+    years = range(YEARS[0], YEARS[-1] + 1)
+    bill = {y: sum(float(g) for s, d, g in invoices if _class_of(s) == "co-pack" and d.year == y) for y in years}
+    lots = {y: sum(float(c) for s, d, c in runs if _class_of(s) == "co-pack" and d.year == y) for y in years}
+    return [f"{y}: invoiced ${bill[y]:,.2f}, lots ${lots[y]:,.2f}" for y in years if abs(bill[y] - lots[y]) > CLASS_ROOM]
+
+
+def test_co_pack_invoices_a_thousand_dollars_off_their_lots_fail_check_3():
+    sid, d = seed_costing.COPACKER_ID["larger"], date(2024, 3, 1)
+    inv, runs = [(sid, d, 5000.0)], [(sid, d, 5000.0), (seed_costing.MATERIALS_ID, d, 9000.0)]
+    assert copack_lot_problems(inv, runs) == []
+    assert copack_lot_problems(inv, [(sid, d, 3999.99)]) == ["2024: invoiced $5,000.00, lots $3,999.99"]
+
+
+@pytest.mark.db
+def test_co_pack_invoices_equal_the_co_packed_lots_cost(db):
+    with db.cursor() as cur:
+        cur.execute("SELECT supplier_id, invoice_date, goods_amount FROM costing.fct_supplier_invoices "
+                    "WHERE invoice_type = 'copack'")
+        inv = cur.fetchall()
+        cur.execute("SELECT supplier_id, completed_date, lot_cost FROM costing.fct_production_runs")
+        runs = cur.fetchall()
+    bad = copack_lot_problems(inv, runs)
+    assert inv and runs and not bad, COPACK_LOTS_SHOWS + " " + "; ".join(bad)
 
 # ---------------------------------------------------------------- U7's exact arms on U8's tables (red until U10, U13)
 YEARS = (2023, 2024, 2025)

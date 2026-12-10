@@ -1,11 +1,16 @@
-"""Check 1 of the restated invoices-vs-COGS band, in dollars at cost (owner, 2026-11-14; a standing test 2026-12-02).
+"""Check 1 of the costing checks, the stock roll-forward by lot in dollars (owner, 2026-11-14; a standing test 2026-12-02;
+restated 2026-12-10, DECISIONS#u2-guard-trips).
 
-PYTEST_DONT_REWRITE. The units arm is `test_costing_reconciliation.py`. Dollars catch what units cannot: a run billed, or
-a month of sales costed, at the wrong cost while every unit closes. The world test is red until U9 regenerates costing.
+PYTEST_DONT_REWRITE. The units arm is `test_costing_reconciliation.py`. Dollars catch what units cannot: a run put into
+stock, or a month of sales costed, at the wrong cost while every unit closes.
 
-Goods billed = COGS + closing stock at cost, SKU by SKU, with no adjusting term. Cost is what was billed: units leave
-oldest first, so closing stock (on hand and in transit) is the newest bills' units at those bills. Opening stock is
-zero: the launch build is the first run. Room: half a cent a bill, and half of COGS's fourth decimal a unit sold.
+Production into stock at lot cost = COGS + closing stock at lot cost, SKU by SKU, with no adjusting term. A run's lot
+cost is `fct_production_runs.lot_cost`, not a supplier bill: co-packers bill finished goods and in-house runs are billed
+only their materials, so the identity "goods billed = COGS + change in stock" was retired (owner, 2026-12-10); the
+bills reconcile to the daily ledger's purchases instead (test_generator_parity). Units leave oldest first, so closing
+stock (on hand and in transit) is the newest lots' units at their cost. Opening stock is zero: the launch build is the
+first run. Room: half a cent a lot, and half of COGS's fourth decimal a unit sold. The helpers keep their names: a
+"bill" below is a lot's cost.
 
 A version that revalued stock at each month's cost closed on today's bills, but it took up any wrong cost in a month
 with no run, 1,556 of the 1,850 SKU-months, so it could not fail there.
@@ -100,9 +105,7 @@ def _q(db, sql):
         return cur.fetchall()
 
 
-RUN_ROWS = ("SELECT r.sku, r.completed_date, r.units_produced, "
-            "coalesce((SELECT sum(i.goods_amount) FROM costing.fct_supplier_invoices i WHERE i.run_id = r.run_id "
-            "AND i.invoice_type = 'copack'), 0) FROM costing.fct_production_runs r")
+RUN_ROWS = "SELECT r.sku, r.completed_date, r.units_produced, r.lot_cost FROM costing.fct_production_runs r"
 COST_ROWS = "SELECT sku, cost_period, units_basis::int, manufactured_cost_per_unit FROM costing.fct_product_costs"
 HELD = ("SELECT sku, (units_on_hand + units_in_transit)::int FROM costing.fct_inventory_snapshot "
         "WHERE snapshot_date = (SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot)")
@@ -110,16 +113,9 @@ HELD = ("SELECT sku, (units_on_hand + units_in_transit)::int FROM costing.fct_in
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
-def test_goods_billed_equal_cogs_plus_the_change_in_stock_at_cost(db):
+def test_production_at_lot_cost_equals_cogs_plus_the_change_in_stock(db):
     runs, costs, held = _q(db, RUN_ROWS), _q(db, COST_ROWS), dict(_q(db, HELD))
     assert runs and costs and held, "not yet generated: costing"
     gaps = dollar_gaps(runs, costs, held)
     assert not gaps, f"{len(gaps)} SKUs do not close, ${sum(gaps.values()):,.2f} in all"
 
-
-@pytest.mark.db
-@pytest.mark.world("pre_injection")
-def test_every_copack_invoice_bills_a_run(db):
-    """The identity reads goods through the run: a co-packer bill with no run would sit outside it."""
-    assert _q(db, "SELECT invoice_id FROM costing.fct_supplier_invoices WHERE run_id IS NULL "
-                  "AND invoice_type = 'copack' LIMIT 5") == []

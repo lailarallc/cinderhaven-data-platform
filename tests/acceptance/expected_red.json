@@ -134,6 +134,11 @@
   "unit": "U13",
   "why": "U13 writes Amazon's fees"
  },
+ "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": {
+  "shows": "co-pack invoices off the co-packed lots' cost, by window year:",
+  "unit": "U13",
+  "why": "the invoices are the daily ledger's co-pack purchases and the lots the platform's own order volume, the pre-U9 generator's until U13 sets each account's on group 9's split (owner, 2026-12-10)"
+ },
  "tests/acceptance/test_generator_parity.py::test_each_amazon_pack_is_charged_its_card_fee": {
   "shows": "not yet generated: raw.amazon_fees (U13)",
   "unit": "U13",

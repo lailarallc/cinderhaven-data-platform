@@ -105,12 +105,11 @@ MEASURES: dict[str, tuple[str, str]] = {
                    (select sum(total_value) from public_staging.stg_retailer_orders)
                  + (select sum(total_value) from public_staging.stg_distributor_orders) as invoiced)
         select 'wholesale', leakage / invoiced, 0.01, 0.09 from l where invoiced > 0"""),
-    "supplier_invoices_vs_cogs": ("tests/test_costing_integrity.sql", """
-        with t as (select (select sum(i.goods_amount * s.units / r.units_produced)
+    "lot_cost_vs_cogs": ("tests/test_costing_integrity.sql", """
+        with t as (select (select sum(r.lot_cost * s.units / r.units_produced)
                            from costing.fct_lot_shipments s
                            join costing.dim_inventory_lots l using (lot_code)
-                           join costing.fct_production_runs r using (run_id)
-                           join costing.fct_supplier_invoices i using (run_id)) as billed_sold,
+                           join costing.fct_production_runs r using (run_id)) as billed_sold,
                           (select sum(units_basis * manufactured_cost_per_unit)
                            from costing.fct_product_costs) as cogs)
         select 'all', (billed_sold - cogs) / nullif(cogs, 0), -0.0001, 0.0001 from t"""),
