@@ -41,6 +41,7 @@ AP_SCHEDULE = ("group9_ledger", "A9.11", "the AP-run schedule, A10.19's note in 
 #: the daily co-pack purchases that schedule pays, by A5.30's co-packer, with each one's worst days past terms by year
 #: and its A10.07 hold and release (owner, 2026-12-10)
 COPACK_PURCHASES = ("group9_ledger", "A5.30", "the daily co-pack purchases by co-packer, A10.19's note in it, $M")
+MATERIALS_PURCHASES = ("group9_ledger", "A5.22", "the daily materials purchases, A10.19's note in it, $M")
 
 
 #: A2.03 states oil and maple in fluid ounces and every other size by weight
@@ -132,6 +133,11 @@ class Bundle:
         """The noted daily ledger's co-pack purchases (U9, owner 2026-12-10): days [{day, larger, smaller, cia}] in
         $M, max_past {co-packer: days by year}, hold {co-packer: [hold, release]}."""
         return self.printed(*COPACK_PURCHASES)
+
+    def materials_purchases(self) -> dict:
+        """The noted daily ledger's materials purchases, ingredients and glass as one class (U9, owner 2026-12-10): days
+        [{day, materials, cia}] in $M, max_past (days by year), hold [hold, release]."""
+        return self.printed(*MATERIALS_PURCHASES)
 
     # ---- the generators' typed inputs and integer rules, read from the vendored modules
     def constant(self, module: str, name: str):

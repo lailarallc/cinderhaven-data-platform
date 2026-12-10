@@ -75,6 +75,9 @@ CREATE TABLE costing.fct_production_runs (
     scheduled_date  date NOT NULL,
     completed_date  date NOT NULL,
     units_produced  int  NOT NULL CHECK (units_produced > 0),
+    -- what the run put into stock at its lot's cost, to the cent: the basis COGS and stock are valued at (U9,
+    -- owner 2026-12-10). Not a bill: co-packers bill finished goods, in-house runs only their materials.
+    lot_cost        numeric(14,2) NOT NULL CHECK (lot_cost > 0),
     run_reason      text NOT NULL CHECK (run_reason IN ('reorder_point','build_ahead','launch_build')),
     CHECK (completed_date >= scheduled_date)
 );
@@ -144,7 +147,7 @@ CREATE TABLE costing.fct_supplier_invoices (
     invoice_date      date NOT NULL,
     due_date          date NOT NULL,
     paid_date         date,
-    invoice_type      text NOT NULL CHECK (invoice_type IN ('copack','freight','packaging')),
+    invoice_type      text NOT NULL CHECK (invoice_type IN ('copack','materials','freight','packaging')),
 
     goods_amount      numeric(14,2) NOT NULL CHECK (goods_amount      >= 0),
     freight_surcharge numeric(14,2) NOT NULL DEFAULT 0 CHECK (freight_surcharge >= 0),

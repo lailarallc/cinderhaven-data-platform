@@ -532,25 +532,28 @@ def plan(bundle, invoices):
 
     `invoices` are fct_supplier_invoices rows with due_date and paid_date None: (invoice_id, supplier_id, run_id,
     invoice_date, None, None, invoice_type, goods, surcharge, moq_fee, credit). Nothing is drawn:
-    - the due date is the invoice date plus A9.11's co-packer terms;
+    - the due date is the invoice date plus A9.11's terms for its class (co-packers, ingredients);
     - each invoice belongs to the AP run group 9's own rule gives it, the run nearest its DPO day (A9.11);
     - at each run of the noted ledger's schedule, the invoices due by then are paid oldest first, up to the share of
       the platform's queue the ledger itself paid at that run, (due - held) / due; an invoice that does not fit
       waits whole, with every newer one, for the next run (U18: a part-held run pays oldest first). The ledger's
       dated release is the run that pays them;
     - an invoice whose run falls after the schedule's last, outside the window, is paid at its run.
-    - an invoice raised on a day the ledger orders from its co-packer cash-in-advance (A10.07's release terms) is
+    - an invoice raised on a day the ledger orders from its class cash-in-advance (A10.07's release terms) is
       paid the day it is raised, outside the queue.
+    Co-pack and materials invoices share the queue, as the ledger's purchases do; each is due on its class's terms.
     """
     runs = bundle.ap_schedule()
-    role = {v: k for k, v in COPACKER_ID.items()}
+    role = {v: "co-pack " + k for k, v in COPACKER_ID.items()} | {MATERIALS_ID: "materials"}
     advance = {(d["day"], c) for d in bundle.copack_purchases()["days"] for c in d["cia"]}
+    advance |= {(d["day"], "materials") for d in bundle.materials_purchases()["days"] if d["cia"]}
     last = runs[-1]["day"]
     run_of = {r[0]: bundle.ap_run(r[3]) for r in invoices}
-    terms = timedelta(days=bundle.supplier_terms("co-packers"))
+    terms = {sid: timedelta(days=bundle.supplier_terms("ingredients" if sid == MATERIALS_ID else "co-packers"))
+             for sid in role}
     amount = {r[0]: float(r[7]) + float(r[8]) + float(r[9]) - float(r[10]) for r in invoices}
     queue = sorted(invoices, key=lambda r: (r[3], r[0]))
-    paid = {r[0]: r[3] for r in invoices if (r[3], "co-pack " + role.get(r[1], "")) in advance}
+    paid = {r[0]: r[3] for r in invoices if (r[3], role.get(r[1], "")) in advance}
     queue = [r for r in queue if r[0] not in paid]
     for run in runs:
         due = [r[0] for r in queue if r[0] not in paid and run_of[r[0]] <= run["day"]]
@@ -560,7 +563,9 @@ def plan(bundle, invoices):
         room = share * sum(amount[i] for i in due)
         spent = 0.0
         for i in due:
-            if spent + amount[i] > room + 1e-9:
+            # a run the ledger pays in full pays every invoice due; otherwise half a cent of room, as float sums of
+            # dollars drift in their last places
+            if run["held"] > 0 and spent + amount[i] > room + 0.005:
                 break
             paid[i] = run["day"]
             spent += amount[i]
@@ -569,7 +574,26 @@ def plan(bundle, invoices):
             if run_of[r[0]] <= last:
                 raise RuntimeError(f"{r[0]} is left unpaid at the daily ledger's last AP run, {last}")
             paid[r[0]] = run_of[r[0]]
-    return [r[:4] + (r[3] + terms, paid[r[0]]) + r[6:] for r in invoices]
+    return [r[:4] + (r[3] + terms[r[1]], paid[r[0]]) + r[6:] for r in invoices]
+
+
+def materials_invoices(bundle, runs, first):
+    """The materials invoices (U9, owner 2026-12-10): one per day of the noted daily ledger, its goods the ledger's
+    materials purchase that day (ingredients and glass, A5.22's in-house share), to the cent, from the ingredient
+    supplier. Each carries the latest in-house run completed by then. A materials bill is not an in-house lot's
+    cost: the kitchen's conversion (labour, overhead) is never invoiced. Numbered on from `first`."""
+    terms = timedelta(days=bundle.supplier_terms("ingredients"))
+    done = sorted((r[4], r[0]) for r in runs if r[2] == MATERIALS_ID)
+    inv, n = [], first
+    for d in bundle.materials_purchases()["days"]:
+        goods = Decimal(str(d["materials"] * 1e6)).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        if goods <= 0:
+            continue
+        prior = [rid for comp, rid in done if comp <= d["day"]]
+        n += 1
+        inv.append((f"SINV-{n:06d}", MATERIALS_ID, prior[-1] if prior else None, d["day"], d["day"] + terms, None,
+                    "materials", float(goods), 0.0, 0.0, 0.0))
+    return inv
 
 
 def copack_invoices(bundle, runs, prices, rng):
@@ -664,8 +688,8 @@ def main():
         VALUES %s""", pc, page_size=1000)
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.fct_production_runs (run_id, sku, supplier_id,
-            scheduled_date, completed_date, units_produced, run_reason) VALUES %s""",
-        runs, page_size=1000)
+            scheduled_date, completed_date, units_produced, run_reason, lot_cost) VALUES %s""",
+        [r + (goods_billed(prices, r),) for r in runs], page_size=1000)
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.dim_inventory_lots (lot_code, sku, run_id, produced_date,
             expiry_date, units_produced) VALUES %s""", lots, page_size=1000)
@@ -692,6 +716,7 @@ def main():
 
     print("Building supplier invoices ...")
     inv = copack_invoices(bundle, runs, prices, rng)
+    inv += materials_invoices(bundle, runs, len(inv))
     if PAID_DATES_FROM_LEDGER:
         inv = plan(bundle, inv)
     psycopg2.extras.execute_values(cur, """

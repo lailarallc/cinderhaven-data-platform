@@ -2817,6 +2817,13 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group9_ledger|printed|A5.22|the daily materials purchases, A10.19's note in it, $M": {
+  "class": "exact",
+  "note": "the materials invoices are built from it, one per ledger day, and reconcile to it by supplier class at $1K (owner, 2026-12-10)",
+  "route": "arm",
+  "test": "test_supplier_invoices_reconcile_to_the_daily_ledgers_purchases_by_class",
+  "writer": "U9"
+ },
  "group9_ledger|printed|A5.30|the daily co-pack purchases by co-packer, A10.19's note in it, $M": {
   "class": "exact",
   "note": "the copack invoices are built from it, one per co-packer per ledger day (owner, 2026-12-10)",

@@ -9,5 +9,6 @@ select
     scheduled_date,
     completed_date,
     units_produced,
+    lot_cost,
     run_reason
 from source
