@@ -9,6 +9,16 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-10 (later) — owner's rulings: branch u9-rulings built, NOT merged
+
+**State:** branch `u9-rulings` (worktree cinderhaven-data-platform-u9-rulings), 9 commits on 1602430. Fast tier 795
+passed, 1 xfailed. DB tier: 204 passed, 42 expected-red, 2 failed, both the costing identity (goods billed = COGS +
+change in stock, $25.3M off). Spec main 43a55ce carries the co-pack print.
+**Blocked on the owner:** (1) the identity vs the ledger's invoice dollars; (2) the slip needs sales to fall in the
+hold; (3) A7.32's row, inside the band at 21 seeds. See DECISIONS 2026-12-10 (owner's rulings).
+**Next:** on the owner's word, close the identity (recommended: materials invoices per in-house run now; the
+co-pack part on expected-red under U13), merge, then re-run 30 seeds on main for A7.32's full table.
+
 ## 2026-12-10 — R2's price waterfall; costing's stockout anchor and A3.29 standard; paid-date rule still off
 
 **State:** `u9-r2` merged to main. Seed 0 builds; fast 792; DB green after the fixtures (43 expected-red, A7.32's

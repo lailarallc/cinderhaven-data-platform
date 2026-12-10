@@ -1617,3 +1617,32 @@ This preserves the history of why something is the way it is.
   that recomputed them would be solving group 9 at seed time. Owed: a spec-side print of the daily co-pack purchases
   by A5.30's co-packer, then the invoices from it, the rule on, and the held co-packer's slipped runs (A5.29's lead).
 - **Owner:** session under the autonomy rule, 2026-12-09.
+
+## 2026-12-10 — The owner's rulings of 2026-12-10: A7.32's chance term, the co-pack invoices from the ledger, the wholesale arm
+
+- **A7.32 restated by derivation (e7b9f45).** The centre adds a stocked pair selling nothing in a quarter by chance,
+  from registered rows only: E_M[(E_W[exp(-v M W)])^13], v A7.03's units per door-week, M lognormal over A10.16's
+  velocity, account and door dispersion, W A10.16's weekly. Derived y1 6.594 + 1.350 -> 7.855%; y2 6.863 + 1.550 ->
+  8.307%; y3 7.132 + 2.200 -> 9.175%. Against the 30-seed run's 21 built seeds (0-19, 21): measured 8.061 / 8.524 /
+  9.454%, 17(a) bands (z 2.638, k 6) 7.338-8.373 / 7.785-8.828 / 8.565-9.785: inside all three years. Measured runs
+  0.21-0.28 pt above derived each year; shown, not closed. The one-seed test stays a strict xfail.
+- **Wholesale gross by account (aff54c4, b5a01d2)** is on the expected-red list under U13, shows "off A1.01's ladder
+  through A5.38's shares, by account and year:"; the ceiling records the owner's word.
+- **Spec 43a55ce: group 9 prints the daily co-pack purchases by co-packer under A5.30** (gate CLEAN, no probe passes);
+  vendored (56d4150).
+- **Co-pack invoices from the ledger; paid-date rule ON (46ca28b, 59b69b4).** A5.30's two co-packers (SUP-COPACK-01
+  the larger, Snack Bites and Dried Goods; SUP-COPACK-02 the spice blend) and SUP-ING-01 for in-house materials. One
+  invoice per co-packer per ledger day, its goods the ledger's purchase to the cent: $5.808M / $7.411M / $8.340M.
+  No invoice is past the ledger's worst days (28 / 47 / 0, counted as the ledger counts them). Calendar days past due
+  reach 9 in y3 where an invoice is paid at its own run; disclosed, not a breach of the measure. The paid-date arm
+  leaves the expected-red list (42 remain).
+- **Seed 20's crash fixed (b92e414).** The shortfall reason rescale turned negative when the share of SKUs below the
+  strong DQ score (17.95% at seed 20) fell under a retailer's data weight; eligible SKUs now take data_defect there.
+  It stopped the 30-seed run after 21 seeds. No change at seed 0.
+- **NOT DONE — the slip is OFF (0160fab).** Slipping the held co-packer's runs to release plus A5.29's 8-week lead
+  (2024-12-13 to 2025-02-26) leaves 174,374 units sold at 8 of 13 sizes with no lot (39% of those sizes' window
+  units). Sales are written before costing and do not fall in the hold. `SLIP_HELD_RUNS` keeps the code.
+- **NOT MERGED — the costing identity breaks.** Goods billed = COGS + change in stock fails by $25.3M: in-house
+  runs (26 SKUs) -$33.6M carry no invoice (materials invoices not built); co-packed (13 SKUs) +$8.3M, the ledger's
+  purchases above the platform's co-pack cost (volume is pre-U13). Two owner rulings conflict; brought to the owner.
+- **Owner:** session under the autonomy rule, 2026-12-10.
