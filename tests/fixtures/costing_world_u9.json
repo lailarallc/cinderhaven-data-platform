@@ -1,5 +1,5 @@
 {
- "recorded_at": "U9 owner's rulings 2026-12-10: co-pack invoices from the daily ledger, A5.30's co-packers, paid-date rule on",
+ "recorded_at": "U9 owner's rulings 2026-12-10: costing as three checks, lot cost on runs, materials invoices from the daily ledger",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -18,8 +18,8 @@
   "short_ship_credit",
   "invoice_amount"
  ],
- "rows": 2192,
- "hash": "fd3eda3ecda37f8ae89bf5c951b00df4",
+ "rows": 3288,
+ "hash": "6dcef403d9b8e9b6a3c26d819e9013db",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -31,7 +31,7 @@
   },
   "costing.fct_production_runs": {
    "rows": 641,
-   "hash": "5d7621047463ca27eb8b025df28f099d"
+   "hash": "833290cda1a5673d154f8626c0d185c0"
   },
   "costing.dim_inventory_lots": {
    "rows": 600,
