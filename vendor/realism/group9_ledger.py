@@ -1315,7 +1315,7 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
     sprung, spring_day, bump_from = [False] * 3, [None] * 3, [None] * 3
     cert = None
     out = dict(day=[], draw=[], avail=[], line=[], ap=[], late=[], past=[], late_fee=[0.0, 0.0, 0.0], run_detail=[],
-               interest=[0.0, 0.0, 0.0], held=[], runs=[], copack=[],
+               interest=[0.0, 0.0, 0.0], held=[], runs=[], copack=[], materials=[],
                supplier={}, eb=[0.0, 0.0, 0.0], capex=[0.0, 0.0, 0.0], fees=[0.0, 0.0, 0.0], over_line=0.0)
     cia_until = {}
     for s, _ in suppliers:
@@ -1355,6 +1355,8 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
         # the day's co-pack purchases by A5.30's co-packer, what U15's seeders invoice (owner, 2026-12-10)
         out["copack"].append(dict(day=d, larger=purchase[i] * suppliers[0][1], smaller=purchase[i] * suppliers[1][1],
                                   cia=[s for s in cia_today if s.startswith("co-pack")]))
+        # the day's materials purchases, ingredients and glass as one class, what U15's seeders invoice (owner, 2026-12-10)
+        out["materials"].append(dict(day=d, materials=purchase[i] * suppliers[2][1], cia="materials" in cia_today))
         if d.day in AP_RUN_DAYS:
             due = sorted((q for q in queue if q[1] <= d), key=lambda q: q[0])
             room = max(0.0, line - draw)
@@ -1951,6 +1953,7 @@ def _printed_amazon_basis(V):
 
 
 COPACK_PRINT = "the daily co-pack purchases by co-packer, A10.19's note in it, $M"
+MATERIALS_PRINT = "the daily materials purchases, A10.19's note in it, $M"
 LEDGER_PRINTED = ("day", "draw", "avail", "line", "ap", "late", "eb", "capex", "run_detail", "held", "springs")
 
 
@@ -1985,6 +1988,11 @@ def outputs():
                       if s.startswith("co-pack")),
         hold=dict((s.replace("co-pack ", ""), [noted["supplier"][s]["hold"], noted["supplier"][s]["release"]])
                   for s in noted["supplier"] if s.startswith("co-pack")))
+    # the daily materials purchases the schedule pays (A5.22's in-house share), their worst days past terms by year
+    # and their A10.07 hold and release, printed as the co-pack ones are (owner, 2026-12-10)
+    m = noted["supplier"]["materials"]
+    printed.setdefault("A5.22", {})[MATERIALS_PRINT] = dict(days=noted["materials"], max_past=m["max_past"],
+                                                            hold=[m["hold"], m["release"]])
     return dict(printed=printed)
 
 
