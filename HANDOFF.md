@@ -9,6 +9,14 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-10 (latest) — costing as three checks; u9-rulings merged; 30 seeds re-running on main
+
+**State:** `u9-rulings` merged to main (spec f3e5104 vendored: the materials print under A5.22). Fast 801 passed,
+1 xfailed; DB 208 passed, 44 expected-red (check 3, the co-pack invoices vs co-packed lots, under U13 by the owner's
+word). Seed 0 re-recorded: production runs carry lot_cost; invoices 3,288 with materials. Slip off, owed by U10.
+**Next:** the 30-seed run on main, then A7.32's derived-vs-measured table for signature. The gap's missing term is
+partly-dark pairs (DECISIONS 2026-12-10, three checks); not tuned.
+
 ## 2026-12-10 (later) — owner's rulings: branch u9-rulings built, NOT merged
 
 **State:** branch `u9-rulings` (worktree cinderhaven-data-platform-u9-rulings), 9 commits on 1602430. Fast tier 795

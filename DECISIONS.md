@@ -1646,3 +1646,30 @@ This preserves the history of why something is the way it is.
   runs (26 SKUs) -$33.6M carry no invoice (materials invoices not built); co-packed (13 SKUs) +$8.3M, the ledger's
   purchases above the platform's co-pack cost (volume is pre-U13). Two owner rulings conflict; brought to the owner.
 - **Owner:** session under the autonomy rule, 2026-12-10.
+
+## 2026-12-10 — The costing identity restated as three checks; materials invoices from the ledger; the slip to U10
+
+- **Supersedes the "NOT MERGED" bullet above and the two-check ruling** (spec DECISIONS#u2-guard-trips, owner
+  2026-12-10). "Goods billed = COGS + change in stock" assumed a supplier bill per in-house run and is retired. No
+  revert to one bill per run; the paid-date rule stays on.
+- **Check 1, stock roll-forward by lot.** fct_production_runs gains `lot_cost`, the run's units at lot cost (not a
+  bill). Production at lot cost = COGS + change in stock, exact in units and dollars
+  (`test_production_at_lot_cost_equals_cogs_plus_the_change_in_stock`); the integrity SQL and the band measure
+  (`lot_cost_vs_cogs`) read lot cost.
+- **Check 2, invoices reconcile to the ledger by supplier class at $1K.** Spec f3e5104 prints the daily materials
+  purchases (ingredients and glass, one class) under A5.22 with A10.19's note; vendored. SUP-ING-01 invoices one per
+  ledger day, goods the ledger's purchase to the cent, tied to the latest in-house run completed by then. Materials
+  invoices are not expected to equal in-house lot cost: conversion cost is not billed (said in the test). The
+  paid-date rule and the worst-days arm cover both classes.
+- **Check 3, co-pack invoices vs co-packed lots' cost** is expected-red under U13 (order volume): shows "co-pack
+  invoices off the co-packed lots' cost, by window year:". The ceiling is raised by the owner's word.
+- **Paid-date tolerance fixed.** A run with nothing held pays every due invoice; a run that holds pays to half a
+  cent of its room. A 1e-9 tolerance at $M scale had held one materials invoice nine days past its run.
+- **The slip moves to U10's Depends-on** (spec plan), behind `SLIP_HELD_RUNS = False`, under the standing rule: the
+  hold's cuts sit inside A5.12's registered share and A1.01 is unmoved.
+- **A7.32's gap, looked for and not tuned.** At seed 0 the derivation gives every stocked pair the full 13-week
+  chance of selling nothing. Pairs dark for part of a quarter (17 / 25 / 30% of pairs) sell nothing at 2.29 / 3.05 /
+  4.19% against 1.35 / 1.55 / 2.20%: +0.16 / +0.37 / +0.61 pt. Whole-quarter dark pairs run below derived (-0.31 /
+  -0.22 / -0.18 pt) and y1's short-week quarters add +0.20 pt. No pair is authorized or exits mid-quarter in the
+  measure; never-row voids are 6.0%. The missing term is partly-dark pairs. Signature waits for 30 seeds on main.
+- **Owner:** session under the autonomy rule, 2026-12-10.
