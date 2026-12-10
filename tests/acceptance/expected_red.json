@@ -159,6 +159,11 @@
   "unit": "U13",
   "why": "U13 writes the small accounts"
  },
+ "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder": {
+  "shows": "off A1.01's ladder through A5.38's shares, by account and year:",
+  "unit": "U13",
+  "why": "order volume is the pre-U9 generator's until U13 sets each account's on group 9's split"
+ },
  "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": {
   "shows": "raw.shopify_subscriptions is not yet generated",
   "unit": "U10",

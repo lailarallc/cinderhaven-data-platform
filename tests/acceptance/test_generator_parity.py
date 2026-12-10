@@ -246,6 +246,23 @@ def small_account_problems(bundle, got: dict) -> list[str]:
                   if y not in want or y not in got or cents(got[y]) != cents(want[y]))
 
 
+#: The order tables' accounts, as group 9's SHARE names them.
+WHOLESALE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": "WF", "RET-REGIONAL": "Regional",
+                     "RET-SPROUTS": "Sprouts", "RET-COSTCO": "Costco", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE",
+                     "DIST-DPI": "DPI"}
+
+
+def wholesale_gross_problems(bundle, got: dict) -> list[str]:
+    """got: {(account, year): dollars}, account as group 9's SHARE names it. The wholesale gross of every direct
+    and distributor account in every window year is A1.01's ladder less DTC through A5.38's share, to the cent; the
+    small-account channel is its own arm (U7, on N37's tables)."""
+    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    want = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
+            for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
+    return sorted(f"{a} {y}: {got.get((a, y))} against {want.get((a, y))}" for a, y in set(want) | set(got)
+                  if (a, y) not in want or cents(got.get((a, y), 0)) != cents(want[(a, y)]))
+
+
 def order_type_problems(bundle, got: dict) -> list[str]:
     """got: {(year, 'one_time' | 'subscription'): orders}, each the whole number nearest group 8's count."""
     v = bundle.printed(*OWN_SITE)
@@ -274,6 +291,16 @@ def test_an_empty_or_moved_small_account_channel_fails(bundle):
     good = {y: c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")["small"][t] / 100.0 * 1e6 for t, y in enumerate(YEARS)}
     assert small_account_problems(bundle, good) == []
     assert small_account_problems(bundle, {}) and small_account_problems(bundle, {**good, 2025: good[2025] + 1})
+
+
+def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
+    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    good = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
+            for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
+    assert wholesale_gross_problems(bundle, good) == []
+    k = ("Walmart", 2024)
+    assert wholesale_gross_problems(bundle, {**good, k: good[k] + 0.01})
+    assert wholesale_gross_problems(bundle, {x: v for x, v in good.items() if x != k})
 
 
 def test_an_order_moved_between_the_types_fails(bundle):
@@ -575,6 +602,19 @@ def test_small_account_gross_equals_the_ladder(db, bundle):
     rows = _grouped(db, "SELECT extract(year FROM po_date)::int, sum(total_value) FROM raw.small_account_orders GROUP BY 1")
     assert rows, "not yet generated: raw.small_account_orders (U13)"
     assert small_account_problems(bundle, dict(rows)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
+    """Owner, 2026-12-10: the wholesale-revenue parity arm (A1.01 through A5.38), red until U13 sets the volume."""
+    rows = _grouped(db, "SELECT o.retailer_id, extract(year FROM o.po_date)::int, sum(o.total_value) "
+                        "FROM raw.retailer_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2 "
+                        "UNION ALL SELECT o.distributor_id, extract(year FROM o.po_date)::int, sum(o.total_value) "
+                        "FROM raw.distributor_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
+    got = {(WHOLESALE_ACCOUNT[a], y): float(v) for a, y, v in rows}
+    bad = wholesale_gross_problems(bundle, got)
+    assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(bad[:4])
 
 
 @pytest.mark.db
