@@ -1728,3 +1728,19 @@ This preserves the history of why something is the way it is.
   retailer_display_labels.json), all consumer repos.
 - **Do not:** point CINDERHAVEN_PLATFORM at a PR worktree for a commit that will be pushed; use a checkout of
   origin/main fetched after the merge, and diff the vendored files against it before pushing.
+
+## 2026-12-11 — Test A's gate reads declared net content (owner); re-pinned at price-point-architecture c6b0d67
+
+- **The ruling (owner, 2026-12-11; spec DECISIONS#test-a-trial-0).** The gate's size ladders read the declared net
+  content (`net_content_value`). A product's size is its declared content; `unit_weight_lbs` carries the regen's
+  planted missing values, so the gate measured where a defect landed. Dated change in price-point-architecture
+  (c6b0d67, its DECISIONS 2026-12-11), reversing the 2026-12-02 remark that the size is still read from
+  `unit_weight_lbs`. No threshold moved; the seed-0 verdict is unchanged (PASS either way). A1c's logistics-weight
+  guard still reads the weight: 0.32-0.39 across the 30 seeds against its 0.70 bar.
+- **Re-pinned:** `PPA_COMMIT` c6b0d67, `PPA_SHA256` e73c60fd; the detached checkout `price-point-architecture-gate`
+  moved to it.
+- **The test the owner asked for:** `test_test_as_verdict_is_the_same_at_every_one_of_the_30_run_seeds` runs the
+  pinned gate's own `test_a()` on `seed_shared.seed_product_master`'s rows at run seeds 0-29, built without a
+  database. On the new gate: PASS at all 30. Pointed at the 777c264 gate it fails at exactly 3, 4, 5, 8, 9, 16, 18,
+  19, 21 and 29, the run's own failures. Local tier: it needs the pinned checkout.
+- **Owner:** Shawn, ruled 2026-12-11; built under the autonomy rule.
