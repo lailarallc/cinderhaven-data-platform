@@ -9,6 +9,18 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-11 — Ten Decisions range: old $1.4M-$2.3M retired after the hub post went live
+
+**Started from:** owner adopted $508K-$674K a year (ten decisions, three costed); retirement held until the hub post was live.
+**Did:** PR #5 (merge 139fd3d) added four retired forms of the old range to supersedes and fixed the stale reason on the
+$1.4M-$3.1M row. Website 2bc29a4 re-vendored from platform main, deployed (run 46802097969). Live, cache-busted:
+/the-ten-decisions new 12 / old 0; hub post new 12 / old 0; homepage old 0. Worktrees and branches removed.
+**State:** range work complete across platform, website, the-ten-decisions, profile, blog engine.
+**Next (not this unit):** website hard-codes the old launch example ($499,200 / -$36,320 / -$156,352) in 7 files
+(the-ten-decisions page, work/retail-readiness-launch, lib/journey.ts, lib/tool-videos.ts, 3 blog posts); the
+launch-price owner updates them to $637,312 / -$1,583.89 / -$91,978.67 and then retires the old figures. Other consumer
+repos pick up the new retired tokens on their next refresh. Platform arc resumes from the entry below.
+
 ## 2026-12-11 (later) — A7.32's partial-quarter term in; Test A's cause found; 30 seeds re-running
 
 **State:** A7.32's derivation is complete (centre 7.699 / 8.363 / 9.404%, inside the band at the 30 seeds of

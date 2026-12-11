@@ -1720,3 +1720,11 @@ This preserves the history of why something is the way it is.
   2026-12-02 fix (price-point-architecture DECISIONS, "Not changed"), so the change is brought to the owner, not
   made here. Not on the expected-red list.
 - **Owner:** session under the autonomy rule, 2026-12-11.
+
+## 2026-12-11 — Consumers vendor canon from platform main after the merge, never from a PR branch
+- **Why:** main can move while a PR's CI runs (PR #6 landed during PR #5's window); a copy taken from the branch then
+  matches no platform commit. FAILURES 2026-12-11.
+- **Scope:** every refresh_canonical.py run that feeds a consumer commit (canonical_values.json, supersedes.txt,
+  retailer_display_labels.json), all consumer repos.
+- **Do not:** point CINDERHAVEN_PLATFORM at a PR worktree for a commit that will be pushed; use a checkout of
+  origin/main fetched after the merge, and diff the vendored files against it before pushing.

@@ -735,3 +735,17 @@ used that world.
 
 **Status:** Resolved. Rules: every run writes a log file of its own name, deleted before the run starts; the
 background task's own completion notice, not a log line, says a rebuild is done; one rebuild at a time per database.
+
+### 2026-12-11 — Vendored canon from a PR branch; main moved during CI
+
+**Attempted:** Re-vendored the website's canon from the platform PR branch while PR #5's CI ran, to have the consumer
+commit ready.
+
+**Why it didn't work:** Another session merged a launch-price ruling (PR #6) into platform main during that CI window,
+so the branch's canonical_values.json no longer matched main after the merge. Pushing it would have shipped a vendored
+copy no platform commit produced.
+
+**What we tried instead:** After the merge, a detached worktree at origin/main as the vendor source; re-vendored, reran
+the drift check and vitest, then pushed.
+
+**Status:** Resolved. Rule in DECISIONS 2026-12-11.
