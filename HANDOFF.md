@@ -9,6 +9,18 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-11 — coordinating session wrap (U9 R1 3c/3d, R5 part 1, then hand-off)
+
+**Started from:** U9 R1 step 3c on branch `u9-r1-3c`.
+**Did:** 3c (31ab1f5), 3d (22518f6) and R5 part 1 (7f27e6d: 6,827 stores at A7.04, banner assortments at A7.26,
+full door-SKU-week scan, 159K outage episodes) merged to main. Handed R5 part 2, R2, costing and the 30-seed run to a
+side session, which carried them through the owner's rulings (costing as three checks, slip deferred to U10, A7.32's
+partial-quarter term, Test A's gate on declared net content) to main e4ffb4a.
+**State:** main e4ffb4a. Branch `u9-r1-3c` deleted (on main).
+**Next:** owner signs A7.32 (centre 7.699 / 8.363 / 9.404%, inside the band at 30 seeds; spec row then restated
+from 6.6 / 6.9 / 7.1%). Then the U9 arc continues from the entries below. Stale worktrees still listed from earlier
+U9 lanes (u9, u9-lane2, u9-r2, u9-r2-lane2, u9-cat, u9-a732-lane2): check each is on main before removing.
+
 ## 2026-12-11 — Ten Decisions range: old $1.4M-$2.3M retired after the hub post went live
 
 **Started from:** owner adopted $508K-$674K a year (ten decisions, three costed); retirement held until the hub post was live.
