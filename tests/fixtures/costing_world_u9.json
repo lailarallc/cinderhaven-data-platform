@@ -1,5 +1,5 @@
 {
- "recorded_at": "U9 owner's rulings 2026-12-10: costing as three checks, lot cost on runs, materials invoices from the daily ledger",
+ "recorded_at": "U9 owner's rulings 2026-12-10: costing as three checks, lot cost on runs, materials invoices from the daily ledger; AP room in goods",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",

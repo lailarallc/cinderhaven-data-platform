@@ -1,5 +1,5 @@
 {
- "platform": "2e38db7",
+ "platform": "181bcf4",
  "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c, 3d and R5 parts 1 and 2, R2 and the costing loose ends and the owner's rulings of 2026-12-10 included): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
@@ -52,7 +52,7 @@
    "rows": 641
   },
   "costing.fct_supplier_invoices": {
-   "hash": "7413bf4dcf26eeb9bd838a2c02b15b68",
+   "hash": "59c73bcb54b98922eb6064f7c7aceb84",
    "rows": 3288
   },
   "raw.amazon_3p_listings": {
