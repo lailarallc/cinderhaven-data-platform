@@ -33,9 +33,10 @@ WINDOW = (date(2023, 1, 1), date(2025, 12, 31))
 #: A detached checkout kept at the pin, so another session's commit to that repo cannot move what runs here.
 #: git -C <price-point-architecture> worktree add --detach <this path> <PPA_COMMIT>
 PPA_CHECKOUT = Path(os.environ.get("PPA_CHECKOUT", r"C:\Users\mssha\projects\active\price-point-architecture-gate"))
-#: The Test A fix (lailarallc/price-point-architecture#1). A re-pin is an edit to this line.
-PPA_COMMIT = "777c264420da16a7d46079abe1ecce83cf1f728f"
-PPA_SHA256 = "b20339f9564c06288a5cdfa83806679eeae4ec7032d418ff2e8d84e6fe671703"  # with LF line ends
+#: The Test A fix (lailarallc/price-point-architecture#1), then its ladders on the declared net content (owner,
+#: 2026-12-11). A re-pin is an edit to this line.
+PPA_COMMIT = "c6b0d67a3bad9865ccf5a14a1419a5ed684d4160"
+PPA_SHA256 = "e73c60fd6412e0b5c4adc47a7b1988bb39293d2d9ae17df516f85cb59fcefde7"  # with LF line ends
 READINESS = external_ref.ExternalRef(PPA_CHECKOUT, PPA_COMMIT, "analysis/readiness_gate.py", PPA_SHA256)
 
 #: What the gates read that later units write, each a named red line in the world run.

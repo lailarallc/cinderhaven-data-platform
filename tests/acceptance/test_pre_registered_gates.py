@@ -114,6 +114,76 @@ def test_test_a_passes_on_the_replayed_trial(db):
 
 
 @pytest.mark.db
+def test_test_as_verdict_is_the_same_at_every_one_of_the_30_run_seeds():
+    """Owner, 2026-12-11 (DECISIONS#test-a-trial-0): the catalogue is trial 0's at every run seed, so Test A's verdict
+    must not move with the seed. The run seed moves the product-data defects, missing unit weights among them, which
+    the pinned gate's ladders read until 2026-12-11. Runs the pinned gate's own test_a() on seed_shared's own
+    product_master rows at run seeds 0-29, built without a database. Local tier: it needs the pinned checkout, as Test
+    A's own run does."""
+    import importlib.util
+    import re
+    import seed_config
+    import seed_shared
+    import truth_writer
+    from seed_runs import RULED_SEED_COUNT
+
+    import sys
+    path = external_ref.resolve(g.READINESS)
+    sys.path.insert(0, str(path.parent))                  # the gate imports its own prod_guard
+    spec = importlib.util.spec_from_file_location("readiness_gate_pinned", path)
+    gate = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = gate                         # its dataclasses look their module up
+    spec.loader.exec_module(gate)
+
+    def master(run_seed):
+        captured = {}
+
+        def capture(_cur, table, cols, rows):    # the copy into the database: keep the rows instead
+            captured["cols"], captured["rows"] = cols, rows
+
+        old = (seed_config.RUN_SEED, seed_shared.copy_rows, truth_writer.populate_truth)
+        seed_config.RUN_SEED = run_seed
+        seed_shared.copy_rows, truth_writer.populate_truth = capture, lambda *a, **k: None   # truth: no database
+        try:
+            seed_shared.seed_product_master(type("Cur", (), {"connection": None})(),
+                                            seed_config.init_rng(seed_config.SHARED_STREAMS["product_master"]))
+        finally:
+            seed_config.RUN_SEED, seed_shared.copy_rows, truth_writer.populate_truth = old
+        return captured["cols"], [dict(zip(captured["cols"], r)) for r in captured["rows"]]
+
+    class Cursor:    # answers the gate's queries from the rows: the database is the boundary mocked here
+        def __init__(self, cols, rows):
+            self.cols, self.rows, self.out = cols, rows, []
+
+        def execute(self, sql, params=None):
+            m = re.search(r"select\s+(.+?)\s+from raw\.product_master", sql, re.S | re.I)
+            if "column_name ~*" in sql:
+                self.out = [("raw", "product_master", c) for c in self.cols if re.search(params[0], c, re.I)]
+            elif "information_schema" in sql:
+                col = re.search(r"column_name = '(\w+)'", sql).group(1)
+                self.out = [(1,)] if col in self.cols else []
+            elif m:
+                names = [c.strip() for c in m.group(1).split(",")]
+                self.out = [tuple(r[c] for c in names) for r in self.rows]
+            else:
+                raise AssertionError(f"the gate asked something this test does not answer: {sql}")
+
+        def fetchall(self):
+            return self.out
+
+        def fetchone(self):
+            return self.out[0] if self.out else None
+
+    verdicts = {}
+    for run_seed in range(RULED_SEED_COUNT):
+        cols, rows = master(run_seed)
+        gate.connect_cinderhaven = lambda: type("Con", (), {"cursor": lambda s: Cursor(cols, rows),
+                                                            "close": lambda s: None})()
+        verdicts[run_seed] = gate.test_a().passed
+    assert set(verdicts.values()) == {True}, f"Test A's verdict by run seed: {verdicts}"
+
+
+@pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_launches_meet_the_registered_floor(db):
     got = g.launches(g.read_first_authorized(db))
