@@ -7,18 +7,21 @@ Shared by the database tier (tests/test_door_math.py, run seed 0) and the 30-see
     in the quarter. A never-stocked void has no rows, so it reads as no sales. A pair that has rows before the
     quarter and none in it went dark before the quarter; A7.32 leaves those out, named, so the measure does too. Its
     centre is the row's own derivation, from the bundle and the void seeder's keyed rate: the void rate, plus the
-    stocked pairs dark the whole 91-day quarter from one supplier-caused episode, episodes a day x E[(D - 91)+] for D
-    log-normal at A7.14's median and the episodes' sigma, plus (owner, 2026-12-10) the stocked pairs that are not
-    dark and sell nothing in the quarter by chance: units are Poisson on A7.03's velocity for the year times a
-    mean-one log-normal door-SKU term (A10.16's catalogue spread, A11.21's account factor and A11.27's door term,
-    variances added) and, week by week, A11.28's mean-one week term, so the chance is
-    E_M[(E_W[exp(-v M W)])^13], integrated numerically -- read from the rows, never from a seed.
+    stocked pairs that sell nothing in the quarter. A stocked pair sells nothing when it is dark all quarter, or when
+    it sells nothing by chance in the weeks it is not dark (owner, 2026-12-10; the partial-quarter weeks, 2026-12-11):
+    units are Poisson on A7.03's velocity for the year times a mean-one log-normal door-SKU term M (A10.16's catalogue
+    spread, A11.21's account factor and A11.27's door term, variances added) and, week by week, A11.28's mean-one
+    week term W, so a pair with w selling weeks sells nothing with chance E_M[(E_W[exp(-v M W)])^w]. Its dark days
+    come from A7.14's durations at A7.15's counts, exactly as the scan seeder plants them, by a chain on the days of
+    darkness still to run; each quarter at its own weeks. Integrated numerically -- read from the rows, never from a
+    seed.
 
 (b) A7.33: the longest run of quarters with no planted supplier-caused episode (truth.outage_episodes). The row
     registers 0: every quarter has gaps.
 """
 from __future__ import annotations
 
+import functools
 import math
 import statistics
 import sys
@@ -47,52 +50,133 @@ def _normal_grid() -> list[tuple[float, float]]:
     return [(z, w / total) for z, w in pts]
 
 
-def a732_chance() -> list[float]:
-    """By window year, the chance a stocked door-SKU not dark sells nothing in a quarter (the derivation's third
-    term): E_M[(E_W[exp(-v M W)])^13], M and W mean-one log-normals at the registered sigmas."""
+@functools.lru_cache(maxsize=None)
+def _a732_integrands():
+    """The chance term's pieces from the registered rows: the normal grid, and by window year the velocity and the
+    week term's E_W[exp(-v M W)] on the M grid, g(M) below."""
     import realism_bundle
     F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
     s_m = math.sqrt(F("SIGMA_VELOCITY") ** 2 + F("SIGMA_ACCOUNT") ** 2 + F("SIGMA_DOOR") ** 2)
     s_w = F("SIGMA_WEEK")
     grid = _normal_grid()
     week = [(math.exp(-s_w * s_w / 2 + s_w * z), w) for z, w in grid]
+    m = [(math.exp(-s_m * s_m / 2 + s_m * z), w) for z, w in grid]
     out = []
     for ident in (F("scan_identity")()[t] for t in range(3)):
         v = ident["upw"]
-        total = 0.0
-        for z, w in grid:
-            m = math.exp(-s_m * s_m / 2 + s_m * z)
-            total += w * sum(ww * math.exp(-v * m * x) for x, ww in week) ** A732_QUARTER_WEEKS
-        out.append(total)
+        out.append([(sum(ww * math.exp(-v * mm * x) for x, ww in week), w) for mm, w in m])
     return out
 
 
+def _chance(g, weeks: float) -> float:
+    """E_M[g(M) ** weeks]: a stocked pair with `weeks` selling weeks sells nothing in them."""
+    return sum(w * gg ** weeks for gg, w in g)
+
+
+def a732_chance() -> list[float]:
+    """By window year, the chance a stocked door-SKU not dark sells nothing in a 13-week quarter:
+    E_M[(E_W[exp(-v M W)])^13], M and W mean-one log-normals at the registered sigmas."""
+    return [_chance(g, A732_QUARTER_WEEKS) for g in _a732_integrands()]
+
+
+def _a732_quarters():
+    """The measure's quarters: (window year, first day index, days), a quarter being the weeks whose week ending falls
+    in its calendar quarter, days counted from the first week's first day."""
+    import seed_config as c
+    from datetime import timedelta
+    first = c.WINDOW_START + timedelta(days=(5 - c.WINDOW_START.weekday()) % 7)
+    ends = []
+    while first <= c.WINDOW_END:
+        ends.append(first)
+        first += timedelta(weeks=1)
+    out = []
+    for i, e in enumerate(ends):
+        key = (e.year, (e.month - 1) // 3)
+        if out and out[-1][0] == key:
+            out[-1][2] += 7
+        else:
+            out.append([key, 7 * i, 7])
+    return [(key[0] - ends[0].year, start, days) for key, start, days in out], [e.year - ends[0].year for e in ends]
+
+
+@functools.lru_cache(maxsize=None)
+def _a732_dark_days() -> list[tuple[int, int, list[float]]]:
+    """By quarter: (window year, weeks, P(the quarter holds d dark days) for d = 0..days), a stocked pair's dark days
+    from A7.15's supplier-caused episodes as the scan seeder plants them: starts at A7.15's rate a door-SKU a year,
+    uniform over the days of the year's weeks (rate / 364 a day), durations A7.14's log-normal rounded to whole days,
+    at least one; a day is dark when any episode covers it. Exact on that process, a chain on the days of darkness
+    still to run, from the window's first day with none (a window-start pair; nothing is planted before the window).
+    Not drawn: no seed."""
+    import realism_bundle
+    F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
+    eps = F("void_episodes")()
+    median, sigma = F("A714_EPISODE_DAYS")[0], eps[0]["sigma"]
+    quarters, week_year = _a732_quarters()
+    total = 7 * len(week_year)
+    nd = statistics.NormalDist()
+    # F_K(x) = P(K <= x), K = max(1, round(D)): 0 below one day, P(D < x + 1/2) from there; 1 at the cap
+    cdf = [0.0] + [nd.cdf((math.log(x + 0.5) - math.log(median)) / sigma) for x in range(1, total + 1)]
+
+    def arrive(p, mu, cap):
+        """The day's arrivals on p (P(r) over r = 0..cap, days still dark): P(max(r, K's) = x), x = 0..cap."""
+        out, run, prev = [], 0.0, 0.0
+        for x in range(cap + 1):
+            run += p[x]
+            q = run * (math.exp(-mu * (1.0 - cdf[x])) if x < cap else 1.0)
+            out.append(q - prev)
+            prev = q
+        return out
+
+    p = [1.0] + [0.0] * total          # days of darkness still to run, at the start of day 0
+    res, qi = [], 0
+    for day in range(total):
+        if qi < len(quarters) and day == quarters[qi][1]:
+            t, start, days = quarters[qi]
+            # the quarter: (dark days so far, days still dark capped at the days left)
+            state = {0: [0.0] * (days + 1)}
+            for r_, pr in enumerate(p):
+                state[0][min(r_, days)] += pr
+            for k in range(days):
+                mu, cap, nxt = eps[week_year[(start + k) // 7]]["per_door_sku"] / 364.0, days - k, {}
+                for d, vec in state.items():
+                    q = arrive(vec[:cap + 1], mu, cap)
+                    lit = nxt.setdefault(d, [0.0] * (cap + 1))
+                    lit[0] += q[0]
+                    dark = nxt.setdefault(d + 1, [0.0] * (cap + 1))
+                    for x in range(1, cap + 1):
+                        dark[x - 1] += q[x]
+                state = {d: vec[:max(cap, 1)] for d, vec in nxt.items()}
+            dist = [0.0] * (days + 1)
+            for d, vec in state.items():
+                dist[d] += sum(vec)
+            res.append((t, days // 7, dist))
+            qi += 1
+        q = arrive(p, eps[week_year[day // 7]]["per_door_sku"] / 364.0, total)
+        p = [q[0] + q[1]] + q[2:] + [0.0]
+    return res
+
+
 def a732_derivation() -> list[tuple[float, float, float]]:
-    """By window year: (the void and dark-quarter terms, the chance term, A7.32's centre)."""
-    base = _a732_void_and_dark()
-    return [(b, c, b + (1 - b) * c) for b, c in zip(base, a732_chance())]
+    """By window year: (A7.14's void rate, the stocked pairs' no-sales share, A7.32's centre). A stocked pair sells
+    nothing in a quarter when it is dark the whole quarter, or sells nothing by chance in its remaining selling weeks:
+    E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days (owner, 2026-12-11: the partial-quarter term), each quarter at
+    its own weeks, 2023's 12- and 14-week quarters included. The year's share is the mean of its quarters'."""
+    import seed_void_patterns
+    v = seed_void_patterns.A714_VOID_RATE
+    g = _a732_integrands()
+    by_year = [[] for _ in range(3)]
+    for t, weeks, dist in _a732_dark_days():
+        by_year[t].append(sum(pd * _chance(g[t], weeks - d / 7.0) for d, pd in enumerate(dist) if pd))
+    out = []
+    for qs in by_year:
+        c = sum(qs) / len(qs)
+        out.append((v, c, v + (1 - v) * c))
+    return out
 
 
 def a732_centre() -> list[float]:
     """A7.32's no-sales quarter share by window year, derived as the row derives it (no free figure)."""
     return [centre for _b, _c, centre in a732_derivation()]
-
-
-def _a732_void_and_dark() -> list[float]:
-    """The derivation's first two terms: the void rate, plus the stocked pairs dark the whole quarter."""
-    import realism_bundle
-    import seed_void_patterns
-    F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
-    median = F("A714_EPISODE_DAYS")[0]
-    v = seed_void_patterns.A714_VOID_RATE
-    out = []
-    for ep in F("void_episodes")():
-        mu, s, k = math.log(median), ep["sigma"], A732_QUARTER_DAYS
-        d2 = (mu - math.log(k)) / s
-        phi = statistics.NormalDist().cdf
-        tail = math.exp(mu + s * s / 2) * phi(d2 + s) - k * phi(d2)      # E[(D - k)+], D log-normal
-        out.append(v + (1 - v) * ep["per_door_sku"] / 365 * tail)
-    return out
 
 
 NO_SALES_SQL = """
