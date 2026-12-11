@@ -1692,3 +1692,31 @@ This preserves the history of why something is the way it is.
   29). It left the expected-red list at R1 step 3b (4fe6594) on a pass at seed 0; this is the first 30-seed run since.
   Its cause is not examined here; not tuned. Routed to its owning unit for a ruling.
 - **Owner:** session under the autonomy rule, 2026-12-11.
+
+## 2026-12-11 — A7.32's partial-quarter term; Test A's cause found, brought to the owner
+
+- **A7.32's derivation completed (owner, 2026-12-11).** A stocked pair sells nothing in a quarter when it is dark all
+  of it, or sells nothing by chance in the weeks it is not dark: E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days.
+  The dark days come from A7.14's durations (log-normal, median 5 days, sigma 1.53, rounded to whole days as the
+  seeder rounds them) at A7.15's 0.75 / 1.09 / 1.43 episodes a door-SKU a year, by an exact chain on the days of
+  darkness still to run, from the window's first day with none. Each quarter takes its own weeks: 2023's run 12 /
+  13 / 14 / 13. The whole-quarter term is the chain's limit, so E[(D - 91)+] (the stationary single-episode rate)
+  goes: darkness accumulates from the window's start, and the chain's whole-dark shares, 0.30 / 0.71 / 1.02% a
+  year, match seed 0's measured 0.33 / 0.70 / 1.02%. Stocked share 1.808 / 2.514 / 3.621%; centre 7.699 / 8.363 /
+  9.404% (was 7.855 / 8.307 / 9.175%). Analytic, from registered rows; no rerun.
+- **Against the 30 seeds at 181bcf4:** measured 7.957 / 8.455 / 9.315% (sd 0.810 / 0.833 / 0.980), bands 7.309-8.089
+  / 7.962-8.764 / 8.932-9.876: inside all three, gaps +0.26 / +0.09 / -0.09 pt. y1's +0.26 pt is 1.7 standard
+  errors; at seed 0 y1's stocked pairs sell nothing in 1.88% of quarters against 1.81% derived. Still left out,
+  named: seasonality, the interim story trends (owed U10) and A7.08's ramp on new authorizations (no y1 pair ramps).
+  Not tuned. The row comes to the owner for signature.
+- **Test A's cause.** The catalogue does not vary by seed: sizes, base products and unit weights are the same at
+  every seed. The product-data defect plant does: MISSING_RATES nulls `unit_weight_lbs` for 8% of SKUs on
+  DEFECT_SEED's stream, which `init_rng` shifts by the run seed. The pinned gate builds its ladders from
+  `unit_weight_lbs`, and only two products hold three sizes (CHP-AS-002 and CHP-SB-003, each with its club pack),
+  exactly Test A's two-line floor. A null on any of those six rungs fails it: 0.92^6 = 61% expected, 20 of 30
+  observed. Replayed offline at seeds 0-29 with the gate's own functions, the failures are exactly 3, 4, 5, 8, 9,
+  16, 18, 19, 21 and 29. The declared `net_content_value` the master has carried since R1 step 2 is never nulled
+  and holds the same two ladders at every seed. The gate's size source was kept on `unit_weight_lbs` by the
+  2026-12-02 fix (price-point-architecture DECISIONS, "Not changed"), so the change is brought to the owner, not
+  made here. Not on the expected-red list.
+- **Owner:** session under the autonomy rule, 2026-12-11.

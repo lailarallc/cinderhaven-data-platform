@@ -9,6 +9,13 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-11 (later) — A7.32's partial-quarter term in; Test A's cause found; 30 seeds re-running
+
+**State:** A7.32's derivation is complete (centre 7.699 / 8.363 / 9.404%, inside the band at the 30 seeds of
+181bcf4); the row awaits the owner's signature. Test A fails on the defect plant's per-seed nulls of
+`unit_weight_lbs`, which the pinned gate reads as size; the fix (the gate reading declared net content) awaits the
+owner. A 30-seed run on main confirms the seed-12 fix across all seeds.
+
 ## 2026-12-11 — 30 seeds on main: A7.32 inside its band, ready for signature; AP room in goods; Test A red at 10
 
 **State:** main carries the fix for the one materials invoice a day past the ledger's worst at seed 12 (room measured
