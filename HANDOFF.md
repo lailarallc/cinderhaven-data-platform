@@ -9,6 +9,14 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-11 — 30 seeds on main: A7.32 inside its band, ready for signature; AP room in goods; Test A red at 10
+
+**State:** main carries the fix for the one materials invoice a day past the ledger's worst at seed 12 (room measured
+in goods). Fast and DB tiers green (44 expected-red). A7.32 at 30 seeds: 7.957 / 8.455 / 9.315% measured against
+7.855 / 8.307 / 9.175% derived, inside the band every year.
+**Open:** Test A fails at 10 of 30 seeds (3, 4, 5, 8, 9, 16, 18, 19, 21, 29), off the expected-red list since R1
+step 3b; needs its unit's ruling. A7.32's row awaits the owner's signature.
+
 ## 2026-12-10 (latest) — costing as three checks; u9-rulings merged; 30 seeds re-running on main
 
 **State:** `u9-rulings` merged to main (spec f3e5104 vendored: the materials print under A5.22). Fast 801 passed,

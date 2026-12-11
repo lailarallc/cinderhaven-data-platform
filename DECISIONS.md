@@ -1673,3 +1673,22 @@ This preserves the history of why something is the way it is.
   -0.22 / -0.18 pt) and y1's short-week quarters add +0.20 pt. No pair is authorized or exits mid-quarter in the
   measure; never-row voids are 6.0%. The missing term is partly-dark pairs. Signature waits for 30 seeds on main.
 - **Owner:** session under the autonomy rule, 2026-12-10.
+
+## 2026-12-11 — The 30 seeds on main (181bcf4): A7.32 inside its band; the AP room measured in goods; Test A red at 10
+
+- **30 of 30 seeds built** at 181bcf4; deterministic, distinct, seed 0 = baseline. Bands pass; costing integrity
+  passes.
+- **A7.32 at 30 seeds, inside the 17(a) band every year.** Measured mean y1 7.957% (sd 0.810), y2 8.455% (0.833), y3
+  9.315% (0.980); derived 7.855 / 8.307 / 9.175%; bands 7.465-8.245 / 7.906-8.708 / 8.703-9.648 (z 2.638, k 6). The
+  gap narrows from 0.21-0.28 pt at 21 seeds to +0.10 / +0.15 / +0.14 pt; partly-dark pairs stay the named term. The
+  row is ready for signature; not tuned.
+- **One materials invoice past the ledger's worst at seed 12** (SINV-002829, 48 days in 2024 against 47). plan()
+  measured each held run's room in invoice dollars, so seed-drawn fees (89 invoices, $81K at seed 12) ahead of the
+  cut moved it one invoice early. The ledger pays goods: the room is now measured in goods, a fee rides with its
+  invoice, and the slack is half a cent per invoice due (the cent rounding's bound). Re-planned seed 12's own rows:
+  clean, 6 of 3,288 paid dates move. A fast test puts $20K fees on invoices after the 15th: three breaches under the
+  old rule, none under the new. Seed 0's invoices move (paid dates); fixtures re-recorded.
+- **Test A (`test_test_a_passes_on_the_replayed_trial`) fails at 10 of 30 seeds** (3, 4, 5, 8, 9, 16, 18, 19, 21,
+  29). It left the expected-red list at R1 step 3b (4fe6594) on a pass at seed 0; this is the first 30-seed run since.
+  Its cause is not examined here; not tuned. Routed to its owning unit for a ruling.
+- **Owner:** session under the autonomy rule, 2026-12-11.
