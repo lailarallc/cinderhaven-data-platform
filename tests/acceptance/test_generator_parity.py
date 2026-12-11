@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import sys
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -262,6 +263,17 @@ def test_an_invoice_a_day_past_the_ledgers_worst_fails_the_arm(bundle):
         moved = list(rows)
         moved[rows.index(held)] = held[:3] + (held[3] + timedelta(1),)
         assert worst_days_problems(bundle, moved), materials
+
+
+def test_fees_ahead_of_the_cut_do_not_hold_an_invoice_past_the_ledgers_worst(bundle):
+    """The ledger pays goods; a fee rides with its invoice. Seed 12 put fees on the queue ahead of a held run's cut
+    and one materials invoice waited a run, a day past the ledger's worst: the room is measured in goods."""
+    import seed_costing
+    inv = _ledger_invoices(bundle)
+    # $20K on each invoice raised after the 15th: under room measured in invoice dollars, three invoices breach
+    inv = [r[:8] + (Decimal("20000.00"),) + r[9:] if r[3].day > 15 else r for r in inv]  # contract: not a registry value -- a calendar half-month
+    planned = seed_costing.plan(bundle, inv)
+    assert worst_days_problems(bundle, [(r[0], r[1], r[3], r[5]) for r in planned]) == []
 
 
 @pytest.mark.db

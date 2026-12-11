@@ -535,7 +535,8 @@ def plan(bundle, invoices):
     - the due date is the invoice date plus A9.11's terms for its class (co-packers, ingredients);
     - each invoice belongs to the AP run group 9's own rule gives it, the run nearest its DPO day (A9.11);
     - at each run of the noted ledger's schedule, the invoices due by then are paid oldest first, up to the share of
-      the platform's queue the ledger itself paid at that run, (due - held) / due; an invoice that does not fit
+      the platform's queue the ledger itself paid at that run, (due - held) / due, measured in goods, the ledger's
+      own dollars (a fee is not in the ledger and rides with its invoice); an invoice that does not fit
       waits whole, with every newer one, for the next run (U18: a part-held run pays oldest first). The ledger's
       dated release is the run that pays them;
     - an invoice whose run falls after the schedule's last, outside the window, is paid at its run.
@@ -551,7 +552,7 @@ def plan(bundle, invoices):
     run_of = {r[0]: bundle.ap_run(r[3]) for r in invoices}
     terms = {sid: timedelta(days=bundle.supplier_terms("ingredients" if sid == MATERIALS_ID else "co-packers"))
              for sid in role}
-    amount = {r[0]: float(r[7]) + float(r[8]) + float(r[9]) - float(r[10]) for r in invoices}
+    amount = {r[0]: float(r[7]) for r in invoices}  # goods: seed-drawn fees in the room moved the cut (seed 12)
     queue = sorted(invoices, key=lambda r: (r[3], r[0]))
     paid = {r[0]: r[3] for r in invoices if (r[3], role.get(r[1], "")) in advance}
     queue = [r for r in queue if r[0] not in paid]
@@ -563,9 +564,9 @@ def plan(bundle, invoices):
         room = share * sum(amount[i] for i in due)
         spent = 0.0
         for i in due:
-            # a run the ledger pays in full pays every invoice due; otherwise half a cent of room, as float sums of
-            # dollars drift in their last places
-            if run["held"] > 0 and spent + amount[i] > room + 0.005:
+            # a run the ledger pays in full pays every invoice due; otherwise half a cent of room per invoice due, the
+            # most the ledger's dollars rounded to the cent can drift from its own sums
+            if run["held"] > 0 and spent + amount[i] > room + 0.005 * len(due):
                 break
             paid[i] = run["day"]
             spent += amount[i]
