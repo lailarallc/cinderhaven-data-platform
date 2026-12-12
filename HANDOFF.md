@@ -9,6 +9,12 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-12 — NEEDS-YOU fix brief: #20, #42, #44 (branch `claude/improve-2026-12-11`, local only)
+- #20: README check-canonical step says to close any fly proxy and confirm the 5432 listener; container has no
+  non-5432 port, so the port stays (DECISIONS 2026-12-12).
+- #42: CLAUDE.md real stack and design-system path; PLAN active arc restated to U9, June arc to history.
+- #44: dbt docs badge dropped from the README.
+
 ## 2026-12-11 (late) — A7.32 signed and vendored; Test A on declared net content; the 30-seed run blocked on Docker
 
 - **Done.** PPA c6b0d67: Test A's ladders read `net_content_value` (owner). Platform re-pinned, with a local-tier

@@ -1799,3 +1799,19 @@ This preserves the history of why something is the way it is.
   (re-enabling Pages is a publishing call). PLAN's June ACTIVE ARC not restructured. The four 2026-07-29 DECISIONS
   on `origin/claude/cinderhaven-verify-enrich-het3l0` not ported (canon rulings). No branch deleted.
 - **Scope:** README.md, scripts/dump_flyio.sh (echo only), PLAN/HANDOFF/DECISIONS.
+
+### 2026-12-12 — NEEDS-YOU #20, #42, #44: the calls made under the fix brief
+- **#20, port.** The brief asked for the local container's non-5432 port. There is none: `docker-compose.yml` maps
+  the `postgres` service `5432:5432`; only the harness instances use 55432 / 55434, and they hold DDL-rebuilt
+  worlds, not the restored dump `check_canonical` validates. Remapping the service is a dev-setup change (init,
+  `dump_flyio.sh` hint, every reader of the port), not a doc fix, so it was not made. The README now says the
+  container shares 5432 with a fly proxy and to close the proxy and confirm the listener first. The documented
+  local default `postgres` stays; no other credential value was added. Open for the owner: move the container to a
+  non-5432 host port (e.g. `127.0.0.1:5433:5432`) and default the README's PGPORT to it.
+- **#42.** CLAUDE.md's stack section now lists what the repo runs (requirements.txt, docker-compose.yml, cinderhaven/,
+  orchestration/, .github/workflows/); the design-system path points to
+  `../../reference/lailara-design-system/LAILARA_DESIGN_SYSTEM.md`, checked to exist. PLAN's ACTIVE ARC restated to
+  the regen's U9 from the spec plan's status lines and this HANDOFF; the June text moved verbatim to Arc history.
+- **#44.** The dbt docs badge (github.io, 404) is removed; the in-repo `docs/dbt-docs/index.html` link stays.
+  Re-enabling Pages was not done: it is a publishing call.
+- **Owner:** session under the NEEDS-YOU fix brief, 2026-12-12, for the owner's review.
