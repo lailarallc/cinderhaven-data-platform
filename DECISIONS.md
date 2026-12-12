@@ -1769,3 +1769,18 @@ This preserves the history of why something is the way it is.
   in an h2; only a news source).
 - **Owner:** ruled 2026-12-12 that these posts were allowed under #u19-start, and asked for the cause. The class moves
   apply that rule under the autonomy rule, for review.
+
+## 2026-12-12 — Name scan: "unsourced, disclosed" replaces "experience-compiled" (owner; spec DECISIONS#u19-start)
+
+- **Ruling (owner, 2026-12-12).** The disclosure is "I have not supplied X … confirm in your supplier portal". The class is
+  renamed "unsourced, disclosed". The "supplier-side experience" line is retired because it claimed experience the author
+  does not have. The ceiling stays shrink-only. This corrects the 2026-12-03 ruling.
+- **Here.** `name_scan.DISCLOSED` takes the new wording. The portal may be "your supplier portal", "<retailer>'s supplier
+  portal" or Walmart's Retail Link; the retired line passes nothing. The route key `experience_compiled` becomes
+  `unsourced_disclosed`, and the builder's `EXPERIENCE` becomes `UNSOURCED`. The fixtures test the new line, the named
+  portal, and the retired line failing.
+- **The loss check.** `test_every_unsourced_page_still_carries_its_disclosure` (pages tier) renders each page in the
+  class and names any that lost the line. lailara-website's `src/lib/unsourced-disclosed.test.ts` holds the same line
+  before deploy.
+- **Website (lailara-website#27).** The UNFI post gains its confirm clause. The `/deductions/codes` footer drops the
+  retired line. The post-audit h2 and meta description stop naming the retailer.

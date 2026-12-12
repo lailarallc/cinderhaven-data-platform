@@ -8,9 +8,9 @@ Four arms:
   name with the source (`published_rule`): a URL, or where no public page exists {document, portal, read}. The name
   passes on that page only while the page carries the link, or shows all three in its text, and passes on another page
   only in a headline that links to that page. A headline that also says Cinderhaven never passes.
-  A second allowed class, "experience-compiled, disclosed" (owner, 2026-12-02): a page about a real retailer's own rules
-  that can name no source. Its route lists the names with `source: none` (`experience_compiled`), and they pass only
-  while the page shows the owner's line (DISCLOSED). The list is a ceiling (test_name_scan.py): a page leaves it by
+  A second allowed class, "unsourced, disclosed" (owner, 2026-12-02; corrected 2026-12-12): a page about a real retailer's
+  own rules that can name no source of that retailer's own. Its route lists the names with `source: none`
+  (`unsourced_disclosed`), and they pass only while the page shows the disclosure (DISCLOSED). The list is a ceiling (test_name_scan.py): a page leaves it by
   gaining a source, and none joins.
 - r7: no such name in any cell of a row that blames a counterparty (R7's retailer-initiated rows; `r7_rows` selectors).
 - competitor: no blocklisted brand, found by hashing word runs, in a page, a tracked file, a commit message or a table.
@@ -162,8 +162,12 @@ def cites(source, hrefs, text: str) -> bool:
     return all(str(source.get(k) or "").strip() and str(source[k]) in text for k in ("document", "portal", "read"))
 
 
-#: The owner's line. A page that also credits guides may name them between "from" and "supplier-side".
-DISCLOSED = re.compile(r"compiled from (?:[^.]* and )?supplier-side experience; confirm in your supplier portal", re.I)
+#: The disclosure (owner, 2026-12-12): "I have not supplied X ... confirm in your supplier portal". The portal may be named:
+#: "in KeHE's supplier portal", or Walmart's, "in Retail Link". The 2026-12-02 line, "compiled from supplier-side
+#: experience", is retired and passes nothing: it claimed experience the author does not have, and the 2026-12-05
+#: rewrites were right to drop it.
+DISCLOSED = re.compile(r"I have not supplied [^.]{1,80}\..{0,600}?\bconfirm\b[^.]{0,30}?\bin (?:your supplier portal|"
+                       r"[\w&]+['’]s supplier portal|Retail Link)", re.I | re.S)
 
 
 def headline_hits(html: str, pattern: re.Pattern | None = None, rule: dict | None = None,
@@ -171,7 +175,7 @@ def headline_hits(html: str, pattern: re.Pattern | None = None, rule: dict | Non
     """(surface, name) for each real name on a headline surface, or in a counterparty-error row.
 
     `rule`: this page's published_rule, {name: source}. `linked`: {path: names} of every page in an allowed class.
-    `disclosed`: this page's experience_compiled, {source: none, names: [...]}.
+    `disclosed`: this page's unsourced_disclosed, {source: none, names: [...]}.
     """
     pattern = pattern or retailer_pattern()
     found = []
@@ -193,8 +197,8 @@ def headline_hits(html: str, pattern: re.Pattern | None = None, rule: dict | Non
 
 def published_rules(pages=None) -> dict[str, tuple]:
     """{path: allowed names} of every page in an allowed class, for headlines that link to one."""
-    return {r["path"]: tuple(r.get("published_rule") or r["experience_compiled"]["names"])
-            for _, _, r in routes("ABCD", pages) if r.get("published_rule") or r.get("experience_compiled")}
+    return {r["path"]: tuple(r.get("published_rule") or r["unsourced_disclosed"]["names"])
+            for _, _, r in routes("ABCD", pages) if r.get("published_rule") or r.get("unsourced_disclosed")}
 
 
 # ---------------------------------------------------------------- the competitor blocklist
@@ -297,7 +301,7 @@ def scan_pages(classes: str, block: Blocklist) -> tuple[list[str], list[str]]:
                 failed.append(f"{where}: {type(e).__name__}")
                 continue
             for surface, name in sorted(set(headline_hits(html, pattern, route.get("published_rule"), linked,
-                                                         route.get("experience_compiled")))):
+                                                         route.get("unsourced_disclosed")))):
                 bad.append(f"{where}: {name} in {surface}")
             found, text = elements(html)
             if any(block.hit(t) for t in [text] + [e.text for e in found]):

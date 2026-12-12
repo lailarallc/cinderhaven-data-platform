@@ -1,7 +1,7 @@
 # The name-scan's page population. Built from the deployed routes by scripts/build_published_pages.py;
 # do not hand-edit. `r7`: renders retailer-attributed deductions, chargebacks or discrepancies.
 # `published_rule`: the page's subject is that retailer's own published requirement; name -> its source.
-# `experience_compiled`: no source to name; passes only while the page shows the owner's line. A ceiling.
+# `unsourced_disclosed`: no source to name; passes only while the page shows the disclosure. A ceiling.
 pages:
 - repo: MsShawnP
   class: C
@@ -479,14 +479,14 @@ pages:
     - path: /blog/unfi-deduction-codes-explained
       chart_titles: []
       verdicts: []
-      experience_compiled:
+      unsourced_disclosed:
         source: none
         names:
         - UNFI
     - path: /blog/unfi-vs-kehe-item-data-requirements-comparison
       chart_titles: []
       verdicts: []
-      experience_compiled:
+      unsourced_disclosed:
         source: none
         names:
         - UNFI
@@ -512,7 +512,7 @@ pages:
     - path: /blog/walmart-deduction-codes-explained
       chart_titles: []
       verdicts: []
-      experience_compiled:
+      unsourced_disclosed:
         source: none
         names:
         - Walmart
@@ -536,7 +536,7 @@ pages:
     - path: /deductions/codes
       chart_titles: []
       verdicts: []
-      experience_compiled:
+      unsourced_disclosed:
         source: none
         names:
         - Walmart

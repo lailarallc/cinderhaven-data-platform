@@ -103,8 +103,12 @@ def test_the_population_carries_the_builders_published_rules():
         assert source.startswith("https://") if isinstance(source, str) else set(source) == {"document", "portal", "read"}
 
 
-LINE = "<p>Compiled from supplier-side experience; confirm in your supplier portal.</p>"
-PART = "<p>Compiled from the supplier guides linked below and supplier-side experience; confirm in your supplier portal.</p>"
+LINE = "<p>I have not supplied Walmart. Confirm in your supplier portal.</p>"
+PART = ("<p>I have not supplied Walmart. This guide is compiled from published supplier guides, each linked where it is "
+        "used. Walmart changes its rules, so confirm anything here in Retail Link before acting on it.</p>")
+#: Retired 2026-12-12: it claimed experience the author does not have. It passes nothing now.
+RETIRED = "<p>Compiled from supplier-side experience; confirm in your supplier portal.</p>"
+NEUTRAL = "I have not supplied them. Confirm in your supplier portal."
 NOSRC = {"source": "none", "names": ["Walmart"]}
 
 
@@ -112,15 +116,17 @@ NOSRC = {"source": "none", "names": ["Walmart"]}
     ("<h1>Walmart codes</h1>" + LINE, NOSRC, []),
     ("<h1>Walmart codes</h1>" + PART, NOSRC, []),
     ("<h1>Walmart codes</h1>", NOSRC, ["Walmart"]),                                             # the line is gone
-    ("<h1>Walmart codes</h1>" + LINE.replace("; confirm in your supplier portal", ""), NOSRC, ["Walmart"]),
+    ("<h1>Walmart codes</h1>" + LINE.replace(" Confirm in your supplier portal.", ""), NOSRC, ["Walmart"]),
+    ("<h1>Walmart codes</h1>" + RETIRED, NOSRC, ["Walmart"]),                                   # the retired line
+    ("<h1>Walmart codes</h1><p>Confirm in your supplier portal.</p>", NOSRC, ["Walmart"]),     # no "I have not supplied"
     ("<h1>Walmart codes</h1><script>" + LINE[3:-4] + "</script>", NOSRC, ["Walmart"]),          # not visible
-    ('<meta name="description" content="' + LINE[3:-4] + '"><h1>Walmart</h1>', NOSRC, ["Walmart"]),
+    ('<meta name="description" content="' + NEUTRAL + '"><h1>Walmart</h1>', NOSRC, ["Walmart"]),  # not visible
     ("<h1>Walmart codes</h1>" + LINE, None, ["Walmart"]),                                       # not in the class
     ("<h1>Walmart and Kroger</h1>" + LINE, NOSRC, ["Kroger"]),
     ("<h1>Walmart took $9 from Cinderhaven</h1>" + LINE, NOSRC, ["Walmart"]),
     ('<table><tr data-scan="r7-row"><td>Walmart</td></tr></table>' + LINE, NOSRC, ["Walmart"]),
 ])
-def test_the_experience_compiled_class(page, disclosed, hits):
+def test_the_unsourced_disclosed_class(page, disclosed, hits):
     assert [n for _, n in ns.headline_hits(page, None, None, None, disclosed)] == hits
 
 
@@ -145,12 +151,12 @@ def ceiling_breaches(listed: dict, sourced: dict) -> list[str]:
     return out
 
 
-def test_the_experience_compiled_list_only_shrinks_to_a_source():
+def test_the_unsourced_disclosed_list_only_shrinks_to_a_source():
     routes = [r for _, _, r in ns.routes("ABCD")]
-    listed = {r["path"]: r["experience_compiled"]["names"] for r in routes if r.get("experience_compiled")}
+    listed = {r["path"]: r["unsourced_disclosed"]["names"] for r in routes if r.get("unsourced_disclosed")}
     sourced = {r["path"]: r["published_rule"] for r in routes if r.get("published_rule")}
     assert ceiling_breaches(listed, sourced) == []
-    assert all(r["experience_compiled"]["source"] == "none" for r in routes if r.get("experience_compiled"))
+    assert all(r["unsourced_disclosed"]["source"] == "none" for r in routes if r.get("unsourced_disclosed"))
     p = "/blog/unfi-deduction-codes-explained"
     less = {k: v for k, v in listed.items() if k != p}
     assert ceiling_breaches(less, {**sourced, p: {"UNFI": SRC}}) == []                   # it gained a source
@@ -160,10 +166,34 @@ def test_the_experience_compiled_list_only_shrinks_to_a_source():
     assert ceiling_breaches(listed, {**sourced, p: {"UNFI": SRC}}) == [f"{p}: in both classes"]
 
 
-def test_the_population_carries_the_builders_experience_pages():
-    from build_published_pages import EXPERIENCE
-    got = {(h, r["path"]): r["experience_compiled"]["names"] for _, h, r in ns.routes("ABCD") if r.get("experience_compiled")}
-    assert got == EXPERIENCE
+def test_the_population_carries_the_builders_unsourced_pages():
+    from build_published_pages import UNSOURCED
+    got = {(h, r["path"]): r["unsourced_disclosed"]["names"] for _, h, r in ns.routes("ABCD") if r.get("unsourced_disclosed")}
+    assert got == UNSOURCED
+
+
+@pytest.mark.pages
+def test_every_unsourced_page_still_carries_its_disclosure():
+    """A rewrite that drops the disclosure fails here by page, not as a wall of headline findings (owner, 2026-12-12).
+    lailara-website's src/lib/unsourced-disclosed.test.ts holds the same line before deploy."""
+    from playwright.sync_api import sync_playwright
+    lost = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page()
+        for repo, host, route in ns.routes("ABCD"):
+            if route.get("unsourced_disclosed"):
+                r = ns._read(ns.render(page, host, route, 1500))
+                if not ns.DISCLOSED.search(" ".join(" ".join(r.words).split())):
+                    lost.append(f"{repo} {host}{route['path']}")
+        browser.close()
+    assert lost == [], "lost the disclosure: " + "; ".join(lost)
+
+
+def test_the_disclosure_is_read_from_visible_text_only():
+    page = "<h1>Walmart codes</h1><script>" + LINE[3:-4] + "</script>"
+    r = ns._read(page)
+    assert not ns.DISCLOSED.search(" ".join(" ".join(r.words).split()))
 
 
 # ---------------------------------------------------------------- competitor arm
