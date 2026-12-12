@@ -5,39 +5,23 @@ session. For session-by-session state, see HANDOFF.md.
 
 ---
 
-## ACTIVE ARC (2026-06-12 — causal fulfillment, tracked externally)
+## ACTIVE ARC (2026-12-12 restatement) — the realism regen, unit U9
 
-The causal-fulfillment arc (single fulfillment reality as the causal
-source for every downstream figure) is planned and tracked in the
-**cinderhaven-causal-fulfillment** repo — PLAN.md, HANDOFF.md,
-CAUSAL_FULFILLMENT_DESIGN.md, and verification/ live there. This repo
-receives the commit-gated implementation groups. Status: **ARC COMPLETE
-through production deployment (2026-06-14).** All 6 groups (A–F)
-accepted, Phase 4 canonical relock applied, Fly.io Postgres reseeded
-with causal model data (2,399,045 rows), dbt build 437/437 PASS,
-canonical freeze guard 12/12 GREEN. Volume extended 1GB→3GB (permanent).
-Backup of pre-causal state preserved at project root.
+This repo carries the platform side of the 2026 realism regen. The plan and its
+unit statuses live in the spec repo, cinderhaven-data-realism:
+`docs/plans/2026-09-02-001-feat-cinderhaven-realism-regen-plan.md`.
+Done on this side, per that plan's status lines: U3, U4, U2, U15 and U8 (merged
+2026-11-15), U20 and U7 (2026-12-02); U5's registry code is on main under U8.
 
-**DTC cost layers deployed (2026-06-20).** Fulfillment cost (18–22%,
-weight-based, Q4 surcharge), platform/payment fees (5–6%), and
-packaging-aware returns added to DTC pipeline. Prod reseeded
-(2,305,185 rows), dbt build 457/457 PASS, DTC margin 52.8%.
+**Now: U9** (origin-R1 -> origin-R5 -> origin-R2), the first unit of the regen
+window (Phase 3: U9 -> U13 -> U10 -> U11 -> U12). R1 steps 1-3d, R5 part 1, R5
+part 2 and R2 are on main; A7.32 is signed and vendored (spec 145dc0e). Owed: the
+30-seed run on main (`python tests/seed_runs.py --lanes 2`, blocked on Docker
+Desktop 2026-12-11), then the A7.32 table reprinted. HANDOFF.md holds the
+session-level position.
 
-**Downstream cascade complete (2026-06-20).** All 12 downstream tools
-regenerated from reseeded platform. 6 committed+deployed (short-ship-cost,
-retailer-deduction-recovery, contract-to-cash, where-the-money-comes-from,
-trade-spend-leakage, sku-rationalization-framework). 5 no-delta
-(data independent of failure rates). 1 blocked (recall-blast-radius —
-DDL schema mismatch, structurally independent of this cascade).
-
-**Slotting dispute fix cascade (2026-06-28).** 333 fake slotting disputes
-removed. Canonical restatement: recovery ~16%→~15%, win rate stays ~42%,
-dispute rate ~35% added. 5 repos updated (Phase A). JSON re-exported
-(Phase B). 10-tool regen (Phase C): 2 data changes committed
-(trade-spend-leakage, sku-rationalization-framework), 4 no-delta, 2
-gitignored extracts, 1 skipped (recall-blast-radius). 2 bugs fixed:
-production-demand-forecast search_path, contract-to-cash NULL recovered.
-All pushed.
+The June causal-fulfillment arc that stood here is complete; it is filed under
+Arc history below.
 
 ---
 
@@ -265,6 +249,40 @@ Dagster, hosted docs, and professional documentation.
 When an arc completes, archive its goal, completion date, and outcome
 here. Then start a new arc above. Provides continuity without bloating
 the active plan.
+
+### 2026-06-12 → 2026-06-28 — Causal fulfillment arc (tracked externally; was ACTIVE ARC until 2026-12-12)
+
+The causal-fulfillment arc (single fulfillment reality as the causal
+source for every downstream figure) is planned and tracked in the
+**cinderhaven-causal-fulfillment** repo — PLAN.md, HANDOFF.md,
+CAUSAL_FULFILLMENT_DESIGN.md, and verification/ live there. This repo
+receives the commit-gated implementation groups. Status: **ARC COMPLETE
+through production deployment (2026-06-14).** All 6 groups (A–F)
+accepted, Phase 4 canonical relock applied, Fly.io Postgres reseeded
+with causal model data (2,399,045 rows), dbt build 437/437 PASS,
+canonical freeze guard 12/12 GREEN. Volume extended 1GB→3GB (permanent).
+Backup of pre-causal state preserved at project root.
+
+**DTC cost layers deployed (2026-06-20).** Fulfillment cost (18–22%,
+weight-based, Q4 surcharge), platform/payment fees (5–6%), and
+packaging-aware returns added to DTC pipeline. Prod reseeded
+(2,305,185 rows), dbt build 457/457 PASS, DTC margin 52.8%.
+
+**Downstream cascade complete (2026-06-20).** All 12 downstream tools
+regenerated from reseeded platform. 6 committed+deployed (short-ship-cost,
+retailer-deduction-recovery, contract-to-cash, where-the-money-comes-from,
+trade-spend-leakage, sku-rationalization-framework). 5 no-delta
+(data independent of failure rates). 1 blocked (recall-blast-radius —
+DDL schema mismatch, structurally independent of this cascade).
+
+**Slotting dispute fix cascade (2026-06-28).** 333 fake slotting disputes
+removed. Canonical restatement: recovery ~16%→~15%, win rate stays ~42%,
+dispute rate ~35% added. 5 repos updated (Phase A). JSON re-exported
+(Phase B). 10-tool regen (Phase C): 2 data changes committed
+(trade-spend-leakage, sku-rationalization-framework), 4 no-delta, 2
+gitignored extracts, 1 skipped (recall-blast-radius). 2 bugs fixed:
+production-demand-forecast search_path, contract-to-cash NULL recovered.
+All pushed.
 
 ### 2026-05-15 — Dirty dataset arc
 
