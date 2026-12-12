@@ -38,22 +38,24 @@ Seven published projects read from these marts — none generates its own sample
 | [contract-to-cash](https://github.com/MsShawnP/contract-to-cash) | Revenue lifecycle — traces every invoiced dollar to cash receipt (87¢ per dollar) | [cash.lailarallc.com](https://cash.lailarallc.com) |
 | [where-the-money-comes-from](https://github.com/MsShawnP/where-the-money-comes-from) | Channel profitability — ~$54K more contribution per $1M deployed to retail vs distribution | [capital.lailarallc.com](https://capital.lailarallc.com) |
 
-**Canonical integrity.** `CINDERHAVEN_CANONICAL.md` locks the headline numbers (revenue, trade rates, chargeback counts, OTIF gaps) so no downstream project re-derives them and drifts. `scripts/check_canonical.py` validates the live database against those locked values on every regen and fails if any figure drifts beyond tolerance (2% for dollar amounts, 0.5 percentage points for rates).
+**Canonical integrity.** `reference/CINDERHAVEN_CANONICAL.md` (machine-readable companion `reference/canonical_values.yml`) locks the headline numbers (revenue, trade rates, chargeback counts, OTIF gaps) so no downstream project re-derives them and drifts. `scripts/check_canonical.py` validates the live database against those locked values on every regen and fails if any figure drifts beyond tolerance (2% for dollar amounts, 0.5 percentage points for rates).
 
 ## Quick start
 
 ```bash
-# Start Postgres 16 locally (init script restores from a pg_dump)
-docker compose up -d
-
 # Install Python dependencies (dbt-core, dbt-postgres, psycopg2, dotenv)
 pip install -r requirements.txt
 
+# Write data/cinderhaven_dump.sql from the Fly.io database (requires flyctl auth).
+# It runs as a cinderhaven_reader login; its password comes from PGPASSWORD or ~/.pgpass.
+DUMP_USER=<reader login> ./scripts/dump_flyio.sh
+
+# Start Postgres 16 locally. The init script restores the dump on the volume's
+# first start only; with no dump it warns and leaves the database empty.
+docker compose up -d postgres
+
 # Validate the warehouse against the canonical locked figures
 make check-canonical
-
-# Refresh the local dump from the Fly.io production database (requires flyctl auth)
-./scripts/dump_flyio.sh
 ```
 
 Default credentials: `postgres`/`postgres`, database `cinderhaven` (see `.env.example`).
@@ -98,7 +100,7 @@ orchestration/              # Dagster project (assets, jobs, schedules)
 scripts/                    # seeders, COPY-based loader, canonical validator
 sql/raw_schema.sql          # 62 CREATE TABLE statements
 docs/                       # architecture, walkthrough, data-gap assessment, dbt docs
-CINDERHAVEN_CANONICAL.md    # single source of truth for headline figures
+CINDERHAVEN_CANONICAL.md    # pointer only; the canon is reference/canonical_values.yml
 ```
 
 Note: the `copack` schema's five co-packer tables are generated here, by `seed_all.py`
