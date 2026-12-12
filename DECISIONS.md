@@ -1784,3 +1784,18 @@ This preserves the history of why something is the way it is.
   before deploy.
 - **Website (lailara-website#27).** The UNFI post gains its confirm clause. The `/deductions/codes` footer drops the
   retired line. The post-audit h2 and meta description stop naming the retailer.
+
+### 2026-12-11 — Batch /improve: README Quick start fixed; owner calls left as safe defaults
+- **Decision:** Fix the README Quick start and canon pointer on branch `claude/improve-2026-12-11` (local only, not
+  merged); leave every owner-class item unchanged and list it under Needs you.
+- **Why:** The Quick start failed at each step: the container started before the dump existed, a bare
+  `docker compose up` fails on the harness services' `${HARNESS_PG_*:?}`, `dump_flyio.sh` requires `DUMP_USER`, and
+  `check_canonical.py` reads only `DATABASE_URL`/`POSTGRES_PASSWORD` from the environment (empty by default). The
+  check step unsets `DATABASE_URL` so an ambient production URL cannot be used. The canon lines now follow
+  `reference/CINDERHAVEN_CANONICAL.md`'s own header: the YAML is the SSOT, the .md its human view.
+- **Safe defaults taken (owner's call, not decided):** CLAUDE.md left as is (stack section still template text;
+  design-system path `../lailara-design-system/` does not resolve; the real file is
+  `../../reference/lailara-design-system/LAILARA_DESIGN_SYSTEM.md`). dbt docs badge left pointing at a 404
+  (re-enabling Pages is a publishing call). PLAN's June ACTIVE ARC not restructured. The four 2026-07-29 DECISIONS
+  on `origin/claude/cinderhaven-verify-enrich-het3l0` not ported (canon rulings). No branch deleted.
+- **Scope:** README.md, scripts/dump_flyio.sh (echo only), PLAN/HANDOFF/DECISIONS.
