@@ -1750,3 +1750,22 @@ This preserves the history of why something is the way it is.
   whole-quarter dark share, and `test_a7_32s_printed_derivation_equals_door_maths_own` holds them to
   tests/door_math.py's independent derivation within 0.0005 pt a year.
 - **Owner:** Shawn, ruled 2026-12-11; built under the autonomy rule.
+
+## 2026-12-12 — Name scan C/D: the blog rewrites dropped the owner's line; three posts move to published-rule
+
+- **Cause:** the pages changed, not the test. On 2026-12-05 the blog rewrites (lailara-website e41305a, 23c3a10)
+  replaced the owner's line, "compiled from … supplier-side experience; confirm in your supplier portal", with "I have
+  not supplied X …" on all five experience-class posts. Batch J (ac6c896) also dropped the Retail Link link from the
+  SPINS post. The scan reads published_pages.yml's classes correctly. With the line and the link gone, 67 names came
+  back.
+- **Not restored: the old line.** The rewrite removed it because it claimed experience the author does not have.
+  Restoring it would put a false claim back on the page.
+- **Restored: the Retail Link citation** (lailara-website#26, merged). The portal still answers.
+- **Moved to published-rule** (each cites the retailer's own document, so it left the experience class by gaining a
+  source): KeHE codes (KeHE's Supplier Expectations Manual), Kroger codes (Kroger's Lavante claims how-to), Amazon
+  Vendor vs Seller Central (sell.amazon.com/pricing). The /blog index clears with them.
+- **Still red, owner's ruling owed:** Walmart codes and UNFI codes (only third-party guides; UNFI's help-centre link
+  returns 404 behind a bot check, so it is unverified), UNFI vs KeHE (no UNFI source), and post-audit claims (Walmart
+  in an h2; only a news source).
+- **Owner:** ruled 2026-12-12 that these posts were allowed under #u19-start, and asked for the cause. The class moves
+  apply that rule under the autonomy rule, for review.
