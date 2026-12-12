@@ -38,7 +38,7 @@ Seven published projects read from these marts — none generates its own sample
 | [contract-to-cash](https://github.com/MsShawnP/contract-to-cash) | Revenue lifecycle — traces every invoiced dollar to cash receipt (87¢ per dollar) | [cash.lailarallc.com](https://cash.lailarallc.com) |
 | [where-the-money-comes-from](https://github.com/MsShawnP/where-the-money-comes-from) | Channel profitability — ~$54K more contribution per $1M deployed to retail vs distribution | [capital.lailarallc.com](https://capital.lailarallc.com) |
 
-**Canonical integrity.** `reference/CINDERHAVEN_CANONICAL.md` (machine-readable companion `reference/canonical_values.yml`) locks the headline numbers (revenue, trade rates, chargeback counts, OTIF gaps) so no downstream project re-derives them and drifts. `scripts/check_canonical.py` validates the live database against those locked values on every regen and fails if any figure drifts beyond tolerance (2% for dollar amounts, 0.5 percentage points for rates).
+**Canonical integrity.** `reference/canonical_values.yml` (human view: `reference/CINDERHAVEN_CANONICAL.md`) locks the headline numbers (revenue, trade rates, chargeback counts, OTIF gaps) so no downstream project re-derives them and drifts. `scripts/check_canonical.py` validates the live database against the figures in the human view on every regen and fails if any figure drifts beyond tolerance (2% for dollar amounts, 0.5 percentage points for rates).
 
 ## Quick start
 
@@ -46,19 +46,21 @@ Seven published projects read from these marts — none generates its own sample
 # Install Python dependencies (dbt-core, dbt-postgres, psycopg2, dotenv)
 pip install -r requirements.txt
 
-# Write data/cinderhaven_dump.sql from the Fly.io database (requires flyctl auth).
+# Write data/cinderhaven_dump.sql from the Fly.io database (requires flyctl auth and pg_dump on PATH).
 # It runs as a cinderhaven_reader login; its password comes from PGPASSWORD or ~/.pgpass.
 DUMP_USER=<reader login> ./scripts/dump_flyio.sh
 
-# Start Postgres 16 locally. The init script restores the dump on the volume's
-# first start only; with no dump it warns and leaves the database empty.
+# Start Postgres 16 locally. scripts/init-db.sh restores the dump on the volume's
+# first start only (re-restore: docker compose down -v); with no dump it warns and
+# leaves the database empty. Stop any flyctl proxy on port 5432 first.
 docker compose up -d postgres
 
-# Validate the warehouse against the canonical locked figures
-make check-canonical
+# Validate the local warehouse against the canonical locked figures.
+# check_canonical.py reads DATABASE_URL (or POSTGRES_PASSWORD and PGPORT), never .env.
+env -u DATABASE_URL POSTGRES_PASSWORD=postgres PGPORT=5432 make check-canonical
 ```
 
-Default credentials: `postgres`/`postgres`, database `cinderhaven` (see `.env.example`).
+The local container's credentials are `postgres`/`postgres`, database `cinderhaven` (`docker-compose.yml`).
 
 ## Canonical enforcement (single-canonical program)
 
