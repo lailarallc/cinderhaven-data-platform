@@ -57,6 +57,9 @@ docker compose up -d postgres
 
 # Validate the local warehouse against the canonical locked figures.
 # check_canonical.py reads DATABASE_URL (or POSTGRES_PASSWORD and PGPORT), never .env.
+# The local container listens on 5432, the same port a flyctl proxy to production uses.
+# Close any fly proxy first, then confirm only the container holds 5432
+# (`docker compose ps postgres`; on Windows `netstat -ano | findstr :5432`).
 env -u DATABASE_URL POSTGRES_PASSWORD=postgres PGPORT=5432 make check-canonical
 ```
 
