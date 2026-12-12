@@ -1580,6 +1580,18 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group10_floors|printed|A7.32|A7.32 stocked pairs dark the whole quarter by year, %": {
+  "route": "arm",
+  "test": "test_a7_32s_printed_derivation_equals_door_maths_own"
+ },
+ "group10_floors|printed|A7.32|A7.32 stocked pairs selling nothing in a quarter by year, %": {
+  "route": "arm",
+  "test": "test_a7_32s_printed_derivation_equals_door_maths_own"
+ },
+ "group10_floors|printed|A7.32|A7.32 the no-sales quarter share by year, %": {
+  "route": "arm",
+  "test": "test_a7_32s_printed_derivation_equals_door_maths_own"
+ },
  "group10_floors|printed|A9.02|A9.02's achievable, group 9's doc: the residual, the pool, the line, the three terms, then both tiers against y3 EBITDA": {
   "assertion": "A9.02's derived EBITDA restates the canonical figures",
   "route": "suite",

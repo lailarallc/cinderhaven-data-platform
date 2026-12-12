@@ -1,22 +1,22 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "a3107a646545e89cbf06b7f79b692f45e85546df066d9f38e6526443df8cce11",
-    "check_anchors.py": "49fe3703deec001265c0638c27bcce9dfd33aff3c5374bfd8561dc9fd64df3d5",
+    "anchors.yml": "8814c5992b2acf7dee5518a3d8d58d6e17a23b1435b97ce0d901101f94b0db5d",
+    "check_anchors.py": "e1db74dd04bcfb746b42a7e2493e1e131fa6c5874ec45fb89b09c0c048918901",
     "fixtures/u9_real_units.json": "bce52ac08403f8798f68b347606fe3ccf2c8ff260713c00cc03a68df71100f31",
-    "group10_floors.py": "10b522f82f3fd305ff65c34d5d9e46d3aa3f784c43a540a7cf2f095851b4b11b",
+    "group10_floors.py": "464ff1743a48de749b168fae3942da9312513734221a0a8e8621c238cffa000e",
     "group11_compliance.py": "00d2dada952dbeb225c561e8fb4393653ff9b95a8f3bb6f2664a9d7e7e275b48",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "61d09af6503b00d8cbbce94edc43778e3d65b98155faec2f08cbb3f6758618f8",
-    "outputs.json": "8470f46c0006c078320f1003e4638cae05d58d70f513aa929cf10ac641dd067a",
+    "outputs.json": "4d00eb994fd79eaba52550a467e82b4dbe3791d11f398c176476f8ffa221d079",
     "unit_status.json": "92a7d0a3344d4ceeff49f593faced5cd8bfac637bc8d34f0abdcb58d624e54ff"
   },
-  "memo_sha256": "70ad56cbaeea6537c8e4779b69e996f20e08526d19ced15ba65a146e1d23a9a0",
+  "memo_sha256": "3827a6fde5b1a547e2dee51d0723df7bd22ca962765b0c97e2a6f00f970707d4",
   "pinned_trial": {
     "digest": "29e120a3f8f57fff4668efdd2da9b7754553dea465336ff52b6c25e90c7c65e3",
     "index": 0
   },
-  "spec_commit": "f3e510478e550ab0a769dc7e8ef314ca68842547",
+  "spec_commit": "145dc0e011f5644350e30a76b536ecbcc3c203ed",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -181,7 +181,7 @@
         "name": "no generator constant is published only by a row's history"
       },
       {
-        "findings": 41,
+        "findings": 42,
         "level": "INFO",
         "name": "generator constants exempt from the mirror, each with its reason"
       },

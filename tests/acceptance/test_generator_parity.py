@@ -744,6 +744,23 @@ def test_amazons_referral_rows_equal_a11_22(db, bundle):
     assert referral_problems(bundle, _amazon(db)) == []
 
 
+def test_a7_32s_printed_derivation_equals_door_maths_own(bundle):
+    """A7.32 (owner-signed 2026-12-11): group 10 prints the derivation; tests/door_math.py computes it independently
+    from the same rows and is what the 30-seed band is centred on. The two must agree, year by year: the centre, the
+    stocked pairs that sell nothing, and the stocked pairs dark the whole quarter."""
+    import door_math
+    printed = bundle.outputs["generators"]["group10_floors"]["printed"]["A7.32"]
+    derived = door_math.a732_derivation()
+    dark = [[] for _ in range(3)]
+    for t, _weeks, dist in door_math._a732_dark_days():
+        dark[t].append(dist[-1])
+    ours = {"A7.32 the no-sales quarter share by year, %": [c * 100 for _v, _s, c in derived],
+            "A7.32 stocked pairs selling nothing in a quarter by year, %": [s * 100 for _v, s, _c in derived],
+            "A7.32 stocked pairs dark the whole quarter by year, %": [sum(d) / len(d) * 100 for d in dark]}
+    for label, mine in ours.items():
+        assert printed[label] == pytest.approx(mine, abs=5e-4), f"{label}: group 10 {printed[label]}, door_math {mine}"
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_amazons_advertising_rows_equal_the_acos_point(db, bundle):

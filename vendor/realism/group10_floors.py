@@ -1914,6 +1914,7 @@ def scan_identity():
 A714_NOT_ON_SHELF = [0.09, 0.105, 0.12]   # A7.14: store-SKU-weeks not on shelf, 9% y1 -> 12% y3, y2 the midpoint
 A714_EPISODE_DAYS = (5.0, 14.0, 0.25)      # A7.14: episode median 5 days, 25% beyond 14 (two weeks)
 A714_US = (0.079, 0.28)                    # A7.14: GMA's U.S. out-of-stock rate, and its upstream-caused share
+A714_VOID_RATE = 0.06                      # A7.14: void rate, door-SKUs authorized and never stocked
                                            # (Exhibit 2, 28%); the brand's rate above the U.S. one is supplier-caused
 
 
@@ -1947,6 +1948,111 @@ def void_episodes():
                         per_door_sku=planted / mean_weeks / door_skus, share=supplier_share(t),
                         sigma=sigma, mean_days=mean_weeks * 7))
     return out
+
+
+A732_GRID = (8.0, 801)                     # mirror-exempt: the numerical integral's grid, sds either side and points
+
+
+def _a732_integrands():
+    """A7.32's chance term by window year: on a grid over the door-SKU term M, g(M) = E_W[exp(-v M W)], the chance a
+    stocked pair sells nothing in one week. v is A7.03's units per measured door-SKU-week (scan_identity), M the
+    mean-one log-normal at A10.16's, A11.21's and A11.27's sigmas (variances added), W A11.28's mean-one week term."""
+    sd, n = A732_GRID
+    h = 2 * sd / (n - 1)
+    pts = [(-sd + i * h, math.exp(-0.5 * (-sd + i * h) ** 2)) for i in range(n)]
+    tot = sum(w for _z, w in pts)
+    grid = [(z, w / tot) for z, w in pts]
+    # SIGMA_ACCOUNT, A11.21's target, as the platform's scan seeder plants the account factor
+    s_m = math.sqrt(SIGMA_VELOCITY ** 2 + SIGMA_ACCOUNT ** 2 + SIGMA_DOOR ** 2)
+    week = [(math.exp(-SIGMA_WEEK ** 2 / 2 + SIGMA_WEEK * z), w) for z, w in grid]
+    out = []
+    for ident in scan_identity():
+        v = ident["upw"]
+        out.append([(sum(ww * math.exp(-v * math.exp(-s_m * s_m / 2 + s_m * z) * x) for x, ww in week), w)
+                    for z, w in grid])
+    return out
+
+
+def _a732_dark_days():
+    """By measured quarter: (window year, weeks, P(the quarter holds d dark days), d = 0..days). A quarter is the weeks
+    whose Saturday week-ending falls in its calendar quarter (2023's run 12 / 13 / 14 / 13). A stocked pair's dark
+    days come from A7.15's supplier-caused episodes as the platform plants them: starts at A7.15's rate a door-SKU a
+    year over the days of the year's weeks (rate / 364 a day), durations A7.14's log-normal rounded to whole days, at
+    least one; a day is dark when any episode covers it. Exact on that process: a chain on the days of darkness still
+    to run, from the window's first day with none (nothing is planted before the window)."""
+    eps = void_episodes()
+    median, sigma = A714_EPISODE_DAYS[0], eps[0]["sigma"]
+    first = date(2023, 1, 1) + timedelta(days=(5 - date(2023, 1, 1).weekday()) % 7)
+    ends = []
+    while first <= date(2025, 12, 31):
+        ends.append(first)
+        first += timedelta(weeks=1)
+    quarters = []
+    for i, e in enumerate(ends):
+        key = (e.year, (e.month - 1) // 3)
+        if quarters and quarters[-1][0] == key:
+            quarters[-1][2] += 7
+        else:
+            quarters.append([key, 7 * i, 7])
+    week_year = [e.year - 2023 for e in ends]
+    total = 7 * len(ends)
+    cdf = [0.0] + [NORM.cdf((math.log(x + 0.5) - math.log(median)) / sigma) for x in range(1, total + 1)]
+
+    def arrive(p, mu, cap):
+        out, run, prev = [], 0.0, 0.0
+        for x in range(cap + 1):
+            run += p[x]
+            q = run * (math.exp(-mu * (1.0 - cdf[x])) if x < cap else 1.0)
+            out.append(q - prev)
+            prev = q
+        return out
+
+    p = [1.0] + [0.0] * total
+    res, qi = [], 0
+    for day in range(total):
+        if qi < len(quarters) and day == quarters[qi][1]:
+            (yr, _q), start, days = quarters[qi]
+            state = {0: [0.0] * (days + 1)}
+            for r, pr in enumerate(p):
+                state[0][min(r, days)] += pr
+            for k in range(days):
+                mu, cap, nxt = eps[week_year[(start + k) // 7]]["per_door_sku"] / 364.0, days - k, {}
+                for d, vec in state.items():
+                    q = arrive(vec[:cap + 1], mu, cap)
+                    nxt.setdefault(d, [0.0] * (cap + 1))[0] += q[0]
+                    dark = nxt.setdefault(d + 1, [0.0] * (cap + 1))
+                    for x in range(1, cap + 1):
+                        dark[x - 1] += q[x]
+                state = {d: vec[:max(cap, 1)] for d, vec in nxt.items()}
+            dist = [0.0] * (days + 1)
+            for d, vec in state.items():
+                dist[d] += sum(vec)
+            res.append((yr - 2023, days // 7, dist))
+            qi += 1
+        q = arrive(p, eps[week_year[day // 7]]["per_door_sku"] / 364.0, total)
+        p = [q[0] + q[1]] + q[2:] + [0.0]
+    return res
+
+
+_A732 = {}
+
+
+def a732_no_sales():
+    """A7.32 by window year (owner-signed 2026-12-11): the void rate, the stocked pairs' no-sales share, the share of
+    stocked pairs dark the whole quarter, and the centre, void + (1 - void) x stocked. A stocked pair sells nothing in
+    a quarter when it is dark all of it, or sells nothing by chance in its remaining selling weeks:
+    E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days. A year is the mean of its quarters. No free figure."""
+    if "v" not in _A732:
+        g = _a732_integrands()
+        stocked, dark = [[] for _ in range(3)], [[] for _ in range(3)]
+        for t, weeks, dist in _a732_dark_days():
+            stocked[t].append(sum(pd * sum(w * gg ** (weeks - d / 7.0) for gg, w in g[t])
+                                  for d, pd in enumerate(dist) if pd))
+            dark[t].append(dist[-1])
+        _A732["v"] = [dict(void=A714_VOID_RATE, stocked=sum(s) / len(s), dark=sum(k) / len(k),
+                           centre=A714_VOID_RATE + (1 - A714_VOID_RATE) * sum(s) / len(s))
+                      for s, k in zip(stocked, dark)]
+    return _A732["v"]
 
 
 def channel_velocity():
@@ -3470,6 +3576,10 @@ def _printed_group10(V):
         ('A7.15', 'A7.15 gap-weeks and episodes a year (thousands), and episodes per door-SKU',
          [x["gap_weeks"] / 1e3 for x in void_episodes()] + [x["episodes"] / 1e3 for x in void_episodes()]
          + [x["per_door_sku"] for x in void_episodes()]),
+        ('A7.32', "A7.32 the no-sales quarter share by year, %", [x["centre"] * 100 for x in a732_no_sales()]),
+        ('A7.32', "A7.32 stocked pairs selling nothing in a quarter by year, %",
+         [x["stocked"] * 100 for x in a732_no_sales()]),
+        ('A7.32', "A7.32 stocked pairs dark the whole quarter by year, %", [x["dark"] * 100 for x in a732_no_sales()]),
         ('A7.28', "A7.28 coverage at the reporting band's ends, 50% then 70%",
          coverage_sensitivity()[0] + [70.0] + coverage_sensitivity()[1]),
         ('A7.05', 'A7.05 format mix at y3 by authorized doors, shares',

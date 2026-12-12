@@ -7158,14 +7158,19 @@
   two_endpoint: false
   unit: pct
   denominator: authorized door-SKU pairs with no unit sold in a calendar quarter / authorized door-SKU pairs, per year
-  value: 'NO-SALES QUARTER SHARE (Door Math''s measure (a), owner, 2026-12-02 and 2026-12-05, DECISIONS#u9-start):
-    6.6% / 6.9% / 7.1% y1 / y2 / y3. DERIVED, NO FREE FIGURE: pairs never stocked, A7.14''s void rate of 6%, plus
-    stocked pairs dark the whole 91-day quarter from one supplier-caused episode that starts before the quarter and
-    runs past its end. That rate is episodes a day x E[(D - 91)+], D log-normal at A7.14''s median 5 days and sigma
-    1.53; at A7.15''s 0.8 / 1.1 / 1.4 episodes a door-SKU a year it is 0.68% / 0.94% / 1.20% of stocked pairs, and the
-    share is 6% + 94% x that. LEFT OUT, NAMED: went-dark pairs past the quarter they stop in, and store-caused gaps,
-    which A7.14 keeps as days inside the weekly rate. Both are small against 6%. TESTED as a cross-seed mean per
-    year under 17(a), centred on this row.'
+  value: 'NO-SALES QUARTER SHARE (Door Math''s measure (a), owner, 2026-12-02 and 2026-12-05; restated and
+    owner-signed 2026-12-11, DECISIONS#a732-signed): 7.7% / 8.4% / 9.4% y1 / y2 / y3. DERIVED, NO FREE FIGURE: pairs
+    never stocked, A7.14''s void rate of 6%, plus the stocked pairs that sell nothing in the quarter, 1.8% / 2.5% /
+    3.6% of them; the share is 6% + 94% x that. A stocked pair sells nothing when it is dark the whole quarter, or
+    when it sells nothing by chance in the weeks it is not dark. Its dark days come from A7.15''s 0.8 / 1.1 / 1.4
+    supplier-caused episodes a door-SKU a year at A7.14''s durations (log-normal, median 5 days, sigma 1.53),
+    counted from the window''s start with none carried in, so the stocked pairs dark the whole quarter are 0.30% /
+    0.71% / 1.02%. The chance over w selling weeks is E_M[(E_W[exp(-v M W)])^w]: v A7.03''s units per door-SKU-week,
+    M the door-SKU term at A10.16''s, A11.21''s and A11.27''s sigmas, W A11.28''s week term. Each quarter takes its
+    own weeks (2023''s run 12 / 13 / 14 / 13); a year is the mean of its quarters. Printed by group 10
+    (a732_no_sales). LEFT OUT, NAMED: seasonality, the interim story trends (owed U10) and A7.08''s ramp on new
+    authorizations; went-dark pairs past the quarter they stop in; store-caused gaps, which A7.14 keeps as days
+    inside the weekly rate. TESTED as a cross-seed mean per year under 17(a), centred on this row.'
   source_url: null
   source_date: null
   figure: null
@@ -7173,16 +7178,22 @@
   depends_on:
   - A7.14
   - A7.15
+  - A7.03
+  - A7.08
+  - A10.16
+  - A11.21
+  - A11.27
+  - A11.28
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-05'
-  signed_figures: 18:545936c79ce4
-  signed_value: '2026-12-05|6.6|6.9|7.1|6|91|91|5|1.53|0.8|1.1|1.4|0.68|0.94|1.20|6|94|6|17'
+  owner_signed: '2026-12-11'
+  signed_figures: 24:de4e5ffb9b6b
+  signed_value: '2026-12-11|7.7|8.4|9.4|6|1.8|2.5|3.6|6|94|0.8|1.1|1.4|5|1.53|0.30|0.71|1.02|2023|12|13|14|13|10|17'
   signed_rest: 0:e3b0c44298fc
-  decision_ref: DECISIONS.md#u9-start
+  decision_ref: DECISIONS.md#a732-signed
   plausibility_anchor: A7.14 x A7.15
   rationale: 'Door Math reads the share from the warehouse and needs a registered target to test against; the void rate alone is a floor, and the episodes that span a quarter are the rest.'
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#availability-a714-a715

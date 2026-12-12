@@ -2003,6 +2003,8 @@ MIRROR_LOCATORS.update({
                                                     "[1]": _at("episode duration log-normal, median", 3),
                                                     "[2]": _at("episode duration log-normal, median", 1,
                                                                scale=100.0)}, {}),
+    # A7.32 reads A7.14's void rate (owner-signed 2026-12-11, DECISIONS#a732-signed)
+    ("group10_floors", "A714_VOID_RATE"): (1.0, {"": _at(r"void rate \(authorized never stocked\)", scale=100.0)}, {}),
     # A7.14's supplier-caused share reads the U.S. rate and GMA's upstream share (owner, 2026-11-03, DECISIONS#u14)
     ("group10_floors", "A714_US"): (1.0, {"[0]": _at(r"average's", scale=100.0),
                                           "[1]": _at(r"at GMA's", scale=100.0)}, {}),
@@ -4023,6 +4025,13 @@ def check_group10_figures(index):
         ("A7.15 gap-weeks and episodes a year (thousands), and episodes per door-SKU",
          PRINTED, [0, 0, 0, 0, 0, 0, 1, 1, 1],
          r"(?:grid =|gap-weeks)\s+", "A7.15", GROUP7_DOC),
+        # A7.32 restated by derivation and owner-signed 2026-12-11 (DECISIONS#a732-signed)
+        ("A7.32 the no-sales quarter share by year, %", PRINTED, 1,
+         r"DECISIONS#a732-signed\):\s+", "A7.32", None),
+        ("A7.32 stocked pairs selling nothing in a quarter by year, %", PRINTED, 1,
+         r"sell nothing in the quarter,\s+", "A7.32", None),
+        ("A7.32 stocked pairs dark the whole quarter by year, %", PRINTED, 2,
+         r"dark the whole quarter are\s+", "A7.32", None),
         ("A7.28 coverage at the reporting band's ends, 50% then 70%",
          PRINTED, [1, 1, 1, 0, 1, 1, 1],
          r"(?:coverage would be|coverage is)\s+", "A7.28", GROUP7_DOC),
