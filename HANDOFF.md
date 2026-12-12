@@ -36,7 +36,7 @@ Local commits only: not pushed, not merged. Other sessions' worktrees and branch
 with the container's password and no ambient DATABASE_URL); README canon lines name `reference/canonical_values.yml`
 and its human view; `dump_flyio.sh` closing hint. ce-code-review (report-only): 1 P1 + 1 P3 above the gate, both fixed; one sub-gate P3 (pg_dump) also fixed.
 **Tests:** fast tier (CI filter) baseline 800 passed, 1 xfailed, 262 deselected; final unchanged. Drift gate clean.
-**Needs you:**
+**Needs you:** (items 1-3 resolved 2026-12-12, entry above)
 1. CLAUDE.md: stack section is template text; design-system path `../lailara-design-system/` is broken (real:
    `../../reference/lailara-design-system/LAILARA_DESIGN_SYSTEM.md`). Not edited by the batch agent.
 2. dbt docs badge/link 404s (msshawnp and lailarallc github.io); re-enable Pages or drop the badge. Repo is public.

@@ -50,13 +50,15 @@ pip install -r requirements.txt
 DUMP_USER=<reader login> ./scripts/dump_flyio.sh
 
 # Start Postgres 16 locally. scripts/init-db.sh restores the dump on the volume's
-# first start only (re-restore: docker compose down -v); with no dump it warns and
+# first start only (re-restore: docker compose down -v, which also removes the harness
+# volumes); with no dump it warns and
 # leaves the database empty. Stop any flyctl proxy on port 5432 first.
 docker compose up -d postgres
 
 # Validate the local warehouse against the canonical locked figures.
 # check_canonical.py reads DATABASE_URL (or POSTGRES_PASSWORD and PGPORT), never .env.
-# The local container listens on 5432, the same port a flyctl proxy to production uses.
+# The local container listens on 5432, the port a manually started flyctl proxy to
+# production uses by convention (check_canonical.py's default; dump_flyio.sh uses 15432).
 # Close any fly proxy first, then confirm only the container holds 5432
 # (`docker compose ps postgres`; on Windows `netstat -ano | findstr :5432`).
 env -u DATABASE_URL POSTGRES_PASSWORD=postgres PGPORT=5432 make check-canonical

@@ -15,7 +15,8 @@ Done on this side, per that plan's status lines: U3, U4, U2, U15 and U8 (merged
 
 **Now: U9** (origin-R1 -> origin-R5 -> origin-R2), the first unit of the regen
 window (Phase 3: U9 -> U13 -> U10 -> U11 -> U12). R1 steps 1-3d, R5 part 1, R5
-part 2 and R2 are on main; A7.32 is signed and vendored (spec 145dc0e). Owed: the
+part 2 and R2 are on main; A7.32 was signed and vendored on main after this branch
+was cut (platform 0e324d0, spec 145dc0e). Owed: the
 30-seed run on main (`python tests/seed_runs.py --lanes 2`, blocked on Docker
 Desktop 2026-12-11), then the A7.32 table reprinted. HANDOFF.md holds the
 session-level position.
@@ -238,7 +239,7 @@ Dagster, hosted docs, and professional documentation.
 - [x] README canon lines name `reference/canonical_values.yml` (SSOT) and `reference/CINDERHAVEN_CANONICAL.md` (human view)
 - [x] `dump_flyio.sh` closing hint matches the Quick start
 
-**Out of scope (owner-class or not this session):** CLAUDE.md stack section and design-system path (the agent does not edit CLAUDE.md); dbt docs badge 404 (Pages enablement is a publishing call); this PLAN's ACTIVE ARC (June) restructure; porting the four 2026-07-29 DECISIONS from `origin/claude/cinderhaven-verify-enrich-het3l0`; stale remote branches; repo-level POSTGRES_PASSWORD secret. See HANDOFF 2026-12-11 batch /improve, Needs you.
+**Out of scope (owner-class or not this session):** CLAUDE.md stack section and design-system path (the agent does not edit CLAUDE.md); dbt docs badge 404 (Pages enablement is a publishing call); this PLAN's ACTIVE ARC (June) restructure; porting the four 2026-07-29 DECISIONS from `origin/claude/cinderhaven-verify-enrich-het3l0`; stale remote branches; repo-level POSTGRES_PASSWORD secret. See HANDOFF 2026-12-11 batch /improve, Needs you. *Resolved 2026-12-12 (NEEDS-YOU brief, DECISIONS 2026-12-12): the CLAUDE.md stack and path, the dbt docs badge (dropped) and the ACTIVE ARC restatement.*
 
 **Definition of done:** each Quick start command matches what its script requires (DUMP_USER via `:?`, compose service `postgres`, check_canonical's env-only connection); fast tier unchanged from baseline; drift gate clean.
 
@@ -313,5 +314,5 @@ tasks complete.
 - **Trigger:** scheduled review (batch /improve; overdue since 2026-10-22)
 - **What was reviewed:** workflow files, README, Quick start scripts, CI test filter, git history secrets (gitleaks), branches; ce-code-review on the diff; security pass by hand
 - **What was fixed:** README Quick start order and check-canonical step; README canon pointer; dump_flyio.sh closing hint (branch claude/improve-2026-12-11, not merged)
-- **Deferred:** CLAUDE.md stack/design path, dbt docs 404, PLAN active-arc restructure, the four unmerged 2026-07-29 DECISIONS, stale branches, repo-level secret (all owner calls; HANDOFF Needs you)
+- **Deferred:** CLAUDE.md stack/design path, dbt docs 404, PLAN active-arc restructure, the four unmerged 2026-07-29 DECISIONS, stale branches, repo-level secret (all owner calls; HANDOFF Needs you). The first three resolved 2026-12-12 (DECISIONS 2026-12-12).
 - **Next review:** 2027-01-08

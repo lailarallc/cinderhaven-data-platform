@@ -1793,7 +1793,7 @@ This preserves the history of why something is the way it is.
   `check_canonical.py` reads only `DATABASE_URL`/`POSTGRES_PASSWORD` from the environment (empty by default). The
   check step unsets `DATABASE_URL` so an ambient production URL cannot be used. The canon lines now follow
   `reference/CINDERHAVEN_CANONICAL.md`'s own header: the YAML is the SSOT, the .md its human view.
-- **Safe defaults taken (owner's call, not decided):** CLAUDE.md left as is (stack section still template text;
+- **Safe defaults taken (owner's call, not decided; CLAUDE.md, badge and ACTIVE ARC resolved 2026-12-12, entry below):** CLAUDE.md left as is (stack section still template text;
   design-system path `../lailara-design-system/` does not resolve; the real file is
   `../../reference/lailara-design-system/LAILARA_DESIGN_SYSTEM.md`). dbt docs badge left pointing at a 404
   (re-enabling Pages is a publishing call). PLAN's June ACTIVE ARC not restructured. The four 2026-07-29 DECISIONS
@@ -1801,6 +1801,11 @@ This preserves the history of why something is the way it is.
 - **Scope:** README.md, scripts/dump_flyio.sh (echo only), PLAN/HANDOFF/DECISIONS.
 
 ### 2026-12-12 — NEEDS-YOU #20, #42, #44: the calls made under the fix brief
+- **Decision:** Fix #20, #42 and #44 in the docs on branch `claude/improve-2026-12-11`; keep the local container on
+  5432 and warn about the fly proxy instead of remapping its port.
+- **Why:** The owner approved the items in advance (NEEDS-YOU fix brief, 2026-12-12); the port remap is a dev-setup
+  change, not a doc fix.
+- **Scope:** README.md, CLAUDE.md, PLAN.md, HANDOFF.md, DECISIONS.md. Per item:
 - **#20, port.** The brief asked for the local container's non-5432 port. There is none: `docker-compose.yml` maps
   the `postgres` service `5432:5432`; only the harness instances use 55432 / 55434, and they hold DDL-rebuilt
   worlds, not the restored dump `check_canonical` validates. Remapping the service is a dev-setup change (init,
