@@ -107,14 +107,18 @@ PUBLISHED_RULE = {
         "Costco": "https://azzule.com/wp-content/uploads/2025/08/Food-Safety-Quality-Audit-Expectations-V3.pdf"},
     (MAIN, "/blog/sprouts-farmers-market-supplier-requirements"): {"Sprouts": "https://about.sprouts.com/vendor-policies-2/"},
     (MAIN, "/blog/how-to-scale-into-whole-foods-data-requirements"): {"Whole Foods": _WFM, "WFM": _WFM},
+    # Left the experience class by gaining a source (2026-12-12): the 2026-12-05 rewrites cite the retailer's own document.
+    (MAIN, "/blog/kehe-deductions-explained"): {
+        "KeHE": "https://us-east-1.graphassets.com/AaZQD68KNQ46abk6wQUdWz/cmox8mhkjb3ha07k5xeill5pr"},  # KeHE's Supplier Expectations Manual
+    (MAIN, "/blog/kroger-deduction-codes-explained"): {
+        "Kroger": "https://www.thekrogerco.com/wp-content/uploads/2022/07/Supplier-How-To-Creating-and-Viewing-Claims-in-Lavante.pdf"},
+    (MAIN, "/blog/amazon-vendor-central-vs-seller-central"): {"Amazon": "https://sell.amazon.com/pricing"},
 }
 #: Experience-compiled, disclosed (owner, 2026-12-02): a page about real retailers' own rules that can name no source and
 #: carries the owner's line. A ceiling: a page moves to PUBLISHED_RULE when it gains a source, and none is added.
 EXPERIENCE = {
     (MAIN, "/blog/walmart-deduction-codes-explained"): ["Walmart"],
-    (MAIN, "/blog/kroger-deduction-codes-explained"): ["Kroger"],
     (MAIN, "/blog/unfi-deduction-codes-explained"): ["UNFI"],
-    (MAIN, "/blog/kehe-deductions-explained"): ["KeHE"],
     (MAIN, "/blog/unfi-vs-kehe-item-data-requirements-comparison"): ["UNFI", "KeHE"],
     (MAIN, "/deductions/codes"): ["Walmart", "Kroger", "UNFI", "KeHE"],
 }

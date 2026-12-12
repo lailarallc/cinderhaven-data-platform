@@ -190,6 +190,8 @@ pages:
     - path: /blog/amazon-vendor-central-vs-seller-central
       chart_titles: []
       verdicts: []
+      published_rule:
+        Amazon: https://sell.amazon.com/pricing
     - path: /blog/capital-allocation-analysis-cpg
       chart_titles: []
       verdicts: []
@@ -335,17 +337,13 @@ pages:
     - path: /blog/kehe-deductions-explained
       chart_titles: []
       verdicts: []
-      experience_compiled:
-        source: none
-        names:
-        - KeHE
+      published_rule:
+        KeHE: https://us-east-1.graphassets.com/AaZQD68KNQ46abk6wQUdWz/cmox8mhkjb3ha07k5xeill5pr
     - path: /blog/kroger-deduction-codes-explained
       chart_titles: []
       verdicts: []
-      experience_compiled:
-        source: none
-        names:
-        - Kroger
+      published_rule:
+        Kroger: https://www.thekrogerco.com/wp-content/uploads/2022/07/Supplier-How-To-Creating-and-Viewing-Claims-in-Lavante.pdf
     - path: /blog/monday-morning-report-cpg
       chart_titles: []
       verdicts: []
