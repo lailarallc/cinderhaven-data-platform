@@ -9,6 +9,19 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-11 (late) — A7.32 signed and vendored; Test A on declared net content; the 30-seed run blocked on Docker
+
+- **Done.** PPA c6b0d67: Test A's ladders read `net_content_value` (owner). Platform re-pinned, with a local-tier
+  test that the pinned gate's verdict is PASS at all 30 run seeds; against the old gate it fails at exactly the
+  run's ten seeds. Spec 145dc0e: A7.32 restated to 7.7 / 8.4 / 9.4% and signed; group 10 prints the derivation
+  (gate clean, probes 0, sweep 0). Vendored here; a fast parity arm ties the print to tests/door_math.py.
+- **Not done: the 30-seed run on this main.** Docker Desktop will not start: its backend crashes on a stale socket,
+  `%LOCALAPPDATA%\docker-secrets-engine\engine.sock` (0 bytes, dated 2026-12-09), which Windows can neither rename
+  nor delete ("The file cannot be accessed by the system"). A reboot, or `wsl --shutdown` then removing the
+  folder, should clear it. Then: `python tests/seed_runs.py --lanes 2` (about 3.5 h), and confirm the seed-12 fix,
+  Test A at all 30 and A7.32 against 7.699 / 8.363 / 9.404%.
+- **Next.** The 30-seed run, then reprint the A7.32 table.
+
 ## 2026-12-11 — coordinating session wrap (U9 R1 3c/3d, R5 part 1, then hand-off)
 
 **Started from:** U9 R1 step 3c on branch `u9-r1-3c`.

@@ -1720,6 +1720,9 @@ This preserves the history of why something is the way it is.
   2026-12-02 fix (price-point-architecture DECISIONS, "Not changed"), so the change is brought to the owner, not
   made here. Not on the expected-red list.
 - **Owner:** session under the autonomy rule, 2026-12-11.
+- **Ruled the same day (owner).** A7.32 signed at 7.7 / 8.4 / 9.4% with this derivation (spec 145dc0e,
+  DECISIONS#a732-signed); vendored, and a fast parity arm holds group 10's print to tests/door_math.py's. Test A's
+  gate switched to the declared net content: the entry below.
 
 ## 2026-12-11 — Consumers vendor canon from platform main after the merge, never from a PR branch
 - **Why:** main can move while a PR's CI runs (PR #6 landed during PR #5's window); a copy taken from the branch then
@@ -1743,4 +1746,7 @@ This preserves the history of why something is the way it is.
   pinned gate's own `test_a()` on `seed_shared.seed_product_master`'s rows at run seeds 0-29, built without a
   database. On the new gate: PASS at all 30. Pointed at the 777c264 gate it fails at exactly 3, 4, 5, 8, 9, 16, 18,
   19, 21 and 29, the run's own failures. Local tier: it needs the pinned checkout.
+- **Vendored with it (spec 145dc0e).** A7.32 restated and signed; group 10 prints its centre, stocked share and
+  whole-quarter dark share, and `test_a7_32s_printed_derivation_equals_door_maths_own` holds them to
+  tests/door_math.py's independent derivation within 0.0005 pt a year.
 - **Owner:** Shawn, ruled 2026-12-11; built under the autonomy rule.
