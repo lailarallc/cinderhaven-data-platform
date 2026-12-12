@@ -28,7 +28,7 @@ For things that didn't work, see FAILURES.md.
 Local commits only: not pushed, not merged. Other sessions' worktrees and branches left alone.
 **Did:** README Quick start in a working order (dump with DUMP_USER, `docker compose up -d postgres`, check-canonical
 with the container's password and no ambient DATABASE_URL); README canon lines name `reference/canonical_values.yml`
-and its human view; `dump_flyio.sh` closing hint. ce-code-review (report-only) on the diff: 1 P1 + 2 P3 fixed.
+and its human view; `dump_flyio.sh` closing hint. ce-code-review (report-only): 1 P1 + 1 P3 above the gate, both fixed; one sub-gate P3 (pg_dump) also fixed.
 **Tests:** fast tier (CI filter) baseline 800 passed, 1 xfailed, 262 deselected; final unchanged. Drift gate clean.
 **Needs you:**
 1. CLAUDE.md: stack section is template text; design-system path `../lailara-design-system/` is broken (real:
