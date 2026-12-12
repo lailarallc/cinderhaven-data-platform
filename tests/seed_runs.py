@@ -618,7 +618,8 @@ def _platform_acceptance(seed: int) -> dict[str, str]:
     vals = harness.harness_values()
     harness.guard(vals)
     marks = "acceptance and not pages" + ("" if seed == 0 else " and not seed0")
-    with tempfile.TemporaryDirectory() as tmp:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=OUT_DIR) as tmp:  # not %TEMP%: Storage Sense empties it on a full disk
         out = Path(tmp) / "outcomes.json"
         r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, "tests"],
                            cwd=ROOT, env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(out)},
@@ -690,7 +691,8 @@ def database_lane(i: int, tree: Path, port: str, truth: Path) -> Callable[[int, 
     lane_truth = truth if i == 0 else truth.with_name(f"{truth.stem}.lane{i + 1}.jsonl")
 
     def lane(seed: int, world_only: bool) -> dict:
-        with tempfile.TemporaryDirectory() as tmp:
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=OUT_DIR) as tmp:  # not %TEMP%: Storage Sense empties it on a full disk
             out = Path(tmp) / "entry.json"
             cmd = [sys.executable, "tests/seed_runs.py", "--lane-seed", str(seed), "--lane-out", str(out),
                    "--lane-truth", str(lane_truth)] + (["--lane-world-only"] if world_only else [])
