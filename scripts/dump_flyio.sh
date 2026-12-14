@@ -99,4 +99,4 @@ pg_dump \
 
 echo "Dump written to $DUMP_FILE ($(du -h "$DUMP_FILE" | cut -f1))"
 echo ""
-echo "Next: run 'docker compose up' to start local Postgres with this data."
+echo "Next: run 'docker compose up -d postgres' to start local Postgres with this data."

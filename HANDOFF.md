@@ -9,6 +9,12 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-12 — NEEDS-YOU fix brief: #20, #42, #44 (branch `claude/improve-2026-12-11`, local only)
+- #20: README check-canonical step says to close any fly proxy and confirm the 5432 listener; container has no
+  non-5432 port, so the port stays (DECISIONS 2026-12-12).
+- #42: CLAUDE.md real stack and design-system path; PLAN active arc restated to U9, June arc to history.
+- #44: dbt docs badge dropped from the README.
+
 ## 2026-12-11 (late) — A7.32 signed and vendored; Test A on declared net content; the 30-seed run blocked on Docker
 
 - **Done.** PPA c6b0d67: Test A's ladders read `net_content_value` (owner). Platform re-pinned, with a local-tier
@@ -21,6 +27,24 @@ For things that didn't work, see FAILURES.md.
   folder, should clear it. Then: `python tests/seed_runs.py --lanes 2` (about 3.5 h), and confirm the seed-12 fix,
   Test A at all 30 and A7.32 against 7.699 / 8.363 / 9.404%.
 - **Next.** The 30-seed run, then reprint the A7.32 table.
+
+## 2026-12-11 — batch /improve (scheduled review, overdue since 2026-10-22)
+
+**Branch:** `claude/improve-2026-12-11`, worktree `active datasources/cinderhaven-data-platform-improve-2026-12-11`.
+Local commits only: not pushed, not merged. Other sessions' worktrees and branches left alone.
+**Did:** README Quick start in a working order (dump with DUMP_USER, `docker compose up -d postgres`, check-canonical
+with the container's password and no ambient DATABASE_URL); README canon lines name `reference/canonical_values.yml`
+and its human view; `dump_flyio.sh` closing hint. ce-code-review (report-only): 1 P1 + 1 P3 above the gate, both fixed; one sub-gate P3 (pg_dump) also fixed.
+**Tests:** fast tier (CI filter) baseline 800 passed, 1 xfailed, 262 deselected; final unchanged. Drift gate clean.
+**Needs you:** (items 1-3 resolved 2026-12-12, entry above)
+1. CLAUDE.md: stack section is template text; design-system path `../lailara-design-system/` is broken (real:
+   `../../reference/lailara-design-system/LAILARA_DESIGN_SYSTEM.md`). Not edited by the batch agent.
+2. dbt docs badge/link 404s (msshawnp and lailarallc github.io); re-enable Pages or drop the badge. Repo is public.
+3. PLAN's ACTIVE ARC still describes June's causal-fulfillment arc; the live arc is the U-plan regen.
+4. Four 2026-07-29 DECISIONS (cy2025 default period, five margin lines, contract-to-cash receivables copy, 22-55%
+   spread retired) still only on `origin/claude/cinderhaven-verify-enrich-het3l0`.
+5. Merge this branch if you want it (README + one echo line; no production path touched).
+**Next:** owner's A7.32 signature and the U9 arc, per the entry below.
 
 ## 2026-12-11 — coordinating session wrap (U9 R1 3c/3d, R5 part 1, then hand-off)
 

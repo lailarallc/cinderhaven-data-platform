@@ -1,7 +1,6 @@
 # Cinderhaven Data Platform
 
 [![CI](https://github.com/MsShawnP/cinderhaven-data-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/MsShawnP/cinderhaven-data-platform/actions/workflows/ci.yml)
-[![dbt docs](https://img.shields.io/badge/dbt%20docs-live-blue)](https://msshawnp.github.io/cinderhaven-data-platform/)
 
 The complete source-to-mart data platform behind every published Lailara LLC engagement — a synthetic $25M specialty food brand with real data shapes, real volume, and real retailer complexity, so analytical methodology can be shown in full without exposing client data.
 
@@ -38,25 +37,34 @@ Seven published projects read from these marts — none generates its own sample
 | [contract-to-cash](https://github.com/MsShawnP/contract-to-cash) | Revenue lifecycle — traces every invoiced dollar to cash receipt (87¢ per dollar) | [cash.lailarallc.com](https://cash.lailarallc.com) |
 | [where-the-money-comes-from](https://github.com/MsShawnP/where-the-money-comes-from) | Channel profitability — ~$54K more contribution per $1M deployed to retail vs distribution | [capital.lailarallc.com](https://capital.lailarallc.com) |
 
-**Canonical integrity.** `CINDERHAVEN_CANONICAL.md` locks the headline numbers (revenue, trade rates, chargeback counts, OTIF gaps) so no downstream project re-derives them and drifts. `scripts/check_canonical.py` validates the live database against those locked values on every regen and fails if any figure drifts beyond tolerance (2% for dollar amounts, 0.5 percentage points for rates).
+**Canonical integrity.** `reference/canonical_values.yml` (human view: `reference/CINDERHAVEN_CANONICAL.md`) locks the headline numbers (revenue, trade rates, chargeback counts, OTIF gaps) so no downstream project re-derives them and drifts. `scripts/check_canonical.py` validates the live database against the figures in the human view on every regen and fails if any figure drifts beyond tolerance (2% for dollar amounts, 0.5 percentage points for rates).
 
 ## Quick start
 
 ```bash
-# Start Postgres 16 locally (init script restores from a pg_dump)
-docker compose up -d
-
 # Install Python dependencies (dbt-core, dbt-postgres, psycopg2, dotenv)
 pip install -r requirements.txt
 
-# Validate the warehouse against the canonical locked figures
-make check-canonical
+# Write data/cinderhaven_dump.sql from the Fly.io database (requires flyctl auth and pg_dump on PATH).
+# It runs as a cinderhaven_reader login; its password comes from PGPASSWORD or ~/.pgpass.
+DUMP_USER=<reader login> ./scripts/dump_flyio.sh
 
-# Refresh the local dump from the Fly.io production database (requires flyctl auth)
-./scripts/dump_flyio.sh
+# Start Postgres 16 locally. scripts/init-db.sh restores the dump on the volume's
+# first start only (re-restore: docker compose down -v, which also removes the harness
+# volumes); with no dump it warns and
+# leaves the database empty. Stop any flyctl proxy on port 5432 first.
+docker compose up -d postgres
+
+# Validate the local warehouse against the canonical locked figures.
+# check_canonical.py reads DATABASE_URL (or POSTGRES_PASSWORD and PGPORT), never .env.
+# The local container listens on 5432, the port a manually started flyctl proxy to
+# production uses by convention (check_canonical.py's default; dump_flyio.sh uses 15432).
+# Close any fly proxy first, then confirm only the container holds 5432
+# (`docker compose ps postgres`; on Windows `netstat -ano | findstr :5432`).
+env -u DATABASE_URL POSTGRES_PASSWORD=postgres PGPORT=5432 make check-canonical
 ```
 
-Default credentials: `postgres`/`postgres`, database `cinderhaven` (see `.env.example`).
+The local container's credentials are `postgres`/`postgres`, database `cinderhaven` (`docker-compose.yml`).
 
 ## Canonical enforcement (single-canonical program)
 
@@ -98,7 +106,7 @@ orchestration/              # Dagster project (assets, jobs, schedules)
 scripts/                    # seeders, COPY-based loader, canonical validator
 sql/raw_schema.sql          # 62 CREATE TABLE statements
 docs/                       # architecture, walkthrough, data-gap assessment, dbt docs
-CINDERHAVEN_CANONICAL.md    # single source of truth for headline figures
+CINDERHAVEN_CANONICAL.md    # pointer only; the canon is reference/canonical_values.yml
 ```
 
 Note: the `copack` schema's five co-packer tables are generated here, by `seed_all.py`
