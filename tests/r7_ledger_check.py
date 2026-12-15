@@ -18,7 +18,8 @@ truth.corruption_ledger is scored separately, never pooled with it (06:185).
 A seed-0-tuned share is tested on its cross-seed mean (u7-start 17(a)): centre from the registry, width
 1.96 sd / sqrt(n) with sd measured across the seeds. A single seed's miss is recorded, never failed.
 
-This module is pure: rows and measures are arguments, and every centre and floor comes from the vendored bundle
+This module is pure but for `defect_ledger`, the one read of truth.defect_ledger, which the carry-forward
+register's product-data row compares with what product_master shows (plan U9's close-out): rows and measures are arguments, and every centre and floor comes from the vendored bundle
 in the world run. Its messages name ledger ids, never a row's content.
 """
 from __future__ import annotations
@@ -166,3 +167,10 @@ def read_ledger(conn) -> list[Row]:
                 (("actor", actor), ("quarter", quarter(occ))), prev,
                 None if cic is None else float(cic), None if bdr is None else float(bdr))
             for i, cls, occ, det, cost, actor, prev, cic, bdr in got]
+
+
+def defect_ledger(conn) -> set[tuple[str, str, str]]:
+    """truth.defect_ledger as (sku, defect_type, field_name): every defect product_master was planted with."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT sku, defect_type, field_name FROM truth.defect_ledger")
+        return set(cur.fetchall())
