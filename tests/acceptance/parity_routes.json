@@ -304,122 +304,122 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A10.16|A10.16 Kroger's floor delists, row": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16 Walmart's floor delists, then the total, row": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16 authorized below the floor per review: Kroger, Walmart": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16 floor delists: Kroger, Walmart, total": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's Kroger floor delists, group 11's owner list": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's Walmart cut: the modular's bottom quintile as an index": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's floor delists by banner, Kroger then Walmart, group 11's finding 1": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's floor delists, group 10's summary table": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's floor delists, group 11's findings": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's floor delists, group 11's owner list": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's floor delists, the decisions": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's floor delists, the slice-1 decision": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's plausibility at the registered sigma: p90 over p10, then the top decile's mean over the bottom's": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's pre-period delists and the strikes carried into y1, group 11's finding 1": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's pre-period delists and the strikes carried into y1, group 11's owner list": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's pre-period exits and the strikes it carries into y1: Kroger, Walmart, total": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.16|A10.16's tail-band check: the bottom quintile at the catalogue multiplier": {
-  "assertion": "door and week noise in scan velocity sit within A10.16's sigmas",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the catalogue multiplier's log-sd, the SKU effects of the (SKU, banner) fit, is recorded at every run seed and its cross-seed mean tested against SIGMA_VELOCITY at 17(a)'s width; the floor-delist keys are its consequences, and delists are U10's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A10.17|A10.17's bands read as absolute: the mean, then sigma read as width and read as absolute": {
@@ -581,59 +581,59 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A11.27|A11.27's band-end solves: the account target at the door band's ends": {
-  "assertion": "the SKU x account factor in raw.scan_data spreads at the solved log-sd",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the SKU x account factor's residual log-sd is recorded at every run seed and its cross-seed mean tested against SIGMA_ACCOUNT, the sigma the seeder draws at, at 17(a)'s width (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A11.27|the SKU x account factor's log-sd, solved on the window's own carried sets": {
-  "assertion": "the SKU x account factor in raw.scan_data spreads at the solved log-sd",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the SKU x account factor's residual log-sd is recorded at every run seed and its cross-seed mean tested against SIGMA_ACCOUNT, the sigma the seeder draws at, at 17(a)'s width (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A11.28|A11.28's variance shares: the week term, then the door term, of A7.03's variance": {
-  "assertion": "A11.28's door and week terms in raw.scan_data",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the week term's and the door term's log-sds are recorded at every run seed and their cross-seed means tested against SIGMA_WEEK and SIGMA_DOOR at 17(a)'s width; the printed shares are their variances over A7.03's (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A pass rate and its sets, the Costco-assortment marker": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A pass rate where group 10 lists it open": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A pass rate, then the share that fails, the row and group 2's doc": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A: the sets of club designs Costco can accept, then those spanning two lines": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's window-start catalogue: recipes, those at two sizes, the spice at one, then the SKUs": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.02|A2.02's population: designs, then the sellable SKUs at window start, the row and the worklist": {
@@ -1277,192 +1277,192 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A7.03|A7.03 dollars per measured door-SKU-week": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 grocery velocity and its derived bands, each year's own": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 implied reporting door-SKUs at the band midpoint": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 its measured live door-SKUs on A7.26's grid beside them": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 mass velocity and its derived bands, each year's own": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 measured live door-SKU-weeks": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 measured retail $M": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 measured units, millions": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 natural velocity, against the registered band": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 the implied-to-registered ratio": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 the markup it reads": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 the three channel breaches": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03 velocity, units per SKU per store per week": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.03|A7.03's y3 mean where group 11 reads it, and the quintiles at both sigmas": {
-  "assertion": "door and week noise in scan velocity sit within A7.03's decomposition",
   "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a draw: the measured velocity by window year (Costco out, independents at A7.28's share) is recorded at every run seed and its cross-seed mean tested against A7.03's printed velocity at 17(a)'s family-wise width (tests/seed_runs.py, tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Costco": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Kroger": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Sprouts": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Walmart": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Walmart's band top": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Whole Foods": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Whole Foods at the band's low": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 Supercenters per Walmart DC on the grown plan": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the 2026-09-05 plan it was grown from": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the door totals": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the door totals, the doc's ladder table": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the grown door plan by banner": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04's Sprouts doors in y3, then the universe its cap reads": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.05|A7.05 format mix at y3 by authorized doors, counts": {
@@ -1510,38 +1510,38 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A7.26|A7.26 door-SKUs on the grown plan": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 door-SKUs, the doc's ladder table": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 every live door-SKU-week in the grid": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 scan rows a year and the window, the doc's ladder table": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 scan rows a year, and the window": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.28|A7.28 coverage at the reporting band's ends, 50% then 70%": {
@@ -2808,17 +2808,17 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A3.04|A3.04's back-cast unit uplift, whole then to one decimal, the correction marker": {
-  "assertion": "wholesale list prices by SKU and year equal A3.04's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.price_history's list is A3.04's by SKU, account and year to the cent; the back-cast uplift keys are that list's y1 and y2 against y3 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_wholesale_list_prices_by_sku_and_year_are_a3_04s",
   "writer": "U9"
  },
  "group9_ledger|printed|A3.04|A3.04's back-cast unit uplift, y1 and y2": {
-  "assertion": "wholesale list prices by SKU and year equal A3.04's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.price_history's list is A3.04's by SKU, account and year to the cent; the back-cast uplift keys are that list's y1 and y2 against y3 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_wholesale_list_prices_by_sku_and_year_are_a3_04s",
   "writer": "U9"
  },
  "group9_ledger|printed|A3.29|A3.29's rolled standard, the mart's cost a jar": {

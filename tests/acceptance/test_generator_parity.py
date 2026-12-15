@@ -30,6 +30,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generation"))
 import realism_bundle  # noqa: E402
+import seed_config  # noqa: E402
 import seed_costing  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -91,7 +92,7 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 86, "U10": 43, "U13": 5}
+OWED_CEILING = {"U7": 0, "U9": 27, "U10": 43, "U13": 5}   # U9 86 -> 27: its close-out's exact and draw arms (2026-12-15)
 
 
 def test_the_owed_arms_only_shrink():
@@ -101,7 +102,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 134  # contract: not a registry value -- U15's 142, less U7's eight
+    assert sum(OWED_CEILING.values()) == 75  # contract: not a registry value -- U15's 142, less U7's eight and U9's 59 landed
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -832,6 +833,267 @@ def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
                         "WHERE created_at::date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
     assert any(k == "subscription" for _, k, _ in rows), "not yet generated: subscription orders (U10)"
     assert order_type_problems(bundle, {(y, k): n for y, k, n in rows}) == []
+
+
+# ---------------------------------------------------------------- U9's owed arms as SQL (U9 close-out, owner 2026-12-15)
+#: raw.stores.chain_name -> group 10's banner key
+BANNER = {chain: b for b, (_rid, chain, *_rest) in seed_config.STORE_BANNERS.items()}
+#: a door's entry year and a door-SKU's: the window year of its first authorization
+FIRST_AUTH = ("SELECT s.chain_name, extract(year FROM min(d.authorized_date))::int - 2023 AS t {extra}"
+              "FROM raw.distribution_log d JOIN raw.stores s USING (store_id) GROUP BY s.chain_name, {by}")
+
+
+def _cumulative(got: dict) -> dict:
+    """{(banner, t): new that year} -> {(banner, t): live by that year}."""
+    return {(b, t): sum(got.get((b, u), 0) for u in range(t + 1)) for b in {b for b, _ in got} for t in range(3)}
+
+
+def _diff(want: dict, got: dict) -> list[str]:
+    return sorted(f"{k}: {got.get(k, 0)} against {v}" for k, v in want.items() if got.get(k, 0) != v) + sorted(
+        f"{k}: {got[k]} where A7.04 plans none" for k in set(got) - set(want) if got[k])
+
+
+def door_plan_problems(bundle, got: dict) -> list[str]:
+    """got: {(banner, window year index): doors live by then}. raw.stores by banner and year is A7.04's grown plan,
+    and the printed door totals are the world's (A7.04's derived keys, %ACV and Supercenters per DC, are the plan's)."""
+    doors = bundle.constant("group10_floors", "A704_DOORS")
+    bad = _diff({(b, t): n for b, v in doors.items() for t, n in enumerate(v)}, got)
+    totals = [sum(n for (b, u), n in got.items() if u == t) for t in range(3)]
+    if totals != [round(x) for x in bundle.printed("group10_floors", "A7.04", "A7.04 the door totals")]:
+        bad.append(f"door totals {totals} against the printed totals")
+    return bad
+
+
+def authorization_problems(bundle, got: dict) -> list[str]:
+    """got: {(banner, window year index): door-SKUs authorized by then}. A7.26's assortments on A7.04's doors:
+    a banner door carries AUTH_ALL's count (the independents' mean), and the printed door-SKU totals are the world's
+    (the scan-row keys are the same totals times 52)."""
+    doors, auth = (bundle.constant("group10_floors", n) for n in ("A704_DOORS", "AUTH_ALL"))
+    bad = _diff({(b, t): doors[b][t] * auth[b][t] for b in doors for t in range(3)}, got)
+    totals = [sum(n for (b, u), n in got.items() if u == t) for t in range(3)]
+    if totals != [round(x) for x in bundle.printed("group10_floors", "A7.26", "A7.26 door-SKUs on the grown plan")]:
+        bad.append(f"door-SKU totals {totals} against the printed totals")
+    return bad
+
+
+def catalogue_problems(bundle, got: dict) -> list[str]:
+    """got: {sku: (base, net_content_value, uom, case_pack_qty, product_line)} for raw.product_master's single
+    sizes. A2.01's catalogue SKU by SKU: every size slot of group 10's recipes, at its A2.03 size, A2.05 pack and
+    line, under the platform's code for it; the printed SKU count is the world's (Test A's keys read this catalogue)."""
+    want = {}
+    for c in bundle.catalogue():
+        if c["club"] is None:
+            base = seed_config._RECIPE_BASE[c["recipe"]][0]
+            want[base + seed_config._SIZE_SUFFIX[c["size_index"]]] = (base, float(c["size"]), c["uom"],
+                                                                       c["case_pack"], c["line"])
+    bad = sorted(f"{k}: {got.get(k)} against {v}" for k, v in want.items() if got.get(k) != v)
+    bad += sorted(f"{k}: in product_master, in no slot" for k in set(got) - set(want))
+    skus = bundle.printed("group10_floors", "A2.01", CATALOGUE_KEY)[-1]
+    if round(skus) != len(got):
+        bad.append(f"{len(got)} single sizes against the printed {skus:g}")
+    return bad
+
+
+CATALOGUE_KEY = "A2.01's window-start catalogue: recipes, those at two sizes, the spice at one, then the SKUs"
+
+
+def wholesale_list_problems(got: dict) -> list[str]:
+    """got: {(sku, retailer_id, window year index): wholesale}. raw.price_history's list is A3.04's, by SKU, account
+    and year, to the cent (the list R2 builds from group 9's index; Costco on Walmart's until U10, PRICE_ACCOUNT)."""
+    want = {(p["sku"], r, t): seed_config.WHOLESALE_BY_YEAR[(p["sku"], a, t)] for p in seed_config.ALL_SKUS
+            for r, a in seed_config.PRICE_ACCOUNT.items() if r.startswith("RET-") for t in range(3)}
+    bad = sorted(f"{k}: {got.get(k)} against {v}" for k, v in want.items() if cents(got.get(k, -1)) != cents(v))
+    return bad + sorted(f"{k}: priced, not on A3.04's list" for k in set(got) - set(want))
+
+
+def test_a_door_off_the_plan_fails_the_door_arm(bundle):
+    doors = bundle.constant("group10_floors", "A704_DOORS")
+    good = {(b, t): n for b, v in doors.items() for t, n in enumerate(v)}
+    assert door_plan_problems(bundle, good) == []
+    assert door_plan_problems(bundle, {**good, ("Kroger", 2): good[("Kroger", 2)] - 1}) != []
+
+
+def test_an_authorization_off_a7_26_fails_the_assortment_arm(bundle):
+    doors, auth = (bundle.constant("group10_floors", n) for n in ("A704_DOORS", "AUTH_ALL"))
+    good = {(b, t): doors[b][t] * auth[b][t] for b in doors for t in range(3)}
+    assert authorization_problems(bundle, good) == []
+    assert authorization_problems(bundle, {**good, ("WF", 0): good[("WF", 0)] + 1}) != []
+
+
+def test_a_size_off_its_slot_fails_the_catalogue_arm(bundle):
+    good = {}
+    for c in bundle.catalogue():
+        if c["club"] is None:
+            base = seed_config._RECIPE_BASE[c["recipe"]][0]
+            good[base + seed_config._SIZE_SUFFIX[c["size_index"]]] = (base, float(c["size"]), c["uom"],
+                                                                       c["case_pack"], c["line"])
+    assert catalogue_problems(bundle, good) == []
+    sku = next(iter(good))
+    assert catalogue_problems(bundle, {**good, sku: good[sku][:1] + (good[sku][1] + 1,) + good[sku][2:]}) != []
+    assert catalogue_problems(bundle, {k: v for k, v in good.items() if k != sku}) != []
+
+
+def test_a_list_price_a_cent_off_fails_the_wholesale_arm():
+    good = {(p["sku"], r, t): seed_config.WHOLESALE_BY_YEAR[(p["sku"], a, t)] for p in seed_config.ALL_SKUS
+            for r, a in seed_config.PRICE_ACCOUNT.items() if r.startswith("RET-") for t in range(3)}
+    assert wholesale_list_problems(good) == []
+    k = next(iter(good))
+    assert wholesale_list_problems({**good, k: good[k] + 0.01}) == [f"{k}: {good[k] + 0.01} against {good[k]}"]
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan(db, bundle):
+    rows = _grouped(db, FIRST_AUTH.format(extra=", count(DISTINCT s.store_id) ", by="s.store_id"))
+    got = {}
+    for chain, t, _n in rows:
+        got[(BANNER[chain], t)] = got.get((BANNER[chain], t), 0) + 1
+    assert door_plan_problems(bundle, _cumulative(got)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_authorizations_by_account_and_year_are_a7_26s(db, bundle):
+    rows = _grouped(db, FIRST_AUTH.format(extra="", by="d.sku, d.store_id"))
+    got = {}
+    for chain, t in rows:
+        got[(BANNER[chain], t)] = got.get((BANNER[chain], t), 0) + 1
+    assert authorization_problems(bundle, _cumulative(got)) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_product_master_is_a2_01s_catalogue_sku_by_sku(db, bundle):
+    rows = _grouped(db, "SELECT sku, base_product_id, net_content_value, net_content_uom, case_pack_qty, "
+                        "product_line FROM raw.product_master WHERE pack_format = 'each'")
+    assert catalogue_problems(bundle, {r[0]: (r[1], float(r[2]), r[3], r[4], r[5]) for r in rows}) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_wholesale_list_prices_by_sku_and_year_are_a3_04s(db):
+    rows = _grouped(db, "SELECT sku, retailer_id, extract(year FROM effective_date)::int - 2023, wholesale_price "
+                        "FROM raw.price_history")
+    assert wholesale_list_problems({(s, r, t): float(w) for s, r, t, w in rows}) == []
+
+
+# ---------------------------------------------------------------- A11.32's mart side (owner, 2026-12-15): the margin
+# mart costs a unit at A3.29's rolled standard. The mart-vs-P&L gap check itself is U13's, on the expected-red list.
+def rolled_standard(bundle) -> dict[str, float]:
+    """{sku: A3.29's printed standard x A3.30's cost for the size over the 12 oz's}, read here from the bundle, not
+    from seed_config, so the arm does not grade the seeder by its own arithmetic. The single sizes: no club pack is
+    costed in raw.sku_costs before U10 writes Costco's own lines (Costco on the mass retailer's list until then)."""
+    from fractions import Fraction
+    g10 = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
+    std = Fraction(str(bundle.printed("group9_ledger", "A3.29", "A3.29's rolled standard, the mart's cost a jar")[0]))
+    cost12 = Fraction(str(bundle.constant("group9_ledger", "COST_12")))
+    sizes = {(r["kind"], r["j"]): Fraction(r["cost"]) for r in g10("price_list")()}
+    return {p["sku"]: float(std * sizes[(p["kind"], p["size_index"])] / cost12) for p in seed_config.ALL_SKUS}
+
+
+def mart_cost_problems(bundle, got: dict) -> list[str]:
+    """got: {sku: dim_products.cogs_per_unit}. Every SKU at its rolled standard, to the cent; none missing or extra."""
+    want = rolled_standard(bundle)
+    bad = sorted(f"{k}: {got.get(k)} against A3.29's {cents(v)}" for k, v in want.items()
+                 if cents(got.get(k, -1)) != cents(v))
+    return bad + sorted(f"{k}: costed, not in the catalogue" for k in set(got) - set(want))
+
+
+def test_a_mart_cost_a_cent_off_a3_29_fails_the_a11_32_arm(bundle):
+    good = rolled_standard(bundle)
+    assert mart_cost_problems(bundle, good) == []
+    sku = sorted(good)[0]
+    assert mart_cost_problems(bundle, {**good, sku: good[sku] + 0.01}) != []
+    assert mart_cost_problems(bundle, {k: v for k, v in good.items() if k != sku}) != []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_margin_marts_cogs_per_unit_is_a3_29s_rolled_standard(db, bundle):
+    rows = _grouped(db, "SELECT sku, cogs_per_unit FROM public_marts.dim_products")
+    assert mart_cost_problems(bundle, {s: float(c) for s, c in rows}) == []
+
+
+A1132_GAP_SQL = """
+    SELECT extract(year FROM o.order_date)::int - 2023,
+           sum(l.quantity * (c.ingredient_cost_per_unit + c.packaging_cost_per_unit + c.conversion_cost_per_unit
+                             + c.freight_in_cost_per_unit + c.overhead_per_unit - p.cogs_per_unit)) / 1000
+    FROM raw.amazon_order_lines l JOIN raw.amazon_orders o USING (order_id)
+    JOIN costing.fct_product_costs c ON c.sku = l.sku AND c.cost_period = date_trunc('month', o.order_date)::date
+    JOIN public_marts.dim_products p ON p.sku = l.sku
+    GROUP BY 1"""
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units(db, bundle):
+    """A11.32's gap, $K by window year: Amazon's units at the P&L's landed cost (costing's manufactured cost, freight-in
+    and overhead in the unit's month) less the mart's cogs_per_unit. Red until U13 writes Amazon's rows (owner,
+    2026-12-15); its mart side is the arm above."""
+    want = bundle.printed("group9_ledger", "A11.32", "A11.32's gap in dollars, $K")
+    got = dict(_grouped(db, A1132_GAP_SQL))
+    gap = [round(float(got.get(t, 0))) for t in range(3)]
+    assert gap == [round(w) for w in want], ("A11.32's gap: no Amazon order lines before U13" if not got else
+                                             f"A11.32's gap {gap} $K against {[round(w) for w in want]}")
+
+
+# ---------------------------------------------------------------- U9's draw arms: recorded at every seed, tested across
+# seeds by tests/seed_runs.py at 17(a)'s family-wise width (tests/scan_draws.py). Here: each estimator recovers the
+# sigma a simulated world was drawn at, and moves when that sigma moves.
+def _simulated(seed: int, cat: float, acct: float, door: float, week: float, doors: int = 40) -> dict:
+    import math
+    import random
+    rng = random.Random(seed)
+    lv = lambda s: rng.lognormvariate(-s * s / 2, s)  # noqa: E731
+
+    def poisson(lam):
+        if lam > 30:   # contract: not a registry value -- where the simulation's Poisson turns normal
+            return max(0, round(rng.gauss(lam, math.sqrt(lam))))
+        bound, k, p = math.exp(-lam), 0, 1.0
+        while True:
+            p *= rng.random()
+            if p <= bound:
+                return k
+            k += 1
+
+    mult = {s: lv(cat) for s in range(39)}
+    pairs = {}
+    for bn in "ABCDEF":
+        for s in rng.sample(range(39), 20):
+            a = lv(acct)
+            for d in range(doors):
+                rate = 3.0 * mult[s] * a * lv(door)
+                pairs[(s, f"{bn}{d}")] = (bn, [(poisson(rate * c * lv(week)), c)
+                                               for c in (1.0 + 0.3 * math.sin(w / 8.0) for w in range(52))])
+    return pairs
+
+
+def _estimates(pairs) -> tuple[float, float, float, float]:
+    import scan_draws
+    rates = scan_draws.pair_rates(pairs)
+    week = scan_draws.sigma_week(pairs, rates)
+    door = scan_draws.sigma_door(rates, week)
+    acct, cat = scan_draws.two_way(rates, door)
+    return week, door, acct, cat
+
+
+DRAWN = (0.8, 0.6, 0.5, 0.25)   # contract: not a registry value -- a simulated world's catalogue, account, door, week
+
+
+def test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at():
+    week, door, acct, cat = _estimates(_simulated(7, *DRAWN))
+    got = dict(week=week - DRAWN[3], door=door - DRAWN[2], acct=acct - DRAWN[1], cat=cat - DRAWN[0])
+    tol = dict(week=0.02, door=0.03, acct=0.15, cat=0.3)   # contract: not a registry value -- one simulated world
+    assert {k: round(v, 3) for k, v in got.items() if abs(v) > tol[k]} == {}
+
+
+@pytest.mark.parametrize("term", [0, 1, 2, 3], ids=["catalogue", "account", "door", "week"])
+def test_a_scan_draw_off_its_sigma_moves_its_estimate(term):
+    moved = list(DRAWN)
+    moved[term] *= 1.6
+    at, off = _estimates(_simulated(7, *DRAWN)), _estimates(_simulated(7, *moved))
+    which = (3, 2, 1, 0)[term]   # the estimates come back week, door, account, catalogue
+    assert off[which] > at[which] * 1.25, (at, off)
 
 
 # ---------------------------------------------------------------- characterization (U15 step 5)

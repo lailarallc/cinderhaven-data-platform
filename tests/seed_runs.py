@@ -548,12 +548,27 @@ def _platform_gates() -> list[Gate]:
             with conn.cursor() as cur:
                 return Outcome(passed=door_math.longest_gap_free_run(cur) == 0)
 
+    import scan_draws  # puts generation/ on the path, as door_math does
+    import realism_bundle
+    bundle = realism_bundle.load()
+    draws: dict = {}
+
+    def scan_draw(key: str):
+        def check(seed: int) -> Outcome:  # U9's draw arms (close-out, 2026-12-15): recorded, never failed (17(a))
+            if seed not in draws:
+                with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
+                    with conn.cursor() as cur:
+                        draws[seed] = scan_draws.measure(cur, bundle)
+            return Outcome(passed=True, statistic=draws[seed][key])
+        return check
+
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
         Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [
         Gate(f"a732_no_sales_quarter_share[y{t + 1}]", "mean", no_sales(t), centre=c)
         for t, c in enumerate(door_math.a732_centre())] + [
-        Gate("a733_longest_gap_free_run", "hard", gap_free, reads_truth=True)]
+        Gate("a733_longest_gap_free_run", "hard", gap_free, reads_truth=True)] + [
+        Gate(k, "mean", scan_draw(k), centre=c) for k, c in scan_draws.centres(bundle).items()]
 
 
 def _repeat_gate() -> Gate:
