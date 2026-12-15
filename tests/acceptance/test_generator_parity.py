@@ -92,7 +92,7 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 61, "U10": 43, "U13": 5}   # U9 86 -> 61: its close-out's exact arms (2026-12-15)
+OWED_CEILING = {"U7": 0, "U9": 27, "U10": 43, "U13": 5}   # U9 86 -> 27: its close-out's exact and draw arms (2026-12-15)
 
 
 def test_the_owed_arms_only_shrink():
@@ -102,7 +102,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 109  # contract: not a registry value -- U15's 142, less U7's eight and U9's 25 landed
+    assert sum(OWED_CEILING.values()) == 75  # contract: not a registry value -- U15's 142, less U7's eight and U9's 59 landed
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -975,6 +975,65 @@ def test_wholesale_list_prices_by_sku_and_year_are_a3_04s(db):
     rows = _grouped(db, "SELECT sku, retailer_id, extract(year FROM effective_date)::int - 2023, wholesale_price "
                         "FROM raw.price_history")
     assert wholesale_list_problems({(s, r, t): float(w) for s, r, t, w in rows}) == []
+
+
+# ---------------------------------------------------------------- U9's draw arms: recorded at every seed, tested across
+# seeds by tests/seed_runs.py at 17(a)'s family-wise width (tests/scan_draws.py). Here: each estimator recovers the
+# sigma a simulated world was drawn at, and moves when that sigma moves.
+def _simulated(seed: int, cat: float, acct: float, door: float, week: float, doors: int = 40) -> dict:
+    import math
+    import random
+    rng = random.Random(seed)
+    lv = lambda s: rng.lognormvariate(-s * s / 2, s)  # noqa: E731
+
+    def poisson(lam):
+        if lam > 30:   # contract: not a registry value -- where the simulation's Poisson turns normal
+            return max(0, round(rng.gauss(lam, math.sqrt(lam))))
+        bound, k, p = math.exp(-lam), 0, 1.0
+        while True:
+            p *= rng.random()
+            if p <= bound:
+                return k
+            k += 1
+
+    mult = {s: lv(cat) for s in range(39)}
+    pairs = {}
+    for bn in "ABCDEF":
+        for s in rng.sample(range(39), 20):
+            a = lv(acct)
+            for d in range(doors):
+                rate = 3.0 * mult[s] * a * lv(door)
+                pairs[(s, f"{bn}{d}")] = (bn, [(poisson(rate * c * lv(week)), c)
+                                               for c in (1.0 + 0.3 * math.sin(w / 8.0) for w in range(52))])
+    return pairs
+
+
+def _estimates(pairs) -> tuple[float, float, float, float]:
+    import scan_draws
+    rates = scan_draws.pair_rates(pairs)
+    week = scan_draws.sigma_week(pairs, rates)
+    door = scan_draws.sigma_door(rates, week)
+    acct, cat = scan_draws.two_way(rates, door)
+    return week, door, acct, cat
+
+
+DRAWN = (0.8, 0.6, 0.5, 0.25)   # contract: not a registry value -- a simulated world's catalogue, account, door, week
+
+
+def test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at():
+    week, door, acct, cat = _estimates(_simulated(7, *DRAWN))
+    got = dict(week=week - DRAWN[3], door=door - DRAWN[2], acct=acct - DRAWN[1], cat=cat - DRAWN[0])
+    tol = dict(week=0.02, door=0.03, acct=0.15, cat=0.3)   # contract: not a registry value -- one simulated world
+    assert {k: round(v, 3) for k, v in got.items() if abs(v) > tol[k]} == {}
+
+
+@pytest.mark.parametrize("term", [0, 1, 2, 3], ids=["catalogue", "account", "door", "week"])
+def test_a_scan_draw_off_its_sigma_moves_its_estimate(term):
+    moved = list(DRAWN)
+    moved[term] *= 1.6
+    at, off = _estimates(_simulated(7, *DRAWN)), _estimates(_simulated(7, *moved))
+    which = (3, 2, 1, 0)[term]   # the estimates come back week, door, account, catalogue
+    assert off[which] > at[which] * 1.25, (at, off)
 
 
 # ---------------------------------------------------------------- characterization (U15 step 5)

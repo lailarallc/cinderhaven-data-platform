@@ -1,0 +1,174 @@
+"""U9's draw arms on raw.scan_data (U9 close-out, owner 2026-12-15). PYTEST_DONT_REWRITE
+
+Four of U9's owed parity arms are draws: the scan seeder's noise terms (generation/seed_scan_data.py). A draw is
+tested across seeds (plan, "Draws are tested across seeds"): each run seed's statistic is recorded and
+tests/seed_runs.py tests the cross-seed mean against the centre the generator reads, at 17(a)'s family-wise width.
+The estimators were fixed from the seeder's model before any seed was measured; none is fitted to a seed.
+
+- A7.03: the measured velocity by window year, the solve's own measure: units over door-SKU-weeks, Costco out,
+  the distributor-served independents weighted at A7.28's reporting share on both sides. Centre: A7.03's printed
+  velocity (the solve's target, `scan_identity()`'s upw).
+- A11.28 week term: within a door-SKU, y1's weekly units against their known factors (seasonality and story
+  trend divided out): the excess of the variance over Poisson, as a log-normal's log-sd. Centre SIGMA_WEEK.
+- A11.27 door term: within a (SKU, banner) cell, the log-sd of the door-SKUs' y1 rates, less each rate's own
+  sampling noise. A7.02's ACV term is part of it, as SIGMA_DOOR is. Centre SIGMA_DOOR.
+- A11.21 account factor (A11.27's solved log-sd keys): the residual log-sd of the cells' mean rates after SKU and
+  banner effects, on the fit's residual degrees of freedom, less the cells' sampling noise. Centre SIGMA_ACCOUNT.
+- A10.16 catalogue multiplier: the log-sd of the SKU effects of that fit, less the account factor's share
+  averaged into each and the cells' noise. Centre SIGMA_VELOCITY.
+
+The four sigma estimators read y1's weeks of the door-SKUs authorized at window start, so no ramp (A7.08) enters;
+supplier outages (truth) are not removed and are part of what is measured.
+"""
+from __future__ import annotations
+
+import math
+import statistics
+import sys
+from pathlib import Path
+
+_GEN = str(Path(__file__).resolve().parents[1] / "generation")
+if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
+    sys.path.append(_GEN)
+
+YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
+
+
+def _gen():
+    import seed_config
+    import seed_scan_data
+    return seed_config, seed_scan_data
+
+
+def centres(bundle) -> dict[str, float]:
+    F = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
+    v = bundle.printed("group10_floors", "A7.03", "A7.03 velocity, units per SKU per store per week")
+    out = {f"a703_velocity[y{t + 1}]": float(v[t]) for t in range(3)}
+    out.update({"a1128_sigma_week": F("SIGMA_WEEK"), "a1127_sigma_door": F("SIGMA_DOOR"),
+                "a1127_sigma_account": F("SIGMA_ACCOUNT"), "a1016_sigma_velocity": F("SIGMA_VELOCITY")})
+    return out
+
+
+def velocity_by_year(cur, reporting: float) -> list[float]:
+    cur.execute("""
+        SELECT least(2, greatest(0, extract(year FROM d.week_ending)::int - %s)) AS t,
+               sum(d.units_sold * CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END),
+               sum(CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END)
+        FROM raw.scan_data d JOIN raw.stores s USING (store_id)
+        WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO'
+        GROUP BY 1 ORDER BY 1""", (YEAR0, reporting, reporting))
+    rows = {t: float(u) / float(w) for t, u, w in cur.fetchall()}
+    return [rows[t] for t in range(3)]
+
+
+def y1_pairs(cur):
+    """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco out."""
+    C, S = _gen()
+    weeks = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
+    n_weeks = len(weeks)
+    cur.execute("""
+        WITH ws AS (SELECT sku, store_id FROM raw.distribution_log GROUP BY 1, 2
+                    HAVING min(authorized_date) <= %s)
+        SELECT d.sku, d.store_id, s.retailer_id, d.week_ending, d.units_sold
+        FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
+        WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO'""",
+                (C.WINDOW_START, C.WINDOW_START.replace(year=YEAR0 + 1)))
+    out: dict = {}
+    for sku, store, rid, week, units in cur.fetchall():
+        i = (week - weeks[0]).days // 7
+        c = C.get_sku_seasonal(sku, week.month) * S.story_trend(sku, rid, i / n_weeks)
+        bn = C.RETAILER_BANNER[rid] if rid else "independents"
+        out.setdefault((sku, store), (bn, []))[1].append((units, c))
+    return out
+
+
+def pair_rates(pairs) -> dict:
+    """{(sku, store): (banner, rate m, sum c, sum c^2, units, weeks)}: m = units over the known factors' sum."""
+    out = {}
+    for k, (bn, obs) in pairs.items():
+        u = sum(x for x, _ in obs)
+        cs = sum(c for _, c in obs)
+        c2 = sum(c * c for _, c in obs)
+        out[k] = (bn, u / cs if cs else 0.0, cs, c2, u, len(obs))
+    return out
+
+
+def sigma_week(pairs, rates) -> float:
+    """exp(s^2) - 1 = sum((u - c m)^2 - c m) / sum(c^2 m^2), the deviations taken n/(n-1) for m's own estimate."""
+    num = den = 0.0
+    for k, (bn, obs) in pairs.items():
+        m, n = rates[k][1], len(obs)
+        if m <= 0 or n < 2:
+            continue
+        num += n / (n - 1) * sum((u - c * m) ** 2 for u, c in obs) - sum(c * m for _, c in obs)
+        den += sum((c * m) ** 2 for _, c in obs)
+    return math.sqrt(math.log1p(num / den))
+
+
+def _noise(rate, s_week) -> float:
+    """A door-SKU rate's own sampling variance in logs: Poisson plus the week term, by the delta method."""
+    _bn, m, cs, c2, _u, _n = rate
+    return 1.0 / (m * cs) + math.expm1(s_week ** 2) * c2 / cs ** 2
+
+
+def sigma_door(rates, s_week) -> float:
+    """Pooled within-cell variance of log rates, less the rates' mean sampling variance."""
+    cells: dict = {}
+    for (sku, _store), r in rates.items():
+        if r[1] > 0:
+            cells.setdefault((sku, r[0]), []).append(r)
+    ss = df = noise = 0.0
+    for rs in cells.values():
+        if len(rs) < 2:
+            continue
+        xs = [math.log(r[1]) for r in rs]
+        mu = statistics.fmean(xs)
+        ss += sum((x - mu) ** 2 for x in xs)
+        df += len(xs) - 1
+        noise += sum(_noise(r, s_week) for r in rs) * (len(xs) - 1) / len(xs)
+    return math.sqrt(max(0.0, (ss - noise) / df))
+
+
+def two_way(rates, s_door) -> tuple[float, float]:
+    """(account sigma, catalogue sigma) from the (SKU, banner) cells' log mean rates: g = mu + a_sku + b_banner + e.
+    e's variance on the fit's residual df, less the cells' noise (a mean of n door draws: expm1(s_door^2) / n), is
+    the account factor's; the SKU effects' variance, less what each averages of e and the noise, the catalogue's."""
+    cells: dict = {}
+    for (sku, _store), r in rates.items():
+        cells.setdefault((sku, r[0]), []).append(r[1])
+    g = {k: math.log(statistics.fmean(v)) for k, v in cells.items() if statistics.fmean(v) > 0}
+    noise = {k: math.expm1(s_door ** 2) / len(cells[k]) for k in g}
+    skus = sorted({s for s, _ in g})
+    banners = sorted({b for _, b in g})
+    a = dict.fromkeys(skus, 0.0)
+    b = dict.fromkeys(banners, 0.0)
+    mu = statistics.fmean(g.values())
+    for _ in range(200):
+        for s in skus:
+            a[s] = statistics.fmean(g[k] - mu - b[k[1]] for k in g if k[0] == s)
+        for bn in banners:
+            b[bn] = statistics.fmean(g[k] - mu - a[k[0]] for k in g if k[1] == bn)
+        shift = statistics.fmean(a.values())
+        a = {s: v - shift for s, v in a.items()}
+        mu += shift
+    ss = sum((g[k] - mu - a[k[0]] - b[k[1]]) ** 2 for k in g)
+    df = len(g) - len(skus) - len(banners) + 1
+    s_acct2 = max(0.0, ss / df - statistics.fmean(noise.values()))
+    n_b = {s: sum(1 for k in g if k[0] == s) for s in skus}
+    spill = statistics.fmean((s_acct2 + statistics.fmean(noise[k] for k in g if k[0] == s)) / n_b[s] for s in skus)
+    s_cat2 = max(0.0, statistics.variance(a.values()) - spill)
+    return math.sqrt(s_acct2), math.sqrt(s_cat2)
+
+
+def measure(cur, bundle) -> dict[str, float]:
+    """One seed's statistics, keyed as `centres` keys them."""
+    out = {f"a703_velocity[y{t + 1}]": v for t, v in enumerate(
+        velocity_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))}
+    pairs = y1_pairs(cur)
+    rates = pair_rates(pairs)
+    s_week = sigma_week(pairs, rates)
+    s_door = sigma_door(rates, s_week)
+    s_acct, s_cat = two_way(rates, s_door)
+    out.update({"a1128_sigma_week": s_week, "a1127_sigma_door": s_door, "a1127_sigma_account": s_acct,
+                "a1016_sigma_velocity": s_cat})
+    return out
