@@ -977,6 +977,66 @@ def test_wholesale_list_prices_by_sku_and_year_are_a3_04s(db):
     assert wholesale_list_problems({(s, r, t): float(w) for s, r, t, w in rows}) == []
 
 
+# ---------------------------------------------------------------- A11.32's mart side (owner, 2026-12-15): the margin
+# mart costs a unit at A3.29's rolled standard. The mart-vs-P&L gap check itself is U13's, on the expected-red list.
+def rolled_standard(bundle) -> dict[str, float]:
+    """{sku: A3.29's printed standard x A3.30's cost for the size over the 12 oz's}, read here from the bundle, not
+    from seed_config, so the arm does not grade the seeder by its own arithmetic. The single sizes: no club pack is
+    costed in raw.sku_costs before U10 writes Costco's own lines (Costco on the mass retailer's list until then)."""
+    from fractions import Fraction
+    g10 = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
+    std = Fraction(str(bundle.printed("group9_ledger", "A3.29", "A3.29's rolled standard, the mart's cost a jar")[0]))
+    cost12 = Fraction(str(bundle.constant("group9_ledger", "COST_12")))
+    sizes = {(r["kind"], r["j"]): Fraction(r["cost"]) for r in g10("price_list")()}
+    return {p["sku"]: float(std * sizes[(p["kind"], p["size_index"])] / cost12) for p in seed_config.ALL_SKUS}
+
+
+def mart_cost_problems(bundle, got: dict) -> list[str]:
+    """got: {sku: dim_products.cogs_per_unit}. Every SKU at its rolled standard, to the cent; none missing or extra."""
+    want = rolled_standard(bundle)
+    bad = sorted(f"{k}: {got.get(k)} against A3.29's {cents(v)}" for k, v in want.items()
+                 if cents(got.get(k, -1)) != cents(v))
+    return bad + sorted(f"{k}: costed, not in the catalogue" for k in set(got) - set(want))
+
+
+def test_a_mart_cost_a_cent_off_a3_29_fails_the_a11_32_arm(bundle):
+    good = rolled_standard(bundle)
+    assert mart_cost_problems(bundle, good) == []
+    sku = sorted(good)[0]
+    assert mart_cost_problems(bundle, {**good, sku: good[sku] + 0.01}) != []
+    assert mart_cost_problems(bundle, {k: v for k, v in good.items() if k != sku}) != []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_margin_marts_cogs_per_unit_is_a3_29s_rolled_standard(db, bundle):
+    rows = _grouped(db, "SELECT sku, cogs_per_unit FROM public_marts.dim_products")
+    assert mart_cost_problems(bundle, {s: float(c) for s, c in rows}) == []
+
+
+A1132_GAP_SQL = """
+    SELECT extract(year FROM o.order_date)::int - 2023,
+           sum(l.quantity * (c.ingredient_cost_per_unit + c.packaging_cost_per_unit + c.conversion_cost_per_unit
+                             + c.freight_in_cost_per_unit + c.overhead_per_unit - p.cogs_per_unit)) / 1000
+    FROM raw.amazon_order_lines l JOIN raw.amazon_orders o USING (order_id)
+    JOIN costing.fct_product_costs c ON c.sku = l.sku AND c.cost_period = date_trunc('month', o.order_date)::date
+    JOIN public_marts.dim_products p ON p.sku = l.sku
+    GROUP BY 1"""
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units(db, bundle):
+    """A11.32's gap, $K by window year: Amazon's units at the P&L's landed cost (costing's manufactured cost, freight-in
+    and overhead in the unit's month) less the mart's cogs_per_unit. Red until U13 writes Amazon's rows (owner,
+    2026-12-15); its mart side is the arm above."""
+    want = bundle.printed("group9_ledger", "A11.32", "A11.32's gap in dollars, $K")
+    got = dict(_grouped(db, A1132_GAP_SQL))
+    gap = [round(float(got.get(t, 0))) for t in range(3)]
+    assert gap == [round(w) for w in want], ("A11.32's gap: no Amazon order lines before U13" if not got else
+                                             f"A11.32's gap {gap} $K against {[round(w) for w in want]}")
+
+
 # ---------------------------------------------------------------- U9's draw arms: recorded at every seed, tested across
 # seeds by tests/seed_runs.py at 17(a)'s family-wise width (tests/scan_draws.py). Here: each estimator recovers the
 # sigma a simulated world was drawn at, and moves when that sigma moves.

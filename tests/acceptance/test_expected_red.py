@@ -83,7 +83,8 @@ def test_a_listed_name_no_test_has_fails_a_run_over_all_the_tests(tmp_path):
 #: The list as first pinned (owner, 2026-12-02). Only ever remove a line.
 #: One unit moved by the owner's word since: the bottom quartile, U9 to U10 (2026-12-05).
 #: Two tests added by the owner's word since: wholesale gross by account, U13, and the co-pack invoices against
-#: the co-packed lots' cost, U13 (both 2026-12-10).
+#: the co-packed lots' cost, U13 (both 2026-12-10). One more by the owner's word: A11.32's mart-vs-P&L gap, U13,
+#: which writes the Amazon rows (2026-12-15).
 CEILING = {
     "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": "U12",
@@ -122,6 +123,7 @@ CEILING = {
     "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": "U10",
     "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": "U12",
     "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": "U10",
+    "tests/acceptance/test_generator_parity.py::test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units": "U13",  # owner, 2026-12-15
     "tests/acceptance/test_pre_registered_gates.py::test_test_a_passes_on_the_replayed_trial": "U9",
     "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": "U10",  # owner, 2026-12-05: the plan closes it in U10
     "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": "U10",
