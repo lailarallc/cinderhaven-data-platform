@@ -602,38 +602,38 @@
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A pass rate and its sets, the Costco-assortment marker": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A pass rate where group 10 lists it open": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A pass rate, then the share that fails, the row and group 2's doc": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's Test A: the sets of club designs Costco can accept, then those spanning two lines": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.01|A2.01's window-start catalogue: recipes, those at two sizes, the spice at one, then the SKUs": {
-  "assertion": "raw.product_master is A2.01's catalogue, SKU by SKU",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.product_master's single sizes are A2.01's catalogue SKU by SKU; Test A's keys read this catalogue, and its verdict is test_pre_registered_gates' (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_product_master_is_a2_01s_catalogue_sku_by_sku",
   "writer": "U9"
  },
  "group10_floors|printed|A2.02|A2.02's population: designs, then the sellable SKUs at window start, the row and the worklist": {
@@ -1375,94 +1375,94 @@
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Costco": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Kroger": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Sprouts": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Walmart": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Walmart's band top": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Whole Foods": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 %ACV at y3, Whole Foods at the band's low": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 Supercenters per Walmart DC on the grown plan": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the 2026-09-05 plan it was grown from": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the door totals": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the door totals, the doc's ladder table": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04 the grown door plan by banner": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.04|A7.04's Sprouts doors in y3, then the universe its cap reads": {
-  "assertion": "raw.stores by banner and year equals A7.04's grown door plan",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.stores by banner and year equals A7.04's grown door plan; the derived keys (%ACV, Supercenters per DC, the 2026-09-05 base) are the plan's (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan",
   "writer": "U9"
  },
  "group10_floors|printed|A7.05|A7.05 format mix at y3 by authorized doors, counts": {
@@ -1510,38 +1510,38 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A7.26|A7.26 door-SKUs on the grown plan": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 door-SKUs, the doc's ladder table": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 every live door-SKU-week in the grid": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 scan rows a year and the window, the doc's ladder table": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.26|A7.26 scan rows a year, and the window": {
-  "assertion": "authorizations in raw.distribution_log, by account and year, equal A7.26's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "authorizations in raw.distribution_log by banner and year equal A7.04's doors times AUTH_ALL; the scan-row and live-week keys are those totals by 52 and A7.08 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_authorizations_by_account_and_year_are_a7_26s",
   "writer": "U9"
  },
  "group10_floors|printed|A7.28|A7.28 coverage at the reporting band's ends, 50% then 70%": {
@@ -2808,17 +2808,17 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A3.04|A3.04's back-cast unit uplift, whole then to one decimal, the correction marker": {
-  "assertion": "wholesale list prices by SKU and year equal A3.04's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.price_history's list is A3.04's by SKU, account and year to the cent; the back-cast uplift keys are that list's y1 and y2 against y3 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_wholesale_list_prices_by_sku_and_year_are_a3_04s",
   "writer": "U9"
  },
  "group9_ledger|printed|A3.04|A3.04's back-cast unit uplift, y1 and y2": {
-  "assertion": "wholesale list prices by SKU and year equal A3.04's",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "raw.price_history's list is A3.04's by SKU, account and year to the cent; the back-cast uplift keys are that list's y1 and y2 against y3 (U9 close-out, 2026-12-15)",
+  "route": "arm",
+  "test": "test_wholesale_list_prices_by_sku_and_year_are_a3_04s",
   "writer": "U9"
  },
  "group9_ledger|printed|A3.29|A3.29's rolled standard, the mart's cost a jar": {
