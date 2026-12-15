@@ -396,16 +396,6 @@ EAST_SHARE = (EAST_SHARE_ENDS[0], sum(EAST_SHARE_ENDS) / 2, EAST_SHARE_ENDS[1])
 # A5.38 ended DPI's line after y1 and moved it to KeHE: a DPI-served door's distributor at window end is KeHE.
 DOOR_DISTRIBUTOR = {"UNFI": "DIST-UNFI", "KeHE": "DIST-KEHE", "DPI": "DIST-KEHE"}
 
-# Club-channel stores (Costco) move 2.5x the units per location vs grocery.
-CHANNEL_VELOCITY_MULT = {
-    "RET-WALMART": 1.0,
-    "RET-COSTCO": 2.5,
-    "RET-WHOLEFOODS": 1.0,
-    "RET-SPROUTS": 1.0,
-    "RET-KROGER": 1.0,
-    "RET-REGIONAL": 1.0,
-}
-
 VOLUME_TIERS = ["high", "medium", "low"]
 REGIONS = ["Northeast", "Southeast", "Midwest", "West", "Southwest"]
 # MD and DE join the Northeast as Mid-Atlantic states (A7.22 places Regional and Whole Foods there).
@@ -1182,7 +1172,6 @@ COVERAGE_KEYS = {
     "seed_scan_data.A708_RAMP_WEEKS": {"key": "A7.08"},
     "seed_scan_data.A714_MEDIAN_DAYS": {"key": "A7.14"},
     "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
-    "seed_config.CHANNEL_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver"},
     "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
     "seed_costing.STOCKOUT_ALPHA": {"exempt": "a family-wise test size, a convention (seed_runs' 17(a)), not a figure"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
@@ -1197,7 +1186,7 @@ COVERAGE_KEYS = {
     "seed_void_patterns.MAX_RETAILER_REVENUE_DELETION": {"owed": "U9", "why": "the deletion guard; every run seed builds"},
     "seed_void_patterns.WENT_DARK_REVENUE_BUDGET": {"owed": "U9", "why": "the went-dark pick's ceiling under the "
                                                                  "deletion guard; every run seed builds"},
-    "seed_costing.SHELF_LIFE_MONTHS": {"owed": "U9", "why": "shelf life by family on the new catalogue (A2.12)"},
+    "seed_costing.SHELF_LIFE_MONTHS": {"key": "A2.12"},   # U9 close-out, 2026-12-15
     "seed_costing.NMFC_BREAKS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
     "seed_costing.NMFC_DEFAULT_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
     "seed_costing.NMFC_FLOOR_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
@@ -1282,10 +1271,8 @@ COVERAGE_KEYS = {
     "seed_config.DTC_PLATFORM_FEE_RATE": {"owed": "U10", "why": "group 8's payment and platform fees (A8.05)"},
     "seed_costing.DRIFT_START": {"owed": "U9", "why": "group 9's ingredient cost path (A3.01, A9.16)"},
     "seed_costing.DRIFT_END": {"owed": "U9", "why": "group 9's ingredient cost path (A3.01, A9.16)"},
-    "seed_costing.FREIGHT_TERMS": {"owed": "U9", "why": "a registry row is owed: no row prints the freight "
-                                                        "supplier's terms (A5.24 does not)"},
-    "seed_costing.PACKAGING_TERMS": {"owed": "U9", "why": "a registry row is owed: no row prints the packaging "
-                                                          "supplier's terms (A9.11's glass is not it)"},
+    "seed_costing.FREIGHT_TERMS": {"key": "A9.20"},     # signed 2026-12-03 (U9 close-out)
+    "seed_costing.PACKAGING_TERMS": {"key": "A9.20"},   # signed 2026-12-03 (U9 close-out)
     # U9 R1 step 3c: copack's config and stock derive from A5.22's modes and A5.29's runs; what is left typed is the
     # schedule's story (its weeks) and the stock's cover, owed to U10 as before
     "seed_config.A529_LEAD_WEEKS": {"key": "A5.29"},
