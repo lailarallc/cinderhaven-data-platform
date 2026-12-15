@@ -9,6 +9,19 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30; costing clean
+
+- **Done.** 30 of 30 seeds built at c123865 (record `output/seed_runs/20261215T032758Z.json`, archived with both
+  lane logs and the A7.32 table under `projects/active/seed-run-archive/u9-a732-output/`). Deterministic, distinct,
+  seed 0 = baseline. Every verdict passes: costing integrity (seed 12 included), A7.33, the three dispute-recovery
+  bands, the three A7.32 years, acceptance (479 tests at 30 seeds, 44 red as listed).
+- **Test A** and the cross-seed verdict test pass at all 30 seeds.
+- **A7.32** measured 7.957 / 8.455 / 9.315% against the signed centre 7.699 / 8.363 / 9.404%: inside every band
+  (DECISIONS 2026-12-14).
+- **Docker block resolved** (12-12): stale socket folders renamed aside, Docker relaunched; the runner's scratch
+  moved from %TEMP% to output/seed_runs (c123865) after Storage Sense emptied it mid-run on a full disk.
+- **Next.** U9's run is closed; the next unit in the regen plan.
+
 ## 2026-12-12 — NEEDS-YOU fix brief: #20, #42, #44 (branch `claude/improve-2026-12-11`, local only)
 - #20: README check-canonical step says to close any fly proxy and confirm the 5432 listener; container has no
   non-5432 port, so the port stays (DECISIONS 2026-12-12).

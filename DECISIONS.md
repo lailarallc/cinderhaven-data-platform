@@ -1785,6 +1785,23 @@ This preserves the history of why something is the way it is.
 - **Website (lailara-website#27).** The UNFI post gains its confirm clause. The `/deductions/codes` footer drops the
   retired line. The post-audit h2 and meta description stop naming the retailer.
 
+## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30
+
+- **30 of 30 seeds built** at c123865; deterministic, distinct, seed 0 = baseline. Costing integrity passes at every
+  seed, seed 12 included (the goods-room fix of 2026-12-11 holds). A7.33 = 0 at every seed.
+- **Test A at 30 seeds:** `test_test_a_passes_on_the_replayed_trial` and
+  `test_test_as_verdict_is_the_same_at_every_one_of_the_30_run_seeds` pass at all 30 on the net-content gate
+  (c6b0d67). At 181bcf4 Test A failed at 10.
+- **A7.32 against its signed row (spec 145dc0e):** measured mean y1 7.957% (sd 0.810), y2 8.455% (0.833), y3 9.315%
+  (0.980); centre 7.699 / 8.363 / 9.404%; bands 7.309-8.089 / 7.962-8.764 / 8.932-9.876 (z 2.638, k 6). Inside
+  every year; gaps +0.257 / +0.092 / -0.089 pt. Not tuned.
+- **Dispute recovery:** the three cross-seed means pass (weak 0.1233, moderate 0.2724, strong 0.6236). Single seeds
+  fall outside the per-seed spread at 2, 10, 19, 20 (weak), 10, 15, 23 (moderate) and 17 (strong); the gates are
+  on the mean, as registered.
+- **Run notes.** Resumed from the inputs-hash progress file after each stop (Docker quit; the owner's two pauses).
+  Saved seeds were kept; only seeds in flight at a stop were rebuilt.
+- **Owner:** run under the autonomy rule, 2026-12-14.
+
 ### 2026-12-11 — Batch /improve: README Quick start fixed; owner calls left as safe defaults
 - **Decision:** Fix the README Quick start and canon pointer on branch `claude/improve-2026-12-11` (local only, not
   merged); leave every owner-class item unchanged and list it under Needs you.
