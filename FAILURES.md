@@ -749,3 +749,41 @@ copy no platform commit produced.
 the drift check and vitest, then pushed.
 
 **Status:** Resolved. Rule in DECISIONS 2026-12-11.
+
+### 2026-12-12 — Storage Sense emptied the seed runner's %TEMP% scratch mid-run
+
+**Attempted:** The 30-seed run at 0e324d0 with `tempfile.TemporaryDirectory()` (system %TEMP%) as each lane's scratch.
+
+**Why it didn't work:** C: was 95% full. Both lanes' `%TEMP%\tmp*\entry.json` vanished mid-seed and the run died.
+Likely Storage Sense, which empties temp files on a full disk; nothing in the repo deletes them.
+
+**What we tried instead:** c123865: both scratch dirs now live under output/seed_runs. The run that followed lost no
+files. Disk freed separately (Docker build cache and unused images).
+
+**Status:** Resolved.
+
+### 2026-12-12 — Stopping the background run left its Python lanes running
+
+**Attempted:** Pausing the 30-seed run by stopping the harness's background task (TaskStop).
+
+**Why it didn't work:** On Windows the stop ends the shell, not `seed_runs.py` or its two lane children. They kept
+writing to the progress file and both harness databases. It happened on both pauses (12-12 and 12-14).
+
+**What we tried instead:** After every stop, list processes whose command line has `seed_runs.py` and end the parent
+with `taskkill /T /F /PID <parent>`. Confirm the count is 0.
+
+**Status:** Open (workaround). Any pause of a long run on this machine needs the process check.
+
+### 2026-12-14 — Doc PR: auto-merge refused, and `gh pr merge --delete-branch` failed after merging
+
+**Attempted:** `gh pr merge --auto --squash` on PR #10, per the global doc-only rule; then
+`gh pr merge --squash --delete-branch` once checks passed.
+
+**Why it didn't work:** This repo does not allow auto-merge ("Pull request is in unstable status" while checks
+pend). The second command merged on GitHub, then failed locally: it tries to check out main, which the shared
+checkout already holds.
+
+**What we tried instead:** Wait for the checks, then `gh pr merge --squash` without `--delete-branch`. Delete the
+worktree, the local branch and the remote branch by hand.
+
+**Status:** Resolved (workaround).
