@@ -18,9 +18,15 @@ verdict PASS (costing incl. seed 12; Test A and its cross-seed test at all 30; A
 7.957 / 8.455 / 9.315% vs 7.699 / 8.363 / 9.404%). Record archived; PR #10 (fffc8dd) recorded it. Removed the
 u9-a732 worktrees and branch.
 
-**State:** Main green; U9's run is closed. Docker and both harness DBs still up. No unmerged work from this session.
+**State:** Main green; U9's 30-seed run is closed. Docker and both harness DBs still up. No unmerged work.
 
-**Next:** The next unit in the regen plan after U9 (Phase 3: U13), per the spec repo's plan.
+**Next: U9 cannot be marked DONE yet (owner's call).** Reading U9 DONE in vendor/realism/unit_status.json fails
+three guards: two register rows U9 still owes (`[Out of stocks -- shelf / voids]`, `[Product-data defects]`,
+check=None, on the expected-red list); 86 parity arms routed `owed` to U9
+(`test_a_writer_that_has_landed_leaves_no_owed_arm`); and 19 seed_config constants still `owed: U9`, two of them
+(FREIGHT_TERMS, PACKAGING_TERMS) waiting on registry rows that need a signature. Expected-red: 44 (U13 14, U10 13,
+U11 12, U12 3, U9 2); of U9's four ceiling entries, Test A and goods-made = goods-sold + change in stock went green.
+A11.32's mart-vs-P&L gap has no world-side check here: its 11 prints are routed `unread`; the spec gate checks it.
 
 ## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30; costing clean
 
