@@ -19,7 +19,7 @@ part 2 and R2 are on main; A7.32 was signed and vendored on main after this bran
 was cut (platform 0e324d0, spec 145dc0e). The
 30-seed run on main finished 2026-12-14 at c123865: every verdict PASS, A7.32
 inside its signed bands (DECISIONS 2026-12-14). U9's run is closed; U9 itself
-stays open: two register rows, 86 owed parity arms and 19 owed constants remain (HANDOFF 2026-12-14). HANDOFF.md holds the
+stays open: two register rows, 86 owed parity arms and 18 owed constants remain (HANDOFF 2026-12-14). HANDOFF.md holds the
 session-level position.
 
 The June causal-fulfillment arc that stood here is complete; it is filed under
