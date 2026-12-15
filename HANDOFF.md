@@ -9,6 +9,19 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-14 22:50
+
+**Started from:** the 30-seed run paused at seeds 0-5 (owner), Docker workaround applied, name scan C/D fixed.
+
+**Did:** Resumed and paused the run twice on the owner's word, then finished it at c123865: 30/30 built, every
+verdict PASS (costing incl. seed 12; Test A and its cross-seed test at all 30; A7.32 inside the signed bands,
+7.957 / 8.455 / 9.315% vs 7.699 / 8.363 / 9.404%). Record archived; PR #10 (fffc8dd) recorded it. Removed the
+u9-a732 worktrees and branch.
+
+**State:** Main green; U9's run is closed. Docker and both harness DBs still up. No unmerged work from this session.
+
+**Next:** The next unit in the regen plan after U9 (Phase 3: U13), per the spec repo's plan.
+
 ## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30; costing clean
 
 - **Done.** 30 of 30 seeds built at c123865 (record `output/seed_runs/20261215T032758Z.json`, archived with both
