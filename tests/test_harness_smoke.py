@@ -403,10 +403,12 @@ U9_MOVED = {"costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "cos
             # the full grid: stores, distribution_log, scan_data, voidfinder's addresses and costing move.
             # R5 part 2 re-plants the voids inside the assortments: distribution_log, scan_data and costing move.
             # The rulings of 2026-12-10 build A5.30's two co-packers and an ingredient supplier: costing's suppliers move.
+            # The rulings of 2026-12-16 give DPI A9.11's net 30 (was 21): raw.distributors moves.
             "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config",
             "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
             "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",
-            "raw.distributor_shipment_lines", "raw.distributor_shipments", "raw.price_history", "raw.product_master",
+            "raw.distributor_shipment_lines", "raw.distributor_shipments", "raw.distributors", "raw.price_history",
+            "raw.product_master",
             "raw.product_master_history", "raw.promotions", "raw.retailer_chargebacks",
             "raw.retailer_deduction_codes", "raw.retailer_deductions", "raw.retailer_dispute_evidence",
             "raw.retailer_edi_requirements", "raw.retailer_order_lines", "raw.retailer_orders",
