@@ -9,6 +9,34 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-16 18:30
+
+**Started from:** U9 open with two register rows, 86 owed arms and 18 owed constants; the owner ruled "build U9's close-out; do not re-route" (2026-12-15).
+
+**Did:** PR #12 (a97df59): shelf-voids and product-defects checks against U9's world, each proven able to fail;
+59 of the 86 arms landed as SQL (A7.04, A7.26, A2.01, A3.04 as DB arms; A7.03, A10.16, A11.27, A11.28 as seven
+cross-seed draw gates in seed_runs.py via tests/scan_draws.py), OWED_CEILING U9 86 -> 27; SHELF_LIFE_MONTHS keyed to
+A2.12, FREIGHT_TERMS / PACKAGING_TERMS to A9.20, dead CHANNEL_VELOCITY_MULT removed; A11.32's mart side green
+(dim_products.cogs_per_unit = A3.29's rolled standard), its gap test on expected-red for U13. 30-seed run on a97df59
+(inputs 56852f8fa93e, record 20261216T175321Z, archived seed-run-archive/u9-close-output): 30/30 built,
+deterministic, seed 0 = baseline; acceptance 508 tests x 30 seeds, 43 red exactly as listed; costing, dispute,
+A7.32, A7.33 PASS; 17(a) k 6 -> 13.
+
+**State:** Main green (fast tier, acceptance at seed 0). The 30-seed run's verdict is FAIL on three new draw gates,
+every seed on one side: week sigma 0.331 vs 0.30, door sigma 0.566 vs 0.55, A7.03 y3 velocity 2.9597 vs 2.9647
+(-0.17%). Left red, not tuned. U9 is NOT marked DONE.
+
+**Next: owner batch (side-session notes, u9-closeout-owner-batch.md).** (1) STOP: A9.16 x2 + A3.01 arms and
+DRIFT_START/END: keying actual cost to A9.16's index moves canonical PPV. (2) Review: A10.07 x11 + A10.19 x13
+(held co-packer slips) -> recommend U10. (3) Rule on the three red draw gates (pre-register outage-excluded week
+sigma and a bias-corrected door estimator, or generator findings for U12). (4) 12 constants with no row. After 1-2,
+mark U9 DONE in the spec plan and re-vendor. Handed forward: held co-packer's slipped runs (U10); A5.37's order
+re-key (U10); co-pack invoices-vs-lots (U13, expected-red); wholesale volume on A1.01's ladder (U13); promo retail and
+its floor (U11); Costco on the mass retailer's list (U10); A11.32's gap (U13, expected-red). Expected-red: 43; U9's
+four listed tests all green.
+
+---
+
 ## 2026-12-14 22:50
 
 **Started from:** the 30-seed run paused at seeds 0-5 (owner), Docker workaround applied, name scan C/D fixed.
