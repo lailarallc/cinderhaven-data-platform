@@ -39,7 +39,7 @@ from seed_config import (
     EVIDENCE_SEED, EVIDENCE_DQ_WEAK_MAX, EVIDENCE_OUTCOME_WEIGHTS,
     PARTIAL_RECOVERY_RANGE, DIST_FILING_DELAY_P,
     DIST_DISPUTE_PROPENSITY, LABOR_HOURS_BY_TIER, DISPUTE_CLOSE_DAYS,
-    TRADE_SPEND_PCT, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
+    trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
 )
 
 
@@ -278,7 +278,7 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
         key = DISTRIBUTOR_KEY[dist_id]
 
         itemized = round(max(0.0, ded_by_rem.get(rem_id, 0.0)), 2)
-        trade = round(max(0.0, TRADE_SPEND_PCT[key] * gross), 2)
+        trade = round(max(0.0, trade_rate(key, year - WINDOW_START.year) * gross), 2)   # A11.29's card
         month_str = str(date(year, month, 1))
         cb = round(max(0.0, cb_by_pm.get((dist_id, month_str), 0.0)), 2)
         known = itemized + trade + cb

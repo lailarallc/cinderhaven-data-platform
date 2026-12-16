@@ -91,10 +91,9 @@ SAFETY_DAYS = 18
 COVERAGE_WEEKS = 28
 LAUNCH_BUILD_WEEKS = 22
 
-# Cost drift ramp: frozen standard vs rising actual. Linear across the window,
-# calibrated so yearly mean PPV lands at -5.6% / +0.2% / +6.1% of standard.
-DRIFT_START = -0.085
-DRIFT_END = 0.090
+# Actual cost against the frozen standard: A3.01's cost at A9.16's index relative to 2025 and A9.17's tariff, by
+# window year (owner, 2026-12-16; the linear DRIFT_START / DRIFT_END ramp it replaces was calibrated to a PPV no row
+# registers). See cost_path().
 
 OVERHEAD_PCT_OF_REVENUE = 0.010
 
@@ -257,9 +256,18 @@ def window_months():
     return months
 
 
-def bill_prices(products, shipped):
+def cost_path(bundle):
+    """[actual / standard] by window year: A9.16's cost level relative to 2025, as A3.01 prints it, times
+    (1 + A9.17's day-weighted tariff) (owner, 2026-12-16)."""
+    level = bundle.printed("group10_floors", "A3.01", "A9.16 cost level relative to 2025, as A3.01 prints it")
+    tariff = bundle.constant("group9_ledger", "TARIFF")
+    return [level[t] * (1 + tariff[t]) for t in range(3)]
+
+
+def bill_prices(products, shipped, path):
     """{(sku, month): manufactured cost a unit the co-packer bills for a run completed that month}, to the fourth
-    decimal. A run completed past the window is billed at the last month's price."""
+    decimal: the standard at cost_path()'s year, times the SKU's scale effect. A run completed past the window is
+    billed at the last month's price."""
     import math
     months = window_months()
     # Ingredient scale effect: higher-volume SKUs get better pricing. Derived from actual volumes.
@@ -268,9 +276,9 @@ def bill_prices(products, shipped):
     out = {}
     for s, p in products.items():
         scale = max(-0.03, min(0.03, -0.012 * math.log((vols[s] or 1) / median_vol)))
-        for i, mo in enumerate(months):
-            drift = DRIFT_START + (DRIFT_END - DRIFT_START) * (i / max(1, len(months) - 1))
-            out[s, mo] = round(float(p["cogs_per_unit"]) * (1.0 + drift + scale), 4)
+        for mo in months:
+            t = min(max(mo.year - WINDOW_START.year, 0), 2)
+            out[s, mo] = round(float(p["cogs_per_unit"]) * path[t] * (1.0 + scale), 4)
     return out
 
 
@@ -676,7 +684,7 @@ def main():
     runs = [(r[0], r[1], supplier_of(r[1]), r[3], r[4], r[5], r[6]) for r in runs]
 
     print("Building product costs ...")
-    prices = bill_prices(products, shipped)
+    prices = bill_prices(products, shipped, cost_path(bundle))
     cogs = cogs_by_month(issues, lots, runs, prices)
     unsold = sorted(set(products) - {sku for sku, _ in cogs})
     cogs.update({(s, mo): Decimal(str(prices[s, mo])) for s in unsold for mo in window_months()})

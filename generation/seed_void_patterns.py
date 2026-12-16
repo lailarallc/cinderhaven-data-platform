@@ -13,13 +13,14 @@ went-dark 15), every void inside A7.26's assortments: nothing is authorized here
    no episodes and no weight in the velocity solve, so nothing is deleted for them.
 
 2. WENT-DARK SCATTER -- items that were selling and quietly stopped: A7.15's went-dark share, against the
-   never-stocked count, of healthy (sku, store) pairs loses its scan rows after a cutoff week. Deletions are guarded:
-   the script aborts if any retailer loses more than 1.5% of its trailing-52-week scan revenue.
+   never-stocked count, of healthy (sku, store) pairs has no scan rows after a cutoff week. went_dark_cutoffs()
+   chooses them and seed_scan_data leaves the rows unwritten, before A7.03's solve (owner, 2026-12-16). Guarded:
+   the run aborts if any retailer loses more than 1.5% of its trailing-52-week scan revenue.
 
 Also creates the voidfinder schema (copack pattern — survives raw
 reseeds) with deterministic broker-facing store addresses.
 
-Runs AFTER seed_scan_data. Deterministic: isolated RNG streams
+Runs AFTER seed_scan_data (addresses; the voids are planted there). Deterministic: isolated RNG streams
 (seed=700 for went-dark, 710 for addresses, 720 for the never-stocked pick).
 
 Usage:
@@ -152,59 +153,29 @@ def authorized_pairs(cur):
     return pairs, {s: (r, g, st) for s, r, g, st in cur.fetchall()}
 
 
-def pick_went_dark_pairs(cur, k_total: int):
-    """Deterministic, retailer-stratified sample of k_total healthy, currently-scanning pairs: each retailer takes its
-    share of the live pairs (largest remainder), so background voids scatter across the banners. The distributor-
-    served independents are left out: the guard is a retailer's."""
+def went_dark_cutoffs(live: dict, trailing: dict, first_week: dict, cost, k_total: int) -> dict:
+    """{(sku, store_id): cutoff}: a deterministic, retailer-stratified sample of k_total pairs scanning in the window's
+    last four weeks; the pair's rows after its cutoff are never written. seed_scan_data calls this before it solves
+    A7.03's level (owner, 2026-12-16: the went-dark rows deleted after the solve pulled y3's measured velocity under
+    A7.03), on the expected rows, so the solve counts only the rows that are written.
+
+    `live`: {retailer_id: [(sku, store_id)]}, the candidates, curated SKUs already out. `trailing`: {retailer_id:
+    trailing-52w dollars}. `first_week`: {pair: first scan week}. `cost(pair, cutoff)`: the pair's trailing-52w dollars
+    after the cutoff, on the scale `trailing` is on. The distributor-served independents are left out: the guard is a
+    retailer's. Each retailer takes its share of the live pairs (largest remainder)."""
     rng = init_rng(seed=VOID_SEED)
-    recent_cutoff = WINDOW_END - timedelta(weeks=4)
-    cur.execute(
-        """
-        SELECT s.retailer_id, sd.sku, sd.store_id
-        FROM raw.scan_data sd
-        JOIN raw.stores s ON s.store_id = sd.store_id
-        WHERE sd.week_ending >= %s AND sd.units_sold > 0 AND s.retailer_id IS NOT NULL
-        GROUP BY s.retailer_id, sd.sku, sd.store_id
-        ORDER BY s.retailer_id, sd.sku, sd.store_id
-        """,
-        (recent_cutoff,),
-    )
-    by_retailer: dict[str, list] = {}
-    for retailer_id, sku, store_id in cur.fetchall():
-        if sku in VOID_CURATED_SKUS.get(retailer_id, ()):
-            continue
-        by_retailer.setdefault(retailer_id, []).append((sku, store_id))
-    live = sum(len(v) for v in by_retailer.values())
-    quota = {r: k_total * len(v) / live for r, v in by_retailer.items()}
+    total = sum(len(v) for v in live.values())
+    quota = {r: k_total * len(v) / total for r, v in live.items()}
     share = {r: int(q) for r, q in quota.items()}
     for r in sorted(quota, key=lambda r: (-(quota[r] - share[r]), r))[:k_total - sum(share.values())]:
         share[r] += 1
 
     # U9 R5 (every run seed builds): a pair's cutoff is drawn when it is considered, and the pair is taken only while
     # its retailer's trailing-52w deletions stay inside WENT_DARK_REVENUE_BUDGET, below the guard's limit. The
-    # target count is what the retailer reaches inside its budget; the guard below stays as the backstop.
-    trailing_start = WINDOW_END - timedelta(weeks=52)
-    earliest = WINDOW_END - timedelta(weeks=WENT_DARK_MAX_WEEKS)
-    cur.execute(
-        "SELECT s.retailer_id, SUM(sd.dollars_sold) FROM raw.scan_data sd "
-        "JOIN raw.stores s ON s.store_id = sd.store_id WHERE sd.week_ending >= %s GROUP BY 1",
-        (trailing_start,))
-    trailing = {r: float(d) for r, d in cur.fetchall()}
-    cur.execute("SELECT sku, store_id, min(week_ending) FROM raw.scan_data GROUP BY 1, 2")
-    first_week = {(k, st): w for k, st, w in cur.fetchall()}
-    cur.execute(
-        "SELECT sku, store_id, week_ending, dollars_sold FROM raw.scan_data "
-        "WHERE week_ending > %s AND week_ending >= %s ORDER BY sku, store_id, week_ending",
-        (earliest, trailing_start))
-    weeks: dict[tuple, list] = {}
-    for sku, store_id, week, dollars in cur.fetchall():
-        weeks.setdefault((sku, store_id), []).append((week, float(dollars)))
-
-    # A retailer whose budget runs out before its share passes the rest of its share on: the others, those with the
-    # most live pairs first, take it inside their own budgets, so the count is A7.15's wherever the budgets allow.
+    # target count is what the retailer reaches inside its budget; the guard stays as the backstop.
     cutoffs, spent, order = {}, {}, {}
-    for retailer_id, candidates in sorted(by_retailer.items()):
-        order[retailer_id] = iter(rng.sample(candidates, len(candidates)))
+    for retailer_id, candidates in sorted(live.items()):
+        order[retailer_id] = iter(rng.sample(sorted(candidates), len(candidates)))
         spent[retailer_id] = 0.0
 
     def take(retailer_id, k):
@@ -217,45 +188,21 @@ def pick_went_dark_pairs(cur, k_total: int):
             cutoff = WINDOW_END - timedelta(weeks=rng.randint(WENT_DARK_MIN_WEEKS, WENT_DARK_MAX_WEEKS))
             if first_week[pair] > cutoff:   # dark before its first week on shelf is a never-stocked void, not this
                 continue
-            cost = sum(d for w, d in weeks.get(pair, ()) if w > cutoff)
-            if spent[retailer_id] + cost > budget:
+            c = cost(pair, cutoff)
+            if spent[retailer_id] + c > budget:
                 continue
             cutoffs[pair] = cutoff
-            spent[retailer_id] += cost
+            spent[retailer_id] += c
             taken += 1
         return taken
 
-    left = sum(share[r] - take(r, share[r]) for r in sorted(by_retailer))
-    for retailer_id in sorted(by_retailer, key=lambda r: (-len(by_retailer[r]), r)):
+    # A retailer whose budget runs out before its share passes the rest of its share on: the others, those with the
+    # most live pairs first, take it inside their own budgets, so the count is A7.15's wherever the budgets allow.
+    left = sum(share[r] - take(r, share[r]) for r in sorted(live))
+    for retailer_id in sorted(live, key=lambda r: (-len(live[r]), r)):
         if left:
             left -= take(retailer_id, left)
     return cutoffs
-
-
-def apply_went_dark(cur, cutoffs) -> dict:
-    """Delete scans after each pair's cutoff. Returns deleted dollars
-    per retailer for the guard check."""
-    deleted_by_retailer: dict[str, float] = {}
-    trailing_start = WINDOW_END - timedelta(weeks=52)
-    for (sku, store_id), cutoff in sorted(cutoffs.items()):
-        cur.execute(
-            "SELECT s.retailer_id, COALESCE(SUM(sd.dollars_sold), 0) "
-            "FROM raw.scan_data sd JOIN raw.stores s ON s.store_id = sd.store_id "
-            "WHERE sd.sku = %s AND sd.store_id = %s AND sd.week_ending > %s "
-            "AND sd.week_ending >= %s "
-            "GROUP BY s.retailer_id",
-            (sku, store_id, cutoff, trailing_start),
-        )
-        for retailer_id, dollars in cur.fetchall():
-            deleted_by_retailer[retailer_id] = (
-                deleted_by_retailer.get(retailer_id, 0.0) + float(dollars)
-            )
-        cur.execute(
-            "DELETE FROM raw.scan_data WHERE sku = %s AND store_id = %s "
-            "AND week_ending > %s",
-            (sku, store_id, cutoff),
-        )
-    return deleted_by_retailer
 
 
 class DeletionGuardTripped(RuntimeError):
@@ -269,19 +216,11 @@ class DeletionGuardTripped(RuntimeError):
                          f"revenue (limit {limit:.1%}). Shrink WENT_DARK_PAIRS or the week range.")
 
 
-def check_deletion_guard(cur, deleted_by_retailer):
-    """Abort (raise) if any retailer's trailing-52w revenue drops more
-    than MAX_RETAILER_REVENUE_DELETION."""
-    trailing_start = WINDOW_END - timedelta(weeks=52)
-    cur.execute(
-        "SELECT s.retailer_id, SUM(sd.dollars_sold) "
-        "FROM raw.scan_data sd JOIN raw.stores s ON s.store_id = sd.store_id "
-        "WHERE sd.week_ending >= %s GROUP BY s.retailer_id",
-        (trailing_start,),
-    )
-    remaining = {r: float(d) for r, d in cur.fetchall()}
+def check_deletion_guard(deleted_by_retailer: dict, kept_by_retailer: dict):
+    """Abort (raise) if any retailer's trailing-52w revenue drops more than MAX_RETAILER_REVENUE_DELETION: the
+    went-dark dollars not written against the dollars written plus them."""
     for retailer_id, deleted in sorted(deleted_by_retailer.items()):
-        original = remaining.get(retailer_id, 0.0) + deleted
+        original = kept_by_retailer.get(retailer_id, 0.0) + deleted
         share = deleted / original if original else 0.0
         print(f"  went-dark deletions {retailer_id}: ${deleted:,.0f} "
               f"({share:.2%} of trailing-52w)")
@@ -337,11 +276,8 @@ def main():
     print(f"Never-stocked voids (no scan rows, planted by seed_scan_data): {len(never):,} of {len(pairs):,} "
           f"authorized door-SKUs, cluster {kinds['cluster']:,}, scatter {kinds['scatter']:,}")
 
-    print("Seeding went-dark scatter (retailer-stratified)...")
-    cutoffs = pick_went_dark_pairs(cur, went_dark_count(len(never)))
-    deleted = apply_went_dark(cur, cutoffs)
-    check_deletion_guard(cur, deleted)
-    print(f"  pairs darkened: {len(cutoffs)} (A7.15's share: {went_dark_count(len(never))})")
+    print(f"Went-dark scatter: planted by seed_scan_data before its solve (A7.15's share: "
+          f"{went_dark_count(len(never))})")
 
     print("Seeding voidfinder.store_addresses...")
     addr = seed_addresses(cur)

@@ -27,7 +27,7 @@ from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
     RETAILERS, STATES_BY_REGION, WEST_OF_MISSISSIPPI, STORE_BANNERS, STORE_ACV_MUSD, STORE_ACV_A731,
     STORE_ACV_LOG_SD, EAST_SHARE, DOOR_DISTRIBUTOR, BANNER_ASSORTMENT, ASSORTMENT_COUNTS,
-    TRADE_SPEND_PCT, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR,
+    trade_rate, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR,
     WINDOW_START, WINDOW_END, DEDUCTION_TYPES, SEASONALITY,
     SKU_ARCHETYPES, ARCHETYPE_DISTRIBUTION,
     init_rng, compute_defect_profile, SHARED_STREAMS,
@@ -130,15 +130,9 @@ def seed_sku_costs(cur, rng):
             p["sku"], cogs, landed, y3["RET-WHOLEFOODS"],
             y3["RET-WALMART"], y3["RET-COSTCO"], y3["RET-WHOLEFOODS"], y3["RET-SPROUTS"], y3["RET-REGIONAL"],
             y3["DIST-UNFI"], y3["DIST-KEHE"], p["msrp"],   # DTC sells at MSRP, the natural shelf (A3.18)
-            TRADE_SPEND_PCT["walmart"],
-            TRADE_SPEND_PCT["costco"],
-            TRADE_SPEND_PCT["whole_foods"],
-            TRADE_SPEND_PCT["sprouts"],
-            TRADE_SPEND_PCT["kroger"],
-            TRADE_SPEND_PCT["regional"],
-            TRADE_SPEND_PCT["unfi"],
-            TRADE_SPEND_PCT["kehe"],
-            TRADE_SPEND_PCT["dtc"],
+            # A11.29's card in effect at window end (y3), as the wholesale columns are A3.04's y3 list
+            *(round(trade_rate(k, 2), 6) for k in ("walmart", "costco", "whole_foods", "sprouts", "kroger",
+                                                   "regional", "unfi", "kehe", "dtc")),
         ))
     copy_rows(cur, "raw.sku_costs", cols, rows)
     print(f"  sku_costs: {len(rows)} rows")

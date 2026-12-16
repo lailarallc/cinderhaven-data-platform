@@ -93,77 +93,77 @@
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the cover in days, then the net cut's ends": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the gross co-pack slip the cover absorbed": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the in-house lead the materials slip by": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the materials' gross slip": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: y3's allocation_shortage budget, then A5.10's share and A5.12's rate": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's oldest unpaid invoice at worst, y1 / y2 / y3, the line's own cash": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's release: the held invoices the note pays, then the cash-in-advance orders": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's y1 priority-loss day": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's y2 days: priority loss, the late fee, the hold": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's y2 edge: the run before, then the run after": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.08|A10.08 Walmart in-full below its tolerance line, share of months": {
   "route": "unread",
@@ -466,91 +466,91 @@
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's cost-index term, $M for CALL_COST_POINTS of A9.16's 2023 cost level": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's counterfactual date, the row and A10.07": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's counterfactual: availability after it, y3 interest and fees, its coupon in y2 and y3": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's coupon in y2 and y3, compounding, in $K": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's cushion, A9.14's y3 trigger": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's edge: y2's worst at the run before, the date and size it gives, then the run after": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's hold day": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's release: the held invoices it pays, then the cash-in-advance orders": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's size and band, group 10's doc": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's size at the signed D0, then its band over D0, and the day each band end dates the note": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|A10.19's y3 fixed-charge ratio with the note": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A10.19|the dates U16's daily ledger derives": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
-  "writer": "U9"
+  "writer": "U10"
  },
  "group10_floors|printed|A11.05|A11.05's KeHE DCs, the row and group 11's doc": {
   "route": "unread",
@@ -1737,17 +1737,17 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A9.16|A9.16 COGS inflation by year, contract-weighted, %": {
-  "assertion": "A9.16's index in costing.fct_product_costs",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a run's bill over its SKU's 2025 bill is A9.16's level x A9.17's tariff by completion year (owner, 2026-12-16)",
+  "route": "arm",
+  "test": "test_production_runs_are_billed_on_a9_16s_index_and_a9_17s_tariff",
   "writer": "U9"
  },
  "group10_floors|printed|A9.16|A9.16 cost level in 2023 and 2024, 2025 = 1": {
-  "assertion": "A9.16's index in costing.fct_product_costs",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a run's bill over its SKU's 2025 bill is A9.16's level x A9.17's tariff by completion year (owner, 2026-12-16)",
+  "route": "arm",
+  "test": "test_production_runs_are_billed_on_a9_16s_index_and_a9_17s_tariff",
   "writer": "U9"
  },
  "group10_floors|printed|A9.19|A9.19's dollar shares of the largest half and the largest tenth, group 9's doc": {
@@ -2797,10 +2797,10 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A3.01|EBITDA at the 2025 base, A3.01": {
-  "assertion": "costing.fct_product_costs carries group 9's COGS: A3.01's cost by A9.16's index and A9.17's tariff",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "A3.01's cost by A9.16's index and A9.17's tariff: the bill path by completion year (owner, 2026-12-16)",
+  "route": "arm",
+  "test": "test_production_runs_are_billed_on_a9_16s_index_and_a9_17s_tariff",
   "writer": "U9"
  },
  "group9_ledger|printed|A3.02|A3.02's fully loaded cost over gross by channel, the row and group 3's doc": {

@@ -13,7 +13,8 @@ expected units are A7.03's solved velocity for its window year times the terms g
            A7.15's count; each one is a truth.outage_episodes row and removes its days from its weeks
     the seasonal profile, and the story trends below
 
-and units are a Poisson draw on that rate. The level is solved per window year so the MEASURED mean equals A7.03:
+and units are a Poisson draw on that rate. A7.15's went-dark pairs (seed_void_patterns.went_dark_cutoffs) are
+chosen on the expected rows before the solve and have no rows after their cutoffs (owner, 2026-12-16). The level is solved per window year so the MEASURED mean equals A7.03:
 Costco out (club shares no POS; its own units over its own door-SKU-weeks set its level), the distributor-served
 independents weighted at A7.28's 0.60 on both sides, so their per-door rate is the others'. Dollars are units x
 the banner's everyday shelf in the week's window year (R2, A3.08; the promoted shelf is U11's).
@@ -28,16 +29,17 @@ from __future__ import annotations
 
 import io
 import math
+from array import array
 from datetime import date, timedelta
 
 import psycopg2
 
 import truth_writer
-from seed_void_patterns import never_stocked
+from seed_void_patterns import check_deletion_guard, never_stocked, went_dark_count, went_dark_cutoffs
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
-    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_MULT, get_sku_seasonal, RETAILER_BANNER,
-    DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, shelf_price,
+    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_ORDER, get_sku_seasonal, RETAILER_BANNER,
+    DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, VOID_CURATED_SKUS, shelf_price,
 )
 
 CHUNK_SIZE = 50000
@@ -74,10 +76,10 @@ def poisson(rng, lam: float) -> int:
 
 def catalogue_multiplier(rng, sigma: float) -> dict:
     """A10.16: one log-normal draw per size, mean one, handed out by archetype rank (the pre-U9 multipliers'
-    midpoints order the archetypes) so the stories keep their places on a registered spread."""
+    order, ARCHETYPE_VELOCITY_ORDER) so the stories keep their places on a registered spread."""
     skus = [p["sku"] for p in ALL_SKUS]
     draws = sorted(rng.lognormvariate(-sigma * sigma / 2, sigma) for _ in skus)
-    rank = sorted(skus, key=lambda s: (sum(ARCHETYPE_VELOCITY_MULT[SKU_ARCHETYPES[s]]), s))
+    rank = sorted(skus, key=lambda s: (ARCHETYPE_VELOCITY_ORDER.index(SKU_ARCHETYPES[s]), s))
     out = dict(zip(rank, draws))
     for p in CLUB_SKUS:
         out[p["sku"]] = 1.0        # club's level is solved on its own
@@ -130,6 +132,10 @@ def main():
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
     n_weeks = len(weeks)
+    # the went-dark pick's windows (seed_void_patterns): the trailing 52 weeks it budgets on, the last four it
+    # takes live pairs from
+    trail_i = next(i for i, w in enumerate(weeks) if w >= WINDOW_END - timedelta(weeks=52))
+    recent_i = next(i for i, w in enumerate(weeks) if w >= WINDOW_END - timedelta(weeks=4))
     print(f"Loaded {len(stores):,} stores and {len(pairs) + len(void):,} authorized door-SKUs, {len(void):,} never "
           f"stocked; {n_weeks} weeks")
 
@@ -140,6 +146,7 @@ def main():
     plan = []                     # (sku, store, first week index, static term, {week index: share of days out})
     episodes = []
     measured = [[0.0, 0.0] for _ in range(3)]       # weighted rate sum, weighted live weeks
+    tails = {}                    # a retailer's door-SKU: (first index kept, its expected terms from trail_i on)
     club = [[0.0, 0.0] for _ in range(3)]
     for sku, store, auth in pairs:
         rid, acv = stores[store]
@@ -172,12 +179,15 @@ def main():
                     i += 1
         late = auth > WINDOW_START     # A7.08's ramp is a new authorization's; window-start sets were on shelf
         plan.append((sku, store, first, static, out, late))
+        tail = (max(first, trail_i), array("d")) if rid is not None else None
         for i in range(first, n_weeks):
             t = year_of[i]
             ramp = min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * (i - first) / A708_RAMP_WEEKS) \
                 if late else 1.0
             e = (static * ramp * get_sku_seasonal(sku, weeks[i].month) * story_trend(sku, rid, i / n_weeks)
                  * (1.0 - out.get(i, 0.0)))
+            if tail is not None and i >= trail_i:
+                tail[1].append(e)
             if bn == "Costco":
                 club[t][0] += e
                 club[t][1] += 1
@@ -185,6 +195,42 @@ def main():
                 wgt = reporting if bn == "independents" else 1.0
                 measured[t][0] += wgt * e
                 measured[t][1] += wgt
+        if tail is not None:
+            tails[(sku, store)] = (first,) + tail
+
+    # A7.15's went-dark pairs, chosen on the expected rows before the solve, so the solve counts only the rows
+    # written (owner, 2026-12-16). Every went-dark week is y3's: the latest cutoff is WENT_DARK_MAX_WEEKS back.
+    def price(pair):
+        return shelf_price(banner[pair[1]], pair[0], 2)
+
+    live, trailing, first_week = {}, {}, {}
+    for pair, (first, i0, es) in tails.items():
+        rid = stores[pair[1]][0]
+        first_week[pair] = weeks[first]
+        trailing[rid] = trailing.get(rid, 0.0) + price(pair) * sum(es)
+        if pair[0] not in VOID_CURATED_SKUS.get(rid, ()) and any(es[i - i0] > 0 for i in range(max(i0, recent_i),
+                                                                                                n_weeks)):
+            live.setdefault(rid, []).append(pair)
+
+    def dark_weeks(pair, cutoff):
+        _first, i0, _es = tails[pair]
+        return [i for i in range(i0, n_weeks) if weeks[i] > cutoff]
+
+    def cost(pair, cutoff):
+        _first, i0, es = tails[pair]
+        return price(pair) * sum(es[i - i0] for i in dark_weeks(pair, cutoff))
+
+    cuts = went_dark_cutoffs(live, trailing, first_week, cost, went_dark_count(len(void)))
+    for pair, cutoff in cuts.items():
+        _first, i0, es = tails[pair]
+        side = club if banner[pair[1]] == "Costco" else measured
+        for i in dark_weeks(pair, cutoff):
+            assert year_of[i] == 2, "a went-dark week before y3"
+            side[2][0] -= es[i - i0]
+            side[2][1] -= 1
+    print(f"Went-dark pairs: {len(cuts):,} (A7.15's share {went_dark_count(len(void)):,}), rows after each cutoff "
+          f"left out of the solve and the table")
+
     level = [upw[t] * measured[t][1] / measured[t][0] if measured[t][0] else 0.0 for t in range(3)]
     club_level = [costco_upw[t] * club[t][1] / club[t][0] if club[t][0] else 0.0 for t in range(3)]
     print(f"Solved levels {[round(x, 3) for x in level]}, club {[round(x, 3) for x in club_level]}; "
@@ -193,9 +239,11 @@ def main():
     # Pass 2: the rows.
     copy = "COPY raw.scan_data (sku, store_id, week_ending, units_sold, dollars_sold) FROM STDIN WITH (FORMAT text)"
     buf, n, total_units = io.StringIO(), 0, [0, 0, 0]
+    deleted, kept = {}, {}        # the guard's trailing-52w dollars by retailer
     for sku, store, first, static, out, late in plan:
         rid, _acv = stores[store]
         club_row = banner[store] == "Costco"
+        cutoff = cuts.get((sku, store))
         for i in range(first, n_weeks):
             t = year_of[i]
             ramp = min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * (i - first) / A708_RAMP_WEEKS) \
@@ -203,9 +251,15 @@ def main():
             lam = ((club_level if club_row else level)[t] * static * ramp * get_sku_seasonal(sku, weeks[i].month)
                    * story_trend(sku, rid, i / n_weeks) * (1.0 - out.get(i, 0.0))
                    * rng.lognormvariate(-s_week * s_week / 2, s_week))
-            units = poisson(rng, lam)
+            units = poisson(rng, lam)    # drawn for a went-dark week too: every other row keeps its draw
+            dollars = round(units * shelf_price(banner[store], sku, t), 2)
+            if rid is not None and i >= trail_i:
+                book = deleted if cutoff is not None and weeks[i] > cutoff else kept
+                book[rid] = book.get(rid, 0.0) + dollars
+            if cutoff is not None and weeks[i] > cutoff:
+                continue
             total_units[t] += units
-            buf.write(f"{sku}\t{store}\t{weeks[i]}\t{units}\t{units * shelf_price(banner[store], sku, t):.2f}\n")
+            buf.write(f"{sku}\t{store}\t{weeks[i]}\t{units}\t{dollars:.2f}\n")
             n += 1
             if n % CHUNK_SIZE == 0:
                 buf.seek(0)
@@ -213,6 +267,7 @@ def main():
                 buf = io.StringIO()
     buf.seek(0)
     cur.copy_expert(copy, buf)
+    check_deletion_guard(deleted, kept)
     truth_writer.populate_truth(conn, "outage_episodes", ("store_id", "sku", "start_date", "end_date", "cause"),
                                 episodes)
     conn.commit()

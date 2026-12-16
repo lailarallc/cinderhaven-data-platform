@@ -44,7 +44,7 @@ from seed_config import (
     PARTIAL_RECOVERY_RANGE, RET_POD_STATE_P, RET_FILING_DELAY_P,
     PACK_VERIFICATION_TIER, RET_DISPUTE_PROPENSITY, LABOR_HOURS_BY_TIER,
     DISPUTE_METHOD_PHONE_P, DISPUTE_CLOSE_DAYS,
-    TRADE_SPEND_PCT, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
+    trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
 from truth_writer import populate_truth
@@ -448,7 +448,7 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
         key = RETAILER_KEY[retailer_id]
 
         itemized = round(max(0.0, ded_by_rem.get(rem_id, 0.0)), 2)
-        trade = round(max(0.0, TRADE_SPEND_PCT[key] * gross), 2)
+        trade = round(max(0.0, trade_rate(key, year - WINDOW_START.year) * gross), 2)   # A11.29's card
         month_str = str(date(year, month, 1))
         cb = round(max(0.0, cb_by_pm.get((retailer_id, month_str), 0.0)), 2)
         known = itemized + trade + cb
