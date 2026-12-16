@@ -17,8 +17,12 @@ The estimators were fixed from the seeder's model before any seed was measured; 
 - A10.16 catalogue multiplier: the log-sd of the SKU effects of that fit, less the account factor's share
   averaged into each and the cells' noise. Centre SIGMA_VELOCITY.
 
-The four sigma estimators read y1's weeks of the door-SKUs authorized at window start, so no ramp (A7.08) enters;
-supplier outages (truth) are not removed and are part of what is measured.
+The four sigma estimators read y1's weeks of the door-SKUs authorized at window start, so no ramp (A7.08) enters.
+Registered before the rerun (owner, 2026-12-16, DECISIONS 2026-12-16):
+- all four read none of a door-SKU's weeks with a day of a supplier outage (A7.14's episodes,
+  truth.outage_episodes): they are spreads of demand, an outage A7.14's planted mechanism. Until then outages were
+  in: week sigma read 0.331 against 0.30 at every seed, door sigma 0.566 against 0.55;
+- the door term is corrected for the estimator's bias as calibrated on synthetic worlds drawn at 0.55 (DOOR_BIAS).
 """
 from __future__ import annotations
 
@@ -31,6 +35,8 @@ _GEN = str(Path(__file__).resolve().parents[1] / "generation")
 if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
     sys.path.append(_GEN)
 
+DOOR_BIAS = 0.0052  # contract: not a registry value -- sigma_door's mean excess on 200 synthetic worlds drawn at
+#                    0.55: 0.55518 (se 0.00030), registered before the rerun (DECISIONS 2026-12-16)
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
@@ -62,7 +68,9 @@ def velocity_by_year(cur, reporting: float) -> list[float]:
 
 
 def y1_pairs(cur):
-    """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco out."""
+    """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco out, and
+    no week with a day of a supplier outage (A7.14's episodes, truth.outage_episodes): the four terms are spreads of
+    demand, and an outage is A7.14's mechanism (owner, 2026-12-16, DECISIONS)."""
     C, S = _gen()
     weeks = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
     n_weeks = len(weeks)
@@ -71,7 +79,10 @@ def y1_pairs(cur):
                     HAVING min(authorized_date) <= %s)
         SELECT d.sku, d.store_id, s.retailer_id, d.week_ending, d.units_sold
         FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
-        WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO'""",
+        WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO'
+          AND NOT EXISTS (SELECT 1 FROM truth.outage_episodes o
+                          WHERE o.sku = d.sku AND o.store_id = d.store_id
+                            AND o.start_date <= d.week_ending AND o.end_date >= d.week_ending - 6)""",
                 (C.WINDOW_START, C.WINDOW_START.replace(year=YEAR0 + 1)))
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
@@ -169,6 +180,6 @@ def measure(cur, bundle) -> dict[str, float]:
     s_week = sigma_week(pairs, rates)
     s_door = sigma_door(rates, s_week)
     s_acct, s_cat = two_way(rates, s_door)
-    out.update({"a1128_sigma_week": s_week, "a1127_sigma_door": s_door, "a1127_sigma_account": s_acct,
+    out.update({"a1128_sigma_week": s_week, "a1127_sigma_door": s_door - DOOR_BIAS, "a1127_sigma_account": s_acct,
                 "a1016_sigma_velocity": s_cat})
     return out

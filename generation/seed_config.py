@@ -58,10 +58,13 @@ RETAILERS = [
 
 # -- Distributors --
 
+# A9.11: every distributor's stated terms are net 30 (owner, 2026-12-16: DPI's old "Net 21" was a second value for a
+# registered quantity and retires). Margins on sell price are A3.05's.
+DISTRIBUTOR_TERMS_DAYS = 30
 DISTRIBUTORS = [
-    {"distributor_id": "DIST-UNFI",  "name": "UNFI",  "type": "national", "margin_pct": 0.22, "payment_terms_days": 30, "banner_type": "distributor"},
-    {"distributor_id": "DIST-KEHE",  "name": "KeHE",  "type": "national", "margin_pct": 0.20, "payment_terms_days": 30, "banner_type": "distributor"},
-    {"distributor_id": "DIST-DPI",   "name": "DPI Northwest", "type": "regional", "margin_pct": 0.18, "payment_terms_days": 21, "banner_type": "distributor"},
+    {"distributor_id": "DIST-UNFI",  "name": "UNFI",  "type": "national", "margin_pct": 0.22, "payment_terms_days": DISTRIBUTOR_TERMS_DAYS, "banner_type": "distributor"},
+    {"distributor_id": "DIST-KEHE",  "name": "KeHE",  "type": "national", "margin_pct": 0.20, "payment_terms_days": DISTRIBUTOR_TERMS_DAYS, "banner_type": "distributor"},
+    {"distributor_id": "DIST-DPI",   "name": "DPI Northwest", "type": "regional", "margin_pct": 0.18, "payment_terms_days": DISTRIBUTOR_TERMS_DAYS, "banner_type": "distributor"},
 ]
 
 # -- Product catalogue (U9, origin-R1): A2.01's 39 sizes and Costco's accepted club packs --
@@ -430,18 +433,31 @@ SEASONALITY = {
 
 # WHOLESALE_MULT (wholesale as a fraction of MSRP) retired in U9 R2: the price waterfall above reads A3.04's list.
 
-TRADE_SPEND_PCT = {  # drives structural trade cost ($9.7M/36mo after 2026-06-12 rate_map relock)
-    "walmart": 0.12,
-    "costco": 0.10,
-    "whole_foods": 0.08,
-    "sprouts": 0.09,
-    "kroger": 0.10,
-    "regional": 0.07,
-    "unfi": 0.05,
-    "kehe": 0.05,
-    "dpi": 0.05,
-    "dtc": 0.03,
-}
+# A11.29's rate card (owner, 2026-12-16: the old per-account table retired; it put trade near 8% of gross where A4.14
+# signs 14%). Each account's rate is on its own wholesale dollars by window year, read from group 9: Kroger's
+# A11.29 rate, every other account the residual A4.14's total leaves. No rate-card trade on DTC or the marketplace.
+_TRADE_CARD_KEY = {"walmart": "Walmart", "kroger": "Kroger", "whole_foods": "WF", "sprouts": "Sprouts",
+                   "regional": "Regional", "costco": "Costco", "unfi": "UNFI", "kehe": "KeHE", "dpi": "DPI"}
+
+
+def trade_rate(key: str, t: int) -> float:
+    """An account's rate-card trade as a share of its own wholesale dollars in window year t (0-2, clamped). An account
+    off A5.38's mix that year (a line the window still invoices) carries the residual rate, which every account but
+    Kroger carries; DTC carries none."""
+    if key == "dtc":
+        return 0.0
+    card = _trade_card(min(max(t, 0), 2))
+    return float(card.get(_TRADE_CARD_KEY[key], card["Walmart"]))
+
+
+_TRADE_CARDS: dict = {}
+
+
+def _trade_card(t: int) -> dict:
+    if t not in _TRADE_CARDS:
+        import realism_bundle  # deferred, as in _build_catalogue
+        _TRADE_CARDS[t] = realism_bundle.load().constant("group9_ledger", "trade_rate_card")(t)
+    return _TRADE_CARDS[t]
 
 # ── Causal fulfillment model (frozen 2026-06-12) ──────────────────
 # Per CAUSAL_FULFILLMENT_DESIGN.md (Shawn-approved). Consumed by the
@@ -733,25 +749,22 @@ def _archetypes():
 
 SKU_ARCHETYPES = _archetypes()
 
+# Each archetype's carry share: the midpoint door-share weight that picks sizes for every banner's assortment and each
+# independent's (owner, 2026-12-16: breadth and velocity are separate facts about a size, so breadth has its own
+# figure; the ranges it was the midpoint of were never read). A7.35, Tier B, estimated, no source.
 ARCHETYPE_DISTRIBUTION = {
-    "star":       (0.50, 0.65),
-    "hidden_gem": (0.05, 0.15),
-    "wide_dead":  (0.40, 0.55),
-    "question":   (0.06, 0.18),
-    "at_risk":    (0.25, 0.40),
-    "fading":     (0.25, 0.40),
-    "moderate":   (0.20, 0.35),
+    "star":       0.575,
+    "hidden_gem": 0.10,
+    "wide_dead":  0.475,
+    "question":   0.12,
+    "at_risk":    0.325,
+    "fading":     0.325,
+    "moderate":   0.275,
 }
 
-ARCHETYPE_VELOCITY_MULT = {
-    "star":       (2.5, 3.5),
-    "hidden_gem": (3.0, 5.0),
-    "wide_dead":  (0.25, 0.55),
-    "question":   (0.35, 0.75),
-    "at_risk":    (1.8, 2.5),
-    "fading":     (2.2, 3.0),
-    "moderate":   (0.9, 1.8),
-}
+# The archetypes slowest to fastest: the order A10.16's catalogue draws are handed out in (seed_scan_data). Only the
+# order is read; A10.16's sigma sets the spread (owner, 2026-12-16: the old velocity ranges retired for this list).
+ARCHETYPE_VELOCITY_ORDER = ["wide_dead", "question", "moderate", "at_risk", "fading", "star", "hidden_gem"]
 # ── END QUADRANT ARCHETYPES ─────────────────────────────────────
 
 # U9 origin-R5: A7.26's authorizations are chain-level counts (A7.26; A5.33's slotting reads them so), so each banner
@@ -766,7 +779,7 @@ def _banner_assortments():
     import realism_bundle  # deferred, as in _build_catalogue
     auth = realism_bundle.load().constant("group10_floors", "AUTH_ALL")
     rng = init_rng(ASSORTMENT_SEED)
-    weight = {p["sku"]: sum(ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]]) / 2 for p in ALL_SKUS}
+    weight = {p["sku"]: ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]] for p in ALL_SKUS}
     out = {}
     for b, (rid, _c, _f, _fp) in STORE_BANNERS.items():
         if rid is None:
@@ -1161,7 +1174,8 @@ COVERAGE_KEYS = {
     "seed_config.PARTIAL_RECOVERY_RANGE": {"key": "A6.20"},
 
     # ---- owed: U9, catalogue, velocity driver, price waterfall (origin-R1, R5, R2) ----
-    "seed_config.DISTRIBUTORS": {"owed": "U9", "why": "distributor margins in the price waterfall"},
+    "seed_config.DISTRIBUTORS": {"key": "A3.05"},
+    "seed_config.DISTRIBUTOR_TERMS_DAYS": {"key": "A9.11"},
     "seed_config.STORE_ACV_MUSD": {"key": "A7.01"},
     "seed_config.ASSORTMENT_SEED": {"exempt": "a random seed"},
     "seed_config.STORE_ACV_A731": {"key": "A7.31"},
@@ -1176,21 +1190,21 @@ COVERAGE_KEYS = {
     "seed_costing.STOCKOUT_ALPHA": {"exempt": "a family-wise test size, a convention (seed_runs' 17(a)), not a figure"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
     "seed_retailer.A612_PRICING_AT_ORDER": {"key": "A6.12"},
-    "seed_config.TRADE_SPEND_PCT": {"owed": "U9", "why": "the price waterfall's trade rates"},
-    "seed_config.ARCHETYPE_DISTRIBUTION": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
-    "seed_config.ARCHETYPE_VELOCITY_MULT": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
+    "seed_config.ARCHETYPE_DISTRIBUTION": {"key": "A7.35"},
     "seed_void_patterns.A714_VOID_RATE": {"key": "A7.14"},
     "seed_void_patterns.A715_MIX": {"key": "A7.15"},
-    "seed_void_patterns.WENT_DARK_MIN_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
-    "seed_void_patterns.WENT_DARK_MAX_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
-    "seed_void_patterns.MAX_RETAILER_REVENUE_DELETION": {"owed": "U9", "why": "the deletion guard; every run seed builds"},
-    "seed_void_patterns.WENT_DARK_REVENUE_BUDGET": {"owed": "U9", "why": "the went-dark pick's ceiling under the "
-                                                                 "deletion guard; every run seed builds"},
+    "seed_void_patterns.WENT_DARK_MIN_WEEKS": {"key": "A7.34"},
+    "seed_void_patterns.WENT_DARK_MAX_WEEKS": {"key": "A7.34"},
+    "seed_void_patterns.MAX_RETAILER_REVENUE_DELETION": {"exempt": "a guard: it stops a run, it shapes nothing "
+                                                              "(owner, 2026-12-16)"},
+    "seed_void_patterns.WENT_DARK_REVENUE_BUDGET": {"exempt": "a guard's softer budget for the went-dark pick "
+                                                         "(owner, 2026-12-16)"},
     "seed_costing.SHELF_LIFE_MONTHS": {"key": "A2.12"},   # U9 close-out, 2026-12-15
-    "seed_costing.NMFC_BREAKS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
-    "seed_costing.NMFC_DEFAULT_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
-    "seed_costing.NMFC_FLOOR_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
-    "seed_costing.FREIGHT_BASE_RATE_PER_CWT": {"owed": "U9", "why": "freight cost on the new catalogue (A5.24)"},
+    "seed_costing.NMFC_BREAKS": {"key": "A5.39"},
+    "seed_costing.NMFC_DEFAULT_CLASS": {"key": "A5.39"},
+    "seed_costing.NMFC_UNDER_ONE_CLASS": {"key": "A5.39"},
+    "seed_costing.FREIGHT_BASE_RATE_PER_CWT": {"exempt": "freight's shape only: rescaled to the landed anchor, it cancels "
+                                                         "(owner, 2026-12-16; tests/test_costing_freight.py)"},
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
     "seed_config.SEASONALITY": {"owed": "U10", "row": "A7.19", "why": "seasonality from the registry"},
@@ -1269,8 +1283,6 @@ COVERAGE_KEYS = {
     "seed_config.DTC_FULFILLMENT_RATE_BY_QUARTER": {"owed": "U10", "why": "group 8's DTC fulfilment cost"},
     "seed_config.DTC_FULFILLMENT_WEIGHT_MULT": {"owed": "U10", "why": "group 8's DTC fulfilment cost"},
     "seed_config.DTC_PLATFORM_FEE_RATE": {"owed": "U10", "why": "group 8's payment and platform fees (A8.05)"},
-    "seed_costing.DRIFT_START": {"owed": "U9", "why": "group 9's ingredient cost path (A3.01, A9.16)"},
-    "seed_costing.DRIFT_END": {"owed": "U9", "why": "group 9's ingredient cost path (A3.01, A9.16)"},
     "seed_costing.FREIGHT_TERMS": {"key": "A9.20"},     # signed 2026-12-03 (U9 close-out)
     "seed_costing.PACKAGING_TERMS": {"key": "A9.20"},   # signed 2026-12-03 (U9 close-out)
     # U9 R1 step 3c: copack's config and stock derive from A5.22's modes and A5.29's runs; what is left typed is the

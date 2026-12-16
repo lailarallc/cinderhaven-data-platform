@@ -1785,6 +1785,57 @@ This preserves the history of why something is the way it is.
 - **Website (lailara-website#27).** The UNFI post gains its confirm clause. The `/deductions/codes` footer drops the
   retired line. The post-audit h2 and meta description stop naming the retailer.
 
+## 2026-12-16 — U9's draw gates, registered before the rerun; the owner's rulings on cost, slips and constants
+
+Registered before any world built from this commit is measured (owner, 2026-12-16: "record under DECISIONS, dated,
+before the next run"). The run of 2026-12-16 (record 20261216T175321Z) failed three draw gates; these are the fixes.
+
+- **Week sigma (A11.28).** Measured on y1 door-SKU-weeks with no day of a supplier outage
+  (`truth.outage_episodes`): A11.28 is the spread of demand, outages are A7.14's planted mechanism. Analytic
+  expectation from `seed_scan_data`: the week term is drawn log-normal at SIGMA_WEEK, mean one, on every row; on an
+  outage-free window-start row the rate is level x static x seasonal x trend x that term, so the estimator's target
+  is 0.30. Synthetic check: 0.29925 (se 0.00015) on 200 worlds drawn at 0.30.
+- **Door sigma (A11.27).** The same outage-free weeks (owner accepted, 2026-12-16: outages vary by door and add door
+  spread), less DOOR_BIAS = 0.0052, the estimator's mean excess on 200 synthetic worlds drawn at 0.55 (0.55518, se
+  0.00030; the 4-world figure of 0.557 was too coarse). Analytic expectation: the door term is drawn at
+  sqrt(SIGMA_DOOR^2 - (0.6 x STORE_ACV_LOG_SD)^2) and A7.02's ACV term carries the rest; the stores' realized
+  within-cell ACV log-sd is 0.3498 against 0.35 (seed 29's world), so the drawn total is 0.55.
+- **Account and catalogue sigmas.** Same outage-free weeks; estimators unchanged (both passed).
+- **A7.03 velocity, y1-y3.** Measurement unchanged. Analytic check: the solve makes the expected measured mean equal
+  A7.03 on the rows it writes, but A7.15's went-dark rows were deleted after the solve, by `seed_void_patterns`,
+  from y3's late weeks (peak season) of pairs picked for recent sales. On seed 29's world, restoring them on the
+  seasonal profile moves y3 from 2.9610 to 2.9629 (a lower bound: the pick conditions on positive recent units).
+  **Generator fix in U9:** `went_dark_cutoffs()` now chooses the pairs on the expected rows inside `seed_scan_data`,
+  before the solve, and their rows after each cutoff are never written (every other row keeps its draw); the guard
+  reads the dollars not written. With it, the expected measured mean is A7.03 in every year.
+- **Then:** anything still red with the analytic check showing bias is fixed in U9's generator; anything red with the
+  analytic check showing none is reported as a 17(a) chance miss with its probability.
+
+The owner's other rulings in this commit:
+- **Cost (A3.01, A9.16).** A run is billed at standard x A9.16's level relative to 2025 (A3.01's print) x (1 + A9.17's
+  tariff) by completion year; DRIFT_START / DRIFT_END retire. The SKU scale effect stays, as a multiplier. PPV moves;
+  U12 re-locks it. Arm: `test_production_runs_are_billed_on_a9_16s_index_and_a9_17s_tariff`.
+- **Slips.** A10.07's 11 and A10.19's 13 owed arms move to U10 with the slipped runs. U9 owes no arm.
+- **Constants.** DISTRIBUTORS keys to A3.05; terms are DISTRIBUTOR_TERMS_DAYS, A9.11's net 30 (DPI's 21 retires).
+  TRADE_SPEND_PCT retires: trade reads A11.29's signed card (`trade_rate`), no trade on DTC. ARCHETYPE_VELOCITY_MULT
+  becomes ARCHETYPE_VELOCITY_ORDER. FREIGHT_BASE_RATE_PER_CWT and the two deletion guards are exempt
+  (tests/test_costing_freight.py proves the rate cancels).
+- **Carry shares, a ruling reversed.** The owner first ruled ARCHETYPE_DISTRIBUTION derived from A10.16's velocity
+  draw. Built, it put 33.9% of carry weight on the three hidden gems (2.5% before) and 1.0% on the wide-dead (11.7%):
+  the narrowly carried fast seller in nearly every store, the widely carried slow seller off the shelves. The owner
+  withdrew it (2026-12-16): breadth and velocity are separate facts about a size, and the gap between them is what
+  defines the archetypes. The shares stay; the code holds the midpoints it read (star 0.575, hidden gem 0.10,
+  wide-dead 0.475, question 0.12, at-risk and fading 0.325, moderate 0.275), owed to a Tier B row (estimated, no
+  source) that says they pick sizes for every banner's assortment, not only the independents'. No world moves.
+  **Do not** derive how widely a size is carried from how fast it sells.
+- **Freight classes (A5.39, signed 2026-12-16).** NMFC_BREAKS follow NMFTA's Freight Classification Development
+  Council density guidelines (2021 edition, read from NMFTA's PDF), all 18 breaks. From 13.5 lb/cuft down the code
+  sat one class high (13.5 gave 85, not 77.5; 6 gave 175, not 150) and stopped at 6, with a flat 250 below:
+  NMFC_FLOOR_CLASS retires (under the cited scale 250 is 3-4 lb/cuft only). Default 175 for missing dimensions stays,
+  Tier B, a story choice. Docket 2025-1's scale (2025-07-19) is noted, not modelled. Moves each SKU's freight shape;
+  total freight is rescaled to the landed anchor.
+- **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
+
 ## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30
 
 - **30 of 30 seeds built** at c123865; deterministic, distinct, seed 0 = baseline. Costing integrity passes at every

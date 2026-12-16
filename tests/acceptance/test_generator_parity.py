@@ -92,7 +92,8 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 27, "U10": 43, "U13": 5}   # U9 86 -> 27: its close-out's exact and draw arms (2026-12-15)
+OWED_CEILING = {"U7": 0, "U9": 0, "U10": 67, "U13": 5}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
+# A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16)
 
 
 def test_the_owed_arms_only_shrink():
@@ -102,7 +103,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 75  # contract: not a registry value -- U15's 142, less U7's eight and U9's 59 landed
+    assert sum(OWED_CEILING.values()) == 72  # contract: not a registry value -- U15's 142, less U7's eight and U9's 62 landed
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -975,6 +976,52 @@ def test_wholesale_list_prices_by_sku_and_year_are_a3_04s(db):
     rows = _grouped(db, "SELECT sku, retailer_id, extract(year FROM effective_date)::int - 2023, wholesale_price "
                         "FROM raw.price_history")
     assert wholesale_list_problems({(s, r, t): float(w) for s, r, t, w in rows}) == []
+
+
+# ---------------------------------------------------------------- A9.16 / A3.01's cost path (owner, 2026-12-16):
+# a run is billed at its SKU's standard x A9.16's cost level relative to 2025 x (1 + A9.17's tariff), by the year the
+# run completed. The SKU's own scale effect cancels in the ratio to its 2025 bill, so the path is checked exactly.
+def cost_path_from_bundle(bundle) -> list[float]:
+    """A3.01's printed level x (1 + A9.17's tariff), read from the bundle here so the arm does not grade the seeder by
+    its own arithmetic."""
+    level = bundle.printed("group10_floors", "A3.01", "A9.16 cost level relative to 2025, as A3.01 prints it")
+    tariff = bundle.constant("group9_ledger", "TARIFF")
+    return [level[t] * (1 + tariff[t]) for t in range(3)]
+
+
+def cost_path_problems(bundle, got: dict) -> list[str]:
+    """got: {(sku, window year index): billed cost a unit}, every run's lot_cost / units, one value a SKU-year (a
+    run past the window is the last year's). Each SKU-year over its 2025 bill is the path's year over 2025, to 0.05%
+    (bills are to the fourth decimal)."""
+    path = cost_path_from_bundle(bundle)
+    bad = []
+    for (sku, t), v in sorted(got.items()):
+        base = got.get((sku, 2))
+        if base is None:
+            bad.append(f"{sku}: no 2025 bill to index against")
+            continue
+        want = path[t] / path[2]
+        if abs(v / base - want) > 0.0005:   # contract: not a registry value -- the bill's rounding
+            bad.append(f"{sku} y{t + 1}: {v / base:.5f} of its 2025 bill against A9.16 x A9.17's {want:.5f}")
+    return bad
+
+
+def test_a_bill_off_a9_16s_index_fails_the_cost_path_arm(bundle):
+    path = cost_path_from_bundle(bundle)
+    good = {("S", t): round(3.0 * path[t], 4) for t in range(3)}   # contract: not a registry value -- any standard
+    assert cost_path_problems(bundle, good) == []
+    assert cost_path_problems(bundle, {**good, ("S", 0): good[("S", 0)] * 1.002}) != []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_production_runs_are_billed_on_a9_16s_index_and_a9_17s_tariff(db, bundle):
+    rows = _grouped(db, "SELECT sku, least(extract(year FROM completed_date)::int, 2025) - 2023, "
+                        "min(lot_cost / units_produced), max(lot_cost / units_produced) "
+                        "FROM costing.fct_production_runs WHERE units_produced > 0 GROUP BY 1, 2")
+    spread = [f"{s} y{t + 1}: bills {lo} to {hi}" for s, t, lo, hi in rows if float(hi) / float(lo) - 1 > 0.0005]
+    assert spread == [], "a SKU-year billed at more than one price: " + "; ".join(spread[:5])
+    assert cost_path_problems(bundle, {(s, t): float(lo) for s, t, lo, _ in rows}) == []
 
 
 # ---------------------------------------------------------------- A11.32's mart side (owner, 2026-12-15): the margin

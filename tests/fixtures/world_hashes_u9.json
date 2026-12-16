@@ -1,6 +1,7 @@
 {
- "platform": "181bcf4",
- "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c, 3d and R5 parts 1 and 2, R2 and the costing loose ends and the owner's rulings of 2026-12-10 included): U9 re-records seed 0's baseline in the commit that moves the world",
+ "entry_point": "generation/seed_all.py",
+ "platform": "ab909b7",
+ "proof": "DECISIONS 2026-12-04, 2026-12-05 and 2026-12-08 (R1 steps 1, 2 and 3, 3c, 3d and R5 parts 1 and 2, R2 and the costing loose ends and the owner's rulings of 2026-12-10 and 2026-12-16 included): U9 re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -24,35 +25,35 @@
    "rows": 41
   },
   "costing.dim_inventory_lots": {
-   "hash": "1f18c939deb37c3be4a1c7fe751d3225",
-   "rows": 600
+   "hash": "7fbbe945d71486949a54d93cf216e840",
+   "rows": 613
   },
   "costing.dim_suppliers": {
    "hash": "1cae22229f0ada167baee37fa588e0f3",
    "rows": 5
   },
   "costing.fct_inventory_snapshot": {
-   "hash": "025df094cd36106f78849b934a6bc94e",
+   "hash": "8a0b7d32019c30673bafb0075e308537",
    "rows": 6123
   },
   "costing.fct_lot_balances": {
-   "hash": "87b706169fd0b79a249ee1ed4e1b1d74",
-   "rows": 5973
+   "hash": "305d586d376952e5cfd60c69d95ed5cf",
+   "rows": 5957
   },
   "costing.fct_lot_shipments": {
-   "hash": "c33af5bad91b18c1e48180f3f73ca1e9",
+   "hash": "ee99d6fd22ce0ba35234f079e47ecf47",
    "rows": 271350
   },
   "costing.fct_product_costs": {
-   "hash": "9ab635e15cba4116da2359d81b4fadab",
+   "hash": "c5e8cd49639c31e1ec778465528db1bc",
    "rows": 1443
   },
   "costing.fct_production_runs": {
-   "hash": "833290cda1a5673d154f8626c0d185c0",
-   "rows": 641
+   "hash": "b3cc88003075a98016b15b2a5361cedf",
+   "rows": 655
   },
   "costing.fct_supplier_invoices": {
-   "hash": "59c73bcb54b98922eb6064f7c7aceb84",
+   "hash": "8122ee61932ed7da16809b0b60e5f69c",
    "rows": 3288
   },
   "raw.amazon_3p_listings": {
@@ -100,7 +101,7 @@
    "rows": 8913
   },
   "raw.distributor_remittances": {
-   "hash": "e78b028f99032e25b535d7c8df25cb27",
+   "hash": "f519de4914f36b6dc7c71448af0e3284",
    "rows": 111
   },
   "raw.distributor_shipment_lines": {
@@ -112,7 +113,7 @@
    "rows": 8913
   },
   "raw.distributors": {
-   "hash": "03d6bc232964c3398069698935323eec",
+   "hash": "f3e9f95ce2fc065e2690f18261395af6",
    "rows": 3
   },
   "raw.invoices": {
@@ -200,7 +201,7 @@
    "rows": 188562
   },
   "raw.retailer_remittances": {
-   "hash": "668351e906451e549c3f6073d7ac0dc7",
+   "hash": "f6bb5f62dc59ad0cdd1d3beb7f269da5",
    "rows": 222
   },
   "raw.retailer_requirements": {
@@ -224,8 +225,8 @@
    "rows": 6
   },
   "raw.scan_data": {
-   "hash": "79e3b087fbea465a0868bfd5197b9bc2",
-   "rows": 6719143
+   "hash": "1a2dc6ef1304c42a2c3a7238b70f14fc",
+   "rows": 6718804
   },
   "raw.shopify_chargebacks": {
    "hash": "440df04fe784a5b3b909b70f09e7e7bb",
@@ -260,7 +261,7 @@
    "rows": 18254
   },
   "raw.sku_costs": {
-   "hash": "92903595ed75231125d128c84257fbd3",
+   "hash": "5733639b19a5fe29c0922306b07c58e2",
    "rows": 39
   },
   "raw.sku_distributors": {
@@ -307,6 +308,5 @@
    "hash": "6cd3be7c749cfb36ac921992b0ae8640",
    "rows": 6827
   }
- },
- "entry_point": "generation/seed_all.py"
+ }
 }

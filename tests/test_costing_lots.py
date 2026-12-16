@@ -36,7 +36,7 @@ def _world(sales=None, outs=None):
     demand = {s: {w: 1 for w in WEEKS} for s in PRODUCTS}
     runs, lots, balances, snaps, issues = sc.simulate(PRODUCTS, demand, sales, outs or {}, ["b"])
     sold = {s: sum(x["units"] for x in v) for s, v in sales.items()}
-    prices = sc.bill_prices(PRODUCTS, sold)
+    prices = sc.bill_prices(PRODUCTS, sold, [0.98, 1.01, 1.02])   # contract: not a registry value -- the lots test the bill, not the path
     return dict(sales=sales, runs=runs, lots=lots, balances=balances, snaps=snaps, issues=issues, sold=sold,
                 prices=prices, cogs=sc.cogs_by_month(issues, lots, runs, prices))
 
