@@ -787,3 +787,27 @@ checkout already holds.
 worktree, the local branch and the remote branch by hand.
 
 **Status:** Resolved (workaround).
+
+### 2026-12-16 — `git worktree add` with a relative path nested the run worktree inside another worktree
+
+**Attempted:** `git worktree add cinderhaven-data-platform-u9-run ...` from inside the u9-close worktree.
+
+**Why it didn't work:** The path resolved against the current worktree, so the new worktree sat inside it.
+
+**What we tried instead:** `git worktree move` to `../cinderhaven-data-platform-u9-run`. Give worktree paths as
+`../name` or absolute.
+
+**Status:** Resolved.
+
+### 2026-12-16 — Draw gates registered against centres the estimator could not reach
+
+**Attempted:** Seven cross-seed mean gates (tests/scan_draws.py) centred on the spec's sigmas.
+
+**Why it didn't work:** Two estimators carried known offsets written down at seed 0 (week sigma includes supplier
+outages; door estimator +0.007 on simulated worlds). With 30 seeds the band is +-0.002, so a known offset fails the
+gate. Fixing the estimator after the failure would be post-hoc.
+
+**What we tried instead:** Left the gates red and sent them to the owner. Next time, check an estimator on
+simulated worlds against the band it will face, not against the centre, before registering it.
+
+**Status:** Open (owner ruling).
