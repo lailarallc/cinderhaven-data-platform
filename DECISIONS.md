@@ -1819,8 +1819,22 @@ The owner's other rulings in this commit:
 - **Constants.** DISTRIBUTORS keys to A3.05; terms are DISTRIBUTOR_TERMS_DAYS, A9.11's net 30 (DPI's 21 retires).
   TRADE_SPEND_PCT retires: trade reads A11.29's signed card (`trade_rate`), no trade on DTC. ARCHETYPE_VELOCITY_MULT
   becomes ARCHETYPE_VELOCITY_ORDER. FREIGHT_BASE_RATE_PER_CWT and the two deletion guards are exempt
-  (tests/test_costing_freight.py proves the rate cancels). Open: ARCHETYPE_DISTRIBUTION (owner's ruling on the
-  archetype stories), the NMFC classes and the went-dark window (rows for signature).
+  (tests/test_costing_freight.py proves the rate cancels).
+- **Carry shares, a ruling reversed.** The owner first ruled ARCHETYPE_DISTRIBUTION derived from A10.16's velocity
+  draw. Built, it put 33.9% of carry weight on the three hidden gems (2.5% before) and 1.0% on the wide-dead (11.7%):
+  the narrowly carried fast seller in nearly every store, the widely carried slow seller off the shelves. The owner
+  withdrew it (2026-12-16): breadth and velocity are separate facts about a size, and the gap between them is what
+  defines the archetypes. The shares stay; the code holds the midpoints it read (star 0.575, hidden gem 0.10,
+  wide-dead 0.475, question 0.12, at-risk and fading 0.325, moderate 0.275), owed to a Tier B row (estimated, no
+  source) that says they pick sizes for every banner's assortment, not only the independents'. No world moves.
+  **Do not** derive how widely a size is carried from how fast it sells.
+- **Freight classes (A5.39, signed 2026-12-16).** NMFC_BREAKS follow NMFTA's Freight Classification Development
+  Council density guidelines (2021 edition, read from NMFTA's PDF), all 18 breaks. From 13.5 lb/cuft down the code
+  sat one class high (13.5 gave 85, not 77.5; 6 gave 175, not 150) and stopped at 6, with a flat 250 below:
+  NMFC_FLOOR_CLASS retires (under the cited scale 250 is 3-4 lb/cuft only). Default 175 for missing dimensions stays,
+  Tier B, a story choice. Docket 2025-1's scale (2025-07-19) is noted, not modelled. Moves each SKU's freight shape;
+  total freight is rescaled to the landed anchor.
+- **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
 
 ## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30
 

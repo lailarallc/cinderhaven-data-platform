@@ -749,14 +749,17 @@ def _archetypes():
 
 SKU_ARCHETYPES = _archetypes()
 
+# Each archetype's carry share: the midpoint door-share weight that picks sizes for every banner's assortment and each
+# independent's (owner, 2026-12-16: breadth and velocity are separate facts about a size, so breadth has its own
+# figure; the ranges it was the midpoint of were never read). Owed to its Tier B row, estimated, no source.
 ARCHETYPE_DISTRIBUTION = {
-    "star":       (0.50, 0.65),
-    "hidden_gem": (0.05, 0.15),
-    "wide_dead":  (0.40, 0.55),
-    "question":   (0.06, 0.18),
-    "at_risk":    (0.25, 0.40),
-    "fading":     (0.25, 0.40),
-    "moderate":   (0.20, 0.35),
+    "star":       0.575,
+    "hidden_gem": 0.10,
+    "wide_dead":  0.475,
+    "question":   0.12,
+    "at_risk":    0.325,
+    "fading":     0.325,
+    "moderate":   0.275,
 }
 
 # The archetypes slowest to fastest: the order A10.16's catalogue draws are handed out in (seed_scan_data). Only the
@@ -776,7 +779,7 @@ def _banner_assortments():
     import realism_bundle  # deferred, as in _build_catalogue
     auth = realism_bundle.load().constant("group10_floors", "AUTH_ALL")
     rng = init_rng(ASSORTMENT_SEED)
-    weight = {p["sku"]: sum(ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]]) / 2 for p in ALL_SKUS}
+    weight = {p["sku"]: ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]] for p in ALL_SKUS}
     out = {}
     for b, (rid, _c, _f, _fp) in STORE_BANNERS.items():
         if rid is None:
@@ -1199,7 +1202,6 @@ COVERAGE_KEYS = {
     "seed_costing.SHELF_LIFE_MONTHS": {"key": "A2.12"},   # U9 close-out, 2026-12-15
     "seed_costing.NMFC_BREAKS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
     "seed_costing.NMFC_DEFAULT_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
-    "seed_costing.NMFC_FLOOR_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
     "seed_costing.FREIGHT_BASE_RATE_PER_CWT": {"exempt": "freight's shape only: rescaled to the landed anchor, it cancels "
                                                          "(owner, 2026-12-16; tests/test_costing_freight.py)"},
 

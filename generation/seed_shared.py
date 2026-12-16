@@ -280,7 +280,7 @@ def seed_distribution_log(cur, rng, stores):
     so the door's mean live share of its first year is the ramp. No deauthorization: delists are U10's (R3, R4)."""
     import realism_bundle
     ramp = realism_bundle.load().constant("group10_floors", "A708_RAMP")
-    weight = {p["sku"]: sum(ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]]) / 2 for p in ALL_SKUS}
+    weight = {p["sku"]: ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]] for p in ALL_SKUS}
     cols = ["sku", "store_id", "authorized_date", "deauthorized_date"]
     rows = []
     by_entry = {}

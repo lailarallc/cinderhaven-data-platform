@@ -52,14 +52,15 @@ SHELF_LIFE_MONTHS = {
     "Snack Bites": 9,
 }
 
-# NMFC density breaks (lb/cuft) -> freight class. Standard 18-class scale.
+# A5.39: NMFTA's Freight Classification Development Council density guidelines (2021 edition, in force to 2025-07-18;
+# Docket 2025-1's scale of 2025-07-19 is noted, not modelled): (minimum average density, lb/cuft) -> class, all 18.
+# Until 2026-12-16 the breaks from 13.5 down sat one class high and stopped at 6, with a flat 250 below (retired).
 NMFC_BREAKS = [
-    (50.0, 50), (35.0, 55), (30.0, 60), (22.5, 65), (15.0, 70),
-    (13.5, 85), (12.0, 92.5), (10.5, 100), (9.0, 110), (8.0, 125),
-    (7.0, 150), (6.0, 175),
+    (50.0, 50), (35.0, 55), (30.0, 60), (22.5, 65), (15.0, 70), (13.5, 77.5),
+    (12.0, 85), (10.5, 92.5), (9.0, 100), (8.0, 110), (7.0, 125), (6.0, 150),
+    (5.0, 175), (4.0, 200), (3.0, 250), (2.0, 300), (1.0, 400), (0.0, 500),
 ]
-NMFC_DEFAULT_CLASS = 175      # fallback when case dimensions are missing
-NMFC_FLOOR_CLASS = 250
+NMFC_DEFAULT_CLASS = 175      # A5.39, Tier B story choice: a case with missing dimensions, the bad-data penalty
 FREIGHT_BASE_RATE_PER_CWT = 18.00   # scaled to the anchor; shape only
 
 # Supplier payment terms: the co-packers' are A9.11's, read through the bundle (U15). No row registers the
@@ -118,10 +119,7 @@ def add_months(d: date, n: int) -> date:
 def freight_class_for(density):
     if density is None:
         return NMFC_DEFAULT_CLASS, False
-    for lo, cls in NMFC_BREAKS:
-        if density >= lo:
-            return cls, True
-    return NMFC_FLOOR_CLASS, True
+    return next(cls for lo, cls in NMFC_BREAKS if density >= lo), True   # A5.39's last break is "less than 1"
 
 
 # ── Load ────────────────────────────────────────────────────────────
