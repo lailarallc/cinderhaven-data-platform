@@ -1,5 +1,5 @@
 {
- "recorded_at": "U9 owner's rulings 2026-12-10: costing as three checks, lot cost on runs, materials invoices from the daily ledger; AP room in goods",
+ "recorded_at": "seed 0 at ab909b7 (DECISIONS 2026-12-16: cost on A9.16's index, A5.39's freight classes)",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "6dcef403d9b8e9b6a3c26d819e9013db",
+ "hash": "b361656f254edc931aa69e54706c170a",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "9ab635e15cba4116da2359d81b4fadab"
+   "hash": "c5e8cd49639c31e1ec778465528db1bc"
   },
   "costing.fct_production_runs": {
-   "rows": 641,
-   "hash": "833290cda1a5673d154f8626c0d185c0"
+   "rows": 655,
+   "hash": "b3cc88003075a98016b15b2a5361cedf"
   },
   "costing.dim_inventory_lots": {
-   "rows": 600,
-   "hash": "1f18c939deb37c3be4a1c7fe751d3225"
+   "rows": 613,
+   "hash": "7fbbe945d71486949a54d93cf216e840"
   },
   "costing.fct_lot_balances": {
-   "rows": 5973,
-   "hash": "87b706169fd0b79a249ee1ed4e1b1d74"
+   "rows": 5957,
+   "hash": "305d586d376952e5cfd60c69d95ed5cf"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "025df094cd36106f78849b934a6bc94e"
+   "hash": "8a0b7d32019c30673bafb0075e308537"
   },
   "costing.fct_lot_shipments": {
    "rows": 271350,
-   "hash": "c33af5bad91b18c1e48180f3f73ca1e9"
+   "hash": "ee99d6fd22ce0ba35234f079e47ecf47"
   }
  }
 }

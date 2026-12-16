@@ -58,8 +58,9 @@ SHELF_LIFE_MONTHS = {
 NMFC_BREAKS = [
     (50.0, 50), (35.0, 55), (30.0, 60), (22.5, 65), (15.0, 70), (13.5, 77.5),
     (12.0, 85), (10.5, 92.5), (9.0, 100), (8.0, 110), (7.0, 125), (6.0, 150),
-    (5.0, 175), (4.0, 200), (3.0, 250), (2.0, 300), (1.0, 400), (0.0, 500),
+    (5.0, 175), (4.0, 200), (3.0, 250), (2.0, 300), (1.0, 400),
 ]
+NMFC_UNDER_ONE_CLASS = 500    # A5.39's last row: less than 1 lb/cuft
 NMFC_DEFAULT_CLASS = 175      # A5.39, Tier B story choice: a case with missing dimensions, the bad-data penalty
 FREIGHT_BASE_RATE_PER_CWT = 18.00   # scaled to the anchor; shape only
 
@@ -119,7 +120,7 @@ def add_months(d: date, n: int) -> date:
 def freight_class_for(density):
     if density is None:
         return NMFC_DEFAULT_CLASS, False
-    return next(cls for lo, cls in NMFC_BREAKS if density >= lo), True   # A5.39's last break is "less than 1"
+    return next((cls for lo, cls in NMFC_BREAKS if density >= lo), NMFC_UNDER_ONE_CLASS), True
 
 
 # ── Load ────────────────────────────────────────────────────────────

@@ -4818,6 +4818,44 @@
     input that is registered rather than implied. Roster: Walmart, Kroger, Whole Foods, Regional at start; Sprouts
     joins y2; Costco y3.'
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#the-base-population-a502-a532-a537-a538
+- anchor_id: A5.39
+  tier: B
+  drives:
+  - A5.24
+  - N18
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: count
+  denominator: freight class by a case's average density in lb per cubic foot
+  value: 'NMFC FREIGHT CLASS BY DENSITY (owner, 2026-12-16): the Freight Classification Development Council''s density
+    guidelines, 2021 edition (NMFTA), in force from before the window to 2025-07-18. Minimum average density -> class,
+    all 18 breaks: 50 -> 50; 35 -> 55; 30 -> 60; 22.5 -> 65; 15 -> 70; 13.5 -> 77.5; 12 -> 85; 10.5 -> 92.5; 9 -> 100;
+    8 -> 110; 7 -> 125; 6 -> 150; 5 -> 175; 4 -> 200; 3 -> 250; 2 -> 300; 1 -> 400; less than 1 -> 500. Every break
+    read from NMFTA''s published table. DOCKET 2025-1''s scale, effective 2025-07-19, is NOTED, NOT MODELLED: the
+    last five and a half months of the window keep the 2021 breaks. DEFAULT CLASS 175 for a case with missing
+    dimensions, a STORY CHOICE, Tier B: the penalty bad master data pays. No floor: a flat class below the lowest
+    break would contradict the cited scale. A5.24 sets total freight; this row sets each SKU''s share of it.'
+  history: 'Before 2026-12-16 the generator''s breaks sat one class high from 13.5 down (13.5 -> 85, 6 -> 175) and
+    stopped at 6, with a flat 250 below. Corrected to the source when this row was registered.'
+  source_url: https://nmfta.org/wp-content/media/2022/11/FCDC-Density-Guidelines.pdf
+  source_date: '2021-08-16'
+  figure: NMFTA Freight Classification Development Council density guidelines, 18 classes 50-500
+  measured: The published table, read 2026-12-16. The 2025 scale was read only in a carrier's reproduction (Old Dominion, 13 tiers) and is not modelled.
+  depends_on:
+  - A5.24
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: trade-association
+  evidence_class: published-benchmark
+  verified_by: null
+  owner_signed: '2026-12-16'
+  signed_figures: 47:ff2bea1532a8
+  signed_value: '2026-12-16|2021|18|50|50|35|55|30|60|22.5|65|15|70|13.5|77.5|12|85|10.5|92.5|9|100|8|110|7|125|6|150|5|175|4|200|3|250|2|300|1|400|1|500|2025|1|2021|175'
+  signed_rest: 5:4098c432dbd3
+  decision_ref: DECISIONS.md#u9-closeout
+  rationale: A SKU's freight share follows its density class; the classes are a published scale, so the row cites it rather than choosing them.
+  sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a539-freight-class-by-density-tier-b-u9
 - anchor_id: A6.01
   tier: B
   drives:
@@ -7232,6 +7270,67 @@
   plausibility_anchor: A7.14 x A7.15
   rationale: 'Door Math reads the run of gap-free quarters; at the planted episode count a quiet quarter would mean the episodes were not planted.'
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#availability-a714-a715
+- anchor_id: A7.34
+  tier: B
+  drives:
+  - osa
+  - scoring-harness
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: count
+  denominator: weeks a went-dark door-SKU pair has had no scans by the window's last week
+  value: 'WENT-DARK WINDOW (owner, 2026-12-16): an A7.15 went-dark pair''s last scan falls 6 to 40 weeks before the
+    window ends. Under 6 weeks a dark pair is not yet distinguishable from a slow one; past 40 it has been dark most of
+    the last year and reads as a delisting. Judgment, no source.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A7.15
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: owner-judgment
+  verified_by: null
+  owner_signed: '2026-12-16'
+  signed_figures: 4:e2da0ba1b393
+  signed_value: '2026-12-16|6|40|6|40'
+  signed_rest: 0:e3b0c44298fc
+  decision_ref: DECISIONS.md#u9-closeout
+  rationale: Sets how stale A7.15's went-dark voids look to the void finder.
+  sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#a734-the-went-dark-window-tier-b-u9
+- anchor_id: A7.35
+  tier: B
+  drives:
+  - R5
+  - A7.26
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: ratio
+  denominator: an archetype's weight in the draw that picks the sizes a banner or an independent door carries
+  value: 'CARRY SHARE BY ARCHETYPE (owner, 2026-12-16), estimated, no source: star 0.575 (6 sizes); hidden gem 0.10
+    (3); wide-dead 0.475 (3); question 0.12 (5); at-risk 0.325 (4); fading 0.325 (3); moderate 0.275 (15). The weights
+    pick the sizes for EVERY banner''s assortment and every independent''s, not only the independents''. Breadth is
+    its own fact about a size, separate from A10.16''s velocity: deriving one from the other inverts hidden-gem and
+    wide-dead, so it is registered, not derived.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A7.26
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: owner-judgment
+  verified_by: null
+  owner_signed: null
+  decision_ref: DECISIONS.md#u9-closeout
+  rationale: The archetypes are defined by the gap between breadth and velocity; breadth needs a figure of its own.
+  sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#a735-carry-share-by-archetype-tier-b-u9
 - anchor_id: A8.01
   tier: D
   drives:

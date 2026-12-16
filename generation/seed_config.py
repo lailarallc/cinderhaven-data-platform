@@ -751,7 +751,7 @@ SKU_ARCHETYPES = _archetypes()
 
 # Each archetype's carry share: the midpoint door-share weight that picks sizes for every banner's assortment and each
 # independent's (owner, 2026-12-16: breadth and velocity are separate facts about a size, so breadth has its own
-# figure; the ranges it was the midpoint of were never read). Owed to its Tier B row, estimated, no source.
+# figure; the ranges it was the midpoint of were never read). A7.35, Tier B, estimated, no source.
 ARCHETYPE_DISTRIBUTION = {
     "star":       0.575,
     "hidden_gem": 0.10,
@@ -1190,18 +1190,19 @@ COVERAGE_KEYS = {
     "seed_costing.STOCKOUT_ALPHA": {"exempt": "a family-wise test size, a convention (seed_runs' 17(a)), not a figure"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
     "seed_retailer.A612_PRICING_AT_ORDER": {"key": "A6.12"},
-    "seed_config.ARCHETYPE_DISTRIBUTION": {"owed": "U9", "why": "the velocity driver's SKU archetypes"},
+    "seed_config.ARCHETYPE_DISTRIBUTION": {"key": "A7.35"},
     "seed_void_patterns.A714_VOID_RATE": {"key": "A7.14"},
     "seed_void_patterns.A715_MIX": {"key": "A7.15"},
-    "seed_void_patterns.WENT_DARK_MIN_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
-    "seed_void_patterns.WENT_DARK_MAX_WEEKS": {"owed": "U9", "why": "voidfinder re-planted on the new catalogue"},
+    "seed_void_patterns.WENT_DARK_MIN_WEEKS": {"key": "A7.34"},
+    "seed_void_patterns.WENT_DARK_MAX_WEEKS": {"key": "A7.34"},
     "seed_void_patterns.MAX_RETAILER_REVENUE_DELETION": {"exempt": "a guard: it stops a run, it shapes nothing "
                                                               "(owner, 2026-12-16)"},
     "seed_void_patterns.WENT_DARK_REVENUE_BUDGET": {"exempt": "a guard's softer budget for the went-dark pick "
                                                          "(owner, 2026-12-16)"},
     "seed_costing.SHELF_LIFE_MONTHS": {"key": "A2.12"},   # U9 close-out, 2026-12-15
-    "seed_costing.NMFC_BREAKS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
-    "seed_costing.NMFC_DEFAULT_CLASS": {"owed": "U9", "why": "freight class from the new catalogue's case dimensions"},
+    "seed_costing.NMFC_BREAKS": {"key": "A5.39"},
+    "seed_costing.NMFC_DEFAULT_CLASS": {"key": "A5.39"},
+    "seed_costing.NMFC_UNDER_ONE_CLASS": {"key": "A5.39"},
     "seed_costing.FREIGHT_BASE_RATE_PER_CWT": {"exempt": "freight's shape only: rescaled to the landed anchor, it cancels "
                                                          "(owner, 2026-12-16; tests/test_costing_freight.py)"},
 
