@@ -307,3 +307,15 @@ def test_the_prune_never_touches_a_volume_or_a_container():
     assert cmds == [list(c) for c in seed_runs.PRUNE]
     flat = " ".join(" ".join(c) for c in cmds)
     assert "volume" not in flat and "container" not in flat and "system" not in flat and "--volumes" not in flat
+
+
+# ── Harness tuning ──────────────────────────────────────────────────
+
+def test_durability_is_off_on_every_harness_database_and_never_on_the_postgres_service():
+    import yaml
+    services = yaml.safe_load((seed_runs.ROOT / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
+    harness_dbs = [n for n in services if n.startswith("harness-db")]
+    assert len(harness_dbs) == seed_runs.MAX_LANES
+    for n in harness_dbs:
+        assert "fsync=off" in str(services[n].get("command")), n
+    assert "fsync" not in str(services["postgres"].get("command", ""))
