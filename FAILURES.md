@@ -811,3 +811,25 @@ gate. Fixing the estimator after the failure would be post-hoc.
 simulated worlds against the band it will face, not against the centre, before registering it.
 
 **Status:** Open (owner ruling).
+
+### 2026-12-17 — An environment dump printed a production database password into a session transcript
+
+**Attempted:** While querying the harness database, a bash command included `export -n`, which with no arguments
+prints every exported variable. The output held the user-level `POSTGRES_PASSWORD`, the `postgres` superuser's on
+the production Fly database (cinderhaven-db), and the session's messaging token. It went into the tool output and
+the session transcript on disk; nothing was committed or sent elsewhere.
+
+**Why it didn't work:** The password is set in the user's environment, so every session and shell starts holding
+it, and any command that lists the environment shows it.
+
+**What we tried instead:** Reported it to the owner, who removes it from the user environment and decides when to
+rotate it. Rule, for every session and every shell: never run a command that prints the environment or a part of it
+not named by one variable known to be harmless -- `env`, `printenv`, `set`, `export` or `export -p`/`-n` with no
+name, `declare -x`/`-p`, `compgen -e` with values, PowerShell `Get-ChildItem env:`/`dir env:`/`gci env:`,
+`[Environment]::GetEnvironmentVariables()`, `Get-Item env:*`, Python `print(os.environ)`/`dict(os.environ)`,
+`docker inspect` and `docker compose config` (both render the environment), and `flyctl ssh console -C env`. To
+test whether a variable is set, print its presence and length, never its value. A session that finds a production
+credential in its environment reports it and does not use it; DB commands run under `env -u DATABASE_URL -u
+POSTGRES_PASSWORD -u PGPASSWORD`.
+
+**Status:** Open until the owner removes the variable (owner, 2026-12-17).

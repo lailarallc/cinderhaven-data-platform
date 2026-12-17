@@ -1184,3 +1184,52 @@ def test_seed_costing_moves_nothing_but_due_and_paid_dates(db):
             cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "
                                 "FROM costing.{} t").format(sql.Identifier(t)))
             assert cur.fetchone() == (world[f"costing.{t}"]["rows"], world[f"costing.{t}"]["hash"]), t
+
+
+# ---------------------------------------------------------------- A4.14 on the built world (owner, 2026-12-17): A11.29's
+# card reconciles to A4.14's 14% of all gross exactly on A5.38's registered mix (U9 close-out, in Fractions). On the
+# built world the share also needs the mix: at U9 direct-to-consumer is 0.7% of all gross against A8.01's 10%
+# (own-site volume U10, Amazon U13), so wholesale trade reads 14.7%. Red until U10, the later of the two.
+TRADE_SHARE_SQL = """
+    WITH trade AS (
+        SELECT sum(trade_allowance) t FROM (
+            SELECT received_date, trade_allowance FROM raw.retailer_remittances
+            UNION ALL SELECT received_date, trade_allowance FROM raw.distributor_remittances) r
+        WHERE received_date BETWEEN DATE '2023-01-01' AND DATE '2025-12-31'),
+    gross AS (
+        SELECT sum(v) g, sum(v) FILTER (WHERE dtc) d FROM (
+            SELECT po_date d8, total_value v, false dtc FROM raw.retailer_orders
+            UNION ALL SELECT po_date, total_value, false FROM raw.distributor_orders
+            UNION ALL SELECT po_date, total_value, false FROM raw.small_account_orders
+            UNION ALL SELECT created_at::date, total, true FROM raw.shopify_orders
+            UNION ALL SELECT order_date, total_value, true FROM raw.amazon_orders) o
+        WHERE d8 BETWEEN DATE '2023-01-01' AND DATE '2025-12-31')
+    SELECT t, g, coalesce(d, 0) FROM trade, gross"""
+#: Disclosed, not tuned: one world's half-width around A4.14 until the 30-seed run records this statistic and 17(a)'s
+#: family-wise width replaces it (a cross-seed gate joins tests/seed_runs.py with U10, when it can pass: a red gate
+#: added now would widen every other gate's z; platform DECISIONS 2026-12-17).
+TRADE_SHARE_HALF_WIDTH = 0.0025  # contract: not a registry value -- a disclosed sanity width, a quarter point
+
+
+def trade_share_problem(bundle, trade: float, gross: float, dtc: float) -> str | None:
+    """None when trade / all gross sits within the half-width of A4.14's rate; else the failure, with the DTC share
+    beside A8.01's, the mix the card was sized on."""
+    want = float(bundle.constant("group9_ledger", "TRADE"))
+    got = trade / gross
+    if abs(got - want) <= TRADE_SHARE_HALF_WIDTH:
+        return None
+    return (f"trade is {100 * got:.2f}% of all gross against A4.14's {100 * want:.0f}%; direct-to-consumer is "
+            f"{100 * dtc / gross:.1f}% of all gross against A8.01's {100 * float(bundle.constant('group9_ledger', 'S_DTC')):.0f}%")
+
+
+def test_trade_off_a4_14_by_more_than_the_width_fails(bundle):
+    assert trade_share_problem(bundle, 14.0, 100.0, 10.0) is None   # contract: not a registry value -- on A4.14
+    assert trade_share_problem(bundle, 14.737, 100.0, 0.7) is not None  # contract: not a registry value -- U9's seed 0
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_trade_is_a4_14s_share_of_all_gross_on_the_built_world(db, bundle):
+    trade, gross, dtc = (float(x) for x in _grouped(db, TRADE_SHARE_SQL)[0])
+    problem = trade_share_problem(bundle, trade, gross, dtc)
+    assert problem is None, problem

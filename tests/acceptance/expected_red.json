@@ -154,6 +154,11 @@
   "unit": "U13",
   "why": "U13 writes the small accounts"
  },
+ "tests/acceptance/test_generator_parity.py::test_trade_is_a4_14s_share_of_all_gross_on_the_built_world": {
+  "shows": "of all gross against A4.14's 14%; direct-to-consumer is",
+  "unit": "U10",
+  "why": "direct-to-consumer is 0.7% of all gross against A8.01's 10%: own-site volume is U10's, Amazon U13's; U10 is the later"
+ },
  "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder": {
   "shows": "off A1.01's ladder through A5.38's shares, by account and year:",
   "unit": "U13",

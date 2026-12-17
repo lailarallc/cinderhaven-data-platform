@@ -1836,6 +1836,33 @@ The owner's other rulings in this commit:
   total freight is rescaled to the landed anchor.
 - **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
 
+## 2026-12-17 — U9 closes: the 30 seeds pass, trade's built-world share goes red to U10, inline numbers held to a list
+
+- **Owner rulings (2026-12-17):** A7.35 signed as written. The trade gap routes to U10 (own-site DTC volume to
+  A8.01's 10%) and U13 (Amazon); its acceptance test is written now and listed red under U10, the later of the two.
+  Also to U10: distributor payment dates read A9.11's days instead of `seed_distributor`'s inline 28-60 draw, and no
+  production run below A5.29's run floor (seed 3 wrote a one-unit run). The coverage gate scans inline numbers.
+- **The 30 seeds at b3dd4cb (tree = main 0779133):** every draw gate passes (sigma_week 0.2999, sigma_door 0.5498,
+  A7.03 velocity 4.017/3.695/2.964, account 0.706, velocity spread 0.921). One acceptance test failed at seed 3 only:
+  the cost-path arm's 0.05% spread met a one-unit lot billed to the cent ($2.83 for $2.8324). The arm was fixed to
+  allow a cent a lot (PR #15); the price path was right.
+- **Trade on the built world (seed 0):** A11.29's card is exactly 14% of all gross on A5.38's registered mix. Built,
+  it reads 14.74% in the window: direct-to-consumer is 0.7% of all gross against A8.01's 10% (Shopify about $0.23M a
+  year, Amazon unbuilt). Small accounts are not the cause: their sales and trade are both absent, at the rate every
+  other non-Kroger account carries.
+- **Call (mine, for review):** `test_trade_is_a4_14s_share_of_all_gross_on_the_built_world` judges one world with a
+  disclosed half-width of a quarter point around A4.14, not 17(a)'s cross-seed width. The cross-seed gate joins
+  `tests/seed_runs.py` with U10, when it can pass: a red mean gate added now would join 17(a)'s family and widen
+  every other gate's z (k 13 to 14). Reversible.
+- **Inline numbers:** the coverage gate's new arm holds every int or float written inline in `generation/seed_*.py`
+  (outside module-level constants, subscripts, 0 and 1) to `generation/inline_literals.json`, keyed by enclosing
+  def and value. A new or extra one blocks; so does a list entry the code no longer has. 577 at creation;
+  `INLINE_CEILING` in tests/test_anchor_coverage.py holds the total from rising.
+- **Do not** add an entry to `generation/inline_literals.json` or raise `INLINE_CEILING` to pass the gate. A new
+  number in any seeder (`seed_all`, `seed_config`, `seed_copack`, `seed_costing`, `seed_distributor`, `seed_dtc`,
+  `seed_product_master_history`, `seed_retailer`, `seed_scan_data`, `seed_shared`, `seed_void_patterns`) becomes a
+  module constant and a COVERAGE_KEYS entry: keyed, exempt or owed.
+
 ## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30
 
 - **30 of 30 seeds built** at c123865; deterministic, distinct, seed 0 = baseline. Costing integrity passes at every
