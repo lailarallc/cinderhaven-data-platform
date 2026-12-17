@@ -19,6 +19,30 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-17 — Seed runs restore cached worlds; the determinism repeat always rebuilds (session call, for owner review)
+- **Why:** Owner, 2026-12-17: make seed runs cheaper with no check dropped. A seed's world is a function of its run
+  seed and the committed world inputs, so a dump keyed on them restores the same world; each restore proves itself
+  (dump SHA-256, every table's row count, sql/world_hashes.sql). The repeat is a fresh build so the determinism
+  verdict still compares two real builds. Rejected: Postgres template databases (2 GB each uncompressed, and a lane
+  cannot read another server's template); restoring without the proof.
+- **Scope:** tests/seed_runs.py, tests/world_cache.py; WORLD_INPUTS excludes tests, measures and gates.
+- **Do not:** serve the repeat from the cache; add a file the build reads without adding it to WORLD_INPUTS.
+
+### 2026-12-17 — An acceptance test is seed-independent only if it passed with and without a database (session call, for owner review)
+- **Why:** A test that reads the world cannot pass where there is none; one whose module reads the run seed, or that
+  is expected-red, stays per seed. Listed tests run at seed 0 only, and there with no database reachable, so one that
+  starts reading the world fails instead of passing on it. 422 of 515 at e40218b.
+- **Scope:** tests/acceptance/seed_independent.json, tests/classify_seed_dependence.py; a new test is seed-dependent
+  until the classifier is rerun.
+- **Do not:** hand-add a test to the list.
+
+### 2026-12-17 — Harness databases run without durability (session call, for owner review)
+- **Why:** They are rebuilt from nothing at every seed; fsync, full page writes and commit waits buy nothing there.
+  Seed 0 rebuild 288 s -> 225 s, world identical. Scan data loads bare then gets its constraints (513 s -> 26 s of
+  server time), world identical.
+- **Scope:** docker-compose.yml harness-db services only; a test fails if the `postgres` service gets the tuning.
+- **Do not:** apply these settings to anything that holds data not rebuilt each run.
+
 ### 2026-07-02 — Stop guessing at cinderhaven-db's flypgadmin credential; rebuild or escalate instead
 - **Why:** Two independent, researched theories for how the `pg`
   health-check role (`flypgadmin`) gets its password set on boot
