@@ -9,6 +9,28 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-17 11:00
+
+**Started from:** U9 open on the owner's batch of 2026-12-16 (cost, slips, red draw gates, twelve constants).
+
+**Did:** Rulings built and merged: PR #14 (cost on A9.16 x A9.17, 24 arms to U10, constants keyed, outage-free week
+sigma and bias-corrected door sigma registered before the rerun, NMFC breaks on A5.39's 2021 table, carry midpoints
+kept); 30-seed run at b3dd4cb: every draw gate PASS, deterministic, seed 0 = baseline; one acceptance miss at seed 3
+(a one-unit lot billed to the cent) fixed in the arm (PR #15). PR #16: A4.14's built-world trade test, red under U10
+(trade 14.74% of all gross because DTC is 0.7% against A8.01's 10%); the coverage gate's inline-number arm (577,
+shrink-only); FAILURES (environment dump printed a production password). Spec #19-#21: A5.39, A7.34, A7.35 signed;
+U9 DONE; U10 / U13 / U12 carry "From U9". Vendored spec dbeb141.
+
+**State:** Main green: fast tier, coverage gate CLEAN; expected-red 44 (the new trade test under U10). Archive:
+seed-run-archive/2026-12-17-u9-rulings-b3dd4cb. The user environment still holds POSTGRES_PASSWORD (the
+production `postgres` superuser's); the owner removes it and decides rotation. Run worktrees
+`-u9-run2` / `-u9-run2-lane2` still exist (archived; safe to remove).
+
+**Next:** U13 (company-character block). Before any DB command: `env -u DATABASE_URL -u POSTGRES_PASSWORD -u
+PGPASSWORD`, never print the environment (FAILURES 2026-12-17).
+
+---
+
 ## 2026-12-16 18:30
 
 **Started from:** U9 open with two register rows, 86 owed arms and 18 owed constants; the owner ruled "build U9's close-out; do not re-route" (2026-12-15).
