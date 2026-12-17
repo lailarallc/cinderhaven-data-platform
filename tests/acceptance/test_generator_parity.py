@@ -1013,15 +1013,34 @@ def test_a_bill_off_a9_16s_index_fails_the_cost_path_arm(bundle):
     assert cost_path_problems(bundle, {**good, ("S", 0): good[("S", 0)] * 1.002}) != []
 
 
+def run_prices(runs) -> tuple[dict, list[str]]:
+    """runs: (sku, window year index, lot_cost, units). A lot is billed to the cent, so a run's cost a unit is its
+    price only to within a cent over its units: a one-unit run of a $2.8324 bill reads $2.83 (run seed 3, 2026-12-17).
+    Returns ({(sku, year): the price, read from the year's largest run}, every run off that price by more than a cent
+    and 0.05% of its lot)."""
+    price = {}
+    for s, t, cost, units in sorted(runs, key=lambda r: r[3]):
+        price[s, t] = float(cost) / units   # the largest run last: the price the cent blurs least
+    tol = lambda lot: 0.01 + 0.0005 * lot   # noqa: E731  # contract: not a registry value -- a cent, and the bill's rounding
+    off = [f"{s} y{t + 1}: {units} units billed {cost}, not {price[s, t]:.4f} a unit" for s, t, cost, units in runs
+           if abs(float(cost) - price[s, t] * units) > tol(price[s, t] * units)]
+    return price, off
+
+
+def test_a_one_unit_run_rounded_to_the_cent_passes_and_a_run_off_price_fails():
+    runs = [("S", 1, Decimal("265936.87"), 93891), ("S", 1, Decimal("2.83"), 1)]  # contract: not a registry value -- seed 3's CHP-AS-003-L, 2024
+    assert run_prices(runs)[1] == []
+    assert run_prices(runs + [("S", 1, Decimal("10010.00"), 3530)])[1] != []  # contract: not a registry value -- 0.12% over
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_production_runs_are_billed_on_a9_16s_index_and_a9_17s_tariff(db, bundle):
-    rows = _grouped(db, "SELECT sku, least(extract(year FROM completed_date)::int, 2025) - 2023, "
-                        "min(lot_cost / units_produced), max(lot_cost / units_produced) "
-                        "FROM costing.fct_production_runs WHERE units_produced > 0 GROUP BY 1, 2")
-    spread = [f"{s} y{t + 1}: bills {lo} to {hi}" for s, t, lo, hi in rows if float(hi) / float(lo) - 1 > 0.0005]
-    assert spread == [], "a SKU-year billed at more than one price: " + "; ".join(spread[:5])
-    assert cost_path_problems(bundle, {(s, t): float(lo) for s, t, lo, _ in rows}) == []
+    rows = _grouped(db, "SELECT sku, least(extract(year FROM completed_date)::int, 2025) - 2023, lot_cost, "
+                        "units_produced FROM costing.fct_production_runs WHERE units_produced > 0")
+    price, off = run_prices(rows)
+    assert off == [], "a SKU-year billed at more than one price: " + "; ".join(off[:5])
+    assert cost_path_problems(bundle, price) == []
 
 
 # ---------------------------------------------------------------- A11.32's mart side (owner, 2026-12-15): the margin
