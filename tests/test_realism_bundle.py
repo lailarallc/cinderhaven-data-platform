@@ -46,9 +46,6 @@ EXEMPT = re.compile(r"mirror-exempt:\s*(\S.*)?$")
 #: or remove a line; a hit beyond it fails.
 LITERALS_OWED = {
     ("seed_config.py", 1.05): (6, "U10"),
-    ("seed_config.py", 6.49): (3, "U9"),
-    ("seed_config.py", 6.99): (5, "U9"),
-    ("seed_config.py", 8.99): (5, "U9"),
     ("seed_scan_data.py", 1.05): (1, "U10"),
     ("seed_shared.py", 1.05): (1, "U10"),
     ("seed_shared.py", 1.08): (1, "U10"),
