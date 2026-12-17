@@ -832,4 +832,4 @@ test whether a variable is set, print its presence and length, never its value. 
 credential in its environment reports it and does not use it; DB commands run under `env -u DATABASE_URL -u
 POSTGRES_PASSWORD -u PGPASSWORD`.
 
-**Status:** Open until the owner removes the variable (owner, 2026-12-17).
+**Status:** Resolved 2026-12-17: the owner removed `POSTGRES_PASSWORD` from the user environment (checked: not set at User scope). Rotation stays U12's last consumer-login step.
