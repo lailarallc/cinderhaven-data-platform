@@ -1,7 +1,8 @@
 """pytest plugin for the per-seed acceptance run: each test's outcome and nothing else, to $CINDERHAVEN_OUTCOMES.
 
 A failure's text can hold a truth value and the seed run's files are public, so only pass, fail, xfail or skip leaves.
-A seed0 test held back from another seed is written as "seed 0 only", so it is not mistaken for one that did not run.
+A seed0 or seed_independent test held back from another seed is written as "seed 0 only", so it is not mistaken for
+one that did not run.
 """
 from __future__ import annotations
 
@@ -14,7 +15,8 @@ _seen: dict[str, str] = {}
 
 def pytest_deselected(items):
     for item in items:
-        if item.get_closest_marker("seed0") and item.get_closest_marker("acceptance") and not item.get_closest_marker("pages"):
+        held = item.get_closest_marker("seed0") or item.get_closest_marker("seed_independent")
+        if held and item.get_closest_marker("acceptance") and not item.get_closest_marker("pages"):
             _seen[item.nodeid] = "seed 0 only"
 
 

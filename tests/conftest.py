@@ -48,12 +48,27 @@ ACCEPTANCE_DIR = Path(__file__).resolve().parent / "acceptance"
 WORLDS = ("pre_injection", "pre_corruption", "final")
 
 
+#: The acceptance tests proven to read no world (tests/classify_seed_dependence.py): marked seed_independent here.
+SEED_INDEPENDENT = ACCEPTANCE_DIR / "seed_independent.json"
+
+
+def _seed_independent() -> set[str]:
+    import json
+    if not SEED_INDEPENDENT.exists():
+        return set()
+    return set(json.loads(SEED_INDEPENDENT.read_text(encoding="utf-8"))["tests"])
+
+
 def pytest_collection_modifyitems(config, items):
     """U7: every module under tests/acceptance/ carries the `acceptance` marker by directory, so a new suite cannot
-    be left out of `make test-acceptance`. A `world` marker names one of U11's three worlds, or collection fails."""
+    be left out of `make test-acceptance`. A `world` marker names one of U11's three worlds, or collection fails.
+    A test on seed_independent.json carries `seed_independent`; a test not on it is seed-dependent by default."""
+    independent = _seed_independent()
     for item in items:
         if ACCEPTANCE_DIR in Path(str(item.fspath)).resolve().parents:
             item.add_marker(pytest.mark.acceptance)
+        if item.nodeid in independent:
+            item.add_marker(pytest.mark.seed_independent)
         for m in item.iter_markers("world"):
             if len(m.args) != 1 or m.args[0] not in WORLDS:
                 raise pytest.UsageError(f"{item.nodeid}: world marker {m.args!r}; it takes one of {WORLDS}")
