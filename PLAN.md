@@ -5,7 +5,7 @@ session. For session-by-session state, see HANDOFF.md.
 
 ---
 
-## ACTIVE ARC (2026-12-12 restatement) — the realism regen, unit U9
+## ACTIVE ARC (2026-12-12 restatement) — the realism regen, unit U13 next (U9 DONE 2026-12-17)
 
 This repo carries the platform side of the 2026 realism regen. The plan and its
 unit statuses live in the spec repo, cinderhaven-data-realism:
@@ -13,15 +13,12 @@ unit statuses live in the spec repo, cinderhaven-data-realism:
 Done on this side, per that plan's status lines: U3, U4, U2, U15 and U8 (merged
 2026-11-15), U20 and U7 (2026-12-02); U5's registry code is on main under U8.
 
-**Now: U9** (origin-R1 -> origin-R5 -> origin-R2), the first unit of the regen
-window (Phase 3: U9 -> U13 -> U10 -> U11 -> U12). R1 steps 1-3d, R5 part 1, R5
-part 2 and R2 are on main; A7.32 was signed and vendored on main after this branch
-was cut (platform 0e324d0, spec 145dc0e). The
-30-seed run on main finished 2026-12-14 at c123865: every verdict PASS, A7.32
-inside its signed bands (DECISIONS 2026-12-14). U9's close-out landed 2026-12-16 (PR #12): register rows checked, 59 of 86 arms as SQL,
-constants keyed. U9 stays open on the owner's batch: 27 owed arms (A9.16/A3.01 STOP, A10.07/A10.19 review),
-three red draw gates, 12 constants with no row (HANDOFF 2026-12-16). HANDOFF.md holds the
-session-level position.
+**U9: DONE (2026-12-17)** — the spec plan's status reads DONE (spec dbeb141, vendored). The 30 seeds at b3dd4cb
+pass every draw gate; A5.39, A7.34 and A7.35 signed; cost on A9.16's index; DPI on A9.11's net 30; trade on A11.29's
+card. Handed forward to U10 (DTC volume, distributor payment dates, A5.29's run floor, held co-packer slips, A10.07 /
+A10.19's 24 arms), U13 (Amazon, small accounts' order-to-cash) and U12 (PPV, trade, terms re-lock).
+
+**Next: U13** (the company-character block), then U10 -> U11 -> U12. HANDOFF.md holds the session-level position.
 
 The June causal-fulfillment arc that stood here is complete; it is filed under
 Arc history below.

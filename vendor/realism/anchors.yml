@@ -7327,7 +7327,10 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-17'
+  signed_figures: 14:6f2355d55655
+  signed_value: '2026-12-17|0.575|6|0.10|3|0.475|3|0.12|5|0.325|4|0.325|3|0.275|15'
+  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#u9-closeout
   rationale: The archetypes are defined by the gap between breadth and velocity; breadth needs a figure of its own.
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#a735-carry-share-by-archetype-tier-b-u9

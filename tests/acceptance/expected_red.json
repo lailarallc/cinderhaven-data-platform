@@ -195,9 +195,9 @@
   "why": "U11 gives each price violation its ledger key"
  },
  "tests/acceptance/test_price_invariants.py::test_what_the_other_invariants_read_is_named_until_it_lands": {
-  "shows": "awaiting: U9:",
+  "shows": "awaiting: U11: promo retail",
   "unit": "U11",
-  "why": "inputs owed by U9, U10 and U11; U11 lands last"
+  "why": "inputs owed by U10 and U11; U11 lands last (U9's landed 2026-12-17)"
  },
  "tests/acceptance/test_r6_reconciliation.py::test_every_line_of_every_channel_reconciles": {
   "shows": "spec:05's columns not yet in raw",

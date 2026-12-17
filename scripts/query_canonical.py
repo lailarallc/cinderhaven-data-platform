@@ -1,10 +1,11 @@
 """Query every canonical figure from the Postgres replica for Group F validation."""
-import os
+import getpass
 
 import psycopg2
 
-conn = psycopg2.connect(host="localhost", port=5432, dbname="cinderhaven",
-                        user="postgres", password=os.environ["POSTGRES_PASSWORD"])
+# The password is typed at the prompt for this command, never read from a standing variable (owner, 2026-12-17).
+conn = psycopg2.connect(host="localhost", port=5432, dbname="cinderhaven", user="postgres",
+                        password=getpass.getpass("postgres password for this run (not stored): "))
 cur = conn.cursor()
 
 def f(v):

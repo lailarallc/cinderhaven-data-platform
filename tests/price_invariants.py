@@ -15,8 +15,9 @@ Rulings it follows:
   the ledger rows as given.
 - Invariant 7 (spec DECISIONS#u7-start item 12): the cost side is asserted exactly; the retail gap is reported,
   never asserted.
-- Invariant 3 in y1 and y2 (07:75, ruled at U9's start): until it is ruled, the check takes 07:60's reading, so
-  a ceiling breach in any year needs a ledger row. A ruling that scopes the ceiling to y3 narrows `ceiling_years`.
+- Invariant 3 in y1 and y2 (07:75; U9 start ruling 1, 2026-12-02, applied to the world 2026-12-17): A3.06's ceiling
+  binds in y3 only. A margin over it in y1 or y2 is A3.08's recorded finding, not a breach (`CEILING_YEARS`); the
+  floor binds every year. U7's interim reading, every year binding, is retired.
 - Invariant 10 and stale prices (owner, 2026-12-02): a line at a superseded price is the registered mechanism, stale
   price on file after A3.22's increases. Each such line carries its own injection-ledger row with its cause; one row
   never answers two lines, and a row with a blank cause answers none.
@@ -31,6 +32,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,7 @@ class Violation:
 
 
 GROCERY = ("direct",)
+CENT = 0.01 + 1e-9  # contract: not a registry value -- a cent, and float noise
 
 
 def _by_sku_week(rows):
@@ -151,15 +154,18 @@ def inv6(rows, map_price, map_from):
 
 
 def inv7(rows, distributor_margin, natural_list):
-    """The cost side exactly (A3.05): a distributor's price / (1 - its margin) equals the natural list, to the
-    cent. `distributor_margin` maps account -> margin on the sell price; `natural_list` maps SKU -> list."""
+    """The cost side to the cent (A3.05): a distributor's price is the natural list less its margin on the sell
+    price, within a cent. Both prices are rounded to the cent from one exact list, so they can sit up to a cent apart:
+    DPI's $5.27 against $6.42 x 0.82 = $5.2644 (seed 0, 2026-12-17; the largest gap on the world is $0.0074).
+    `distributor_margin` maps account -> margin on the sell price; `natural_list` maps SKU -> list."""
     out = []
     for r in rows:
         if r.kind != "distributor" or r.wholesale is None:
             continue
-        sell = round(r.wholesale / (1 - distributor_margin[r.account]), 2)
-        if sell != round(natural_list[r.sku], 2):
-            out.append(Violation(7, r.sku, r.account, r.week, f"sell {sell} != natural list {natural_list[r.sku]}"))
+        want = natural_list[r.sku] * (1 - distributor_margin[r.account])
+        if abs(r.wholesale - want) > CENT:
+            out.append(Violation(7, r.sku, r.account, r.week, f"price {r.wholesale} != natural list "
+                                                              f"{natural_list[r.sku]} less its margin, {want:.4f}"))
     return out
 
 
@@ -314,8 +320,7 @@ ORDER_PRICES_SQL = ("select l.order_id, l.sku, o.retailer_id, o.po_date, l.unit_
                     "join raw.retailer_orders o on o.order_id = l.order_id")
 #: What the other nine invariants and the ledger match read that U9 and U11 design: each a named failure in the world
 #: run, removed in the commit that gives the check its input.
-OWED = ("U9: the shelf series by banner and week (A3.08), with promo retail and the promoted club wholesale",
-        "U9: A3.06's per-banner bands and A3.05's distributor margins, read from the bundle",
+OWED = ("U11: promo retail and the promoted club wholesale on A3.08's shelf series (invariant 4)",
         "U10/U11: the DTC effective price by SKU and week, after promotion and shipping",
         "U11: N37's small-account landed cost per unit (A3.17), and Amazon's listed price",
         "U10: stale_price_retailer_file, the PO price beside the invoice price, its ledger row and its pricing_error "
@@ -347,3 +352,102 @@ def read_order_prices(conn) -> list[tuple]:
     with conn.cursor() as cur:
         cur.execute(ORDER_PRICES_SQL)
         return [(o, s, r, d, float(p)) for o, s, r, d, p in cur.fetchall()]
+
+
+# ---------------------------------------------------------------- invariants 1, 2, 3 and 7 on the world (U9, owner
+# 2026-12-17). One row a SKU x account x month of the window (2023-2025): prices step on 1 January and costs monthly,
+# so a month carries every change. Retailers' wholesale and everyday shelf come from raw.price_history (A3.04, A3.08),
+# distributors' from their order lines (one price a SKU-year), the cost side from costing.fct_product_costs: COGS is
+# the manufactured cost, landed adds freight-in and overhead (A11.32's landed). A3.06's bands and A3.05's margins are
+# read from the vendored registry rows, never written here.
+VENDOR = Path(__file__).resolve().parent.parent / "vendor" / "realism"   # A3.05 and A3.06 are read here
+WINDOW_MONTHS = ("2023-01-01", "2025-12-01")
+CEILING_YEARS = frozenset({2025})   # y3 (U9 start ruling 1, 2026-12-02)
+RETAIL_PRICES_SQL = "select sku, retailer_id, effective_date, wholesale_price, shelf_price from raw.price_history"
+DIST_PRICES_SQL = ("select o.distributor_id, l.sku, extract(year from o.po_date)::int, min(l.unit_price), "
+                   "max(l.unit_price) from raw.distributor_order_lines l join raw.distributor_orders o using (order_id) "
+                   "group by 1, 2, 3")
+COSTS_SQL = ("select sku, cost_period, manufactured_cost_per_unit, manufactured_cost_per_unit + freight_in_cost_per_unit"
+             " + overhead_per_unit from costing.fct_product_costs where cost_period between %s and %s")
+#: Sizes with no dimensions on file: A5.39's default class, the bad-data freight penalty (invariant 1's known cause).
+MISSING_DIMS_SQL = "select distinct sku from costing.fct_product_costs where not dims_complete"
+#: A3.06's banners by their retailer ids; Costco is the club.
+BANNER = {"Walmart": "RET-WALMART", "Kroger": "RET-KROGER", "Sprouts": "RET-SPROUTS", "Whole Foods": "RET-WHOLEFOODS",
+          "Regional": "RET-REGIONAL", "Costco": "RET-COSTCO"}
+CLUB = "RET-COSTCO"
+NATURAL = "RET-WHOLEFOODS"          # A3.05: the natural list is the direct list a natural retailer pays (A3.04)
+DISTRIBUTOR = {"UNFI": "DIST-UNFI", "KeHE": "DIST-KEHE", "DPI": "DIST-DPI"}
+
+
+def _row_value(rows, anchor: str) -> str:
+    return " ".join(str(next(r for r in rows if r["anchor_id"] == anchor)["value"]).split())
+
+
+def a306_bands(rows) -> dict:
+    """{retailer id: (floor, ceiling)} as shares, parsed from A3.06's row ("Walmart 27-35, ...")."""
+    import re
+    text = _row_value(rows, "A3.06")
+    got = {BANNER[b]: (int(lo) / 100, int(hi) / 100)
+           for b, lo, hi in re.findall(r"(Walmart|Kroger|Sprouts|Whole Foods|Regional|Costco) (\d+)-(\d+)", text)}
+    if set(got) != set(BANNER.values()):
+        raise ValueError(f"A3.06 no longer prints a band for every banner: {sorted(set(BANNER.values()) - set(got))}")
+    return got
+
+
+def a305_margins(rows) -> dict:
+    """{distributor id: margin on the sell price}, parsed from A3.05's row ("UNFI 0.22, KeHE 0.20, DPI 0.18")."""
+    import re
+    got = {DISTRIBUTOR[d]: float(m) for d, m in re.findall(r"(UNFI|KeHE|DPI) (0\.\d+)", _row_value(rows, "A3.05"))}
+    if set(got) != set(DISTRIBUTOR.values()):
+        raise ValueError("A3.05 no longer prints a margin for every distributor")
+    return got
+
+
+def world_prices(conn) -> tuple[list[Price], dict, list[str]]:
+    """(rows, {(sku, year): natural list}, problems): every SKU x account x window month that has a price. A problem is
+    a distributor charging two prices for one SKU in one year, which no row can represent."""
+    with conn.cursor() as cur:
+        cur.execute(RETAIL_PRICES_SQL)
+        retail = defaultdict(list)
+        for sku, acct, eff, whl, shelf in cur.fetchall():
+            retail[sku, acct].append((eff, float(whl), None if shelf is None else float(shelf)))
+        cur.execute(DIST_PRICES_SQL)
+        dist, problems = {}, []
+        for acct, sku, y, lo, hi in cur.fetchall():
+            if lo != hi:
+                problems.append(f"{acct} {sku} {y}: two prices, {lo} and {hi}")
+            dist[sku, acct, y] = float(lo)
+        cur.execute(COSTS_SQL, WINDOW_MONTHS)
+        costs = [(sku, m, float(c), float(ld)) for sku, m, c, ld in cur.fetchall()]
+    for v in retail.values():
+        v.sort()
+    rows, natural = [], {}
+    for sku, month, cogs, landed in costs:
+        for (s, acct), steps in retail.items():
+            if s != sku:
+                continue
+            now = [st for st in steps if st[0] <= month]
+            if not now:
+                continue
+            _, whl, shelf = now[-1]
+            rows.append(Price(sku, acct, "club" if acct == CLUB else "direct", month, cogs, landed, wholesale=whl,
+                              shelf=shelf))
+            if acct == NATURAL:
+                natural[sku, month.year] = whl
+        for acct in DISTRIBUTOR.values():
+            if (sku, acct, month.year) in dist:
+                rows.append(Price(sku, acct, "distributor", month, cogs, landed, wholesale=dist[sku, acct, month.year]))
+    return rows, natural, problems
+
+
+def world_violations(conn, registry_rows) -> tuple[list[Violation], list[str]]:
+    """Invariants 1, 2, 3 and 7 over the world, with any price the rows cannot carry."""
+    rows, natural, problems = world_prices(conn)
+    bands, margins = a306_bands(registry_rows), a305_margins(registry_rows)
+    found = inv1(rows) + inv2(rows) + inv3(rows, bands, CEILING_YEARS)
+    for y in sorted({r.week.year for r in rows}):
+        listed = {s: p for (s, yy), p in natural.items() if yy == y}
+        found += inv7([r for r in rows if r.week.year == y and r.sku in listed], margins, listed)
+        problems += [f"{r.account} {r.sku} {y}: no natural list" for r in rows
+                     if r.week.year == y and r.kind == "distributor" and r.sku not in listed]
+    return found, problems
