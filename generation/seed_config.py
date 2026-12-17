@@ -38,10 +38,9 @@ def init_rng(seed: int = SEED) -> random.Random:
     """Create a seeded RNG for deterministic generation: the stream constant, shifted by the run seed."""
     return random.Random(seed + RUN_SEED * RUN_SEED_STRIDE)
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    f"host=localhost port=5432 dbname=cinderhaven user=postgres password={os.environ.get('POSTGRES_PASSWORD', '')}"
-)
+# The harness passes the whole DSN, credential included (tests/harness.py child_env). No password is read from a
+# standing variable (owner, 2026-12-17); the default names no password.
+DATABASE_URL = os.environ.get("DATABASE_URL", "host=localhost port=5432 dbname=cinderhaven user=postgres")
 # Every importer is a seed script that writes to DATABASE_URL; refuse a fly tunnel to production.
 prod_guard.check(DATABASE_URL)
 

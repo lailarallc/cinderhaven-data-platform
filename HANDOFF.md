@@ -2213,4 +2213,4 @@ technical spec, build estimate, and Cinderhaven integration plan.
 
 **State:** U9 DONE on platform main (6ed4f7c) and spec main (0459144). Fast tier 833 passed; DB tier clean at seed 0 once the dbt target exists; invariant tests pass at seeds 0 and 3.
 
-**Next:** U13 (company-character block). Tracked sibling: `generation/seed_config.py:43` and `generation/seed_costing.py:107` still fall back to POSTGRES_PASSWORD for a localhost:5432 DSN; make them take it per command like the three scripts (owner's rule, 2026-12-17). Worktree `cinderhaven-data-platform-u9-run2` (detached b3dd4cb, run archived) can be removed.
+**Next:** U13 (company-character block). Tracked sibling closed (owner, 2026-12-17): seed_config and seed_costing no longer fall back to POSTGRES_PASSWORD; `tests/test_no_env_password.py` fails any read of it from the environment under generation/ or scripts/. Tag `u9-done` is on 92b605a. Worktree `cinderhaven-data-platform-u9-run2` (detached b3dd4cb, run archived) can be removed.

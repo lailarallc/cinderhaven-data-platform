@@ -101,11 +101,8 @@ OVERHEAD_PCT_OF_REVENUE = 0.010
 
 STOCKOUT_ALPHA = 0.05      # the stockout anchor's family-wise test size (two-sided), as seed_runs' 17(a)
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    f"host=localhost port=5432 dbname=cinderhaven user=postgres "
-    f"password={os.environ.get('POSTGRES_PASSWORD', '')}",
-)
+# The harness passes the whole DSN, credential included; no password from a standing variable (owner, 2026-12-17).
+DATABASE_URL = os.environ.get("DATABASE_URL", "host=localhost port=5432 dbname=cinderhaven user=postgres")
 
 
 def month_start(d: date) -> date:
