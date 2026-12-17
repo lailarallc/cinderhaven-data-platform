@@ -41,7 +41,8 @@ def _keys_and_consts(base, sources=None):
 def test_the_committed_bundle_and_seeders_pass(base):
     report = cov.check()
     assert _all(report) == [], report.blocking
-    assert set(report.blocking) == {"bundle", "seeder keys", "seeder prints", "first-order", "effective dating"}
+    assert set(report.blocking) == {"bundle", "seeder keys", "seeder prints", "first-order", "effective dating",
+                                    "inline literals"}
 
 
 # ── bundle ──────────────────────────────────────────────────────────
@@ -295,3 +296,41 @@ def test_a_figure_deriving_from_an_unpinned_soft_row_is_marked_naming_that_row(s
 def test_a_figure_derived_only_from_pinned_rows_is_clear():
     index = {"F": _row("F", deps=["M"]), "M": _row("M", tier="B", cls="practitioner-estimate")}
     assert cov.not_for_citation(["F"], index) == (False, [])
+
+
+
+# ── inline literals (owner, 2026-12-17) ─────────────────────────────
+
+#: The shrink-only list's total at its creation (U9 close-out). It may go down, never up: a change that raises it is a
+#: new inline number, which belongs in a module constant and the key table.
+INLINE_CEILING = 577  # contract: not a registry value -- the list's size on 2026-12-17
+
+
+def _inline_list():
+    return json.loads(cov.INLINE_LIST.read_text("utf-8"))
+
+
+def test_the_inline_list_never_grows():
+    assert sum(sum(v.values()) for v in _inline_list().values()) <= INLINE_CEILING
+
+
+def test_a_new_inline_number_in_a_seeder_fails_naming_it(base):
+    src = base["sources"]["seed_retailer"] + "\n\ndef extra():\n    return 0.37\n"
+    report = cov.Report()
+    cov.arm_inline(dict(base["sources"], seed_retailer=src), _inline_list(), report)
+    assert report.blocking["inline literals"] == [
+        "seed_retailer extra:0.37: 1 inline, the list allows 0 -- make it a module constant and key it"]
+
+
+def test_a_list_entry_the_code_no_longer_has_fails_until_removed(base):
+    allowed = _inline_list()
+    allowed = dict(allowed, seed_retailer=dict(allowed["seed_retailer"], **{"gone:42": 1}))
+    report = cov.Report()
+    cov.arm_inline(base["sources"], allowed, report)
+    assert report.blocking["inline literals"] == [
+        "seed_retailer gone:42: the list allows 1, the code has 0 -- shrink generation/inline_literals.json"]
+
+
+def test_module_constants_subscripts_zero_and_one_are_not_counted():
+    src = "RATE = 0.5\n\ndef f(r):\n    return r[3] * 1 + 0 + RATE * 2.5\n"
+    assert cov.inline_literals(src) == {"f:2.5": 1}

@@ -24,6 +24,12 @@ their runtime values. Arms, each naming every row or constant it fails:
 - effective      a row a key names whose effective_from postdates the generated
   dating         span's end fails; so does a dated period outside its row's span.
 - reverse        the numeric rows no key names, printed, never blocking.
+- inline         a number written inline in a seeder's code, outside the
+  literals       module-level constants the key table covers, is held to
+                 generation/inline_literals.json, a shrink-only list (owner,
+                 2026-12-17): a new or extra one fails, and so does a list entry
+                 the code no longer has (the list shrinks with the code). 0, 1
+                 and subscript indices are not counted.
 
 Also here: not_for_citation(), which U12 applies at relock (ruling 4, spec
 DECISIONS 2026-10-23): a figure is marked while any row in its depends_on
@@ -46,6 +52,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / "vendor" / "realism"
 GENERATION = ROOT / "generation"
 KEY_TABLE = "COVERAGE_KEYS"
+INLINE_LIST = GENERATION / "inline_literals.json"
 SOFT_CLASSES = ("practitioner-estimate", "owner-judgment")
 
 
@@ -249,8 +256,44 @@ def not_for_citation(ids, index: dict) -> tuple[bool, list[str]]:
 
 # ── running it ──────────────────────────────────────────────────────
 
+def inline_literals(src: str) -> dict[str, int]:
+    """{"function:value": count} for every int or float written inline in a seeder: not inside a module-level
+    assignment (the key table's constants), not a subscript's index, not 0 or 1. Keyed by the enclosing def or class
+    and the literal, not by line, so moving code does not churn the list."""
+    tree = ast.parse(src)
+    skip = {id(n) for node in tree.body if isinstance(node, (ast.Assign, ast.AnnAssign)) for n in ast.walk(node)}
+    skip |= {id(m) for n in ast.walk(tree) if isinstance(n, ast.Subscript) for m in ast.walk(n.slice)}
+    out: dict[str, int] = {}
+
+    def visit(node, scope):
+        for ch in ast.iter_child_nodes(node):
+            inner = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) else scope
+            if (isinstance(ch, ast.Constant) and type(ch.value) in (int, float) and id(ch) not in skip
+                    and ch.value not in (0, 1)):
+                key = f"{inner}:{ch.value!r}"
+                out[key] = out.get(key, 0) + 1
+            visit(ch, inner)
+    visit(tree, "<module>")
+    return out
+
+
+def arm_inline(sources: dict[str, str], allowed: dict, report: Report) -> None:
+    found = {m: inline_literals(src) for m, src in sorted(sources.items())}
+    bad = []
+    for m in sorted(set(found) | set(allowed)):
+        have, may = found.get(m, {}), allowed.get(m, {})
+        for k in sorted(set(have) | set(may)):
+            h, a = have.get(k, 0), may.get(k, 0)
+            if h > a:
+                bad.append(f"{m} {k}: {h} inline, the list allows {a} -- make it a module constant and key it")
+            elif h < a:
+                bad.append(f"{m} {k}: the list allows {a}, the code has {h} -- shrink generation/inline_literals.json")
+    report.block("inline literals", bad)
+    report.show("inline literals", [f"{sum(sum(v.values()) for v in found.values())} inline numbers held to the list"])
+
+
 def check(vendor: Path = VENDOR, generation: Path = GENERATION, manifest: dict | None = None,
-          sources: dict | None = None, rows: list | None = None) -> Report:
+          sources: dict | None = None, rows: list | None = None, inline: dict | None = None) -> Report:
     """Every arm over the bundle and the seeders. The overrides take in-memory broken copies (the tests)."""
     report = Report()
     manifest = manifest if manifest is not None else json.loads((vendor / "MANIFEST.json").read_text("utf-8"))
@@ -269,6 +312,7 @@ def check(vendor: Path = VENDOR, generation: Path = GENERATION, manifest: dict |
     arm_first_order(manifest, index, ca, report)
     arm_effective(keys, index, span_end(sources["seed_config"]), report)
     reverse(keys, index, enums, report)
+    arm_inline(sources, inline if inline is not None else json.loads(INLINE_LIST.read_text("utf-8")), report)
     return report
 
 
