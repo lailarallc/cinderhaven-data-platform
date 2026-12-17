@@ -14,6 +14,7 @@ Requires: psycopg2-binary, python-dotenv
 from __future__ import annotations
 
 import csv
+import getpass
 import json
 import os
 import sys
@@ -64,7 +65,8 @@ def get_conn():
         port=int(os.getenv("POSTGRES_PROXY_PORT", "5432")),
         dbname=os.getenv("POSTGRES_DB", "cinderhaven"),
         user=os.getenv("POSTGRES_USER", "postgres"),
-        password=os.getenv("POSTGRES_PASSWORD"),
+        # Typed at the prompt for this command, never read from .env or the environment (owner, 2026-12-17).
+        password=getpass.getpass("postgres password for this run (not stored): "),
         cursor_factory=psycopg2.extras.RealDictCursor,
     )
 

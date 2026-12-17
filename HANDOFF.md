@@ -19,7 +19,9 @@ kept); 30-seed run at b3dd4cb: every draw gate PASS, deterministic, seed 0 = bas
 (a one-unit lot billed to the cent) fixed in the arm (PR #15). PR #16: A4.14's built-world trade test, red under U10
 (trade 14.74% of all gross because DTC is 0.7% against A8.01's 10%); the coverage gate's inline-number arm (577,
 shrink-only); FAILURES (environment dump printed a production password). Spec #19-#21: A5.39, A7.34, A7.35 signed;
-U9 DONE; U10 / U13 / U12 carry "From U9". Vendored spec dbeb141.
+U9 DONE; U10 / U13 / U12 carry "From U9". Vendored spec dbeb141. Then (owner, 2026-12-17): price invariants 1, 2, 3 and 7 run on the world (2, 3, 7
+hold; 1 breaks only on sizes with no dimensions, its ledger row U11's; invariant 7 within a cent); the three
+scripts that read POSTGRES_PASSWORD take it at a prompt; spec #22 records the exposure and U12's rotation step.
 
 **State:** Main green: fast tier, coverage gate CLEAN; expected-red 44 (the new trade test under U10). Archive:
 seed-run-archive/2026-12-17-u9-rulings-b3dd4cb. The user environment still holds POSTGRES_PASSWORD (the

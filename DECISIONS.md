@@ -1863,6 +1863,31 @@ The owner's other rulings in this commit:
   `seed_product_master_history`, `seed_retailer`, `seed_scan_data`, `seed_shared`, `seed_void_patterns`) becomes a
   module constant and a COVERAGE_KEYS entry: keyed, exempt or owed.
 
+## 2026-12-17 — U9's price checks run on the world; the password leaves standing variables
+
+- **Invariants 1, 2, 3 and 7 on the built world (owner, 2026-12-17: "build it in U9").** `tests/price_invariants.py`
+  builds a row per SKU x account x window month from `raw.price_history` (retail wholesale and A3.08's everyday
+  shelf), distributors' order lines (one price a SKU-year) and `costing.fct_product_costs` (COGS = manufactured;
+  landed adds freight-in and overhead). A3.06's bands and A3.05's margins are parsed from the vendored rows.
+  Invariant 3's ceiling binds in y3 only (U9 start ruling 1, 2026-12-02); U7's interim "every year" is retired. At
+  seeds 0 and 3, invariants 2, 3 and 7 hold.
+- **Invariant 7 within a cent.** Both the natural list and a distributor's price are rounded to the cent from one
+  exact list, so they sit up to $0.0074 apart on the world (492 of 4,212 rows off by under a cent). The check is
+  now |price - list x (1 - margin)| <= $0.01; the planted case moved from $5.01 to $5.02.
+- **Invariant 1 breaks only where a size has no dimensions on file.** A5.39's default class adds a freight penalty
+  ($1.54 a unit on CHP-SC-002-L), and that size's landed cost ($5.29) passes UNFI's price ($5.27) in 2023-24 at seed
+  0; seed 3 has no case. The test passes when every invariant-1 breach is such a size; the ledger row that answers
+  it is U11's (`price_invariants.OWED`). Not on the expected-red list: a red that passes at some seeds would fail
+  the 30-seed run.
+- **Promo retail and the promoted club wholesale (invariant 4) go to U11**, where the promoted shelf is built.
+- **The trade test's quarter-point width is accepted (owner, 2026-12-17)** until U10 adds the cross-seed gate.
+- **The `postgres` password:** `check_canonical.py`, `export_revenue_truth.py` and `query_canonical.py` take it at
+  a prompt for each command (getpass), never from the environment or `.env`. The owner removes it from the user
+  environment; rotation is U12's last consumer-login step (spec DECISIONS, known exposure of 2026-12-17).
+- **Do not** read a database password in any script in `scripts/`, `generation/` or `tests/` from a standing
+  variable or `.env`: take it per command, at a prompt or from the harness's own values (`tests/harness.env`,
+  which holds only throwaway harness credentials).
+
 ## 2026-12-14 — The 30 seeds at c123865: A7.32 inside its signed bands; Test A PASS at all 30
 
 - **30 of 30 seeds built** at c123865; deterministic, distinct, seed 0 = baseline. Costing integrity passes at every

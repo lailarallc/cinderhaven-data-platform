@@ -8,6 +8,7 @@ Set PGPORT to override the default port (e.g. PGPORT=5434).
 """
 from __future__ import annotations
 
+import getpass
 import os
 import re
 import sys
@@ -186,7 +187,9 @@ def get_connection():
     dsn = os.environ.get("DATABASE_URL")
     if dsn:
         return psycopg2.connect(dsn)
-    password = os.environ.get("POSTGRES_PASSWORD", "")
+    # Typed at the prompt for this command, never read from a standing variable (owner, 2026-12-17; FAILURES
+    # 2026-12-17): a password set in the environment reaches every process and every environment dump.
+    password = getpass.getpass("postgres password for this run (not stored): ")
     port = int(os.environ.get("PGPORT", "5432"))
     return psycopg2.connect(
         host="localhost", port=port,
