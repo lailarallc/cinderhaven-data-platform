@@ -2204,3 +2204,13 @@ technical spec, build estimate, and Cinderhaven integration plan.
 /office-hours and /plan-ceo-review (Heavy tier gates).
 
 ---
+
+## 2026-12-17 16:30
+
+**Started from:** U9 close-out after the 30-seed run at b3dd4cb; owner rulings of 2026-12-17 (A7.35 signed, trade gap routed, password questions).
+
+**Did:** PR #15 (cost-path tolerance for one-unit lots), #16 (A4.14 built-world trade test red to U10, inline-number scan, FAILURES env-dump entry), #17 (vendor spec dbeb141; price invariants 1, 2, 3, 7 on the world, ceiling y3 only, invariant 7 within a cent; three scripts take the postgres password at a prompt), #18 (FAILURES resolved: owner removed POSTGRES_PASSWORD from the user environment). Spec #21 (A7.35 signed, U9 DONE, handed-forward list), #22 (postgres known exposure; U12 rotation step).
+
+**State:** U9 DONE on platform main (6ed4f7c) and spec main (0459144). Fast tier 833 passed; DB tier clean at seed 0 once the dbt target exists; invariant tests pass at seeds 0 and 3.
+
+**Next:** U13 (company-character block). Tracked sibling: `generation/seed_config.py:43` and `generation/seed_costing.py:107` still fall back to POSTGRES_PASSWORD for a localhost:5432 DSN; make them take it per command like the three scripts (owner's rule, 2026-12-17). Worktree `cinderhaven-data-platform-u9-run2` (detached b3dd4cb, run archived) can be removed.

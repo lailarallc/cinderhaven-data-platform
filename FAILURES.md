@@ -833,3 +833,9 @@ credential in its environment reports it and does not use it; DB commands run un
 POSTGRES_PASSWORD -u PGPASSWORD`.
 
 **Status:** Resolved 2026-12-17: the owner removed `POSTGRES_PASSWORD` from the user environment (checked: not set at User scope). Rotation stays U12's last consumer-login step.
+
+## 2026-12-17 — Deleting a PR's branch after a merge call that errored closed the PR unmerged
+
+- **What happened:** `gh pr merge 17 --squash` returned a GitHub GraphQL 500; the next command in the same chain deleted the remote branch, which closed PR #17 unmerged. GraphQL reopen kept failing; the REST `PATCH .../pulls/17 state=open` worked after pushing the branch back, and the merge went through after CI re-ran.
+- **Rule:** delete a branch only after `gh pr view --json state` reads MERGED. Never chain the delete after the merge call in one command.
+- **Tags:** git, github-api, merge
