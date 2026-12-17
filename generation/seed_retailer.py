@@ -23,6 +23,7 @@ from __future__ import annotations
 import io
 import math
 import psycopg2
+import psycopg2.extras
 from datetime import date, timedelta
 
 from seed_config import (
@@ -1304,14 +1305,14 @@ def main():
     print("Finalizing remittances (Group E)...")
     final_remittances, ret_known, ret_shortfall = finalize_remittances(
         rem_rng, legacy_remittances, rem_meta, deductions, chargebacks)
-    for row in final_remittances:
-        cur.execute(
-            """UPDATE raw.retailer_remittances
-               SET net_amount = %s, total_deductions = %s,
-                   trade_allowance = %s, chargebacks_applied = %s,
-                   timing_residual = %s
-               WHERE remittance_id = %s""",
-            (row[5], row[6], row[8], row[9], row[10], row[0]))
+    # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.
+    psycopg2.extras.execute_values(cur, """UPDATE raw.retailer_remittances AS r
+           SET net_amount = v.net::numeric, total_deductions = v.ded::numeric,
+               trade_allowance = v.trade::numeric, chargebacks_applied = v.cb::numeric,
+               timing_residual = v.resid::numeric
+           FROM (VALUES %s) AS v (net, ded, trade, cb, resid, id)
+           WHERE r.remittance_id = v.id""",
+        [(row[5], row[6], row[8], row[9], row[10], row[0]) for row in final_remittances])
 
     ret_classif = ret_known / ret_shortfall * 100 if ret_shortfall > 0 else 100
     ret_residual_pct = (ret_shortfall - ret_known) / ret_shortfall * 100 if ret_shortfall > 0 else 0

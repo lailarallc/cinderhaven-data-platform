@@ -43,6 +43,21 @@ from seed_config import (
 )
 
 CHUNK_SIZE = 50000
+# Bulk load (owner, 2026-12-17): with its key, two references and two indexes in place, COPY checks and indexes
+# 6.7M rows one at a time (513 s at seed 0); loaded bare and given the same constraints after, 26 s. The names and
+# definitions are sql/raw_schema.sql's, so the table ends exactly as the DDL makes it.
+DROP_LOAD_CONSTRAINTS = """
+    ALTER TABLE raw.scan_data DROP CONSTRAINT scan_data_sku_fkey, DROP CONSTRAINT scan_data_store_id_fkey,
+        DROP CONSTRAINT scan_data_pkey;
+    DROP INDEX raw.idx_scan_data_store, raw.idx_scan_data_week;
+"""
+ADD_LOAD_CONSTRAINTS = """
+    ALTER TABLE raw.scan_data ADD CONSTRAINT scan_data_pkey PRIMARY KEY (sku, store_id, week_ending),
+        ADD CONSTRAINT scan_data_sku_fkey FOREIGN KEY (sku) REFERENCES raw.product_master(sku),
+        ADD CONSTRAINT scan_data_store_id_fkey FOREIGN KEY (store_id) REFERENCES raw.stores(store_id);
+    CREATE INDEX idx_scan_data_store ON raw.scan_data(store_id);
+    CREATE INDEX idx_scan_data_week ON raw.scan_data(week_ending);
+"""
 A702_EXPONENT = 0.6          # A7.02: velocity ~ ACV ** 0.6
 A708_RAMP_WEEKS = 8          # A7.08: a new item ramps 60% -> 100% over its first 8 weeks on shelf
 A708_RAMP_FLOOR = 0.6
@@ -238,6 +253,7 @@ def main():
 
     # Pass 2: the rows.
     copy = "COPY raw.scan_data (sku, store_id, week_ending, units_sold, dollars_sold) FROM STDIN WITH (FORMAT text)"
+    cur.execute(DROP_LOAD_CONSTRAINTS)  # bulk load, then the same key, references and indexes in one pass each
     buf, n, total_units = io.StringIO(), 0, [0, 0, 0]
     deleted, kept = {}, {}        # the guard's trailing-52w dollars by retailer
     for sku, store, first, static, out, late in plan:
@@ -267,6 +283,7 @@ def main():
                 buf = io.StringIO()
     buf.seek(0)
     cur.copy_expert(copy, buf)
+    cur.execute(ADD_LOAD_CONSTRAINTS)  # validates every row: a duplicate key or a stray SKU or store fails here
     check_deletion_guard(deleted, kept)
     truth_writer.populate_truth(conn, "outage_episodes", ("store_id", "sku", "start_date", "end_date", "cause"),
                                 episodes)
