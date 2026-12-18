@@ -9,6 +9,44 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-17 22:30
+
+**Started from:** U9 DONE (platform 1299080, spec 0459144); owner's instruction of 2026-12-17: Part 1, cheaper seed
+runs, before U13.
+
+**Did:** Branch `seed-runs-cheaper` (pushed, NOT merged; worktree `../cinderhaven-data-platform-seedcache`):
+- Measured seed 0, one lane: 1,568 s = rebuild 942 (scan data 678, dbt 105, retailer 65, costing 30) + acceptance
+  513 + gates, measures and world hashes ~113. Machine: 6 cores / 12 threads, 16 GB; Docker 12 CPUs, 7.7 GB.
+- f642c82 bulk writes: scan data loads bare, then its key, references and indexes (same names); remittance UPDATE
+  loops and void addresses one statement each. Rebuild 942 -> 288 s; seed 0's world = world_hashes_u9.json, 0 of 76.
+- 62daebc world cache (`tests/world_cache.py`: pg_dump per seed keyed on the world's inputs and toolchain, restore
+  proven by SHA-256, every table's count and world hashes; the repeat always rebuilds fresh), seed_independent tests,
+  `--tier mid|close` (6 / 30), 40 GB floor, post-run Docker prune (build cache, unused images), `--lanes` 1-4.
+  Seed 0 round trip: dump 70 MB, save 12 s, restore + proof 63 s.
+- e40218b 422 of 515 acceptance tests read no world (passed with and without a database at seed 0; no `db`
+  fixture). Seed 1's acceptance: 340 s for the 93 others; 290 s of it is one test,
+  `test_the_gather_runs_the_same_with_the_channel_tables_empty` (canonical_gather.sql twice).
+- d860e0f harness Postgres tuning in docker-compose (fsync, full page writes, commit waits off; 1 GB buffers):
+  rebuild 288 -> 225 s, world identical. Both harness containers recreated; volumes and data kept.
+
+**State:** Fast tier on the branch: 864 passed except one test that needs world_cache.py committed (now is). Not
+done: the 6-seed same-verdict proof, the lanes measurement and the before/after 30. All blocked: C: has 34 GB, under
+the 40 GB floor. Docker's docker_data.vhdx is 120 GB on disk for ~17 GB inside; owner note
+`cinderhaven-owner-queue/owner/20261217-docker-disk-compact.md` (admin compaction). A flyctl tunnel to production was
+open on localhost:5432 during the session (not this session's; left alone; prod_guard refused it).
+
+**Next:**
+1. When the owner says "compacted": check free space >= 40 GB.
+2. Run 6 seeds both ways at the branch: `CINDERHAVEN_WORLD_CACHE_OFF=1 python tests/seed_runs.py --tier mid` (old
+   path) and `python tests/seed_runs.py --tier mid` twice (cold, then warm from the cache); compare verdicts and
+   acceptance outcomes seed by seed with origin/main's runner on the same 6 seeds.
+3. Measure lanes 2, 3, 4 (`docker compose --profile lanes up -d harness-db-3 harness-db-4`), pick the fastest that
+   fits memory, then time a full 30 and report it against b3dd4cb's 6.3 h.
+4. Merge `seed-runs-cheaper` under the standing rule; then U13 (spec DECISIONS#u13-start, owner rulings 2026-12-17).
+   U13 turns the 290 s canonical-channels test into a skip, which skip_is_failure fails: handle it in U13.
+
+---
+
 ## 2026-12-17 11:00
 
 **Started from:** U9 open on the owner's batch of 2026-12-16 (cost, slips, red draw gates, twelve constants).

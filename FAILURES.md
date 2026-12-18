@@ -30,6 +30,15 @@ failed and may have its own entry below]
 
 ## Entries
 
+### 2026-12-17 — Docker pruning freed nothing on C:
+- **What happened:** C: had 34 GB free, under the 40 GB run floor. `docker builder prune -a` and `docker image prune
+  -a` reclaimed ~1.2 GB inside Docker and C: stayed at 34.0 GB.
+- **Why:** Docker Desktop keeps its data in `docker_data.vhdx`, which grows and never shrinks on its own: 120 GB on
+  disk for ~17 GB of content.
+- **Instead:** compact the VHDX as administrator (owner note 20261217-docker-disk-compact.md). Pruning stays as the
+  post-run hygiene; it slows the file's growth, it does not shrink it.
+- **Tags:** docker, disk, harness
+
 ### 2026-12-02 — The page crawl read a refused request as "no page list"
 
 **Attempted:** `build_published_pages.py` fetched each host's sitemap and treated any error as "none".
