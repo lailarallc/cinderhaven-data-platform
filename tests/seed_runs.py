@@ -551,6 +551,10 @@ def _print_scan_terms(rec: RunRecord) -> None:
     by_seed = [m["scan_revenue_terms"] for m in rec.measures.values() if "scan_revenue_terms" in m]
     for key in by_seed[0] if by_seed else ():
         print(f"  scan revenue, {key:26s} {statistics.fmean(m[key][0] for m in by_seed):+.4f}")
+    trade = [m["trade_share_terms"] for m in rec.measures.values() if "trade_share_terms" in m]
+    for key in trade[0] if trade else ():
+        seen = [m[key][0] for m in trade]
+        print(f"  trade share, {key:27s} {statistics.fmean(seen):+.4f}  ({min(seen):.4f}..{max(seen):.4f})")
 
 
 def band_spread(rec: RunRecord) -> dict:
@@ -749,7 +753,21 @@ def _platform_measures(seed: int) -> dict:
         bundle = realism_bundle.load()
         with conn.cursor() as cur:
             found = scan_revenue.measure(scan_revenue.read(cur, bundle), scan_revenue.identity(bundle))
-        return {**band_measures.measure(conn), "scan_revenue_terms": {k: [v, None, None] for k, v in found.items()}}
+            trade = trade_terms(cur)
+        return {**band_measures.measure(conn), "scan_revenue_terms": {k: [v, None, None] for k, v in found.items()},
+                "trade_share_terms": trade}
+
+
+def trade_terms(cur) -> dict[str, list]:
+    """A4.14's share in its terms on this world (tests/trade_share.py): findings, with no band of their own."""
+    import realism_bundle
+    import trade_share
+
+    def query(sql: str) -> list:
+        cur.execute(sql)
+        return cur.fetchall()
+    found = trade_share.terms(trade_share.read(query), trade_share.registry(realism_bundle.load()))
+    return {k: [v, None, None] for k, v in found.items()}
 
 
 def _hash_world() -> dict:
@@ -767,15 +785,16 @@ def _platform_world(seed: int) -> dict:
 NO_WORLD_PORT = "1"
 
 
-def _pytest_outcomes(seed: int, marks: str, vals: dict, may_be_empty: bool = False) -> dict[str, str]:
-    """One pytest run of `marks` against `vals`' database: {test: outcome}. The output is dropped, because a
+def _pytest_outcomes(seed: int, marks: str, vals: dict, may_be_empty: bool = False,
+                     what: tuple[str, ...] = ("tests",)) -> dict[str, str]:
+    """One pytest run of `marks` over `what` against `vals`' database: {test: outcome}. The output is dropped, because a
     failure's text can hold a truth value. Collecting nothing (pytest exit 5) is a stop unless `may_be_empty`."""
     import harness
     ok = (0, 5) if may_be_empty else (0,)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT_DIR) as tmp:  # not %TEMP%: Storage Sense empties it on a full disk
         out = Path(tmp) / "outcomes.json"
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, "tests"],
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, *what],
                            cwd=ROOT, env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(out)},
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if r.returncode not in (*ok, 1) or not out.exists():
@@ -953,13 +972,15 @@ def main(argv: list[str]) -> int:
     p.add_argument("--lane-world-only", action="store_true", help=argparse.SUPPRESS)
     g.add_argument("--judge", type=Path, metavar="PROGRESS",
                    help="judge a finished run's saved seeds again under today's red lists; builds and tests nothing")
+    p.add_argument("--retested", type=Path, metavar="RETEST", help="with --judge: tests/retest.py's outcomes, put in "
+                   "place of the tests they replace")
     args = p.parse_args(argv)
     if args.repeat and args.lanes > 1:
         p.error("--repeat is single-database")
     if args.lane_seed is not None:
         return _lane_child(args)
     if args.judge:
-        return _report(_rejudged(args.judge))
+        return _report(_rejudged(args.judge, args.retested))
     args.seeds = TIERS[args.tier] if args.tier else (args.seeds or RULED_SEED_COUNT)
     free = disk_free()
     if free < MIN_FREE_BYTES:
@@ -1012,7 +1033,38 @@ def _finish(rec: RunRecord) -> RunRecord:
     return rec
 
 
-def _rejudged(progress: Path) -> RunRecord:
+def merge_retest(done: dict[int, dict], retest: list[dict], listed: dict, suite: set[str]) -> None:
+    """tests/retest.py's outcomes in place of the tests they replace, by name, in each saved seed. Refused when a seed is
+    missing or its world differs, a replaced test is still in `suite` (today's acceptance tests), the committed red list
+    (`listed`) says otherwise of the retested tests, or seed 0 is then not `suite` exactly."""
+    header, by_seed = retest[0], {e["seed"]: e for e in retest[1:]}
+    if set(by_seed) != set(done):
+        raise ValueError(f"not retested: seeds {sorted(set(done) - set(by_seed))}")
+    still = sorted(set(header["replaces"]) & suite)
+    if still:
+        raise ValueError(f"replaced, yet still in the suite: {still}")
+    ours = {t: e for t, e in listed.items() if t.split("::")[0] in header["files"]}
+    if ours != header["listed"]:
+        raise ValueError("the committed expected-red list is not the one these tests were retested under")
+    for s, e in done.items():
+        if by_seed[s]["world"] != e["world"]:
+            raise ValueError(f"seed {s} was retested on another world")
+        kept = {t: o for t, o in e["acceptance"].items() if t not in header["replaces"]}
+        e["acceptance"] = {**kept, **by_seed[s]["acceptance"]}
+        e["measures"] = {**e["measures"], **by_seed[s]["measures"]}
+    if set(done[0]["acceptance"]) != suite:
+        raise ValueError(f"today's acceptance tests are not the run's: {sorted(set(done[0]['acceptance']) ^ suite)[:5]}")
+
+
+def acceptance_suite() -> set[str]:
+    r = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-m", "acceptance and not pages", "tests"],
+                       cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"collecting the acceptance tests: pytest exit {r.returncode}")
+    return {line.strip() for line in r.stdout.splitlines() if line.startswith("tests/") and "::" in line}
+
+
+def _rejudged(progress: Path, retested: Optional[Path] = None) -> RunRecord:
     """A finished run's saved seeds under today's gates and lists. Refused when a file that makes a world changed since
     (world_cache.WORLD_INPUTS), or a seed or the repeat is missing; the other run inputs that changed are named."""
     import truth_store
@@ -1026,10 +1078,21 @@ def _rejudged(progress: Path) -> RunRecord:
     moved = _git("diff", "--name-only", was, "--", *world_cache.WORLD_INPUTS).splitlines()
     if moved:
         raise ValueError(f"the worlds changed since {was[:7]}: {', '.join(moved)}; run the seeds again")
+    if retested is not None:
+        import expected_red
+        retest = [json.loads(line) for line in retested.read_text(encoding="utf-8").splitlines()]
+        head = retest[0]
+        if head["run_inputs"] != header["inputs"]:
+            raise ValueError(f"{retested.name} retested another run")
+        moved = _git("diff", "--name-only", head["commit"], "--", *head["files"], *head["reads"]).splitlines()
+        if moved:
+            raise ValueError(f"changed since the retest: {', '.join(moved)}; retest again")
+        merge_retest(done, retest, json.loads(expected_red.LIST.read_text(encoding="utf-8")), acceptance_suite())
+        print(f"retested at {head['commit'][:7]}: {', '.join(head['files'])}, in place of {', '.join(head['replaces'])}")
     store = truth_store.TruthStore(truth_store.TRUTH_DIR / progress.name.removeprefix("progress-"), _validator_conn)
     rec = RunRecord(commit=_commit(), inputs=header["inputs"], seeds=header["seeds"], outcomes={g.name: [] for g in gates})
     rec = _finish(_judged(rec, [done[s] for s in header["seeds"]], repeat, gates, store))
-    rec.mode = f"judged again from the seeds built at {was[:7]}"
+    rec.mode = f"judged again from the seeds built at {was[:7]}" + (f", {retested.name} merged" if retested else "")
     print("run inputs changed since: " + (", ".join(_git("diff", "--name-only", was, "--", *RUN_INPUTS).splitlines()) or "none"))
     return rec
 

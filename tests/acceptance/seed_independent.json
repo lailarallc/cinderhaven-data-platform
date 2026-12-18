@@ -148,7 +148,6 @@
   "tests/acceptance/test_generator_parity.py::test_the_paid_date_rule_is_on_once_u9_lands",
   "tests/acceptance/test_generator_parity.py::test_the_peak_window_is_the_generators_days",
   "tests/acceptance/test_generator_parity.py::test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
-  "tests/acceptance/test_generator_parity.py::test_trade_off_a4_14_by_more_than_the_width_fails",
   "tests/acceptance/test_name_scan.py::test_a_missing_population_says_not_yet_generated",
   "tests/acceptance/test_name_scan.py::test_a_person_value_outside_the_declared_form_is_counted",
   "tests/acceptance/test_name_scan.py::test_a_repo_has_pages_or_says_why_not",

@@ -217,3 +217,34 @@ def test_the_red_gate_list_never_gains_a_gate_or_changes_a_unit_and_names_real_g
     assert {g: e["unit"] for g, e in listed.items() if RED_GATE_CEILING.get(g) != e["unit"]} == {}
     assert all(set(e) == {"unit", "shows", "why"} and all(e.values()) and e["unit"] in units for e in listed.values())
     assert set(listed) <= {g.name for g in seed_runs._platform_gates()}
+
+
+# ---------------------------------------------------------------- a retest merged into a finished run (tests/retest.py)
+F = "tests/acceptance/test_new.py"
+LISTED = {f"{F}::red": {"unit": "U98", "shows": "x", "why": "y"}}
+
+
+def retest(**change):
+    done = {s: {"seed": s, "world": {"t": s}, "measures": {"m": 1}, "acceptance": {"a": "passed", "old": "failed"}} for s in (0, 1)}
+    head = {"files": [F], "replaces": ["old"], "listed": LISTED}
+    new = [{"seed": s, "world": {"t": s}, "measures": {"n": 2}, "acceptance": {f"{F}::red": "xfailed"}} for s in (0, 1)]
+    kw = {"listed": LISTED, "suite": {"a", f"{F}::red"}, "new": new, **change}
+    seed_runs.merge_retest(done, [head, *kw["new"]], kw["listed"], kw["suite"])
+    return done
+
+
+def test_a_retest_replaces_only_the_named_test_and_keeps_the_rest():
+    done = retest()
+    assert all(e["acceptance"] == {"a": "passed", f"{F}::red": "xfailed"} and e["measures"] == {"m": 1, "n": 2} for e in done.values())
+
+
+@pytest.mark.parametrize("change,says", [
+    ({"new": [{"seed": 0, "world": {"t": 0}, "measures": {}, "acceptance": {}}]}, "not retested"),
+    ({"new": [{"seed": s, "world": {"t": 9}, "measures": {}, "acceptance": {}} for s in (0, 1)]}, "another world"),
+    ({"suite": {"a", "old", f"{F}::red"}}, "still in the suite"),
+    ({"listed": {}}, "red list"),
+    ({"suite": {"a", "b", f"{F}::red"}}, "today's acceptance tests"),
+])
+def test_a_retest_that_does_not_fit_the_run_is_refused(change, says):
+    with pytest.raises(ValueError, match=says):
+        retest(**change)
