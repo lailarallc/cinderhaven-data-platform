@@ -1890,6 +1890,11 @@ The owner's other rulings in this commit:
 - **A deduction's deadline is its account's A4.10 window**, not a random 30 to 90 days; none for Costco.
 - **Overhead follows each size's own cost (session call).** A flat amount a unit put three snack singles' landed cost
   above UNFI's price (invariant 1). It changes Amazon's overhead allocation, which the bridge above accounts for.
+- **Scan revenue is tested as a draw (session call).** The plan sends it to group 10's `scan_identity` in this unit. Seed
+  0's velocity lands on A7.03 within 0.1% a year, but its dollars read 13.1%, 1.5% and 2.1% above the identity. `a104_scan_revenue` by year joins the recorded draws and the
+  cross-seed mean is judged at 17(a)'s width. It adds three members to the family, which widens every draw's width a
+  little.
+- **Amazon and the small accounts draw on seeds 970 and 990.** Both had shared a seed with an earlier stream.
 - **The co-pack check is the owner's (ruled by the reviewer: needs owner).** Invoices and lots miss by causes U10 owns.
   The approved fix to the ledger's co-pack share stopped at its own condition: the catalogue does not give A5.22's 30%
   of units (spec DECISIONS#u13-rows). Nothing changed.
