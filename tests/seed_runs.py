@@ -1036,10 +1036,12 @@ def _finish(rec: RunRecord) -> RunRecord:
     return rec
 
 
-def merge_retest(done: dict[int, dict], retest: list[dict], listed: dict, suite: set[str]) -> None:
+def merge_retest(done: dict[int, dict], retest: list[dict], listed: dict, suite: set[str],
+                 no_world: Optional[dict] = None) -> None:
     """tests/retest.py's outcomes in place of the tests they replace, by name, in each saved seed. Refused when a seed is
     missing or its world differs, a replaced test is still in `suite` (today's acceptance tests), the committed red list
-    (`listed`) says otherwise of the retested tests, or seed 0 is then not `suite` exactly."""
+    (`listed`) says otherwise of the retested tests, or seed 0 is then not `suite` exactly. `no_world`: outcomes of tests
+    new since the run that read no world, run once today with no database; they count at seed 0 alone, as in any run."""
     header, by_seed = retest[0], {e["seed"]: e for e in retest[1:]}
     if set(by_seed) != set(done):
         raise ValueError(f"not retested: seeds {sorted(set(done) - set(by_seed))}")
@@ -1053,10 +1055,21 @@ def merge_retest(done: dict[int, dict], retest: list[dict], listed: dict, suite:
         if by_seed[s]["world"] != e["world"]:
             raise ValueError(f"seed {s} was retested on another world")
         kept = {t: o for t, o in e["acceptance"].items() if t not in header["replaces"]}
-        e["acceptance"] = {**kept, **by_seed[s]["acceptance"]}
+        e["acceptance"] = {**kept, **by_seed[s]["acceptance"],
+                           **{t: o if s == 0 else "seed 0 only" for t, o in (no_world or {}).items()}}
         e["measures"] = {**e["measures"], **by_seed[s]["measures"]}
     if set(done[0]["acceptance"]) != suite:
         raise ValueError(f"today's acceptance tests are not the run's: {sorted(set(done[0]['acceptance']) ^ suite)[:5]}")
+
+
+def new_without_a_world(new: set[str]) -> dict[str, str]:
+    """Outcomes of the `new` tests on the proven seed-independent list, run now with no database to reach."""
+    import harness
+    proven = set(json.loads((ROOT / "tests" / "acceptance" / "seed_independent.json").read_text(encoding="utf-8"))["tests"])
+    run_now = sorted(new & proven)
+    if not run_now:
+        return {}
+    return _pytest_outcomes(0, "acceptance", {**harness.harness_values(), "HARNESS_PG_PORT": NO_WORLD_PORT}, what=tuple(run_now))
 
 
 def acceptance_suite() -> set[str]:
@@ -1090,7 +1103,10 @@ def _rejudged(progress: Path, retested: Optional[Path] = None) -> RunRecord:
         moved = _git("diff", "--name-only", head["commit"], "--", *head["files"], *head["reads"]).splitlines()
         if moved:
             raise ValueError(f"changed since the retest: {', '.join(moved)}; retest again")
-        merge_retest(done, retest, json.loads(expected_red.LIST.read_text(encoding="utf-8")), acceptance_suite())
+        suite = acceptance_suite()
+        extra = new_without_a_world(suite - set(done[0]["acceptance"]) - set(retest[1]["acceptance"]))
+        merge_retest(done, retest, json.loads(expected_red.LIST.read_text(encoding="utf-8")), suite, extra)
+        print(f"run today with no database: {', '.join(sorted(extra)) or 'none'}")
         print(f"retested at {head['commit'][:7]}: {', '.join(head['files'])}, in place of {', '.join(head['replaces'])}")
     store = truth_store.TruthStore(truth_store.TRUTH_DIR / progress.name.removeprefix("progress-"), _validator_conn)
     rec = RunRecord(commit=_commit(), inputs=header["inputs"], seeds=header["seeds"], outcomes={g.name: [] for g in gates})

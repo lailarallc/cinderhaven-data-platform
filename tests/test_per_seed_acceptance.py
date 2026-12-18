@@ -229,8 +229,14 @@ def retest(**change):
     head = {"files": [F], "replaces": ["old"], "listed": LISTED}
     new = [{"seed": s, "world": {"t": s}, "measures": {"n": 2}, "acceptance": {f"{F}::red": "xfailed"}} for s in (0, 1)]
     kw = {"listed": LISTED, "suite": {"a", f"{F}::red"}, "new": new, **change}
-    seed_runs.merge_retest(done, [head, *kw["new"]], kw["listed"], kw["suite"])
+    seed_runs.merge_retest(done, [head, *kw["new"]], kw["listed"], kw["suite"], kw.get("no_world"))
     return done
+
+
+def test_a_new_test_that_reads_no_world_counts_at_seed_0_alone():
+    done = retest(suite={"a", "n", f"{F}::red"}, no_world={"n": "failed"})
+    assert [done[s]["acceptance"]["n"] for s in (0, 1)] == ["failed", "seed 0 only"]
+    assert judged({s: e["acceptance"] for s, e in done.items()})["wrong"] == {"n": {"failed": [0]}}
 
 
 def test_a_retest_replaces_only_the_named_test_and_keeps_the_rest():

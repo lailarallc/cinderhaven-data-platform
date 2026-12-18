@@ -1,7 +1,7 @@
 {
  "commit": "62daebcf75dc33491a2463801a98c4cf3e1266a5",
  "with_db": 515,
- "passed_both_ways": 422,
+ "passed_both_ways": 424,
  "tests": [
   "tests/acceptance/test_canonical_channels.py::test_a_channel_left_out_of_a_sum_fails[margin.loaded_actual_pct-raw.amazon_orders]",
   "tests/acceptance/test_canonical_channels.py::test_a_channel_left_out_of_a_sum_fails[margin.loaded_actual_pct-raw.distributor_orders]",
@@ -309,6 +309,7 @@
   "tests/acceptance/test_suite_contract.py::test_no_suite_counts_an_enumeration[test_rate_queries.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_counts_an_enumeration[test_suite_contract.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_counts_an_enumeration[test_survivability.py]",
+  "tests/acceptance/test_suite_contract.py::test_no_suite_counts_an_enumeration[test_trade_on_the_card.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_counts_an_enumeration[test_truth_leak.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_outside_the_truth_readers_names_truth[survivability_check.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_outside_the_truth_readers_names_truth[test_canonical_channels.py]",
@@ -327,6 +328,7 @@
   "tests/acceptance/test_suite_contract.py::test_no_suite_outside_the_truth_readers_names_truth[test_rate_queries.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_outside_the_truth_readers_names_truth[test_suite_contract.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_outside_the_truth_readers_names_truth[test_survivability.py]",
+  "tests/acceptance/test_suite_contract.py::test_no_suite_outside_the_truth_readers_names_truth[test_trade_on_the_card.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_outside_the_truth_readers_names_truth[test_truth_leak.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_types_a_registry_figure[survivability_check.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_types_a_registry_figure[test_canonical_channels.py]",
@@ -345,6 +347,7 @@
   "tests/acceptance/test_suite_contract.py::test_no_suite_types_a_registry_figure[test_rate_queries.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_types_a_registry_figure[test_suite_contract.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_types_a_registry_figure[test_survivability.py]",
+  "tests/acceptance/test_suite_contract.py::test_no_suite_types_a_registry_figure[test_trade_on_the_card.py]",
   "tests/acceptance/test_suite_contract.py::test_no_suite_types_a_registry_figure[test_truth_leak.py]",
   "tests/acceptance/test_suite_contract.py::test_the_blocklist_holds_hashes_only",
   "tests/acceptance/test_suite_contract.py::test_the_exemption_needs_a_reason",
