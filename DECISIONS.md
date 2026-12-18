@@ -36,6 +36,13 @@ Each entry:
   until the classifier is rerun.
 - **Do not:** hand-add a test to the list.
 
+### 2026-12-17 — Seed runs use two lanes on this machine; 3 and 4 do not fit in memory (session call, for owner review)
+- **Why:** Measured on 16 GB (Docker capped at 7.7 GB, which it fills and keeps): 4 lanes fell to 0.47 GB free after
+  4 minutes and 3 lanes to 0.65 GB after 95 s, and the memory guard stopped both, so neither has a time. The 3-lane
+  try followed the 4-lane one with Docker still holding its memory. Two lanes completed three 6-seed runs.
+- **Scope:** `--lanes` on this machine; 3 and 4 stay available for one with more memory.
+- **Do not:** run 3 or 4 lanes here.
+
 ### 2026-12-17 — Harness databases run without durability (session call, for owner review)
 - **Why:** They are rebuilt from nothing at every seed; fsync, full page writes and commit waits buy nothing there.
   Seed 0 rebuild 288 s -> 225 s, world identical. Scan data loads bare then gets its constraints (513 s -> 26 s of

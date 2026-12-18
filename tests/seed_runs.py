@@ -893,7 +893,8 @@ def main(argv: list[str]) -> int:
     g.add_argument("--repeat", type=int, metavar="N",
                    help="N rebuilds of run seed 0 (determinism), recorded as repeats, not seeds")
     p.add_argument("--lanes", type=int, choices=range(1, MAX_LANES + 1), default=1,
-                   help="harness databases to run on at once")
+                   help="harness databases to run on at once; 2 is the most the 16 GB machine holds "
+                        "(DECISIONS 2026-12-17)")
     for flag, kind in (("--lane-seed", int), ("--lane-out", str), ("--lane-truth", str)):
         p.add_argument(flag, type=kind, help=argparse.SUPPRESS)  # a lane's child process
     p.add_argument("--lane-world-only", action="store_true", help=argparse.SUPPRESS)
