@@ -760,6 +760,9 @@ def _platform_measures(seed: int) -> dict:
 
 def trade_terms(cur) -> dict[str, list]:
     """A4.14's share in its terms on this world (tests/trade_share.py): findings, with no band of their own."""
+    generation = str(ROOT / "generation")
+    if generation not in sys.path:  # run as a script, outside pytest's pythonpath
+        sys.path.append(generation)
     import realism_bundle
     import trade_share
 
