@@ -2270,3 +2270,15 @@ technical spec, build estimate, and Cinderhaven integration plan.
 **State:** U9 DONE on platform main (6ed4f7c) and spec main (0459144). Fast tier 833 passed; DB tier clean at seed 0 once the dbt target exists; invariant tests pass at seeds 0 and 3.
 
 **Next:** U13 (company-character block). Tracked sibling closed (owner, 2026-12-17): seed_config and seed_costing no longer fall back to POSTGRES_PASSWORD; `tests/test_no_env_password.py` fails any read of it from the environment under generation/ or scripts/. Tag `u9-done` is on 92b605a. Worktree `cinderhaven-data-platform-u9-run2` (detached b3dd4cb, run archived) can be removed.
+
+## 2026-12-17 23:09
+
+**What changed:** prod_guard re-vendored to the current fleet-ops master (sha256 d0e34af6431a), PR #23.
+
+**Why:** The old copy misread some connection forms, so a target pointing at a production tunnel could pass.
+
+**State:** 3 copies match the master byte for byte; CI on main is green. No other file changed.
+
+**Next:** Nothing open from this change.
+
+---
