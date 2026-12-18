@@ -303,7 +303,7 @@ def test_a_figure_derived_only_from_pinned_rows_is_clear():
 
 #: The shrink-only list's total at its creation (U9 close-out). It may go down, never up: a change that raises it is a
 #: new inline number, which belongs in a module constant and the key table.
-INLINE_CEILING = 549  # contract: not a registry value -- the list's size, only ever lowered
+INLINE_CEILING = 539  # contract: not a registry value -- the list's size, only ever lowered
 
 
 def _inline_list():

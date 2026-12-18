@@ -30,7 +30,7 @@ import realism_bundle
 import seed_small_accounts
 from seed_config import (
     ALL_SKUS, DATABASE_URL, RETAILERS, CARRIERS, DEDUCTION_TYPES,
-    DISPUTE_OUTCOMES, EVIDENCE_TYPES, SEASONALITY,
+    DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, SEASONALITY,
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
     FULFILLMENT_SEED, RETAILER_FILL_TARGET, Q4_FILL_DIP,
@@ -459,6 +459,12 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
     return final, agg_known, agg_shortfall
 
 
+def dispute_deadline(retailer_id, deducted):
+    """The last day A4.10 lets the account's deduction be disputed; None where no row registers a window (Costco)."""
+    days = DISPUTE_WINDOW_DAYS.get(retailer_id)
+    return str(deducted + timedelta(days=days)) if days else None
+
+
 def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer):
     """Legacy deduction stream — kept verbatim for stream preservation.
 
@@ -490,18 +496,13 @@ def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer
             ded_date = po_date + timedelta(days=rng.randint(20, 60))
             if ded_date > WINDOW_END:
                 continue
-            deadline = ded_date + timedelta(days=rng.choice([30, 45, 60, 90]))
+            rng.choice("held")   # the retired deadline's one-of-four draw, kept so the stream holds
 
             codes = deduction_codes_by_retailer.get(retailer_id, [])
             matching = [c for c in codes if c[4] == ded_type]
             code_id = matching[0][0] if matching else None
 
-            if ded_type == "slotting":
-                ded_deadline = None
-            elif deadline <= WINDOW_END + timedelta(days=90):
-                ded_deadline = str(deadline)
-            else:
-                ded_deadline = None
+            ded_deadline = None if ded_type == "slotting" else dispute_deadline(retailer_id, ded_date)
 
             deductions.append((
                 f"RD-{ded_num:06d}", retailer_id, order_id, rem_id,
@@ -733,7 +734,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
         if ded_date > WINDOW_END:
             return
         ded_num += 1
-        deadline = ded_date + timedelta(days=ded_rng.choice([30, 45, 60, 90]))
+        ded_rng.choice("held")   # the retired deadline's one-of-four draw, kept so the stream holds
         codes = deduction_codes_by_retailer.get(retailer_id, [])
         matching = [c for c in codes if c[4] == ded_type]
         code_id = matching[0][0] if matching else None
@@ -742,7 +743,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
         rows.append((
             f"RD-{ded_num:06d}", retailer_id, order_id, rem_id,
             ded_type, code_id, round(amount, 2), str(ded_date),
-            str(deadline) if deadline <= WINDOW_END + timedelta(days=90) else None,
+            dispute_deadline(retailer_id, ded_date),
             ded_rng.random() < 0.03,
         ))
 
