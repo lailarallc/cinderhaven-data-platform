@@ -55,10 +55,34 @@ def ladder_rates(bundle) -> list[float]:
     return [g / p - 1 for g, p in zip(gross, prev)]
 
 
+#: each channel's accounts in group 9's SHARE (A5.38); the two consumer channels read group 9's own dollars
+WHOLESALE_CHANNEL = {"retailer": ("Walmart", "Kroger", "WF", "Regional", "Sprouts", "Costco"),
+                     "distributor": ("UNFI", "KeHE", "DPI"), "small_account": ("small",)}
+CONSUMER_CHANNEL = {"amazon": "amazon_dollars", "own_site": "own_site_dollars"}
+
+
+def channel_dollars(bundle, channel: str) -> list[float]:
+    """The channel's registered dollars by window year: the ladder through A5.38's shares, or A8.01's and A11.01's."""
+    g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    years = range(len(g9("GROSS")))
+    if channel in CONSUMER_CHANNEL:
+        return [g9(CONSUMER_CHANNEL[channel])(t) for t in years]
+    return [g9("GROSS")[t] * 1e6 * (1 - g9("S_DTC")) * sum(g9("SHARE")[a][t] for a in WHOLESALE_CHANNEL[channel]) / 100
+            for t in years]
+
+
+def channel_rates(bundle, channel: str) -> list[float]:
+    """The channel's own registered growth by window year; the first is the ladder's, no channel having a window
+    start of its own (ruled by the reviewer, 2026-12-17: small accounts shrink in y2, own site grows 6% in y3)."""
+    d = channel_dollars(bundle, channel)
+    return ladder_rates(bundle)[:1] + [now / prev - 1 for prev, now in zip(d, d[1:])]
+
+
 def flat_years(channel: str, dollars: dict, rates: list[float], years=WINDOW) -> list[str]:
     """Each window year a channel has no revenue, and each year after the first whose growth sits closer to flat
-    than to the ladder's rate for that year. The first window year has no prior year inside a channel's own series,
-    so its growth is the whole-company ladder's (A1.01's window start), owed with the ladder's tolerance."""
+    than to `rates`' for that year, the channel's own (channel_rates). The first window year has no prior year inside
+    a channel's own series, so its growth is the whole-company ladder's (A1.01's window start), owed with the
+    ladder's tolerance."""
     bad = [f"{channel}: no revenue in {y}" for y in years if not dollars.get(y)]
     for i, y in enumerate(years[1:], start=1):
         prev, now = dollars.get(years[i - 1]), dollars.get(y)
@@ -66,7 +90,7 @@ def flat_years(channel: str, dollars: dict, rates: list[float], years=WINDOW) ->
             continue
         growth, rate = now / prev - 1, rates[i]
         if abs(growth) <= abs(growth - rate):
-            bad.append(f"{channel}: {y} grew {growth:+.1%}, closer to flat than to the ladder's {rate:.1%}")
+            bad.append(f"{channel}: {y} grew {growth:+.1%}, closer to flat than to its registered {rate:.1%}")
     return bad
 
 

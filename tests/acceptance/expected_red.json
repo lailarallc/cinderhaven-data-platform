@@ -70,17 +70,17 @@
   "why": "U13 writes the channel"
  },
  "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[distributor]": {
-  "shows": "closer to flat than to the ladder's",
+  "shows": "closer to flat than to its registered",
   "unit": "U13",
   "why": "today's channel is flat by construction"
  },
  "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[own_site]": {
-  "shows": "closer to flat than to the ladder's",
+  "shows": "closer to flat than to its registered",
   "unit": "U10",
   "why": "today's channel is flat by construction"
  },
  "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[retailer]": {
-  "shows": "closer to flat than to the ladder's",
+  "shows": "closer to flat than to its registered",
   "unit": "U13",
   "why": "today's channel is flat by construction"
  },
