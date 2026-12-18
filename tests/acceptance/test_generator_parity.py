@@ -29,6 +29,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generation"))
+import amazon_gap  # noqa: E402
 import realism_bundle  # noqa: E402
 import seed_config  # noqa: E402
 import seed_costing  # noqa: E402
@@ -92,7 +93,7 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 0, "U10": 67, "U13": 5}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
+OWED_CEILING = {"U7": 0, "U9": 0, "U10": 67, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
 # A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16)
 
 
@@ -103,7 +104,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 72  # contract: not a registry value -- U15's 142, less U7's eight and U9's 62 landed
+    assert sum(OWED_CEILING.values()) == 67  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -905,6 +906,79 @@ def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
     assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(bad[:4])
 
 
+# ---------------------------------------------------------------- U13's five owed arms, read off the built world
+def _wholesale(db) -> dict:
+    """{group 9's account: [dollars by window year]}, the small-account channel included."""
+    rows = _grouped(db, "SELECT retailer_id, po_date, total_value FROM raw.retailer_orders UNION ALL "
+                        "SELECT distributor_id, po_date, total_value FROM raw.distributor_orders UNION ALL "
+                        "SELECT 'small', po_date, total_value FROM raw.small_account_orders")
+    out: dict = {}
+    for acct, day, v in rows:
+        if day.year in YEARS:
+            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[day.year - YEARS[0]] += float(v)
+    return out
+
+
+def account_table(got: dict) -> dict:
+    """A5.38's table as its doc prints it: each account's % of wholesale by year, then its dollars on 2023's total."""
+    total = [sum(v[t] for v in got.values()) for t in range(len(YEARS))]
+    return {a: [100 * v[t] / total[t] for t in range(len(YEARS))] + [100 * x / total[0] for x in v]
+            for a, v in got.items()}
+
+
+def declines(got: dict, order) -> list[float]:
+    """The % fall of every account that sells in both years and falls, year by year, in the registry's account order."""
+    return [100 * (1 - got[a][t] / got[a][t - 1]) for t in range(1, len(YEARS)) for a in order
+            if got[a][t - 1] and got[a][t] and got[a][t] < got[a][t - 1]]
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
+    got = _wholesale(db)
+    want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
+                                                     "A1.01's index, by account")
+    table = account_table(got)
+    assert set(table) == set(want)
+    for a in want:
+        assert table[a] == pytest.approx(want[a], abs=1e-5), a
+    falls = bundle.printed("group10_floors", "A5.38", "A5.38's surviving accounts that decline: small accounts in y2, "
+                                                      "then Whole Foods direct in y3")
+    assert declines(got, bundle.constant("group9_ledger", "SHARE")) == pytest.approx(falls, abs=1e-5)
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_first_years_growth_held_takes_the_built_2023_to_a1_01s_band_top(db, bundle):
+    """2023's gross is the built wholesale over its share of the ladder; own-site dollars are U10's."""
+    start = bundle.constant("group9_ledger", "GROSS_PRE")
+    first = sum(v[0] for v in _wholesale(db).values()) / (1 - bundle.constant("group9_ledger", "S_DTC")) / 1e6
+    top = bundle.printed("group10_floors", "A1.01", "A1.01 the second endpoint's band top, sustained y1 growth, $M")
+    assert first * (first / start) ** (len(YEARS) - 1) == pytest.approx(top[0], abs=1e-5)
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_fees_the_pnl_reads_are_amazons_referral_and_plan_rows(db, bundle):
+    got = _amazon(db)["fees"]
+    want = bundle.printed("group9_ledger", "A11.01", "Amazon's fees the P&L reads, $K")
+    assert [cents(got[y, "referral"] + got[y, "selling_plan"]) for y in YEARS] == [cents(k * 1e3) for k in want]
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
+    """A9.11's blend with the world's wholesale mix and the days each small-account order took to pay; the consumer
+    days and the open residual are group 9's own."""
+    g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts WHERE banner_type = 'marketplace'")
+    assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
+    table, dtc = account_table(_wholesale(db)), g9("S_DTC")
+    got = [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")
+           + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365 for t in range(len(YEARS))]
+    assert got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
@@ -1159,27 +1233,18 @@ def test_the_margin_marts_cogs_per_unit_is_a3_29s_rolled_standard(db, bundle):
     assert mart_cost_problems(bundle, {s: float(c) for s, c in rows}) == []
 
 
-A1132_GAP_SQL = """
-    SELECT extract(year FROM o.order_date)::int - 2023,
-           sum(l.quantity * (c.ingredient_cost_per_unit + c.packaging_cost_per_unit + c.conversion_cost_per_unit
-                             + c.freight_in_cost_per_unit + c.overhead_per_unit - p.cogs_per_unit)) / 1000
-    FROM raw.amazon_order_lines l JOIN raw.amazon_orders o USING (order_id)
-    JOIN costing.fct_product_costs c ON c.sku = l.sku AND c.cost_period = date_trunc('month', o.order_date)::date
-    JOIN public_marts.dim_products p ON p.sku = l.sku
-    GROUP BY 1"""
+GAP_ROW = ("group9_ledger", "A11.32", "A11.32's gap in dollars, $K")
 
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units(db, bundle):
-    """A11.32's gap, $K by window year: Amazon's units at the P&L's landed cost (costing's manufactured cost, freight-in
-    and overhead in the unit's month) less the mart's cogs_per_unit. Red until U13 writes Amazon's rows (owner,
-    2026-12-15); its mart side is the arm above."""
-    want = bundle.printed("group9_ledger", "A11.32", "A11.32's gap in dollars, $K")
-    got = dict(_grouped(db, A1132_GAP_SQL))
-    gap = [round(float(got.get(t, 0))) for t in range(3)]
-    assert gap == [round(w) for w in want], ("A11.32's gap: no Amazon order lines before U13" if not got else
-                                             f"A11.32's gap {gap} $K against {[round(w) for w in want]}")
+    """Two halves (ruled by the reviewer, 2026-12-17, for owner review; tests/amazon_gap.py): the world's Amazon units
+    at A3.01's layers give the row exactly, and the costing layer's own gap bridges to it by four named terms."""
+    world, reg = amazon_gap.read(lambda sql: _grouped(db, sql)), amazon_gap.registry(bundle)
+    assert amazon_gap.exact_problems(world, reg, bundle.printed(*GAP_ROW)) == []
+    bad = amazon_gap.bridge_problems(world, reg)
+    assert bad == [], "A11.32's gap does not bridge to the costing layer's: " + "; ".join(bad[:4])
 
 
 # ---------------------------------------------------------------- U9's draw arms: recorded at every seed, tested across

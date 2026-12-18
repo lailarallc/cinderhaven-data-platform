@@ -1,5 +1,5 @@
 """FREIGHT_BASE_RATE_PER_CWT is freight's shape only (owner, 2026-12-16: exempt): build_product_costs rescales the
-weight-derived freight to the landed-minus-COGS anchor, so the rate cancels out of every SKU's freight."""
+weight-derived freight to A3.01's share of the cost sold, so the rate cancels out of every SKU's freight."""
 from decimal import Decimal
 
 import pytest
@@ -22,7 +22,7 @@ def _freight(monkeypatch, rate):
     months = sc.window_months()
     cogs = {(s, m): p["cogs_per_unit"] for s, p in PRODUCTS.items() for m in months}
     ubm = {s: {m: n // len(months) for m in months} for s, n in SHIPPED.items()}
-    _rows, _months, _units, freight = sc.build_product_costs(PRODUCTS, SHIPPED, ubm, 1_000_000.0, cogs)
+    _rows, _months, _units, freight = sc.build_product_costs(PRODUCTS, SHIPPED, ubm, [1.0, 1.0, 1.0], (0.07, 0.17), cogs)   # contract: not a registry value -- any layers
     return {(s, k): v[k] for s, v in freight.items() for k in ("per_unit", "penalty")}
 
 

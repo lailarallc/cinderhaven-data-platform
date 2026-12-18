@@ -1,9 +1,8 @@
 {
  "group10_floors|printed|A1.01|A1.01 the second endpoint's band top, sustained y1 growth, $M": {
-  "assertion": "gross by channel, account and year equals the A1.01 ladder through A5.38's shares, to the cent (the small-account channel's arm is U7's, on N37's tables)",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "route": "arm",
+  "test": "test_the_first_years_growth_held_takes_the_built_2023_to_a1_01s_band_top",
   "writer": "U13"
  },
  "group10_floors|printed|A1.10|A1.10's roster: retailers then distributors, group 4's doc": {
@@ -1045,17 +1044,15 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A5.38|A5.38's account table in group 5's doc: shares, then dollars on A1.01's index, by account": {
-  "assertion": "gross by channel, account and year equals the A1.01 ladder through A5.38's shares, to the cent (the small-account channel's arm is U7's, on N37's tables)",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "route": "arm",
+  "test": "test_the_account_table_and_the_accounts_that_decline_are_a5_38s",
   "writer": "U13"
  },
  "group10_floors|printed|A5.38|A5.38's surviving accounts that decline: small accounts in y2, then Whole Foods direct in y3": {
-  "assertion": "gross by channel, account and year equals the A1.01 ladder through A5.38's shares, to the cent (the small-account channel's arm is U7's, on N37's tables)",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "route": "arm",
+  "test": "test_the_account_table_and_the_accounts_that_decline_are_a5_38s",
   "writer": "U13"
  },
  "group10_floors|printed|A6.02|A6.02 manual line error at the character, across the reading band, %": {
@@ -2695,17 +2692,15 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A11.01|Amazon's fees the P&L reads, $K": {
-  "assertion": "gross by channel, account and year equals the A1.01 ladder through A5.38's shares, to the cent (the small-account channel's arm is U7's, on N37's tables)",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "route": "arm",
+  "test": "test_the_fees_the_pnl_reads_are_amazons_referral_and_plan_rows",
   "writer": "U13"
  },
  "group9_ledger|printed|A11.04|DSO, A9.11 at the ruled 60 days": {
-  "assertion": "gross by channel, account and year equals the A1.01 ladder through A5.38's shares, to the cent (the small-account channel's arm is U7's, on N37's tables)",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "route": "arm",
+  "test": "test_dso_on_the_built_account_mix_is_a9_11s",
   "writer": "U13"
  },
  "group9_ledger|printed|A11.09|the organic inspection dollars": {

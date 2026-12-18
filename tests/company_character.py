@@ -36,12 +36,6 @@ CHANNELS = {
 #: What the rest of the suite reads that later units write: each a named failing assertion in the world run,
 #: removed in the commit that lands its input (plan U7's first-green table).
 OWED = (
-    "U13: ANNUAL_GROWTH_RATE as A1.02's curve in the character block, and the ladder's tolerance on generated gross "
-    "by window year (none registered)",
-    "U13: DISPUTE_CAPACITY by month with A4.11's Q4 window and multiplier; filing largest-dollar-first (A9.19); every "
-    "late filing (A4.10) auto-denied",
-    "U13: the counterfactual path's window-end and cumulative deltas, computed over A1.01's ladder",
-    "U13: group 9's per-account split (A5.38) and marketplace_fees(t)'s seven components by window year",
     "U10: own-site orders by order type; net catalogue growth (A1.10); scan revenue on A1.04's identity",
     "U11: the deduction rate on A4.01, the filing rate on A4.06 by count and dollar, the write-off on A4.09; A1.11's "
     "ceiling search",
@@ -92,6 +86,21 @@ def flat_years(channel: str, dollars: dict, rates: list[float], years=WINDOW) ->
         if abs(growth) <= abs(growth - rate):
             bad.append(f"{channel}: {y} grew {growth:+.1%}, closer to flat than to its registered {rate:.1%}")
     return bad
+
+
+def counterfactual_paths(bundle) -> tuple[list[float], list[float]]:
+    """(the registered ladder, the same company had it held A1.02's first-year rate all window), $M by window year."""
+    actual = list(bundle.constant("group9_ledger", "GROSS"))
+    first, path = ladder_rates(bundle)[0], [actual[0]]
+    for _ in actual[1:]:
+        path.append(path[-1] * (1 + first))
+    return actual, path
+
+
+def counterfactual_deltas(bundle) -> dict:
+    """What the slowdown cost, $M: at the window's last year and over the whole window, from the two paths."""
+    gap = [c - a for a, c in zip(*counterfactual_paths(bundle))]
+    return {"window_end": gap[-1], "cumulative": sum(gap)}
 
 
 def forbidden_constants(src: str) -> list[str]:

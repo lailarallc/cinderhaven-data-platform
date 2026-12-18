@@ -59,22 +59,3 @@ def test_a_table_production_lacks_is_read_as_empty_everywhere():
 def test_a_table_that_holds_todays_figures_is_never_emptied():
     with pytest.raises(SystemExit):
         gather_without.without(SQL, ["raw.retailer_orders"])
-
-
-@pytest.mark.db
-def test_the_gather_runs_the_same_with_the_channel_tables_empty(db):
-    """Until U13 writes them, the real tables and the stand-ins give the same figures."""
-    import verify_canonical as vc
-
-    def run(sql):
-        out = []
-        with db.cursor() as cur:
-            for s in vc.gather_statements(sql):
-                cur.execute(s)
-                out += [str(r[0]) for r in cur.fetchall()]
-        return sorted(out)
-    with db.cursor() as cur:
-        cur.execute("SELECT (SELECT count(*) FROM raw.small_account_orders) + (SELECT count(*) FROM raw.amazon_orders)")
-        if cur.fetchone()[0]:
-            pytest.skip("the channels are written; the stand-in is U12's to remove")
-    assert run(SQL) == run(gather_without.without(SQL, list(gather_without.EMPTY)))

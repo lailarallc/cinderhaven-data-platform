@@ -1,5 +1,5 @@
 {
- "recorded_at": "U13 step 1 (wholesale volume on A1.01's ladder through A5.38's shares)",
+ "recorded_at": "U13 steps 2 and 3 (Amazon's orders and fees, the small-account channel, both in the costing bases)",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "f70e387572539d2124dc5c08c2ea6b5e",
+ "hash": "277361857fd415af1ab2b84860835684",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "17db8775b4ca18b350445a4b87602541"
+   "hash": "5f3f19fe0b2c6a93e19b85dd7ea153a4"
   },
   "costing.fct_production_runs": {
-   "rows": 666,
-   "hash": "f153e7193f71dff7401b8bef1386e6bc"
+   "rows": 671,
+   "hash": "beb586a3e729057ab18006563d113d12"
   },
   "costing.dim_inventory_lots": {
-   "rows": 620,
-   "hash": "e38c5f500855caa4202da063d22df90e"
+   "rows": 624,
+   "hash": "7e61b42aed4c37c0f8f3e4e2addf1483"
   },
   "costing.fct_lot_balances": {
-   "rows": 6010,
-   "hash": "5ba042e2f2bc4c59d7d06d5884648f79"
+   "rows": 5993,
+   "hash": "724274c577aa5e39b44681588b8d7fd3"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "fbbdc871ce79a51d04075e5749b051ee"
+   "hash": "a6f238ce6ef9c6fc0391bea1e025ed47"
   },
   "costing.fct_lot_shipments": {
-   "rows": 304191,
-   "hash": "162fb539b3bd394b0d90989a06a1d06b"
+   "rows": 532941,
+   "hash": "5f312cffa2da62572c3ee16e85ae9eca"
   }
  }
 }

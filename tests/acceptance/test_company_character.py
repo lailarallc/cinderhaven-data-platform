@@ -5,6 +5,8 @@ are synthetic and prove the check's logic. The world run reads the ladder from t
 """
 from __future__ import annotations
 
+from collections import Counter
+
 import pytest
 
 import company_character as cc
@@ -100,6 +102,21 @@ def test_a_registered_rate_of_zero_fails():
     assert cc.flat_years("retailer", {y: 100.0 for y in cc.WINDOW}, [0.3, 0.0, 0.0]) != []
 
 
+# ---------------------------------------------------------------- the counterfactual: the first year's rate held
+def test_the_counterfactual_matches_in_the_first_year_then_diverges_to_a1_01s_band_top(bundle):
+    actual, held = cc.counterfactual_paths(bundle)
+    assert held[0] == actual[0] and all(h > a for h, a in zip(held[1:], actual[1:]))
+    top = bundle.printed("group10_floors", "A1.01", "A1.01 the second endpoint's band top, sustained y1 growth, $M")
+    assert held[-1] == pytest.approx(top[0], abs=1e-9)
+
+
+def test_the_counterfactuals_deltas_are_the_two_paths_gaps(bundle):
+    actual, held = cc.counterfactual_paths(bundle)
+    d = cc.counterfactual_deltas(bundle)
+    assert d["window_end"] == pytest.approx(held[-1] - actual[-1], abs=1e-9)
+    assert d["cumulative"] == pytest.approx(sum(held) - sum(actual), abs=1e-9) and d["cumulative"] > d["window_end"] > 0
+
+
 # ---------------------------------------------------------------- the character block holds no output as a constant
 def test_a_forbidden_figure_assigned_as_a_constant_is_found():
     src = "ANNUAL_GROWTH_RATE = (1, 2, 3)\nDISPUTE_FILING_RATE = 0.1\nWRITE_OFF_SHARE_OF_GROSS: float = 0.2\n"
@@ -126,6 +143,23 @@ def test_the_channel_grows_on_the_ladder_in_every_window_year(db, bundle, channe
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
+def test_no_month_files_more_disputes_than_one_clerk_can_and_every_late_one_is_lost(db, bundle):
+    import seed_disputes
+    with db.cursor() as cur:
+        cur.execute("select extract(year from filed_date)::int, extract(month from filed_date)::int, filed_late, outcome,"
+                    " recovered_amount from (select filed_date, filed_late, outcome, recovered_amount from "
+                    "raw.retailer_disputes union all select filed_date, filed_late, outcome, recovered_amount from "
+                    "raw.distributor_disputes) d")
+        rows = cur.fetchall()
+    filed = Counter((y, m) for y, m, *_ in rows)
+    cap = seed_disputes.month_capacity(bundle)
+    assert {k: n for k, n in filed.items() if n > cap.get(k, 0)} == {}
+    late = [(o, float(r or 0)) for _, _, is_late, o, r in rows if is_late]
+    assert late and set(late) == {("lost", 0.0)}
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
 def test_what_the_character_suite_reads_is_named_until_it_lands(db):
-    """Red by design (platform DECISIONS 2026-12-01): each entry is an input U10, U11, U13 or U15 lands."""
+    """Red by design (platform DECISIONS 2026-12-01): each entry is an input U10 or U11 lands."""
     assert cc.OWED == (), "awaiting: " + "; ".join(cc.OWED)

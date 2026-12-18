@@ -190,7 +190,9 @@ CREATE TABLE raw.retailer_disputes (
     outcome                 TEXT NOT NULL,
     recovered_amount        NUMERIC(10,2),
     closed_date             DATE,
-    labor_hours             NUMERIC(6,2) NOT NULL
+    labor_hours             NUMERIC(6,2) NOT NULL,
+    -- past the account's dispute window (A4.10): denied whatever its evidence
+    filed_late              BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE raw.retailer_dispute_evidence (
@@ -352,7 +354,9 @@ CREATE TABLE raw.distributor_disputes (
     outcome                 TEXT NOT NULL,
     recovered_amount        NUMERIC(10,2),
     closed_date             DATE,
-    labor_hours             NUMERIC(6,2) NOT NULL
+    labor_hours             NUMERIC(6,2) NOT NULL,
+    -- past the account's dispute window (A4.10): denied whatever its evidence
+    filed_late              BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE raw.distributor_shipments (

@@ -49,12 +49,56 @@ dtc as (
         (select sum(processing_fee + platform_fee) from {{ ref('stg_shopify_transactions') }}) as total_platform_fees
 ),
 
+small_account as (
+    select
+        'Small account' as channel,
+        (select sum(line_total) from {{ ref('stg_small_account_orders') }}) as gross_revenue,
+        (select sum(ol.units_current * c.cogs_per_unit)
+         from {{ ref('stg_small_account_orders') }} ol
+         inner join {{ ref('stg_sku_costs') }} c on ol.sku = c.sku
+        ) as total_cogs,
+        -- the tier takes no deduction, chargeback or dispute (owner, 2026-12-17)
+        0::numeric as total_deductions,
+        0::numeric as total_recovered,
+        0::numeric as total_chargebacks,
+        -- A4.14's brand-wide accrual: no row gives the tier a rate of its own (plan U13)
+        (select 0.14 * sum(line_total) from {{ ref('stg_small_account_orders') }}) as total_trade_spend,
+        0::numeric as total_fulfillment,
+        (select sum(fees_amount) from {{ ref('stg_small_account_remittances') }}) as total_platform_fees
+),
+
+-- Amazon's seven fee types (A11.22, A11.30, A11.31): returnless refunds are money
+-- handed back, advertising is trade, the warehouse's three are fulfillment.
+amazon as (
+    select
+        'Amazon' as channel,
+        (select sum(line_total) from {{ ref('stg_amazon_orders') }}) as gross_revenue,
+        (select sum(ol.quantity * c.cogs_per_unit)
+         from {{ ref('stg_amazon_orders') }} ol
+         inner join {{ ref('stg_sku_costs') }} c on ol.sku = c.sku
+        ) as total_cogs,
+        (select sum(fee_amount) from {{ ref('stg_amazon_fees') }}
+         where fee_type = 'returnless_refund') as total_deductions,
+        0::numeric as total_recovered,
+        0::numeric as total_chargebacks,
+        (select sum(fee_amount) from {{ ref('stg_amazon_fees') }}
+         where fee_type = 'advertising') as total_trade_spend,
+        (select sum(fee_amount) from {{ ref('stg_amazon_fees') }}
+         where fee_type in ('fba_fulfillment', 'storage', 'inbound_placement')) as total_fulfillment,
+        (select sum(fee_amount) from {{ ref('stg_amazon_fees') }}
+         where fee_type in ('referral', 'selling_plan')) as total_platform_fees
+),
+
 channels as (
     select * from retailer
     union all
     select * from distributor
     union all
     select * from dtc
+    union all
+    select * from small_account
+    union all
+    select * from amazon
 ),
 
 totals as (

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import band_measures
 import external_ref
 import harness
 import seed_runs
@@ -140,6 +141,15 @@ def test_a_17a_gate_centres_on_the_registry_and_takes_its_width_from_the_seeds()
     lo, hi = on.verdicts["r"]["band"]
     assert abs(hi - lo - 2 * seed_runs.family_z(1) * 0.02 / 3 ** 0.5) < 1e-9 and abs((lo + hi) / 2 - 0.625) < 1e-9
     assert on.verdicts["r"]["passed"] and not off.verdicts["r"]["passed"]  # 0.65 - 0.62 > 0.02263
+
+
+def test_a_weak_tier_held_down_by_late_denials_across_the_seeds_fails_its_gate():
+    """The reviewer's plant (2026-12-17): late filings back in the pool pull the weak tier to 9.5% on every seed."""
+    centre = band_measures.registry_centre("dispute_recovery_rate")["weak"]
+    for mean, passes in ((centre, True), (0.095, False)):   # contract: not a registry value -- the planted pool
+        stats = {s: mean + d for s, d in enumerate((-0.01, 0.0, 0.01))}
+        r = seed_runs.run(list(stats), lambda s: None, [Gate("w", "mean", lambda s: Outcome(True, stats[s]), centre=centre)])
+        assert r.verdicts["w"]["passed"] is passes
 
 
 def test_17a_is_family_wise_over_the_gates_a_run_tests():

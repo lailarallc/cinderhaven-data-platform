@@ -192,16 +192,17 @@ models:
 
   - name: stg_retailer_disputes
     description: >
-      ~8,000 retailer dispute filings. Since Phase 3 Group D every
-      written deduction is a dispute candidate: evidence_quality is the
-      §2.5 weakest-link tier assembled from real fulfillment factors
-      (POD, ASN timing, pack verification, product data quality, filing
-      timeliness), selection is tier-conditioned (the brand triages by
-      winnability), and outcomes ride the §2.4 tier-conditioned curve.
+      Retailer disputes filed through one clerk's monthly capacity, shared with the distributor channel, largest
+      deduction first (U13). evidence_quality is the weakest of the fulfilment factors (POD, ASN timing, pack
+      verification, product data quality, filing timeliness); outcomes follow the tier, except that a late filing is
+      always lost.
     columns:
       - name: dispute_id
         tests: [unique, not_null]
       - name: deduction_id
+        tests: [not_null]
+      - name: filed_late
+        description: Filed past the account's dispute window (A4.10), so denied whatever its evidence.
         tests: [not_null]
       - name: evidence_quality
         tests:
@@ -371,17 +372,16 @@ models:
 
   - name: stg_distributor_disputes
     description: >
-      ~900 distributor dispute filings. Since Phase 3 Group D every
-      written deduction — kept legacy types and event-driven rows —
-      is a dispute candidate. evidence_quality is the §2.5 weakest-link
-      tier over the §1.6 reduced factor set (POD, product data quality,
-      filing timeliness; the channel has no ASN fields or pack
-      records), selection is tier-conditioned, and outcomes ride the
-      §2.4 curve — one consistent treatment with the retailer channel.
+      Distributor disputes from the same clerk's queue (U13). evidence_quality is the weakest of POD, product data
+      quality and filing timeliness; the channel has no ASN fields or pack records. Outcomes follow the tier, except
+      that a late filing is always lost.
     columns:
       - name: dispute_id
         tests: [unique, not_null]
       - name: deduction_id
+        tests: [not_null]
+      - name: filed_late
+        description: Filed past the account's dispute window (A4.10), so denied whatever its evidence.
         tests: [not_null]
       - name: evidence_quality
         tests:
@@ -509,7 +509,7 @@ models:
         tests: [not_null]
 
   - name: stg_amazon_orders
-    description: N22 (plan U8). Amazon orders at SKU grain. Empty until U13.
+    description: N22 (plan U8). Amazon orders at SKU grain.
     columns:
       - name: order_id
         tests: [not_null]
@@ -517,7 +517,7 @@ models:
         tests: [not_null]
 
   - name: stg_amazon_fees
-    description: N22 (plan U8). Amazon fee rows by fee type. Empty until U13.
+    description: N22 (plan U8). Amazon fee rows by fee type.
     columns:
       - name: fee_id
         tests: [unique, not_null]
@@ -527,8 +527,16 @@ models:
           - accepted_values:
               values: ['referral', 'fba_fulfillment', 'returnless_refund', 'storage', 'inbound_placement', 'advertising', 'selling_plan']
 
+  - name: stg_small_account_remittances
+    description: N37 (plan U13). Small-account payments, gross, Faire's fees and net.
+    columns:
+      - name: remittance_id
+        tests: [unique, not_null]
+      - name: small_account_id
+        tests: [not_null]
+
   - name: stg_small_account_orders
-    description: N37 (plan U8). Small-account orders at SKU grain. Empty until U13.
+    description: N37 (plan U8). Small-account orders at SKU grain.
     columns:
       - name: order_id
         tests: [not_null]

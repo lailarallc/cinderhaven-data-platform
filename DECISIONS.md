@@ -1867,6 +1867,41 @@ The owner's other rulings in this commit:
   total freight is rescaled to the landed anchor.
 - **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
 
+## 2026-12-17 — U13: the company's character (session calls and reviewer rulings, for owner review)
+
+- **Growth is judged on each channel's own registered rate (ruled by the reviewer, for owner review).** Small accounts
+  shrink in 2024 (A5.38) and the own site grows 6.15% in 2025 against the ladder's 15%, so one company rate for all five
+  channels failed signed rows. A flat channel still fails.
+- **Amazon's pack fee is charged at each listed size (ruled by the reviewer, for owner review).**
+- **Landed-cost layers follow A3.01 (session call).** The standard cost is already at January 2023 prices; costing was
+  discounting 2023 a second time, and freight-in and overhead were a share of revenue. Both are now A3.01's shares of
+  standard cost, moving on the same price path. `raw.sku_costs`' landed cost is A3.01's ratio, not a random 10-25%.
+- **Disputes go through one clerk's queue (plan U13; session calls on what the rows leave open).** One capacity for both
+  wholesale channels, largest first each month. Last year's unfiled backlog is dropped after March (A4.11). Costco and
+  DPI register no window, so they have no late filing. A late filing recovers nothing.
+- **A11.32's gap is checked in two halves, no tolerance (ruled by the reviewer, for owner review).** The session proposed
+  a tolerance; it was refused, because older stock can only lower the gap and the world sat above the row in two years.
+  The world's Amazon units at A3.01's layers now give the row exactly, and the costing layer's own gap bridges to it by
+  lot lag, scale effect, freight-in and overhead allocation (`tests/amazon_gap.py`). Both halves were chosen after the
+  result was seen; neither adds an allowance.
+- **Recovery by evidence tier reads disputes filed in time (ruled by the reviewer, for owner review).** A4.07 says what
+  evidence earns; A4.10 denies a late filing whatever its evidence. A hard check recomputes lateness from dates at every
+  seed (`tests/late_filings.py`). Centres are unchanged; the width is re-measured on U13's close run (17(a)).
+- **A deduction's deadline is its account's A4.10 window**, not a random 30 to 90 days; none for Costco.
+- **Overhead follows each size's own cost (session call).** A flat amount a unit put three snack singles' landed cost
+  above UNFI's price (invariant 1). It changes Amazon's overhead allocation, which the bridge above accounts for.
+- **The co-pack check is the owner's (ruled by the reviewer: needs owner).** Invoices and lots miss by causes U10 owns.
+  The approved fix to the ledger's co-pack share stopped at its own condition: the catalogue does not give A5.22's 30%
+  of units (spec DECISIONS#u13-rows). Nothing changed.
+- **A test was retired.** `test_the_gather_runs_the_same_with_the_channel_tables_empty` assumed the Amazon and
+  small-account tables are empty; U13 fills them.
+- **The roster is drawn once (session call).** `seed_roster.plan` holds A9.04's heads with no empty seat, A9.07's turnover
+  and opening tenure. A role with no registered tenure takes the one its own turnover implies. It writes no table; U11 reads it.
+- **The error ceiling's search is written, not run.** No seeder reads the multiplier until U11, so it refuses until then.
+- **Findings for later units.** Group 9 prices the small tier at 4.60 whatever the order size. Faire's fees land by
+  payment date, 60 days after the order, so a year's fees trail group 9's accrual. U11 takes its converted accounts out
+  of the 2025 background count.
+
 ## 2026-12-17 — U9 closes: the 30 seeds pass, trade's built-world share goes red to U10, inline numbers held to a list
 
 - **Owner rulings (2026-12-17):** A7.35 signed as written. The trade gap routes to U10 (own-site DTC volume to

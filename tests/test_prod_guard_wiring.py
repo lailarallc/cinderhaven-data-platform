@@ -34,8 +34,9 @@ def test_the_vendored_prod_guard_copies_are_byte_identical():
 def test_every_seeder_lives_in_generation_and_none_in_scripts():
     assert not list((ROOT / "scripts").glob("seed_*.py")), "a seeder is back in scripts/"
     # U4 moved ten; U2 added seed_copack.py, ported from production-demand-forecast;
-    # U13 added seed_ladder.py, which the order seeders share.
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 12
+    # U13 added seed_ladder.py, which the order seeders share, seed_marketplace.py (Amazon),
+    # seed_small_accounts.py (the small-account channel), seed_disputes.py and seed_roster.py.
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 16
 
 
 @pytest.fixture

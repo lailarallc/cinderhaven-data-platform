@@ -22,6 +22,8 @@ from datetime import date, datetime, timedelta
 
 from collections import defaultdict
 
+import realism_bundle
+import seed_marketplace
 from seed_config import (
     ALL_SKUS, DATABASE_URL, SEASONALITY,
     WINDOW_START, WINDOW_END, init_rng,
@@ -418,6 +420,11 @@ def main():
     print(f"    Fulfillment: ${total_fc:,.0f} ({total_fc/total_revenue*100:.1f}% of revenue)")
     print(f"    Platform fees: ${total_pf:,.0f} ({total_pf/total_revenue*100:.1f}% of revenue)")
     print(f"    Refunds: ${total_refunds:,.0f} ({total_refunds/total_revenue*100:.1f}% of revenue)")
+
+    print("Generating Amazon's orders and fees...")
+    for table, rows in seed_marketplace.plan(realism_bundle.load()).items():
+        copy_rows(cur, table, seed_marketplace.COLUMNS[table], rows)
+        print(f"  {table}: {len(rows)} rows")
 
     conn.commit()
     print("\nDTC pipeline committed.")

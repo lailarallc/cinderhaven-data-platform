@@ -3,6 +3,10 @@
 -- (combined wholesale: retailer + distributor disputes in one pool,
 -- the Group D verification grain).
 --
+-- Disputes filed in time only: A4.07's weights say what evidence earns, and A4.10
+-- denies a late filing whatever its evidence (ruled by the reviewer, 2026-12-17, for
+-- owner review). Late filings have their own hard check, tests/late_filings.py.
+--
 -- Effective recovery rate = recovered dollars / disputed deduction
 -- dollars for the tier. Pending disputes recover nothing yet but their
 -- dollars stay in the denominator: the design's definition
@@ -32,6 +36,7 @@ disputed as (
     from {{ ref('stg_retailer_disputes') }} disp
     join {{ ref('stg_retailer_deductions') }} ded
         on ded.deduction_id = disp.deduction_id
+    where not disp.filed_late
 
     union all
 
@@ -40,6 +45,7 @@ disputed as (
     from {{ ref('stg_distributor_disputes') }} disp
     join {{ ref('stg_distributor_deductions') }} ded
         on ded.deduction_id = disp.deduction_id
+    where not disp.filed_late
 ),
 
 by_tier as (

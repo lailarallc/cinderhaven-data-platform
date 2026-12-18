@@ -120,10 +120,13 @@ def seed_sku_costs(cur, rng):
         "trade_spend_pct_kroger", "trade_spend_pct_regional",
         "trade_spend_pct_unfi", "trade_spend_pct_kehe", "trade_spend_pct_dtc",
     ]
+    import realism_bundle
+    bundle = realism_bundle.load()   # A3.01: landed over manufactured, freight-in and overhead on top
+    uplift = bundle.constant("group9_ledger", "COST_12") / bundle.constant("group9_ledger", "COST_MANUFACTURED")
     rows = []
     for p in ALL_SKUS:   # the club packs are costed when they sell (U10, A5.37 on U13's volume), not before
         cogs = p["cogs_per_unit"]
-        landed = round(cogs * rng.uniform(1.10, 1.25), 2)
+        landed = round(cogs * uplift, 2)
         # U9 R2: A3.04's list in effect at window end (y3), by account; wholesale_price is the natural list (WF's)
         y3 = {a: WHOLESALE_BY_YEAR[(p["sku"], PRICE_ACCOUNT[a], 2)] for a in PRICE_ACCOUNT}
         rows.append((
