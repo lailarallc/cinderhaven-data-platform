@@ -1,17 +1,17 @@
 {
  "a104_scan_revenue[y1]": {
   "unit": "U10",
-  "shows": "mean 48.9898 in 43.78098..47.54911",
+  "shows": "mean 48.9898 in 43.76909..47.56101",
   "why": "store sales run over A1.04's identity: the scan seeder sells A7.03's 12 oz sauce units as real units of every size, leaves never-stocked pairs out and paces every chain alike. U10's first work (owner, 2026-12-18)"
  },
  "a104_scan_revenue[y2]": {
   "unit": "U10",
-  "shows": "mean 61.1969 in 54.91374..59.41876",
+  "shows": "mean 61.1969 in 54.89952..59.43297",
   "why": "store sales run over A1.04's identity: the scan seeder sells A7.03's 12 oz sauce units as real units of every size, leaves never-stocked pairs out and paces every chain alike. U10's first work (owner, 2026-12-18)"
  },
  "a104_scan_revenue[y3]": {
   "unit": "U10",
-  "shows": "mean 66.3647 in 59.60814..64.21698",
+  "shows": "mean 66.3647 in 59.59360..64.23152",
   "why": "store sales run over A1.04's identity: the scan seeder sells A7.03's 12 oz sauce units as real units of every size, leaves never-stocked pairs out and paces every chain alike. U10's first work (owner, 2026-12-18)"
  }
 }

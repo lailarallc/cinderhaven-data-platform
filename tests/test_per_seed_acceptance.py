@@ -244,6 +244,18 @@ def test_a_retest_replaces_only_the_named_test_and_keeps_the_rest():
     assert all(e["acceptance"] == {"a": "passed", f"{F}::red": "xfailed"} and e["measures"] == {"m": 1, "n": 2} for e in done.values())
 
 
+def test_a_gate_added_since_the_run_arrives_with_the_retest_and_an_undeclared_one_is_refused():
+    def merge(gates, held):
+        done = {0: {"seed": 0, "world": 1, "measures": {}, "acceptance": {}, "outcomes": held}}
+        head = {"files": [], "replaces": [], "listed": {}, "gates": gates}
+        seed_runs.merge_retest(done, [head, {"seed": 0, "world": 1, "measures": {}, "acceptance": {}, "outcomes": {"g": 2}}], {}, set())
+        return done[0]["outcomes"]
+    assert merge(["g"], {"old": 1}) == {"old": 1, "g": 2}
+    for gates, held in (([], {"old": 1}), (["g", "h"], {"old": 1}), (["g"], {"g": 1})):
+        with pytest.raises(ValueError, match="gates are not the ones"):
+            merge(gates, held)
+
+
 @pytest.mark.parametrize("change,says", [
     ({"new": [{"seed": 0, "world": {"t": 0}, "measures": {}, "acceptance": {}}]}, "not retested"),
     ({"new": [{"seed": s, "world": {"t": 9}, "measures": {}, "acceptance": {}} for s in (0, 1)]}, "another world"),

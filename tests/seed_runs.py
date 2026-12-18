@@ -622,6 +622,12 @@ def _platform_gates() -> list[Gate]:
             return Outcome(passed=True, statistic=draws[seed][key])
         return check
 
+    import recovery_blend
+
+    def blended(seed: int) -> Outcome:  # A4.07's blend, every dispute counted: recorded, never failed (17(a))
+        with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn, conn.cursor() as cur:
+            return Outcome(passed=True, statistic=recovery_blend.measure(cur))
+
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
         Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [
@@ -629,7 +635,8 @@ def _platform_gates() -> list[Gate]:
         for t, c in enumerate(door_math.a732_centre())] + [
         Gate("a733_longest_gap_free_run", "hard", gap_free, reads_truth=True)] + [
         Gate(k, "mean", scan_draw(k), centre=c, apart=k.startswith("a104_"))  # reviewer, 2026-12-18
-        for k, c in scan_draws.centres(bundle).items()]
+        for k, c in scan_draws.centres(bundle).items()] + [
+        Gate(recovery_blend.GATE, "mean", blended, centre=recovery_blend.registered(), apart=True)]  # owner, 2026-12-18
 
 
 def _repeat_gate() -> Gate:
@@ -1041,7 +1048,8 @@ def merge_retest(done: dict[int, dict], retest: list[dict], listed: dict, suite:
     """tests/retest.py's outcomes in place of the tests they replace, by name, in each saved seed. Refused when a seed is
     missing or its world differs, a replaced test is still in `suite` (today's acceptance tests), the committed red list
     (`listed`) says otherwise of the retested tests, or seed 0 is then not `suite` exactly. `no_world`: outcomes of tests
-    new since the run that read no world, run once today with no database; they count at seed 0 alone, as in any run."""
+    new since the run that read no world, run once today with no database; they count at seed 0 alone, as in any run.
+    Gates added since the run come with the outcomes the retest measured; one the run already holds is refused."""
     header, by_seed = retest[0], {e["seed"]: e for e in retest[1:]}
     if set(by_seed) != set(done):
         raise ValueError(f"not retested: seeds {sorted(set(done) - set(by_seed))}")
@@ -1058,6 +1066,11 @@ def merge_retest(done: dict[int, dict], retest: list[dict], listed: dict, suite:
         e["acceptance"] = {**kept, **by_seed[s]["acceptance"],
                            **{t: o if s == 0 else "seed 0 only" for t, o in (no_world or {}).items()}}
         e["measures"] = {**e["measures"], **by_seed[s]["measures"]}
+        added = by_seed[s].get("outcomes", {})
+        if set(added) != set(header.get("gates", [])) or set(added) & set(e.get("outcomes", {})):
+            raise ValueError(f"seed {s}: the retest's gates are not the ones added since the run")
+        if added:
+            e["outcomes"] = {**e["outcomes"], **added}
     if set(done[0]["acceptance"]) != suite:
         raise ValueError(f"today's acceptance tests are not the run's: {sorted(set(done[0]['acceptance']) ^ suite)[:5]}")
 
@@ -1087,7 +1100,8 @@ def _rejudged(progress: Path, retested: Optional[Path] = None) -> RunRecord:
     import world_cache
     header = json.loads(progress.read_text(encoding="utf-8").splitlines()[0])
     was, gates = header["commit"], _platform_gates()
-    done, repeat = _load_progress(progress, header["inputs"], [g.name for g in gates])
+    added = json.loads(retested.read_text(encoding="utf-8").splitlines()[0]).get("gates", []) if retested else []
+    done, repeat = _load_progress(progress, header["inputs"], [g.name for g in gates if g.name not in added])
     missing = [s for s in header["seeds"] if s not in done]
     if missing or repeat is None:
         raise ValueError(f"{progress.name} is not a finished run: seeds {missing} missing, repeat {repeat is not None}")

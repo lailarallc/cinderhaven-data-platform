@@ -153,13 +153,13 @@ def test_a_weak_tier_held_down_by_late_denials_across_the_seeds_fails_its_gate()
 
 
 def test_a_gate_judged_apart_counts_the_whole_family_and_widens_no_other_gate():
-    """Scan revenue's three (the reviewer, 2026-12-18): their width is the run's 17(a) family, the others' is without them."""
+    """Scan revenue's three (the reviewer, 2026-12-18) and A4.07's blend: their width is the run's 17(a) family, the others' is without them."""
     stats = {0: 0.60, 1: 0.62, 2: 0.64}
     gate = lambda n, apart: Gate(n, "mean", lambda s: Outcome(True, stats[s]), centre=0.62, apart=apart)  # noqa: E731
     r = seed_runs.run([0, 1, 2], lambda s: None, [gate("a", False), gate("b", False), gate("c", True)])
     assert {n: r.verdicts[n]["family_k"] for n in "abc"} == {"a": 2, "b": 2, "c": 3}
-    k = [g.apart for g in seed_runs._platform_gates() if g.centre is not None]
-    assert k.count(True) == len(range(3))
+    apart = {g.name.split("[")[0] for g in seed_runs._platform_gates() if g.apart}
+    assert apart == {"a104_scan_revenue", "dispute_recovery_blended"}  # the blend joined 2026-12-18 (owner asked for it)
 
 
 def test_17a_is_family_wise_over_the_gates_a_run_tests():
