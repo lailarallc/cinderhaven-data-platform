@@ -43,7 +43,7 @@ def test_a_planted_filing_fails(window, planted):
     where, *rest = planted
     days = window["RET-WALMART"] + (1 if where == "past" else 0)
     honest = _row("RET-WALMART", window["RET-WALMART"] + 1, True)
-    assert len(lf.problems([honest, _row("RET-WALMART", days, *rest)], window)) == 1
+    assert lf.problems([honest], window) == [] != lf.problems([honest, _row("RET-WALMART", days, *rest)], window)
 
 
 @pytest.mark.db

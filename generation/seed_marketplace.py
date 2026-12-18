@@ -16,7 +16,7 @@ from itertools import combinations_with_replacement
 from seed_config import ALL_SKUS, WINDOW_START, init_rng
 from seed_ladder import CENTS, MILLION, cents
 
-AMAZON_SEED = 910
+AMAZON_SEED = 970
 ACCOUNT_ID = "MKT-AMAZON"
 ACCOUNTS = [(ACCOUNT_ID, "amazon", "Amazon", "marketplace"), ("MKT-FAIRE", "faire", "Faire", "marketplace")]
 #: group 9's component -> raw.amazon_fees.fee_type

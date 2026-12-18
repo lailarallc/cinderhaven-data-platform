@@ -971,7 +971,7 @@ def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     """A9.11's blend with the world's wholesale mix and the days each small-account order took to pay; the consumer
     days and the open residual are group 9's own."""
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts WHERE banner_type = 'marketplace'")
+    paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
     table, dtc = account_table(_wholesale(db)), g9("S_DTC")
     got = [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")

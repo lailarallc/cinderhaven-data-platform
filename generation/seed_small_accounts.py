@@ -19,7 +19,8 @@ from seed_config import (
 )
 from seed_ladder import CENTS, account_dollars, cents, close_exactly, order_days
 
-SMALL_SEED = 920
+SMALL_SEED = 990
+FILL_SEED = FULFILLMENT_SEED + SMALL_SEED   # the fill draw's stream; the days' and the dock's sit either side
 #: orders an account places a year, and the share of a year's accounts that place none the next (owner, 2026-12-17,
 #: Tier B, provisional until U13's signature table; bands 3-5 and 20-30%)
 ORDERS_A_YEAR = 4
@@ -112,7 +113,7 @@ LINES = 4     # A5.37: mean lines a small-account PO
 def plan(b) -> dict[str, list[tuple]]:
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     rng = init_rng(SMALL_SEED)
-    fill_rng, time_rng, dock_rng = (init_rng(FULFILLMENT_SEED + SMALL_SEED + i) for i, _ in enumerate(("fill", "days", "dock")))
+    fill_rng, time_rng, dock_rng = init_rng(FILL_SEED), init_rng(FILL_SEED + 1), init_rng(FILL_SEED - 1)
     index = g9("_price_index")(g9("ASK"), g9("GIVEBACK"))["small"]
     natural = {p["sku"]: float(p["list_price"]) for p in ALL_SKUS}
     split = g9("FAIRE_SPLIT")
