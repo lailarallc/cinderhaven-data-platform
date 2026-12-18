@@ -1890,10 +1890,18 @@ The owner's other rulings in this commit:
 - **A deduction's deadline is its account's A4.10 window**, not a random 30 to 90 days; none for Costco.
 - **Overhead follows each size's own cost (session call).** A flat amount a unit put three snack singles' landed cost
   above UNFI's price (invariant 1). It changes Amazon's overhead allocation, which the bridge above accounts for.
-- **Scan revenue is tested as a draw (session call).** The plan sends it to group 10's `scan_identity` in this unit. Seed
-  0's velocity lands on A7.03 within 0.1% a year, but its dollars read 13.1%, 1.5% and 2.1% above the identity. `a104_scan_revenue` by year joins the recorded draws and the
-  cross-seed mean is judged at 17(a)'s width. It adds three members to the family, which widens every draw's width a
-  little.
+- **Scan revenue keeps its pass mark on total dollars, and its miss is a generator fault (ruled by the reviewer,
+  2026-12-18, for owner review).** `a104_scan_revenue` judges each year's dollars against group 10's `scan_identity` as
+  a cross-seed mean at 17(a)'s width. It passed on six seeds at +4.6%, +3.2% and +4.1% only because the width was wide. The
+  session asked to drop the pass mark and was refused: the total is the check that catches the fault.
+  - **The fault, from U9.** A7.03's units are 12 oz sauce units. `seed_scan_data` sells them as real units of every size
+    and charges each size's own shelf, which adds 7 to 8%. Never-stocked and went-dark pairs take units 6 to 7% down.
+    Every banner also sells at one level, where A7.03 registers it by channel; banner mix adds about 3%.
+  - **What prints** (`tests/scan_revenue.py`): units, banner mix and size mix by year, multiplying to the total, and
+    door-SKU-weeks closing exactly at every seed. No cutoff is stored for a went-dark pair, so its dark weeks are those
+    after its last row, held to the range a cutoff is drawn from. The terms carry no pass mark.
+  - **Widths.** The three are judged at the whole family's width (k = 16); every other draw at k = 13, without them.
+  - **The owner's:** fix the generator in U13 or at U10's start. U13 cannot close on a red year until that is answered.
 - **Amazon and the small accounts draw on seeds 970 and 990.** Both had shared a seed with an earlier stream.
 - **The co-pack check is the owner's (ruled by the reviewer: needs owner).** Invoices and lots miss by causes U10 owns.
   The approved fix to the ledger's co-pack share stopped at its own condition: the catalogue does not give A5.22's 30%

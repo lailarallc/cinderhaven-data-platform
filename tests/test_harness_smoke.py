@@ -152,6 +152,16 @@ def test_a_weak_tier_held_down_by_late_denials_across_the_seeds_fails_its_gate()
         assert r.verdicts["w"]["passed"] is passes
 
 
+def test_a_gate_judged_apart_counts_the_whole_family_and_widens_no_other_gate():
+    """Scan revenue's three (the reviewer, 2026-12-18): their width is the run's 17(a) family, the others' is without them."""
+    stats = {0: 0.60, 1: 0.62, 2: 0.64}
+    gate = lambda n, apart: Gate(n, "mean", lambda s: Outcome(True, stats[s]), centre=0.62, apart=apart)  # noqa: E731
+    r = seed_runs.run([0, 1, 2], lambda s: None, [gate("a", False), gate("b", False), gate("c", True)])
+    assert {n: r.verdicts[n]["family_k"] for n in "abc"} == {"a": 2, "b": 2, "c": 3}
+    k = [g.apart for g in seed_runs._platform_gates() if g.centre is not None]
+    assert k.count(True) == len(range(3))
+
+
 def test_17a_is_family_wise_over_the_gates_a_run_tests():
     # 17(a) amended (owner, 2026-12-05): z for 0.05 / k two-sided, k the 17(a) gates in the run
     assert abs(seed_runs.family_z(1) - 1.959964) < 1e-5 and abs(seed_runs.family_z(3) - 2.393980) < 1e-5

@@ -1,0 +1,94 @@
+"""Scan revenue's count and prices on the built world, and the planted faults that must fail (tests/scan_revenue.py).
+The total against A1.04's identity is judged across seeds (tests/seed_runs.py, a104_scan_revenue). PYTEST_DONT_REWRITE"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+import scan_revenue as sr
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "generation"))
+import realism_bundle  # noqa: E402
+import seed_config  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def ident():
+    return sr.identity(realism_bundle.load())
+
+
+SIZE = next(p["sku"] for p in seed_config.ALL_SKUS if (p["sku"], "Kroger", 0) in seed_config.SHELF_BY_YEAR)
+
+
+def _sold(ident, price=lambda b, t: None):
+    """The identity's own units, sold at the 12 oz shelf unless `price` gives another."""
+    return [("X", b, t, u * 1e6 / (0.6 if b == "independents" else 1), u * 1e6 / (0.6 if b == "independents" else 1)
+             * (price(b, t) or ident[t]["shelf"][b])) for t in sr.YEARS for b, u in ident[t]["units"].items()]
+
+
+def _report():
+    return realism_bundle.load().constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")
+
+
+def test_the_identitys_banners_add_up_to_its_retail_dollars(ident):
+    for t in sr.YEARS:
+        assert sum(ident[t]["units"][b] * ident[t]["shelf"][b] for b in ident[t]["units"]) == pytest.approx(ident[t]["retail"])
+
+
+def test_the_identitys_own_units_at_its_own_shelf_have_no_gap_in_any_term(ident):
+    assert _report() == pytest.approx(0.6)   # contract: not a registry value -- _sold's weight, held to the bundle's
+    for got in sr.terms(_sold(ident), ident, _report()):
+        assert [got[k] for k in ("units", "banner_mix", "size_mix", "total")] == pytest.approx([1] * 4)
+
+
+def test_one_banners_shelf_a_dollar_up_moves_the_size_term_only_and_the_terms_multiply_to_the_total(ident):
+    sold = _sold(ident, lambda b, t: ident[t]["shelf"][b] + 1 if b == "Kroger" else None)
+    for got in sr.terms(sold, ident, _report()):
+        assert (got["units"], got["banner_mix"]) == pytest.approx((1, 1)) and got["size_mix"] > 1.001
+        assert got["units"] * got["banner_mix"] * got["size_mix"] == pytest.approx(got["total"])
+
+
+def test_a_banner_selling_double_moves_units_and_banner_mix_and_not_size(ident):
+    sold = [(k, b, t, u * (2 if b == "Walmart" else 1), d * (2 if b == "Walmart" else 1)) for k, b, t, u, d in _sold(ident)]
+    for got in sr.terms(sold, ident, _report()):
+        assert got["units"] > 1 > got["banner_mix"] and got["size_mix"] == pytest.approx(1)
+        assert 1 + sum(got["by_banner"].values()) == pytest.approx(got["banner_mix"])
+
+
+LAST, DARK = 9, (2, 4)
+HONEST = {("a", "s1"): (0, 10, 0, 9), ("a", "s2"): (3, 7, 3, 9), ("a", "dark"): (0, 8, 0, 7), ("a", "void"): (0, 0, None, None)}
+
+
+def test_an_honest_count_closes_by_class():
+    void = {("a", "void")}
+    assert sr.count_problems(HONEST, void, LAST, DARK) == []
+    got = sr.week_classes(HONEST, void, {"s1": 1, "s2": 1, "dark": 1, "void": 1}, [0] * 10)[0]
+    assert got == {"authorized": 37, "scanned": 25, "never_stocked": 10, "went_dark": 2}
+
+
+@pytest.mark.parametrize("planted", [{("a", "void"): (0, 10, 0, 9)}, {("a", "s1"): (0, 0, None, None)},
+                                     {("a", "s1"): (0, 9, 0, 9)}, {("a", "s2"): (3, 6, 4, 9)}, {("a", "dark"): (0, 9, 0, 8)}],
+                         ids=["a void counted as scanned", "unscanned and not a void", "a missing week", "a late start",
+                              "dark for less than a cutoff allows"])
+def test_a_planted_miscount_fails(planted):
+    assert sr.count_problems({**HONEST, **planted}, {("a", "void")}, LAST, DARK) != []
+
+
+def test_a_shelf_a_step_off_or_a_size_priced_as_the_12_oz_fails_the_price_check(ident):
+    shelf = seed_config.shelf_price
+    right = shelf("Kroger", SIZE, 0)
+    assert sr.price_problems([(SIZE, "Kroger", 0, 700, 700 * right)], shelf) == []
+    assert sr.price_problems([(SIZE, "Kroger", 0, 700, 700 * (right - 0.50))], shelf) != []
+    other = next(k for k, b, t in seed_config.SHELF_BY_YEAR if (b, t) == ("Kroger", 0)
+                 and shelf(b, k, t) != ident[0]["shelf"]["Kroger"])
+    assert sr.price_problems([(other, "Kroger", 0, 700, 700 * ident[0]["shelf"]["Kroger"])], shelf) != []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_every_authorized_week_is_scanned_never_stocked_or_dark_and_every_dollar_is_a_unit_at_its_sizes_shelf(db):
+    with db.cursor() as cur:
+        bad = sr.world_problems(sr.read(cur, realism_bundle.load()))
+    assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:3])

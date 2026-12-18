@@ -154,7 +154,7 @@ def spread(entries: list[dict]) -> dict[str, dict[str, dict]]:
                 s = out.setdefault(name, {}).setdefault(key, {"min": None, "max": None, "band": [lo, hi],
                                                              "seeds": 0, "out_of_band_seeds": []})
                 s["seeds"] += 1
-                if v is None or not lo <= v <= hi:
+                if v is None or lo is not None and not lo <= v <= hi:   # no band: a finding, reported only
                     s["out_of_band_seeds"].append(e["seed"])
                 if v is not None:
                     s["min"] = v if s["min"] is None else min(s["min"], v)

@@ -102,6 +102,7 @@ class Gate:
     min_pass_rate: Optional[float] = None  # draw gates
     band: Optional[Callable[[int], tuple[float, float]]] = None  # mean gates: seed count -> (lo, hi)
     centre: Optional[float] = None  # 17(a) mean gates: the registry's value; the width comes from the seeds
+    apart: bool = False  # 17(a) gates that count the whole family in their own width and widen no other gate's
 
     def __post_init__(self):
         if self.kind not in ("hard", "draw", "mean"):
@@ -341,9 +342,10 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
     rec.repeat = repeat
-    k = sum(1 for g in gates if g.centre is not None and not g.truth_side)  # 17(a)'s family, this run
+    family = [g for g in gates if g.centre is not None and not g.truth_side]  # 17(a)'s, this run
+    k = sum(1 for g in family if not g.apart)
     for g in gates:
-        rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store, k=max(k, 1))
+        rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store, k=max(len(family) if g.apart else k, 1))
     return rec
 
 
@@ -506,6 +508,14 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
     return path
 
 
+def _print_scan_terms(rec: RunRecord) -> None:
+    """Scan revenue's gap to A1.04's identity in its terms, the mean across the seeds (tests/scan_revenue.py): findings
+    beside the a104_scan_revenue gates, with no pass mark of their own. A pass there is no evidence while these offset."""
+    by_seed = [m["scan_revenue_terms"] for m in rec.measures.values() if "scan_revenue_terms" in m]
+    for key in by_seed[0] if by_seed else ():
+        print(f"  scan revenue, {key:26s} {statistics.fmean(m[key][0] for m in by_seed):+.4f}")
+
+
 def band_spread(rec: RunRecord) -> dict:
     """U7's work list (owner, 2026-11-14): each band test's observed range and out-of-band seeds."""
     import band_measures
@@ -577,7 +587,8 @@ def _platform_gates() -> list[Gate]:
         Gate(f"a732_no_sales_quarter_share[y{t + 1}]", "mean", no_sales(t), centre=c)
         for t, c in enumerate(door_math.a732_centre())] + [
         Gate("a733_longest_gap_free_run", "hard", gap_free, reads_truth=True)] + [
-        Gate(k, "mean", scan_draw(k), centre=c) for k, c in scan_draws.centres(bundle).items()]
+        Gate(k, "mean", scan_draw(k), centre=c, apart=k.startswith("a104_"))  # reviewer, 2026-12-18
+        for k, c in scan_draws.centres(bundle).items()]
 
 
 def _repeat_gate() -> Gate:
@@ -696,7 +707,12 @@ def _platform_measures(seed: int) -> dict:
     import harness
     import band_measures
     with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
-        return band_measures.measure(conn)
+        import scan_revenue  # puts generation/ on the path
+        import realism_bundle
+        bundle = realism_bundle.load()
+        with conn.cursor() as cur:
+            found = scan_revenue.measure(scan_revenue.read(cur, bundle), scan_revenue.identity(bundle))
+        return {**band_measures.measure(conn), "scan_revenue_terms": {k: [v, None, None] for k, v in found.items()}}
 
 
 def _hash_world() -> dict:
@@ -962,6 +978,7 @@ def _main_run(args) -> int:
               f"{len(a['expected_red'])} red as listed; no result at seeds {a['seeds_not_run']}")
         for t, w in a["wrong"].items():
             print(f"  acceptance wrong: {t}: " + "; ".join(f"{o} at {s}" for o, s in w.items()))
+    _print_scan_terms(rec)
     for s, d in sorted(rec.not_built.items()):
         what = (f"{d['retailer']} {d['loss']:.2%} > limit {d['limit']:.1%}" if d.get("guard") == "void_deletion"
                 else f"dbt tests failed: {', '.join(d.get('tests', []))}" if d.get("guard") == "dbt_tests"
