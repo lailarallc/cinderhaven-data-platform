@@ -446,6 +446,43 @@ def acceptance_verdict(rec: RunRecord) -> dict:
             "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
 
 
+#: Cross-seed gates red until a later unit (owner, 2026-12-18): {gate: {unit, shows, why}}, expected_red.json's rules.
+RED_GATES = ROOT / "tests" / "acceptance" / "expected_red_gates.json"
+
+
+def shown(v: dict) -> str:
+    """A mean gate's verdict in words: the text the run prints and the red list holds."""
+    if "mean" not in v:
+        return v.get("error", "no mean judged")
+    return f"mean {v['mean']:.4f} in {v['band'][0]:.5f}..{v['band'][1]:.5f}"
+
+
+def apply_red_gates(rec: RunRecord, listed: dict, units: dict) -> None:
+    """A listed gate that fails with its exact words passes the run as red until its unit. One that passes, fails in
+    other words, or is still red once its unit is DONE fails the run, and so does a listed name no gate has.
+
+    The words hold the ruled 30 seeds' figures. At another seed count a listed gate's result is printed and decides
+    nothing, unless it has no mean or its unit is DONE."""
+    for name, entry in listed.items():
+        v = rec.verdicts.setdefault(name, {"kind": "mean", "passed": False, "error": "on the red list, but no such gate"})
+        failed, unit, why = not v["passed"], entry["unit"], None
+        if units[unit]["done"]:
+            why = f"on the red list, and {unit} is DONE: it must pass now" if failed else "take it off the red list"
+        elif "mean" not in v:
+            why = shown(v)
+        elif v["n_seeds"] == RULED_SEED_COUNT and not failed:
+            why = f"on the red list ({unit}) and passes: take it off the list"
+        elif v["n_seeds"] == RULED_SEED_COUNT and entry["shows"] not in shown(v):
+            why = f"on the red list ({unit}), but fails another way: it does not show {entry['shows']!r}"
+        v.update(passed=why is None, red_until=unit, gate_failed=failed, **({"why": why} if why else {}))
+
+
+def red_gates() -> tuple[dict, dict]:
+    import expected_red
+    return (json.loads(RED_GATES.read_text(encoding="utf-8")),
+            json.loads(expected_red.STATUS.read_text(encoding="utf-8")))
+
+
 def judge_truth_side(gate: Gate, outcomes: list[dict], truth_store) -> dict:
     """The cross-seed mean and its band, computed from the truth-side store. Only pass or fail leaves: the verdict
     names no mean, no band, no seed count. A built seed the store does not hold fails the gate."""
@@ -914,11 +951,15 @@ def main(argv: list[str]) -> int:
     for flag, kind in (("--lane-seed", int), ("--lane-out", str), ("--lane-truth", str)):
         p.add_argument(flag, type=kind, help=argparse.SUPPRESS)  # a lane's child process
     p.add_argument("--lane-world-only", action="store_true", help=argparse.SUPPRESS)
+    g.add_argument("--judge", type=Path, metavar="PROGRESS",
+                   help="judge a finished run's saved seeds again under today's red lists; builds and tests nothing")
     args = p.parse_args(argv)
     if args.repeat and args.lanes > 1:
         p.error("--repeat is single-database")
     if args.lane_seed is not None:
         return _lane_child(args)
+    if args.judge:
+        return _report(_rejudged(args.judge))
     args.seeds = TIERS[args.tier] if args.tier else (args.seeds or RULED_SEED_COUNT)
     free = disk_free()
     if free < MIN_FREE_BYTES:
@@ -936,6 +977,7 @@ def _main_run(args) -> int:
     if args.repeat:  # determinism: every rebuild is a real one, never the cache's
         rec = run([0] * args.repeat, _platform_rebuild_fresh, _platform_gates() + [_repeat_gate()])
         rec.mode = f"repeat: {args.repeat} rebuilds of run seed 0; not a multi-seed run"
+        return _report(rec)
     else:
         dirty = _dirty_inputs()
         if dirty:
@@ -959,14 +1001,46 @@ def _main_run(args) -> int:
             rec = run(seeds, _platform_rebuild, _platform_gates(), progress, _platform_world,
                       _platform_measures, truth_store=store, accept=_platform_acceptance,
                       repeat_rebuild=_platform_rebuild_fresh)
-        baseline = json.loads(U2_BASELINE.read_text())["tables"]
-        rec.verdicts["acceptance"] = acceptance_verdict(rec)
-        rec.verdicts["u2_run_seed"] = run_seed_machinery(rec, baseline)
+        return _report(_finish(rec))
+
+
+def _finish(rec: RunRecord) -> RunRecord:
+    """The verdicts a multi-seed run adds to its gates' own."""
+    apply_red_gates(rec, *red_gates())
+    rec.verdicts["acceptance"] = acceptance_verdict(rec)
+    rec.verdicts["u2_run_seed"] = run_seed_machinery(rec, json.loads(U2_BASELINE.read_text())["tables"])
+    return rec
+
+
+def _rejudged(progress: Path) -> RunRecord:
+    """A finished run's saved seeds under today's gates and lists. Refused when a file that makes a world changed since
+    (world_cache.WORLD_INPUTS), or a seed or the repeat is missing; the other run inputs that changed are named."""
+    import truth_store
+    import world_cache
+    header = json.loads(progress.read_text(encoding="utf-8").splitlines()[0])
+    was, gates = header["commit"], _platform_gates()
+    done, repeat = _load_progress(progress, header["inputs"], [g.name for g in gates])
+    missing = [s for s in header["seeds"] if s not in done]
+    if missing or repeat is None:
+        raise ValueError(f"{progress.name} is not a finished run: seeds {missing} missing, repeat {repeat is not None}")
+    moved = _git("diff", "--name-only", was, "--", *world_cache.WORLD_INPUTS).splitlines()
+    if moved:
+        raise ValueError(f"the worlds changed since {was[:7]}: {', '.join(moved)}; run the seeds again")
+    store = truth_store.TruthStore(truth_store.TRUTH_DIR / progress.name.removeprefix("progress-"), _validator_conn)
+    rec = RunRecord(commit=_commit(), inputs=header["inputs"], seeds=header["seeds"], outcomes={g.name: [] for g in gates})
+    rec = _finish(_judged(rec, [done[s] for s in header["seeds"]], repeat, gates, store))
+    rec.mode = f"judged again from the seeds built at {was[:7]}"
+    print("run inputs changed since: " + (", ".join(_git("diff", "--name-only", was, "--", *RUN_INPUTS).splitlines()) or "none"))
+    return rec
+
+
+def _report(rec: RunRecord) -> int:
     path = write_record(rec)
     print(f"record: {path}  ({rec.mode})")
     for name, v in rec.verdicts.items():
-        fam = f"  (mean {v['mean']:.4f} in {v['band'][0]:.5f}..{v['band'][1]:.5f}; family k={v['family_k']}, z={v['z']})"             if "family_k" in v else ""
-        print(f"  {name:30s} {'PASS' if v['passed'] else 'FAIL'}{fam}")
+        fam = f"  ({shown(v)}; family k={v['family_k']}, z={v['z']})" if "family_k" in v else ""
+        word = "FAIL" if not v["passed"] else f"RED until {v['red_until']}" if v.get("gate_failed") else "PASS"
+        print(f"  {name:30s} {word}{fam}" + (f": {v['why']}" if "why" in v else ""))
     m = rec.verdicts.get("u2_run_seed")
     if m:
         print(f"  {len(m['built'])} of {len(rec.seeds)} seeds built; deterministic: {m['deterministic']} "

@@ -171,3 +171,49 @@ def test_seed0_comparisons_run_at_seed_0_only(monkeypatch):
     for seed, held_back in ((0, False), (4, True)):
         seed_runs._platform_acceptance(seed)
         assert ("not seed0" in seen["marks"]) is held_back
+
+
+# ---------------------------------------------------------------- cross-seed gates red until a later unit
+MISS = {"kind": "mean", "passed": False, "mean": 48.98984, "band": [43.78098, 47.54911], "n_seeds": 30}
+SHOWS = "mean 48.9898 in 43.78098..47.54911"
+
+
+def red(verdict, done=False, shows=SHOWS, gate="g"):
+    rec = seed_runs.RunRecord(commit="c", seeds=[0], verdicts={"g": dict(verdict)})
+    seed_runs.apply_red_gates(rec, {gate: {"unit": "U98", "shows": shows, "why": "w"}}, {"U98": {"done": done}})
+    return rec.verdicts[gate]
+
+
+def test_a_listed_gate_failing_in_its_exact_words_is_red_and_the_run_passes():
+    v = red(MISS)
+    assert v["passed"] and v["gate_failed"] and v["red_until"] == "U98"
+
+
+@pytest.mark.parametrize("verdict,kw,says", [
+    (MISS, {"shows": "mean 48.9899 in 43.78098..47.54911"}, "fails another way"),
+    ({**MISS, "passed": True}, {}, "take it off"),
+    (MISS, {"done": True}, "U98 is DONE"),
+    ({**MISS, "n_seeds": 6}, {"done": True}, "U98 is DONE"),
+    ({"kind": "mean", "passed": False, "error": "a seed recorded no statistic"}, {}, "no statistic"),
+    (MISS, {"gate": "gone"}, "no such gate"),
+])
+def test_a_listed_gate_that_does_anything_else_fails_the_run(verdict, kw, says):
+    v = red(verdict, **kw)
+    assert not v["passed"] and says in v["why"]
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_at_another_seed_count_a_listed_gate_is_printed_and_decides_nothing(passed):
+    v = red({**MISS, "passed": passed, "n_seeds": 6})
+    assert v["passed"] and v["gate_failed"] is not passed
+
+
+#: The list as first pinned (owner, 2026-12-18). Only ever remove a line.
+RED_GATE_CEILING = {"a104_scan_revenue[y1]": "U10", "a104_scan_revenue[y2]": "U10", "a104_scan_revenue[y3]": "U10"}
+
+
+def test_the_red_gate_list_never_gains_a_gate_or_changes_a_unit_and_names_real_gates():
+    listed, units = seed_runs.red_gates()
+    assert {g: e["unit"] for g, e in listed.items() if RED_GATE_CEILING.get(g) != e["unit"]} == {}
+    assert all(set(e) == {"unit", "shows", "why"} and all(e.values()) and e["unit"] in units for e in listed.values())
+    assert set(listed) <= {g.name for g in seed_runs._platform_gates()}

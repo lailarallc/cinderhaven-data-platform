@@ -1867,6 +1867,18 @@ The owner's other rulings in this commit:
   total freight is rescaled to the landed anchor.
 - **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
 
+## 2026-12-18 — Owner: store sales and the co-pack check move to U10, and open it
+
+Each is on the expected-red list under U10 with its exact failure text. U10's start brief opens with these two, in this
+order, before any other U10 work. The reason: U10 already rewrites the data both fixes touch, so it is one rebuild, not two.
+
+1. **Store sales.** Units by each product's own price and size, never-stocked products counted, pace by chain per the
+   registry. Rerun U9's velocity and no-sales checks after. If the 2026-12-16 velocity ruling has to change, show the
+   owner first.
+2. **A5.22's 30%.** Show the co-packed share on all three bases (real units, sauce-equivalent units, cost) and what each does
+   to the ledger's purchases, the hold date and the owners' note, before anything changes. The owner rules it.
+- **Do not** lower the pass mark on `a104_scan_revenue`, or pick a basis for A5.22, to turn either check green.
+
 ## 2026-12-17 — U13: the company's character (session calls and reviewer rulings, for owner review)
 
 - **Growth is judged on each channel's own registered rate (ruled by the reviewer, for owner review).** Small accounts
@@ -1901,11 +1913,10 @@ The owner's other rulings in this commit:
     door-SKU-weeks closing exactly at every seed. No cutoff is stored for a went-dark pair, so its dark weeks are those
     after its last row, held to the range a cutoff is drawn from. The terms carry no pass mark.
   - **Widths.** The three are judged at the whole family's width (k = 16); every other draw at k = 13, without them.
-  - **The owner's:** fix the generator in U13 or at U10's start. U13 cannot close on a red year until that is answered.
+  - **The fix is U10's first work (owner, 2026-12-18)**, below.
 - **Amazon and the small accounts draw on seeds 970 and 990.** Both had shared a seed with an earlier stream.
-- **The co-pack check is the owner's (ruled by the reviewer: needs owner).** Invoices and lots miss by causes U10 owns.
-  The approved fix to the ledger's co-pack share stopped at its own condition: the catalogue does not give A5.22's 30%
-  of units (spec DECISIONS#u13-rows). Nothing changed.
+- **The co-pack check moves to U10 (owner, 2026-12-18)**, below. The reviewer's approved fix to the ledger's co-pack
+  share stopped at its own condition: the catalogue does not give A5.22's 30% of units (spec DECISIONS#u13-rows).
 - **A test was retired.** `test_the_gather_runs_the_same_with_the_channel_tables_empty` assumed the Amazon and
   small-account tables are empty; U13 fills them.
 - **The roster is drawn once (session call).** `seed_roster.plan` holds A9.04's heads with no empty seat, A9.07's turnover
