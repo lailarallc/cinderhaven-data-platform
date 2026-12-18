@@ -1,6 +1,6 @@
 {
  "entry_point": "generation/seed_all.py",
- "platform": "U13 steps 2 and 3 (Amazon's orders and fees, the small-account channel, both in the costing bases)",
+ "platform": "U13: Amazon, small accounts, one clerk's filing queue, A3.01's cost layers, A4.10's deadlines, streams of their own",
  "proof": "DECISIONS 2026-12-17 (U13): each step re-records seed 0's baseline in the commit that moves the world",
  "python": "3.13.14",
  "tables": {
@@ -25,35 +25,35 @@
    "rows": 41
   },
   "costing.dim_inventory_lots": {
-   "hash": "7e61b42aed4c37c0f8f3e4e2addf1483",
-   "rows": 624
+   "hash": "a2794e207b0f7c718a703ad01298a37c",
+   "rows": 615
   },
   "costing.dim_suppliers": {
    "hash": "1cae22229f0ada167baee37fa588e0f3",
    "rows": 5
   },
   "costing.fct_inventory_snapshot": {
-   "hash": "a6f238ce6ef9c6fc0391bea1e025ed47",
+   "hash": "75dbc01bef87f83a9682025ae5cb1694",
    "rows": 6123
   },
   "costing.fct_lot_balances": {
-   "hash": "724274c577aa5e39b44681588b8d7fd3",
-   "rows": 5993
+   "hash": "2d15048d6a42a8018f4827c490a0a634",
+   "rows": 6012
   },
   "costing.fct_lot_shipments": {
-   "hash": "5f312cffa2da62572c3ee16e85ae9eca",
-   "rows": 532941
+   "hash": "68ebd1dcc322629756debdb8e0b88cba",
+   "rows": 533005
   },
   "costing.fct_product_costs": {
-   "hash": "5f3f19fe0b2c6a93e19b85dd7ea153a4",
+   "hash": "c8cb52a673766a452012ac5a73b7142e",
    "rows": 1443
   },
   "costing.fct_production_runs": {
-   "hash": "beb586a3e729057ab18006563d113d12",
-   "rows": 671
+   "hash": "0c52a434d95ab13c15b1921501c62f75",
+   "rows": 665
   },
   "costing.fct_supplier_invoices": {
-   "hash": "a1a4dc6e4863768c9c34b91725e5272d",
+   "hash": "1eb1270c18847d4b723819a2958290fe",
    "rows": 3288
   },
   "raw.amazon_3p_listings": {
@@ -65,15 +65,15 @@
    "rows": 0
   },
   "raw.amazon_fees": {
-   "hash": "182dfcf6db0c6f61daf0f42750bb4eee",
+   "hash": "d053aaa40b5baa2f9886774b2c34e1d5",
    "rows": 430618
   },
   "raw.amazon_order_lines": {
-   "hash": "06a9c8b19936a08bdf9e5c533c9c54af",
+   "hash": "0ad9a78bd8fc430e844ef97fc55d6fb3",
    "rows": 213105
   },
   "raw.amazon_orders": {
-   "hash": "31ab98261ff598562dac04b5c3fda69e",
+   "hash": "60c0019e85cf21260f22a50179c12d3d",
    "rows": 213105
   },
   "raw.distribution_log": {
@@ -89,8 +89,8 @@
    "rows": 1741
   },
   "raw.distributor_disputes": {
-   "hash": "f6cc8b83cb2678dc8737a91c049a781e",
-   "rows": 678
+   "hash": "264efcb8cdb04c8f9ed112d6e2eb1726",
+   "rows": 344
   },
   "raw.distributor_order_lines": {
    "hash": "d821ea55991d048fa2bf9ee041c5cd03",
@@ -165,16 +165,16 @@
    "rows": 111
   },
   "raw.retailer_deductions": {
-   "hash": "aebfea2c8f8f2fb1b2180a29dd20cfb1",
+   "hash": "120e31cbf45a9d441dfbf6bb7a6945f8",
    "rows": 18340
   },
   "raw.retailer_dispute_evidence": {
-   "hash": "5ca12f23798b62c4588c8a09005be5fc",
-   "rows": 31083
+   "hash": "6448265b0c3e6d9826aff4ff2f903dc1",
+   "rows": 3400
   },
   "raw.retailer_disputes": {
-   "hash": "a7c1d6ee8c1d8ee36f91662a07b3ea7b",
-   "rows": 7083
+   "hash": "4041ad28aeee7c09b56cd59eeb123ec3",
+   "rows": 847
   },
   "raw.retailer_edi_requirements": {
    "hash": "75e87dfd9faea6e930164b45b778ecaa",
@@ -261,7 +261,7 @@
    "rows": 18254
   },
   "raw.sku_costs": {
-   "hash": "5733639b19a5fe29c0922306b07c58e2",
+   "hash": "745215319eb1c362be0d3d2201ff6d54",
    "rows": 39
   },
   "raw.sku_distributors": {
@@ -269,31 +269,31 @@
    "rows": 69
   },
   "raw.small_account_order_lines": {
-   "hash": "cc81015468d0f6dc59dc64e30aaa2869",
-   "rows": 15648
+   "hash": "da10808e2b3ddd244d0e66820f989214",
+   "rows": 15712
   },
   "raw.small_account_orders": {
-   "hash": "1dcdb67c2d3828927d692f0d2be16875",
+   "hash": "3620ceef1b94684b8078ab8c917d7568",
    "rows": 3921
   },
   "raw.small_account_receipt_lines": {
-   "hash": "f093a611d8da3b13cbc59dcd0b6cac78",
-   "rows": 15509
+   "hash": "6981b5c8762d15d3cc95065bafcc7a03",
+   "rows": 15558
   },
   "raw.small_account_remittances": {
-   "hash": "fb25e49149907d647bda50d2798775b0",
-   "rows": 3607
+   "hash": "d4daa0f3f0913dc2a3901b61885ea46f",
+   "rows": 3601
   },
   "raw.small_account_shipment_lines": {
-   "hash": "411a0ad2603fbf6318b5a11ef287f8c7",
-   "rows": 15580
+   "hash": "d71d84864e6e2a7943d3aafde44dde6f",
+   "rows": 15639
   },
   "raw.small_account_shipments": {
-   "hash": "a0cd20eff2275e716e4c3c01f54cf504",
-   "rows": 3904
+   "hash": "00548df6907734c5e4379da65e0c41ab",
+   "rows": 3903
   },
   "raw.small_accounts": {
-   "hash": "472e4c9e189c3d6a9664551f4d5e3d00",
+   "hash": "572668605cd3d4839ac52d748acb9630",
    "rows": 506
   },
   "raw.store_week_oos": {

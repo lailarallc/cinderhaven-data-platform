@@ -107,7 +107,6 @@ CEILING = {
     "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": "U10",
     "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": "U12",
     "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": "U10",
-    "tests/acceptance/test_generator_parity.py::test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units": "U13",  # owner, 2026-12-15
     "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": "U10",  # owner, 2026-12-05: the plan closes it in U10
     "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": "U10",
     "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": "U11",

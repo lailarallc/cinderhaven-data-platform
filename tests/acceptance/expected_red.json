@@ -74,11 +74,6 @@
   "unit": "U11",
   "why": "inputs owed by U10 and U11; U11 lands last"
  },
- "tests/acceptance/test_generator_parity.py::test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units": {
-  "shows": "A11.32's gap",
-  "unit": "U13",
-  "why": "red until the check's two halves hold on the built world: the exact gap, and its bridge to the costing layer (ruled by the reviewer, 2026-12-17)"
- },
  "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": {
   "shows": "co-pack invoices off the co-packed lots' cost, by window year:",
   "unit": "U13",

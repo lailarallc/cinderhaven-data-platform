@@ -445,14 +445,17 @@ def test_u9s_baseline_moves_only_the_tables_it_names():
 U13_MOVED = {
     "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",
     "costing.fct_lot_balances", "costing.fct_lot_shipments", "costing.fct_product_costs",
-    "costing.fct_production_runs", "costing.fct_supplier_invoices", "raw.distributor_chargebacks",
+    "costing.fct_production_runs", "costing.fct_supplier_invoices", "raw.amazon_fees",
+    "raw.amazon_order_lines", "raw.amazon_orders", "raw.distributor_chargebacks",
     "raw.distributor_deductions", "raw.distributor_disputes", "raw.distributor_order_lines",
     "raw.distributor_orders", "raw.distributor_remittances", "raw.distributor_shipment_lines",
-    "raw.distributor_shipments", "raw.retailer_chargebacks", "raw.retailer_deductions",
-    "raw.retailer_dispute_evidence", "raw.retailer_disputes", "raw.retailer_order_lines",
-    "raw.retailer_orders", "raw.retailer_pack_records", "raw.retailer_post_audit_claims",
-    "raw.retailer_receipt_lines", "raw.retailer_remittances", "raw.retailer_shipment_lines",
-    "raw.retailer_shipments"}
+    "raw.distributor_shipments", "raw.marketplace_accounts", "raw.retailer_chargebacks",
+    "raw.retailer_deductions", "raw.retailer_dispute_evidence", "raw.retailer_disputes",
+    "raw.retailer_order_lines", "raw.retailer_orders", "raw.retailer_pack_records",
+    "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances",
+    "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.sku_costs", "raw.small_account_order_lines",
+    "raw.small_account_orders", "raw.small_account_receipt_lines", "raw.small_account_remittances",
+    "raw.small_account_shipment_lines", "raw.small_account_shipments", "raw.small_accounts"}
 
 
 def test_u13s_baseline_moves_only_the_tables_it_names():

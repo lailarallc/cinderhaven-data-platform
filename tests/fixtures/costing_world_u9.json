@@ -1,5 +1,5 @@
 {
- "recorded_at": "U13 steps 2 and 3 (Amazon's orders and fees, the small-account channel, both in the costing bases)",
+ "recorded_at": "U13: Amazon, small accounts, one clerk's filing queue, A3.01's cost layers, A4.10's deadlines, streams of their own",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "277361857fd415af1ab2b84860835684",
+ "hash": "c3db8f517e723235c98c4ec22215444f",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "5f3f19fe0b2c6a93e19b85dd7ea153a4"
+   "hash": "c8cb52a673766a452012ac5a73b7142e"
   },
   "costing.fct_production_runs": {
-   "rows": 671,
-   "hash": "beb586a3e729057ab18006563d113d12"
+   "rows": 665,
+   "hash": "0c52a434d95ab13c15b1921501c62f75"
   },
   "costing.dim_inventory_lots": {
-   "rows": 624,
-   "hash": "7e61b42aed4c37c0f8f3e4e2addf1483"
+   "rows": 615,
+   "hash": "a2794e207b0f7c718a703ad01298a37c"
   },
   "costing.fct_lot_balances": {
-   "rows": 5993,
-   "hash": "724274c577aa5e39b44681588b8d7fd3"
+   "rows": 6012,
+   "hash": "2d15048d6a42a8018f4827c490a0a634"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "a6f238ce6ef9c6fc0391bea1e025ed47"
+   "hash": "75dbc01bef87f83a9682025ae5cb1694"
   },
   "costing.fct_lot_shipments": {
-   "rows": 532941,
-   "hash": "5f312cffa2da62572c3ee16e85ae9eca"
+   "rows": 533005,
+   "hash": "68ebd1dcc322629756debdb8e0b88cba"
   }
  }
 }
