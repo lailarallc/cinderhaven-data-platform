@@ -561,13 +561,50 @@ def per_jar_problems(bundle, w: dict) -> list[str]:
     return by_year(want, _non_peak(bundle, w), [fee * _real(bundle, y)[1] / 2 + CENT for y in YEARS])
 
 
+SAUCE = ("sauce", 0)      # A2.08's 12 oz jar, whose three pack fees A11.31 prints
+#: {SKU: (kind, size index)} for the catalogue's sellable sizes
+SIZE_OF = {p["sku"]: (p["kind"], p["size_index"]) for p in seed_costing.ALL_SKUS}
+
+
+def size_fees(bundle, size) -> dict[int, float]:
+    """{jars: A11.31's non-peak fee} for a listed size other than the 12 oz sauce: group 9's card at the pack's weight
+    (its filled weight over the jars, with A11.03's multipack packaging) and the pack's price, as amazon_mix builds
+    them (ruled by the reviewer, 2026-12-17)."""
+    g9, g10 = (lambda n: bundle.constant(G9, n)), (lambda n: bundle.constant("group10_floors", n))
+    lists, lb = g10("A330_LIST"), g9("PACK_LB")
+    price = g9("AMAZON_PRICE") * float(lists[size[0]][size[1]]) / float(lists["sauce"][0])
+    filled = g10("A220_WEIGHT")[size][2]
+    return {n: g9("fba_large_standard")(round(n * filled * lb[n] / round(n * lb[1], 2), 2), price * n)[0] for n in lb}
+
+
+def unlisted(bundle) -> set:
+    g10 = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
+    return {(kind, g10("A203_SIZE")[kind].index(oz)) for kind, oz in g10("amazon_unlisted")()}
+
+
 def pack_fee_problems(bundle, w: dict) -> list[str]:
-    """w["orders"]: (jars, in peak, fulfilment fee), distinct. An Amazon order is one pack, so outside the peak window
-    its fee is its pack's card fee to the cent, every pack size is sold, and no other size is."""
-    card = dict(enumerate(bundle.printed(*PACK_FEES), 1))
-    plain = {(j, f) for j, peak, f in w["orders"] if not peak}
-    return ([f"a {j}-jar order charged {f}" for j, f in sorted(plain) if j not in card or cents(f) != cents(card[j])]
-            + [f"no {j}-jar order" for j in card if j not in {j for j, _ in plain}])
+    """w["orders"]: (SKU, SKUs in the order, jars, in peak, fulfilment fee), distinct. An Amazon order is one pack of
+    one listed size, so outside the peak window its fee is that pack's card fee to the cent: the 12 oz sauce's as
+    A11.31 prints it, any other size's off group 9's card. Every sauce pack is sold, and some other size is."""
+    printed = dict(enumerate(bundle.printed(*PACK_FEES), 1))
+    off, cards, bad, sold = unlisted(bundle), {SAUCE: printed}, [], set()
+    for sku, skus, j, peak, f in sorted(w["orders"]):
+        size = SIZE_OF.get(sku)
+        if skus != 1 or size is None or size in off:
+            bad.append(f"{sku}: " + (f"an order of {skus} SKUs" if skus != 1 else "no catalogue size" if size is None
+                                     else "a size Amazon does not list"))
+            continue
+        if size not in cards:
+            cards[size] = size_fees(bundle, size)
+        card = cards[size]
+        if j not in card:
+            bad.append(f"{sku}: a {j}-jar order")
+        elif not peak:
+            sold.add((size, j))
+            if cents(f) != cents(card[j]):
+                bad.append(f"{sku}: a {j}-jar order charged {f}, its card fee {card[j]:.2f}")
+    return (bad + [f"no {j}-jar order of the 12 oz sauce" for j in printed if (SAUCE, j) not in sold]
+            + ([] if {s for s, _ in sold} - {SAUCE} else ["no order of any size but the 12 oz sauce"]))
 
 
 def price_share_problems(bundle, w: dict) -> list[str]:
@@ -615,6 +652,10 @@ EIGHT = {FEES: fee_component_problems, REFERRAL: referral_problems, ACOS: acos_p
 EIGHT_IDS = ["components", "referral", "acos", "non_peak", "per_jar", "pack_fees", "price_share", "threepl"]
 
 
+#: the 12 oz sauce, the 18 oz, and a refrigerated tub Amazon does not list
+S12, S18, TUB = (next(s for s, k in SIZE_OF.items() if k == size) for size in (SAUCE, ("sauce", 1), ("condiment tub", 0)))
+
+
 def _good(bundle) -> dict:
     """What the rows must say, built as a writer would: dollars to the cent, whole jars, whole orders."""
     fees = {(y, FEE_TYPES[k]): round(v * 1e6, 2) for k, vs in bundle.printed(*FEES).items() for y, v in zip(YEARS, vs)}
@@ -625,7 +666,8 @@ def _good(bundle) -> dict:
     return {"fees": fees, "referral": col("referral"), "advertising": col("advertising"),
             "fulfilment": col("fba_fulfillment"), "value": value,
             "jars": {y: round(v / price * _real(bundle, y)[0]) for y, v in value.items()},
-            "orders": [(j, False, f) for j, f in enumerate(bundle.printed(*PACK_FEES), 1)] + [(1, True, 4.52)],
+            "orders": [(S12, 1, j, False, f) for j, f in enumerate(bundle.printed(*PACK_FEES), 1)]
+            + [(S12, 1, 1, True, 4.52)] + [(S18, 1, j, False, f) for j, f in size_fees(bundle, SIZE_OF[S18]).items()],
             "site": {y: (orders, round(orders * bundle.printed(*THREEPL)[1])) for y in YEARS}}
 
 
@@ -674,9 +716,15 @@ def _moved_rows(w):
         "fulfilment two cents over": (NON_PEAK, bump("fulfilment", 0.02)),
         "a year with no fulfilment": (NON_PEAK, {**w, "fulfilment": {}}),
         "one jar more": (PER_JAR, bump("jars", 1)),
-        "a 2-pack charged as two singles": (PACK_FEES, {**w, "orders": w["orders"] + [(2, False, 8.44)]}),
-        "a 4-jar order": (PACK_FEES, {**w, "orders": w["orders"] + [(4, False, 7.16)]}),
-        "no 3-pack": (PACK_FEES, {**w, "orders": [o for o in w["orders"] if o[0] != 3]}),
+        "a 2-pack charged as two singles": (PACK_FEES, {**w, "orders": w["orders"] + [(S12, 1, 2, False, 8.44)]}),
+        "a 4-jar order": (PACK_FEES, {**w, "orders": w["orders"] + [(S12, 1, 4, False, 7.16)]}),
+        "no 3-pack": (PACK_FEES, {**w, "orders": [o for o in w["orders"] if o[2] != 3]}),
+        "an 18 oz jar at the 12 oz fee": (PACK_FEES, {**w, "orders": w["orders"] + [(S18, 1, 1, False, 4.22)]}),
+        "an 18 oz 2-pack charged as two singles": (PACK_FEES, {**w, "orders": w["orders"] + [(S18, 1, 2, False, 11.04)]}),
+        "a refrigerated tub": (PACK_FEES, {**w, "orders": w["orders"] + [(TUB, 1, 1, False, 4.22)]}),
+        "an order of two SKUs": (PACK_FEES, {**w, "orders": w["orders"] + [(S12, 2, 2, False, 6.05)]}),
+        "a SKU off the catalogue": (PACK_FEES, {**w, "orders": w["orders"] + [("CHP-XX-999", 1, 1, False, 4.22)]}),
+        "only the 12 oz sauce": (PACK_FEES, {**w, "orders": [o for o in w["orders"] if o[0] == S12]}),
         "a jar sold at 2% less": (PRICE_SHARE, bump("value", -w["value"][y] * 0.02)),
         "one jar more an own-site year": (THREEPL, {**w, "site": {**w["site"], y: (w["site"][y][0], w["site"][y][1] + 1)}}),
         "an own-site year with no order": (THREEPL, {**w, "site": {}}),
@@ -686,11 +734,41 @@ def _moved_rows(w):
 @pytest.mark.parametrize("what", ["components", "referral a cent over", "advertising two cents over",
                                   "order value $1 over", "fulfilment two cents over", "a year with no fulfilment",
                                   "one jar more", "a 2-pack charged as two singles", "a 4-jar order", "no 3-pack",
+                                  "an 18 oz jar at the 12 oz fee", "an 18 oz 2-pack charged as two singles",
+                                  "a refrigerated tub", "an order of two SKUs", "a SKU off the catalogue",
+                                  "only the 12 oz sauce",
                                   "a jar sold at 2% less", "one jar more an own-site year",
                                   "an own-site year with no order"])
 def test_a_moved_row_fails_its_arm(bundle, what):
     key, w = _moved_rows(_good(bundle))[what]
     assert EIGHT[key](bundle, w)
+
+
+def _listed_jars(bundle, t) -> dict[str, float]:
+    """{SKU: share of Amazon's jars in window year t}, rebuilt here from the slots group 9 holds, not from the writer:
+    each listed slot's dollars over its price, a launch's spread over the listed sizes made where it is (A11.03)."""
+    lists, off, jars = bundle.constant("group10_floors", "A330_LIST"), unlisted(bundle), {}
+    live = [p for p in seed_costing.ALL_SKUS if SIZE_OF[p["sku"]] not in off]
+    for key, w in bundle.constant(G9, "REAL_UNITS")["amazon_slots"].items():
+        year, slot = key.split("|")
+        if int(year) != t:
+            continue
+        to = [p for p in live if (p["mode"] == slot.removeprefix("launch_") if slot.startswith("launch_")
+                                  else p is seed_costing.ALL_SKUS[int(slot)])]
+        for p in to:
+            jars[p["sku"]] = jars.get(p["sku"], 0.0) + w / len(to) / float(lists[p["kind"]][p["size_index"]])
+    total = sum(jars.values())
+    return {s: j / total for s, j in jars.items()}
+
+
+def test_the_size_fees_weighted_as_group_10_weights_them_are_its_fee_a_unit(bundle):
+    """The per-size cards the pack arm reads are amazon_mix's own: over its sizes and pack mix they give its fee."""
+    mix = bundle.constant(G9, "PACK_MIX")
+    sauce = dict(enumerate(bundle.printed(*PACK_FEES), 1))
+    for t in range(len(YEARS)):
+        fee = sum(share * sum(m * (sauce if SIZE_OF[s] == SAUCE else size_fees(bundle, SIZE_OF[s]))[n] / n
+                              for n, m in mix.items()) for s, share in _listed_jars(bundle, t).items())
+        assert fee == pytest.approx(bundle.constant(G9, "amazon_mix")(t)["fee"], abs=1e-9)
 
 
 @pytest.mark.parametrize("name", ["PICK", "PER_UNIT", "PACK_MATERIAL"])
@@ -719,10 +797,11 @@ def _amazon(db) -> dict:
         "jars": dict(_grouped(db, f"SELECT {year}, sum(l.quantity)::int FROM raw.amazon_orders o "
                                   "JOIN raw.amazon_order_lines l USING (order_id) GROUP BY 1")),
         # A11.31's peak: 15 October to 14 January
-        "orders": _grouped(db, "SELECT DISTINCT j.n, (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
+        "orders": _grouped(db, "SELECT DISTINCT j.sku, j.skus, j.n, (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
                                ">= (10, 15) OR (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
                                "<= (1, 14), f.amt FROM raw.amazon_orders o "
-                               "JOIN (SELECT order_id, sum(quantity)::int n FROM raw.amazon_order_lines GROUP BY 1) j "
+                               "JOIN (SELECT order_id, min(sku) sku, count(*)::int skus, sum(quantity)::int n "
+                               "FROM raw.amazon_order_lines GROUP BY 1) j "
                                "USING (order_id) JOIN (SELECT order_id, sum(amount) amt FROM raw.amazon_fees "
                                "WHERE fee_type = 'fba_fulfillment' GROUP BY 1) f USING (order_id)"),
     }
