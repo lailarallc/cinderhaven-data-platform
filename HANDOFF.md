@@ -2282,3 +2282,39 @@ technical spec, build estimate, and Cinderhaven integration plan.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-18 (wrap) — U13: run clean, not merged; recovery gap open
+
+**Started from:** the 30-seed run at 3e6c46e, finished, with the trade-share test failing at seeds 16 and 28.
+
+**Did:** replaced that test with exact checks (`tests/trade_share.py`, `tests/acceptance/test_trade_on_the_card.py`); added
+`tests/retest.py` and `--judge ... --retested`; retested all 30 worlds; a trial re-judge and full acceptance at seed 0 are clean
+under the proposed red list. The owner signed A11.04 and A4.34 and sent small shops' trade to U10.
+
+**State:** branch `u13-company-character`, pushed, no PR. **The two trade arms fail on this branch until step 2 lists them.** The fast
+tier passed (1,004) while files were still being edited, so it must run again. Both harness databases are up. C: had 34 GB free when
+last checked, under the runner's 40 GB floor: a new seed run is refused until the Docker disk is compacted (owner queue).
+
+**Next, in order. Nothing merges until step 1 is settled.**
+1. **Recovery against A4.07 (first-order).** Not answered yet. Measured so far, on only the TWO worlds loaded at the time (seeds not
+   confirmed; check before quoting):
+   - disputed-dollar recovery 31.1% and 32.0%; with late filings taken out 33.4% and 33.9%. The 30-seed mean is 30.8%.
+   - every late filing sits in the weak tier, recovers $0, and is $25.6K of $381.0K and $20.9K of $367.8K disputed.
+   - A4.07's unrounded blend is 34.25% (.30 x .625 + .45 x .275 + .25 x .125), so the gap is 3.4 points, not 3.2.
+   - its mix 30/45/25 is a share of disputes filed BY COUNT; the 30-seed built mix was 22.3/47.2/30.4. Dollars weigh differently.
+   To do: run the split on all 30 cached worlds (restore each as `tests/retest.py` does): late filings at $0; evidence mix among
+   on-time filings, count and dollar; outcome and partial draws. Say restate or generator. No test found holding the blend
+   (only per-tier ones, `tests/band_measures.py`): add one, planted failures first, committed before it runs. A4.08 and A4.09 use
+   the bucket-1 0.5125, not the blend. If A4.07 restates: bring it with `FIRST-ORDER-PACKET.md` page 11 and wait for the signature.
+2. **Red list:** copy the two entries from platform `output/measure/proposed_red.json` (gitignored) into
+   `tests/acceptance/expected_red.json` unchanged, and raise CEILING in `test_expected_red.py` for them. The judge refuses if the text differs.
+3. **Sign the rows** in spec `reference/anchors.yml`: A11.04, A4.34 (`owner_signed`, and the fingerprint the gate prints). Re-vendor.
+   Re-vendoring changes the world key: do step 4 first.
+4. **Official re-judge:** `python tests/seed_runs.py --judge output/seed_runs/progress-766a413e7aad-30seeds.jsonl --retested
+   output/seed_runs/retest-5bc6d0e-766a413e7aad-30seeds.jsonl`. The trial passed: 570 tests, 30 of 30 seeds, 31 red as listed.
+5. **Recovery limits per seed, AFTER step 4** (the edit changes the world key): strong 0.58423-0.66577, moderate 0.24693-0.30307, weak
+   0.09257-0.15743, in `tests/fixtures/band_values_30seeds.json` (per-seed values from the record),
+   `cinderhaven/tests/assert_dispute_recovery_rates_in_band.sql` and `tests/band_measures.py`'s comment.
+6. Fast tier on the final commit, PRs in both repos, merge, plan status, remove merged worktrees and branches.
+7. **U10's start brief** as a session card. Opens with the owner's two items, in order: store sales, then A5.22's 30% on three bases
+   (the owner rules that one). Small shops' trade goes in the same first rebuild. Conditions: `#u13-to-u10` in the spec's DECISIONS.

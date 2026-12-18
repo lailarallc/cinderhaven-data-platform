@@ -848,3 +848,10 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
 - **What happened:** `gh pr merge 17 --squash` returned a GitHub GraphQL 500; the next command in the same chain deleted the remote branch, which closed PR #17 unmerged. GraphQL reopen kept failing; the REST `PATCH .../pulls/17 state=open` worked after pushing the branch back, and the merge went through after CI re-ran.
 - **Rule:** delete a branch only after `gh pr view --json state` reads MERGED. Never chain the delete after the merge call in one command.
 - **Tags:** git, github-api, merge
+
+## 2026-12-18 — A share-of-total check passed because its errors cancelled
+
+- **What happened:** A4.14's test compared trade received in the window with orders placed in it, inside a quarter point. Small shops'
+  missing trade and a date cut pulled the share down while too little direct-to-consumer pushed it up, so it left the red list as a pass.
+- **Lesson:** judge a blended share by its parts, each exact, and print the bridge. When a red check turns green, name the change that did it.
+- **Same defect elsewhere:** per-tier recovery is checked and its blend against A4.07 is not; open, HANDOFF step 1.

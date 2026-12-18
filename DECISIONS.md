@@ -1867,6 +1867,18 @@ The owner's other rulings in this commit:
   total freight is rescaled to the landed anchor.
 - **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
 
+## 2026-12-18 — Owner: U13's two rows signed, small shops' trade to U10, recovery explained before the merge
+
+- **Signed:** "signed — A11.04 and A4.34 as tabled."
+- **Small shops' trade:** "U10, in its first rebuild alongside the store-sales fix; both trade checks go on U10's red list with
+  exact text. Recorded as an owner exception on cost — U13 owns the tables; this is not a precedent." Not "no trade": A11.29 stands.
+- **Recovery, before any merge:** "recovery is 30.8% of disputed dollars in the worlds against A4.07's signed ~34%, a first-order
+  row. On the 30 saved worlds, split the 3.2 points by cause — late filings recovering nothing, the evidence mix, anything
+  else — and say whether A4.07's blended figure should be re-derived to include late filing or the generator is off. If no test
+  holds the world to A4.07's blended figure, add one. If the row has to restate, bring it to me with packet page 11; that one
+  waits for my signature."
+- **State:** recorded only. Red-list entries, the rows' signature fields and the recovery split are not done (HANDOFF).
+
 ## 2026-12-18 — U13's 30-seed run, and A4.14's trade judged in exact parts (ruled by the reviewer, for owner review)
 
 - **The run.** Code 3e6c46e, record `20261218T205956Z`, two databases, 5 h 26 min (Part 1's estimate was 2.5 to 3.25 h;
