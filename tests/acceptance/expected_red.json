@@ -76,8 +76,8 @@
  },
  "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": {
   "shows": "co-pack invoices off the co-packed lots' cost, by window year:",
-  "unit": "U13",
-  "why": "the invoices are the daily ledger's co-pack purchases and the lots the platform's own order volume, the pre-U9 generator's until U13 sets each account's on group 9's split (owner, 2026-12-10)"
+  "unit": "U10",
+  "why": "moved to U10 (owner, 2026-12-18): U10 rewrites production runs and the owner rules there what A5.22's 30% is a share of; U13 set the account volumes and the check still misses"
  },
  "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": {
   "shows": "jars an order",
