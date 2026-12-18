@@ -1867,6 +1867,26 @@ The owner's other rulings in this commit:
   total freight is rescaled to the landed anchor.
 - **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
 
+## 2026-12-18 — U13's 30-seed run, and A4.14's trade judged in exact parts (ruled by the reviewer, for owner review)
+
+- **The run.** Code 3e6c46e, record `20261218T205956Z`, two databases, 5 h 26 min (Part 1's estimate was 2.5 to 3.25 h;
+  seeds took 727 to 2,228 s, memory the likely cause, not proven). 30 of 30 built, deterministic, distinct, seed 0 = baseline.
+  Two things failed: `a104_scan_revenue` in all three years (means $48.99M / $61.20M / $66.36M against the identity's
+  $45.67M / $57.17M / $61.91M; U10's, below), and the trade-share test at seeds 16 and 28.
+- **The trade-share test was a faulty ruler, and passed by offset.** It divided trade received by 2025-12-31 by orders placed in
+  the window, within a quarter point of 14%. The card on what the world sells is 14.87% of all gross at 4.4%
+  direct-to-consumer; small accounts' unwritten trade took 0.24 off, and receipts the seeders clamp to 2026-01-02, which the test's date
+  cut dropped, another 0.4 to 0.6. The 2026-12-17 quarter-point call is superseded. The test had left the red list by that offset.
+- **Now** (`tests/trade_share.py`): every remittance pays one account's orders of one month and carries A11.29's vendored card
+  for the ORDER year, to the cent; small accounts have their own arm; A4.14 has its own, with no allowance but the stored
+  half cents. No cross-seed gate is owed: the check is exact. Two arms fail until U10: small accounts at $0 against about $267K,
+  and 14.63% against 14%. Listing them, and where small accounts' trade is written, is the owner's (queue 20261218-1640).
+- **`tests/retest.py`** reruns named tests on a finished run's cached worlds, and `seed_runs.py --judge RUN --retested OUT` judges
+  the run with them in place of the tests they replace. It refuses if a file that makes a world changed, a seed is
+  missing, a world differs, or the red list is not the one retested under.
+- **`tests/acceptance/expected_red_gates.json`** is the red list for cross-seed gates: exact mean and band at the ruled 30 seeds.
+- **Do not** judge A4.14 by the card at the world's own direct share: that holds at any share, so it cannot fail.
+
 ## 2026-12-18 — Owner: store sales and the co-pack check move to U10, and open it
 
 Each is on the expected-red list under U10 with its exact failure text. U10's start brief opens with these two, in this
