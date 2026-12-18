@@ -31,6 +31,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import psycopg2
+import psycopg2.extras
 
 from seed_config import DATABASE_URL, VOID_CURATED_SKUS, WINDOW_END, init_rng
 
@@ -251,16 +252,16 @@ def seed_addresses(cur) -> int:
     cur.execute("DELETE FROM voidfinder.store_addresses")
     cur.execute("SELECT store_id, state FROM raw.stores ORDER BY store_id")
     rows = cur.fetchall()
+    out = []
     for store_id, state in rows:
         cities = _CITIES.get(state, ["Springfield"])
         street = f"{rng.randint(100, 9899)} {rng.choice(_STREETS)}"
         city = rng.choice(cities)
         zip_code = f"{rng.randint(10000, 99899):05d}"
-        cur.execute(
-            "INSERT INTO voidfinder.store_addresses "
-            "(store_id, street, city, state, zip) VALUES (%s, %s, %s, %s, %s)",
-            (store_id, street, city, state, zip_code),
-        )
+        out.append((store_id, street, city, state, zip_code))
+    # One statement, not one per store (bulk write, owner 2026-12-17); same rows, same draws in the same order.
+    psycopg2.extras.execute_values(
+        cur, "INSERT INTO voidfinder.store_addresses (store_id, street, city, state, zip) VALUES %s", out)
     return len(rows)
 
 

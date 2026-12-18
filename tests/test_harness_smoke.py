@@ -541,6 +541,7 @@ def test_a_seed_whose_dbt_tests_failed_gets_its_skipped_models_before_it_is_meas
     def refuse(seed):
         raise harness.GuardTripped("seed_all.py", {"guard": guard})
     ran = []
+    monkeypatch.setenv("CINDERHAVEN_WORLD_CACHE_OFF", "1")  # no database here: the build path alone
     monkeypatch.setattr(harness, "run_seed", refuse)
     monkeypatch.setattr(harness, "run_models", ran.append)
     with pytest.raises(seed_runs.SeedNotBuilt):

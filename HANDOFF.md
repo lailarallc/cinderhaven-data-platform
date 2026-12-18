@@ -9,6 +9,24 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-17 23:00
+
+**Started from:** owner compacted Docker's disk file (C: 131 GB free); the proof runs unblocked.
+
+**Did:** 6 seeds, 2 lanes, same tuned databases: main's runner at 85b20af 4,955 s; `seed-runs-cheaper` at d860e0f
+2,586 s with the cache empty and 1,716 s with it full. All 6,188 recorded values compared per run: the only
+differences are the commit and inputs ids and 2,110 outcomes now "seed 0 only" (422 tests x 5 seeds), every one of
+which passed under main's runner. Repeat deterministic, seed 0 = baseline in all three. Fast tier 868 passed, 1 xfailed.
+Lanes 3 and 4 do not fit in memory (DECISIONS). No timed 30: the owner questioned it, and U13's close runs one.
+Estimate for 30 on 2 lanes: ~3 h rebuilding every world, ~2 h from the cache; the last real run (b3dd4cb) took 6.3 h.
+
+**State:** Part 1 done; this entry merges with it.
+
+**Next:** U13 (spec DECISIONS#u13-start). It must handle `test_the_gather_runs_the_same_with_the_channel_tables_empty`,
+which skips once the channel tables hold rows, and a skip is a failure. U13's close records the real 30-seed time.
+
+---
+
 ## 2026-12-17 22:30
 
 **Started from:** U9 DONE (platform 1299080, spec 0459144); owner's instruction of 2026-12-17: Part 1, cheaper seed

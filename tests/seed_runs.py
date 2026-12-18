@@ -72,6 +72,11 @@ from typing import Callable, Optional
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "output" / "seed_runs"
 RULED_SEED_COUNT = 30  # U18, owner, 2026-10-20
+#: Tiers (owner, 2026-12-17): six seeds mid-unit, the ruled thirty at unit close.
+TIERS = {"mid": 6, "close": RULED_SEED_COUNT}
+#: The run stops before it starts when C: has less than this free (owner, 2026-12-17).
+MIN_FREE_BYTES = 40 * 1024 ** 3
+MAX_LANES = 4  # docker-compose.yml's harness-db .. harness-db-4
 
 
 def poisson_band(mean: float, n_seeds: int) -> tuple[float, float]:
@@ -204,7 +209,8 @@ def _save(progress: Optional[Path], entry: dict) -> None:
 def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
         progress: Optional[Path] = None, fingerprint: Optional[Callable[[int], dict]] = None,
         measure: Optional[Callable[[int], dict]] = None, truth_store=None,
-        accept: Optional[Callable[[int], dict]] = None) -> RunRecord:
+        accept: Optional[Callable[[int], dict]] = None,
+        repeat_rebuild: Optional[Callable[[int], None]] = None) -> RunRecord:
     """Rebuild at each seed, record one outcome per gate per seed, then judge across seeds.
 
     With `progress`, each seed's result is appended to that file the moment the
@@ -225,6 +231,9 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
     because dbt tests failed, whose skipped models are built after it (owner, 2026-11-14).
 
     With `accept`, the same seeds save every acceptance test's outcome, the expected-red list applied.
+
+    `repeat_rebuild` rebuilds the repeat seed (default `rebuild`): the platform's is a fresh build that never reads
+    the world cache, so the determinism verdict always compares two real builds.
 
     A truth-side gate needs `truth_store`: its statistic is written there, and
     the progress file and record hold its boolean only.
@@ -248,7 +257,7 @@ def run(seeds: list[int], rebuild: Callable[[int], None], gates: list[Gate],
         results.append(entry)
     again = _first_built(results)
     if fingerprint is not None and again is not None and repeat is None:
-        repeat = repeat_entry(again, rebuild, fingerprint)
+        repeat = repeat_entry(again, repeat_rebuild or rebuild, fingerprint)
         _save(progress, repeat)
     return _judged(rec, results, repeat, gates, truth_store)
 
@@ -599,16 +608,87 @@ def _dirty_inputs() -> list[str]:
     return [line[3:] for line in r.stdout.splitlines() if line.strip()]
 
 
-def _platform_rebuild(seed: int) -> None:
+#: The world just built or restored, {seed: world}: `_platform_world` takes it instead of hashing the same tables
+#: again (the cache hashes them to save or to prove a restore). Emptied at the start of every rebuild.
+_JUST_HASHED: dict[int, dict] = {}
+
+
+def _world_cache():
+    """This lane's world cache, or None when CINDERHAVEN_WORLD_CACHE_OFF=1 (the comparison run)."""
+    if os.environ.get("CINDERHAVEN_WORLD_CACHE_OFF") == "1":
+        return None
+    import psycopg2
     import harness
-    t0 = time.time()
+    import world_cache
+    vals = harness.harness_values()
+    harness.guard(vals)
+    with psycopg2.connect(harness.dsn(vals), connect_timeout=5) as conn, conn.cursor() as cur:
+        cur.execute("show server_version")
+        version = cur.fetchone()[0]
+    conn.close()
+    return world_cache.WorldCache(vals, world_cache.world_key(version))
+
+
+def _build(seed: int) -> Optional[dict]:
+    """seed_all.py at `seed`; the guard trip's detail if a guard refused it, else None."""
+    import harness
     try:
         harness.run_seed(seed)  # seed_all.py builds every dbt model since U2
     except harness.GuardTripped as e:
         if e.detail.get("guard") == "dbt_tests":  # dbt build skips every model below a failed test
             harness.run_models(seed)
-        raise SeedNotBuilt(e.detail) from e
+        return e.detail
+    return None
+
+
+def _platform_rebuild(seed: int) -> None:
+    """The seed's world in the lane's database: restored from the world cache when its key holds the seed, else
+    built and saved there. A refused build is saved with what refused it and raises SeedNotBuilt either way."""
+    import harness
+    _JUST_HASHED.clear()
+    t0 = time.time()
+    cache = _world_cache()
+    if cache is not None and cache.has(seed):
+        harness.apply_roles(harness.harness_values())  # roles are the cluster's; the dump's owners and grants name them
+        meta = cache.meta(seed)
+        if meta["not_built"] and meta["not_built"].get("guard") != "dbt_tests":
+            raise SeedNotBuilt(meta["not_built"])  # nothing downstream reads a world a generator refused
+        world = cache.restore(seed, lambda: _hash_world())["world"]
+        _JUST_HASHED[seed] = world
+        print(f"seed {seed}: world restored from the cache ({cache.key[:12]}) in {time.time() - t0:.0f}s", flush=True)
+        if meta["not_built"]:
+            raise SeedNotBuilt(meta["not_built"])
+        return
+    tripped = _build(seed)
+    if cache is not None:
+        if tripped is None or tripped.get("guard") == "dbt_tests":
+            world = _hash_world()
+            _JUST_HASHED[seed] = world
+            cache.save(seed, world, tripped, _commit())
+        else:
+            _save_refusal(cache, seed, tripped)
+    if tripped is not None:
+        raise SeedNotBuilt(tripped)
     print(f"seed {seed}: rebuilt in {time.time() - t0:.0f}s", flush=True)
+
+
+def _save_refusal(cache, seed: int, tripped: dict) -> None:
+    """A seed a generator's guard refused before dbt: its record only, no dump (no world downstream reads)."""
+    cache.dir.mkdir(parents=True, exist_ok=True)
+    meta = cache.dir / f"seed-{seed}.json"
+    meta.write_text(json.dumps({"key": cache.key, "seed": seed, "commit": _commit(), "not_built": tripped}),
+                    encoding="utf-8")
+    (cache.dir / f"seed-{seed}.dump").write_bytes(b"")
+
+
+def _platform_rebuild_fresh(seed: int) -> None:
+    """A real build that never reads or writes the cache: the repeat behind the determinism verdict."""
+    _JUST_HASHED.clear()
+    t0 = time.time()
+    tripped = _build(seed)
+    if tripped is not None:
+        raise SeedNotBuilt(tripped)
+    print(f"seed {seed}: rebuilt fresh in {time.time() - t0:.0f}s", flush=True)
 
 
 def _platform_measures(seed: int) -> dict:
@@ -619,32 +699,56 @@ def _platform_measures(seed: int) -> dict:
         return band_measures.measure(conn)
 
 
-def _platform_world(seed: int) -> dict:
-    """The seed's world as sql/world_hashes.sql hashes it: the U2 baseline's form."""
+def _hash_world() -> dict:
     import harness
     return {t: {"rows": n, "hash": h} for t, n, h in harness.world_hashes(harness.harness_values())}
 
 
-def _platform_acceptance(seed: int) -> dict[str, str]:
-    """Every acceptance test on this lane's world: {test: outcome}. Live-page tests are left out: no seed moves a
-    page. A test marked seed0 compares with run seed 0's recorded world and runs there only. The output is dropped,
-    because a failure's text can hold a truth value."""
+def _platform_world(seed: int) -> dict:
+    """The seed's world as sql/world_hashes.sql hashes it: the U2 baseline's form."""
+    return _JUST_HASHED.pop(seed, None) or _hash_world()
+
+
+#: Where a seed-independent test runs at seed 0: a port nothing listens on, so a test on the list that reads the
+#: world fails there instead of passing on it (tests/acceptance/seed_independent.json).
+NO_WORLD_PORT = "1"
+
+
+def _pytest_outcomes(seed: int, marks: str, vals: dict, may_be_empty: bool = False) -> dict[str, str]:
+    """One pytest run of `marks` against `vals`' database: {test: outcome}. The output is dropped, because a
+    failure's text can hold a truth value. Collecting nothing (pytest exit 5) is a stop unless `may_be_empty`."""
     import harness
-    vals = harness.harness_values()
-    harness.guard(vals)
-    marks = "acceptance and not pages" + ("" if seed == 0 else " and not seed0")
+    ok = (0, 5) if may_be_empty else (0,)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT_DIR) as tmp:  # not %TEMP%: Storage Sense empties it on a full disk
         out = Path(tmp) / "outcomes.json"
         r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, "tests"],
                            cwd=ROOT, env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(out)},
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if r.returncode not in (0, 1) or not out.exists():
+        if r.returncode not in (*ok, 1) or not out.exists():
             raise RuntimeError(f"seed {seed}: the acceptance run did not finish (pytest exit {r.returncode}); run "
                                f'pytest -m "{marks}" tests on this world to see why')
         outcomes = json.loads(out.read_text(encoding="utf-8"))
-    if (r.returncode == 0) != all(o in EXPECTED for o in outcomes.values()):
+    ran = {t: o for t, o in outcomes.items() if o != "seed 0 only"}
+    if (r.returncode in ok) != all(o in EXPECTED for o in ran.values()):
         raise RuntimeError(f"seed {seed}: pytest exit {r.returncode} does not match the outcomes it reported")
+    return outcomes
+
+
+def _platform_acceptance(seed: int) -> dict[str, str]:
+    """Every acceptance test on this lane's world: {test: outcome}. Live-page tests are left out: no seed moves a
+    page. A test marked seed0 compares with run seed 0's recorded world and runs there only. A test marked
+    seed_independent reads no world (proven by tests/classify_seed_dependence.py): it runs at seed 0 only, and
+    there with no database to reach, so one that starts reading the world fails instead of passing on it."""
+    import harness
+    vals = harness.harness_values()
+    harness.guard(vals)
+    if seed != 0:
+        return _pytest_outcomes(seed, "acceptance and not pages and not seed0 and not seed_independent", vals)
+    outcomes = _pytest_outcomes(0, "acceptance and not pages and not seed_independent", vals)
+    alone = _pytest_outcomes(0, "acceptance and not pages and seed_independent",
+                             {**vals, "HARNESS_PG_PORT": NO_WORLD_PORT}, may_be_empty=True)
+    outcomes.update({t: o for t, o in alone.items() if o != "seed 0 only"})
     return outcomes
 
 
@@ -728,7 +832,7 @@ def _lane_child(args) -> int:
     """One seed on this lane's database; its line goes to --lane-out, never the progress file."""
     import truth_store
     if args.lane_world_only:
-        entry = repeat_entry(args.lane_seed, _platform_rebuild, _platform_world)
+        entry = repeat_entry(args.lane_seed, _platform_rebuild_fresh, _platform_world)
     else:
         store = truth_store.TruthStore(Path(args.lane_truth), _validator_conn)
         entry = seed_entry(args.lane_seed, _platform_rebuild, _platform_gates(), _platform_world,
@@ -760,15 +864,37 @@ def _check_lane_databases(ports: list[str]) -> None:
 U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_u9.json"
 
 
+DISK = Path(ROOT.anchor or "C:\\")
+
+
+def disk_free() -> int:
+    import shutil
+    return shutil.disk_usage(DISK).free
+
+
+#: After every run (owner, 2026-12-17): Docker's build cache and images no container uses. Never volumes, never a
+#: container: the harness databases and their data stay.
+PRUNE = (["docker", "builder", "prune", "-a", "-f"], ["docker", "image", "prune", "-a", "-f"])
+
+
+def prune_docker(run=subprocess.run) -> None:
+    for cmd in PRUNE:
+        r = run(cmd, capture_output=True, text=True)
+        print(f"{' '.join(cmd)}: {'done' if r.returncode == 0 else f'exit {r.returncode}'}", flush=True)
+
+
 def main(argv: list[str]) -> int:
     sys.path.insert(0, str(ROOT / "tests"))
     import truth_store
     p = argparse.ArgumentParser()
     g = p.add_mutually_exclusive_group()
-    g.add_argument("--seeds", type=int, default=RULED_SEED_COUNT)
+    g.add_argument("--seeds", type=int, default=None)
+    g.add_argument("--tier", choices=sorted(TIERS), help="mid: 6 seeds; close: the ruled 30")
     g.add_argument("--repeat", type=int, metavar="N",
                    help="N rebuilds of run seed 0 (determinism), recorded as repeats, not seeds")
-    p.add_argument("--lanes", type=int, choices=(1, 2), default=1, help="harness databases to run on at once")
+    p.add_argument("--lanes", type=int, choices=range(1, MAX_LANES + 1), default=1,
+                   help="harness databases to run on at once; 2 is the most the 16 GB machine holds "
+                        "(DECISIONS 2026-12-17)")
     for flag, kind in (("--lane-seed", int), ("--lane-out", str), ("--lane-truth", str)):
         p.add_argument(flag, type=kind, help=argparse.SUPPRESS)  # a lane's child process
     p.add_argument("--lane-world-only", action="store_true", help=argparse.SUPPRESS)
@@ -777,8 +903,22 @@ def main(argv: list[str]) -> int:
         p.error("--repeat is single-database")
     if args.lane_seed is not None:
         return _lane_child(args)
-    if args.repeat:
-        rec = run([0] * args.repeat, _platform_rebuild, _platform_gates() + [_repeat_gate()])
+    args.seeds = TIERS[args.tier] if args.tier else (args.seeds or RULED_SEED_COUNT)
+    free = disk_free()
+    if free < MIN_FREE_BYTES:
+        print(f"refusing: {free / 1024 ** 3:.1f} GB free on {DISK}, under the {MIN_FREE_BYTES / 1024 ** 3:.0f} GB the "
+              "run needs (owner, 2026-12-17). Nothing started.", file=sys.stderr)
+        return 2
+    try:
+        return _main_run(args)
+    finally:
+        prune_docker()
+
+
+def _main_run(args) -> int:
+    import truth_store
+    if args.repeat:  # determinism: every rebuild is a real one, never the cache's
+        rec = run([0] * args.repeat, _platform_rebuild_fresh, _platform_gates() + [_repeat_gate()])
         rec.mode = f"repeat: {args.repeat} rebuilds of run seed 0; not a multi-seed run"
     else:
         dirty = _dirty_inputs()
@@ -801,7 +941,8 @@ def main(argv: list[str]) -> int:
             rec = run_lanes(seeds, lanes, _platform_gates(), progress, truth_store=store)
         else:
             rec = run(seeds, _platform_rebuild, _platform_gates(), progress, _platform_world,
-                      _platform_measures, truth_store=store, accept=_platform_acceptance)
+                      _platform_measures, truth_store=store, accept=_platform_acceptance,
+                      repeat_rebuild=_platform_rebuild_fresh)
         baseline = json.loads(U2_BASELINE.read_text())["tables"]
         rec.verdicts["acceptance"] = acceptance_verdict(rec)
         rec.verdicts["u2_run_seed"] = run_seed_machinery(rec, baseline)

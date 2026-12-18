@@ -20,6 +20,7 @@ from __future__ import annotations
 import io
 import math
 import psycopg2
+import psycopg2.extras
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -843,14 +844,14 @@ def main():
     print("Finalizing remittances (Group E)...")
     final_remittances, dist_known, dist_shortfall = finalize_remittances(
         dist_rem_rng, legacy_remittances, rem_meta, deductions, chargebacks)
-    for row in final_remittances:
-        cur.execute(
-            """UPDATE raw.distributor_remittances
-               SET net_amount = %s, total_deductions = %s,
-                   trade_allowance = %s, chargebacks_applied = %s,
-                   timing_residual = %s
-               WHERE remittance_id = %s""",
-            (row[4], row[5], row[6], row[7], row[8], row[0]))
+    # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.
+    psycopg2.extras.execute_values(cur, """UPDATE raw.distributor_remittances AS r
+           SET net_amount = v.net::numeric, total_deductions = v.ded::numeric,
+               trade_allowance = v.trade::numeric, chargebacks_applied = v.cb::numeric,
+               timing_residual = v.resid::numeric
+           FROM (VALUES %s) AS v (net, ded, trade, cb, resid, id)
+           WHERE r.remittance_id = v.id""",
+        [(row[4], row[5], row[6], row[7], row[8], row[0]) for row in final_remittances])
     dist_classif = dist_known / dist_shortfall * 100 if dist_shortfall > 0 else 100
     dist_residual_pct = (dist_shortfall - dist_known) / dist_shortfall * 100 if dist_shortfall > 0 else 0
     print(f"  distributor_remittances: {len(final_remittances)} rows")
