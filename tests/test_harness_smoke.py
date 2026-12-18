@@ -425,9 +425,32 @@ def test_u9s_baseline_moves_only_the_tables_it_names():
     table identical."""
     fx = seed_runs.ROOT / "tests" / "fixtures"
     old = json.loads((fx / "world_hashes_before_u9.json").read_text())["tables"]
-    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    new = json.loads((fx / "world_hashes_u9.json").read_text())["tables"]
     assert set(new) == set(old)
     assert {t for t in old if new[t] != old[t]} == U9_MOVED
+
+
+#: The tables U13 moves on seed 0, against U9's baseline (DECISIONS 2026-12-17), every one named.
+#: Step 1, wholesale volume on the ladder: orders and all that follows them, and costing on the units they ship.
+U13_MOVED = {
+    "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",
+    "costing.fct_lot_balances", "costing.fct_lot_shipments", "costing.fct_product_costs",
+    "costing.fct_production_runs", "costing.fct_supplier_invoices", "raw.distributor_chargebacks",
+    "raw.distributor_deductions", "raw.distributor_disputes", "raw.distributor_order_lines",
+    "raw.distributor_orders", "raw.distributor_remittances", "raw.distributor_shipment_lines",
+    "raw.distributor_shipments", "raw.retailer_chargebacks", "raw.retailer_deductions",
+    "raw.retailer_dispute_evidence", "raw.retailer_disputes", "raw.retailer_order_lines",
+    "raw.retailer_orders", "raw.retailer_pack_records", "raw.retailer_post_audit_claims",
+    "raw.retailer_receipt_lines", "raw.retailer_remittances", "raw.retailer_shipment_lines",
+    "raw.retailer_shipments"}
+
+
+def test_u13s_baseline_moves_only_the_tables_it_names():
+    fx = seed_runs.ROOT / "tests" / "fixtures"
+    old = json.loads((fx / "world_hashes_u9.json").read_text())["tables"]
+    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    assert set(new) == set(old)
+    assert {t for t in old if new[t] != old[t]} == U13_MOVED
 
 
 def test_seed_all_exit_3_with_a_report_becomes_guard_tripped(monkeypatch):

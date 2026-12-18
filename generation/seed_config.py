@@ -1167,6 +1167,10 @@ COVERAGE_KEYS = {
     "seed_void_patterns.NEVER_SCATTER_SEED": {"exempt": "a random seed"},
     "seed_distributor.COPY_CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_retailer.COPY_CHUNK_SIZE": {"exempt": "a COPY chunk size"},
+    "seed_ladder.CENTS": {"exempt": "cents in a dollar"},
+    "seed_ladder.PERCENT": {"exempt": "a share's points, as group 9 holds them"},
+    "seed_ladder.MILLION": {"exempt": "dollars in group 9's unit"},
+    "seed_ladder.NUDGE": {"exempt": "a search bound: how far a closing line may move to land the cent"},
 
     # ---- keyed ----
     "seed_config.EVIDENCE_OUTCOME_WEIGHTS": {"key": "A4.07"},
@@ -1262,8 +1266,6 @@ COVERAGE_KEYS = {
     "seed_dtc.DISCOUNT_CODES": {"owed": "U11", "why": "promo migration (origin-R8)"},
 
     # ---- owed: U13, the company-character block ----
-    "seed_retailer.RETAILER_VOLUME_WEIGHT": {"owed": "U13", "why": "retailer volume on group 9's split"},
-    "seed_distributor.DISTRIBUTOR_VOLUME_WEIGHT": {"owed": "U13", "why": "distributor volume on group 9's split"},
     "seed_config.RET_POD_STATE_P": {"owed": "U13", "why": "dispute evidence under filing capacity (A9.06)"},
     "seed_config.RET_FILING_DELAY_P": {"owed": "U13", "why": "filing capacity on retailer disputes (A9.06)"},
     "seed_config.DIST_FILING_DELAY_P": {"owed": "U13", "why": "filing capacity on distributor disputes (A9.06)"},

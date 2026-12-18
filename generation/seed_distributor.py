@@ -24,9 +24,10 @@ import psycopg2.extras
 from collections import defaultdict
 from datetime import date, timedelta
 
+from seed_ladder import account_orders, account_targets
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
-    DISPUTE_OUTCOMES, SEASONALITY,
+    DISPUTE_OUTCOMES,
     WINDOW_START, WINDOW_END, init_rng, wholesale_price,
     compute_defect_profile, DEFECT_SEED,
     FULFILLMENT_SEED, DISTRIBUTOR_FILL_TARGET, Q4_FILL_DIP,
@@ -59,12 +60,6 @@ def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
         cur.copy_expert(sql, buf)
 
 
-DISTRIBUTOR_VOLUME_WEIGHT = {
-    "DIST-UNFI": 1.2,
-    "DIST-KEHE": 1.0,
-    "DIST-DPI": 0.7,
-}
-
 # distributor_id -> seed_config key (fill targets)
 DISTRIBUTOR_KEY = {
     "DIST-UNFI": "unfi",
@@ -73,55 +68,29 @@ DISTRIBUTOR_KEY = {
 }
 
 def generate_orders_and_lines(rng):
-    orders = []
-    lines = []
-    order_num = 0
+    """Distributor orders and their lines, each account's dollars by year on A1.01's ladder through A5.38's shares."""
+    drafts = []
 
-    current = WINDOW_START
-    while current <= WINDOW_END:
-        month_mult = SEASONALITY.get(current.month, 1.0)
-        for dist in DISTRIBUTORS:
-            weight = DISTRIBUTOR_VOLUME_WEIGHT.get(dist["distributor_id"], 1.0)
-            orders_this_week = int(rng.gauss(20, 5) * month_mult * weight)
-            orders_this_week = max(4, orders_this_week)
+    draw_lines = lambda: [  # noqa: E731
+        (p["sku"], rng.choices([48, 72, 144, 240, 360], weights=[15, 30, 30, 15, 10])[0])
+        for p in rng.sample(ALL_SKUS, rng.choices([2, 3, 5, 8, 10], weights=[10, 25, 35, 20, 10])[0])]
 
-            for _ in range(orders_this_week):
-                order_num += 1
-                order_id = f"DO-{order_num:06d}"
-                po_number = f"DPO-{dist['distributor_id'][-4:]}-{order_num:06d}"
-                po_date = current + timedelta(days=rng.randint(0, 6))
-                if po_date > WINDOW_END:
-                    continue
+    for dist in DISTRIBUTORS:
+        did = dist["distributor_id"]
+        for po_date, order_lines in account_orders(rng, did, lambda: rng.gauss(20, 5), draw_lines,
+                                                   lambda sku, day: wholesale_price(did, sku, day)):
+            drafts.append((po_date, did, order_lines))
 
-                n_lines = rng.choices([2, 3, 5, 8, 10], weights=[10, 25, 35, 20, 10])[0]
-                chosen_skus = rng.sample(ALL_SKUS, min(n_lines, len(ALL_SKUS)))
-
-                total_units = 0
-                total_value = 0.0
-                order_lines = []
-
-                for sku_info in chosen_skus:
-                    units = rng.choices(
-                        [48, 72, 144, 240, 360],
-                        weights=[15, 30, 30, 15, 10]
-                    )[0]
-                    unit_price = wholesale_price(dist["distributor_id"], sku_info["sku"], po_date)   # A3.04/A3.05
-                    line_total = round(units * unit_price, 2)
-
-                    total_units += units
-                    total_value += line_total
-                    order_lines.append((
-                        order_id, sku_info["sku"], units, unit_price, line_total,
-                    ))
-
-                orders.append((
-                    order_id, dist["distributor_id"], po_number, str(po_date),
-                    total_units, round(total_value, 2),
-                ))
-                lines.extend(order_lines)
-
-        current += timedelta(weeks=1)
-
+    orders, lines = [], []
+    for num, (po_date, did, order_lines) in enumerate(sorted(drafts, key=lambda d: d[0]), 1):
+        order_id = f"DO-{num:06d}"
+        rows = []
+        for sku, units in order_lines:
+            unit_price = wholesale_price(did, sku, po_date)   # A3.04/A3.05
+            rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
+        orders.append((order_id, did, f"DPO-{did[-4:]}-{num:06d}", str(po_date),
+                       sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
+        lines.extend(rows)
     return orders, lines
 
 
@@ -670,6 +639,8 @@ def generate_chargebacks(rng):
     while current <= WINDOW_END:
         month_date = date(current.year, current.month, 1)
         for dist in DISTRIBUTORS:
+            if current.year not in account_targets(dist["distributor_id"]):
+                continue   # not on the roster this year (A1.10)
             n_cbs = rng.randint(0, 3)
             for _ in range(n_cbs):
                 # Dummy call: preserve main rng stream exactly

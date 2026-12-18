@@ -48,6 +48,7 @@ from seed_config import (
     trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
+from seed_ladder import account_orders, account_targets
 from truth_writer import populate_truth
 
 
@@ -58,6 +59,27 @@ A612_PRICING_AT_ORDER = 0.05    # A6.12: cost_if_caught for a pricing error caug
 LEDGER_COLUMNS = ["row_class", "occurred_date", "actor", "actor_detail", "error_type", "entity_type", "entity_id",
                   "magnitude", "expected_cost", "detected_date", "resolution", "error_event_id", "preventable_by",
                   "cost_if_caught", "benchmark_detection_rate"]
+
+
+def _quarter(day) -> int:
+    return (day.month - 1) // 3 + 1
+
+
+def stale_cells() -> set:
+    """The (sku, year, quarter) cells whose own price file is stale (stale_price_own_file), on their own stream."""
+    rng = init_rng(STALE_PRICE_SEED)
+    cells = [(p["sku"], y, q) for p in ALL_SKUS for y in range(WINDOW_START.year, WINDOW_START.year + 3)
+             for q in range(1, 5)]
+    eligible = [c for c in cells if c[1] > WINDOW_START.year]
+    return set(rng.sample(eligible, round(A604_PRICE_FILE_DRIFT * len(cells))))
+
+
+def invoiced_price(account_id, sku, day, drift) -> float:
+    """The list price in effect, or last year's where the brand's own file is stale and lower."""
+    price = wholesale_price(account_id, sku, day)
+    if (sku, day.year, _quarter(day)) in drift:
+        return min(price, WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[account_id], day.year - WINDOW_START.year - 1)])
+    return price
 
 
 def stale_price_own_file(orders, lines):
@@ -71,16 +93,12 @@ def stale_price_own_file(orders, lines):
     A6.13's rate). Returns (orders, lines, ledger rows)."""
     import realism_bundle
     detection = realism_bundle.load().constant("group10_floors", "A613_RATE")["price_book_governance"]
-    rng = init_rng(STALE_PRICE_SEED)
-    cells = [(p["sku"], y, q) for p in ALL_SKUS for y in range(WINDOW_START.year, WINDOW_START.year + 3)
-             for q in range(1, 5)]
-    eligible = [c for c in cells if c[1] > WINDOW_START.year]
-    drift = set(rng.sample(eligible, round(A604_PRICE_FILE_DRIFT * len(cells))))
+    drift = stale_cells()
     po = {o[0]: (o[1], date.fromisoformat(o[3])) for o in orders}
     delta, out, ledger = {}, [], []
     for order_id, sku, units, price, total in lines:
         rid, day = po[order_id]
-        if (sku, day.year, (day.month - 1) // 3 + 1) in drift:   # a 2026 PO is no window-year quarter
+        if (sku, day.year, _quarter(day)) in drift:   # a 2026 PO is no window-year quarter
             old = WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[rid], day.year - WINDOW_START.year - 1)]
             if old < price:
                 short = round((price - old) * units, 2)
@@ -105,15 +123,6 @@ def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
         buf.seek(0)
         cur.copy_expert(sql, buf)
 
-
-RETAILER_VOLUME_WEIGHT = {
-    "RET-WALMART": 1.3,
-    "RET-COSTCO": 0.8,
-    "RET-WHOLEFOODS": 1.0,
-    "RET-KROGER": 1.2,
-    "RET-SPROUTS": 0.9,
-    "RET-REGIONAL": 0.7,
-}
 
 # retailer_id -> seed_config key (fill targets, mixes, transit profiles)
 RETAILER_KEY = {
@@ -144,57 +153,31 @@ def pallets_for(retailer_key, line_rows):
 
 
 def generate_orders_and_lines(rng):
-    """Generate retailer orders and their line items."""
-    orders = []
-    lines = []
-    order_num = 0
+    """Retailer orders and their lines. Each account's invoiced dollars by year are A1.01's ladder through A5.38's
+    shares (U13): the underbilled lines stale_price_own_file reprices count at the price they are invoiced at."""
+    drift = stale_cells()
+    drafts = []
 
-    current = WINDOW_START
-    while current <= WINDOW_END:
-        month_mult = SEASONALITY.get(current.month, 1.0)
-        for ret in RETAILERS:
-            weight = RETAILER_VOLUME_WEIGHT.get(ret["retailer_id"], 1.0)
-            orders_this_week = int(rng.gauss(50, 10) * month_mult * weight)
-            orders_this_week = max(8, orders_this_week)
+    draw_lines = lambda: [  # noqa: E731
+        (p["sku"], rng.choices([24, 48, 72, 96, 144], weights=[15, 30, 30, 15, 10])[0])
+        for p in rng.sample(ALL_SKUS, rng.choices([2, 3, 4, 5, 7], weights=[10, 25, 35, 20, 10])[0])]
 
-            for _ in range(orders_this_week):
-                order_num += 1
-                order_id = f"RO-{order_num:06d}"
-                po_number = f"PO-{ret['retailer_id'][-3:]}-{order_num:06d}"
-                po_date = current + timedelta(days=rng.randint(0, 6))
-                if po_date > WINDOW_END:
-                    continue
+    for ret in RETAILERS:
+        rid = ret["retailer_id"]
+        for po_date, order_lines in account_orders(rng, rid, lambda: rng.gauss(50, 10), draw_lines,
+                                                   lambda sku, day: invoiced_price(rid, sku, day, drift)):
+            drafts.append((po_date, rid, po_date + timedelta(days=rng.randint(1, 5)), order_lines))
 
-                n_lines = rng.choices([2, 3, 4, 5, 7], weights=[10, 25, 35, 20, 10])[0]
-                chosen_skus = rng.sample(ALL_SKUS, min(n_lines, len(ALL_SKUS)))
-
-                total_units = 0
-                total_value = 0.0
-                order_lines = []
-
-                for sku_info in chosen_skus:
-                    units = rng.choices(
-                        [24, 48, 72, 96, 144],
-                        weights=[15, 30, 30, 15, 10]
-                    )[0]
-                    unit_price = wholesale_price(ret["retailer_id"], sku_info["sku"], po_date)   # A3.04 (R2)
-                    line_total = round(units * unit_price, 2)
-
-                    total_units += units
-                    total_value += line_total
-                    order_lines.append((
-                        order_id, sku_info["sku"], units, unit_price, line_total,
-                    ))
-
-                ship_date = po_date + timedelta(days=rng.randint(1, 5))
-                orders.append((
-                    order_id, ret["retailer_id"], po_number, str(po_date),
-                    str(ship_date), total_units, round(total_value, 2),
-                ))
-                lines.extend(order_lines)
-
-        current += timedelta(weeks=1)
-
+    orders, lines = [], []
+    for num, (po_date, rid, ship_date, order_lines) in enumerate(sorted(drafts, key=lambda d: d[0]), 1):
+        order_id = f"RO-{num:06d}"
+        rows = []
+        for sku, units in order_lines:
+            unit_price = wholesale_price(rid, sku, po_date)   # A3.04 (R2)
+            rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
+        orders.append((order_id, rid, f"PO-{rid[-3:]}-{num:06d}", str(po_date), str(ship_date),
+                       sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
+        lines.extend(rows)
     return orders, lines
 
 
@@ -1063,6 +1046,8 @@ def generate_chargebacks(rng):
     while current <= WINDOW_END:
         month_date = date(current.year, current.month, 1)
         for ret in RETAILERS:
+            if current.year not in account_targets(ret["retailer_id"]):
+                continue   # not on the roster this year (A1.10): no orders, so nothing to charge back
             n_cbs = rng.randint(1, 5)
             for _ in range(n_cbs):
                 rng.choice(ALL_SKUS)

@@ -1,5 +1,5 @@
 {
- "recorded_at": "seed 0 at ab909b7 (DECISIONS 2026-12-16: cost on A9.16's index, A5.39's freight classes)",
+ "recorded_at": "U13 step 1 (wholesale volume on A1.01's ladder through A5.38's shares)",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "b361656f254edc931aa69e54706c170a",
+ "hash": "f70e387572539d2124dc5c08c2ea6b5e",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "c5e8cd49639c31e1ec778465528db1bc"
+   "hash": "17db8775b4ca18b350445a4b87602541"
   },
   "costing.fct_production_runs": {
-   "rows": 655,
-   "hash": "b3cc88003075a98016b15b2a5361cedf"
+   "rows": 666,
+   "hash": "f153e7193f71dff7401b8bef1386e6bc"
   },
   "costing.dim_inventory_lots": {
-   "rows": 613,
-   "hash": "7fbbe945d71486949a54d93cf216e840"
+   "rows": 620,
+   "hash": "e38c5f500855caa4202da063d22df90e"
   },
   "costing.fct_lot_balances": {
-   "rows": 5957,
-   "hash": "305d586d376952e5cfd60c69d95ed5cf"
+   "rows": 6010,
+   "hash": "5ba042e2f2bc4c59d7d06d5884648f79"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "8a0b7d32019c30673bafb0075e308537"
+   "hash": "fbbdc871ce79a51d04075e5749b051ee"
   },
   "costing.fct_lot_shipments": {
-   "rows": 271350,
-   "hash": "ee99d6fd22ce0ba35234f079e47ecf47"
+   "rows": 304191,
+   "hash": "162fb539b3bd394b0d90989a06a1d06b"
   }
  }
 }

@@ -69,19 +69,9 @@
   "unit": "U13",
   "why": "U13 writes the channel"
  },
- "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[distributor]": {
-  "shows": "closer to flat than to its registered",
-  "unit": "U13",
-  "why": "today's channel is flat by construction"
- },
  "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[own_site]": {
   "shows": "closer to flat than to its registered",
   "unit": "U10",
-  "why": "today's channel is flat by construction"
- },
- "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[retailer]": {
-  "shows": "closer to flat than to its registered",
-  "unit": "U13",
   "why": "today's channel is flat by construction"
  },
  "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[small_account]": {
@@ -158,11 +148,6 @@
   "shows": "of all gross against A4.14's 14%; direct-to-consumer is",
   "unit": "U10",
   "why": "direct-to-consumer is 0.7% of all gross against A8.01's 10%: own-site volume is U10's, Amazon U13's; U10 is the later"
- },
- "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder": {
-  "shows": "off A1.01's ladder through A5.38's shares, by account and year:",
-  "unit": "U13",
-  "why": "order volume is the pre-U9 generator's until U13 sets each account's on group 9's split"
  },
  "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": {
   "shows": "raw.shopify_subscriptions is not yet generated",
