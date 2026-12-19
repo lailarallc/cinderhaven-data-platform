@@ -22,8 +22,8 @@ skips, when the instance is unconfigured or unreachable.
 1. `python tests/make_harness_env.py` writes `tests/harness.env` (gitignored): a separate local test set, generated,
    never a production credential (U18, 2026-10-20). `tests/harness.env.example` is the template. Nothing here reads
    the platform `.env`.
-2. `docker compose --env-file tests/harness.env up -d harness-db` starts Postgres on `127.0.0.1:55432`, with no
-   production dump mounted.
+2. `python tests/local_db.py start` starts PostgreSQL 17, production's major version, on `127.0.0.1:55432`. It is a native
+   Windows server (EnterpriseDB's binaries in `~/tools/pg17`), tuned as the GitHub runs are, and it refuses port 5432.
 3. `python tests/harness.py rebuild` rebuilds the world from DDL through `seed_all.py` alone: DDL, the raw
    generators, product master history, copack, a dbt staging build, `seed_costing.py`, then a full `dbt build`
    (plan U2; dbt through `orchestration/profiles.yml` with the seeded instance's connection).
@@ -38,18 +38,20 @@ The Makefile wraps each command (`make harness-db`, `make rebuild`, `make test`,
 `mean` checks the across-seed mean against a band computed by rule (`poisson_band`: mean ± 1.96·√(mean/n)), never
 a typed number. A gate that reads `truth` records a boolean only. Records go to `output/seed_runs/` (gitignored).
 
-`--lanes 2` runs the seeds on two databases at once (`harness-db` and `harness-db-2`), about half the wall time.
-Each lane also has its own checkout: lane 2 is a detached worktree, `<this checkout>-lane2`, made at the commit being
-run, because `seed_all.py` reads dbt's results from its own checkout. One process writes the progress file, so a run
-started on one database resumes on two, and the reverse.
+This PC builds seed 0 only (`python tests/seed_runs.py --seeds 1`): its world against the recorded baseline, the hard
+gates and every acceptance test. Six and thirty seeds run on GitHub, started by hand:
+
+    gh workflow run seed-runs.yml --ref <branch> -f tier=mid|close
+
+The repository is public, so those logs and files are too. `tests/ci_seeds.py` says what may leave a runner: no
+truth-derived value, only pass or fail. Two tests run code from a private repository and run on this PC alone; the
+GitHub record names them.
 
 At each seed the whole acceptance suite runs on that world, `expected_red.json` applied. Live-page tests are left out,
 and a test marked `seed0` runs at seed 0 only. Any other red, at any seed, fails the run.
 
-The ruled seed count is 30 (U18). Today `seed_all.py` takes no run seed — U2 gives it one — so only run seed 0
-exists and the runner refuses any other. `--repeat N` rebuilds run seed 0 N times with a hard gate that every
-rebuild hashes identical to the first (`tests/table_hashes.py`): a determinism proof, recorded as repeats, never
-as seeds. The 30-seed run is U2's, once `seed_all.py` takes a run seed.
+The ruled seed count is 30 (U18). `--repeat N` rebuilds run seed 0 N times with a hard gate that every rebuild hashes
+identical to the first (`tests/table_hashes.py`): a determinism proof, recorded as repeats, never as seeds.
 
 ## Cross-repo references
 

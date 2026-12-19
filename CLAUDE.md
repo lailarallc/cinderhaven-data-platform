@@ -24,15 +24,17 @@ Tier: Heavy
 - Python 3.13 (CI's version): the seeders in `generation/` (`seed_all.py` runs them; step 0 is
   `scripts/check_anchor_coverage.py`), operational scripts in `scripts/`, tests under `tests/` (pytest).
   Dependencies: `requirements.txt`.
-- PostgreSQL 16: production on Fly.io (app `cinderhaven-db`); locally the `postgres` service in
-  `docker-compose.yml` (port 5432, also the conventional port of a manual flyctl proxy to production) and the test harness's `harness-db` /
-  `harness-db-2` (127.0.0.1:55432 / 55434, credentials from `tests/make_harness_env.py`). Every writer runs
-  `prod_guard` first.
+- PostgreSQL 17: production on Fly.io (app `cinderhaven-db`). Locally, the `postgres` service in `docker-compose.yml`
+  (PostgreSQL 16, port 5432, also the conventional port of a manual flyctl proxy to production) and the test harness's
+  native PostgreSQL 17 (`python tests/local_db.py start`, 127.0.0.1:55432, credentials from
+  `tests/make_harness_env.py`). Every writer runs `prod_guard` first.
+- This PC builds seed 0 only. Six and thirty seeds run on GitHub (`seed-runs.yml`, started by hand). The repository is
+  public: no truth-derived value may reach a log, a file or a commit, only pass or fail (`tests/ci_seeds.py`).
 - dbt (dbt-core, dbt-postgres): the project in `cinderhaven/`, staging, intermediate and mart layers.
 - Dagster: `orchestration/` (`cinderhaven_orchestration`), wrapping the dbt models as assets; its dependencies
   are in `orchestration/pyproject.toml`, not `requirements.txt`.
 - GitHub Actions: `ci.yml` (fast tier: `python -m pytest -m "not db and not windows and not pages"`),
-  `canonical-drift.yml`, `deploy-costing.yml`, `verify-production-figures.yml`.
+  `canonical-drift.yml`, `deploy-costing.yml`, `seed-runs.yml`, `verify-production-figures.yml`.
 - Canon: `reference/canonical_values.yml` is the source of truth (human view
   `reference/CINDERHAVEN_CANONICAL.md`, which `scripts/check_canonical.py` parses). Vendored: the realism spec bundle in `vendor/realism/`; do not edit it here.
 

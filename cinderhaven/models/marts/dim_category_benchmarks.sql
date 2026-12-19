@@ -1,12 +1,24 @@
-with scan_summary as (
+-- One row per SKU and store first, so SKUs and stores are counted without sorting every scan row.
+with store_totals as (
+    select
+        sku,
+        store_id,
+        count(units_sold) as weeks,
+        sum(units_sold) as units,
+        sum(dollars_sold) as dollars
+    from {{ ref('stg_scan_data') }}
+    group by sku, store_id
+),
+
+scan_summary as (
     select
         p.product_line,
         count(distinct sd.sku) as sku_count,
         count(distinct sd.store_id) as store_count,
-        avg(sd.units_sold)::numeric(10,2) as avg_weekly_units_per_store,
-        sum(sd.units_sold) as total_units,
-        sum(sd.dollars_sold) as total_dollars
-    from {{ ref('stg_scan_data') }} sd
+        (sum(sd.units) / nullif(sum(sd.weeks), 0))::numeric(10,2) as avg_weekly_units_per_store,
+        sum(sd.units)::bigint as total_units,
+        sum(sd.dollars) as total_dollars
+    from store_totals sd
     inner join {{ ref('stg_product_master') }} p on sd.sku = p.sku
     group by p.product_line
 ),

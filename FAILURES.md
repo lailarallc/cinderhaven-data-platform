@@ -855,3 +855,10 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
   missing trade and a date cut pulled the share down while too little direct-to-consumer pushed it up, so it left the red list as a pass.
 - **Lesson:** judge a blended share by its parts, each exact, and print the bridge. When a red check turns green, name the change that did it.
 - **Same defect elsewhere:** per-tier recovery is checked and its blend against A4.07 is not; open, HANDOFF step 1.
+
+## 2026-12-19 — A gate measured 29 of 30 worlds with the wrong seed's product trends, and passed
+
+- **What happened:** importing `seed_config` fixes the run seed. The lane process that measured a world never set it, so every world was
+  read as seed 0's. The week gate passed because the estimator's own low bias hid the error.
+- **Lesson:** a test that reads the generator's draws must prove it holds the world's seed. `own_trends` now refuses any other.
+  Calibrate an estimator on the built worlds' design, not on an invented one.

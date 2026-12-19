@@ -130,8 +130,9 @@ def year_counts(b, t: int, types: dict) -> tuple[Counter, Counter, Counter]:
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     fees, dollars = g9("marketplace_fees")(t), g9("amazon_dollars")(t)
     units = round(g9("real_amz")(t))
-    share = {k: v for k, v in types.items() if k[0] in listed_jars(b, t)}
-    orders = Counter({(s, n): round(units * j * mix / n) for s, j in listed_jars(b, t).items()
+    jars = listed_jars(b, t)
+    share = {k: v for k, v in types.items() if k[0] in jars}
+    orders = Counter({(s, n): round(units * j * mix / n) for s, j in jars.items()
                       for n, mix in g9("PACK_MIX").items()})
     close(orders, {k: (k[1], k[1] * v["price"], v["referral"]) for k, v in share.items()},
           (units, cents(dollars), cents(fees["referral"] * MILLION)))

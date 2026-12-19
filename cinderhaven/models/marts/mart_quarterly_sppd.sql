@@ -3,14 +3,26 @@
 -- Downstream tools (spinrate, velocity decision tool) query this
 -- instead of re-aggregating fct_scan_data at runtime.
 
-with quarterly_scans as (
+-- One row per store first, so carrying stores are counted without sorting every scan row.
+with store_quarters as (
     select
         sku,
+        store_id,
         extract(year from week_ending)::int as year,
         extract(quarter from week_ending)::int as quarter,
-        sum(units_sold) as total_units,
-        count(distinct store_id) as carrying_stores
+        sum(units_sold) as units
     from {{ ref('fct_scan_data') }}
+    group by 1, 2, 3, 4
+),
+
+quarterly_scans as (
+    select
+        sku,
+        year,
+        quarter,
+        sum(units)::bigint as total_units,
+        count(*) as carrying_stores
+    from store_quarters
     group by 1, 2, 3
 ),
 

@@ -169,14 +169,26 @@ def test_a_generator_failure_stops_the_run_before_any_later_step_reads_its_schem
     monkeypatch.setattr(seed_all, "psycopg2", types.SimpleNamespace(connect=lambda *a, **k: types.SimpleNamespace(
         close=lambda: None, autocommit=False)))
     monkeypatch.setattr(seed_all, "execute_ddl", lambda conn: ran.append("ddl"))
+    monkeypatch.setattr(seed_all, "detach_foreign_keys", lambda conn: [])
     monkeypatch.setattr(seed_all, "run_generator", generator)
+    monkeypatch.setattr(seed_all, "start_generator", lambda name: lambda: generator(name))
+    monkeypatch.setattr(seed_all, "attach_foreign_keys", lambda *a: None)
+    monkeypatch.setattr(seed_all, "assert_staging_built_here", lambda conn: None)
     monkeypatch.setattr(seed_all, "run_dbt", lambda *a: ran.append("dbt " + a[0]))
     monkeypatch.setattr(seed_all, "verify_counts", lambda conn: ran.append("verify_counts"))
     monkeypatch.setattr(seed_all, "coverage_gate", lambda: ran.append("coverage gate"))
     with pytest.raises(RuntimeError, match="partway"):
         seed_all.main()
     assert ran == ["coverage gate", "ddl", "seed_shared", "seed_retailer", "seed_distributor", "seed_disputes",
-                   "seed_dtc", "seed_scan_data"], ran
+                   "seed_void_patterns", "seed_product_master_history", "seed_copack", "seed_dtc", "dbt run",
+                   "seed_scan_data"], ran   # its failure surfaces before seed_costing, which reads its rows
+
+
+def test_a_tripped_guard_crosses_back_from_the_scan_datas_own_process():
+    import pickle
+    from seed_void_patterns import DeletionGuardTripped
+    e = pickle.loads(pickle.dumps(DeletionGuardTripped("RET-KROGER", 0.05, 0.03)))
+    assert (e.retailer_id, e.share, e.limit) == ("RET-KROGER", 0.05, 0.03) and "5.00%" in str(e)
 
 
 def test_a_refusing_coverage_gate_stops_the_run_before_the_ddl(monkeypatch):

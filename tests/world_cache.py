@@ -29,6 +29,8 @@ from importlib import metadata
 from pathlib import Path
 from typing import Optional
 
+import local_db
+
 ROOT = Path(__file__).resolve().parent.parent
 #: Bump when the save or restore format changes: every saved world under the old version is then a miss.
 FORMAT = 1
@@ -36,7 +38,7 @@ FORMAT = 1
 #: profiles, the vendored bundle, the anchor-coverage gate seed_all.py runs first, the harness's rebuild steps, and
 #: this file. Tests, measures and gates are NOT here: changing them alone keeps every saved world.
 WORLD_INPUTS = ("generation", "sql", "cinderhaven", "orchestration", "vendor/realism", "requirements.txt",
-                "scripts", "reference", "tests/harness.py", "tests/harness_dbt", "tests/world_cache.py")
+                "scripts", "reference", "tests/harness.py", "tests/harness_dbt", "tests/world_cache.py", "tests/local_db.py")
 #: The schemas the seed builds. A restore drops these (and any other non-system schema) first.
 SYSTEM_SCHEMAS = ("pg_catalog", "information_schema", "pg_toast")
 KEEP_KEYS = 2  # saved worlds under this many most recent keys are kept; older keys' dumps are deleted
@@ -95,20 +97,6 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def container_for_port(port: str) -> str:
-    """The harness container publishing `port` on 127.0.0.1. Exactly one, or an error."""
-    r = subprocess.run(["docker", "ps", "--filter", f"publish={port}", "--format", "{{.Names}}"],
-                       capture_output=True, text=True, check=True)
-    names = [n for n in r.stdout.split() if n]
-    if len(names) != 1 or "harness" not in names[0]:
-        raise RuntimeError(f"port {port}: expected one harness container, found {names}")
-    return names[0]
-
-
-def _psql_env(vals: dict) -> list[str]:
-    return ["-e", f"PGPASSWORD={vals['HARNESS_PG_PASSWORD']}"]
-
-
 def table_counts(cur) -> dict[str, int]:
     """Every ordinary table's exact row count in every user schema: the restore's second proof."""
     cur.execute("""select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -146,26 +134,25 @@ class WorldCache:
         harness.guard(self.vals)
         return psycopg2.connect(harness.dsn(self.vals), connect_timeout=5)
 
-    def save(self, seed: int, world: dict, not_built: Optional[dict], commit: str) -> Path:
+    def save(self, seed: int, world, not_built: Optional[dict], commit: str) -> Path:
         """Dump the lane's database as it stands after `seed`'s build. Written beside, then renamed, so a cut
-        leaves no half-saved world."""
+        leaves no half-saved world. `world` is its hashes, or a call that gives them once they are ready."""
         import harness
         harness.guard(self.vals)
         self.dir.mkdir(parents=True, exist_ok=True)
         dump, meta = self._paths(seed)
         tmp = dump.with_suffix(".dump.part")
         t0 = time.time()
-        box = container_for_port(self.vals["HARNESS_PG_PORT"])
-        with tmp.open("wb") as f:
-            r = subprocess.run(["docker", "exec", *_psql_env(self.vals), box, "pg_dump", "-Fc", "--compress=zstd:3",
-                                "-U", self.vals["HARNESS_PG_USER"], "-d", self.vals["HARNESS_PG_DB"]],
-                               stdout=f, stderr=subprocess.PIPE)
+        cmd, env = local_db.client("pg_dump", self.vals, "-Fc", "--compress=zstd:3", "-d", self.vals["HARNESS_PG_DB"],
+                                   "-f", str(tmp))
+        r = subprocess.run(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         if r.returncode != 0:
             tmp.unlink(missing_ok=True)
             raise RuntimeError(f"pg_dump of seed {seed} failed: {r.stderr.decode(errors='replace')[-500:]}")
         with self._connect() as conn, conn.cursor() as cur:
             counts = table_counts(cur)
         conn.close()
+        world = world() if callable(world) else world
         record = {"key": self.key, "seed": seed, "commit": commit, "world": world, "counts": counts,
                   "not_built": not_built, "sha256": _sha256(tmp), "bytes": tmp.stat().st_size,
                   "saved_in_s": round(time.time() - t0, 1)}
@@ -185,7 +172,6 @@ class WorldCache:
         if _sha256(dump) != record["sha256"]:
             raise CacheMismatch(f"seed {seed}: the dump's SHA-256 does not match what was saved")
         harness.guard(self.vals)
-        box = container_for_port(self.vals["HARNESS_PG_PORT"])
         with self._connect() as conn, conn.cursor() as cur:
             cur.execute("select nspname from pg_namespace where nspname not in %s and nspname not like 'pg_%%'",
                         (SYSTEM_SCHEMAS,))
@@ -193,14 +179,9 @@ class WorldCache:
                 cur.execute(f'drop schema "{s}" cascade')
             cur.execute("create schema public")
         conn.close()
-        inside = f"/tmp/world-seed-{seed}.dump"
-        subprocess.run(["docker", "cp", str(dump), f"{box}:{inside}"], check=True, capture_output=True)
-        try:
-            r = subprocess.run(["docker", "exec", *_psql_env(self.vals), box, "pg_restore", "--exit-on-error",
-                                "-j", "4", "-U", self.vals["HARNESS_PG_USER"], "-d", self.vals["HARNESS_PG_DB"],
-                                inside], capture_output=True)
-        finally:
-            subprocess.run(["docker", "exec", box, "rm", "-f", inside], capture_output=True)
+        cmd, env = local_db.client("pg_restore", self.vals, "--exit-on-error", "-j", "4", "-d", self.vals["HARNESS_PG_DB"],
+                                   str(dump))
+        r = subprocess.run(cmd, env=env, capture_output=True)
         if r.returncode != 0:
             raise CacheMismatch(f"seed {seed}: pg_restore failed: {r.stderr.decode(errors='replace')[-800:]}")
         with self._connect() as conn, conn.cursor() as cur:

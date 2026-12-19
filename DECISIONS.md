@@ -19,6 +19,51 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — Six and thirty seeds run on GitHub, seed 0 here on native PostgreSQL 17; truth-derived values stay on the runner (owner)
+- **Rule (owner).** Every multi-seed run is `seed-runs.yml`, started by hand: mid 6 seeds, close 30. This PC builds seed 0
+  only; `seed_runs.py` refuses more. The harness database here is native PostgreSQL 17, production's major version
+  (`tests/local_db.py`), never on port 5432. Docker's harness services are gone:
+  six seeds on PostgreSQL 17 (GitHub) and seeds 0, 2 and 3 natively here gave every table hash (76 a seed) and every
+  acceptance outcome of the Docker close run of 2026-12-19, less the three PC-only tests.
+- **The repository is public, so a run's logs and files are.** What keeps truth in, with the test of each in
+  `tests/test_ci_seeds.py`: (1) cross-seed truth means are computed in one job, which writes one boolean a gate; (2) every
+  published statistic is read as `cinderhaven_reader`, which the database refuses on truth; (3) a lane's file is built
+  from named, typed fields and anything else stops it; (4) the truth job searches the lanes' files for its real values;
+  (5) failures print file, line and exception type, never the message; (6) three files are uploaded by exact name, and no
+  world dump or cache. So world dumps are not kept: a seed is rebuilt instead.
+- **The four demand spreads are truth-side now.** They leave out the weeks truth.outage_episodes names, so their values are
+  truth-derived (DECISIONS 2026-11-09). They were published as ordinary statistics until today.
+- **Three acceptance tests run on this PC only** (`seed_runs.PC_ONLY`): two run a private repository's code, one searches
+  this PC's own files. The GitHub record names them. Test A's verdict is proven not to move with the seed.
+- **Proof (run 50517417799, 2026-12-19).** Thirty seeds gave the verdict of the local close run (record 20261219T022814Z): 2,280
+  of 2,280 table hashes, every acceptance outcome but the three PC-only tests, and the same cross-seed mean for every
+  published gate. 25 min 42 s against 5 h 26 min.
+- **Minutes, each job rounded up.** 25 for six seeds (11.5 min of waiting), 104 for thirty. Forty mid-unit checks and eight close
+  runs a month are 1,832 minutes: $0 here, and $11 at the private-repository price of $0.006.
+- **Cost.** Standard runners are free for public repositories. The organization's Actions budget stays at $0 with a hard
+  stop and alerts, which is stricter than the owner's $25 cap.
+- **Do not** add an upload, a `services:` database (its log is printed), an Actions cache or a secret to `seed-runs.yml`, or
+  print a caught message in `tests/ci_seeds.py`. **Supersedes** 2026-12-17's two lanes on this machine.
+
+### 2026-12-19 — Draw gates read each world with its own trends; week sigma less its own bias (ruled by the reviewer, for owner review)
+- **Fault.** The four sigma estimators divide out each product's trend, drawn from the run seed. A lane never set it, so
+  U9's and U13's close runs read seeds 1 to 29 with seed 0's trends. Each seed now runs in a process holding its own seed.
+- **The close records, corrected.** U13's 30 saved worlds, restored by hash and read both ways. Week (A11.28): passed on
+  two errors offsetting, and passes corrected. Door, account and catalogue: pass both ways. The figures are
+  truth-derived (the spreads leave out planted outage weeks), so they stay on this PC, in output/week_bias_worlds.json.
+  U9's worlds were not kept, so its record is marked mismeasured, not restated. Neither unit reopens.
+- **WEEK_BIAS is measured with no truth read** (second ruling, owner queue 20261219-1230). The first measurement took its
+  weeks from truth, so its figure is truth-derived and is nowhere in this repository. Written before the run: the same 30
+  saved worlds, 210 redraws at 0.30 (seven a world), base seed, centre and estimator, with every week left in, read as
+  cinderhaven_reader. One run; the figure is registered as it comes, whatever it makes of the gate. It comes off the
+  reported figure only. **Result: -0.0014** (0.29857, se 0.00013 over worlds). U13's 30 worlds judged again with it, on
+  this PC: the week gate passes.
+- **It supersedes 0.29925 (2026-12-16).** That check drew invented worlds: six made-up chains, a smooth 30% season, no trends.
+- **Made after the result was seen.** Both calibrations followed U13's result. The second was run because of where the first
+  took its weeks from, not because of a verdict, and is taken as it came. U10's next run is the first independent test.
+- **Do not** calibrate on an invented world, or skip rerunning tests/week_bias.py on the worlds the store-sales fix builds,
+  before that run is judged. Ruling: owner queue, 20261219-0105-U10-week-sigma-gate.
+
 ### 2026-12-17 — Seed runs restore cached worlds; the determinism repeat always rebuilds (session call, for owner review)
 - **Why:** Owner, 2026-12-17: make seed runs cheaper with no check dropped. A seed's world is a function of its run
   seed and the committed world inputs, so a dump keyed on them restores the same world; each restore proves itself
@@ -37,6 +82,7 @@ Each entry:
 - **Do not:** hand-add a test to the list.
 
 ### 2026-12-17 — Seed runs use two lanes on this machine; 3 and 4 do not fit in memory (session call, for owner review)
+- **Superseded 2026-12-19:** this PC builds seed 0 only.
 - **Why:** Measured on 16 GB (Docker capped at 7.7 GB, which it fills and keeps): 4 lanes fell to 0.47 GB free after
   4 minutes and 3 lanes to 0.65 GB after 95 s, and the memory guard stopped both, so neither has a time. The 3-lane
   try followed the 4-lane one with Docker still holding its memory. Two lanes completed three 6-seed runs.
@@ -47,7 +93,8 @@ Each entry:
 - **Why:** They are rebuilt from nothing at every seed; fsync, full page writes and commit waits buy nothing there.
   Seed 0 rebuild 288 s -> 225 s, world identical. Scan data loads bare then gets its constraints (513 s -> 26 s of
   server time), world identical.
-- **Scope:** docker-compose.yml harness-db services only; a test fails if the `postgres` service gets the tuning.
+- **Scope:** tests/local_db.py's TUNING (docker-compose.yml's harness services until 2026-12-19); a test fails if the
+  `postgres` service gets the tuning.
 - **Do not:** apply these settings to anything that holds data not rebuilt each run.
 
 ### 2026-07-02 — Stop guessing at cinderhaven-db's flypgadmin credential; rebuild or escalate instead
@@ -2008,6 +2055,8 @@ order, before any other U10 work. The reason: U10 already rewrites the data both
   A8.01's 10%) and U13 (Amazon); its acceptance test is written now and listed red under U10, the later of the two.
   Also to U10: distributor payment dates read A9.11's days instead of `seed_distributor`'s inline 28-60 draw, and no
   production run below A5.29's run floor (seed 3 wrote a one-unit run). The coverage gate scans inline numbers.
+- **Dated note, 2026-12-19:** the spread means below were published before the rule that truth-derived values never leave the
+  runner. None is published after it.
 - **The 30 seeds at b3dd4cb (tree = main 0779133):** every draw gate passes (sigma_week 0.2999, sigma_door 0.5498,
   A7.03 velocity 4.017/3.695/2.964, account 0.706, velocity spread 0.921). One acceptance test failed at seed 3 only:
   the cost-path arm's 0.05% spread met a one-unit lot billed to the cent ($2.83 for $2.8324). The arm was fixed to

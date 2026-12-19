@@ -11,7 +11,7 @@ harness-env:
 	python tests/make_harness_env.py
 
 harness-db: harness-env
-	docker compose --env-file tests/harness.env up -d harness-db
+	python tests/local_db.py start
 
 # generation/seed_all.py alone (plan U2): DDL, every generator, copack, costing,
 # the full dbt build. CINDERHAVEN_RUN_SEED picks the world; 0 is today's.
@@ -44,7 +44,7 @@ test-db:
 test-acceptance:
 	python -m pytest -m acceptance -rA
 
-# Rebuilds through seed_all.py at run seeds 0..29 (U18's 30; about 2 hours).
-# The determinism proof is `python tests/seed_runs.py --repeat 3`.
+# Seed 0 alone, here. Six and thirty seeds run on GitHub (owner, 2026-12-19):
+#   gh workflow run seed-runs.yml --ref <branch> -f tier=mid|close
 test-seeds:
-	python tests/seed_runs.py --seeds 30
+	python tests/seed_runs.py --seeds 1

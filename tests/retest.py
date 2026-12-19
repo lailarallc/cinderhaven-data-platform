@@ -103,7 +103,7 @@ def main(argv: list[str]) -> int:
                 r = subprocess.run([sys.executable, "tests/retest.py", "--one", str(seed), "--out", str(tmp), "--files",
                                     *a.files, "--expected-red", str(a.expected_red.resolve()), "--gates", *header["gates"]],
                                    cwd=ROOT,
-                                   env={**os.environ, "HARNESS_PG_PORT": ports[i]}, stdout=log, stderr=subprocess.STDOUT)
+                                   env={**os.environ, "HARNESS_PG_PORT": ports[i], "CINDERHAVEN_RUN_SEED": str(seed)}, stdout=log, stderr=subprocess.STDOUT)
             if r.returncode != 0 or not tmp.exists():
                 failed.append(seed)
                 print(f"seed {seed}: exit {r.returncode}; see {log.name}", flush=True)

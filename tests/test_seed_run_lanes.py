@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import subprocess
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -164,3 +165,35 @@ def test_lane_one_is_the_single_database_and_lane_two_is_the_second(monkeypatch,
     assert seed_runs.lane_port(1, {"HARNESS_PG_PORT": "55432"}) == "55434"
     monkeypatch.setenv("HARNESS_PG_PORT_2", "55999")
     assert seed_runs.lane_port(1, {"HARNESS_PG_PORT": "55432"}) == "55999"
+
+
+def test_each_seed_is_measured_in_a_process_that_holds_its_own_run_seed(monkeypatch, tmp_path):
+    import harness
+    import seed_config
+    monkeypatch.setattr(harness, "harness_values", lambda: {})
+    monkeypatch.setattr(seed_runs, "OUT_DIR", tmp_path)
+    given = []
+
+    def child(cmd, **kw):
+        given.append(kw["env"]["CINDERHAVEN_RUN_SEED"])
+        Path(cmd[cmd.index("--lane-out") + 1]).write_text("{}", encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(seed_runs.subprocess, "run", child)
+    lane = seed_runs.database_lane(0, tmp_path, "1", tmp_path / "t.jsonl")
+    lane(4, False), lane(0, True)
+    assert given == ["4", "0"]
+    seed_runs.own_trends(seed_config.RUN_SEED)
+    with pytest.raises(RuntimeError, match="product trends"):
+        seed_runs.own_trends(seed_config.RUN_SEED + 1)
+
+
+def test_a_generator_off_either_way_fails_the_corrected_week_gate():
+    """Thirty made-up estimates with a made-up spread."""
+    import statistics
+    gates = seed_runs._platform_gates()
+    gate = next(g for g in gates if g.name == "a1128_sigma_week")
+    spread = [statistics.NormalDist(0, 0.002).inv_cdf((i + 0.5) / 30) for i in range(30)]
+
+    def passes(sigma: float) -> bool:
+        return seed_runs.judge_mean(gate, [sigma + x for x in spread], seed_runs.family_size(gates, gate))["passed"]
+    assert (passes(0.298), passes(0.30), passes(0.302)) == (False, True, False)

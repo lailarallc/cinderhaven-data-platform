@@ -9,6 +9,31 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-19 (U10: seed runs)
+
+**Started from:** U13 merged (#25). Owner: find why the close run took 5 h 26, move every multi-seed run to GitHub, run the
+local harness natively, then U10's store-sales fix.
+
+**Did:**
+- `seed-runs.yml`, started by hand: `gh workflow run seed-runs.yml --ref <branch> -f tier=mid|close`. Six seeds 11.5 min,
+  thirty 25 min 42 s. The 30-seed run gave the local close run's verdict and all 2,280 table hashes (DECISIONS 2026-12-19).
+- This PC builds seed 0 only, on native PostgreSQL 17: `python tests/local_db.py start`, then
+  `python tests/seed_runs.py --seeds 1` (about 5 min). Docker is out of the harness.
+- The four demand spreads are judged on the truth side. `WEEK_BIAS` is calibrated with no truth read.
+
+**Store sales, not merged:** branch `u10-store-sales`. A7.03's pace holds and the $3M to $4M excess is gone. Waits on the owner:
+A1.04 and A7.32 (owner queue, `owner/20261219-1300-U10-store-sales-two-rows.md`) and A5.22's 30% basis
+(`owner/20261219-0107-U10-A5.22-30-percent.md`).
+
+**Next:**
+1. The owner's answers. Then the spec rows first, signed, re-vendored here; then the branch.
+2. Rerun `tests/week_bias.py` on the worlds the store-sales fix builds, before its close run is judged. It reads saved worlds,
+   and GitHub keeps none: build 30 on a runner and print the figure there (it reads no truth).
+3. New baseline for seed 0 (`world_hashes_u13.json` is U13's), `scan_revenue` red entries off the list, close run, merge.
+4. `dispute_recovery_blended` passed at six seeds on that branch. It is red under U11: say so if it passes at thirty.
+
+---
+
 ## 2026-12-17 23:00
 
 **Started from:** owner compacted Docker's disk file (C: 131 GB free); the proof runs unblocked.

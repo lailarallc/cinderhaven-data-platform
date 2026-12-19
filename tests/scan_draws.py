@@ -24,6 +24,8 @@ Registered before the rerun (owner, 2026-12-16, DECISIONS 2026-12-16):
 - all four read none of a door-SKU's weeks with a day of a supplier outage (A7.14's episodes,
   truth.outage_episodes): they are spreads of demand, an outage A7.14's planted mechanism. Until then outages were
   in: week sigma read 0.331 against 0.30 at every seed, door sigma 0.566 against 0.55;
+- the week term is corrected for its estimator's bias (WEEK_BIAS, 2026-12-19), in the reported figure only: sigma_door
+  takes the raw one, as DOOR_BIAS was calibrated with it;
 - the door term is corrected for the estimator's bias as calibrated on synthetic worlds drawn at 0.55 (DOOR_BIAS).
 """
 from __future__ import annotations
@@ -39,6 +41,8 @@ if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pyth
 
 DOOR_BIAS = 0.0052  # contract: not a registry value -- sigma_door's mean excess on 200 synthetic worlds drawn at
 #                    0.55: 0.55518 (se 0.00030), registered before the rerun (DECISIONS 2026-12-16)
+WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 saved worlds'
+#                      weeks, every week in and no truth read: 0.29857 (se 0.00013), tests/week_bias.py (DECISIONS 2026-12-19)
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
@@ -85,22 +89,24 @@ def velocity_by_year(cur, reporting: float) -> list[float]:
     return [rows[t] for t in range(3)]
 
 
-def y1_pairs(cur):
+def y1_pairs(cur, outages_out: bool = True):
     """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco out, and
     no week with a day of a supplier outage (A7.14's episodes, truth.outage_episodes): the four terms are spreads of
-    demand, and an outage is A7.14's mechanism (owner, 2026-12-16, DECISIONS)."""
+    demand, and an outage is A7.14's mechanism (owner, 2026-12-16, DECISIONS). `outages_out=False` reads no truth and
+    leaves every week in: the calibration's design (tests/week_bias.py), whose figure is public."""
     C, S = _gen()
     weeks = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
     n_weeks = len(weeks)
+    no_outage = """
+          AND NOT EXISTS (SELECT 1 FROM truth.outage_episodes o
+                          WHERE o.sku = d.sku AND o.store_id = d.store_id
+                            AND o.start_date <= d.week_ending AND o.end_date >= d.week_ending - 6)"""
     cur.execute("""
         WITH ws AS (SELECT sku, store_id FROM raw.distribution_log GROUP BY 1, 2
                     HAVING min(authorized_date) <= %s)
         SELECT d.sku, d.store_id, s.retailer_id, d.week_ending, d.units_sold
         FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
-        WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO'
-          AND NOT EXISTS (SELECT 1 FROM truth.outage_episodes o
-                          WHERE o.sku = d.sku AND o.store_id = d.store_id
-                            AND o.start_date <= d.week_ending AND o.end_date >= d.week_ending - 6)""",
+        WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO'""" + (no_outage if outages_out else ""),
                 (C.WINDOW_START, C.WINDOW_START.replace(year=YEAR0 + 1)))
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
@@ -189,17 +195,26 @@ def two_way(rates, s_door) -> tuple[float, float]:
     return math.sqrt(s_acct2), math.sqrt(s_cat2)
 
 
+#: The four spreads leave out the weeks truth.outage_episodes names, so they are truth-derived: judged on the truth side,
+#: pass or fail only (owner, 2026-12-19). The velocity and revenue arms read raw tables alone.
+TRUTH_SIDE = ("a1128_sigma_week", "a1127_sigma_door", "a1127_sigma_account", "a1016_sigma_velocity")
+
+
 def measure(cur, bundle) -> dict[str, float]:
-    """One seed's statistics, keyed as `centres` keys them."""
+    """One seed's raw-table statistics, keyed as `centres` keys them."""
     out = {f"a703_velocity[y{t + 1}]": v for t, v in enumerate(
         velocity_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))}
     out.update({f"a104_scan_revenue[y{t + 1}]": v for t, v in enumerate(
         revenue_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))})
+    return out
+
+
+def measure_truth_side(cur) -> dict[str, float]:
+    """One seed's four spreads. Reads truth: the values go to the truth-side store and nowhere else."""
     pairs = y1_pairs(cur)
     rates = pair_rates(pairs)
     s_week = sigma_week(pairs, rates)
     s_door = sigma_door(rates, s_week)
     s_acct, s_cat = two_way(rates, s_door)
-    out.update({"a1128_sigma_week": s_week, "a1127_sigma_door": s_door - DOOR_BIAS, "a1127_sigma_account": s_acct,
-                "a1016_sigma_velocity": s_cat})
-    return out
+    return {"a1128_sigma_week": s_week - WEEK_BIAS, "a1127_sigma_door": s_door - DOOR_BIAS, "a1127_sigma_account": s_acct,
+            "a1016_sigma_velocity": s_cat}

@@ -113,6 +113,34 @@ def execute_ddl(conn):
     print("DDL executed: raw, truth and costing recreated; copack's five tables recreated; dbt schemas dropped.")
 
 
+def detach_foreign_keys(conn) -> list[tuple[str, str, str]]:
+    """Drop the freshly made raw and costing foreign keys and return them, so the loads are not checked a row at a time
+    (about 130 s of a seed-0 build, 2026-12-18); attach_foreign_keys puts every one back, which checks every row in one
+    pass. raw.scan_data's own loader does the same for its keys. Run on empty tables only."""
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT c.conrelid::regclass::text, quote_ident(c.conname), pg_get_constraintdef(c.oid)
+        FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace
+        WHERE c.contype = 'f' AND n.nspname IN ('raw', 'costing') AND c.conrelid <> 'raw.scan_data'::regclass
+        ORDER BY 1, 2""")
+    keys = cur.fetchall()
+    for table, name, _ in keys:
+        cur.execute(f"ALTER TABLE {table} DROP CONSTRAINT {name}")
+    conn.commit()
+    cur.close()
+    return keys
+
+
+def attach_foreign_keys(conn, keys: list[tuple[str, str, str]], schema: str) -> None:
+    """Put `schema`'s foreign keys back, same names and definitions. A row that breaks one stops the run here."""
+    cur = conn.cursor()
+    for table, name, definition in keys:
+        if table.startswith(schema + "."):
+            cur.execute(f"ALTER TABLE {table} ADD CONSTRAINT {name} {definition}")
+    conn.commit()
+    cur.close()
+
+
 def report_truth(conn):
     """Report truth as populated or not, never as a count (plan U4, path 7: an
     aggregate of truth is truth, and this log is persisted)."""
@@ -127,6 +155,15 @@ def run_generator(module_name: str):
     import importlib
     mod = importlib.import_module(module_name)
     mod.main()
+
+
+def start_generator(module_name: str):
+    """Start a generator in a process of its own; returns a function that waits for it and raises whatever it raised."""
+    from concurrent.futures import ProcessPoolExecutor
+    pool = ProcessPoolExecutor(max_workers=1)
+    started = pool.submit(run_generator, module_name)
+    pool.shutdown(wait=False)
+    return started.result
 
 
 def dbt_env() -> dict[str, str]:
@@ -221,43 +258,26 @@ def main():
     conn = psycopg2.connect(DATABASE_URL)
     conn.autocommit = True
     execute_ddl(conn)
+    foreign_keys = detach_foreign_keys(conn)
     conn.close()
 
     print("\nStep 2: Seeding shared tables...")
     run_generator("seed_shared")
 
-    print("\nStep 3: Seeding retailer pipeline...")
-    run_generator("seed_retailer")
-
-    print("\nStep 4: Seeding distributor pipeline...")
-    run_generator("seed_distributor")
-
-    print("\nStep 4.5: Filing disputes, both wholesale channels...")
-    run_generator("seed_disputes")
-
-    print("\nStep 5: Seeding DTC/Shopify pipeline...")
-    run_generator("seed_dtc")
-
-    print("\nStep 6: Seeding scan data (this is the big one)...")
-    run_generator("seed_scan_data")
-
-    print("\nStep 6.5: Seeding void patterns (Void Finder)...")
-    run_generator("seed_void_patterns")
-
-    print("\nStep 7: Seeding product master history...")
-    run_generator("seed_product_master_history")
-
-    print("\nStep 8: Seeding copack...")
-    run_generator("seed_copack")
-
-    print("\nStep 9: dbt staging build (seed_costing reads it)...")
-    run_dbt("run", "--select", "staging")
-    conn = psycopg2.connect(DATABASE_URL)
-    assert_staging_built_here(conn)
-    conn.close()
+    # The scan data is the longest step and reads only what seed_shared committed, so it runs beside steps 3 to 9,
+    # none of which reads its rows. seed_costing does, with truth.outage_episodes, and waits for it.
+    print("\nStep 6: Seeding scan data beside the steps below (this is the big one)...")
+    scan_data = start_generator("seed_scan_data")
+    try:
+        seed_beside_scan_data(foreign_keys)
+    finally:
+        scan_data()
 
     print("\nStep 10: Seeding costing...")
     run_generator("seed_costing")
+    conn = psycopg2.connect(DATABASE_URL)
+    attach_foreign_keys(conn, foreign_keys, "costing")
+    conn.close()
 
     print("\nStep 11: Full dbt build...")
     full_build()
@@ -269,6 +289,48 @@ def main():
 
     elapsed = time.time() - start
     print(f"\nDone in {elapsed:.1f}s")
+
+
+def seed_beside_scan_data(foreign_keys):
+    """Steps 3 to 9. Staging is views: building them reads no rows. The online stores' step reads no table and no other
+    generator reads its own, so it too has a process; its rows are in before the foreign keys go back."""
+    print("\nStep 5: Seeding DTC/Shopify pipeline beside the steps below...")
+    online = start_generator("seed_dtc")
+    try:
+        seed_wholesale_and_the_rest()
+    finally:
+        online()
+
+    conn = psycopg2.connect(DATABASE_URL)
+    attach_foreign_keys(conn, foreign_keys, "raw")
+    conn.close()
+
+    print("\nStep 9: dbt staging build (seed_costing reads it)...")
+    run_dbt("run", "--select", "staging")
+    conn = psycopg2.connect(DATABASE_URL)
+    assert_staging_built_here(conn)
+    conn.close()
+
+
+def seed_wholesale_and_the_rest():
+    """Steps 3 to 8 but the two with a process of their own."""
+    print("\nStep 3: Seeding retailer pipeline...")
+    run_generator("seed_retailer")
+
+    print("\nStep 4: Seeding distributor pipeline...")
+    run_generator("seed_distributor")
+
+    print("\nStep 4.5: Filing disputes, both wholesale channels...")
+    run_generator("seed_disputes")
+
+    print("\nStep 6.5: Seeding void patterns (Void Finder)...")
+    run_generator("seed_void_patterns")
+
+    print("\nStep 7: Seeding product master history...")
+    run_generator("seed_product_master_history")
+
+    print("\nStep 8: Seeding copack...")
+    run_generator("seed_copack")
 
 
 #: Exit code for a run stopped by a generator's guard: the world was refused, not broken.
