@@ -102,6 +102,33 @@ def catalogue_multiplier(rng, sigma: float) -> dict:
     return out
 
 
+def real_per_sauce_unit(b) -> dict[str, float]:
+    """{sku: real units behind one of A7.03's units}. A7.03 counts wholesale dollars over the 12 oz sauce's list, so a
+    size sells that list over its own for each (A3.30; group 10's SLOT_UNITS). A club pack keeps its own level, 1."""
+    rate = b.constant("group10_floors", "SLOT_UNITS")
+    assert len(rate) == len(ALL_SKUS), "group 10's sizes are not this catalogue's"
+    return {p["sku"]: float(r) for p, r in zip(ALL_SKUS, rate)} | {p["sku"]: 1.0 for p in CLUB_SKUS}
+
+
+def banner_velocity(b) -> list[dict[str, float]]:
+    """A7.03 by chain and window year, in 12 oz sauce units a live authorized door-SKU-week: the chain's dollars (A5.38,
+    UNFI's Whole Foods leg with Whole Foods', A7.30) over its list (A3.04) and its grid (A7.26, A7.08). The scan identity's
+    own terms before they are summed, so weighted by the grid they give A7.03's blend. Costco is solved on its own."""
+    F = lambda name: b.constant("group10_floors", name)      # noqa: E731
+    ledger = F("G")
+    index, leg, out = ledger._price_index(ledger.ASK, ledger.GIVEBACK), F("wf_leg_share")(), []
+    for t in range(3):
+        dollars = F("GROSS")[t] * (1 - F("S_DTC")) * 1e6
+        units = {k: dollars * F("SHARE")[k][t] / (ledger.PRICE[k] * index[k][t])
+                 for k in ("Walmart", "Kroger", "WF", "Sprouts", "Regional", "UNFI", "KeHE", "DPI")}
+        unfi = units.pop("UNFI")
+        units["WF"] += unfi * float(leg[t])
+        units["independents"] = unfi * (1 - float(leg[t])) + units.pop("KeHE") + units.pop("DPI")
+        grid = {k: F("live_door_sku_weeks")(k, t) for k in units}
+        out.append({k: u / grid[k] if grid[k] else 0.0 for k, u in units.items()})
+    return out
+
+
 def story_trend(sku: str, retailer_id, progress: float) -> float:
     if retailer_id and sku in DELIST_RISK_SKUS.get(retailer_id, ()):
         return max(0.2, 1.0 - 0.5 * progress)
@@ -116,10 +143,8 @@ def main():
     import realism_bundle
     b = realism_bundle.load()
     F = lambda name: b.constant("group10_floors", name)      # noqa: E731
-    ident = F("scan_identity")()
     episodes_by_year = F("void_episodes")()
-    reporting = F("A728_DISTRIBUTOR_REPORTING")
-    upw = [ident[t]["upw"] for t in range(3)]
+    pace, real = banner_velocity(b), real_per_sauce_unit(b)
     # Costco sells in y3 only: A10.05's volume, three quarters of A5.38's y3 share at the club twin's price, over its
     # own live door-SKU-weeks
     costco_upw = [0.0, 0.0, F("costco_annual_units")()[0] / F("live_door_sku_weeks")("Costco", 2)]
@@ -144,7 +169,7 @@ def main():
     pairs = cur.fetchall()
     # U9 R5 part 2: A7.14's never-stocked voids (seed_void_patterns) have no rows, no episodes, no weight in the solve
     void = never_stocked(pairs, {s: (r, g, st) for s, r, _a, g, st in rows})
-    pairs = [p for p in pairs if (p[0], p[1]) not in void]
+    authorized, pairs = pairs, [p for p in pairs if (p[0], p[1]) not in void]
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
     n_weeks = len(weeks)
@@ -153,6 +178,14 @@ def main():
     ramps = [min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * k / A708_RAMP_WEEKS) for k in range(n_weeks)]
     trend = {(sku, rid): [story_trend(sku, rid, i / n_weeks) for i in range(n_weeks)]
              for sku in season for rid in {r for r, _a in stores.values()}}
+    # A7.03 divides by authorized door-SKU-weeks, so each chain's weeks count a pair never stocked or gone dark too
+    # (owner, 2026-12-18): the stocked ones carry the chain's whole volume.
+    grid = [dict.fromkeys(pace[t], 0) for t in range(3)]
+    for _sku, store, auth in authorized:
+        if banner[store] != "Costco":
+            for i, w in enumerate(weeks):
+                if w >= auth:
+                    grid[year_of[i]][banner[store]] += 1
     # the went-dark pick's windows (seed_void_patterns): the trailing 52 weeks it budgets on, the last four it
     # takes live pairs from
     trail_i = next(i for i, w in enumerate(weeks) if w >= WINDOW_END - timedelta(weeks=52))
@@ -166,7 +199,7 @@ def main():
     # Pass 1: each door-SKU's static term, its episodes and its expected units by week (no week noise, mean one).
     plan = []                     # (sku, store, first week index, static term, {week index: share of days out})
     episodes = []
-    measured = [[0.0, 0.0] for _ in range(3)]       # weighted rate sum, weighted live weeks
+    expected = [dict.fromkeys(pace[t], 0.0) for t in range(3)]   # each chain's rate sum over the rows written
     tails = {}                    # a retailer's door-SKU: (first index kept, its expected terms from trail_i on)
     club = [[0.0, 0.0] for _ in range(3)]
     for sku, store, auth in pairs:
@@ -213,16 +246,14 @@ def main():
                 club[t][0] += e
                 club[t][1] += 1
             else:
-                wgt = reporting if bn == "independents" else 1.0
-                measured[t][0] += wgt * e
-                measured[t][1] += wgt
+                expected[t][bn] += e
         if tail is not None:
             tails[(sku, store)] = (first,) + tail
 
     # A7.15's went-dark pairs, chosen on the expected rows before the solve, so the solve counts only the rows
     # written (owner, 2026-12-16). Every went-dark week is y3's: the latest cutoff is WENT_DARK_MAX_WEEKS back.
-    def price(pair):
-        return shelf_price(banner[pair[1]], pair[0], 2)
+    def price(pair):      # a sauce unit's dollars at the size's own shelf
+        return shelf_price(banner[pair[1]], pair[0], 2) * real[pair[0]]
 
     live, trailing, first_week = {}, {}, {}
     for pair, (first, i0, es) in tails.items():
@@ -244,17 +275,19 @@ def main():
     cuts = went_dark_cutoffs(live, trailing, first_week, cost, went_dark_count(len(void)))
     for pair, cutoff in cuts.items():
         _first, i0, es = tails[pair]
-        side = club if banner[pair[1]] == "Costco" else measured
         for i in dark_weeks(pair, cutoff):
             assert year_of[i] == 2, "a went-dark week before y3"
-            side[2][0] -= es[i - i0]
-            side[2][1] -= 1
+            if banner[pair[1]] == "Costco":
+                club[2][0] -= es[i - i0]
+                club[2][1] -= 1
+            else:
+                expected[2][banner[pair[1]]] -= es[i - i0]
     print(f"Went-dark pairs: {len(cuts):,} (A7.15's share {went_dark_count(len(void)):,}), rows after each cutoff "
           f"left out of the solve and the table")
 
-    level = [upw[t] * measured[t][1] / measured[t][0] if measured[t][0] else 0.0 for t in range(3)]
+    level = [{k: pace[t][k] * grid[t][k] / e if e else 0.0 for k, e in expected[t].items()} for t in range(3)]
     club_level = [costco_upw[t] * club[t][1] / club[t][0] if club[t][0] else 0.0 for t in range(3)]
-    print(f"Solved levels {[round(x, 3) for x in level]}, club {[round(x, 3) for x in club_level]}; "
+    print(f"Solved levels {[{k: round(x, 3) for k, x in y.items()} for y in level]}, club {[round(x, 3) for x in club_level]}; "
           f"{len(episodes):,} episodes planted")
 
     # Pass 2: the rows.
@@ -270,15 +303,16 @@ def main():
         rid, _acv = stores[store]
         club_row = banner[store] == "Costco"
         cutoff = cuts.get((sku, store))
-        seasonal, story, levels = season[sku], trend[sku, rid], club_level if club_row else level
+        seasonal, story = season[sku], trend[sku, rid]
+        levels = club_level if club_row else [by_chain.get(banner[store]) for by_chain in level]
         listed = banner[store], sku, year_of[first]     # the club has no price before y3, nor a row
         if listed not in prices:
-            prices[listed] = [shelf_price(*listed[:2], t) if t >= listed[2] else None for t in range(len(upw))]
+            prices[listed] = [shelf_price(*listed[:2], t) if t >= listed[2] else None for t in range(len(pace))]
         price_of = prices[listed]
         for i in range(first, n_weeks):
             t = year_of[i]
             ramp = ramps[i - first] if late else 1.0
-            lam = (levels[t] * static * ramp * seasonal[i] * story[i] * (1.0 - out.get(i, 0.0))
+            lam = (levels[t] * real[sku] * static * ramp * seasonal[i] * story[i] * (1.0 - out.get(i, 0.0))
                    * rng.lognormvariate(noise_mean, s_week))
             units = poisson(rng, lam)    # drawn for a went-dark week too: every other row keeps its draw
             dollars = round(units * price_of[t], 2)

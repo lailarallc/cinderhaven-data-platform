@@ -94,20 +94,11 @@ def test_a722s_east_share_by_year(cur):
 
 
 def test_a703s_velocity_is_the_measured_mean_per_live_door_sku_week(cur):
-    """Door Math's measure (c), read as A7.03 registers it (owner, 2026-12-05): units over MEASURED live
-    door-SKU-weeks, Costco out and the independents at A7.28's 0.60 on both sides, so the per-door mean of the
-    measured doors. Door Math's own divisor, selling pairs, leaves out the zero weeks and reads higher. Before the
-    void re-plant, and after it (a never-stocked void has no rows), the identity holds to the Poisson and week noise of a seed: within 2% a year."""
+    """Door Math's measure (c), read as A7.03 registers it: 12 oz sauce units over MEASURED authorized door-SKU-weeks, a
+    never-stocked pair's weeks among them (owner, 2026-12-18), Costco out and the independents at A7.28's 0.60 on both
+    sides. Before the void re-plant, and after it, the identity holds to the Poisson and week noise of a seed: within 2% a
+    year."""
+    import scan_draws
     ident = B.constant("group10_floors", "scan_identity")()
-    w = B.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")
-    cur.execute("SELECT extract(year FROM sd.week_ending)::int, s.retailer_id IS NULL, sum(sd.units_sold), count(*) "
-                "FROM raw.scan_data sd JOIN raw.stores s USING (store_id) "
-                "WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2")
-    acc = {}
-    for year, indep, units, rows in cur.fetchall():
-        k = w if indep else 1.0
-        u, n = acc.get(year, (0.0, 0.0))
-        acc[year] = (u + k * float(units), n + k * rows)
-    for t in range(3):
-        u, n = acc[c.WINDOW_START.year + t]
-        assert abs(u / n / ident[t]["upw"] - 1) < 0.02, (t + 1, u / n, ident[t]["upw"])
+    for t, got in enumerate(scan_draws.velocity_by_year(cur, B)):
+        assert abs(got / ident[t]["upw"] - 1) < 0.02, (t + 1, got, ident[t]["upw"])
