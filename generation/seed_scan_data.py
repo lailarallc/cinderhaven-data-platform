@@ -36,6 +36,7 @@ from datetime import date, timedelta
 import psycopg2
 
 import truth_writer
+from seed_ladder import MILLION
 from seed_void_patterns import check_deletion_guard, never_stocked, went_dark_count, went_dark_cutoffs
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
@@ -117,8 +118,8 @@ def banner_velocity(b) -> list[dict[str, float]]:
     F = lambda name: b.constant("group10_floors", name)      # noqa: E731
     ledger = F("G")
     index, leg, out = ledger._price_index(ledger.ASK, ledger.GIVEBACK), F("wf_leg_share")(), []
-    for t in range(3):
-        dollars = F("GROSS")[t] * (1 - F("S_DTC")) * 1e6
+    for t in range(len(F("GROSS"))):
+        dollars = F("GROSS")[t] * (1 - F("S_DTC")) * MILLION
         units = {k: dollars * F("SHARE")[k][t] / (ledger.PRICE[k] * index[k][t])
                  for k in ("Walmart", "Kroger", "WF", "Sprouts", "Regional", "UNFI", "KeHE", "DPI")}
         unfi = units.pop("UNFI")
@@ -287,8 +288,8 @@ def main():
 
     level = [{k: pace[t][k] * grid[t][k] / e if e else 0.0 for k, e in expected[t].items()} for t in range(3)]
     club_level = [costco_upw[t] * club[t][1] / club[t][0] if club[t][0] else 0.0 for t in range(3)]
-    print(f"Solved levels {[{k: round(x, 3) for k, x in y.items()} for y in level]}, club {[round(x, 3) for x in club_level]}; "
-          f"{len(episodes):,} episodes planted")
+    print(f"Solved levels {[{k: round(x, 3) for k, x in y.items()} for y in level]}, "
+          f"club {[round(x, 3) for x in club_level]}; {len(episodes):,} episodes planted")
 
     # Pass 2: the rows.
     copy = "COPY raw.scan_data (sku, store_id, week_ending, units_sold, dollars_sold) FROM STDIN WITH (FORMAT text)"

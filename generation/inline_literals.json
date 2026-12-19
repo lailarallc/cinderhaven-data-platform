@@ -302,7 +302,6 @@
   "generate_remittances:25": 1,
   "generate_remittances:55": 1,
   "generate_shipments:0.03": 2,
-  "generate_shipments:0.1": 1,
   "generate_shipments:0.12": 1,
   "generate_shipments:0.4": 1,
   "generate_shipments:0.75": 1,
