@@ -106,6 +106,7 @@ def test_a_moved_checkout_fails_the_pin(tmp_path):
 
 # ---------------------------------------------------------------- the world
 @pytest.mark.db
+@pytest.mark.pc_only
 @pytest.mark.world("pre_injection")
 def test_test_a_passes_on_the_replayed_trial(db):
     import harness
@@ -114,6 +115,7 @@ def test_test_a_passes_on_the_replayed_trial(db):
 
 
 @pytest.mark.db
+@pytest.mark.pc_only
 def test_test_as_verdict_is_the_same_at_every_one_of_the_30_run_seeds():
     """Owner, 2026-12-11 (DECISIONS#test-a-trial-0): the catalogue is trial 0's at every run seed, so Test A's verdict
     must not move with the seed. The run seed moves the product-data defects, missing unit weights among them, which

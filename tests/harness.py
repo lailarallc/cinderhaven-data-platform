@@ -58,7 +58,7 @@ def harness_values() -> dict[str, str]:
     if missing:
         raise HarnessError(
             f"harness credentials missing ({', '.join(missing)}); run python tests/make_harness_env.py "
-            "and start the instance: docker compose --env-file tests/harness.env up -d harness-db")
+            "and start the instance: python tests/local_db.py start")
     return vals
 
 

@@ -24,12 +24,15 @@ import importlib
 import importlib.util
 import inspect
 import json
+import os
 import sys
 from datetime import timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / "vendor" / "realism"
+#: the pinned trial's replay, kept by the MANIFEST's digest (15 s to replay, in every process that reads seed_config)
+KEPT_TRIAL = ROOT / "output" / "pinned_trial"
 MANIFEST = "MANIFEST.json"
 OUTPUTS = "outputs.json"
 GATE = "check_anchors.py"
@@ -87,6 +90,25 @@ def memo_key(generators: Path, gate) -> str:
 def trial_digest(trial_json) -> str:
     """SHA-256 of a trial's JSON form (outputs.json's own encoding), keys sorted, no whitespace."""
     return hashlib.sha256(json.dumps(trial_json, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def kept_trial(digest: str):
+    """The stored replay, or None when there is none or it does not hash to `digest`: a wrong copy is never read."""
+    try:
+        as_json = json.loads((KEPT_TRIAL / f"{digest}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return as_json if trial_digest(as_json) == digest else None
+
+
+def keep_trial(digest: str, as_json) -> None:
+    tmp = KEPT_TRIAL / f"{digest}.{os.getpid()}.tmp"
+    try:
+        KEPT_TRIAL.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(as_json), encoding="utf-8")
+        os.replace(tmp, KEPT_TRIAL / f"{digest}.json")
+    except OSError:     # another process is reading or writing the same copy: this one is not needed
+        tmp.unlink(missing_ok=True)
 
 
 def verify(vendor: Path = VENDOR) -> dict:
@@ -171,10 +193,17 @@ class Bundle:
     # ---- the pinned trial
     def trial(self) -> dict:
         """The pinned trial's catalogue lifecycle, replayed on the generator's own stream with the memo's factor, and
-        refused unless it hashes to the digest the MANIFEST records from the spec side's export."""
+        refused unless it hashes to the digest the MANIFEST records from the spec side's export. A replay that did is
+        kept on disk and read back under the same check."""
         if self._trial is None:
             F, L = self._m["group10_floors"], self._m["group11_compliance"]
             acct = self.solved_factor()
+            want = self.manifest["pinned_trial"]["digest"]
+            kept = kept_trial(want)
+            if kept is not None:
+                F._SOLVED["acct"] = acct
+                self._trial = json.loads(json.dumps(kept), object_hook=self._gate._decode)
+                return self._trial
             solve = L.solve_account_factor
 
             def refused(*a, **kw):
@@ -186,10 +215,10 @@ class Bundle:
             finally:
                 L.solve_account_factor = solve
             as_json = json.loads(json.dumps(replay, default=self._gate._encode))
-            want = self.manifest["pinned_trial"]["digest"]
             if trial_digest(as_json) != want:
                 raise BundleError(f"trial {PINNED_TRIAL}'s replay hashes to {trial_digest(as_json)}, "
                                   f"the spec side recorded {want}")
+            keep_trial(want, as_json)
             self._trial = json.loads(json.dumps(as_json), object_hook=self._gate._decode)
         return self._trial
 

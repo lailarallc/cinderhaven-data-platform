@@ -216,6 +216,9 @@ class DeletionGuardTripped(RuntimeError):
         super().__init__(f"Deletion guard tripped: {retailer_id} would lose {share:.2%} of trailing-52w "
                          f"revenue (limit {limit:.1%}). Shrink WENT_DARK_PAIRS or the week range.")
 
+    def __reduce__(self):       # seed_all runs the scan data in its own process: the refusal crosses back whole
+        return type(self), (self.retailer_id, self.share, self.limit)
+
 
 def check_deletion_guard(deleted_by_retailer: dict, kept_by_retailer: dict):
     """Abort (raise) if any retailer's trailing-52w revenue drops more than MAX_RETAILER_REVENUE_DELETION: the

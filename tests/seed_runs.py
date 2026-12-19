@@ -29,30 +29,18 @@ pass or fail alone -- no value, no count.
 Each run writes output/seed_runs/<utc>.json (gitignored): commit, seeds, every
 outcome, every verdict. U12's relock reads it.
 
-    python tests/seed_runs.py --seeds 30
+    gh workflow run seed-runs.yml --ref <branch> -f tier=mid|close
 
-The multi-seed run is resumable: each seed's outcomes land in
-output/seed_runs/progress-<inputs>-<n>seeds.jsonl as the seed finishes, and the
-same command after a shutdown skips the finished seeds. <inputs> is a hash of the
-files that determine a seed's result (RUN_INPUTS), as committed: a commit that
-changes none of them keeps every finished seed, and one that changes any starts a
-new file (owner, 2026-12-02). Uncommitted changes to those files are refused. Each
-saved seed carries the commit it was built at.
-After a shutdown, one line starts Docker, the harness database and the run:
+The 6-seed and 30-seed runs are GitHub's (.github/workflows/seed-runs.yml, tests/ci_seeds.py; owner, 2026-12-19). This
+PC builds seed 0 alone:
 
-    powershell -ExecutionPolicy Bypass -File tests/resume_seed_run.ps1
-
-Two databases at once (`--lanes 2`): each lane is its own harness database and its
-own checkout at this commit, because seed_all.py reads dbt's run_results.json from
-its checkout's target/ and two runs in one checkout would read each other's. This
-process hands out seeds and is the progress file's only writer, so the file is the
-one a single-database run writes: either can resume the other.
-
-    python tests/seed_runs.py --seeds 30 --lanes 2
+    python tests/local_db.py start
+    python tests/seed_runs.py --seeds 1
 """
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import math
@@ -64,6 +52,8 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -76,7 +66,8 @@ RULED_SEED_COUNT = 30  # U18, owner, 2026-10-20
 TIERS = {"mid": 6, "close": RULED_SEED_COUNT}
 #: The run stops before it starts when C: has less than this free (owner, 2026-12-17).
 MIN_FREE_BYTES = 40 * 1024 ** 3
-MAX_LANES = 4  # docker-compose.yml's harness-db .. harness-db-4
+GATE_WORKERS = 8  # a seed's gates at once on its finished world; the slow ones are five queries
+MAX_LANES = 4  # ports 55432, 55434..55436
 
 
 def poisson_band(mean: float, n_seeds: int) -> tuple[float, float]:
@@ -111,8 +102,6 @@ class Gate:
             raise ValueError(f"gate {self.name}: a draw gate needs its registered min_pass_rate")
         if self.kind == "mean" and (self.band is None) == (self.centre is None):
             raise ValueError(f"gate {self.name}: a mean gate needs its band rule or its registry centre, not both")
-        if self.centre is not None and self.reads_truth:
-            raise ValueError(f"gate {self.name}: a truth-side gate is judged by its band rule")
 
     @property
     def truth_side(self) -> bool:
@@ -281,9 +270,48 @@ def _start(seeds: list[int], gates: list[Gate], progress: Optional[Path]):
     return rec, done, repeat
 
 
+class Stages:
+    """Seconds by stage, one line a seed in the lane's log: where a slow run went is read off it, not worked out."""
+
+    def __init__(self, seed: int):
+        self.seed, self.at, self.took = seed, time.time(), []
+
+    def mark(self, stage: str) -> None:
+        now = time.time()
+        self.took.append(f"{stage} {now - self.at:.0f}")
+        self.at = now
+
+    def report(self) -> None:
+        print(f"{time.strftime('%H:%M:%S')} seed {self.seed}: seconds by stage: {', '.join(self.took)}", flush=True)
+
+
+def own_trends(seed: int) -> None:
+    """The sigma estimators divide out each product's trend, which seed_config draws from $CINDERHAVEN_RUN_SEED when it is
+    imported. Until 2026-12-19 a lane never set it, so seeds 1 to 29 were read with seed 0's trends."""
+    import seed_config
+    if seed_config.RUN_SEED != seed:
+        raise RuntimeError(f"seed {seed}'s world would be read with run seed {seed_config.RUN_SEED}'s product trends")
+
+
+def once_a_seed(measure: Callable[[], object]) -> Callable[[int], object]:
+    """`measure` run once a seed and kept, for gates that read one result between them, on however many threads."""
+    kept, lock = {}, threading.Lock()
+
+    def get(seed: int):
+        with lock:
+            if seed not in kept:
+                kept[seed] = measure()
+            return kept[seed]
+    return get
+
+
 def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=None, truth_store=None,
-               accept=None) -> dict:
-    """Rebuild one seed and return its progress line: every gate's outcome, or what refused the build."""
+               accept=None, workers: int = 1) -> dict:
+    """Rebuild one seed and return its progress line: every gate's outcome, or what refused the build.
+
+    With `workers` over 1 the gates run at once: each only reads the finished world, on its own connection. The world's
+    hash and the measures follow, and the acceptance tests start only when all of them are done."""
+    clock = Stages(seed)
     try:
         rebuild(seed)
     except SeedNotBuilt as e:
@@ -294,9 +322,14 @@ def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=
         if accept is not None and e.detail.get("guard") == "dbt_tests":
             entry["acceptance"] = accept(seed)
         return entry
+    clock.mark("build")
+    if workers > 1:
+        with ThreadPoolExecutor(workers) as pool:
+            checked = list(pool.map(lambda g: g.check(seed), gates))
+    else:
+        checked = [g.check(seed) for g in gates]
     outcomes = {}
-    for g in gates:
-        o = g.check(seed)
+    for g, o in zip(gates, checked):
         stat = o.statistic
         if g.truth_side:
             if stat is None:
@@ -306,13 +339,18 @@ def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=
         elif g.reads_truth and stat is not None:
             raise ValueError(f"gate {g.name} reads truth; its record may hold a boolean only")
         outcomes[g.name] = {"seed": seed, "passed": bool(o.passed), "statistic": stat}
+    clock.mark("gates")
     entry = {"seed": seed, "commit": _commit(), "outcomes": outcomes}
     if fingerprint is not None:
         entry["world"] = fingerprint(seed)
+        clock.mark("hash and save, what was left")
     if measure is not None:
         entry["measures"] = measure(seed)
+        clock.mark("measures")
     if accept is not None:  # last: the world is hashed and measured before any test runs on it
         entry["acceptance"] = accept(seed)
+        clock.mark("acceptance")
+    clock.report()
     return entry
 
 
@@ -329,12 +367,21 @@ def _first_built(results: list[dict]) -> Optional[int]:
     return next((e["seed"] for e in results if "outcomes" in e), None)
 
 
-def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: list[Gate], truth_store) -> RunRecord:
+def family_size(gates: list[Gate], gate: Gate) -> int:
+    """k in 17(a)'s family-wise width: every gate of the run with a registry centre, on either side of truth."""
+    family = [g for g in gates if g.centre is not None]
+    return max(len(family) if gate.apart else sum(1 for g in family if not g.apart), 1)
+
+
+def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: list[Gate], truth_store,
+            truth_verdicts: Optional[dict[str, bool]] = None) -> RunRecord:
+    """`truth_verdicts`: the truth-side gates' pass or fail when another machine judged them, so no value is here."""
     for e in results:
         if "outcomes" not in e:
             continue
         for g in gates:
-            rec.outcomes[g.name].append(e["outcomes"][g.name])
+            if truth_verdicts is None or not g.truth_side:
+                rec.outcomes[g.name].append(e["outcomes"][g.name])
         if "world" in e:
             rec.worlds[e["seed"]] = e["world"]
     rec.built_at = {e["seed"]: e["commit"] for e in results}
@@ -342,10 +389,11 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
     rec.repeat = repeat
-    family = [g for g in gates if g.centre is not None and not g.truth_side]  # 17(a)'s, this run
-    k = sum(1 for g in family if not g.apart)
     for g in gates:
-        rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store, k=max(len(family) if g.apart else k, 1))
+        if truth_verdicts is not None and g.truth_side:
+            rec.verdicts[g.name] = {"kind": "mean", "truth_side": True, "passed": truth_verdicts[g.name] is True}
+        else:
+            rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store, k=family_size(gates, g))
     return rec
 
 
@@ -429,6 +477,15 @@ def run_seed_machinery(rec: RunRecord, baseline: Optional[dict]) -> dict:
 EXPECTED = ("passed", "xfailed", "seed 0 only")
 
 
+#: The PC's seed-0 run has these; the GitHub record names them as not run there. Test A and its 30-seed check run code
+#: from a private repository (Test A reads trial 0's catalogue, the same at every seed, which the second proves). The
+#: third searches this PC's files for this PC's truth-side store; on GitHub the truth job searches the lanes' files.
+PC_ONLY = ("tests/acceptance/test_pre_registered_gates.py::test_test_a_passes_on_the_replayed_trial",
+           "tests/acceptance/test_pre_registered_gates.py::test_test_as_verdict_is_the_same_at_every_one_of_the_30_run_seeds",
+           "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value")
+HELD_BACK = ("seed 0 only", "PC only")
+
+
 def acceptance_verdict(rec: RunRecord) -> dict:
     """Every acceptance test, at every seed, passed or failed as the expected-red list says. A seed with no result
     fails it, and so does a test that some seeds ran and others did not."""
@@ -441,9 +498,12 @@ def acceptance_verdict(rec: RunRecord) -> dict:
     for t, o in by_seed.get(0, {}).items():  # seed 0 holds nothing back
         if o == "seed 0 only":
             wrong.setdefault(t, {})["not run"] = [0]
+    pc_only = sorted({t for o in by_seed.values() for t, w in o.items() if w == "PC only"})
+    for t in set(pc_only) - set(PC_ONLY):
+        wrong.setdefault(t, {})["not run"] = sorted(by_seed)
     return {"kind": "acceptance", "passed": bool(tests) and not wrong and not not_run, "tests": len(tests),
             "seeds": len(by_seed), "seeds_not_run": not_run, "wrong": wrong,
-            "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
+            "pc_only": pc_only, "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
 
 
 #: Cross-seed gates red until a later unit (owner, 2026-12-18): {gate: {unit, shows, why}}, expected_red.json's rules.
@@ -483,16 +543,14 @@ def red_gates() -> tuple[dict, dict]:
             json.loads(expected_red.STATUS.read_text(encoding="utf-8")))
 
 
-def judge_truth_side(gate: Gate, outcomes: list[dict], truth_store) -> dict:
+def judge_truth_side(gate: Gate, outcomes: list[dict], truth_store, k: int = 1) -> dict:
     """The cross-seed mean and its band, computed from the truth-side store. Only pass or fail leaves: the verdict
     names no mean, no band, no seed count. A built seed the store does not hold fails the gate."""
     stats = truth_store.read(gate.name)
     seeds = [o["seed"] for o in outcomes]
     if not seeds or any(s not in stats for s in seeds):
         return {"kind": "mean", "truth_side": True, "passed": False}
-    mean = sum(stats[s] for s in seeds) / len(seeds)
-    lo, hi = gate.band(len(seeds))
-    return {"kind": "mean", "truth_side": True, "passed": bool(lo <= mean <= hi)}
+    return {"kind": "mean", "truth_side": True, "passed": bool(judge_mean(gate, [stats[s] for s in seeds], k)["passed"])}
 
 
 def family_z(k: int) -> float:
@@ -505,7 +563,7 @@ def family_z(k: int) -> float:
 
 def judge(gate: Gate, outcomes: list[dict], truth_store=None, k: int = 1) -> dict:
     if gate.truth_side:
-        return judge_truth_side(gate, outcomes, truth_store)
+        return judge_truth_side(gate, outcomes, truth_store, k)
     n = len(outcomes)
     passes = sum(o["passed"] for o in outcomes)
     if gate.kind == "hard":
@@ -518,6 +576,11 @@ def judge(gate: Gate, outcomes: list[dict], truth_store=None, k: int = 1) -> dic
     stats = [o["statistic"] for o in outcomes]
     if any(s is None for s in stats):
         return {"kind": "mean", "passed": False, "error": "a seed recorded no statistic"}
+    return judge_mean(gate, stats, k)
+
+
+def judge_mean(gate: Gate, stats: list[float], k: int) -> dict:
+    n = len(stats)
     mean = sum(stats) / n
     if gate.centre is None:
         lo, hi = gate.band(n)
@@ -567,65 +630,77 @@ def band_spread(rec: RunRecord) -> dict:
 # U7 pre-registers the acceptance gates and adds them here. Until then the
 # runner judges the two hard gates today's world can answer.
 
-def _platform_gates() -> list[Gate]:
+def _harness_conn(role: str):
+    """A harness connection running as `role`."""
     import psycopg2
     import harness
+    conn = psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5)
+    with conn.cursor() as cur:
+        cur.execute(f"set role {role}")
+    return conn
 
+
+#: The role every recorded statistic is read with: it has no USAGE on truth (sql/truth_roles.sql), so the database
+#: itself refuses a measure that reads truth and was not declared (owner, 2026-12-19).
+READER = "cinderhaven_reader"
+
+
+def _reader_conn():
+    return _harness_conn(READER)
+
+
+def _platform_gates() -> list[Gate]:
     def costing_integrity(seed: int) -> Outcome:
         sql = (ROOT / "tests" / "test_costing_integrity.sql").read_text()
-        with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
+        with _reader_conn() as conn:
             with conn.cursor() as cur:
                 cur.execute(sql)
                 return Outcome(passed=cur.fetchall() == [])
 
     import band_measures
-    rates: dict = {}
 
-    def recovery(tier: str):
-        def check(seed: int) -> Outcome:  # one seed's rate is recorded, never failed (17(a))
-            if seed not in rates:
-                with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(band_measures.MEASURES["dispute_recovery_rate"][1])
-                        rates[seed] = {k: float(v) for k, v, _, _ in cur.fetchall()}
-            return Outcome(passed=True, statistic=rates[seed][tier])
-        return check
+    def read(of: Callable, connect: Callable = _reader_conn) -> Callable[[], object]:
+        def measure():
+            with connect() as conn:
+                with conn.cursor() as cur:
+                    return of(cur)
+        return measure
+
+    def recovery_rates(cur) -> dict:
+        cur.execute(band_measures.MEASURES["dispute_recovery_rate"][1])
+        return {k: float(v) for k, v, _, _ in cur.fetchall()}
+    rates = once_a_seed(read(recovery_rates))
+
+    def recovery(tier: str):  # one seed's rate is recorded, never failed (17(a))
+        return lambda seed: Outcome(passed=True, statistic=rates(seed)[tier])
 
     import door_math
-    shares: dict = {}
+    shares = once_a_seed(read(door_math.no_sales_share))
 
-    def no_sales(t: int):
-        def check(seed: int) -> Outcome:  # A7.32, Door Math (a): one seed's share is recorded, never failed (17(a))
-            if seed not in shares:
-                with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
-                    with conn.cursor() as cur:
-                        shares[seed] = door_math.no_sales_share(cur)
-            return Outcome(passed=True, statistic=shares[seed][t])
-        return check
+    def no_sales(t: int):  # A7.32, Door Math (a): one seed's share is recorded, never failed (17(a))
+        return lambda seed: Outcome(passed=True, statistic=shares(seed)[t])
 
     def gap_free(seed: int) -> Outcome:  # A7.33, Door Math (b): a count, hard at every seed
-        with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
+        with _validator_conn() as conn:
             with conn.cursor() as cur:
                 return Outcome(passed=door_math.longest_gap_free_run(cur) == 0)
 
     import scan_draws  # puts generation/ on the path, as door_math does
     import realism_bundle
     bundle = realism_bundle.load()
-    draws: dict = {}
+    draws = once_a_seed(read(lambda cur: scan_draws.measure(cur, bundle)))
+    spreads = once_a_seed(read(scan_draws.measure_truth_side, _validator_conn))
 
-    def scan_draw(key: str):
-        def check(seed: int) -> Outcome:  # U9's draw arms (close-out, 2026-12-15): recorded, never failed (17(a))
-            if seed not in draws:
-                with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
-                    with conn.cursor() as cur:
-                        draws[seed] = scan_draws.measure(cur, bundle)
-            return Outcome(passed=True, statistic=draws[seed][key])
+    def scan_draw(key: str):  # U9's draw arms (close-out, 2026-12-15): recorded, never failed (17(a))
+        def check(seed: int) -> Outcome:
+            own_trends(seed)
+            return Outcome(passed=True, statistic=(spreads if key in scan_draws.TRUTH_SIDE else draws)(seed)[key])
         return check
 
     import recovery_blend
 
     def blended(seed: int) -> Outcome:  # A4.07's blend, every dispute counted: recorded, never failed (17(a))
-        with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn, conn.cursor() as cur:
+        with _reader_conn() as conn, conn.cursor() as cur:
             return Outcome(passed=True, statistic=recovery_blend.measure(cur))
 
     centres = band_measures.registry_centre("dispute_recovery_rate")
@@ -634,7 +709,8 @@ def _platform_gates() -> list[Gate]:
         Gate(f"a732_no_sales_quarter_share[y{t + 1}]", "mean", no_sales(t), centre=c)
         for t, c in enumerate(door_math.a732_centre())] + [
         Gate("a733_longest_gap_free_run", "hard", gap_free, reads_truth=True)] + [
-        Gate(k, "mean", scan_draw(k), centre=c, apart=k.startswith("a104_"))  # reviewer, 2026-12-18
+        Gate(k, "mean", scan_draw(k), centre=c, apart=k.startswith("a104_"),  # reviewer, 2026-12-18
+             reads_truth=k in scan_draws.TRUTH_SIDE)
         for k, c in scan_draws.centres(bundle).items()] + [
         Gate(recovery_blend.GATE, "mean", blended, centre=recovery_blend.registered(), apart=True)]  # owner, 2026-12-18
 
@@ -670,6 +746,18 @@ def _dirty_inputs() -> list[str]:
 #: The world just built or restored, {seed: world}: `_platform_world` takes it instead of hashing the same tables
 #: again (the cache hashes them to save or to prove a restore). Emptied at the start of every rebuild.
 _JUST_HASHED: dict[int, dict] = {}
+
+#: A built world being hashed and saved while the gates read it, {seed: future}: `_platform_world` waits for it, and
+#: no acceptance test starts before that. A hash or a save that fails raises there.
+_SAVING: dict[int, Future] = {}
+
+
+def _hash_and_save(cache, seed: int, tripped: Optional[dict]) -> dict:
+    """The world's hashes, with the dump taken at the same time: both only read it."""
+    with ThreadPoolExecutor(1) as pool:
+        world = pool.submit(_hash_world)
+        cache.save(seed, world.result, tripped, _commit())
+        return world.result()
 
 
 def _world_cache():
@@ -720,10 +808,13 @@ def _platform_rebuild(seed: int) -> None:
         return
     tripped = _build(seed)
     if cache is not None:
-        if tripped is None or tripped.get("guard") == "dbt_tests":
-            world = _hash_world()
-            _JUST_HASHED[seed] = world
-            cache.save(seed, world, tripped, _commit())
+        if tripped is None:
+            pool = ThreadPoolExecutor(1)
+            _SAVING[seed] = pool.submit(_hash_and_save, cache, seed, None)
+            pool.shutdown(wait=False)
+            _COLLECTING[seed] = _collect(seed)
+        elif tripped.get("guard") == "dbt_tests":
+            _JUST_HASHED[seed] = _hash_and_save(cache, seed, tripped)
         else:
             _save_refusal(cache, seed, tripped)
     if tripped is not None:
@@ -751,10 +842,8 @@ def _platform_rebuild_fresh(seed: int) -> None:
 
 
 def _platform_measures(seed: int) -> dict:
-    import psycopg2
-    import harness
     import band_measures
-    with psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5) as conn:
+    with _reader_conn() as conn:
         import scan_revenue  # puts generation/ on the path
         import realism_bundle
         bundle = realism_bundle.load()
@@ -787,6 +876,8 @@ def _hash_world() -> dict:
 
 def _platform_world(seed: int) -> dict:
     """The seed's world as sql/world_hashes.sql hashes it: the U2 baseline's form."""
+    if seed in _SAVING:
+        return _SAVING.pop(seed).result()
     return _JUST_HASHED.pop(seed, None) or _hash_world()
 
 
@@ -795,26 +886,53 @@ def _platform_world(seed: int) -> dict:
 NO_WORLD_PORT = "1"
 
 
+class PytestRun:
+    """One pytest run of `marks` over `what` against `vals`' database. It collects at once and runs no test until
+    `outcomes()` says go. The output is dropped, because a failure's text can hold a truth value."""
+
+    def __init__(self, seed: int, marks: str, vals: dict, may_be_empty: bool = False,
+                 what: tuple[str, ...] = ("tests",)):
+        import harness
+        self.seed, self.marks, self.ok = seed, marks, (0, 5) if may_be_empty else (0,)
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        self.tmp = tempfile.TemporaryDirectory(dir=OUT_DIR)  # not %TEMP%: Storage Sense empties it on a full disk
+        self.out, self.go = Path(self.tmp.name) / "outcomes.json", Path(self.tmp.name) / "go"
+        self.child = subprocess.Popen(
+            [sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, *what], cwd=ROOT,
+            env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(self.out),
+                 "CINDERHAVEN_WAIT_FOR": str(self.go)}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def start(self) -> None:
+        self.go.touch()
+
+    def stop(self) -> None:
+        """Ends this run's own pytest if it is still going, and clears its folder."""
+        if self.child.poll() is None:
+            self.child.kill()
+        self.child.wait()
+        self.tmp.cleanup()
+
+    def outcomes(self) -> dict[str, str]:
+        """{test: outcome}. Collecting nothing (pytest exit 5) is a stop unless `may_be_empty`."""
+        seed, ok = self.seed, self.ok
+        self.start()
+        try:
+            code = self.child.wait()
+            if code not in (*ok, 1) or not self.out.exists():
+                raise RuntimeError(f"seed {seed}: the acceptance run did not finish (pytest exit {code}); run "
+                                   f'pytest -m "{self.marks}" tests on this world to see why')
+            outcomes = json.loads(self.out.read_text(encoding="utf-8"))
+        finally:
+            self.stop()
+        ran = {t: o for t, o in outcomes.items() if o not in HELD_BACK}
+        if (code in ok) != all(o in EXPECTED for o in ran.values()):
+            raise RuntimeError(f"seed {seed}: pytest exit {code} does not match the outcomes it reported")
+        return outcomes
+
+
 def _pytest_outcomes(seed: int, marks: str, vals: dict, may_be_empty: bool = False,
                      what: tuple[str, ...] = ("tests",)) -> dict[str, str]:
-    """One pytest run of `marks` over `what` against `vals`' database: {test: outcome}. The output is dropped, because a
-    failure's text can hold a truth value. Collecting nothing (pytest exit 5) is a stop unless `may_be_empty`."""
-    import harness
-    ok = (0, 5) if may_be_empty else (0,)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=OUT_DIR) as tmp:  # not %TEMP%: Storage Sense empties it on a full disk
-        out = Path(tmp) / "outcomes.json"
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, *what],
-                           cwd=ROOT, env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(out)},
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if r.returncode not in (*ok, 1) or not out.exists():
-            raise RuntimeError(f"seed {seed}: the acceptance run did not finish (pytest exit {r.returncode}); run "
-                               f'pytest -m "{marks}" tests on this world to see why')
-        outcomes = json.loads(out.read_text(encoding="utf-8"))
-    ran = {t: o for t, o in outcomes.items() if o != "seed 0 only"}
-    if (r.returncode in ok) != all(o in EXPECTED for o in ran.values()):
-        raise RuntimeError(f"seed {seed}: pytest exit {r.returncode} does not match the outcomes it reported")
-    return outcomes
+    return PytestRun(seed, marks, vals, may_be_empty, what).outcomes()
 
 
 def _platform_acceptance(seed: int) -> dict[str, str]:
@@ -822,40 +940,59 @@ def _platform_acceptance(seed: int) -> dict[str, str]:
     page. A test marked seed0 compares with run seed 0's recorded world and runs there only. A test marked
     seed_independent reads no world (proven by tests/classify_seed_dependence.py): it runs at seed 0 only, and
     there with no database to reach, so one that starts reading the world fails instead of passing on it."""
+    runs = _COLLECTING.pop(seed, None) or _collect(seed)
+    try:
+        for r in runs:  # seed 0's two run side by side: the second has no database
+            r.start()
+        outcomes = runs[0].outcomes()
+        for alone in runs[1:]:
+            outcomes.update({t: o for t, o in alone.outcomes().items() if o not in HELD_BACK})
+    finally:
+        for r in runs:
+            r.stop()
+    return outcomes
+
+
+#: Acceptance runs collecting while a built world is hashed, saved and measured, {seed: runs}.
+_COLLECTING: dict[int, list[PytestRun]] = {}
+
+
+def _collect(seed: int) -> list[PytestRun]:
     import harness
     vals = harness.harness_values()
     harness.guard(vals)
+    these = "acceptance and not pages" + (" and not pc_only" if os.environ.get(ON_GITHUB) == "1" else "")
     if seed != 0:
-        return _pytest_outcomes(seed, "acceptance and not pages and not seed0 and not seed_independent", vals)
-    outcomes = _pytest_outcomes(0, "acceptance and not pages and not seed_independent", vals)
-    alone = _pytest_outcomes(0, "acceptance and not pages and seed_independent",
-                             {**vals, "HARNESS_PG_PORT": NO_WORLD_PORT}, may_be_empty=True)
-    outcomes.update({t: o for t, o in alone.items() if o != "seed 0 only"})
-    return outcomes
+        return [PytestRun(seed, f"{these} and not seed0 and not seed_independent", vals)]
+    return [PytestRun(0, f"{these} and not seed_independent", vals),
+            PytestRun(0, f"{these} and seed_independent",
+                      {**vals, "HARNESS_PG_PORT": NO_WORLD_PORT}, may_be_empty=True)]
+
+
+@atexit.register
+def _stop_collecting() -> None:
+    for runs in _COLLECTING.values():  # a seed that stopped before its tests leaves no pytest waiting
+        for r in runs:
+            r.stop()
 
 
 def _validator_conn():
     """A harness connection running as the validator role: the only role the truth-side store answers."""
-    import psycopg2
-    import harness
     import truth_store
-    conn = psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5)
-    with conn.cursor() as cur:
-        cur.execute(f"set role {truth_store.VALIDATOR}")
-    return conn
+    return _harness_conn(truth_store.VALIDATOR)
 
 
 # ── Lanes: one database and one checkout each ───────────────────────
 
 def lane_port(i: int, vals: dict[str, str]) -> str:
-    """Lane 0 is HARNESS_PG_PORT, the single-database run's. Lane i is harness-db-<i+1>'s HARNESS_PG_PORT_<i+1>."""
+    """Lane 0 is HARNESS_PG_PORT, the single-database run's. Lane i is HARNESS_PG_PORT_<i+1>."""
     import harness
     from dotenv import dotenv_values
     if i == 0:
         return vals["HARNESS_PG_PORT"]
     key = f"HARNESS_PG_PORT_{i + 1}"
     file_vals = dotenv_values(harness.HARNESS_ENV) if harness.HARNESS_ENV.exists() else {}
-    return os.environ.get(key) or file_vals.get(key) or str(55433 + i)  # docker-compose.yml's default
+    return os.environ.get(key) or file_vals.get(key) or str(55433 + i)  # 55434, 55435, 55436
 
 
 def _git(*args: str, cwd: Path = ROOT) -> str:
@@ -899,7 +1036,8 @@ def database_lane(i: int, tree: Path, port: str, truth: Path) -> Callable[[int, 
                    "--lane-truth", str(lane_truth)] + (["--lane-world-only"] if world_only else [])
             t0 = time.time()
             with log.open("a", encoding="utf-8") as f:
-                r = subprocess.run(cmd, cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT)
+                r = subprocess.run(cmd, cwd=tree, env={**env, "CINDERHAVEN_RUN_SEED": str(seed)}, stdout=f,
+                                   stderr=subprocess.STDOUT)  # the draw gates read this seed's product trends
             if r.returncode != 0 or not out.exists():
                 raise RuntimeError(f"lane {i + 1}, seed {seed}: exit {r.returncode}; see {log}")
             entry = json.loads(out.read_text(encoding="utf-8"))
@@ -910,6 +1048,10 @@ def database_lane(i: int, tree: Path, port: str, truth: Path) -> Callable[[int, 
     return lane
 
 
+#: "1" on a GitHub lane: the truth-side gates are the workflow's truth job's (tests/ci_seeds.py), the `pc_only` tests the PC's.
+ON_GITHUB = "CINDERHAVEN_ON_GITHUB"
+
+
 def _lane_child(args) -> int:
     """One seed on this lane's database; its line goes to --lane-out, never the progress file."""
     import truth_store
@@ -917,8 +1059,9 @@ def _lane_child(args) -> int:
         entry = repeat_entry(args.lane_seed, _platform_rebuild_fresh, _platform_world)
     else:
         store = truth_store.TruthStore(Path(args.lane_truth), _validator_conn)
-        entry = seed_entry(args.lane_seed, _platform_rebuild, _platform_gates(), _platform_world,
-                           _platform_measures, store, _platform_acceptance)
+        gates = [g for g in _platform_gates() if not (g.truth_side and os.environ.get(ON_GITHUB) == "1")]
+        entry = seed_entry(args.lane_seed, _platform_rebuild, gates, _platform_world,
+                           _platform_measures, store, _platform_acceptance, workers=GATE_WORKERS)
     Path(args.lane_out).write_text(json.dumps(entry), encoding="utf-8")
     return 0
 
@@ -954,15 +1097,20 @@ def disk_free() -> int:
     return shutil.disk_usage(DISK).free
 
 
-#: After every run (owner, 2026-12-17): Docker's build cache and images no container uses. Never volumes, never a
-#: container: the harness databases and their data stay.
-PRUNE = (["docker", "builder", "prune", "-a", "-f"], ["docker", "image", "prune", "-a", "-f"])
-
-
-def prune_docker(run=subprocess.run) -> None:
-    for cmd in PRUNE:
-        r = run(cmd, capture_output=True, text=True)
-        print(f"{' '.join(cmd)}: {'done' if r.returncode == 0 else f'exit {r.returncode}'}", flush=True)
+@contextmanager
+def awake():
+    """Windows does not go to sleep on its own while a run is going: on 2026-12-18 it slept 5 minutes into the close run
+    and nothing ran for 9.5 hours. A closed lid or a flat battery still wins."""
+    if sys.platform != "win32":
+        yield
+        return
+    import ctypes
+    continuous, system_required = 0x80000000, 0x00000001
+    ctypes.windll.kernel32.SetThreadExecutionState(continuous | system_required)
+    try:
+        yield
+    finally:
+        ctypes.windll.kernel32.SetThreadExecutionState(continuous)
 
 
 def main(argv: list[str]) -> int:
@@ -974,9 +1122,6 @@ def main(argv: list[str]) -> int:
     g.add_argument("--tier", choices=sorted(TIERS), help="mid: 6 seeds; close: the ruled 30")
     g.add_argument("--repeat", type=int, metavar="N",
                    help="N rebuilds of run seed 0 (determinism), recorded as repeats, not seeds")
-    p.add_argument("--lanes", type=int, choices=range(1, MAX_LANES + 1), default=1,
-                   help="harness databases to run on at once; 2 is the most the 16 GB machine holds "
-                        "(DECISIONS 2026-12-17)")
     for flag, kind in (("--lane-seed", int), ("--lane-out", str), ("--lane-truth", str)):
         p.add_argument(flag, type=kind, help=argparse.SUPPRESS)  # a lane's child process
     p.add_argument("--lane-world-only", action="store_true", help=argparse.SUPPRESS)
@@ -985,54 +1130,58 @@ def main(argv: list[str]) -> int:
     p.add_argument("--retested", type=Path, metavar="RETEST", help="with --judge: tests/retest.py's outcomes, put in "
                    "place of the tests they replace")
     args = p.parse_args(argv)
-    if args.repeat and args.lanes > 1:
-        p.error("--repeat is single-database")
     if args.lane_seed is not None:
         return _lane_child(args)
     if args.judge:
         return _report(_rejudged(args.judge, args.retested))
     args.seeds = TIERS[args.tier] if args.tier else (args.seeds or RULED_SEED_COUNT)
+    if not args.repeat and args.seeds != 1:
+        print("refusing: this PC builds seed 0 only (owner, 2026-12-19). Run six or thirty seeds on GitHub: "
+              "gh workflow run seed-runs.yml --ref <branch> -f tier=mid|close", file=sys.stderr)
+        return 2
     free = disk_free()
-    if free < MIN_FREE_BYTES:
+    if free < MIN_FREE_BYTES and args.repeat:  # one seed may run below it
         print(f"refusing: {free / 1024 ** 3:.1f} GB free on {DISK}, under the {MIN_FREE_BYTES / 1024 ** 3:.0f} GB the "
               "run needs (owner, 2026-12-17). Nothing started.", file=sys.stderr)
         return 2
-    try:
+    with awake():
         return _main_run(args)
-    finally:
-        prune_docker()
+
+
+def seed0_problems(entry: dict, gates: list[Gate]) -> list[str]:
+    """What one seed can show: its world against the baseline, the hard gates, every acceptance test. A cross-seed mean
+    is judged on GitHub."""
+    if "not_built" in entry:
+        return [f"not built: {entry['not_built'].get('guard')} {', '.join(entry['not_built'].get('tests', []))}".strip()]
+    base = json.loads(U2_BASELINE.read_text())["tables"]
+    moved = sorted(t for t in set(base) | set(entry["world"]) if base.get(t) != entry["world"].get(t))
+    return ([f"moved from the baseline: {', '.join(moved)}"] if moved else []) + [
+        f"gate failed: {g.name}" for g in gates if g.kind == "hard" and not entry["outcomes"][g.name]["passed"]] + [
+        f"{t}: {o}" for t, o in sorted(entry["acceptance"].items()) if o not in EXPECTED]
 
 
 def _main_run(args) -> int:
+    import harness
     import truth_store
     if args.repeat:  # determinism: every rebuild is a real one, never the cache's
         rec = run([0] * args.repeat, _platform_rebuild_fresh, _platform_gates() + [_repeat_gate()])
         rec.mode = f"repeat: {args.repeat} rebuilds of run seed 0; not a multi-seed run"
         return _report(rec)
-    else:
-        dirty = _dirty_inputs()
-        if dirty:
-            print("refusing: uncommitted changes in files the run reads, so its results would not be "
-                  f"the committed inputs': {', '.join(dirty)}", file=sys.stderr)
-            return 2
-        key = inputs_key()[:12]
-        progress = OUT_DIR / f"progress-{key}-{args.seeds}seeds.jsonl"
-        store = truth_store.TruthStore(truth_store.TRUTH_DIR / f"{key}-{args.seeds}seeds.jsonl",
-                                       _validator_conn)
-        seeds = list(range(args.seeds))
-        if args.lanes > 1:
-            import harness
-            vals, commit = harness.harness_values(), _commit()
-            ports = [lane_port(i, vals) for i in range(args.lanes)]
-            _check_lane_databases(ports)
-            OUT_DIR.mkdir(parents=True, exist_ok=True)
-            lanes = [database_lane(i, lane_tree(i, commit), ports[i], store.path) for i in range(args.lanes)]
-            rec = run_lanes(seeds, lanes, _platform_gates(), progress, truth_store=store)
-        else:
-            rec = run(seeds, _platform_rebuild, _platform_gates(), progress, _platform_world,
-                      _platform_measures, truth_store=store, accept=_platform_acceptance,
-                      repeat_rebuild=_platform_rebuild_fresh)
-        return _report(_finish(rec))
+    dirty = _dirty_inputs()
+    if dirty:
+        print("refusing: uncommitted changes in files the run reads, so its results would not be "
+              f"the committed inputs': {', '.join(dirty)}", file=sys.stderr)
+        return 2
+    key = inputs_key()[:12]
+    lane = database_lane(0, ROOT, harness.harness_values()["HARNESS_PG_PORT"], truth_store.TRUTH_DIR / f"{key}-seed0.jsonl")
+    entry = lane(0, False)
+    path = OUT_DIR / f"seed0-{key}.json"
+    path.write_text(json.dumps(entry), encoding="utf-8")
+    problems = seed0_problems(entry, _platform_gates())
+    print(f"record: {path}")
+    for line in problems or ["seed 0: world as the baseline, hard gates and every acceptance test as expected"]:
+        print(f"  {line}")
+    return 1 if problems else 0
 
 
 def _finish(rec: RunRecord) -> RunRecord:
@@ -1146,6 +1295,8 @@ def _report(rec: RunRecord) -> int:
     if a:
         print(f"  acceptance: {a['tests']} tests at {a['seeds']} of {len(rec.seeds)} seeds; "
               f"{len(a['expected_red'])} red as listed; no result at seeds {a['seeds_not_run']}")
+        for t in a["pc_only"]:
+            print(f"  not run here, needs the PC's seed-0 run: {t}")
         for t, w in a["wrong"].items():
             print(f"  acceptance wrong: {t}: " + "; ".join(f"{o} at {s}" for o, s in w.items()))
     _print_scan_terms(rec)

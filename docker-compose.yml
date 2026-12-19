@@ -18,11 +18,13 @@ services:
   # from DDL. Start with: docker compose --env-file tests/harness.env up -d harness-db
   # The harness's databases are rebuilt from nothing at every seed, so durability buys nothing there: fsync and full
   # page writes are off, commits do not wait, and the WAL and memory are sized for a 2 GB world (owner, 2026-12-17:
-  # seed 0 rebuild 288 s -> 225 s, world identical). Never on the production-shaped `postgres` service above.
+  # seed 0 rebuild 288 s -> 225 s, world identical). The WAL is minimal and capped at 1 GB: at 8 GB the two databases
+  # kept 12.6 GB of it on a disk file that never shrinks (2026-12-18). Never on the production-shaped `postgres` service above.
   harness-db:
     image: postgres:16-alpine
     command: &harness_tuning >
-      postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=8GB
+      postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=1GB
+      -c wal_level=minimal -c max_wal_senders=0
       -c shared_buffers=1GB -c work_mem=64MB -c maintenance_work_mem=512MB -c effective_cache_size=4GB
     environment:
       POSTGRES_DB: ${HARNESS_PG_DB:?run python tests/make_harness_env.py}

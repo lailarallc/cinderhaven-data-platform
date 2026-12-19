@@ -158,9 +158,10 @@ class _Borrowed:
 
 
 @pytest.mark.db
+@pytest.mark.pc_only
 @pytest.mark.world("final")
 def test_no_public_seed_run_file_carries_a_truth_side_value(db):
-    """Red until a truth-side gate has run: with no store there is nothing to hold the public files against."""
+    """With no store there is nothing to hold the public files against, so that fails. GitHub: tests/ci_seeds.py `leaked`."""
     import seed_runs
     vals = _store_values(db)
     assert vals, "no truth-side store yet: the pre-registered truth-mean gates have not run"

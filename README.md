@@ -93,7 +93,7 @@ commit.
 
 | Component | Tool | Version |
 |-----------|------|---------|
-| Warehouse | Postgres on Fly.io | 16 |
+| Warehouse | Postgres on Fly.io | 17 |
 | Transformation | dbt-core + dbt-postgres | 1.11 |
 | Orchestration | Dagster + dagster-dbt | 1.13 |
 | Ingestion | Python (psycopg2 COPY) | 3.13 |

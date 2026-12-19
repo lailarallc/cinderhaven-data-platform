@@ -1,0 +1,349 @@
+"""Multi-seed runs on GitHub Actions (.github/workflows/seed-runs.yml; owner, 2026-12-19). This PC builds seed 0 only.
+
+    plan   the run's jobs, as the workflow's matrix: a few seeds each, and one more that builds seed 0 again
+    lane   one job's seeds: full build, gates, measures and acceptance tests
+    truth  every seed's truth-side statistic, on ONE runner, and each gate's cross-seed verdict from them
+    judge  the run's verdict, from the lanes' files and the truth job's
+
+The repository is public, so its logs and its files are too. No truth-derived value leaves a runner:
+
+1. A lane leaves the truth-side gates out. The truth job computes every seed's statistic and judges the cross-seed mean
+   on its own runner, and `truth_file` writes one boolean a gate. A value has no field to go in.
+2. Every other statistic is read as cinderhaven_reader, which has no USAGE on truth: the database refuses it
+   (seed_runs.READER). An undeclared truth read stops the lane.
+3. `public_entry` writes named fields only, each checked by type, and raises on any other. A gate that reads truth and
+   records a boolean (A7.33) sends the boolean. A refused build sends the guard's name and no figure.
+4. The truth job, which holds the real values, searches every lane's file and its own for them (`leaked`) and stops
+   the run if one is there.
+5. Children write to files on the runner, never to the log. After a failure `where_it_failed` prints file, line and
+   exception type, never the message, which can quote a row.
+6. The workflow uploads those files by exact name. World dumps hold truth: none is uploaded, none goes to the Actions
+   cache, and the runner is destroyed at the end of its job.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests"))
+import seed_runs  # noqa: E402
+
+PUBLIC = ROOT / "output" / "public"         # the only folder the workflow uploads from
+PRIVATE = ROOT / "output" / "runner_only"   # children's logs and the truth-side store
+SEEDS_A_LANE = {"mid": 2, "close": 3}
+REPEATED = 0
+TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
+#: What the truth-side gates read of a world, beside truth. Built alone (no orders, no dbt), and its hashes are held to
+#: the lanes' full builds by `judge`.
+SCAN_WORLD = ("raw.distribution_log", "raw.scan_data", "raw.stores")
+WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")
+WORDS = (*seed_runs.EXPECTED, *seed_runs.HELD_BACK, "failed", "skipped")
+GUARDS = ("void_deletion", "dbt_tests")
+
+
+class NotPublic(RuntimeError):
+    """A field with no place in a public file. Names the field, never its value."""
+
+
+def plan(tier: str) -> dict:
+    seeds, n = list(range(seed_runs.TIERS[tier])), SEEDS_A_LANE[tier]
+    lanes = [{"lane": i // n + 1, "seeds": " ".join(map(str, seeds[i:i + n])), "repeat": "false"}
+             for i in range(0, len(seeds), n)]
+    return {"include": [*lanes, {"lane": len(lanes) + 1, "seeds": str(REPEATED), "repeat": "true"}]}
+
+
+# ── What may leave ──────────────────────────────────────────────────
+
+def _keys(d: dict, allowed: set, where: str) -> None:
+    extra = sorted(set(d) - allowed)
+    if extra:
+        raise NotPublic(f"{where}: {extra}")
+
+
+def _number(v, where: str):
+    if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))):
+        raise NotPublic(f"{where}: not a number")
+    return v
+
+
+def public_world(world: dict) -> dict:
+    out = {}
+    for t, x in world.items():
+        if not WORLD_TABLE.fullmatch(t):
+            raise NotPublic(f"a hash of {t}")
+        _keys(x, {"rows", "hash"}, t)
+        if not (isinstance(x["rows"], int) and re.fullmatch(r"[0-9a-f]{32}", x["hash"])):
+            raise NotPublic(f"{t}: not a row count and an MD5")
+        out[t] = {"rows": x["rows"], "hash": x["hash"]}
+    return out
+
+
+def public_refusal(detail: dict) -> dict:
+    if detail.get("guard") not in GUARDS:
+        raise NotPublic("a refusal by an unknown guard")
+    tests = [t for t in detail.get("tests", []) if re.fullmatch(r"[\w.]+", t)]
+    return {"guard": detail["guard"], **({"tests": tests} if detail["guard"] == "dbt_tests" else {})}
+
+
+def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
+    """A lane's line for one seed, built from named fields. `gates`: the run's, `measures`: the measures' names."""
+    if "repeat_of" in entry:
+        _keys(entry, {"repeat_of", "world", "not_built"}, "the repeat")
+        out = {"repeat_of": entry["repeat_of"]}
+    else:
+        _keys(entry, {"seed", "commit", "outcomes", "world", "measures", "acceptance", "not_built"}, "a seed")
+        out = {"seed": entry["seed"], "commit": entry["commit"]}
+    if "not_built" in entry:
+        out["not_built"] = public_refusal(entry["not_built"])
+    if "world" in entry:
+        out["world"] = public_world(entry["world"])
+    if "outcomes" in entry:
+        by_name, out["outcomes"] = {g.name: g for g in gates}, {}
+        for name, o in entry["outcomes"].items():
+            g = by_name.get(name)
+            if g is None or g.truth_side:
+                raise NotPublic(f"an outcome for {name}")
+            _keys(o, {"seed", "passed", "statistic"}, name)
+            stat = _number(o["statistic"], name)
+            if g.reads_truth and stat is not None:
+                raise NotPublic(f"a statistic for {name}, which reads truth")
+            out["outcomes"][name] = {"seed": entry["seed"], "passed": bool(o["passed"]), "statistic": stat}
+    if "measures" in entry:
+        out["measures"] = {}
+        for name, rows in entry["measures"].items():
+            if name not in measures:
+                raise NotPublic(f"a measure called {name}")
+            out["measures"][name] = {str(k): [_number(x, name) for x in v] for k, v in rows.items()}
+    if "acceptance" in entry:
+        bad = sorted(t for t, o in entry["acceptance"].items() if o not in WORDS)
+        if bad:
+            raise NotPublic(f"an outcome that is no known word: {bad[:3]}")
+        out["acceptance"] = dict(entry["acceptance"])
+    return out
+
+
+def leaked(text: str, values) -> int:
+    """How many of the truth-side `values` `text` holds, to 8 significant digits. The count says nothing of their size."""
+    digits = [f"{v:.12f}".lstrip("0.").replace(".", "")[:8] for v in values]
+    return sum(d in text.replace(".", "") for d in digits if d)
+
+
+def measure_names() -> set[str]:
+    import band_measures
+    return {*band_measures.MEASURES, "scan_revenue_terms", "trade_share_terms"}
+
+
+def truth_file(verdicts: dict[str, dict], worlds: dict[int, dict]) -> dict:
+    """The truth job's whole output: a boolean a gate, and the hashes proving which worlds it read."""
+    return {"passed": {g: v["passed"] is True for g, v in verdicts.items()},
+            "worlds": {str(s): public_world(w) for s, w in worlds.items()}}
+
+
+FRAME = re.compile(r'^\s*File "([^"]+)", line (\d+)')
+RAISED = re.compile(r"^((?:\w+\.)*\w*(?:Error|Exception|Refused|Tripped|Failed|Mismatch|NotPublic|Interrupt|Exit))\b")
+
+
+def where_it_failed(log: str) -> list[str]:
+    """A child's log reduced to its last traceback's files, lines and exception type. No message, no source line."""
+    frames, kind = [], "no exception"
+    for line in log.splitlines():
+        if line.startswith("Traceback "):
+            frames = []
+        f, r = FRAME.match(line), RAISED.match(line)
+        if f:
+            frames.append(f"{Path(f.group(1).replace(chr(92), '/')).name}:{f.group(2)}")
+        elif r:
+            kind = r.group(1)
+    return [*frames[-8:], kind]
+
+
+# ── The jobs ────────────────────────────────────────────────────────
+
+def lane(number: int, seeds: list[int], repeat: bool) -> int:
+    import harness
+    os.environ["CINDERHAVEN_WORLD_CACHE_OFF"] = "1"
+    os.environ[seed_runs.ON_GITHUB] = "1"
+    seed_runs.OUT_DIR = PRIVATE
+    port = harness.harness_values()["HARNESS_PG_PORT"]
+    build = seed_runs.database_lane(0, ROOT, port, PRIVATE / "no_truth_side_gate_runs_here.jsonl")
+    gates, names, lines = seed_runs._platform_gates(), measure_names(), []
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    for s in seeds:
+        try:
+            lines.append(json.dumps(public_entry(build(s, repeat), gates, names)))
+        except NotPublic:
+            raise
+        except Exception:  # noqa: BLE001 - reduced to where, the message withheld
+            log = PRIVATE / "lane1.log"
+            found = where_it_failed(log.read_text(encoding="utf-8", errors="replace") if log.exists() else "")
+            print(f"seed {s} failed: {' > '.join(found)} (messages stay on the runner)", flush=True)
+            return 1
+        (PUBLIC / f"lane-{number}.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return 0
+
+
+def _truth_child(seed: int, out: Path, store_path: Path) -> int:
+    """One seed's scan world and its truth-side statistics, on this process's database."""
+    import harness
+    import truth_store
+    vals = harness.harness_values()
+    harness.guard(vals)
+    harness.apply_roles(vals)
+    sys.path.insert(0, str(ROOT / "generation"))
+    os.environ["DATABASE_URL"] = harness.dsn(vals)  # this child's own; seed_config reads it on import
+    import psycopg2
+    import seed_all
+    with_ddl = psycopg2.connect(harness.dsn(vals))
+    with_ddl.autocommit = True
+    seed_all.execute_ddl(with_ddl)
+    with_ddl.close()
+    for module in ("seed_shared", "seed_scan_data"):
+        seed_all.run_generator(module)
+    world = seed_runs._hash_world()
+    store = truth_store.TruthStore(store_path, seed_runs._validator_conn)
+    for g in seed_runs._platform_gates():
+        if g.truth_side:
+            store.write(g.name, seed, g.check(seed).statistic)
+    out.write_text(json.dumps({t: world[t] for t in SCAN_WORLD}), encoding="utf-8")
+    return 0
+
+
+def built_seeds(done: dict[int, dict]) -> list[int]:
+    """The seeds a cross-seed gate counts: those with gate outcomes, as in a run on one machine. A refused build has
+    none."""
+    return sorted(s for s, e in done.items() if "outcomes" in e)
+
+
+def truth(tier: str, folder: Path) -> int:
+    import harness
+    import truth_store
+    vals, seeds = harness.harness_values(), built_seeds(read_lanes(tier, folder)[0])
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    store = truth_store.TruthStore(PRIVATE / "truth.jsonl", seed_runs._validator_conn)
+    ports = [seed_runs.lane_port(i, vals) for i in range(TRUTH_WORKERS)]
+    free, failed, worlds = list(range(TRUTH_WORKERS)), [], {}
+
+    def one(seed: int) -> None:
+        if failed:
+            return
+        i = free.pop()      # as many threads as databases, so one is always free
+        out, log = PRIVATE / f"world-{seed}.json", PRIVATE / f"truth-{seed}.log"
+        t0 = time.time()
+        with log.open("w", encoding="utf-8") as f:
+            r = subprocess.run([sys.executable, __file__, "truth-child", "--seed", str(seed), "--out", str(out), "--store",
+                                str(store.path.with_name(f"truth.lane{i + 1}.jsonl"))], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
+                               env={**os.environ, **harness.child_env({**vals, "HARNESS_PG_PORT": ports[i]}, seed)})
+        free.append(i)
+        if r.returncode != 0:
+            failed.append(seed)
+            where = " > ".join(where_it_failed(log.read_text(encoding="utf-8", errors="replace")))
+            print(f"seed {seed} failed: {where} (messages stay on the runner)", flush=True)
+            return
+        worlds[seed] = json.loads(out.read_text(encoding="utf-8"))
+        print(f"seed {seed}: scan world read in {time.time() - t0:.0f}s", flush=True)
+
+    with ThreadPoolExecutor(TRUTH_WORKERS) as pool:
+        list(pool.map(one, seeds))
+    if failed:
+        return 1
+    gates = seed_runs._platform_gates()
+    verdicts = {g.name: seed_runs.judge(g, [{"seed": s} for s in seeds], store, k=seed_runs.family_size(gates, g))
+                for g in gates if g.truth_side}
+    sent = json.dumps(truth_file(verdicts, worlds))
+    per_gate = [list(store.read(g).values()) for g in verdicts]
+    values = [v for vs in per_gate for v in vs] + [sum(vs) / len(vs) for vs in per_gate]
+    public = "".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("lane-*.jsonl"))) + sent
+    if leaked(public, values):
+        raise NotPublic("a truth-side value is in a lane's file or this job's")
+    (PUBLIC / "truth.json").write_text(sent, encoding="utf-8")
+    return 0
+
+
+def read_lanes(tier: str, folder: Path) -> tuple[dict[int, dict], dict]:
+    """(entries by seed, the repeat) from the lanes' files; refused unless each seed is there once, and the repeat."""
+    done, repeat = {}, None
+    for path in sorted(folder.rglob("lane-*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            e = json.loads(line)
+            if "repeat_of" in e:
+                repeat = e
+            elif e["seed"] in done:
+                raise RuntimeError(f"seed {e['seed']} is there twice")
+            else:
+                done[e["seed"]] = e
+    missing = sorted(set(range(seed_runs.TIERS[tier])) - set(done))
+    if missing or repeat is None:
+        raise RuntimeError(f"unfinished run: seeds {missing} missing, repeat {repeat is not None}")
+    return done, repeat
+
+
+def gather(tier: str, folder: Path) -> tuple[dict[int, dict], dict, dict]:
+    """The lanes' entries and the truth job's verdicts, refused unless it read the same worlds, and no others."""
+    done, repeat = read_lanes(tier, folder)
+    side = json.loads(next(folder.rglob("truth.json")).read_text(encoding="utf-8"))
+    if sorted(map(int, side["worlds"])) != built_seeds(done):
+        raise RuntimeError("the truth job counted other seeds than the lanes built")
+    for s, e in done.items():
+        if "outcomes" in e and side["worlds"].get(str(s)) != {t: e["world"][t] for t in SCAN_WORLD}:
+            raise RuntimeError(f"seed {s}: the truth job read another world than the lane built")
+    return done, repeat, side["passed"]
+
+
+def judge(tier: str, folder: Path) -> int:
+    done, repeat, truth_passed = gather(tier, folder)
+    gates, seeds = seed_runs._platform_gates(), sorted(done)
+    rec = seed_runs.RunRecord(commit=seed_runs._commit(), inputs=seed_runs.inputs_key(), seeds=seeds,
+                              outcomes={g.name: [] for g in gates}, mode=f"GitHub Actions, {tier}: {len(seeds)} seeds")
+    rec = seed_runs._judged(rec, [done[s] for s in seeds], repeat, gates, None, truth_verdicts=truth_passed)
+    code = seed_runs._report(seed_runs._finish(rec))
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    newest = max(seed_runs.OUT_DIR.glob("*.json"))
+    (PUBLIC / "record.json").write_bytes(newest.read_bytes())
+    print(f"VERDICT: {'PASS' if code == 0 else 'FAIL'}")
+    return code
+
+
+def main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers(dest="do", required=True)
+    for name in ("plan", "truth", "judge"):
+        sub.add_parser(name).add_argument("--tier", choices=sorted(seed_runs.TIERS), required=True)
+    for name in ("truth", "judge"):
+        sub.choices[name].add_argument("--folder", type=Path, required=True)
+    q = sub.add_parser("lane")
+    q.add_argument("--number", type=int, required=True)
+    q.add_argument("--seeds", required=True)
+    q.add_argument("--repeat", choices=("true", "false"), required=True)
+    q = sub.add_parser("truth-child")
+    q.add_argument("--seed", type=int, required=True)
+    q.add_argument("--out", type=Path, required=True)
+    q.add_argument("--store", type=Path, required=True)
+    a = p.parse_args(argv)
+    if a.do == "plan":
+        print(json.dumps(plan(a.tier)))
+        return 0
+    if a.do == "judge":
+        return judge(a.tier, a.folder)
+    if a.do == "truth-child":
+        return _truth_child(a.seed, a.out, a.store)
+    try:
+        return truth(a.tier, a.folder) if a.do == "truth" else lane(a.number, [int(s) for s in a.seeds.split()], a.repeat == "true")
+    except NotPublic as e:
+        print(f"stopped, nothing more written: {e}", flush=True)   # names the field, never the value
+    except Exception:  # noqa: BLE001 - this process's own log is public too
+        print("failed: " + " > ".join(where_it_failed(traceback.format_exc())), flush=True)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

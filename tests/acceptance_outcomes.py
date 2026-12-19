@@ -8,16 +8,34 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 _seen: dict[str, str] = {}
+WAIT_LIMIT_S = 1800
 
 
 def pytest_deselected(items):
     for item in items:
+        if item.get_closest_marker("pc_only") and os.environ.get("CINDERHAVEN_ON_GITHUB") == "1":
+            _seen[item.nodeid] = "PC only"
+            continue
         held = item.get_closest_marker("seed0") or item.get_closest_marker("seed_independent")
         if held and item.get_closest_marker("acceptance") and not item.get_closest_marker("pages"):
             _seen[item.nodeid] = "seed 0 only"
+
+
+def pytest_collection_finish(session):
+    """Collecting takes about 20 s, so a seed run collects early; with $CINDERHAVEN_WAIT_FOR set, no test starts until
+    the run writes that file: the world hashed, saved and measured."""
+    go = os.environ.get("CINDERHAVEN_WAIT_FOR")
+    if not go:
+        return
+    give_up = time.time() + WAIT_LIMIT_S
+    while not Path(go).exists():
+        if time.time() > give_up or not Path(go).parent.exists():
+            raise RuntimeError("the seed run never said go; no test ran")
+        time.sleep(0.1)
 
 
 def pytest_runtest_logreport(report):

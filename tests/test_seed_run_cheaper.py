@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -142,7 +143,7 @@ class _FakeCache:
         return self.saved[seed]
 
     def save(self, seed, world, not_built, commit):
-        self.saved[seed] = {"world": world, "not_built": not_built}
+        self.saved[seed] = {"world": world() if callable(world) else world, "not_built": not_built}
 
 
 @pytest.fixture
@@ -158,6 +159,8 @@ def platform(monkeypatch):
         built.append(seed)
         return trips.get(seed)
     monkeypatch.setattr(seed_runs, "_build", build)
+    monkeypatch.setattr(seed_runs, "_collect", lambda seed: [])
+    monkeypatch.setattr(seed_runs, "_COLLECTING", {})
     return built, trips, monkeypatch
 
 
@@ -174,7 +177,41 @@ def test_a_miss_builds_and_saves(platform):
     cache = _FakeCache()
     mp.setattr(seed_runs, "_world_cache", lambda: cache)
     seed_runs._platform_rebuild(5)
-    assert built == [5] and cache.saved[5]["not_built"] is None
+    world = seed_runs._platform_world(5)  # waits for the save
+    assert built == [5] and cache.saved[5] == {"world": world, "not_built": None}
+
+
+def test_a_save_that_fails_stops_the_seed_before_any_acceptance_test(platform):
+    _, _, mp = platform
+    cache = _FakeCache()
+
+    def broken(*_a):
+        raise RuntimeError("the disk is full")
+    cache.save = broken
+    mp.setattr(seed_runs, "_world_cache", lambda: cache)
+    tested = []
+    with pytest.raises(RuntimeError, match="the disk is full"):
+        seed_runs.seed_entry(5, seed_runs._platform_rebuild, [], seed_runs._platform_world, accept=tested.append)
+    assert tested == []
+
+
+def test_every_foreign_key_taken_off_for_the_load_goes_back_on(monkeypatch):
+    import seed_all
+    keys = [("raw.a", "a_fk", "FOREIGN KEY (x) REFERENCES raw.b(x)"), ("costing.c", "c_fk", "FOREIGN KEY (y) ...")]
+    ran = []
+
+    class Conn:
+        def cursor(self): return self
+        def execute(self, sql): ran.append(sql)
+        def fetchall(self): return keys
+        def commit(self): pass
+        def close(self): pass
+    taken = seed_all.detach_foreign_keys(Conn())
+    assert "n.nspname IN ('raw', 'costing')" in ran[0] and len(ran) == 1 + len(keys)
+    ran.clear()
+    for schema in ("raw", "costing"):  # the two main() puts back
+        seed_all.attach_foreign_keys(Conn(), taken, schema)
+    assert ran == [f"ALTER TABLE {t} ADD CONSTRAINT {n} {d}" for t, n, d in keys]
 
 
 def test_a_dbt_refusal_is_saved_with_its_world_and_raises_both_times(platform):
@@ -234,10 +271,18 @@ def test_seed_independent_tests_run_at_seed_0_only_and_there_with_no_database(mo
     monkeypatch.setattr(harness, "guard", lambda v: None)
     runs = []
 
-    def fake(seed, marks, vals, may_be_empty=False):
-        runs.append((seed, marks, vals["HARNESS_PG_PORT"]))
-        return {"dep": "passed"} if "and not seed_independent" in marks else {"ind": "passed", "s0": "seed 0 only"}
-    monkeypatch.setattr(seed_runs, "_pytest_outcomes", fake)
+    class Fake:
+        def __init__(self, seed, marks, vals, may_be_empty=False):
+            runs.append((seed, marks, vals["HARNESS_PG_PORT"]))
+            self.marks = marks
+
+        def start(self): pass
+        def stop(self): pass
+
+        def outcomes(self):
+            return {"dep": "passed"} if "and not seed_independent" in self.marks else {"ind": "passed",
+                                                                                      "s0": "seed 0 only"}
+    monkeypatch.setattr(seed_runs, "PytestRun", Fake)
     assert seed_runs._platform_acceptance(0) == {"dep": "passed", "ind": "passed"}
     assert runs[-1] == (0, "acceptance and not pages and seed_independent", seed_runs.NO_WORLD_PORT)
     runs.clear()
@@ -278,35 +323,19 @@ def test_the_listed_tests_are_marked_at_collection():
     assert all("::" in t and t.startswith("tests/") for t in listed)
 
 
-# ── Tiers, the disk floor, the prune ────────────────────────────────
+# ── Tiers, the disk floor ────────────────────────────────
 
 def test_the_tiers_are_six_mid_unit_and_the_ruled_thirty_at_close():
     assert seed_runs.TIERS == {"mid": 6, "close": seed_runs.RULED_SEED_COUNT} and seed_runs.RULED_SEED_COUNT == 30
 
 
-def test_the_run_stops_before_it_starts_under_forty_gigabytes(monkeypatch, capsys):
+def test_a_repeat_run_stops_before_it_starts_under_forty_gigabytes_and_seed_0_does_not(monkeypatch, capsys):
     monkeypatch.setattr(seed_runs, "disk_free", lambda: 39 * 1024 ** 3)
     started = []
     monkeypatch.setattr(seed_runs, "_main_run", lambda args: started.append(args) or 0)
-    monkeypatch.setattr(seed_runs, "prune_docker", lambda: started.append("prune"))
-    assert seed_runs.main(["--tier", "mid"]) == 2
+    assert seed_runs.main(["--repeat", "3"]) == 2
     assert started == [] and "40 GB" in capsys.readouterr().err
-
-
-def test_the_tier_sets_the_seed_count_and_the_prune_runs_after(monkeypatch):
-    monkeypatch.setattr(seed_runs, "disk_free", lambda: 41 * 1024 ** 3)
-    seen = []
-    monkeypatch.setattr(seed_runs, "_main_run", lambda args: seen.append(args.seeds) or 1)
-    monkeypatch.setattr(seed_runs, "prune_docker", lambda: seen.append("prune"))
-    assert seed_runs.main(["--tier", "mid"]) == 1 and seen == [6, "prune"]
-
-
-def test_the_prune_never_touches_a_volume_or_a_container():
-    cmds = []
-    seed_runs.prune_docker(run=lambda cmd, **kw: cmds.append(cmd) or subprocess.CompletedProcess(cmd, 0))
-    assert cmds == [list(c) for c in seed_runs.PRUNE]
-    flat = " ".join(" ".join(c) for c in cmds)
-    assert "volume" not in flat and "container" not in flat and "system" not in flat and "--volumes" not in flat
+    assert seed_runs.main(["--seeds", "1"]) == 0 and len(started) == 1
 
 
 # ── Harness tuning ──────────────────────────────────────────────────
@@ -319,3 +348,42 @@ def test_durability_is_off_on_every_harness_database_and_never_on_the_postgres_s
     for n in harness_dbs:
         assert "fsync=off" in str(services[n].get("command")), n
     assert "fsync" not in str(services["postgres"].get("command", ""))
+
+
+def test_no_acceptance_test_starts_before_the_run_says_go(tmp_path):
+    """A seed's tests are collected while its world is still being hashed and measured, and wait for that to end."""
+    read, ran, out, go = (tmp_path / n for n in ("read", "ran", "o.json", "go"))
+    (tmp_path / "test_p.py").write_text(f"from pathlib import Path\nPath({str(read)!r}).touch()\n"
+                                        f"def test_a(): Path({str(ran)!r}).touch()\n")
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    env = {**os.environ, "CINDERHAVEN_OUTCOMES": str(out), "CINDERHAVEN_WAIT_FOR": str(go),
+           "PYTHONPATH": str(seed_runs.ROOT / "tests")}
+    p = subprocess.Popen([sys.executable, "-m", "pytest", "-p", "acceptance_outcomes", str(tmp_path)], cwd=tmp_path,
+                         env=env, stdout=subprocess.DEVNULL)
+    try:
+        end = time.time() + 60
+        while not read.exists() and time.time() < end:  # the file is imported: collecting is under way
+            time.sleep(0.05)
+        assert read.exists()
+        with pytest.raises(subprocess.TimeoutExpired):
+            p.wait(1.5)
+        assert not ran.exists()
+        go.touch()
+        assert p.wait(60) == 0 and ran.exists()
+    finally:
+        p.kill()
+
+
+def test_gates_run_at_once_give_the_record_gates_run_in_turn_give():
+    calls = []
+
+    def measure():
+        calls.append(1)
+        return {"a": 1.0, "b": 2.0}
+    kept = seed_runs.once_a_seed(measure)
+    gates = [Gate(k, "hard", lambda s, k=k: Outcome(passed=k == "a", statistic=kept(s)[k])) for k in ("a", "b")]
+    one = seed_runs.seed_entry(4, lambda s: None, gates)
+    assert seed_runs.seed_entry(4, lambda s: None, gates, workers=8) == one
+    assert list(one["outcomes"]) == ["a", "b"] and calls == [1]
+    kept(5)
+    assert calls == [1, 1]  # another seed is measured again

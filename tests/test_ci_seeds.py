@@ -1,0 +1,270 @@
+"""No truth-derived value leaves a GitHub runner (owner, 2026-12-19): tests/ci_seeds.py and seed-runs.yml.
+
+CANARY stands for a truth-derived value. It is planted everywhere one could sit, and looked for in every file and every
+printed line that leaves.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+
+import ci_seeds
+import seed_runs
+from seed_runs import Gate, Outcome
+
+ROOT = Path(__file__).resolve().parent.parent
+CANARY = 0.7361924508
+WORKFLOW = ROOT / ".github" / "workflows" / "seed-runs.yml"
+HASH = "a" * 32
+
+
+def _gates(centre=CANARY):
+    return [Gate("open", "mean", lambda s: Outcome(True, 1.5), centre=1.5),
+            Gate("yes_or_no", "hard", lambda s: Outcome(True), reads_truth=True),
+            Gate("spread", "mean", lambda s: Outcome(True, CANARY), centre=centre, reads_truth=True)]
+
+
+def _entry(**more):
+    return {"seed": 1, "commit": "c", "world": {"raw.stores": {"rows": 2, "hash": HASH}},
+            "outcomes": {"open": {"seed": 1, "passed": True, "statistic": 1.5},
+                         "yes_or_no": {"seed": 1, "passed": True, "statistic": None}},
+            "measures": {"m": {"k": [1.0, None, 2]}}, "acceptance": {"tests/a.py::t": "passed"}, **more}
+
+
+def test_a_lanes_line_passes_whole_when_nothing_in_it_is_truths():
+    assert ci_seeds.public_entry(_entry(), _gates(), {"m"}) == _entry()
+
+
+@pytest.mark.parametrize("planted", [
+    {"outcomes": {"spread": {"seed": 1, "passed": True, "statistic": CANARY}}},
+    {"outcomes": {"spread": {"seed": 1, "passed": True, "statistic": None}}},
+    {"outcomes": {"yes_or_no": {"seed": 1, "passed": True, "statistic": CANARY}}},
+    {"outcomes": {"open": {"seed": 1, "passed": True, "statistic": 1.0, "why": str(CANARY)}}},
+    {"outcomes": {"open": {"seed": 1, "passed": True, "statistic": str(CANARY)}}},
+    {"world": {"truth.outage_episodes": {"rows": 2, "hash": HASH}}},
+    {"world": {"raw.stores": {"rows": 2, "hash": str(CANARY)}}},
+    {"measures": {"outages": {"k": [CANARY]}}},
+    {"measures": {"m": {"k": [str(CANARY)]}}},
+    {"acceptance": {"tests/a.py::t": f"AssertionError: {CANARY}"}},
+    {"not_built": {"guard": f"g{CANARY}"}},
+    {"note": CANARY},
+])
+def test_a_truth_value_planted_in_a_lanes_line_stops_it_and_is_not_quoted(planted):
+    with pytest.raises(ci_seeds.NotPublic) as e:
+        ci_seeds.public_entry(_entry(**planted), _gates(), {"m"})
+    assert str(CANARY) not in str(e.value)
+
+
+def test_a_refused_build_sends_the_guards_name_and_no_figure():
+    out = ci_seeds.public_refusal({"guard": "void_deletion", "retailer": "RET-KROGER", "loss": CANARY, "limit": 0.03})
+    assert out == {"guard": "void_deletion"}
+
+
+class _Store:
+    """A truth-side store in memory, as tests/truth_store.py answers."""
+    def __init__(self, stats):
+        self.stats = stats
+
+    def read(self, gate):
+        return self.stats
+
+
+@pytest.mark.parametrize("centre,passes", [(CANARY, True), (CANARY + 1, False)])
+def test_only_pass_or_fail_comes_out_of_the_cross_seed_truth_mean(centre, passes):
+    """The store's values judge the gate and no number comes out, in the verdict, the file or the final record."""
+    gates = _gates(centre)
+    stats = {s: CANARY + d for s, d in enumerate((-1e-4, 0, 1e-4))}
+    v = seed_runs.judge(gates[2], [{"seed": s} for s in stats], _Store(stats), k=2)
+    assert v == {"kind": "mean", "truth_side": True, "passed": passes}
+    sent = ci_seeds.truth_file({"spread": v}, {s: {"raw.stores": {"rows": 2, "hash": HASH}} for s in stats})
+    assert sent["passed"] == {"spread": passes} and "0.73" not in json.dumps(sent) and "0.73" not in json.dumps(v)
+
+    rec = seed_runs.RunRecord(commit="c", seeds=[0, 1], outcomes={g.name: [] for g in gates})
+    entries = [{**_entry(), "seed": s} for s in (0, 1)]
+    rec = seed_runs._judged(rec, entries, None, gates, None, truth_verdicts=sent["passed"])
+    assert rec.verdicts["spread"]["passed"] is passes and rec.outcomes["spread"] == []
+    assert "0.73" not in json.dumps([rec.verdicts, rec.outcomes])
+
+
+def test_a_truth_side_gate_still_counts_in_every_other_gates_width():
+    gates = _gates()
+    assert seed_runs.family_size(gates, gates[0]) == 2
+
+
+def test_the_truth_job_finds_a_planted_value_at_any_rounding_to_8_digits():
+    for text in (json.dumps({"x": CANARY}), f"{CANARY:.9f}", f"{CANARY * 100:.8f}%"):
+        assert ci_seeds.leaked(f"0.5 {text} 12", [0.1234567891, CANARY]) == 1
+    assert ci_seeds.leaked(json.dumps(_entry()), [CANARY]) == 0
+
+
+def test_a_failed_childs_log_is_reduced_to_where_never_what():
+    log = ('seed 4: 12 rows\nTraceback (most recent call last):\n  File "/w/tests/scan_draws.py", line 41, in measure\n'
+           f'    raise ValueError({CANARY})\nValueError: outage at store S-1 {CANARY}\n')
+    assert ci_seeds.where_it_failed(log) == ["scan_draws.py:41", "ValueError"]
+
+
+def test_a_lane_that_fails_prints_no_message(monkeypatch, tmp_path, capsys):
+    private = tmp_path / "private"
+    private.mkdir()
+    monkeypatch.setattr(ci_seeds, "PRIVATE", private)
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path / "public")
+    monkeypatch.setattr(seed_runs, "OUT_DIR", private)
+    monkeypatch.setattr(seed_runs, "_platform_gates", _gates)
+    for k in ("CINDERHAVEN_WORLD_CACHE_OFF", seed_runs.ON_GITHUB):  # lane() sets them; put back after
+        monkeypatch.setenv(k, "0")
+
+    def lane(seed, repeat):
+        (private / "lane1.log").write_text(f'Traceback (most recent call last):\n  File "a.py", line 1\nKeyError: {CANARY}\n')
+        raise RuntimeError(f"seed {seed}: {CANARY}")
+    monkeypatch.setattr(seed_runs, "database_lane", lambda *a: lane)
+    import harness
+    monkeypatch.setattr(harness, "harness_values", lambda: {"HARNESS_PG_PORT": "1"})
+    assert ci_seeds.lane(1, [4], False) == 1
+    said = capsys.readouterr()
+    assert "seed 4 failed: a.py:1 > KeyError" in said.out and str(CANARY) not in said.out + said.err
+    assert list((tmp_path / "public").iterdir()) == []
+
+
+def test_every_recorded_statistic_is_read_by_a_role_that_cannot_read_truth(monkeypatch):
+    """Each gate and the measures connect as the reader, but for the gates declared as reading truth."""
+    roles = []
+
+    class Stop(Exception):
+        pass
+
+    def conn(role):
+        roles.append(role)
+        raise Stop
+    monkeypatch.setattr(seed_runs, "_harness_conn", conn)
+    monkeypatch.setattr(seed_runs, "own_trends", lambda seed: None)
+    for g in seed_runs._platform_gates():
+        roles.clear()
+        with pytest.raises(Stop):
+            g.check(0)
+        assert roles == ["cinderhaven_validator" if g.reads_truth else "cinderhaven_reader"], g.name
+    roles.clear()
+    with pytest.raises(Stop):
+        seed_runs._platform_measures(0)
+    assert roles == ["cinderhaven_reader"]
+
+
+def test_the_spreads_that_leave_out_planted_outages_are_truth_side():
+    import inspect
+    import scan_draws
+    sides = {g.name: g.truth_side for g in seed_runs._platform_gates()}
+    assert all(sides[k] for k in scan_draws.TRUTH_SIDE)
+    for f in (scan_draws.measure, scan_draws.velocity_by_year, scan_draws.revenue_by_year):
+        assert "truth." not in inspect.getsource(f)
+
+
+def test_the_published_bias_is_calibrated_on_weeks_no_truth_table_chose():
+    import inspect
+    import scan_draws
+    import week_bias
+    asked = []
+
+    class Cur:
+        def execute(self, sql, *a): asked.append(sql)
+        def fetchall(self): return []
+    scan_draws.y1_pairs(Cur(), outages_out=False)
+    scan_draws.y1_pairs(Cur())
+    assert ["truth." in q for q in asked] == [False, True]
+    body = inspect.getsource(week_bias.design)
+    assert "y1_pairs(cur, outages_out=False)" in body and "_reader_conn()" in body
+
+
+def test_the_workflow_sends_only_the_checked_files_and_is_started_by_hand():
+    flow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    assert list(flow[True]) == ["workflow_dispatch"] and flow["permissions"] == {"contents": "read"}
+    uploads, used = [], set()
+    for job in flow["jobs"].values():
+        assert "services" not in job and job["runs-on"] == "ubuntu-24.04"     # service logs are printed; standard runners
+        for step in job["steps"]:
+            used.add(step.get("uses", "").split("@")[0])
+            if step.get("uses", "").startswith("actions/upload-artifact"):
+                uploads.append(step["with"]["path"])
+    assert uploads == ["output/public/lane-${{ matrix.lane }}.jsonl", "output/public/truth.json",
+                       "output/public/record.json"]
+    assert used == {"", "actions/checkout", "actions/setup-python", "actions/upload-artifact", "actions/download-artifact"}
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "secrets." not in text and not re.search(r"\b(cat|tail|psql|pg_dump|docker logs)\b", "\n".join(
+        s.get("run", "") for j in flow["jobs"].values() for s in j["steps"]))
+
+
+@pytest.mark.parametrize("tier,seeds", [("mid", 6), ("close", 30)])
+def test_the_plan_gives_every_seed_one_lane_and_seed_0_a_second_machine(tier, seeds):
+    lanes = ci_seeds.plan(tier)["include"]
+    built = [int(s) for x in lanes if x["repeat"] == "false" for s in x["seeds"].split()]
+    assert built == list(range(seeds)) and [x["seeds"] for x in lanes if x["repeat"] == "true"] == ["0"]
+    assert len({x["lane"] for x in lanes}) == len(lanes)
+
+
+def _run(tmp_path, scan_hash=HASH, seeds=range(6), refused=(), truths=range(6)):
+    world = {t: {"rows": 1, "hash": HASH} for t in ci_seeds.SCAN_WORLD}
+    (tmp_path / "lane-1.jsonl").write_text("".join(json.dumps({"seed": s, "world": world, **({"not_built": {}} if s in refused else {"outcomes": {}})}) + "\n" for s in seeds)
+                                           + json.dumps({"repeat_of": 0, "world": world}) + "\n")
+    side = {str(s): {t: {"rows": 1, "hash": scan_hash} for t in world} for s in truths}
+    (tmp_path / "truth.json").write_text(json.dumps({"passed": {"spread": True}, "worlds": side}))
+    return tmp_path
+
+
+def test_the_judge_refuses_a_truth_job_that_read_other_worlds_or_a_missing_seed(tmp_path):
+    assert ci_seeds.gather("mid", _run(tmp_path))[2] == {"spread": True}
+    with pytest.raises(RuntimeError, match="another world"):
+        ci_seeds.gather("mid", _run(tmp_path, scan_hash="b" * 32))
+    with pytest.raises(RuntimeError, match=r"seeds \[5\] missing"):
+        ci_seeds.gather("mid", _run(tmp_path, seeds=range(5)))
+    with pytest.raises(RuntimeError, match="there twice"):
+        ci_seeds.gather("mid", _run(tmp_path, seeds=[0, 1, 2, 3, 4, 5, 5]))
+
+
+def test_a_refused_seed_counts_in_no_cross_seed_truth_mean(tmp_path):
+    """A refused build has no gate outcome on one machine, so its spread must not shift the mean here either."""
+    folder = _run(tmp_path, refused=(3,), truths=[0, 1, 2, 4, 5])
+    assert ci_seeds.built_seeds(ci_seeds.read_lanes("mid", folder)[0]) == [0, 1, 2, 4, 5]
+    ci_seeds.gather("mid", folder)
+    with pytest.raises(RuntimeError, match="other seeds"):
+        ci_seeds.gather("mid", _run(tmp_path, refused=(3,)))
+
+
+def test_the_tests_left_to_the_pc_are_the_marked_ones_and_no_other_may_be():
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-m", "pc_only", "tests/acceptance"],
+                       cwd=ROOT, capture_output=True, text=True)
+    assert tuple(x for x in r.stdout.splitlines() if "::" in x) == seed_runs.PC_ONLY
+    t = "tests/a.py::t"
+
+    def verdict(name):
+        rec = seed_runs.RunRecord(commit="c", seeds=[0, 1], outcomes={})
+        rec.acceptance = {s: {name: "PC only", t: "passed"} for s in (0, 1)}
+        return seed_runs.acceptance_verdict(rec)
+    ok = verdict(seed_runs.PC_ONLY[0])
+    assert ok["passed"] and ok["pc_only"] == [seed_runs.PC_ONLY[0]]
+    assert not verdict("tests/b.py::other")["passed"]
+
+
+def test_this_pc_refuses_more_than_seed_0(monkeypatch, capsys):
+    monkeypatch.setattr(seed_runs, "_main_run", lambda a: pytest.fail("a run started"))
+    for args in (["--tier", "mid"], ["--seeds", "30"], []):
+        assert seed_runs.main(args) == 2
+    assert "seed-runs.yml" in capsys.readouterr().err
+
+
+def test_seed_0_alone_is_judged_on_what_one_seed_can_show(monkeypatch):
+    """Cross-seed means wait for GitHub; the world, the hard gates and every acceptance test do not."""
+    base = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    entry = {"seed": 0, "world": base, "outcomes": {"h": {"seed": 0, "passed": True, "statistic": None}},
+             "acceptance": {"tests/a.py::t": "passed"}}
+    gates = [SimpleNamespace(name="h", kind="hard")]
+    assert seed_runs.seed0_problems(entry, gates) == []
+    entry["acceptance"]["tests/a.py::t"] = "failed"
+    entry["outcomes"]["h"]["passed"] = False
+    entry["world"] = {**base, "raw.stores": {"rows": 1, "hash": HASH}}
+    assert seed_runs.seed0_problems(entry, gates) == ["moved from the baseline: raw.stores", "gate failed: h",
+                                                      "tests/a.py::t: failed"]

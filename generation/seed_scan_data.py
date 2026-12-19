@@ -30,6 +30,7 @@ from __future__ import annotations
 import io
 import math
 from array import array
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 import psycopg2
@@ -47,9 +48,9 @@ CHUNK_SIZE = 50000
 # 6.7M rows one at a time (513 s at seed 0); loaded bare and given the same constraints after, 26 s. The names and
 # definitions are sql/raw_schema.sql's, so the table ends exactly as the DDL makes it.
 DROP_LOAD_CONSTRAINTS = """
-    ALTER TABLE raw.scan_data DROP CONSTRAINT scan_data_sku_fkey, DROP CONSTRAINT scan_data_store_id_fkey,
-        DROP CONSTRAINT scan_data_pkey;
-    DROP INDEX raw.idx_scan_data_store, raw.idx_scan_data_week;
+    ALTER TABLE raw.scan_data DROP CONSTRAINT IF EXISTS scan_data_sku_fkey,
+        DROP CONSTRAINT IF EXISTS scan_data_store_id_fkey, DROP CONSTRAINT IF EXISTS scan_data_pkey;
+    DROP INDEX IF EXISTS raw.idx_scan_data_store, raw.idx_scan_data_week;
 """
 ADD_LOAD_CONSTRAINTS = """
     ALTER TABLE raw.scan_data ADD CONSTRAINT scan_data_pkey PRIMARY KEY (sku, store_id, week_ending),
@@ -147,6 +148,11 @@ def main():
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
     n_weeks = len(weeks)
+    # looked up once each: the two passes below visit 6.7M door-SKU-weeks apiece
+    season = {p["sku"]: [get_sku_seasonal(p["sku"], w.month) for w in weeks] for p in ALL_SKUS + CLUB_SKUS}
+    ramps = [min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * k / A708_RAMP_WEEKS) for k in range(n_weeks)]
+    trend = {(sku, rid): [story_trend(sku, rid, i / n_weeks) for i in range(n_weeks)]
+             for sku in season for rid in {r for r, _a in stores.values()}}
     # the went-dark pick's windows (seed_void_patterns): the trailing 52 weeks it budgets on, the last four it
     # takes live pairs from
     trail_i = next(i for i, w in enumerate(weeks) if w >= WINDOW_END - timedelta(weeks=52))
@@ -195,11 +201,11 @@ def main():
         late = auth > WINDOW_START     # A7.08's ramp is a new authorization's; window-start sets were on shelf
         plan.append((sku, store, first, static, out, late))
         tail = (max(first, trail_i), array("d")) if rid is not None else None
+        seasonal, story = season[sku], trend[sku, rid]
         for i in range(first, n_weeks):
             t = year_of[i]
-            ramp = min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * (i - first) / A708_RAMP_WEEKS) \
-                if late else 1.0
-            e = (static * ramp * get_sku_seasonal(sku, weeks[i].month) * story_trend(sku, rid, i / n_weeks)
+            ramp = ramps[i - first] if late else 1.0
+            e = (static * ramp * seasonal[i] * story[i]
                  * (1.0 - out.get(i, 0.0)))
             if tail is not None and i >= trail_i:
                 tail[1].append(e)
@@ -254,35 +260,43 @@ def main():
     # Pass 2: the rows.
     copy = "COPY raw.scan_data (sku, store_id, week_ending, units_sold, dollars_sold) FROM STDIN WITH (FORMAT text)"
     cur.execute(DROP_LOAD_CONSTRAINTS)  # bulk load, then the same key, references and indexes in one pass each
-    buf, n, total_units = io.StringIO(), 0, [0, 0, 0]
+    conn.commit()                       # seed_all builds the staging views beside this load: hold no lock on the table
+    loader = ThreadPoolExecutor(max_workers=1)  # one chunk loads while the next is drawn
+    loading = loader.submit(int)
+    lines, n, total_units = [], 0, [0, 0, 0]
+    prices, dates, noise_mean = {}, [str(w) for w in weeks], -s_week * s_week / 2
     deleted, kept = {}, {}        # the guard's trailing-52w dollars by retailer
     for sku, store, first, static, out, late in plan:
         rid, _acv = stores[store]
         club_row = banner[store] == "Costco"
         cutoff = cuts.get((sku, store))
+        seasonal, story, levels = season[sku], trend[sku, rid], club_level if club_row else level
+        listed = banner[store], sku, year_of[first]     # the club has no price before y3, nor a row
+        if listed not in prices:
+            prices[listed] = [shelf_price(*listed[:2], t) if t >= listed[2] else None for t in range(len(upw))]
+        price_of = prices[listed]
         for i in range(first, n_weeks):
             t = year_of[i]
-            ramp = min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * (i - first) / A708_RAMP_WEEKS) \
-                if late else 1.0
-            lam = ((club_level if club_row else level)[t] * static * ramp * get_sku_seasonal(sku, weeks[i].month)
-                   * story_trend(sku, rid, i / n_weeks) * (1.0 - out.get(i, 0.0))
-                   * rng.lognormvariate(-s_week * s_week / 2, s_week))
+            ramp = ramps[i - first] if late else 1.0
+            lam = (levels[t] * static * ramp * seasonal[i] * story[i] * (1.0 - out.get(i, 0.0))
+                   * rng.lognormvariate(noise_mean, s_week))
             units = poisson(rng, lam)    # drawn for a went-dark week too: every other row keeps its draw
-            dollars = round(units * shelf_price(banner[store], sku, t), 2)
+            dollars = round(units * price_of[t], 2)
             if rid is not None and i >= trail_i:
                 book = deleted if cutoff is not None and weeks[i] > cutoff else kept
                 book[rid] = book.get(rid, 0.0) + dollars
             if cutoff is not None and weeks[i] > cutoff:
                 continue
             total_units[t] += units
-            buf.write(f"{sku}\t{store}\t{weeks[i]}\t{units}\t{dollars:.2f}\n")
+            lines.append(f"{sku}\t{store}\t{dates[i]}\t{units}\t{dollars:.2f}\n")
             n += 1
             if n % CHUNK_SIZE == 0:
-                buf.seek(0)
-                cur.copy_expert(copy, buf)
-                buf = io.StringIO()
-    buf.seek(0)
-    cur.copy_expert(copy, buf)
+                loading.result()        # a chunk the database refused stops the run here
+                loading = loader.submit(cur.copy_expert, copy, io.StringIO("".join(lines)))
+                lines = []
+    loading.result()
+    loader.shutdown()
+    cur.copy_expert(copy, io.StringIO("".join(lines)))
     cur.execute(ADD_LOAD_CONSTRAINTS)  # validates every row: a duplicate key or a stray SKU or store fails here
     check_deletion_guard(deleted, kept)
     truth_writer.populate_truth(conn, "outage_episodes", ("store_id", "sku", "start_date", "end_date", "cause"),

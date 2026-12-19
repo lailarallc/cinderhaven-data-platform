@@ -116,6 +116,7 @@ NEVER_SOLVES = textwrap.dedent("""
     L.solve_account_factor = refused
     import realism_bundle
     b = realism_bundle.load()
+    realism_bundle.kept_trial = lambda digest: None    # replay it, whatever this machine has kept
     t = b.trial()
     print("REPLAYED", sorted(t))
 """)
@@ -128,6 +129,21 @@ def test_loading_and_replaying_the_pinned_trial_never_solve_and_the_replay_hashe
     assert r.returncode == 0, r.stdout + r.stderr
     assert "REPLAYED ['club_accepted', 'club_exits_y3', 'decliners', 'exits', 'launches', 'trial', 'window_end', "            "'window_start']" \
         in r.stdout
+
+
+def test_a_kept_trial_is_read_only_while_it_hashes_to_the_manifests_digest(bundle, tmp_path, monkeypatch):
+    replay = json.loads(json.dumps(bundle.trial(), default=bundle._gate._encode))
+    monkeypatch.setattr(realism_bundle, "KEPT_TRIAL", tmp_path)
+    digest = bundle.manifest["pinned_trial"]["digest"]
+    assert realism_bundle.kept_trial(digest) is None
+    realism_bundle.keep_trial(digest, replay)
+    assert json.dumps(realism_bundle.kept_trial(digest)) == json.dumps(replay), "the copy lost the replay's order"
+    kept = tmp_path / f"{digest}.json"
+    replay["launches"] = []
+    kept.write_text(json.dumps(replay), encoding="utf-8")
+    assert realism_bundle.kept_trial(digest) is None, "an edited copy was read"
+    kept.write_text("{", encoding="utf-8")
+    assert realism_bundle.kept_trial(digest) is None
 
 
 def test_the_catalogue_is_a201s_39_sizes_and_the_clubs_costco_accepts(bundle):

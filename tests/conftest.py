@@ -27,7 +27,7 @@ def db():
         conn = psycopg2.connect(harness.dsn(vals), connect_timeout=5)
     except psycopg2.OperationalError as e:
         pytest.fail(f"harness database at {vals['HARNESS_PG_HOST']}:{vals['HARNESS_PG_PORT']} unreachable "
-                    f"(start it: docker compose --env-file tests/harness.env up -d harness-db): "
+                    f"(start it: python tests/local_db.py start): "
                     f"{str(e).splitlines()[0]}", pytrace=False)
     yield conn
     conn.close()

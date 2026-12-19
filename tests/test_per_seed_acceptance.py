@@ -134,8 +134,12 @@ def test_the_plugin_writes_each_outcome_and_no_failure_text(tmp_path):
 
 
 class _Ran:
+    """A child process that has already ended."""
     def __init__(self, code):
         self.returncode = code
+
+    def wait(self): return self.returncode
+    def poll(self): return self.returncode
 
 
 @pytest.mark.parametrize("code,written", [(2, {}), (4, {}), (5, {}), (0, None), (0, {"a": "failed"}), (1, {"a": "passed"})])
@@ -150,7 +154,7 @@ def test_a_run_that_did_not_finish_or_contradicts_itself_stops(code, written, mo
             with open(kw["env"]["CINDERHAVEN_OUTCOMES"], "w") as f:
                 json.dump(written, f)
         return _Ran(code)
-    monkeypatch.setattr(seed_runs.subprocess, "run", fake)
+    monkeypatch.setattr(seed_runs.subprocess, "Popen", fake)
     with pytest.raises(RuntimeError):
         seed_runs._platform_acceptance(1)
 
@@ -167,7 +171,7 @@ def test_seed0_comparisons_run_at_seed_0_only(monkeypatch):
         with open(kw["env"]["CINDERHAVEN_OUTCOMES"], "w") as f:
             json.dump({"a": "passed"}, f)
         return _Ran(0)
-    monkeypatch.setattr(seed_runs.subprocess, "run", fake)
+    monkeypatch.setattr(seed_runs.subprocess, "Popen", fake)
     for seed, held_back in ((0, False), (4, True)):
         seed_runs._platform_acceptance(seed)
         assert ("not seed0" in seen["marks"]) is held_back

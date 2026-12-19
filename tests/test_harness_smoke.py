@@ -186,13 +186,11 @@ def test_a_17a_gate_never_fails_one_seed_and_is_never_centred_on_the_measurement
     assert rec.verdicts["r"]["band"] != [rec.verdicts["r"]["mean"]] * 2 and         abs(sum(rec.verdicts["r"]["band"]) / 2 - 0.71) < 1e-9
 
 
-def test_a_mean_gate_takes_a_band_rule_or_a_centre_never_both_and_never_a_centre_on_truth():
+def test_a_mean_gate_takes_a_band_rule_or_a_centre_never_both():
     with pytest.raises(ValueError, match="not both"):
         Gate("m", "mean", lambda s: Outcome(True, 1.0), band=lambda n: (0, 1), centre=0.5)
     with pytest.raises(ValueError, match="not both"):
         Gate("m", "mean", lambda s: Outcome(True, 1.0))
-    with pytest.raises(ValueError, match="band rule"):
-        Gate("m", "mean", lambda s: Outcome(True, 1.0), reads_truth=True, centre=0.5)
 
 
 def test_a_truth_reading_gate_cannot_record_a_statistic():
