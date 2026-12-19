@@ -49,10 +49,11 @@ Each entry:
   weeks from truth, so its figure is truth-derived and is nowhere in this repository. Written before the run: the same 30
   saved worlds, 210 redraws at 0.30 (seven a world), base seed, centre and estimator, with every week left in, read as
   cinderhaven_reader. One run; the figure is registered as it comes, whatever it makes of the gate. It comes off the
-  reported figure only.
+  reported figure only. **Result: -0.0014** (0.29857, se 0.00013 over worlds). U13's 30 worlds judged again with it, on
+  this PC: the week gate passes.
 - **It supersedes 0.29925 (2026-12-16).** That check drew invented worlds: six made-up chains, a smooth 30% season, no trends.
-- **Made after the result was seen.** The figure is taken as it came. The correction and its pass were computed in one step,
-  before this commit registered the figure; no second calibration was run. U10's next run is the first independent test.
+- **Made after the result was seen.** Both calibrations followed U13's result. The second was run because of where the first
+  took its weeks from, not because of a verdict, and is taken as it came. U10's next run is the first independent test.
 - **Do not** calibrate on an invented world, or skip rerunning tests/week_bias.py on the worlds the store-sales fix builds,
   before that run is judged. Ruling: owner queue, 20261219-0105-U10-week-sigma-gate.
 
