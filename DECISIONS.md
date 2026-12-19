@@ -1879,6 +1879,23 @@ The owner's other rulings in this commit:
   waits for my signature."
 - **State:** recorded only. Red-list entries, the rows' signature fields and the recovery split are not done (HANDOFF).
 
+## 2026-12-18 — Recovery against A4.07: the row stands, the generator is off (finding; the fix's unit waits on the owner)
+
+- **Split, 30 saved worlds, 34.25% (A4.07's own arithmetic) to 30.80%:** evidence mix under the signed rules, slow filing
+  included, +2.0; late filings recovering nothing -0.9; the generator's departures from A4.34 -4.5; luck of the draw 0.0.
+  The dispute step was replayed on all 30 and matched every stored filing, tier, outcome and dollar first.
+- **The departures.** `seed_disputes.plan` also marks retailer disputes down for a missing or late ship notice and for the pack
+  check, which A4.34 does not name, and draws no proof of delivery for distributors, which A4.34 does not exempt. The
+  signature table said A4.34 registered the code unchanged. It left those two factors out.
+- **Under A4.34 as signed** the same filings give 35.3% (se 0.4), late filings counted, at a mix of 33/45/23 against A4.07's
+  30/45/25. Expected values on the saved worlds, not a rebuild. So late filing is no reason to restate A4.07.
+- **The gate** `dispute_recovery_blended` (`tests/recovery_blend.py`) fails: mean 0.3080 in 0.33117..0.34883. Committed at 922ab87 before it ran: every dispute, late ones
+  too, centre read from the vendored row, width the whole family's (k = 17, session call, for review). Scan revenue's three
+  red widths restate at k = 17; their means do not move. `tests/retest.py` now measures a gate added since the run.
+- **Waits on the owner:** which unit makes the fix (owner queue 20261218-2100). Recommended: U10's first rebuild.
+- **Do not** restate A4.07 to what a run measured, or pick among readings of the evidence rules by which lands on 34%. The
+  signed rules may still land slightly over the gate's band (about 1.3 points against 1.1); that goes to the owner.
+
 ## 2026-12-18 — U13's 30-seed run, and A4.14's trade judged in exact parts (ruled by the reviewer, for owner review)
 
 - **The run.** Code 3e6c46e, record `20261218T205956Z`, two databases, 5 h 26 min (Part 1's estimate was 2.5 to 3.25 h;

@@ -2318,3 +2318,17 @@ last checked, under the runner's 40 GB floor: a new seed run is refused until th
 6. Fast tier on the final commit, PRs in both repos, merge, plan status, remove merged worktrees and branches.
 7. **U10's start brief** as a session card. Opens with the owner's two items, in order: store sales, then A5.22's 30% on three bases
    (the owner rules that one). Small shops' trade goes in the same first rebuild. Conditions: `#u13-to-u10` in the spec's DECISIONS.
+
+## 2026-12-18 (later) — U13: step 1 answered; the fix's unit waits on the owner
+
+**Step 1:** A4.07 stands; the generator departs from A4.34 as signed (DECISIONS 2026-12-18, "Recovery against A4.07"). Nothing merges
+until the owner says where the fix goes: owner queue `20261218-2100-U13-recovery-against-A4.07.md`.
+
+**Done:** gate `dispute_recovery_blended` added (922ab87); fast tier 1,015 passed; all 30 worlds retested; the gate's db test passes.
+The gate fails as found: `mean 0.3080 in 0.33117..0.34883`.
+
+**If U10:** add that gate to `tests/acceptance/expected_red_gates.json` under U10 with that exact text, then steps 2 to 7 above, with
+two changes: step 4 uses `--retested output/seed_runs/retest-922ab87-766a413e7aad-30seeds.jsonl`, and U10's brief gains the
+evidence fix (drop the ship-notice and pack factors, draw proof of delivery for distributors).
+**If U13:** compact the Docker disk, fix `seed_disputes.plan`, run the 30 seeds again; steps 2 to 4 then read the new run.
+**Scripts (gitignored):** `output/measure/recovery_{pull,split,bridge,timing,rules}.py`.
