@@ -35,6 +35,11 @@ Each entry:
   truth-derived (DECISIONS 2026-11-09). They were published as ordinary statistics until today.
 - **Three acceptance tests run on this PC only** (`seed_runs.PC_ONLY`): two run a private repository's code, one searches
   this PC's own files. The GitHub record names them. Test A's verdict is proven not to move with the seed.
+- **Proof (run 50517417799, 2026-12-19).** Thirty seeds gave the verdict of the local close run (record 20261219T022814Z): 2,280
+  of 2,280 table hashes, every acceptance outcome but the three PC-only tests, and the same cross-seed mean for every
+  published gate. 25 min 42 s against 5 h 26 min.
+- **Minutes, each job rounded up.** 25 for six seeds (11.5 min of waiting), 104 for thirty. Forty mid-unit checks and eight close
+  runs a month are 1,832 minutes: $0 here, and $11 at the private-repository price of $0.006.
 - **Cost.** Standard runners are free for public repositories. The organization's Actions budget stays at $0 with a hard
   stop and alerts, which is stricter than the owner's $25 cap.
 - **Do not** add an upload, a `services:` database (its log is printed), an Actions cache or a secret to `seed-runs.yml`, or
