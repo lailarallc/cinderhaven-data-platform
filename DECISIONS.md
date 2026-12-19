@@ -1879,6 +1879,20 @@ The owner's other rulings in this commit:
   waits for my signature."
 - **State:** recorded only. Red-list entries, the rows' signature fields and the recovery split are not done (HANDOFF).
 
+## 2026-12-18 — Owner: keep both evidence factors; A4.07's mix is derived, not typed (table waits for the signature)
+
+- **Ruled (owner):** keep the ship-notice and pack-check factors and register them in A4.34, rates keyed to rows where one holds them,
+  otherwise marked estimates. Derive A4.07's mix and blend from A4.34's full rule set, late filings included. The distributor
+  proof-of-delivery draw is U10's first rebuild; `dispute_recovery_blended` stays red under U10. U13 merges after the signature.
+  This supersedes the entry below where it says the row stands and the factors go.
+- **Derived from rows alone:** 23.8 / 50.8 / 25.4, blend 32.8% (60 simulated queues, se 0.06). The 30 worlds under the same rules:
+  23.8 / 51.3 / 24.9, 32.0% (se 0.3). Putting the worlds' own deduction amounts in the derivation takes 1.1 points off it.
+- **Found:** the seeder fails 23.5% of ship notices (85% sent, 10% of those late) against A5.19's 6%. Routed to the same U10 rebuild
+  (session call, for review): without it the proof-of-delivery fix alone leaves 30.1%.
+- **51% and 57% cannot come out of A4.34.** Perfect documents on today's clerk give 44%. Proposed: leave both, marked typed, to U11,
+  which builds the buckets. Sizes and lapsing signatures: owner queue 20261218-2300.
+- **Do not** re-centre the gate on a world, or move an estimate in A4.34 to bring the blend nearer 34% or nearer the worlds.
+
 ## 2026-12-18 — Recovery against A4.07: the row stands, the generator is off (finding; the fix's unit waits on the owner)
 
 - **Split, 30 saved worlds, 34.25% (A4.07's own arithmetic) to 30.80%:** evidence mix under the signed rules, slow filing

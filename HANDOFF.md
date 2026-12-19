@@ -2332,3 +2332,18 @@ two changes: step 4 uses `--retested output/seed_runs/retest-922ab87-766a413e7aa
 evidence fix (drop the ship-notice and pack factors, draw proof of delivery for distributors).
 **If U13:** compact the Docker disk, fix `seed_disputes.plan`, run the 30 seeds again; steps 2 to 4 then read the new run.
 **Scripts (gitignored):** `output/measure/recovery_{pull,split,bridge,timing,rules}.py`.
+
+## 2026-12-18 (latest) — U13: the A4.34 / A4.07 / page 11 table waits for the signature
+
+Supersedes "If U10 / If U13" above. Table and exact changes: owner queue `20261218-2300-U13-A4.34-A4.07-signature-table.md`.
+
+**On "signed", in this order:**
+1. Red list: the two trade entries (step 2 above), and `dispute_recovery_blended` under U10 with today's text,
+   `mean 0.3080 in 0.33117..0.34883`.
+2. Official re-judge with `--retested output/seed_runs/retest-922ab87-766a413e7aad-30seeds.jsonl`, BEFORE re-vendoring: the judge
+   refuses once `vendor/realism` moves.
+3. Spec: amend A4.34 and A4.07 (keep the words `~32.8% DOLLAR recovery on disputed $, BLENDED ACROSS BUCKETS`; the gate reads them),
+   A6.20's mix, A9.08's $77, page 11 and its pin, group 4's and group 9's docs. Put the derivation in `group10_floors.py` with a
+   gate check (working copy: `output/measure/a407_derive.py`, gitignored). Sign A11.04, A4.34, A4.07. Run the gate.
+4. Re-vendor; restate the gate's red text at the new centre (computed: `mean 0.3080 in 0.31917..0.33683`).
+5. Steps 5 to 7 above. U10's brief gains the distributor proof-of-delivery draw and the ship-notice rates at A5.19's 6%.
