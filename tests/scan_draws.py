@@ -77,16 +77,29 @@ def revenue_by_year(cur, reporting: float) -> list[float]:
     return [rows[t] for t in range(3)]
 
 
-def velocity_by_year(cur, reporting: float) -> list[float]:
+def velocity_by_year(cur, bundle) -> list[float]:
+    """A7.03 as the row defines it: 12 oz sauce units over authorized door-SKU-weeks, never-stocked and went-dark pairs'
+    weeks among them (owner, 2026-12-18), Costco out and the independents at A7.28's share on both sides."""
+    C, S = _gen()
+    real, report = S.real_per_sauce_unit(bundle), bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")
+    years = [w.year - YEAR0 for w in S.get_week_endings(C.WINDOW_START, C.WINDOW_END)]
+    ends = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
+    units, grid = [0.0] * 3, [0.0] * 3
     cur.execute("""
-        SELECT least(2, greatest(0, extract(year FROM d.week_ending)::int - %s)) AS t,
-               sum(d.units_sold * CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END),
-               sum(CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END)
+        SELECT d.sku, extract(year FROM d.week_ending)::int - %s, sum(d.units_sold * CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END)
         FROM raw.scan_data d JOIN raw.stores s USING (store_id)
-        WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO'
-        GROUP BY 1 ORDER BY 1""", (YEAR0, reporting, reporting))
-    rows = {t: float(u) / float(w) for t, u, w in cur.fetchall()}
-    return [rows[t] for t in range(3)]
+        WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""", (YEAR0, report))
+    for sku, t, u in cur.fetchall():
+        units[t] += float(u) / real[sku]
+    cur.execute("""
+        SELECT first, s.retailer_id IS NULL, count(*)
+        FROM (SELECT sku, store_id, min(authorized_date) AS first FROM raw.distribution_log GROUP BY 1, 2) a
+        JOIN raw.stores s USING (store_id) WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""")
+    for first, independent, n in cur.fetchall():
+        for end, t in zip(ends, years):
+            if end >= first:
+                grid[t] += n * (report if independent else 1.0)
+    return [u / g for u, g in zip(units, grid)]
 
 
 def y1_pairs(cur, outages_out: bool = True):
@@ -94,7 +107,9 @@ def y1_pairs(cur, outages_out: bool = True):
     no week with a day of a supplier outage (A7.14's episodes, truth.outage_episodes): the four terms are spreads of
     demand, and an outage is A7.14's mechanism (owner, 2026-12-16, DECISIONS). `outages_out=False` reads no truth and
     leaves every week in: the calibration's design (tests/week_bias.py), whose figure is public."""
+    import realism_bundle
     C, S = _gen()
+    real = S.real_per_sauce_unit(realism_bundle.load())  # a size's units are known multiples of A7.03's
     weeks = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
     n_weeks = len(weeks)
     no_outage = """
@@ -111,7 +126,7 @@ def y1_pairs(cur, outages_out: bool = True):
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
         i = (week - weeks[0]).days // 7
-        c = C.get_sku_seasonal(sku, week.month) * S.story_trend(sku, rid, i / n_weeks)
+        c = C.get_sku_seasonal(sku, week.month) * S.story_trend(sku, rid, i / n_weeks) * real[sku]
         bn = C.RETAILER_BANNER[rid] if rid else "independents"
         out.setdefault((sku, store), (bn, []))[1].append((units, c))
     return out
@@ -203,7 +218,7 @@ TRUTH_SIDE = ("a1128_sigma_week", "a1127_sigma_door", "a1127_sigma_account", "a1
 def measure(cur, bundle) -> dict[str, float]:
     """One seed's raw-table statistics, keyed as `centres` keys them."""
     out = {f"a703_velocity[y{t + 1}]": v for t, v in enumerate(
-        velocity_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))}
+        velocity_by_year(cur, bundle))}
     out.update({f"a104_scan_revenue[y{t + 1}]": v for t, v in enumerate(
         revenue_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))})
     return out

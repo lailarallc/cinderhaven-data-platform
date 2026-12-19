@@ -8,7 +8,7 @@ total dollars. This file names the gap and closes the count:
   those dated weeks. No cutoff is stored, so a pair's dark weeks are the ones after its last row, held to the range a
   cutoff can be drawn from; a hole before the last row is in no class and fails.
 - **Dollars, three terms a year, multiplying to the total gap:** units, banner mix, size mix. A7.03's units are 12 oz
-  sauce units (wholesale dollars over the 12 oz list) and the seeder sells them as real units of every size, so units
+  sauce units (wholesale dollars over the 12 oz list), so each size's real units are first put back into them, and units
   are priced at the banner's 12 oz shelf until the size-mix term. Findings: they carry no pass mark.
 - **Dollars are units at each size's shelf, to the cent.** Integrity of the rows only; no evidence for the identity.
 """
@@ -87,17 +87,17 @@ def price_problems(rows, shelf) -> list[str]:
             for sku, b, t, u, d in rows if round(float(d) * 100) != int(u) * round(shelf(b, sku, t) * 100)]
 
 
-def terms(rows, ident: list[dict], report: float) -> list[dict]:
-    """The three factors a year and their product, and banner mix by banner: the share of units each banner has over the
+def terms(rows, ident: list[dict], report: float, real: dict[str, float]) -> list[dict]:
+    """`real`: {sku: real units behind one 12 oz sauce unit}, so units are counted in A7.03's. The three factors a year and their product, and banner mix by banner: the share of units each banner has over the
     identity's, times what its 12 oz shelf is above the identity's average, as a share of that average."""
     out = []
     for t in YEARS:
         want = ident[t]
         units, dollars = dict.fromkeys(want["units"], 0.0), 0.0
-        for _sku, b, y, u, d in rows:
+        for sku, b, y, u, d in rows:
             if y == t and b in units:
                 w = report if b == "independents" else 1.0
-                units[b] += w * float(u) / 1e6
+                units[b] += w * float(u) / real[sku] / 1e6
                 dollars += w * float(d) / 1e6
         u, wu = sum(units.values()), sum(want["units"].values())
         at_shelf, avg = sum(units[b] * want["shelf"][b] for b in units), want["retail"] / wu
@@ -131,7 +131,7 @@ def read(cur, bundle) -> dict:
     sold = [(k, c.RETAILER_BANNER[r] if r else "independents", t, u, d) for k, r, t, u, d in cur.fetchall()]
     weight = {k: 0.0 if b == "Costco" else report if b == "independents" else 1.0 for k, b in banner.items()}
     return dict(pairs=pairs, stray=sorted(rows), never=v.never_stocked(auth, stores), weight=weight, sold=sold,
-                year_of=[w.year - c.WINDOW_START.year for w in weeks], report=report, shelf=c.shelf_price,
+                year_of=[w.year - c.WINDOW_START.year for w in weeks], report=report, shelf=c.shelf_price, real=s.real_per_sauce_unit(bundle),
                 dark_range=(v.WENT_DARK_MIN_WEEKS, v.WENT_DARK_MAX_WEEKS))
 
 
@@ -149,7 +149,7 @@ def measure(w: dict, ident: list[dict]) -> dict[str, float]:
     out = {}
     unscanned = {p for p, (_first, rows, _lo, _hi) in w["pairs"].items() if not rows}
     classes = week_classes(w["pairs"], unscanned, w["weight"], w["year_of"])
-    for t, (term, got) in enumerate(zip(terms(w["sold"], ident, w["report"]), classes)):
+    for t, (term, got) in enumerate(zip(terms(w["sold"], ident, w["report"], w["real"]), classes)):
         y, grid = f"y{t + 1}", ident[t]["weeks"]
         out.update({f"{y} {k}": term[k] - 1 for k in ("units", "banner_mix", "size_mix", "total")})
         out.update({f"{y} banner {b}": v for b, v in term["by_banner"].items()})
