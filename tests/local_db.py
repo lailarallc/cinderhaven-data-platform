@@ -5,7 +5,8 @@
     python tests/local_db.py stop
 
 One PostgreSQL instance, on HARNESS_PG_PORT (55432; `--lanes 2` adds 55434), on 127.0.0.1
-only, with tests/harness.env's login. Production's major version (PG_MAJOR) and docker-compose.yml's harness tuning.
+only, with tests/harness.env's login. Production's major version (PG_MAJOR); TUNING is also the
+GitHub runners' (tests/ci_databases.sh).
 Never a Windows service and never port 5432: that port can be a tunnel to production. The data is rebuilt from nothing
 at every seed, so durability is off and an instance may be deleted and made again at any time.
 
@@ -29,7 +30,8 @@ PG_MAJOR = 17  # production's: cinderhaven-db runs flyio/postgres-flex:17.2 (rea
 PG_BIN = Path(os.environ.get("CINDERHAVEN_PG_BIN") or Path.home() / "tools" / "pg17" / "pgsql" / "bin")
 DATA_ROOT = Path(os.environ.get("CINDERHAVEN_PG_DATA") or Path.home() / "pgdata" / "cinderhaven-harness")
 FORBIDDEN_PORT = "5432"
-#: docker-compose.yml's harness_tuning, setting for setting (tests/test_local_db.py holds the two together).
+#: A 2 GB world rebuilt from nothing at every seed: no durability, a small write log (owner, 2026-12-17). Never on a server
+#: that holds data nobody can rebuild.
 TUNING = {"fsync": "off", "synchronous_commit": "off", "full_page_writes": "off", "max_wal_size": "1GB",
           "wal_level": "minimal", "max_wal_senders": "0", "shared_buffers": "1GB", "work_mem": "64MB",
           "maintenance_work_mem": "512MB", "effective_cache_size": "4GB"}

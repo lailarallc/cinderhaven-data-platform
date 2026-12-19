@@ -1,4 +1,4 @@
-"""The native harness instances (tests/local_db.py): never production's port, and the container's settings."""
+"""The native harness instances (tests/local_db.py): never production's port, and the GitHub runners' settings."""
 from __future__ import annotations
 
 import sys
@@ -12,11 +12,13 @@ import local_db
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_the_native_tuning_is_the_harness_containers():
+def test_the_runners_databases_take_this_tuning_and_the_postgres_service_never_does():
     import yaml
+    script = (ROOT / "tests" / "ci_databases.sh").read_text(encoding="utf-8")
+    assert "flags=$(python tests/local_db.py flags)" in script and f"postgres:{local_db.PG_MAJOR}-alpine postgres $flags" in script
+    assert local_db.TUNING["fsync"] == "off"
     services = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
-    words = services["harness-db"]["command"].split()
-    assert dict(w.split("=", 1) for w in words if "=" in w) == local_db.TUNING
+    assert list(services) == ["postgres"] and "fsync" not in str(services["postgres"].get("command", ""))
 
 
 def test_no_instance_is_made_or_started_on_5432(monkeypatch):

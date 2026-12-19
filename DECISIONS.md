@@ -22,7 +22,9 @@ Each entry:
 ### 2026-12-19 — Six and thirty seeds run on GitHub, seed 0 here on native PostgreSQL 17; truth-derived values stay on the runner (owner)
 - **Rule (owner).** Every multi-seed run is `seed-runs.yml`, started by hand: mid 6 seeds, close 30. This PC builds seed 0
   only; `seed_runs.py` refuses more. The harness database here is native PostgreSQL 17, production's major version
-  (`tests/local_db.py`), never on port 5432. Docker's harness services are the fallback until six seeds match.
+  (`tests/local_db.py`), never on port 5432. Docker's harness services are gone:
+  six seeds on PostgreSQL 17 (GitHub) and seeds 0, 2 and 3 natively here gave every table hash (76 a seed) and every
+  acceptance outcome of the Docker close run of 2026-12-19, less the three PC-only tests.
 - **The repository is public, so a run's logs and files are.** What keeps truth in, with the test of each in
   `tests/test_ci_seeds.py`: (1) cross-seed truth means are computed in one job, which writes one boolean a gate; (2) every
   published statistic is read as `cinderhaven_reader`, which the database refuses on truth; (3) a lane's file is built
@@ -86,7 +88,8 @@ Each entry:
 - **Why:** They are rebuilt from nothing at every seed; fsync, full page writes and commit waits buy nothing there.
   Seed 0 rebuild 288 s -> 225 s, world identical. Scan data loads bare then gets its constraints (513 s -> 26 s of
   server time), world identical.
-- **Scope:** docker-compose.yml harness-db services only; a test fails if the `postgres` service gets the tuning.
+- **Scope:** tests/local_db.py's TUNING (docker-compose.yml's harness services until 2026-12-19); a test fails if the
+  `postgres` service gets the tuning.
 - **Do not:** apply these settings to anything that holds data not rebuilt each run.
 
 ### 2026-07-02 — Stop guessing at cinderhaven-db's flypgadmin credential; rebuild or escalate instead

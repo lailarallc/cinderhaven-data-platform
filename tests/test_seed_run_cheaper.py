@@ -338,18 +338,6 @@ def test_a_repeat_run_stops_before_it_starts_under_forty_gigabytes_and_seed_0_do
     assert seed_runs.main(["--seeds", "1"]) == 0 and len(started) == 1
 
 
-# ── Harness tuning ──────────────────────────────────────────────────
-
-def test_durability_is_off_on_every_harness_database_and_never_on_the_postgres_service():
-    import yaml
-    services = yaml.safe_load((seed_runs.ROOT / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
-    harness_dbs = [n for n in services if n.startswith("harness-db")]
-    assert len(harness_dbs) == seed_runs.MAX_LANES
-    for n in harness_dbs:
-        assert "fsync=off" in str(services[n].get("command")), n
-    assert "fsync" not in str(services["postgres"].get("command", ""))
-
-
 def test_no_acceptance_test_starts_before_the_run_says_go(tmp_path):
     """A seed's tests are collected while its world is still being hashed and measured, and wait for that to end."""
     read, ran, out, go = (tmp_path / n for n in ("read", "ran", "o.json", "go"))
