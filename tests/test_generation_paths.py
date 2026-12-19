@@ -175,8 +175,8 @@ def test_a_generator_failure_stops_the_run_before_any_later_step_reads_its_schem
     monkeypatch.setattr(seed_all, "coverage_gate", lambda: ran.append("coverage gate"))
     with pytest.raises(RuntimeError, match="partway"):
         seed_all.main()
-    assert ran == ["coverage gate", "ddl", "seed_shared", "seed_retailer", "seed_distributor", "seed_dtc",
-                   "seed_scan_data"], ran
+    assert ran == ["coverage gate", "ddl", "seed_shared", "seed_retailer", "seed_distributor", "seed_disputes",
+                   "seed_dtc", "seed_scan_data"], ran
 
 
 def test_a_refusing_coverage_gate_stops_the_run_before_the_ddl(monkeypatch):

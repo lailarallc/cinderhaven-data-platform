@@ -171,3 +171,99 @@ def test_seed0_comparisons_run_at_seed_0_only(monkeypatch):
     for seed, held_back in ((0, False), (4, True)):
         seed_runs._platform_acceptance(seed)
         assert ("not seed0" in seen["marks"]) is held_back
+
+
+# ---------------------------------------------------------------- cross-seed gates red until a later unit
+MISS = {"kind": "mean", "passed": False, "mean": 48.98984, "band": [43.78098, 47.54911], "n_seeds": 30}
+SHOWS = "mean 48.9898 in 43.78098..47.54911"
+
+
+def red(verdict, done=False, shows=SHOWS, gate="g"):
+    rec = seed_runs.RunRecord(commit="c", seeds=[0], verdicts={"g": dict(verdict)})
+    seed_runs.apply_red_gates(rec, {gate: {"unit": "U98", "shows": shows, "why": "w"}}, {"U98": {"done": done}})
+    return rec.verdicts[gate]
+
+
+def test_a_listed_gate_failing_in_its_exact_words_is_red_and_the_run_passes():
+    v = red(MISS)
+    assert v["passed"] and v["gate_failed"] and v["red_until"] == "U98"
+
+
+@pytest.mark.parametrize("verdict,kw,says", [
+    (MISS, {"shows": "mean 48.9899 in 43.78098..47.54911"}, "fails another way"),
+    ({**MISS, "passed": True}, {}, "take it off"),
+    (MISS, {"done": True}, "U98 is DONE"),
+    ({**MISS, "n_seeds": 6}, {"done": True}, "U98 is DONE"),
+    ({"kind": "mean", "passed": False, "error": "a seed recorded no statistic"}, {}, "no statistic"),
+    (MISS, {"gate": "gone"}, "no such gate"),
+])
+def test_a_listed_gate_that_does_anything_else_fails_the_run(verdict, kw, says):
+    v = red(verdict, **kw)
+    assert not v["passed"] and says in v["why"]
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_at_another_seed_count_a_listed_gate_is_printed_and_decides_nothing(passed):
+    v = red({**MISS, "passed": passed, "n_seeds": 6})
+    assert v["passed"] and v["gate_failed"] is not passed
+
+
+#: The list as first pinned (owner, 2026-12-18). Only ever remove a line.
+RED_GATE_CEILING = {"a104_scan_revenue[y1]": "U10", "a104_scan_revenue[y2]": "U10", "a104_scan_revenue[y3]": "U10"}
+RED_GATE_CEILING["dispute_recovery_blended"] = "U11"  # owner, 2026-12-18: until U11 replaces the deduction amounts
+
+
+def test_the_red_gate_list_never_gains_a_gate_or_changes_a_unit_and_names_real_gates():
+    listed, units = seed_runs.red_gates()
+    assert {g: e["unit"] for g, e in listed.items() if RED_GATE_CEILING.get(g) != e["unit"]} == {}
+    assert all(set(e) == {"unit", "shows", "why"} and all(e.values()) and e["unit"] in units for e in listed.values())
+    assert set(listed) <= {g.name for g in seed_runs._platform_gates()}
+
+
+# ---------------------------------------------------------------- a retest merged into a finished run (tests/retest.py)
+F = "tests/acceptance/test_new.py"
+LISTED = {f"{F}::red": {"unit": "U98", "shows": "x", "why": "y"}}
+
+
+def retest(**change):
+    done = {s: {"seed": s, "world": {"t": s}, "measures": {"m": 1}, "acceptance": {"a": "passed", "old": "failed"}} for s in (0, 1)}
+    head = {"files": [F], "replaces": ["old"], "listed": LISTED}
+    new = [{"seed": s, "world": {"t": s}, "measures": {"n": 2}, "acceptance": {f"{F}::red": "xfailed"}} for s in (0, 1)]
+    kw = {"listed": LISTED, "suite": {"a", f"{F}::red"}, "new": new, **change}
+    seed_runs.merge_retest(done, [head, *kw["new"]], kw["listed"], kw["suite"], kw.get("no_world"))
+    return done
+
+
+def test_a_new_test_that_reads_no_world_counts_at_seed_0_alone():
+    done = retest(suite={"a", "n", f"{F}::red"}, no_world={"n": "failed"})
+    assert [done[s]["acceptance"]["n"] for s in (0, 1)] == ["failed", "seed 0 only"]
+    assert judged({s: e["acceptance"] for s, e in done.items()})["wrong"] == {"n": {"failed": [0]}}
+
+
+def test_a_retest_replaces_only_the_named_test_and_keeps_the_rest():
+    done = retest()
+    assert all(e["acceptance"] == {"a": "passed", f"{F}::red": "xfailed"} and e["measures"] == {"m": 1, "n": 2} for e in done.values())
+
+
+def test_a_gate_added_since_the_run_arrives_with_the_retest_and_an_undeclared_one_is_refused():
+    def merge(gates, held):
+        done = {0: {"seed": 0, "world": 1, "measures": {}, "acceptance": {}, "outcomes": held}}
+        head = {"files": [], "replaces": [], "listed": {}, "gates": gates}
+        seed_runs.merge_retest(done, [head, {"seed": 0, "world": 1, "measures": {}, "acceptance": {}, "outcomes": {"g": 2}}], {}, set())
+        return done[0]["outcomes"]
+    assert merge(["g"], {"old": 1}) == {"old": 1, "g": 2}
+    for gates, held in (([], {"old": 1}), (["g", "h"], {"old": 1}), (["g"], {"g": 1})):
+        with pytest.raises(ValueError, match="gates are not the ones"):
+            merge(gates, held)
+
+
+@pytest.mark.parametrize("change,says", [
+    ({"new": [{"seed": 0, "world": {"t": 0}, "measures": {}, "acceptance": {}}]}, "not retested"),
+    ({"new": [{"seed": s, "world": {"t": 9}, "measures": {}, "acceptance": {}} for s in (0, 1)]}, "another world"),
+    ({"suite": {"a", "old", f"{F}::red"}}, "still in the suite"),
+    ({"listed": {}}, "red list"),
+    ({"suite": {"a", "b", f"{F}::red"}}, "today's acceptance tests"),
+])
+def test_a_retest_that_does_not_fit_the_run_is_refused(change, says):
+    with pytest.raises(ValueError, match=says):
+        retest(**change)

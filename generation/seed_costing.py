@@ -97,7 +97,9 @@ LAUNCH_BUILD_WEEKS = 22
 # window year (owner, 2026-12-16; the linear DRIFT_START / DRIFT_END ramp it replaces was calibrated to a PPV no row
 # registers). See cost_path().
 
-OVERHEAD_PCT_OF_REVENUE = 0.010
+# A3.01's two layers on the 12 oz's manufactured cost, $ a jar at the same 2025 prices: 2.10 + 0.15 + 0.36 = 2.61
+FREIGHT_IN_A_JAR = 0.15
+OVERHEAD_A_JAR = 0.36
 
 STOCKOUT_ALPHA = 0.05      # the stockout anchor's family-wise test size (two-sided), as seed_runs' 17(a)
 
@@ -161,6 +163,13 @@ def load_inputs(cur):
         SELECT ol.sku, o.created_at::date, 'dtc', o.order_id, ol.quantity, NULL, NULL, NULL
         FROM public_staging.stg_shopify_order_lines ol
         JOIN public_staging.stg_shopify_orders o USING (order_id)
+        UNION ALL
+        SELECT ol.sku, ol.po_date, 'small_account', ol.order_id, ol.units_current, NULL, s.ship_date, NULL
+        FROM public_staging.stg_small_account_orders ol
+        LEFT JOIN raw.small_account_shipments s USING (order_id)
+        UNION ALL
+        SELECT sku, order_date, 'amazon', order_id, quantity, NULL, NULL, NULL
+        FROM public_staging.stg_amazon_orders
         ORDER BY 1, 2, 3, 4
     """)
     sales = defaultdict(list)
@@ -254,10 +263,11 @@ def window_months():
 
 def cost_path(bundle):
     """[actual / standard] by window year: A9.16's cost level relative to 2025, as A3.01 prints it, times
-    (1 + A9.17's day-weighted tariff) (owner, 2026-12-16)."""
+    (1 + A9.17's day-weighted tariff) (owner, 2026-12-16). A3.01's figure is at 2025 prices; a SKU's `cogs_per_unit` is
+    A3.29's standard, already rolled to 2023, so the level is taken off 2023's."""
     level = bundle.printed("group10_floors", "A3.01", "A9.16 cost level relative to 2025, as A3.01 prints it")
     tariff = bundle.constant("group9_ledger", "TARIFF")
-    return [level[t] * (1 + tariff[t]) for t in range(3)]
+    return [level[t] / level[0] * (1 + tariff[t]) for t in range(3)]
 
 
 def bill_prices(products, shipped, path):
@@ -310,9 +320,10 @@ def cogs_by_month(issues, lots, runs, prices):
     return out
 
 
-def build_product_costs(products, shipped, units_by_month, revenue_total, cogs):
-    """sku x month. Manufactured cost is `cogs`, what the lots that left were billed at. Freight from weight/class,
-    anchored to the landed total."""
+def build_product_costs(products, shipped, units_by_month, path, layers, cogs):
+    """sku x month. Manufactured cost is `cogs`, what the lots that left were billed at. `layers` is A3.01's freight-in
+    and overhead as shares of manufactured cost: each pool is that share of the standard cost of the units sold, spread
+    by weight and class and by volume, and moves on `path` with the year, as A3.01's landed cost does."""
     months = window_months()
 
     # Units per sku-month = actual shipments. COGS follows goods sold, not
@@ -340,14 +351,10 @@ def build_product_costs(products, shipped, units_by_month, revenue_total, cogs):
             "dims_complete": complete and wt is not None,
         }
 
-    # Anchor: total weight-derived freight must equal the existing
-    # landed-minus-cogs total, so blended margin stays consistent with what is
-    # already published. Per-SKU divergence from landed_cost_per_unit is correct
-    # and expected -- weight is not cost.
-    anchor_total = sum(
-        float(products[s]["landed_cost_per_unit"] - products[s]["cogs_per_unit"]) * shipped.get(s, 0)
-        for s in products
-    )
+    # Anchor: total weight-derived freight is A3.01's share of the standard cost sold. Per-SKU divergence is
+    # correct and expected -- weight is not cost.
+    standard_sold = sum(float(products[s]["cogs_per_unit"]) * shipped.get(s, 0) for s in products)
+    anchor_total = standard_sold * layers[0]
     modelled_total = sum(raw_freight[s]["per_unit"] * shipped.get(s, 0) for s in products)
     fscale = anchor_total / modelled_total if modelled_total else 1.0
     for s in raw_freight:
@@ -368,11 +375,11 @@ def build_product_costs(products, shipped, units_by_month, revenue_total, cogs):
     vols = {s: shipped.get(s, 1) for s in products}
     median_vol = sorted(vols.values())[len(vols) // 2] or 1
 
-    # Overhead is absorbed inversely to volume: short runs carry more handling,
-    # QA and changeover cost per unit than long ones. Total is held constant, so
-    # this reallocates rather than adds.
-    overhead_total = revenue_total * OVERHEAD_PCT_OF_REVENUE
-    ov_weight = {s: (median_vol / max(1, vols[s])) ** 1.0 for s in products}
+    # Overhead is A3.01's share of each size's own standard cost, absorbed inversely to volume: short runs carry
+    # more handling, QA and changeover cost per unit than long ones. Total is held constant, so this reallocates
+    # rather than adds. A flat amount a unit would put a snack single's landed cost above its wholesale price.
+    overhead_total = standard_sold * layers[1]
+    ov_weight = {s: float(products[s]["cogs_per_unit"]) * median_vol / max(1, vols[s]) for s in products}
     ov_denom = sum(ov_weight[s] * shipped.get(s, 0) for s in products) or 1
     ov_rate = overhead_total / ov_denom
     overhead_by_sku = {s: ov_rate * ov_weight[s] for s in products}
@@ -389,13 +396,14 @@ def build_product_costs(products, shipped, units_by_month, revenue_total, cogs):
             ingredient = round(actual * 0.55, 4)
             packaging = round(actual * 0.25, 4)
             conversion = round(actual - ingredient - packaging, 4)
+            level = path[min(max(mo.year - WINDOW_START.year, 0), 2)]
             rows.append((
                 sku, mo, units[sku].get(mo, 0),
                 round(std, 4), ingredient, packaging, conversion,
-                round(f["per_unit"], 4), round(overhead_by_sku[sku], 4),
+                round(f["per_unit"] * level, 4), round(overhead_by_sku[sku] * level, 4),
                 int(f["class"]) if float(f["class"]).is_integer() else int(f["class"]),
                 round(f["density"], 4) if f["density"] is not None else None,
-                f["dims_complete"], round(f["penalty"], 4),
+                f["dims_complete"], round(f["penalty"] * level, 4),
             ))
     return rows, months, units, raw_freight
 
@@ -649,13 +657,6 @@ def main():
     print("Loading inputs from raw + staging ...")
     products, demand, shipped, ubm, outs, slug, stores, sales = load_inputs(cur)
 
-    cur.execute("""
-        SELECT (SELECT SUM(total_value) FROM public_staging.stg_retailer_orders)
-             + (SELECT SUM(total_value) FROM public_staging.stg_distributor_orders)
-             + (SELECT SUM(total) FROM public_staging.stg_shopify_orders) AS rev
-    """)
-    revenue_total = float(cur.fetchone()["rev"])
-
     # sql/costing_schema.sql is applied by seed_all.py's DDL step (plan U2), so
     # schema creation happens in one place; costing is empty here.
     print("Building suppliers ...")
@@ -680,11 +681,14 @@ def main():
     runs = [(r[0], r[1], supplier_of(r[1]), r[3], r[4], r[5], r[6]) for r in runs]
 
     print("Building product costs ...")
-    prices = bill_prices(products, shipped, cost_path(bundle))
+    path = cost_path(bundle)
+    made = bundle.constant("group9_ledger", "COST_MANUFACTURED")
+    prices = bill_prices(products, shipped, path)
     cogs = cogs_by_month(issues, lots, runs, prices)
     unsold = sorted(set(products) - {sku for sku, _ in cogs})
     cogs.update({(s, mo): Decimal(str(prices[s, mo])) for s in unsold for mo in window_months()})
-    pc, months, units, freight = build_product_costs(products, shipped, ubm, revenue_total, cogs)
+    pc, months, units, freight = build_product_costs(products, shipped, ubm, path,
+                                                     (FREIGHT_IN_A_JAR / made, OVERHEAD_A_JAR / made), cogs)
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.fct_product_costs (sku, cost_period, units_basis,
             standard_cost_per_unit, ingredient_cost_per_unit, packaging_cost_per_unit,

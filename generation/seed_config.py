@@ -647,49 +647,54 @@ DIST_LATE_DED_CLAMP = (20.0, 400.0)
 
 # Design §2.5 / §3.2 (Group D) — causal evidence assembly, dispute
 # selection, and tier-conditioned outcomes, both wholesale channels.
-# Evidence tier = weakest link across the §2.5 factors. Retailer
-# factors: POD (drawn below, persisted in the dispute-evidence rows),
-# ASN (shipments.asn_sent/asn_sent_late), pack verification
-# (pack_records.pack_verification per PACK_VERIFICATION_TIER), product
-# data quality (defect-profile score of the order's largest-line_total
-# SKU, ties broken sku-ascending, vs EVIDENCE_DQ_* above), and filing
-# timeliness (drawn delay, clipped to the deduction's dispute_deadline
-# when one exists). Distributor factors per §1.6's simpler channel:
-# POD (delivery_date present), data quality, filing (no deadline
-# column, uncapped) — no ASN fields or pack records exist there.
-# Streams: EVIDENCE_SEED+0 retailer assembly (2 draws/deduction:
-# POD state, filing delay), +1 retailer outcomes, +2 retailer dispute
-# selection (1 draw/deduction); +10/+11/+12 the distributor parallels
-# (assembly = 1 filing draw/deduction). Selection rides its own stream
-# so outcome recalibration can never move who gets disputed.
-# Calibrated 2026-06-12 with an analytic dry-run against the frozen
-# Group C2 deduction state (cinderhaven-causal-fulfillment/
-# verification/calibrate_groupD.py): expected blended recovery 16.49%
-# of combined wholesale deduction dollars (canonical endpoint 16.5%),
-# retailer dispute rate 40.0% (legacy 40%), distributor 37.2%
-# (legacy 35%).
+# generation/seed_disputes.py (plan U13). Evidence tier = weakest link across the factors: POD, ASN, pack
+# verification, product data quality (the order's largest line) and filing timeliness for a retailer; POD, data
+# quality and timeliness for a distributor, which carries no ASN or pack record. Who is disputed is the clerk's
+# capacity filed largest-dollar-first, never a propensity.
 RET_POD_STATE_P = {            # (clean, partial, missing) by carrier class
     "parcel": (0.92, 0.05, 0.03),
     "ltl": (0.80, 0.12, 0.08),  # LTL paperwork is messier
 }
-RET_FILING_DELAY_P = (0.78, 0.16, 0.06)   # P(file ≤30d, 31-60d, 61-90d)
-DIST_FILING_DELAY_P = (0.78, 0.16, 0.06)
 PACK_VERIFICATION_TIER = {     # §2.5 row 3; weight_check reads as
     "scan_verified": "strong",  # instrument-verified (flagged in the
     "weight_check": "strong",   # Group D verification doc §1)
     "manual_count": "moderate",
 }
-# Tier-conditioned dispute propensity — the brand triages by
-# winnability (share of deductions disputed, by evidence tier).
-RET_DISPUTE_PROPENSITY = {"strong": 0.88, "moderate": 0.36, "weak": 0.16}
-DIST_DISPUTE_PROPENSITY = {"strong": 0.45, "moderate": 0.35, "weak": 0.25}
-LABOR_HOURS_BY_TIER = {        # weak evidence costs more hours to work
+LABOR_HOURS_BY_TIER = {        # shape only: each year's mean is A4.12's hours a dispute
     "strong": (0.25, 2.5),
     "moderate": (0.5, 3.5),
     "weak": (1.0, 5.0),
 }
 DISPUTE_METHOD_PHONE_P = 0.08  # else the retailer's dispute_method
-DISPUTE_CLOSE_DAYS = {"retailer": (14, 90), "distributor": (14, 75)}
+DISPUTE_CLOSE_DAYS = (55, 70)  # A4.12: days to resolve one, read as a log-normal's p10-p90
+# Days from a deduction to its evidence being ready to file: shares of three 30-day buckets (A4.10)
+FILING_DELAY_P = (0.78, 0.16, 0.06)
+FILING_DELAY_BUCKET_DAYS = 30
+# A4.10: days from the deduction date an account takes a dispute. No row registers Costco's or DPI's.
+DISPUTE_WINDOW_DAYS = {"RET-KROGER": 180, "DIST-KEHE": 180, "DIST-UNFI": 365, "RET-WALMART": 60,
+                       "RET-WHOLEFOODS": 60, "RET-SPROUTS": 90, "RET-REGIONAL": 120}
+Q4_FILING_MONTHS = (11, 12)    # A4.11: the months the clerk's filing is cut, at Q4_FILING_BACKLOG_MULT
+FILING_BACKLOG_CLEARS = 3      # A4.11: the backlog clears by the end of March
+
+# -- The character (plan U13, spec origin-R9): constants only. What capacity, recovery and the lifecycle produce --
+# -- is never set here (A4.06, A4.09, A1.10). --
+ANNUAL_GROWTH_RATE = (0.30, 0.25, 0.15)   # A1.02, by window year
+Q4_FILING_BACKLOG_MULT = 0.3              # A4.11: November-December filing, of the other months' rate
+DEFECT_RECURRENCE_RATE = 0.45             # A6.17: detected defects not fixed at source that recur within 90 days
+ERROR_RATE_GROWTH_VS_REVENUE = 1.0        # A1.11's floor, to exceed; the value is what U11's ceiling search records
+NEW_RETAILERS_PER_YEAR = 1                # A1.10
+
+
+def _late_filing_share(window_days: int) -> float:
+    """The share of filings ready only after `window_days`, off the filing delay alone (A4.10: derived, per account)."""
+    late = 0.0
+    for i, p in enumerate(FILING_DELAY_P):
+        first, last = i * FILING_DELAY_BUCKET_DAYS + 1, (i + 1) * FILING_DELAY_BUCKET_DAYS
+        late += p * max(0, last - max(window_days, first - 1)) / FILING_DELAY_BUCKET_DAYS
+    return late
+
+
+DISPUTE_LATE_FILING_SHARE = {a: _late_filing_share(d) for a, d in DISPUTE_WINDOW_DAYS.items()}
 # ── END FROZEN BLOCK ───────────────────────────────────────────────
 
 # ── SCENARIO SUPPORT ──────────────────────────────────────────────
@@ -1167,9 +1172,43 @@ COVERAGE_KEYS = {
     "seed_void_patterns.NEVER_SCATTER_SEED": {"exempt": "a random seed"},
     "seed_distributor.COPY_CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_retailer.COPY_CHUNK_SIZE": {"exempt": "a COPY chunk size"},
+    "seed_marketplace.AMAZON_SEED": {"exempt": "a random seed"},
+    "seed_disputes.CENT_PLACES": {"exempt": "decimal places in a dollar"},
+    "seed_disputes.P90": {"key": "A10.17"},
+    "seed_marketplace.REACH": {"exempt": "a search depth: orders one closing step may move"},
+    "seed_small_accounts.SMALL_SEED": {"exempt": "a random seed"},
+    "seed_small_accounts.SIZE_SPREAD": {"exempt": "a draw's shape about the registered mean order; the year's dollars "
+                                                  "close whatever it draws"},
+    "seed_ladder.CENTS": {"exempt": "cents in a dollar"},
+    "seed_ladder.PERCENT": {"exempt": "a share's points, as group 9 holds them"},
+    "seed_ladder.MILLION": {"exempt": "dollars in group 9's unit"},
+    "seed_ladder.NUDGE": {"exempt": "a search bound: how far a closing line may move to land the cent"},
 
     # ---- keyed ----
     "seed_config.EVIDENCE_OUTCOME_WEIGHTS": {"key": "A4.07"},
+    "seed_marketplace.PEAK_FROM": {"key": "A11.31"},
+    "seed_marketplace.PEAK_TO": {"key": "A11.31"},
+    "seed_marketplace.REFERRAL_LOW_TOP": {"key": "A11.22"},
+    "seed_roster.ROSTER_SEED": {"exempt": "a random seed"},
+    "seed_roster.YEAR_DAYS": {"exempt": "days in a year"},
+    "seed_roster.PRODUCTION_HEADS": {"key": "A9.04"},
+    "seed_roster.TURNOVER": {"key": "A9.07"},
+    "seed_roster.LEADERSHIP_TENURE": {"key": "A9.07"},
+    "seed_roster.CLERK_TENURE": {"key": "A9.07"},
+    "seed_roster.SALES_TENURE": {"key": "A9.07"},
+    "seed_roster.PRODUCTION_TENURE": {"key": "A9.07"},
+    "seed_small_accounts.TIERS": {"key": "A3.17"},
+    "seed_small_accounts.HANDLING": {"key": "A3.17"},
+    "seed_small_accounts.NATURAL_LIST": {"key": "A3.04"},
+    "seed_small_accounts.PARCEL_PER_CASE": {"key": "A3.26"},
+    "seed_small_accounts.FREIGHT_FREE_AT": {"key": "A2.15"},
+    "seed_small_accounts.MOQ_CASES": {"key": "A2.15"},
+    "seed_small_accounts.LEAD_DAYS": {"key": "A5.06"},
+    "seed_small_accounts.TRANSIT_DAYS": {"key": "A5.06"},
+    "seed_small_accounts.LINES": {"key": "A5.37"},
+    "seed_small_accounts.ORDERS_A_YEAR": {"key": "A11.04"},
+    "seed_small_accounts.ORDERS_A_YEAR_BAND": {"key": "A11.04"},
+    "seed_small_accounts.DORMANT_SHARE": {"key": "A11.04"},
     "seed_config.PARTIAL_RECOVERY_RANGE": {"key": "A6.20"},
 
     # ---- owed: U9, catalogue, velocity driver, price waterfall (origin-R1, R5, R2) ----
@@ -1262,21 +1301,27 @@ COVERAGE_KEYS = {
     "seed_dtc.DISCOUNT_CODES": {"owed": "U11", "why": "promo migration (origin-R8)"},
 
     # ---- owed: U13, the company-character block ----
-    "seed_retailer.RETAILER_VOLUME_WEIGHT": {"owed": "U13", "why": "retailer volume on group 9's split"},
-    "seed_distributor.DISTRIBUTOR_VOLUME_WEIGHT": {"owed": "U13", "why": "distributor volume on group 9's split"},
-    "seed_config.RET_POD_STATE_P": {"owed": "U13", "why": "dispute evidence under filing capacity (A9.06)"},
-    "seed_config.RET_FILING_DELAY_P": {"owed": "U13", "why": "filing capacity on retailer disputes (A9.06)"},
-    "seed_config.DIST_FILING_DELAY_P": {"owed": "U13", "why": "filing capacity on distributor disputes (A9.06)"},
-    "seed_config.RET_DISPUTE_PROPENSITY": {"owed": "U13", "why": "filing capacity on retailer disputes (A9.06)"},
-    "seed_config.DIST_DISPUTE_PROPENSITY": {"owed": "U13", "why": "filing capacity on distributor disputes (A9.06)"},
-    "seed_config.LABOR_HOURS_BY_TIER": {"owed": "U13", "why": "dispute labour under filing capacity (A9.06)"},
-    "seed_config.DISPUTE_METHOD_PHONE_P": {"owed": "U13", "why": "filing capacity on disputes (A9.06)"},
-    "seed_config.DISPUTE_CLOSE_DAYS": {"owed": "U13", "why": "filing capacity on disputes (A9.06)"},
-    "seed_config.EVIDENCE_DQ_STRONG_MIN": {"owed": "U13", "why": "evidence tiers under filing capacity (A4.07)"},
-    "seed_config.EVIDENCE_DQ_WEAK_MAX": {"owed": "U13", "why": "evidence tiers under filing capacity (A4.07)"},
-    "seed_config.EVIDENCE_FILING_STRONG_DAYS": {"owed": "U13", "why": "evidence tiers under filing capacity (A4.07)"},
-    "seed_config.EVIDENCE_FILING_MODERATE_DAYS": {"owed": "U13", "why": "evidence tiers under filing capacity (A4.07)"},
-    "seed_costing.OVERHEAD_PCT_OF_REVENUE": {"owed": "U13", "why": "the overhead pool's revenue total"},
+    "seed_config.RET_POD_STATE_P": {"key": "A4.34"},
+    "seed_config.LABOR_HOURS_BY_TIER": {"exempt": "a draw's shape by tier: each year's mean is A4.12's hours"},
+    "seed_config.DISPUTE_METHOD_PHONE_P": {"key": "A4.34"},
+    "seed_config.DISPUTE_CLOSE_DAYS": {"key": "A4.12"},
+    "seed_config.DISPUTE_WINDOW_DAYS": {"exempt": "A4.10's windows: the row says UNFI's in words, 12 months; "
+                                                     "tests/test_seed_disputes.py reads the rest off it"},
+    "seed_config.FILING_DELAY_P": {"key": "A4.34"},
+    "seed_config.FILING_DELAY_BUCKET_DAYS": {"key": "A4.34"},
+    "seed_config.Q4_FILING_MONTHS": {"exempt": "A4.11's Nov-Dec, which the row says in words"},
+    "seed_config.FILING_BACKLOG_CLEARS": {"exempt": "A4.11's Feb-Mar, which the row says in words"},
+    "seed_config.Q4_FILING_BACKLOG_MULT": {"key": "A4.11"},
+    "seed_config.ANNUAL_GROWTH_RATE": {"key": "A1.02"},
+    "seed_config.DEFECT_RECURRENCE_RATE": {"key": "A6.17"},
+    "seed_config.ERROR_RATE_GROWTH_VS_REVENUE": {"key": "A1.11"},
+    "seed_config.NEW_RETAILERS_PER_YEAR": {"exempt": "A1.10's one new national account a year, said in words"},
+    "seed_config.EVIDENCE_DQ_STRONG_MIN": {"key": "A4.34"},
+    "seed_config.EVIDENCE_DQ_WEAK_MAX": {"key": "A4.34"},
+    "seed_config.EVIDENCE_FILING_STRONG_DAYS": {"key": "A4.34"},
+    "seed_config.EVIDENCE_FILING_MODERATE_DAYS": {"key": "A4.34"},
+    "seed_costing.FREIGHT_IN_A_JAR": {"key": "A3.01"},
+    "seed_costing.OVERHEAD_A_JAR": {"key": "A3.01"},
 
     # ---- owed, re-routed from U15 (owner, 2026-11-15; platform DECISIONS, U15) ----
     "seed_config.DTC_FULFILLMENT_RATE_BY_QUARTER": {"owed": "U10", "why": "group 8's DTC fulfilment cost"},

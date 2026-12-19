@@ -85,6 +85,7 @@ def test_a_listed_name_no_test_has_fails_a_run_over_all_the_tests(tmp_path):
 #: Two tests added by the owner's word since: wholesale gross by account, U13, and the co-pack invoices against
 #: the co-packed lots' cost, U13 (both 2026-12-10). One more by the owner's word: A11.32's mart-vs-P&L gap, U13,
 #: which writes the Amazon rows (2026-12-15).
+#: Two more by the owner's word: trade on small accounts and as a share of all gross, U10 (2026-12-18).
 CEILING = {
     "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": "U12",
@@ -93,47 +94,29 @@ CEILING = {
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[New products]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Operational chargebacks]": "U11",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Out of stocks -- manufacturer]": "U10",
-    "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Out of stocks -- shelf / voids]": "U9",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Peaks and valleys]": "U10",
-    "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Product-data defects]": "U9",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Promo response]": "U11",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Remittance residual]": "U11",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Returns -- DTC]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Seasonality]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Trade promotions]": "U11",
-    "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[amazon]": "U13",
-    "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[distributor]": "U13",
     "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[own_site]": "U10",
-    "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[retailer]": "U13",
-    "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[small_account]": "U13",
     "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": "U11",
-    "tests/acceptance/test_costing_reconciliation.py::test_goods_made_equal_goods_sold_plus_the_change_in_stock": "U9",
-    "tests/acceptance/test_generator_parity.py::test_amazons_advertising_rows_equal_the_acos_point": "U13",
-    "tests/acceptance/test_generator_parity.py::test_amazons_fee_a_jar_is_its_share_of_the_price": "U13",
-    "tests/acceptance/test_generator_parity.py::test_amazons_fee_rows_equal_group_9s_components": "U13",
-    "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_a_jar_equals_the_fee_a_jar": "U13",
-    "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_less_the_peak_equals_the_non_peak_line": "U13",
-    "tests/acceptance/test_generator_parity.py::test_amazons_referral_rows_equal_a11_22": "U13",
-    "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": "U13",
-    "tests/acceptance/test_generator_parity.py::test_each_amazon_pack_is_charged_its_card_fee": "U13",
+    "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": "U10",  # owner, 2026-12-18
     "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": "U10",
     "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "U10",
-    "tests/acceptance/test_generator_parity.py::test_small_account_gross_equals_the_ladder": "U13",
-    "tests/acceptance/test_generator_parity.py::test_trade_is_a4_14s_share_of_all_gross_on_the_built_world": "U10",  # owner, 2026-12-17
-    "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder": "U13",
     "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": "U10",
     "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": "U12",
     "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": "U10",
-    "tests/acceptance/test_generator_parity.py::test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units": "U13",  # owner, 2026-12-15
-    "tests/acceptance/test_pre_registered_gates.py::test_test_a_passes_on_the_replayed_trial": "U9",
     "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": "U10",  # owner, 2026-12-05: the plan closes it in U10
     "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": "U10",
     "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": "U11",
     "tests/acceptance/test_price_invariants.py::test_what_the_other_invariants_read_is_named_until_it_lands": "U11",
     "tests/acceptance/test_r6_reconciliation.py::test_every_line_of_every_channel_reconciles": "U10",
-    "tests/acceptance/test_r7_ledger.py::test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns": "U11",
     "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": "U11",
     "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": "U11",
+    "tests/acceptance/test_trade_on_the_card.py::test_recorded_trade_is_a4_14s_share_of_all_gross": "U10",  # owner, 2026-12-18
+    "tests/acceptance/test_trade_on_the_card.py::test_small_accounts_carry_a11_29s_card": "U10",  # owner, 2026-12-18
     "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value": "U11",
 }
 

@@ -26,9 +26,11 @@ import psycopg2
 import psycopg2.extras
 from datetime import date, timedelta
 
+import realism_bundle
+import seed_small_accounts
 from seed_config import (
     ALL_SKUS, DATABASE_URL, RETAILERS, CARRIERS, DEDUCTION_TYPES,
-    DISPUTE_OUTCOMES, EVIDENCE_TYPES, SEASONALITY,
+    DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, SEASONALITY,
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
     FULFILLMENT_SEED, RETAILER_FILL_TARGET, Q4_FILL_DIP,
@@ -41,13 +43,10 @@ from seed_config import (
     RECEIVING_CB_FEE_MULT, CHARGEBACK_CLAMP,
     SHORT_SHIP_DED_ASSESS, SHORT_SHIP_DED_RATE, SHORT_SHIP_DED_CLAMP,
     LATE_DED_ASSESS, LATE_DED_RATE, LATE_DED_CLAMP,
-    EVIDENCE_SEED, EVIDENCE_DQ_WEAK_MAX, EVIDENCE_OUTCOME_WEIGHTS,
-    PARTIAL_RECOVERY_RANGE, RET_POD_STATE_P, RET_FILING_DELAY_P,
-    PACK_VERIFICATION_TIER, RET_DISPUTE_PROPENSITY, LABOR_HOURS_BY_TIER,
-    DISPUTE_METHOD_PHONE_P, DISPUTE_CLOSE_DAYS,
-    trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
+                    trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
+from seed_ladder import account_orders, account_targets
 from truth_writer import populate_truth
 
 
@@ -60,6 +59,27 @@ LEDGER_COLUMNS = ["row_class", "occurred_date", "actor", "actor_detail", "error_
                   "cost_if_caught", "benchmark_detection_rate"]
 
 
+def _quarter(day) -> int:
+    return (day.month - 1) // 3 + 1
+
+
+def stale_cells() -> set:
+    """The (sku, year, quarter) cells whose own price file is stale (stale_price_own_file), on their own stream."""
+    rng = init_rng(STALE_PRICE_SEED)
+    cells = [(p["sku"], y, q) for p in ALL_SKUS for y in range(WINDOW_START.year, WINDOW_START.year + 3)
+             for q in range(1, 5)]
+    eligible = [c for c in cells if c[1] > WINDOW_START.year]
+    return set(rng.sample(eligible, round(A604_PRICE_FILE_DRIFT * len(cells))))
+
+
+def invoiced_price(account_id, sku, day, drift) -> float:
+    """The list price in effect, or last year's where the brand's own file is stale and lower."""
+    price = wholesale_price(account_id, sku, day)
+    if (sku, day.year, _quarter(day)) in drift:
+        return min(price, WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[account_id], day.year - WINDOW_START.year - 1)])
+    return price
+
+
 def stale_price_own_file(orders, lines):
     """U9 R2: A6.04's system price-file drift, the own-file stale price (owner, 2026-12-02).
 
@@ -69,18 +89,13 @@ def stale_price_own_file(orders, lines):
     invoiced at its account's previous-year price. The brand underbills itself, so no deduction follows; each line
     is one truth.injection_ledger row keyed order|SKU, undetected, preventable by price-book governance (A6.26's map,
     A6.13's rate). Returns (orders, lines, ledger rows)."""
-    import realism_bundle
     detection = realism_bundle.load().constant("group10_floors", "A613_RATE")["price_book_governance"]
-    rng = init_rng(STALE_PRICE_SEED)
-    cells = [(p["sku"], y, q) for p in ALL_SKUS for y in range(WINDOW_START.year, WINDOW_START.year + 3)
-             for q in range(1, 5)]
-    eligible = [c for c in cells if c[1] > WINDOW_START.year]
-    drift = set(rng.sample(eligible, round(A604_PRICE_FILE_DRIFT * len(cells))))
+    drift = stale_cells()
     po = {o[0]: (o[1], date.fromisoformat(o[3])) for o in orders}
     delta, out, ledger = {}, [], []
     for order_id, sku, units, price, total in lines:
         rid, day = po[order_id]
-        if (sku, day.year, (day.month - 1) // 3 + 1) in drift:   # a 2026 PO is no window-year quarter
+        if (sku, day.year, _quarter(day)) in drift:   # a 2026 PO is no window-year quarter
             old = WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[rid], day.year - WINDOW_START.year - 1)]
             if old < price:
                 short = round((price - old) * units, 2)
@@ -105,15 +120,6 @@ def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
         buf.seek(0)
         cur.copy_expert(sql, buf)
 
-
-RETAILER_VOLUME_WEIGHT = {
-    "RET-WALMART": 1.3,
-    "RET-COSTCO": 0.8,
-    "RET-WHOLEFOODS": 1.0,
-    "RET-KROGER": 1.2,
-    "RET-SPROUTS": 0.9,
-    "RET-REGIONAL": 0.7,
-}
 
 # retailer_id -> seed_config key (fill targets, mixes, transit profiles)
 RETAILER_KEY = {
@@ -144,57 +150,31 @@ def pallets_for(retailer_key, line_rows):
 
 
 def generate_orders_and_lines(rng):
-    """Generate retailer orders and their line items."""
-    orders = []
-    lines = []
-    order_num = 0
+    """Retailer orders and their lines. Each account's invoiced dollars by year are A1.01's ladder through A5.38's
+    shares (U13): the underbilled lines stale_price_own_file reprices count at the price they are invoiced at."""
+    drift = stale_cells()
+    drafts = []
 
-    current = WINDOW_START
-    while current <= WINDOW_END:
-        month_mult = SEASONALITY.get(current.month, 1.0)
-        for ret in RETAILERS:
-            weight = RETAILER_VOLUME_WEIGHT.get(ret["retailer_id"], 1.0)
-            orders_this_week = int(rng.gauss(50, 10) * month_mult * weight)
-            orders_this_week = max(8, orders_this_week)
+    draw_lines = lambda: [  # noqa: E731
+        (p["sku"], rng.choices([24, 48, 72, 96, 144], weights=[15, 30, 30, 15, 10])[0])
+        for p in rng.sample(ALL_SKUS, rng.choices([2, 3, 4, 5, 7], weights=[10, 25, 35, 20, 10])[0])]
 
-            for _ in range(orders_this_week):
-                order_num += 1
-                order_id = f"RO-{order_num:06d}"
-                po_number = f"PO-{ret['retailer_id'][-3:]}-{order_num:06d}"
-                po_date = current + timedelta(days=rng.randint(0, 6))
-                if po_date > WINDOW_END:
-                    continue
+    for ret in RETAILERS:
+        rid = ret["retailer_id"]
+        for po_date, order_lines in account_orders(rng, rid, lambda: rng.gauss(50, 10), draw_lines,
+                                                   lambda sku, day: invoiced_price(rid, sku, day, drift)):
+            drafts.append((po_date, rid, po_date + timedelta(days=rng.randint(1, 5)), order_lines))
 
-                n_lines = rng.choices([2, 3, 4, 5, 7], weights=[10, 25, 35, 20, 10])[0]
-                chosen_skus = rng.sample(ALL_SKUS, min(n_lines, len(ALL_SKUS)))
-
-                total_units = 0
-                total_value = 0.0
-                order_lines = []
-
-                for sku_info in chosen_skus:
-                    units = rng.choices(
-                        [24, 48, 72, 96, 144],
-                        weights=[15, 30, 30, 15, 10]
-                    )[0]
-                    unit_price = wholesale_price(ret["retailer_id"], sku_info["sku"], po_date)   # A3.04 (R2)
-                    line_total = round(units * unit_price, 2)
-
-                    total_units += units
-                    total_value += line_total
-                    order_lines.append((
-                        order_id, sku_info["sku"], units, unit_price, line_total,
-                    ))
-
-                ship_date = po_date + timedelta(days=rng.randint(1, 5))
-                orders.append((
-                    order_id, ret["retailer_id"], po_number, str(po_date),
-                    str(ship_date), total_units, round(total_value, 2),
-                ))
-                lines.extend(order_lines)
-
-        current += timedelta(weeks=1)
-
+    orders, lines = [], []
+    for num, (po_date, rid, ship_date, order_lines) in enumerate(sorted(drafts, key=lambda d: d[0]), 1):
+        order_id = f"RO-{num:06d}"
+        rows = []
+        for sku, units in order_lines:
+            unit_price = wholesale_price(rid, sku, po_date)   # A3.04 (R2)
+            rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
+        orders.append((order_id, rid, f"PO-{rid[-3:]}-{num:06d}", str(po_date), str(ship_date),
+                       sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
+        lines.extend(rows)
     return orders, lines
 
 
@@ -479,6 +459,12 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
     return final, agg_known, agg_shortfall
 
 
+def dispute_deadline(retailer_id, deducted):
+    """The last day A4.10 lets the account's deduction be disputed; None where no row registers a window (Costco)."""
+    days = DISPUTE_WINDOW_DAYS.get(retailer_id)
+    return str(deducted + timedelta(days=days)) if days else None
+
+
 def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer):
     """Legacy deduction stream — kept verbatim for stream preservation.
 
@@ -510,18 +496,13 @@ def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer
             ded_date = po_date + timedelta(days=rng.randint(20, 60))
             if ded_date > WINDOW_END:
                 continue
-            deadline = ded_date + timedelta(days=rng.choice([30, 45, 60, 90]))
+            rng.choice("held")   # the retired deadline's one-of-four draw, kept so the stream holds
 
             codes = deduction_codes_by_retailer.get(retailer_id, [])
             matching = [c for c in codes if c[4] == ded_type]
             code_id = matching[0][0] if matching else None
 
-            if ded_type == "slotting":
-                ded_deadline = None
-            elif deadline <= WINDOW_END + timedelta(days=90):
-                ded_deadline = str(deadline)
-            else:
-                ded_deadline = None
+            ded_deadline = None if ded_type == "slotting" else dispute_deadline(retailer_id, ded_date)
 
             deductions.append((
                 f"RD-{ded_num:06d}", retailer_id, order_id, rem_id,
@@ -596,187 +577,6 @@ def generate_dispute_evidence(rng, disputes):
                 dispute_id, etype, submitted, required, fmt, None,
             ))
     return evidence
-
-
-# ── Group D: §2.5 evidence tiers + §2.4 tier-conditioned outcomes ──
-
-TIER_BY_RANK = ("strong", "moderate", "weak")
-TIER_RANK = {t: i for i, t in enumerate(TIER_BY_RANK)}
-
-
-def _weakest(*tiers: str) -> str:
-    """§2.5 composite rule: the tier is the minimum across all factors."""
-    return TIER_BY_RANK[max(TIER_RANK[t] for t in tiers)]
-
-
-def _dq_tier(score: int) -> str:
-    """§2.5 data-quality factor on the 40-95 defect-profile score."""
-    if score >= EVIDENCE_DQ_STRONG_MIN:
-        return "strong"
-    if score < EVIDENCE_DQ_WEAK_MAX:
-        return "weak"
-    return "moderate"
-
-
-def _filing_delay(u: float, p: tuple) -> int:
-    """Map one uniform draw to a filing delay in days: piecewise across
-    the (≤30, 31-60, 61-90) buckets with the given probabilities, then
-    uniform within the bucket. Single draw keeps the assembly stream at
-    a fixed two draws per deduction."""
-    a, b, c = p
-    if u < a:
-        return 1 + int(u / a * 30)
-    if u < a + b:
-        return 31 + int((u - a) / b * 30)
-    return 61 + int((u - a - b) / c * 30)
-
-
-def assemble_evidence(asm_rng, deductions, ship_by_order, pack_ver_by_order,
-                      ev_sku_by_order, defect):
-    """§2.5 factor states + weakest-link tier per written deduction.
-
-    Deterministic factors come from the fulfillment data: ASN from the
-    order's shipment, pack verification from its pack record, data
-    quality from the defect-profile score of the order's largest-
-    line_total SKU (ties sku-ascending — the dossier centers on the
-    highest-dollar product on the PO). Two factors ride asm_rng =
-    Random(EVIDENCE_SEED), exactly two draws per deduction in write
-    order: the POD retrieval state (carrier-class probabilities; a
-    shipment with no in-window delivery confirmation forces missing)
-    and the filing delay (clipped to the deduction's dispute_deadline —
-    the team files inside the window when one is stated, so >60-day
-    filings only occur against 90-day or open deadlines).
-    """
-    states = []
-    for d in deductions:
-        order_id = d[2]
-        s = ship_by_order[order_id]
-        carrier, asn_sent, asn_late = s[4], s[8], s[9]
-        u_pod = asm_rng.random()
-        u_fil = asm_rng.random()
-
-        if s[3] is None:
-            pod = "weak"  # no delivery confirmation inside the window
-        else:
-            pc, pp, _ = RET_POD_STATE_P[
-                "ltl" if carrier in LTL_CARRIERS else "parcel"]
-            pod = ("strong" if u_pod < pc
-                   else "moderate" if u_pod < pc + pp else "weak")
-
-        asn = ("strong" if asn_sent and not asn_late
-               else "moderate" if asn_sent else "weak")
-        pack_ver = pack_ver_by_order.get(order_id)
-        pack = PACK_VERIFICATION_TIER.get(pack_ver, "weak")
-        dq = _dq_tier(defect[ev_sku_by_order[order_id]]["quality_score"])
-
-        delay = _filing_delay(u_fil, RET_FILING_DELAY_P)
-        if d[8] is not None:
-            deadline_days = (date.fromisoformat(d[8])
-                             - date.fromisoformat(d[7])).days
-            delay = min(delay, deadline_days)
-        fil = ("strong" if delay <= 30
-               else "moderate" if delay <= 60 else "weak")
-
-        states.append({
-            "tier": _weakest(pod, asn, pack, dq, fil),
-            "pod": pod, "asn": asn, "pack": pack, "dq": dq, "fil": fil,
-            "delay": delay, "asn_sent": asn_sent, "pack_ver": pack_ver,
-        })
-    return states
-
-
-def _evidence_rows(out_rng, dispute_id, ded_type, ev):
-    """Evidence items mirroring the assembled §2.5 factor states. The
-    POD row persists the drawn POD state in the data (submitted unless
-    missing; notes='partial' when partial) so the dbt assessment can
-    recompute the POD factor from the warehouse. The ASN row exists
-    only when an ASN was actually sent — you cannot submit a document
-    that was never produced."""
-    rows = [(dispute_id, "invoice", True, True,
-             out_rng.choice(["PDF", "EDI"]), None)]
-    pod_required = ded_type in ("short_ship", "late_delivery",
-                                "damaged", "spoilage")
-    rows.append((dispute_id, "POD", ev["pod"] != "weak", pod_required,
-                 "PDF", "partial" if ev["pod"] == "moderate" else None))
-    if ev["asn_sent"]:
-        rows.append((dispute_id, "ASN", True, False, "EDI", None))
-    pack_type = ("label_scan" if ev["pack_ver"] == "scan_verified"
-                 else "pack_photo")
-    rows.append((dispute_id, pack_type, True, False,
-                 out_rng.choice(["PNG", "PDF"]), None))
-    if ded_type in ("short_ship", "late_delivery"):
-        rows.append((dispute_id, "BOL", True, True, "PDF", None))
-    if ded_type == "pricing_error":
-        rows.append((dispute_id, "price_confirmation", True, True,
-                     out_rng.choice(["PDF", "CSV"]), None))
-    return rows
-
-
-def generate_causal_disputes(sel_rng, out_rng, deductions, evidence_states,
-                             method_by_retailer):
-    """Disputes with §2.5-derived evidence tiers and §2.4 tier-
-    conditioned outcomes (Group D). Replaces the legacy flat draw
-    entirely — every written deduction, legacy-stream and event-driven,
-    is a dispute candidate.
-
-    Selection: the brand triages by winnability — each deduction is
-    disputed at its tier's RET_DISPUTE_PROPENSITY. Selection rides
-    sel_rng = Random(EVIDENCE_SEED+2) at exactly one draw per
-    deduction, so outcome recalibration can never change who gets
-    disputed. Outcomes, partial-recovery fractions, closure timing,
-    tier-conditioned labor hours, filing method, and evidence-row
-    formats ride out_rng = Random(EVIDENCE_SEED+1) and draw only for
-    written disputes. Filing dates come from the assembly delay;
-    disputes filed past the data window are skipped (legacy rule).
-    """
-    disputes, ev_rows = [], []
-    disp_num = 0
-    for d, ev in zip(deductions, evidence_states):
-        if sel_rng.random() >= RET_DISPUTE_PROPENSITY[ev["tier"]]:
-            continue
-        ded_date = date.fromisoformat(d[7])
-        filed = ded_date + timedelta(days=ev["delay"])
-        if filed > WINDOW_END:
-            continue
-        disp_num += 1
-        dispute_id = f"RDISP-{disp_num:05d}"
-        tier = ev["tier"]
-
-        w = EVIDENCE_OUTCOME_WEIGHTS[tier]
-        outcome = out_rng.choices(list(w.keys()), weights=list(w.values()))[0]
-        amount = float(d[6])
-        if outcome == "won":
-            recovered = amount
-        elif outcome == "partial":
-            lo, hi = PARTIAL_RECOVERY_RANGE[tier]
-            recovered = round(amount * out_rng.uniform(lo, hi), 2)
-        elif outcome == "pending":
-            recovered = None
-        else:
-            recovered = 0.0
-
-        closed = None
-        if outcome != "pending":
-            lo_c, hi_c = DISPUTE_CLOSE_DAYS["retailer"]
-            closed = filed + timedelta(days=out_rng.randint(lo_c, hi_c))
-            if closed > WINDOW_END:
-                closed = None
-
-        lo_l, hi_l = LABOR_HOURS_BY_TIER[tier]
-        labor = round(out_rng.uniform(lo_l, hi_l), 2)
-        method = ("phone" if out_rng.random() < DISPUTE_METHOD_PHONE_P
-                  else method_by_retailer.get(d[1]) or "email")
-
-        ev = _evidence_rows(out_rng, dispute_id, d[4], ev)
-        if d[4] == "slotting":
-            continue
-
-        disputes.append((
-            dispute_id, d[0], str(filed), method, tier, outcome,
-            recovered, str(closed) if closed else None, labor,
-        ))
-        ev_rows.extend(ev)
-    return disputes, ev_rows
 
 
 def _month_floor(d: date) -> str:
@@ -934,7 +734,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
         if ded_date > WINDOW_END:
             return
         ded_num += 1
-        deadline = ded_date + timedelta(days=ded_rng.choice([30, 45, 60, 90]))
+        ded_rng.choice("held")   # the retired deadline's one-of-four draw, kept so the stream holds
         codes = deduction_codes_by_retailer.get(retailer_id, [])
         matching = [c for c in codes if c[4] == ded_type]
         code_id = matching[0][0] if matching else None
@@ -943,7 +743,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
         rows.append((
             f"RD-{ded_num:06d}", retailer_id, order_id, rem_id,
             ded_type, code_id, round(amount, 2), str(ded_date),
-            str(deadline) if deadline <= WINDOW_END + timedelta(days=90) else None,
+            dispute_deadline(retailer_id, ded_date),
             ded_rng.random() < 0.03,
         ))
 
@@ -1063,6 +863,8 @@ def generate_chargebacks(rng):
     while current <= WINDOW_END:
         month_date = date(current.year, current.month, 1)
         for ret in RETAILERS:
+            if current.year not in account_targets(ret["retailer_id"]):
+                continue   # not on the roster this year (A1.10): no orders, so nothing to charge back
             n_cbs = rng.randint(1, 5)
             for _ in range(n_cbs):
                 rng.choice(ALL_SKUS)
@@ -1339,49 +1141,10 @@ def main():
               pack)
     print(f"  retailer_pack_records: {len(pack)} rows")
 
-    # ── Group D: causal evidence + disputes ──────────────────────────
-    # Isolated streams (design §6.2): assembly, outcomes, and selection
-    # each ride their own sequence so recalibrating one concern cannot
-    # shift the others.
-    asm_rng = init_rng(EVIDENCE_SEED)       # POD state + filing delay
-    out_rng = init_rng(EVIDENCE_SEED + 1)   # outcomes/closure/labor/formats
-    sel_rng = init_rng(EVIDENCE_SEED + 2)   # tier-conditioned selection
-
-    ship_by_order = {s[1]: s for s in shipments}
-    pack_ver_by_order = {p[0]: p[5] for p in pack}
-    lines_by_order_full = defaultdict(list)
-    for line in lines:
-        lines_by_order_full[line[0]].append(line)
-    ev_sku_by_order = {
-        oid: sorted(ls, key=lambda l: (-l[4], l[1]))[0][1]
-        for oid, ls in lines_by_order_full.items()
-    }
-    method_by_retailer = {r["retailer_id"]: r["dispute_method"]
-                          for r in RETAILERS}
-
-    print("Generating causal evidence + disputes (Group D)...")
-    evidence_states = assemble_evidence(
-        asm_rng, deductions, ship_by_order, pack_ver_by_order,
-        ev_sku_by_order, defect)
-    disputes, evidence = generate_causal_disputes(
-        sel_rng, out_rng, deductions, evidence_states, method_by_retailer)
-    copy_rows(cur, "raw.retailer_disputes",
-              ["dispute_id", "deduction_id", "filed_date", "filing_method",
-               "evidence_quality", "outcome", "recovered_amount",
-               "closed_date", "labor_hours"],
-              disputes)
-    tier_counts = {t: 0 for t in TIER_BY_RANK}
-    for disp in disputes:
-        tier_counts[disp[4]] += 1
-    print(f"  retailer_disputes: {len(disputes)} rows "
-          f"({len(deductions)} deduction candidates; tiers "
-          f"{tier_counts['strong']}/{tier_counts['moderate']}/"
-          f"{tier_counts['weak']} S/M/W)")
-    copy_rows(cur, "raw.retailer_dispute_evidence",
-              ["dispute_id", "evidence_type", "was_submitted",
-               "was_required", "format", "notes"],
-              evidence)
-    print(f"  retailer_dispute_evidence: {len(evidence)} rows")
+    print("Generating the small-account channel...")
+    for table, rows in seed_small_accounts.plan(realism_bundle.load()).items():
+        copy_rows(cur, table, seed_small_accounts.COLUMNS[table], rows)
+        print(f"  {table}: {len(rows)} rows")
 
     conn.commit()
     print("\nRetailer pipeline committed.")

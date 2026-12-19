@@ -154,7 +154,7 @@ sources:
       - name: shopify_chargebacks
         description: ~52 DTC chargebacks.
 
-      # ── R7 write targets (plan U8): empty until U13 writes them ──
+      # ── The marketplace and the small-account channel (plan U8's schema, U13's rows) ──
       - name: amazon_orders
         description: N22. Amazon 3P/FBA order headers, keyed to the brand's marketplace account.
 
@@ -172,3 +172,6 @@ sources:
 
       - name: small_account_order_lines
         description: N37. Small-account order lines with 05's R6 line columns.
+
+      - name: small_account_remittances
+        description: N37. Small-account payments with Faire's fees; direct accounts pay in full.

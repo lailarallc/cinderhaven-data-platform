@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -151,3 +153,18 @@ def test_a_measure_is_out_of_band_exactly_where_its_test_fails(db, name):
                     "supplier_fees_vs_goods": "supplier fees vs goods outside band"}[name]
             assert (line in checks) == bool(bad), (checks, bad)
     db.rollback()
+
+
+def test_amazons_margin_bounds_and_the_small_accounts_trade_rate_are_the_registrys():
+    """A restated A11.32 band, or trade rate, that the SQL does not follow fails here (plan U13)."""
+    sys.path.insert(0, str(ROOT / "generation"))
+    import realism_bundle
+    bundle = realism_bundle.load()
+    band = bundle.printed("group9_ledger", "A11.32", "A11.32's window band, A11.30's ACoS band by A2.20's weights")
+    text = (ROOT / "cinderhaven/tests/assert_channel_contribution_margin_in_band.sql").read_text(encoding="utf-8")
+    for sql in (text, band_measures.MEASURES["channel_contribution_margin"][1]):
+        got = re.findall(r"channel = 'Amazon' then (-?[\d.]+)", sql)
+        assert [round(float(x) * 100, 4) for x in got] == [round(v, 1) for v in band]
+    mart = (ROOT / "cinderhaven/models/marts/mart_channel_contribution.sql").read_text(encoding="utf-8")
+    rates = re.findall(r"select ([\d.]+) \* sum\(line_total\) from \{\{ ref\('stg_small_account_orders'\)", mart)
+    assert [float(x) for x in rates] == [bundle.constant("group9_ledger", "TRADE")]

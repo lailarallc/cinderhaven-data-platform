@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import band_measures
 import external_ref
 import harness
 import seed_runs
@@ -140,6 +141,25 @@ def test_a_17a_gate_centres_on_the_registry_and_takes_its_width_from_the_seeds()
     lo, hi = on.verdicts["r"]["band"]
     assert abs(hi - lo - 2 * seed_runs.family_z(1) * 0.02 / 3 ** 0.5) < 1e-9 and abs((lo + hi) / 2 - 0.625) < 1e-9
     assert on.verdicts["r"]["passed"] and not off.verdicts["r"]["passed"]  # 0.65 - 0.62 > 0.02263
+
+
+def test_a_weak_tier_held_down_by_late_denials_across_the_seeds_fails_its_gate():
+    """The reviewer's plant (2026-12-17): late filings back in the pool pull the weak tier to 9.5% on every seed."""
+    centre = band_measures.registry_centre("dispute_recovery_rate")["weak"]
+    for mean, passes in ((centre, True), (0.095, False)):   # contract: not a registry value -- the planted pool
+        stats = {s: mean + d for s, d in enumerate((-0.01, 0.0, 0.01))}
+        r = seed_runs.run(list(stats), lambda s: None, [Gate("w", "mean", lambda s: Outcome(True, stats[s]), centre=centre)])
+        assert r.verdicts["w"]["passed"] is passes
+
+
+def test_a_gate_judged_apart_counts_the_whole_family_and_widens_no_other_gate():
+    """Scan revenue's three (the reviewer, 2026-12-18) and A4.07's blend: their width is the run's 17(a) family, the others' is without them."""
+    stats = {0: 0.60, 1: 0.62, 2: 0.64}
+    gate = lambda n, apart: Gate(n, "mean", lambda s: Outcome(True, stats[s]), centre=0.62, apart=apart)  # noqa: E731
+    r = seed_runs.run([0, 1, 2], lambda s: None, [gate("a", False), gate("b", False), gate("c", True)])
+    assert {n: r.verdicts[n]["family_k"] for n in "abc"} == {"a": 2, "b": 2, "c": 3}
+    apart = {g.name.split("[")[0] for g in seed_runs._platform_gates() if g.apart}
+    assert apart == {"a104_scan_revenue", "dispute_recovery_blended"}  # the blend joined 2026-12-18 (owner asked for it)
 
 
 def test_17a_is_family_wise_over_the_gates_a_run_tests():
@@ -425,9 +445,35 @@ def test_u9s_baseline_moves_only_the_tables_it_names():
     table identical."""
     fx = seed_runs.ROOT / "tests" / "fixtures"
     old = json.loads((fx / "world_hashes_before_u9.json").read_text())["tables"]
-    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    new = json.loads((fx / "world_hashes_u9.json").read_text())["tables"]
     assert set(new) == set(old)
     assert {t for t in old if new[t] != old[t]} == U9_MOVED
+
+
+#: The tables U13 moves on seed 0, against U9's baseline (DECISIONS 2026-12-17), every one named.
+#: Step 1, wholesale volume on the ladder: orders and all that follows them, and costing on the units they ship.
+U13_MOVED = {
+    "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",
+    "costing.fct_lot_balances", "costing.fct_lot_shipments", "costing.fct_product_costs",
+    "costing.fct_production_runs", "costing.fct_supplier_invoices", "raw.amazon_fees",
+    "raw.amazon_order_lines", "raw.amazon_orders", "raw.distributor_chargebacks",
+    "raw.distributor_deductions", "raw.distributor_disputes", "raw.distributor_order_lines",
+    "raw.distributor_orders", "raw.distributor_remittances", "raw.distributor_shipment_lines",
+    "raw.distributor_shipments", "raw.marketplace_accounts", "raw.retailer_chargebacks",
+    "raw.retailer_deductions", "raw.retailer_dispute_evidence", "raw.retailer_disputes",
+    "raw.retailer_order_lines", "raw.retailer_orders", "raw.retailer_pack_records",
+    "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances",
+    "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.sku_costs", "raw.small_account_order_lines",
+    "raw.small_account_orders", "raw.small_account_receipt_lines", "raw.small_account_remittances",
+    "raw.small_account_shipment_lines", "raw.small_account_shipments", "raw.small_accounts"}
+
+
+def test_u13s_baseline_moves_only_the_tables_it_names():
+    fx = seed_runs.ROOT / "tests" / "fixtures"
+    old = json.loads((fx / "world_hashes_u9.json").read_text())["tables"]
+    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    assert set(new) == set(old)
+    assert {t for t in old if new[t] != old[t]} == U13_MOVED
 
 
 def test_seed_all_exit_3_with_a_report_becomes_guard_tripped(monkeypatch):

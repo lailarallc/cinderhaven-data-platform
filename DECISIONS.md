@@ -1867,6 +1867,141 @@ The owner's other rulings in this commit:
   total freight is rescaled to the landed anchor.
 - **Went-dark window (A7.34, signed 2026-12-16).** 6-40 weeks dark by window end, Tier B, no source.
 
+## 2026-12-18 — Owner: U13's two rows signed, small shops' trade to U10, recovery explained before the merge
+
+- **Signed:** "signed — A11.04 and A4.34 as tabled."
+- **Small shops' trade:** "U10, in its first rebuild alongside the store-sales fix; both trade checks go on U10's red list with
+  exact text. Recorded as an owner exception on cost — U13 owns the tables; this is not a precedent." Not "no trade": A11.29 stands.
+- **Recovery, before any merge:** "recovery is 30.8% of disputed dollars in the worlds against A4.07's signed ~34%, a first-order
+  row. On the 30 saved worlds, split the 3.2 points by cause — late filings recovering nothing, the evidence mix, anything
+  else — and say whether A4.07's blended figure should be re-derived to include late filing or the generator is off. If no test
+  holds the world to A4.07's blended figure, add one. If the row has to restate, bring it to me with packet page 11; that one
+  waits for my signature."
+- **State:** recorded only. Red-list entries, the rows' signature fields and the recovery split are not done (HANDOFF).
+
+## 2026-12-18 — Signed: A4.34, A4.07, page 11; the recovery gate is red under U11 (owner)
+
+- **Signed as tabled** (spec `DECISIONS.md#a407-derived`). A4.07's centre is 32.8%, so `dispute_recovery_blended` now fails as
+  `mean 0.3080 in 0.31917..0.33683`. Same 30 worlds, same mean; only the centre moved.
+- **That gate is listed under U11, not U10** (owner): after U10's fixes it would pass about half the time until U11 replaces the
+  deduction amounts. This supersedes "red under U10" below.
+- **U10's first rebuild** takes the ship-notice failure rate to A5.19's 6% and draws proof of delivery for distributor disputes
+  (spec `#u13-to-u11`). No generator code changed here.
+- **The official re-judge passed** before the re-vendor: record `20261219T022814Z`, 570 acceptance tests at 30 of 30 seeds, 31 red as
+  listed, all gates green or red as listed. It read the gate at the old centre, `0.33117..0.34883`.
+- **Per-seed recovery limits** restated on that record by the same 1.96 sd rule: strong 0.58423-0.66577, moderate 0.24693-0.30307,
+  weak 0.09257-0.15743. They warn and never fail (17(a)).
+
+## 2026-12-18 — Owner: keep both evidence factors; A4.07's mix is derived, not typed (table since signed, entry above)
+
+- **Ruled (owner):** keep the ship-notice and pack-check factors and register them in A4.34, rates keyed to rows where one holds them,
+  otherwise marked estimates. Derive A4.07's mix and blend from A4.34's full rule set, late filings included. The distributor
+  proof-of-delivery draw is U10's first rebuild; `dispute_recovery_blended` stays red under U10. U13 merges after the signature.
+  This supersedes the entry below where it says the row stands and the factors go.
+- **Derived from rows alone:** 23.8 / 50.8 / 25.4, blend 32.8% (60 simulated queues, se 0.06). The 30 worlds under the same rules:
+  23.8 / 51.3 / 24.9, 32.0% (se 0.3). Putting the worlds' own deduction amounts in the derivation takes 1.1 points off it.
+- **Found:** the seeder fails 23.5% of ship notices (85% sent, 10% of those late) against A5.19's 6%. Routed to the same U10 rebuild
+  (session call, for review): without it the proof-of-delivery fix alone leaves 30.1%.
+- **51% and 57% cannot come out of A4.34.** Perfect documents on today's clerk give 44%. Proposed: leave both, marked typed, to U11,
+  which builds the buckets. Sizes and lapsing signatures: owner queue 20261218-2300.
+- **Do not** re-centre the gate on a world, or move an estimate in A4.34 to bring the blend nearer 34% or nearer the worlds.
+
+## 2026-12-18 — Recovery against A4.07: the row stands, the generator is off (finding; the fix's unit waits on the owner)
+
+- **Split, 30 saved worlds, 34.25% (A4.07's own arithmetic) to 30.80%:** evidence mix under the signed rules, slow filing
+  included, +2.0; late filings recovering nothing -0.9; the generator's departures from A4.34 -4.5; luck of the draw 0.0.
+  The dispute step was replayed on all 30 and matched every stored filing, tier, outcome and dollar first.
+- **The departures.** `seed_disputes.plan` also marks retailer disputes down for a missing or late ship notice and for the pack
+  check, which A4.34 does not name, and draws no proof of delivery for distributors, which A4.34 does not exempt. The
+  signature table said A4.34 registered the code unchanged. It left those two factors out.
+- **Under A4.34 as signed** the same filings give 35.3% (se 0.4), late filings counted, at a mix of 33/45/23 against A4.07's
+  30/45/25. Expected values on the saved worlds, not a rebuild. So late filing is no reason to restate A4.07.
+- **The gate** `dispute_recovery_blended` (`tests/recovery_blend.py`) fails: mean 0.3080 in 0.33117..0.34883. Committed at 922ab87 before it ran: every dispute, late ones
+  too, centre read from the vendored row, width the whole family's (k = 17, session call, for review). Scan revenue's three
+  red widths restate at k = 17; their means do not move. `tests/retest.py` now measures a gate added since the run.
+- **Waits on the owner:** which unit makes the fix (owner queue 20261218-2100). Recommended: U10's first rebuild.
+- **Do not** restate A4.07 to what a run measured, or pick among readings of the evidence rules by which lands on 34%. The
+  signed rules may still land slightly over the gate's band (about 1.3 points against 1.1); that goes to the owner.
+
+## 2026-12-18 — U13's 30-seed run, and A4.14's trade judged in exact parts (ruled by the reviewer, for owner review)
+
+- **The run.** Code 3e6c46e, record `20261218T205956Z`, two databases, 5 h 26 min (Part 1's estimate was 2.5 to 3.25 h;
+  seeds took 727 to 2,228 s, memory the likely cause, not proven). 30 of 30 built, deterministic, distinct, seed 0 = baseline.
+  Two things failed: `a104_scan_revenue` in all three years (means $48.99M / $61.20M / $66.36M against the identity's
+  $45.67M / $57.17M / $61.91M; U10's, below), and the trade-share test at seeds 16 and 28.
+- **The trade-share test was a faulty ruler, and passed by offset.** It divided trade received by 2025-12-31 by orders placed in
+  the window, within a quarter point of 14%. The card on what the world sells is 14.87% of all gross at 4.4%
+  direct-to-consumer; small accounts' unwritten trade took 0.24 off, and receipts the seeders clamp to 2026-01-02, which the test's date
+  cut dropped, another 0.4 to 0.6. The 2026-12-17 quarter-point call is superseded. The test had left the red list by that offset.
+- **Now** (`tests/trade_share.py`): every remittance pays one account's orders of one month and carries A11.29's vendored card
+  for the ORDER year, to the cent; small accounts have their own arm; A4.14 has its own, with no allowance but the stored
+  half cents. No cross-seed gate is owed: the check is exact. Two arms fail until U10: small accounts at $0 against about $267K,
+  and 14.63% against 14%. Listing them, and where small accounts' trade is written, is the owner's (queue 20261218-1640).
+- **`tests/retest.py`** reruns named tests on a finished run's cached worlds, and `seed_runs.py --judge RUN --retested OUT` judges
+  the run with them in place of the tests they replace. It refuses if a file that makes a world changed, a seed is
+  missing, a world differs, or the red list is not the one retested under.
+- **`tests/acceptance/expected_red_gates.json`** is the red list for cross-seed gates: exact mean and band at the ruled 30 seeds.
+- **Do not** judge A4.14 by the card at the world's own direct share: that holds at any share, so it cannot fail.
+
+## 2026-12-18 — Owner: store sales and the co-pack check move to U10, and open it
+
+Each is on the expected-red list under U10 with its exact failure text. U10's start brief opens with these two, in this
+order, before any other U10 work. The reason: U10 already rewrites the data both fixes touch, so it is one rebuild, not two.
+
+1. **Store sales.** Units by each product's own price and size, never-stocked products counted, pace by chain per the
+   registry. Rerun U9's velocity and no-sales checks after. If the 2026-12-16 velocity ruling has to change, show the
+   owner first.
+2. **A5.22's 30%.** Show the co-packed share on all three bases (real units, sauce-equivalent units, cost) and what each does
+   to the ledger's purchases, the hold date and the owners' note, before anything changes. The owner rules it.
+- **Do not** lower the pass mark on `a104_scan_revenue`, or pick a basis for A5.22, to turn either check green.
+
+## 2026-12-17 — U13: the company's character (session calls and reviewer rulings, for owner review)
+
+- **Growth is judged on each channel's own registered rate (ruled by the reviewer, for owner review).** Small accounts
+  shrink in 2024 (A5.38) and the own site grows 6.15% in 2025 against the ladder's 15%, so one company rate for all five
+  channels failed signed rows. A flat channel still fails.
+- **Amazon's pack fee is charged at each listed size (ruled by the reviewer, for owner review).**
+- **Landed-cost layers follow A3.01 (session call).** The standard cost is already at January 2023 prices; costing was
+  discounting 2023 a second time, and freight-in and overhead were a share of revenue. Both are now A3.01's shares of
+  standard cost, moving on the same price path. `raw.sku_costs`' landed cost is A3.01's ratio, not a random 10-25%.
+- **Disputes go through one clerk's queue (plan U13; session calls on what the rows leave open).** One capacity for both
+  wholesale channels, largest first each month. Last year's unfiled backlog is dropped after March (A4.11). Costco and
+  DPI register no window, so they have no late filing. A late filing recovers nothing.
+- **A11.32's gap is checked in two halves, no tolerance (ruled by the reviewer, for owner review).** The session proposed
+  a tolerance; it was refused, because older stock can only lower the gap and the world sat above the row in two years.
+  The world's Amazon units at A3.01's layers now give the row exactly, and the costing layer's own gap bridges to it by
+  lot lag, scale effect, freight-in and overhead allocation (`tests/amazon_gap.py`). Both halves were chosen after the
+  result was seen; neither adds an allowance.
+- **Recovery by evidence tier reads disputes filed in time (ruled by the reviewer, for owner review).** A4.07 says what
+  evidence earns; A4.10 denies a late filing whatever its evidence. A hard check recomputes lateness from dates at every
+  seed (`tests/late_filings.py`). Centres are unchanged; the width is re-measured on U13's close run (17(a)).
+- **A deduction's deadline is its account's A4.10 window**, not a random 30 to 90 days; none for Costco.
+- **Overhead follows each size's own cost (session call).** A flat amount a unit put three snack singles' landed cost
+  above UNFI's price (invariant 1). It changes Amazon's overhead allocation, which the bridge above accounts for.
+- **Scan revenue keeps its pass mark on total dollars, and its miss is a generator fault (ruled by the reviewer,
+  2026-12-18, for owner review).** `a104_scan_revenue` judges each year's dollars against group 10's `scan_identity` as
+  a cross-seed mean at 17(a)'s width. It passed on six seeds at +4.6%, +3.2% and +4.1% only because the width was wide. The
+  session asked to drop the pass mark and was refused: the total is the check that catches the fault.
+  - **The fault, from U9.** A7.03's units are 12 oz sauce units. `seed_scan_data` sells them as real units of every size
+    and charges each size's own shelf, which adds 7 to 8%. Never-stocked and went-dark pairs take units 6 to 7% down.
+    Every banner also sells at one level, where A7.03 registers it by channel; banner mix adds about 3%.
+  - **What prints** (`tests/scan_revenue.py`): units, banner mix and size mix by year, multiplying to the total, and
+    door-SKU-weeks closing exactly at every seed. No cutoff is stored for a went-dark pair, so its dark weeks are those
+    after its last row, held to the range a cutoff is drawn from. The terms carry no pass mark.
+  - **Widths.** The three are judged at the whole family's width (k = 16); every other draw at k = 13, without them.
+  - **The fix is U10's first work (owner, 2026-12-18)**, below.
+- **Amazon and the small accounts draw on seeds 970 and 990.** Both had shared a seed with an earlier stream.
+- **The co-pack check moves to U10 (owner, 2026-12-18)**, below. The reviewer's approved fix to the ledger's co-pack
+  share stopped at its own condition: the catalogue does not give A5.22's 30% of units (spec DECISIONS#u13-rows).
+- **A test was retired.** `test_the_gather_runs_the_same_with_the_channel_tables_empty` assumed the Amazon and
+  small-account tables are empty; U13 fills them.
+- **The roster is drawn once (session call).** `seed_roster.plan` holds A9.04's heads with no empty seat, A9.07's turnover
+  and opening tenure. A role with no registered tenure takes the one its own turnover implies. It writes no table; U11 reads it.
+- **The error ceiling's search is written, not run.** No seeder reads the multiplier until U11, so it refuses until then.
+- **Findings for later units.** Group 9 prices the small tier at 4.60 whatever the order size. Faire's fees land by
+  payment date, 60 days after the order, so a year's fees trail group 9's accrual. U11 takes its converted accounts out
+  of the 2025 background count.
+
 ## 2026-12-17 — U9 closes: the 30 seeds pass, trade's built-world share goes red to U10, inline numbers held to a list
 
 - **Owner rulings (2026-12-17):** A7.35 signed as written. The trade gap routes to U10 (own-site DTC volume to

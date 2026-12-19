@@ -64,80 +64,20 @@
   "unit": "U11",
   "why": "the register row's check lands with U11"
  },
- "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[amazon]": {
-  "shows": "amazon: no revenue in 2023",
-  "unit": "U13",
-  "why": "U13 writes the channel"
- },
- "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[distributor]": {
-  "shows": "closer to flat than to the ladder's",
-  "unit": "U13",
-  "why": "today's channel is flat by construction"
- },
  "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[own_site]": {
-  "shows": "closer to flat than to the ladder's",
+  "shows": "closer to flat than to its registered",
   "unit": "U10",
   "why": "today's channel is flat by construction"
  },
- "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[retailer]": {
-  "shows": "closer to flat than to the ladder's",
-  "unit": "U13",
-  "why": "today's channel is flat by construction"
- },
- "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[small_account]": {
-  "shows": "small_account: no revenue in 2023",
-  "unit": "U13",
-  "why": "U13 writes the channel"
- },
  "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": {
-  "shows": "awaiting: U13:",
+  "shows": "awaiting: U10:",
   "unit": "U11",
-  "why": "inputs owed by U13, U10 and U11; U11 lands last"
- },
- "tests/acceptance/test_generator_parity.py::test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units": {
-  "shows": "A11.32's gap: no Amazon order lines before U13",
-  "unit": "U13",
-  "why": "U13 writes the Amazon rows; the mart side (A3.29's standard) is green at U9 (owner, 2026-12-15)"
- },
- "tests/acceptance/test_generator_parity.py::test_amazons_advertising_rows_equal_the_acos_point": {
-  "shows": "not yet generated: raw.amazon_fees (U13)",
-  "unit": "U13",
-  "why": "U13 writes Amazon's fees"
- },
- "tests/acceptance/test_generator_parity.py::test_amazons_fee_a_jar_is_its_share_of_the_price": {
-  "shows": "not yet generated: raw.amazon_fees (U13)",
-  "unit": "U13",
-  "why": "U13 writes Amazon's fees"
- },
- "tests/acceptance/test_generator_parity.py::test_amazons_fee_rows_equal_group_9s_components": {
-  "shows": "not yet generated: raw.amazon_fees (U13)",
-  "unit": "U13",
-  "why": "U13 writes Amazon's fees"
- },
- "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_a_jar_equals_the_fee_a_jar": {
-  "shows": "not yet generated: raw.amazon_fees (U13)",
-  "unit": "U13",
-  "why": "U13 writes Amazon's fees"
- },
- "tests/acceptance/test_generator_parity.py::test_amazons_fulfilment_less_the_peak_equals_the_non_peak_line": {
-  "shows": "not yet generated: raw.amazon_fees (U13)",
-  "unit": "U13",
-  "why": "U13 writes Amazon's fees"
- },
- "tests/acceptance/test_generator_parity.py::test_amazons_referral_rows_equal_a11_22": {
-  "shows": "not yet generated: raw.amazon_fees (U13)",
-  "unit": "U13",
-  "why": "U13 writes Amazon's fees"
+  "why": "inputs owed by U10 and U11; U11 lands last"
  },
  "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": {
   "shows": "co-pack invoices off the co-packed lots' cost, by window year:",
-  "unit": "U13",
-  "why": "the invoices are the daily ledger's co-pack purchases and the lots the platform's own order volume, the pre-U9 generator's until U13 sets each account's on group 9's split (owner, 2026-12-10)"
- },
- "tests/acceptance/test_generator_parity.py::test_each_amazon_pack_is_charged_its_card_fee": {
-  "shows": "not yet generated: raw.amazon_fees (U13)",
-  "unit": "U13",
-  "why": "U13 writes Amazon's fees"
+  "unit": "U10",
+  "why": "moved to U10 (owner, 2026-12-18): U10 rewrites production runs and the owner rules there what A5.22's 30% is a share of; U13 set the account volumes and the check still misses"
  },
  "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": {
   "shows": "jars an order",
@@ -148,21 +88,6 @@
   "shows": "not yet generated: subscription orders (U10)",
   "unit": "U10",
   "why": "U10 writes subscription orders"
- },
- "tests/acceptance/test_generator_parity.py::test_small_account_gross_equals_the_ladder": {
-  "shows": "not yet generated: raw.small_account_orders (U13)",
-  "unit": "U13",
-  "why": "U13 writes the small accounts"
- },
- "tests/acceptance/test_generator_parity.py::test_trade_is_a4_14s_share_of_all_gross_on_the_built_world": {
-  "shows": "of all gross against A4.14's 14%; direct-to-consumer is",
-  "unit": "U10",
-  "why": "direct-to-consumer is 0.7% of all gross against A8.01's 10%: own-site volume is U10's, Amazon U13's; U10 is the later"
- },
- "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder": {
-  "shows": "off A1.01's ladder through A5.38's shares, by account and year:",
-  "unit": "U13",
-  "why": "order volume is the pre-U9 generator's until U13 sets each account's on group 9's split"
  },
  "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": {
   "shows": "raw.shopify_subscriptions is not yet generated",
@@ -218,5 +143,15 @@
   "shows": "no truth-side store yet",
   "unit": "U11",
   "why": "red until a truth-side seed gate has run on this machine"
+ },
+ "tests/acceptance/test_trade_on_the_card.py::test_small_accounts_carry_a11_29s_card": {
+  "unit": "U10",
+  "shows": "small accounts' rate-card trade is $0.00 against A11.29's card on their orders, $",
+  "why": "the tier's remittances carry no trade, though A11.29 names small accounts among those at the residual rate; U10 writes it"
+ },
+ "tests/acceptance/test_trade_on_the_card.py::test_recorded_trade_is_a4_14s_share_of_all_gross": {
+  "unit": "U10",
+  "shows": "of all gross against A4.14's 14.00%; direct-to-consumer is",
+  "why": "direct-to-consumer is about 4.4% of all gross until U10 writes own-site orders to A8.01's 10%, and small accounts' trade is unwritten"
  }
 }

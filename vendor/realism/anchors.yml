@@ -2633,12 +2633,14 @@
   unit: pct-mix
   denominator: won / disputes filed, by count; and recovered $ / disputed $, dollar basis - stated separately
   value: 'Outcome weights by tier from code (won/partial/lost/pending): strong 45/35/10/10, moderate 15/25/40/20,
-    weak 5/15/55/25. CURRENT evidence mix strong 30 / moderate 45 / weak 25 -> won 21.5%, partial 25.5% (partials
-    recover ~50%) -> ~34% DOLLAR recovery on disputed $, BLENDED ACROSS BUCKETS: recovery per filed dollar, not a
-    win rate. Bucket-1 disputes (strong 70/25/5) -> won 36%, partial 31% -> 0.5125 (~51%) dollar recovery: THE WIN
-    RATE ON WHAT IS FILED, at or above industry. The character''s defect is FILING CAPACITY (A9.06), not losing
+    weak 5/15/55/25. CURRENT evidence mix, DERIVED from A4.34''s rules over the clerk''s filings, every dispute
+    counted, late ones included (DECISIONS#a407-derived): strong 24 / moderate 51 / weak 25 -> won 19%, partial 24% (partials
+    recover ~50%, a late filing nothing) -> ~32.8% DOLLAR recovery on disputed $, BLENDED ACROSS BUCKETS: recovery per
+    filed dollar, not a win rate. THE NEXT TWO MIXES ARE TYPED, NOT DERIVED FROM A4.34, which has no rule for a
+    deduction that was the retailer''s error; U11 settles them. Bucket-1 disputes (typed, U11 settles it: strong
+    70/25/5) -> won 36%, partial 31% -> 0.5125 (~51%) dollar recovery: THE WIN RATE ON WHAT IS FILED, at or above industry. The character''s defect is FILING CAPACITY (A9.06), not losing
     disputes (owner, 2026-09-24). The vendor''s ''blended ~40%'' is not on its cited page (audit 2026-09-24); the
-    blend reaches it only at ~85% strong evidence. ACHIEVABLE endpoint (registered 2026-09-05): with the evidence
+    blend reaches it only at ~85% strong evidence. ACHIEVABLE endpoint (registered 2026-09-05; typed, U11 settles it): with the evidence
     the controls produce (signed POD + ASN + BOL from receiving_audit and edi_reconciliation), bucket-1 dispute
     tier mix strong 85 / moderate 12 / weak 3 at the same code weights -> won 0.402, partial 0.332 -> 0.568 dollar
     recovery on disputed bucket-1 dollars (current 0.5125). The code''s strong tier caps at 0.625 per disputed dollar,
@@ -2646,23 +2648,25 @@
     not by the vendor claim.'
   history: '(figure) ~40% of disputed deductions won (inymbus). NOT ON THE CITED PAGE (audit 2026-09-24) - the page''s
     only forty-percent figure is the share of companies whose invalid-claim rate reaches ten percent or more; no win
-    rate is stated. Moved from `figure` 2026-11-06 (owner, DECISIONS#u14).'
+    rate is stated. Moved from `figure` 2026-11-06 (owner, DECISIONS#u14). The current mix was typed at 30 / 45 / 25 until 2026-12-18,
+    for won 21.5%, partial 25.5% and a ~34% blend, late filings left out (owner, DECISIONS#a407-derived).'
   source_url: https://blog.inymbus.com/cpg-trade-claims-and-deductions-explained
   source_date: '2025-01-01'
   figure: No recovery or win-rate figure is on the cited page; the row's rates derive from EVIDENCE_OUTCOME_WEIGHTS.
-  measured: Vendor blended figure recorded as the INDUSTRY benchmark, not as Cinderhaven's rate. Tier mixes are
-    practitioner.
+  measured: Vendor blended figure recorded as the INDUSTRY benchmark, not as Cinderhaven's rate. The current
+    mix is derived from A4.34; the bucket-1 and achievable mixes are typed.
   depends_on:
   - A4.02
+  - A4.34
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: vendor
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-11-12'
-  signed_figures: 41:3a477a764a08
-  signed_value: '2026-11-12|45|35|10|10|15|25|40|20|5|15|55|25|30|45|25|21.5|25.5|50|34|1|70|25|5|36|31|0.5125|51|40|85|1|85|12|3|0.402|0.332|0.568|1|0.5125|0.625|0.60|0.80'
-  signed_rest: 0:e3b0c44298fc
+  owner_signed: '2026-12-18'
+  signed_figures: 42:45c6f2673b8f
+  signed_value: '2026-12-18|45|35|10|10|15|25|40|20|5|15|55|25|24|51|25|19|24|50|32.8|1|70|25|5|36|31|0.5125|51|40|85|1|85|12|3|0.402|0.332|0.568|1|0.5125|0.625|0.60|0.80'
+  signed_rest: 1:6b86b273ff34
   sourcing_note: docs/anchors/sourcing/group-4-trade-deductions.md#disputes-a406--a412
 - anchor_id: A4.08
   tier: D
@@ -3462,6 +3466,49 @@
   signed_figures: 16:5d6954cd9eee
   signed_value: '2026-10-19|2|1|3|15|12.5|2.5|20|2|20|0.40|5|10|2'
   signed_rest: 3:0ef133e92db1
+- anchor_id: A4.34
+  tier: B
+  drives:
+  - A4.10
+  - A4.07
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: pct
+  denominator: disputes by days from deduction to evidence ready; products by data strength; shipments by POD state,
+    mode and ship notice; packs by check; disputes by filing method
+  value: 'DISPUTE FILING DELAY AND EVIDENCE FACTORS (DECISIONS#u13-start, DECISIONS#a407-derived; Tier B, unsourced).
+    FILING DELAY: days from the deduction to its evidence being ready to file, 78 / 16 / 6% within 30 days, in 31
+    to 60 and in 61 to 90, uniform inside each 30-day bucket and the same in both channels; the wait for the clerk''s
+    capacity (A9.06, A4.11) comes on top, and A4.10''s late share derives from the two. Costco and DPI register no
+    dispute window, so neither has a late filing. EVIDENCE TIER is the weakest of its factors: all five on a
+    retailer dispute, the first three on a distributor dispute. (1) TIMELINESS: strong filed within 30 days, moderate
+    within 60, weak after. (2) PRODUCT DATA: strong at a quality score of 75 or more, weak under 50; ESTIMATE, 64 /
+    34 / 2% of products strong / moderate / weak, unrounded 63.7 / 34.6 / 1.7%, from the generator''s own scoring.
+    (3) PROOF OF DELIVERY, clean / partial / missing, both channels: parcel 92 / 5 / 3%, LTL 80 / 12 / 8%; ESTIMATE,
+    40% of shipments go by LTL, so 5.0% are missing, A6.04''s lost share. (4) SHIP NOTICE: strong on time, moderate
+    late, weak never sent; A5.19''s 6% of shipments fail, and the split is an ESTIMATE, 2% late and 4% never sent.
+    (5) PACK CHECK: strong scanned or weighed, moderate counted by hand. Packs counted by hand are an ESTIMATE, 1 in 3,
+    with no source, and it carries weight: the blended recovery is 33.6% at one pack in four and 31.3% at one in
+    two. FILED BY PHONE: 8%, the rest by the account''s own method.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A5.19
+  - A6.04
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#a407-derived
+  sourcing_note: docs/anchors/sourcing/group-4-trade-deductions.md#disputes-a406--a412
+  owner_signed: '2026-12-18'
+  signed_figures: 40:32c9b10f2612
+  signed_value: '2026-12-18|78|16|6|30|31|60|61|90|30|1|30|60|2|75|50|64|34|2|63.7|34.6|1.7|3|92|5|3|80|12|8|40|5.0|4|6|2|4|5|1|3|33.6|31.3|8'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A5.01
   tier: D
   drives:
@@ -5520,7 +5567,7 @@
   value: 'Evidence tiers on short-pay disputes: strong = signed POD + ASN + BOL agree; moderate = unsigned POD or
     ASN only; weak = no POD (carrier lost it, A6.04 5%) or documents disagree. Outcome weights per tier from A4.07
     (code). PARTIAL_RECOVERY_RANGE = 40-60% of the disputed amount. Tier mix on Cinderhaven''s disputes: strong
-    30 / moderate 45 / weak 25 (A4.07).'
+    24 / moderate 51 / weak 25 (A4.07).'
   source_url: null
   source_date: null
   figure: null
@@ -8740,7 +8787,7 @@
   value: 'The hire-me-vs-hire-someone tool''s three terms: (1) counterfactual hire = a deductions analyst, $75,000
     base / A9.05''s ECEC wage share 0.703 = $106,686 loaded, 1485 productive hours; (2) engagement price $9,500/month
     for a 6-month engagement (A PLACEHOLDER, not owner-priced and not signed, and cited
-    by nothing until the owner prices it - U14 batch 8, DECISIONS#u14; DECISIONS#u17-start); (3) recovery per dispute-hour = mean deduction $350.3 (A10.17) x dollar recovery on disputed $ / 1.5 h (A4.12): at A4.07''s blended 0.34 = $79/h; on bucket-1 disputes at 0.5125 = $120/h; achievable (A4.07 0.568, strong evidence) $133/h. An analyst at $72/h loaded recovering $120/h on bucket-1 work is a 1.7x return before the prevention counterfactual (A6.15) is counted.'
+    by nothing until the owner prices it - U14 batch 8, DECISIONS#u14; DECISIONS#u17-start); (3) recovery per dispute-hour = mean deduction $350.3 (A10.17) x dollar recovery on disputed $ / 1.5 h (A4.12): at A4.07''s blended 0.328 = $77/h; on bucket-1 disputes at 0.5125 = $120/h; achievable (A4.07 0.568, strong evidence) $133/h. An analyst at $72/h loaded recovering $120/h on bucket-1 work is a 1.7x return before the prevention counterfactual (A6.15) is counted.'
   history: At the $600 mean deduction A9.19 first registered (attributed to A4.05), A9.08's recovery per dispute-hour
     was $136 at A4.07's blended 0.34, $205 on bucket-1 disputes and $227 achievable, and an analyst recovering $205/h
     on bucket-1 work was a 2.9x return. Before U4's restatement of 2026-10-01 (DECISIONS#u4-cascade), the row named
@@ -10972,8 +11019,10 @@
     no row registers direct small-account payment terms. DSO is 41.90 / 42.19 / 41.49. THE COUNTS NOW RECONCILE (owner, 2026-09-15, item 7): A5.38 gives the tier $585K, $548K and $631K, and the order count is the tier''s dollars over a FAIRE-TYPICAL ORDER OF ABOUT $450 - 1,300, 1,219 and 1,402 orders a year, and A5.38''s dollars over that count give an order which is $450 / $450 / $450, by construction. A5.02''s own one-pallet acceptance floor is about $5,100; a $450 drop is not a pallet, so the acceptance test does not reach this tier. A2.15''s Faire first-order minimum
     sits below $450, as it should. A9.01''s 0.2% of gross is BRAND-WIDE bad debt of $65.0K, $81.2K and $93.4K; set
     against the tier''s dollars it would be 11.1%, 14.8% and 14.8%, and how much of it the tier carries is not registered
-    - under Faire''s guarantee a Faire order carries none, outside its exceptions. OWED, AND ON THE CRITICAL PATH:
-    account count, order frequency, dormancy, opening rate, the transaction-count share, direct-account bad debt and the direct half''s payment terms; 07:196 requires the account count, the converted_from_dtc share and a pre-registered dormancy rate among them. THE CONVERTED_FROM_DTC ACCOUNTS ARE DISASTER 2''S AND NO OTHERS (owner, 2026-10-19, DECISIONS#u18-rulings Q7): 3 accounts, 0 / 0 / 3 by window year - the Vermont shop and the two further shops of 07''s scripted event, written by U11 as R7 scripted events (03:111). No background conversion rate is registered: one would be an asserted row with no source. The share is these 3 over the account count once that count is pinned. THE SPLIT OF THE TIER''S DOLLARS IS
+    - under Faire''s guarantee a Faire order carries none, outside its exceptions. ORDER FREQUENCY, AN ESTIMATE (owner, 2026-12-17, signed 2026-12-18, DECISIONS#u13-start; Tier B, unsourced): an account places 4
+    orders a year, band 3-5, so the account count is the year''s orders over 4: 325, 305 and 350 accounts. DORMANCY,
+    AN ESTIMATE (same ruling): 25% of a year''s accounts place no order the next, band 20-30%. OWED, AND ON THE
+    CRITICAL PATH: opening rate, the transaction-count share, direct-account bad debt and the direct half''s payment terms; 07:196 requires the account count, the converted_from_dtc share and a pre-registered dormancy rate among them, and the count and the dormancy rate are now registered. THE CONVERTED_FROM_DTC ACCOUNTS ARE DISASTER 2''S AND NO OTHERS (owner, 2026-10-19, DECISIONS#u18-rulings Q7): 3 accounts, 0 / 0 / 3 by window year - the Vermont shop and the two further shops of 07''s scripted event, written by U11 as R7 scripted events (03:111). No background conversion rate is registered: one would be an asserted row with no source. The share is these 3 over the account count once that count is pinned. THE SPLIT OF THE TIER''S DOLLARS IS
     SIGNED (owner, 2026-09-15, item 7): 40% through the FAIRE MARKETPLACE, 10% FAIRE DIRECT, 50% DIRECT - what this
     row owed and now has. A9.02 READS FAIRE''S FEES ON IT: the marketplace 40% pays A3.20''s 15% commission; FAIRE
     DIRECT''S 10% PAYS PROCESSING BUT NO COMMISSION, its 0% being in the Brand Terms and the processing that reaches
@@ -11003,7 +11052,10 @@
   independence: company-published
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-18'
+  signed_figures: 68:d35be13f7f70
+  signed_value: '2026-12-18|60|30|3|60|60|7|60|41.90|42.19|41.49|7|585|548|631|450|1,300|1,219|1,402|450|450|450|5,100|450|450|0.2|65.0|81.2|93.4|11.1|14.8|14.8|4|3|5|4|325|305|350|25|20|30|2|3|0|0|3|07|3|7|40|10|50|40|15|10|0|50|25|10|37.9|38.3|44.0'
+  signed_rest: 6:72052eef26dd
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1104--small-accounts-and-faire
 - anchor_id: A11.05
   tier: B

@@ -17,7 +17,7 @@ import json
 import statistics
 from pathlib import Path
 
-#: U9's 30-seed run's value at every seed that built, for each band centred on the registry (spec ruling 17(a)).
+#: U13's 30-seed run's value at every seed that built, for each band centred on the registry (spec ruling 17(a)).
 SEED_VALUES = json.loads((Path(__file__).parent / "fixtures" / "band_values_30seeds.json").read_text(encoding="utf-8"))
 
 #: Wide sanity bounds with no registered centre: typed, and disclosed (17(a)). Supplier fees against goods is
@@ -66,17 +66,21 @@ MEASURES: dict[str, tuple[str, str]] = {
             select disp.evidence_quality, disp.recovered_amount, ded.deduction_amount
             from public_staging.stg_retailer_disputes disp
             join public_staging.stg_retailer_deductions ded on ded.deduction_id = disp.deduction_id
+            where not disp.filed_late
             union all
             select disp.evidence_quality, disp.recovered_amount, ded.deduction_amount
             from public_staging.stg_distributor_disputes disp
-            join public_staging.stg_distributor_deductions ded on ded.deduction_id = disp.deduction_id)
+            join public_staging.stg_distributor_deductions ded on ded.deduction_id = disp.deduction_id
+            where not disp.filed_late)
         select b.tier, b.rate, c.lo, c.hi
         from (select evidence_quality as tier,
                      sum(coalesce(recovered_amount, 0)) / nullif(sum(deduction_amount), 0) as rate
               from disputed group by evidence_quality) b
         join band c on c.tier = b.tier"""),
     "channel_contribution_margin": ("cinderhaven/tests/assert_channel_contribution_margin_in_band.sql", """
-        select channel, contribution_margin / gross_revenue, 0.05, 0.85
+        select channel, contribution_margin / gross_revenue,
+               case when channel = 'Amazon' then -0.009 else 0.05 end,
+               case when channel = 'Amazon' then 0.098 else 0.85 end
         from public_marts.mart_channel_contribution where gross_revenue > 0"""),
     "fill_rate": ("cinderhaven/tests/assert_fill_rate_in_band.sql", """
         with f as (
@@ -150,7 +154,7 @@ def spread(entries: list[dict]) -> dict[str, dict[str, dict]]:
                 s = out.setdefault(name, {}).setdefault(key, {"min": None, "max": None, "band": [lo, hi],
                                                              "seeds": 0, "out_of_band_seeds": []})
                 s["seeds"] += 1
-                if v is None or not lo <= v <= hi:
+                if v is None or lo is not None and not lo <= v <= hi:   # no band: a finding, reported only
                     s["out_of_band_seeds"].append(e["seed"])
                 if v is not None:
                     s["min"] = v if s["min"] is None else min(s["min"], v)

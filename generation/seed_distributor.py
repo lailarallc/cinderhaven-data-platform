@@ -24,9 +24,10 @@ import psycopg2.extras
 from collections import defaultdict
 from datetime import date, timedelta
 
+from seed_ladder import account_orders, account_targets
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
-    DISPUTE_OUTCOMES, SEASONALITY,
+    DISPUTE_OUTCOMES,
     WINDOW_START, WINDOW_END, init_rng, wholesale_price,
     compute_defect_profile, DEFECT_SEED,
     FULFILLMENT_SEED, DISTRIBUTOR_FILL_TARGET, Q4_FILL_DIP,
@@ -37,10 +38,7 @@ from seed_config import (
     DIST_SHORT_SHIP_DED_ASSESS, DIST_SHORT_SHIP_DED_RATE,
     DIST_SHORT_SHIP_DED_CLAMP, DIST_LATE_DED_ASSESS, DIST_LATE_DED_RATE,
     DIST_LATE_DED_CLAMP,
-    EVIDENCE_SEED, EVIDENCE_DQ_WEAK_MAX, EVIDENCE_OUTCOME_WEIGHTS,
-    PARTIAL_RECOVERY_RANGE, DIST_FILING_DELAY_P,
-    DIST_DISPUTE_PROPENSITY, LABOR_HOURS_BY_TIER, DISPUTE_CLOSE_DAYS,
-    trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
+                trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
 )
 
 
@@ -59,12 +57,6 @@ def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
         cur.copy_expert(sql, buf)
 
 
-DISTRIBUTOR_VOLUME_WEIGHT = {
-    "DIST-UNFI": 1.2,
-    "DIST-KEHE": 1.0,
-    "DIST-DPI": 0.7,
-}
-
 # distributor_id -> seed_config key (fill targets)
 DISTRIBUTOR_KEY = {
     "DIST-UNFI": "unfi",
@@ -73,55 +65,29 @@ DISTRIBUTOR_KEY = {
 }
 
 def generate_orders_and_lines(rng):
-    orders = []
-    lines = []
-    order_num = 0
+    """Distributor orders and their lines, each account's dollars by year on A1.01's ladder through A5.38's shares."""
+    drafts = []
 
-    current = WINDOW_START
-    while current <= WINDOW_END:
-        month_mult = SEASONALITY.get(current.month, 1.0)
-        for dist in DISTRIBUTORS:
-            weight = DISTRIBUTOR_VOLUME_WEIGHT.get(dist["distributor_id"], 1.0)
-            orders_this_week = int(rng.gauss(20, 5) * month_mult * weight)
-            orders_this_week = max(4, orders_this_week)
+    draw_lines = lambda: [  # noqa: E731
+        (p["sku"], rng.choices([48, 72, 144, 240, 360], weights=[15, 30, 30, 15, 10])[0])
+        for p in rng.sample(ALL_SKUS, rng.choices([2, 3, 5, 8, 10], weights=[10, 25, 35, 20, 10])[0])]
 
-            for _ in range(orders_this_week):
-                order_num += 1
-                order_id = f"DO-{order_num:06d}"
-                po_number = f"DPO-{dist['distributor_id'][-4:]}-{order_num:06d}"
-                po_date = current + timedelta(days=rng.randint(0, 6))
-                if po_date > WINDOW_END:
-                    continue
+    for dist in DISTRIBUTORS:
+        did = dist["distributor_id"]
+        for po_date, order_lines in account_orders(rng, did, lambda: rng.gauss(20, 5), draw_lines,
+                                                   lambda sku, day: wholesale_price(did, sku, day)):
+            drafts.append((po_date, did, order_lines))
 
-                n_lines = rng.choices([2, 3, 5, 8, 10], weights=[10, 25, 35, 20, 10])[0]
-                chosen_skus = rng.sample(ALL_SKUS, min(n_lines, len(ALL_SKUS)))
-
-                total_units = 0
-                total_value = 0.0
-                order_lines = []
-
-                for sku_info in chosen_skus:
-                    units = rng.choices(
-                        [48, 72, 144, 240, 360],
-                        weights=[15, 30, 30, 15, 10]
-                    )[0]
-                    unit_price = wholesale_price(dist["distributor_id"], sku_info["sku"], po_date)   # A3.04/A3.05
-                    line_total = round(units * unit_price, 2)
-
-                    total_units += units
-                    total_value += line_total
-                    order_lines.append((
-                        order_id, sku_info["sku"], units, unit_price, line_total,
-                    ))
-
-                orders.append((
-                    order_id, dist["distributor_id"], po_number, str(po_date),
-                    total_units, round(total_value, 2),
-                ))
-                lines.extend(order_lines)
-
-        current += timedelta(weeks=1)
-
+    orders, lines = [], []
+    for num, (po_date, did, order_lines) in enumerate(sorted(drafts, key=lambda d: d[0]), 1):
+        order_id = f"DO-{num:06d}"
+        rows = []
+        for sku, units in order_lines:
+            unit_price = wholesale_price(did, sku, po_date)   # A3.04/A3.05
+            rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
+        orders.append((order_id, did, f"DPO-{did[-4:]}-{num:06d}", str(po_date),
+                       sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
+        lines.extend(rows)
     return orders, lines
 
 
@@ -389,116 +355,6 @@ def generate_disputes(rng, deductions):
     return disputes
 
 
-# ── Group D: §2.5 evidence tiers + §2.4 tier-conditioned outcomes ──
-
-TIER_BY_RANK = ("strong", "moderate", "weak")
-TIER_RANK = {t: i for i, t in enumerate(TIER_BY_RANK)}
-
-
-def _weakest(*tiers: str) -> str:
-    """§2.5 composite rule: the tier is the minimum across all factors."""
-    return TIER_BY_RANK[max(TIER_RANK[t] for t in tiers)]
-
-
-def _dq_tier(score: int) -> str:
-    """§2.5 data-quality factor on the 40-95 defect-profile score."""
-    if score >= EVIDENCE_DQ_STRONG_MIN:
-        return "strong"
-    if score < EVIDENCE_DQ_WEAK_MAX:
-        return "weak"
-    return "moderate"
-
-
-def _filing_delay(u: float, p: tuple) -> int:
-    """One uniform draw -> filing delay in days across the (≤30, 31-60,
-    61-90) buckets — same mapping as the retailer pipeline."""
-    a, b, c = p
-    if u < a:
-        return 1 + int(u / a * 30)
-    if u < a + b:
-        return 31 + int((u - a) / b * 30)
-    return 61 + int((u - a - b) / c * 30)
-
-
-def assemble_evidence(asm_rng, deductions, ship_by_order, ev_sku_by_order,
-                      defect):
-    """§2.5 factor states per written deduction — the §1.6 reduced set.
-
-    Distributors carry no ASN fields and no pack records, so the
-    weakest-link composite runs over three factors: POD (pure data —
-    a delivery confirmation exists inside the window, no retrieval
-    randomness on this simpler channel), product data quality (defect-
-    profile score of the order's largest-line_total SKU, ties
-    sku-ascending), and filing timeliness (drawn delay; distributor
-    deductions carry no dispute_deadline column, so the delay is
-    uncapped). Exactly one asm_rng = Random(EVIDENCE_SEED+10) draw per
-    deduction, in write order.
-    """
-    states = []
-    for d in deductions:
-        u_fil = asm_rng.random()
-        pod = "strong" if ship_by_order[d[2]][3] is not None else "weak"
-        dq = _dq_tier(defect[ev_sku_by_order[d[2]]]["quality_score"])
-        delay = _filing_delay(u_fil, DIST_FILING_DELAY_P)
-        fil = ("strong" if delay <= 30
-               else "moderate" if delay <= 60 else "weak")
-        states.append({"tier": _weakest(pod, dq, fil), "pod": pod,
-                       "dq": dq, "fil": fil, "delay": delay})
-    return states
-
-
-def generate_causal_disputes(sel_rng, out_rng, deductions, evidence_states):
-    """Disputes with §2.5-derived evidence tiers and §2.4 tier-
-    conditioned outcomes (Group D) — the distributor parallel. Every
-    written deduction is a candidate; selection rides sel_rng =
-    Random(EVIDENCE_SEED+12) at one draw per deduction; outcome,
-    partial-fraction, closure, and labor draws ride out_rng =
-    Random(EVIDENCE_SEED+11) for written disputes only. The tier is
-    persisted in the new evidence_quality column so tier-conditioned
-    recovery is queryable in the warehouse, matching the retailer
-    table."""
-    disputes = []
-    disp_num = 0
-    for d, ev in zip(deductions, evidence_states):
-        if sel_rng.random() >= DIST_DISPUTE_PROPENSITY[ev["tier"]]:
-            continue
-        ded_date = date.fromisoformat(d[6])
-        filed = ded_date + timedelta(days=ev["delay"])
-        if filed > WINDOW_END:
-            continue
-        disp_num += 1
-        tier = ev["tier"]
-
-        w = EVIDENCE_OUTCOME_WEIGHTS[tier]
-        outcome = out_rng.choices(list(w.keys()), weights=list(w.values()))[0]
-        amount = float(d[5])
-        if outcome == "won":
-            recovered = amount
-        elif outcome == "partial":
-            lo, hi = PARTIAL_RECOVERY_RANGE[tier]
-            recovered = round(amount * out_rng.uniform(lo, hi), 2)
-        elif outcome == "pending":
-            recovered = None
-        else:
-            recovered = 0.0
-
-        closed = None
-        if outcome != "pending":
-            lo_c, hi_c = DISPUTE_CLOSE_DAYS["distributor"]
-            closed = filed + timedelta(days=out_rng.randint(lo_c, hi_c))
-            if closed > WINDOW_END:
-                closed = None
-
-        lo_l, hi_l = LABOR_HOURS_BY_TIER[tier]
-        labor = round(out_rng.uniform(lo_l, hi_l), 2)
-
-        disputes.append((
-            f"DDISP-{disp_num:05d}", d[0], str(filed), tier, outcome,
-            recovered, str(closed) if closed else None, labor,
-        ))
-    return disputes
-
-
 def _month_floor(d: date) -> str:
     """First-of-month string, the chargeback table's month grain."""
     return str(date(d.year, d.month, 1))
@@ -670,6 +526,8 @@ def generate_chargebacks(rng):
     while current <= WINDOW_END:
         month_date = date(current.year, current.month, 1)
         for dist in DISTRIBUTORS:
+            if current.year not in account_targets(dist["distributor_id"]):
+                continue   # not on the roster this year (A1.10)
             n_cbs = rng.randint(0, 3)
             for _ in range(n_cbs):
                 # Dummy call: preserve main rng stream exactly
@@ -794,37 +652,6 @@ def main():
     legacy_disputes = generate_disputes(rng, legacy_deductions)
     print(f"  legacy dispute stream preserved "
           f"({len(legacy_disputes)} candidate rows, replaced by Group D)")
-
-    asm_rng_ev = init_rng(EVIDENCE_SEED + 10)   # filing delay
-    out_rng_ev = init_rng(EVIDENCE_SEED + 11)   # outcomes/closure/labor
-    sel_rng_ev = init_rng(EVIDENCE_SEED + 12)   # tier-conditioned selection
-
-    ship_by_order = {s[1]: s for s in shipments}
-    lines_by_order_full = defaultdict(list)
-    for line in lines:
-        lines_by_order_full[line[0]].append(line)
-    ev_sku_by_order = {
-        oid: sorted(ls, key=lambda l: (-l[4], l[1]))[0][1]
-        for oid, ls in lines_by_order_full.items()
-    }
-
-    print("Generating causal evidence + disputes (Group D)...")
-    evidence_states = assemble_evidence(
-        asm_rng_ev, deductions, ship_by_order, ev_sku_by_order, defect)
-    disputes = generate_causal_disputes(
-        sel_rng_ev, out_rng_ev, deductions, evidence_states)
-    copy_rows(cur, "raw.distributor_disputes",
-              ["dispute_id", "deduction_id", "filed_date",
-               "evidence_quality", "outcome", "recovered_amount",
-               "closed_date", "labor_hours"],
-              disputes)
-    tier_counts = {t: 0 for t in TIER_BY_RANK}
-    for disp in disputes:
-        tier_counts[disp[3]] += 1
-    print(f"  distributor_disputes: {len(disputes)} rows "
-          f"({len(deductions)} deduction candidates; tiers "
-          f"{tier_counts['strong']}/{tier_counts['moderate']}/"
-          f"{tier_counts['weak']} S/M/W)")
 
     print("Generating chargebacks...")
     legacy_cb = generate_chargebacks(rng)

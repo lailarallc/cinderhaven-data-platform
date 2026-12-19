@@ -1,0 +1,111 @@
+"""The small-account writer (plan U13): the tier's dollars, orders, accounts and fees by year, and its own order shape."""
+from __future__ import annotations
+
+import sys
+from collections import Counter, defaultdict
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
+import realism_bundle  # noqa: E402
+import seed_small_accounts as ss  # noqa: E402
+from seed_ladder import account_dollars  # noqa: E402
+
+G9 = "group9_ledger"
+
+
+@pytest.fixture(scope="module")
+def bundle():
+    return realism_bundle.load()
+
+
+@pytest.fixture(scope="module")
+def rows(bundle):
+    got = ss.plan(bundle)
+    return {t: [dict(zip(ss.COLUMNS[t], r, strict=True)) for r in rs] for t, rs in got.items()}
+
+
+def _cents(x) -> int:
+    return round(float(x) * 100)
+
+
+def _year(row) -> int:
+    return int(row["po_date"][:4])
+
+
+def test_each_years_dollars_by_channel_are_the_tiers_share_split_as_a11_04_splits_it(bundle, rows):
+    got = Counter()
+    for o in rows["raw.small_account_orders"]:
+        got[_year(o), o["ordering_channel"]] += _cents(o["total_value"])
+    split = bundle.constant(G9, "FAIRE_SPLIT")
+    for t in range(len(bundle.constant(G9, "GROSS"))):
+        y, total = ss.WINDOW_START.year + t, _cents(account_dollars("small", t, bundle))
+        assert sum(v for (yy, _), v in got.items() if yy == y) == total
+        assert all(abs(got[y, ch] - total * split[key]) <= 1 for key, ch in ss.CHANNELS)
+
+
+def test_the_order_count_and_the_orders_an_account_places_are_the_registered_ones(bundle, rows):
+    by = defaultdict(Counter)
+    for o in rows["raw.small_account_orders"]:
+        by[_year(o)][o["small_account_id"]] += 1
+    lo, hi = ss.ORDERS_A_YEAR_BAND
+    for t, y in enumerate(sorted(by)):
+        assert sum(by[y].values()) == round(bundle.constant(G9, "small_orders")(t))
+        assert lo <= min(by[y].values()) and max(by[y].values()) <= hi
+        assert abs(sum(by[y].values()) / len(by[y]) - ss.ORDERS_A_YEAR) < 0.1
+    for y in sorted(by)[1:]:
+        gone = set(by[y - 1]) - set(by[y])
+        assert abs(len(gone) / len(by[y - 1]) - ss.DORMANT_SHARE) < 0.01
+
+
+def test_lines_sum_to_their_order_at_their_tiers_price(rows):
+    lines = defaultdict(list)
+    for ln in rows["raw.small_account_order_lines"]:
+        lines[ln["order_id"]].append(ln)
+    for o in rows["raw.small_account_orders"]:
+        mine = lines[o["order_id"]]
+        assert sum(_cents(x["line_total"]) for x in mine) == _cents(o["total_value"])
+        assert sum(x["units_current"] for x in mine) == o["total_units"]
+        assert all(x["units_current"] == x["units_originally_requested"] and x["revision_count"] == 0
+                   and not x["is_cancelled"] and x["units_acknowledged"] is None for x in mine)
+
+
+def test_nothing_ships_more_than_ordered_or_is_received_more_than_shipped(rows):
+    ordered = {(x["order_id"], x["sku"]): x["units_current"] for x in rows["raw.small_account_order_lines"]}
+    order_of = {s["shipment_id"]: s["order_id"] for s in rows["raw.small_account_shipments"]}
+    sent = {(x["shipment_id"], x["sku"]): x for x in rows["raw.small_account_shipment_lines"]}
+    for (sid, sku), x in sent.items():
+        assert 0 <= x["units_shipped"] <= ordered[order_of[sid], sku]
+        assert (x["shortfall_reason"] is None) == (x["units_shipped"] == ordered[order_of[sid], sku])
+    for r in rows["raw.small_account_receipt_lines"]:
+        assert 0 <= r["units_received"] <= sent[r["shipment_id"], r["sku"]]["units_shipped"]
+    assert all(s["units_shipped"] for s in rows["raw.small_account_shipments"])
+
+
+def test_payments_come_at_the_tiers_days_and_only_faire_takes_fees(bundle, rows):
+    ship = {s["order_id"]: date.fromisoformat(s["ship_date"]) for s in rows["raw.small_account_shipments"]}
+    terms = date(ss.WINDOW_START.year, 1, 1).toordinal() + bundle.constant(G9, "FAIRE_TERMS_FROM")
+    for r in rows["raw.small_account_remittances"]:
+        shipped = ship["SAO" + r["remittance_id"][3:]]
+        early = r["ordering_channel"] != "direct" and shipped.toordinal() < terms
+        days = bundle.constant(G9, "FAIRE_DAYS_BEFORE") if early else bundle.constant(G9, "DAYS_TO_PAY")["small"]
+        assert (date.fromisoformat(r["received_date"]) - shipped).days == days
+        assert r["ordering_channel"] != "direct" or r["fees_amount"] == 0
+        assert r["ordering_channel"] != "faire_marketplace" or r["fees_amount"] > 0
+        assert _cents(r["gross_amount"]) - _cents(r["fees_amount"]) == _cents(r["net_amount"])
+
+
+def test_every_account_is_a_distinct_shop_that_ordered_on_the_channel_it_opened_on(rows):
+    names = [a["name"] for a in rows["raw.small_accounts"]]
+    assert len(set(names)) == len(names)
+    channels = defaultdict(set)
+    for o in rows["raw.small_account_orders"]:
+        channels[o["small_account_id"]].add(o["ordering_channel"])
+    assert set(channels) == {a["small_account_id"] for a in rows["raw.small_accounts"]}
+    assert all(len(c) == 1 for c in channels.values())
+
+
+def test_the_same_seed_writes_the_same_rows(bundle):
+    assert ss.plan(bundle) == ss.plan(bundle)

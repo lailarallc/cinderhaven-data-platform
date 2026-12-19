@@ -29,6 +29,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generation"))
+import amazon_gap  # noqa: E402
 import realism_bundle  # noqa: E402
 import seed_config  # noqa: E402
 import seed_costing  # noqa: E402
@@ -92,7 +93,7 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 0, "U10": 67, "U13": 5}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
+OWED_CEILING = {"U7": 0, "U9": 0, "U10": 67, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
 # A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16)
 
 
@@ -103,7 +104,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 72  # contract: not a registry value -- U15's 142, less U7's eight and U9's 62 landed
+    assert sum(OWED_CEILING.values()) == 67  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -561,13 +562,50 @@ def per_jar_problems(bundle, w: dict) -> list[str]:
     return by_year(want, _non_peak(bundle, w), [fee * _real(bundle, y)[1] / 2 + CENT for y in YEARS])
 
 
+SAUCE = ("sauce", 0)      # A2.08's 12 oz jar, whose three pack fees A11.31 prints
+#: {SKU: (kind, size index)} for the catalogue's sellable sizes
+SIZE_OF = {p["sku"]: (p["kind"], p["size_index"]) for p in seed_costing.ALL_SKUS}
+
+
+def size_fees(bundle, size) -> dict[int, float]:
+    """{jars: A11.31's non-peak fee} for a listed size other than the 12 oz sauce: group 9's card at the pack's weight
+    (its filled weight over the jars, with A11.03's multipack packaging) and the pack's price, as amazon_mix builds
+    them (ruled by the reviewer, 2026-12-17)."""
+    g9, g10 = (lambda n: bundle.constant(G9, n)), (lambda n: bundle.constant("group10_floors", n))
+    lists, lb = g10("A330_LIST"), g9("PACK_LB")
+    price = g9("AMAZON_PRICE") * float(lists[size[0]][size[1]]) / float(lists["sauce"][0])
+    filled = g10("A220_WEIGHT")[size][2]
+    return {n: g9("fba_large_standard")(round(n * filled * lb[n] / round(n * lb[1], 2), 2), price * n)[0] for n in lb}
+
+
+def unlisted(bundle) -> set:
+    g10 = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
+    return {(kind, g10("A203_SIZE")[kind].index(oz)) for kind, oz in g10("amazon_unlisted")()}
+
+
 def pack_fee_problems(bundle, w: dict) -> list[str]:
-    """w["orders"]: (jars, in peak, fulfilment fee), distinct. An Amazon order is one pack, so outside the peak window
-    its fee is its pack's card fee to the cent, every pack size is sold, and no other size is."""
-    card = dict(enumerate(bundle.printed(*PACK_FEES), 1))
-    plain = {(j, f) for j, peak, f in w["orders"] if not peak}
-    return ([f"a {j}-jar order charged {f}" for j, f in sorted(plain) if j not in card or cents(f) != cents(card[j])]
-            + [f"no {j}-jar order" for j in card if j not in {j for j, _ in plain}])
+    """w["orders"]: (SKU, SKUs in the order, jars, in peak, fulfilment fee), distinct. An Amazon order is one pack of
+    one listed size, so outside the peak window its fee is that pack's card fee to the cent: the 12 oz sauce's as
+    A11.31 prints it, any other size's off group 9's card. Every sauce pack is sold, and some other size is."""
+    printed = dict(enumerate(bundle.printed(*PACK_FEES), 1))
+    off, cards, bad, sold = unlisted(bundle), {SAUCE: printed}, [], set()
+    for sku, skus, j, peak, f in sorted(w["orders"]):
+        size = SIZE_OF.get(sku)
+        if skus != 1 or size is None or size in off:
+            bad.append(f"{sku}: " + (f"an order of {skus} SKUs" if skus != 1 else "no catalogue size" if size is None
+                                     else "a size Amazon does not list"))
+            continue
+        if size not in cards:
+            cards[size] = size_fees(bundle, size)
+        card = cards[size]
+        if j not in card:
+            bad.append(f"{sku}: a {j}-jar order")
+        elif not peak:
+            sold.add((size, j))
+            if cents(f) != cents(card[j]):
+                bad.append(f"{sku}: a {j}-jar order charged {f}, its card fee {card[j]:.2f}")
+    return (bad + [f"no {j}-jar order of the 12 oz sauce" for j in printed if (SAUCE, j) not in sold]
+            + ([] if {s for s, _ in sold} - {SAUCE} else ["no order of any size but the 12 oz sauce"]))
 
 
 def price_share_problems(bundle, w: dict) -> list[str]:
@@ -615,6 +653,10 @@ EIGHT = {FEES: fee_component_problems, REFERRAL: referral_problems, ACOS: acos_p
 EIGHT_IDS = ["components", "referral", "acos", "non_peak", "per_jar", "pack_fees", "price_share", "threepl"]
 
 
+#: the 12 oz sauce, the 18 oz, and a refrigerated tub Amazon does not list
+S12, S18, TUB = (next(s for s, k in SIZE_OF.items() if k == size) for size in (SAUCE, ("sauce", 1), ("condiment tub", 0)))
+
+
 def _good(bundle) -> dict:
     """What the rows must say, built as a writer would: dollars to the cent, whole jars, whole orders."""
     fees = {(y, FEE_TYPES[k]): round(v * 1e6, 2) for k, vs in bundle.printed(*FEES).items() for y, v in zip(YEARS, vs)}
@@ -625,7 +667,8 @@ def _good(bundle) -> dict:
     return {"fees": fees, "referral": col("referral"), "advertising": col("advertising"),
             "fulfilment": col("fba_fulfillment"), "value": value,
             "jars": {y: round(v / price * _real(bundle, y)[0]) for y, v in value.items()},
-            "orders": [(j, False, f) for j, f in enumerate(bundle.printed(*PACK_FEES), 1)] + [(1, True, 4.52)],
+            "orders": [(S12, 1, j, False, f) for j, f in enumerate(bundle.printed(*PACK_FEES), 1)]
+            + [(S12, 1, 1, True, 4.52)] + [(S18, 1, j, False, f) for j, f in size_fees(bundle, SIZE_OF[S18]).items()],
             "site": {y: (orders, round(orders * bundle.printed(*THREEPL)[1])) for y in YEARS}}
 
 
@@ -674,9 +717,15 @@ def _moved_rows(w):
         "fulfilment two cents over": (NON_PEAK, bump("fulfilment", 0.02)),
         "a year with no fulfilment": (NON_PEAK, {**w, "fulfilment": {}}),
         "one jar more": (PER_JAR, bump("jars", 1)),
-        "a 2-pack charged as two singles": (PACK_FEES, {**w, "orders": w["orders"] + [(2, False, 8.44)]}),
-        "a 4-jar order": (PACK_FEES, {**w, "orders": w["orders"] + [(4, False, 7.16)]}),
-        "no 3-pack": (PACK_FEES, {**w, "orders": [o for o in w["orders"] if o[0] != 3]}),
+        "a 2-pack charged as two singles": (PACK_FEES, {**w, "orders": w["orders"] + [(S12, 1, 2, False, 8.44)]}),
+        "a 4-jar order": (PACK_FEES, {**w, "orders": w["orders"] + [(S12, 1, 4, False, 7.16)]}),
+        "no 3-pack": (PACK_FEES, {**w, "orders": [o for o in w["orders"] if o[2] != 3]}),
+        "an 18 oz jar at the 12 oz fee": (PACK_FEES, {**w, "orders": w["orders"] + [(S18, 1, 1, False, 4.22)]}),
+        "an 18 oz 2-pack charged as two singles": (PACK_FEES, {**w, "orders": w["orders"] + [(S18, 1, 2, False, 11.04)]}),
+        "a refrigerated tub": (PACK_FEES, {**w, "orders": w["orders"] + [(TUB, 1, 1, False, 4.22)]}),
+        "an order of two SKUs": (PACK_FEES, {**w, "orders": w["orders"] + [(S12, 2, 2, False, 6.05)]}),
+        "a SKU off the catalogue": (PACK_FEES, {**w, "orders": w["orders"] + [("CHP-XX-999", 1, 1, False, 4.22)]}),
+        "only the 12 oz sauce": (PACK_FEES, {**w, "orders": [o for o in w["orders"] if o[0] == S12]}),
         "a jar sold at 2% less": (PRICE_SHARE, bump("value", -w["value"][y] * 0.02)),
         "one jar more an own-site year": (THREEPL, {**w, "site": {**w["site"], y: (w["site"][y][0], w["site"][y][1] + 1)}}),
         "an own-site year with no order": (THREEPL, {**w, "site": {}}),
@@ -686,11 +735,41 @@ def _moved_rows(w):
 @pytest.mark.parametrize("what", ["components", "referral a cent over", "advertising two cents over",
                                   "order value $1 over", "fulfilment two cents over", "a year with no fulfilment",
                                   "one jar more", "a 2-pack charged as two singles", "a 4-jar order", "no 3-pack",
+                                  "an 18 oz jar at the 12 oz fee", "an 18 oz 2-pack charged as two singles",
+                                  "a refrigerated tub", "an order of two SKUs", "a SKU off the catalogue",
+                                  "only the 12 oz sauce",
                                   "a jar sold at 2% less", "one jar more an own-site year",
                                   "an own-site year with no order"])
 def test_a_moved_row_fails_its_arm(bundle, what):
     key, w = _moved_rows(_good(bundle))[what]
     assert EIGHT[key](bundle, w)
+
+
+def _listed_jars(bundle, t) -> dict[str, float]:
+    """{SKU: share of Amazon's jars in window year t}, rebuilt here from the slots group 9 holds, not from the writer:
+    each listed slot's dollars over its price, a launch's spread over the listed sizes made where it is (A11.03)."""
+    lists, off, jars = bundle.constant("group10_floors", "A330_LIST"), unlisted(bundle), {}
+    live = [p for p in seed_costing.ALL_SKUS if SIZE_OF[p["sku"]] not in off]
+    for key, w in bundle.constant(G9, "REAL_UNITS")["amazon_slots"].items():
+        year, slot = key.split("|")
+        if int(year) != t:
+            continue
+        to = [p for p in live if (p["mode"] == slot.removeprefix("launch_") if slot.startswith("launch_")
+                                  else p is seed_costing.ALL_SKUS[int(slot)])]
+        for p in to:
+            jars[p["sku"]] = jars.get(p["sku"], 0.0) + w / len(to) / float(lists[p["kind"]][p["size_index"]])
+    total = sum(jars.values())
+    return {s: j / total for s, j in jars.items()}
+
+
+def test_the_size_fees_weighted_as_group_10_weights_them_are_its_fee_a_unit(bundle):
+    """The per-size cards the pack arm reads are amazon_mix's own: over its sizes and pack mix they give its fee."""
+    mix = bundle.constant(G9, "PACK_MIX")
+    sauce = dict(enumerate(bundle.printed(*PACK_FEES), 1))
+    for t in range(len(YEARS)):
+        fee = sum(share * sum(m * (sauce if SIZE_OF[s] == SAUCE else size_fees(bundle, SIZE_OF[s]))[n] / n
+                              for n, m in mix.items()) for s, share in _listed_jars(bundle, t).items())
+        assert fee == pytest.approx(bundle.constant(G9, "amazon_mix")(t)["fee"], abs=1e-9)
 
 
 @pytest.mark.parametrize("name", ["PICK", "PER_UNIT", "PACK_MATERIAL"])
@@ -719,10 +798,11 @@ def _amazon(db) -> dict:
         "jars": dict(_grouped(db, f"SELECT {year}, sum(l.quantity)::int FROM raw.amazon_orders o "
                                   "JOIN raw.amazon_order_lines l USING (order_id) GROUP BY 1")),
         # A11.31's peak: 15 October to 14 January
-        "orders": _grouped(db, "SELECT DISTINCT j.n, (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
+        "orders": _grouped(db, "SELECT DISTINCT j.sku, j.skus, j.n, (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
                                ">= (10, 15) OR (extract(month FROM o.order_date), extract(day FROM o.order_date)) "
                                "<= (1, 14), f.amt FROM raw.amazon_orders o "
-                               "JOIN (SELECT order_id, sum(quantity)::int n FROM raw.amazon_order_lines GROUP BY 1) j "
+                               "JOIN (SELECT order_id, min(sku) sku, count(*)::int skus, sum(quantity)::int n "
+                               "FROM raw.amazon_order_lines GROUP BY 1) j "
                                "USING (order_id) JOIN (SELECT order_id, sum(amount) amt FROM raw.amazon_fees "
                                "WHERE fee_type = 'fba_fulfillment' GROUP BY 1) f USING (order_id)"),
     }
@@ -824,6 +904,79 @@ def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
     got = {(WHOLESALE_ACCOUNT[a], y): float(v) for a, y, v in rows}
     bad = wholesale_gross_problems(bundle, got)
     assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(bad[:4])
+
+
+# ---------------------------------------------------------------- U13's five owed arms, read off the built world
+def _wholesale(db) -> dict:
+    """{group 9's account: [dollars by window year]}, the small-account channel included."""
+    rows = _grouped(db, "SELECT retailer_id, po_date, total_value FROM raw.retailer_orders UNION ALL "
+                        "SELECT distributor_id, po_date, total_value FROM raw.distributor_orders UNION ALL "
+                        "SELECT 'small', po_date, total_value FROM raw.small_account_orders")
+    out: dict = {}
+    for acct, day, v in rows:
+        if day.year in YEARS:
+            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[day.year - YEARS[0]] += float(v)
+    return out
+
+
+def account_table(got: dict) -> dict:
+    """A5.38's table as its doc prints it: each account's % of wholesale by year, then its dollars on 2023's total."""
+    total = [sum(v[t] for v in got.values()) for t in range(len(YEARS))]
+    return {a: [100 * v[t] / total[t] for t in range(len(YEARS))] + [100 * x / total[0] for x in v]
+            for a, v in got.items()}
+
+
+def declines(got: dict, order) -> list[float]:
+    """The % fall of every account that sells in both years and falls, year by year, in the registry's account order."""
+    return [100 * (1 - got[a][t] / got[a][t - 1]) for t in range(1, len(YEARS)) for a in order
+            if got[a][t - 1] and got[a][t] and got[a][t] < got[a][t - 1]]
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
+    got = _wholesale(db)
+    want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
+                                                     "A1.01's index, by account")
+    table = account_table(got)
+    assert set(table) == set(want)
+    for a in want:
+        assert table[a] == pytest.approx(want[a], abs=1e-5), a
+    falls = bundle.printed("group10_floors", "A5.38", "A5.38's surviving accounts that decline: small accounts in y2, "
+                                                      "then Whole Foods direct in y3")
+    assert declines(got, bundle.constant("group9_ledger", "SHARE")) == pytest.approx(falls, abs=1e-5)
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_first_years_growth_held_takes_the_built_2023_to_a1_01s_band_top(db, bundle):
+    """2023's gross is the built wholesale over its share of the ladder; own-site dollars are U10's."""
+    start = bundle.constant("group9_ledger", "GROSS_PRE")
+    first = sum(v[0] for v in _wholesale(db).values()) / (1 - bundle.constant("group9_ledger", "S_DTC")) / 1e6
+    top = bundle.printed("group10_floors", "A1.01", "A1.01 the second endpoint's band top, sustained y1 growth, $M")
+    assert first * (first / start) ** (len(YEARS) - 1) == pytest.approx(top[0], abs=1e-5)
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_fees_the_pnl_reads_are_amazons_referral_and_plan_rows(db, bundle):
+    got = _amazon(db)["fees"]
+    want = bundle.printed("group9_ledger", "A11.01", "Amazon's fees the P&L reads, $K")
+    assert [cents(got[y, "referral"] + got[y, "selling_plan"]) for y in YEARS] == [cents(k * 1e3) for k in want]
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
+    """A9.11's blend with the world's wholesale mix and the days each small-account order took to pay; the consumer
+    days and the open residual are group 9's own."""
+    g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
+    assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
+    table, dtc = account_table(_wholesale(db)), g9("S_DTC")
+    got = [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")
+           + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365 for t in range(len(YEARS))]
+    assert got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
 
 
 @pytest.mark.db
@@ -1080,27 +1233,18 @@ def test_the_margin_marts_cogs_per_unit_is_a3_29s_rolled_standard(db, bundle):
     assert mart_cost_problems(bundle, {s: float(c) for s, c in rows}) == []
 
 
-A1132_GAP_SQL = """
-    SELECT extract(year FROM o.order_date)::int - 2023,
-           sum(l.quantity * (c.ingredient_cost_per_unit + c.packaging_cost_per_unit + c.conversion_cost_per_unit
-                             + c.freight_in_cost_per_unit + c.overhead_per_unit - p.cogs_per_unit)) / 1000
-    FROM raw.amazon_order_lines l JOIN raw.amazon_orders o USING (order_id)
-    JOIN costing.fct_product_costs c ON c.sku = l.sku AND c.cost_period = date_trunc('month', o.order_date)::date
-    JOIN public_marts.dim_products p ON p.sku = l.sku
-    GROUP BY 1"""
+GAP_ROW = ("group9_ledger", "A11.32", "A11.32's gap in dollars, $K")
 
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_a11_32s_gap_is_landed_less_the_marts_standard_on_amazons_units(db, bundle):
-    """A11.32's gap, $K by window year: Amazon's units at the P&L's landed cost (costing's manufactured cost, freight-in
-    and overhead in the unit's month) less the mart's cogs_per_unit. Red until U13 writes Amazon's rows (owner,
-    2026-12-15); its mart side is the arm above."""
-    want = bundle.printed("group9_ledger", "A11.32", "A11.32's gap in dollars, $K")
-    got = dict(_grouped(db, A1132_GAP_SQL))
-    gap = [round(float(got.get(t, 0))) for t in range(3)]
-    assert gap == [round(w) for w in want], ("A11.32's gap: no Amazon order lines before U13" if not got else
-                                             f"A11.32's gap {gap} $K against {[round(w) for w in want]}")
+    """Two halves (ruled by the reviewer, 2026-12-17, for owner review; tests/amazon_gap.py): the world's Amazon units
+    at A3.01's layers give the row exactly, and the costing layer's own gap bridges to it by four named terms."""
+    world, reg = amazon_gap.read(lambda sql: _grouped(db, sql)), amazon_gap.registry(bundle)
+    assert amazon_gap.exact_problems(world, reg, bundle.printed(*GAP_ROW)) == []
+    bad = amazon_gap.bridge_problems(world, reg)
+    assert bad == [], "A11.32's gap does not bridge to the costing layer's: " + "; ".join(bad[:4])
 
 
 # ---------------------------------------------------------------- U9's draw arms: recorded at every seed, tested across
@@ -1184,52 +1328,3 @@ def test_seed_costing_moves_nothing_but_due_and_paid_dates(db):
             cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "
                                 "FROM costing.{} t").format(sql.Identifier(t)))
             assert cur.fetchone() == (world[f"costing.{t}"]["rows"], world[f"costing.{t}"]["hash"]), t
-
-
-# ---------------------------------------------------------------- A4.14 on the built world (owner, 2026-12-17): A11.29's
-# card reconciles to A4.14's 14% of all gross exactly on A5.38's registered mix (U9 close-out, in Fractions). On the
-# built world the share also needs the mix: at U9 direct-to-consumer is 0.7% of all gross against A8.01's 10%
-# (own-site volume U10, Amazon U13), so wholesale trade reads 14.7%. Red until U10, the later of the two.
-TRADE_SHARE_SQL = """
-    WITH trade AS (
-        SELECT sum(trade_allowance) t FROM (
-            SELECT received_date, trade_allowance FROM raw.retailer_remittances
-            UNION ALL SELECT received_date, trade_allowance FROM raw.distributor_remittances) r
-        WHERE received_date BETWEEN DATE '2023-01-01' AND DATE '2025-12-31'),
-    gross AS (
-        SELECT sum(v) g, sum(v) FILTER (WHERE dtc) d FROM (
-            SELECT po_date d8, total_value v, false dtc FROM raw.retailer_orders
-            UNION ALL SELECT po_date, total_value, false FROM raw.distributor_orders
-            UNION ALL SELECT po_date, total_value, false FROM raw.small_account_orders
-            UNION ALL SELECT created_at::date, total, true FROM raw.shopify_orders
-            UNION ALL SELECT order_date, total_value, true FROM raw.amazon_orders) o
-        WHERE d8 BETWEEN DATE '2023-01-01' AND DATE '2025-12-31')
-    SELECT t, g, coalesce(d, 0) FROM trade, gross"""
-#: Disclosed, not tuned: one world's half-width around A4.14 until the 30-seed run records this statistic and 17(a)'s
-#: family-wise width replaces it (a cross-seed gate joins tests/seed_runs.py with U10, when it can pass: a red gate
-#: added now would widen every other gate's z; platform DECISIONS 2026-12-17).
-TRADE_SHARE_HALF_WIDTH = 0.0025  # contract: not a registry value -- a disclosed sanity width, a quarter point
-
-
-def trade_share_problem(bundle, trade: float, gross: float, dtc: float) -> str | None:
-    """None when trade / all gross sits within the half-width of A4.14's rate; else the failure, with the DTC share
-    beside A8.01's, the mix the card was sized on."""
-    want = float(bundle.constant("group9_ledger", "TRADE"))
-    got = trade / gross
-    if abs(got - want) <= TRADE_SHARE_HALF_WIDTH:
-        return None
-    return (f"trade is {100 * got:.2f}% of all gross against A4.14's {100 * want:.0f}%; direct-to-consumer is "
-            f"{100 * dtc / gross:.1f}% of all gross against A8.01's {100 * float(bundle.constant('group9_ledger', 'S_DTC')):.0f}%")
-
-
-def test_trade_off_a4_14_by_more_than_the_width_fails(bundle):
-    assert trade_share_problem(bundle, 14.0, 100.0, 10.0) is None   # contract: not a registry value -- on A4.14
-    assert trade_share_problem(bundle, 14.737, 100.0, 0.7) is not None  # contract: not a registry value -- U9's seed 0
-
-
-@pytest.mark.db
-@pytest.mark.world("pre_injection")
-def test_trade_is_a4_14s_share_of_all_gross_on_the_built_world(db, bundle):
-    trade, gross, dtc = (float(x) for x in _grouped(db, TRADE_SHARE_SQL)[0])
-    problem = trade_share_problem(bundle, trade, gross, dtc)
-    assert problem is None, problem

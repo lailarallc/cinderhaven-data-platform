@@ -128,7 +128,7 @@ CREATE TABLE costing.fct_inventory_snapshot (
 -- DC and carries no store_id.
 CREATE TABLE costing.fct_lot_shipments (
     lot_code    text NOT NULL REFERENCES costing.dim_inventory_lots(lot_code),
-    channel     text NOT NULL CHECK (channel IN ('retailer','distributor','dtc')),
+    channel     text NOT NULL CHECK (channel IN ('retailer','distributor','dtc','small_account','amazon')),
     order_id    text NOT NULL,
     shipment_id text,
     store_id    text,

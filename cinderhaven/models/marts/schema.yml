@@ -400,19 +400,19 @@ models:
   - name: mart_channel_contribution
     description: >
       Cross-channel revenue rollup — the only place where retailer,
-      distributor, and DTC pipelines merge.
+      distributor, small-account, DTC and Amazon pipelines merge.
     columns:
       - name: channel
         tests:
           - unique
           - not_null
           - accepted_values:
-              values: ['Retailer', 'Distributor', 'DTC']
+              values: ['Retailer', 'Distributor', 'DTC', 'Small account', 'Amazon']
       - name: gross_revenue
         tests: [not_null]
       - name: total_fulfillment
-        description: DTC shipping/fulfillment cost (0 for Retailer and Distributor).
+        description: DTC shipping/fulfillment cost; Amazon's fulfilment, storage and inbound placement (0 for wholesale).
         tests: [not_null]
       - name: total_platform_fees
-        description: DTC platform + payment processing fees (0 for Retailer and Distributor).
+        description: DTC platform + payment processing fees; Faire's fees; Amazon's referral and selling plan (0 for Retailer and Distributor).
         tests: [not_null]

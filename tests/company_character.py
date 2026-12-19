@@ -36,12 +36,6 @@ CHANNELS = {
 #: What the rest of the suite reads that later units write: each a named failing assertion in the world run,
 #: removed in the commit that lands its input (plan U7's first-green table).
 OWED = (
-    "U13: ANNUAL_GROWTH_RATE as A1.02's curve in the character block, and the ladder's tolerance on generated gross "
-    "by window year (none registered)",
-    "U13: DISPUTE_CAPACITY by month with A4.11's Q4 window and multiplier; filing largest-dollar-first (A9.19); every "
-    "late filing (A4.10) auto-denied",
-    "U13: the counterfactual path's window-end and cumulative deltas, computed over A1.01's ladder",
-    "U13: group 9's per-account split (A5.38) and marketplace_fees(t)'s seven components by window year",
     "U10: own-site orders by order type; net catalogue growth (A1.10); scan revenue on A1.04's identity",
     "U11: the deduction rate on A4.01, the filing rate on A4.06 by count and dollar, the write-off on A4.09; A1.11's "
     "ceiling search",
@@ -55,10 +49,34 @@ def ladder_rates(bundle) -> list[float]:
     return [g / p - 1 for g, p in zip(gross, prev)]
 
 
+#: each channel's accounts in group 9's SHARE (A5.38); the two consumer channels read group 9's own dollars
+WHOLESALE_CHANNEL = {"retailer": ("Walmart", "Kroger", "WF", "Regional", "Sprouts", "Costco"),
+                     "distributor": ("UNFI", "KeHE", "DPI"), "small_account": ("small",)}
+CONSUMER_CHANNEL = {"amazon": "amazon_dollars", "own_site": "own_site_dollars"}
+
+
+def channel_dollars(bundle, channel: str) -> list[float]:
+    """The channel's registered dollars by window year: the ladder through A5.38's shares, or A8.01's and A11.01's."""
+    g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    years = range(len(g9("GROSS")))
+    if channel in CONSUMER_CHANNEL:
+        return [g9(CONSUMER_CHANNEL[channel])(t) for t in years]
+    return [g9("GROSS")[t] * 1e6 * (1 - g9("S_DTC")) * sum(g9("SHARE")[a][t] for a in WHOLESALE_CHANNEL[channel]) / 100
+            for t in years]
+
+
+def channel_rates(bundle, channel: str) -> list[float]:
+    """The channel's own registered growth by window year; the first is the ladder's, no channel having a window
+    start of its own (ruled by the reviewer, 2026-12-17: small accounts shrink in y2, own site grows 6% in y3)."""
+    d = channel_dollars(bundle, channel)
+    return ladder_rates(bundle)[:1] + [now / prev - 1 for prev, now in zip(d, d[1:])]
+
+
 def flat_years(channel: str, dollars: dict, rates: list[float], years=WINDOW) -> list[str]:
     """Each window year a channel has no revenue, and each year after the first whose growth sits closer to flat
-    than to the ladder's rate for that year. The first window year has no prior year inside a channel's own series,
-    so its growth is the whole-company ladder's (A1.01's window start), owed with the ladder's tolerance."""
+    than to `rates`' for that year, the channel's own (channel_rates). The first window year has no prior year inside
+    a channel's own series, so its growth is the whole-company ladder's (A1.01's window start), owed with the
+    ladder's tolerance."""
     bad = [f"{channel}: no revenue in {y}" for y in years if not dollars.get(y)]
     for i, y in enumerate(years[1:], start=1):
         prev, now = dollars.get(years[i - 1]), dollars.get(y)
@@ -66,8 +84,23 @@ def flat_years(channel: str, dollars: dict, rates: list[float], years=WINDOW) ->
             continue
         growth, rate = now / prev - 1, rates[i]
         if abs(growth) <= abs(growth - rate):
-            bad.append(f"{channel}: {y} grew {growth:+.1%}, closer to flat than to the ladder's {rate:.1%}")
+            bad.append(f"{channel}: {y} grew {growth:+.1%}, closer to flat than to its registered {rate:.1%}")
     return bad
+
+
+def counterfactual_paths(bundle) -> tuple[list[float], list[float]]:
+    """(the registered ladder, the same company had it held A1.02's first-year rate all window), $M by window year."""
+    actual = list(bundle.constant("group9_ledger", "GROSS"))
+    first, path = ladder_rates(bundle)[0], [actual[0]]
+    for _ in actual[1:]:
+        path.append(path[-1] * (1 + first))
+    return actual, path
+
+
+def counterfactual_deltas(bundle) -> dict:
+    """What the slowdown cost, $M: at the window's last year and over the whole window, from the two paths."""
+    gap = [c - a for a, c in zip(*counterfactual_paths(bundle))]
+    return {"window_end": gap[-1], "cumulative": sum(gap)}
 
 
 def forbidden_constants(src: str) -> list[str]:

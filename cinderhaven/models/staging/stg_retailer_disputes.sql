@@ -11,5 +11,6 @@ select
     outcome,
     recovered_amount,
     closed_date,
-    labor_hours
+    labor_hours,
+    filed_late
 from source
