@@ -87,7 +87,7 @@ def _plant(cur):
     q("INSERT INTO raw.small_account_shipments VALUES ('SAS-1', 'SAO-1', %s, NULL, 'parcel', 12)", (Y3,))
     q("INSERT INTO raw.small_account_shipment_lines VALUES ('SAS-1', %s, 12, 12, NULL)", (sku,))
     q("INSERT INTO raw.small_account_receipt_lines VALUES ('SAS-1', %s, 12, NULL)", (sku,))
-    q("INSERT INTO raw.small_account_remittances VALUES ('SAR-1', 'SA-VT', 'direct', '2025-02-05', 96.00, 0, 96.00)")
+    q("INSERT INTO raw.small_account_remittances VALUES ('SAR-1', 'SA-VT', 'direct', '2025-02-05', 96.00, 0, 0, 96.00)")
     q("INSERT INTO raw.map_policy VALUES (%s, '2025-01-01', 7.99)", (sku,))
     q("INSERT INTO raw.map_price_monitor VALUES ('MON-Y1', %s, %s, '3p_vs_dtc', 5.49, 8.99, 'LST-1', NULL, TRUE)",
       (sku, Y1))

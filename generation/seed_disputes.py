@@ -150,7 +150,8 @@ def evidence_rows(rng, dispute_id: str, d: dict) -> list[tuple]:
 
 def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
     """Every row of COLUMNS' tables. Each input deduction is a dict: id, account, type, amount, day, delivered, score,
-    and for a retailer carrier, asn_sent, asn_late and pack_ver."""
+    carrier, and for a retailer asn_sent, asn_late and pack_ver. Proof of delivery is drawn in both channels at its
+    carrier's rates (A4.34)."""
     quality = compute_defect_profile()
     ready_rng, work_rng = init_rng(EVIDENCE_SEED), init_rng(EVIDENCE_SEED + 1)
     queue = []
@@ -158,14 +159,13 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
         u_pod, u_delay = ready_rng.random(), ready_rng.random()
         d = dict(d, ready=d["day"] + timedelta(days=filing_delay(u_delay)))
         factors = [data_tier(quality[d["sku"]]["quality_score"])]
-        if "carrier" in d:
-            clean, partial, _ = RET_POD_STATE_P["ltl" if d["carrier"] in LTL_CARRIERS else "parcel"]
-            d["pod"] = ("weak" if not d["delivered"] else "strong" if u_pod < clean
-                        else "moderate" if u_pod < clean + partial else "weak")
-            factors += [d["pod"], "weak" if not d["asn_sent"] else "moderate" if d["asn_late"] else "strong",
+        clean, partial, _ = RET_POD_STATE_P["ltl" if d["carrier"] in LTL_CARRIERS else "parcel"]
+        d["pod"] = ("weak" if not d["delivered"] else "strong" if u_pod < clean
+                    else "moderate" if u_pod < clean + partial else "weak")
+        factors.append(d["pod"])
+        if "asn_sent" in d:
+            factors += ["weak" if not d["asn_sent"] else "moderate" if d["asn_late"] else "strong",
                         PACK_VERIFICATION_TIER.get(d["pack_ver"], "weak")]
-        else:
-            factors.append("strong" if d["delivered"] else "weak")
         queue.append(dict(d, evidence=weakest(*factors)))
 
     filings = []
@@ -183,7 +183,7 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
     out = {table: [] for table in COLUMNS}
     for f in filings:
         tail = (f["outcome"], f["recovered"], f["closed"], hours[f["id"]], f["late"])
-        if "carrier" in f:
+        if "asn_sent" in f:
             dispute_id = f"RDISP-{len(out['raw.retailer_disputes']) + 1:05d}"
             how = "phone" if f["phone"] < DISPUTE_METHOD_PHONE_P else method[f["account"]]
             out["raw.retailer_disputes"].append((dispute_id, f["id"], f["filed"], how, f["tier"]) + tail)
@@ -208,7 +208,7 @@ READ = {
         where d.deduction_type <> 'slotting'""",
     "distributor": """
         select d.deduction_id as id, d.distributor_id as account, d.deduction_type as type, d.amount::float as amount,
-               d.deduction_date as day, s.delivery_date is not null as delivered, l.sku
+               d.deduction_date as day, s.delivery_date is not null as delivered, s.carrier, l.sku
         from raw.distributor_deductions d
         join raw.distributor_shipments s using (order_id)
         join (select distinct on (order_id) order_id, sku from raw.distributor_order_lines

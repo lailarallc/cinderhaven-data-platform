@@ -46,11 +46,12 @@ from seed_config import (
                     trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
-from seed_ladder import account_orders, account_targets
+from seed_ladder import PERCENT, account_orders, account_targets
 from truth_writer import populate_truth
 
 
 COPY_CHUNK_SIZE = 50_000
+ASN_SEED = 995                  # U10: ship notices' own stream
 STALE_PRICE_SEED = 980          # U9 R2: the own-file stale price's own stream
 A604_PRICE_FILE_DRIFT = 0.02    # A6.04: the system's price-file drift, per SKU-quarter
 A612_PRICING_AT_ORDER = 0.05    # A6.12: cost_if_caught for a pricing error caught at order
@@ -243,6 +244,8 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, timing_rng,
     shipments = []
     shipment_lines = []
     key_by_shipment = {}
+    late, never = (p / PERCENT for p in realism_bundle.load().constant("group10_floors", "A434_ASN"))
+    asn_rng = init_rng(ASN_SEED)
 
     for i, order in enumerate(orders):
         order_id = order[0]
@@ -255,8 +258,11 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, timing_rng,
         # dummy draws).
         rng.randint(1, 7)
         carrier = rng.choice(CARRIERS)
-        asn_sent = rng.random() < 0.85
-        asn_late = asn_sent and rng.random() < 0.10
+        if rng.random() < 0.85:  # the retired ship-notice draws, kept so this stream moves nothing after it
+            rng.random()
+        notice = asn_rng.random()   # A5.19's 6% of shipments fail, split by A4.34: never sent, or sent late
+        asn_sent = notice >= never
+        asn_late = asn_sent and notice < never + late
 
         # -- fulfillment: §2.1 fill targets with Q4 dip, applied through
         # a constrained-order model — shorts concentrate in a minority of
