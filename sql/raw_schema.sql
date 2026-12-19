@@ -743,6 +743,7 @@ CREATE TABLE raw.small_account_remittances (
     received_date           DATE NOT NULL,
     gross_amount            NUMERIC(12,2) NOT NULL,
     fees_amount             NUMERIC(10,2) NOT NULL DEFAULT 0,
+    trade_allowance         NUMERIC(10,2) NOT NULL DEFAULT 0,
     net_amount              NUMERIC(12,2) NOT NULL
 );
 CREATE INDEX idx_small_account_remittances_account ON raw.small_account_remittances(small_account_id);
