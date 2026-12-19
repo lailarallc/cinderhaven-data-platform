@@ -725,6 +725,114 @@ def filing_cascade(sigma=None):
     return dict(count=cnt, by_count=by_count, by_dollar=by_dollar, current=current)
 
 
+# A4.34's factors and A4.07's outcome weights, read by dispute_mix() (owner, 2026-12-18, DECISIONS#a407-derived).
+A434_DELAY = [78, 16, 6]              # A4.34, % of disputes whose evidence is ready inside each 30-day bucket
+A434_DAYS = (30, 60)                  # A4.34, filed within: strong, then moderate; the first is also the delay's bucket
+A434_DATA = [63.7, 34.6, 1.7]         # A4.34, % of products by product-data strength, unrounded
+A434_POD = dict(parcel=[92, 5, 3], ltl=[80, 12, 8])   # A4.34, % of shipments: clean, partial, missing
+A434_LTL = 40                         # A4.34, % of shipments by LTL; the rest go by parcel
+A434_ASN = (2, 4)                     # A4.34, % of shipments whose ship notice is late, then never sent: A5.19's 6%
+A434_HAND = (1, 3)                    # A4.34, the packs counted by hand
+A407_WEIGHTS = dict(strong=[45, 35, 10, 10], moderate=[15, 25, 40, 20], weak=[5, 15, 55, 25])   # A4.07, % won, partial,
+                                      # lost, pending
+A407_PARTIAL = 50                     # A4.07, % of the disputed amount a partial win recovers
+A410_WINDOW = dict(Kroger=180, KeHE=180, Walmart=60, WF=60, Sprouts=90, Regional=120)   # A4.10, days from the deduction
+A410_UNFI_MONTHS = 12                 # A4.10; Costco and DPI register no window, so neither has a late filing
+A411_Q4 = 0.3                         # A4.11, the clerk's November-December filing, of the other months' rate
+A411_CLEARS = 3                       # mirror-exempt: A4.11's "backlog clears Feb-Mar", as the month number
+A719_SPIKE = 1.4                      # A7.19, January and February deductions, of the monthly average
+MIX_QUEUES, MIX_SEED = 60, 4070       # mirror-exempt: the simulated queues and their seed, not registered figures
+_MIX = {}
+
+
+def _month_days(y, m):
+    return calendar.monthrange(y, m)[1]
+
+
+def _filed(rng):
+    """One simulated window of A9.06's clerk: (account, amount, days from the deduction to its filing) for each dispute
+    filed. Largest dollar first each month, evidence ready first, last year's backlog dropped after March (A4.11)."""
+    M = [(w, mu, sg) for _, w, mu, sg, _, _ in deduction_mixture()["parts"]]
+    accounts = [k for k in G.SHARE if k != "small"]     # small accounts take no deductions to dispute
+    count, out, waiting = filing_cascade()["count"], [], []
+    for t in range(3):
+        y = 2023 + t
+        months = [A719_SPIKE / 12 if m <= 2 else (1 - 2 * A719_SPIKE / 12) / 10 for m in range(1, 13)]
+        for i in range(int(round(count[t]))):
+            m = rng.choices(range(1, 13), months)[0]
+            day = date(y, m, 1) + timedelta(days=rng.randrange(_month_days(y, m)))
+            _, mu, sg = rng.choices(M, [x[0] for x in M])[0]
+            amount, u, before = math.exp(rng.gauss(mu, sg)), rng.random() * 100, 0.0
+            for b, p in enumerate(A434_DELAY):
+                if u < before + p or b == len(A434_DELAY) - 1:
+                    wait = b * A434_DAYS[0] + 1 + min(int((u - before) / p * A434_DAYS[0]), A434_DAYS[0] - 1)
+                    break
+                before += p
+            account = rng.choices(accounts, [G.SHARE[k][t] for k in accounts])[0]
+            waiting.append((day + timedelta(days=wait), "%d%05d" % (y, i), day, amount, account))
+        weight = [A411_Q4 if m > 10 else 1.0 for m in range(1, 13)]
+        slots = [DISPUTE_CAPACITY[t] * w / sum(weight) for w in weight]
+        whole = [int(x) for x in slots]
+        for j in sorted(range(12), key=lambda j: whole[j] - slots[j])[:int(round(DISPUTE_CAPACITY[t] - sum(whole)))]:
+            whole[j] += 1
+        for m in range(1, 13):
+            first, n = date(y, m, 1), _month_days(y, m)
+            if m > A411_CLEARS:
+                waiting = [d for d in waiting if d[2].year >= y]
+            take = sorted((d for d in waiting if d[0] <= date(y, m, n)), key=lambda d: (-d[3], d[1]))[:whole[m - 1]]
+            for i, d in enumerate(take):
+                filed = max(d[0], first + timedelta(days=i * n // max(len(take), 1)))
+                out.append((d[4], d[3], (filed - d[2]).days))
+            gone = set(d[1] for d in take)
+            waiting = [d for d in waiting if d[1] not in gone]
+    return out
+
+
+def weakest_mix(*factors):
+    """(strong, moderate, weak) of the weakest of independent factors, each given as shares in that order."""
+    strong = math.prod(f[0] for f in factors)
+    not_weak = math.prod(f[0] + f[1] for f in factors)
+    return strong, not_weak - strong, 1 - not_weak
+
+
+def dispute_mix(hand=A434_HAND[0] / A434_HAND[1]):
+    """A4.07's current evidence mix, won, partly won and blended recovery, %, DERIVED from A4.34's whole rule set.
+
+    Registered rows alone, never a generated world: A9.06's disputes and capacity, A10.17's amounts, A5.38's accounts,
+    A7.19's months, A4.10's windows. Every dispute counts, by number in the mix and by dollar in the recovery; a late
+    filing recovers nothing. A distributor dispute has no ship notice or pack check. `hand` is the share of packs
+    counted by hand, an estimate: the row prints what moving it does. Averaged over MIX_QUEUES simulated queues.
+    """
+    if hand in _MIX:
+        return _MIX[hand]
+    if "queues" not in _MIX:
+        _MIX["queues"] = [_filed(random.Random(MIX_SEED + i)) for i in range(MIX_QUEUES)]
+    tiers = ("strong", "moderate", "weak")
+    pays = [(A407_WEIGHTS[k][0] + A407_WEIGHTS[k][1] * A407_PARTIAL / 100.0) / 100.0 for k in tiers]
+    ltl = A434_LTL / 100.0
+    pod = [(ltl * a + (1 - ltl) * b) / 100.0 for a, b in zip(A434_POD["ltl"], A434_POD["parcel"])]
+    data = [x / 100.0 for x in A434_DATA]
+    asn = (1 - sum(A434_ASN) / 100.0, A434_ASN[0] / 100.0, A434_ASN[1] / 100.0)
+    both = [pod, data]
+    runs = []
+    for queue in _MIX["queues"]:
+        mix, won, part, back = [0.0] * 3, 0.0, 0.0, 0.0
+        for account, amount, days in queue:
+            timely = (1, 0, 0) if days <= A434_DAYS[0] else (0, 1, 0) if days <= A434_DAYS[1] else (0, 0, 1)
+            paper = both if account in ("UNFI", "KeHE", "DPI") else both + [asn, (1 - hand, hand, 0)]
+            m = weakest_mix(timely, *paper)
+            mix = [x + z for x, z in zip(mix, m)]
+            window = round(A410_UNFI_MONTHS * 365 / 12) if account == "UNFI" else A410_WINDOW.get(account)
+            if window is None or days <= window:
+                won += sum(z * A407_WEIGHTS[k][0] for z, k in zip(m, tiers))
+                part += sum(z * A407_WEIGHTS[k][1] for z, k in zip(m, tiers))
+                back += amount * sum(z * r for z, r in zip(m, pays))
+        n = len(queue)
+        runs.append([100 * x / n for x in mix] + [won / n, part / n, 100 * back / sum(q[1] for q in queue)])
+    _MIX[hand] = dict(zip(("strong", "moderate", "weak", "won", "partial", "blended"),
+                          (sum(c) / len(runs) for c in zip(*runs))))
+    return _MIX[hand]
+
 
 def fte_for_count_rate(rate=0.25):
     """A4.06: the dispute FTE a count filing rate needs on A9.06's capacity -- the rate over the rate the capacity files,
@@ -2528,11 +2636,12 @@ def penetration():
 
 def hire_return():
     """A9.08's hire-me-versus-hire-someone terms: the analyst's loaded cost (A9.05's wage-share operator), $ an hour,
-    recovery per dispute-hour on bucket-1 disputes and at A4.07's achievable, and the bucket-1 multiple."""
+    recovery per dispute-hour on bucket-1 disputes, at A4.07's achievable and at its blend, and the bucket-1 multiple."""
     loaded = G.ANALYST[0] / G.WAGE_SHARE
     hourly = loaded / G.ANALYST[1]
     mean = deduction_mixture()["mean"]
-    rate = dict(bucket1=mean * R1_CURRENT / G.DISPUTE_HOURS, achievable=mean * R1_ACHIEVABLE / G.DISPUTE_HOURS)
+    rate = dict(bucket1=mean * R1_CURRENT / G.DISPUTE_HOURS, achievable=mean * R1_ACHIEVABLE / G.DISPUTE_HOURS,
+                blended=mean * dispute_mix()["blended"] / 100.0 / G.DISPUTE_HOURS)
     return dict(loaded=loaded, hourly=hourly, rate=rate, multiple=rate["bucket1"] / hourly)
 
 
@@ -3124,6 +3233,7 @@ def _printed_restated_21(V):
     z, sv = NORM.inv_cdf(0.9), SIGMA_VELOCITY
     M = deduction_mixture()
     H = hire_return()
+    DM = dispute_mix()
     rost = [roster(t) for t in range(3)]
     ret, dis, par = ([r[k] for r in rost] for k in ("retailers", "distributors", "partners"))
     lc = [late_cancels(t) for t in range(3)]
@@ -3190,6 +3300,14 @@ def _printed_restated_21(V):
          [A1017_MEAN[k] for k in ("late_otif", "pricing_error", "overage")]),
         ('A10.17', "A10.17's bands read as absolute: the mean, then sigma read as width and read as absolute",
          [ab["mean"], deduction_mixture()["sigma"], ab["sigma"]]),
+        ('A4.07', "A4.07's derived evidence mix, then won and partly won, the row and group 4's doc",
+         [DM[k] for k in ("strong", "moderate", "weak", "won", "partial")]),
+        ('A4.07', "A4.07's derived blend, the row and group 4's doc",
+         [DM["blended"]]),
+        ('A4.34', "A4.34's missing proof of delivery at its LTL share, the row and group 4's doc",
+         [(A434_LTL * A434_POD["ltl"][2] + (100 - A434_LTL) * A434_POD["parcel"][2]) / 100.0]),
+        ('A4.34', "A4.34's hand-count estimate: A4.07's blend at one pack in four, then one in two, the row and group 4's doc",
+         [dispute_mix(1 / 4)["blended"], dispute_mix(1 / 2)["blended"]]),
         ('A4.08', "A4.08's current per bucket-pool dollar, with its formula's inputs, group 4's doc",
          [B1_SHARE, R1_CURRENT, B2_SHARE, B2_SETTLE] + R["current"]),
         ('A4.08', "A4.08's achievable pair at each tier's prevention, with its formula's inputs, group 4's doc",
@@ -3361,6 +3479,10 @@ def _printed_restated_21(V):
          filing_cascade()["count"]),
         ('A9.08', "A9.08's loaded analyst: the wage share, then the loaded cost",
          [G.WAGE_SHARE, H["loaded"]]),
+        ('A9.08', "A9.08's blended recovery per dispute-hour, beside A4.07's blend, the row",
+         [DM["blended"] / 100.0, H["rate"]["blended"]]),
+        ('A9.08', "A9.08's blended recovery per dispute-hour, beside A4.07's blend, group 9's doc",
+         [H["rate"]["blended"], DM["blended"] / 100.0]),
         ('A9.08', "A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, the row",
          [R1_CURRENT, H["rate"]["bucket1"], R1_ACHIEVABLE, H["rate"]["achievable"]]),
         ('A9.08', "A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, group 9's doc",

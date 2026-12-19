@@ -17,7 +17,7 @@ import json
 import statistics
 from pathlib import Path
 
-#: U9's 30-seed run's value at every seed that built, for each band centred on the registry (spec ruling 17(a)).
+#: U13's 30-seed run's value at every seed that built, for each band centred on the registry (spec ruling 17(a)).
 SEED_VALUES = json.loads((Path(__file__).parent / "fixtures" / "band_values_30seeds.json").read_text(encoding="utf-8"))
 
 #: Wide sanity bounds with no registered centre: typed, and disclosed (17(a)). Supplier fees against goods is

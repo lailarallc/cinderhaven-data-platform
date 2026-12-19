@@ -1,22 +1,22 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "170c5f8728d9b6578ed29edff42c4a1ca614d925023a0680f3d1e79a2100d8b1",
-    "check_anchors.py": "e1db74dd04bcfb746b42a7e2493e1e131fa6c5874ec45fb89b09c0c048918901",
+    "anchors.yml": "6730e5b1ced376797d433fec886edb675a7314f976ee55eac428216c9076f68e",
+    "check_anchors.py": "8e48d98383a6989c1c5db8adeab262acdfb898ffb66e2cc7025a707d91873302",
     "fixtures/u9_real_units.json": "bce52ac08403f8798f68b347606fe3ccf2c8ff260713c00cc03a68df71100f31",
-    "group10_floors.py": "464ff1743a48de749b168fae3942da9312513734221a0a8e8621c238cffa000e",
+    "group10_floors.py": "348ad0da1ab70ae85e0b051c15236779fbd006e92d7d40f39c6d2ffbc2d0321b",
     "group11_compliance.py": "00d2dada952dbeb225c561e8fb4393653ff9b95a8f3bb6f2664a9d7e7e275b48",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "61d09af6503b00d8cbbce94edc43778e3d65b98155faec2f08cbb3f6758618f8",
-    "outputs.json": "9fcb81958c3dfa7f32830534273668a089af0f77e25da1c3352df16a686196ae",
-    "unit_status.json": "b443408bc94b9e482e0901ddeaa82c8be0a35b149972099bac62d1010cb0b1be"
+    "outputs.json": "cad4925337460c911e2454e7fed484e72af2ed3be44376c946fc7d6bf0edcd39",
+    "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "3827a6fde5b1a547e2dee51d0723df7bd22ca962765b0c97e2a6f00f970707d4",
+  "memo_sha256": "d241b553da5f0baa63998ca4b9f729cdcd99d37e581be5bfb9132e4f7e4a9cfe",
   "pinned_trial": {
     "digest": "29e120a3f8f57fff4668efdd2da9b7754553dea465336ff52b6c25e90c7c65e3",
     "index": 0
   },
-  "spec_commit": "54418190b0ac09018a2ebc67f7c998d4e9c10974",
+  "spec_commit": "b7ea638c85275dd25ba14626255417c9664c9402",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -181,7 +181,7 @@
         "name": "no generator constant is published only by a row's history"
       },
       {
-        "findings": 42,
+        "findings": 45,
         "level": "INFO",
         "name": "generator constants exempt from the mirror, each with its reason"
       },
@@ -326,7 +326,7 @@
         "name": "slotting stays outside A4.05's types and A4.01's and A4.14's rates"
       },
       {
-        "findings": 1200,
+        "findings": 1208,
         "level": "INFO",
         "name": "figures printed past the print rule's precision (DECISIONS#print-rule)"
       },

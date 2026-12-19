@@ -210,6 +210,7 @@ def test_at_another_seed_count_a_listed_gate_is_printed_and_decides_nothing(pass
 
 #: The list as first pinned (owner, 2026-12-18). Only ever remove a line.
 RED_GATE_CEILING = {"a104_scan_revenue[y1]": "U10", "a104_scan_revenue[y2]": "U10", "a104_scan_revenue[y3]": "U10"}
+RED_GATE_CEILING["dispute_recovery_blended"] = "U11"  # owner, 2026-12-18: until U11 replaces the deduction amounts
 
 
 def test_the_red_gate_list_never_gains_a_gate_or_changes_a_unit_and_names_real_gates():

@@ -16,7 +16,7 @@
  },
  "dispute_recovery_blended": {
   "unit": "U11",
-  "shows": "mean 0.3080 in 0.33117..0.34883",
+  "shows": "mean 0.3080 in 0.31917..0.33683",
   "why": "the code fails 23.5% of ship notices against A5.19's 6% and draws no proof of delivery for distributors (both U10's first rebuild), and the worlds' deduction amounts are the old ones until U11 replaces them; between the two it would pass about half the time (owner, 2026-12-18)"
  }
 }

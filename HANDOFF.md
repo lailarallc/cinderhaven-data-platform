@@ -2347,3 +2347,19 @@ Supersedes "If U10 / If U13" above. Table and exact changes: owner queue `202612
    gate check (working copy: `output/measure/a407_derive.py`, gitignored). Sign A11.04, A4.34, A4.07. Run the gate.
 4. Re-vendor; restate the gate's red text at the new centre (computed: `mean 0.3080 in 0.31917..0.33683`).
 5. Steps 5 to 7 above. U10's brief gains the distributor proof-of-delivery draw and the ship-notice rates at A5.19's 6%.
+
+## 2026-12-18 (close) — U13 closed; U10 is next
+
+**Did:** red lists, official re-judge (record `20261219T022814Z`), A4.34 / A4.07 / A11.04 signed and re-vendored, per-seed recovery
+limits. DECISIONS 2026-12-18 "Signed" has the detail. Supersedes the three U13 entries above.
+
+**U10 opens with, in this order** (spec `DECISIONS.md#u13-to-u10`, `#u13-close-answers`, `#u13-to-u11`):
+1. Store sales in `generation/seed_scan_data.py`.
+2. A5.22's 30% on three bases, shown to the owner before anything changes. The owner rules it.
+3. In the same first rebuild: small accounts' trade on A11.29's card; ship-notice failures at A5.19's 6% (2% late, 4% never sent,
+   A4.34); proof of delivery drawn for distributor disputes at A4.34's rates (`seed_disputes.plan`).
+
+**Watch:**
+- `dispute_recovery_blended` is U11's. If it passes after U10's rebuild, the red list fails the run by design: take it to the owner,
+  do not tune.
+- C: has about 33 GB free. A seed run needs 40, so the Docker disk must be compacted first (owner queue).

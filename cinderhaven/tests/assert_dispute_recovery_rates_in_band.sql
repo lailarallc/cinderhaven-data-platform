@@ -17,16 +17,16 @@
 --   strong 62.5% / moderate 27.5% / weak 12.5%.
 --
 -- Spec ruling 17(a): one seed's miss is recorded, never failed, so this
--- test warns. The band below is centre +/- 1.96 sd, sd across U9's
+-- test warns. The band below is centre +/- 1.96 sd, sd across U13's
 -- 30-seed run (tests/band_measures.py); the gate is the cross-seed
 -- mean's, centre +/- 1.96 sd / sqrt(n), in tests/seed_runs.py. A test
 -- holds the numbers below to the rule; never edit one by hand.
 
 with band as (
     select * from (values
-        ('weak', 0.09894, 0.15106),
-        ('moderate', 0.25825, 0.29175),
-        ('strong', 0.60591, 0.64409)
+        ('weak', 0.09257, 0.15743),
+        ('moderate', 0.24693, 0.30307),
+        ('strong', 0.58423, 0.66577)
     ) as t (tier, lo, hi)
 ),
 

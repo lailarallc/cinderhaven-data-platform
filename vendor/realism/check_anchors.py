@@ -1759,6 +1759,12 @@ _RECIPE_KIND = (("sauce", r"sauce recipes(?= \d)"), ("condiment jar", r"condimen
                 ("snack", r"snack recipes(?= \d)"))
 
 MIRROR_LOCATORS.update({
+    # A4.34's factors and A4.07's partial recovery (U13, 2026-12-18)
+    ("group10_floors", "A434_DELAY"): (1.0, dict(("[%d]" % j, _at("being ready to file,", j, width=3)) for j in range(3)), {}),
+    ("group10_floors", "A434_DAYS"): (1.0, {"[0]": _at("strong filed within"), "[1]": _at("moderate within")}, {}),
+    ("group10_floors", "A434_ASN"): (1.0, {"[0]": _at("the split is an ESTIMATE"), "[1]": _at("the split is an ESTIMATE", 1)}, {}),
+    ("group10_floors", "A434_HAND"): (1.0, {"[0]": _at("Packs counted by hand are an ESTIMATE"), "[1]": _at("Packs counted by hand are an ESTIMATE", 1)}, {}),
+    ("group10_floors", "A407_PARTIAL"): (1.0, {"": _at("partials recover")}, {}),
     # A3.30 and A3.31 (U9, 2026-12-03)
     ("group10_floors", "A330_LIST"): (1.0, dict(("[%r][%d]" % (k, j), _at(r"%s(?= \d+\.\d\d)" % p, j))
         for k, p, n in (("sauce", "sauce", 2), ("condiment jar", "condiment jar", 2),
@@ -5091,6 +5097,19 @@ def _restated_21_figures(E):
          r"against\s+\**(?=[\d,]+ / [\d,]+ / [\d,]+\** deductions)"),
         ("A9.08's loaded analyst: the wage share, then the loaded cost", PRINTED, ("A9.08",),
          [3, 0], False, r"wage share\s+"),
+        # ---- A4.07's mix and blend, derived from A4.34 (owner, 2026-12-18, DECISIONS#a407-derived), and A4.34's own
+        ("A4.07's derived evidence mix, then won and partly won, the row and group 4's doc", PRINTED, ("A4.07", D4), 0,
+         False, r"(?:a407-derived\): |evidence mix is \**)strong\s+"),
+        ("A4.07's derived blend, the row and group 4's doc", PRINTED, ("A4.07", D4), 1, False,
+         r"~(?=[\d.]+% (?:DOLLAR|dollar) recovery on disputed)"),
+        ("A4.34's missing proof of delivery at its LTL share, the row and group 4's doc", PRINTED, ("A4.34", D4), 1, False,
+         r"by LTL, so\s+"),
+        ("A4.34's hand-count estimate: A4.07's blend at one pack in four, then one in two, the row and group 4's doc",
+         PRINTED, ("A4.34", D4), 1, False, r"blended recovery is\s+"),
+        ("A9.08's blended recovery per dispute-hour, beside A4.07's blend, the row", PRINTED, ("A9.08",), [3, 0], False,
+         r"blended\s+(?=[\d.]+ = \$)"),
+        ("A9.08's blended recovery per dispute-hour, beside A4.07's blend, group 9's doc", PRINTED, (D9,), [0, 3], False,
+         r"\$(?=[\d.]+/h at \S+ blended)"),
         ("A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, the row",
          PRINTED, ("A9.08",), [4, 0, 3, 0],
          False, r"on bucket-1 disputes at\s+"),
@@ -5475,10 +5494,6 @@ def group11_figures():
 
     AND, added 2026-10-01 with U4's restatements (DECISIONS#u4-cascade), each with its price. Every other figure U4
     restated is watched, in the blocks headed U4's RESTATEMENTS here and in check_group10_figures:
-      - A9.08's blended $86/h, in the row and group 9's doc: A4.07's blended 0.34 has no computed value; R1_CURRENT
-        and R1_ACHIEVABLE are the bucket-1 and achievable rates. It costs a blended-rate function on A4.07's mix in
-        group10_floors and one cold recompute. The $129/h, $143/h, $72/h, $106,686 and the 1.8x beside it are
-        watched, from hire_return().
       - A8.11's y1 band, 25% / 23% / 21% at $20 / $22 / $24, in the row and group 8's doc: it reads A8.12's printed
         y1 shipping band of 23.0 / 25.0 / 27.0%, which no generator computes, and group 8's own slice re-derives
         A8.12. And A8.11's per-order figures: in the row $12.63 / $9.57 COGS, $+0.18 and $13.58 contribution, a

@@ -1879,7 +1879,20 @@ The owner's other rulings in this commit:
   waits for my signature."
 - **State:** recorded only. Red-list entries, the rows' signature fields and the recovery split are not done (HANDOFF).
 
-## 2026-12-18 — Owner: keep both evidence factors; A4.07's mix is derived, not typed (table waits for the signature)
+## 2026-12-18 — Signed: A4.34, A4.07, page 11; the recovery gate is red under U11 (owner)
+
+- **Signed as tabled** (spec `DECISIONS.md#a407-derived`). A4.07's centre is 32.8%, so `dispute_recovery_blended` now fails as
+  `mean 0.3080 in 0.31917..0.33683`. Same 30 worlds, same mean; only the centre moved.
+- **That gate is listed under U11, not U10** (owner): after U10's fixes it would pass about half the time until U11 replaces the
+  deduction amounts. This supersedes "red under U10" below.
+- **U10's first rebuild** takes the ship-notice failure rate to A5.19's 6% and draws proof of delivery for distributor disputes
+  (spec `#u13-to-u11`). No generator code changed here.
+- **The official re-judge passed** before the re-vendor: record `20261219T022814Z`, 570 acceptance tests at 30 of 30 seeds, 31 red as
+  listed, all gates green or red as listed. It read the gate at the old centre, `0.33117..0.34883`.
+- **Per-seed recovery limits** restated on that record by the same 1.96 sd rule: strong 0.58423-0.66577, moderate 0.24693-0.30307,
+  weak 0.09257-0.15743. They warn and never fail (17(a)).
+
+## 2026-12-18 — Owner: keep both evidence factors; A4.07's mix is derived, not typed (table since signed, entry above)
 
 - **Ruled (owner):** keep the ship-notice and pack-check factors and register them in A4.34, rates keyed to rows where one holds them,
   otherwise marked estimates. Derive A4.07's mix and blend from A4.34's full rule set, late filings included. The distributor
