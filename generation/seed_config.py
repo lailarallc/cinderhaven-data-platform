@@ -134,6 +134,69 @@ def _build_catalogue():
 
 ALL_SKUS, CLUB_SKUS = _build_catalogue()   # 39 sellable at window start; club packs exist from Q2 y3 (not sold yet)
 
+# -- The window's launches (R4; ruled 2026-12-20, owner queue 20261220-0110 item 1) --
+# The pinned trial says when each of its nine launches starts and whether it is made in-house or co-packed, and gives
+# it no recipe. Each is a new flavour on an existing line, in the line's small size, at that size's registered price,
+# cost, case and weight. The line is drawn on its own stream among the 20 recipes made the launch's way, each recipe
+# with equal weight. Names and codes are taken in the order written: first the 50-SKU era's retired products of that
+# kind, then new codes. This seed, these weights and these lists were committed before the draw was read.
+LAUNCH_LINE_SEED = 395
+_LAUNCH_NAMES = {
+    ("sauce", "jar"): [("CHP-AS-007", "Lemon Herb Chimichurri"), ("CHP-AS-010", "Carolina Gold BBQ"),
+                       ("CHP-AS-009", "Truffle Mushroom Sauce"), ("CHP-AS-008", "Mango Jalapeno Salsa"),
+                       ("CHP-AS-011", "Charred Scallion Sauce")],
+    ("condiment", "jar"): [("CHP-SC-004", "Sun-Dried Tomato Tapenade"), ("CHP-SC-003", "Pickled Jalapeno Relish"),
+                           ("CHP-SC-009", "Raspberry Chipotle Glaze"), ("CHP-SC-010", "Lemon Curd"),
+                           ("CHP-SC-011", "Apple Mustard Chutney")],
+    ("condiment", "tub"): [("CHP-SC-007", "Everything Bagel Spread"), ("CHP-SC-012", "Beet and Dill Dip"),
+                           ("CHP-SC-013", "White Bean Rosemary Dip"), ("CHP-SC-014", "Lemon Tahini Dip"),
+                           ("CHP-SC-015", "Smoked Carrot Dip")],
+    ("oil", "jar"): [("CHP-PS-011", "Lemon Olive Oil"), ("CHP-PS-012", "Garlic Olive Oil"),
+                     ("CHP-PS-013", "Basil Olive Oil"), ("CHP-PS-014", "Chili Olive Oil"), ("CHP-PS-015", "Rosemary Olive Oil")],
+    ("honey", "jar"): [("CHP-PS-016", "Hot Chili Honey"), ("CHP-PS-017", "Orange Blossom Honey"),
+                       ("CHP-PS-018", "Buckwheat Honey"), ("CHP-PS-019", "Lavender Honey"), ("CHP-PS-020", "Clover Honey")],
+    ("maple", "jar"): [("CHP-PS-021", "Dark Robust Maple Syrup"), ("CHP-PS-022", "Cinnamon Maple Syrup"),
+                       ("CHP-PS-023", "Vanilla Maple Syrup"), ("CHP-PS-024", "Smoked Maple Syrup"),
+                       ("CHP-PS-025", "Ginger Maple Syrup")],
+    ("spice", "jar"): [("CHP-PS-008", "Italian Seasoning Blend"), ("CHP-PS-005", "Sea Salt Blend"),
+                       ("CHP-PS-006", "Cracked Black Pepper"), ("CHP-PS-026", "Garlic Herb Blend")],
+    ("dried", "jar"): [("CHP-DG-006", "Roasted Chickpeas"), ("CHP-DG-003", "Steel Cut Oats"),
+                       ("CHP-DG-008", "Dried Mango Slices"), ("CHP-DG-009", "Coconut Flakes Unsweetened")],
+    ("snack", "jar"): [("CHP-SB-010", "Tahini Date Energy Bites"), ("CHP-SB-006", "Honey Walnut Bites"),
+                       ("CHP-SB-008", "Maple Pecan Clusters"), ("CHP-SB-011", "Espresso Cacao Bites")],
+}
+
+
+def quarter_start(q: int) -> date:
+    """The first day of window quarter q; 2022's are below 0. A launch lists on it; a size that leaves in q is gone on it."""
+    year, i = divmod(q, 4)
+    return date(WINDOW_START.year + year, 3 * i + 1, 1)
+
+
+def _build_launches():
+    """(the nine launches in the trial's order, {trial id: code}). `discontinued_on` is the day the size left the
+    catalogue: the trial's exit, the start of the quarter it is first not carried in."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    trial = realism_bundle.load().trial()
+    exits = {x["id"]: x["quarter"] for x in trial["exits"]}
+    small = [p for p in ALL_SKUS if p["size_index"] == 0]
+    names = {k: iter(v) for k, v in _LAUNCH_NAMES.items()}
+    rng = init_rng(LAUNCH_LINE_SEED)
+    out, code_of = [], {}
+    for x in trial["launches"]:
+        like = rng.choice([p for p in small if p["mode"] == x["mode"]])
+        kind, *form = like["kind"].split()
+        base, name = next(names[kind, form[0] if form else "jar"])
+        row = dict(like, sku=f"{base}-S", base_product_id=base, available_from=quarter_start(x["quarter"]),
+                   product_name=f"{name} {like['net_content_value']} {like['net_content_uom']}",
+                   discontinued_on=quarter_start(exits[x["id"]]) if x["id"] in exits else None)
+        out.append(row)
+        code_of[x["id"]] = row["sku"]
+    return out, code_of
+
+
+LAUNCH_SKUS, LAUNCH_CODE = _build_launches()
+
 # -- U9 origin-R2: the price waterfall --
 # Wholesale is A3.04's list by account: A3.30's list for the size (the natural list, Whole Foods'), times the account's
 # A3.04 price over Whole Foods' (A3.05: a distributor's is list less its margin on the sell price), back-cast to y1 and
