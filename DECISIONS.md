@@ -39,6 +39,23 @@ Each entry:
 - **The gate:** `a1127_sigma_account` centres on `account_sigma()`. It is the seeder's own check and does not watch A11.21's set spread (ruling 2330, condition 5, still owed). `door_math._a732_integrands` keeps `SIGMA_ACCOUNT` until A7.32 is restated.
 - **Do not:** type 0.57 anywhere, or bring back an override that reads the planted generator as if it were the other one.
 
+### 2026-12-21 — Calibration at 0.57: WEEK_BIAS -0.0003, DOOR_BIAS -0.0041
+
+- **Decision:** bias run 50691886953 at cd2ebac (seed 0 re-recorded at 0.57) registers WEEK_BIAS = -0.0003 (0.29972, se 0.00013) and DOOR_BIAS = -0.0041 (0.54589, se 0.00116). CALIBRATED_ON is the new seed-0 key, 9c991240…
+- **Conditions:** the week bias is inside -0.0008..-0.0002. The planted week draws read 0.2980 and 0.3013. All four door plants fail. ACV spread is 0.3499 against 0.35, within 2 se. Dropped weeks move the reading by -0.0004 (disclosed).
+- **Finding:** the door bias moves from -0.0065 to -0.0041 with the factor. The door redraw keeps each cell's mean, and at 0.57 the cells are tighter. Recorded, not tuned.
+
+### 2026-12-21 — Seed 0's production runs fall 713 -> 622 at 0.57: explained, two findings (for owner review)
+
+- **What moved:** 0.702 was rebuilt at seed 0 from 1c0a877, which matches its own baseline. `seed_costing.simulate` was rerun on each world and every run tagged.
+  - Runs in a stockout blackout window (the lead-time weeks before an anchored stockout week, where a size is topped up only by its weekly shortfall): 425 at 0.702, 336 at 0.57. That is 89 of the 91.
+  - Plain runs 209 -> 209. Launch 50 -> 50. Slug 29 -> 27.
+  - Units ordered move +1.0% and units produced +1.4%. CHP-PS-009-L orders the same 192.7K units and falls from 37 runs to 8. CHP-AS-001-S rises from 9 to 47.
+- **Why, in one sentence:** the factor changes which sizes a launch pushes off a list (1.6 a world). `seed_scan_data` draws A7.14's outage episodes on the same random stream as each door's term, so the changed door-SKU list re-deals the planted outages across sizes and weeks. That moves the anchored stockout weeks, and with them the blackout runs. It is a consequence of the plant through the shelf lists, not of sales volume.
+- **Finding 1, routed to U12's relock list:** outage episodes share the door-term stream. Any shelf-list change re-deals every later door-SKU's outages. Their own stream would keep them steady.
+- **Finding 2, routed to the U10 close table (A5.22 / co-packer purchases):** half or more of seed 0's runs are blackout top-ups, mostly under 10K units: 372 of 713 and 272 of 622. A production-run count is therefore a noisy figure at one seed. The 30-seed close run shows its mean.
+- **Do not:** remove a worktree whose world is the baseline for a comparison still open.
+
 ### 2026-12-21 — The shelf expectation recomputed at 0.57, on fresh seeds (ruled by the reviewer, for owner review)
 
 - **Decision:** `tests/fixtures/shelf_expectation.json` is rebuilt from the planted generator on seeds 1200 to 1399 (ruling 20261221-0030, conditions 6 to 8). The expected figures on built shelves:
