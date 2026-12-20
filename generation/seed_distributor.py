@@ -24,6 +24,8 @@ import psycopg2.extras
 from collections import defaultdict
 from datetime import date, timedelta
 
+import realism_bundle
+import seed_deductions
 from seed_ladder import account_targets
 from seed_orders import wholesale_orders
 from seed_season import peak_share
@@ -266,14 +268,8 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
 
 
 def generate_deductions(rng, orders, remittance_map):
-    """Legacy deduction stream — kept verbatim for stream preservation.
-
-    ~20% of orders draw 1-2 deductions of random type. Since Group C2
-    the caller discards the short_ship/late_delivery rows from this
-    output (the draws still happen, so the main rng stays byte-stable)
-    and replaces them with generate_event_deductions; the other three
-    types (pricing_error, promo_billback, damaged — §1.6: distributor
-    discrepancies arrive via deductions) ship exactly as drawn here.
+    """The old random draw. The caller keeps only its promo billbacks (seed_deductions.KEPT), until U11 writes the trade
+    claims; shipment events and bucket 3's own draw (seed_deductions) write the rest.
     """
     dist_ded_types = ["short_ship", "pricing_error", "promo_billback", "damaged", "late_delivery"]
     deductions = []
@@ -487,7 +483,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
                 if ded_rng.random() < DIST_LATE_DED_ASSESS:
                     lo, hi = DIST_LATE_DED_CLAMP
                     amount = min(hi, max(lo, DIST_LATE_DED_RATE * float(order[5])))
-                    _append(dist_id, order_id, "late_delivery", amount,
+                    _append(dist_id, order_id, "late_otif", amount,
                             delivery + timedelta(days=ded_rng.randint(15, 40)))
 
     return rows
@@ -613,21 +609,28 @@ def main():
 
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map)
-    removed_ded_ids = {d[0] for d in legacy_deductions
-                       if d[4] in ("short_ship", "late_delivery")}
-    kept_deductions = [d for d in legacy_deductions if d[0] not in removed_ded_ids]
+    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT]
     max_legacy_num = max(int(d[0].split("-")[1]) for d in legacy_deductions)
     event_deductions = generate_event_deductions(
         ded_rng, orders, shipments, lines_by_shipment, price_by_order_sku,
         rem_map, max_legacy_num)
-    deductions = kept_deductions + event_deductions
+    others = kept_deductions + event_deductions
+    ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
+    account = {o[0]: o[1] for o in orders}
+    structural = [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day))
+                  for order_id, kind, amount, day in seed_deductions.structural(
+                      init_rng(seed_deductions.DISTRIBUTOR_SEED),
+                      [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], float(o[5])) for o in orders if o[0] in ship_day],
+                      [(d[2], d[4], float(d[5])) for d in others], realism_bundle.load())]
+    # numbered by date across every source, so an id says nothing about which draw wrote the row
+    deductions = [(f"DD-{n:06d}", *d[1:]) for n, d in
+                  enumerate(sorted(others + structural, key=lambda d: (d[6], d[2], d[4], d[5])), 1)]
     copy_rows(cur, "raw.distributor_deductions",
               ["deduction_id", "distributor_id", "order_id", "remittance_id",
                "deduction_type", "amount", "deduction_date"],
               deductions)
     print(f"  distributor_deductions: {len(deductions)} rows "
-          f"({len(kept_deductions)} legacy + {len(event_deductions)} event-driven; "
-          f"{len(removed_ded_ids)} legacy short_ship/late_delivery replaced)")
+          f"({len(kept_deductions)} trade + {len(event_deductions)} event-driven + {len(structural)} structural)")
 
     print("Generating disputes...")
     # ── Group D: the legacy dispute generator still runs verbatim on

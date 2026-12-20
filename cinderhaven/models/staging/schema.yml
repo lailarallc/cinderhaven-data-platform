@@ -173,11 +173,9 @@ models:
 
   - name: stg_retailer_deductions
     description: >
-      Retailer deduction records (~20,000). short_ship and late_delivery
-      rows are event-driven from shipment shortfalls, receiving
-      miscounts, and MABD violations (Phase 3 Group C), amounts
-      proportional to the event's dollar value; the other seven types
-      come off the legacy generation stream unchanged.
+      Retailer deduction records, A4.05's ten types plus promo billbacks
+      and slotting. Shortages and late deliveries follow the shipment
+      events; structural deductions carry A10.17's amounts by type.
     columns:
       - name: deduction_id
         tests: [unique, not_null]
@@ -355,11 +353,9 @@ models:
 
   - name: stg_distributor_deductions
     description: >
-      Distributor deduction records. Operational types (short_ship,
-      late_delivery) are triggered by actual shipment events (Phase 3
-      Group C2); the other types (pricing_error, promo_billback,
-      damaged — distributor discrepancies arrive via deductions, not
-      receiving documents) come off the legacy stream unchanged.
+      Distributor deduction records, A4.05's ten types plus promo
+      billbacks. Shortages and late deliveries follow the shipment
+      events; structural deductions carry A10.17's amounts by type.
     columns:
       - name: deduction_id
         tests: [unique, not_null]

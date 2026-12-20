@@ -211,7 +211,6 @@
   "generate_pack_records:0.03": 1,
   "generate_pack_records:0.95": 1,
   "generate_pack_records:10": 1,
-  "generate_post_audit_claims:0.02": 1,
   "generate_post_audit_claims:12": 1,
   "generate_post_audit_claims:18": 1,
   "generate_post_audit_claims:24": 1,

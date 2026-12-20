@@ -27,9 +27,10 @@ import psycopg2.extras
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_deductions
 import seed_small_accounts
 from seed_config import (
-    ALL_SKUS, CLUB_SKUS, DATABASE_URL, RETAILERS, CARRIERS, DEDUCTION_TYPES,
+    ALL_SKUS, CLUB_SKUS, DATABASE_URL, RETAILERS, CARRIERS,
     DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES,
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
@@ -53,6 +54,9 @@ from truth_writer import populate_truth
 
 
 COPY_CHUNK_SIZE = 50_000
+#: the old draw's types; all but seed_deductions.KEPT are drawn and dropped
+OLD_TYPES = ("short_ship", "promo_billback", "slotting", "late_delivery", "label_fine", "pallet_fine", "spoilage",
+             "damaged", "pricing_error")
 ASN_SEED = 995                  # U10: ship notices' own stream
 STALE_PRICE_SEED = 980          # U9 R2: the own-file stale price's own stream
 A604_PRICE_FILE_DRIFT = 0.02    # A6.04: the system's price-file drift, per SKU-quarter
@@ -461,13 +465,9 @@ def dispute_deadline(retailer_id, deducted):
 
 
 def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer):
-    """Legacy deduction stream — kept verbatim for stream preservation.
-
-    ~25% of orders draw 1-3 deductions of random type. Since Group C the
-    caller discards the short_ship/late_delivery rows from this output
-    (the draws still happen, so the main rng stays byte-stable) and
-    replaces them with generate_event_deductions; the other seven types
-    ship exactly as drawn here.
+    """The old random draw. The caller keeps only seed_deductions.KEPT: promo billbacks until U11 writes the trade
+    claims, slotting until U10 writes the launches. The rest is drawn and dropped: shipment events and bucket 3's own
+    draw (seed_deductions) write those.
     """
     deductions = []
     ded_num = 0
@@ -486,7 +486,7 @@ def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer
         n_deds = rng.choices([1, 1, 2, 3], weights=[60, 20, 15, 5])[0]
         for _ in range(n_deds):
             ded_num += 1
-            ded_type = rng.choice(DEDUCTION_TYPES)
+            ded_type = rng.choice(OLD_TYPES)
             amount = round(order_value * rng.uniform(0.02, 0.15), 2)
             ded_date = po_date + timedelta(days=rng.randint(20, 60))
             if ded_date > WINDOW_END:
@@ -769,7 +769,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
                 if ded_rng.random() < LATE_DED_ASSESS:
                     lo, hi = LATE_DED_CLAMP
                     amount = min(hi, max(lo, LATE_DED_RATE * float(order[6])))
-                    _append(retailer_id, order_id, "late_delivery", amount,
+                    _append(retailer_id, order_id, "late_otif", amount,
                             delivery + timedelta(days=ded_rng.randint(15, 40)))
 
     for shipment_id, sku, units_received, reason in receipt_lines:
@@ -885,14 +885,14 @@ def generate_chargebacks(rng, ordered):
 
 
 def generate_post_audit_claims(rng, deductions):
-    """~2% of deductions become post-audit claims."""
+    """Each post-audit deduction's claim."""
     claims = []
     claim_num = 0
     auditors = ["Naviga", "PRGX", "Retail Solutions Inc", "CoStar Group"]
     claim_types = ["pricing", "promotion", "allowance", "new_item", "freight"]
 
     for ded in deductions:
-        if rng.random() > 0.02:
+        if ded[4] != "post_audit":
             continue
         claim_num += 1
         ded_date = date.fromisoformat(ded[7])
@@ -1044,23 +1044,35 @@ def main():
 
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map, codes_by_retailer)
-    removed_ded_ids = {d[0] for d in legacy_deductions
-                       if d[4] in ("short_ship", "late_delivery")}
-    kept_deductions = [d for d in legacy_deductions if d[0] not in removed_ded_ids]
+    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT]
     max_legacy_num = max(int(d[0].split("-")[1]) for d in legacy_deductions)
     event_deductions = generate_event_deductions(
         ded_rng, orders, shipments, lines_by_shipment, receipt_lines,
         key_by_shipment, price_by_order_sku, rem_map, codes_by_retailer,
         max_legacy_num)
-    deductions = kept_deductions + event_deductions
+    others = kept_deductions + event_deductions
+    ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
+    order_of = {o[0]: o for o in orders}
+    flag_rng = init_rng(seed_deductions.CODE_SEED)
+    structural = []
+    for order_id, kind, amount, day in seed_deductions.structural(
+            init_rng(seed_deductions.DEDUCTION_SEED),
+            [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], float(o[6])) for o in orders if o[0] in ship_day],
+            [(d[2], d[4], float(d[6])) for d in others], realism_bundle.load()):
+        rid = order_of[order_id][1]
+        codes = [c[0] for c in codes_by_retailer.get(rid, []) if c[4] == kind]
+        structural.append((None, rid, order_id, rem_map[order_id][0], kind, flag_rng.choice(codes) if codes else None,
+                           amount, str(day), dispute_deadline(rid, day), kind == "post_audit"))
+    # numbered by date across every source, so an id says nothing about which draw wrote the row
+    deductions = [(f"RD-{n:06d}", *d[1:]) for n, d in
+                  enumerate(sorted(others + structural, key=lambda d: (d[7], d[2], d[4], d[6])), 1)]
     copy_rows(cur, "raw.retailer_deductions",
               ["deduction_id", "retailer_id", "order_id", "remittance_id",
                "deduction_type", "code_id", "amount", "deduction_date",
                "dispute_deadline", "is_post_audit"],
               deductions)
     print(f"  retailer_deductions: {len(deductions)} rows "
-          f"({len(kept_deductions)} legacy + {len(event_deductions)} event-driven; "
-          f"{len(removed_ded_ids)} legacy short_ship/late_delivery replaced)")
+          f"({len(kept_deductions)} trade + {len(event_deductions)} event-driven + {len(structural)} structural)")
 
     print("Generating disputes...")
     # ── Group D: the legacy dispute and evidence generators still run
@@ -1120,8 +1132,7 @@ def main():
     print(f"  === Residual: {ret_residual_pct:.2f}% of shortfall (target 1-3%) ===\n")
 
     print("Generating post-audit claims...")
-    legacy_pac = generate_post_audit_claims(rng, legacy_deductions)
-    pac = [c for c in legacy_pac if c[1] not in removed_ded_ids]
+    pac = generate_post_audit_claims(rng, deductions)
     copy_rows(cur, "raw.retailer_post_audit_claims",
               ["claim_id", "deduction_id", "auditor_name",
                "audit_period_start", "audit_period_end",

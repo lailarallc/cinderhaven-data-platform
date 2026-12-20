@@ -417,8 +417,9 @@ WEST_OF_MISSISSIPPI = {"MN", "IA", "MO", "KS"} | set(STATES_BY_REGION["West"]) |
 CARRIERS = ["FedEx", "UPS", "USPS", "LTL Freight", "R+L Carriers"]
 
 DEDUCTION_TYPES = [
-    "short_ship", "promo_billback", "slotting", "late_delivery",
-    "label_fine", "pallet_fine", "spoilage", "damaged", "pricing_error",
+    "short_ship", "late_otif", "damaged_unsaleables", "spoilage_shortdated", "receiving_miscount",
+    "label_pallet_asn", "pricing_error", "post_audit", "overage", "other",   # A4.05's ten
+    "promo_billback", "slotting",                                          # trade, outside its pool
 ]
 
 DISPUTE_OUTCOMES = ["won", "lost", "partial", "pending"]
@@ -1022,6 +1023,15 @@ COVERAGE_KEYS = {
     "seed_disputes.P90": {"key": "A10.17"},
     "seed_marketplace.REACH": {"exempt": "a search depth: orders one closing step may move"},
     "seed_orders.ORDER_SEED": {"exempt": "a random seed, one stream an account"},
+    "seed_deductions.DEDUCTION_SEED": {"exempt": "a random seed"},
+    "seed_deductions.DISTRIBUTOR_SEED": {"exempt": "a random seed"},
+    "seed_deductions.CODE_SEED": {"exempt": "a random seed"},
+    "seed_deductions.SHORTAGE": {"key": "A4.24"},
+    "seed_deductions.COMPLIANCE": {"key": "A4.24"},
+    "seed_deductions.POST_AUDIT": {"key": "A4.24"},
+    "seed_deductions.SPIKE_MONTHS": {"exempt": "the calendar months A7.19 names"},
+    "seed_deductions.TRIES": {"exempt": "a guard: it stops a run, it shapes nothing"},
+    "seed_orders.TWO_THREE": {"key": "A5.06"},
     "seed_orders.LEAD": {"key": "A5.06"},
     "seed_orders.TRANSIT": {"key": "A5.06"},
     "seed_orders.LINES_LOG_SD": {"key": "A5.37"},
