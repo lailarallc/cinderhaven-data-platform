@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10: wholesale orders follow sales, club packs are costed, overhead at A3.01's share (DECISIONS 2026-12-20)",
+ "recorded_at": "promotions run where the size is carried; data-defect chargebacks follow order lines",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",

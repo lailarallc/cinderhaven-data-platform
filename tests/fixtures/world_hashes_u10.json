@@ -153,12 +153,12 @@
    "hash": "4df1adc4102685afda413e8d15088fb2"
   },
   "raw.promotions": {
-   "rows": 85,
-   "hash": "c889f387d09bab663bae05fd0b7b6fe2"
+   "rows": 67,
+   "hash": "d9c0c5028f8f4f8660090592a0725aca"
   },
   "raw.retailer_chargebacks": {
-   "rows": 308,
-   "hash": "31b2c4135bb85cb0a410aee1a7e38825"
+   "rows": 317,
+   "hash": "3fd3ebebaebf443dffe4872e7af05eef"
   },
   "raw.retailer_deduction_codes": {
    "rows": 139,
@@ -202,7 +202,7 @@
   },
   "raw.retailer_remittances": {
    "rows": 177,
-   "hash": "800df14109a81f0d2ef6ce3c0af92cd7"
+   "hash": "62fea793e42e4df1606bcc78157456a6"
   },
   "raw.retailer_requirements": {
    "rows": 66,
