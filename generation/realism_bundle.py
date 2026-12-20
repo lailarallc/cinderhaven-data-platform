@@ -87,9 +87,21 @@ def memo_key(generators: Path, gate) -> str:
     return h.hexdigest()
 
 
+TRIAL_DIGITS = 12
+
+
+def _rounded(x):
+    if isinstance(x, float):
+        return float(f"{x:.{TRIAL_DIGITS}g}")
+    if isinstance(x, dict):
+        return {k: _rounded(v) for k, v in x.items()}
+    return [_rounded(v) for v in x] if isinstance(x, (list, tuple)) else x
+
+
 def trial_digest(trial_json) -> str:
-    """SHA-256 of a trial's JSON form (outputs.json's own encoding), keys sorted, no whitespace."""
-    return hashlib.sha256(json.dumps(trial_json, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    """SHA-256 of a trial's JSON form (outputs.json's own encoding), keys sorted, no whitespace, numbers to TRIAL_DIGITS
+    significant digits: exp and log differ in the last one between Windows and Linux, so a replay there hashed differently."""
+    return hashlib.sha256(json.dumps(_rounded(trial_json), sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
 def kept_trial(digest: str):
