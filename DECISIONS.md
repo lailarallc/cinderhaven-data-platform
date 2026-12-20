@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — Which distributor carries which size comes from its orders (ruled by the reviewer, for owner review)
+- **Rule.** `raw.sku_distributors` lists each size a distributor has ordered, and no other. It was a random draw of one to three distributors a
+  size, and at seed 0 it missed 48 pairs the orders hold. `seed_distributor.py` writes it now, after the orders.
+- **Moves that table alone at seed 0.** `dim_distributors` and `int_product_distributors` read it, so each distributor's list of sizes grows.
+  DPI's list is its 2023 orders', the only year it bought.
+- Ruling: owner queue, 20261220-0030-U10-orders-follow-sales, its routed list.
+
 ### 2026-12-20 — Wholesale orders follow what each account sells; structural deductions carry their registered amounts (ruled by the reviewer, for owner review)
 - **Orders.** `seed_orders.py` plans each account's purchase orders from its own store sales: only sizes it carries, whole cases, at least a
   pallet layer for a chain and a case for a distributor. A5.02's order counts and A5.38's dollars hold; **cases a line are the result.** At seed 0

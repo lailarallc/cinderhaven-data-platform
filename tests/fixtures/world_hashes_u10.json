@@ -265,8 +265,8 @@
    "hash": "b367aca343a8f526f4a9269788fec1f5"
   },
   "raw.sku_distributors": {
-   "rows": 69,
-   "hash": "b427a7a1b5b5139c7b6d7ea7a86b6673"
+   "rows": 117,
+   "hash": "692e4ebdc5deb2fbd8bff8a1628c023b"
   },
   "raw.small_account_order_lines": {
    "rows": 15697,
