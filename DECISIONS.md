@@ -19,7 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
-### 2026-12-20 — Chain lists and archetypes agree with the pinned trial where it places or ends a size (ruled by the reviewer, for owner review)
+### 2026-12-20: the local truth-leak check compares numbers, not strings of digits
+
+- **What happened:** on the chain-lists build the check that no public seed-run file carries a truth-side value went red. Read without printing any
+  value: no match at full precision, none at 8 significant digits, and one at 4 places, where a published 22-character number (a small shop's scan figure) happens to begin with the same four decimals. It is not a leak. The file holds
+  385 decimals, so the old test fires by chance every so often.
+- **Now:** a number in the file counts if it is the value as Python prints it, or the value rounded to that number's own printed places, 4 or more. Tests plant the value
+  at every rounding from 4 to 17 places, and short and exponent forms: all are caught. Numbers that only share its first digits are not.
+- **Not changed:** what is published, the store, the role, or GitHub's own 8-digit check (`tests/ci_seeds.py`).
+- For owner review: it narrows a guard, so it is written here and not only in the commit.
+
+## 2026-12-20 — Chain lists and archetypes agree with the pinned trial where it places or ends a size (ruled by the reviewer, for owner review)
 - **Found.** The chains' lists are A7.35's own draw and never read the trial. Two sizes the trial discontinues because no launch account
   carries them were on those shelves: one at Walmart and Kroger, one at Whole Foods.
 - **The lists stay A7.35's draw** (signed 2026-12-17). Making them the trial's was refused: it would set that row aside, and the trial's empty slots would
