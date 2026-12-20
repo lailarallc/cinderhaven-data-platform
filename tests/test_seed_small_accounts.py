@@ -97,6 +97,13 @@ def test_payments_come_at_the_tiers_days_and_only_faire_takes_fees(bundle, rows)
         assert _cents(r["gross_amount"]) - _cents(r["fees_amount"]) - _cents(r["trade_allowance"]) == _cents(r["net_amount"])
 
 
+def test_every_order_paid_or_not_carries_the_cards_trade_on_its_dollars(bundle, rows):
+    card = bundle.constant(G9, "trade_rate_card")
+    for o in rows["raw.small_account_orders"]:
+        rate = card(date.fromisoformat(o["po_date"]).year - 2023)["small"]
+        assert float(o["trade_allowance"]) == pytest.approx(float(o["total_value"]) * float(rate), abs=0.0051)
+
+
 def test_each_payment_carries_the_cards_trade_on_its_orders_dollars(bundle, rows):
     order = {o["order_id"]: o for o in rows["raw.small_account_orders"]}
     for r in rows["raw.small_account_remittances"]:
