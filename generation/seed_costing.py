@@ -378,17 +378,9 @@ def build_product_costs(products, shipped, units_by_month, path, layers, cogs):
         else:
             v["penalty"] = 0.0
 
-    vols = {s: shipped.get(s, 1) for s in products}
-    median_vol = sorted(vols.values())[len(vols) // 2] or 1
-
-    # Overhead is A3.01's share of each size's own standard cost, absorbed inversely to volume: short runs carry
-    # more handling, QA and changeover cost per unit than long ones. Total is held constant, so this reallocates
-    # rather than adds. A flat amount a unit would put a snack single's landed cost above its wholesale price.
-    overhead_total = standard_sold * layers[1]
-    ov_weight = {s: float(products[s]["cogs_per_unit"]) * median_vol / max(1, vols[s]) for s in products}
-    ov_denom = sum(ov_weight[s] * shipped.get(s, 0) for s in products) or 1
-    ov_rate = overhead_total / ov_denom
-    overhead_by_sku = {s: ov_rate * ov_weight[s] for s in products}
+    # Overhead is A3.01's share of each size's own standard cost, whatever the size sells. Spread inversely to volume it
+    # gave every size about the same dollars, and once orders followed sales a slow size's landed cost passed its price.
+    overhead_by_sku = {s: float(products[s]["cogs_per_unit"]) * layers[1] for s in products}
 
     rows = []
     for sku, p in sorted(products.items()):
