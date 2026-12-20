@@ -22,7 +22,7 @@ select
         when t.order_amount > 0
         then round(t.processing_fee / t.order_amount, 4)
         else 0
-    end as fee_rate
+    end as fee_rate  -- the fee is 3% of subtotal (A8.11); over order_amount, with tax and shipping, it reads about 2.6%. Not the card rate.
 
 from transactions t
 inner join orders o on t.order_id = o.order_id

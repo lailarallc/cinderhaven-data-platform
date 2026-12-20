@@ -956,7 +956,6 @@ def get_sku_seasonal(sku: str, month: int) -> float:
 #: shop names an own-site address may carry (tests/name_scan.py).
 DTC_SHOPS = ("lantern-lane-gifts", "copper-finch-pantry", "birchwater-general", "two-bells-mercantile", "old-ferry-larder",
              "marigold-porch", "stonebridge-baskets", "juniper-row-provisions")
-DTC_COST_SEED = 960    # U9 R1 step 3d: its own stream (was 700, VOID_SEED's)
 DTC_ORDER_SEED = 930   # U9 R1 step 3d: Shopify orders' own stream (was 300, DEFECT_SEED's)
 
 # SKU packaging type — drives return/damage rates in seed_dtc.py
@@ -1004,42 +1003,6 @@ SKU_PACKAGING = {
 # A recipe's attribute: every size of the base carries it (R1 step 3c: the re-key is the derivation)
 SKU_PACKAGING = _rekey_attr(SKU_PACKAGING)
 
-# Quarterly fulfillment cost as % of order total (base rate before
-# weight multiplier). Q4 is highest due to carrier surcharges and
-# insulated holiday packaging.
-DTC_FULFILLMENT_RATE_BY_QUARTER = {
-    1: (0.185, 0.205),
-    2: (0.175, 0.195),
-    3: (0.185, 0.205),
-    4: (0.210, 0.235),
-}
-
-# Weight multiplier per product line — glass/heavy items cost more to ship
-DTC_FULFILLMENT_WEIGHT_MULT = {
-    "Artisan Sauces":       (1.10, 1.25),
-    "Pantry Staples":       (0.95, 1.10),
-    "Specialty Condiments": (1.05, 1.20),
-    "Dried Goods":          (0.80, 0.90),
-    "Snack Bites":          (0.75, 0.85),
-}
-
-# Shopify platform transaction fee (on top of payment processing)
-DTC_PLATFORM_FEE_RATE = (0.020, 0.028)
-
-# Packaging-aware return/damage rates (probability per order containing
-# that packaging type). Applied per-order weighted by glass/non-glass
-# SKU value in the order.
-DTC_RETURN_RATE_GLASS = (0.055, 0.075)
-DTC_RETURN_RATE_NON_GLASS = (0.020, 0.035)
-
-DTC_REFUND_REASONS_GLASS = [
-    "breakage_in_transit", "breakage_in_transit", "transit_damage",
-    "defective", "customer_request",
-]
-DTC_REFUND_REASONS_NON_GLASS = [
-    "customer_request", "customer_request", "wrong_item",
-    "not_as_described", "quality_issue",
-]
 # ── END DTC COST LAYERS ──────────────────────────────────────────
 
 
@@ -1162,7 +1125,6 @@ COVERAGE_KEYS = {
     "seed_config.FULFILLMENT_SEED": {"exempt": "a random seed"},
     "seed_config.EVIDENCE_SEED": {"exempt": "a random seed"},
     "seed_config.REMITTANCE_SEED": {"exempt": "a random seed"},
-    "seed_config.DTC_COST_SEED": {"exempt": "a random seed"},
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
     "seed_config.DTC_ORDER_SEED": {"exempt": "a random seed"},
@@ -1199,7 +1161,23 @@ COVERAGE_KEYS = {
     "seed_own_site.WIN_BACK_USE": {"key": "A8.16"},
     "seed_own_site.SUBSCRIBE_OFF": {"key": "A8.16"},
     "seed_own_site.CHURN": {"key": "A8.06"},
-    "seed_dtc.FINANCIAL": {"owed": "U10", "why": "unregistered: an order's payment status, moved out of the code unchanged; A8.14 governs refunds"},
+    "seed_own_site.HALO": {"key": "A8.20"},
+    "seed_own_site.LIFT": {"key": "A8.17"},
+    "seed_own_site.STATE_SEED": {"exempt": "a random seed"},
+    "seed_own_site_after.CARD_SEED": {"exempt": "a random seed"},
+    "seed_own_site_after.SURCHARGE_SEED": {"exempt": "a random seed"},
+    "seed_own_site_after.DISPUTE_SEED": {"exempt": "a random seed"},
+    "seed_own_site_after.REFUND_SEED": {"exempt": "a random seed"},
+    "seed_own_site_after.DISPUTE_REASONS": {"key": "A8.04"},
+    "seed_own_site_after.CANCEL_SHARE": {"key": "A8.04"},
+    "seed_own_site_after.REFUNDED": {"key": "A8.14"},
+    "seed_own_site_after.BREAKAGE": {"key": "A8.14"},
+    "seed_own_site_after.REFUND_REASONS": {"key": "A8.14"},
+    "seed_own_site_after.WON": {"owed": "U10", "why": "unregistered: A8.04's 12% is of contested cases and no row says how many are; read as if all are"},
+    "seed_own_site_after.OTHER_CARDS": {"owed": "U10", "why": "unregistered: A8.21 gives Amex and Discover 15 points together; split evenly"},
+    "seed_own_site_after.REFUND_WAIT": {"owed": "U10", "why": "unregistered: days from order to refund, as the old generator drew them"},
+    "seed_own_site_after.WHOLE_ORDER": {"owed": "U10", "why": "unregistered: refunds that return the whole order, as the old generator drew them"},
+    "seed_own_site_after.PART_OF_ORDER": {"owed": "U10", "why": "unregistered: the part returned otherwise, as the old generator drew it"},
     "seed_dtc.FULFILLMENT": {"owed": "U10", "why": "unregistered: an order's fulfilment status, moved out of the code unchanged"},
     "seed_own_site.BASKET_SPREAD": {"owed": "U10", "why": "unregistered: how far one basket's size sits from the next"},
     "seed_own_site.BOXES": {"owed": "U10", "why": "unregistered: a subscriber's box size; the year's units close it"},
@@ -1289,8 +1267,6 @@ COVERAGE_KEYS = {
     "seed_config.INTERNAL_OTIF_TOLERANCE_DAYS": {"owed": "U10", "why": "on-time replaced by registry reads"},
     "seed_config.INTERNAL_ONTIME_TARGET": {"owed": "U10", "why": "on-time replaced by registry reads"},
     "seed_config.REMITTANCE_RESIDUAL_TARGET": {"owed": "U10", "why": "remittances at A9.11's days to pay"},
-    "seed_config.DTC_RETURN_RATE_GLASS": {"owed": "U10", "why": "refund constants replaced by registry reads"},
-    "seed_config.DTC_RETURN_RATE_NON_GLASS": {"owed": "U10", "why": "refund constants replaced by registry reads"},
     "seed_retailer.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
     "seed_distributor.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
     "seed_costing.LEAD_TIME_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
@@ -1352,9 +1328,6 @@ COVERAGE_KEYS = {
     "seed_costing.OVERHEAD_A_JAR": {"key": "A3.01"},
 
     # ---- owed, re-routed from U15 (owner, 2026-11-15; platform DECISIONS, U15) ----
-    "seed_config.DTC_FULFILLMENT_RATE_BY_QUARTER": {"owed": "U10", "why": "group 8's DTC fulfilment cost"},
-    "seed_config.DTC_FULFILLMENT_WEIGHT_MULT": {"owed": "U10", "why": "group 8's DTC fulfilment cost"},
-    "seed_config.DTC_PLATFORM_FEE_RATE": {"owed": "U10", "why": "group 8's payment and platform fees (A8.05)"},
     "seed_costing.FREIGHT_TERMS": {"key": "A9.20"},     # signed 2026-12-03 (U9 close-out)
     "seed_costing.PACKAGING_TERMS": {"key": "A9.20"},   # signed 2026-12-03 (U9 close-out)
     # U9 R1 step 3c: copack's config and stock derive from A5.22's modes and A5.29's runs; what is left typed is the

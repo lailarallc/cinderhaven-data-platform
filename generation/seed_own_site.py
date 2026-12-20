@@ -2,10 +2,12 @@
 
 Counts by month and type are group 8's. The year's dollars, jars and sizes are group 9's: whole units of every size at its
 own MSRP, dealt into baskets, then the codes and the few unit moves that land `subtotal` on A8.01's own-site dollars to
-the cent (rulings 20261219-2240, -2241, -2242 and -2330). Nothing here reads the database. seed_dtc.py writes the rows.
+the cent (rulings 20261219-2240, -2241, -2242 and -2330). Customers live where A8.20 puts them, and a retailer's first doors
+inside the window lift new customers in its states (A8.17; ruling 20261219-2350). seed_dtc.py reads the doors and writes the rows.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 from bisect import bisect_left
 from calendar import monthrange
@@ -13,12 +15,18 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 from itertools import combinations
+from pathlib import Path
 
 from seed_config import ALL_SKUS, DTC_SHOPS, WINDOW_START, init_rng
 from seed_ladder import CENTS, cents
 
 OWN_SITE_SEED = 982
 CODE_SEED = 981                          # who uses a code: its own stream, blind to the baskets
+STATE_SEED = 987                         # where each customer lives
+CENSUS = Path(__file__).resolve().parent / "reference" / "census_state_population_2024.csv"
+HALO = 1.3                               # A8.20: the multiplier in states with authorized doors
+LIFT = 0.12                              # A8.17: new customers in a new retailer's states
+LIFT_SPAN = timedelta(weeks=8)           # A8.17
 KINDS = ("one_time", "subscription")
 MONTHS = range(1, 13)
 YEAR = len(MONTHS)
@@ -200,6 +208,47 @@ def codes(rng, baskets, first: set[int], price, target: int) -> dict[int, tuple[
     return {i: (code[0], c) for i, (code, c) in out.items()}
 
 
+def state_shares(doors) -> dict[str, float]:
+    """A8.20: the Census count, times the halo where the brand has doors. Shares of the whole."""
+    open_in = {s for _r, s, _d in doors}
+    rows = csv.DictReader(x for x in CENSUS.read_text(encoding="utf-8").splitlines() if not x.startswith("#"))
+    weight = {r["state"]: int(r["population"]) * (HALO if r["state"] in open_in else 1) for r in rows}
+    return {s: w / sum(weight.values()) for s, w in weight.items()}
+
+
+def events(doors) -> list[tuple[date, set[str]]]:
+    """(first day, states) for each retailer whose first doors open inside the window: the states where it has a door open
+    within the lift's span. `doors` is (retailer or None, state, first day)."""
+    by = defaultdict(list)
+    for r, s, d in doors:
+        if r:
+            by[r].append((d, s))
+    out = []
+    for _r, rows in sorted(by.items()):
+        first = min(d for d, _s in rows)
+        if first > WINDOW_START + LIFT_SPAN:
+            out.append((first, {s for d, s in rows if d < first + LIFT_SPAN}))
+    return out
+
+
+def newcomers(rng, days: list[date], count: int, share: dict[str, float], lifts) -> dict[int, str | None]:
+    """{order: None, or which side of an event's states its customer lives on}: `count` first orders among the year's one-time
+    orders. The year's count stays; inside an event's weeks its states send LIFT more than the year's own rate."""
+    groups, rest = [], set(range(len(days)))
+    for k, (first, states) in enumerate(lifts):
+        mine = [i for i in sorted(rest) if first <= days[i] < first + LIFT_SPAN]
+        rest -= set(mine)
+        groups.append((k, mine, sum(share[s] for s in states)))
+    rate = count / (len(rest) + sum(len(m) * (1 + LIFT * part) for _k, m, part in groups))
+    out = {}
+    for k, mine, part in groups:
+        near, far = round(rate * len(mine) * part * (1 + LIFT)), round(rate * len(mine) * (1 - part))
+        picked = rng.sample(mine, near + far)
+        out.update({i: (k, n < near) for n, i in enumerate(picked)})
+    out.update(dict.fromkeys(rng.sample(sorted(rest), count - len(out))))
+    return out
+
+
 def active_by_month(b) -> list[int]:
     """A8.06's active base, one order a month each: the year's level at mid-year, on a straight line between."""
     level = [b.constant("group8_dtc", "active_subscribers")(t) for t in range(len(b.constant("group8_dtc", "YEARS")))]
@@ -267,8 +316,10 @@ def one_time_year(b, rng, t: int, months: list[int], units: dict[str, int]) -> l
     return deal(rng, units, resize(rng, [max(1, round(x * scale)) for x in raw], sum(units.values()), 1))
 
 
-def plan(b) -> dict:
-    """orders: dicts in time order, with their lines; subscriptions: rows for raw.shopify_subscriptions."""
+def plan(b, doors) -> dict:
+    """orders: dicts in time order, with their lines; subscriptions: rows for raw.shopify_subscriptions. `doors`: (retailer or
+    None, state, first authorized day)."""
+    share, lifts = state_shares(doors), events(doors)
     rng, code_rng = init_rng(OWN_SITE_SEED), init_rng(CODE_SEED)
     g8, g9 = (lambda n: b.constant("group8_dtc", n)), (lambda n: b.constant("group9_ledger", n))
     price = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS}
@@ -289,12 +340,13 @@ def plan(b) -> dict:
 
         months = [m for m in MONTHS for _ in range(counts["one_time"][m - 1])]
         baskets = one_time_year(b, rng, t, months, u["one_time"])
-        first = set(rng.sample(range(len(baskets)), round(g8("new_customers")(t))))
-        code = codes(code_rng, baskets, first, price, dollars["one_time"])
-        for i, (m, basket) in enumerate(zip(months, baskets)):
+        days = [date(y, m, rng.randint(1, monthrange(y, m)[1])) for m in months]
+        first = newcomers(rng, days, round(g8("new_customers")(t)), share, lifts)
+        code = codes(code_rng, baskets, set(first), price, dollars["one_time"])
+        for i, (day, basket) in enumerate(zip(days, baskets)):
             name, off = code.get(i, (None, 0))
-            made.append(dict(day=date(y, m, rng.randint(1, monthrange(y, m)[1])), basket=basket, code=name,
-                             first=i in first, sub=None, net=listed(basket, price) - off))
+            made.append(dict(day=day, basket=basket, code=name, first=i in first, side=first.get(i),
+                             sub=None, net=listed(basket, price) - off))
 
         ships = [(s, date(y, m, d)) for m in MONTHS for s, d in shipped(rng, subs, t * YEAR + m - 1, counts["subscription"][m - 1])]
         held = Counter()
@@ -314,7 +366,7 @@ def plan(b) -> dict:
     for o in made:
         o["at"] = datetime(o["day"].year, o["day"].month, o["day"].day, rng.randint(OPEN_FROM, OPEN_TO), rng.randint(0, LAST_MINUTE))
     made.sort(key=lambda o: o["at"])
-    customers(b, rng, made, subs)
+    customers(b, rng, made, subs, share, lifts)
     started = []
     for num, s in enumerate(sorted(subs, key=lambda s: (s["started"], s["customer"])), 1):
         s["id"] = f"SUB-{num:06d}"
@@ -324,7 +376,7 @@ def plan(b) -> dict:
     for num, o in enumerate(made, FIRST_NUMBER):
         ship = 0 if o["sub"] or o["net"] >= FREE_SHIPPING else charge
         tax = round(o["net"] * rng.uniform(*TAX))
-        orders.append(dict(order_id=f"SO-{num:07d}", number=num, at=o["at"], email=address(o["customer"], o["shop"]),
+        orders.append(dict(order_id=f"SO-{num:07d}", number=num, at=o["at"], email=address(o["customer"], o["shop"]), state=o["state"],
                            subtotal=o["net"], shipping=ship, tax=tax, total=o["net"] + ship + tax, code=o["code"],
                            discount=listed(o["basket"], price) - o["net"], first=o["first"],
                            subscription=o["sub"]["id"] if o["sub"] else None,
@@ -332,11 +384,13 @@ def plan(b) -> dict:
     return {"orders": orders, "subscriptions": started}
 
 
-def customers(b, rng, made: list[dict], subs: list[dict]) -> None:
+def customers(b, rng, made: list[dict], subs: list[dict], share, lifts) -> None:
     """Number everyone. A first order makes a customer; a repeat comes from anyone already here, the people who bought before
     the window (one year of them, at year 1's count) included. A subscriber is a customer with no other box running."""
     before = round(b.constant("group8_dtc", "new_customers")(0))
     known = list(range(1, before + 1))
+    state_rng, every = init_rng(STATE_SEED), list(share)
+    home = dict(zip(known, state_rng.choices(every, list(share.values()), k=before)))
     shops = dict(zip(rng.sample(known, len(DTC_SHOPS)), DTC_SHOPS))
     joined = [WINDOW_START - timedelta(days=1)] * before                    # known[i]'s first day, in order
     for o in made:
@@ -346,6 +400,8 @@ def customers(b, rng, made: list[dict], subs: list[dict]) -> None:
             known.append(len(known) + 1)
             joined.append(o["day"])
             o["customer"] = known[-1]
+            pool = every if o["side"] is None else [s for s in every if (s in lifts[o["side"][0]][1]) == o["side"][1]]
+            home[known[-1]] = state_rng.choices(pool, [share[s] for s in pool])[0]
         else:
             o["customer"] = rng.choice(known)
     busy = {}                                                               # customer -> the month their box ends
@@ -361,6 +417,6 @@ def customers(b, rng, made: list[dict], subs: list[dict]) -> None:
     for o in made:
         if o["sub"]:
             o["customer"] = o["sub"]["customer"]
-        o["shop"] = shops.get(o["customer"])
+        o["shop"], o["state"] = shops.get(o["customer"]), home[o["customer"]]
     if len({address(n) for n in known}) != len(known):
         raise ValueError("two customers share an address")
