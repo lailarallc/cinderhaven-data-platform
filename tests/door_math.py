@@ -124,12 +124,13 @@ def _a732_quarters():
 
 
 @functools.lru_cache(maxsize=None)
-def _a732_dark_days() -> list[tuple[int, int, list[float]]]:
+def _a732_dark_days(first: int = 0) -> list[tuple[int, int, list[float]]]:
     """By quarter: (window year, weeks, P(the quarter holds d dark days) for d = 0..days), a stocked pair's dark days
     from A7.15's supplier-caused episodes as the scan seeder plants them: starts at A7.15's rate a door-SKU a year,
     uniform over the days of the year's weeks (rate / 364 a day), durations A7.14's log-normal rounded to whole days,
     at least one; a day is dark when any episode covers it. Exact on that process, a chain on the days of darkness
-    still to run, from the window's first day with none (a window-start pair; nothing is planted before the window).
+    still to run, from the window's first day with none (a window-start pair; nothing is planted before the window), or
+    from day `first`, for a shelf that opens then: the quarters that start on it or later.
     Not drawn: no seed."""
     import realism_bundle
     F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
@@ -152,8 +153,8 @@ def _a732_dark_days() -> list[tuple[int, int, list[float]]]:
         return out
 
     p = [1.0] + [0.0] * total          # days of darkness still to run, at the start of day 0
-    res, qi = [], 0
-    for day in range(total):
+    res, qi = [], next(i for i, q in enumerate(quarters) if q[1] >= first)
+    for day in range(first, total):
         if qi < len(quarters) and day == quarters[qi][1]:
             t, start, days = quarters[qi]
             # the quarter: (dark days so far, days still dark capped at the days left)

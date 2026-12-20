@@ -19,6 +19,24 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — A7.32 and A1.04 are judged on the shelves this catalogue has; the signed rows stay owed (ruled by the reviewer, for owner review)
+
+- **Decision:** the 30-seed gates for A7.32's no-sales share and A1.04's scan revenue are judged against an expected figure worked out offline from the seeders' own shelf plan, paces and registered spreads on 200 run seeds outside 0 to 29 (`tests/shelf_expectation.py`, `tests/fixtures/shelf_expectation.json`). The gates are `no_sales_share_on_built_shelves[y1-3]` and `scan_revenue_on_built_shelves[y1-3]`. Their width is 17(a)'s plus the expected figure's own error. Both signed rows, `a732_centre()` and the parity tests are unchanged. Both rows sit on `shelf_expectation.OWED` with their gaps, so U10 cannot close until the owner signs a restatement. Ruling 20261220-2200.
+- **Why:** the rows assume every size is equally likely on a shelf. The trial now decides which sizes are there, and a launch takes the slowest size's slot. Built worlds read A7.32 at 7.2 / 7.4 / 7.7% against the row's 8.7 / 9.4 / 10.6%. The expected figures are 7.31 / 7.23 / 7.66% and $45.40M / $56.84M / $61.38M (gaps -1.40 / -2.21 / -2.97 points and -$0.09M / -$0.04M / -$0.10M).
+- **Method, beyond the reviewer's script:**
+  - Each chain's level counts its whole grid, never-stocked pairs included.
+  - A shelf's dark days count from its own first day, so `door_math._a732_dark_days` takes a start day. Its default is unchanged. This took 0.12 to 0.16 points off years 2 and 3.
+  - On the six built mid-run worlds the script matches every seed within 0.05 points, and revenue within $0.05M.
+- **Against the reviewer's expected figures:** revenue agrees within $0.02M. A7.32 differs by 0.00 / -0.27 / -0.34 points. On the reviewer's own seeds 0 to 23, mine is 0.12 / 0.16 lower (the dark-days correction). The rest is seeds 0 to 23 drawing high against 200 fresh seeds, about 2.4 standard errors. Recorded, not tuned.
+- **Planted failures, all failing:**
+  - voids at 5%: about -1 point;
+  - every size drawn at A10.16's sigma: +0.5;
+  - no launches or exits: +0.2 / +1.0 / +1.5;
+  - dollars 0.3% off in any one year.
+- **Left out:** A7.15's went-dark pairs, in the last half year only.
+- **Scope:** `tests/shelf_expectation.py`, `tests/seed_runs.py` (gates, `centre_se`, `_print_shelves`), `tests/door_math.py`, tests.
+- **Do not:** recompute the fixture after a run has been judged on it. A failure at 30 seeds is a generator finding: no merge, and no second correction without a new question. Print neither expected figure on a page before the owner signs.
+
 ### 2026-12-20 — Where a size leaves its shelf, readers stop counting it, and voids keep their rate (session call, for owner review)
 - **Readers.** A7.03's grid, A7.32's no-sales quarters, A7.26's sizes a door and the went-dark count took a closed shelf as open to the window's end. Each
   now stops at `deauthorized_date`. The reviewer found the first (ruling 20261220-1900).
