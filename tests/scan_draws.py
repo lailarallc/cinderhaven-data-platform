@@ -39,12 +39,12 @@ _GEN = str(Path(__file__).resolve().parents[1] / "generation")
 if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
     sys.path.append(_GEN)
 
-DOOR_BIAS = 0.0014  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
-#                     layouts, every week in and no truth read: 0.55143 (se 0.00090), tests/door_bias.py (DECISIONS 2026-12-20)
-WEEK_BIAS = -0.0005  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
-#                      weeks, every week in and no truth read: 0.29946 (se 0.00011), tests/week_bias.py (DECISIONS 2026-12-20)
+DOOR_BIAS = -0.0065  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
+#                      layouts, every week in and no truth read: 0.54352 (se 0.00123), tests/door_bias.py (DECISIONS 2026-12-20)
+WEEK_BIAS = -0.0004  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
+#                      weeks, every week in and no truth read: 0.29959 (se 0.00012), tests/week_bias.py (DECISIONS 2026-12-20)
 # ci_seeds.calibration_key of the store sales both were measured on; a close run refuses any other
-CALIBRATED_ON = "c6967efd20c338484cb593c58f2696d3ea57cb80dcb8aa23a61606b0f82255e2"
+CALIBRATED_ON = "a250930062360e60e0286a96be8e8610b89c669e1f9b7907e16372d1d10eeaad"
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
@@ -89,12 +89,12 @@ def chain_weights(bundle) -> list[dict]:
 
 
 def built_grid(pairs, ends) -> list[dict]:
-    """[{chain: authorized door-SKU-weeks}] by year, from (chain, first day, door-SKUs): a week counts whole from the day
-    the door-SKU opens, as seed_scan_data counts it."""
+    """[{chain: authorized door-SKU-weeks}] by year, from (chain, first day, day gone or None, door-SKUs): a week counts whole
+    from the day the door-SKU opens, and the last is the one before the day it leaves, as seed_scan_data counts them."""
     out = [{} for _ in range(3)]
-    for chain, first, n in pairs:
+    for chain, first, gone, n in pairs:
         for end in ends:
-            if end >= first:
+            if end >= first and (gone is None or end < gone):
                 year = out[end.year - YEAR0]
                 year[chain] = year.get(chain, 0) + n
     return out
@@ -121,16 +121,18 @@ def velocity_by_year(cur, bundle) -> list[float]:
     for sku, rid, t, u in cur.fetchall():
         units[t][chain(rid)] = units[t].get(chain(rid), 0.0) + float(u) / real[sku]
     cur.execute("""
-        SELECT s.retailer_id, first, count(*)
-        FROM (SELECT sku, store_id, min(authorized_date) AS first FROM raw.distribution_log GROUP BY 1, 2) a
-        JOIN raw.stores s USING (store_id) WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""")
-    grid = built_grid([(chain(rid), first, n) for rid, first, n in cur.fetchall()],
+        SELECT s.retailer_id, first, gone, count(*)
+        FROM (SELECT sku, store_id, min(authorized_date) AS first, max(deauthorized_date) AS gone FROM raw.distribution_log
+              GROUP BY 1, 2) a
+        JOIN raw.stores s USING (store_id) WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2, 3""")
+    grid = built_grid([(chain(rid), first, gone, n) for rid, first, gone, n in cur.fetchall()],
                       S.get_week_endings(C.WINDOW_START, C.WINDOW_END))
     return blend(units, grid, chain_weights(bundle))
 
 
 def y1_pairs(cur, outages_out: bool = True):
-    """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco out, and
+    """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco and the launches out (a
+    launch listed on the window's first day still climbs A7.08's ramp), and
     no week with a day of a supplier outage (A7.14's episodes, truth.outage_episodes): the four terms are spreads of
     demand, and an outage is A7.14's mechanism (owner, 2026-12-16, DECISIONS). `outages_out=False` reads no truth and
     leaves every week in: the calibration's design (tests/week_bias.py), whose figure is public."""
@@ -145,12 +147,12 @@ def y1_pairs(cur, outages_out: bool = True):
                           WHERE o.sku = d.sku AND o.store_id = d.store_id
                             AND o.start_date <= d.week_ending AND o.end_date >= d.week_ending - 6)"""
     cur.execute("""
-        WITH ws AS (SELECT sku, store_id FROM raw.distribution_log GROUP BY 1, 2
+        WITH ws AS (SELECT sku, store_id FROM raw.distribution_log WHERE sku <> ALL (%s) GROUP BY 1, 2
                     HAVING min(authorized_date) <= %s)
         SELECT d.sku, d.store_id, s.retailer_id, d.week_ending, d.units_sold
         FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
         WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO'""" + (no_outage if outages_out else ""),
-                (C.WINDOW_START, C.WINDOW_START.replace(year=YEAR0 + 1)))
+                ([p["sku"] for p in C.LAUNCH_SKUS], C.WINDOW_START, C.WINDOW_START.replace(year=YEAR0 + 1)))
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
         i = (week - weeks[0]).days // 7

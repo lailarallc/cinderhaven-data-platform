@@ -10,8 +10,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
 import own_site as site  # noqa: E402
+import trial_lists  # noqa: E402
 import realism_bundle  # noqa: E402
-from seed_config import ALL_SKUS  # noqa: E402
+from channel_mix import days_on_sale  # noqa: E402
+from seed_config import ALL_SKUS, LAUNCH_SKUS  # noqa: E402
 
 EACH = 800      # sauce jars a year, split between the two orders, so whole units can sit on the shares
 
@@ -20,7 +22,7 @@ EACH = 800      # sauce jars a year, split between the two orders, so whole unit
 def honest():
     """Two orders a year, one of each type, holding the whole catalogue; the targets are read off the world itself, so the
     plants below are the only faults. The registry's own targets are judged on the built world."""
-    reg = site.registry(realism_bundle.load(), ALL_SKUS)
+    reg = site.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS)
     orders, lines = {}, []
     for y in site.YEARS:
         for k in site.KINDS:
@@ -58,11 +60,27 @@ def test_an_honest_world_passes_every_arm(honest):
 
 
 def test_the_registrys_targets_are_a8_01s_dollars_and_every_size_is_in_the_shares():
-    reg = site.registry(realism_bundle.load(), ALL_SKUS)
+    reg = site.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS)
     g9 = lambda n: realism_bundle.load().constant("group9_ledger", n)  # noqa: E731
     for t, y in enumerate(site.YEARS):
         assert sum(reg["dollars"][y, k] for k in site.KINDS) == Fraction(str(g9("own_site_dollars")(t))) * 100
-        assert set(reg["shares"][y]) == {p["sku"] for p in ALL_SKUS} and abs(sum(reg["shares"][y].values()) - 1) < 1e-9
+        assert set(reg["shares"][y]) == set(days_on_sale(t)) and abs(sum(reg["shares"][y].values()) - 1) < 1e-9
+
+
+def test_the_trials_sizes_and_days_read_twice_agree_and_the_mix_holds_the_average_price():
+    b, products = realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS
+    ours = trial_lists.days_on_sale(b, products)
+    assert ours == [days_on_sale(t) for t in range(len(site.YEARS))]
+    assert len(ours[0]) > len(trial_lists.window_start(b, products))     # 2023 sells the 39 and its launches
+    price = {p["sku"]: site.whole(p["msrp"]) for p in products}
+    for days in ours:
+        for average in (1150.0, 1300.0):
+            got = trial_lists.dollar_shares(days, price, average)
+            assert sum(got.values()) == pytest.approx(1) and 1 / sum(v / price[s] for s, v in got.items()) == pytest.approx(average)
+    with pytest.raises(ValueError):
+        trial_lists.dollar_shares(ours[0], price, max(price.values()) + 1)
+    with pytest.raises(ValueError):
+        trial_lists.window_start(b, ALL_SKUS)
 
 
 @pytest.mark.parametrize("cents", [1, -1])
@@ -138,7 +156,7 @@ def test_a_size_missing_or_one_size_heavy_fails_the_units(honest):
 
 
 def test_an_empty_world_fails():
-    reg = site.registry(realism_bundle.load(), ALL_SKUS)
+    reg = site.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS)
     w = {"orders": {}, "lines": []}
     assert site.dollar_problems(w, reg) and site.identity_problems(w) and site.jar_problems(w, reg) and site.unit_problems(w, reg)
 
@@ -169,7 +187,7 @@ def coded_world(reg, use=None, small=False):
 
 @pytest.fixture(scope="module")
 def codes_reg():
-    return site.registry(realism_bundle.load(), ALL_SKUS)
+    return site.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS)
 
 
 def recode(w, oid, code):

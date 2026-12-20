@@ -102,7 +102,6 @@ CEILING = {
     "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": "U11",
     "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": "U10",  # owner, 2026-12-18
     "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": "U12",
-    "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": "U10",
     "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": "U10",
     "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": "U11",
     "tests/acceptance/test_price_invariants.py::test_what_the_other_invariants_read_is_named_until_it_lands": "U11",
@@ -126,7 +125,7 @@ def test_every_entry_names_a_unit_of_the_plan_what_it_shows_and_why():
 #: Each suite's list of what later units still owe it; every line opens with the unit, or the whole list is one unit's.
 OWED = (("company_character", "OWED", None), ("name_scan", "OWED", None), ("pre_registered_gates", "OWED", None),
         ("price_invariants", "OWED", None), ("r6_reconciliation", "OWED_BY_U10", "U10"),
-        ("r7_ledger_check", "OWED_BY_U11", "U11"))
+        ("r7_ledger_check", "OWED_BY_U11", "U11"), ("shelf_expectation", "OWED", "U10"))
 
 
 def owed_by_done(lines, units, owner=None) -> list[str]:

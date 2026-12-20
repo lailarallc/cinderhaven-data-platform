@@ -1,0 +1,77 @@
+"""A7.32 and A1.04 judged on the shelves this catalogue has (tests/shelf_expectation.py; ruling 20261220-2200, for owner review).
+The expected figures are committed before any run is judged on them, and each planted failure must fail a gate."""
+from __future__ import annotations
+
+import pytest
+
+import door_math
+import seed_runs
+import shelf_expectation as se
+
+CLOSE_RUN = 30  # contract: not a registry value -- seeds in a close run
+
+
+@pytest.fixture(scope="module")
+def found():
+    return se.load()
+
+
+@pytest.fixture(scope="module")
+def gates():
+    every = seed_runs._platform_gates()
+    return every, {g.name: g for g in every}
+
+
+def _verdicts(gates, worlds: list[dict]) -> dict[str, bool]:
+    every, named = gates
+    return {k: seed_runs.judge(named[k], [{"seed": i, "passed": True, "statistic": w[k]} for i, w in enumerate(worlds)],
+                               k=seed_runs.family_size(every, named[k]))["passed"] for k in se.KEYS}
+
+
+def test_the_figures_come_from_enough_worlds_none_of_them_a_close_runs(found):
+    seeds = [int(s) for s in found["worlds"]]
+    assert len(seeds) >= 200 and min(seeds) >= CLOSE_RUN
+    assert set(found["plants"]) == set(se.PLANTS) and all(len(v) >= CLOSE_RUN for v in found["plants"].values())
+
+
+def test_the_gates_replace_the_signed_rows_and_keep_the_family(gates):
+    every, named = gates
+    assert set(se.KEYS) <= set(named)
+    assert not [n for n in named if n.startswith(("a732_no_sales_quarter_share", "a104_scan_revenue"))]
+    assert {n for n in se.KEYS if named[n].apart} == {k for k in se.KEYS if k.startswith(se.REVENUE)}
+    assert all(0 < named[k].centre_se < named[k].centre / 100 for k in se.KEYS)
+
+
+def test_an_honest_close_run_passes(found, gates):
+    worlds = list(found["worlds"].values())
+    assert all(_verdicts(gates, worlds[i:i + CLOSE_RUN]).values() for i in range(0, len(worlds) - CLOSE_RUN + 1, CLOSE_RUN))
+
+
+@pytest.mark.parametrize("fault", se.PLANTS)
+def test_each_planted_failure_fails_a_gate(found, gates, fault):
+    worlds = list(found["plants"][fault].values())
+    for i in range(0, len(worlds) - CLOSE_RUN + 1, CLOSE_RUN):
+        assert not all(_verdicts(gates, worlds[i:i + CLOSE_RUN]).values()), f"{fault}, worlds {i} on"
+
+
+@pytest.mark.parametrize("year", (1, 2, 3))
+@pytest.mark.parametrize("off", (0.997, 1.003))
+def test_dollars_three_tenths_of_a_percent_off_in_one_year_fail(found, gates, year, off):
+    key = f"{se.REVENUE}[y{year}]"
+    worlds = [w | {key: w[key] * off} for w in list(found["worlds"].values())[:CLOSE_RUN]]
+    assert not _verdicts(gates, worlds)[key]
+
+
+def test_a_shelfs_dark_days_count_from_its_own_first_day():
+    assert door_math._a732_dark_days(0) == door_math._a732_dark_days()
+    quarters, _ = door_math._a732_quarters()
+    full = lambda first: {(t, w): d[-1] for t, w, d in door_math._a732_dark_days(first)}  # noqa: E731
+    from_start, opened = door_math._a732_dark_days(), door_math._a732_dark_days(quarters[4][1])
+    assert len(opened) == len(quarters) - 4 and opened[0][2][-1] < from_start[4][2][-1] / 10
+    assert opened[-1][2][-1] < from_start[-1][2][-1]
+
+
+def test_the_signed_rows_stay_owed_with_their_gaps():
+    owed = se.OWED
+    assert len(owed) == 6 and all(line.startswith("U10: A") and "gap" in line for line in owed)
+    assert {line.split(",")[0] for line in owed} == {"U10: A7.32", "U10: A1.04"}

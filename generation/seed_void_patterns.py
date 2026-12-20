@@ -97,9 +97,10 @@ def never_stocked(pairs, stores) -> dict:
     """The never-stocked voids, {(sku, store_id): "cluster" | "scatter"}: A7.14's void rate of the authorized
     door-SKUs, split by A7.15's cluster and scatter shares.
 
-    `pairs` is every authorized (sku, store_id, first authorized date); `stores` maps store_id to (retailer_id,
-    region, state). A void is planted on the reset that authorized it, so the rate holds in every year's cohort, the pairs
-    first authorized that year, and so in every year's population (A7.32 reads the rate year by year). In each
+    `pairs` is every authorized (sku, store_id, first authorized date, day it left the shelf or None); `stores` maps
+    store_id to (retailer_id, region, state). A void is planted on the reset that authorized it, and the rate holds in every
+    cohort, the pairs first authorized in one year that leave in one year or stay, and so in every year's population (A7.32
+    reads the rate year by year; a rate held on arrivals alone thins as sizes leave). In each
     cohort the cluster is whole (retailer, state, SKU) cells, every door of a DC's stores that reset (a DC serves
     a state's doors): the story cells (CLUSTER_RETAILER's states in CLUSTER_REGION) first, in a drawn order, then the other banner cells, largest first,
     each taken while it brings the cluster nearer its share and leaves the cohort inside its void count. The scatter is isolated
@@ -112,10 +113,10 @@ def never_stocked(pairs, stores) -> dict:
         return sku not in VOID_CURATED_SKUS.get(stores[store][0], ())
 
     cohorts: dict = {}
-    for sku, store, first in sorted(set(pairs)):
-        cohorts.setdefault(first.year, []).append((sku, store))
+    for sku, store, first, gone in sorted(set(pairs), key=lambda p: p[:3]):
+        cohorts.setdefault(cohort(first, gone), []).append((sku, store))
     out = {}
-    for year, members in sorted(cohorts.items()):
+    for _years, members in sorted(cohorts.items()):
         total = round(A714_VOID_RATE * len(members))
         target = total * A715_MIX["cluster"] / never
         cells: dict = {}
@@ -140,15 +141,26 @@ def never_stocked(pairs, stores) -> dict:
     return out
 
 
+def cohort(first, gone) -> tuple[int, int]:
+    """(the year a pair was first authorized, the year it left its shelf; past the window's end if it never did)."""
+    return first.year, gone.year if gone else WINDOW_END.year + 1
+
+
+def still_listed(never, pairs) -> int:
+    """The never-stocked voids still on their shelf's list at the window's end: what A7.15's went-dark share, read at the
+    window's end, is a share against."""
+    return sum((sku, store) in never for sku, store, _first, gone in pairs if gone is None)
+
+
 def went_dark_count(n_never_stocked: int) -> int:
     """A7.15's went-dark share, against the never-stocked count A7.14's void rate fixes."""
     return round(n_never_stocked * A715_MIX["went_dark"] / (A715_MIX["cluster"] + A715_MIX["scatter"]))
 
 
 def authorized_pairs(cur):
-    """Every authorized (sku, store_id, first authorized date), and each store's (retailer_id, region, state):
+    """Every authorized (sku, store_id, first authorized date, day it left or None), and each store's (retailer_id, region, state):
     never_stocked()'s inputs."""
-    cur.execute("SELECT sku, store_id, min(authorized_date) FROM raw.distribution_log GROUP BY 1, 2")
+    cur.execute("SELECT sku, store_id, min(authorized_date), max(deauthorized_date) FROM raw.distribution_log GROUP BY 1, 2")
     pairs = cur.fetchall()
     cur.execute("SELECT store_id, retailer_id, region, state FROM raw.stores")
     return pairs, {s: (r, g, st) for s, r, g, st in cur.fetchall()}
@@ -281,7 +293,7 @@ def main():
           f"authorized door-SKUs, cluster {kinds['cluster']:,}, scatter {kinds['scatter']:,}")
 
     print(f"Went-dark scatter: planted by seed_scan_data before its solve (A7.15's share: "
-          f"{went_dark_count(len(never))})")
+          f"{went_dark_count(still_listed(never, pairs))})")
 
     print("Seeding voidfinder.store_addresses...")
     addr = seed_addresses(cur)

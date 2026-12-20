@@ -76,11 +76,15 @@ def streams() -> list[tuple[str, int]]:
     return out
 
 
+#: The size multipliers: shelf_plan.velocity makes seed_scan_data's own first draws again, to get the same numbers.
+SAME_DRAW = {"seed_scan_data.py", "shelf_plan.py"}
+
+
 def test_every_stream_on_the_generation_path_has_a_seed_of_its_own():
     found = streams()
     assert len(found) > 20, f"found only {len(found)} streams; the scan is not reading generation/"
     by_seed = collections.defaultdict(list)
     for where, seed in found:
         by_seed[seed].append(where)
-    shared = {s: w for s, w in by_seed.items() if len(w) > 1}
+    shared = {s: w for s, w in by_seed.items() if len(w) > 1 and {x.split(":")[0] for x in w} != SAME_DRAW}
     assert not shared, f"streams sharing a seed: {shared}"

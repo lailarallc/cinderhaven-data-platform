@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import door_math  # noqa: E402
 import seed_config as c  # noqa: E402
 import seed_void_patterns as v  # noqa: E402
+from seed_scan_data import get_week_endings  # noqa: E402
 
 #: one seed's A7.32 share against the row's centre: the episode part's binomial spread over a year's quarters is
 #: under 0.0005 a year at seed 0; a seed further off than 0.003 is a mechanism off the row, not a draw
@@ -42,14 +43,19 @@ def never(cur):
 def test_never_stocked_pairs_are_a714s_void_rate_in_every_years_cohort_and_have_no_scan_rows(cur, never):
     pairs, _stores = v.authorized_pairs(cur)
     cohort = {}
-    for sku, store, first in pairs:
-        cohort.setdefault(first.year, []).append((sku, store))
-    for year, members in cohort.items():
-        assert sum(1 for p in members if p in never) == round(v.A714_VOID_RATE * len(members)), year
+    for sku, store, first, gone in pairs:
+        cohort.setdefault((first.year, gone and gone.year), []).append((sku, store))
+    for years, members in cohort.items():
+        assert sum(1 for p in members if p in never) == round(v.A714_VOID_RATE * len(members)), years
     cur.execute("SELECT DISTINCT sku, store_id FROM raw.scan_data")
     scanned = set(cur.fetchall())
+    # a door that opened days before the size left its shelf has no week ending to report (the trial's exits)
+    cur.execute("SELECT sku, store_id, min(authorized_date), max(deauthorized_date) FROM raw.distribution_log GROUP BY 1, 2 "
+                "HAVING max(deauthorized_date) IS NOT NULL")
+    ends = get_week_endings(c.WINDOW_START, c.WINDOW_END)
+    no_week = {(k, s) for k, s, since, gone in cur.fetchall() if not any(since <= w < gone for w in ends)}
     assert not scanned & set(never), "a never-stocked pair has scan rows"
-    assert {(k, s) for k, s, _f in pairs} - scanned == set(never), "an authorized pair with no rows that is not a void"
+    assert {(k, s) for k, s, *_ in pairs} - scanned - no_week == set(never) - no_week, "an authorized pair with no rows that is not a void"
 
 
 def test_the_never_stocked_split_is_a715s_cluster_and_scatter_to_a_cluster_cell(cur, never):
@@ -62,19 +68,22 @@ def test_the_never_stocked_split_is_a715s_cluster_and_scatter_to_a_cluster_cell(
     sizes = {}
     for sku, store in cluster:
         sizes[(cell[store], sku)] = sizes.get((cell[store], sku), 0) + 1
-    assert abs(len(cluster) - want) <= 1.5 * max(sizes.values()), (len(cluster), want)   # half a cell a cohort
+    cohorts = {v.cohort(first, gone) for _k, _s, first, gone in v.authorized_pairs(cur)[0]}
+    assert abs(len(cluster) - want) <= 0.5 * len(cohorts) * max(sizes.values()), (len(cluster), want)   # half a cell each
     assert any(k[0][:2] == (v.CLUSTER_RETAILER, v.CLUSTER_REGION) for k in sizes), "no story cell in the cluster"
 
 
 def test_went_dark_pairs_are_a715s_share_against_the_never_stocked(cur, never):
-    """A went-dark pair has rows, then none from its cutoff to the window's end. A retailer's budget may leave the
+    """A went-dark pair is still on its shelf's list and has rows, then none from its cutoff to the window's end. A retailer's budget may leave the
     count short of A7.15's share, never over it; the shortfall passes to the retailers with budget left."""
     cur.execute("SELECT sku, store_id, max(week_ending) FROM raw.scan_data GROUP BY 1, 2")
     last = max(w for *_k, w in cur.fetchall())
     cur.execute("SELECT count(*) FROM (SELECT sku, store_id FROM raw.scan_data GROUP BY 1, 2 "
-                "HAVING max(week_ending) < %s) d", (last,))
+                "HAVING max(week_ending) < %s) d JOIN raw.distribution_log l USING (sku, store_id) "
+                "WHERE l.deauthorized_date IS NULL", (last,))
     dark = cur.fetchone()[0]
-    want = v.went_dark_count(len(never))
+    listed = {(k, s) for k, s, _f, gone in v.authorized_pairs(cur)[0] if gone is None}
+    want = v.went_dark_count(len(listed & set(never)))
     assert 0.9 * want <= dark <= want, (dark, want)
 
 

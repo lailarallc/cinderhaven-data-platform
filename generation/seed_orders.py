@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from math import gcd
 
-from seed_config import ALL_SKUS, CLUB_FROM, CLUB_SKUS, WINDOW_END, WINDOW_START, init_rng
+from seed_config import ALL_PRODUCTS, CLUB_FROM, WINDOW_END, WINDOW_START, init_rng
 from seed_ladder import SHARE_ACCOUNT, account_targets, cents, close_exactly
 from seed_season import WEEK, week_index
 
@@ -37,7 +37,7 @@ DISTRIBUTORS = ("UNFI", "KeHE", "DPI")  # A2.15: one case a line; a direct retai
 SEARCH_STEPS = 40                       # halvings to the year's dollars
 SATURDAY = 5
 
-PRODUCT = {p["sku"]: p for p in ALL_SKUS + CLUB_SKUS}
+PRODUCT = {p["sku"]: p for p in ALL_PRODUCTS}
 
 
 @dataclass

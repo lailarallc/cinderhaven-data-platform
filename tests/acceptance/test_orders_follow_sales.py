@@ -8,10 +8,10 @@ import pytest
 import order_plan as op
 import realism_bundle
 import seed_orders as so
-from seed_config import ALL_SKUS, CLUB_SKUS
+from seed_config import ALL_PRODUCTS
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
-PRODUCT = {p["sku"]: p for p in ALL_SKUS + CLUB_SKUS}
+PRODUCT = {p["sku"]: p for p in ALL_PRODUCTS}
 SELLER = "coalesce(s.retailer_id, s.distributor_id)"
 
 

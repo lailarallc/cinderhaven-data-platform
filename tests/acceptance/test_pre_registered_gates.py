@@ -42,8 +42,11 @@ def test_an_exit_needs_every_authorization_closed_in_the_window():
     assert g.exits({"open": None, "gone": date(2024, 5, 1), "before": date(2022, 5, 1)}) == ["gone"]
 
 
-def test_a_window_start_sku_with_no_earlier_scan_fails_the_history_clause():
-    assert g.no_history(["a", "b", "c"], {"a": date(2022, 11, 5), "b": date(2023, 1, 7)}) == ["b", "c"]
+def test_a_window_start_size_short_of_a_quarters_history_fails_and_so_does_an_empty_list():
+    seen = {"a": date(2022, 1, 1), "q4": date(2022, 10, 1), "short": date(2022, 11, 1), "late": date(2023, 1, 1)}
+    assert g.no_history(["a", "q4", "short", "late", "never"], seen) == ["late", "never", "short"]
+    with pytest.raises(ValueError):
+        g.no_history([], seen)
 
 
 def test_the_spread_is_top_over_bottom_and_a_dead_sku_is_an_error():
@@ -202,9 +205,8 @@ def test_exits_meet_r4s_pass_mark(db, bundle):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_every_y1_sku_has_pre_window_history(db):
-    first = g.read_first_authorized(db)
-    bad = g.no_history([s for s, d in first.items() if d < g.WINDOW[0]], g.read_first_scan(db))
-    assert bad == [], f"no scan before the window: {bad}"
+    bad = g.no_history(g.read_y1_sizes(db), g.read_first_snapshot(db))
+    assert bad == [], f"no product history a quarter before the window: {bad}"
 
 
 @pytest.mark.db

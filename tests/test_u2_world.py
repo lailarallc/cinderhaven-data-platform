@@ -68,12 +68,12 @@ def test_product_master_history_holds_one_row_per_catalog_sku_per_snapshot_month
     rows, skus, months = cur.fetchone()
     cur.execute("SELECT count(*) FROM raw.product_master")
     catalog = cur.fetchone()[0]
-    # 39 sizes from window start and the two club packs from A7.26's Q2 y3 (U9 R1 step 3b): one row per SKU per
-    # month from the month it enters the catalogue
+    # the 39 the window opens with, the two club packs and the trial's nine launches (R4): one row per SKU per month
+    # from the month it enters the catalogue to its last in it
     cur.execute("SELECT count(*) FROM raw.product_master p, generate_series(date_trunc('month', p.available_from), "
-                "DATE '2026-02-01', interval '1 month')")
+                "least(DATE '2026-02-01', p.discontinued_date - 1), interval '1 month')")
     expected = cur.fetchone()[0]
-    assert months > 0 and skus == catalog == 41 and rows == expected, (rows, skus, months, catalog, expected)
+    assert months > 0 and skus == catalog == 50 and rows == expected, (rows, skus, months, catalog, expected)
 
 
 def test_store_addresses_hold_exactly_one_row_per_store(cur):

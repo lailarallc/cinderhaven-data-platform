@@ -19,6 +19,99 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
+- **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its
+  `pg_restore`, through the one `backup()` they share.
+- **Why:** The container was the last thing these scripts needed Docker for, and Docker often fails to start here. One backup each way of the same database restored
+  to the same tables, row counts, contents and schema definition.
+- **Scope:** the backup step, the `.ps1` wrappers' Docker start-up, and the README quick start. How each script gets its login is unchanged.
+- **Do not:** accept another major version of `pg_dump`; production is 17.
+
+
+### 2026-12-20 — The launches branch's week and door calibration (session call, for owner review)
+
+- **Decision:** WEEK_BIAS = -0.0004 and DOOR_BIAS = -0.0065, measured by `tier=bias` run 50677113114 at 03471ec on this branch's store sales (calibration key a2509300...). The values are registered before the close run.
+- **Ruling 0450's conditions all hold:**
+  - the week bias is inside -0.0008 to -0.0002;
+  - the planted week draws read 0.2971 and 0.3011, standard error 0.0001;
+  - all four planted door draws fail;
+  - store size spreads 0.3499 against 0.35 (standard error 0.0006).
+- **Finding:** the door bias moved from +0.0014 on orders to -0.0065 here. That is about one between-world standard deviation (0.0067), so the door reading runs further under its planted 0.55 than before. Two changes on this branch can explain it: launches are left out of the year-1 pairs, because their ramp is not demand spread, and the 30 unpaced sizes are drawn closer together. Not split apart. Registered as measured, not tuned.
+- **Scope:** `tests/scan_draws.py`.
+
+### 2026-12-20 — A7.32's restatement states no spread within a chain; it prints the built one (ruled by the reviewer, for owner review)
+
+- **Decision:** at U10's close table, A7.32 is restated from the shelves the generator builds (`tests/shelf_expectation.py`). It prints the within-chain spread by year as a reading: sizes on a chain's list, at the account, with no door or week term. That is about 0.97 / 0.91 / 0.92, against A11.21's 0.70. "Every size as likely as any other" leaves the row. Ruling 20261220-2330.
+- **Why:** the built lists do not spread 0.70, so stating 0.70 would derive A7.32 from shelves that do not exist.
+- **Found, older than this branch:** the generator plants each size's account factor at `SIGMA_ACCOUNT` = 0.702. That is A11.21's target for a whole carried set; A11.21's factor solves to 0.57. Routed as question 20261220-2345. Nothing changes until it is ruled. If the factor changes, a new shelf expectation is committed under its own question, and the 03471ec fixture is never recomputed.
+- **Naming:** the planted failure "every size drawn at A10.16's sigma" draws the 30 unpaced sizes at 0.941, as ruling 2200 asked. Its label stays, because the fixture is not rewritten.
+- **For the owner, at the close table:** A7.32's value, and any restatement of A11.21's signed 0.70. A new check on the within-chain spread (y3 mean against 0.70, planted failure first, listed red under U10) is built in its own slice after this merge.
+- **Scope:** U10's close table; `tests/shelf_expectation.py`.
+
+### 2026-12-20 — A7.32 and A1.04 are judged on the shelves this catalogue has; the signed rows stay owed (ruled by the reviewer, for owner review)
+
+- **Decision:** the 30-seed gates for A7.32's no-sales share and A1.04's scan revenue are judged against an expected figure worked out offline from the seeders' own shelf plan, paces and registered spreads on 200 run seeds outside 0 to 29 (`tests/shelf_expectation.py`, `tests/fixtures/shelf_expectation.json`). The gates are `no_sales_share_on_built_shelves[y1-3]` and `scan_revenue_on_built_shelves[y1-3]`. Their width is 17(a)'s plus the expected figure's own error. Both signed rows, `a732_centre()` and the parity tests are unchanged. Both rows sit on `shelf_expectation.OWED` with their gaps, so U10 cannot close until the owner signs a restatement. Ruling 20261220-2200.
+- **Why:** the rows assume every size is equally likely on a shelf. The trial now decides which sizes are there, and a launch takes the slowest size's slot. Built worlds read A7.32 at 7.2 / 7.4 / 7.7% against the row's 8.7 / 9.4 / 10.6%. The expected figures are 7.31 / 7.23 / 7.66% and $45.40M / $56.84M / $61.38M (gaps -1.40 / -2.21 / -2.97 points and -$0.09M / -$0.04M / -$0.10M).
+- **Method, beyond the reviewer's script:**
+  - Each chain's level counts its whole grid, never-stocked pairs included.
+  - A shelf's dark days count from its own first day, so `door_math._a732_dark_days` takes a start day. Its default is unchanged. This took 0.12 to 0.16 points off years 2 and 3.
+  - On the six built mid-run worlds the script matches every seed within 0.05 points, and revenue within $0.05M.
+- **Against the reviewer's expected figures:** revenue agrees within $0.02M. A7.32 differs by 0.00 / -0.27 / -0.34 points. On the reviewer's own seeds 0 to 23, mine is 0.12 / 0.16 lower (the dark-days correction). The rest is seeds 0 to 23 drawing high against 200 fresh seeds, about 2.4 standard errors. Recorded, not tuned.
+- **Planted failures, all failing:**
+  - voids at 5%: about -1 point;
+  - every size drawn at A10.16's sigma: +0.5;
+  - no launches or exits: +0.2 / +1.0 / +1.5;
+  - dollars 0.3% off in any one year.
+- **Left out:** A7.15's went-dark pairs, in the last half year only.
+- **Scope:** `tests/shelf_expectation.py`, `tests/seed_runs.py` (gates, `centre_se`, `_print_shelves`), `tests/door_math.py`, tests.
+- **Do not:** recompute the fixture after a run has been judged on it. A failure at 30 seeds is a generator finding: no merge, and no second correction without a new question. Print neither expected figure on a page before the owner signs.
+
+### 2026-12-20 — Where a size leaves its shelf, readers stop counting it, and voids keep their rate (session call, for owner review)
+- **Readers.** A7.03's grid, A7.32's no-sales quarters, A7.26's sizes a door and the went-dark count took a closed shelf as open to the window's end. Each
+  now stops at `deauthorized_date`. The reviewer found the first (ruling 20261220-1900).
+- **Voids.** A7.14's 6% was planted on each year's new listings. With sizes leaving, the shelves still listed at the window's end carried 5.0% at seed 0.
+  The rate is now held in each group of shelves listed in one year and gone in one year, or still listed, so it holds in every year's population, which
+  is what the seeder's note already claimed. A world where nothing leaves draws exactly as before.
+- **Went dark.** A7.15's share is read at the window's end, so it is taken against the voids still listed then, not against every void ever planted. The
+  old count asked for 1,021 pairs at seed 0, and the retailers' 1% budgets stopped it at 808.
+- **The trial's two pruned decliners** lost A2.09's yearly share over four years, because the window ends on 2 January 2026. It is three. The test that says
+  so already existed; it had not been run on this branch since that line changed.
+- **All of it precedes this branch's calibration and close run.**
+
+### 2026-12-20 — The trial's launches and exits reach every channel (ruled by the reviewer, for owner review)
+- **Shelves.** Nine launches list at the three launch accounts on the trial's dates, 27 listings, and at the independent doors group 9 charges for. The
+  trial decides what is dropped and when; eleven sizes leave the catalogue. A7.26's counts hold every quarter: a launch takes a growth slot or the
+  slowest mature size's, and an empty slot is refilled from the chain's own A7.35 order. `product_master` holds 50 rows, 39 before the window opens
+  and 37 single sizes plus 2 club packs at its end. That is not A2.02's 50 designs.
+- **Account factors are on their own stream (385),** so a launch's factors never move another size's.
+- **Online mix (session call).** Each size on sale takes equal dollars a day, then moves by the least that keeps the year's jars, dollars and fees
+  (`generation/channel_mix.py`). The checks work the same mix out again from the trial, by another method (`tests/trial_lists.py`).
+- **A subscriber's box holds a size on sale for all of it;** where the drawn size is not, another is drawn on its own stream (978).
+- **Submissions and placements.** 18 submissions with 57 lines, the pruned sizes included. Slotting and free-fill sum to group 9's `slotting(t)` to the
+  cent. A7.10's 40% cannot be read until N21's later half.
+- **Stock starts at the first order.** Chains order about ten days before a launch's shelf date, and those orders are on its first price list. Stock left
+  when a size goes stays on hand at its last month's cost: no write-off exists yet, which is the costing slice's work.
+- **The year-1 history gate** read scans and passed on an empty list. It now reads product history, wants a whole quarter before the window, and an
+  empty list is an error.
+- **Finding, nothing tuned: at seed 0, 9 of the 27 listings were dropped while selling above their chain's A7.13 bar.** The trial judged them on its own
+  forecast; the platform's velocity is redrawn each seed. The acceptance run prints all 27 each time. No page may say these launches failed their bar.
+- **Units, cost and scan dollars by size move,** and go to U12's relock list. No first-order figure is read from them here.
+
+### 2026-12-20 — Nine sizes sell at the pinned trial's pace; the other 30 are drawn at the sigma that remains (ruled by the reviewer, for owner review)
+- **Written before any build that uses it.**
+- **Rule.** The six sizes A11.26 prunes and 2022's three launches sell at the trial's ratio to the live median, read from the vendored record (spec 1a37840).
+  The other 30 are drawn log-normal at one sigma.
+- **Target.** The expected sample variance of all 39 log multipliers, before any decline, equals A10.16's sigma squared (0.9407), the median being the
+  whole 39's. **Solved: 0.6998.** It is exact, checked against 40,000 draws (0.9406), and printed at every build. It is what is left of A10.16, not a second registered spread.
+- **It is never solved again after a run.** If the 30-seed A10.16 gate fails, that is the finding. The gate's centre stays 0.941.
+- **Their path.** Flat, except the two pruned decliners, which lose A2.09's 20% and 35% a year. The trial's first reading already holds a quarter of that, taken out
+  here. No interim trend applies, and none of the nine is on a delist-risk or borderline list.
+- **Archetypes.** A 2022 launch above the median is a star and one below it moderate. Each trades labels with the last-drawn star; no other label moves.
+- **Sized before the build:** over 300 seeds the fastest pruned size reaches 24.1% of the median in its last two quarters. The bar is 25%.
+- **Do not** put A10.16's whole sigma on the 30: it widens the catalogue past A5.28's bound.
+- Ruling: owner queue, 20261220-1045-U10-launch-and-pruned-pace.
+
+
 ### 2026-12-20: the local truth-leak check compares numbers, not strings of digits
 
 - **What happened:** on the chain-lists build the check that no public seed-run file carries a truth-side value went red. Read without printing any
@@ -49,13 +142,6 @@ Each entry:
 - **Not here:** launches, exits and freed slots are later slices. How fast launched and pruned sizes sell is a question of its own.
 - Ruling: owner queue, 20261220-0110-U10-launches-and-exits.
 
-### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
-- **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its
-  `pg_restore`, through the one `backup()` they share.
-- **Why:** The container was the last thing these scripts needed Docker for, and Docker often fails to start here. One backup each way of the same database restored
-  to the same tables, row counts, contents and schema definition.
-- **Scope:** the backup step, the `.ps1` wrappers' Docker start-up, and the README quick start. How each script gets its login is unchanged.
-- **Do not:** accept another major version of `pg_dump`; production is 17.
 
 ### 2026-12-20 — A7.03's ruler blends the chains at the registry's weights (ruled by the reviewer, for owner review)
 - **What failed.** Year 2 missed again (close run 50659024400, 30 worlds, every other check passing): mean 3.69245, se 0.00030, against 3.69059 to 3.69232.
@@ -224,6 +310,10 @@ Each entry:
 - **Disputes** are group 8's by month and network, on the month before's orders. January 2023 has none, since its 114 belong to orders from
   before the window; about 162 on December 2025's orders are not written. Every case is won or lost. A8.04's 12% is of contested cases; it is
   read here as if every case were contested.
+- *Corrected 2026-12-20 (ruling 20261220-1500, for owner review).* The row's 45% breakage holds only where 55.7% of orders are glass, which was about
+  true of the 39 sizes. Once the trial's launches sell, 57%, 65% and 65% are, and breakage is about 48% of refunds. The 4.5%, 3.0% and 0.8% hold, the
+  glass line stays at half of value, and the check works the reason mix out from those and the orders placed. No refund changed. A8.14's wording goes to
+  U10's close table as provisional; until then no page cites 45% as this world's share.
 - **Refunds** are A8.14's rates, read with a glass order as one mostly glass by value. That is **a fit, not a finding**: it was chosen because the
   row's own arithmetic closes on it. Refunds due after the window are not written. `financial_status` now follows the refunds.
 - **`fulfillment_cost`** is A8.12's parcel and surcharge plus A8.13's 3PL: $1.22M / $1.44M / $1.55M at seed 0, where percentages in no row gave

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import random
-from datetime import date
+from datetime import date, timedelta
 
 import prod_guard
 
@@ -134,6 +134,111 @@ def _build_catalogue():
 
 ALL_SKUS, CLUB_SKUS = _build_catalogue()   # 39 sellable at window start; club packs exist from Q2 y3 (not sold yet)
 
+# -- The window's launches (R4; ruled 2026-12-20, owner queue 20261220-0110 item 1) --
+# The pinned trial says when each of its nine launches starts and whether it is made in-house or co-packed, and gives
+# it no recipe. Each is a new flavour on an existing line, in the line's small size, at that size's registered price,
+# cost, case and weight. The line is drawn on its own stream among the 20 recipes made the launch's way, each recipe
+# with equal weight. Names and codes are taken in the order written: first the 50-SKU era's retired products of that
+# kind, then new codes. This seed, these weights and these lists were committed before the draw was read.
+LAUNCH_LINE_SEED = 395
+_LAUNCH_NAMES = {
+    ("sauce", "jar"): [("CHP-AS-007", "Lemon Herb Chimichurri"), ("CHP-AS-010", "Carolina Gold BBQ"),
+                       ("CHP-AS-009", "Truffle Mushroom Sauce"), ("CHP-AS-008", "Mango Jalapeno Salsa"),
+                       ("CHP-AS-011", "Charred Scallion Sauce")],
+    ("condiment", "jar"): [("CHP-SC-004", "Sun-Dried Tomato Tapenade"), ("CHP-SC-003", "Pickled Jalapeno Relish"),
+                           ("CHP-SC-009", "Raspberry Chipotle Glaze"), ("CHP-SC-010", "Lemon Curd"),
+                           ("CHP-SC-011", "Apple Mustard Chutney")],
+    ("condiment", "tub"): [("CHP-SC-007", "Everything Bagel Spread"), ("CHP-SC-012", "Beet and Dill Dip"),
+                           ("CHP-SC-013", "White Bean Rosemary Dip"), ("CHP-SC-014", "Lemon Tahini Dip"),
+                           ("CHP-SC-015", "Smoked Carrot Dip")],
+    ("oil", "jar"): [("CHP-PS-011", "Lemon Olive Oil"), ("CHP-PS-012", "Garlic Olive Oil"),
+                     ("CHP-PS-013", "Basil Olive Oil"), ("CHP-PS-014", "Chili Olive Oil"), ("CHP-PS-015", "Rosemary Olive Oil")],
+    ("honey", "jar"): [("CHP-PS-016", "Hot Chili Honey"), ("CHP-PS-017", "Orange Blossom Honey"),
+                       ("CHP-PS-018", "Buckwheat Honey"), ("CHP-PS-019", "Lavender Honey"), ("CHP-PS-020", "Clover Honey")],
+    ("maple", "jar"): [("CHP-PS-021", "Dark Robust Maple Syrup"), ("CHP-PS-022", "Cinnamon Maple Syrup"),
+                       ("CHP-PS-023", "Vanilla Maple Syrup"), ("CHP-PS-024", "Smoked Maple Syrup"),
+                       ("CHP-PS-025", "Ginger Maple Syrup")],
+    ("spice", "jar"): [("CHP-PS-008", "Italian Seasoning Blend"), ("CHP-PS-005", "Sea Salt Blend"),
+                       ("CHP-PS-006", "Cracked Black Pepper"), ("CHP-PS-026", "Garlic Herb Blend")],
+    ("dried", "jar"): [("CHP-DG-006", "Roasted Chickpeas"), ("CHP-DG-003", "Steel Cut Oats"),
+                       ("CHP-DG-008", "Dried Mango Slices"), ("CHP-DG-009", "Coconut Flakes Unsweetened")],
+    ("snack", "jar"): [("CHP-SB-010", "Tahini Date Energy Bites"), ("CHP-SB-006", "Honey Walnut Bites"),
+                       ("CHP-SB-008", "Maple Pecan Clusters"), ("CHP-SB-011", "Espresso Cacao Bites")],
+}
+
+
+QUARTERS_PER_YEAR = 4
+MONTHS_PER_QUARTER = 3
+
+
+def quarter_start(q: int) -> date:
+    """The first day of window quarter q; 2022's are below 0. A launch lists on it; a size that leaves in q is gone on it."""
+    year, i = divmod(q, QUARTERS_PER_YEAR)
+    return date(WINDOW_START.year + year, MONTHS_PER_QUARTER * i + 1, 1)
+
+
+def _build_launches():
+    """(the nine launches in the trial's order, {trial id: code})."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    trial = realism_bundle.load().trial()
+    small = [p for p in ALL_SKUS if p["size_index"] == 0]
+    names = {k: iter(v) for k, v in _LAUNCH_NAMES.items()}
+    rng = init_rng(LAUNCH_LINE_SEED)
+    out, code_of = [], {}
+    for x in trial["launches"]:
+        like = rng.choice([p for p in small if p["mode"] == x["mode"]])
+        kind, *form = like["kind"].split()
+        base, name = next(names[kind, form[0] if form else "jar"])
+        row = dict(like, sku=f"{base}-S", base_product_id=base, available_from=quarter_start(x["quarter"]),
+                   product_name=f"{name} {like['net_content_value']} {like['net_content_uom']}", like=like["sku"])
+        out.append(row)
+        code_of[x["id"]] = row["sku"]
+    return out, code_of
+
+
+LAUNCH_SKUS, LAUNCH_CODE = _build_launches()
+FIRST_LAUNCH_ID = 1000     # group 11's ids: a 2022 launch is 1000 and up, a window launch 2000 and up
+
+
+def _discontinued():
+    """{size: the first day it is out of the catalogue}, the trial's eleven exits (spec DECISIONS#u10-launch-record): a pruned
+    size goes on its quarter's first day, at the annual cycle; a launch that exits goes as the next quarter opens."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    trial = realism_bundle.load().trial()
+    name = LAUNCH_CODE | {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in trial["window_start"]["skus"]}
+    return {name[x["id"]]: quarter_start(x["quarter"] + (x["id"] >= FIRST_LAUNCH_ID)) for x in trial["exits"]}
+
+
+DISCONTINUED = _discontinued()
+ALL_PRODUCTS = ALL_SKUS + CLUB_SKUS + LAUNCH_SKUS   # every product the window ever sells; the launches last
+
+
+#: A7.09: the year before the window, when the 39's histories start; 2022's launches start on their own quarter
+PRE_PERIOD = date(WINDOW_START.year - 1, 1, 1)
+
+
+def _in_catalogue_from():
+    """{size: the first day of its history}."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    trial = realism_bundle.load().trial()
+    name = {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in trial["window_start"]["skus"]}
+    late = {name[x["id"]]: quarter_start(q0) for x in trial["listings"] if x["id"] in name for _a, q0, *_ in x["listings"]}
+    return ({p["sku"]: late.get(p["sku"], PRE_PERIOD) for p in ALL_SKUS}
+            | {p["sku"]: p["available_from"] for p in CLUB_SKUS + LAUNCH_SKUS})
+
+
+IN_CATALOGUE_FROM = _in_catalogue_from()
+
+
+def on_sale(p: dict, day: date) -> bool:
+    """Whether the product is in the catalogue on `day`."""
+    return p["available_from"] <= day < DISCONTINUED.get(p["sku"], date.max)
+
+
+def catalogue_on(day: date) -> list[dict]:
+    """The single sizes on sale on `day`: 39 on the window's first (A2.01), the club packs beside them."""
+    return [p for p in ALL_SKUS + LAUNCH_SKUS if on_sale(p, day)]
+
 # -- U9 origin-R2: the price waterfall --
 # Wholesale is A3.04's list by account: A3.30's list for the size (the natural list, Whole Foods'), times the account's
 # A3.04 price over Whole Foods' (A3.05: a distributor's is list less its margin on the sell price), back-cast to y1 and
@@ -168,7 +273,7 @@ def _price_tables():
     rows = {(r["kind"], r["j"]): r for r in g10("price_list")()}
     clubs = {c["kind"]: c for c in g10("club_list")()}
     whole, shelf = {}, {}
-    for p in ALL_SKUS + CLUB_SKUS:
+    for p in ALL_PRODUCTS:
         sku = p["sku"]
         if p["pack_format"] == "club":
             for t in range(3):
@@ -204,14 +309,17 @@ def _standard_costs() -> dict:
     clubs = {c["kind"]: Fraction(c["cost"]) for c in g10("club_list")()}
     return {p["sku"]: _cents(std * (clubs[p["kind"]] if p["pack_format"] == "club"
                                     else rows[(p["kind"], p["size_index"])]) / cost12)
-            for p in ALL_SKUS + CLUB_SKUS}
+            for p in ALL_PRODUCTS}
 
 
 WHOLESALE_BY_YEAR, SHELF_BY_YEAR = _price_tables()
 _STANDARD = _standard_costs()
-for _p in ALL_SKUS + CLUB_SKUS:   # MSRP is the natural shelf in the list's base year (A3.08), y3
+for _p in ALL_PRODUCTS:   # MSRP is the natural shelf in the list's base year (A3.08), y3
     _p["msrp"] = SHELF_BY_YEAR[(_p["sku"], "Costco" if _p["pack_format"] == "club" else "WF", 2)]
     _p["cogs_per_unit"] = _STANDARD[_p["sku"]]
+
+
+_LISTS_FROM = {p["sku"]: p["available_from"] for p in CLUB_SKUS + LAUNCH_SKUS}
 
 
 def window_year(day) -> int:
@@ -219,7 +327,11 @@ def window_year(day) -> int:
 
 
 def wholesale_price(account_id: str, sku: str, day) -> float:
-    """A3.04's list for this account and size in effect on `day`."""
+    """A3.04's list for this account and size in effect on `day`. An order ahead of a launch is on the launch's first list, and a
+    last order after a size leaves the catalogue is on the last list it had."""
+    day = max(day, _LISTS_FROM.get(sku, day))
+    if sku in DISCONTINUED:
+        day = min(day, DISCONTINUED[sku] - timedelta(days=1))
     return WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[account_id], window_year(day))]
 
 
@@ -310,7 +422,7 @@ def _copack_rule(p: dict) -> tuple:
 # (sku, line_id, lead_time_weeks, min_run_cases, notes), catalog order; the club packs last (U9 R1 step 3b: every
 # product_master SKU has a production config, and a club pack runs on its recipe's line)
 COPACK_SKU_PRODUCTION_CONFIG = [(p["sku"], *_copack_rule(p), _COPACK_NOTES.get(p["sku"]))
-                                for p in ALL_SKUS + CLUB_SKUS]
+                                for p in ALL_PRODUCTS]
 _MIN_RUN_CASES = {sku: cases for sku, _l, _w, cases, _n in COPACK_SKU_PRODUCTION_CONFIG}
 
 # Booked runs as of 2025-11-01; the 2026-02-07 cluster lands after those SKUs stock out.
@@ -341,7 +453,7 @@ COPACK_PRODUCTION_SCHEDULE = [
     (f"RUN-{n:03d}", sku, line, week, _MIN_RUN_CASES[sku], status)
     for n, (sku, line, week, status) in enumerate(
         ((sku, line, week, status) for _r, base, line, week, _q, status in COPACK_PRODUCTION_SCHEDULE
-         for sku in SIZES_OF_BASE.get(base, [])), start=1)]
+         for sku in SIZES_OF_BASE.get(base, []) if week < str(DISCONTINUED.get(sku, date.max))), start=1)]
 
 # U9 R1 step 3c: on-hand stock is weeks of cover times the size's own demand, so every live size has a row.
 # seed_copack derives the cases at generation time from the generated orders (the 13 weeks to the as-of date), as
@@ -372,8 +484,8 @@ _COVER_WEEKS_BY_BASE = {
     "CHP-SB-002": 9,
     "CHP-SB-003": 10,
 }
-COPACK_COVER_WEEKS = {p["sku"]: (_COVER_WEEKS_BY_BASE[p["base_product_id"]] or HEALTHY_COVER_WEEKS)
-                      for p in ALL_SKUS}
+COPACK_COVER_WEEKS = {p["sku"]: (_COVER_WEEKS_BY_BASE.get(p["base_product_id"]) or HEALTHY_COVER_WEEKS)
+                      for p in catalogue_on(COPACK_STOCK_AS_OF)}
 
 # -- Store universe (U9 origin-R5): A7.04's door plan, A7.01's ACV, A7.22's geography --
 # The doors are group 10's (A704_DOORS, read through the bundle in seed_shared); a store's entry year is the first
@@ -745,8 +857,32 @@ def _trial_sizes():
     return pruned, launched
 
 
-FIRST_LAUNCH_ID = 1000     # group 11's ids: a 2022 launch is 1000 and up, a window launch 2000 and up
 PRUNED_SIZES, LAUNCHED_2022 = _trial_sizes()
+
+
+def _trial_pace():
+    """({size: its pace over the live median at window start, before any decline}, {size: the share it loses a year}) for the
+    nine sizes whose pace the pinned trial fixes: those A11.26 prunes and 2022's launches (ruled 2026-12-20). The trial's first
+    reading already holds a quarter of A2.09's decline, taken out here."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    b = realism_bundle.load()
+    trial = b.trial()
+    rates = b.constant("group11_compliance", "DECLINE")
+    decliners = {i: rates[kind] for i, kind in trial["decliners"]}
+    name = {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in trial["window_start"]["skus"]}
+    pace, lost = {}, {}
+    for i, readings in trial["pace"]:
+        if i not in name:
+            continue                    # a window launch: not on sale at window start
+        quarter, ratio = readings[0]
+        assert quarter == 0, f"{name[i]}: its first reading is quarter {quarter}'s"
+        lost[name[i]] = decliners.get(i, 0.0)
+        pace[name[i]] = ratio / (1 - lost[name[i]]) ** (1 / QUARTERS_PER_YEAR)
+    assert set(pace) == PRUNED_SIZES | set(LAUNCHED_2022), "the trial's pace covers other sizes than it places"
+    return pace, lost
+
+
+TRIAL_PACE, TRIAL_DECLINE = _trial_pace()
 
 
 def _archetypes():
@@ -769,7 +905,15 @@ def _archetypes():
         order = sorted((s for s in rest if s not in barred.get(kind, ())), key=lambda s: s not in first.get(kind, ()))
         for sku in order[:counts[kind]]:
             out[sku] = kind
+            if kind == "star":
+                stars = order[:counts[kind]]
         rest = [s for s in rest if s not in out]
+    # A 2022 launch that outsells the median is a star and one below it moderate (ruled 2026-12-20): each trades labels with
+    # the last-drawn star, so no other size's label moves.
+    for sku in sorted(LAUNCHED_2022):
+        if TRIAL_PACE[sku] > 1 and out[sku] != "star":
+            last = next(s for s in reversed(stars) if s not in LAUNCHED_2022 and out[s] == "star")
+            out[sku], out[last] = "star", out[sku]
     return {sku: _ARCHETYPE_NAME[kind] for sku, kind in out.items()}
 
 
@@ -845,7 +989,8 @@ def _risk_lists():
     rng = init_rng(RISK_SEED)
     delist, border = {}, {}
     for r, n in DELIST_RISK_COUNT.items():
-        pool = sorted(BANNER_ASSORTMENT[RETAILER_BANNER[r]])
+        # the nine sizes on the trial's own pace carry no other story (ruled 2026-12-20)
+        pool = sorted(s for s in BANNER_ASSORTMENT[RETAILER_BANNER[r]] if s not in TRIAL_PACE)
         picked = rng.sample(pool, n + BORDERLINE_COUNT[r])
         delist[r], border[r] = picked[:n], picked[n:]
     return delist, border
@@ -909,6 +1054,7 @@ SKU_PACKAGING = {
 }
 # A recipe's attribute: every size of the base carries it (R1 step 3c: the re-key is the derivation)
 SKU_PACKAGING = _rekey_attr(SKU_PACKAGING)
+SKU_PACKAGING |= {p["sku"]: SKU_PACKAGING[p["like"]] for p in LAUNCH_SKUS}   # a launch comes in its line's own pack
 
 # ── END DTC COST LAYERS ──────────────────────────────────────────
 
@@ -965,10 +1111,11 @@ def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
     # check digit and its score penalty; the main stream below never sees the count.
     # The catalogue product_master carries: the sellable sizes, then the club packs (step 3b), so the sellable
     # sizes' draws on the main stream do not move with the club packs.
-    catalogue = ALL_SKUS + CLUB_SKUS
+    # The launches come after both, and the plant is drawn among the 41 the window opened its files with.
+    catalogue, filed = ALL_PRODUCTS, len(ALL_SKUS + CLUB_SKUS)
     cd_rng = init_rng(CHECK_DIGIT_SEED)
     k = max(1, round(GTIN_INVALID_RATE * len(catalogue)))
-    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(len(catalogue)), k))}
+    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(filed), k))}
 
     for i, p in enumerate(catalogue):
         sku = p["sku"]
@@ -1151,6 +1298,11 @@ COVERAGE_KEYS = {
     "seed_config.DISTRIBUTOR_TERMS_DAYS": {"key": "A9.11"},
     "seed_config.STORE_ACV_MUSD": {"key": "A7.01"},
     "seed_config.ASSORTMENT_SEED": {"exempt": "a random seed"},
+    "seed_config.LAUNCH_LINE_SEED": {"exempt": "a random seed"},
+    "seed_config.QUARTERS_PER_YEAR": {"exempt": "quarters in a year"},
+    "seed_config.MONTHS_PER_QUARTER": {"exempt": "months in a quarter"},
+    "seed_own_site.REDRAW_SEED": {"exempt": "a random seed"},
+    "seed_submissions.REVIEWS_PER_YEAR": {"exempt": "A7.10's twice a year, which the row says as 2x/yr"},
     "seed_config.STORE_ACV_A731": {"key": "A7.31"},
     "seed_config.STORE_ACV_LOG_SD": {"key": "A7.01"},
     "seed_config.EAST_SHARE_ENDS": {"key": "A7.22"},

@@ -20,6 +20,8 @@ from fractions import Fraction
 
 import yaml
 
+import trial_lists
+
 YEARS = (2023, 2024, 2025)
 KINDS = ("one_time", "subscription")
 HALF_JAR = Fraction(1, 2)  # contract: not a registry value -- jars are whole, so half a jar a year is the room
@@ -53,16 +55,20 @@ def code_terms(text: str) -> dict:
 
 
 def registry(bundle, products) -> dict:
-    """products: seed_config.ALL_SKUS, whose order is the real-units fixture's slot order."""
+    """products: seed_config.ALL_SKUS, whose order is the real-units fixture's slot order, then LAUNCH_SKUS, in the trial's.
+    The fixture's flat shares give a jar's average price; the sizes sold are the trial's, each on its days (trial_lists)."""
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     msrp = {p["sku"]: whole(p["msrp"]) for p in products}
-    shares = [defaultdict(float) for _ in YEARS]
+    slots = trial_lists.window_start(bundle, products)
+    flat = [defaultdict(float) for _ in YEARS]
     for key, w in g9("REAL_UNITS")["amazon_slots"].items():      # the catalogue's flat dollar shares, by year and slot
         t, slot = key.split("|")
-        to = ([p["sku"] for p in products if p["mode"] == slot.removeprefix("launch_")] if slot.startswith("launch_")
-              else [products[int(slot)]["sku"]])
+        to = ([p["sku"] for p in slots if p["mode"] == slot.removeprefix("launch_")] if slot.startswith("launch_")
+              else [slots[int(slot)]["sku"]])
         for s in to:
-            shares[int(t)][s] += w / len(to)
+            flat[int(t)][s] += w / len(to)
+    shares = [trial_lists.dollar_shares(days, msrp, sum(w.values()) / sum(v / msrp[s] for s, v in w.items()))
+              for days, w in zip(trial_lists.days_on_sale(bundle, products), flat)]
     sub = [Fraction(str(x)) for x in g9("SS_SHARE")]
     site = [Fraction(str(g9("own_site_dollars")(t))) * 100 for t in range(len(YEARS))]
     jars = {"one_time": Fraction(str(g9("AOV")["one_time"])) / Fraction(str(g9("JAR_ONE_TIME"))),

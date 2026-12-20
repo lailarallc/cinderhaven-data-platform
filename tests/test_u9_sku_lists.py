@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import collections
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +63,7 @@ def test_the_voids_avoid_exactly_each_retailers_risk_lists():
 
 
 def test_copack_lead_and_minimum_run_are_a529s_by_the_sizes_a522_mode():
-    by_sku = {p["sku"]: p for p in c.ALL_SKUS + c.CLUB_SKUS}
+    by_sku = {p["sku"]: p for p in c.ALL_PRODUCTS}
     for sku, _line, lead, cases, _note in c.COPACK_SKU_PRODUCTION_CONFIG:
         p = by_sku[sku]
         assert lead == {"in": 3, "co": 8}[p["mode"]], sku
@@ -75,11 +76,13 @@ def test_a_booked_run_makes_every_live_size_of_its_recipe():
     for _id, sku, _line, week, _q, _s in c.COPACK_PRODUCTION_SCHEDULE:
         runs[(sku.rsplit("-", 1)[0], week)].add(sku)
     for (base, week), skus in runs.items():
-        assert skus == set(c.SIZES_OF_BASE[base]), f"{base} on {week}: runs {sorted(skus)}"
+        made = {s for s in c.SIZES_OF_BASE[base] if week < str(c.DISCONTINUED.get(s, date.max))}
+        assert skus == made, f"{base} on {week}: runs {sorted(skus)}"
 
 
-def test_every_sellable_size_has_a_cover_for_its_stock():
-    assert sorted(c.COPACK_COVER_WEEKS) == sorted(SELLABLE)
+def test_every_size_on_sale_at_the_stock_date_has_a_cover_for_its_stock():
+    singles = [p for p in c.ALL_SKUS + c.LAUNCH_SKUS if c.on_sale(p, c.COPACK_STOCK_AS_OF)]
+    assert sorted(c.COPACK_COVER_WEEKS) == sorted(p["sku"] for p in singles)
 
 
 # ---------------------------------------------------------------- the lists held to the pinned trial (DECISIONS 2026-12-20)

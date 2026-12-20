@@ -29,6 +29,7 @@ import external_ref
 ROOT = Path(__file__).resolve().parents[1]
 ANCHORS = ROOT / "vendor" / "realism" / "anchors.yml"
 WINDOW = (date(2023, 1, 1), date(2025, 12, 31))
+HISTORY_BY = date(WINDOW[0].year - 1, 10, 1)   # A7.09's shortest history: one quarter before the window
 
 #: A detached checkout kept at the pin, so another session's commit to that repo cannot move what runs here.
 #: git -C <price-point-architecture> worktree add --detach <this path> <PPA_COMMIT>
@@ -91,9 +92,12 @@ def exits(last_open: dict, start=WINDOW[0], end=WINDOW[1]) -> list:
     return sorted(s for s, d in last_open.items() if d is not None and start <= d <= end)
 
 
-def no_history(y1_skus, first_scan: dict, start=WINDOW[0]) -> list:
-    """A7.09's clause: each SKU on sale at the window's start with no scan before it."""
-    return sorted(s for s in y1_skus if first_scan.get(s) is None or first_scan[s] >= start)
+def no_history(y1_skus, first_seen: dict, by=HISTORY_BY) -> list:
+    """A7.09's clause: each size on sale as the window opens whose product history does not reach back a whole quarter before
+    it. `first_seen`: {size: its first product-history snapshot}. No size to judge is an error, not a pass."""
+    if not y1_skus:
+        raise ValueError("no size is on sale at the window's start")
+    return sorted(s for s in y1_skus if first_seen.get(s) is None or first_seen[s] > by)
 
 
 def spread(velocity: dict) -> float:
@@ -174,8 +178,15 @@ def read_last_open(conn) -> dict:
                             "else max(deauthorized_date) end from raw.distribution_log group by 1"))
 
 
-def read_first_scan(conn) -> dict:
-    return dict(_rows(conn, "select sku, min(week_ending) from raw.scan_data where units_sold > 0 group by 1"))
+def read_y1_sizes(conn) -> list:
+    """The sizes in the catalogue before the window opens and on its first day: a launch listing that day is not one."""
+    return [s for s, in _rows(conn, "select sku from raw.product_master where pack_format = 'each' and available_from < %s "
+                                    "and coalesce(discontinued_date > %s, true)", (WINDOW[0], WINDOW[0]))]
+
+
+def read_first_snapshot(conn) -> dict:
+    """Product history, not scans: the window's sales start on its first day (ruling 20261220-0110)."""
+    return dict(_rows(conn, "select sku, min(snapshot_date) from raw.product_master_history group by 1"))
 
 
 def read_velocity(conn) -> dict:

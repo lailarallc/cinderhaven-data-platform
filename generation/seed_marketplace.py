@@ -13,7 +13,8 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 from itertools import combinations_with_replacement
 
-from seed_config import ALL_SKUS, WINDOW_START, init_rng
+from channel_mix import days_on_sale, jar_shares
+from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, init_rng, on_sale
 from seed_ladder import CENTS, MILLION, cents
 
 AMAZON_SEED = 970
@@ -45,9 +46,9 @@ def in_peak(day: date) -> bool:
     return (day.month, day.day) >= PEAK_FROM or (day.month, day.day) <= PEAK_TO
 
 
-def listed_jars(b, t: int) -> dict[str, float]:
-    """{sku: share of the year's jars}, group 10's amazon_mix by size: a listed size's dollar share over its price, a
-    launch's share spread over the listed sizes made where it is."""
+def mix_averages(b, t: int, per_jar: dict[str, tuple]) -> tuple:
+    """A jar's average of each figure in `per_jar` on group 10's amazon_mix: a listed size's dollar share over its price, the
+    average trial's launches spread over the listed sizes made where they are."""
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     g10 = lambda n: b.constant("group10_floors", n)    # noqa: E731
     lists = g10("A330_LIST")
@@ -64,8 +65,19 @@ def listed_jars(b, t: int) -> dict[str, float]:
             to = [p for p in (ALL_SKUS[int(slot)],) if p in live]
         for p in to:
             jars[p["sku"]] += w / len(to) * float(lists["sauce"][0]) / float(lists[p["kind"]][p["size_index"]])
-    total = sum(jars.values())
-    return {s: j / total for s, j in sorted(jars.items())}
+    return tuple(sum(j * v for j, v in zip(jars.values(), col)) / sum(jars.values())
+                 for col in zip(*(per_jar[s] for s in jars)))
+
+
+def listed_jars(b, t: int, types: dict) -> dict[str, float]:
+    """{sku: share of the year's jars}: the trial's listed sizes on sale, each on its days, holding amazon_mix's average price,
+    referral and fee a jar (channel_mix)."""
+    lists, mix = b.constant("group10_floors", "A330_LIST"), b.constant("group9_ledger", "PACK_MIX")
+    at = {p["sku"]: (p["kind"], p["size_index"]) for p in ALL_SKUS + LAUNCH_SKUS}
+    per_jar = {s: (types[s, 1]["price"], *(sum(m * types[s, n][f] / n for n, m in mix.items()) for f in ("referral", "fee")))
+               for s, n in types if n == 1}
+    flat = {s: days / float(lists[at[s][0]][at[s][1]]) for s, days in days_on_sale(t).items() if s in per_jar}
+    return jar_shares(flat, per_jar, mix_averages(b, t, per_jar))
 
 
 def pack_types(b) -> dict[tuple[str, int], dict]:
@@ -73,9 +85,12 @@ def pack_types(b) -> dict[tuple[str, int], dict]:
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     g10 = lambda n: b.constant("group10_floors", n)    # noqa: E731
     lists, lb, rate = g10("A330_LIST"), g9("PACK_LB"), g9("REFERRAL_BY_PACK")
+    off = {(kind, g10("A203_SIZE")[kind].index(oz)) for kind, oz in g10("amazon_unlisted")()}
     out = {}
-    for p in ALL_SKUS:
+    for p in ALL_SKUS + LAUNCH_SKUS:
         kj = (p["kind"], p["size_index"])
+        if kj in off:
+            continue
         exact = g9("AMAZON_PRICE") * float(lists[kj[0]][kj[1]]) / float(lists["sauce"][0])
         filled = g10("A220_WEIGHT")[kj][2]
         for n in g9("PACK_MIX"):
@@ -125,23 +140,31 @@ def close(counts: Counter, vector: dict, target: tuple, ceiling=None) -> None:
         r = minus(r, v)
 
 
+def sale_days(sku: str, t: int) -> tuple[list[date], list[date]]:
+    """The days of window year t the size is on sale: (inside the peak window, outside it)."""
+    p = next(p for p in ALL_SKUS + LAUNCH_SKUS if p["sku"] == sku)
+    days = [d for d in _days(WINDOW_START.year + t) if on_sale(p, d)]
+    return [d for d in days if in_peak(d)], [d for d in days if not in_peak(d)]
+
+
 def year_counts(b, t: int, types: dict) -> tuple[Counter, Counter, Counter]:
     """(orders, those placed in the peak window, those refunded without a return) by (sku, pack), for window year t."""
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     fees, dollars = g9("marketplace_fees")(t), g9("amazon_dollars")(t)
     units = round(g9("real_amz")(t))
-    jars = listed_jars(b, t)
+    jars = listed_jars(b, t, types)
     share = {k: v for k, v in types.items() if k[0] in jars}
     orders = Counter({(s, n): round(units * j * mix / n) for s, j in jars.items()
                       for n, mix in g9("PACK_MIX").items()})
     close(orders, {k: (k[1], k[1] * v["price"], v["referral"]) for k, v in share.items()},
           (units, cents(dollars), cents(fees["referral"] * MILLION)))
-    year = _days(WINDOW_START.year)
-    if sum(map(in_peak, year)) != g9("FBA_PEAK_DAYS"):
+    if sum(map(in_peak, _days(WINDOW_START.year))) != g9("FBA_PEAK_DAYS"):
         raise RuntimeError("the peak window's days are not group 9's")
-    peak = Counter({k: round(n * g9("FBA_PEAK_DAYS") / len(year)) for k, n in orders.items()})
+    sale = {s: sale_days(s, t) for s in jars}
+    peak = Counter({k: round(n * len(sale[k[0]][0]) / sum(map(len, sale[k[0]]))) for k, n in orders.items()})
     base = sum(n * share[k]["fee"] for k, n in orders.items())
-    close(peak, {k: (v["uplift"],) for k, v in share.items()}, (cents(fees["fulfilment"] * MILLION) - base,), ceiling=orders)
+    close(peak, {k: (v["uplift"],) for k, v in share.items()}, (cents(fees["fulfilment"] * MILLION) - base,),
+          ceiling=Counter({k: n if sale[k[0]][0] else 0 for k, n in orders.items()}))
     back = Counter({k: round(n * g9("RETURNLESS_SHARE")) for k, n in orders.items()})
     close(back, {k: (k[1] * v["price"],) for k, v in share.items()}, (cents(fees["returnless"] * MILLION),), ceiling=orders)
     return orders, peak, back
@@ -164,10 +187,9 @@ def plan(b) -> dict[str, list[tuple]]:
     for t in range(len(b.constant("group9_ledger", "GROSS"))):
         year = WINDOW_START.year + t
         orders, peak, back = year_counts(b, t, types)
-        days = _days(year)
-        inside, outside = [d for d in days if in_peak(d)], [d for d in days if not in_peak(d)]
         jars, value = [0 for _ in MONTHS], [0 for _ in MONTHS]
         for k in sorted(orders):
+            inside, outside = sale_days(k[0], t)
             refunded = set(rng.sample(range(orders[k]), back[k]))
             for i in rng.sample(range(orders[k]), orders[k]):     # the first peak[k] drawn fall in the peak window
                 day = rng.choice(inside if i < peak[k] else outside)

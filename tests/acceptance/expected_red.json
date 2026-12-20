@@ -74,11 +74,6 @@
   "unit": "U12",
   "why": "inputs owed by U10 and U12; U12 lands last"
  },
- "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": {
-  "shows": "exits: []",
-  "unit": "U10",
-  "why": "U10 writes catalogue exits"
- },
  "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": {
   "shows": "awaiting: U10:",
   "unit": "U10",

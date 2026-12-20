@@ -14,7 +14,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from seed_config import (
-    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, RETAILER_FILL_TARGET,
+    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS, RETAILER_FILL_TARGET,
     SHORTFALL_REASON_MIX, WINDOW_END, WINDOW_START, init_rng,
 )
 from seed_ladder import CENTS, account_dollars, cents, close_exactly, order_days
@@ -116,7 +116,7 @@ def plan(b) -> dict[str, list[tuple]]:
     rng = init_rng(SMALL_SEED)
     fill_rng, time_rng, dock_rng = init_rng(FILL_SEED), init_rng(FILL_SEED + 1), init_rng(FILL_SEED - 1)
     index = g9("_price_index")(g9("ASK"), g9("GIVEBACK"))["small"]
-    natural = {p["sku"]: float(p["list_price"]) for p in ALL_SKUS}
+    natural = {p["sku"]: float(p["list_price"]) for p in ALL_SKUS + LAUNCH_SKUS}
     split = g9("FAIRE_SPLIT")
     counts = [round(g9("small_orders")(t)) for t in range(len(index))]
     accounts = roster(rng, counts, split)
@@ -213,5 +213,5 @@ def plan(b) -> dict[str, list[tuple]]:
     return {table: out[table] for table in COLUMNS}
 
 
-PACK = {p["sku"]: p["case_pack_qty"] for p in ALL_SKUS}
+PACK = {p["sku"]: p["case_pack_qty"] for p in ALL_SKUS + LAUNCH_SKUS}
 PARCEL = ("FedEx", "UPS", "USPS")

@@ -17,8 +17,8 @@ from datetime import timedelta
 import psycopg2
 
 from seed_config import (
-    ALL_SKUS, COPACK_COVER_WEEKS, COPACK_PRODUCTION_SCHEDULE, COPACK_SKU_PRODUCTION_CONFIG, COPACK_STOCK_AS_OF,
-    DATABASE_URL, HEALTHY_COVER_WEEKS,
+    COPACK_COVER_WEEKS, COPACK_PRODUCTION_SCHEDULE, COPACK_SKU_PRODUCTION_CONFIG, COPACK_STOCK_AS_OF,
+    DATABASE_URL, HEALTHY_COVER_WEEKS, catalogue_on,
 )
 
 DEMAND_WEEKS = 13   # the trailing quarter of orders, to the as-of date, sets a size's weekly demand
@@ -52,7 +52,7 @@ INVENTORY_TARGET = "copack.sku_inventory (sku, as_of_date, on_hand_cases, notes)
 
 
 def inventory_rows(cur) -> list[tuple]:
-    """One row per sellable size: weeks of cover times the size's weekly demand in cases, the units its retailer and
+    """One row per size on sale that day: weeks of cover times the size's weekly demand in cases, the units its retailer and
     distributor orders asked for in the DEMAND_WEEKS before the as-of date."""
     start = COPACK_STOCK_AS_OF - timedelta(weeks=DEMAND_WEEKS)
     cur.execute(
@@ -65,7 +65,7 @@ def inventory_rows(cur) -> list[tuple]:
         ") d GROUP BY sku", {"s": start, "e": COPACK_STOCK_AS_OF})
     units = dict(cur.fetchall())
     rows = []
-    for p in ALL_SKUS:
+    for p in catalogue_on(COPACK_STOCK_AS_OF):
         weekly_cases = units.get(p["sku"], 0) / DEMAND_WEEKS / p["case_pack_qty"]
         cover = COPACK_COVER_WEEKS[p["sku"]]
         note = "healthy" if cover == HEALTHY_COVER_WEEKS else f"stocks out ~week {cover}"
@@ -88,9 +88,11 @@ def verify(cur, inventory: list[tuple]) -> None:
         ("SELECT count(*) FROM copack.sku_production_config", len(COPACK_SKU_PRODUCTION_CONFIG)),
         ("SELECT count(*) FROM copack.production_schedule", len(COPACK_PRODUCTION_SCHEDULE)),
         ("SELECT count(*) FROM copack.sku_inventory", len(inventory)),
-        # U9 R1 step 3c: every sellable size has stock
+        # U9 R1 step 3c: every size on sale that day has stock
         ("SELECT count(*) FROM raw.product_master p LEFT JOIN copack.sku_inventory i "
-         "ON i.sku = p.sku WHERE i.sku IS NULL AND p.pack_format = 'each'", 0),
+         "ON i.sku = p.sku WHERE i.sku IS NULL AND p.pack_format = 'each' "
+         f"AND p.available_from <= '{COPACK_STOCK_AS_OF}' "
+         f"AND coalesce(p.discontinued_date > '{COPACK_STOCK_AS_OF}', true)", 0),
         # every catalog SKU has a production config row
         ("SELECT count(*) FROM raw.product_master p LEFT JOIN copack.sku_production_config c "
          "ON c.sku = p.sku WHERE c.sku IS NULL", 0),

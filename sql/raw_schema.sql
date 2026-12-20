@@ -33,7 +33,8 @@ CREATE TABLE raw.product_master (
     net_content_uom         TEXT,                   -- U9: oz or fl oz
     equivalized_oz          NUMERIC(8,2),           -- U9: label ounces, fl oz counted as oz
     pack_format             TEXT,                   -- U9: each or club
-    available_from          DATE                    -- U9: in the catalogue from (club packs: A7.26's Q2 y3)
+    available_from          DATE,                   -- U9: in the catalogue from (club packs: A7.26's Q2 y3)
+    discontinued_date       DATE                    -- U10: the first day out of the catalogue; null while on sale
 );
 
 -- Point-in-time data quality history (one row per SKU per monthly snapshot).
@@ -516,6 +517,39 @@ CREATE TABLE raw.distribution_log (
     authorized_date         DATE NOT NULL,
     deauthorized_date       DATE,
     PRIMARY KEY (sku, store_id, authorized_date)
+);
+
+-- N21: a new item's submission, one a size, and the answer at each account it was offered to (U10; R4).
+CREATE TABLE raw.item_submissions (
+    submission_id           TEXT PRIMARY KEY,
+    sku                     TEXT NOT NULL REFERENCES raw.product_master(sku),
+    submitted_date          DATE NOT NULL,
+    decided_date            DATE NOT NULL,
+    outcome                 TEXT NOT NULL CHECK (outcome IN ('accepted', 'rejected'))
+);
+
+CREATE TABLE raw.item_submission_lines (
+    submission_id           TEXT NOT NULL REFERENCES raw.item_submissions(submission_id),
+    retailer_id             TEXT NOT NULL REFERENCES raw.retailers(retailer_id),
+    outcome                 TEXT NOT NULL CHECK (outcome IN ('accepted', 'rejected')),
+    rejection_reason        TEXT,
+    listed_date             DATE,                   -- the size's first day on that account's shelves
+    PRIMARY KEY (submission_id, retailer_id),
+    CHECK ((outcome = 'accepted') = (listed_date IS NOT NULL)),
+    CHECK ((outcome = 'rejected') = (rejection_reason IS NOT NULL))
+);
+
+-- What each new placement cost (A4.16, A4.17, A4.29): a year's rows sum to the P&L's slotting line.
+CREATE TABLE raw.placement_costs (
+    placement_id            TEXT PRIMARY KEY,
+    sku                     TEXT NOT NULL REFERENCES raw.product_master(sku),
+    account_id              TEXT NOT NULL,          -- a retailer or a distributor
+    listed_date             DATE NOT NULL,
+    settled_as              TEXT NOT NULL CHECK (settled_as IN ('deducted', 'invoiced', 'in_kind', 'free_fill')),
+    places                  INTEGER NOT NULL,       -- divisions slotted, or doors given a free case
+    amount                  NUMERIC(12,2) NOT NULL,
+    deduction_id            TEXT REFERENCES raw.retailer_deductions(deduction_id),
+    CHECK ((settled_as = 'deducted') = (deduction_id IS NOT NULL))
 );
 
 CREATE TABLE raw.price_history (

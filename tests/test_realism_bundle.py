@@ -127,8 +127,17 @@ def test_loading_and_replaying_the_pinned_trial_never_solve_and_the_replay_hashe
     r = subprocess.run([sys.executable, "-c", NEVER_SOLVES.format(vendor=str(VENDOR), generation=str(GENERATION))],
                        capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "REPLAYED ['club_accepted', 'club_exits_y3', 'decliners', 'exits', 'launches', 'trial', 'window_end', "            "'window_start']" \
+    assert "REPLAYED ['club_accepted', 'club_exits_y3', 'decliners', 'exits', 'launches', 'listings', 'pace', 'trial', 'window_end', "            "'window_start']" \
         in r.stdout
+
+
+def test_the_digest_passes_a_last_digit_and_no_more():
+    import math
+    x = {"pace": [[17, [[0, 0.2275340694452815]]]], "launches": [{"id": 1, "velocity": 1.3865996246537415}]}
+    nudged = {"pace": [[17, [[0, math.nextafter(0.2275340694452815, 1)]]]], "launches": x["launches"]}
+    moved = {"pace": [[17, [[0, 0.2275340694452815 * (1 + 1e-9)]]]], "launches": x["launches"]}
+    d = realism_bundle.trial_digest
+    assert d(x) == d(nudged) != d(moved)
 
 
 def test_a_kept_trial_is_read_only_while_it_hashes_to_the_manifests_digest(bundle, tmp_path, monkeypatch):

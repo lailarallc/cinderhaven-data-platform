@@ -444,6 +444,18 @@ def _catalogue(state):
                 carried=dict((a, sorted(i for i in state["auth"][a] if i in state["live"])) for a in F.SET_ACCOUNTS))
 
 
+def _listings(i, L):
+    """A launch's authorizations as the trial ran them: per account [account, the quarter listed, the first quarter it is
+    not carried (None: still carried at window end), why], its account factors beside. "delisted" is a floor or A10.03's
+    chain; "cut" is A10.18's one-in-one-out; "exit" left with the size. Quarters before 0 are 2022's."""
+    out = []
+    for a in LAUNCH_ACCOUNTS:
+        ends = [(L["delist"].get(a), "delisted"), (L["cut"].get(a), "cut"), (L["exit"], "exit")]
+        left, why = min(((t, w) for t, w in ends if t is not None), key=lambda x: x[0], default=(None, None))
+        out.append([a, L["q0"], left, why])
+    return dict(id=i, listings=out, eps=dict((a, L["eps"][a]) for a in LAUNCH_ACCOUNTS))
+
+
 def catalogue_draws(sigma_pred=SIGMA_PRED, trials=TRIALS, launches=True, decline=True, acct=None, base_trials=TRIALS,
                     prune=True, replay=None):
     """In-window catalogue exits drawn per seed: group 10's catalogue with 2022's surviving launches in its 39, A2.09's
@@ -452,7 +464,8 @@ def catalogue_draws(sigma_pred=SIGMA_PRED, trials=TRIALS, launches=True, decline
     cycle. A11.26's brand-side rationalization runs at y2's and y3's cycles. With launches, decline and pruning off
     it IS group10_floors.catalogue_exits(), draw for draw (CHECK 0), and every quarter of every trial is checked
     against seven invariants (CHECK 1). `replay`, a trial index, records that trial's lifecycle - its window-start
-    and window-end catalogues, its decliners, launches and exits - as R["replay"] (U21's `trial` part)."""
+    and window-end catalogues, its decliners, launches and exits, each launch's listings by account, and launches' and
+    pruned sizes' pace over the live median - as R["replay"] (U21's `trial` part)."""
     acct = F.account_sigma() if acct is None else acct
     replayed = None
     _CONF.update(acct=acct, base_trials=base_trials)
@@ -506,7 +519,7 @@ def catalogue_draws(sigma_pred=SIGMA_PRED, trials=TRIALS, launches=True, decline
         chosen = rd.sample(mature, DECLINERS) if decline else []
         rate = dict((i, DECLINE["at_risk"] if k < DECLINER_COUNT["at_risk"] else DECLINE["fading"])
                     for k, i in enumerate(chosen))
-        rec = None
+        rec, pace = None, {}            # pace: per live size, [quarter, its velocity over the live median, A11.26's reading]
         if trial == replay:
             rec = replayed = dict(trial=trial, window_start=_catalogue(state), launches=[], exits=[],
                                   decliners=[[i, "at_risk" if k < DECLINER_COUNT["at_risk"] else "fading"]
@@ -533,6 +546,10 @@ def catalogue_draws(sigma_pred=SIGMA_PRED, trials=TRIALS, launches=True, decline
                     e[i] = m0[i]
             # A11.26's reading: velocity is the catalogue multiplier with decline, the median over the live non-club
             # sizes, both taken before this year's fill and this quarter's launch
+            if rec is not None:
+                median = _median(e.values())
+                for i in state["live"]:
+                    pace.setdefault(i, []).append([t, e[i] / median])
             if prune:
                 bar = PRUNE_SHARE * _median(e.values())
                 weak[t] = set(i for i in state["live"] if e[i] < bar)
@@ -554,6 +571,7 @@ def catalogue_draws(sigma_pred=SIGMA_PRED, trials=TRIALS, launches=True, decline
                 launched += 1
                 if rec is not None:
                     rec["launches"].append(dict(id=new["id"], quarter=t, mode=mode, velocity=m))
+                    pace[new["id"]] = [[t, e[new["id"]] / median]]
                 for a in LAUNCH_ACCOUNTS:
                     carried = [i for i in state["auth"][a] if i in state["live"]]
                     if len(carried) >= F.AUTH_ALL[a][y]:
@@ -678,7 +696,9 @@ def catalogue_draws(sigma_pred=SIGMA_PRED, trials=TRIALS, launches=True, decline
         total += c
         if rec is not None:
             rec.update(club_exits_y3=c, window_end=_catalogue(state),
-                       club_accepted=[[j, F.CLUB_RECIPE[j], F.CLUB_DESIGN_MODE[j]] for j in F.club_accepted(state)])
+                       club_accepted=[[j, F.CLUB_RECIPE[j], F.CLUB_DESIGN_MODE[j]] for j in F.club_accepted(state)],
+                       listings=[_listings(i, cohort[i]) for i in sorted(cohort) if i in pace],
+                       pace=[[i, pace[i]] for i in sorted(pace) if i >= 1000 or i in pruned_all])
         totals.append(total)
         for L in cohort.values():
             c_ = "2022" if L["q0"] < 0 else "window"

@@ -21,7 +21,7 @@ import realism_bundle
 import seed_marketplace
 import seed_own_site
 import seed_own_site_after
-from seed_config import ALL_SKUS, DATABASE_URL, WINDOW_END, init_rng
+from seed_config import ALL_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_END, init_rng
 from seed_ladder import CENTS
 
 PAYOUT_SEED = 988                        # when each payout lands: its own stream
@@ -46,7 +46,7 @@ def orders_and_lines(planned):
     """seed_own_site's orders as this pipeline's rows. Every one is settled and shipped, and none collects sales tax (A8.19:
     registered in no state; ruling 20261220-0005)."""
     orders, lines = [], []
-    names = {p["sku"]: p["product_name"] for p in ALL_SKUS}
+    names = {p["sku"]: p["product_name"] for p in ALL_SKUS + LAUNCH_SKUS}
     for o in planned:
         orders.append((
             o["order_id"], o["number"], str(o["at"]), o["email"], o["state"], o["status"], "fulfilled",

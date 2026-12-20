@@ -94,6 +94,7 @@ class Gate:
     band: Optional[Callable[[int], tuple[float, float]]] = None  # mean gates: seed count -> (lo, hi)
     centre: Optional[float] = None  # 17(a) mean gates: the registry's value; the width comes from the seeds
     apart: bool = False  # 17(a) gates that count the whole family in their own width and widen no other gate's
+    centre_se: float = 0.0  # 17(a) gates whose centre is itself a mean: its standard error joins the seeds' (ruling 20261220-2200)
 
     def __post_init__(self):
         if self.kind not in ("hard", "draw", "mean"):
@@ -588,7 +589,7 @@ def judge_mean(gate: Gate, stats: list[float], k: int) -> dict:
         return {"kind": "mean", "passed": False, "error": "a 17(a) band needs at least two seeds"}
     else:  # 17(a): centre from the registry, width z sd / sqrt(n), sd across the seeds, z family-wise over k
         z = family_z(k)
-        half = z * statistics.stdev(stats) / math.sqrt(n)
+        half = z * math.sqrt(statistics.variance(stats) / n + getattr(gate, "centre_se", 0.0) ** 2)
         lo, hi = gate.centre - half, gate.centre + half
         return {"kind": "mean", "passed": lo <= mean <= hi, "mean": mean, "band": [lo, hi], "n_seeds": n,
                 "family_k": k, "z": round(z, 4)}
@@ -606,6 +607,18 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
                                 "acceptance": {str(s): a for s, a in rec.acceptance.items()},
                                 "band_spread": band_spread(rec)}, indent=2))
     return path
+
+
+def _print_shelves(rec: RunRecord) -> None:
+    """A7.32's and A1.04's signed figures beside what this catalogue's shelves give, at full size, and each seed's reading
+    less the expected one: recorded, not judged (ruling 20261220-2200). The owner signs any restatement."""
+    import shelf_expectation
+    expected = shelf_expectation.centres()
+    for k, words in shelf_expectation.gaps().items():
+        print(f"  {k}: {words}")
+        seen = {o["seed"]: o["statistic"] for o in rec.outcomes.get(k, []) if o.get("statistic") is not None}
+        if seen:
+            print("    each seed less expected: " + ", ".join(f"{s}: {v - expected[k][0]:+.4f}" for s, v in sorted(seen.items())))
 
 
 def _print_slowest(rec: RunRecord) -> None:
@@ -688,6 +701,7 @@ def _platform_gates() -> list[Gate]:
         return lambda seed: Outcome(passed=True, statistic=rates(seed)[tier])
 
     import door_math
+    import shelf_expectation
     shares = once_a_seed(read(door_math.no_sales_share))
 
     def no_sales(t: int):  # A7.32, Door Math (a): one seed's share is recorded, never failed (17(a))
@@ -709,6 +723,13 @@ def _platform_gates() -> list[Gate]:
             own_trends(seed)
             return Outcome(passed=True, statistic=(spreads if key in scan_draws.TRUTH_SIDE else draws)(seed)[key])
         return check
+
+    def on_shelves(name: str):  # A7.32 and A1.04 on the shelves this catalogue has (ruling 20261220-2200, for owner review)
+        t = int(name[-2]) - 1
+        if name.startswith(shelf_expectation.NO_SALES):
+            return no_sales(t)
+        return scan_draw(f"{shelf_expectation.SIGNED[shelf_expectation.REVENUE]}[y{t + 1}]")
+    expected = shelf_expectation.centres()
 
     import recovery_blend
 
@@ -743,12 +764,12 @@ def _platform_gates() -> list[Gate]:
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
         Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [
-        Gate(f"a732_no_sales_quarter_share[y{t + 1}]", "mean", no_sales(t), centre=c)
-        for t, c in enumerate(door_math.a732_centre())] + [
+        Gate(k, "mean", on_shelves(k), centre=c, centre_se=se, apart=k.startswith(shelf_expectation.REVENUE))
+        for k, (c, se) in expected.items()] + [
         Gate("a733_longest_gap_free_run", "hard", gap_free, reads_truth=True)] + [
         Gate(k, "mean", scan_draw(k), centre=c, apart=k.startswith("a104_"),  # reviewer, 2026-12-18
              reads_truth=k in scan_draws.TRUTH_SIDE)
-        for k, c in scan_draws.centres(bundle).items()] + [
+        for k, c in scan_draws.centres(bundle).items() if not k.startswith("a104_")] + [
         Gate(recovery_blend.GATE, "mean", blended, centre=recovery_blend.registered(), apart=True)] + ruled  # owner, 2026-12-18
 
 
@@ -1337,6 +1358,7 @@ def _report(rec: RunRecord) -> int:
         for t, w in a["wrong"].items():
             print(f"  acceptance wrong: {t}: " + "; ".join(f"{o} at {s}" for o, s in w.items()))
     _print_scan_terms(rec)
+    _print_shelves(rec)
     _print_slowest(rec)
     for s, d in sorted(rec.not_built.items()):
         what = (f"{d['retailer']} {d['loss']:.2%} > limit {d['limit']:.1%}" if d.get("guard") == "void_deletion"

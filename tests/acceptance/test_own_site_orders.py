@@ -6,7 +6,7 @@ import pytest
 
 import own_site as site
 import realism_bundle
-from seed_config import ALL_SKUS
+from seed_config import ALL_SKUS, LAUNCH_SKUS
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
 
@@ -19,7 +19,7 @@ def _query(db, sql):
 
 @pytest.fixture(scope="module")
 def reg():
-    return site.registry(realism_bundle.load(), ALL_SKUS)
+    return site.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS)
 
 
 @pytest.fixture(scope="module")

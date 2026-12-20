@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import own_site_after  # noqa: E402
 import r7_ledger_check  # noqa: E402
 import realism_bundle  # noqa: E402
-from seed_config import ALL_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
+from seed_config import ALL_SKUS, LAUNCH_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
 from seed_void_patterns import WENT_DARK_MIN_WEEKS  # noqa: E402
 
 
@@ -133,7 +133,7 @@ def dtc_returns(conn) -> list[str]:
         with conn.cursor() as cur:
             cur.execute(sql)
             return cur.fetchall()
-    return own_site_after.register_row(own_site_after.read(query), own_site_after.registry(realism_bundle.load(), ALL_SKUS, SKU_PACKAGING))
+    return own_site_after.register_row(own_site_after.read(query), own_site_after.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS, SKU_PACKAGING))
 
 
 #: (register row, writer unit(s), the row's parity assertion, its check or None while its writer owes it)

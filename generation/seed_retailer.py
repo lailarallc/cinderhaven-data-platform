@@ -29,9 +29,10 @@ from datetime import date, timedelta
 import realism_bundle
 import seed_deductions
 import seed_small_accounts
+import seed_submissions
 from seed_config import (
-    ALL_SKUS, CLUB_SKUS, DATABASE_URL, RETAILERS, CARRIERS,
-    DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES,
+    ALL_PRODUCTS, ALL_SKUS, DATABASE_URL, LAUNCH_SKUS, on_sale, RETAILERS, CARRIERS,
+    DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, QUARTERS_PER_YEAR, quarter_start,
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
     FULFILLMENT_SEED, RETAILER_FILL_TARGET, Q4_FILL_DIP,
@@ -47,7 +48,7 @@ from seed_config import (
                     trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
-from seed_ladder import PERCENT, account_targets
+from seed_ladder import CENTS, PERCENT, account_targets, cents
 from seed_orders import wholesale_orders
 from seed_season import peak_share
 from truth_writer import populate_truth
@@ -73,9 +74,10 @@ def _quarter(day) -> int:
 def stale_cells() -> set:
     """The (sku, year, quarter) cells whose own price file is stale (stale_price_own_file), on their own stream."""
     rng = init_rng(STALE_PRICE_SEED)
-    cells = [(p["sku"], y, q) for p in ALL_SKUS for y in range(WINDOW_START.year, WINDOW_START.year + 3)
-             for q in range(1, 5)]
-    eligible = [c for c in cells if c[1] > WINDOW_START.year]
+    cells = [(p["sku"], y, q) for p in ALL_SKUS + LAUNCH_SKUS for y in range(WINDOW_START.year, WINDOW_START.year + 3)
+             for q in range(1, 5) if on_sale(p, quarter_start((y - WINDOW_START.year) * QUARTERS_PER_YEAR + q - 1))]
+    since = {p["sku"]: p["available_from"].year for p in ALL_PRODUCTS}
+    eligible = [c for c in cells if c[1] > since[c[0]]]          # a size has no old list in its first year
     return set(rng.sample(eligible, round(A604_PRICE_FILE_DRIFT * len(cells))))
 
 
@@ -142,7 +144,7 @@ RETAILER_KEY = {
 # limits, grocery's height), with A2.22's central tare and A2.23's central carton: each line's cases fill a share of
 # one pallet, and a shipment takes the shares' sum rounded up. Replaces units // 48.
 PALLET_CHANNEL = {"walmart": "walmart", "costco": "club"}   # every other banner ships on grocery's limits
-_PALLET_OF = {p["sku"]: (p["case_pack_qty"], p["pallet"]) for p in ALL_SKUS + CLUB_SKUS}
+_PALLET_OF = {p["sku"]: (p["case_pack_qty"], p["pallet"]) for p in ALL_PRODUCTS}
 
 
 def pallets_for(retailer_key, line_rows):
@@ -466,7 +468,7 @@ def dispute_deadline(retailer_id, deducted):
 
 def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer):
     """The old random draw. The caller keeps only seed_deductions.KEPT: promo billbacks until U11 writes the trade
-    claims, slotting until U10 writes the launches. The rest is drawn and dropped: shipment events and bucket 3's own
+    claims. Slotting is written by seed_submissions. The rest is drawn and dropped: shipment events and bucket 3's own
     draw (seed_deductions) write those.
     """
     deductions = []
@@ -1051,9 +1053,27 @@ def main():
         ded_rng, orders, shipments, lines_by_shipment, receipt_lines,
         key_by_shipment, price_by_order_sku, rem_map, codes_by_retailer,
         max_legacy_num)
-    others = kept_deductions + event_deductions
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
     order_of = {o[0]: o for o in orders}
+    # A4.29's deducted slotting, off the first orders each new size came in on, the day their payment lands
+    cur.execute("SELECT l.sku, s.distributor_id, count(*) FROM raw.distribution_log l JOIN raw.stores s USING (store_id)"
+                " WHERE s.retailer_id IS NULL AND l.sku = ANY(%s) GROUP BY 1, 2", ([p["sku"] for p in LAUNCH_SKUS],))
+    took = defaultdict(dict)
+    for sku, did, n in cur.fetchall():
+        took[sku][did] = n
+    placed, used = seed_submissions.placements(took), Counter()
+    for d in kept_deductions + event_deductions:
+        used[d[2]] += cents(float(d[6]))
+    paid_on = {r[0]: r[2] for r in legacy_remittances}
+    slotting, slotted = [], {}
+    for order_id, sku, _day, amount, i in seed_submissions.deductions(
+            placed, sorted((date.fromisoformat(o[3]), o[0], o[1], cents(float(o[6])), {s for s, _ in lines_by_order[o[0]]})
+                           for o in orders if o[0] in ship_day), used):
+        rid, rem = order_of[order_id][1], rem_map[order_id][0]
+        code = next((c[0] for c in codes_by_retailer.get(rid, []) if c[4] == "slotting"), None)
+        slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
+        slotted[i] = slotting[-1]
+    others = kept_deductions + event_deductions + slotting
     flag_rng = init_rng(seed_deductions.CODE_SEED)
     structural = []
     for order_id, kind, amount, day in seed_deductions.structural(
@@ -1065,15 +1085,21 @@ def main():
         structural.append((None, rid, order_id, rem_map[order_id][0], kind, flag_rng.choice(codes) if codes else None,
                            amount, str(day), dispute_deadline(rid, day), kind == "post_audit"))
     # numbered by date across every source, so an id says nothing about which draw wrote the row
-    deductions = [(f"RD-{n:06d}", *d[1:]) for n, d in
-                  enumerate(sorted(others + structural, key=lambda d: (d[7], d[2], d[4], d[6])), 1)]
+    ranked = sorted(others + structural, key=lambda d: (d[7], d[2], d[4], d[6]))
+    deductions = [(f"RD-{n:06d}", *d[1:]) for n, d in enumerate(ranked, 1)]
+    number = {id(d): f"RD-{n:06d}" for n, d in enumerate(ranked, 1)}
     copy_rows(cur, "raw.retailer_deductions",
               ["deduction_id", "retailer_id", "order_id", "remittance_id",
                "deduction_type", "code_id", "amount", "deduction_date",
                "dispute_deadline", "is_post_audit"],
               deductions)
     print(f"  retailer_deductions: {len(deductions)} rows "
-          f"({len(kept_deductions)} trade + {len(event_deductions)} event-driven + {len(structural)} structural)")
+          f"({len(kept_deductions)} trade + {len(event_deductions)} event-driven + {len(structural)} structural "
+          f"+ {len(slotting)} slotting)")
+    copy_rows(cur, "raw.placement_costs", seed_submissions.COST_COLUMNS,
+              [(f"PL-{i + 1:04d}", sku, account, day, how, places, f"{amount / CENTS:.2f}", number[id(slotted[i])] if i in slotted else None)
+               for i, (sku, account, day, how, places, amount) in enumerate(placed)])
+    print(f"  placement_costs: {len(placed)} rows")
 
     print("Generating disputes...")
     # ── Group D: the legacy dispute and evidence generators still run

@@ -53,7 +53,7 @@ def test_an_order_is_one_listed_size_and_its_header_is_its_line(bundle, rows):
     lines = {oid: (sku, n, total) for oid, sku, n, _, total in rows["raw.amazon_order_lines"]}
     assert len(lines) == len(rows["raw.amazon_order_lines"])
     assert all(lines[o[0]][1:] == o[3:] for o in rows["raw.amazon_orders"])
-    sizes = {p["sku"]: (p["kind"], p["size_index"]) for p in sm.ALL_SKUS}
+    sizes = {p["sku"]: (p["kind"], p["size_index"]) for p in sm.ALL_SKUS + sm.LAUNCH_SKUS}
     off = {(k, bundle.constant("group10_floors", "A203_SIZE")[k].index(oz))
            for k, oz in bundle.constant("group10_floors", "amazon_unlisted")()}
     assert not {sizes[s] for s, _, _ in lines.values()} & off

@@ -35,6 +35,7 @@ import own_site  # noqa: E402
 import realism_bundle  # noqa: E402
 import seed_config  # noqa: E402
 import seed_costing  # noqa: E402
+import trial_lists  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROUTES = json.loads((HERE / "parity_routes.json").read_text(encoding="utf-8"))
@@ -576,7 +577,7 @@ def per_jar_problems(bundle, w: dict) -> list[str]:
 
 SAUCE = ("sauce", 0)      # A2.08's 12 oz jar, whose three pack fees A11.31 prints
 #: {SKU: (kind, size index)} for the catalogue's sellable sizes
-SIZE_OF = {p["sku"]: (p["kind"], p["size_index"]) for p in seed_costing.ALL_SKUS}
+SIZE_OF = {p["sku"]: (p["kind"], p["size_index"]) for p in seed_config.ALL_SKUS + seed_config.LAUNCH_SKUS}
 
 
 def size_fees(bundle, size) -> dict[int, float]:
@@ -762,13 +763,13 @@ def _listed_jars(bundle, t) -> dict[str, float]:
     """{SKU: share of Amazon's jars in window year t}, rebuilt here from the slots group 9 holds, not from the writer:
     each listed slot's dollars over its price, a launch's spread over the listed sizes made where it is (A11.03)."""
     lists, off, jars = bundle.constant("group10_floors", "A330_LIST"), unlisted(bundle), {}
-    live = [p for p in seed_costing.ALL_SKUS if SIZE_OF[p["sku"]] not in off]
+    live = [p for p in seed_config.ALL_SKUS if SIZE_OF[p["sku"]] not in off]
     for key, w in bundle.constant(G9, "REAL_UNITS")["amazon_slots"].items():
         year, slot = key.split("|")
         if int(year) != t:
             continue
         to = [p for p in live if (p["mode"] == slot.removeprefix("launch_") if slot.startswith("launch_")
-                                  else p is seed_costing.ALL_SKUS[int(slot)])]
+                                  else p is seed_config.ALL_SKUS[int(slot)])]
         for p in to:
             jars[p["sku"]] = jars.get(p["sku"], 0.0) + w / len(to) / float(lists[p["kind"]][p["size_index"]])
     total = sum(jars.values())
@@ -913,7 +914,7 @@ def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
                                   f"WHERE {one_time} GROUP BY 1, 2"):
         sold[y].append((sku, q))
     assert n, "not yet generated: raw.shopify_orders"
-    reg = own_site.registry(bundle, seed_config.ALL_SKUS)
+    reg = own_site.registry(bundle, seed_config.ALL_SKUS + seed_config.LAUNCH_SKUS)
     assert threepl_problems(bundle, {"site": {y: (n[y], float(own_site.sauce_units(reg, sold[y]))) for y in n}}) == []
 
 
@@ -1025,6 +1026,9 @@ def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
 #: raw.stores.chain_name -> group 10's banner key
 BANNER = {chain: b for b, (_rid, chain, *_rest) in seed_config.STORE_BANNERS.items()}
 #: a door's entry year and a door-SKU's: the window year of its first authorization
+LIVE_PAIRS = ("SELECT s.chain_name, y.t, count(*) FROM raw.distribution_log d JOIN raw.stores s USING (store_id) "
+              "CROSS JOIN generate_series(0, 2) AS y(t) WHERE d.authorized_date <= make_date(2023 + y.t, 12, 31) "
+              "AND coalesce(d.deauthorized_date > make_date(2023 + y.t, 12, 31), true) GROUP BY 1, 2")
 FIRST_AUTH = ("SELECT s.chain_name, extract(year FROM min(d.authorized_date))::int - 2023 AS t {extra}"
               "FROM raw.distribution_log d JOIN raw.stores s USING (store_id) GROUP BY s.chain_name, {by}")
 
@@ -1084,15 +1088,18 @@ CATALOGUE_KEY = "A2.01's window-start catalogue: recipes, those at two sizes, th
 
 
 def _wholesale_list() -> dict:
+    """A size has a list price in each window year it is on sale in, read off the trial (tests/trial_lists.py)."""
+    sizes = seed_config.ALL_SKUS + seed_config.LAUNCH_SKUS
+    sold = trial_lists.days_on_sale(realism_bundle.load(), sizes)
     return {(p["sku"], r, t): seed_config.WHOLESALE_BY_YEAR[(p["sku"], a, t)]
-            for p in seed_config.ALL_SKUS + seed_config.CLUB_SKUS for r, a in seed_config.PRICE_ACCOUNT.items()
+            for p in sizes + seed_config.CLUB_SKUS for r, a in seed_config.PRICE_ACCOUNT.items()
             if r.startswith("RET-") and (r == "RET-COSTCO") == (p in seed_config.CLUB_SKUS)
-            for t in range(3) if p in seed_config.ALL_SKUS or t == 2}
+            for t in range(3) if (t == 2 if p in seed_config.CLUB_SKUS else p["sku"] in sold[t])}
 
 
 def wholesale_list_problems(got: dict) -> list[str]:
     """got: {(sku, retailer_id, window year index): wholesale}. raw.price_history's list is A3.04's, by SKU, account
-    and year, to the cent (the list R2 builds from group 9's index): the 39 sizes everywhere but Costco, its club packs there from 2025."""
+    and year, to the cent (the list R2 builds from group 9's index): the single sizes everywhere but Costco, its club packs there from 2025."""
     want = _wholesale_list()
     bad = sorted(f"{k}: {got.get(k)} against {v}" for k, v in want.items() if cents(got.get(k, -1)) != cents(v))
     return bad + sorted(f"{k}: priced, not on A3.04's list" for k in set(got) - set(want))
@@ -1145,18 +1152,18 @@ def test_raw_stores_by_banner_and_year_are_a7_04s_grown_plan(db, bundle):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_authorizations_by_account_and_year_are_a7_26s(db, bundle):
-    rows = _grouped(db, FIRST_AUTH.format(extra="", by="d.sku, d.store_id"))
-    got = {}
-    for chain, t in rows:
-        got[(BANNER[chain], t)] = got.get((BANNER[chain], t), 0) + 1
-    assert authorization_problems(bundle, _cumulative(got)) == []
+    got = defaultdict(int)
+    for chain, t, n in _grouped(db, LIVE_PAIRS):      # on the shelf as the year closes: a size taken off is not counted
+        got[(BANNER[chain], t)] += n
+    assert authorization_problems(bundle, dict(got)) == []
 
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_product_master_is_a2_01s_catalogue_sku_by_sku(db, bundle):
     rows = _grouped(db, "SELECT sku, base_product_id, net_content_value, net_content_uom, case_pack_qty, "
-                        "product_line FROM raw.product_master WHERE pack_format = 'each'")
+                        "product_line FROM raw.product_master WHERE pack_format = 'each' AND available_from < '2023-01-01' "
+                        "AND coalesce(discontinued_date > '2023-01-01', true)")
     assert catalogue_problems(bundle, {r[0]: (r[1], float(r[2]), r[3], r[4], r[5]) for r in rows}) == []
 
 
@@ -1181,18 +1188,20 @@ def cost_path_from_bundle(bundle) -> list[float]:
 
 def cost_path_problems(bundle, got: dict) -> list[str]:
     """got: {(sku, window year index): billed cost a unit}, every run's lot_cost / units, one value a SKU-year (a
-    run past the window is the last year's). Each SKU-year over its 2025 bill is the path's year over 2025, to 0.05%
-    (bills are to the fourth decimal)."""
+    run past the window is the last year's). Each SKU-year over its last year's bill, 2025's while it is made, is the
+    path's year over that year, to 0.05% (bills are to the fourth decimal). A size made in one year alone has no path."""
     path = cost_path_from_bundle(bundle)
     bad = []
+    last = {}
+    for sku, t in sorted(got):
+        last[sku] = t
+    if 2 not in last.values():
+        return ["no 2025 bill to index against"]
     for (sku, t), v in sorted(got.items()):
-        base = got.get((sku, 2))
-        if base is None:
-            bad.append(f"{sku}: no 2025 bill to index against")
-            continue
-        want = path[t] / path[2]
+        base = got[sku, last[sku]]
+        want = path[t] / path[last[sku]]
         if abs(v / base - want) > 0.0005:   # contract: not a registry value -- the bill's rounding
-            bad.append(f"{sku} y{t + 1}: {v / base:.5f} of its 2025 bill against A9.16 x A9.17's {want:.5f}")
+            bad.append(f"{sku} y{t + 1}: {v / base:.5f} of its y{last[sku] + 1} bill against A9.16 x A9.17's {want:.5f}")
     return bad
 
 
@@ -1201,6 +1210,10 @@ def test_a_bill_off_a9_16s_index_fails_the_cost_path_arm(bundle):
     good = {("S", t): round(3.0 * path[t], 4) for t in range(3)}   # contract: not a registry value -- any standard
     assert cost_path_problems(bundle, good) == []
     assert cost_path_problems(bundle, {**good, ("S", 0): good[("S", 0)] * 1.002}) != []
+    gone = {("G", t): round(3.0 * path[t], 4) for t in range(2)}   # contract: not a registry value -- a size dropped before y3
+    assert cost_path_problems(bundle, {**good, **gone}) == []
+    assert cost_path_problems(bundle, {**good, **gone, ("G", 0): gone[("G", 0)] * 1.002}) != []
+    assert cost_path_problems(bundle, gone) != []
 
 
 def run_prices(runs) -> tuple[dict, list[str]]:
@@ -1245,7 +1258,7 @@ def rolled_standard(bundle) -> dict[str, float]:
     cost12 = Fraction(str(bundle.constant("group9_ledger", "COST_12")))
     sizes = {(r["kind"], r["j"]): Fraction(r["cost"]) for r in g10("price_list")()}
     clubs = {c["kind"]: Fraction(c["cost"]) for c in g10("club_list")()}
-    return ({p["sku"]: float(std * sizes[(p["kind"], p["size_index"])] / cost12) for p in seed_config.ALL_SKUS}
+    return ({p["sku"]: float(std * sizes[(p["kind"], p["size_index"])] / cost12) for p in seed_config.ALL_SKUS + seed_config.LAUNCH_SKUS}
             | {p["sku"]: float(std * clubs[p["kind"]] / cost12) for p in seed_config.CLUB_SKUS})
 
 

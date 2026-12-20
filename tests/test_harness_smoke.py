@@ -160,7 +160,8 @@ def test_a_gate_judged_apart_counts_the_whole_family_and_widens_no_other_gate():
     assert {n: r.verdicts[n]["family_k"] for n in "abc"} == {"a": 2, "b": 2, "c": 3}
     apart = {g.name.split("[")[0] for g in seed_runs._platform_gates() if g.apart}
     # the blend joined 2026-12-18 (owner asked for it), the spike by channel and year 2026-12-20 (ruling 20261220-1230)
-    assert apart == {"a104_scan_revenue", "dispute_recovery_blended", "bucket3_spike"}
+    # A1.04 on the built shelves took its place 2026-12-20 (ruling 20261220-2200)
+    assert apart == {"scan_revenue_on_built_shelves", "dispute_recovery_blended", "bucket3_spike"}
 
 
 def test_17a_is_family_wise_over_the_gates_a_run_tests():
@@ -483,8 +484,11 @@ def test_u13s_baseline_moves_only_the_tables_it_names():
 #: A7.19's seasonality moves every order table, what follows an order, and scan data again. Orders that follow sales
 #: (2026-12-20) add the club packs' prices and costs, and A4.05's type names move the retailers' codes and rules.
 #: Promotions run only where the size is carried (2026-12-20): raw.promotions.
+#: tables U10 builds that no earlier baseline holds: A7.10's submissions and what a placement costs
+U10_ADDED = {"raw.item_submissions", "raw.item_submission_lines", "raw.placement_costs"}
 U10_MOVED = {
-    "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",
+    "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config", "raw.product_master",
+    "raw.product_master_history", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",
     "costing.fct_lot_balances", "costing.fct_lot_shipments", "costing.fct_product_costs",
     "costing.fct_production_runs", "costing.fct_supplier_invoices", "raw.amazon_fees", "raw.amazon_order_lines",
     "raw.amazon_orders", "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
@@ -506,7 +510,7 @@ def test_u10s_baseline_moves_only_the_tables_it_names():
     fx = seed_runs.ROOT / "tests" / "fixtures"
     old = json.loads((fx / "world_hashes_u13.json").read_text())["tables"]
     new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
-    assert set(new) == set(old)
+    assert set(new) - set(old) == U10_ADDED and not set(old) - set(new)
     assert {t for t in old if new[t] != old[t]} == U10_MOVED
 
 

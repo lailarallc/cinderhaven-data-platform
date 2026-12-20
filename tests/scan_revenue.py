@@ -16,6 +16,7 @@ total dollars. This file names the gap and closes the count:
 from __future__ import annotations
 
 import sys
+from bisect import bisect_left
 from pathlib import Path
 
 _GEN = str(Path(__file__).resolve().parents[1] / "generation")
@@ -51,10 +52,15 @@ def identity(bundle) -> list[dict]:
     return out
 
 
-def count_problems(pairs: dict, never, last_week: int, dark_range: tuple[int, int]) -> list[str]:
-    """`pairs`: {(sku, store): (first week index authorized, rows, first row, last row)}, rows 0 and None without any."""
+def count_problems(pairs: dict, never, end_week: int, dark_range: tuple[int, int], closed: dict | None = None) -> list[str]:
+    """`pairs`: {(sku, store): (first week index authorized, rows, first row, last row)}, rows 0 and None without any.
+    `closed`: {(sku, store): its last week index on the shelf}, for a size its store took off."""
     bad = []
     for p, (first, rows, lo, hi) in pairs.items():
+        last_week = (closed or {}).get(p, end_week)
+        if rows and hi > last_week:
+            bad.append(f"{p}: scanned {hi - last_week} weeks after its store took it off")
+            continue
         if p in never:
             if rows:
                 bad.append(f"{p}: a never-stocked pair with {rows} scanned weeks")
@@ -67,11 +73,11 @@ def count_problems(pairs: dict, never, last_week: int, dark_range: tuple[int, in
     return bad
 
 
-def week_classes(pairs: dict, never, weight: dict, year_of: list[int]) -> list[dict]:
+def week_classes(pairs: dict, never, weight: dict, year_of: list[int], closed: dict | None = None) -> list[dict]:
     """Measured door-SKU-weeks a year by class, each from its own source. `weight`: {store: reporting weight}."""
     out = [dict.fromkeys(("authorized", "scanned", "never_stocked", "went_dark"), 0.0) for _ in YEARS]
     for (sku, store), (first, rows, lo, hi) in pairs.items():
-        for i in range(first, len(year_of)):
+        for i in range(first, (closed or {}).get((sku, store), len(year_of) - 1) + 1):
             y, w = out[year_of[i]], weight[store]
             y["authorized"] += w
             if (sku, store) in never:
@@ -122,17 +128,20 @@ def read(cur, bundle) -> dict:
     banner = {k: c.RETAILER_BANNER[r] if r else "independents" for k, (r, _g, _st) in stores.items()}
     cur.execute("SELECT sku, store_id, count(*), min(week_ending), max(week_ending) FROM raw.scan_data GROUP BY 1, 2")
     rows = {(k, st): (n, at[lo], at[hi]) for k, st, n, lo, hi in cur.fetchall()}
+    cur.execute("SELECT sku, store_id, max(deauthorized_date) FROM raw.distribution_log WHERE deauthorized_date IS NOT NULL "
+                "GROUP BY 1, 2")
+    closed = {(k, st): bisect_left(weeks, gone) - 1 for k, st, gone in cur.fetchall()}
     pairs = {}
-    for sku, store, day in auth:
+    for sku, store, day, _gone in auth:
         first = next((i for i, w in enumerate(weeks) if w >= day), None)
-        if first is not None:
+        if first is not None and first <= closed.get((sku, store), first):
             pairs[sku, store] = (first, *rows.pop((sku, store), (0, None, None)))
     cur.execute("SELECT d.sku, s.retailer_id, extract(year FROM d.week_ending)::int - %s, sum(d.units_sold), "
                 "sum(d.dollars_sold) FROM raw.scan_data d JOIN raw.stores s USING (store_id) GROUP BY 1, 2, 3",
                 (c.WINDOW_START.year,))
     sold = [(k, c.RETAILER_BANNER[r] if r else "independents", t, u, d) for k, r, t, u, d in cur.fetchall()]
     weight = {k: 0.0 if b == "Costco" else report if b == "independents" else 1.0 for k, b in banner.items()}
-    return dict(pairs=pairs, stray=sorted(rows), never=v.never_stocked(auth, stores), weight=weight, sold=sold,
+    return dict(pairs=pairs, closed=closed, stray=sorted(rows), never=v.never_stocked(auth, stores), weight=weight, sold=sold,
                 year_of=[w.year - c.WINDOW_START.year for w in weeks], report=report, shelf=c.shelf_price, real=s.real_per_sauce_unit(bundle),
                 dark_range=(v.WENT_DARK_MIN_WEEKS, v.WENT_DARK_MAX_WEEKS))
 
@@ -140,7 +149,7 @@ def read(cur, bundle) -> dict:
 def world_problems(w: dict) -> list[str]:
     """The two exact checks: the count closes, and every dollar is a unit at its size's shelf."""
     return ([f"{p}: scanned, never authorized" for p in w["stray"]]
-            + count_problems(w["pairs"], w["never"], len(w["year_of"]) - 1, w["dark_range"])
+            + count_problems(w["pairs"], w["never"], len(w["year_of"]) - 1, w["dark_range"], w["closed"])
             + price_problems(w["sold"], w["shelf"]))
 
 
@@ -150,7 +159,7 @@ def measure(w: dict, ident: list[dict]) -> dict[str, float]:
     acceptance test holds that set to the generator's draw at every seed (count_problems)."""
     out = {}
     unscanned = {p for p, (_first, rows, _lo, _hi) in w["pairs"].items() if not rows}
-    classes = week_classes(w["pairs"], unscanned, w["weight"], w["year_of"])
+    classes = week_classes(w["pairs"], unscanned, w["weight"], w["year_of"], w["closed"])
     for t, (term, got) in enumerate(zip(terms(w["sold"], ident, w["report"], w["real"]), classes)):
         y, grid = f"y{t + 1}", ident[t]["weeks"]
         out.update({f"{y} {k}": term[k] - 1 for k in ("units", "banner_mix", "size_mix", "total")})
