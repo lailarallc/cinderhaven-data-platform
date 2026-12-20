@@ -29,8 +29,11 @@ Each entry:
 - **Archetypes.** A pruned size that is not a decliner is a "question" (narrow and slow). A 2022 launch is a star or a moderate. A2.09's counts
   and A7.35's weights do not change.
 - **Re-read, not retyped:** the at-risk, borderline and void lists draw from the new lists.
-- **What moves:** units by size, cost of goods by size, runs and lots. No account's dollars, no signed value. Store sales change, so
-  both calibrations run again before this branch's close run.
+- **What moves:** units by size, cost of goods by size, runs and lots. No account's dollars, no signed value. At seed 0, 30 tables moved and
+  every acceptance check passed but the costing baseline, which is re-recorded.
+- **Store sales change, so both calibrations run again before this branch's close run:** `-f tier=bias`, unchanged, under ruling 20261220-0450's stops. Expected week
+  figure between -0.0008 and -0.0002. Outside it, or with a planted draw not caught or the ACV spread off by more than 2 standard errors, nothing is registered.
+  Written before the run.
 - **Not here:** launches, exits and freed slots are later slices. How fast launched and pruned sizes sell is a question of its own.
 - Ruling: owner queue, 20261220-0110-U10-launches-and-exits.
 
