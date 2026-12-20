@@ -101,3 +101,10 @@ def test_nothing_is_authorized_before_it_exists(db):
     early = [(s, str(d)) for s, d in _query(db, "SELECT sku, min(authorized_date) FROM raw.distribution_log GROUP BY 1")
              if d < PRODUCT[s]["available_from"]]
     assert early == []
+
+
+def test_a_distributor_lists_the_sizes_it_orders_and_no_other(db):
+    listed = set(_query(db, "SELECT distributor_id, sku FROM raw.sku_distributors"))
+    ordered = set(_query(db, "SELECT DISTINCT distributor_id, sku FROM raw.distributor_orders "
+                             "JOIN raw.distributor_order_lines USING (order_id)"))
+    assert listed == ordered, f"listed, never ordered: {len(listed - ordered)}; ordered, not listed: {len(ordered - listed)}"
