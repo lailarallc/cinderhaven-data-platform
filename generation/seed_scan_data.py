@@ -36,11 +36,13 @@ from datetime import date, timedelta
 import psycopg2
 
 import truth_writer
+from catalogue_pace import solve_others
 from seed_void_patterns import check_deletion_guard, never_stocked, went_dark_count, went_dark_cutoffs
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
     SKU_ARCHETYPES, ARCHETYPE_VELOCITY_ORDER, RETAILER_BANNER,
-    DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, VOID_CURATED_SKUS, shelf_price,
+    DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, VOID_CURATED_SKUS, shelf_price, TRIAL_PACE,
+    TRIAL_DECLINE,
 )
 from seed_season import week_index
 
@@ -92,12 +94,20 @@ def poisson(rng, lam: float) -> int:
 
 
 def catalogue_multiplier(rng, sigma: float) -> dict:
-    """A10.16: one log-normal draw per size, mean one, handed out by archetype rank (the pre-U9 multipliers'
-    order, ARCHETYPE_VELOCITY_ORDER) so the stories keep their places on a registered spread."""
+    """A10.16's spread across the 39 sizes. The nine the pinned trial paces (TRIAL_PACE) sell at its ratio to the whole
+    catalogue's median; the others take log-normal draws at the sigma that leaves the whole at A10.16's
+    (catalogue_pace), handed out by archetype rank (ARCHETYPE_VELOCITY_ORDER) so the stories keep their places. 39 values
+    are drawn whatever is fixed, so no later draw moves."""
     skus = [p["sku"] for p in ALL_SKUS]
-    draws = sorted(rng.lognormvariate(-sigma * sigma / 2, sigma) for _ in skus)
-    rank = sorted(skus, key=lambda s: (ARCHETYPE_VELOCITY_ORDER.index(SKU_ARCHETYPES[s]), s))
+    others = solve_others(sigma, tuple(TRIAL_PACE.values()), len(skus))
+    z = [rng.normalvariate(0, 1) for _ in skus]
+    drawn = [s for s in skus if s not in TRIAL_PACE]
+    draws = sorted(math.exp(others * x - others * others / 2) for x in z[:len(drawn)])
+    rank = sorted(drawn, key=lambda s: (ARCHETYPE_VELOCITY_ORDER.index(SKU_ARCHETYPES[s]), s))
     out = dict(zip(rank, draws))
+    middle = draws[(len(skus) - 1) // 2 - sum(r < 1 for r in TRIAL_PACE.values())]    # the median of all 39
+    out |= {s: r * middle for s, r in TRIAL_PACE.items()}
+    print(f"The sizes the trial does not pace are drawn at sigma {others:.2f}, so all {len(skus)} spread A10.16's {sigma:.3f}")
     for p in CLUB_SKUS:
         out[p["sku"]] = 1.0        # club's level is solved on its own
     return out
@@ -112,6 +122,8 @@ def real_per_sauce_unit(b) -> dict[str, float]:
 
 
 def story_trend(sku: str, retailer_id, progress: float) -> float:
+    if sku in TRIAL_PACE:         # the trial's own path: flat, or A2.09's signed share lost a year over the three years
+        return (1 - TRIAL_DECLINE[sku]) ** (3 * progress)
     if retailer_id and sku in DELIST_RISK_SKUS.get(retailer_id, ()):
         return max(0.2, 1.0 - 0.5 * progress)
     if retailer_id and sku in BORDERLINE_SKUS.get(retailer_id, ()):

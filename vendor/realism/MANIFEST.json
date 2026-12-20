@@ -5,18 +5,18 @@
     "check_anchors.py": "bb763a94645fe01cbe8598691d9be400ebcc5cc61c02cf6b15df2974eeb24455",
     "fixtures/u9_real_units.json": "2f76e8bc137940451a86468c1577923014f59635b0995b7e2778690185b09ea1",
     "group10_floors.py": "2d1bb938d8fbdd9b66e7f38064ac867c6a220b0d954b9b9a1131d2091aa92f97",
-    "group11_compliance.py": "00d2dada952dbeb225c561e8fb4393653ff9b95a8f3bb6f2664a9d7e7e275b48",
+    "group11_compliance.py": "21bd7a3565e281047f768f6a018e4442459b130d41e205f52678280a7ee48ea2",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "61d09af6503b00d8cbbce94edc43778e3d65b98155faec2f08cbb3f6758618f8",
-    "outputs.json": "4ebd5b4635a4f487cb1c7af9a2d718bc417badca96c079e3a54500665475aa7b",
+    "outputs.json": "1aa0262c106d435884dd6e9e4f9bf62af8482ee3329b3400efe5b9db522e9dfd",
     "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "a1c415e100cd311d6419c8ef31fe77c48bde191398d36fd22d3acbe47e377e9c",
+  "memo_sha256": "a6e17fe791dee9de9d3b3fd7253bac334fdae54dc42b47bcc4d30ca487436c3a",
   "pinned_trial": {
-    "digest": "33dc1d2026b597947db07b25739263e35eaece88b44865aa506bd282460ba7c1",
+    "digest": "84a09a73750165945ccfef64da890a8cc42b045a9ca3f21f30d71a3b79d1fcaf",
     "index": 0
   },
-  "spec_commit": "0f07f47741ea48c536fd9ce277a182a4403599fd",
+  "spec_commit": "1a37840be5a8a0e1e55d0644139739d93d0e910e",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [

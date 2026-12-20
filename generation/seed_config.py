@@ -749,6 +749,31 @@ FIRST_LAUNCH_ID = 1000     # group 11's ids: a 2022 launch is 1000 and up, a win
 PRUNED_SIZES, LAUNCHED_2022 = _trial_sizes()
 
 
+def _trial_pace():
+    """({size: its pace over the live median at window start, before any decline}, {size: the share it loses a year}) for the
+    nine sizes whose pace the pinned trial fixes: those A11.26 prunes and 2022's launches (ruled 2026-12-20). The trial's first
+    reading already holds a quarter of A2.09's decline, taken out here."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    b = realism_bundle.load()
+    trial = b.trial()
+    rates = b.constant("group11_compliance", "DECLINE")
+    decliners = {i: rates[kind] for i, kind in trial["decliners"]}
+    name = {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in trial["window_start"]["skus"]}
+    pace, lost = {}, {}
+    for i, readings in trial["pace"]:
+        if i not in name:
+            continue                    # a window launch: not on sale at window start
+        quarter, ratio = readings[0]
+        assert quarter == 0, f"{name[i]}: its first reading is quarter {quarter}'s"
+        lost[name[i]] = decliners.get(i, 0.0)
+        pace[name[i]] = ratio / (1 - lost[name[i]]) ** 0.25
+    assert set(pace) == PRUNED_SIZES | set(LAUNCHED_2022), "the trial's pace covers other sizes than it places"
+    return pace, lost
+
+
+TRIAL_PACE, TRIAL_DECLINE = _trial_pace()
+
+
 def _archetypes():
     import realism_bundle  # deferred, as in _build_catalogue
     b = realism_bundle.load()
@@ -769,7 +794,15 @@ def _archetypes():
         order = sorted((s for s in rest if s not in barred.get(kind, ())), key=lambda s: s not in first.get(kind, ()))
         for sku in order[:counts[kind]]:
             out[sku] = kind
+            if kind == "star":
+                stars = order[:counts[kind]]
         rest = [s for s in rest if s not in out]
+    # A 2022 launch that outsells the median is a star and one below it moderate (ruled 2026-12-20): each trades labels with
+    # the last-drawn star, so no other size's label moves.
+    for sku in sorted(LAUNCHED_2022):
+        if TRIAL_PACE[sku] > 1 and out[sku] != "star":
+            last = next(s for s in reversed(stars) if s not in LAUNCHED_2022 and out[s] == "star")
+            out[sku], out[last] = "star", out[sku]
     return {sku: _ARCHETYPE_NAME[kind] for sku, kind in out.items()}
 
 
@@ -845,7 +878,8 @@ def _risk_lists():
     rng = init_rng(RISK_SEED)
     delist, border = {}, {}
     for r, n in DELIST_RISK_COUNT.items():
-        pool = sorted(BANNER_ASSORTMENT[RETAILER_BANNER[r]])
+        # the nine sizes on the trial's own pace carry no other story (ruled 2026-12-20)
+        pool = sorted(s for s in BANNER_ASSORTMENT[RETAILER_BANNER[r]] if s not in TRIAL_PACE)
         picked = rng.sample(pool, n + BORDERLINE_COUNT[r])
         delist[r], border[r] = picked[:n], picked[n:]
     return delist, border

@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — Nine sizes sell at the pinned trial's pace; the other 30 are drawn at the sigma that remains (ruled by the reviewer, for owner review)
+- **Written before any build that uses it.**
+- **Rule.** The six sizes A11.26 prunes and 2022's three launches sell at the trial's ratio to the live median, read from the vendored record (spec 1a37840).
+  The other 30 are drawn log-normal at one sigma.
+- **Target.** The expected sample variance of all 39 log multipliers, before any decline, equals A10.16's sigma squared (0.9407), the median being the
+  whole 39's. **Solved: 0.6998.** It is exact, checked against 40,000 draws (0.9406), and printed at every build. It is what is left of A10.16, not a second registered spread.
+- **It is never solved again after a run.** If the 30-seed A10.16 gate fails, that is the finding. The gate's centre stays 0.941.
+- **Their path.** Flat, except the two pruned decliners, which lose A2.09's 20% and 35% a year. The trial's first reading already holds a quarter of that, taken out
+  here. No interim trend applies, and none of the nine is on a delist-risk or borderline list.
+- **Archetypes.** A 2022 launch above the median is a star and one below it moderate. Each trades labels with the last-drawn star; no other label moves.
+- **Sized before the build:** over 300 seeds the fastest pruned size reaches 24.1% of the median in its last two quarters. The bar is 25%.
+- **Do not** put A10.16's whole sigma on the 30: it widens the catalogue past A5.28's bound.
+- Ruling: owner queue, 20261220-1045-U10-launch-and-pruned-pace.
+
 ### 2026-12-20: the local truth-leak check compares numbers, not strings of digits
 
 - **What happened:** on the chain-lists build the check that no public seed-run file carries a truth-side value went red. Read without printing any
