@@ -4,7 +4,8 @@
     lane   one job's seeds: full build, gates, measures and acceptance tests
     truth  every seed's truth-side statistic, on ONE runner, and each gate's cross-seed verdict from them
     judge  the run's verdict, from the lanes' files and the truth job's
-    bias   WEEK_BIAS's calibration over thirty worlds' demand, no truth read (tests/week_bias.py); run alone
+    bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
+           tests/door_bias.py); run alone
 
 The repository is public, so its logs and its files are too. No truth-derived value leaves a runner:
 
@@ -211,12 +212,18 @@ def _build_scan_world() -> None:
 
 
 def _bias_child(seed: int, out: Path) -> int:
-    """One world's redraws (tests/week_bias.py), read as the role that cannot read truth."""
+    """One world's redraws (tests/week_bias.py, tests/door_bias.py), read as the role that cannot read truth."""
     _build_scan_world()      # puts generation/ on the path
+    import door_bias
     import realism_bundle
+    import seed_config
     import week_bias
-    centre = realism_bundle.load().constant("group10_floors", "SIGMA_WEEK")
-    out.write_text(json.dumps({"centre": centre, "readings": week_bias.readings(seed, centre)}), encoding="utf-8")
+    F = lambda n: realism_bundle.load().constant("group10_floors", n)  # noqa: E731
+    week, door = F("SIGMA_WEEK"), F("SIGMA_DOOR")
+    outage = F("A714_NOT_ON_SHELF")[0] * F("supplier_share")(0)   # y1's supplier-caused weeks off shelf
+    out.write_text(json.dumps({"centre": week, "readings": week_bias.readings(seed, week), "door_centre": door,
+                               "door": door_bias.readings(seed, door, week, outage),
+                               "acv_sd": seed_config.STORE_ACV_LOG_SD}), encoding="utf-8")
     return 0
 
 
@@ -272,13 +279,18 @@ def _each_world(seeds: list[int], child) -> dict[int, dict] | None:
 
 
 def bias() -> int:
-    """Prints the calibration. No gate is judged and nothing is uploaded."""
+    """Prints the calibrations. No gate is judged and nothing is uploaded."""
+    import door_bias
     import week_bias
     worlds = _each_world(list(range(seed_runs.TIERS["close"])), lambda i: ["bias-child"])
     if worlds is None:
         return 1
     got = [tuple(r) for w in worlds.values() for r in w["readings"]]
-    print(json.dumps(week_bias.summary(got, next(iter(worlds.values()))["centre"]), indent=1))
+    one = next(iter(worlds.values()))
+    family = sum(g.centre is not None for g in seed_runs._platform_gates())   # the widest band any family gives
+    print(json.dumps({"week": week_bias.summary(got, one["centre"]),
+                      "door": door_bias.summary([w["door"] for w in worlds.values()], one["door_centre"], one["acv_sd"], family)},
+                     indent=1))
     return 0
 
 

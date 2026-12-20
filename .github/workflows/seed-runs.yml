@@ -2,7 +2,8 @@ name: seed-runs
 
 # Every multi-seed run (owner, 2026-12-19): mid is 6 seeds, close is the ruled 30. Started by hand only.
 #   gh workflow run seed-runs.yml --ref <branch> -f tier=mid
-# bias recalibrates WEEK_BIAS alone (tests/week_bias.py): thirty worlds' demand, no truth read, nothing uploaded.
+# bias recalibrates WEEK_BIAS and DOOR_BIAS (tests/week_bias.py, tests/door_bias.py): thirty worlds' demand, no truth
+# read, nothing uploaded.
 # This repository is public, so these logs and files are too. What may leave a runner, and how that is kept, is in
 # tests/ci_seeds.py; tests/test_ci_seeds.py holds this file to it. No `services:` (their logs are printed), no Actions
 # cache (a dump holds truth), no secret.
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "mid (6 seeds), close (30) or bias (WEEK_BIAS alone)"
+        description: "mid (6 seeds), close (30) or bias (the two calibrations alone)"
         type: choice
         options: [mid, close, bias]
         default: mid

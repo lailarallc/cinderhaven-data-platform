@@ -19,6 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — Door sigma's bias is measured again, on the built worlds' layouts: the method, written before the run (ruled by the reviewer, for owner review)
+- **Why.** The store-sales close run (50563567944, 30 seeds) failed a1127_sigma_door. The seeder still draws at A11.27's 0.55. The
+  estimator's error depends on how many units a product sells a door, and DOOR_BIAS = 0.0052 came from invented worlds with plenty.
+  **Asked after the result was seen, and it may decide the verdict,** so the method is fixed here first.
+- **Method** (`tests/door_bias.py`, `-f tier=bias`). 210 redraws at 0.55, seven a world over the 30 worlds, base seed 20261219, each
+  world's own trends, every week in, read as cinderhaven_reader. Each door sells at its product-and-chain mean rate (doors that sold
+  nothing included) times one fresh draw. Its own rate, its ACV and the seeder's split of 0.55 never enter: a fault there would sit
+  on both sides and cancel. A test proves it.
+- **Checked first on two invented layouts:** it reads high at 20 units a door and low at 4.
+- **Beside the figure, and never part of it:** draws at 0.50, 0.53, 0.57 and 0.60, each of which must fail the corrected gate; the
+  stores' ACV log-spread against A7.01's 0.35; one reading with weeks dropped at random at A7.14's y1 supplier-caused rate.
+- **One run, taken as it comes.** It comes off the reported door figure only. If the door gate still fails, or the ACV spread is off by
+  more than its sampling error, that is a generator finding: stop, with no second calibration.
+- Ruling: owner queue, 20261219-2115-U10-door-sigma-gate.
+
 ### 2026-12-19 — Store sales on the signed rows: every chain at its own pace, every size at its own units (owner)
 - **Rule (owner, spec DECISIONS #u10-store-sales, #u10-regional-doors; spec 0f07f47).** Scan data sells A7.03's pace chain by
   chain, in 12 oz sauce units put back into each size's real units. A1.04 is each size at its own shelf; A7.32 is by chain and
