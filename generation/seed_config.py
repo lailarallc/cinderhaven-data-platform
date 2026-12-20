@@ -896,7 +896,7 @@ DEFECT_SEED = 300
 GTIN_INVALID_RATE = 0.02  # A2.14: check-digit failures, 2% of SKUs (k = round(rate x SKUs), at least one)
 SCAN_SEED = 940        # U9 R1 step 3d: scan data's own stream (was 400, FULFILLMENT_SEED's)
 # U9 R1 step 3d: seed_shared's mechanisms, one stream each (was one rng, SEED, for all of them)
-SHARED_STREAMS = {"product_master": SEED, "sku_costs": 901, "sku_distributors": 902, "stores": 903,
+SHARED_STREAMS = {"product_master": SEED, "sku_costs": 901, "stores": 903,
                   "retailer_rules": 904, "retailer_requirements": 905, "deduction_codes": 906, "edi_requirements": 907,
                   "distribution_log": 908, "price_history": 909, "promotions": 910}
 CHECK_DIGIT_SEED = 350    # U9 R1 step 3: the check-digit plant's own stream, so the count moves nothing else

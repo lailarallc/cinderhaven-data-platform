@@ -493,9 +493,10 @@ U10_MOVED = {
     "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances", "raw.retailer_rules",
     "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.scan_data", "raw.shopify_chargebacks",
     "raw.shopify_order_lines", "raw.shopify_orders", "raw.shopify_payouts", "raw.shopify_refunds",
-    "raw.shopify_subscriptions", "raw.shopify_transactions", "raw.sku_costs", "raw.small_account_order_lines",
-    "raw.small_account_orders", "raw.small_account_receipt_lines", "raw.small_account_remittances",
-    "raw.small_account_shipment_lines", "raw.small_account_shipments", "raw.small_accounts", "raw.stores",
+    "raw.shopify_subscriptions", "raw.shopify_transactions", "raw.sku_costs", "raw.sku_distributors",
+    "raw.small_account_order_lines", "raw.small_account_orders", "raw.small_account_receipt_lines",
+    "raw.small_account_remittances", "raw.small_account_shipment_lines", "raw.small_account_shipments",
+    "raw.small_accounts", "raw.stores",
     "voidfinder.store_addresses"}
 
 

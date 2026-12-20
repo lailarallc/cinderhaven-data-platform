@@ -6,7 +6,6 @@ Tables generated:
   - sku_costs (30 rows, per-channel pricing)
   - retailers (6 retailers)
   - distributors (3 distributors)
-  - sku_distributors (SKU-distributor mapping)
   - stores (A7.04's doors, 6,827 at y3)
   - distribution_log (SKU-store authorizations)
   - price_history (wholesale price changes)
@@ -157,18 +156,6 @@ def seed_distributors(cur):
              d["payment_terms_days"], d["banner_type"]) for d in DISTRIBUTORS]
     copy_rows(cur, "raw.distributors", cols, rows)
     print(f"  distributors: {len(rows)} rows")
-
-
-def seed_sku_distributors(cur, rng):
-    cols = ["sku", "distributor_id"]
-    rows = []
-    for p in ALL_SKUS:
-        n_dists = rng.choice([1, 1, 2, 2, 3])
-        chosen = rng.sample([d["distributor_id"] for d in DISTRIBUTORS], min(n_dists, len(DISTRIBUTORS)))
-        for did in chosen:
-            rows.append((p["sku"], did))
-    copy_rows(cur, "raw.sku_distributors", cols, rows)
-    print(f"  sku_distributors: {len(rows)} rows")
 
 
 YEAR_STARTS = [date(WINDOW_START.year + t, 1, 1) for t in range(3)]   # window years y1, y2, y3
@@ -466,7 +453,6 @@ def main():
     seed_sku_costs(cur, rng["sku_costs"])
     seed_retailers(cur)
     seed_distributors(cur)
-    seed_sku_distributors(cur, rng["sku_distributors"])
     stores = seed_stores(cur, rng["stores"])
 
     print("\nSeeding retailer reference tables:")

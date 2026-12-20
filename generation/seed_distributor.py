@@ -3,6 +3,7 @@
 Tables generated (50 SKUs, 3-year window):
   - distributor_orders (~9,000 orders)
   - distributor_order_lines (~40,000 lines)
+  - sku_distributors (the sizes each distributor orders)
   - distributor_shipments (~9,000)
   - distributor_shipment_lines (~40,000)
   - distributor_remittances (~110)
@@ -553,6 +554,11 @@ def main():
               lines)
     print(f"  distributor_order_lines: {len(lines)} rows")
 
+    account = {o[0]: o[1] for o in orders}
+    listed = sorted({(l[1], account[l[0]]) for l in lines})      # a distributor carries what it orders
+    copy_rows(cur, "raw.sku_distributors", ["sku", "distributor_id"], listed)
+    print(f"  sku_distributors: {len(listed)} rows")
+
     print("Generating shipments...")
     # Isolated fulfillment stream (design §6.2); offset from the retailer
     # pipeline's sub-streams so the channels never share a sequence.
@@ -616,7 +622,6 @@ def main():
         rem_map, max_legacy_num)
     others = kept_deductions + event_deductions
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
-    account = {o[0]: o[1] for o in orders}
     structural = [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day))
                   for order_id, kind, amount, day in seed_deductions.structural(
                       init_rng(seed_deductions.DISTRIBUTOR_SEED),
