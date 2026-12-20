@@ -37,6 +37,7 @@ FIRST_SEED = 1000  # contract: not a registry value -- a random seed; a close ru
 AT_ONCE = 6  # contract: not a registry value -- worlds worked out side by side on this PC
 VOID_PLANT = 0.05  # contract: not a registry value -- the ruling's fault: never-stocked voids at 5%, not A7.14's 6%
 PLANTS = ("voids at 5%", "every size drawn at A10.16's sigma", "no launches or exits")
+FACTOR = "account factor at A11.21's solve"   # ruling 20261220-2345's sizing: a reading, not a planted failure
 NO_SALES, REVENUE = "no_sales_share_on_built_shelves", "scan_revenue_on_built_shelves"
 SIGNED = {NO_SALES: "a732_no_sales_quarter_share", REVENUE: "a104_scan_revenue"}
 KEYS = [f"{name}[y{t}]" for name in (NO_SALES, REVENUE) for t in (1, 2, 3)]
@@ -124,6 +125,17 @@ def _plant(fault: str) -> None:
         seed_void_patterns.A714_VOID_RATE = VOID_PLANT
     elif fault == PLANTS[1]:
         seed_scan_data.solve_others = lambda sigma, *_: sigma
+    elif fault == FACTOR:                       # A11.21's solved factor, read by name, never typed
+        b = shelf_plan._bundle()
+        solved = b.printed("group11_compliance", "A11.21", "the factor on the window and the spread it leaves, row")[0]
+
+        class Solved:
+            def __getattr__(self, name):
+                return getattr(b, name)
+
+            def constant(self, group, name):
+                return solved if name == "SIGMA_ACCOUNT" else b.constant(group, name)
+        shelf_plan._bundle = lambda: Solved()
     elif fault == PLANTS[2]:
         shelf_plan.launch_listings = shelf_plan.cohort_delists = lambda b=None: {}
         shelf_plan.DISCONTINUED = seed_shared.DISCONTINUED = seed_config.DISCONTINUED = {}
@@ -230,8 +242,80 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
                 none[t] += count * (weight * (np.exp(quiet[:, None] * left[None, :]) * dist).sum(1)).sum()
     share = np.array([F("A728_DISTRIBUTOR_REPORTING") if bn == "independents" else 1.0 for bn in chains])
     out = {f"{NO_SALES}[y{t + 1}]": none[t] / total[t] for t in range(3)}
+    if os.environ.get("SHELF_EXTRAS"):          # the sizing's readings (ruling 20261220-2345, condition 1)
+        out |= _extras(chains, level, rates, cat, factor, weeks, year)
     out |= {f"{REVENUE}[y{t + 1}]": (level[t] * dollars[t] * share).sum() / (calendar == t).sum() * 52 / 1e6 for t in range(3)}  # mirror-exempt: WEEKS
-    return {k: round(float(v), 6) for k, v in out.items()}
+    return {k: v if isinstance(v, list) else round(float(v), 6) for k, v in out.items()}
+
+
+def _extras(chains, level, rates, cat, factor, weeks, year) -> dict:
+    """Within a chain's list at the account (pooled within-list sd of log speed, the five chains, each quarter's list), the
+    launch listings expected over A7.13's bar in their first 90 days, and the mature sizes a launch pushed off a list."""
+    from datetime import timedelta
+
+    import realism_bundle
+    import seed_config as c
+    import shelf_plan
+    import numpy as np
+    speed, out = shelf_plan.velocity()[-1], {}
+    for t in range(3):
+        dev = df = 0.0
+        for bn in ("Walmart", "Kroger", "WF", "Sprouts", "Regional"):
+            shelf = shelf_plan.chain_shelf(bn)
+            for q in range(4 * t, 4 * t + 4):
+                day = c.quarter_start(q)
+                v = [math.log(speed(s, q, bn)) for s, first, gone, _w in shelf if first <= day and (gone is None or gone > day)]
+                if len(v) > 2:
+                    m = statistics.fmean(v)
+                    dev, df = dev + sum((x - m) ** 2 for x in v), df + len(v) - 1
+        out[f"within_list_spread[y{t + 1}]"] = math.sqrt(dev / df)
+    bars = realism_bundle.load().constant("group10_floors", "A713_BARS")
+    above = 0
+    for (bn, sku), (first, _gone) in shelf_plan.launch_listings().items():
+        span = [i for i, w in enumerate(weeks) if first <= w < first + timedelta(days=90)]  # mirror-exempt: A7.13's 90 days
+        got = [(v[span].mean(), level[year[span[0]], chains.index(bn)]) for (b_, s, f, _g), v in rates.items()
+               if b_ == bn and s == sku and f == first]
+        above += bool(got) and statistics.fmean(m * lv for m, lv in got) >= bars[bn]
+    out["launch_listings_over_a713_bar"] = above
+    pushed = []
+    for (bn, sku), (first, _gone) in shelf_plan.launch_listings().items():
+        pushed += [f"{bn}:{s}" for s, f, gone, _w in shelf_plan.chain_shelf(bn)
+                   if gone == first and s != sku and s not in c.LAUNCHED_2022 and gone < c.DISCONTINUED.get(s, date_max())]
+    out["pushed_off"] = sorted(set(pushed))
+    return out
+
+
+def displaced(seed: int, fault: str) -> dict:
+    """{chain: mature sizes a launch pushed off}, the independents counted door by door (ruling 20261221-0030, condition 2):
+    a size that leaves on the day a launch arrives at that chain or door, still in the catalogue and not a launch itself.
+    The trial's own exits are left out. Also the identities, so two sigmas can be compared."""
+    import seed_config as c
+    import seed_shared
+    import shelf_plan
+    assert c.RUN_SEED == seed
+    _plant(fault)
+    launch = {p["sku"] for p in c.LAUNCH_SKUS} | set(c.LAUNCHED_2022)
+    seen = {}
+    real_doors = shelf_plan.door_shelves
+    shelf_plan.door_shelves = lambda doors: seen.setdefault("doors", real_doors(doors))
+    seed_shared.copy_rows = lambda *a: None
+    stores = seed_shared.seed_stores(None, c.init_rng(c.SHARED_STREAMS["stores"]))
+    seed_shared.seed_distribution_log(None, c.init_rng(c.SHARED_STREAMS["distribution_log"]), stores)
+    gone_ok = lambda s, day: s not in launch and day < c.DISCONTINUED.get(s, date_max())  # noqa: E731
+    out = {}
+    for (bn, sku), (first, _g) in shelf_plan.launch_listings().items():
+        out.setdefault(bn, []).extend(f"{bn}:{s}@{first}" for s, _f, gone, _w in shelf_plan.chain_shelf(bn)
+                                      if gone == first and gone_ok(s, first))
+    rows = seen["doors"]
+    arrive = {(store, first) for _s, store, first, _g, why in rows if why == "launch"}
+    out["independents"] = [f"{store}:{s}@{gone}" for s, store, _f, gone, _w in rows
+                           if gone is not None and (store, gone) in arrive and gone_ok(s, gone)]
+    return out
+
+
+def date_max():
+    from datetime import date
+    return date.max
 
 
 # ---------------------------------------------------------------- the run
@@ -245,6 +329,7 @@ def _in_its_own_process(job) -> dict[str, float]:
 
 
 def readings(seeds, fault: str = "") -> dict[str, dict[str, float]]:
+    """{seed: its figures}. With SHELF_EXTRAS set, the sizing's readings too."""
     with tempfile.TemporaryDirectory() as folder:
         dark = Path(folder) / "dark.json"
         dark.write_text(json.dumps(darkness()), encoding="utf-8")
@@ -254,9 +339,27 @@ def readings(seeds, fault: str = "") -> dict[str, dict[str, float]]:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["--displaced"]:        # one seed's displacements, at the planted factor and at FACTOR
+        print(json.dumps({f or "planted": displaced(int(sys.argv[2]), f) for f in ("",)} if sys.argv[3:] == ["planted"]
+                         else {FACTOR: displaced(int(sys.argv[2]), FACTOR)}))
+        return
     if sys.argv[1:2] == ["--world"]:
         seed, fault, dark = int(sys.argv[2]), sys.argv[3], json.loads(Path(sys.argv[4]).read_text(encoding="utf-8"))
         print(json.dumps(world(seed, fault, dark)))
+        return
+    if sys.argv[1:2] == ["--size"]:             # ruling 20261220-2345's sizing: kept in output/, never in the fixture
+        os.environ["SHELF_EXTRAS"] = "1"
+        seeds = range(FIRST_SEED, FIRST_SEED + (int(sys.argv[2]) if sys.argv[2:] else WORLDS))
+        got = {"planted": readings(seeds), FACTOR: readings(seeds, FACTOR)}
+        (ROOT / "output").mkdir(exist_ok=True)
+        (ROOT / "output" / "account_factor_sizing.json").write_text(json.dumps(got, indent=0), encoding="utf-8")
+        for k in got["planted"][str(seeds[0])]:
+            if k != "pushed_off":
+                a, f = (statistics.fmean(w[k] for w in got[x].values()) for x in ("planted", FACTOR))
+                print(f"{k:40s} {a:10.4f} {f:10.4f} {f - a:+.4f}")
+        moved = [len(set(got["planted"][s]["pushed_off"]) ^ set(got[FACTOR][s]["pushed_off"])) for s in got["planted"]]
+        print(f"sizes pushed off a list that differ between the two: mean {statistics.fmean(moved):.2f}, worlds with any "
+              f"{sum(m > 0 for m in moved)} of {len(moved)}")
         return
     if sys.argv[1:]:                            # some seeds, printed and not kept
         for seed, r in readings([int(a) for a in sys.argv[1:]]).items():
