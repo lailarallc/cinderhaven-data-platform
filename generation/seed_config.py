@@ -952,6 +952,10 @@ def get_sku_seasonal(sku: str, month: int) -> float:
 # Shipping/fulfillment, packaging-aware returns, platform fees.
 # Isolated from SEED=42 order generation so existing order data is
 # unchanged. Only DTC cost columns are affected.
+#: Businesses that buy from the own site: invented names, each the customer's reserved domain, `<shop>.example`. The only
+#: shop names an own-site address may carry (tests/name_scan.py).
+DTC_SHOPS = ("lantern-lane-gifts", "copper-finch-pantry", "birchwater-general", "two-bells-mercantile", "old-ferry-larder",
+             "marigold-porch", "stonebridge-baskets", "juniper-row-provisions")
 DTC_COST_SEED = 960    # U9 R1 step 3d: its own stream (was 700, VOID_SEED's)
 DTC_ORDER_SEED = 930   # U9 R1 step 3d: Shopify orders' own stream (was 300, DEFECT_SEED's)
 

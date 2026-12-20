@@ -175,3 +175,15 @@ def test_a_world_with_no_trade_column_reads_as_zero():
         return [(0,)] if sql == ts.SMALL_COLUMN_SQL else []
     assert ts.small_trade(ts.read(query)) == 0 and ts.SMALL_ORDERS_SQL % "0" in asked
     assert "'small_account_orders'" in ts.SMALL_COLUMN_SQL
+
+
+#: What reading the wrong column adds to the own site's part of direct sales, about 0.7 of it: tax and shipping, then the codes.
+@pytest.mark.parametrize("over", [Fraction(16, 100), Fraction(35, 1000)])  # contract: not a registry value -- planted sizes
+def test_direct_sales_read_with_tax_and_shipping_in_or_before_the_code_fail_a4_14s_arm(honest, reg, over):
+    w = {**honest, "direct": {y: v * (1 + over * Fraction(7, 10)) for y, v in honest["direct"].items()}}
+    assert arms(w, reg) == {"share"}
+
+
+def test_the_own_sites_dollars_are_read_from_subtotal():
+    own = ts.DIRECT_SQL.split("UNION ALL")[0]
+    assert "subtotal v FROM raw.shopify_orders" in own and "total_value" not in own

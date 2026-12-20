@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — The own site's orders: what counts as sales, what it sells, and the email form (ruled by the reviewer, for owner review)
+- **Sales are `subtotal`:** lines at list, less `discount_amount` (Subscribe & Save's 15% included). Shipping and tax are added after, in
+  `total`. By year and order type it is A8.01's own-site dollars to the cent. A4.14's trade check now reads it; its allowance is unchanged.
+- **The whole catalogue, each size at its own MSRP** (A3.18: the DTC everyday price equals MSRP). The session had proposed $8.99 times the list
+  ratio; the reviewer changed it. Sizes sell in the real-units fixture's dollar shares.
+- **Jars are 12 oz sauce jars,** a size counting as its MSRP over the sauce's. Table D keeps own-site 3PL on that jar. Real units get their own
+  check by size, and come out about 0.95% over the ledger's `real_dtc`, which averages the wholesale list. Disclosed, not closed.
+- **The address** is 12 hex characters of a hash of the customer number at `mail.example`, or at an invented shop's `.example`. It makes the data
+  look right; it protects nobody, since no real person is behind it.
+- **Tests first:** committed failing on seed 0's world (dollars, the order identity, jars, units, the address form), then the generator.
+- **Not touched, and owed:** `revenue.dtc_gross` and the marts read `total`, so tax and shipping are in them; one question before U12's relock.
+- Rulings: owner queue, 20261219-2240, -2241 and -2242.
+
 ### 2026-12-19 — The calibrations draw in a fixed order (session call, for owner review)
 - **Found:** run 50567448037 measured the week bias again on the same worlds and seeds and read -0.0015, where the registered run read
   -0.0014. `y1_pairs` sets no order, and a parallel plan returns the same weeks in a new order each read (checked on seed 0: same
