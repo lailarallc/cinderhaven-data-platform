@@ -30,7 +30,7 @@ import realism_bundle
 import seed_small_accounts
 from seed_config import (
     ALL_SKUS, DATABASE_URL, RETAILERS, CARRIERS, DEDUCTION_TYPES,
-    DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, SEASONALITY,
+    DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES,
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
     FULFILLMENT_SEED, RETAILER_FILL_TARGET, Q4_FILL_DIP,
@@ -47,6 +47,7 @@ from seed_config import (
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
 from seed_ladder import PERCENT, account_orders, account_targets
+from seed_season import peak_share, pick
 from truth_writer import populate_truth
 
 
@@ -156,9 +157,9 @@ def generate_orders_and_lines(rng):
     drift = stale_cells()
     drafts = []
 
-    draw_lines = lambda: [  # noqa: E731
+    draw_lines = lambda day: [  # noqa: E731
         (p["sku"], rng.choices([24, 48, 72, 96, 144], weights=[15, 30, 30, 15, 10])[0])
-        for p in rng.sample(ALL_SKUS, rng.choices([2, 3, 4, 5, 7], weights=[10, 25, 35, 20, 10])[0])]
+        for p in pick(rng, rng.choices([2, 3, 4, 5, 7], weights=[10, 25, 35, 20, 10])[0], day)]
 
     for ret in RETAILERS:
         rid = ret["retailer_id"]
@@ -186,10 +187,9 @@ def generate_orders_and_lines(rng):
 EXPECTED_CONSTRAINED_LOSS = 0.077
 
 # §2.1 targets are annual figures. Q4 months dip Q4_FILL_DIP below the
-# base rate and carry ~23% of annual units (SEASONALITY-weighted,
-# measured), so the base rate sits 0.23 x dip above target for the
-# annual blend to land on target.
-Q4_ANNUAL_COMP = 0.23 * Q4_FILL_DIP
+# base rate, so the base rate sits their share of the year's orders
+# (A7.19) x dip above target for the annual blend to land on target.
+Q4_ANNUAL_COMP = peak_share() * Q4_FILL_DIP
 
 # LTL carriers see more pickup-delay and pre-load damage shortfalls (§1.4)
 LTL_CARRIERS = ("LTL Freight", "R+L Carriers")

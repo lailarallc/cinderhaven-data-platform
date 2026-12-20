@@ -12,7 +12,8 @@ from datetime import date, timedelta
 from itertools import accumulate
 from math import gcd
 
-from seed_config import SEASONALITY, WINDOW_END, WINDOW_START
+from seed_config import WINDOW_END, WINDOW_START
+from seed_season import order_level
 
 #: order-table account -> its name in group 9's SHARE
 SHARE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": "WF", "RET-SPROUTS": "Sprouts",
@@ -43,14 +44,14 @@ def account_targets(account_id: str, bundle=None) -> dict[int, int]:
 
 
 def order_days(noise) -> dict[int, tuple[list[date], list[float]]]:
-    """{year: (days, cumulative weights)}: each week draws one level from `noise`, times the month's seasonality."""
+    """{year: (days, cumulative weights)}: each week draws one level from `noise`, times each day's season (A7.19)."""
     days, start = {}, WINDOW_START
     while start <= WINDOW_END:
-        level = max(0.0, noise()) * SEASONALITY.get(start.month, 1.0)
+        level = max(0.0, noise())
         for d in range(timedelta(weeks=1).days):
             day = start + timedelta(days=d)
             if day <= WINDOW_END:
-                days.setdefault(day.year, []).append((day, level))
+                days.setdefault(day.year, []).append((day, level * order_level(day)))
         start += timedelta(weeks=1)
     return {y: ([d for d, _ in rows], list(accumulate(w for _, w in rows))) for y, rows in days.items()}
 
@@ -83,7 +84,7 @@ def close_exactly(lines: list[tuple[str, int]], price_cents: dict[str, int], lef
 
 
 def account_orders(rng, account_id: str, noise, draw_lines, price) -> list[tuple[date, list[tuple[str, int]]]]:
-    """Every order of one account: (PO date, [(sku, units)]). `draw_lines()` is the seeder's order shape and
+    """Every order of one account: (PO date, [(sku, units)]). `draw_lines(day)` is the seeder's order shape and
     `price(sku, day)` the price its invoice carries."""
     days, out = order_days(noise), []
     for year, target in account_targets(account_id).items():
@@ -91,7 +92,7 @@ def account_orders(rng, account_id: str, noise, draw_lines, price) -> list[tuple
         floor = None                             # the closing order is at least the year's first order's size
         while left:
             day = rng.choices(days[year][0], cum_weights=days[year][1])[0]
-            lines = draw_lines()
+            lines = draw_lines(day)
             at = {s: cents(price(s, day)) for s, _ in lines}
             value = sum(u * at[s] for s, u in lines)
             floor = floor or value

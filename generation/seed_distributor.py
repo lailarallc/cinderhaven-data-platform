@@ -25,6 +25,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from seed_ladder import account_orders, account_targets
+from seed_season import peak_share, pick
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
     DISPUTE_OUTCOMES,
@@ -68,9 +69,9 @@ def generate_orders_and_lines(rng):
     """Distributor orders and their lines, each account's dollars by year on A1.01's ladder through A5.38's shares."""
     drafts = []
 
-    draw_lines = lambda: [  # noqa: E731
+    draw_lines = lambda day: [  # noqa: E731
         (p["sku"], rng.choices([48, 72, 144, 240, 360], weights=[15, 30, 30, 15, 10])[0])
-        for p in rng.sample(ALL_SKUS, rng.choices([2, 3, 5, 8, 10], weights=[10, 25, 35, 20, 10])[0])]
+        for p in pick(rng, rng.choices([2, 3, 5, 8, 10], weights=[10, 25, 35, 20, 10])[0], day)]
 
     for dist in DISTRIBUTORS:
         did = dist["distributor_id"]
@@ -97,8 +98,8 @@ def generate_orders_and_lines(rng):
 EXPECTED_CONSTRAINED_LOSS = 0.077
 
 # §1.6 targets are annual; same Q4 compensation as the retailer pipeline
-# (Q4 carries ~23% of annual units).
-Q4_ANNUAL_COMP = 0.23 * Q4_FILL_DIP
+# (the peak months' share of the year's orders, A7.19).
+Q4_ANNUAL_COMP = peak_share() * Q4_FILL_DIP
 
 LTL_CARRIERS = ("LTL Freight", "R+L Carriers")
 

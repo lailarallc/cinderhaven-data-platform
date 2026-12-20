@@ -11,7 +11,7 @@ expected units are A7.03's solved velocity for its window year times the terms g
     A7.08  60% -> 100% over a new authorization's first 8 weeks on shelf
     A7.14  supplier-caused outage episodes, log-normal at a 5-day median and 25% past two weeks, planted at
            A7.15's count; each one is a truth.outage_episodes row and removes its days from its weeks
-    the seasonal profile, and the story trends below
+    A7.19's season (seed_season), and the story trends below
 
 and units are a Poisson draw on that rate. A7.15's went-dark pairs (seed_void_patterns.went_dark_cutoffs) are
 chosen on the expected rows before the solve and have no rows after their cutoffs (owner, 2026-12-16). The level is solved per window year so the MEASURED mean equals A7.03:
@@ -39,9 +39,10 @@ import truth_writer
 from seed_void_patterns import check_deletion_guard, never_stocked, went_dark_count, went_dark_cutoffs
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
-    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_ORDER, get_sku_seasonal, RETAILER_BANNER,
+    SKU_ARCHETYPES, ARCHETYPE_VELOCITY_ORDER, RETAILER_BANNER,
     DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, VOID_CURATED_SKUS, shelf_price,
 )
+from seed_season import week_index
 
 CHUNK_SIZE = 50000
 # Bulk load (owner, 2026-12-17): with its key, two references and two indexes in place, COPY checks and indexes
@@ -155,7 +156,7 @@ def main():
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
     n_weeks = len(weeks)
     # looked up once each: the two passes below visit 6.7M door-SKU-weeks apiece
-    season = {p["sku"]: [get_sku_seasonal(p["sku"], w.month) for w in weeks] for p in ALL_SKUS + CLUB_SKUS}
+    season = {p["sku"]: [week_index(p["sku"], w) for w in weeks] for p in ALL_SKUS + CLUB_SKUS}
     ramps = [min(1.0, A708_RAMP_FLOOR + (1 - A708_RAMP_FLOOR) * k / A708_RAMP_WEEKS) for k in range(n_weeks)]
     trend = {(sku, rid): [story_trend(sku, rid, i / n_weeks) for i in range(n_weeks)]
              for sku in season for rid in {r for r, _a in stores.values()}}

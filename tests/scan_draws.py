@@ -109,6 +109,7 @@ def y1_pairs(cur, outages_out: bool = True):
     leaves every week in: the calibration's design (tests/week_bias.py), whose figure is public."""
     import realism_bundle
     C, S = _gen()
+    from seed_season import week_index
     real = S.real_per_sauce_unit(realism_bundle.load())  # a size's units are known multiples of A7.03's
     weeks = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
     n_weeks = len(weeks)
@@ -126,7 +127,7 @@ def y1_pairs(cur, outages_out: bool = True):
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
         i = (week - weeks[0]).days // 7
-        c = C.get_sku_seasonal(sku, week.month) * S.story_trend(sku, rid, i / n_weeks) * real[sku]
+        c = week_index(sku, week) * S.story_trend(sku, rid, i / n_weeks) * real[sku]
         bn = C.RETAILER_BANNER[rid] if rid else "independents"
         out.setdefault((sku, store), (bn, []))[1].append((units, c))
     return out
