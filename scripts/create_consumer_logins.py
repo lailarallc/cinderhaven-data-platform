@@ -102,11 +102,12 @@ DONE = {
     "the-question-engine": "the_question_engine_reader",                # fleet-ops, 2026-12-18 (ask-cinderhaven)
     "spinrate-sales-penetration": "spinrate_reader",                    # fleet-ops, 2026-12-18
     "voidfinder": "voidfinder_reader",                                  # fleet-ops, 2026-12-18
+    # Its own database and its own login (recall D-016, D-018); no new login and no cinderhaven_reader membership
+    # (owner queue ruling 20261220-1900-U12-recall-login, for owner review).
+    "recall-blast-radius": "recall_blast_radius_app",
 }
 
 HELD = {
-    "recall-blast-radius": "its own database (recall_blast_radius) and its own login; whether that login must join "
-                           "cinderhaven_reader is with the owner queue (questions/, U12 recall login)",
     "sku-rationalization-framework": "src/scoring/db.py hardcodes user='postgres'; the repo must read a user from "
                                      "its .env before a login can be placed",
 }

@@ -19,7 +19,9 @@ flypgadmin, repmgr: the same three as generation/truth_writer.py) fails by name,
 before any role lookup (owner, 2026-11-30).
 
 A pass is a login that exists, is not a superuser, is a member of
-cinderhaven_reader and holds no USAGE on truth. On the host it also asserts
+cinderhaven_reader and holds no USAGE on truth. A repo named in OWN_DATABASE reads
+only its own database: it passes without the membership, but only while its
+credential names that database (reviewer ruling 20261220-1900, for owner review). On the host it also asserts
 cinderhaven_validator has no LOGIN and no members. It reports today's state
 (every consumer on the superuser fails) and goes green at U12, when each repo
 gets its own reader login.
@@ -47,6 +49,10 @@ PLATFORM_SUPERUSERS = frozenset({"postgres", "flypgadmin", "repmgr"})
 FLEET_ROOT = Path.home() / "projects"
 READ_MAP = FLEET_ROOT / "active" / "cinderhaven-data-realism" / "docs" / "consumers" / "CONSUMER-READ-MAP.md"
 EXTRA = ("recall-blast-radius",)
+# Repos that read only their own database on the cluster: reader membership is printed, not required; every other
+# arm holds, and the credential must name this database. A named list that only shrinks (owner queue ruling
+# 20261220-1900-U12-recall-login, for owner review).
+OWN_DATABASE = {"recall-blast-radius": "recall_blast_radius"}  # recall D-018: never reads cinderhaven
 
 
 def population(read_map: Path) -> list[str]:
@@ -65,6 +71,24 @@ def _user_from_dsn(dsn: str) -> str | None:
     return m.group(1) if m else None
 
 
+def _db_from_dsn(dsn: str) -> str | None:
+    if "://" in dsn:
+        return urlparse(dsn).path.lstrip("/") or None
+    m = re.search(r"\bdbname=(\S+)", dsn)
+    return m.group(1) if m else None
+
+
+def db_from_env_file(path: Path) -> str | None:
+    vals = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = re.match(r"\s*(?:export\s+)?([A-Z_]+)\s*=\s*['\"]?([^'\"\n]*)", line)
+        if m:
+            vals[m.group(1)] = m.group(2).strip()
+    if vals.get("DATABASE_URL"):
+        return _db_from_dsn(vals["DATABASE_URL"])
+    return vals.get("POSTGRES_DB") or vals.get("PGDATABASE")
+
+
 def user_from_env_file(path: Path) -> str | None:
     vals = {}
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -77,16 +101,22 @@ def user_from_env_file(path: Path) -> str | None:
 
 
 def user_from_fly(repo: Path) -> tuple[str | None, str]:
+    user, _, source = credential_from_fly(repo)
+    return user, source
+
+
+def credential_from_fly(repo: Path) -> tuple[str | None, str | None, str]:
     toml = (repo / "fly.toml").read_text(encoding="utf-8")
     m = re.search(r'^app\s*=\s*["\']([^"\']+)', toml, re.MULTILINE)
     if not m:
-        return None, "fly.toml names no app"
+        return None, None, "fly.toml names no app"
     r = subprocess.run(["flyctl", "ssh", "console", "-a", m.group(1), "-C", "printenv DATABASE_URL"],
                        capture_output=True, text=True, timeout=120)
     dsn = r.stdout.strip()
     user = _user_from_dsn(dsn) if dsn else None
+    db = _db_from_dsn(dsn) if dsn else None
     del dsn
-    return user, f"Fly secret of {m.group(1)}" if user else f"Fly app {m.group(1)}: no DATABASE_URL read"
+    return user, db, f"Fly secret of {m.group(1)}" if user else f"Fly app {m.group(1)}: no DATABASE_URL read"
 
 
 def find_repo(name: str, fleet_root: Path) -> Path | None:
@@ -94,7 +124,7 @@ def find_repo(name: str, fleet_root: Path) -> Path | None:
     return hits[0] if hits else None
 
 
-def role_verdict(cur, user: str) -> tuple[bool, str]:
+def role_verdict(cur, user: str, own_db: str | None = None, cred_db: str | None = None) -> tuple[bool, str]:
     cur.execute("SELECT rolsuper, rolcanlogin FROM pg_roles WHERE rolname = %s", (user,))
     row = cur.fetchone()
     if row is None:
@@ -106,10 +136,12 @@ def role_verdict(cur, user: str) -> tuple[bool, str]:
     cur.execute("SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'truth') "
                 "THEN has_schema_privilege(%s, 'truth', 'USAGE') END", (user,))
     truth = cur.fetchone()[0]
-    ok = can_login and not superuser and reader and not truth
     detail = (f"login {user!r}: superuser={superuser}, reader member={reader}, "
               f"truth USAGE={'n/a (no truth schema)' if truth is None else truth}")
-    return ok, detail
+    if own_db is None:
+        return bool(can_login and not superuser and reader and not truth), detail
+    ok = bool(can_login and not superuser and not truth and cred_db == own_db)
+    return ok, f"{detail}, database={cred_db!r} (own database {own_db}, D-018)"
 
 
 def main(argv: list[str]) -> int:
@@ -137,14 +169,15 @@ def main(argv: list[str]) -> int:
                 if repo is None:
                     results.append((name, False, "no working copy"))
                     continue
-                user, source = None, ""
+                user, source, cred_db = None, "", None
                 if (repo / ".env").is_file():
                     user, source = user_from_env_file(repo / ".env"), ".env"
+                    cred_db = db_from_env_file(repo / ".env")
                 if user is None and (repo / "fly.toml").is_file():
                     if args.no_fly:
                         results.append((name, False, "Fly-secret credential not checked (--no-fly)"))
                         continue
-                    user, source = user_from_fly(repo)
+                    user, cred_db, source = credential_from_fly(repo)
                 if user is None:
                     results.append((name, False, f"no configured credential found ({source or 'no .env, no fly.toml'})"))
                     continue
@@ -152,7 +185,7 @@ def main(argv: list[str]) -> int:
                     results.append((name, False, f"login {user!r} is a Fly-managed superuser the host allows; "
                                                  f"no consumer may connect as it [{source}]"))
                     continue
-                ok, detail = role_verdict(cur, user)
+                ok, detail = role_verdict(cur, user, OWN_DATABASE.get(name), cred_db)
                 results.append((name, ok, f"{detail} [{source}]"))
             cur.execute("SELECT rolcanlogin, (SELECT count(*) FROM pg_auth_members m WHERE m.roleid = r.oid) "
                         "FROM pg_roles r WHERE rolname = 'cinderhaven_validator'")
