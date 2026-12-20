@@ -19,6 +19,47 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — Wholesale orders follow what each account sells; structural deductions carry their registered amounts (ruled by the reviewer, for owner review)
+- **Orders.** `seed_orders.py` plans each account's purchase orders from its own store sales: only sizes it carries, whole cases, at least a
+  pallet layer for a chain and a case for a distributor. A5.02's order counts and A5.38's dollars hold; **cases a line are the result.** At seed 0
+  every account-year orders 0.94 to 1.04 units for each unit sold. Before, 173,849 lines were for sizes the account never carried.
+- **Costco** buys only its two club packs, from 2025-04-01, when its doors now open. Both packs cost $11.30, so its year lands on the nearest
+  whole pack: 78 cents off the ladder at seed 0. Its gross check allows half a pack and no more; every other account is still held to the cent.
+- **Realized lines an order are under A5.37's** because the cap is the sizes carried: Walmart 5.0 / 5.6 / 5.7 against 8, Kroger 7.2 / 7.7 / 7.8. The
+  draw is not raised to compensate. A5.37's cases, A5.07's printed rates and A5.02's line totals go on U10's close table. No row changes here.
+- **Disclosed:** an account's ship-to points share its sales evenly; `raw` has no ship-to column.
+- **Deductions.** `seed_deductions.py` draws bucket 3 for retailers and distributors: A4.01's rate on the year's orders, times bucket 3's share
+  (A4.32), split on its own mix, at A10.17's means and widths, dated by A4.24's lags and A7.19's January-February spike.
+- **What retires:** the old random label, pallet, spoilage, damage, pricing, short-ship and late rows. **What stays:** shortage and late rows from shipment
+  events, standing for buckets 1 and 2 until U11; promo billbacks until U11's trade claims; slotting until U10's launches.
+- **Nothing is counted twice.** No order takes a bucket-3 row of a type its own event already wrote, and an order's rows together never pass its value.
+- **One vocabulary, A4.05's ten types,** plus promo billbacks and slotting. Rows are numbered by date across all sources. Separate names or number
+  ranges would have shown which bucket a row is in, and that is truth.
+- **Each post-audit deduction has its claim.** Before, 2% of all deductions did, at random.
+- **2022's orders are not in the data,** so early 2023's deductions fall on the days an order can stand behind, and that year's spike is not shown.
+
+| Seed 0 | 2023 | 2024 | 2025 |
+|---|---|---|---|
+| Retailer deductions, before: rows, $K | 251, 460 | 314, 477 | 411, 572 |
+| Retailer deductions, after | 1,445, 636 | 2,056, 822 | 2,648, 1,048 |
+| Distributor deductions, before | 100, 46 | 112, 77 | 120, 98 |
+| Distributor deductions, after | 439, 159 | 658, 254 | 908, 362 |
+| Retailer disputes, before / after | 178 / 278 | 287 / 302 | 326 / 323 |
+| Distributor disputes, before / after | 82 / 82 | 107 / 92 | 111 / 114 |
+| A4.01's ten types, % of gross, retailers / distributors, after | 2.27 / 2.32 | 2.66 / 2.67 | 3.04 / 3.08 |
+| A4.01 | 4.5 | 5.25 | 6.0 |
+
+  "Before" is the new orders with the old draw. Chargebacks keep their counts but for one retailer row ($2,500, 2025). The gap to A4.01 is buckets
+  1 and 2, U11's.
+- **Overhead (session call).** Costing spread it inversely to volume, so every size took about the same dollars: 224% of cost on the slowest, 1% on
+  the fastest, and 2,037 prices sat under landed cost once orders followed sales. Each size now carries A3.01's own 17%. The rule that
+  overhead follows each size's own cost (2026-12-16) is kept. **The total does not move; a size's landed cost and margin do.**
+- **The bottom-quartile gate (A2.11) passes at seed 0** and leaves the red list.
+- **For U12:** what moved is deduction type names (`late_delivery`, `damaged`, `spoilage`, `label_fine`, `pallet_fine` are gone), deduction counts and
+  dollars, units by size and so cost of goods, runs and lots, and margin by size. Readers: retailer-deduction-recovery, short-ship-cost,
+  otif-blind-spot, edi-reconciliation-tool, chargeback-prediction-model, contract-to-cash, channel-profitability-analysis.
+- Ruling: owner queue, 20261220-0030-U10-orders-follow-sales.
+
 ### 2026-12-19 — Seasonality is A7.19's: the Census grocery index, with a lift for three categories (decided here, for owner review)
 - **What went.** `SEASONALITY` (0.75 to 1.45, no source) and the six per-product profiles that scan data read. One module, `seed_season.py`,
   now gives every scan week and every wholesale order its season. The own site keeps A8.17's months and Amazon group 9's.
