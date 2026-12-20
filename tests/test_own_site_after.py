@@ -10,7 +10,7 @@ import pytest
 
 import own_site_after as after
 import realism_bundle
-from seed_config import ALL_SKUS, SKU_PACKAGING
+from seed_config import ALL_SKUS, SKU_PACKAGING, WINDOW_END
 
 LAST = date(2023, 12, 31)
 N = 24_000
@@ -275,3 +275,30 @@ def test_the_bills_fail_on_the_wrong_jars(reg):
 def test_the_disputes_no_order_can_hold_are_counted(reg):
     """January 2023's come from orders before the window; December 2025's orders are disputed after it."""
     assert [round(x) for x in reg["unseen"]] == [114, 162]
+
+
+# ---------------------------------------------------------------- the seeder's own plan
+@pytest.fixture(scope="module")
+def planned(reg):
+    import seed_own_site
+    import seed_own_site_after
+    doors = [("OLD", s, START) for s in sorted(reg["population"])[:41]] + [("NEW", s, date(2024, 1, 8)) for s in ("AZ", "FL", "GA")]
+    doors += [("LATER", s, date(2025, 2, 3)) for s in ("CA", "IL")] + [("LATER", "NY", date(2025, 6, 2))]
+    b = realism_bundle.load()
+    orders = seed_own_site.plan(b, doors)["orders"]
+    return orders, doors, seed_own_site_after.plan(b, orders)
+
+
+def test_the_seeders_plan_gives_the_halo_to_a_whole_customer(planned, reg):
+    orders, doors, _after = planned
+    new = [(o["at"].date(), o["state"]) for o in orders if o["first"]]
+    one_time = [o["at"].date() for o in orders if not o["subscription"]]
+    assert after.halo_problems(new, one_time, doors, reg, START) == []
+    assert after.wave_problems(new, one_time, doors, reg, START) == []
+
+
+def test_the_seeder_writes_no_refund_after_the_window(planned):
+    orders, _doors, got = planned
+    assert got["refunds"] and max(r["at"].date() for r in got["refunds"]) <= WINDOW_END
+    due = len(orders) * 0.045 - len(got["refunds"])
+    assert 200 < due < 500, due   # about half of the last month's, which are not squeezed in

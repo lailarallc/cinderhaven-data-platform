@@ -42,8 +42,8 @@ def test_own_site_cards_are_a8_21s_mix(world, reg):
 
 
 def test_own_site_disputes_are_group_8s_by_month_and_network(world, reg):
-    print("not written: {:.0f} disputes in the window's first month, on orders from before it; {:.0f} after it ends, on its last "
-          "month's orders".format(*reg["unseen"]))
+    print("not written: {:.0f} disputes in the window's first month, on orders from before it; {:.0f} after its last "
+          "full month, on that month's orders".format(*reg["unseen"]))
     _none(after.chargeback_problems(world, reg))
 
 

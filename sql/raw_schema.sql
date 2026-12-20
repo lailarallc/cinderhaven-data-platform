@@ -422,7 +422,8 @@ CREATE TABLE raw.shopify_orders (
     order_number            INTEGER NOT NULL,
     created_at              TIMESTAMP NOT NULL,
     email                   TEXT NOT NULL,
-    financial_status        TEXT NOT NULL,
+    ship_to_state           TEXT NOT NULL,          -- the customer's one state (A8.20's shares; A8.17's halo)
+    financial_status        TEXT NOT NULL,          -- follows raw.shopify_refunds; a lost chargeback leaves it 'paid'
     fulfillment_status      TEXT,
     subtotal                NUMERIC(10,2) NOT NULL,
     shipping_cost           NUMERIC(10,2) NOT NULL DEFAULT 0,
@@ -430,7 +431,7 @@ CREATE TABLE raw.shopify_orders (
     total                   NUMERIC(10,2) NOT NULL,
     discount_code           TEXT,
     discount_amount         NUMERIC(10,2) NOT NULL DEFAULT 0,
-    fulfillment_cost        NUMERIC(10,2) NOT NULL DEFAULT 0,
+    fulfillment_cost        NUMERIC(10,2) NOT NULL DEFAULT 0,   -- A8.12's parcel and surcharge, A8.13's 3PL: what the brand pays
     -- G4: set on a subscription order, NULL on a one-time order (group 8's two types).
     subscription_id         TEXT REFERENCES raw.shopify_subscriptions(subscription_id)
 );
@@ -451,8 +452,8 @@ CREATE TABLE raw.shopify_transactions (
     order_id                TEXT NOT NULL REFERENCES raw.shopify_orders(order_id),
     transaction_date        TIMESTAMP NOT NULL,
     order_amount            NUMERIC(10,2) NOT NULL,
-    processing_fee          NUMERIC(10,2) NOT NULL,
-    platform_fee            NUMERIC(10,2) NOT NULL DEFAULT 0,
+    processing_fee          NUMERIC(10,2) NOT NULL,             -- A8.11: 3% of the order's subtotal, about 2.6% of order_amount
+    platform_fee            NUMERIC(10,2) NOT NULL DEFAULT 0,   -- 0: no row registers one
     net_amount              NUMERIC(10,2) NOT NULL,
     gateway                 TEXT,
     card_brand              TEXT
@@ -477,6 +478,7 @@ CREATE TABLE raw.shopify_refunds (
 );
 CREATE INDEX idx_shopify_refunds_order ON raw.shopify_refunds(order_id);
 
+-- A8.03: a dispute lands the month after its order, so the window's first month has none. A8.04's $15 fee has no column.
 CREATE TABLE raw.shopify_chargebacks (
     chargeback_id           TEXT PRIMARY KEY,
     order_id                TEXT NOT NULL REFERENCES raw.shopify_orders(order_id),

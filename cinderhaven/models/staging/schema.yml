@@ -454,7 +454,9 @@ models:
           - accepted_values:
               values: ['paid', 'partially_refunded', 'refunded']
       - name: fulfillment_cost
-        description: Company cost to pick, pack, and ship (separate from customer-facing shipping_cost).
+        description: >
+          What the brand pays to pick, pack and ship the order (A8.12, A8.13). shipping_cost is what the customer pays; neither
+          is netted from the other.
         tests: [not_null]
 
   - name: stg_shopify_order_lines
@@ -477,7 +479,7 @@ models:
       - name: processing_fee
         tests: [not_null]
       - name: platform_fee
-        description: Shopify platform transaction fee (separate from payment processing_fee).
+        description: Always 0. The brand is on Shopify Payments and no registry row charges a platform fee beside A8.11's 3%.
         tests: [not_null]
 
   - name: stg_shopify_payouts

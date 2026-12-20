@@ -36,8 +36,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # U4 moved ten; U2 added seed_copack.py, ported from production-demand-forecast;
     # U13 added seed_ladder.py, which the order seeders share, seed_marketplace.py (Amazon),
     # seed_small_accounts.py (the small-account channel), seed_disputes.py and seed_roster.py;
-    # U10 added seed_own_site.py (the own site's orders).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 17
+    # U10 added seed_own_site.py (the own site's orders) and seed_own_site_after.py (what follows them).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 18
 
 
 @pytest.fixture
