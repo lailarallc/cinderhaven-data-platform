@@ -500,7 +500,7 @@ Downstream pieces copy these strings verbatim. They never re-derive.
 | Deduction recovery — win rate | "~42% win rate per disputed dollar, but only ~35% of deductions are ever disputed" |
 | Deduction recovery — silent write-off | "~65% of deductions go uncontested — $878K in silent write-offs" |
 | Deduction recovery — paired narrative | "Cinderhaven wins 42% of the disputes it files. The problem isn't winning — it's filing. Two-thirds of deductions are written off without a fight." |
-| Deduction recovery — ceiling | "~65% recovery rate on strong-evidence disputes" |
+| Deduction recovery — strong evidence | "Disputes with strong evidence already recover 62% per disputed dollar" |
 
 Usage rule: The 15% recovered / 42% win rate / 65% never filed are the same-denominator story told three ways. Pair freely. The old rule ("never pair 16% with 65%") no longer applies — the slotting dispute fix removed 333 fake disputes that distorted the denominators.
 

@@ -64,6 +64,7 @@ Each entry:
 - **Do not** put A10.16's whole sigma on the 30: it widens the catalogue past A5.28's bound.
 - Ruling: owner queue, 20261220-1045-U10-launch-and-pruned-pace.
 
+
 ### 2026-12-20: the local truth-leak check compares numbers, not strings of digits
 
 - **What happened:** on the chain-lists build the check that no public seed-run file carries a truth-side value went red. Read without printing any
@@ -89,8 +90,12 @@ Each entry:
 - **Store sales change, so both calibrations run again before this branch's close run:** `-f tier=bias`, unchanged, under ruling 20261220-0450's stops. Expected week
   figure between -0.0008 and -0.0002. Outside it, or with a planted draw not caught or the ACV spread off by more than 2 standard errors, nothing is registered.
   Written before the run.
+- **Read and registered** (run 50643712925). Week 0.29946 (se 0.00011): `WEEK_BIAS` **-0.0005**, inside the range. Door 0.55143 (se 0.00090): `DOOR_BIAS` **0.0014**.
+  Corrected, the planted week draws read 0.2979 and 0.3026; all four planted door draws fail; the ACV spread reads 0.3499 against 0.35.
 - **Not here:** launches, exits and freed slots are later slices. How fast launched and pruned sizes sell is a question of its own.
 - Ruling: owner queue, 20261220-0110-U10-launches-and-exits.
+
+
 ### 2026-12-20 — A7.03's ruler blends the chains at the registry's weights (ruled by the reviewer, for owner review)
 - **What failed.** Year 2 missed again (close run 50659024400, 30 worlds, every other check passing): mean 3.69245, se 0.00030, against 3.69059 to 3.69232.
 - **Why, from the code alone.** The scan seeder gives each chain A7.03's pace on that chain's own built grid, and that grid is the same at every seed. Doors
