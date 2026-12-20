@@ -15,8 +15,8 @@ from datetime import date
 from functools import lru_cache
 
 from seed_config import (
-    ALL_SKUS, ARCHETYPE_DISTRIBUTION, ASSORTMENT_COUNTS, BANNER_ASSORTMENT, CLUB_FROM, DISCONTINUED, LAUNCH_CODE, LAUNCHED_2022,
-    PRUNED_SIZES, SCAN_SEED, SKU_ARCHETYPES, STORE_BANNERS, init_rng, quarter_start,
+    ALL_SKUS, ARCHETYPE_DISTRIBUTION, ASSORTMENT_COUNTS, BANNER_ASSORTMENT, CLUB_FROM, CLUB_SKUS, DISCONTINUED, LAUNCH_CODE,
+    LAUNCHED_2022, PRUNED_SIZES, SCAN_SEED, SKU_ARCHETYPES, STORE_BANNERS, init_rng, quarter_start,
 )
 
 ACCOUNT_SEED = 385                      # each size's account factor at each chain, drawn before any shelf is planned
@@ -69,6 +69,7 @@ def velocity():
     rng = init_rng(ACCOUNT_SEED)
     factor = {(s, bn): rng.lognormvariate(-sigma * sigma / 2, sigma) for s in sizes + sorted(LAUNCH_CODE.values())
               for bn in BANNERS}
+    factor |= {(p["sku"], "Costco"): rng.lognormvariate(-sigma * sigma / 2, sigma) for p in CLUB_SKUS}
     trial = b.trial()
     for x in trial["listings"]:
         if x["id"] in LAUNCH_CODE:
