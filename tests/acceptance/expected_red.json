@@ -139,14 +139,9 @@
   "unit": "U11",
   "why": "series owed by U10, chains by U11"
  },
- "tests/acceptance/test_trade_on_the_card.py::test_small_accounts_carry_a11_29s_card": {
-  "unit": "U10",
-  "shows": "against A11.29's card on their orders, $",
-  "why": "trade is recorded when an order is paid, and 320 of 3,921 orders at run seed 0 are unpaid at the window's end; the test counts every order"
- },
  "tests/acceptance/test_trade_on_the_card.py::test_recorded_trade_is_a4_14s_share_of_all_gross": {
   "unit": "U10",
   "shows": "of all gross against A4.14's 14.00%; direct-to-consumer is",
-  "why": "direct-to-consumer is about 4.4% of all gross until U10 writes own-site orders to A8.01's 10%, and small accounts' trade is unwritten"
+  "why": "direct-to-consumer is about 4.4% of all gross until U10 writes own-site orders to A8.01's 10%"
  }
 }

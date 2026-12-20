@@ -341,3 +341,23 @@ def test_the_door_summary_fails_every_planted_sigma_and_flags_a_wrong_acv_spread
     assert door_bias.summary([world(s, acv=0.36) for s in range(30)], 0.55, 0.35, 17)["store_acv_log_sd"]["off_by_more_than_2_se"]
     on_centre = door_bias.summary([world(s, shift=0.02) for s in range(30)], 0.55, 0.35, 17)["planted"]["0.53"]
     assert on_centre["fails"] is False      # the plant can pass, so its failing means something
+
+
+def test_a_calibration_does_not_depend_on_the_order_the_database_returns_weeks_in(monkeypatch):
+    """A parallel plan returns one world's weeks in a new order each read (found 2026-12-19: the week bias read -0.0014,
+    then -0.0015, on the same worlds), and each redraw takes its random numbers in that order."""
+    import contextlib
+    import door_bias
+    import scan_draws
+    import week_bias
+    pairs = {("K", "a"): ("B", [(3, 1.0), (1, 2.0), (2, 0.5)]), ("K", "b"): ("B", [(4, 0.7), (0, 1.1)])}
+    other = {k: (bn, obs[::-1]) for k, (bn, obs) in reversed(pairs.items())}
+    assert door_bias.layout(pairs) == door_bias.layout(other)
+    monkeypatch.setattr(seed_runs, "own_trends", lambda seed: None)
+    monkeypatch.setattr(seed_runs, "_reader_conn", lambda: contextlib.nullcontext(
+        SimpleNamespace(cursor=lambda: contextlib.nullcontext(None))))
+    got = []
+    for world in (pairs, other):
+        monkeypatch.setattr(scan_draws, "y1_pairs", lambda cur, outages_out: world)
+        got.append(week_bias.design(0))
+    assert got[0] == got[1]

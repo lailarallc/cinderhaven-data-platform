@@ -673,7 +673,9 @@ CREATE TABLE raw.small_accounts (
                 ELSE dtc_customer_id IS NULL END)
 );
 
--- 05's order-level R6 columns; U13's writer fills them on insert, at revision zero.
+-- 05's order-level R6 columns; U13's writer fills them on insert, at revision zero. trade_allowance is not 05's: A11.29's
+-- card for the order's year on total_value, owed whether or not the order is paid. raw.small_account_remittances holds the
+-- same figure as taken. One fact in two places: never add them.
 CREATE TABLE raw.small_account_orders (
     order_id                TEXT PRIMARY KEY,
     small_account_id        TEXT NOT NULL REFERENCES raw.small_accounts(small_account_id),
@@ -687,7 +689,8 @@ CREATE TABLE raw.small_account_orders (
     order_status            TEXT NOT NULL CHECK (order_status IN
                                 ('open', 'revised', 'partially_cancelled', 'cancelled', 'shipped')),
     cancelled_date          DATE,
-    cancelled_by            TEXT
+    cancelled_by            TEXT,
+    trade_allowance         NUMERIC(10,2) NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_small_account_orders_account ON raw.small_account_orders(small_account_id);
 CREATE INDEX idx_small_account_orders_po_date ON raw.small_account_orders(po_date);
@@ -743,7 +746,7 @@ CREATE TABLE raw.small_account_remittances (
     received_date           DATE NOT NULL,
     gross_amount            NUMERIC(12,2) NOT NULL,
     fees_amount             NUMERIC(10,2) NOT NULL DEFAULT 0,
-    trade_allowance         NUMERIC(10,2) NOT NULL DEFAULT 0,
+    trade_allowance         NUMERIC(10,2) NOT NULL DEFAULT 0,  -- its order's, as taken: never add the two
     net_amount              NUMERIC(12,2) NOT NULL
 );
 CREATE INDEX idx_small_account_remittances_account ON raw.small_account_remittances(small_account_id);

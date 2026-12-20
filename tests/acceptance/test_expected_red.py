@@ -116,7 +116,6 @@ CEILING = {
     "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": "U11",
     "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": "U11",
     "tests/acceptance/test_trade_on_the_card.py::test_recorded_trade_is_a4_14s_share_of_all_gross": "U10",  # owner, 2026-12-18
-    "tests/acceptance/test_trade_on_the_card.py::test_small_accounts_carry_a11_29s_card": "U10",  # owner, 2026-12-18
     "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value": "U11",
 }
 

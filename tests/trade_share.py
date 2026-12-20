@@ -4,7 +4,9 @@ PYTEST_DONT_REWRITE
 Judged in parts, each exact; nothing here is an allowance but the half cent a stored figure rounds to:
 - every retailer and distributor remittance pays one account's orders of one month, and its trade is the card's rate for
   the ORDER year on those dollars. A floored row must prove its floor;
-- small accounts' recorded trade is the card on their orders;
+- every small-account order, paid or not, records the card for its year on its own dollars, and every payment takes exactly
+  its order's trade (ruled by the reviewer, 2026-12-19, for owner review). The order holds what is owed, the payment what
+  was taken: one fact in two places, never added together;
 - A4.14's own arm: recorded trade on all orders placed in the window is 14% of all gross placed in it.
 The card is the vendored `trade_rate_card`, never `seed_config.trade_rate`: the seeder does not grade itself.
 """
@@ -35,10 +37,11 @@ REMITTANCES_SQL = """
                                         WHERE d.remittance_id = r.remittance_id), 0) FROM raw.distributor_remittances r"""
 CHARGEBACKS_SQL = """SELECT retailer_id, date_trunc('month', month)::date, sum(amount) FROM raw.retailer_chargebacks GROUP BY 1, 2
     UNION ALL SELECT distributor_id, date_trunc('month', month)::date, sum(amount) FROM raw.distributor_chargebacks GROUP BY 1, 2"""
-#: The tier's remittance table has no trade column until a unit writes one (U8's DDL): no column is no trade.
+#: A world built before the order table had a trade column recorded none: no column is no trade.
 SMALL_COLUMN_SQL = """SELECT count(*) FROM information_schema.columns WHERE table_schema = 'raw'
-    AND table_name = 'small_account_remittances' AND column_name = 'trade_allowance'"""
-SMALL_TRADE_SQL = "SELECT coalesce(sum(trade_allowance), 0) FROM raw.small_account_remittances"
+    AND table_name = 'small_account_orders' AND column_name = 'trade_allowance'"""
+SMALL_ORDERS_SQL = "SELECT order_id, small_account_id, extract(year FROM po_date)::int, total_value, %s FROM raw.small_account_orders"
+SMALL_PAYMENTS_SQL = "SELECT remittance_id, small_account_id, trade_allowance FROM raw.small_account_remittances"
 
 
 def read(query) -> dict:
@@ -49,7 +52,9 @@ def read(query) -> dict:
             "direct": {y: Fraction(v) for y, v in query(DIRECT_SQL)},
             "chargebacks": {(a, m): Fraction(v) for a, m, v in query(CHARGEBACKS_SQL)},
             "remittances": [(i, a, d, *map(Fraction, rest)) for i, a, d, *rest in query(REMITTANCES_SQL)],
-            "small_trade": Fraction(query(SMALL_TRADE_SQL)[0][0]) if has else Fraction(0)}
+            "small_orders": [(i, a, y, Fraction(v), Fraction(t)) for i, a, y, v, t
+                             in query(SMALL_ORDERS_SQL % ("trade_allowance" if has else "0"))],
+            "small_payments": [(i, a, Fraction(t)) for i, a, t in query(SMALL_PAYMENTS_SQL)]}
 
 
 def registry(bundle) -> dict:
@@ -101,12 +106,32 @@ def small_due(w: dict, reg: dict) -> Fraction:
     return sum((rate(reg, "small", y) * v for y, v in w["small"].items()), Fraction(0))
 
 
-def small_problem(w: dict, reg: dict, rows: int = 0) -> str | None:
-    """`rows`: the tier's stored trade figures, half a cent each."""
-    due, got = small_due(w, reg), w["small_trade"]
-    if abs(got - due) <= HALF_CENT * max(rows, 1):
+def small_trade(w: dict) -> Fraction:
+    return sum((o[4] for o in w["small_orders"]), Fraction(0))
+
+
+def small_problem(w: dict, reg: dict) -> str | None:
+    """Each order on its own, to the half cent it is stored to: no total, so no two orders can offset."""
+    bad = [(i, t, rate(reg, "small", y) * v) for i, _a, y, v, t in w["small_orders"]
+           if abs(t - rate(reg, "small", y) * v) > HALF_CENT]
+    if w["small_orders"] and not bad:
         return None
-    return f"small accounts' rate-card trade is ${float(got):,.2f} against A11.29's card on their orders, ${float(due):,.2f}"
+    first = "; ".join(f"{i} ${float(t):,.2f} for ${float(due):,.2f}" for i, t, due in sorted(bad)[:3])
+    return (f"small accounts' rate-card trade is ${float(small_trade(w)):,.2f} against A11.29's card on their orders, "
+            f"${float(small_due(w, reg)):,.2f}; {len(bad)} of {len(w['small_orders'])} orders off it: {first}")
+
+
+def small_payment_problems(w: dict) -> list[str]:
+    """A payment carries no order id: SAR-000123 pays SAO-000123, the same shop's, and takes its trade to the cent."""
+    orders, seen, bad = {i.removeprefix("SAO-"): (a, t) for i, a, _y, _v, t in w["small_orders"]}, set(), []
+    for rid, account, trade in sorted(w["small_payments"]):
+        num = rid.removeprefix("SAR-")
+        if num not in orders or num in seen:
+            bad.append(f"{rid} pays no order of its own")
+        elif orders[num] != (account, trade):
+            bad.append(f"{rid}: {account} ${float(trade):,.2f} against its order's {orders[num][0]} ${float(orders[num][1]):,.2f}")
+        seen.add(num)
+    return bad if w["small_payments"] else ["no small-account payment was read"]
 
 
 def gross(w: dict) -> Fraction:
@@ -114,7 +139,7 @@ def gross(w: dict) -> Fraction:
 
 
 def recorded(w: dict) -> Fraction:
-    return sum((r[4] for r in w["remittances"]), Fraction(0)) + w["small_trade"]
+    return sum((r[4] for r in w["remittances"]), Fraction(0)) + small_trade(w)
 
 
 def share_problem(w: dict, reg: dict) -> str | None:
@@ -124,7 +149,7 @@ def share_problem(w: dict, reg: dict) -> str | None:
     pc = lambda x: f"{float(100 * x):.2f}%"  # noqa: E731
     return (f"recorded trade is {pc(got / all_gross)} of all gross against A4.14's {pc(reg['trade'])}; direct-to-consumer is "
             f"{pc(direct / all_gross)} of it against A8.01's {pc(reg['direct'])}, and small accounts' trade is "
-            f"${float(w['small_trade']):,.0f} of ${float(small_due(w, reg)):,.0f}")
+            f"${float(small_trade(w)):,.0f} of ${float(small_due(w, reg)):,.0f}")
 
 
 def terms(w: dict, reg: dict) -> dict[str, float]:
@@ -134,7 +159,7 @@ def terms(w: dict, reg: dict) -> dict[str, float]:
     card = sum((rate(reg, ACCOUNTS[a], m.year) * v for (a, m), v in w["orders"].items()), Fraction(0)) + small_due(w, reg)
     floors = sum((d for *_, d in floored), Fraction(0))
     explained = reg["trade"] * (1 - sum(w["direct"].values()) / g) / (1 - reg["direct"])
-    out = {"card on all wholesale": card / g, "less small accounts": (w["small_trade"] - small_due(w, reg)) / g,
+    out = {"card on all wholesale": card / g, "less small accounts": (small_trade(w) - small_due(w, reg)) / g,
            "less floored rows": -floors / g, "recorded trade": recorded(w) / g,
            "floored rows": len(floored), "explained by the direct share": explained}
     return {k: float(v) for k, v in out.items()}

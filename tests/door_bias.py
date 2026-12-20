@@ -34,7 +34,7 @@ def layout(pairs) -> list:
     for (sku, store), r in sorted(scan_draws.pair_rates(pairs).items()):
         cells.setdefault((sku, r[0]), []).append(r[1])
     mean = {k: statistics.fmean(v) for k, v in cells.items()}
-    return [((sku, bn), mean[sku, bn], [c for _u, c in obs]) for (sku, _store), (bn, obs) in sorted(pairs.items())]
+    return [((sku, bn), mean[sku, bn], sorted(c for _u, c in obs)) for (sku, _store), (bn, obs) in sorted(pairs.items())]
 
 
 def redraw(rows, door: float, week: float, rng: random.Random, drop: float = 0.0, drop_rng: random.Random | None = None) -> float:

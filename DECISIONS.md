@@ -19,6 +19,31 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — The calibrations draw in a fixed order (session call, for owner review)
+- **Found:** run 50567448037 measured the week bias again on the same worlds and seeds and read -0.0015, where the registered run read
+  -0.0014. `y1_pairs` sets no order, and a parallel plan returns the same weeks in a new order each read (checked on seed 0: same
+  rows, three orders), so the redraws met them in a different order. Two draws of one bias, half a standard error apart.
+- **Now** both calibrations sort each door-SKU's weeks first, so a rerun gives the same digits. **No figure moves:** WEEK_BIAS and
+  DOOR_BIAS stay as registered. The gates read sums, which do not depend on the order.
+
+### 2026-12-19 — A small shop's trade is recorded on its order, paid or not (ruled by the reviewer, for owner review)
+- **Rule.** `raw.small_account_orders.trade_allowance` is A11.29's card for the order's year on the order's dollars, to the cent, on
+  every order. The payment copies it. The order holds what is owed and the payment what was taken: **never add the two.**
+- **Why.** Trade was written only on a payment, so orders unpaid at the window's end had it nowhere: at seed 0, 320 of 3,921 orders and
+  $21,868 of trade. **Ruled after that failure was seen.** The seeder changed; what the test demands did not.
+- **The check is stricter.** Each order is judged alone to half a cent, where a total over all of them could offset. Each payment must match
+  one order by id number, the same shop's, with the same trade. Red on the old world first, then green.
+- **At seed 0 only that table moves,** and its old columns hash as before. No new random draw.
+- **Still to bring:** retailers' and distributors' unpaid trade, before their payment dates are first run; and
+  `mart_channel_contribution`, which charges the tier 14% where A11.29 gives it 15.09 / 15.16 / 15.23%.
+- **When small shops get revisions and cancellations (U10),** an order's trade follows the dollars the test counts as its gross.
+- **Six seeds (run 50568766382):** the card test passes on every seed, so it comes off the red list; A4.14's 14% stays on it.
+- **That run also missed A1.04's year-1 store sales:** $45.18M against a band of $45.31M to $45.66M. **Not this change:** seeds 0-5 read the same
+  store sales in the 30-seed run 50563567944, to the last digit. Those six are its low end (3.6 standard errors under the centre on
+  the 30 seeds' own spread). All 30 read $45.40M and pass, 2.1 under. Thirty is the ruled count, so no band or input moves. A 6-seed
+  run on these worlds will miss again; this branch merges on a 30-seed run, not on an explained miss.
+- Ruling: owner queue, 20261219-2205-U10-small-shops-unpaid-trade.
+
 ### 2026-12-19 — Door sigma's bias is measured again, on the built worlds' layouts: the method, written before the run (ruled by the reviewer, for owner review)
 - **Why.** The store-sales close run (50563567944, 30 seeds) failed a1127_sigma_door. The seeder still draws at A11.27's 0.55. The
   estimator's error depends on how many units a product sells a door, and DOOR_BIAS = 0.0052 came from invented worlds with plenty.
