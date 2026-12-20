@@ -159,7 +159,8 @@ def test_a_gate_judged_apart_counts_the_whole_family_and_widens_no_other_gate():
     r = seed_runs.run([0, 1, 2], lambda s: None, [gate("a", False), gate("b", False), gate("c", True)])
     assert {n: r.verdicts[n]["family_k"] for n in "abc"} == {"a": 2, "b": 2, "c": 3}
     apart = {g.name.split("[")[0] for g in seed_runs._platform_gates() if g.apart}
-    assert apart == {"a104_scan_revenue", "dispute_recovery_blended"}  # the blend joined 2026-12-18 (owner asked for it)
+    # the blend joined 2026-12-18 (owner asked for it), the spike by channel and year 2026-12-20 (ruling 20261220-1230)
+    assert apart == {"a104_scan_revenue", "dispute_recovery_blended", "bucket3_spike"}
 
 
 def test_17a_is_family_wise_over_the_gates_a_run_tests():

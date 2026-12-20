@@ -10,9 +10,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
 import order_plan as op  # noqa: E402
+import order_slopes as osl  # noqa: E402
 import realism_bundle  # noqa: E402
 import seed_ladder as lv  # noqa: E402
 import seed_orders as so  # noqa: E402
+import seed_runs  # noqa: E402
 from seed_config import ALL_SKUS, CLUB_SKUS, wholesale_price  # noqa: E402
 
 B = realism_bundle.load()
@@ -52,10 +54,85 @@ def test_a_second_broken_case_in_a_year_fails():
     assert op.case_problems(one + [("A", "3", DAY, "a", 13)], pack) == ["A 2024: 2 orders break a case"]
 
 
+def _season(what="all", lift=1.25, months=(11, 12)):
+    return {(what, y, m): 100 * (lift if m in months else 1) for y in (2023, 2024, 2025) for m in range(1, 13)}
+
+
 def test_a_flat_december_fails_the_months():
-    sold = {("all", y, m): 100 * (1.25 if m in (11, 12) else 1) for y in (2023, 2024, 2025) for m in range(1, 13)}
+    sold = _season()
     assert op.month_problems(dict(sold), sold) == []
     assert {x.split(":")[0] for x in op.month_problems(dict.fromkeys(sold, 100), sold)} == {"all month 11", "all month 12"}
+
+
+def test_a_category_with_no_gift_season_fails_over_two_months():
+    sold = _season("gifting", 1.4)
+    assert op.month_problems(dict(sold), sold) == []
+    assert [x.split(":")[0] for x in op.month_problems(dict.fromkeys(sold, 100), sold)] == ["gifting months 11 and 12"]
+
+
+def test_units_that_cross_a_months_end_pass_a_category_and_fail_all_units():
+    """The correction itself: a category's single month may move by the side of a month's end its POs fall on."""
+    for what, bad in (("gifting", 0), ("all", 2)):
+        sold = _season(what, 1.0)
+        moved = {k: v + {5: 18, 6: -18}.get(k[2], 0) for k, v in sold.items()}
+        assert len(op.month_problems(moved, sold)) == bad
+
+
+def test_the_slope_is_one_for_the_same_season_and_none_for_a_flat_year():
+    sold = _season()
+    half = {k: (v + 100) / 2 for k, v in sold.items()}
+    assert op.season_slopes(dict(sold), sold)["all"] == pytest.approx(1)
+    assert 0.45 < op.season_slopes(half, sold)["all"] < 0.6
+    flat = {(w, y, m): 100 for w, y, m in sold}
+    assert op.season_slopes(flat, sold)["all"] == pytest.approx(0, abs=1e-9)
+
+
+def test_each_month_is_read_by_the_years_it_appears():
+    """January and December sit in two of the window's years and the rest in three, so a raw sum would read as a season."""
+    flat = _season(lift=1.0)
+    sold = {k: v * (1.2 if k[2] in (6, 7) else 1) for k, v in flat.items()}
+    assert op.season_slopes({k: v * 3 for k, v in sold.items()}, sold)["all"] == pytest.approx(1)
+    assert op.season_slopes(flat, sold)["all"] == pytest.approx(0, abs=1e-9)
+
+
+# ---------------------------------------------------------------- the season slope's band (tests/order_slopes.py)
+def test_the_bands_are_the_rules_and_catch_half_a_season():
+    found = osl.load()
+    judged = {w: b for w, b in osl.bands(found).items() if b}
+    assert found["worlds"] >= 100 and {"all", "sauces", "gifting", "condiments"} <= set(judged)
+    for what, (low, high) in judged.items():
+        full, half = (found["series"][what][k][0] for k in ("full", "half"))
+        assert half < low < full < high and low - half == pytest.approx(full - low) == pytest.approx(high - full)
+
+
+def test_a_series_whose_readings_sit_together_is_not_judged():
+    made = lambda half: {"series": {"x": {"full": [0.90, 0.05], "half": [half, 0.05]}}}  # noqa: E731
+    assert osl.bands(made(0.60))["x"] == pytest.approx((0.75, 1.05))
+    assert osl.bands(made(0.87))["x"] is None
+
+
+def test_the_gates_take_the_bands_and_fail_a_run_at_half_season():
+    found = osl.load()
+    gates = {g.name: g for g in seed_runs._platform_gates()}
+    for what, band in osl.bands(found).items():
+        name = f"order_season_slope[{what}]"
+        assert (name in gates) == (band is not None)
+        if band:
+            read = lambda k: [{"seed": i, "passed": True, "statistic": found["series"][what][k][0]} for i in range(30)]  # noqa: E731
+            assert seed_runs.judge(gates[name], read("full"))["passed"]
+            assert not seed_runs.judge(gates[name], read("half"))["passed"]
+
+
+def test_the_spike_and_the_slowest_quarter_are_judged_across_the_seeds():
+    gates = {g.name: g for g in seed_runs._platform_gates()}
+    spikes = [g for n, g in gates.items() if n.startswith("bucket3_spike[")]
+    assert len(spikes) == 4 and all(g.apart and g.centre == 1.4 for g in spikes)
+    at = lambda vs: [{"seed": i, "passed": True, "statistic": v} for i, v in enumerate(vs)]  # noqa: E731
+    half = [1.2 + 0.02 * (i % 5 - 2) for i in range(30)]
+    assert not seed_runs.judge(spikes[0], at(half), k=seed_runs.family_size(list(gates.values()), spikes[0]))["passed"]
+    slow = gates[seed_runs.SLOWEST]
+    assert seed_runs.judge(slow, at([0.06] * 5 + [0.04] * 25))["passed"]         # worlds over it are counted, not failed
+    assert not seed_runs.judge(slow, at([0.05] * 30))["passed"]                  # the target is under 5%, not at it
 
 
 # ---------------------------------------------------------------- the builder on made-up sales

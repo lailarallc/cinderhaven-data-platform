@@ -71,6 +71,39 @@ Each entry:
 - **Read and registered** (run 50585773190, at c14573e). Week 0.29962 (se 0.00008): `WEEK_BIAS` **-0.0004**, inside the range. Door 0.55141 (se 0.00090): `DOOR_BIAS`
   **0.0014**. Corrected, the planted week draws read 0.2979 and 0.3020; all four planted door draws fail; the ACV spread reads 0.3499 against 0.35.
 
+### 2026-12-20 — Three checks the orders branch failed at 30 seeds are corrected, before the rerun (ruled by the reviewer, for owner review)
+- **What failed** (close run 50642706160, judged on 27 worlds; seeds 1, 6 and 17 did not build). The January-February deduction spike (13 distributor
+  and 1 retailer worlds), order months against sales, the slowest quarter's share (A2.11, 5 worlds), and two cross-seed gates: **A7.32's no-sales
+  share, year 3** (0.1002 against 0.10048 to 0.11211) and **A7.03's velocity, year 2** (3.6925 against 3.69061 to 3.69230).
+- **The last two are not touched.** If either fails again at 30 seeds its expected value is worked out from the code first, and nothing merges.
+- **Seeds 1, 6 and 17: the cause was real and is fixed at its source.** A promotion could be booked at a chain that never carried the size, so its cost
+  fell on the little the size sold elsewhere and broke the margin guard. Promotions now run only where the size is carried, and data-defect
+  chargebacks follow order lines. **Promotions fall from 85 to 67 at seed 0:** 36 draws fall on a size no chain carried that day (11 of the 39 are at
+  no chain), and the later draws move. Diagnostic run 50653829351 built all three seeds.
+- **The spike.** The old test held one channel's single year to 10%; a distributor year has 456 to 638 rows, so chance alone moved it that far in about
+  4 honest worlds in 10. Now: both channels and years together at the same 10%; each channel's two years together at 4 sampling SDs; and four
+  cross-seed 17(a) means, channel by year, centred on A7.19's 1.4, judged apart so they widen no other gate.
+- **Order months.** PO dates are the same at every seed and the ruler puts sales back by one average lag an account, so it misplaces September and
+  October the same way every time. No generator defect. Now: all units by single month and categories over two months running, both at the same 15%.
+- **The season slope, a new cross-seed gate.** Orders by calendar month on the sales behind them, by least squares, each month over the years it appears.
+  What an honest world reads was worked out offline (`tests/order_slopes.py`: 120 made-up worlds at full season and 120 at half, no built world
+  read). The lower edge is halfway between the two, the upper as far above. A series is judged only where the two sit 6 standard errors apart.
+
+| Slope, 30-seed mean | Full season | Half | Band |
+|---|---|---|---|
+| All units | 0.900 | 0.763 | 0.832 to 0.968 |
+| Condiments | 0.843 | 0.679 | 0.761 to 0.925 |
+| Gifting | 0.973 | 0.667 | 0.820 to 1.126 |
+| Sauces | 0.856 | 0.589 | 0.723 to 0.990 |
+| Flat | 0.939 | 0.887 | not judged |
+
+  The bands are not recomputed after the run. Every full reading is within 0.06 of the reviewer's own.
+- **A2.11.** Each seed's share is recorded and the 30-seed mean is judged under the row's 5%. Seed 0, the world that gets published, must still pass
+  on its own. The count of worlds at or over 5% is printed and goes to U10's close table. This extends 17(a), written for figures with a registered
+  centre, to a one-sided target on an unsigned row. A mean at or over 5% is the finding: no exemption, no red-list entry.
+- **No new calibration:** only promotions, chargebacks and remittances moved since the week and door biases were measured; store sales did not.
+- Planted failures: `tests/test_bucket3.py`, `tests/test_order_plan.py`. Ruling: owner queue, 20261220-1230-U10-orders-checks-at-30-seeds.
+
 ### 2026-12-20 — Which distributor carries which size comes from its orders (ruled by the reviewer, for owner review)
 - **Rule.** `raw.sku_distributors` lists each size a distributor has ordered, and no other. It was a random draw of one to three distributors a
   size, and at seed 0 it missed 48 pairs the orders hold. `seed_distributor.py` writes it now, after the orders.
