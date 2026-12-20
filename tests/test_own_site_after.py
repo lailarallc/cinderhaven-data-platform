@@ -10,7 +10,7 @@ import pytest
 
 import own_site_after as after
 import realism_bundle
-from seed_config import ALL_SKUS, SKU_PACKAGING, WINDOW_END
+from seed_config import ALL_SKUS, LAUNCH_SKUS, SKU_PACKAGING, WINDOW_END
 
 LAST = date(2023, 12, 31)
 N = 24_000
@@ -18,7 +18,7 @@ N = 24_000
 
 @pytest.fixture(scope="module")
 def reg():
-    return after.registry(realism_bundle.load(), ALL_SKUS, SKU_PACKAGING)
+    return after.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS, SKU_PACKAGING)
 
 
 def _split(rng, items, shares):

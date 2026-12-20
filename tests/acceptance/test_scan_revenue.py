@@ -95,6 +95,19 @@ def test_a_planted_miscount_fails(planted):
     assert sr.count_problems({**HONEST, **planted}, {("a", "void")}, LAST, DARK) != []
 
 
+def test_a_closed_shelf_ends_its_weeks_and_a_scan_after_it_fails():
+    """A size its store took off after week 4: its weeks end there, whole; a row past it, or short of it, fails."""
+    gone, off = ("a", "gone"), {("a", "gone"): 4}
+    honest = {**HONEST, gone: (0, 5, 0, 4)}
+    assert sr.count_problems(honest, {("a", "void")}, LAST, DARK, off) == []
+    assert sr.count_problems(honest, {("a", "void")}, LAST, DARK) != []
+    assert sr.count_problems({**HONEST, gone: (0, 6, 0, 5)}, {("a", "void")}, LAST, DARK, off) != []
+    assert sr.count_problems({**HONEST, gone: (0, 4, 0, 3)}, {("a", "void")}, LAST, DARK, off) != []
+    weight = {"s1": 1, "s2": 1, "dark": 1, "void": 1, "gone": 1}
+    assert sr.week_classes(honest, {("a", "void")}, weight, [0] * 10, off)[0] == {
+        "authorized": 42, "scanned": 30, "never_stocked": 10, "went_dark": 2}
+
+
 def test_a_shelf_a_step_off_or_a_size_priced_as_the_12_oz_fails_the_price_check(ident):
     shelf = seed_config.shelf_price
     right = shelf("Kroger", SIZE, 0)

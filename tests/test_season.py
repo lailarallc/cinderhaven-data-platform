@@ -94,10 +94,10 @@ def test_order_days_follow_the_rows_months():
 
 
 def test_an_orders_products_follow_their_lifts():
-    rng, cat, n = random.Random(1), {p["sku"]: s.category(p) for p in ALL_SKUS}, Counter()
+    rng, cat, n = random.Random(1), {p["sku"]: s.category(p) for p in s.kept(ALL_SKUS)}, Counter()
     for m in s.MONTHS:
         for _ in range(4000):
             got = gen.pick(rng, 4, date(2024, m, 15))
             assert len({p["sku"] for p in got}) == 4
-            n.update((cat[p["sku"]], m) for p in got)
+            n.update((cat[p["sku"]], m) for p in got if p["sku"] in cat)
     assert s.line_mix_problems(REG, n) == []

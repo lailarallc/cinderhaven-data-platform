@@ -110,6 +110,13 @@ def order_month_problems(reg, products, orders) -> list[str]:
     return bad
 
 
+def kept(products) -> list:
+    """The sizes of `products` the trial never takes out: a size that joins or leaves mid-year moves its category's share of
+    a month with no season in it."""
+    import seed_config
+    return [p for p in products if p["sku"] not in seed_config.DISCONTINUED]
+
+
 def line_mix_problems(reg, lines) -> list[str]:
     """`lines` is {(category, month): order lines}: a category's odds in its lifted months over the rest, against flat's."""
     bad = []

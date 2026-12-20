@@ -262,9 +262,15 @@ def window_months():
     return months
 
 
-def months_of(sku):
-    """The window's months a SKU exists in."""
-    return [m for m in window_months() if m >= month_start(FROM.get(sku, WINDOW_START))]
+def opens_on(sku, sold):
+    """The day a SKU's stock is first needed: its catalogue date, or its first order when a chain orders ahead of the set."""
+    return max(WINDOW_START, min([FROM.get(sku, WINDOW_START), *sold]))
+
+
+def months_of(sku, sold=()):
+    """The window's months a SKU is made or sold in, from its first day to its last month on sale; `sold`: its order dates."""
+    last = max([DISCONTINUED.get(sku, WINDOW_END + timedelta(days=1)) - timedelta(days=1), *sold])
+    return [m for m in window_months() if month_start(opens_on(sku, sold)) <= m <= last]
 
 
 def cost_path(bundle):
@@ -308,9 +314,10 @@ def cogs_by_month(issues, lots, runs, prices):
     from (owner, 2026-12-02). A month with no sale carries the last cost."""
     goods = {r[0]: Decimal(str(goods_billed(prices, r))) / r[5] for r in runs}
     cost = {lc: goods[rid] for lc, _, rid, *_ in lots}
-    dollars, units = defaultdict(Decimal), defaultdict(int)
+    dollars, units, sold = defaultdict(Decimal), defaultdict(int), defaultdict(set)
     for lc, sku, sale, n in issues:
         k = (sku, month_start(sale["sold_on"]))
+        sold[sku].add(k[1])
         dollars[k] += cost[lc] * n
         units[k] += n
     first = {}
@@ -319,7 +326,7 @@ def cogs_by_month(issues, lots, runs, prices):
     out = {}
     for sku in first:
         last = first[sku]
-        for mo in months_of(sku):
+        for mo in months_of(sku, sold[sku]):
             if units[sku, mo]:
                 last = dollars[sku, mo] / units[sku, mo]
             out[sku, mo] = last.quantize(Decimal("0.0001"), ROUND_HALF_UP)
@@ -386,7 +393,7 @@ def build_product_costs(products, shipped, units_by_month, path, layers, cogs):
     for sku, p in sorted(products.items()):
         std = float(p["cogs_per_unit"])
         f = raw_freight[sku]
-        for mo in months_of(sku):
+        for mo in sorted(m for s, m in cogs if s == sku):
             actual = float(cogs[sku, mo])
             # Split manufactured into its three parts. Packaging is the
             # cost-proportional component (which is what the legacy landed
@@ -462,7 +469,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
             by_week[max(0, (x["sold_on"] - weeks[0]).days + 6) // 7].append(x)
         need = [sum(int(x["units"]) for x in v) for v in by_week]
         shelf_days = SHELF_LIFE_MONTHS[p["product_line"]] * 30
-        opens = FROM.get(sku, WINDOW_START)
+        opens = opens_on(sku, (x["sold_on"] for x in sold))
         start = next(i for i, w in enumerate(weeks) if w >= opens)
         ends = DISCONTINUED.get(sku)
         stop = next((i for i, w in enumerate(weeks) if ends and w >= ends), len(weeks))   # no run once the size has gone
@@ -490,7 +497,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
             lots.append((lc, sku, rid, day, day + timedelta(days=shelf_days), units))
             shelf.append([lc, units])
 
-        # Launch build: the stocking run before the window opens, or before a club pack's first day.
+        # Launch build: the stocking run before the window opens, or before a later size's first order.
         make(opens - timedelta(days=LEAD_TIME_DAYS), opens,
              max(1, sum(need[start:start + LAUNCH_BUILD_WEEKS])), "launch_build", True)
 
