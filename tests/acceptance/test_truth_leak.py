@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -81,8 +82,31 @@ PLANTED_STATS = {0: 4.1592653, 1: 4.1602653, 2: 4.1612653}
 
 
 def carried(text: str, values) -> list[str]:
-    """Each value (at full precision or to 4 places) that `text` holds."""
-    return [f"{v!r}" for v in values if repr(v) in text or f"{v:.4f}" in text]
+    """Each value `text` holds: a whole number token there that is the value as Python prints it, or the value
+    rounded to its own printed places, 4 or more."""
+    tokens = set(re.findall(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", text))
+    shown = [(float(t), len(t.split(".")[1])) for t in tokens if re.fullmatch(r"-?\d+\.\d{4,}", t)]
+    return [repr(v) for v in values if repr(v) in tokens
+            or any(abs(n - v) <= 0.5 * 10 ** -k + 1e-13 for n, k in shown)]
+
+
+@pytest.mark.parametrize("places", range(4, 18))
+def test_a_value_is_found_at_every_rounding_from_4_places_up(places):
+    v = 0.48213796150342871
+    assert carried(f'{{"k": [1.5, {v:.{places}f}]}}', [v]) == [repr(v)]
+    assert carried(f"mean {-v:.{places}f};", [-v]) == [repr(-v)]
+
+
+@pytest.mark.parametrize("v", [0.25, 3.0, 4.8213796e-05, -1.5e-07])
+def test_a_short_or_exponent_value_is_found_as_printed(v):
+    assert carried(json.dumps({"k": [1.5, v]}), [v]) == [repr(v)]
+
+
+def test_a_number_that_only_starts_like_the_value_is_not_it():
+    """385 decimals in a seed's file and 4 values: a shared first four digits turned this red by chance, twice."""
+    v = 0.48213796150342871
+    for other in ("0.4821996150342871", "0.48214", "10.48213796", "3.0482138", "0.482", "2.1482"):
+        assert carried(f'{{"k": {other}}}', [v]) == ([repr(v)] if other == "0.48214" else [])
 
 
 def _truth_run(tmp_path, capsys, band):

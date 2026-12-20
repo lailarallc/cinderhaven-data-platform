@@ -19,6 +19,36 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20: the local truth-leak check compares numbers, not strings of digits
+
+- **What happened:** on the chain-lists build the check that no public seed-run file carries a truth-side value went red. Read without printing any
+  value: no match at full precision, none at 8 significant digits, and one at 4 places, where a published 22-character number (a small shop's scan figure) happens to begin with the same four decimals. It is not a leak. The file holds
+  385 decimals, so the old test fires by chance every so often.
+- **Now:** a number in the file counts if it is the value as Python prints it, or the value rounded to that number's own printed places, 4 or more. Tests plant the value
+  at every rounding from 4 to 17 places, and short and exponent forms: all are caught. Numbers that only share its first digits are not.
+- **Not changed:** what is published, the store, the role, or GitHub's own 8-digit check (`tests/ci_seeds.py`).
+- For owner review: it narrows a guard, so it is written here and not only in the commit.
+
+## 2026-12-20 — Chain lists and archetypes agree with the pinned trial where it places or ends a size (ruled by the reviewer, for owner review)
+- **Found.** The chains' lists are A7.35's own draw and never read the trial. Two sizes the trial discontinues because no launch account
+  carries them were on those shelves: one at Walmart and Kroger, one at Whole Foods.
+- **The lists stay A7.35's draw** (signed 2026-12-17). Making them the trial's was refused: it would set that row aside, and the trial's empty slots would
+  lower store sales. Two limits only, by rule and not by naming a size:
+  - no size A11.26 prunes is at Walmart, Kroger or Whole Foods;
+  - a 2022 launch still on sale is at the launch accounts the trial has it at, from the first year, and at no other chain.
+- **Archetypes.** A pruned size that is not a decliner is a "question" (narrow and slow). A 2022 launch is a star or a moderate. A2.09's counts
+  and A7.35's weights do not change.
+- **Re-read, not retyped:** the at-risk, borderline and void lists draw from the new lists.
+- **What moves:** units by size, cost of goods by size, runs and lots. No account's dollars, no signed value. At seed 0, 30 tables moved and
+  every acceptance check passed but the costing baseline, which is re-recorded.
+- **Store sales change, so both calibrations run again before this branch's close run:** `-f tier=bias`, unchanged, under ruling 20261220-0450's stops. Expected week
+  figure between -0.0008 and -0.0002. Outside it, or with a planted draw not caught or the ACV spread off by more than 2 standard errors, nothing is registered.
+  Written before the run.
+- **Read and registered** (run 50643712925). Week 0.29946 (se 0.00011): `WEEK_BIAS` **-0.0005**, inside the range. Door 0.55143 (se 0.00090): `DOOR_BIAS` **0.0014**.
+  Corrected, the planted week draws read 0.2979 and 0.3026; all four planted door draws fail; the ACV spread reads 0.3499 against 0.35.
+- **Not here:** launches, exits and freed slots are later slices. How fast launched and pruned sizes sell is a question of its own.
+- Ruling: owner queue, 20261220-0110-U10-launches-and-exits.
+
 ### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
 - **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its
   `pg_restore`, through the one `backup()` they share.

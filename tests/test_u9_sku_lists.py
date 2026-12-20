@@ -80,3 +80,44 @@ def test_a_booked_run_makes_every_live_size_of_its_recipe():
 
 def test_every_sellable_size_has_a_cover_for_its_stock():
     assert sorted(c.COPACK_COVER_WEEKS) == sorted(SELLABLE)
+
+
+# ---------------------------------------------------------------- the lists held to the pinned trial (DECISIONS 2026-12-20)
+LAUNCH_ACCOUNTS = ("Walmart", "Kroger", "WF")     # A10.18
+
+
+def _trial():
+    import realism_bundle
+    t = realism_bundle.load().trial()
+    name = {i: c.ALL_SKUS[k]["sku"] for i, _r, _m, k in t["window_start"]["skus"]}
+    pruned = {name[x["id"]] for x in t["exits"] if x["source"] == "A11.26 pruning"}
+    launched = {name[i]: {a for a in t["window_start"]["carried"] if i in t["window_start"]["carried"][a]}
+                for i in name if i >= 1000}
+    return pruned, {name[i] for i, _k in t["decliners"]}, launched
+
+
+def test_no_launch_account_carries_a_size_the_trial_prunes():
+    """A11.26 discontinues a size only when no launch account carries it."""
+    pruned, _, _ = _trial()
+    assert len(pruned) == 6
+    assert {a: sorted(pruned & set(c.BANNER_ASSORTMENT[a])) for a in LAUNCH_ACCOUNTS} == {a: [] for a in LAUNCH_ACCOUNTS}
+
+
+def test_a_2022_launch_is_on_the_shelves_the_trial_has_it_on_and_no_other():
+    _, _, launched = _trial()
+    assert len(launched) == 3
+    y1 = {b: set(order[:c.ASSORTMENT_COUNTS[b][0] or max(c.ASSORTMENT_COUNTS[b])]) for b, order in c.BANNER_ASSORTMENT.items()}
+    assert {s: {b for b, order in c.BANNER_ASSORTMENT.items() if s in order} for s in launched} == launched
+    assert all(s in y1[a] for s, at in launched.items() for a in at)
+
+
+def test_no_archetype_contradicts_the_trial():
+    """A size pruned for selling too little is never a star, a moderate or a hidden gem; a launch that lasted is never a slow one."""
+    pruned, decliners, launched = _trial()
+    assert {c.SKU_ARCHETYPES[s] for s in pruned - decliners} == {"question"}
+    assert {c.SKU_ARCHETYPES[s] for s in launched} <= {"star", "moderate"}
+
+
+def test_each_chain_still_carries_its_registered_count_once_each():
+    for b, order in c.BANNER_ASSORTMENT.items():
+        assert len(order) == len(set(order)) == max(c.ASSORTMENT_COUNTS[b]), b
