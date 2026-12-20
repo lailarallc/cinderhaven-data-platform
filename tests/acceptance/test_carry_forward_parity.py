@@ -20,8 +20,10 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generation"))
 sys.path.insert(0, str(ROOT / "tests"))
+import own_site_after  # noqa: E402
 import r7_ledger_check  # noqa: E402
-from seed_config import MISSING_RATES, WINDOW_END, _gtin14_check_digit  # noqa: E402
+import realism_bundle  # noqa: E402
+from seed_config import ALL_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
 from seed_void_patterns import WENT_DARK_MIN_WEEKS  # noqa: E402
 
 
@@ -126,6 +128,14 @@ def product_defects(conn) -> list[str]:
                            defect_floor())
 
 
+def dtc_returns(conn) -> list[str]:
+    def query(sql):
+        with conn.cursor() as cur:
+            cur.execute(sql)
+            return cur.fetchall()
+    return own_site_after.register_row(own_site_after.read(query), own_site_after.registry(realism_bundle.load(), ALL_SKUS, SKU_PACKAGING))
+
+
 #: (register row, writer unit(s), the row's parity assertion, its check or None while its writer owes it)
 REGISTER = [
     ("Trade promotions", "U11", "every promo type A7.18 registers for each account, at that account; count per "
@@ -141,7 +151,7 @@ REGISTER = [
     ("Out of stocks -- manufacturer", "U9, U10", "stockout weeks reconcile to production timing", None),
     ("Out of stocks -- shelf / voids", "U9", "all three void patterns present; cluster dominant",
      shelf_voids),
-    ("Returns -- DTC", "U10", "glass returns above non-glass; every refund reason present", None),
+    ("Returns -- DTC", "U10", "glass returns above non-glass; every refund reason present", dtc_returns),
     ("Causal fulfillment", "U10, U11", "fill and OTIF in band; R6's five-term decomposition sums exactly", None),
     ("Evidence-tiered disputes", "U11", "outcome distribution by evidence tier in band (A6.20)", None),
     ("Operational chargebacks", "U11", "chargeback dollars reconcile to their triggering events", None),

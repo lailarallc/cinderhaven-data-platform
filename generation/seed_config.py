@@ -956,7 +956,6 @@ def get_sku_seasonal(sku: str, month: int) -> float:
 #: shop names an own-site address may carry (tests/name_scan.py).
 DTC_SHOPS = ("lantern-lane-gifts", "copper-finch-pantry", "birchwater-general", "two-bells-mercantile", "old-ferry-larder",
              "marigold-porch", "stonebridge-baskets", "juniper-row-provisions")
-DTC_ORDER_SEED = 930   # U9 R1 step 3d: Shopify orders' own stream (was 300, DEFECT_SEED's)
 
 # SKU packaging type — drives return/damage rates in seed_dtc.py
 SKU_PACKAGING = {
@@ -1127,7 +1126,6 @@ COVERAGE_KEYS = {
     "seed_config.REMITTANCE_SEED": {"exempt": "a random seed"},
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
-    "seed_config.DTC_ORDER_SEED": {"exempt": "a random seed"},
     "seed_config.SCAN_SEED": {"exempt": "a random seed"},
     "seed_config.SHARED_STREAMS": {"exempt": "random seeds, one per seed_shared mechanism"},
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
@@ -1164,6 +1162,7 @@ COVERAGE_KEYS = {
     "seed_own_site.HALO": {"key": "A8.20"},
     "seed_own_site.LIFT": {"key": "A8.17"},
     "seed_own_site.STATE_SEED": {"exempt": "a random seed"},
+    "seed_dtc.PAYOUT_SEED": {"exempt": "a random seed"},
     "seed_own_site_after.CARD_SEED": {"exempt": "a random seed"},
     "seed_own_site_after.SURCHARGE_SEED": {"exempt": "a random seed"},
     "seed_own_site_after.DISPUTE_SEED": {"exempt": "a random seed"},
@@ -1178,14 +1177,12 @@ COVERAGE_KEYS = {
     "seed_own_site_after.REFUND_WAIT": {"owed": "U10", "why": "unregistered: days from order to refund, as the old generator drew them"},
     "seed_own_site_after.WHOLE_ORDER": {"owed": "U10", "why": "unregistered: refunds that return the whole order, as the old generator drew them"},
     "seed_own_site_after.PART_OF_ORDER": {"owed": "U10", "why": "unregistered: the part returned otherwise, as the old generator drew it"},
-    "seed_dtc.FULFILLMENT": {"owed": "U10", "why": "unregistered: an order's fulfilment status, moved out of the code unchanged"},
     "seed_own_site.BASKET_SPREAD": {"owed": "U10", "why": "unregistered: how far one basket's size sits from the next"},
     "seed_own_site.BOXES": {"owed": "U10", "why": "unregistered: a subscriber's box size; the year's units close it"},
     "seed_own_site.CHUNKS": {"owed": "U10", "why": "unregistered: how many of one size go into a basket together"},
     "seed_own_site.HELD": {"owed": "U10", "why": "unregistered: units of its own size in a subscriber's box"},
     "seed_own_site.INTERVAL_DAYS": {"owed": "U10", "why": "unregistered: a subscription's interval, a month"},
     "seed_own_site.OLDEST_CYCLE": {"owed": "U10", "why": "unregistered: the longest a box has run when the window opens"},
-    "seed_own_site.TAX": {"owed": "U10", "why": "unregistered: sales tax on an order, as the old generator drew it; A8.19 governs nexus"},
     "seed_own_site.FIRST_NUMBER": {"exempt": "an order number"},
     "seed_own_site.LAST_DAY": {"exempt": "a calendar day every month has"},
     "seed_own_site.OPEN_FROM": {"exempt": "an hour of the day"},

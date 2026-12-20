@@ -97,7 +97,6 @@ CEILING = {
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Peaks and valleys]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Promo response]": "U11",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Remittance residual]": "U11",
-    "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Returns -- DTC]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Seasonality]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Trade promotions]": "U11",
     "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": "U11",

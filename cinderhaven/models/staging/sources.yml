@@ -139,7 +139,7 @@ sources:
       - name: shopify_orders
         description: >
           Own-site order headers. subtotal is sales: lines at list less discount_amount (a code, or Subscribe & Save's 15%).
-          total adds shipping and sales tax, which are not sales. subscription_id marks a Subscribe & Save order. The welcome
+          total adds shipping, which is not sales; no sales tax is collected. subscription_id marks a Subscribe & Save order. The welcome
           code's use is not A8.16's: never cite it.
 
       - name: shopify_order_lines

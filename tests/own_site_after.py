@@ -26,11 +26,11 @@ CHARGEBACK_REASONS = ("fraudulent", "product_not_received", "not_as_described", 
 REFUND_REASONS = ("breakage_in_transit", "late_or_never_arrived", "wrong_item", "taste_or_quality")
 REFUND_DAYS = 30  # contract: not a registry value -- the longest a refund takes, so later orders' refunds may be unseen
 ORDERS_SQL = """SELECT o.order_id, o.created_at::date, o.email, o.ship_to_state, o.subscription_id IS NOT NULL, o.subtotal,
-    o.total, o.financial_status, o.fulfillment_cost, t.order_amount, t.processing_fee, t.platform_fee, t.net_amount, t.gateway,
+    o.total_tax, o.total, o.financial_status, o.fulfillment_status, o.fulfillment_cost, t.order_amount, t.processing_fee, t.platform_fee, t.net_amount, t.gateway,
     t.card_brand FROM raw.shopify_orders o JOIN raw.shopify_transactions t USING (order_id)"""
-FIELDS = ("day", "email", "state", "subscription", "subtotal", "total", "status", "shipped", "charged", "fee", "platform", "kept",
-          "gateway", "card")
-MONEY = ("subtotal", "total", "shipped", "charged", "fee", "platform", "kept")
+FIELDS = ("day", "email", "state", "subscription", "subtotal", "tax", "total", "status", "sent", "shipped", "charged", "fee",
+          "platform", "kept", "gateway", "card")
+MONEY = ("subtotal", "tax", "total", "shipped", "charged", "fee", "platform", "kept")
 LINES_SQL = "SELECT order_id, sku, quantity, line_total FROM raw.shopify_order_lines"
 REFUNDS_SQL = "SELECT order_id, refund_date::date, refund_amount, reason FROM raw.shopify_refunds"
 CHARGEBACKS_SQL = "SELECT order_id, chargeback_date, chargeback_amount, reason, outcome FROM raw.shopify_chargebacks"
@@ -279,6 +279,24 @@ def bill_problems(world, reg) -> list[str]:
             if abs(got - want) > room:
                 bad.append(f"{y} {name}: ${got:,.0f}, want ${want:,.0f} within ${room:,.0f}")
     return bad
+
+
+def tax_problems(world) -> list[str]:
+    """A8.19: the brand is registered in no state until a Florida notice, and Florida exempts this food, so it collects none."""
+    return [f"{i}: {o['tax']} cents of sales tax" for i, o in world["orders"].items() if o["tax"]]
+
+
+def sent_problems(world) -> list[str]:
+    """Group 8 counts settled orders and every one pays its parcel and 3PL, so every one shipped."""
+    return [f"{i}: {o['sent']}" for i, o in world["orders"].items() if o["sent"] != "fulfilled"]
+
+
+def register_row(world, reg) -> list[str]:
+    """The carry-forward register's "Returns -- DTC": glass returns above non-glass; every refund reason present."""
+    orders, back = world["orders"], {r[0] for r in world["refunds"]}
+    n, got = Counter(mostly_glass(o, reg) for o in orders.values()), Counter(mostly_glass(orders[i], reg) for i in back)
+    bad = [] if n[True] and n[False] and got[True] / n[True] > got[False] / n[False] else ["glass orders are refunded no more than the rest"]
+    return bad + [f"no refund for {r}" for r in REFUND_REASONS if r not in {x[3] for x in world["refunds"]}]
 
 
 def fee_problems(world, reg) -> list[str]:

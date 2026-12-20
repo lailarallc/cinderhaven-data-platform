@@ -52,7 +52,6 @@ CHUNKS = ((1, 2, 3), (50, 35, 15))       # mirror-exempt: one, two or three of a
 BOXES = ((3, 4, 5, 6), (25, 45, 25, 5))  # mirror-exempt: three to six units in a box
 HELD = 2                                 # units of its own size in a subscriber's box; the rest of the box varies
 BASKET_SPREAD = 0.45
-TAX = (0.04, 0.10)                       # sales tax over the states
 SUBSCRIPTION_COLUMNS = ["subscription_id", "email", "sku", "interval_days", "started_date", "status"]
 
 
@@ -375,9 +374,8 @@ def plan(b, doors) -> dict:
     orders = []
     for num, o in enumerate(made, FIRST_NUMBER):
         ship = 0 if o["sub"] or o["net"] >= FREE_SHIPPING else charge
-        tax = round(o["net"] * rng.uniform(*TAX))
         orders.append(dict(order_id=f"SO-{num:07d}", number=num, at=o["at"], email=address(o["customer"], o["shop"]), state=o["state"],
-                           subtotal=o["net"], shipping=ship, tax=tax, total=o["net"] + ship + tax, code=o["code"],
+                           subtotal=o["net"], shipping=ship, total=o["net"] + ship, code=o["code"],
                            discount=listed(o["basket"], price) - o["net"], first=o["first"],
                            subscription=o["sub"]["id"] if o["sub"] else None,
                            lines=[(s, q, price[s]) for s, q in sorted(o["basket"].items()) if q]))
