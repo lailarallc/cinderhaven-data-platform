@@ -211,6 +211,10 @@ Each entry:
 - **Disputes** are group 8's by month and network, on the month before's orders. January 2023 has none, since its 114 belong to orders from
   before the window; about 162 on December 2025's orders are not written. Every case is won or lost. A8.04's 12% is of contested cases; it is
   read here as if every case were contested.
+- *Corrected 2026-12-20 (ruling 20261220-1500, for owner review).* The row's 45% breakage holds only where 55.7% of orders are glass, which was about
+  true of the 39 sizes. Once the trial's launches sell, 57%, 65% and 65% are, and breakage is about 48% of refunds. The 4.5%, 3.0% and 0.8% hold, the
+  glass line stays at half of value, and the check works the reason mix out from those and the orders placed. No refund changed. A8.14's wording goes to
+  U10's close table as provisional; until then no page cites 45% as this world's share.
 - **Refunds** are A8.14's rates, read with a glass order as one mostly glass by value. That is **a fit, not a finding**: it was chosen because the
   row's own arithmetic closes on it. Refunds due after the window are not written. `financial_status` now follows the refunds.
 - **`fulfillment_cost`** is A8.12's parcel and surcharge plus A8.13's 3PL: $1.22M / $1.44M / $1.55M at seed 0, where percentages in no row gave

@@ -204,11 +204,66 @@ def test_a_new_retailer_is_one_whose_first_doors_open_inside_the_window():
     assert after.new_retailers(doors, start, 8) == [("NEW", start + 52 * week, {"TX", "FL"})]
 
 
-def test_the_two_breakage_rates_give_the_reason_mixs_share_at_mostly_glass(reg):
-    """The reading of "glass order", from the rows alone: the share of glass orders A8.14 needs is about 56%."""
+def test_the_rows_own_45_holds_where_55_7_percent_of_orders_are_glass(reg):
+    """Where A8.14's printed 45 holds, from the row alone. It is no evidence for the reading of "glass order"."""
     g, dry = reg["glass"]
     need = (reg["refund_mix"][0] * reg["refunded"] - dry) / (g - dry)
     assert Fraction(55, 100) < need < Fraction(57, 100)
+    assert [round(100 * p, 1) for p in after.reason_mix(reg, 557, 443)] == [45.0, 25.0, 15.0, 15.0]
+
+
+GLASS_NOW = 0.63   # contract: not a registry value -- about the share of glass orders once the launches sell
+MANY = 200_000     # contract: not a registry value -- enough refunds to tell 45 from 48; 24,000 orders are not
+
+
+def refunded_world(reg, mix=None, rates=None, n=MANY, glass=GLASS_NOW):
+    """`n` orders, that share of them glass, 4.5% refunded: breakage at `rates` (the row's), or at mix[0] of refunds with the
+    two rates scaled alike; the others at mix[1:]."""
+    jar, dry = sorted(reg["glass_skus"])[0], sorted(set(reg["jar"]) - reg["glass_skus"])[0]
+    counts = {True: round(n * glass)}
+    counts[False] = n - counts[True]
+    total = round(n * reg["refunded"])
+    rates = [float(r) for r in rates or reg["glass"]]
+    broke = {g: r * counts[g] for g, r in zip((True, False), rates)}
+    if mix:
+        broke = {g: v * mix[0] * total / sum(broke.values()) for g, v in broke.items()}
+    others = mix[1:] if mix else [float(p) for p in reg["refund_mix"][1:]]
+    left = total - sum(map(round, broke.values()))
+    why = [r for r, p in zip(after.REFUND_REASONS[1:], others) for _ in range(round(left * p / sum(others)))]
+    why += [after.REFUND_REASONS[1]] * (left - len(why))
+    day, orders, refunds = date(2023, 6, 1), {}, []
+    for g in (True, False):
+        for k in range(counts[g]):
+            i = f"{g}-{k}"
+            reason = after.REFUND_REASONS[0] if k < round(broke[g]) else why.pop() if why and k % 3 == 0 else None
+            orders[i] = dict(day=day, total=3500, status="refunded" if reason else "paid", lines=[(jar if g else dry, 3, 3000)])
+            if reason:
+                refunds.append((i, day, 3500, reason))
+    assert not why
+    return {"orders": orders, "refunds": refunds, "chargebacks": []}
+
+
+@pytest.mark.parametrize("glass", [0.56, GLASS_NOW])
+def test_refunds_at_the_rows_rates_pass_at_either_share_of_glass(reg, glass):
+    w = refunded_world(reg, glass=glass)
+    assert after.refund_problems(w, reg, LAST) == []
+    assert after.glass_by_year(w, reg)[2023][1] == pytest.approx(0.45 if glass < 0.6 else 0.486, abs=0.003)
+
+
+def test_breakage_held_at_45_percent_fails_on_the_reason_when_more_glass_sells(reg):
+    bad = after.refund_problems(refunded_world(reg, mix=[0.45, 0.25, 0.15, 0.15]), reg, LAST)
+    assert any(b.startswith("breakage_in_transit: ") for b in bad) and not any(b.startswith("orders refunded") for b in bad)
+
+
+def test_the_two_rates_swapped_fail_at_todays_glass(reg):
+    bad = after.refund_problems(refunded_world(reg, rates=reg["glass"][::-1]), reg, LAST)
+    assert any("breakage refunds on glass orders" in b for b in bad)
+
+
+def test_the_other_three_reasons_off_their_split_fail_with_breakage_right(reg):
+    broke = after.reason_mix(reg, round(100 * GLASS_NOW), 100 - round(100 * GLASS_NOW))[0]
+    bad = after.refund_problems(refunded_world(reg, mix=[broke, 0.20, 0.20, 0.15]), reg, LAST)
+    assert bad and not any("breakage" in b for b in bad)
 
 
 def test_any_glass_at_all_would_fail_the_refund_check(clean, reg, monkeypatch):

@@ -22,7 +22,7 @@ WON = 12                                                 # A8.04, percent of con
 REFUNDED = 4.5                                           # A8.14, percent of orders
 BREAKAGE = {True: 3.0, False: 0.8}                       # A8.14, percent of mostly-glass orders, and of the rest
 BREAKAGE_REASON = "breakage_in_transit"
-REFUND_REASONS = {"late_or_never_arrived": 25, "wrong_item": 15, "taste_or_quality": 15}       # A8.14: breakage has the other 45
+REFUND_REASONS = {"late_or_never_arrived": 25, "wrong_item": 15, "taste_or_quality": 15}       # A8.14's split of what breakage leaves
 REFUND_WAIT = (3, 30)                                    # days from order to refund
 WHOLE_ORDER = 0.7                                        # refunds that return the whole order
 PART_OF_ORDER = (0.20, 0.80)                             # the rest return this much of it
@@ -33,7 +33,7 @@ def share_of(n: int, percent: float) -> int:
 
 
 def mostly_glass(order) -> bool:
-    """A glass order is mostly glass by value: the reading at which A8.14's two rates give its own breakage share. A fit."""
+    """A glass order is mostly glass by value (ruling 20261219-2350); breakage's share of refunds follows from what is sold."""
     value = [(q * p, SKU_PACKAGING[s] == "glass") for s, q, p in order["lines"]]
     return sum(v for v, glass in value if glass) > sum(v for v, glass in value if not glass)
 

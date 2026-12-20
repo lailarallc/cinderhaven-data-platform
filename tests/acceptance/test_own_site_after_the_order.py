@@ -50,6 +50,8 @@ def test_own_site_disputes_are_group_8s_by_month_and_network(world, reg):
 def test_own_site_refunds_are_a8_14s(world, reg):
     late = sum(WINDOW_END - o["day"] < timedelta(days=after.REFUND_DAYS) for o in world["orders"].values())
     print(f"left out of the rates: {late:,} orders whose {after.REFUND_DAYS} days run past the window")
+    for y, (glass, broke) in after.glass_by_year(world, reg).items():
+        print(f"{y}: {glass:.1%} of orders are glass orders, so breakage is {broke:.1%} of refunds")
     _none(after.refund_problems(world, reg, WINDOW_END))
 
 

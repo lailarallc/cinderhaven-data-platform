@@ -721,9 +721,10 @@ def main():
     for w, lc, sku, u in balances:
         held[w, sku].append((u, lot_cost[lc]))
     month_row = {(r[0], r[1]): r for r in pc}
+    last_cost = {r[0]: r[1] for r in pc}                  # stock left when a size goes is held at its last month's cost
     snap_rows = []
     for w, sku, oh, it, dr in snaps:
-        r = month_row[sku, min(month_start(w), months[-1])]
+        r = month_row[sku, min(month_start(w), last_cost[sku])]
         mfg = sum(u * c for u, c in held[w, sku]) / oh if oh else r[4] + r[5] + r[6]
         snap_rows.append((w, sku, oh, it, r[3], round(mfg + r[7] + r[8], 4), round(dr, 4)))
     psycopg2.extras.execute_values(cur, """

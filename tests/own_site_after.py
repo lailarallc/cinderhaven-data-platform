@@ -4,7 +4,7 @@ A8.17, A8.20, A8.21). PYTEST_DONT_REWRITE
 Targets come from the registry's rows and group 8's generator, never from the seeder. A share is judged to four standard
 errors of its own count; money and counts that the rows fix are judged exactly. Readings ruled by the reviewer, 2026-12-19, for
 owner review (20261219-2350): a new retailer is one whose first doors open inside the window; the window's first month has no
-disputes; a glass order is mostly glass by value (a fit, not a finding); 12% of every dispute is won, as if all were contested.
+disputes; a glass order is mostly glass by value; 12% of every dispute is won, as if all were contested.
 """
 from __future__ import annotations
 
@@ -214,11 +214,26 @@ def chargeback_problems(world, reg) -> list[str]:
 
 # ---------------------------------------------------------------- refunds
 def mostly_glass(order, reg) -> bool:
-    """A glass order is mostly glass by value: at that reading A8.14's two rates give its own breakage share."""
+    """A glass order is mostly glass by value (ruling 20261219-2350)."""
     return 2 * sum(v for s, _q, v in order["lines"] if s in reg["glass_skus"]) > sum(v for *_, v in order["lines"])
 
 
+def reason_mix(reg, glass: int, rest: int) -> list[float]:
+    """Each reason's share of refunds, in REFUND_REASONS' order, for that many glass orders and others: breakage is A8.14's two
+    rates over its 4.5%, and the other three split what is left as the row does. The row's own 45 holds at 55.7% glass."""
+    (g, dry), (_b, *others) = reg["glass"], reg["refund_mix"]
+    broke = float((g * glass + dry * rest) / (reg["refunded"] * (glass + rest)))
+    return [broke, *(float(p / sum(others)) * (1 - broke) for p in others)]
+
+
+def glass_by_year(world, reg) -> dict[int, tuple[float, float]]:
+    """{year: (share of orders that are glass orders, breakage's expected share of refunds)}: printed, no pass mark."""
+    n = Counter((o["day"].year, mostly_glass(o, reg)) for o in world["orders"].values())
+    return {y: (n[y, True] / (n[y, True] + n[y, False]), reason_mix(reg, n[y, True], n[y, False])[0]) for y in sorted({y for y, _ in n})}
+
+
 def refund_problems(world, reg, last: date) -> list[str]:
+    """Breakage's share follows from the orders placed, never from the breakage counted (ruling 20261220-1500)."""
     orders, bad, why, broke = world["orders"], [], Counter(), Counter()
     disputed = {c[0] for c in world["chargebacks"]}
     seen = {i: o for i, o in orders.items() if o["day"] <= last - timedelta(days=REFUND_DAYS)}
@@ -238,7 +253,7 @@ def refund_problems(world, reg, last: date) -> list[str]:
     bad += off("orders refunded", count, len(seen), reg["refunded"])
     for glass, p in zip((True, False), reg["glass"], strict=True):
         bad += off(f"breakage refunds on {'glass' if glass else 'non-glass'} orders", broke[glass], n[glass], p)
-    for reason, p in zip(REFUND_REASONS, reg["refund_mix"], strict=True):
+    for reason, p in zip(REFUND_REASONS, reason_mix(reg, n[True], n[False]), strict=True):
         bad += off(reason, why[reason], count, p)
     for i, o in orders.items():
         want = "paid" if i not in back else "refunded" if back[i] == o["total"] else "partially_refunded"
