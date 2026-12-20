@@ -15,7 +15,7 @@ import realism_bundle
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
 B = realism_bundle.load()
-SHARED = {"short_ship", "late_otif"}  # an event row may carry the type
+SHARED = b3.SHARED
 CHANNELS = {"retailer": "retailer_orders", "distributor": "distributor_orders"}
 
 
@@ -25,8 +25,7 @@ def channel(request, db):
     with db.cursor() as cur:
         cur.execute(f"select extract(year from po_date)::int, sum(total_value)::float from raw.{c}_orders group by 1")
         gross = dict(cur.fetchall())
-        cur.execute(f"select deduction_type, amount::float, deduction_date from raw.{c}_deductions order by deduction_id")
-        rows = cur.fetchall()
+        rows = b3.read_rows(cur, c)
         cur.execute(f"select o.order_id, max(o.total_value)::float, sum(d.amount)::float from raw.{c}_deductions d "
                     f"join raw.{c}_orders o using (order_id) group by 1")
         return gross, rows, cur.fetchall()
@@ -50,9 +49,9 @@ def test_amounts_sit_at_a10_17s_means_and_widths(channel):
     assert [x for x in b3.amount_problems(B, channel[1]) if x.split(":")[0] not in SHARED] == []
 
 
-def test_january_and_february_carry_the_spike(channel):
-    assert b3.spike_problems(B, [r for r in channel[1] if r[0] in B.constant("group10_floors", "A1017_MEAN")
-                                 and r[0] not in SHARED]) == []
+def test_january_and_february_carry_the_spike(db):
+    with db.cursor() as cur:
+        assert b3.spike_problems(B, {c: b3.own_rows(B, b3.read_rows(cur, c)) for c in CHANNELS}) == []
 
 
 def test_no_order_is_deducted_past_its_value(channel):

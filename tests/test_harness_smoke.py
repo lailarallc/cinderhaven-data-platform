@@ -159,7 +159,8 @@ def test_a_gate_judged_apart_counts_the_whole_family_and_widens_no_other_gate():
     r = seed_runs.run([0, 1, 2], lambda s: None, [gate("a", False), gate("b", False), gate("c", True)])
     assert {n: r.verdicts[n]["family_k"] for n in "abc"} == {"a": 2, "b": 2, "c": 3}
     apart = {g.name.split("[")[0] for g in seed_runs._platform_gates() if g.apart}
-    assert apart == {"a104_scan_revenue", "dispute_recovery_blended"}  # the blend joined 2026-12-18 (owner asked for it)
+    # the blend joined 2026-12-18 (owner asked for it), the spike by channel and year 2026-12-20 (ruling 20261220-1230)
+    assert apart == {"a104_scan_revenue", "dispute_recovery_blended", "bucket3_spike"}
 
 
 def test_17a_is_family_wise_over_the_gates_a_run_tests():
@@ -481,6 +482,7 @@ def test_u13s_baseline_moves_only_the_tables_it_names():
 #: (2026-12-19: that table alone moved, and its old columns hash as they did).
 #: A7.19's seasonality moves every order table, what follows an order, and scan data again. Orders that follow sales
 #: (2026-12-20) add the club packs' prices and costs, and A4.05's type names move the retailers' codes and rules.
+#: Promotions run only where the size is carried (2026-12-20): raw.promotions.
 U10_MOVED = {
     "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",
     "costing.fct_lot_balances", "costing.fct_lot_shipments", "costing.fct_product_costs",
@@ -488,7 +490,7 @@ U10_MOVED = {
     "raw.amazon_orders", "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
     "raw.distributor_disputes", "raw.distributor_order_lines", "raw.distributor_orders",
     "raw.distributor_remittances", "raw.distributor_shipment_lines", "raw.distributor_shipments", "raw.price_history",
-    "raw.retailer_chargebacks", "raw.retailer_deduction_codes", "raw.retailer_deductions", "raw.retailer_dispute_evidence",
+    "raw.promotions", "raw.retailer_chargebacks", "raw.retailer_deduction_codes", "raw.retailer_deductions", "raw.retailer_dispute_evidence",
     "raw.retailer_disputes", "raw.retailer_order_lines", "raw.retailer_orders", "raw.retailer_pack_records",
     "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances", "raw.retailer_rules",
     "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.scan_data", "raw.shopify_chargebacks",

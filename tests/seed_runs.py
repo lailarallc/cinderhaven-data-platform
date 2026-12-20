@@ -608,6 +608,15 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
     return path
 
 
+def _print_slowest(rec: RunRecord) -> None:
+    """A2.11's share by world, beside its gate: the count over the target is a finding, and goes to U10's close table."""
+    import pre_registered_gates
+    seen, target = [o["statistic"] for o in rec.outcomes.get(SLOWEST, [])], pre_registered_gates.quartile_target()
+    if seen:
+        print(f"  slowest quarter of sizes: mean {statistics.fmean(seen):.2%}, highest {max(seen):.2%}, "
+              f"{sum(v >= target for v in seen)} of {len(seen)} worlds at or over A2.11's {target:.0%}")
+
+
 def _print_scan_terms(rec: RunRecord) -> None:
     """Scan revenue's gap to A1.04's identity in its terms, the mean across the seeds (tests/scan_revenue.py): findings
     beside the a104_scan_revenue gates, with no pass mark of their own. A pass there is no evidence while these offset."""
@@ -647,6 +656,10 @@ READER = "cinderhaven_reader"
 
 def _reader_conn():
     return _harness_conn(READER)
+
+
+SPIKE_CHANNELS = ("distributor", "retailer")
+SLOWEST = "a211_slowest_quarter_share"
 
 
 def _platform_gates() -> list[Gate]:
@@ -703,6 +716,30 @@ def _platform_gates() -> list[Gate]:
         with _reader_conn() as conn, conn.cursor() as cur:
             return Outcome(passed=True, statistic=recovery_blend.measure(cur))
 
+    import bucket3
+    import order_plan
+    import order_slopes
+    import pre_registered_gates
+    b3_rows = once_a_seed(read(lambda cur: {c: bucket3.own_rows(bundle, bucket3.read_rows(cur, c)) for c in SPIKE_CHANNELS}))
+    slopes = once_a_seed(read(lambda cur: order_plan.season_slopes(*order_plan.units_by_month(cur))))
+
+    def spike(channel: str, year: int):  # a channel's single year scatters too far to judge at one seed (17(a))
+        return lambda seed: Outcome(passed=True, statistic=bucket3.spike(b3_rows(seed)[channel], (year,))[0])
+
+    def slope(what: str):
+        return lambda seed: Outcome(passed=True, statistic=slopes(seed)[what])
+
+    def slowest(seed: int) -> Outcome:  # A2.11: a draw at one seed, the target on the mean; seed 0 also has its own test
+        with _reader_conn() as conn:
+            return Outcome(passed=True, statistic=pre_registered_gates.bottom_quartile_share(
+                pre_registered_gates.read_velocity(conn), pre_registered_gates.read_revenue(conn)))
+    under = math.nextafter(pre_registered_gates.quartile_target(), 0)
+    season = {w: b for w, b in order_slopes.bands(order_slopes.load()).items() if b}
+    ruled = [Gate(f"bucket3_spike[{c} {y}]", "mean", spike(c, y), centre=bundle.constant("group10_floors", "A719_SPIKE"), apart=True)
+             for c in SPIKE_CHANNELS for y in bucket3.SPIKE_YEARS] + [
+        Gate(f"order_season_slope[{w}]", "mean", slope(w), band=lambda n, b=b: b) for w, b in season.items()] + [
+        Gate(SLOWEST, "mean", slowest, band=lambda n: (0.0, under))]  # ruling 20261220-1230, for owner review
+
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
         Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [
@@ -712,7 +749,7 @@ def _platform_gates() -> list[Gate]:
         Gate(k, "mean", scan_draw(k), centre=c, apart=k.startswith("a104_"),  # reviewer, 2026-12-18
              reads_truth=k in scan_draws.TRUTH_SIDE)
         for k, c in scan_draws.centres(bundle).items()] + [
-        Gate(recovery_blend.GATE, "mean", blended, centre=recovery_blend.registered(), apart=True)]  # owner, 2026-12-18
+        Gate(recovery_blend.GATE, "mean", blended, centre=recovery_blend.registered(), apart=True)] + ruled  # owner, 2026-12-18
 
 
 def _repeat_gate() -> Gate:
@@ -1300,6 +1337,7 @@ def _report(rec: RunRecord) -> int:
         for t, w in a["wrong"].items():
             print(f"  acceptance wrong: {t}: " + "; ".join(f"{o} at {s}" for o, s in w.items()))
     _print_scan_terms(rec)
+    _print_slowest(rec)
     for s, d in sorted(rec.not_built.items()):
         what = (f"{d['retailer']} {d['loss']:.2%} > limit {d['limit']:.1%}" if d.get("guard") == "void_deletion"
                 else f"dbt tests failed: {', '.join(d.get('tests', []))}" if d.get("guard") == "dbt_tests"

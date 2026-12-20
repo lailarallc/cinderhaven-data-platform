@@ -22,6 +22,7 @@ import psycopg2
 import truth_writer
 from datetime import date, timedelta
 
+from seed_ladder import account_targets
 from seed_config import (
     ALL_SKUS, CLUB_FROM, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
     RETAILERS, STATES_BY_REGION, WEST_OF_MISSISSIPPI, STORE_BANNERS, STORE_ACV_MUSD, STORE_ACV_A731,
@@ -323,7 +324,19 @@ def seed_price_history(cur, rng):
     print(f"  price_history: {len(rows)} rows")
 
 
+def carriers(sku: str, day) -> list[str]:
+    """The retailers with the size on their list on `day`: A7.26's assortment for the year, at a chain with doors that year."""
+    t, out = day.year - WINDOW_START.year, []
+    for rid in (r["retailer_id"] for r in RETAILERS):
+        b = RETAILER_BANNER[rid]
+        if day.year in account_targets(rid) and sku in BANNER_ASSORTMENT[b][:ASSORTMENT_COUNTS[b][t]]:
+            out.append(rid)
+    return out
+
+
 def seed_promotions(cur, rng):
+    """One to four a size, each at a chain that carries the size when it starts (DECISIONS 2026-12-20: a promotion at a chain
+    that never stocked the size charged its cost to the little the size sold elsewhere). U11 rebuilds the table."""
     cols = ["promo_id", "sku", "retailer_id", "start_week", "end_week",
             "discount_depth_pct", "promo_type", "promo_cost", "funding_mechanism"]
     promo_types = ["TPR", "BOGO", "endcap", "ad_circular", "digital_coupon"]
@@ -334,18 +347,19 @@ def seed_promotions(cur, rng):
         n_promos = rng.randint(1, 4)
         for _ in range(n_promos):
             promo_num += 1
-            rid = rng.choice(RETAILERS)["retailer_id"]
+            pick = rng.random()
             start_offset = rng.randint(0, 650)
             start = WINDOW_START + timedelta(days=start_offset)
             start = start - timedelta(days=start.weekday())  # align to Monday
+            at = carriers(p["sku"], max(start, WINDOW_START))
             dur_weeks = rng.choice([1, 2, 2, 4, 4])
             end = start + timedelta(weeks=dur_weeks) - timedelta(days=1)
-            if end > WINDOW_END:
+            if end > WINDOW_END or not at:
                 continue
             depth = round(rng.uniform(0.05, 0.30), 4)
             cost = round(rng.uniform(200, 5000), 2)
             rows.append((
-                f"PROMO-{promo_num:04d}", p["sku"], rid,
+                f"PROMO-{promo_num:04d}", p["sku"], at[int(pick * len(at))],
                 str(start), str(end), depth,
                 rng.choice(promo_types), cost, rng.choice(funding),
             ))

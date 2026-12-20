@@ -7,7 +7,6 @@ import pytest
 
 import order_plan as op
 import realism_bundle
-import season
 import seed_orders as so
 from seed_config import ALL_SKUS, CLUB_SKUS
 
@@ -85,16 +84,10 @@ def test_orders_are_whole_cases(lines):
     _none(op.case_problems(lines, {k: p["case_pack_qty"] for k, p in PRODUCT.items()}))
 
 
-def test_order_months_follow_the_sales_they_cover(lines, sold):
+def test_order_months_follow_the_sales_they_cover(db):
     """The season reaches orders through the stores' sales, whose own season tests/season.py checks."""
-    o, s = defaultdict(float), defaultdict(float)
-    for a, _, day, sku, n in lines:
-        for what in ("all", season.category(PRODUCT[sku])):
-            o[what, day.year, day.month] += n
-    for a, sku, week, n in sold:
-        for what in ("all", season.category(PRODUCT[sku])):
-            s[(what, *op.placed(week, so.lag(op.ACCOUNT[a])))] += n
-    _none(op.month_problems(o, s))
+    with db.cursor() as cur:
+        _none(op.month_problems(*op.units_by_month(cur)))
 
 
 def test_nothing_is_authorized_before_it_exists(db):
@@ -108,3 +101,13 @@ def test_a_distributor_lists_the_sizes_it_orders_and_no_other(db):
     ordered = set(_query(db, "SELECT DISTINCT distributor_id, sku FROM raw.distributor_orders "
                              "JOIN raw.distributor_order_lines USING (order_id)"))
     assert listed == ordered, f"listed, never ordered: {len(listed - ordered)}; ordered, not listed: {len(ordered - listed)}"
+
+
+def test_a_promotion_runs_at_a_chain_that_carries_the_size(db):
+    """Booked where the size was never stocked, its cost fell on the little the size sold elsewhere (DECISIONS 2026-12-20)."""
+    away = _query(db, """
+        SELECT p.promo_id, p.sku, p.retailer_id FROM raw.promotions p WHERE NOT EXISTS (
+            SELECT 1 FROM raw.distribution_log d JOIN raw.stores s USING (store_id)
+            WHERE d.sku = p.sku AND s.retailer_id = p.retailer_id AND d.authorized_date <= p.end_week)""")
+    assert _query(db, "SELECT count(*) FROM raw.promotions")[0][0] > 0
+    assert away == []

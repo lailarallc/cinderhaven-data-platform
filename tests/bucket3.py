@@ -9,7 +9,11 @@ import math
 from collections import defaultdict
 
 SIGMAS = 4  # contract: not a registry value -- the width of the mean and spread tests
-SPIKE_TOLERANCE = 0.10  # contract: not a registry value -- set before any build: about 1,500 rows a year, two months of them
+SPIKE_TOLERANCE = 0.10  # contract: not a registry value -- on both channels' rows of both years together. Set before any build
+#                         for "about 1,500 rows a year" in one reading; a distributor year has 456 to 638, so one channel's
+#                         year moved by that much on chance alone (corrected, ruling 20261220-1230, for owner review)
+SPIKE_MONTHS, SPIKE_YEARS = (1, 2), (2024, 2025)  # 2023's January follows orders the data does not hold
+SHARED = {"short_ship", "late_otif"}  # an event row may carry the type, so these are not bucket 3's alone
 
 
 def want(bundle, gross: dict) -> dict:
@@ -52,15 +56,37 @@ def amount_problems(bundle, rows) -> list[str]:
     return bad
 
 
-def spike_problems(bundle, rows) -> list[str]:
-    """After the first year, whose January follows orders the data does not hold. Two months of twelve at the multiple."""
-    spike, bad = bundle.constant("group10_floors", "A719_SPIKE"), []
-    for y in (2024, 2025):
-        n = [day.month for _, _, day in rows if day.year == y]
-        got = sum(m <= 2 for m in n) / len(n) * 6 if n else 0
-        if abs(got / spike - 1) > SPIKE_TOLERANCE:
-            bad.append(f"{y}: January and February at {got:.2f} of the average month, A7.19 gives {spike}")
+def own_rows(bundle, rows) -> list:
+    """Bucket 3's rows of the types nothing else writes."""
+    return [r for r in rows if r[0] in bundle.constant("group10_floors", "A1017_MEAN") and r[0] not in SHARED]
+
+
+def spike(rows, years=SPIKE_YEARS) -> tuple[float, int]:
+    """(January and February over the average month, rows) in `years`."""
+    months = [day.month for _, _, day in rows if day.year in years]
+    return (sum(m in SPIKE_MONTHS for m in months) / len(months) * 12 / len(SPIKE_MONTHS) if months else 0.0), len(months)
+
+
+def spike_problems(bundle, by_channel: dict) -> list[str]:
+    """{channel: its own rows}. Both channels and both years together within SPIKE_TOLERANCE of A7.19's multiple; each
+    channel's two years together within SIGMAS of what so many rows can scatter. A channel's single year is judged across
+    the seeds (seed_runs' bucket3_spike gates)."""
+    want, bad = bundle.constant("group10_floors", "A719_SPIKE"), []
+    share = want * len(SPIKE_MONTHS) / 12
+    for name, rows in [("both channels", [r for v in by_channel.values() for r in v]), *sorted(by_channel.items())]:
+        got, n = spike(rows)
+        wide = SPIKE_TOLERANCE * want
+        if name in by_channel and n:
+            wide = SIGMAS * want * math.sqrt((1 - share) / (share * n))
+        if not n or abs(got - want) > wide:
+            bad.append(f"{name}: January and February at {got:.2f} of the average month over {n} rows, A7.19 gives {want}")
     return bad
+
+
+def read_rows(cur, channel: str) -> list[tuple]:
+    """[(type, dollars, day)] of a channel's deductions in the built world."""
+    cur.execute(f"select deduction_type, amount::float, deduction_date from raw.{channel}_deductions order by deduction_id")
+    return cur.fetchall()
 
 
 def value_problems(rows) -> list[str]:

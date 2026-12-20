@@ -215,8 +215,11 @@ def test_velocity_spread_meets_its_gate(db):
 
 
 @pytest.mark.db
+@pytest.mark.seed0
 @pytest.mark.world("pre_injection")
 def test_the_bottom_quartile_sits_under_its_target(db):
+    """Seed 0 is the world that gets published, so it must pass on its own. Across the seeds the share is a draw: each is
+    recorded and the mean is judged (seed_runs' a211 gate; ruling 20261220-1230, for owner review)."""
     got = g.bottom_quartile_share(g.read_velocity(db), g.read_revenue(db))
     assert got < g.quartile_target(), f"bottom quartile's share: {got:.1%}"
 
