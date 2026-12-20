@@ -32,6 +32,13 @@ Each entry:
   stores' ACV log-spread against A7.01's 0.35; one reading with weeks dropped at random at A7.14's y1 supplier-caused rate.
 - **One run, taken as it comes.** It comes off the reported door figure only. If the door gate still fails, or the ACV spread is off by
   more than its sampling error, that is a generator finding: stop, with no second calibration.
+- **Result (run 50567448037): DOOR_BIAS = +0.0012** (0.55117, se 0.00089 over 30 worlds; between worlds, sd 0.0048). Registered before the
+  close run is judged. Corrected, draws at 0.50 / 0.53 / 0.57 / 0.60 read 0.4999 / 0.5307 / 0.5696 / 0.6001, and each fails. The stores' ACV
+  log-spread is 0.3499 (se 0.0007) against 0.35. Weeks dropped at random at 3.3% move the reading by -0.0002.
+- **The figure is not where the question guessed.** One world, seed 0, had read 0.006 low. Over 30 the estimator reads slightly high.
+- **It supersedes 0.0052 (2026-12-16),** taken on invented worlds. U9's and U13's door passes used that figure; neither unit reopens. The
+  same seeds build the same worlds, so a pass here corrects the ruler and is not fresh evidence.
+- **Do not** skip rerunning `-f tier=bias` after a rebuild that changes store sales, doors or assortment, before that run is judged.
 - Ruling: owner queue, 20261219-2115-U10-door-sigma-gate.
 
 ### 2026-12-19 — The blended recovery check comes off the red list (ruled by the reviewer, for owner review)

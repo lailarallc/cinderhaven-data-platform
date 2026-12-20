@@ -24,9 +24,9 @@ Registered before the rerun (owner, 2026-12-16, DECISIONS 2026-12-16):
 - all four read none of a door-SKU's weeks with a day of a supplier outage (A7.14's episodes,
   truth.outage_episodes): they are spreads of demand, an outage A7.14's planted mechanism. Until then outages were
   in: week sigma read 0.331 against 0.30 at every seed, door sigma 0.566 against 0.55;
-- the week term is corrected for its estimator's bias (WEEK_BIAS, 2026-12-19), in the reported figure only: sigma_door
-  takes the raw one, as DOOR_BIAS was calibrated with it;
-- the door term is corrected for the estimator's bias as calibrated on synthetic worlds drawn at 0.55 (DOOR_BIAS).
+- the week and door terms are each corrected for their estimator's bias, measured on the built worlds' own layouts
+  (WEEK_BIAS, DOOR_BIAS, 2026-12-19), in the reported figure only: sigma_door takes the raw week term and two_way the raw
+  door term, as both were calibrated.
 """
 from __future__ import annotations
 
@@ -39,8 +39,8 @@ _GEN = str(Path(__file__).resolve().parents[1] / "generation")
 if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
     sys.path.append(_GEN)
 
-DOOR_BIAS = 0.0052  # contract: not a registry value -- sigma_door's mean excess on 200 synthetic worlds drawn at
-#                    0.55: 0.55518 (se 0.00030), registered before the rerun (DECISIONS 2026-12-16)
+DOOR_BIAS = 0.0012  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
+#                     layouts, every week in and no truth read: 0.55117 (se 0.00089), tests/door_bias.py (DECISIONS 2026-12-19)
 WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
 #                      weeks, every week in and no truth read: 0.29858 (se 0.00011), tests/week_bias.py (DECISIONS 2026-12-19)
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
