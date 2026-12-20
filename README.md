@@ -49,21 +49,26 @@ pip install -r requirements.txt
 # It runs as a cinderhaven_reader login; its password comes from PGPASSWORD or ~/.pgpass.
 DUMP_USER=<reader login> ./scripts/dump_flyio.sh
 
-# Start Postgres 16 locally. scripts/init-db.sh restores the dump on the volume's
-# first start only (re-restore: docker compose down -v); with no dump it warns and
-# leaves the database empty. Stop any flyctl proxy on port 5432 first.
-docker compose up -d postgres
+# Make a local PostgreSQL 17 and start it: an ordinary program on port 55440, this machine only.
+# PostgreSQL's bin folder must be on PATH (initdb, pg_ctl, createdb, psql). Never use port 5432:
+# by convention it is a flyctl proxy to production.
+initdb -D ~/pgdata/cinderhaven-local -U postgres --auth=trust -E UTF8 --locale=C
+pg_ctl -D ~/pgdata/cinderhaven-local -o "-p 55440" -l ~/pgdata/cinderhaven-local.log -w start
+
+# Restore the dump. init-db.sh refuses a dump that holds the truth schema.
+# To restore a newer dump, run `dropdb -h localhost -p 55440 -U postgres cinderhaven` first.
+createdb -h localhost -p 55440 -U postgres cinderhaven
+PGHOST=localhost PGPORT=55440 DUMP_FILE=data/cinderhaven_dump.sql bash scripts/init-db.sh
 
 # Validate the local warehouse against the canonical locked figures.
-# check_canonical.py reads DATABASE_URL (or POSTGRES_PASSWORD and PGPORT), never .env.
-# The local container listens on 5432, the port a manually started flyctl proxy to
-# production uses by convention (check_canonical.py's default; dump_flyio.sh uses 15432).
-# Close any fly proxy first, then confirm only the container holds 5432
-# (`docker compose ps postgres`; on Windows `netstat -ano | findstr :5432`).
-env -u DATABASE_URL POSTGRES_PASSWORD=postgres PGPORT=5432 make check-canonical
+# check_canonical.py reads DATABASE_URL, never .env; without it, it asks for a password and uses port 5432.
+DATABASE_URL="host=localhost port=55440 dbname=cinderhaven user=postgres" make check-canonical
+
+# Stop it when done.
+pg_ctl -D ~/pgdata/cinderhaven-local stop
 ```
 
-The local container's credentials are `postgres`/`postgres`, database `cinderhaven` (`docker-compose.yml`).
+The local database answers this machine only and asks for no password.
 
 ## Canonical enforcement (single-canonical program)
 

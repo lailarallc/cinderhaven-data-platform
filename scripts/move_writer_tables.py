@@ -350,7 +350,7 @@ def move(args, creds: dict, admin: str, s: dict) -> int | None:
     """Backup read back, plan, typed confirm, re-survey, one transaction. 1 on a stop; None once committed."""
     out = args.backup_dir / f"backup-prod-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.dump"
     print(f"\nBacking up the database to {out.name} (a few minutes) ...", flush=True)
-    ok, detail = backup(creds, args.port, out, args.docker.split("|"))
+    ok, detail = backup(creds, args.port, out, args.fake_pg)
     if not ok:
         print(f"STOP: backup failed: {detail}. Nothing changed.")
         return 1
@@ -387,7 +387,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--port", type=int, default=int(os.environ.get("MOVE_PROXY_PORT", "15434")))
     p.add_argument("--env-file", type=Path, default=ROOT / ".env")
     p.add_argument("--gh", default="gh", help=argparse.SUPPRESS)  # tests pass a fake
-    p.add_argument("--docker", default="docker", help=argparse.SUPPRESS)
+    p.add_argument("--fake-pg", default="", help=argparse.SUPPRESS)  # tests pass a fake
     p.add_argument("--backup-dir", type=Path, default=ROOT, help=argparse.SUPPRESS)
     p.add_argument("--host", default="localhost", help=argparse.SUPPRESS)
     args = p.parse_args(argv)

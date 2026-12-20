@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
+- **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its
+  `pg_restore`, through the one `backup()` they share.
+- **Why:** The container was the last thing these scripts needed Docker for, and Docker often fails to start here. One backup each way of the same database restored
+  to the same tables, row counts, contents and schema definition.
+- **Scope:** the backup step, the `.ps1` wrappers' Docker start-up, and the README quick start. How each script gets its login is unchanged.
+- **Do not:** accept another major version of `pg_dump`; production is 17.
+
+
 ### 2026-12-20 — The launches branch's week and door calibration (session call, for owner review)
 
 - **Decision:** WEEK_BIAS = -0.0004 and DOOR_BIAS = -0.0065, measured by `tier=bias` run 50677113114 at 03471ec on this branch's store sales (calibration key a2509300...). The values are registered before the close run.
