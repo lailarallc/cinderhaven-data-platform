@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
+- **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its
+  `pg_restore`, through the one `backup()` they share.
+- **Why:** The container was the last thing on this PC that needed Docker, which often fails to start here. One backup each way of the same database restored
+  to the same tables, row counts, contents and schema definition.
+- **Scope:** the backup step, the `.ps1` wrappers' Docker start-up, and the README quick start. How each script gets its login is unchanged.
+- **Do not:** accept another major version of `pg_dump`; production is 17.
+
 ### 2026-12-20 — A7.03's ruler blends the chains at the registry's weights (ruled by the reviewer, for owner review)
 - **What failed.** Year 2 missed again (close run 50659024400, 30 worlds, every other check passing): mean 3.69245, se 0.00030, against 3.69059 to 3.69232.
 - **Why, from the code alone.** The scan seeder gives each chain A7.03's pace on that chain's own built grid, and that grid is the same at every seed. Doors
