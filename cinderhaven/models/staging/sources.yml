@@ -137,22 +137,25 @@ sources:
 
       # ── DTC / Shopify pipeline ────────────────────────────
       - name: shopify_orders
-        description: ~11,600 Shopify DTC order headers.
+        description: >
+          Own-site order headers. subtotal is sales: lines at list less discount_amount (a code, or Subscribe & Save's 15%).
+          total adds shipping and sales tax, which are not sales. subscription_id marks a Subscribe & Save order. The welcome
+          code's use is not A8.16's: never cite it.
 
       - name: shopify_order_lines
-        description: ~22,300 Shopify DTC line items.
+        description: Own-site order lines, each at the product's MSRP.
 
       - name: shopify_transactions
-        description: ~11,600 payment transactions with processing fees.
+        description: Own-site payment transactions with processing fees.
 
       - name: shopify_payouts
-        description: ~60 bi-weekly payout batches.
+        description: Bi-weekly payout batches.
 
       - name: shopify_refunds
-        description: ~550 order refunds.
+        description: Own-site order refunds.
 
       - name: shopify_chargebacks
-        description: ~52 DTC chargebacks.
+        description: Own-site chargebacks.
 
       # ── The marketplace and the small-account channel (plan U8's schema, U13's rows) ──
       - name: amazon_orders

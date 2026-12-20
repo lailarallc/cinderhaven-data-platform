@@ -20,9 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "generation"))
 import seed_all  # noqa: E402
 
-#: The list as U8 merged it (platform main, 2026-11-15), less U13's eleven. Only ever remove a line.
+#: The list as U8 merged it (platform main, 2026-11-15), less U13's eleven and U10's own-site subscriptions. Only ever remove a line.
 CEILING = {
-    "raw.shopify_subscriptions": "U10",
     "raw.shopify_subscription_cancellations": "U11",
     "raw.amazon_buy_box": "U11",
     "raw.amazon_3p_listings": "U11",
