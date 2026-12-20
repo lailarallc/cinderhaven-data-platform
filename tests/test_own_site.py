@@ -1,6 +1,7 @@
 """The own site's checks on a planted world (tests/own_site.py): an honest one passes, and each fault fails its own arm."""
 from __future__ import annotations
 
+import random
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -140,3 +141,82 @@ def test_an_empty_world_fails():
     reg = site.registry(realism_bundle.load(), ALL_SKUS)
     w = {"orders": {}, "lines": []}
     assert site.dollar_problems(w, reg) and site.identity_problems(w) and site.jar_problems(w, reg) and site.unit_problems(w, reg)
+
+
+# ---------------------------------------------------------------- the codes (ruling 20261219-2330)
+def coded_world(reg, use=None, small=False):
+    """4,000 one-time orders a year of one to nine 12 oz sauces, coded as A8.16 and A8.02 leave it, and one subscription."""
+    rng, n, orders, lines, marks = random.Random(7), 4000, {}, [], []
+    for y in site.YEARS:
+        first = round(reg["first"][y] * n)
+        jars = [rng.randint(1, 9) for _ in range(n)]
+        line = sorted(range(first), key=lambda i: jars[i]) if small else list(range(first))
+        welcome = set(line[:round(first * (use or site.welcome_room(reg, y)))])
+        back = set(range(first, first + round(reg["terms"]["repeat_use"] * (n - first))))
+        for i, q in enumerate(jars):
+            k = "welcome" if i in welcome else "win_back" if i in back else None
+            listed = q * reg["sauce"]
+            off = round(listed * reg["terms"][k]) if k else 0
+            oid = f"{y}-{i}"
+            orders[oid] = (y, "one_time", listed - off, 0, 0, listed - off, off)
+            lines.append((oid, "CHP-AS-001-S", q, reg["sauce"], listed))
+            marks.append((oid, site.CODE_NAMES.get(k), f"c{y}-{i}" if i < first else f"c{y}-{(i - first) % first}"))
+    net = 2697 * 85 // 100
+    orders["box"] = (2024, "subscription", net, 0, 0, net, 2697 - net)
+    lines.append(("box", "CHP-AS-001-S", 3, reg["sauce"], 2697))
+    return {"orders": orders, "lines": lines, "codes": [*marks, ("box", None, "c2024-1")]}
+
+
+@pytest.fixture(scope="module")
+def codes_reg():
+    return site.registry(realism_bundle.load(), ALL_SKUS)
+
+
+def recode(w, oid, code):
+    return {**w, "codes": [(i, code if i == oid else c, e) for i, c, e in w["codes"]]}
+
+
+def test_honest_codes_and_boxes_pass(codes_reg):
+    w = coded_world(codes_reg)
+    assert site.code_problems(w, codes_reg) == [] and site.box_problems(w, codes_reg) == []
+
+
+def test_the_welcome_code_at_a8_16s_own_use_fails(codes_reg):
+    bad = site.code_problems(coded_world(codes_reg, use=codes_reg["terms"]["first_use"]), codes_reg)
+    assert any("2023" in b and "welcome codes against" in b for b in bad)
+
+
+def test_codes_given_to_small_baskets_fail(codes_reg):
+    assert any("standard errors" in b for b in site.code_problems(coded_world(codes_reg, small=True), codes_reg))
+
+
+def test_a_code_on_a_subscription_order_fails(codes_reg):
+    w = recode(coded_world(codes_reg), "box", site.CODE_NAMES["welcome"])
+    assert any("on a subscription order" in b for b in site.code_problems(w, codes_reg))
+
+
+def test_the_welcome_code_on_a_repeat_order_fails(codes_reg):
+    w = recode(coded_world(codes_reg), "2024-3999", site.CODE_NAMES["welcome"])
+    assert any("not the customer's first" in b for b in site.code_problems(w, codes_reg))
+
+
+@pytest.mark.parametrize("oid,cents", [("2024-0", 600), ("2024-3999", 1)])
+def test_one_order_carrying_the_leftover_fails(codes_reg, oid, cents):
+    w = coded_world(codes_reg)
+    o = list(w["orders"][oid])
+    o[6] += cents
+    assert any(b.startswith(oid) for b in site.code_problems({**w, "orders": {**w["orders"], oid: tuple(o)}}, codes_reg))
+
+
+def test_an_unregistered_code_and_a_win_back_short_by_one_fail(codes_reg):
+    w = coded_world(codes_reg)
+    assert any("HOLIDAY15" in b for b in site.code_problems(recode(w, "2024-0", "HOLIDAY15"), codes_reg))
+    back = next(i for i, c, _ in w["codes"] if c == site.CODE_NAMES["win_back"])
+    assert any("win-back codes against" in b for b in site.code_problems(recode(w, back, None), codes_reg))
+
+
+def test_a_box_a_cent_off_its_discount_fails(codes_reg):
+    w = coded_world(codes_reg)
+    o = list(w["orders"]["box"])
+    o[6] += 1
+    assert site.box_problems({**w, "orders": {**w["orders"], "box": tuple(o)}}, codes_reg)

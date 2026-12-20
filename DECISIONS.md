@@ -30,7 +30,13 @@ Each entry:
   look right; it protects nobody, since no real person is behind it.
 - **Tests first:** committed failing on seed 0's world (dollars, the order identity, jars, units, the address form), then the generator.
 - **Not touched, and owed:** `revenue.dtc_gross` and the marts read `total`, so tax and shipping are in them; one question before U12's relock.
-- Rulings: owner queue, 20261219-2240, -2241 and -2242.
+- **The welcome code is used less than A8.16 says:** about 45 / 47 / 52% of first orders, not 55%. A8.02's $8.68 a jar is 3.45% under $8.99, and
+  the codes are all of that 3.45%. The win-back code keeps its 8% of repeats. Year 3 alone had room for 55%, with the win-back near 5%. $8.68 fits
+  year 2's first-order share with the win-back left out; that is a fit, not a finding. **No page cites welcome-code use or its rise.**
+- **Who uses a code is drawn on its own stream,** blind to the basket. Each discount is within a cent of its rate, and spare cents are spread.
+- **The repair of A8.02 and A8.16 is the owner's, at U10's close,** with the 3PL and parcel question: it moves A9.02.
+- **U11:** disaster 2's 25%-off orders need discount dollars inside year 3's total, and the codes now use them all. U11 sizes it and brings it.
+- Rulings: owner queue, 20261219-2240, -2241, -2242 and -2330.
 
 ### 2026-12-19 — The calibrations draw in a fixed order (session call, for owner review)
 - **Found:** run 50567448037 measured the week bias again on the same worlds and seeds and read -0.0015, where the registered run read

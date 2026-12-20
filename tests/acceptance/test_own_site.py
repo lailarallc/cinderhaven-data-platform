@@ -53,6 +53,22 @@ def test_every_size_sells_its_share_of_the_own_sites_list_dollars(world, reg):
     _none(site.unit_problems(world, reg))
 
 
+def test_each_code_is_on_its_own_orders_at_its_rate_and_use(world, reg):
+    """The welcome code's use is below A8.16's: A8.02's $8.68 a jar leaves no room for more. Disclosed, never to be cited."""
+    for y, o in site.code_use(world, reg).items():
+        first = round(reg["first"][y] * o["n"]) or 1
+        mean = lambda x: sum(x) / max(len(x), 1)  # noqa: E731
+        print(f"{y}: welcome code on {o['welcome'] / first:.1%} of first orders (A8.16: {float(reg['terms']['first_use']):.0%}), win-back on "
+              f"{o['win_back'] / max(o['n'] - first, 1):.1%} of repeats ({float(reg['terms']['repeat_use']):.0%}); "
+              f"sauce jars {mean(o['coded']):.2f} with a code, {mean(o['plain']):.2f} without")
+    _none(site.code_problems(world, reg))
+
+
+def test_every_subscription_order_takes_a8_16s_discount_on_each_line(world, reg):
+    assert any(o[1] == "subscription" for o in world["orders"].values()), "not yet generated: subscription orders (U10)"
+    _none(site.box_problems(world, reg))
+
+
 def test_nothing_sells_on_the_own_site_before_it_is_in_the_catalogue(db):
     early = _query(db, """SELECT count(*) FROM raw.shopify_order_lines l JOIN raw.shopify_orders o USING (order_id)
                           JOIN raw.product_master p USING (sku) WHERE o.created_at::date < p.available_from""")[0][0]
