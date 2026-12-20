@@ -65,19 +65,16 @@ def test_a_distributor_served_door_carries_a_distributor_and_no_retailer(cur):
 
 
 def test_authorized_skus_per_door_are_a726s_counts_at_each_year_end(cur):
-    """A banner door's plan is its banner's assortment."""
-    cur.execute("SELECT s.retailer_id, d.store_id, d.sku, d.authorized_date FROM raw.distribution_log d "
+    """What each banner door lists on 31 December: a size that has left its shelf is off the count."""
+    cur.execute("SELECT s.retailer_id, d.store_id, d.authorized_date, d.deauthorized_date FROM raw.distribution_log d "
                 "JOIN raw.stores s USING (store_id)")
     per = {}
-    for rid, store, sku, when in cur.fetchall():
-        b = _banner(rid)
-        if b != "independents" and sku not in c.BANNER_ASSORTMENT[b]:
-            continue
-        per.setdefault((b, store), []).append(when)
+    for rid, store, since, gone in cur.fetchall():
+        per.setdefault((_banner(rid), store), []).append((since, gone or date.max))
     bad = []
     for (b, store), dates in per.items():
         for t in range(3):
-            n = sum(1 for w in dates if w <= YEAR_END[t])
+            n = sum(1 for since, gone in dates if since <= YEAR_END[t] < gone)
             if n and n != AUTH[b][t]:
                 bad.append((b, store, t + 1, n, AUTH[b][t]))
     assert not bad, f"{len(bad)} door-years off A7.26, e.g. {bad[:5]}"

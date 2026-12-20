@@ -89,12 +89,12 @@ def chain_weights(bundle) -> list[dict]:
 
 
 def built_grid(pairs, ends) -> list[dict]:
-    """[{chain: authorized door-SKU-weeks}] by year, from (chain, first day, door-SKUs): a week counts whole from the day
-    the door-SKU opens, as seed_scan_data counts it."""
+    """[{chain: authorized door-SKU-weeks}] by year, from (chain, first day, day gone or None, door-SKUs): a week counts whole
+    from the day the door-SKU opens, and the last is the one before the day it leaves, as seed_scan_data counts them."""
     out = [{} for _ in range(3)]
-    for chain, first, n in pairs:
+    for chain, first, gone, n in pairs:
         for end in ends:
-            if end >= first:
+            if end >= first and (gone is None or end < gone):
                 year = out[end.year - YEAR0]
                 year[chain] = year.get(chain, 0) + n
     return out
@@ -121,10 +121,11 @@ def velocity_by_year(cur, bundle) -> list[float]:
     for sku, rid, t, u in cur.fetchall():
         units[t][chain(rid)] = units[t].get(chain(rid), 0.0) + float(u) / real[sku]
     cur.execute("""
-        SELECT s.retailer_id, first, count(*)
-        FROM (SELECT sku, store_id, min(authorized_date) AS first FROM raw.distribution_log GROUP BY 1, 2) a
-        JOIN raw.stores s USING (store_id) WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""")
-    grid = built_grid([(chain(rid), first, n) for rid, first, n in cur.fetchall()],
+        SELECT s.retailer_id, first, gone, count(*)
+        FROM (SELECT sku, store_id, min(authorized_date) AS first, max(deauthorized_date) AS gone FROM raw.distribution_log
+              GROUP BY 1, 2) a
+        JOIN raw.stores s USING (store_id) WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2, 3""")
+    grid = built_grid([(chain(rid), first, gone, n) for rid, first, gone, n in cur.fetchall()],
                       S.get_week_endings(C.WINDOW_START, C.WINDOW_END))
     return blend(units, grid, chain_weights(bundle))
 

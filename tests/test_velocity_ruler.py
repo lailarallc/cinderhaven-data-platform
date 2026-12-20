@@ -23,7 +23,7 @@ WEIGHTS = sd.chain_weights(B)
 A703 = [x["upw"] for x in F("scan_identity")()]
 
 
-def seeded_grid(seed: int) -> list[dict]:
+def seeded_grid(seed: int, closing: bool = True) -> list[dict]:
     """The built grid by chain and year, from the real seed_stores and seed_distribution_log."""
     got = {}
     with pytest.MonkeyPatch.context() as m:
@@ -32,9 +32,10 @@ def seeded_grid(seed: int) -> list[dict]:
         seed_shared.seed_distribution_log(None, random.Random(seed), stores)
     chain = {s["store_id"]: s["banner"] for s in stores}
     cols, rows = got["raw.distribution_log"]
-    at = [cols.index(x) for x in ("sku", "store_id", "authorized_date")]
-    n = Counter((chain[r[at[1]]], date.fromisoformat(r[at[2]])) for r in rows)
-    return sd.built_grid([(b, d, k) for (b, d), k in n.items() if b != "Costco"], ENDS)
+    at = [cols.index(x) for x in ("store_id", "authorized_date", "deauthorized_date")]
+    day = lambda d: d and date.fromisoformat(str(d))  # noqa: E731
+    n = Counter((chain[r[at[0]]], day(r[at[1]]), day(r[at[2]]) if closing else None) for r in rows)
+    return sd.built_grid([(b, d, gone, k) for (b, d, gone), k in n.items() if b != "Costco"], ENDS)
 
 
 @pytest.fixture(scope="module")
@@ -59,6 +60,13 @@ def grid_problems(built) -> list[str]:
 def test_the_built_grid_is_the_registered_one_to_half_a_week_a_new_door(grid):
     assert grid_problems(grid) == []
     assert seeded_grid(2) == grid, "the grid moved with the seed"
+
+
+def test_a_shelf_counted_past_its_last_day_fails():
+    """Sizes leave shelves from 2023, and the size that takes the slot is already counted."""
+    assert {"Walmart y2", "Kroger y2", "WF y2", "Walmart y3", "Kroger y3", "WF y3"} <= set(grid_problems(seeded_grid(1, closing=False)))
+    weeks = lambda gone: sd.built_grid([("Kroger", ENDS[0], gone, 1)], ENDS)  # noqa: E731
+    assert (weeks(ENDS[4])[0], weeks(None)[0]) == ({"Kroger": 4}, {"Kroger": 52})
 
 
 @pytest.mark.parametrize("off", [0.98, 1.02])

@@ -39,7 +39,7 @@ import psycopg2
 import shelf_plan
 import truth_writer
 from catalogue_pace import solve_others
-from seed_void_patterns import check_deletion_guard, never_stocked, went_dark_count, went_dark_cutoffs
+from seed_void_patterns import check_deletion_guard, never_stocked, still_listed, went_dark_count, went_dark_cutoffs
 from seed_config import (
     ALL_PRODUCTS, ALL_SKUS, CLUB_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
     SKU_ARCHETYPES, ARCHETYPE_VELOCITY_ORDER, RETAILER_BANNER,
@@ -170,7 +170,7 @@ def main():
     pairs = [r[:3] for r in rows_]
     closed = {(sku, store): gone for sku, store, _since, gone in rows_ if gone}
     # U9 R5 part 2: A7.14's never-stocked voids (seed_void_patterns) have no rows, no episodes, no weight in the solve
-    void = never_stocked(pairs, {s: (r, g, st) for s, r, _a, g, st in rows})
+    void = never_stocked(rows_, {s: (r, g, st) for s, r, _a, g, st in rows})
     authorized, pairs = pairs, [p for p in pairs if (p[0], p[1]) not in void]
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
@@ -274,7 +274,8 @@ def main():
         _first, i0, es = tails[pair]
         return price(pair) * sum(es[i - i0] for i in dark_weeks(pair, cutoff))
 
-    cuts = went_dark_cutoffs(live, trailing, first_week, cost, went_dark_count(len(void)))
+    went_dark = went_dark_count(still_listed(void, rows_))
+    cuts = went_dark_cutoffs(live, trailing, first_week, cost, went_dark)
     for pair, cutoff in cuts.items():
         _first, i0, es = tails[pair]
         for i in dark_weeks(pair, cutoff):
@@ -284,7 +285,7 @@ def main():
                 club[2][1] -= 1
             else:
                 expected[2][banner[pair[1]]] -= es[i - i0]
-    print(f"Went-dark pairs: {len(cuts):,} (A7.15's share {went_dark_count(len(void)):,}), rows after each cutoff "
+    print(f"Went-dark pairs: {len(cuts):,} (A7.15's share {went_dark:,}), rows after each cutoff "
           f"left out of the solve and the table")
 
     level = [{k: pace[t][k] * grid[t][k] / e if e else 0.0 for k, e in expected[t].items()} for t in range(3)]

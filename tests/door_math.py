@@ -206,13 +206,14 @@ def a732_centre() -> list[float]:
 NO_SALES_SQL = """
     with q as (select q0::date, (q0 + interval '3 months' - interval '1 day')::date as q1
                from generate_series(%(start)s::date, %(last)s::date, interval '3 months') q0),
-    pairs as (select sku, store_id, min(authorized_date) as auth from raw.distribution_log group by 1, 2),
+    pairs as (select sku, store_id, min(authorized_date) as auth, max(deauthorized_date) as gone
+              from raw.distribution_log group by 1, 2),
     sold as (select sd.sku, sd.store_id, q.q0, sum(sd.units_sold) as units
              from raw.scan_data sd join q on sd.week_ending between q.q0 and q.q1 group by 1, 2, 3),
     first_row as (select sku, store_id, min(week_ending) as f from raw.scan_data group by 1, 2)
     select extract(year from q.q0)::int as year,
            count(*) filter (where coalesce(s.units, 0) = 0) as no_sales, count(*) as pairs
-    from q join pairs p on p.auth <= q.q0
+    from q join pairs p on p.auth <= q.q0 and (p.gone is null or p.gone > q.q1)
     left join sold s on s.sku = p.sku and s.store_id = p.store_id and s.q0 = q.q0
     left join first_row f on f.sku = p.sku and f.store_id = p.store_id
     where not (s.sku is null and coalesce(f.f < q.q0, false))

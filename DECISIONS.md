@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — Where a size leaves its shelf, readers stop counting it, and voids keep their rate (session call, for owner review)
+- **Readers.** A7.03's grid, A7.32's no-sales quarters, A7.26's sizes a door and the went-dark count took a closed shelf as open to the window's end. Each
+  now stops at `deauthorized_date`. The reviewer found the first (ruling 20261220-1900).
+- **Voids.** A7.14's 6% was planted on each year's new listings. With sizes leaving, the shelves still listed at the window's end carried 5.0% at seed 0.
+  The rate is now held in each group of shelves listed in one year and gone in one year, or still listed, so it holds in every year's population, which
+  is what the seeder's note already claimed. A world where nothing leaves draws exactly as before.
+- **Went dark.** A7.15's share is read at the window's end, so it is taken against the voids still listed then, not against every void ever planted. The
+  old count asked for 1,021 pairs at seed 0, and the retailers' 1% budgets stopped it at 808.
+- **The trial's two pruned decliners** lost A2.09's yearly share over four years, because the window ends on 2 January 2026. It is three. The test that says
+  so already existed; it had not been run on this branch since that line changed.
+- **All of it precedes this branch's calibration and close run.**
+
 ### 2026-12-20 — The trial's launches and exits reach every channel (ruled by the reviewer, for owner review)
 - **Shelves.** Nine launches list at the three launch accounts on the trial's dates, 27 listings, and at the independent doors group 9 charges for. The
   trial decides what is dropped and when; eleven sizes leave the catalogue. A7.26's counts hold every quarter: a launch takes a growth slot or the

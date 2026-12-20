@@ -132,7 +132,7 @@ def read(cur, bundle) -> dict:
                 "GROUP BY 1, 2")
     closed = {(k, st): bisect_left(weeks, gone) - 1 for k, st, gone in cur.fetchall()}
     pairs = {}
-    for sku, store, day in auth:
+    for sku, store, day, _gone in auth:
         first = next((i for i, w in enumerate(weeks) if w >= day), None)
         if first is not None and first <= closed.get((sku, store), first):
             pairs[sku, store] = (first, *rows.pop((sku, store), (0, None, None)))
