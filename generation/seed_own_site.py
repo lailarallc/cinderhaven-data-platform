@@ -25,7 +25,8 @@ YEAR = len(MONTHS)
 MID_YEAR = (YEAR - 1) / 2                # between June and July, counting January as 0
 HALF = CENTS // 2
 FLIPS = range(4)                         # sizes whose rounding may turn to bring the list dollars nearest their target
-ROUNDS_LOW, ROUNDS_HIGH = (2, 3), (1, 4) # two boxes' units of one size: the second pair pays a cent more than the first
+# Two boxes' units of one size: the second pair pays a cent more than the first.
+ROUNDS_LOW, ROUNDS_HIGH = (2, 3), (1, 4) # mirror-exempt: line quantities, a fact of rounding at 15% off
 LAST_DAY = 28                            # a box's day of the month: every month has it
 OPEN_FROM, OPEN_TO, LAST_MINUTE = 6, 23, 59      # the hours and minutes orders come in
 FIRST_NUMBER = 1001                      # mirror-exempt: an order number, as the pipeline always began
@@ -38,8 +39,9 @@ SUBSCRIBE_OFF = 15                       # A8.16: Subscribe & Save, percent off
 CHURN = (0.18, 0.12, 0.09, 0.05)         # A8.06: cancelled in cycle 1, 2, 3, then every later cycle
 INTERVAL_DAYS = 30
 OLDEST_CYCLE = 36                        # the longest a subscription has run when the window opens
-CHUNKS = ((1, 2, 3), (50, 35, 15))       # units of one size that go into a basket together
-BOXES = ((3, 4, 5, 6), (25, 45, 25, 5))  # units in a subscriber's box, before the year's units close it
+# Units of one size that go into a basket together; units in a subscriber's box, before the year's units close it.
+CHUNKS = ((1, 2, 3), (50, 35, 15))       # mirror-exempt: one, two or three of a size
+BOXES = ((3, 4, 5, 6), (25, 45, 25, 5))  # mirror-exempt: three to six units in a box
 HELD = 2                                 # units of its own size in a subscriber's box; the rest of the box varies
 BASKET_SPREAD = 0.45
 TAX = (0.04, 0.10)                       # sales tax over the states
