@@ -19,6 +19,23 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — Store sales on the signed rows: every chain at its own pace, every size at its own units (owner)
+- **Rule (owner, spec DECISIONS #u10-store-sales, #u10-regional-doors; spec 0f07f47).** Scan data sells A7.03's pace chain by
+  chain, in 12 oz sauce units put back into each size's real units. A1.04 is each size at its own shelf; A7.32 is by chain and
+  size; Regional has 198 / 213 / 234 doors. That Regional sells at about twice the average pace is the owner's premise.
+- **The seeder reads group 10's `banner_velocity`;** its own copy is gone. The tests keep derivations of their own: A1.04 is added
+  up banner by banner (`tests/scan_revenue.py`) and A7.32 is integrated on another grid (`tests/door_math.py`). Both agree
+  with the signed rows.
+- **The three a104_scan_revenue gates leave the red list,** so from now on they must pass.
+- **Seed 0's baseline is `world_hashes_u10.json`;** 19 tables move and `U10_MOVED` names each.
+- **The late-invoice plant is set from the ledger's worst day, not the platform's.** The longest held co-pack invoice is now a day
+  short of that worst, so the old plant, one day later, broke no bound. The bound is unchanged.
+- **WEEK_BIAS is recalibrated on GitHub** (`-f tier=bias`): thirty worlds' demand, no truth read, the result printed and nothing
+  uploaded. It replaces the run over saved worlds, which GitHub does not keep. **Result on the
+  store-sales worlds: -0.0014** (0.29858, se 0.00011 over worlds; run 50561740863), the figure U13's worlds gave. Registered before
+  the close run. Corrected, a generator at 0.298 reads 0.2983 and one at 0.302 reads 0.3013.
+- **Do not** give the seeder its own pace arithmetic again, or cite Regional's pace as data.
+
 ### 2026-12-19 — Six and thirty seeds run on GitHub, seed 0 here on native PostgreSQL 17; truth-derived values stay on the runner (owner)
 - **Rule (owner).** Every multi-seed run is `seed-runs.yml`, started by hand: mid 6 seeds, close 30. This PC builds seed 0
   only; `seed_runs.py` refuses more. The harness database here is native PostgreSQL 17, production's major version

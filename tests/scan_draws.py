@@ -41,8 +41,8 @@ if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pyth
 
 DOOR_BIAS = 0.0052  # contract: not a registry value -- sigma_door's mean excess on 200 synthetic worlds drawn at
 #                    0.55: 0.55518 (se 0.00030), registered before the rerun (DECISIONS 2026-12-16)
-WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 saved worlds'
-#                      weeks, every week in and no truth read: 0.29857 (se 0.00013), tests/week_bias.py (DECISIONS 2026-12-19)
+WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
+#                      weeks, every week in and no truth read: 0.29858 (se 0.00011), tests/week_bias.py (DECISIONS 2026-12-19)
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
