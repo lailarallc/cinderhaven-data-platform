@@ -29,7 +29,7 @@ import psycopg2.extras
 
 import prod_guard
 import realism_bundle  # the one import of the spec generators' outputs (plan U15)
-from seed_config import A529_LEAD_WEEKS, ALL_SKUS, CLUB_SKUS, init_rng  # the run seed shifts this stream too (plan U2)
+from seed_config import A529_LEAD_WEEKS, ALL_PRODUCTS, DISCONTINUED, init_rng  # the run seed shifts this stream too (plan U2)
 
 # Isolated RNG stream — cannot cascade into trade/count generation.
 SEED = 800
@@ -85,8 +85,8 @@ COPACKER_ID = {"larger": "SUP-COPACK-01", "smaller": "SUP-COPACK-02"}
 #: the in-house kitchen's runs are funded by group 9's "materials" purchases (A5.22's other 70%), at ingredient terms
 MATERIALS_ID = "SUP-ING-01"
 #: A5.22's mode by size, the catalogue's
-MODE = {p["sku"]: p["mode"] for p in ALL_SKUS + CLUB_SKUS}
-FROM = {p["sku"]: p["available_from"] for p in CLUB_SKUS}   # a club pack is made and costed from its first month
+MODE = {p["sku"]: p["mode"] for p in ALL_PRODUCTS}
+FROM = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}   # a club pack or a launch is made and costed from its first month
 
 # Inventory policy
 LEAD_TIME_DAYS = 35
@@ -464,7 +464,9 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
         shelf_days = SHELF_LIFE_MONTHS[p["product_line"]] * 30
         opens = FROM.get(sku, WINDOW_START)
         start = next(i for i, w in enumerate(weeks) if w >= opens)
-        avg_daily = (sum(need) / (len(weeks) - start)) / 7.0
+        ends = DISCONTINUED.get(sku)
+        stop = next((i for i, w in enumerate(weeks) if ends and w >= ends), len(weeks))   # no run once the size has gone
+        avg_daily = (sum(need) / (stop - start)) / 7.0
 
         # Replenishment blackout: skip reordering in the lead-time window ahead of each anchored coverage-collapse
         # week, so on-hand runs down at the weeks scan_data already shows going dark.
@@ -515,7 +517,9 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
             # what has to be here by the week a run ordered now first serves
             short = sum(need[wi + 1:wi + lead_weeks + 2]) - on_hand - incoming
             size = 0
-            if wi in suppress:
+            if wi >= stop:
+                pass
+            elif wi in suppress:
                 size = max(0, short)
             elif on_hand + incoming < avg_daily * (LEAD_TIME_DAYS + SAFETY_DAYS) or short > 0:
                 size = max(fwd, int(avg_daily * 30), short)

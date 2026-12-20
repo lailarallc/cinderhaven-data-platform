@@ -250,7 +250,7 @@
   "catalogue_multiplier:2": 1,
   "get_week_endings:5": 1,
   "get_week_endings:7": 1,
-  "main:2": 8,
+  "main:2": 7,
   "main:3": 8,
   "main:4": 1,
   "main:52": 1,
@@ -269,7 +269,6 @@
  "seed_shared": {
   "seed_distribution_log:0.5": 1,
   "seed_distribution_log:2": 1,
-  "seed_distribution_log:3": 1,
   "seed_distribution_log:364": 1,
   "seed_price_history:3": 1,
   "seed_product_master:0.4": 1,

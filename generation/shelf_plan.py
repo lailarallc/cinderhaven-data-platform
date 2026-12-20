@@ -11,11 +11,12 @@ An independent door carries its own drawn set. A launch goes to the number of do
 door's slowest size, until it leaves the catalogue."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
+from functools import lru_cache
 
 from seed_config import (
-    ALL_SKUS, ARCHETYPE_DISTRIBUTION, ASSORTMENT_COUNTS, BANNER_ASSORTMENT, DISCONTINUED, LAUNCH_CODE, LAUNCHED_2022,
-    PRUNED_SIZES, SCAN_SEED, SKU_ARCHETYPES, WINDOW_END, WINDOW_START, init_rng, quarter_start,
+    ALL_SKUS, ARCHETYPE_DISTRIBUTION, ASSORTMENT_COUNTS, BANNER_ASSORTMENT, CLUB_FROM, DISCONTINUED, LAUNCH_CODE, LAUNCHED_2022,
+    PRUNED_SIZES, SCAN_SEED, SKU_ARCHETYPES, STORE_BANNERS, init_rng, quarter_start,
 )
 
 ACCOUNT_SEED = 385                      # each size's account factor at each chain, drawn before any shelf is planned
@@ -54,12 +55,14 @@ def cohort_delists(b=None) -> dict:
             for chain, _q0, left, why in x["listings"] if left is not None and left >= 0}
 
 
-def velocity(b=None):
-    """(pace, factor): pace(size, quarter) is the size's national multiplier in the middle of a quarter; factor is
-    {(size, chain): its account factor}. A launch sells at the trial's ratio to the live median of its first quarter,
-    and carries the trial's account factors where the trial lists it (ruled 2026-12-20)."""
+@lru_cache(maxsize=None)
+def velocity():
+    """(multiplier, factor, speed). multiplier: {size: its national velocity, before any trend}. factor: {(size, chain): its
+    account factor}. speed(size, quarter, chain): what it sells there in the middle of a quarter, its story included. A launch
+    sells at the trial's ratio to the live median of its first quarter, and carries the trial's account factors where the
+    trial lists it (ruled 2026-12-20)."""
     from seed_scan_data import catalogue_multiplier, story_trend  # deferred: it reads this module
-    b = b or _bundle()
+    b = _bundle()
     sigma = b.constant("group10_floors", "SIGMA_ACCOUNT")
     cat = catalogue_multiplier(init_rng(SCAN_SEED), b.constant("group10_floors", "SIGMA_VELOCITY"))
     sizes = [p["sku"] for p in ALL_SKUS]
@@ -71,8 +74,11 @@ def velocity(b=None):
         if x["id"] in LAUNCH_CODE:
             factor |= {(LAUNCH_CODE[x["id"]], chain): eps for chain, eps in x["eps"].items()}
 
-    def pace(sku, q):
-        return cat[sku] if sku in launched else cat[sku] * story_trend(sku, None, (q + 0.5) / len(QUARTERS))
+    def pace(sku, q, retailer=None):
+        return cat[sku] if sku in launched else cat[sku] * story_trend(sku, retailer, (q + 0.5) / len(QUARTERS))
+
+    def speed(sku, q, chain):
+        return pace(sku, q, STORE_BANNERS[chain][0]) * factor[sku, chain]
 
     launched, ratio = {}, dict(trial["pace"])
     for x in trial["launches"]:
@@ -82,7 +88,7 @@ def velocity(b=None):
         assert first == q, f"{sku}: its first reading is quarter {first}'s"
         cat[sku] = r * (live[(len(live) - 1) // 2] + live[len(live) // 2]) / 2
         launched[sku] = q
-    return pace, factor
+    return cat, factor, speed
 
 
 def _order(chain: str) -> list[str]:
@@ -98,9 +104,12 @@ def _order(chain: str) -> list[str]:
     return order
 
 
-def chain_shelf(chain: str, vel=None) -> list[tuple[str, date, date | None, str]]:
+@lru_cache(maxsize=None)
+def chain_shelf(chain: str) -> list[tuple[str, date, date | None, str]]:
     """[(size, first day, first day off the list or None, what put it there: start, growth, launch or refill)]."""
-    pace, factor = vel or velocity()
+    if chain == "Costco":                   # its accepted club packs, from the day they exist
+        return [(s, CLUB_FROM, None, "start") for s in BANNER_ASSORTMENT[chain]]
+    speed = velocity()[-1]
     counts, order = ASSORTMENT_COUNTS[chain], _order(chain)
     launches = {s: d for (c, s), d in launch_listings().items() if c == chain}
     drops = {s: d for (c, s), d in cohort_delists().items() if c == chain}
@@ -125,7 +134,7 @@ def chain_shelf(chain: str, vel=None) -> list[tuple[str, date, date | None, str]
         for s in sorted(s for s, (first, _gone) in launches.items() if first == day):
             if len(on) >= size:
                 mature = [x for x in on if x not in LAUNCHED_2022 and x not in launches]
-                take(min(mature, key=lambda x: (pace(x, q) * factor[x, chain], x)), day)
+                take(min(mature, key=lambda x: (speed(x, q, chain), x)), day)
             add(s, day, "launch")
         for s in order:
             if len(on) >= size:
@@ -143,19 +152,16 @@ def taking_doors(t: int, b=None) -> int:
     return round(g10("AUTH_ALL")["independents"][t] * g10("A704_DOORS")["independents"][t] / g10("SKUS"))
 
 
-def door_shelves(doors: list[dict], vel=None) -> list[tuple[str, str, date, date | None, str]]:
+def door_shelves(doors: list[dict]) -> list[tuple[str, str, date, date | None, str]]:
     """[(size, store, first day, first day off it or None, why)] for the independents. `doors`: [{store_id, start (its
     first day), order (its own drawn set, in order), counts by year from its entry year, entry}]."""
-    pace, factor = vel or velocity()
+    speed = velocity()[-1]
     rng = init_rng(LAUNCH_DOOR_SEED)
     weight = {p["sku"]: ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]] for p in ALL_SKUS}
     first_day = {LAUNCH_CODE[x["id"]]: quarter_start(x["quarter"]) for x in _bundle().trial()["launches"]}
     on = {d["store_id"]: {} for d in doors}
     used = {d["store_id"]: set() for d in doors}
     out = []
-
-    def speed(sku, q):
-        return pace(sku, q) * factor[sku, "independents"]
 
     def take(store, sku, day):
         first, why = on[store].pop(sku)
@@ -174,7 +180,7 @@ def door_shelves(doors: list[dict], vel=None) -> list[tuple[str, str, date, date
                 shelf = on[d["store_id"]]
                 if len(shelf) >= d["counts"][t]:
                     mature = [x for x in shelf if x not in first_day]
-                    take(d["store_id"], min(mature, key=lambda x: (speed(x, q), x)), day)
+                    take(d["store_id"], min(mature, key=lambda x: (speed(x, q, "independents"), x)), day)
                 shelf[sku] = (day, "launch")
                 used[d["store_id"]].add(sku)
         for d in live:
@@ -195,8 +201,3 @@ def door_shelves(doors: list[dict], vel=None) -> list[tuple[str, str, date, date
     for store, shelf in on.items():
         out += [(s, store, first, None, why) for s, (first, why) in shelf.items()]
     return out
-
-
-def live_weeks(first: date, gone: date | None) -> int:
-    """Whole weeks from `first` to the day it goes, or to the window's end."""
-    return max(0, ((gone or WINDOW_END + timedelta(days=1)) - max(first, WINDOW_START)).days // 7)

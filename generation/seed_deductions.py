@@ -36,8 +36,8 @@ MONTHS = range(1, 13)
 
 #: the bucket-3 types an event row of each type stands for on its order
 EVENT_HOLDS = {"short_ship": ("short_ship", "receiving_miscount"), "late_otif": ("late_otif",)}
-#: the old draw's types that stay until their own writer lands: U11's trade claims, U10's launches (A4.29)
-KEPT = ("promo_billback", "slotting")
+#: the old draw's type that stays until its own writer lands: U11's trade claims
+KEPT = ("promo_billback",)
 
 
 def structural(rng, orders, others, b) -> list[tuple]:

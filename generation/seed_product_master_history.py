@@ -19,12 +19,14 @@ import io
 import os
 import random
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 # Allow running from project root
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 
-from seed_config import CLUB_SKUS, DATABASE_URL, PRODUCT_MASTER_HISTORY_SKUS, WINDOW_START, init_rng
+from seed_config import (
+    CLUB_SKUS, DATABASE_URL, DISCONTINUED, IN_CATALOGUE_FROM, LAUNCH_SKUS, PRODUCT_MASTER_HISTORY_SKUS, WINDOW_START, init_rng,
+)
 
 import psycopg2
 
@@ -33,8 +35,8 @@ SNAPSHOT_END = date(2026, 2, 1)
 
 # seed_config, this path's order; the club packs follow (U9 R1 step 3b), so the 39's draws do not move, and their
 # history starts on the day they enter the catalogue
-ALL_SKUS = PRODUCT_MASTER_HISTORY_SKUS + [p["sku"] for p in CLUB_SKUS]
-START = {p["sku"]: p["available_from"] for p in CLUB_SKUS}
+ALL_SKUS = PRODUCT_MASTER_HISTORY_SKUS + [p["sku"] for p in CLUB_SKUS + LAUNCH_SKUS]
+START = {p["sku"]: p["available_from"] for p in CLUB_SKUS + LAUNCH_SKUS}
 
 
 def months_range(start: date, end: date):
@@ -115,7 +117,8 @@ def generate_rows(profiles: dict[str, dict[str, date | None]]) -> list[tuple]:
     rows = []
     for sku in ALL_SKUS:
         p = profiles[sku]
-        for snap in months_range(START.get(sku, WINDOW_START), SNAPSHOT_END):
+        # from the size's first month in the catalogue, A7.09's year before the window included, to its last
+        for snap in months_range(IN_CATALOGUE_FROM[sku], min(SNAPSHOT_END, DISCONTINUED.get(sku, date.max) - timedelta(days=1))):
             gtin14 = p["gtin14"] is None or snap >= p["gtin14"]
             upc = p["upc"] is None or snap >= p["upc"]
             case_dims = p["case_dims"] is None or snap >= p["case_dims"]

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from statistics import fmean
 
-from seed_config import ALL_SKUS, CLUB_SKUS
+from seed_config import ALL_PRODUCTS, ALL_SKUS, catalogue_on
 
 #: A7.19's overlay, percent by category, and the months it covers. No lift names dried goods, the spice or snacks.
 OVERLAY = {"sauces": 20, "gifting": 25, "condiments": 10}
@@ -23,7 +23,7 @@ PEAK = (11, 12)                          # the months A7.19's fill dip covers
 WEEK = timedelta(weeks=1).days
 PERCENT = 100
 
-_KIND = {p["sku"]: p["kind"] for p in ALL_SKUS + CLUB_SKUS}
+_KIND = {p["sku"]: p["kind"] for p in ALL_PRODUCTS}
 
 
 @lru_cache(maxsize=None)
@@ -67,5 +67,5 @@ def peak_share() -> float:
 
 
 def pick(rng, count: int, d: date) -> list[dict]:
-    """`count` different products for an order placed on `d`, each as likely as its lift."""
-    return sorted(ALL_SKUS, key=lambda p: rng.random() ** (1 / lift(p["sku"], d.month)), reverse=True)[:count]
+    """`count` different products on sale on `d`, for an order placed then, each as likely as its lift."""
+    return sorted(catalogue_on(d), key=lambda p: rng.random() ** (1 / lift(p["sku"], d.month)), reverse=True)[:count]

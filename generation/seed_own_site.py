@@ -14,10 +14,10 @@ from calendar import monthrange
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from fractions import Fraction
-from itertools import combinations
 from pathlib import Path
 
-from seed_config import ALL_SKUS, DTC_SHOPS, WINDOW_START, init_rng
+from channel_mix import days_on_sale, jar_shares
+from seed_config import ALL_SKUS, DTC_SHOPS, LAUNCH_SKUS, MONTHS_PER_QUARTER, WINDOW_END, WINDOW_START, init_rng, on_sale
 from seed_ladder import CENTS, cents
 
 OWN_SITE_SEED = 982
@@ -32,7 +32,6 @@ MONTHS = range(1, 13)
 YEAR = len(MONTHS)
 MID_YEAR = (YEAR - 1) / 2                # between June and July, counting January as 0
 HALF = CENTS // 2
-FLIPS = range(4)                         # sizes whose rounding may turn to bring the list dollars nearest their target
 # Two boxes' units of one size: the second pair pays a cent more than the first.
 ROUNDS_LOW, ROUNDS_HIGH = (2, 3), (1, 4) # mirror-exempt: line quantities, a fact of rounding at 15% off
 LAST_DAY = 28                            # a box's day of the month: every month has it
@@ -52,7 +51,12 @@ CHUNKS = ((1, 2, 3), (50, 35, 15))       # mirror-exempt: one, two or three of a
 BOXES = ((3, 4, 5, 6), (25, 45, 25, 5))  # mirror-exempt: three to six units in a box
 HELD = 2                                 # units of its own size in a subscriber's box; the rest of the box varies
 BASKET_SPREAD = 0.45
+REDRAW_SEED = 978                        # a subscription to a size not on sale all its life picks another: its own stream
+QUARTERS = range(4)                      # mirror-exempt: a year's; a size joins or leaves on a quarter's first day
 SUBSCRIPTION_COLUMNS = ["subscription_id", "email", "sku", "interval_days", "started_date", "status"]
+
+
+PRODUCT = {p["sku"]: p for p in ALL_SKUS + LAUNCH_SKUS}
 
 
 def address(number: int, shop: str | None = None) -> str:
@@ -70,22 +74,28 @@ def spread(total: int, weights: list[float]) -> list[int]:
 
 
 def on_target(want: dict[str, float], price: dict[str, int], target: Fraction) -> dict[str, int]:
-    """Each size's units rounded, then up to three of them rounded the other way, so the list dollars come nearest `target`
+    """Each size's units rounded, then the fewest of them rounded the other way that bring the list dollars nearest `target`
     cents. No size ends a whole unit from what it wants."""
     units = {s: round(w) for s, w in want.items()}
     flip = {s: (1 if want[s] > units[s] else -1) for s in want}
     off = target - sum(units[s] * price[s] for s in units)
-    best = min((c for n in FLIPS for c in combinations(sorted(want), n)),
-               key=lambda c: (abs(off - sum(flip[s] * price[s] for s in c)), len(c), c))
-    for s in best:
+    near = abs(off) + max(price.values())
+    reach = {0: ()}                                          # {cents moved: the fewest sizes that move them}
+    for s in sorted(want):
+        for moved, sizes in list(reach.items()):
+            to = moved + flip[s] * price[s]
+            if abs(to) <= near and (to not in reach or len(sizes) + 1 < len(reach[to])):
+                reach[to] = (*sizes, s)
+    for s in reach[min(reach, key=lambda m: (abs(off - m), len(reach[m]), m))]:
         units[s] += flip[s]
     return units
 
 
 def year_units(b, t: int, orders: dict[str, int]) -> dict[str, dict[str, int]]:
-    """{kind: {sku: units}}: the fixture's dollar shares at each size's MSRP, on A8.02's jars an order."""
+    """{kind: {sku: units}}: the trial's sizes on sale, each on its days (channel_mix), at each size's MSRP, on A8.02's jars an
+    order. A jar's average price is the fixture's, whose launches are spread over the sizes made where they are."""
     g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
-    price = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS}
+    price = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS + LAUNCH_SKUS}
     sauce = next(cents(p["msrp"]) for p in ALL_SKUS if (p["kind"], p["size_index"]) == ("sauce", 0))
     share = defaultdict(float)
     for key, w in g9("REAL_UNITS")["amazon_slots"].items():
@@ -95,10 +105,13 @@ def year_units(b, t: int, orders: dict[str, int]) -> dict[str, dict[str, int]]:
             to = [p["sku"] for p in ALL_SKUS if p["mode"] == made] if made != slot else [ALL_SKUS[int(slot)]["sku"]]
             for s in to:
                 share[s] += w / len(to)
+    average = sum(share.values()) / sum(w / price[s] for s, w in share.items())
+    flat = {s: n / price[s] for s, n in days_on_sale(t).items()}
+    jars = jar_shares(flat, {s: (price[s],) for s in flat}, (average,))
     jar = {"one_time": g9("JAR_ONE_TIME"), "subscription": g9("JAR_SS")}
     listed = {k: orders[k] * Fraction(str(g9("AOV")[k])) / Fraction(str(jar[k])) * sauce for k in KINDS}
     total = sum(listed.values())
-    both = on_target({s: w * float(total) / price[s] for s, w in share.items()}, price, total)
+    both = on_target({s: j * float(total) / average for s, j in jars.items()}, price, total)
     part = float(listed["subscription"] / total)
     sub = on_target({s: u * part for s, u in both.items()}, price, listed["subscription"])
     return {"subscription": sub, "one_time": {s: both[s] - sub[s] for s in both}}
@@ -127,6 +140,37 @@ def deal(rng, units: dict[str, int], sizes: list[int]) -> list[Counter]:
         out.append(basket)
     if bag:
         raise ValueError(f"{len(bag)} lots of units fit no basket")
+    return out
+
+
+def by_quarter(rng, units: dict[str, int], room: list[int], year: int) -> list[dict[str, int]]:
+    """The year's units of each size over its quarters, `room` units to a quarter, none in a quarter the size is not on sale. A
+    size that joins or leaves in the year takes the quarters it has, in step with their room; the rest fill what is left."""
+    sale = {s: [q for q in QUARTERS if on_sale(PRODUCT[s], date(year, MONTHS_PER_QUARTER * q + 1, 1))] for s in units}
+    out, left = [Counter() for _ in QUARTERS], list(room)
+    for s in sorted(s for s in units if len(sale[s]) < len(QUARTERS)):
+        for q, n in zip(sale[s], spread(units[s], [room[q] for q in sale[s]])):
+            out[q][s] += n
+            left[q] -= n
+    if min(left) < 0:
+        raise ValueError(f"{year}: a quarter's baskets are too few for the sizes that join or leave in it")
+    bag = [s for s in sorted(units) if len(sale[s]) == len(QUARTERS) for _ in range(units[s])]
+    rng.shuffle(bag)
+    for q in QUARTERS:
+        out[q].update(bag[:left[q]])
+        del bag[:left[q]]
+    if bag:
+        raise ValueError(f"{year}: {len(bag)} units fit no quarter")
+    return out
+
+
+def deal_year(rng, units: dict[str, int], sizes: list[int], months: list[int], year: int) -> list[Counter]:
+    """deal(), a quarter at a time: basket i goes out in months[i], holding sizes on sale then."""
+    mine = [[i for i, m in enumerate(months) if (m - 1) // MONTHS_PER_QUARTER == q] for q in QUARTERS]
+    out = [None] * len(sizes)
+    for at, part in zip(mine, by_quarter(rng, units, [sum(sizes[i] for i in x) for x in mine], year)):
+        for i, basket in zip(at, deal(rng, part, [sizes[i] for i in at])):
+            out[i] = basket
     return out
 
 
@@ -282,6 +326,14 @@ def subscriptions(b, rng, weights: dict[str, float]) -> list[dict]:
             joined = [new(m) for _ in range(level - len(running))]
             running += joined
             out += joined
+    other = init_rng(REDRAW_SEED)                             # a box holds its own size every month it goes out
+    month = lambda m: date(WINDOW_START.year + m // YEAR, m % YEAR + 1, 1)  # noqa: E731
+    for s in out:
+        first, last = month(max(s["first"], 0)), WINDOW_END if s["end"] is None else month(max(s["end"] - 1, 0))
+        fits = lambda sku: on_sale(PRODUCT[sku], first) and on_sale(PRODUCT[sku], last)  # noqa: E731
+        if not fits(s["sku"]):
+            ok = [x for x in skus if fits(x)]
+            s["sku"] = other.choices(ok, [weights[x] for x in ok])[0]
     return out
 
 
@@ -312,7 +364,8 @@ def one_time_year(b, rng, t: int, months: list[int], units: dict[str, int]) -> l
     plain = (aov - gift * GIFT_AOV) / (1 - gift)
     raw = [(GIFT_AOV if m in gifting else plain) * rng.lognormvariate(0, BASKET_SPREAD) for m in months]
     scale = sum(units.values()) / sum(raw)
-    return deal(rng, units, resize(rng, [max(1, round(x * scale)) for x in raw], sum(units.values()), 1))
+    return deal_year(rng, units, resize(rng, [max(1, round(x * scale)) for x in raw], sum(units.values()), 1), months,
+                     WINDOW_START.year + t)
 
 
 def plan(b, doors) -> dict:
@@ -321,14 +374,14 @@ def plan(b, doors) -> dict:
     share, lifts = state_shares(doors), events(doors)
     rng, code_rng = init_rng(OWN_SITE_SEED), init_rng(CODE_SEED)
     g8, g9 = (lambda n: b.constant("group8_dtc", n)), (lambda n: b.constant("group9_ledger", n))
-    price = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS}
+    price = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS + LAUNCH_SKUS}
     charge, years = cents(g8("SHIP_CHARGE")), g8("YEARS")
     by_month = b.series("monthly_orders")
     made, units = [], []
     for t, y in enumerate(years):
         n = {k: round(g8("orders")(t)[k]) for k in KINDS}
         units.append((n, year_units(b, t, n)))
-    subs = subscriptions(b, rng, {s: float(sum(u["subscription"][s] for _, u in units)) for s in price})
+    subs = subscriptions(b, rng, {s: float(sum(u["subscription"].get(s, 0) for _, u in units)) for s in price})
 
     for t, y in enumerate(years):
         n, u = units[t]
@@ -351,11 +404,11 @@ def plan(b, doors) -> dict:
         held = Counter()
         for s, _ in ships:
             held[s["sku"]] += HELD
-        rest = {s: q - held[s] for s, q in u["subscription"].items()}
+        rest = {s: u["subscription"].get(s, 0) - held[s] for s in set(u["subscription"]) | set(held)}
         if min(rest.values()) < 0:
             raise ValueError(f"{y}: subscribers hold more of a size than the year sells")
         add = resize(rng, [s["box"] - HELD for s, _ in ships], sum(rest.values()), 0)
-        boxes = deal(rng, rest, add)
+        boxes = deal_year(rng, {s: q for s, q in sorted(rest.items())}, add, [d.month for _, d in ships], y)
         for (s, _), box in zip(ships, boxes):
             box[s["sku"]] += HELD
         close_boxes(rng, boxes, price, dollars["subscription"])

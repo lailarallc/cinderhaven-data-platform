@@ -19,15 +19,17 @@ from __future__ import annotations
 import io
 import psycopg2
 
+import seed_submissions
+import shelf_plan
 import truth_writer
 from datetime import date, timedelta
 
 from seed_ladder import account_targets
 from seed_config import (
-    ALL_SKUS, CLUB_FROM, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
+    ALL_PRODUCTS, ALL_SKUS, CLUB_FROM, DATABASE_URL, DISCONTINUED, DISTRIBUTORS, IN_CATALOGUE_FROM, LAUNCH_SKUS, PRODUCT_LINES,
     RETAILERS, STATES_BY_REGION, WEST_OF_MISSISSIPPI, STORE_BANNERS, STORE_ACV_MUSD, STORE_ACV_A731,
-    STORE_ACV_LOG_SD, EAST_SHARE, DOOR_DISTRIBUTOR, BANNER_ASSORTMENT, ASSORTMENT_COUNTS,
-    trade_rate, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR, takes,
+    STORE_ACV_LOG_SD, EAST_SHARE, DOOR_DISTRIBUTOR, ASSORTMENT_COUNTS,
+    on_sale, trade_rate, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR, takes,
     WINDOW_START, WINDOW_END, DEDUCTION_TYPES,
     SKU_ARCHETYPES, ARCHETYPE_DISTRIBUTION,
     init_rng, compute_defect_profile, SHARED_STREAMS,
@@ -52,20 +54,20 @@ def seed_product_master(cur, rng):
         "case_length_in", "case_width_in", "case_height_in",
         "msrp", "brand_owner", "country_of_origin", "last_updated",
         "base_product_id", "net_content_value", "net_content_uom", "equivalized_oz", "pack_format",
-        "available_from",
+        "available_from", "discontinued_date",
     ]
 
     defect = compute_defect_profile()
 
     rows = []
-    for i, p in enumerate(ALL_SKUS + CLUB_SKUS):   # the club packs last: the shared stream's 39 draws hold
+    for p in ALL_PRODUCTS:   # the club packs and the launches last: the shared stream's 39 draws hold
         sku = p["sku"]
         dp = defect[sku]
         missing = dp["missing_fields"]
 
         # U9 R1 step 2: weights are A2.20's filled unit and A2.21's case with A2.23's carton; dims A2.21's case.
         # The four draws stay, values unused, so the shared stream the later seeders read does not move.
-        if p["pack_format"] == "each":   # the 39 drew these before; a club pack draws nothing
+        if p in ALL_SKUS:                # the 39 drew these before; a club pack or a launch draws nothing
             for lo, hi in ((0.4, 2.0), (10, 18), (8, 14), (6, 12)):
                 rng.uniform(lo, hi)
         cpq = p["case_pack_qty"]
@@ -87,7 +89,7 @@ def seed_product_master(cur, rng):
             None if missing.get("country_of_origin") else "USA",
             "2025-01-15",
             p["base_product_id"], p["net_content_value"], p["net_content_uom"], p["equivalized_oz"],
-            p["pack_format"], p["available_from"],
+            p["pack_format"], IN_CATALOGUE_FROM[sku], DISCONTINUED.get(sku),
         ))
     copy_rows(cur, "raw.product_master", cols, rows)
     print(f"  product_master: {len(rows)} rows")
@@ -101,7 +103,7 @@ def defect_ledger_rows(defect):
     """The DEFECT_SEED profile product_master carries, one row per planted defect (spec 03:158; U9 R1 step 3): each
     wrong check digit (A2.14's share) and each field written NULL. Undated: product_master is one snapshot."""
     out = []
-    for p in ALL_SKUS + CLUB_SKUS:
+    for p in ALL_PRODUCTS:
         dp = defect[p["sku"]]
         if not dp["gtin_valid"]:
             out.append((p["sku"], "check_digit", "gtin14"))
@@ -124,7 +126,7 @@ def seed_sku_costs(cur, rng):
     bundle = realism_bundle.load()   # A3.01: landed over manufactured, freight-in and overhead on top
     uplift = bundle.constant("group9_ledger", "COST_12") / bundle.constant("group9_ledger", "COST_MANUFACTURED")
     rows = []
-    for p in ALL_SKUS + CLUB_SKUS:
+    for p in ALL_PRODUCTS:
         cogs = p["cogs_per_unit"]
         landed = round(cogs * uplift, 2)
         # U9 R2: A3.04's list in effect at window end (y3), by account; wholesale_price is the natural list (WF's)
@@ -266,10 +268,9 @@ def seed_stores(cur, rng):
 
 
 def seed_distribution_log(cur, rng, stores):
-    """A7.26's authorizations (U9 origin-R5): a banner door carries its banner's nested assortment, y1's count from
-    the door's start, each year's added sizes from that year's start; an independent draws its own nested set,
-    weighted as the banners' are. A door entering in a later year starts at A7.08's ramp: entry dates spread evenly
-    so the door's mean live share of its first year is the ramp. No deauthorization: delists are U10's (R3, R4)."""
+    """Who lists what, and when (R4): a banner door follows its chain's dated list (shelf_plan.chain_shelf), an independent its
+    own drawn set with the launches it takes (door_shelves). A size that leaves closes its row that day. A door entering in a
+    later year starts at A7.08's ramp: entry dates spread evenly so the door's mean live share of its first year is the ramp."""
     import realism_bundle
     ramp = realism_bundle.load().constant("group10_floors", "A708_RAMP")
     weight = {p["sku"]: ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]] for p in ALL_SKUS}
@@ -283,26 +284,33 @@ def seed_distribution_log(cur, rng, stores):
         span = 2 * (1 - r) * 364          # uniform over [0, span) days has mean live share r
         for j, st in enumerate(group):
             st["start"] = YEAR_STARTS[t] + timedelta(days=int(span * (j + 0.5) / len(group)))
+    doors = []
     for st in stores:
         b = st["banner"]
         if b == "Costco":                   # its doors open on the day its packs exist: three quarters of y3, A7.08's 0.75
             st["start"] = CLUB_FROM
-        counts = ASSORTMENT_COUNTS[b]
         if b == "independents":
             pool, order = sorted(weight), []
-            for _ in range(max(counts)):
+            for _ in range(max(ASSORTMENT_COUNTS[b])):
                 pick = rng.choices(pool, weights=[weight[x] for x in pool])[0]
                 pool.remove(pick)
                 order.append(pick)
-        else:
-            order = BANNER_ASSORTMENT[b]
-        for t in range(st["entry"], 3):
-            first = 0 if t == st["entry"] else counts[t - 1]
-            when = st["start"] if t == st["entry"] else YEAR_STARTS[t]
-            for sku in order[first:counts[t]]:
-                rows.append((sku, st["store_id"], str(when), None))
+            doors.append({k: st[k] for k in ("store_id", "start", "entry")} | {"order": order, "counts": ASSORTMENT_COUNTS[b]})
+            continue
+        for sku, since, gone, _why in shelf_plan.chain_shelf(b):
+            if gone is None or gone > st["start"]:
+                rows.append((sku, st["store_id"], max(since, st["start"]), gone))
+    rows += [row[:4] for row in shelf_plan.door_shelves(doors)]
     copy_rows(cur, "raw.distribution_log", cols, rows)
-    print(f"  distribution_log: {len(rows)} rows")
+    print(f"  distribution_log: {len(rows)} rows, {sum(r[3] is not None for r in rows)} closed")
+
+
+def seed_submissions_log(cur):
+    """The submissions the listings come from (N21)."""
+    heads, lines = seed_submissions.submissions()
+    copy_rows(cur, "raw.item_submissions", seed_submissions.SUBMISSION_COLUMNS, heads)
+    copy_rows(cur, "raw.item_submission_lines", seed_submissions.LINE_COLUMNS, lines)
+    print(f"  item_submissions: {len(heads)} rows, {len(lines)} lines")
 
 
 def seed_price_history(cur, rng):
@@ -311,13 +319,15 @@ def seed_price_history(cur, rng):
     is the shared stream's slot and makes no draw (the random change it drove retires)."""
     cols = ["sku", "retailer_id", "effective_date", "wholesale_price", "shelf_price"]
     rows = []
-    for p in ALL_SKUS + CLUB_SKUS:
+    for p in ALL_PRODUCTS:
         for ret in RETAILERS:
             rid = ret["retailer_id"]
             if not takes(rid, p):
                 continue
             for t in range(p["available_from"].year - WINDOW_START.year, 3):
                 start = max(WINDOW_START.replace(year=WINDOW_START.year + t), p["available_from"])
+                if not on_sale(p, start):
+                    continue
                 rows.append((p["sku"], rid, str(start), WHOLESALE_BY_YEAR[(p["sku"], PRICE_ACCOUNT[rid], t)],
                              SHELF_BY_YEAR.get((p["sku"], RETAILER_BANNER[rid], t))))
     copy_rows(cur, "raw.price_history", cols, rows)
@@ -325,13 +335,10 @@ def seed_price_history(cur, rng):
 
 
 def carriers(sku: str, day) -> list[str]:
-    """The retailers with the size on their list on `day`: A7.26's assortment for the year, at a chain with doors that year."""
-    t, out = day.year - WINDOW_START.year, []
-    for rid in (r["retailer_id"] for r in RETAILERS):
-        b = RETAILER_BANNER[rid]
-        if day.year in account_targets(rid) and sku in BANNER_ASSORTMENT[b][:ASSORTMENT_COUNTS[b][t]]:
-            out.append(rid)
-    return out
+    """The retailers with the size on their list on `day`, at a chain with doors that year."""
+    return [r["retailer_id"] for r in RETAILERS if day.year in account_targets(r["retailer_id"])
+            and any(s == sku and since <= day and (gone is None or day < gone)
+                    for s, since, gone, _why in shelf_plan.chain_shelf(RETAILER_BANNER[r["retailer_id"]]))]
 
 
 def seed_promotions(cur, rng):
@@ -343,7 +350,7 @@ def seed_promotions(cur, rng):
     funding = ["scan_based", "off_invoice", "billback", "MCB"]
     rows = []
     promo_num = 0
-    for p in ALL_SKUS:
+    for p in ALL_SKUS + LAUNCH_SKUS:
         n_promos = rng.randint(1, 4)
         for _ in range(n_promos):
             promo_num += 1
@@ -477,6 +484,7 @@ def main():
 
     print("\nSeeding shared cross-channel tables:")
     seed_distribution_log(cur, rng["distribution_log"], stores)
+    seed_submissions_log(cur)
     seed_price_history(cur, rng["price_history"])
     seed_promotions(cur, rng["promotions"])
 

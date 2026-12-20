@@ -167,10 +167,13 @@ _LAUNCH_NAMES = {
 }
 
 
+QUARTERS_PER_YEAR, MONTHS_PER_QUARTER = 4, 3
+
+
 def quarter_start(q: int) -> date:
     """The first day of window quarter q; 2022's are below 0. A launch lists on it; a size that leaves in q is gone on it."""
-    year, i = divmod(q, 4)
-    return date(WINDOW_START.year + year, 3 * i + 1, 1)
+    year, i = divmod(q, QUARTERS_PER_YEAR)
+    return date(WINDOW_START.year + year, MONTHS_PER_QUARTER * i + 1, 1)
 
 
 def _build_launches():
@@ -186,7 +189,7 @@ def _build_launches():
         kind, *form = like["kind"].split()
         base, name = next(names[kind, form[0] if form else "jar"])
         row = dict(like, sku=f"{base}-S", base_product_id=base, available_from=quarter_start(x["quarter"]),
-                   product_name=f"{name} {like['net_content_value']} {like['net_content_uom']}")
+                   product_name=f"{name} {like['net_content_value']} {like['net_content_uom']}", like=like["sku"])
         out.append(row)
         code_of[x["id"]] = row["sku"]
     return out, code_of
@@ -206,6 +209,34 @@ def _discontinued():
 
 
 DISCONTINUED = _discontinued()
+ALL_PRODUCTS = ALL_SKUS + CLUB_SKUS + LAUNCH_SKUS   # every product the window ever sells; the launches last
+
+
+#: A7.09: the year before the window, when the 39's histories start; 2022's launches start on their own quarter
+PRE_PERIOD = date(WINDOW_START.year - 1, 1, 1)
+
+
+def _in_catalogue_from():
+    """{size: the first day of its history}."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    trial = realism_bundle.load().trial()
+    name = {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in trial["window_start"]["skus"]}
+    late = {name[x["id"]]: quarter_start(q0) for x in trial["listings"] if x["id"] in name for _a, q0, *_ in x["listings"]}
+    return ({p["sku"]: late.get(p["sku"], PRE_PERIOD) for p in ALL_SKUS}
+            | {p["sku"]: p["available_from"] for p in CLUB_SKUS + LAUNCH_SKUS})
+
+
+IN_CATALOGUE_FROM = _in_catalogue_from()
+
+
+def on_sale(p: dict, day: date) -> bool:
+    """Whether the product is in the catalogue on `day`."""
+    return p["available_from"] <= day < DISCONTINUED.get(p["sku"], date.max)
+
+
+def catalogue_on(day: date) -> list[dict]:
+    """The single sizes on sale on `day`: 39 on the window's first (A2.01), the club packs beside them."""
+    return [p for p in ALL_SKUS + LAUNCH_SKUS if on_sale(p, day)]
 
 # -- U9 origin-R2: the price waterfall --
 # Wholesale is A3.04's list by account: A3.30's list for the size (the natural list, Whole Foods'), times the account's
@@ -241,7 +272,7 @@ def _price_tables():
     rows = {(r["kind"], r["j"]): r for r in g10("price_list")()}
     clubs = {c["kind"]: c for c in g10("club_list")()}
     whole, shelf = {}, {}
-    for p in ALL_SKUS + CLUB_SKUS:
+    for p in ALL_PRODUCTS:
         sku = p["sku"]
         if p["pack_format"] == "club":
             for t in range(3):
@@ -277,12 +308,12 @@ def _standard_costs() -> dict:
     clubs = {c["kind"]: Fraction(c["cost"]) for c in g10("club_list")()}
     return {p["sku"]: _cents(std * (clubs[p["kind"]] if p["pack_format"] == "club"
                                     else rows[(p["kind"], p["size_index"])]) / cost12)
-            for p in ALL_SKUS + CLUB_SKUS}
+            for p in ALL_PRODUCTS}
 
 
 WHOLESALE_BY_YEAR, SHELF_BY_YEAR = _price_tables()
 _STANDARD = _standard_costs()
-for _p in ALL_SKUS + CLUB_SKUS:   # MSRP is the natural shelf in the list's base year (A3.08), y3
+for _p in ALL_PRODUCTS:   # MSRP is the natural shelf in the list's base year (A3.08), y3
     _p["msrp"] = SHELF_BY_YEAR[(_p["sku"], "Costco" if _p["pack_format"] == "club" else "WF", 2)]
     _p["cogs_per_unit"] = _STANDARD[_p["sku"]]
 
@@ -383,7 +414,7 @@ def _copack_rule(p: dict) -> tuple:
 # (sku, line_id, lead_time_weeks, min_run_cases, notes), catalog order; the club packs last (U9 R1 step 3b: every
 # product_master SKU has a production config, and a club pack runs on its recipe's line)
 COPACK_SKU_PRODUCTION_CONFIG = [(p["sku"], *_copack_rule(p), _COPACK_NOTES.get(p["sku"]))
-                                for p in ALL_SKUS + CLUB_SKUS]
+                                for p in ALL_PRODUCTS]
 _MIN_RUN_CASES = {sku: cases for sku, _l, _w, cases, _n in COPACK_SKU_PRODUCTION_CONFIG}
 
 # Booked runs as of 2025-11-01; the 2026-02-07 cluster lands after those SKUs stock out.
@@ -414,7 +445,7 @@ COPACK_PRODUCTION_SCHEDULE = [
     (f"RUN-{n:03d}", sku, line, week, _MIN_RUN_CASES[sku], status)
     for n, (sku, line, week, status) in enumerate(
         ((sku, line, week, status) for _r, base, line, week, _q, status in COPACK_PRODUCTION_SCHEDULE
-         for sku in SIZES_OF_BASE.get(base, [])), start=1)]
+         for sku in SIZES_OF_BASE.get(base, []) if week < str(DISCONTINUED.get(sku, date.max))), start=1)]
 
 # U9 R1 step 3c: on-hand stock is weeks of cover times the size's own demand, so every live size has a row.
 # seed_copack derives the cases at generation time from the generated orders (the 13 weeks to the as-of date), as
@@ -445,8 +476,8 @@ _COVER_WEEKS_BY_BASE = {
     "CHP-SB-002": 9,
     "CHP-SB-003": 10,
 }
-COPACK_COVER_WEEKS = {p["sku"]: (_COVER_WEEKS_BY_BASE[p["base_product_id"]] or HEALTHY_COVER_WEEKS)
-                      for p in ALL_SKUS}
+COPACK_COVER_WEEKS = {p["sku"]: (_COVER_WEEKS_BY_BASE.get(p["base_product_id"]) or HEALTHY_COVER_WEEKS)
+                      for p in catalogue_on(COPACK_STOCK_AS_OF)}
 
 # -- Store universe (U9 origin-R5): A7.04's door plan, A7.01's ACV, A7.22's geography --
 # The doors are group 10's (A704_DOORS, read through the bundle in seed_shared); a store's entry year is the first
@@ -838,7 +869,7 @@ def _trial_pace():
         quarter, ratio = readings[0]
         assert quarter == 0, f"{name[i]}: its first reading is quarter {quarter}'s"
         lost[name[i]] = decliners.get(i, 0.0)
-        pace[name[i]] = ratio / (1 - lost[name[i]]) ** 0.25
+        pace[name[i]] = ratio / (1 - lost[name[i]]) ** (1 / QUARTERS_PER_YEAR)
     assert set(pace) == PRUNED_SIZES | set(LAUNCHED_2022), "the trial's pace covers other sizes than it places"
     return pace, lost
 
@@ -1015,6 +1046,7 @@ SKU_PACKAGING = {
 }
 # A recipe's attribute: every size of the base carries it (R1 step 3c: the re-key is the derivation)
 SKU_PACKAGING = _rekey_attr(SKU_PACKAGING)
+SKU_PACKAGING |= {p["sku"]: SKU_PACKAGING[p["like"]] for p in LAUNCH_SKUS}   # a launch comes in its line's own pack
 
 # ── END DTC COST LAYERS ──────────────────────────────────────────
 
@@ -1071,10 +1103,11 @@ def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
     # check digit and its score penalty; the main stream below never sees the count.
     # The catalogue product_master carries: the sellable sizes, then the club packs (step 3b), so the sellable
     # sizes' draws on the main stream do not move with the club packs.
-    catalogue = ALL_SKUS + CLUB_SKUS
+    # The launches come after both, and the plant is drawn among the 41 the window opened its files with.
+    catalogue, filed = ALL_PRODUCTS, len(ALL_SKUS + CLUB_SKUS)
     cd_rng = init_rng(CHECK_DIGIT_SEED)
     k = max(1, round(GTIN_INVALID_RATE * len(catalogue)))
-    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(len(catalogue)), k))}
+    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(filed), k))}
 
     for i, p in enumerate(catalogue):
         sku = p["sku"]
@@ -1257,6 +1290,11 @@ COVERAGE_KEYS = {
     "seed_config.DISTRIBUTOR_TERMS_DAYS": {"key": "A9.11"},
     "seed_config.STORE_ACV_MUSD": {"key": "A7.01"},
     "seed_config.ASSORTMENT_SEED": {"exempt": "a random seed"},
+    "seed_config.LAUNCH_LINE_SEED": {"exempt": "a random seed"},
+    "seed_config.QUARTERS_PER_YEAR": {"exempt": "quarters in a year"},
+    "seed_config.MONTHS_PER_QUARTER": {"exempt": "months in a quarter"},
+    "seed_own_site.REDRAW_SEED": {"exempt": "a random seed"},
+    "seed_submissions.REVIEWS_PER_YEAR": {"exempt": "A7.10's twice a year, which the row says as 2x/yr"},
     "seed_config.STORE_ACV_A731": {"key": "A7.31"},
     "seed_config.STORE_ACV_LOG_SD": {"key": "A7.01"},
     "seed_config.EAST_SHARE_ENDS": {"key": "A7.22"},
