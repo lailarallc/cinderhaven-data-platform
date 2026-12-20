@@ -39,7 +39,7 @@ def test_scan_units_by_category_and_month_follow_the_row(db):
 
 
 def test_small_shops_orders_by_month_follow_the_row(db):
-    """Retailers' and distributors' months are their stores' sales (test_order_plan.py), not the index itself."""
+    """Retailers' and distributors' months are their stores' sales (test_orders_follow_sales.py), not the index itself."""
     rows = _query(db, """SELECT extract(year FROM po_date)::int, extract(month FROM po_date)::int, count(*)
                          FROM raw.small_account_orders WHERE po_date < %s GROUP BY 1, 2""",
                   (WINDOW_START.replace(year=LAST_YEAR + 1),))

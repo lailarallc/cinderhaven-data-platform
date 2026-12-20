@@ -238,7 +238,7 @@ def plan_account(rng, account_id: str, sales: Sales, price, b=None) -> list[PO]:
             else:
                 high = mid
         lines, spent, owed = best
-        _close(lines, cost, target - spent)
+        _close(lines, cost, target - _top_up(lines, cost, target - spent, spent))
         for po, got in zip(pos, lines):
             po.lines = got
         print(f"    {name} {year}: {len(pos)} POs, {sum(map(len, lines)) / len(pos):.1f} lines, "
@@ -247,11 +247,29 @@ def plan_account(rng, account_id: str, sales: Sales, price, b=None) -> list[PO]:
     return out
 
 
+def _top_up(lines, cost, gap: int, spent: int) -> int:
+    """Spread the dollars left over the year's largest lines, a case each, until none fits; returns the cents spent."""
+    rank = sorted(((u * cost[i][s], i, k) for i, got in enumerate(lines) for k, (s, u) in enumerate(got)), reverse=True)
+    added = True
+    while added:
+        added = False
+        for _, i, k in rank:
+            sku, units = lines[i][k]
+            case = PRODUCT[sku]["case_pack_qty"]
+            if case * cost[i][sku] <= gap:
+                lines[i][k] = sku, units + case
+                gap -= case * cost[i][sku]
+                spent += case * cost[i][sku]
+                added = True
+    return spent
+
+
 def _close(lines, cost, gap: int) -> None:
-    """Put the year's last cents on one order, the largest that can take them. Where every price is the same (Costco's two
+    """Put the year's last cents on one order, the nearest to the year's mean that can take them. Where every price is the same (Costco's two
     packs), the year lands on the nearest pack."""
     worth = lambda i: sum(u * cost[i][s] for s, u in lines[i])  # noqa: E731
-    order = sorted(range(len(lines)), key=worth, reverse=True)
+    mean = _middle([worth(i) for i in range(len(lines))])
+    order = sorted(range(len(lines)), key=lambda i: abs(worth(i) - mean))
     prices = {cost[i][s] for i in order for s, _ in lines[i]}
     step = gcd(*prices)
     gap = round(gap / step) * step
