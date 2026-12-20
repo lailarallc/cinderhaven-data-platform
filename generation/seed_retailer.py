@@ -795,8 +795,8 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
 
 def generate_chargebacks(rng, ordered):
     """Legacy chargeback loop — kept verbatim for stream preservation;
-    the caller keeps only its Path A output (Group C). `ordered` is {account: the SKUs it orders}: no account
-    charges back a product it never bought.
+    the caller keeps only its Path A output (Group C). `ordered` is {account: {SKU: the order lines it is on}}: no account
+    charges back a product it never bought, and a product is charged for its data each time it ships.
 
     SKU distribution is quality-weighted (lower score → more chargebacks)
     using an isolated defect_rng stream. Reason assignment is conditional:
@@ -815,8 +815,9 @@ def generate_chargebacks(rng, ordered):
     defect = compute_defect_profile()
     defect_rng = init_rng(DEFECT_SEED + 1)
 
-    # Quality-weighted SKU selection: weight = (101 - score)^3.5
-    weights = {a: [(101 - defect[s]["quality_score"]) ** 3.5 for s in skus] for a, skus in ordered.items()}
+    # Quality-weighted SKU selection: weight = (101 - score)^3.5 a line ordered
+    weights = {a: [(101 - defect[s]["quality_score"]) ** 3.5 * n for s, n in skus.items()] for a, skus in ordered.items()}
+    ordered = {a: list(skus) for a, skus in ordered.items()}
 
     REASON_DEFECT_CONDITIONS = {
         "label_fine": lambda d: not d["gtin_valid"],
@@ -945,7 +946,7 @@ def main():
     # Load existing deduction codes for FK references
     cur.execute("SELECT code_id, retailer_id, code, name, deduction_type FROM raw.retailer_deduction_codes")
     all_codes = cur.fetchall()
-    from collections import defaultdict
+    from collections import Counter, defaultdict
     codes_by_retailer = defaultdict(list)
     for row in all_codes:
         codes_by_retailer[row[1]].append(row)
@@ -1095,10 +1096,10 @@ def main():
 
     print("Generating chargebacks...")
     account_of = {o[0]: o[1] for o in orders}
-    ordered = defaultdict(set)
+    ordered = defaultdict(Counter)
     for l in lines:
-        ordered[account_of[l[0]]].add(l[1])
-    legacy_cb = generate_chargebacks(rng, {a: sorted(s) for a, s in ordered.items()})
+        ordered[account_of[l[0]]][l[1]] += 1
+    legacy_cb = generate_chargebacks(rng, {a: dict(sorted(n.items())) for a, n in ordered.items()})
     path_a_cb = [r for r in legacy_cb if r[5] is not None]
     event_cb = generate_operational_chargebacks(
         cb_rng, orders, shipments, lines_by_shipment, receipt_lines,
