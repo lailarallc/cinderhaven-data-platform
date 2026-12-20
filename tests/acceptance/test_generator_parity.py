@@ -454,12 +454,14 @@ WHOLESALE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOL
 def wholesale_gross_problems(bundle, got: dict) -> list[str]:
     """got: {(account, year): dollars}, account as group 9's SHARE names it. The wholesale gross of every direct
     and distributor account in every window year is A1.01's ladder less DTC through A5.38's share, to the cent; the
-    small-account channel is its own arm (U7, on N37's tables)."""
+    small-account channel is its own arm (U7, on N37's tables). Costco's packs share one price, so its year can land
+    only on a whole pack: it is held to the nearest one, which no plan of whole packs can beat."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     want = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
             for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
     return sorted(f"{a} {y}: {got.get((a, y))} against {want.get((a, y))}" for a, y in set(want) | set(got)
-                  if (a, y) not in want or cents(got.get((a, y), 0)) != cents(want[(a, y)]))
+                  if (a, y) not in want or abs(cents(got.get((a, y), 0)) - cents(want[(a, y)]))
+                  > (cents(c("PRICE_CLUB")) // 2 if a == "Costco" and want[(a, y)] else 0))
 
 
 def order_type_problems(bundle, got: dict) -> list[str]:
@@ -500,6 +502,10 @@ def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
     k = ("Walmart", 2024)
     assert wholesale_gross_problems(bundle, {**good, k: good[k] + 0.01})
     assert wholesale_gross_problems(bundle, {x: v for x, v in good.items() if x != k})
+    k = ("Costco", 2025)
+    assert wholesale_gross_problems(bundle, {**good, k: good[k] + c("PRICE_CLUB") / 2 - 0.01}) == []
+    assert wholesale_gross_problems(bundle, {**good, k: good[k] + c("PRICE_CLUB")})
+    assert wholesale_gross_problems(bundle, {**good, ("Costco", 2024): 0.01})
 
 
 def test_an_order_moved_between_the_types_fails(bundle):

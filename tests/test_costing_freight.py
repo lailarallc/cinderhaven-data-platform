@@ -31,3 +31,13 @@ def test_the_freight_base_rate_cancels_out_of_every_skus_freight(monkeypatch, ra
     base = _freight(monkeypatch, sc.FREIGHT_BASE_RATE_PER_CWT)
     other = _freight(monkeypatch, rate)
     assert other == pytest.approx(base, rel=1e-12), f"freight moved with the base rate: {base} -> {other}"
+
+
+def test_overhead_is_a3_01s_share_of_each_sizes_own_cost_whatever_it_sells():
+    """A slow size absorbed several times its own cost when overhead was spread inversely to volume."""
+    months = sc.window_months()
+    cogs = {(s, m): p["cogs_per_unit"] for s, p in PRODUCTS.items() for m in months}
+    shipped = {"A": 90000, "B": 40, "C": 2500}
+    ubm = {s: {m: n // len(months) for m in months} for s, n in shipped.items()}
+    rows, *_ = sc.build_product_costs(PRODUCTS, shipped, ubm, [1.0, 1.0, 1.0], (0.07, 0.17), cogs)   # contract: not a registry value -- any layers
+    assert {(r[0], r[8]) for r in rows} == {(s, round(float(p["cogs_per_unit"]) * 0.17, 4)) for s, p in PRODUCTS.items()}   # contract: not a registry value -- the layer above
