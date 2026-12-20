@@ -9,6 +9,40 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-20 (U10: stopped for a PC shutdown)
+
+**Started from:** the owner's signed U10 table merged (spec PR 29). Small shops' trade and the own site (orders, states, refunds, fees, tax) merged.
+
+**Left running on GitHub** (repo lailarallc/cinderhaven-data-platform, nothing local depends on them):
+- 50585962768: seasonality's 30-seed close, branch `u10-seasonality` at f6c6547.
+- 50585773190: week and door calibration for `u10-orders-follow-sales` at c14573e. It reads no truth.
+
+**Branches, all pushed and clean:**
+
+| Branch | Holds | State |
+|---|---|---|
+| `u10-seasonality` | A7.19's season; `WEEK_BIAS` -0.0003, `DOOR_BIAS` 0.0012 | first close run failed `a1128_sigma_week` alone; this is the one rerun |
+| `u10-orders-follow-sales` | orders follow sales, bucket-3 deductions, distributor lists, a stale-calibration guard | seed 0 and all fast tests pass; needs its calibration, then a close run |
+| `u10-chain-lists` (on the orders branch) | chain lists and archetypes held to the pinned trial | config tests pass; **seed 0 build stopped partway, no result** |
+| spec `u10-launch-record` | the trial exports each launch's listings by account | WIP: replay otherwise identical; **registry gate stopped partway, not passed**; no DECISIONS entry |
+
+**Next:**
+1. `gh run view 50585962768`. If it passes, check its published figures and table hashes equal run 50578741410's, say so in DECISIONS, merge. If week or door
+   sigma still fails it is a generator finding: no third calibration, no band change, no merge (ruling 20261220-0450).
+2. `gh run view 50585773190 --log`. Expected week figure -0.0008 to -0.0002. Outside it, or with a planted draw not caught or the ACV spread off, register
+   nothing. Otherwise set both biases as printed, and `CALIBRATED_ON` in `tests/scan_draws.py` to `ci_seeds.calibration_key` of
+   `tests/fixtures/world_hashes_u10.json`'s tables (f59b7499... when last computed). Then `-f tier=close`, and merge on a pass.
+3. `python tests/local_db.py start`, then seed 0 on `u10-chain-lists` (`python tests/seed_runs.py --seeds 1`). Its store sales change, so it needs its own
+   calibration before its close run.
+4. Spec: run `python scripts/check_anchors.py` (about 15 min) on `u10-launch-record`, add the DECISIONS entry, merge, re-vendor.
+5. Write the velocity question, sized, before building launches and exits (ruling 20261220-0110, conditions 11 and 12). The facts so far: the trial's
+   pruned sizes sell 0.12 to 0.33 of the live median, its launches 0.47 to 2.5.
+
+**Owed at U10's close, to the owner:** A5.22's co-packed share derived, with its effect on purchases, the hold and the owners' note, before anything
+changes; and the notes in the owner queue's `owner/` (3PL units, code use, own-site costs).
+
+---
+
 ## 2026-12-19 (U10: seed runs)
 
 **Started from:** U13 merged (#25). Owner: find why the close run took 5 h 26, move every multi-seed run to GitHub, run the

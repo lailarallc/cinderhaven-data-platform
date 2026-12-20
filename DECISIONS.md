@@ -94,6 +94,9 @@ Each entry:
 - **Read and registered.** Week 0.29966 (se 0.00010), so `WEEK_BIAS` goes from -0.0014 to **-0.0003**, inside the range. Door 0.55117 (se 0.00096), so
   `DOOR_BIAS` stays **0.0012**. Corrected, the planted week draws read 0.2978 and 0.3022, each on its own side of 0.30; all four planted door draws
   fail; the stores' ACV spread reads 0.3499 against 0.35.
+- **Close run 50585962768 passes, all 30 seeds,** with every gate. Its 2,280 table hashes equal run 50578741410's, and its published figures
+  match to 2 parts in 10 billion (the order floats are summed in). Only the week gate's verdict changed. A pass corrects the
+  ruler; it is not fresh evidence. Run 50578741410 stays on the record as a failed run.
 - Ruling: owner queue, 20261220-0450-U10-week-bias-after-seasonality.
 
 ### 2026-12-19 — Seasonality is A7.19's: the Census grocery index, with a lift for three categories (decided here, for owner review)
