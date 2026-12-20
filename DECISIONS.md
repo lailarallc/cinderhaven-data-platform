@@ -26,6 +26,8 @@ Each entry:
 - **Method and stops as that ruling sets them:** `-f tier=bias`, unchanged. Expected week figure between -0.0008 and -0.0002. Outside it, or with a planted
   draw not caught, or the ACV spread off by more than 2 standard errors, nothing is registered. Otherwise both figures go in as printed, in place of
   the seasonality branch's.
+- **Read and registered** (run 50585773190, at c14573e). Week 0.29962 (se 0.00008): `WEEK_BIAS` **-0.0004**, inside the range. Door 0.55141 (se 0.00090): `DOOR_BIAS`
+  **0.0014**. Corrected, the planted week draws read 0.2979 and 0.3020; all four planted door draws fail; the ACV spread reads 0.3499 against 0.35.
 
 ### 2026-12-20 — Which distributor carries which size comes from its orders (ruled by the reviewer, for owner review)
 - **Rule.** `raw.sku_distributors` lists each size a distributor has ordered, and no other. It was a random draw of one to three distributors a
