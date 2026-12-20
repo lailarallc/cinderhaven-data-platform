@@ -43,6 +43,7 @@ DOOR_BIAS = 0.0012  # contract: not a registry value -- sigma_door's mean miss o
 #                     layouts, every week in and no truth read: 0.55117 (se 0.00089), tests/door_bias.py (DECISIONS 2026-12-19)
 WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
 #                      weeks, every week in and no truth read: 0.29858 (se 0.00011), tests/week_bias.py (DECISIONS 2026-12-19)
+CALIBRATED_ON = ""  # ci_seeds.calibration_key of the store sales both were measured on; a close run refuses any other
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
