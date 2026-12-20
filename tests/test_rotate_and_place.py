@@ -6,6 +6,7 @@ that records the secret it is sent. No real credential is involved.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -63,13 +64,13 @@ def world(probe, tmp_path):  # noqa: F811
     conn.close()
 
 
-def _orchestrate(probe, tmp, stdin, docker="docker"):
+def _orchestrate(probe, tmp, stdin, fake_pg="", **env):
     return subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "rotate_and_place.py"), "--port", probe["HARNESS_PG_PORT"],
          "--env-file", str(tmp / ".env"), "--profiles", str(tmp / "profiles.yml"),
-         "--gh", f"{sys.executable}|{tmp / 'fake_gh.py'}", "--no-dispatch", "--docker", docker,
+         "--gh", f"{sys.executable}|{tmp / 'fake_gh.py'}", "--no-dispatch", "--fake-pg", fake_pg,
          "--backup-dir", str(tmp)],
-        input=stdin, capture_output=True, text=True, cwd=ROOT, env=harness.child_env(probe))
+        input=stdin, capture_output=True, text=True, cwd=ROOT, env={**harness.child_env(probe), **env})
 
 
 def _create_logins(probe):
@@ -203,12 +204,31 @@ def test_first_apply_backs_up_first_prints_everything_then_applies_and_places(pr
 
 def test_first_apply_stops_with_nothing_changed_when_the_backup_fails(prod_like):
     probe, tmp = prod_like
-    (tmp / "fake_docker.py").write_text("import sys; sys.exit(1)\n")
+    (tmp / "fake_pg.py").write_text("import sys; sys.exit(1)\n")
     try:
-        r = _orchestrate(probe, tmp, "APPLY\n", docker=f"{sys.executable}|{tmp / 'fake_docker.py'}")
+        r = _orchestrate(probe, tmp, "APPLY\n", fake_pg=f"{sys.executable}|{tmp / 'fake_pg.py'}")
         assert r.returncode == 1 and "STOP: backup failed" in r.stdout and "This run will:" not in r.stdout
         assert _logins_exist(probe) == 0 and _owner_of(probe, "raw") == probe["HARNESS_PG_USER"]
         assert (tmp / "profiles.yml").read_text() == PROFILE and not (tmp / "secret.txt").exists()
+    finally:
+        _drop_writer(probe)
+
+
+def test_first_apply_stops_with_nothing_changed_when_pg_dump_is_another_version(prod_like):
+    """pg_dump is found by name; a stand-in that answers as PostgreSQL 16 is refused before it reads anything."""
+    probe, tmp = prod_like
+    old, none = tmp / "pg16", tmp / "empty"
+    old.mkdir(), none.mkdir()
+    exe = old / ("pg_dump.cmd" if sys.platform == "win32" else "pg_dump")
+    exe.write_text("@echo pg_dump (PostgreSQL) 16.9\n" if sys.platform == "win32"
+                   else "#!/bin/sh\necho 'pg_dump (PostgreSQL) 16.9'\n")
+    exe.chmod(0o755)
+    try:
+        r = _orchestrate(probe, tmp, "APPLY\n", CINDERHAVEN_PG_BIN=str(none),
+                         PATH=f"{old}{os.pathsep}{os.environ['PATH']}")
+        assert r.returncode == 1 and "is not PostgreSQL 17" in r.stdout and "Nothing changed." in r.stdout
+        assert "This run will:" not in r.stdout and not list(tmp.glob("backup-prod-*.dump"))
+        assert _logins_exist(probe) == 0 and (tmp / "profiles.yml").read_text() == PROFILE
     finally:
         _drop_writer(probe)
 

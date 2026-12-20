@@ -2434,3 +2434,28 @@ limits. DECISIONS 2026-12-18 "Signed" has the detail. Supersedes the three U13 e
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-20 14:50
+
+**What changed:** the three owner login scripts back up with native pg_dump 17, not a container (PR 38)
+
+**Why:** Owner's order. Nothing run on this PC from this repo needs Docker now.
+
+**State:** Merged, CI green. An old-way and a new-way backup of one scratch copy of the test world restored identically. Production was not touched; the
+scripts were not run against it. How each script gets its login is unchanged and still the owner's ruling. README quick start is native too.
+
+**Next:** `scripts/dump_flyio.sh`'s closing hint still says to start the Docker database; point it at the README quick start.
+
+---
+
+## 2026-12-20 14:56
+
+**What changed:** Canon's strong-evidence wording is now the measured 62%, not a ~65% ceiling (PR #36).
+
+**Why:** The 65% was the simulator's assumed win rate. Owner approved it as rulings item 1 (#128).
+
+**State:** CI green on main. No figure was calculated from the 65%. No other canon row changed.
+
+**Next:** At U12's relock, restate the 62% (expected to move to about 60%) here and in the three places that quote it: the Ten Decisions page, its blog post and the deduction README.
+
+---

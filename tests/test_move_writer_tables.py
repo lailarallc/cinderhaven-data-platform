@@ -3,7 +3,7 @@
 Stands in for production: a scratch database on the harness instance holding the writers' relations
 where production held them on 2026-11-17 (reader run 44197572155), plus the two that only an old
 seeder run would leave (retail-velocity-decision-tool's benchmarks, the-question-engine's q12 tables);
-a temp .env holding the harness's test credentials; a fake gh for the deploy-order check; a fake docker
+a temp .env holding the harness's test credentials; a fake gh for the deploy-order check; a fake pg_dump
 for the backup (rotate_and_place's own tests run the real pg_dump). No real credential is involved.
 """
 from __future__ import annotations
@@ -34,9 +34,9 @@ if args[:2] == ["run", "list"]:
 elif args[:1] == ["api"]:
     print(base64.b64encode(dbpy.read_bytes()).decode())
 """
-FAKE_DOCKER = """import sys
+FAKE_PG = """import sys
 from pathlib import Path
-if (Path(sys.argv[0]).parent / "docker_fails").exists():
+if (Path(sys.argv[0]).parent / "pg_fails").exists():
     sys.exit(1)
 if "pg_dump" in sys.argv:
     during = Path(sys.argv[0]).parent / "during_dump.sql"  # what production does while the dump runs
@@ -45,9 +45,8 @@ if "pg_dump" in sys.argv:
         with psycopg2.connect((Path(sys.argv[0]).parent / "dsn").read_text()) as conn, conn.cursor() as c:
             c.execute(during.read_text())
         conn.close()
-    sys.stdout.write("fake dump")
+    Path(sys.argv[sys.argv.index("-f") + 1]).write_text("fake dump")
 elif "pg_restore" in sys.argv:
-    sys.stdin.read()
     print("1; 0 0 TABLE DATA copack forecast_snapshot")
 """
 WORLD = """
@@ -111,7 +110,7 @@ def world(tmp_path):
     (tmp_path / ".env").write_text(f"POSTGRES_USER={vals['HARNESS_PG_USER']}\n"
                                    f"POSTGRES_PASSWORD={vals['HARNESS_PG_PASSWORD']}\nPOSTGRES_DB={PROBE_DB}\n")
     (tmp_path / "fake_gh.py").write_text(FAKE_GH)
-    (tmp_path / "fake_docker.py").write_text(FAKE_DOCKER)
+    (tmp_path / "fake_pg.py").write_text(FAKE_PG)
     (tmp_path / "deployed_db.py").write_text(NEW_DBPY)
     yield probe, tmp_path
     with admin.cursor() as c:
@@ -125,7 +124,7 @@ def _run(probe, tmp, stdin):
     return subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "move_writer_tables.py"), "--port", probe["HARNESS_PG_PORT"],
          "--env-file", str(tmp / ".env"), "--gh", f"{sys.executable}|{tmp / 'fake_gh.py'}",
-         "--docker", f"{sys.executable}|{tmp / 'fake_docker.py'}", "--backup-dir", str(tmp)],
+         "--fake-pg", f"{sys.executable}|{tmp / 'fake_pg.py'}", "--backup-dir", str(tmp)],
         input=stdin, capture_output=True, text=True, cwd=ROOT, env=harness.child_env(probe))
 
 
@@ -178,7 +177,7 @@ def test_unmet_deploy_order_stops_before_the_backup(world):
 
 def test_a_failed_backup_stops_with_nothing_changed(world):
     probe, tmp = world
-    (tmp / "docker_fails").write_text("")
+    (tmp / "pg_fails").write_text("")
     before = _where(probe)
     r = _run(probe, tmp, "MOVE\n")
     assert r.returncode == 1 and "STOP: backup failed" in r.stdout and "This run will" not in r.stdout
