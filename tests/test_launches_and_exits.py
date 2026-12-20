@@ -96,6 +96,12 @@ def test_an_order_ahead_of_a_launch_is_on_the_launchs_first_list():
     assert c.wholesale_price("DIST-UNFI", old, date(2023, 12, 20)) != c.wholesale_price("DIST-UNFI", old, date(2024, 1, 1))
 
 
+def test_a_last_order_after_a_size_leaves_is_on_its_last_list():
+    sku, gone = next((s, d) for s, d in sorted(c.DISCONTINUED.items()) if d == date(2024, 1, 1) and s in {p["sku"] for p in c.ALL_SKUS})
+    price = lambda d: c.wholesale_price("DIST-KEHE", sku, d)  # noqa: E731
+    assert price(date(2024, 1, 5)) == price(date(2023, 12, 31)) != c.WHOLESALE_BY_YEAR[sku, c.PRICE_ACCOUNT["DIST-KEHE"], 1]
+
+
 # ---------------------------------------------------------------- submissions and what a placement costs
 def test_one_submission_a_size_with_a_line_for_each_account():
     heads, lines = sub.submissions()

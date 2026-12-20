@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import random
-from datetime import date
+from datetime import date, timedelta
 
 import prod_guard
 
@@ -327,8 +327,11 @@ def window_year(day) -> int:
 
 
 def wholesale_price(account_id: str, sku: str, day) -> float:
-    """A3.04's list for this account and size in effect on `day`. An order ahead of a launch is on the launch's first list."""
+    """A3.04's list for this account and size in effect on `day`. An order ahead of a launch is on the launch's first list, and a
+    last order after a size leaves the catalogue is on the last list it had."""
     day = max(day, _LISTS_FROM.get(sku, day))
+    if sku in DISCONTINUED:
+        day = min(day, DISCONTINUED[sku] - timedelta(days=1))
     return WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[account_id], window_year(day))]
 
 

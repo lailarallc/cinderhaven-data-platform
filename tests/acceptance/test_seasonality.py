@@ -6,7 +6,7 @@ from collections import defaultdict
 import pytest
 
 import season
-from seed_config import ALL_PRODUCTS, ALL_SKUS, WINDOW_END, WINDOW_START
+from seed_config import ALL_PRODUCTS, ALL_SKUS, LAUNCH_SKUS, WINDOW_END, WINDOW_START
 from seed_scan_data import get_week_endings, story_trend
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
@@ -25,15 +25,17 @@ def _none(bad):
 
 
 def test_scan_units_by_category_and_month_follow_the_row(db):
+    """Shelves open from the window's first day to its last. A launch listed on the first day is out: its ramp is no season."""
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
     units = defaultdict(lambda: defaultdict(float))
     for sku, rid, week, n in _query(db, """
-            WITH ws AS (SELECT sku, store_id FROM raw.distribution_log GROUP BY 1, 2 HAVING min(authorized_date) <= %s
+            WITH ws AS (SELECT sku, store_id FROM raw.distribution_log WHERE sku <> ALL (%s)
+                        GROUP BY 1, 2 HAVING min(authorized_date) <= %s
                         AND bool_and(deauthorized_date IS NULL))
             SELECT d.sku, s.retailer_id, d.week_ending, sum(d.units_sold)
             FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
             WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2, 3""",
-                                    (WINDOW_START, WINDOW_START.replace(year=LAST_YEAR + 1))):
+                                    ([p["sku"] for p in LAUNCH_SKUS], WINDOW_START, WINDOW_START.replace(year=LAST_YEAR + 1))):
         i = (week - weeks[0]).days // 7
         units[CATEGORY[sku]][week] += float(n) / story_trend(sku, rid, i / len(weeks))
     _none(season.scan_problems(season.registry(), units))

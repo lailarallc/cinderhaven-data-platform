@@ -131,7 +131,8 @@ def velocity_by_year(cur, bundle) -> list[float]:
 
 
 def y1_pairs(cur, outages_out: bool = True):
-    """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco out, and
+    """{(sku, store): (banner, [(units, known factor)])} for y1's weeks of the window-start door-SKUs, Costco and the launches out (a
+    launch listed on the window's first day still climbs A7.08's ramp), and
     no week with a day of a supplier outage (A7.14's episodes, truth.outage_episodes): the four terms are spreads of
     demand, and an outage is A7.14's mechanism (owner, 2026-12-16, DECISIONS). `outages_out=False` reads no truth and
     leaves every week in: the calibration's design (tests/week_bias.py), whose figure is public."""
@@ -146,12 +147,12 @@ def y1_pairs(cur, outages_out: bool = True):
                           WHERE o.sku = d.sku AND o.store_id = d.store_id
                             AND o.start_date <= d.week_ending AND o.end_date >= d.week_ending - 6)"""
     cur.execute("""
-        WITH ws AS (SELECT sku, store_id FROM raw.distribution_log GROUP BY 1, 2
+        WITH ws AS (SELECT sku, store_id FROM raw.distribution_log WHERE sku <> ALL (%s) GROUP BY 1, 2
                     HAVING min(authorized_date) <= %s)
         SELECT d.sku, d.store_id, s.retailer_id, d.week_ending, d.units_sold
         FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
         WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO'""" + (no_outage if outages_out else ""),
-                (C.WINDOW_START, C.WINDOW_START.replace(year=YEAR0 + 1)))
+                ([p["sku"] for p in C.LAUNCH_SKUS], C.WINDOW_START, C.WINDOW_START.replace(year=YEAR0 + 1)))
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
         i = (week - weeks[0]).days // 7
