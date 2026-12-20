@@ -2447,3 +2447,15 @@ scripts were not run against it. How each script gets its login is unchanged and
 **Next:** `scripts/dump_flyio.sh`'s closing hint still says to start the Docker database; point it at the README quick start.
 
 ---
+
+## 2026-12-20 14:56
+
+**What changed:** Canon's strong-evidence wording is now the measured 62%, not a ~65% ceiling (PR #36).
+
+**Why:** The 65% was the simulator's assumed win rate. Owner approved it as rulings item 1 (#128).
+
+**State:** CI green on main. No figure was calculated from the 65%. No other canon row changed.
+
+**Next:** At U12's relock, restate the 62% (expected to move to about 60%) here and in the three places that quote it: the Ten Decisions page, its blog post and the deduction README.
+
+---
