@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10: A7.19's seasonality (DECISIONS 2026-12-19); costing reads the orders' units",
+ "recorded_at": "promotions run where the size is carried; data-defect chargebacks follow order lines",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,35 +19,35 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "14413f3a67364fc9b19ec021151ad9d7",
+ "hash": "7fa2ec2e8860f5ca433821022c0f7b86",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
    "hash": "1cae22229f0ada167baee37fa588e0f3"
   },
   "costing.fct_product_costs": {
-   "rows": 1443,
-   "hash": "d31213dd73a268154b74cb5033cb13ce"
+   "rows": 1463,
+   "hash": "48bad2257bccd3bf2dbd5d93da64d792"
   },
   "costing.fct_production_runs": {
-   "rows": 624,
-   "hash": "64a7752c1187fb572a78eaef4a34e8b7"
+   "rows": 602,
+   "hash": "37e20a3df2999be9f119c42a33b2d1c7"
   },
   "costing.dim_inventory_lots": {
-   "rows": 580,
-   "hash": "b22f6dbd88ab360c03e61a116db2599f"
+   "rows": 561,
+   "hash": "3ab690e90ff876456b19ca01e057d914"
   },
   "costing.fct_lot_balances": {
-   "rows": 5974,
-   "hash": "d2db8bfb98753ef8733ef5bac4f7b5a4"
+   "rows": 6171,
+   "hash": "207c591ad06360bee9b83a40bbf3ae0e"
   },
   "costing.fct_inventory_snapshot": {
-   "rows": 6123,
-   "hash": "22dbeae8ba67a70e4f75befa2bc333ac"
+   "rows": 6203,
+   "hash": "c1824211b1a3f436a07c8a51973f1347"
   },
   "costing.fct_lot_shipments": {
-   "rows": 1153793,
-   "hash": "92c431d92d50291ab2bf014a5678f5c6"
+   "rows": 927247,
+   "hash": "6fc136d62fef4f9f386e765d5a6c8fc1"
   }
  }
 }

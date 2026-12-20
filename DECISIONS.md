@@ -19,6 +19,114 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — A7.03's ruler blends the chains at the registry's weights (ruled by the reviewer, for owner review)
+- **What failed.** Year 2 missed again (close run 50659024400, 30 worlds, every other check passing): mean 3.69245, se 0.00030, against 3.69059 to 3.69232.
+- **Why, from the code alone.** The scan seeder gives each chain A7.03's pace on that chain's own built grid, and that grid is the same at every seed. Doors
+  open on whole days and a week counts whole if the door opened by its Saturday, so a ramped door gets about 0.3 of a week more than A7.08's share.
+  Year 2's grid is over the registry's by 0.26% at Walmart, 0.96% at Sprouts and 0.15% at the independents. The ruler blended chains on that
+  grid, so an exact world read 3.69209, not 3.69146 (years 1 and 3: 3.99961 and 2.96581 against 3.99961 and 2.96585).
+- **Rule.** Each chain's units over its own built grid, blended at the registry's live door-SKU-weeks. Centre, band and data do not change.
+- **The grid has its own check** (`tests/test_velocity_ruler.py`): half a week for each new door-SKU, exact where no door ramps. The reviewer had seen the built
+  grid when setting that tolerance.
+- **Known before the change:** the 30 worlds' mean. The new reading is expected at about 3.6918, still 1.2 standard errors high. If year 2 fails again it
+  is a generator finding, and this gate gets no second correction without a new question.
+- **A small real excess stays in the data.** Year 2 sells 0.14% more units than the registry's identity, about $0.08M of scan revenue. This gate no longer sees it.
+  A1.04's carries it, passed and is unchanged; if that one ever fails high in year 2, start here.
+- **Corrects the 2026-12-16 entry** below, which says the expected measured mean is A7.03 in every year. That stopped being true when pace went chain by
+  chain on 2026-12-18.
+- Ruling: owner queue, 20261220-1900-U10-year2-velocity-gate.
+
+### 2026-12-20 — This branch's store sales get their own week and door calibration before its close run (session call, for owner review)
+- **Why.** Costco's doors now open with its club packs, so `raw.distribution_log` and `raw.scan_data` differ from the seasonality branch's. The rule
+  (door-sigma entry; ruling 20261220-0450) is that any change to store sales is calibrated before its close run is judged. No close run has
+  been made on these worlds, so nothing here follows a seen result.
+- **Method and stops as that ruling sets them:** `-f tier=bias`, unchanged. Expected week figure between -0.0008 and -0.0002. Outside it, or with a planted
+  draw not caught, or the ACV spread off by more than 2 standard errors, nothing is registered. Otherwise both figures go in as printed, in place of
+  the seasonality branch's.
+- **Read and registered** (run 50585773190, at c14573e). Week 0.29962 (se 0.00008): `WEEK_BIAS` **-0.0004**, inside the range. Door 0.55141 (se 0.00090): `DOOR_BIAS`
+  **0.0014**. Corrected, the planted week draws read 0.2979 and 0.3020; all four planted door draws fail; the ACV spread reads 0.3499 against 0.35.
+
+### 2026-12-20 — Three checks the orders branch failed at 30 seeds are corrected, before the rerun (ruled by the reviewer, for owner review)
+- **What failed** (close run 50642706160, judged on 27 worlds; seeds 1, 6 and 17 did not build). The January-February deduction spike (13 distributor
+  and 1 retailer worlds), order months against sales, the slowest quarter's share (A2.11, 5 worlds), and two cross-seed gates: **A7.32's no-sales
+  share, year 3** (0.1002 against 0.10048 to 0.11211) and **A7.03's velocity, year 2** (3.6925 against 3.69061 to 3.69230).
+- **The last two are not touched.** If either fails again at 30 seeds its expected value is worked out from the code first, and nothing merges.
+- **Seeds 1, 6 and 17: the cause was real and is fixed at its source.** A promotion could be booked at a chain that never carried the size, so its cost
+  fell on the little the size sold elsewhere and broke the margin guard. Promotions now run only where the size is carried, and data-defect
+  chargebacks follow order lines. **Promotions fall from 85 to 67 at seed 0:** 36 draws fall on a size no chain carried that day (11 of the 39 are at
+  no chain), and the later draws move. Diagnostic run 50653829351 built all three seeds.
+- **The spike.** The old test held one channel's single year to 10%; a distributor year has 456 to 638 rows, so chance alone moved it that far in about
+  4 honest worlds in 10. Now: both channels and years together at the same 10%; each channel's two years together at 4 sampling SDs; and four
+  cross-seed 17(a) means, channel by year, centred on A7.19's 1.4, judged apart so they widen no other gate.
+- **Order months.** PO dates are the same at every seed and the ruler puts sales back by one average lag an account, so it misplaces September and
+  October the same way every time. No generator defect. Now: all units by single month and categories over two months running, both at the same 15%.
+- **The season slope, a new cross-seed gate.** Orders by calendar month on the sales behind them, by least squares, each month over the years it appears.
+  What an honest world reads was worked out offline (`tests/order_slopes.py`: 120 made-up worlds at full season and 120 at half, no built world
+  read). The lower edge is halfway between the two, the upper as far above. A series is judged only where the two sit 6 standard errors apart.
+
+| Slope, 30-seed mean | Full season | Half | Band |
+|---|---|---|---|
+| All units | 0.900 | 0.763 | 0.832 to 0.968 |
+| Condiments | 0.843 | 0.679 | 0.761 to 0.925 |
+| Gifting | 0.973 | 0.667 | 0.820 to 1.126 |
+| Sauces | 0.856 | 0.589 | 0.723 to 0.990 |
+| Flat | 0.939 | 0.887 | not judged |
+
+  The bands are not recomputed after the run. Every full reading is within 0.06 of the reviewer's own.
+- **A2.11.** Each seed's share is recorded and the 30-seed mean is judged under the row's 5%. Seed 0, the world that gets published, must still pass
+  on its own. The count of worlds at or over 5% is printed and goes to U10's close table. This extends 17(a), written for figures with a registered
+  centre, to a one-sided target on an unsigned row. A mean at or over 5% is the finding: no exemption, no red-list entry.
+- **No new calibration:** only promotions, chargebacks and remittances moved since the week and door biases were measured; store sales did not.
+- Planted failures: `tests/test_bucket3.py`, `tests/test_order_plan.py`. Ruling: owner queue, 20261220-1230-U10-orders-checks-at-30-seeds.
+
+### 2026-12-20 — Which distributor carries which size comes from its orders (ruled by the reviewer, for owner review)
+- **Rule.** `raw.sku_distributors` lists each size a distributor has ordered, and no other. It was a random draw of one to three distributors a
+  size, and at seed 0 it missed 48 pairs the orders hold. `seed_distributor.py` writes it now, after the orders.
+- **Moves that table alone at seed 0.** `dim_distributors` and `int_product_distributors` read it, so each distributor's list of sizes grows.
+  DPI's list is its 2023 orders', the only year it bought.
+- Ruling: owner queue, 20261220-0030-U10-orders-follow-sales, its routed list.
+
+### 2026-12-20 — Wholesale orders follow what each account sells; structural deductions carry their registered amounts (ruled by the reviewer, for owner review)
+- **Orders.** `seed_orders.py` plans each account's purchase orders from its own store sales: only sizes it carries, whole cases, at least a
+  pallet layer for a chain and a case for a distributor. A5.02's order counts and A5.38's dollars hold; **cases a line are the result.** At seed 0
+  every account-year orders 0.94 to 1.04 units for each unit sold. Before, 173,849 lines were for sizes the account never carried.
+- **Costco** buys only its two club packs, from 2025-04-01, when its doors now open. Both packs cost $11.30, so its year lands on the nearest
+  whole pack: 78 cents off the ladder at seed 0. Its gross check allows half a pack and no more; every other account is still held to the cent.
+- **Realized lines an order are under A5.37's** because the cap is the sizes carried: Walmart 5.0 / 5.6 / 5.7 against 8, Kroger 7.2 / 7.7 / 7.8. The
+  draw is not raised to compensate. A5.37's cases, A5.07's printed rates and A5.02's line totals go on U10's close table. No row changes here.
+- **Disclosed:** an account's ship-to points share its sales evenly; `raw` has no ship-to column.
+- **Deductions.** `seed_deductions.py` draws bucket 3 for retailers and distributors: A4.01's rate on the year's orders, times bucket 3's share
+  (A4.32), split on its own mix, at A10.17's means and widths, dated by A4.24's lags and A7.19's January-February spike.
+- **What retires:** the old random label, pallet, spoilage, damage, pricing, short-ship and late rows. **What stays:** shortage and late rows from shipment
+  events, standing for buckets 1 and 2 until U11; promo billbacks until U11's trade claims; slotting until U10's launches.
+- **Nothing is counted twice.** No order takes a bucket-3 row of a type its own event already wrote, and an order's rows together never pass its value.
+- **One vocabulary, A4.05's ten types,** plus promo billbacks and slotting. Rows are numbered by date across all sources. Separate names or number
+  ranges would have shown which bucket a row is in, and that is truth.
+- **Each post-audit deduction has its claim.** Before, 2% of all deductions did, at random.
+- **2022's orders are not in the data,** so early 2023's deductions fall on the days an order can stand behind, and that year's spike is not shown.
+
+| Seed 0 | 2023 | 2024 | 2025 |
+|---|---|---|---|
+| Retailer deductions, before: rows, $K | 251, 460 | 314, 477 | 411, 572 |
+| Retailer deductions, after | 1,445, 636 | 2,056, 822 | 2,648, 1,048 |
+| Distributor deductions, before | 100, 46 | 112, 77 | 120, 98 |
+| Distributor deductions, after | 439, 159 | 658, 254 | 908, 362 |
+| Retailer disputes, before / after | 178 / 278 | 287 / 302 | 326 / 323 |
+| Distributor disputes, before / after | 82 / 82 | 107 / 92 | 111 / 114 |
+| A4.01's ten types, % of gross, retailers / distributors, after | 2.27 / 2.32 | 2.66 / 2.67 | 3.04 / 3.08 |
+| A4.01 | 4.5 | 5.25 | 6.0 |
+
+  "Before" is the new orders with the old draw. Chargebacks keep their counts but for one retailer row ($2,500, 2025). The gap to A4.01 is buckets
+  1 and 2, U11's.
+- **Overhead (session call).** Costing spread it inversely to volume, so every size took about the same dollars: 224% of cost on the slowest, 1% on
+  the fastest, and 2,037 prices sat under landed cost once orders followed sales. Each size now carries A3.01's own 17%. The rule that
+  overhead follows each size's own cost (2026-12-16) is kept. **The total does not move; a size's landed cost and margin do.**
+- **The bottom-quartile gate (A2.11) passes at seed 0** and leaves the red list.
+- **For U12:** what moved is deduction type names (`late_delivery`, `damaged`, `spoilage`, `label_fine`, `pallet_fine` are gone), deduction counts and
+  dollars, units by size and so cost of goods, runs and lots, and margin by size. Readers: retailer-deduction-recovery, short-ship-cost,
+  otif-blind-spot, edi-reconciliation-tool, chargeback-prediction-model, contract-to-cash, channel-profitability-analysis.
+- Ruling: owner queue, 20261220-0030-U10-orders-follow-sales.
+
 ### 2026-12-20 — Week and door sigma's biases are measured again, on the seasonality worlds: the method, written before the result is read (ruled by the reviewer, for owner review)
 - **Why.** The seasonality close run (50578741410, 30 seeds) failed `a1128_sigma_week` and nothing else. It was judged with a `WEEK_BIAS`
   measured under the old season. Both calibrations were due again after any change to store sales (the door-sigma entry below), and the

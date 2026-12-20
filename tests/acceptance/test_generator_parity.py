@@ -454,12 +454,14 @@ WHOLESALE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOL
 def wholesale_gross_problems(bundle, got: dict) -> list[str]:
     """got: {(account, year): dollars}, account as group 9's SHARE names it. The wholesale gross of every direct
     and distributor account in every window year is A1.01's ladder less DTC through A5.38's share, to the cent; the
-    small-account channel is its own arm (U7, on N37's tables)."""
+    small-account channel is its own arm (U7, on N37's tables). Costco's packs share one price, so its year can land
+    only on a whole pack: it is held to the nearest one, which no plan of whole packs can beat."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     want = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
             for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
     return sorted(f"{a} {y}: {got.get((a, y))} against {want.get((a, y))}" for a, y in set(want) | set(got)
-                  if (a, y) not in want or cents(got.get((a, y), 0)) != cents(want[(a, y)]))
+                  if (a, y) not in want or abs(cents(got.get((a, y), 0)) - cents(want[(a, y)]))
+                  > (cents(c("PRICE_CLUB")) // 2 if a == "Costco" and want[(a, y)] else 0))
 
 
 def order_type_problems(bundle, got: dict) -> list[str]:
@@ -500,6 +502,10 @@ def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
     k = ("Walmart", 2024)
     assert wholesale_gross_problems(bundle, {**good, k: good[k] + 0.01})
     assert wholesale_gross_problems(bundle, {x: v for x, v in good.items() if x != k})
+    k = ("Costco", 2025)
+    assert wholesale_gross_problems(bundle, {**good, k: good[k] + c("PRICE_CLUB") / 2 - 0.01}) == []
+    assert wholesale_gross_problems(bundle, {**good, k: good[k] + c("PRICE_CLUB")})
+    assert wholesale_gross_problems(bundle, {**good, ("Costco", 2024): 0.01})
 
 
 def test_an_order_moved_between_the_types_fails(bundle):
@@ -1077,11 +1083,17 @@ def catalogue_problems(bundle, got: dict) -> list[str]:
 CATALOGUE_KEY = "A2.01's window-start catalogue: recipes, those at two sizes, the spice at one, then the SKUs"
 
 
+def _wholesale_list() -> dict:
+    return {(p["sku"], r, t): seed_config.WHOLESALE_BY_YEAR[(p["sku"], a, t)]
+            for p in seed_config.ALL_SKUS + seed_config.CLUB_SKUS for r, a in seed_config.PRICE_ACCOUNT.items()
+            if r.startswith("RET-") and (r == "RET-COSTCO") == (p in seed_config.CLUB_SKUS)
+            for t in range(3) if p in seed_config.ALL_SKUS or t == 2}
+
+
 def wholesale_list_problems(got: dict) -> list[str]:
     """got: {(sku, retailer_id, window year index): wholesale}. raw.price_history's list is A3.04's, by SKU, account
-    and year, to the cent (the list R2 builds from group 9's index; Costco on Walmart's until U10, PRICE_ACCOUNT)."""
-    want = {(p["sku"], r, t): seed_config.WHOLESALE_BY_YEAR[(p["sku"], a, t)] for p in seed_config.ALL_SKUS
-            for r, a in seed_config.PRICE_ACCOUNT.items() if r.startswith("RET-") for t in range(3)}
+    and year, to the cent (the list R2 builds from group 9's index): the 39 sizes everywhere but Costco, its club packs there from 2025."""
+    want = _wholesale_list()
     bad = sorted(f"{k}: {got.get(k)} against {v}" for k, v in want.items() if cents(got.get(k, -1)) != cents(v))
     return bad + sorted(f"{k}: priced, not on A3.04's list" for k in set(got) - set(want))
 
@@ -1114,8 +1126,7 @@ def test_a_size_off_its_slot_fails_the_catalogue_arm(bundle):
 
 
 def test_a_list_price_a_cent_off_fails_the_wholesale_arm():
-    good = {(p["sku"], r, t): seed_config.WHOLESALE_BY_YEAR[(p["sku"], a, t)] for p in seed_config.ALL_SKUS
-            for r, a in seed_config.PRICE_ACCOUNT.items() if r.startswith("RET-") for t in range(3)}
+    good = _wholesale_list()
     assert wholesale_list_problems(good) == []
     k = next(iter(good))
     assert wholesale_list_problems({**good, k: good[k] + 0.01}) == [f"{k}: {good[k] + 0.01} against {good[k]}"]
@@ -1226,14 +1237,16 @@ def test_production_runs_are_billed_on_a9_16s_index_and_a9_17s_tariff(db, bundle
 # mart costs a unit at A3.29's rolled standard. The mart-vs-P&L gap check itself is U13's, on the expected-red list.
 def rolled_standard(bundle) -> dict[str, float]:
     """{sku: A3.29's printed standard x A3.30's cost for the size over the 12 oz's}, read here from the bundle, not
-    from seed_config, so the arm does not grade the seeder by its own arithmetic. The single sizes: no club pack is
-    costed in raw.sku_costs before U10 writes Costco's own lines (Costco on the mass retailer's list until then)."""
+    from seed_config, so the arm does not grade the seeder by its own arithmetic. The club packs at A3.30's cost for
+    theirs: they sell from 2025 (U10)."""
     from fractions import Fraction
     g10 = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
     std = Fraction(str(bundle.printed("group9_ledger", "A3.29", "A3.29's rolled standard, the mart's cost a jar")[0]))
     cost12 = Fraction(str(bundle.constant("group9_ledger", "COST_12")))
     sizes = {(r["kind"], r["j"]): Fraction(r["cost"]) for r in g10("price_list")()}
-    return {p["sku"]: float(std * sizes[(p["kind"], p["size_index"])] / cost12) for p in seed_config.ALL_SKUS}
+    clubs = {c["kind"]: Fraction(c["cost"]) for c in g10("club_list")()}
+    return ({p["sku"]: float(std * sizes[(p["kind"], p["size_index"])] / cost12) for p in seed_config.ALL_SKUS}
+            | {p["sku"]: float(std * clubs[p["kind"]] / cost12) for p in seed_config.CLUB_SKUS})
 
 
 def mart_cost_problems(bundle, got: dict) -> list[str]:

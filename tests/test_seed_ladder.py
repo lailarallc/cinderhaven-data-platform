@@ -13,7 +13,10 @@ import seed_ladder as lv  # noqa: E402
 import realism_bundle  # noqa: E402
 import seed_config  # noqa: E402
 import seed_distributor  # noqa: E402
+import seed_orders  # noqa: E402
 import seed_retailer  # noqa: E402
+from seed_config import ALL_SKUS, CLUB_SKUS, takes, wholesale_price  # noqa: E402
+
 
 
 def _targets(ids):
@@ -27,25 +30,48 @@ def _by_year(orders, value):
     return dict(got)
 
 
+def _plan(accounts, price):
+    """Every account selling every size it has a price for, 900 units a week and falling by 20 a size."""
+    out = []
+    for i, a in enumerate(accounts):
+        skus = [p for p in ALL_SKUS + CLUB_SKUS if takes(a, p)]
+        units = {p["sku"]: {w: 900 - 20 * j for w in seed_orders.week_ends() if w > p["available_from"]}
+                 for j, p in enumerate(skus)}
+        sales = seed_orders.Sales(a, units, {p["sku"]: p["available_from"] for p in skus})
+        out += [(a, po) for po in seed_orders.plan_account(seed_config.init_rng(100 + i), a, sales,
+                                                           lambda s, d, a=a: price(a, s, d))]
+    return sorted(out, key=lambda x: (x[1].day, x[0], x[1].ship_to))
+
+
+def _on_the_ladder(got, want):
+    """To the cent, but Costco, whose two packs share one price: to the nearest pack."""
+    pack = {("RET-COSTCO", 2025): lv.cents(wholesale_price("RET-COSTCO", CLUB_SKUS[0]["sku"], date(2025, 6, 1))) / 2}
+    return set(got) == set(want) and all(abs(got[k] - c) <= pack.get(k, 0) for k, c in want.items())
+
+
 @pytest.fixture(scope="module")
 def retailer():
-    orders, lines = seed_retailer.generate_orders_and_lines(seed_config.init_rng(100))
+    drift = seed_retailer.stale_cells()
+    orders, lines = seed_retailer.generate_orders_and_lines(seed_config.init_rng(100), _plan(
+        [r["retailer_id"] for r in seed_config.RETAILERS],
+        lambda a, s, d: seed_retailer.invoiced_price(a, s, d, drift)))
     return seed_retailer.stale_price_own_file(orders, lines)
 
 
 @pytest.fixture(scope="module")
 def distributor():
-    return seed_distributor.generate_orders_and_lines(seed_config.init_rng(200))
+    return seed_distributor.generate_orders_and_lines(_plan(
+        [d["distributor_id"] for d in seed_config.DISTRIBUTORS], wholesale_price))
 
 
 def test_every_retailer_year_is_on_the_ladder_after_the_underbilled_lines(retailer):
     orders, _, ledger = retailer
     assert ledger, "no underbilled line, so this proves nothing about them"
-    assert _by_year(orders, 6) == _targets([r["retailer_id"] for r in seed_config.RETAILERS])
+    assert _on_the_ladder(_by_year(orders, 6), _targets([r["retailer_id"] for r in seed_config.RETAILERS]))
 
 
 def test_every_distributor_year_is_on_the_ladder(distributor):
-    assert _by_year(distributor[0], 5) == _targets([d["distributor_id"] for d in seed_config.DISTRIBUTORS])
+    assert _on_the_ladder(_by_year(distributor[0], 5), _targets([d["distributor_id"] for d in seed_config.DISTRIBUTORS]))
 
 
 def test_order_totals_are_their_lines(retailer, distributor):
@@ -65,8 +91,15 @@ def test_order_numbers_run_in_date_order(retailer, distributor):
 
 
 def test_no_closing_order_stands_out_by_size(retailer):
-    """A closing order's units are the drawn shape's, moved by the fewest units: none passes the largest shape."""
-    assert max(o[5] for o in retailer[0]) <= 2 * 7 * 144  # contract: not a registry value -- twice the largest shape
+    """The one order a year that breaks a case is no larger than the largest that does not."""
+    pack = {p["sku"]: p["case_pack_qty"] for p in ALL_SKUS + CLUB_SKUS}
+    broken = {oid for oid, sku, n, _, _ in retailer[1] if n % pack[sku]}
+    assert broken
+    whole = defaultdict(int)
+    for o in retailer[0]:
+        if o[0] not in broken:
+            whole[o[1], o[3][:4]] = max(whole[o[1], o[3][:4]], o[5])
+    assert [o[0] for o in retailer[0] if o[0] in broken and o[5] > 1.1 * whole[o[1], o[3][:4]]] == []
 
 
 def test_an_account_off_the_roster_orders_nothing():

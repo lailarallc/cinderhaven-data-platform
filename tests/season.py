@@ -3,7 +3,10 @@
 The expected shape is worked out here from the registry row's own text, never from the generator: the Census month index
 spread over the month's days, times the category's lift. Scan weeks are read as a rate a week on the doors authorized at
 window start, with the interim story trends divided out (tests/scan_draws.py does the same), so door growth is not read as
-season. Orders are read two ways: dollars by calendar month, and which products the lines name.
+season. The small shops' orders are read two ways: how many fall in each calendar month, and which products the lines name.
+Retailers' and distributors' orders follow their stores' sales, so tests/order_plan.py holds them to those sales instead
+(corrected 2026-12-19, ruling 20261220-0030: door growth inside a year read as season, and an account ordering nearly all
+its sizes every time cannot show one in its line counts).
 """
 from __future__ import annotations
 
@@ -20,9 +23,7 @@ ANCHORS = Path(__file__).resolve().parents[1] / "vendor" / "realism" / "anchors.
 MONTHS = range(1, 13)  # contract: not a registry value -- the calendar
 SCAN_TOLERANCE = 0.03  # contract: not a registry value -- set before any build: scan noise by category and month is under 1%,
 #                        and an outage or a door gone dark late in y3 can move a month by another point
-ORDER_TOLERANCE = 0.15  # contract: not a registry value -- set before any build: four standard errors of about 4%, since
-#                         each account's week draws its own level and a year holds a few thousand orders
-SIGMAS = 4  # contract: not a registry value -- the width of the line-mix test
+SIGMAS = 4  # contract: not a registry value -- the width of the order-month and line-mix tests
 
 
 def registry() -> dict:
@@ -96,17 +97,16 @@ def mean_lift(reg, products, month: int) -> float:
     return sum(lift if month in months else 1.0 for months, lift in at) / len(at)
 
 
-def order_month_problems(reg, products, dollars) -> list[str]:
-    """`dollars` is {(year, month): invoiced}: each month's share of its year, over the years, against the index."""
+def order_month_problems(reg, products, orders) -> list[str]:
+    """`orders` is {(year, month): orders placed}: each month's share of them against the index."""
     want = {m: reg["index"][m] * mean_lift(reg, products, m) for m in MONTHS}
-    years = sorted({y for y, _ in dollars})
-    total = {y: sum(dollars.get((y, m), 0) for m in MONTHS) for y in years}
+    total = sum(orders.values())
     bad = []
     for m in MONTHS:
-        got = sum(dollars.get((y, m), 0) / total[y] for y in years) / len(years)
+        got = sum(n for (_, k), n in orders.items() if k == m) / total
         share = want[m] / sum(want.values())
-        if abs(got / share - 1) > ORDER_TOLERANCE:
-            bad.append(f"{calendar.month_abbr[m]}: {got:.1%} of the year's order dollars, A7.19 gives {share:.1%}")
+        if abs(got - share) > SIGMAS * math.sqrt(share * (1 - share) / total):
+            bad.append(f"{calendar.month_abbr[m]}: {got:.1%} of the orders, A7.19 gives {share:.1%}")
     return bad
 
 

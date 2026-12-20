@@ -39,10 +39,12 @@ _GEN = str(Path(__file__).resolve().parents[1] / "generation")
 if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
     sys.path.append(_GEN)
 
-DOOR_BIAS = 0.0012  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
-#                     layouts, every week in and no truth read: 0.55117 (se 0.00096), tests/door_bias.py (DECISIONS 2026-12-20)
-WEEK_BIAS = -0.0003  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
-#                      weeks, every week in and no truth read: 0.29966 (se 0.00010), tests/week_bias.py (DECISIONS 2026-12-20)
+DOOR_BIAS = 0.0014  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
+#                     layouts, every week in and no truth read: 0.55141 (se 0.00090), tests/door_bias.py (DECISIONS 2026-12-20)
+WEEK_BIAS = -0.0004  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
+#                      weeks, every week in and no truth read: 0.29962 (se 0.00008), tests/week_bias.py (DECISIONS 2026-12-20)
+#: ci_seeds.calibration_key of the store sales both were measured on; a close run refuses any other
+CALIBRATED_ON = "f59b74991b01f8915dac12a5aa716759ed7b9e2e8e27c860550edefaea1bbb74"
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
@@ -77,29 +79,54 @@ def revenue_by_year(cur, reporting: float) -> list[float]:
     return [rows[t] for t in range(3)]
 
 
+def chain_weights(bundle) -> list[dict]:
+    """Each chain's weight in A7.03's blend by window year: its registered live door-SKU-weeks, the independents' at A7.28's
+    share, Costco out. The registry's own weights (scan_identity's live_meas), not the built world's."""
+    F = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
+    live, share = F("live_door_sku_weeks"), F("A728_DISTRIBUTOR_REPORTING")
+    return [{b: live(b, t) * (share if b == "independents" else 1.0) for b, doors in F("A704_DOORS").items()
+             if b != "Costco" and doors[t]} for t in range(3)]
+
+
+def built_grid(pairs, ends) -> list[dict]:
+    """[{chain: authorized door-SKU-weeks}] by year, from (chain, first day, door-SKUs): a week counts whole from the day
+    the door-SKU opens, as seed_scan_data counts it."""
+    out = [{} for _ in range(3)]
+    for chain, first, n in pairs:
+        for end in ends:
+            if end >= first:
+                year = out[end.year - YEAR0]
+                year[chain] = year.get(chain, 0) + n
+    return out
+
+
+def blend(units, grid, weights) -> list[float]:
+    """A7.03 by year: each chain's units over its own built grid, blended at the registry's weights. The calendar counts a
+    ramped door's weeks whole, so the built grid leans to chains opening doors (ruling 20261220-1900)."""
+    return [sum(w * units[t][b] / grid[t][b] for b, w in weights[t].items()) / sum(weights[t].values()) for t in range(3)]
+
+
 def velocity_by_year(cur, bundle) -> list[float]:
     """A7.03 as the row defines it: 12 oz sauce units over authorized door-SKU-weeks, never-stocked and went-dark pairs'
-    weeks among them (owner, 2026-12-18), Costco out and the independents at A7.28's share on both sides."""
+    weeks among them (owner, 2026-12-18), Costco out and the independents at A7.28's share on both sides. Units and grid
+    are the world's; `chain_weights` are the registry's."""
     C, S = _gen()
-    real, report = S.real_per_sauce_unit(bundle), bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")
-    years = [w.year - YEAR0 for w in S.get_week_endings(C.WINDOW_START, C.WINDOW_END)]
-    ends = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
-    units, grid = [0.0] * 3, [0.0] * 3
+    real = S.real_per_sauce_unit(bundle)
+    chain = lambda rid: C.RETAILER_BANNER[rid] if rid else "independents"  # noqa: E731
+    units = [{} for _ in range(3)]
     cur.execute("""
-        SELECT d.sku, extract(year FROM d.week_ending)::int - %s, sum(d.units_sold * CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END)
+        SELECT d.sku, s.retailer_id, extract(year FROM d.week_ending)::int - %s, sum(d.units_sold)
         FROM raw.scan_data d JOIN raw.stores s USING (store_id)
-        WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""", (YEAR0, report))
-    for sku, t, u in cur.fetchall():
-        units[t] += float(u) / real[sku]
+        WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2, 3""", (YEAR0,))
+    for sku, rid, t, u in cur.fetchall():
+        units[t][chain(rid)] = units[t].get(chain(rid), 0.0) + float(u) / real[sku]
     cur.execute("""
-        SELECT first, s.retailer_id IS NULL, count(*)
+        SELECT s.retailer_id, first, count(*)
         FROM (SELECT sku, store_id, min(authorized_date) AS first FROM raw.distribution_log GROUP BY 1, 2) a
         JOIN raw.stores s USING (store_id) WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""")
-    for first, independent, n in cur.fetchall():
-        for end, t in zip(ends, years):
-            if end >= first:
-                grid[t] += n * (report if independent else 1.0)
-    return [u / g for u, g in zip(units, grid)]
+    grid = built_grid([(chain(rid), first, n) for rid, first, n in cur.fetchall()],
+                      S.get_week_endings(C.WINDOW_START, C.WINDOW_END))
+    return blend(units, grid, chain_weights(bundle))
 
 
 def y1_pairs(cur, outages_out: bool = True):

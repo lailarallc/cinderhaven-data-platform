@@ -133,9 +133,9 @@ def labor_by_year(filings, hours_each: float) -> dict[str, float]:
 
 def evidence_rows(rng, dispute_id: str, d: dict) -> list[tuple]:
     """A retailer dispute's evidence, its POD and ASN states as assembled, so dbt can recompute the factors."""
-    kind, timed = d["type"], ("short_ship", "late_delivery")
+    kind, timed = d["type"], ("short_ship", "late_otif")
     rows = [(dispute_id, "invoice", True, True, rng.choice(["PDF", "EDI"]), None),
-            (dispute_id, "POD", d["pod"] != "weak", kind in timed + ("damaged", "spoilage"), "PDF",
+            (dispute_id, "POD", d["pod"] != "weak", kind in timed + ("damaged_unsaleables", "spoilage_shortdated"), "PDF",
              "partial" if d["pod"] == "moderate" else None)]
     if d["asn_sent"]:
         rows.append((dispute_id, "ASN", True, False, "EDI", None))

@@ -62,9 +62,8 @@ sources:
 
       - name: retailer_deductions
         description: >
-          ~20,000 deduction records from retailer remittances. short_ship
-          and late_delivery rows are event-driven from fulfillment events
-          (Phase 3 Group C); other types ride the legacy stream.
+          Deduction records from retailer remittances, A4.05's ten types
+          plus promo billbacks and slotting.
 
       - name: retailer_disputes
         description: ~800 dispute filings against retailer deductions.

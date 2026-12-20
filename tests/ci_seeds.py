@@ -1,5 +1,6 @@
 """Multi-seed runs on GitHub Actions (.github/workflows/seed-runs.yml; owner, 2026-12-19). This PC builds seed 0 only.
 
+    calibrated  refuses a close run whose store sales are not the ones `bias` was last registered on
     plan   the run's jobs, as the workflow's matrix: a few seeds each, and one more that builds seed 0 again
     lane   one job's seeds: full build, gates, measures and acceptance tests
     truth  every seed's truth-side statistic, on ONE runner, and each gate's cross-seed verdict from them
@@ -25,6 +26,8 @@ The repository is public, so its logs and its files are too. No truth-derived va
 from __future__ import annotations
 
 import argparse
+import hashlib
+import inspect
 import json
 import os
 import re
@@ -54,6 +57,26 @@ GUARDS = ("void_deletion", "dbt_tests")
 
 class NotPublic(RuntimeError):
     """A field with no place in a public file. Names the field, never its value."""
+
+
+def calibration_key(world: dict) -> str:
+    """What WEEK_BIAS and DOOR_BIAS were measured on: seed 0's store sales, and the code that redraws and reads them."""
+    import door_bias
+    import scan_draws as d
+    import week_bias
+    code = (d.y1_pairs, d.pair_rates, d.sigma_week, d.sigma_door, week_bias.design, week_bias.redraw,
+            door_bias.layout, door_bias.redraw)
+    read = json.dumps([[world[t] for t in SCAN_WORLD], [inspect.getsource(f) for f in code]], sort_keys=True)
+    return hashlib.sha256(read.encode()).hexdigest()
+
+
+def refuse_stale(tier: str, world: dict) -> None:
+    """A close run judges week and door sigma only with a calibration of these store sales: on 2026-12-19 one ran, and
+    failed, with the old season's (DECISIONS 2026-12-20)."""
+    import scan_draws
+    if tier == "close" and calibration_key(world) != scan_draws.CALIBRATED_ON:
+        raise RuntimeError("store sales or their estimator changed since WEEK_BIAS and DOOR_BIAS were measured: run "
+                           "-f tier=bias on this commit, register what it prints, then run close")
 
 
 def plan(tier: str) -> dict:
@@ -348,6 +371,7 @@ def gather(tier: str, folder: Path) -> tuple[dict[int, dict], dict, dict]:
 
 def judge(tier: str, folder: Path) -> int:
     done, repeat, truth_passed = gather(tier, folder)
+    refuse_stale(tier, done[0]["world"])
     gates, seeds = seed_runs._platform_gates(), sorted(done)
     rec = seed_runs.RunRecord(commit=seed_runs._commit(), inputs=seed_runs.inputs_key(), seeds=seeds,
                               outcomes={g.name: [] for g in gates}, mode=f"GitHub Actions, {tier}: {len(seeds)} seeds")
@@ -363,7 +387,7 @@ def judge(tier: str, folder: Path) -> int:
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="do", required=True)
-    for name in ("plan", "truth", "judge"):
+    for name in ("calibrated", "plan", "truth", "judge"):
         sub.add_parser(name).add_argument("--tier", choices=sorted(seed_runs.TIERS), required=True)
     for name in ("truth", "judge"):
         sub.choices[name].add_argument("--folder", type=Path, required=True)
@@ -378,6 +402,9 @@ def main(argv: list[str]) -> int:
         q.add_argument("--out", type=Path, required=True)
     sub.choices["truth-child"].add_argument("--store", type=Path, required=True)
     a = p.parse_args(argv)
+    if a.do == "calibrated":
+        refuse_stale(a.tier, json.loads(seed_runs.U2_BASELINE.read_text(encoding="utf-8"))["tables"])
+        return 0
     if a.do == "plan":
         print(json.dumps(plan(a.tier)))
         return 0

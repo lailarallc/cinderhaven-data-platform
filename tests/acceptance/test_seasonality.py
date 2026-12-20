@@ -38,25 +38,19 @@ def test_scan_units_by_category_and_month_follow_the_row(db):
     _none(season.scan_problems(season.registry(), units))
 
 
-def test_order_dollars_by_month_follow_the_row(db):
-    rows = _query(db, """
-        SELECT extract(year FROM day)::int, extract(month FROM day)::int, sum(v) FROM (
-            SELECT po_date AS day, total_value AS v FROM raw.retailer_orders UNION ALL
-            SELECT po_date, total_value FROM raw.distributor_orders UNION ALL
-            SELECT po_date, total_value FROM raw.small_account_orders) o
-        WHERE day < %s GROUP BY 1, 2""", (WINDOW_START.replace(year=LAST_YEAR + 1),))
-    _none(season.order_month_problems(season.registry(), ALL_SKUS, {(y, m): float(v) for y, m, v in rows}))
+def test_small_shops_orders_by_month_follow_the_row(db):
+    """Retailers' and distributors' months are their stores' sales (test_orders_follow_sales.py), not the index itself."""
+    rows = _query(db, """SELECT extract(year FROM po_date)::int, extract(month FROM po_date)::int, count(*)
+                         FROM raw.small_account_orders WHERE po_date < %s GROUP BY 1, 2""",
+                  (WINDOW_START.replace(year=LAST_YEAR + 1),))
+    _none(season.order_month_problems(season.registry(), ALL_SKUS, {(y, m): n for y, m, n in rows}))
 
 
-def test_the_products_on_an_order_follow_their_lifts(db):
+def test_the_products_on_a_small_shops_order_follow_their_lifts(db):
     lines = defaultdict(int)
     for sku, month, n in _query(db, """
-            SELECT sku, extract(month FROM day)::int, count(*) FROM (
-                SELECT l.sku, o.po_date AS day FROM raw.retailer_order_lines l JOIN raw.retailer_orders o USING (order_id)
-                UNION ALL SELECT l.sku, o.po_date FROM raw.distributor_order_lines l
-                          JOIN raw.distributor_orders o USING (order_id)
-                UNION ALL SELECT l.sku, o.po_date FROM raw.small_account_order_lines l
-                          JOIN raw.small_account_orders o USING (order_id)) x GROUP BY 1, 2"""):
+            SELECT l.sku, extract(month FROM o.po_date)::int, count(*) FROM raw.small_account_order_lines l
+            JOIN raw.small_account_orders o USING (order_id) GROUP BY 1, 2"""):
         if sku in CATEGORY:
             lines[CATEGORY[sku], month] += n
     _none(season.line_mix_problems(season.registry(), lines))

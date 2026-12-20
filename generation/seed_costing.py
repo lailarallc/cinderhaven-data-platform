@@ -29,7 +29,7 @@ import psycopg2.extras
 
 import prod_guard
 import realism_bundle  # the one import of the spec generators' outputs (plan U15)
-from seed_config import A529_LEAD_WEEKS, ALL_SKUS, init_rng  # the run seed shifts this stream too (plan U2)
+from seed_config import A529_LEAD_WEEKS, ALL_SKUS, CLUB_SKUS, init_rng  # the run seed shifts this stream too (plan U2)
 
 # Isolated RNG stream — cannot cascade into trade/count generation.
 SEED = 800
@@ -85,7 +85,8 @@ COPACKER_ID = {"larger": "SUP-COPACK-01", "smaller": "SUP-COPACK-02"}
 #: the in-house kitchen's runs are funded by group 9's "materials" purchases (A5.22's other 70%), at ingredient terms
 MATERIALS_ID = "SUP-ING-01"
 #: A5.22's mode by size, the catalogue's
-MODE = {p["sku"]: p["mode"] for p in ALL_SKUS}
+MODE = {p["sku"]: p["mode"] for p in ALL_SKUS + CLUB_SKUS}
+FROM = {p["sku"]: p["available_from"] for p in CLUB_SKUS}   # a club pack is made and costed from its first month
 
 # Inventory policy
 LEAD_TIME_DAYS = 35
@@ -261,6 +262,11 @@ def window_months():
     return months
 
 
+def months_of(sku):
+    """The window's months a SKU exists in."""
+    return [m for m in window_months() if m >= month_start(FROM.get(sku, WINDOW_START))]
+
+
 def cost_path(bundle):
     """[actual / standard] by window year: A9.16's cost level relative to 2025, as A3.01 prints it, times
     (1 + A9.17's day-weighted tariff) (owner, 2026-12-16). A3.01's figure is at 2025 prices; a SKU's `cogs_per_unit` is
@@ -313,7 +319,7 @@ def cogs_by_month(issues, lots, runs, prices):
     out = {}
     for sku in first:
         last = first[sku]
-        for mo in window_months():
+        for mo in months_of(sku):
             if units[sku, mo]:
                 last = dollars[sku, mo] / units[sku, mo]
             out[sku, mo] = last.quantize(Decimal("0.0001"), ROUND_HALF_UP)
@@ -372,23 +378,15 @@ def build_product_costs(products, shipped, units_by_month, path, layers, cogs):
         else:
             v["penalty"] = 0.0
 
-    vols = {s: shipped.get(s, 1) for s in products}
-    median_vol = sorted(vols.values())[len(vols) // 2] or 1
-
-    # Overhead is A3.01's share of each size's own standard cost, absorbed inversely to volume: short runs carry
-    # more handling, QA and changeover cost per unit than long ones. Total is held constant, so this reallocates
-    # rather than adds. A flat amount a unit would put a snack single's landed cost above its wholesale price.
-    overhead_total = standard_sold * layers[1]
-    ov_weight = {s: float(products[s]["cogs_per_unit"]) * median_vol / max(1, vols[s]) for s in products}
-    ov_denom = sum(ov_weight[s] * shipped.get(s, 0) for s in products) or 1
-    ov_rate = overhead_total / ov_denom
-    overhead_by_sku = {s: ov_rate * ov_weight[s] for s in products}
+    # Overhead is A3.01's share of each size's own standard cost, whatever the size sells. Spread inversely to volume it
+    # gave every size about the same dollars, and once orders followed sales a slow size's landed cost passed its price.
+    overhead_by_sku = {s: float(products[s]["cogs_per_unit"]) * layers[1] for s in products}
 
     rows = []
     for sku, p in sorted(products.items()):
         std = float(p["cogs_per_unit"])
         f = raw_freight[sku]
-        for mo in months:
+        for mo in months_of(sku):
             actual = float(cogs[sku, mo])
             # Split manufactured into its three parts. Packaging is the
             # cost-proportional component (which is what the legacy landed
@@ -464,7 +462,9 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
             by_week[max(0, (x["sold_on"] - weeks[0]).days + 6) // 7].append(x)
         need = [sum(int(x["units"]) for x in v) for v in by_week]
         shelf_days = SHELF_LIFE_MONTHS[p["product_line"]] * 30
-        avg_daily = (sum(need) / len(weeks)) / 7.0
+        opens = FROM.get(sku, WINDOW_START)
+        start = next(i for i, w in enumerate(weeks) if w >= opens)
+        avg_daily = (sum(need) / (len(weeks) - start)) / 7.0
 
         # Replenishment blackout: skip reordering in the lead-time window ahead of each anchored coverage-collapse
         # week, so on-hand runs down at the weeks scan_data already shows going dark.
@@ -488,11 +488,11 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
             lots.append((lc, sku, rid, day, day + timedelta(days=shelf_days), units))
             shelf.append([lc, units])
 
-        # Launch build: the stocking run before the window opens.
-        make(WINDOW_START - timedelta(days=LEAD_TIME_DAYS), WINDOW_START,
-             max(1, sum(need[:LAUNCH_BUILD_WEEKS])), "launch_build", True)
+        # Launch build: the stocking run before the window opens, or before a club pack's first day.
+        make(opens - timedelta(days=LEAD_TIME_DAYS), opens,
+             max(1, sum(need[start:start + LAUNCH_BUILD_WEEKS])), "launch_build", True)
 
-        for wi, w in enumerate(weeks):
+        for wi, w in list(enumerate(weeks))[start:]:
             for k, u, rid in [x for x in pipeline if x[0] == wi - 1]:
                 stock(rid, weeks[k], u)
             pipeline = [x for x in pipeline if x[0] != wi - 1]
@@ -686,7 +686,7 @@ def main():
     prices = bill_prices(products, shipped, path)
     cogs = cogs_by_month(issues, lots, runs, prices)
     unsold = sorted(set(products) - {sku for sku, _ in cogs})
-    cogs.update({(s, mo): Decimal(str(prices[s, mo])) for s in unsold for mo in window_months()})
+    cogs.update({(s, mo): Decimal(str(prices[s, mo])) for s in unsold for mo in months_of(s)})
     pc, months, units, freight = build_product_costs(products, shipped, ubm, path,
                                                      (FREIGHT_IN_A_JAR / made, OVERHEAD_A_JAR / made), cogs)
     psycopg2.extras.execute_values(cur, """

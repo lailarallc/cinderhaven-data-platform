@@ -361,3 +361,42 @@ def test_a_calibration_does_not_depend_on_the_order_the_database_returns_weeks_i
         monkeypatch.setattr(scan_draws, "y1_pairs", lambda cur, outages_out: world)
         got.append(week_bias.design(0))
     assert got[0] == got[1]
+
+
+# ---------------------------------------------------------------- a calibration older than the store sales it corrects
+WORLD = {t: {"rows": 2, "hash": HASH} for t in (*ci_seeds.SCAN_WORLD, "raw.retailers")}
+
+
+@pytest.mark.parametrize("table", ci_seeds.SCAN_WORLD)
+def test_a_close_run_refuses_a_calibration_measured_on_other_store_sales(monkeypatch, table):
+    import scan_draws
+    monkeypatch.setattr(scan_draws, "CALIBRATED_ON", ci_seeds.calibration_key(WORLD))
+    ci_seeds.refuse_stale("close", WORLD)
+    ci_seeds.refuse_stale("close", {**WORLD, "raw.retailers": {"rows": 3, "hash": HASH}})    # not a store-sales table
+    moved = {**WORLD, table: {"rows": 2, "hash": "b" * 32}}
+    ci_seeds.refuse_stale("mid", moved)
+    with pytest.raises(RuntimeError, match="tier=bias"):
+        ci_seeds.refuse_stale("close", moved)
+
+
+@pytest.mark.parametrize("where", ["scan_draws.sigma_week", "scan_draws.sigma_door", "week_bias.redraw", "door_bias.redraw"])
+def test_a_close_run_refuses_a_calibration_of_another_estimator(monkeypatch, where):
+    import importlib
+    import scan_draws
+    monkeypatch.setattr(scan_draws, "CALIBRATED_ON", ci_seeds.calibration_key(WORLD))
+    module, name = where.split(".")
+    monkeypatch.setattr(importlib.import_module(module), name, lambda *a: 0.0)
+    with pytest.raises(RuntimeError, match="tier=bias"):
+        ci_seeds.refuse_stale("close", WORLD)
+
+
+def test_the_judge_checks_the_calibration_against_the_world_it_judges(monkeypatch, tmp_path):
+    monkeypatch.setattr(ci_seeds, "gather", lambda *a: ({0: {"seed": 0, "world": WORLD}}, {}, {}))
+    with pytest.raises(RuntimeError, match="tier=bias"):
+        ci_seeds.judge("close", tmp_path)
+
+
+def test_the_workflow_checks_the_calibration_before_it_plans_a_seed():
+    steps = [s.get("run", "") for s in yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["plan"]["steps"]]
+    check = [i for i, s in enumerate(steps) if "ci_seeds.py calibrated --tier" in s]
+    assert check and check[0] < [i for i, s in enumerate(steps) if "ci_seeds.py plan" in s][0]

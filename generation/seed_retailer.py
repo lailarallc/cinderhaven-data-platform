@@ -27,9 +27,10 @@ import psycopg2.extras
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_deductions
 import seed_small_accounts
 from seed_config import (
-    ALL_SKUS, DATABASE_URL, RETAILERS, CARRIERS, DEDUCTION_TYPES,
+    ALL_SKUS, CLUB_SKUS, DATABASE_URL, RETAILERS, CARRIERS,
     DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES,
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
@@ -46,12 +47,16 @@ from seed_config import (
                     trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
-from seed_ladder import PERCENT, account_orders, account_targets
-from seed_season import peak_share, pick
+from seed_ladder import PERCENT, account_targets
+from seed_orders import wholesale_orders
+from seed_season import peak_share
 from truth_writer import populate_truth
 
 
 COPY_CHUNK_SIZE = 50_000
+#: the old draw's types; all but seed_deductions.KEPT are drawn and dropped
+OLD_TYPES = ("short_ship", "promo_billback", "slotting", "late_delivery", "label_fine", "pallet_fine", "spoilage",
+             "damaged", "pricing_error")
 ASN_SEED = 995                  # U10: ship notices' own stream
 STALE_PRICE_SEED = 980          # U9 R2: the own-file stale price's own stream
 A604_PRICE_FILE_DRIFT = 0.02    # A6.04: the system's price-file drift, per SKU-quarter
@@ -137,7 +142,7 @@ RETAILER_KEY = {
 # limits, grocery's height), with A2.22's central tare and A2.23's central carton: each line's cases fill a share of
 # one pallet, and a shipment takes the shares' sum rounded up. Replaces units // 48.
 PALLET_CHANNEL = {"walmart": "walmart", "costco": "club"}   # every other banner ships on grocery's limits
-_PALLET_OF = {p["sku"]: (p["case_pack_qty"], p["pallet"]) for p in ALL_SKUS}
+_PALLET_OF = {p["sku"]: (p["case_pack_qty"], p["pallet"]) for p in ALL_SKUS + CLUB_SKUS}
 
 
 def pallets_for(retailer_key, line_rows):
@@ -151,30 +156,18 @@ def pallets_for(retailer_key, line_rows):
     return max(1, math.ceil(load - 1e-9))
 
 
-def generate_orders_and_lines(rng):
-    """Retailer orders and their lines. Each account's invoiced dollars by year are A1.01's ladder through A5.38's
-    shares (U13): the underbilled lines stale_price_own_file reprices count at the price they are invoiced at."""
-    drift = stale_cells()
-    drafts = []
-
-    draw_lines = lambda day: [  # noqa: E731
-        (p["sku"], rng.choices([24, 48, 72, 96, 144], weights=[15, 30, 30, 15, 10])[0])
-        for p in pick(rng, rng.choices([2, 3, 4, 5, 7], weights=[10, 25, 35, 20, 10])[0], day)]
-
-    for ret in RETAILERS:
-        rid = ret["retailer_id"]
-        for po_date, order_lines in account_orders(rng, rid, lambda: rng.gauss(50, 10), draw_lines,
-                                                   lambda sku, day: invoiced_price(rid, sku, day, drift)):
-            drafts.append((po_date, rid, po_date + timedelta(days=rng.randint(1, 5)), order_lines))
-
+def generate_orders_and_lines(rng, plan):
+    """Retailer orders and their lines from seed_orders' plan, [(account, PO)] in date order. Each account's invoiced
+    dollars by year are A1.01's ladder through A5.38's shares (U13): the underbilled lines stale_price_own_file reprices
+    count at the price they are invoiced at."""
     orders, lines = [], []
-    for num, (po_date, rid, ship_date, order_lines) in enumerate(sorted(drafts, key=lambda d: d[0]), 1):
+    for num, (rid, po) in enumerate(plan, 1):
         order_id = f"RO-{num:06d}"
         rows = []
-        for sku, units in order_lines:
-            unit_price = wholesale_price(rid, sku, po_date)   # A3.04 (R2)
+        for sku, units in po.lines:
+            unit_price = wholesale_price(rid, sku, po.day)   # A3.04 (R2)
             rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
-        orders.append((order_id, rid, f"PO-{rid[-3:]}-{num:06d}", str(po_date), str(ship_date),
+        orders.append((order_id, rid, f"PO-{rid[-3:]}-{num:06d}", str(po.day), str(po.day + timedelta(days=rng.randint(1, 5))),
                        sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
         lines.extend(rows)
     return orders, lines
@@ -472,13 +465,9 @@ def dispute_deadline(retailer_id, deducted):
 
 
 def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer):
-    """Legacy deduction stream — kept verbatim for stream preservation.
-
-    ~25% of orders draw 1-3 deductions of random type. Since Group C the
-    caller discards the short_ship/late_delivery rows from this output
-    (the draws still happen, so the main rng stays byte-stable) and
-    replaces them with generate_event_deductions; the other seven types
-    ship exactly as drawn here.
+    """The old random draw. The caller keeps only seed_deductions.KEPT: promo billbacks until U11 writes the trade
+    claims, slotting until U10 writes the launches. The rest is drawn and dropped: shipment events and bucket 3's own
+    draw (seed_deductions) write those.
     """
     deductions = []
     ded_num = 0
@@ -497,7 +486,7 @@ def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer
         n_deds = rng.choices([1, 1, 2, 3], weights=[60, 20, 15, 5])[0]
         for _ in range(n_deds):
             ded_num += 1
-            ded_type = rng.choice(DEDUCTION_TYPES)
+            ded_type = rng.choice(OLD_TYPES)
             amount = round(order_value * rng.uniform(0.02, 0.15), 2)
             ded_date = po_date + timedelta(days=rng.randint(20, 60))
             if ded_date > WINDOW_END:
@@ -780,7 +769,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
                 if ded_rng.random() < LATE_DED_ASSESS:
                     lo, hi = LATE_DED_CLAMP
                     amount = min(hi, max(lo, LATE_DED_RATE * float(order[6])))
-                    _append(retailer_id, order_id, "late_delivery", amount,
+                    _append(retailer_id, order_id, "late_otif", amount,
                             delivery + timedelta(days=ded_rng.randint(15, 40)))
 
     for shipment_id, sku, units_received, reason in receipt_lines:
@@ -804,9 +793,10 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
     return rows
 
 
-def generate_chargebacks(rng):
+def generate_chargebacks(rng, ordered):
     """Legacy chargeback loop — kept verbatim for stream preservation;
-    the caller keeps only its Path A output (Group C).
+    the caller keeps only its Path A output (Group C). `ordered` is {account: {SKU: the order lines it is on}}: no account
+    charges back a product it never bought, and a product is charged for its data each time it ships.
 
     SKU distribution is quality-weighted (lower score → more chargebacks)
     using an isolated defect_rng stream. Reason assignment is conditional:
@@ -825,9 +815,9 @@ def generate_chargebacks(rng):
     defect = compute_defect_profile()
     defect_rng = init_rng(DEFECT_SEED + 1)
 
-    # Quality-weighted SKU selection: weight = (101 - score)^3.5
-    sku_list = [p["sku"] for p in ALL_SKUS]
-    weights = [(101 - defect[s]["quality_score"]) ** 3.5 for s in sku_list]
+    # Quality-weighted SKU selection: weight = (101 - score)^3.5 a line ordered
+    weights = {a: [(101 - defect[s]["quality_score"]) ** 3.5 * n for s, n in skus.items()] for a, skus in ordered.items()}
+    ordered = {a: list(skus) for a, skus in ordered.items()}
 
     REASON_DEFECT_CONDITIONS = {
         "label_fine": lambda d: not d["gtin_valid"],
@@ -876,7 +866,8 @@ def generate_chargebacks(rng):
                 rng.choice(ALL_SKUS)
                 rng.choice(reasons_all)
                 amount = round(rng.uniform(50, 2000), 2)
-                sku = defect_rng.choices(sku_list, weights=weights)[0]
+                rid = ret["retailer_id"]
+                sku = defect_rng.choices(ordered[rid], weights=weights[rid])[0]
                 dp = defect[sku]
                 valid_reasons = ["short_ship", "late_delivery"]
                 for r, cond in REASON_DEFECT_CONDITIONS.items():
@@ -895,14 +886,14 @@ def generate_chargebacks(rng):
 
 
 def generate_post_audit_claims(rng, deductions):
-    """~2% of deductions become post-audit claims."""
+    """Each post-audit deduction's claim."""
     claims = []
     claim_num = 0
     auditors = ["Naviga", "PRGX", "Retail Solutions Inc", "CoStar Group"]
     claim_types = ["pricing", "promotion", "allowance", "new_item", "freight"]
 
     for ded in deductions:
-        if rng.random() > 0.02:
+        if ded[4] != "post_audit":
             continue
         claim_num += 1
         ded_date = date.fromisoformat(ded[7])
@@ -955,7 +946,7 @@ def main():
     # Load existing deduction codes for FK references
     cur.execute("SELECT code_id, retailer_id, code, name, deduction_type FROM raw.retailer_deduction_codes")
     all_codes = cur.fetchall()
-    from collections import defaultdict
+    from collections import Counter, defaultdict
     codes_by_retailer = defaultdict(list)
     for row in all_codes:
         codes_by_retailer[row[1]].append(row)
@@ -967,7 +958,9 @@ def main():
     auto_deduct = {(r[0], r[1]): r[2] for r in cur.fetchall()}
 
     print("\nGenerating retailer orders and lines...")
-    orders, lines = generate_orders_and_lines(rng)
+    drift = stale_cells()
+    orders, lines = generate_orders_and_lines(rng, wholesale_orders(
+        cur, [r["retailer_id"] for r in RETAILERS], lambda rid, sku, day: invoiced_price(rid, sku, day, drift)))
     orders, lines, stale = stale_price_own_file(orders, lines)
     populate_truth(conn, "injection_ledger", LEDGER_COLUMNS, stale)
     print(f"  stale_price_own_file: {len(stale)} underbilled lines ledgered")
@@ -990,13 +983,8 @@ def main():
     receipt_rng = init_rng(FULFILLMENT_SEED + 1)  # receiving discrepancies
     timing_rng = init_rng(FULFILLMENT_SEED + 2)   # ship/delivery timing
     defect = compute_defect_profile()
-    # Share of SKUs that can carry a data_defect short (DQ below strong);
-    # orders sample SKUs uniformly, so the SKU-count share is the
-    # unit-weighted eligibility.
-    eligible_share = sum(
-        1 for p in ALL_SKUS
-        if defect[p["sku"]]["quality_score"] < EVIDENCE_DQ_STRONG_MIN
-    ) / len(ALL_SKUS)
+    # Share of the order lines whose SKU can carry a data_defect short (DQ below strong)
+    eligible_share = sum(defect[l[1]]["quality_score"] < EVIDENCE_DQ_STRONG_MIN for l in lines) / len(lines)
 
     lines_by_order = defaultdict(list)
     for order_id, sku, units, _price, _total in lines:
@@ -1057,23 +1045,35 @@ def main():
 
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map, codes_by_retailer)
-    removed_ded_ids = {d[0] for d in legacy_deductions
-                       if d[4] in ("short_ship", "late_delivery")}
-    kept_deductions = [d for d in legacy_deductions if d[0] not in removed_ded_ids]
+    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT]
     max_legacy_num = max(int(d[0].split("-")[1]) for d in legacy_deductions)
     event_deductions = generate_event_deductions(
         ded_rng, orders, shipments, lines_by_shipment, receipt_lines,
         key_by_shipment, price_by_order_sku, rem_map, codes_by_retailer,
         max_legacy_num)
-    deductions = kept_deductions + event_deductions
+    others = kept_deductions + event_deductions
+    ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
+    order_of = {o[0]: o for o in orders}
+    flag_rng = init_rng(seed_deductions.CODE_SEED)
+    structural = []
+    for order_id, kind, amount, day in seed_deductions.structural(
+            init_rng(seed_deductions.DEDUCTION_SEED),
+            [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], float(o[6])) for o in orders if o[0] in ship_day],
+            [(d[2], d[4], float(d[6])) for d in others], realism_bundle.load()):
+        rid = order_of[order_id][1]
+        codes = [c[0] for c in codes_by_retailer.get(rid, []) if c[4] == kind]
+        structural.append((None, rid, order_id, rem_map[order_id][0], kind, flag_rng.choice(codes) if codes else None,
+                           amount, str(day), dispute_deadline(rid, day), kind == "post_audit"))
+    # numbered by date across every source, so an id says nothing about which draw wrote the row
+    deductions = [(f"RD-{n:06d}", *d[1:]) for n, d in
+                  enumerate(sorted(others + structural, key=lambda d: (d[7], d[2], d[4], d[6])), 1)]
     copy_rows(cur, "raw.retailer_deductions",
               ["deduction_id", "retailer_id", "order_id", "remittance_id",
                "deduction_type", "code_id", "amount", "deduction_date",
                "dispute_deadline", "is_post_audit"],
               deductions)
     print(f"  retailer_deductions: {len(deductions)} rows "
-          f"({len(kept_deductions)} legacy + {len(event_deductions)} event-driven; "
-          f"{len(removed_ded_ids)} legacy short_ship/late_delivery replaced)")
+          f"({len(kept_deductions)} trade + {len(event_deductions)} event-driven + {len(structural)} structural)")
 
     print("Generating disputes...")
     # ── Group D: the legacy dispute and evidence generators still run
@@ -1095,7 +1095,11 @@ def main():
           f"({len(legacy_evidence)} candidate rows, replaced by Group D)")
 
     print("Generating chargebacks...")
-    legacy_cb = generate_chargebacks(rng)
+    account_of = {o[0]: o[1] for o in orders}
+    ordered = defaultdict(Counter)
+    for l in lines:
+        ordered[account_of[l[0]]][l[1]] += 1
+    legacy_cb = generate_chargebacks(rng, {a: dict(sorted(n.items())) for a, n in ordered.items()})
     path_a_cb = [r for r in legacy_cb if r[5] is not None]
     event_cb = generate_operational_chargebacks(
         cb_rng, orders, shipments, lines_by_shipment, receipt_lines,
@@ -1129,8 +1133,7 @@ def main():
     print(f"  === Residual: {ret_residual_pct:.2f}% of shortfall (target 1-3%) ===\n")
 
     print("Generating post-audit claims...")
-    legacy_pac = generate_post_audit_claims(rng, legacy_deductions)
-    pac = [c for c in legacy_pac if c[1] not in removed_ded_ids]
+    pac = generate_post_audit_claims(rng, deductions)
     copy_rows(cur, "raw.retailer_post_audit_claims",
               ["claim_id", "deduction_id", "auditor_name",
                "audit_period_start", "audit_period_end",

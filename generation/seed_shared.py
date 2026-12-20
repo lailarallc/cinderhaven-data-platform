@@ -6,7 +6,6 @@ Tables generated:
   - sku_costs (30 rows, per-channel pricing)
   - retailers (6 retailers)
   - distributors (3 distributors)
-  - sku_distributors (SKU-distributor mapping)
   - stores (A7.04's doors, 6,827 at y3)
   - distribution_log (SKU-store authorizations)
   - price_history (wholesale price changes)
@@ -23,11 +22,12 @@ import psycopg2
 import truth_writer
 from datetime import date, timedelta
 
+from seed_ladder import account_targets
 from seed_config import (
-    ALL_SKUS, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
+    ALL_SKUS, CLUB_FROM, CLUB_SKUS, DATABASE_URL, DISTRIBUTORS, PRODUCT_LINES,
     RETAILERS, STATES_BY_REGION, WEST_OF_MISSISSIPPI, STORE_BANNERS, STORE_ACV_MUSD, STORE_ACV_A731,
     STORE_ACV_LOG_SD, EAST_SHARE, DOOR_DISTRIBUTOR, BANNER_ASSORTMENT, ASSORTMENT_COUNTS,
-    trade_rate, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR,
+    trade_rate, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR, takes,
     WINDOW_START, WINDOW_END, DEDUCTION_TYPES,
     SKU_ARCHETYPES, ARCHETYPE_DISTRIBUTION,
     init_rng, compute_defect_profile, SHARED_STREAMS,
@@ -124,15 +124,16 @@ def seed_sku_costs(cur, rng):
     bundle = realism_bundle.load()   # A3.01: landed over manufactured, freight-in and overhead on top
     uplift = bundle.constant("group9_ledger", "COST_12") / bundle.constant("group9_ledger", "COST_MANUFACTURED")
     rows = []
-    for p in ALL_SKUS:   # the club packs are costed when they sell (U10, A5.37 on U13's volume), not before
+    for p in ALL_SKUS + CLUB_SKUS:
         cogs = p["cogs_per_unit"]
         landed = round(cogs * uplift, 2)
         # U9 R2: A3.04's list in effect at window end (y3), by account; wholesale_price is the natural list (WF's)
-        y3 = {a: WHOLESALE_BY_YEAR[(p["sku"], PRICE_ACCOUNT[a], 2)] for a in PRICE_ACCOUNT}
+        y3 = {a: WHOLESALE_BY_YEAR[(p["sku"], k, 2)] if takes(a, p) else None for a, k in PRICE_ACCOUNT.items()}
+        club = p["pack_format"] == "club"      # sold to Costco alone: no list elsewhere, none on the own site
         rows.append((
-            p["sku"], cogs, landed, y3["RET-WHOLEFOODS"],
+            p["sku"], cogs, landed, y3["RET-COSTCO" if club else "RET-WHOLEFOODS"],
             y3["RET-WALMART"], y3["RET-COSTCO"], y3["RET-WHOLEFOODS"], y3["RET-SPROUTS"], y3["RET-REGIONAL"],
-            y3["DIST-UNFI"], y3["DIST-KEHE"], p["msrp"],   # DTC sells at MSRP, the natural shelf (A3.18)
+            y3["DIST-UNFI"], y3["DIST-KEHE"], None if club else p["msrp"],   # DTC sells at MSRP, the natural shelf (A3.18)
             # A11.29's card in effect at window end (y3), as the wholesale columns are A3.04's y3 list
             *(round(trade_rate(k, 2), 6) for k in ("walmart", "costco", "whole_foods", "sprouts", "kroger",
                                                    "regional", "unfi", "kehe", "dtc")),
@@ -156,18 +157,6 @@ def seed_distributors(cur):
              d["payment_terms_days"], d["banner_type"]) for d in DISTRIBUTORS]
     copy_rows(cur, "raw.distributors", cols, rows)
     print(f"  distributors: {len(rows)} rows")
-
-
-def seed_sku_distributors(cur, rng):
-    cols = ["sku", "distributor_id"]
-    rows = []
-    for p in ALL_SKUS:
-        n_dists = rng.choice([1, 1, 2, 2, 3])
-        chosen = rng.sample([d["distributor_id"] for d in DISTRIBUTORS], min(n_dists, len(DISTRIBUTORS)))
-        for did in chosen:
-            rows.append((p["sku"], did))
-    copy_rows(cur, "raw.sku_distributors", cols, rows)
-    print(f"  sku_distributors: {len(rows)} rows")
 
 
 YEAR_STARTS = [date(WINDOW_START.year + t, 1, 1) for t in range(3)]   # window years y1, y2, y3
@@ -296,6 +285,8 @@ def seed_distribution_log(cur, rng, stores):
             st["start"] = YEAR_STARTS[t] + timedelta(days=int(span * (j + 0.5) / len(group)))
     for st in stores:
         b = st["banner"]
+        if b == "Costco":                   # its doors open on the day its packs exist: three quarters of y3, A7.08's 0.75
+            st["start"] = CLUB_FROM
         counts = ASSORTMENT_COUNTS[b]
         if b == "independents":
             pool, order = sorted(weight), []
@@ -320,18 +311,32 @@ def seed_price_history(cur, rng):
     is the shared stream's slot and makes no draw (the random change it drove retires)."""
     cols = ["sku", "retailer_id", "effective_date", "wholesale_price", "shelf_price"]
     rows = []
-    for p in ALL_SKUS:
+    for p in ALL_SKUS + CLUB_SKUS:
         for ret in RETAILERS:
             rid = ret["retailer_id"]
-            for t in range(3):
-                start = WINDOW_START.replace(year=WINDOW_START.year + t)
+            if not takes(rid, p):
+                continue
+            for t in range(p["available_from"].year - WINDOW_START.year, 3):
+                start = max(WINDOW_START.replace(year=WINDOW_START.year + t), p["available_from"])
                 rows.append((p["sku"], rid, str(start), WHOLESALE_BY_YEAR[(p["sku"], PRICE_ACCOUNT[rid], t)],
                              SHELF_BY_YEAR.get((p["sku"], RETAILER_BANNER[rid], t))))
     copy_rows(cur, "raw.price_history", cols, rows)
     print(f"  price_history: {len(rows)} rows")
 
 
+def carriers(sku: str, day) -> list[str]:
+    """The retailers with the size on their list on `day`: A7.26's assortment for the year, at a chain with doors that year."""
+    t, out = day.year - WINDOW_START.year, []
+    for rid in (r["retailer_id"] for r in RETAILERS):
+        b = RETAILER_BANNER[rid]
+        if day.year in account_targets(rid) and sku in BANNER_ASSORTMENT[b][:ASSORTMENT_COUNTS[b][t]]:
+            out.append(rid)
+    return out
+
+
 def seed_promotions(cur, rng):
+    """One to four a size, each at a chain that carries the size when it starts (DECISIONS 2026-12-20: a promotion at a chain
+    that never stocked the size charged its cost to the little the size sold elsewhere). U11 rebuilds the table."""
     cols = ["promo_id", "sku", "retailer_id", "start_week", "end_week",
             "discount_depth_pct", "promo_type", "promo_cost", "funding_mechanism"]
     promo_types = ["TPR", "BOGO", "endcap", "ad_circular", "digital_coupon"]
@@ -342,18 +347,19 @@ def seed_promotions(cur, rng):
         n_promos = rng.randint(1, 4)
         for _ in range(n_promos):
             promo_num += 1
-            rid = rng.choice(RETAILERS)["retailer_id"]
+            pick = rng.random()
             start_offset = rng.randint(0, 650)
             start = WINDOW_START + timedelta(days=start_offset)
             start = start - timedelta(days=start.weekday())  # align to Monday
+            at = carriers(p["sku"], max(start, WINDOW_START))
             dur_weeks = rng.choice([1, 2, 2, 4, 4])
             end = start + timedelta(weeks=dur_weeks) - timedelta(days=1)
-            if end > WINDOW_END:
+            if end > WINDOW_END or not at:
                 continue
             depth = round(rng.uniform(0.05, 0.30), 4)
             cost = round(rng.uniform(200, 5000), 2)
             rows.append((
-                f"PROMO-{promo_num:04d}", p["sku"], rid,
+                f"PROMO-{promo_num:04d}", p["sku"], at[int(pick * len(at))],
                 str(start), str(end), depth,
                 rng.choice(promo_types), cost, rng.choice(funding),
             ))
@@ -396,11 +402,14 @@ def seed_retailer_deduction_codes(cur, rng):
         "short_ship": ["Short Ship", "Quantity Variance", "Under-delivery"],
         "promo_billback": ["Promo Billback", "Ad Allowance", "Scan Rebate"],
         "slotting": ["Slotting Fee", "New Item Fee", "Shelf Placement"],
-        "late_delivery": ["Late Delivery", "MABD Violation", "Appointment Miss"],
-        "label_fine": ["Label Non-Compliance", "UPC Error", "Label Defect"],
-        "pallet_fine": ["Pallet Violation", "Ti-Hi Error", "Pallet Overhang"],
-        "spoilage": ["Spoilage", "Short Date", "Expired Product"],
-        "damaged": ["Damaged Goods", "Transit Damage", "Warehouse Damage"],
+        "late_otif": ["Late Delivery", "MABD Violation", "Appointment Miss"],
+        "label_pallet_asn": ["Label Non-Compliance", "Pallet Violation", "ASN Missing or Late"],
+        "spoilage_shortdated": ["Spoilage", "Short Date", "Expired Product"],
+        "damaged_unsaleables": ["Damaged Goods", "Transit Damage", "Warehouse Damage"],
+        "receiving_miscount": ["Receiving Variance", "Count Discrepancy"],
+        "post_audit": ["Post-Audit Claim", "Prior-Period Adjustment"],
+        "overage": ["Overage", "Unauthorized Overage"],
+        "other": ["Miscellaneous", "Unspecified Adjustment"],
         "pricing_error": ["Pricing Variance", "Invoice Mismatch", "Cost Discrepancy"],
     }
     rows = []
@@ -458,7 +467,6 @@ def main():
     seed_sku_costs(cur, rng["sku_costs"])
     seed_retailers(cur)
     seed_distributors(cur)
-    seed_sku_distributors(cur, rng["sku_distributors"])
     stores = seed_stores(cur, rng["stores"])
 
     print("\nSeeding retailer reference tables:")

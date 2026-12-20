@@ -1,0 +1,211 @@
+"""tests/order_plan.py's checks, each proven able to fail, and the builder on a made-up account."""
+from __future__ import annotations
+
+import math
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
+import order_plan as op  # noqa: E402
+import order_slopes as osl  # noqa: E402
+import realism_bundle  # noqa: E402
+import seed_ladder as lv  # noqa: E402
+import seed_orders as so  # noqa: E402
+import seed_runs  # noqa: E402
+from seed_config import ALL_SKUS, CLUB_SKUS, wholesale_price  # noqa: E402
+
+B = realism_bundle.load()
+POS = B.constant("group10_floors", "POS")
+DAY = date(2024, 3, 4)
+
+
+def test_the_whole_foods_leg_in_units_is_the_rulings():
+    assert [round(x, 3) for x in op.leg_units(B)] == [0.216, 0.348, 0.473]
+    assert so.leg_units(B) == pytest.approx(op.leg_units(B))
+
+
+def test_a_missing_po_fails():
+    good = {(a, 2023 + t): n for a, k in op.ACCOUNT.items() for t, n in enumerate(POS[k]) if n}
+    assert op.count_problems(good, POS) == []
+    assert op.count_problems({**good, ("RET-KROGER", 2024): 155}, POS) == ["RET-KROGER 2024: 155 POs, A5.02 gives 156"]
+
+
+def test_a_size_never_carried_not_yet_carried_or_dropped_fails():
+    reach = {v: 10 for v in op.ACCOUNT.values()}
+    first = {("RET-KROGER", "a"): DAY, ("RET-KROGER", "b"): DAY + timedelta(days=11), ("RET-KROGER", "c"): DAY}
+    last = {("RET-KROGER", "c"): DAY - timedelta(days=1)}
+    got = op.carried_problems([("RET-KROGER", "1", DAY, k) for k in "abcd"], first, last, reach)
+    assert [x.split(" ")[3].strip(",") for x in got] == ["b", "c", "d"]
+
+
+def test_a_size_ordered_out_of_step_with_its_sales_fails():
+    sold = {("A", "x"): 1000, ("A", "y"): 100, ("A", "tiny"): 5}
+    assert op.size_problems(dict(sold), sold) == []
+    assert len(op.size_problems({("A", "x"): 550, ("A", "y"): 550}, sold)) == 2
+
+
+def test_a_second_broken_case_in_a_year_fails():
+    pack = {"a": 12}
+    one = [("A", "1", DAY, "a", 24), ("A", "2", DAY, "a", 25)]
+    assert op.case_problems(one, pack) == []
+    assert op.case_problems(one + [("A", "3", DAY, "a", 13)], pack) == ["A 2024: 2 orders break a case"]
+
+
+def _season(what="all", lift=1.25, months=(11, 12)):
+    return {(what, y, m): 100 * (lift if m in months else 1) for y in (2023, 2024, 2025) for m in range(1, 13)}
+
+
+def test_a_flat_december_fails_the_months():
+    sold = _season()
+    assert op.month_problems(dict(sold), sold) == []
+    assert {x.split(":")[0] for x in op.month_problems(dict.fromkeys(sold, 100), sold)} == {"all month 11", "all month 12"}
+
+
+def test_a_category_with_no_gift_season_fails_over_two_months():
+    sold = _season("gifting", 1.4)
+    assert op.month_problems(dict(sold), sold) == []
+    assert [x.split(":")[0] for x in op.month_problems(dict.fromkeys(sold, 100), sold)] == ["gifting months 11 and 12"]
+
+
+def test_units_that_cross_a_months_end_pass_a_category_and_fail_all_units():
+    """The correction itself: a category's single month may move by the side of a month's end its POs fall on."""
+    for what, bad in (("gifting", 0), ("all", 2)):
+        sold = _season(what, 1.0)
+        moved = {k: v + {5: 18, 6: -18}.get(k[2], 0) for k, v in sold.items()}
+        assert len(op.month_problems(moved, sold)) == bad
+
+
+def test_the_slope_is_one_for_the_same_season_and_none_for_a_flat_year():
+    sold = _season()
+    half = {k: (v + 100) / 2 for k, v in sold.items()}
+    assert op.season_slopes(dict(sold), sold)["all"] == pytest.approx(1)
+    assert 0.45 < op.season_slopes(half, sold)["all"] < 0.6
+    flat = {(w, y, m): 100 for w, y, m in sold}
+    assert op.season_slopes(flat, sold)["all"] == pytest.approx(0, abs=1e-9)
+
+
+def test_each_month_is_read_by_the_years_it_appears():
+    """January and December sit in two of the window's years and the rest in three, so a raw sum would read as a season."""
+    flat = _season(lift=1.0)
+    sold = {k: v * (1.2 if k[2] in (6, 7) else 1) for k, v in flat.items()}
+    assert op.season_slopes({k: v * 3 for k, v in sold.items()}, sold)["all"] == pytest.approx(1)
+    assert op.season_slopes(flat, sold)["all"] == pytest.approx(0, abs=1e-9)
+
+
+# ---------------------------------------------------------------- the season slope's band (tests/order_slopes.py)
+def test_the_bands_are_the_rules_and_catch_half_a_season():
+    found = osl.load()
+    judged = {w: b for w, b in osl.bands(found).items() if b}
+    assert found["worlds"] >= 100 and {"all", "sauces", "gifting", "condiments"} <= set(judged)
+    for what, (low, high) in judged.items():
+        full, half = (found["series"][what][k][0] for k in ("full", "half"))
+        assert half < low < full < high and low - half == pytest.approx(full - low) == pytest.approx(high - full)
+
+
+def test_a_series_whose_readings_sit_together_is_not_judged():
+    made = lambda half: {"series": {"x": {"full": [0.90, 0.05], "half": [half, 0.05]}}}  # noqa: E731
+    assert osl.bands(made(0.60))["x"] == pytest.approx((0.75, 1.05))
+    assert osl.bands(made(0.87))["x"] is None
+
+
+def test_the_gates_take_the_bands_and_fail_a_run_at_half_season():
+    found = osl.load()
+    gates = {g.name: g for g in seed_runs._platform_gates()}
+    for what, band in osl.bands(found).items():
+        name = f"order_season_slope[{what}]"
+        assert (name in gates) == (band is not None)
+        if band:
+            read = lambda k: [{"seed": i, "passed": True, "statistic": found["series"][what][k][0]} for i in range(30)]  # noqa: E731
+            assert seed_runs.judge(gates[name], read("full"))["passed"]
+            assert not seed_runs.judge(gates[name], read("half"))["passed"]
+
+
+def test_the_spike_and_the_slowest_quarter_are_judged_across_the_seeds():
+    gates = {g.name: g for g in seed_runs._platform_gates()}
+    spikes = [g for n, g in gates.items() if n.startswith("bucket3_spike[")]
+    assert len(spikes) == 4 and all(g.apart and g.centre == 1.4 for g in spikes)
+    at = lambda vs: [{"seed": i, "passed": True, "statistic": v} for i, v in enumerate(vs)]  # noqa: E731
+    half = [1.2 + 0.02 * (i % 5 - 2) for i in range(30)]
+    assert not seed_runs.judge(spikes[0], at(half), k=seed_runs.family_size(list(gates.values()), spikes[0]))["passed"]
+    slow = gates[seed_runs.SLOWEST]
+    assert seed_runs.judge(slow, at([0.06] * 5 + [0.04] * 25))["passed"]         # worlds over it are counted, not failed
+    assert not seed_runs.judge(slow, at([0.05] * 30))["passed"]                  # the target is under 5%, not at it
+
+
+# ---------------------------------------------------------------- the builder on made-up sales
+def _sales(acct, rates, opens=None, closes=None, until=so.LAST_FULL_WEEK):
+    """Flat weekly units by size, from the size's first day."""
+    units, first = {}, {}
+    for sku, n in rates.items():
+        start = (opens or {}).get(sku, so.WINDOW_START)
+        first[sku] = start
+        end = min(until, (closes or {}).get(sku, until))
+        units[sku] = {w: n for w in so.week_ends() if start <= w - timedelta(days=6) and w <= end}
+    return so.Sales(acct, units, first, closes or {})
+
+
+RATES = {p["sku"]: 4000 - 450 * i for i, p in enumerate(ALL_SKUS[:8])}
+
+
+def _plan(sales, acct="RET-WALMART", seed=5):
+    return so.plan_account(so.init_rng(seed), acct, sales, lambda s, d: wholesale_price(acct, s, d), B)
+
+
+@pytest.fixture(scope="module")
+def walmart():
+    return _plan(_sales("RET-WALMART", RATES))
+
+
+def test_the_builder_lands_the_count_the_dollars_and_whole_cases(walmart):
+    pack = {p["sku"]: p["case_pack_qty"] for p in ALL_SKUS}
+    n, cents = {}, {}
+    for po in walmart:
+        n[po.day.year] = n.get(po.day.year, 0) + 1
+        cents[po.day.year] = cents.get(po.day.year, 0) + sum(
+            u * lv.cents(wholesale_price("RET-WALMART", s, po.day)) for s, u in po.lines)
+    assert n == dict(zip((2023, 2024, 2025), POS["Walmart"]))
+    # to the cent, or as near as these eight sizes' prices come where they share a divisor
+    step = {y: math.gcd(*(lv.cents(wholesale_price("RET-WALMART", s, date(y, 6, 1))) for s in RATES)) for y in n}
+    assert all(abs(cents[y] - c) <= step[y] / 2 for y, c in lv.account_targets("RET-WALMART").items())
+    assert op.case_problems([("W", i, po.day, s, u) for i, po in enumerate(walmart) for s, u in po.lines], pack) == []
+    assert all(len({s for s, _ in po.lines}) == len(po.lines) and po.day.weekday() < 5 for po in walmart)
+
+
+def test_the_builder_orders_each_size_as_it_sells(walmart):
+    got = {}
+    for po in walmart:
+        for s, u in po.lines:
+            got["W", s] = got.get(("W", s), 0) + u
+    assert op.size_problems(got, {("W", s): n * 156 for s, n in RATES.items()}) == []
+
+
+def test_a_size_is_not_ordered_before_it_arrives_on_shelf_nor_after_it_is_dropped():
+    late, gone = ALL_SKUS[0]["sku"], ALL_SKUS[1]["sku"]
+    opens, closes = {late: date(2024, 6, 2)}, {gone: date(2024, 9, 14)}
+    plan = _plan(_sales("RET-WALMART", RATES, opens, closes))
+    days = {k: [po.day for po in plan for s, _ in po.lines if s == k] for k in (late, gone)}
+    assert min(days[late]) >= opens[late] - timedelta(days=so.reach("Walmart"))
+    assert min(days[late]) < opens[late]                       # the order precedes the shelf
+    assert max(days[gone]) <= closes[gone]
+
+
+def test_decembers_orders_do_not_shrink_because_the_scans_stop(walmart):
+    units = {}
+    for po in walmart:
+        units[po.day.year, po.day.month] = units.get((po.day.year, po.day.month), 0) + sum(u for _, u in po.lines)
+    assert units[2025, 12] > 0.8 * units[2025, 11]
+
+
+def test_costco_orders_its_two_packs_from_april():
+    packs = {p["sku"]: 2600 for p in CLUB_SKUS}
+    opens = dict.fromkeys(packs, date(2025, 4, 1))
+    plan = _plan(_sales("RET-COSTCO", packs, opens), "RET-COSTCO")
+    assert len(plan) == 36 and {s for po in plan for s, _ in po.lines} == set(packs)
+    assert min(po.day for po in plan) >= date(2025, 4, 1)
+
+
+def test_the_same_seed_gives_the_same_plan(walmart):
+    assert [(p.day, p.lines) for p in _plan(_sales("RET-WALMART", RATES))] == [(p.day, p.lines) for p in walmart]

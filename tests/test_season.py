@@ -28,8 +28,8 @@ def _lines():
     return {(c, m): round(400 * n * (REG["lift"][c][1] if m in REG["lift"][c][0] else 1)) for c, n in base.items() for m in s.MONTHS}
 
 
-def _dollars():
-    return {(y, m): 1e6 * REG["index"][m] * s.mean_lift(REG, ALL_SKUS, m) for y in (2023, 2024, 2025) for m in s.MONTHS}
+def _orders():
+    return {(y, m): 1e4 * REG["index"][m] * s.mean_lift(REG, ALL_SKUS, m) for y in (2023, 2024, 2025) for m in s.MONTHS}
 
 
 def test_the_row_reads_as_it_prints():
@@ -42,7 +42,7 @@ def test_the_row_reads_as_it_prints():
 def test_a_world_on_the_row_passes():
     assert s.scan_problems(REG, _units()) == []
     assert s.line_mix_problems(REG, _lines()) == []
-    assert s.order_month_problems(REG, ALL_SKUS, _dollars()) == []
+    assert s.order_month_problems(REG, ALL_SKUS, _orders()) == []
 
 
 def test_the_retired_december_fails():
@@ -59,10 +59,10 @@ def test_a_category_without_its_lift_fails():
     assert [x.split(":")[0] for x in s.line_mix_problems(REG, lines)] == ["gifting"]
 
 
-def test_order_dollars_on_the_retired_constants_fail():
+def test_orders_on_the_retired_constants_fail():
     old = {1: 0.75, 2: 0.80, 11: 1.35, 12: 1.45}
-    dollars = {(y, m): old.get(m, 1.0) for y, m in _dollars()}
-    assert {x[:3] for x in s.order_month_problems(REG, ALL_SKUS, dollars)} >= {"Jan", "Nov", "Dec"}
+    orders = {(y, m): 110 * old.get(m, 1.0) for y, m in _orders()}      # about the small shops' 1,300 a year
+    assert {x[:3] for x in s.order_month_problems(REG, ALL_SKUS, orders)} >= {"Jan", "Nov", "Dec"}
 
 
 # ---------------------------------------------------------------- the generator's shape is the row's
@@ -88,7 +88,7 @@ def test_order_days_follow_the_rows_months():
         got = Counter()
         for d, w in zip(days, level):
             got[d.month] += w
-        assert s.order_month_problems(REG, ALL_SKUS, {(y, m): got[m] for m in s.MONTHS}) == []
+        assert s.order_month_problems(REG, ALL_SKUS, {(y, m): 1e6 * got[m] / cum[-1] for m in s.MONTHS}) == []
         assert got[12] / got[2] == pytest.approx(
             REG["index"][12] * s.mean_lift(REG, ALL_SKUS, 12) / REG["index"][2], rel=1e-9)
 
