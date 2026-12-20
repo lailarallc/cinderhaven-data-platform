@@ -24,8 +24,9 @@ import psycopg2.extras
 from collections import defaultdict
 from datetime import date, timedelta
 
-from seed_ladder import account_orders, account_targets
-from seed_season import peak_share, pick
+from seed_ladder import account_targets
+from seed_orders import wholesale_orders
+from seed_season import peak_share
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
     DISPUTE_OUTCOMES,
@@ -65,28 +66,16 @@ DISTRIBUTOR_KEY = {
     "DIST-DPI": "dpi",
 }
 
-def generate_orders_and_lines(rng):
-    """Distributor orders and their lines, each account's dollars by year on A1.01's ladder through A5.38's shares."""
-    drafts = []
-
-    draw_lines = lambda day: [  # noqa: E731
-        (p["sku"], rng.choices([48, 72, 144, 240, 360], weights=[15, 30, 30, 15, 10])[0])
-        for p in pick(rng, rng.choices([2, 3, 5, 8, 10], weights=[10, 25, 35, 20, 10])[0], day)]
-
-    for dist in DISTRIBUTORS:
-        did = dist["distributor_id"]
-        for po_date, order_lines in account_orders(rng, did, lambda: rng.gauss(20, 5), draw_lines,
-                                                   lambda sku, day: wholesale_price(did, sku, day)):
-            drafts.append((po_date, did, order_lines))
-
+def generate_orders_and_lines(plan):
+    """Distributor orders and their lines from seed_orders' plan, [(account, PO)] in date order."""
     orders, lines = [], []
-    for num, (po_date, did, order_lines) in enumerate(sorted(drafts, key=lambda d: d[0]), 1):
+    for num, (did, po) in enumerate(plan, 1):
         order_id = f"DO-{num:06d}"
         rows = []
-        for sku, units in order_lines:
-            unit_price = wholesale_price(did, sku, po_date)   # A3.04/A3.05
+        for sku, units in po.lines:
+            unit_price = wholesale_price(did, sku, po.day)   # A3.04/A3.05
             rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
-        orders.append((order_id, did, f"DPO-{did[-4:]}-{num:06d}", str(po_date),
+        orders.append((order_id, did, f"DPO-{did[-4:]}-{num:06d}", str(po.day),
                        sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
         lines.extend(rows)
     return orders, lines
@@ -504,9 +493,10 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
     return rows
 
 
-def generate_chargebacks(rng):
+def generate_chargebacks(rng, ordered):
     """Legacy chargeback loop — kept verbatim for stream preservation;
     the caller keeps only its damaged / pricing_error rows (Group C2).
+    `ordered` is {account: the SKUs it orders}.
 
     SKU distribution is quality-weighted (lower score → more
     chargebacks) using an isolated defect_rng stream; the dummy main-rng
@@ -518,8 +508,7 @@ def generate_chargebacks(rng):
     defect = compute_defect_profile()
     defect_rng = init_rng(DEFECT_SEED + 2)
 
-    sku_list = [p["sku"] for p in ALL_SKUS]
-    weights = [(101 - defect[s]["quality_score"]) ** 3.5 for s in sku_list]
+    weights = {a: [(101 - defect[s]["quality_score"]) ** 3.5 for s in skus] for a, skus in ordered.items()}
 
     reasons = ["short_ship", "pricing_error", "damaged", "late_delivery"]
     rows = []
@@ -536,7 +525,8 @@ def generate_chargebacks(rng):
                 reason = rng.choice(reasons)
                 amount = round(rng.uniform(100, 3000), 2)
                 # Actual SKU from quality-weighted draw (isolated stream)
-                sku = defect_rng.choices(sku_list, weights=weights)[0]
+                did = dist["distributor_id"]
+                sku = defect_rng.choices(ordered[did], weights=weights[did])[0]
                 rows.append((str(month_date), dist["distributor_id"], reason, sku, amount))
         if current.month == 12:
             current = date(current.year + 1, 1, 1)
@@ -554,7 +544,8 @@ def main():
     rng = init_rng(seed=200)
 
     print("\nGenerating distributor orders and lines...")
-    orders, lines = generate_orders_and_lines(rng)
+    orders, lines = generate_orders_and_lines(wholesale_orders(
+        cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price))
     copy_rows(cur, "raw.distributor_orders",
               ["order_id", "distributor_id", "po_number", "po_date",
                "total_units", "total_value"],
@@ -571,10 +562,7 @@ def main():
     # pipeline's sub-streams so the channels never share a sequence.
     fill_rng = init_rng(FULFILLMENT_SEED + 10)
     defect = compute_defect_profile()
-    eligible_share = sum(
-        1 for p in ALL_SKUS
-        if defect[p["sku"]]["quality_score"] < EVIDENCE_DQ_STRONG_MIN
-    ) / len(ALL_SKUS)
+    eligible_share = sum(defect[l[1]]["quality_score"] < EVIDENCE_DQ_STRONG_MIN for l in lines) / len(lines)
 
     lines_by_order = defaultdict(list)
     for order_id, sku, units, _price, _total in lines:
@@ -655,7 +643,11 @@ def main():
           f"({len(legacy_disputes)} candidate rows, replaced by Group D)")
 
     print("Generating chargebacks...")
-    legacy_cb = generate_chargebacks(rng)
+    account_of = {o[0]: o[1] for o in orders}
+    ordered = defaultdict(set)
+    for l in lines:
+        ordered[account_of[l[0]]].add(l[1])
+    legacy_cb = generate_chargebacks(rng, {a: sorted(s) for a, s in ordered.items()})
     kept_cb = [r for r in legacy_cb if r[2] in ("damaged", "pricing_error")]
     event_cb = generate_operational_chargebacks(
         cb_rng, orders, shipments, lines_by_shipment, price_by_order_sku)

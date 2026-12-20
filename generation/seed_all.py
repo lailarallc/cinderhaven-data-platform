@@ -263,14 +263,26 @@ def main():
     print("\nStep 2: Seeding shared tables...")
     run_generator("seed_shared")
 
-    # The scan data is the longest step and reads only what seed_shared committed, so it runs beside steps 3 to 9,
-    # none of which reads its rows. seed_costing does, with truth.outage_episodes, and waits for it.
-    print("\nStep 6: Seeding scan data beside the steps below (this is the big one)...")
-    scan_data = start_generator("seed_scan_data")
+    # The online stores' step reads no table and no other generator reads its own, so it runs beside the scans and the
+    # wholesale steps, which read the scans (seed_orders: an account orders what it sells). Its rows are in before the
+    # foreign keys go back.
+    print("\nStep 5: Seeding DTC/Shopify pipeline beside the steps below...")
+    online = start_generator("seed_dtc")
     try:
-        seed_beside_scan_data(foreign_keys)
+        print("\nStep 6: Seeding scan data (this is the big one)...")
+        run_generator("seed_scan_data")
+        seed_wholesale_and_the_rest()
     finally:
-        scan_data()
+        online()
+    conn = psycopg2.connect(DATABASE_URL)
+    attach_foreign_keys(conn, foreign_keys, "raw")
+    conn.close()
+
+    print("\nStep 9: dbt staging build (seed_costing reads it)...")
+    run_dbt("run", "--select", "staging")
+    conn = psycopg2.connect(DATABASE_URL)
+    assert_staging_built_here(conn)
+    conn.close()
 
     print("\nStep 10: Seeding costing...")
     run_generator("seed_costing")
@@ -290,29 +302,8 @@ def main():
     print(f"\nDone in {elapsed:.1f}s")
 
 
-def seed_beside_scan_data(foreign_keys):
-    """Steps 3 to 9. Staging is views: building them reads no rows. The online stores' step reads no table and no other
-    generator reads its own, so it too has a process; its rows are in before the foreign keys go back."""
-    print("\nStep 5: Seeding DTC/Shopify pipeline beside the steps below...")
-    online = start_generator("seed_dtc")
-    try:
-        seed_wholesale_and_the_rest()
-    finally:
-        online()
-
-    conn = psycopg2.connect(DATABASE_URL)
-    attach_foreign_keys(conn, foreign_keys, "raw")
-    conn.close()
-
-    print("\nStep 9: dbt staging build (seed_costing reads it)...")
-    run_dbt("run", "--select", "staging")
-    conn = psycopg2.connect(DATABASE_URL)
-    assert_staging_built_here(conn)
-    conn.close()
-
-
 def seed_wholesale_and_the_rest():
-    """Steps 3 to 8 but the two with a process of their own."""
+    """Steps 3 to 8 but the scans and the online stores, which have their own lines in main()."""
     print("\nStep 3: Seeding retailer pipeline...")
     run_generator("seed_retailer")
 

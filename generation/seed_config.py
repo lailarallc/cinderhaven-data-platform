@@ -142,10 +142,9 @@ ALL_SKUS, CLUB_SKUS = _build_catalogue()   # 39 sellable at window start; club p
 # (group 10's price_list, club_list); in y1 and y2 a banner whose 12 oz steps in group 10's shelf_series (Kroger) sits
 # one banner ending lower on every size, and holds where the 12 oz holds. A distributor-served door prices as Whole
 # Foods does (SHELF_OF). MSRP and DTC's everyday price are the natural shelf (A3.08, A3.18). Prices change each
-# 1 January. INTERIM (DECISIONS 2026-12-09, R2): Costco's orders still sample the 39 single sizes, which A3.04 prices
-# for no club; they take Walmart's list until U10 gives Costco its club lines (A5.37).
+# 1 January. Costco buys its club packs and nothing else.
 PRICE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": "WF", "RET-SPROUTS": "Sprouts",
-                 "RET-REGIONAL": "Regional", "RET-COSTCO": "Walmart", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE",
+                 "RET-REGIONAL": "Regional", "RET-COSTCO": "Costco", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE",
                  "DIST-DPI": "DPI"}
 
 
@@ -222,6 +221,11 @@ def window_year(day) -> int:
 def wholesale_price(account_id: str, sku: str, day) -> float:
     """A3.04's list for this account and size in effect on `day`."""
     return WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[account_id], window_year(day))]
+
+
+def takes(account_id: str, p: dict) -> bool:
+    """Whether the account has a price for the product: Costco for its club packs, everyone else for the 39 sizes."""
+    return (account_id == "RET-COSTCO") == (p["pack_format"] == "club")
 
 
 def shelf_price(banner: str, sku: str, t: int) -> float:
@@ -1017,6 +1021,15 @@ COVERAGE_KEYS = {
     "seed_disputes.CENT_PLACES": {"exempt": "decimal places in a dollar"},
     "seed_disputes.P90": {"key": "A10.17"},
     "seed_marketplace.REACH": {"exempt": "a search depth: orders one closing step may move"},
+    "seed_orders.ORDER_SEED": {"exempt": "a random seed, one stream an account"},
+    "seed_orders.LEAD": {"key": "A5.06"},
+    "seed_orders.TRANSIT": {"key": "A5.06"},
+    "seed_orders.LINES_LOG_SD": {"key": "A5.37"},
+    "seed_orders.CARRY_WEEKS": {"exempt": "a forecast's window past the last scan (ruling 20261220-0030): the weeks the "
+                                          "last orders' sales carry on from"},
+    "seed_orders.HORIZON_WEEKS": {"exempt": "how far those sales run on, past any order's cover"},
+    "seed_orders.SATURDAY": {"exempt": "a weekday's number"},
+    "seed_orders.SEARCH_STEPS": {"exempt": "a search depth: halvings to the year's dollars"},
     "seed_small_accounts.SMALL_SEED": {"exempt": "a random seed"},
     "seed_small_accounts.SIZE_SPREAD": {"exempt": "a draw's shape about the registered mean order; the year's dollars "
                                                   "close whatever it draws"},

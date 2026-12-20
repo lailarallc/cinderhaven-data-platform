@@ -46,3 +46,4 @@ from sku_retailer_pricing srp
 inner join products p on srp.sku = p.sku
 inner join costs c on srp.sku = c.sku
 inner join retailers ret on srp.retailer_id = ret.retailer_id
+where srp.channel_wholesale is not null   -- a club pack is priced for Costco alone, a single size for everyone else
