@@ -79,6 +79,22 @@ Each entry:
   Written before the run.
 - **Not here:** launches, exits and freed slots are later slices. How fast launched and pruned sizes sell is a question of its own.
 - Ruling: owner queue, 20261220-0110-U10-launches-and-exits.
+### 2026-12-20 — A7.03's ruler blends the chains at the registry's weights (ruled by the reviewer, for owner review)
+- **What failed.** Year 2 missed again (close run 50659024400, 30 worlds, every other check passing): mean 3.69245, se 0.00030, against 3.69059 to 3.69232.
+- **Why, from the code alone.** The scan seeder gives each chain A7.03's pace on that chain's own built grid, and that grid is the same at every seed. Doors
+  open on whole days and a week counts whole if the door opened by its Saturday, so a ramped door gets about 0.3 of a week more than A7.08's share.
+  Year 2's grid is over the registry's by 0.26% at Walmart, 0.96% at Sprouts and 0.15% at the independents. The ruler blended chains on that
+  grid, so an exact world read 3.69209, not 3.69146 (years 1 and 3: 3.99961 and 2.96581 against 3.99961 and 2.96585).
+- **Rule.** Each chain's units over its own built grid, blended at the registry's live door-SKU-weeks. Centre, band and data do not change.
+- **The grid has its own check** (`tests/test_velocity_ruler.py`): half a week for each new door-SKU, exact where no door ramps. The reviewer had seen the built
+  grid when setting that tolerance.
+- **Known before the change:** the 30 worlds' mean. The new reading is expected at about 3.6918, still 1.2 standard errors high. If year 2 fails again it
+  is a generator finding, and this gate gets no second correction without a new question.
+- **A small real excess stays in the data.** Year 2 sells 0.14% more units than the registry's identity, about $0.08M of scan revenue. This gate no longer sees it.
+  A1.04's carries it, passed and is unchanged; if that one ever fails high in year 2, start here.
+- **Corrects the 2026-12-16 entry** below, which says the expected measured mean is A7.03 in every year. That stopped being true when pace went chain by
+  chain on 2026-12-18.
+- Ruling: owner queue, 20261220-1900-U10-year2-velocity-gate.
 
 ### 2026-12-20 — This branch's store sales get their own week and door calibration before its close run (session call, for owner review)
 - **Why.** Costco's doors now open with its club packs, so `raw.distribution_log` and `raw.scan_data` differ from the seasonality branch's. The rule
