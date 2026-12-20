@@ -19,11 +19,12 @@ def ident():
     return sr.identity(realism_bundle.load())
 
 
+SAUCE_12 = seed_config.ALL_SKUS[0]["sku"]   # A3.30's first size, the 12 oz sauce A7.03 counts in
 SIZE = next(p["sku"] for p in seed_config.ALL_SKUS if (p["sku"], "Kroger", 0) in seed_config.SHELF_BY_YEAR)
 
 
 def _sold(ident, price=lambda b, t: None):
-    """The identity's own units, sold at the 12 oz shelf unless `price` gives another."""
+    """The identity's own units, sold at the banner's average shelf unless `price` gives another."""
     return [("X", b, t, u * 1e6 / (0.6 if b == "independents" else 1), u * 1e6 / (0.6 if b == "independents" else 1)
              * (price(b, t) or ident[t]["shelf"][b])) for t in sr.YEARS for b, u in ident[t]["units"].items()]
 
@@ -67,11 +68,10 @@ def test_a_size_sold_at_its_own_rate_is_the_same_sauce_units_and_at_the_12_oz_ra
 
 
 def test_each_chains_pace_gives_back_the_identitys_units_and_a703s_blend(ident):
-    import seed_scan_data
     b = realism_bundle.load()
-    grid, pace = b.constant("group10_floors", "live_door_sku_weeks"), seed_scan_data.banner_velocity(b)
+    grid, pace = b.constant("group10_floors", "live_door_sku_weeks"), b.constant("group10_floors", "banner_velocity")()
     for t in sr.YEARS:
-        got = {k: pace[t][k] * grid(k, t) * (_report() if k == "independents" else 1) / 1e6 for k in pace[t]}
+        got = {k: pace[t].get(k, 0.0) * grid(k, t) * (_report() if k == "independents" else 1) / 1e6 for k in ident[t]["units"]}
         assert got == pytest.approx(ident[t]["units"])
         assert sum(got.values()) * 1e6 / ident[t]["weeks"] == pytest.approx(b.constant("group10_floors", "scan_identity")()[t]["upw"])
 
@@ -101,8 +101,8 @@ def test_a_shelf_a_step_off_or_a_size_priced_as_the_12_oz_fails_the_price_check(
     assert sr.price_problems([(SIZE, "Kroger", 0, 700, 700 * right)], shelf) == []
     assert sr.price_problems([(SIZE, "Kroger", 0, 700, 700 * (right - 0.50))], shelf) != []
     other = next(k for k, b, t in seed_config.SHELF_BY_YEAR if (b, t) == ("Kroger", 0)
-                 and shelf(b, k, t) != ident[0]["shelf"]["Kroger"])
-    assert sr.price_problems([(other, "Kroger", 0, 700, 700 * ident[0]["shelf"]["Kroger"])], shelf) != []
+                 and shelf(b, k, t) != shelf(b, SAUCE_12, t))
+    assert sr.price_problems([(other, "Kroger", 0, 700, 700 * shelf("Kroger", SAUCE_12, 0))], shelf) != []
 
 
 @pytest.mark.db

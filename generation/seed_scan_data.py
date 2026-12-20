@@ -36,7 +36,6 @@ from datetime import date, timedelta
 import psycopg2
 
 import truth_writer
-from seed_ladder import MILLION
 from seed_void_patterns import check_deletion_guard, never_stocked, went_dark_count, went_dark_cutoffs
 from seed_config import (
     ALL_SKUS, CLUB_SKUS, DATABASE_URL, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
@@ -111,25 +110,6 @@ def real_per_sauce_unit(b) -> dict[str, float]:
     return {p["sku"]: float(r) for p, r in zip(ALL_SKUS, rate)} | {p["sku"]: 1.0 for p in CLUB_SKUS}
 
 
-def banner_velocity(b) -> list[dict[str, float]]:
-    """A7.03 by chain and window year, in 12 oz sauce units a live authorized door-SKU-week: the chain's dollars (A5.38,
-    UNFI's Whole Foods leg with Whole Foods', A7.30) over its list (A3.04) and its grid (A7.26, A7.08). The scan identity's
-    own terms before they are summed, so weighted by the grid they give A7.03's blend. Costco is solved on its own."""
-    F = lambda name: b.constant("group10_floors", name)      # noqa: E731
-    ledger = F("G")
-    index, leg, out = ledger._price_index(ledger.ASK, ledger.GIVEBACK), F("wf_leg_share")(), []
-    for t in range(len(F("GROSS"))):
-        dollars = F("GROSS")[t] * (1 - F("S_DTC")) * MILLION
-        units = {k: dollars * F("SHARE")[k][t] / (ledger.PRICE[k] * index[k][t])
-                 for k in ("Walmart", "Kroger", "WF", "Sprouts", "Regional", "UNFI", "KeHE", "DPI")}
-        unfi = units.pop("UNFI")
-        units["WF"] += unfi * float(leg[t])
-        units["independents"] = unfi * (1 - float(leg[t])) + units.pop("KeHE") + units.pop("DPI")
-        grid = {k: F("live_door_sku_weeks")(k, t) for k in units}
-        out.append({k: u / grid[k] if grid[k] else 0.0 for k, u in units.items()})
-    return out
-
-
 def story_trend(sku: str, retailer_id, progress: float) -> float:
     if retailer_id and sku in DELIST_RISK_SKUS.get(retailer_id, ()):
         return max(0.2, 1.0 - 0.5 * progress)
@@ -145,10 +125,10 @@ def main():
     b = realism_bundle.load()
     F = lambda name: b.constant("group10_floors", name)      # noqa: E731
     episodes_by_year = F("void_episodes")()
-    pace, real = banner_velocity(b), real_per_sauce_unit(b)
+    pace, real = F("banner_velocity")(), real_per_sauce_unit(b)   # A7.03 by chain, sauce units a live door-SKU-week
     # Costco sells in y3 only: A10.05's volume, three quarters of A5.38's y3 share at the club twin's price, over its
     # own live door-SKU-weeks
-    costco_upw = [0.0, 0.0, F("costco_annual_units")()[0] / F("live_door_sku_weeks")("Costco", 2)]
+    costco_upw = [by_chain.get("Costco", 0.0) for by_chain in pace]
     s_door = math.sqrt(F("SIGMA_DOOR") ** 2 - (A702_EXPONENT * STORE_ACV_LOG_SD) ** 2)
     s_week, s_acct = F("SIGMA_WEEK"), F("SIGMA_ACCOUNT")
     ep_sigma = episodes_by_year[0]["sigma"]

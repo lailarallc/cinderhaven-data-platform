@@ -9,7 +9,8 @@ total dollars. This file names the gap and closes the count:
   cutoff can be drawn from; a hole before the last row is in no class and fails.
 - **Dollars, three terms a year, multiplying to the total gap:** units, banner mix, size mix. A7.03's units are 12 oz
   sauce units (wholesale dollars over the 12 oz list), so each size's real units are first put back into them, and units
-  are priced at the banner's 12 oz shelf until the size-mix term. Findings: they carry no pass mark.
+  are priced at the banner's average over A1.04's equally likely sizes until the size-mix term, which is then what this
+  world's own sizes add. Findings: they carry no pass mark.
 - **Dollars are units at each size's shelf, to the cent.** Integrity of the rows only; no evidence for the identity.
 """
 from __future__ import annotations
@@ -25,10 +26,11 @@ YEARS = range(3)
 
 
 def identity(bundle) -> list[dict]:
-    """Each window year of `scan_identity`: its retail dollars ($M), measured door-SKU-weeks, and by banner the measured
-    units (M) and the 12 oz shelf. UNFI's Whole Foods leg (A7.30) is Whole Foods' own."""
+    """Each window year of A1.04: its retail dollars ($M, `scan_revenue`), measured door-SKU-weeks, and by banner the
+    measured units (M) and a sauce unit's shelf dollars over the equally likely sizes (`size_shelf_ratio`). UNFI's Whole Foods leg (A7.30) is Whole Foods' own."""
     F = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
     ledger, f = F("G"), F("G")._price_index(F("G").ASK, F("G").GIVEBACK)
+    ratio, retail = F("size_shelf_ratio")(), F("scan_revenue")()
     shelf, of, report = F("shelf_series")(), F("SHELF_OF"), F("A728_DISTRIBUTOR_REPORTING")
     out = []
     for t in YEARS:
@@ -44,8 +46,8 @@ def identity(bundle) -> list[dict]:
                 units["WF"] += u * leg
                 units["independents"] += u * (1 - leg) * report
         row = F("scan_identity")()[t]
-        out.append(dict(retail=float(row["retail"]), weeks=float(row["live_meas"]), units=units,
-                        shelf={b: shelf[of.get(b, "WF" if b == "independents" else b)]["shelf"][t] for b in units}))
+        out.append(dict(retail=float(retail[t]["revenue"]), weeks=float(row["live_meas"]), units=units,
+                        shelf={b: shelf[of.get(b, "WF" if b == "independents" else b)]["shelf"][t] * ratio[b][t] for b in units}))
     return out
 
 
@@ -89,7 +91,7 @@ def price_problems(rows, shelf) -> list[str]:
 
 def terms(rows, ident: list[dict], report: float, real: dict[str, float]) -> list[dict]:
     """`real`: {sku: real units behind one 12 oz sauce unit}, so units are counted in A7.03's. The three factors a year and their product, and banner mix by banner: the share of units each banner has over the
-    identity's, times what its 12 oz shelf is above the identity's average, as a share of that average."""
+    identity's, times what its shelf is above the identity's average, as a share of that average."""
     out = []
     for t in YEARS:
         want = ident[t]

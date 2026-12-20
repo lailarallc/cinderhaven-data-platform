@@ -268,3 +268,12 @@ def test_seed_0_alone_is_judged_on_what_one_seed_can_show(monkeypatch):
     entry["world"] = {**base, "raw.stores": {"rows": 1, "hash": HASH}}
     assert seed_runs.seed0_problems(entry, gates) == ["moved from the baseline: raw.stores", "gate failed: h",
                                                       "tests/a.py::t: failed"]
+
+
+def test_the_calibration_is_the_redraws_mean_miss_over_the_worlds_and_shows_both_planted_sigmas():
+    import week_bias
+    got = [(s, 0.30, 0.2986 + d) for s, d in ((0, -1e-4), (1, 1e-4)) for _ in range(week_bias.DRAWS)]
+    got += [(s, x, x - 0.0014) for s in (0, 1) for x in week_bias.PLANTED]
+    out = week_bias.summary(got, 0.30)
+    assert out["bias"] == pytest.approx(-0.0014) and out["worlds"] == 2 and out["se"] == pytest.approx(1e-4)
+    assert [p["mean"] for p in out["planted"].values()] == pytest.approx([0.2966, 0.3006])

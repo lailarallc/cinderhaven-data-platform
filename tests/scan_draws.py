@@ -9,7 +9,7 @@ The estimators were fixed from the seeder's model before any seed was measured; 
   the distributor-served independents weighted at A7.28's reporting share on both sides. Centre: A7.03's printed
   velocity (the solve's target, `scan_identity()`'s upw).
 - A1.04: measured scan revenue by window year, $M: the same doors and weights in dollars, each year's weekly mean over
-  the identity's 52 weeks. Centre: `scan_identity()`'s retail, A1.04's identity on A1.01's ladder (U13, 2026-12-17).
+  the identity's 52 weeks. Centre: `scan_revenue()`, A1.04's identity with each size at its own shelf (owner, 2026-12-19).
 - A11.28 week term: within a door-SKU, y1's weekly units against their known factors (seasonality and story
   trend divided out): the excess of the variance over Poisson, as a log-normal's log-sd. Centre SIGMA_WEEK.
 - A11.27 door term: within a (SKU, banner) cell, the log-sd of the door-SKUs' y1 rates, less each rate's own
@@ -58,7 +58,7 @@ def centres(bundle) -> dict[str, float]:
     out = {f"a703_velocity[y{t + 1}]": float(v[t]) for t in range(3)}
     out.update({"a1128_sigma_week": F("SIGMA_WEEK"), "a1127_sigma_door": F("SIGMA_DOOR"),
                 "a1127_sigma_account": F("SIGMA_ACCOUNT"), "a1016_sigma_velocity": F("SIGMA_VELOCITY")})
-    out.update({f"a104_scan_revenue[y{t + 1}]": float(r["retail"]) for t, r in enumerate(F("scan_identity")())})
+    out.update({f"a104_scan_revenue[y{t + 1}]": float(r["revenue"]) for t, r in enumerate(F("scan_revenue")())})
     return out
 
 

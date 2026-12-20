@@ -5,6 +5,27 @@
   "test": "test_the_first_years_growth_held_takes_the_built_2023_to_a1_01s_band_top",
   "writer": "U13"
  },
+ "group10_floors|printed|A1.04|A1.04 its size term by year, %": {
+  "class": "exact",
+  "note": "added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py, tests/scan_draws.py; U10, 2026-12-19)",
+  "route": "arm",
+  "test": "test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre",
+  "writer": "U10"
+ },
+ "group10_floors|printed|A1.04|A1.04 measured scan revenue by window year, $M": {
+  "class": "exact",
+  "note": "added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py, tests/scan_draws.py; U10, 2026-12-19)",
+  "route": "arm",
+  "test": "test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre",
+  "writer": "U10"
+ },
+ "group10_floors|printed|A1.04|A1.04 the same units all at the 12 oz shelf, $M": {
+  "class": "exact",
+  "note": "added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py, tests/scan_draws.py; U10, 2026-12-19)",
+  "route": "arm",
+  "test": "test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre",
+  "writer": "U10"
+ },
  "group10_floors|printed|A1.10|A1.10's roster: retailers then distributors, group 4's doc": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"

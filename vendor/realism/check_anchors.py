@@ -4031,9 +4031,15 @@ def check_group10_figures(index):
         ("A7.15 gap-weeks and episodes a year (thousands), and episodes per door-SKU",
          PRINTED, [0, 0, 0, 0, 0, 0, 1, 1, 1],
          r"(?:grid =|gap-weeks)\s+", "A7.15", GROUP7_DOC),
-        # A7.32 restated by derivation and owner-signed 2026-12-11 (DECISIONS#a732-signed)
+        # A1.04 at each size's own shelf, A7.32 by chain and size (owner, 2026-12-19, DECISIONS#u10-store-sales)
+        ("A1.04 measured scan revenue by window year, $M", PRINTED, 2,
+         r"each size at its own shelf is\s+\$", "A1.04", None),
+        ("A1.04 the same units all at the 12 oz shelf, $M", PRINTED, 2,
+         r"all at the 12 oz shelf they are\s+\$", "A1.04", None),
+        ("A1.04 its size term by year, %", PRINTED, 2,
+         r"the size term is\s+", "A1.04", None),
         ("A7.32 the no-sales quarter share by year, %", PRINTED, 1,
-         r"DECISIONS#a732-signed\):\s+", "A7.32", None),
+         r"DECISIONS#u10-store-sales\):\s+", "A7.32", None),
         ("A7.32 stocked pairs selling nothing in a quarter by year, %", PRINTED, 1,
          r"sell nothing in the quarter,\s+", "A7.32", None),
         ("A7.32 stocked pairs dark the whole quarter by year, %", PRINTED, 2,
