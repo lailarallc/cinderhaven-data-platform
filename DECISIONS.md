@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — The calibrations draw in a fixed order (session call, for owner review)
+- **Found:** run 50567448037 measured the week bias again on the same worlds and seeds and read -0.0015, where the registered run read
+  -0.0014. `y1_pairs` sets no order, and a parallel plan returns the same weeks in a new order each read (checked on seed 0: same
+  rows, three orders), so the redraws met them in a different order. Two draws of one bias, half a standard error apart.
+- **Now** both calibrations sort each door-SKU's weeks first, so a rerun gives the same digits. **No figure moves:** WEEK_BIAS and
+  DOOR_BIAS stay as registered. The gates read sums, which do not depend on the order.
+
 ### 2026-12-19 — A small shop's trade is recorded on its order, paid or not (ruled by the reviewer, for owner review)
 - **Rule.** `raw.small_account_orders.trade_allowance` is A11.29's card for the order's year on the order's dollars, to the cent, on
   every order. The payment copies it. The order holds what is owed and the payment what was taken: **never add the two.**

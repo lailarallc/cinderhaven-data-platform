@@ -25,7 +25,7 @@ def design(seed: int) -> list:
     with seed_runs._reader_conn() as conn, conn.cursor() as cur:  # a role that cannot read truth
         pairs = scan_draws.y1_pairs(cur, outages_out=False)
     rates = scan_draws.pair_rates(pairs)
-    return [(bn, rates[k][1], [c for _u, c in obs]) for k, (bn, obs) in sorted(pairs.items())]
+    return [(bn, rates[k][1], sorted(c for _u, c in obs)) for k, (bn, obs) in sorted(pairs.items())]
 
 
 def redraw(rows, sigma: float, rng: random.Random) -> float:
