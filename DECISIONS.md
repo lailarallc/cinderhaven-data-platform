@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — The own site collects no sales tax, and every order in it shipped (ruled by the reviewer, for owner review)
+- **Tax.** `total_tax` is 0 on every order. A8.19 has the brand registered in no state until a Florida notice in year 2, and the generator's 4 to
+  10% was in no row: $159K / $185K / $196K a year at seed 0. Florida exempts this food except candy, and one product is a chocolate bite; that
+  small sum is left out. Other states do tax some of it: never say the food is exempt everywhere, and publish no claim on tax owed from these rows.
+- **Status.** `fulfillment_status` is `fulfilled` on every order. A random 7% never shipped, yet carried a full shipping cost. The reviewer refused
+  the session's exception for the last day's orders: it was a new assumption, and it kept the contradiction. A8.16's 0.5% cancelled by fraud
+  screening is not in this table, because group 8 counts settled orders.
+- **Payouts draw on their own stream,** so their dates move at seed 0, with the orders, transactions, refunds and disputes that read `total`.
+- **The register's "Returns, DTC" row is checked** and leaves the red list: glass refunded above the rest, every reason present.
+- **For U12's question on keys:** `revenue.dtc_*`, `revenue.combined_invoiced`, the two loaded-margin keys and `lifecycle.retailer_dtc_*` read
+  `total`, so they move. The own site's contribution line falls by a further $0.15M to $0.18M a year (the reviewer's estimate).
+- Ruling: owner queue, 20261220-0005-U10-own-site-tax-and-fulfillment-status.
+
 ### 2026-12-19 — What follows an own-site order: states, disputes, refunds, shipping cost and card fees (ruled by the reviewer, for owner review)
 - **States.** Each customer has one, on the Census 2024 count times A8.20's 1.3 where the brand has doors. A8.17's 12% lift runs for the first 56
   days of a retailer whose first doors open inside the window, in the states where it opens them, read from the authorization rows. The year's
