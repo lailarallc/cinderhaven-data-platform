@@ -756,11 +756,11 @@
  },
  "group10_floors|printed|A4.07|A4.07's derived blend, the row and group 4's doc": {
   "route": "unread",
-  "why": "printed for the spec gate's figure checks; no seeder reads it. The runner's dispute_recovery_blended gate reads the blend off the row, red until U11"
+  "why": "printed for the spec gate's figure checks; no seeder reads it. The runner's dispute_recovery_blended gate reads the blend off the row; off the red list 2026-12-19, having passed narrowly at 30 seeds"
  },
  "group10_floors|printed|A4.07|A4.07's derived evidence mix, then won and partly won, the row and group 4's doc": {
   "route": "unread",
-  "why": "printed for the spec gate's figure checks; no seeder reads it. The runner's dispute_recovery_blended gate reads the blend off the row, red until U11"
+  "why": "printed for the spec gate's figure checks; no seeder reads it. The runner's dispute_recovery_blended gate reads the blend off the row; off the red list 2026-12-19, having passed narrowly at 30 seeds"
  },
  "group10_floors|printed|A4.08|A4.08's achievable pair at each tier's prevention, row": {
   "assertion": "the filing cascade and the write-off",

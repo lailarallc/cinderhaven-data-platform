@@ -34,6 +34,15 @@ Each entry:
   more than its sampling error, that is a generator finding: stop, with no second calibration.
 - Ruling: owner queue, 20261219-2115-U10-door-sigma-gate.
 
+### 2026-12-19 — The blended recovery check comes off the red list (ruled by the reviewer, for owner review)
+- **It passed at 30 seeds, narrowly:** 31.95% in 31.81 to 33.79% (run 50563567944). Both faults listed under U10 are built: ship notices fail
+  at A5.19's rate and distributors draw proof of delivery. From now on it must pass; the list and its ceiling are empty.
+- **This ends the owner's 2026-12-18 listing early.** That entry stands as written.
+- **U11 keeps its debt:** the deduction amounts, validity in the outcome, and the 51% and 57% brought to the owner.
+- **If it fails later, do not** relist it or tune a rate, an amount or the pass mark. Measure the cause. U10 fixes what U10 moved. If the old
+  amounts are the cause and U11 is not built, it goes back as a question: only the owner can relist it.
+- Ruling: owner queue, 20261219-2116-U10-blended-recovery-off-the-red-list.
+
 ### 2026-12-19 — Store sales on the signed rows: every chain at its own pace, every size at its own units (owner)
 - **Rule (owner, spec DECISIONS #u10-store-sales, #u10-regional-doors; spec 0f07f47).** Scan data sells A7.03's pace chain by
   chain, in 12 oz sauce units put back into each size's real units. A1.04 is each size at its own shelf; A7.32 is by chain and
