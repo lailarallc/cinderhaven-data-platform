@@ -897,7 +897,7 @@ def test_amazons_fee_a_jar_is_its_share_of_the_price(db, bundle):
 @pytest.mark.world("pre_injection")
 def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
     """Each size counts as its MSRP over the 12 oz sauce's (ruled by the reviewer, 2026-12-19, for owner review); the
-    real units are judged by size in test_own_site.py. Red until U10 writes group 8's orders."""
+    real units are judged by size in test_own_site_orders.py. Red until U10 writes group 8's orders."""
     one_time = "o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31'"
     n = dict(_grouped(db, "SELECT extract(year FROM o.created_at)::int, count(*)::int FROM raw.shopify_orders o "
                           f"WHERE {one_time} GROUP BY 1"))

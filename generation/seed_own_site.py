@@ -17,7 +17,7 @@ from itertools import combinations
 from seed_config import ALL_SKUS, DTC_SHOPS, WINDOW_START, init_rng
 from seed_ladder import CENTS, cents
 
-OWN_SITE_SEED = 980
+OWN_SITE_SEED = 982
 CODE_SEED = 981                          # who uses a code: its own stream, blind to the baskets
 KINDS = ("one_time", "subscription")
 MONTHS = range(1, 13)
@@ -28,7 +28,7 @@ FLIPS = range(4)                         # sizes whose rounding may turn to brin
 ROUNDS_LOW, ROUNDS_HIGH = (2, 3), (1, 4) # two boxes' units of one size: the second pair pays a cent more than the first
 LAST_DAY = 28                            # a box's day of the month: every month has it
 OPEN_FROM, OPEN_TO, LAST_MINUTE = 6, 23, 59      # the hours and minutes orders come in
-FIRST_NUMBER = 1001
+FIRST_NUMBER = 1001                      # mirror-exempt: an order number, as the pipeline always began
 GIFT_AOV = 60                            # A8.02: a gift set's realized dollars
 FREE_SHIPPING = 5000                     # A3.18: the free-shipping threshold, cents
 WELCOME = ("WELCOME15", 15)              # A8.16: first orders' code, percent off
