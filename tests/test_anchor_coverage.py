@@ -101,12 +101,12 @@ def test_an_entry_for_a_constant_that_no_longer_exists_fails_naming_it(base):
 
 def test_an_owed_entry_without_its_reason_fails(base):
     cfg = base["sources"]["seed_config"].replace(
-        '"seed_dtc.STATE_WEIGHTS": {"owed": "U10", "why": "own-site customers by state"}',
-        '"seed_dtc.STATE_WEIGHTS": {"owed": "U10", "why": ""}')
+        '"seed_dtc.FULFILLMENT": {"owed": "U10", "why": "unregistered: an order\'s fulfilment status, moved out of the code unchanged"}',
+        '"seed_dtc.FULFILLMENT": {"owed": "U10", "why": ""}')
     keys, consts = _keys_and_consts(base, dict(base["sources"], seed_config=cfg))
     report = cov.Report()
     cov.arm_keys(consts, keys, base["index"], report)
-    assert report.blocking["seeder keys"] == ["seed_dtc.STATE_WEIGHTS: an owed entry names its unit and why"]
+    assert report.blocking["seeder keys"] == ["seed_dtc.FULFILLMENT: an owed entry names its unit and why"]
 
 
 def test_exempt_and_owed_entries_print_every_run_with_reasons_and_units(base):
@@ -115,7 +115,7 @@ def test_exempt_and_owed_entries_print_every_run_with_reasons_and_units(base):
     cov.arm_keys(consts, keys, base["index"], report)
     shown = report.printed["seeder keys"]
     assert "exempt seed_retailer.COPY_CHUNK_SIZE: a COPY chunk size" in shown
-    assert any(l.startswith("owed to U10 (") and "seed_dtc.STATE_WEIGHTS (own-site customers by state)" in l
+    assert any(l.startswith("owed to U10 (") and "seed_dtc.FULFILLMENT (unregistered: an order's fulfilment status" in l
                for l in shown)
 
 

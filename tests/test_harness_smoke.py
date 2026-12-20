@@ -484,7 +484,9 @@ U10_MOVED = {
     "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
     "costing.fct_supplier_invoices", "raw.amazon_fees", "raw.amazon_order_lines", "raw.amazon_orders",
     "raw.distribution_log", "raw.distributor_disputes", "raw.retailer_dispute_evidence",
-    "raw.retailer_disputes", "raw.retailer_shipments", "raw.scan_data", "raw.small_account_orders",
+    "raw.retailer_disputes", "raw.retailer_shipments", "raw.scan_data", "raw.shopify_chargebacks",
+    "raw.shopify_order_lines", "raw.shopify_orders", "raw.shopify_payouts", "raw.shopify_refunds",
+    "raw.shopify_subscriptions", "raw.shopify_transactions", "raw.small_account_orders",
     "raw.small_account_remittances", "raw.stores", "voidfinder.store_addresses"}
 
 

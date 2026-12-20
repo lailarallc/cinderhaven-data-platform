@@ -255,8 +255,14 @@ def test_a_missing_population_says_not_yet_generated(tmp_path):
 # ---------------------------------------------------------------- people
 def test_a_person_value_outside_the_declared_form_is_counted():
     form = ns.PERSON_COLUMNS[("raw", "shopify_orders", "email")]
-    assert ns.person_hits(["ana.lee7@gmail.com"], form) == 0
-    assert ns.person_hits(["ana.lee7@gmail.com", "someone@realcompany.com", None], form) == 2
+    good = ["0123456789ab@mail.example", f"0123456789ab@{ns.DTC_SHOPS[0]}.example"]
+    assert ns.person_hits(good, form) == 0
+    for bad in ("ana.lee7@gmail.com", "ana.lee@mail.example", "0123456789ab@gmail.com", "0123456789ab@some-shop.example", "", None):
+        assert ns.person_hits([*good, bad], form) == 1, bad
+
+
+def test_the_shop_names_are_invented_and_off_the_blocklist(block):
+    assert len(set(ns.DTC_SHOPS)) == len(ns.DTC_SHOPS) and not any(block.hit(s.replace("-", " ")) for s in ns.DTC_SHOPS)
 
 
 # ---------------------------------------------------------------- the live pages

@@ -952,6 +952,10 @@ def get_sku_seasonal(sku: str, month: int) -> float:
 # Shipping/fulfillment, packaging-aware returns, platform fees.
 # Isolated from SEED=42 order generation so existing order data is
 # unchanged. Only DTC cost columns are affected.
+#: Businesses that buy from the own site: invented names, each the customer's reserved domain, `<shop>.example`. The only
+#: shop names an own-site address may carry (tests/name_scan.py).
+DTC_SHOPS = ("lantern-lane-gifts", "copper-finch-pantry", "birchwater-general", "two-bells-mercantile", "old-ferry-larder",
+             "marigold-porch", "stonebridge-baskets", "juniper-row-provisions")
 DTC_COST_SEED = 960    # U9 R1 step 3d: its own stream (was 700, VOID_SEED's)
 DTC_ORDER_SEED = 930   # U9 R1 step 3d: Shopify orders' own stream (was 300, DEFECT_SEED's)
 
@@ -1186,6 +1190,31 @@ COVERAGE_KEYS = {
 
     # ---- keyed ----
     "seed_config.EVIDENCE_OUTCOME_WEIGHTS": {"key": "A4.07"},
+    "seed_own_site.OWN_SITE_SEED": {"exempt": "a random seed"},
+    "seed_own_site.CODE_SEED": {"exempt": "a random seed"},
+    "seed_own_site.GIFT_AOV": {"key": "A8.02"},
+    "seed_own_site.FREE_SHIPPING": {"key": "A3.18"},
+    "seed_own_site.WELCOME": {"key": "A8.16"},
+    "seed_own_site.WIN_BACK": {"key": "A8.16"},
+    "seed_own_site.WIN_BACK_USE": {"key": "A8.16"},
+    "seed_own_site.SUBSCRIBE_OFF": {"key": "A8.16"},
+    "seed_own_site.CHURN": {"key": "A8.06"},
+    "seed_dtc.FINANCIAL": {"owed": "U10", "why": "unregistered: an order's payment status, moved out of the code unchanged; A8.14 governs refunds"},
+    "seed_dtc.FULFILLMENT": {"owed": "U10", "why": "unregistered: an order's fulfilment status, moved out of the code unchanged"},
+    "seed_own_site.BASKET_SPREAD": {"owed": "U10", "why": "unregistered: how far one basket's size sits from the next"},
+    "seed_own_site.BOXES": {"owed": "U10", "why": "unregistered: a subscriber's box size; the year's units close it"},
+    "seed_own_site.CHUNKS": {"owed": "U10", "why": "unregistered: how many of one size go into a basket together"},
+    "seed_own_site.HELD": {"owed": "U10", "why": "unregistered: units of its own size in a subscriber's box"},
+    "seed_own_site.INTERVAL_DAYS": {"owed": "U10", "why": "unregistered: a subscription's interval, a month"},
+    "seed_own_site.OLDEST_CYCLE": {"owed": "U10", "why": "unregistered: the longest a box has run when the window opens"},
+    "seed_own_site.TAX": {"owed": "U10", "why": "unregistered: sales tax on an order, as the old generator drew it; A8.19 governs nexus"},
+    "seed_own_site.FIRST_NUMBER": {"exempt": "an order number"},
+    "seed_own_site.LAST_DAY": {"exempt": "a calendar day every month has"},
+    "seed_own_site.OPEN_FROM": {"exempt": "an hour of the day"},
+    "seed_own_site.OPEN_TO": {"exempt": "an hour of the day"},
+    "seed_own_site.LAST_MINUTE": {"exempt": "a minute of the hour"},
+    "seed_own_site.ROUNDS_LOW": {"exempt": "rounding arithmetic: which line quantities round a cent low at 15% off"},
+    "seed_own_site.ROUNDS_HIGH": {"exempt": "rounding arithmetic: which line quantities round a cent high at 15% off"},
     "seed_marketplace.PEAK_FROM": {"key": "A11.31"},
     "seed_marketplace.PEAK_TO": {"key": "A11.31"},
     "seed_marketplace.REFERRAL_LOW_TOP": {"key": "A11.22"},
@@ -1262,7 +1291,6 @@ COVERAGE_KEYS = {
     "seed_config.REMITTANCE_RESIDUAL_TARGET": {"owed": "U10", "why": "remittances at A9.11's days to pay"},
     "seed_config.DTC_RETURN_RATE_GLASS": {"owed": "U10", "why": "refund constants replaced by registry reads"},
     "seed_config.DTC_RETURN_RATE_NON_GLASS": {"owed": "U10", "why": "refund constants replaced by registry reads"},
-    "seed_dtc.STATE_WEIGHTS": {"owed": "U10", "why": "own-site customers by state"},
     "seed_retailer.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
     "seed_distributor.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
     "seed_costing.LEAD_TIME_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
@@ -1299,7 +1327,6 @@ COVERAGE_KEYS = {
     "seed_config.DIST_LATE_DED_CLAMP": {"owed": "U11", "why": "event-driven distributor deductions"},
     "seed_config.GTIN_INVALID_RATE": {"key": "A2.14"},
     "seed_config.MISSING_RATES": {"owed": "U11", "why": "error injection (origin-R7)"},
-    "seed_dtc.DISCOUNT_CODES": {"owed": "U11", "why": "promo migration (origin-R8)"},
 
     # ---- owed: U13, the company-character block ----
     "seed_config.RET_POD_STATE_P": {"key": "A4.34"},

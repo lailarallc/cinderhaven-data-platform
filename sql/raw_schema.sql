@@ -401,7 +401,7 @@ CREATE INDEX idx_distributor_chargebacks_distributor ON raw.distributor_chargeba
 CREATE TABLE raw.shopify_subscriptions (
     subscription_id         TEXT PRIMARY KEY,
     email                   TEXT NOT NULL,
-    sku                     TEXT REFERENCES raw.product_master(sku),
+    sku                     TEXT REFERENCES raw.product_master(sku),     -- the box's own size; the rest of a box varies
     interval_days           INTEGER,
     started_date            DATE NOT NULL,
     status                  TEXT NOT NULL CHECK (status IN ('active', 'paused', 'cancelled'))
@@ -414,6 +414,9 @@ CREATE TABLE raw.shopify_subscription_cancellations (
     reason                  TEXT NOT NULL
 );
 
+-- subtotal is the own site's sales: its lines at list (MSRP) less discount_amount, which holds the order's code or Subscribe
+-- & Save's 15%. total adds shipping and sales tax, which are not sales. discount_code's welcome code is used less than A8.16's
+-- 55% of first orders, as A8.02's dollars leave no room for more: never cite its use or its rise (DECISIONS 2026-12-19).
 CREATE TABLE raw.shopify_orders (
     order_id                TEXT PRIMARY KEY,
     order_number            INTEGER NOT NULL,

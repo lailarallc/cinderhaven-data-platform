@@ -19,6 +19,37 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — The own site's orders are built, and seed 0 is re-recorded
+- **What writes them:** `generation/seed_own_site.py`. Dollars are to the cent by year and order type; jars, codes, boxes and units pass their
+  checks at seed 0. Real units come out 0.95% over the ledger's average, as disclosed below.
+- **What moved at seed 0:** the seven own-site tables and seven costing tables, nothing else. Costing plans its runs from the units sold, so
+  its invoices follow; they stay near $3.00 to $3.10 a unit shipped in each year. Costing's fixture follows.
+- **Five tests leave the red list:** the own-site ladder, the 3PL cost, the order counts by type, the subscription emails and recorded trade
+  at A4.14's share. The 30-seed run on this commit is the proof that they pass at every seed; nothing merges without it.
+- **Unregistered choices, marked owed to U10 in `seed_config`:** basket spread, box size, units of one size in a basket, the monthly interval,
+  the oldest subscription at the start, and the sales-tax range.
+- **Next, on its own change:** customers by state (A8.20, A8.17's halo), chargebacks (A8.03, A8.04, A8.21), refunds (A8.14) and the own-site
+  fee rates.
+
+### 2026-12-19 — The own site's orders: what counts as sales, what it sells, and the email form (ruled by the reviewer, for owner review)
+- **Sales are `subtotal`:** lines at list, less `discount_amount` (Subscribe & Save's 15% included). Shipping and tax are added after, in
+  `total`. By year and order type it is A8.01's own-site dollars to the cent. A4.14's trade check now reads it; its allowance is unchanged.
+- **The whole catalogue, each size at its own MSRP** (A3.18: the DTC everyday price equals MSRP). The session had proposed $8.99 times the list
+  ratio; the reviewer changed it. Sizes sell in the real-units fixture's dollar shares.
+- **Jars are 12 oz sauce jars,** a size counting as its MSRP over the sauce's. Table D keeps own-site 3PL on that jar. Real units get their own
+  check by size, and come out about 0.95% over the ledger's `real_dtc`, which averages the wholesale list. Disclosed, not closed.
+- **The address** is 12 hex characters of a hash of the customer number at `mail.example`, or at an invented shop's `.example`. It makes the data
+  look right; it protects nobody, since no real person is behind it.
+- **Tests first:** committed failing on seed 0's world (dollars, the order identity, jars, units, the address form), then the generator.
+- **Not touched, and owed:** `revenue.dtc_gross` and the marts read `total`, so tax and shipping are in them; one question before U12's relock.
+- **The welcome code is used less than A8.16 says:** about 45 / 47 / 52% of first orders, not 55%. A8.02's $8.68 a jar is 3.45% under $8.99, and
+  the codes are all of that 3.45%. The win-back code keeps its 8% of repeats. Year 3 alone had room for 55%, with the win-back near 5%. $8.68 fits
+  year 2's first-order share with the win-back left out; that is a fit, not a finding. **No page cites welcome-code use or its rise.**
+- **Who uses a code is drawn on its own stream,** blind to the basket. Each discount is within a cent of its rate, and spare cents are spread.
+- **The repair of A8.02 and A8.16 is the owner's, at U10's close,** with the 3PL and parcel question: it moves A9.02.
+- **U11:** disaster 2's 25%-off orders need discount dollars inside year 3's total, and the codes now use them all. U11 sizes it and brings it.
+- Rulings: owner queue, 20261219-2240, -2241, -2242 and -2330.
+
 ### 2026-12-19 — The calibrations draw in a fixed order (session call, for owner review)
 - **Found:** run 50567448037 measured the week bias again on the same worlds and seeds and read -0.0015, where the registered run read
   -0.0014. `y1_pairs` sets no order, and a parallel plan returns the same weeks in a new order each read (checked on seed 0: same

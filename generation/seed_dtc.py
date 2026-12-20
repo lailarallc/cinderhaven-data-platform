@@ -1,12 +1,8 @@
 """Seed generator for the DTC (Shopify) pipeline.
 
 Tables generated:
-  - shopify_orders (~12,000 orders)
-  - shopify_order_lines (~20,000 lines)
-  - shopify_transactions (~12,000)
-  - shopify_payouts (~100 bi-weekly payouts)
-  - shopify_refunds (~600)
-  - shopify_chargebacks (~80)
+  - shopify_subscriptions, shopify_orders and shopify_order_lines (planned in seed_own_site.py)
+  - shopify_transactions, shopify_payouts, shopify_refunds and shopify_chargebacks
 
 Requires seed_shared.py to have been run first (products exist).
 
@@ -15,7 +11,6 @@ Usage:
 """
 from __future__ import annotations
 
-import hashlib
 import io
 import psycopg2
 from datetime import date, datetime, timedelta
@@ -24,43 +19,20 @@ from collections import defaultdict
 
 import realism_bundle
 import seed_marketplace
+import seed_own_site
 from seed_config import (
-    ALL_SKUS, DATABASE_URL, SEASONALITY,
-    WINDOW_START, WINDOW_END, init_rng,
+    ALL_SKUS, DATABASE_URL,
+    WINDOW_END, init_rng,
     DTC_COST_SEED, DTC_ORDER_SEED, SKU_PACKAGING,
     DTC_FULFILLMENT_RATE_BY_QUARTER, DTC_FULFILLMENT_WEIGHT_MULT,
     DTC_PLATFORM_FEE_RATE,
     DTC_RETURN_RATE_GLASS, DTC_RETURN_RATE_NON_GLASS,
     DTC_REFUND_REASONS_GLASS, DTC_REFUND_REASONS_NON_GLASS,
 )
+from seed_ladder import CENTS
 
-US_STATES = [
-    "CA", "NY", "TX", "FL", "IL", "PA", "OH", "GA", "NC", "MI",
-    "NJ", "VA", "WA", "AZ", "MA", "TN", "IN", "MO", "MD", "WI",
-]
-STATE_WEIGHTS = [
-    15, 12, 11, 10, 8, 7, 6, 6, 5, 5,
-    5, 4, 4, 4, 4, 3, 3, 3, 3, 3,
-]
-
-DISCOUNT_CODES = [
-    ("WELCOME10", 0.10, 0.08),
-    ("HOLIDAY15", 0.15, 0.05),
-    ("PANTRY20", 0.20, 0.03),
-    ("FREESHIP", 0.00, 0.06),
-    (None, 0.00, 0.78),
-]
-
-FIRST_NAMES = [
-    "Emma", "Liam", "Olivia", "Noah", "Ava", "James", "Sophia", "Oliver",
-    "Isabella", "Benjamin", "Mia", "Elijah", "Charlotte", "Lucas", "Amelia",
-    "Mason", "Harper", "Logan", "Evelyn", "Alexander",
-]
-LAST_NAMES = [
-    "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller",
-    "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Wilson",
-    "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin", "Lee",
-]
+FINANCIAL = (("paid", "refunded", "partially_refunded"), (95, 3, 2))
+FULFILLMENT = (("fulfilled", "unfulfilled", "partial"), (93, 5, 2))
 
 
 def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
@@ -74,89 +46,19 @@ def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
     cur.copy_expert(sql, buf)
 
 
-def make_email(first, last, rng):
-    domain = rng.choice(["gmail.com", "yahoo.com", "outlook.com", "icloud.com", "proton.me"])
-    suffix = rng.randint(1, 999)
-    return f"{first.lower()}.{last.lower()}{suffix}@{domain}"
-
-
-def generate_orders_and_lines(rng):
-    orders = []
-    lines = []
-    order_num = 1000
-
-    # Build a customer pool for repeat purchases
-    customers = []
-    for _ in range(4000):
-        first = rng.choice(FIRST_NAMES)
-        last = rng.choice(LAST_NAMES)
-        email = make_email(first, last, rng)
-        state = rng.choices(US_STATES, weights=STATE_WEIGHTS)[0]
-        customers.append((email, first, last, state))
-
-    current = WINDOW_START
-    while current <= WINDOW_END:
-        month_mult = SEASONALITY.get(current.month, 1.0)
-        orders_this_week = int(rng.gauss(115, 20) * month_mult)
-        orders_this_week = max(30, orders_this_week)
-
-        for _ in range(orders_this_week):
-            order_num += 1
-            customer = rng.choice(customers)
-            email, first, last, state = customer
-
-            order_id = f"SO-{order_num:07d}"
-            order_date = datetime.combine(current, datetime.min.time()) + timedelta(
-                days=rng.randint(0, 6),
-                hours=rng.randint(6, 23),
-                minutes=rng.randint(0, 59),
-            )
-            if order_date.date() > WINDOW_END:
-                continue
-
-            # Pick discount
-            code, depth, _ = rng.choices(DISCOUNT_CODES, weights=[d[2] for d in DISCOUNT_CODES])[0]
-
-            n_items = rng.choices([1, 2, 3, 4], weights=[40, 35, 18, 7])[0]
-            chosen_skus = rng.sample(ALL_SKUS, min(n_items, len(ALL_SKUS)))
-
-            subtotal = 0.0
-            order_lines = []
-            for sku_info in chosen_skus:
-                qty = rng.choices([1, 2, 3], weights=[60, 30, 10])[0]
-                unit_price = sku_info["msrp"]
-                line_total = round(qty * unit_price, 2)
-                subtotal += line_total
-                order_lines.append((
-                    order_id, sku_info["sku"], sku_info["product_name"],
-                    qty, unit_price, line_total,
-                ))
-
-            discount_amount = round(subtotal * depth, 2) if code and code != "FREESHIP" else 0.0
-            shipping = 0.0 if (code == "FREESHIP" or subtotal > 75) else round(rng.uniform(5.99, 9.99), 2)
-            tax_rate = rng.uniform(0.04, 0.10)
-            tax = round((subtotal - discount_amount) * tax_rate, 2)
-            total = round(subtotal - discount_amount + shipping + tax, 2)
-
-            financial = rng.choices(
-                ["paid", "paid", "paid", "refunded", "partially_refunded"],
-                weights=[85, 5, 5, 3, 2]
-            )[0]
-            fulfillment = rng.choices(
-                ["fulfilled", "fulfilled", "unfulfilled", "partial"],
-                weights=[88, 5, 5, 2]
-            )[0]
-
-            orders.append((
-                order_id, order_num, str(order_date), email,
-                financial, fulfillment,
-                round(subtotal, 2), shipping, tax, total,
-                code, discount_amount,
-            ))
-            lines.extend(order_lines)
-
-        current += timedelta(weeks=1)
-
+def orders_and_lines(rng, planned):
+    """seed_own_site's orders as this pipeline's rows. The two statuses are still this stream's draw."""
+    orders, lines = [], []
+    names = {p["sku"]: p["product_name"] for p in ALL_SKUS}
+    dollars = lambda c: f"{c / CENTS:.2f}"  # noqa: E731
+    for o in planned:
+        financial, fulfillment = (rng.choices(*status)[0] for status in (FINANCIAL, FULFILLMENT))
+        orders.append((
+            o["order_id"], o["number"], str(o["at"]), o["email"], financial, fulfillment,
+            dollars(o["subtotal"]), dollars(o["shipping"]), dollars(o["tax"]), dollars(o["total"]),
+            o["code"], dollars(o["discount"]), o["subscription"],
+        ))
+        lines += [(o["order_id"], sku, names[sku], q, dollars(price), dollars(q * price)) for sku, q, price in o["lines"]]
     return orders, lines
 
 
@@ -346,7 +248,11 @@ def main():
     cost_rng = init_rng(seed=DTC_COST_SEED)
 
     print("\nGenerating Shopify orders and lines...")
-    orders, lines = generate_orders_and_lines(rng)
+    bundle = realism_bundle.load()
+    site = seed_own_site.plan(bundle)
+    orders, lines = orders_and_lines(rng, site["orders"])
+    copy_rows(cur, "raw.shopify_subscriptions", seed_own_site.SUBSCRIPTION_COLUMNS, site["subscriptions"])
+    print(f"  shopify_subscriptions: {len(site['subscriptions'])} rows")
 
     print("Computing DTC cost layers (seed=%d)..." % DTC_COST_SEED)
     fulfillment_costs = compute_fulfillment_costs(cost_rng, orders, lines)
@@ -361,7 +267,7 @@ def main():
               ["order_id", "order_number", "created_at", "email",
                "financial_status", "fulfillment_status",
                "subtotal", "shipping_cost", "total_tax", "total",
-               "discount_code", "discount_amount", "fulfillment_cost"],
+               "discount_code", "discount_amount", "subscription_id", "fulfillment_cost"],
               orders_with_costs)
     print(f"  shopify_orders: {len(orders_with_costs)} rows")
 
@@ -422,7 +328,7 @@ def main():
     print(f"    Refunds: ${total_refunds:,.0f} ({total_refunds/total_revenue*100:.1f}% of revenue)")
 
     print("Generating Amazon's orders and fees...")
-    for table, rows in seed_marketplace.plan(realism_bundle.load()).items():
+    for table, rows in seed_marketplace.plan(bundle).items():
         copy_rows(cur, table, seed_marketplace.COLUMNS[table], rows)
         print(f"  {table}: {len(rows)} rows")
 

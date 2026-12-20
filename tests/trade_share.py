@@ -25,7 +25,9 @@ ORDERS_SQL = """SELECT acct, date_trunc('month', po_date)::date, sum(v) FROM (
         SELECT retailer_id acct, po_date, total_value v FROM raw.retailer_orders
         UNION ALL SELECT distributor_id, po_date, total_value FROM raw.distributor_orders) o GROUP BY 1, 2"""
 SMALL_SQL = "SELECT extract(year FROM po_date)::int, sum(total_value) FROM raw.small_account_orders GROUP BY 1"
-DIRECT_SQL = """SELECT y, sum(v) FROM (SELECT extract(year FROM created_at)::int y, total v FROM raw.shopify_orders
+#: A8.01's dollars: `subtotal` is merchandise after the code; `total` adds shipping and sales tax, which are not sales
+#: (ruled by the reviewer, 2026-12-19, for owner review).
+DIRECT_SQL = """SELECT y, sum(v) FROM (SELECT extract(year FROM created_at)::int y, subtotal v FROM raw.shopify_orders
         UNION ALL SELECT extract(year FROM order_date)::int, total_value FROM raw.amazon_orders) d GROUP BY 1"""
 REMITTANCES_SQL = """
     SELECT r.remittance_id, r.retailer_id, r.received_date, r.gross_amount, r.trade_allowance, r.net_amount,

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -30,6 +31,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generation"))
 import amazon_gap  # noqa: E402
+import own_site  # noqa: E402
 import realism_bundle  # noqa: E402
 import seed_config  # noqa: E402
 import seed_costing  # noqa: E402
@@ -628,7 +630,8 @@ def threepl_problems(bundle, w: dict) -> list[str]:
     """The four figures. No table holds a 3PL bill or a parcel bill (N-list has none), so the rates are the
     generator's own constants; the jars an order are the rows'. The parcel rate is checked against its constant only.
 
-    w["site"]: {year: (one-time orders, jars)}; jars are whole, so half a jar a year is the room."""
+    w["site"]: {year: (one-time orders, jars)}, in 12 oz sauce jars, which own-site 3PL stays on (spec Table D); jars are
+    whole, so half a jar a year is the room."""
     order, jars, each, parcel = bundle.printed(*THREEPL)
     c = lambda n: bundle.constant(G9, n)  # noqa: E731
     bad = []
@@ -893,13 +896,19 @@ def test_amazons_fee_a_jar_is_its_share_of_the_price(db, bundle):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
-    """Today's one-time orders are not yet group 8's (U10 writes them), so this is red until U10."""
-    rows = _grouped(db, "SELECT extract(year FROM o.created_at)::int, count(DISTINCT o.order_id)::int, "
-                        "sum(l.quantity)::int FROM raw.shopify_orders o JOIN raw.shopify_order_lines l USING (order_id) "
-                        "WHERE o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31' "
-                        "GROUP BY 1")
-    assert rows, "not yet generated: raw.shopify_orders"
-    assert threepl_problems(bundle, {"site": {y: (n, j) for y, n, j in rows}}) == []
+    """Each size counts as its MSRP over the 12 oz sauce's (ruled by the reviewer, 2026-12-19, for owner review); the
+    real units are judged by size in test_own_site_orders.py. Red until U10 writes group 8's orders."""
+    one_time = "o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31'"
+    n = dict(_grouped(db, "SELECT extract(year FROM o.created_at)::int, count(*)::int FROM raw.shopify_orders o "
+                          f"WHERE {one_time} GROUP BY 1"))
+    sold = defaultdict(list)
+    for y, sku, q in _grouped(db, "SELECT extract(year FROM o.created_at)::int, l.sku, sum(l.quantity)::int "
+                                  "FROM raw.shopify_orders o JOIN raw.shopify_order_lines l USING (order_id) "
+                                  f"WHERE {one_time} GROUP BY 1, 2"):
+        sold[y].append((sku, q))
+    assert n, "not yet generated: raw.shopify_orders"
+    reg = own_site.registry(bundle, seed_config.ALL_SKUS)
+    assert threepl_problems(bundle, {"site": {y: (n[y], float(own_site.sauce_units(reg, sold[y]))) for y in n}}) == []
 
 
 @pytest.mark.db

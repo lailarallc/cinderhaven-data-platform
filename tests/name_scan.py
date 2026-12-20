@@ -33,6 +33,7 @@ from pathlib import Path
 import yaml
 
 from build_competitor_blocklist import norm, plain, salted
+from seed_config import DTC_SHOPS
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKLIST = ROOT / "tests" / "acceptance" / "competitor_blocklist.json"
@@ -57,11 +58,12 @@ SOURCING = ("vendor/realism/anchors.yml",)
 OWN = ("scripts/build_competitor_blocklist.py", "tests/name_scan.py", "tests/acceptance/test_name_scan.py")
 #: Text columns of generated data where a brand or a company would sit, by schema.
 DATA_SCHEMAS = ("raw", "costing", "copack")
-#: Person-shaped columns, and the generator's declared form. DTC email form (01:44's hashed emails) is U10's start ruling.
-PERSON_COLUMNS = {("raw", "shopify_orders", "email"): r"[a-z]+\.[a-z]+[0-9]{1,3}@(gmail|yahoo|outlook|icloud|proton)\.(com|me)",
-                  ("raw", "shopify_subscriptions", "email"): r"[a-z]+\.[a-z]+[0-9]{1,3}@(gmail|yahoo|outlook|icloud|proton)\.(com|me)"}
+#: A customer's address (01:44's hashed emails; ruled by the reviewer, 2026-12-19, for owner review): 12 hex characters of
+#: a hash of the generator's customer number, at a reserved domain, or at a shop's on the generator's own list.
+EMAIL = r"[0-9a-f]{12}@(%s)\.example" % "|".join(map(re.escape, ("mail", *DTC_SHOPS)))
+#: Person-shaped columns, and the generator's declared form.
+PERSON_COLUMNS = {("raw", "shopify_orders", "email"): EMAIL, ("raw", "shopify_subscriptions", "email"): EMAIL}
 OWED = (
-    "U10: the DTC email form (01:44's hashed emails), ruled at its start; PERSON_COLUMNS follows it",
     "U10: N37's contacts and G4's subscribers, once they hold rows, join PERSON_COLUMNS",
     "U12: the r7_rows selectors of each marked route, once raw.error_events carries counterparty rows",
 )
