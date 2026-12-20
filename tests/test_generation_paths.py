@@ -179,9 +179,8 @@ def test_a_generator_failure_stops_the_run_before_any_later_step_reads_its_schem
     monkeypatch.setattr(seed_all, "coverage_gate", lambda: ran.append("coverage gate"))
     with pytest.raises(RuntimeError, match="partway"):
         seed_all.main()
-    assert ran == ["coverage gate", "ddl", "seed_shared", "seed_retailer", "seed_distributor", "seed_disputes",
-                   "seed_void_patterns", "seed_product_master_history", "seed_copack", "seed_dtc", "dbt run",
-                   "seed_scan_data"], ran   # its failure surfaces before seed_costing, which reads its rows
+    # its failure surfaces before the wholesale steps and seed_costing, which read its rows
+    assert ran == ["coverage gate", "ddl", "seed_shared", "seed_scan_data", "seed_dtc"], ran
 
 
 def test_a_tripped_guard_crosses_back_from_the_scan_datas_own_process():
