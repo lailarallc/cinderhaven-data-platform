@@ -46,6 +46,8 @@ REPO = "lailarallc/cinderhaven-data-platform"
 SECRET = "POSTGRES_PASSWORD"
 DAGSTER, READER = "cinderhaven_dagster", "cinderhaven_ci_reader"
 WORKFLOW = "verify-production-figures.yml"
+PG_MAJOR = 17  # production's: cinderhaven-db runs flyio/postgres-flex:17.2
+PG_BIN = Path(os.environ.get("CINDERHAVEN_PG_BIN") or Path.home() / "tools" / "pg17" / "pgsql" / "bin")
 
 
 def dsn(host: str, port: int, db: str, user: str, password: str) -> str:
@@ -60,20 +62,40 @@ def admin_creds(env_file: Path) -> dict[str, str]:
             "db": vals.get("POSTGRES_DB") or "cinderhaven"}
 
 
-def backup(creds: dict[str, str], port: int, out: Path, docker: list[str]) -> tuple[bool, str]:
-    """pg_dump (custom format) through the proxy, from the postgres:17 image (no pg_dump on this
-    machine), then check the file reads back with pg_restore --list. The password goes to the
-    container through the environment, never on a command line."""
-    env = dict(os.environ, PGPASSWORD=creds["password"])
-    with out.open("wb") as f:
-        r = subprocess.run([*docker, "run", "--rm", "-e", "PGPASSWORD", "postgres:17-alpine", "pg_dump", "-Fc",
-                            "-h", "host.docker.internal", "-p", str(port), "-U", creds["user"], "-d", creds["db"]],
-                           stdout=f, stderr=subprocess.PIPE, env=env)
-    if r.returncode != 0 or out.stat().st_size == 0:
+class NoPgTools(RuntimeError):
+    pass
+
+
+def pg_command(name: str, fake: str = "") -> list[str]:
+    """PostgreSQL 17's own program: PG_BIN's, else the PATH's. Another major version is refused: an older
+    pg_dump cannot read production. `fake` is the tests' stand-in, "program|argument"."""
+    if fake:
+        return [*fake.split("|"), name]
+    exe = PG_BIN / (name + (".exe" if sys.platform == "win32" else ""))
+    found = str(exe) if exe.exists() else shutil.which(name)
+    if not found:
+        raise NoPgTools(f"{name} not found at {PG_BIN} or on the PATH; set CINDERHAVEN_PG_BIN")
+    version = subprocess.run([found, "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+    major = re.search(r"\) (\d+)", version)
+    if not major or int(major.group(1)) != PG_MAJOR:
+        raise NoPgTools(f"{found} is not PostgreSQL {PG_MAJOR}, production's major version")
+    return [found]
+
+
+def backup(creds: dict[str, str], port: int, out: Path, fake: str = "") -> tuple[bool, str]:
+    """pg_dump (custom format) through the proxy, then check the file reads back with pg_restore --list.
+    The password goes to pg_dump through the environment, never on a command line. Neither program gets
+    this script's stdin: the typed confirmation is read from it later."""
+    try:
+        dump, restore = pg_command("pg_dump", fake), pg_command("pg_restore", fake)
+    except NoPgTools as e:
+        return False, str(e)
+    r = subprocess.run([*dump, "-Fc", "-w", "-h", "localhost", "-p", str(port), "-U", creds["user"], "-d", creds["db"],
+                        "-f", str(out)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                       env=dict(os.environ, PGPASSWORD=creds["password"]))
+    if r.returncode != 0 or not out.exists() or out.stat().st_size == 0:
         return False, f"pg_dump failed: {r.stderr.decode(errors='replace').strip().splitlines()[-1:] or 'empty'}"
-    with out.open("rb") as f:
-        check = subprocess.run([*docker, "run", "--rm", "-i", "postgres:17-alpine", "pg_restore", "--list"],
-                               stdin=f, capture_output=True)
+    check = subprocess.run([*restore, "--list", str(out)], stdin=subprocess.DEVNULL, capture_output=True)
     entries = check.stdout.decode(errors="replace").count("TABLE DATA")
     if check.returncode != 0 or entries == 0:
         return False, "the backup did not read back with pg_restore --list"
@@ -186,7 +208,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--profiles", type=Path, default=Path.home() / ".dbt" / "profiles.yml")
     p.add_argument("--gh", default="gh", help=argparse.SUPPRESS)  # tests pass a fake
     p.add_argument("--no-dispatch", action="store_true", help=argparse.SUPPRESS)
-    p.add_argument("--docker", default="docker", help=argparse.SUPPRESS)
+    p.add_argument("--fake-pg", default="", help=argparse.SUPPRESS)  # tests pass a fake
     p.add_argument("--backup-dir", type=Path, default=ROOT, help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     gh = args.gh.split("|")
@@ -214,7 +236,7 @@ def main(argv: list[str]) -> int:
             # nothing else runs unless it reads back (owner, 2026-11-11).
             out = args.backup_dir / f"backup-prod-{datetime.now().strftime('%Y%m%d-%H%M%S')}.dump"
             print(f"\nBacking up the database to {out.name} (a few minutes) ...", flush=True)
-            ok, detail = backup(creds, args.port, out, args.docker.split("|"))
+            ok, detail = backup(creds, args.port, out, args.fake_pg)
             if not ok:
                 print(f"STOP: backup failed: {detail}. Nothing changed.")
                 return 1
