@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — The launches branch's week and door calibration (session call, for owner review)
+
+- **Decision:** WEEK_BIAS = -0.0004 and DOOR_BIAS = -0.0065, measured by `tier=bias` run 50677113114 at 03471ec on this branch's store sales (calibration key a2509300...). The values are registered before the close run.
+- **Ruling 0450's conditions all hold:**
+  - the week bias is inside -0.0008 to -0.0002;
+  - the planted week draws read 0.2971 and 0.3011, standard error 0.0001;
+  - all four planted door draws fail;
+  - store size spreads 0.3499 against 0.35 (standard error 0.0006).
+- **Finding:** the door bias moved from +0.0014 on orders to -0.0065 here. That is about one between-world standard deviation (0.0067), so the door reading runs further under its planted 0.55 than before. Two changes on this branch can explain it: launches are left out of the year-1 pairs, because their ramp is not demand spread, and the 30 unpaced sizes are drawn closer together. Not split apart. Registered as measured, not tuned.
+- **Scope:** `tests/scan_draws.py`.
+
 ### 2026-12-20 — A7.32's restatement states no spread within a chain; it prints the built one (ruled by the reviewer, for owner review)
 
 - **Decision:** at U10's close table, A7.32 is restated from the shelves the generator builds (`tests/shelf_expectation.py`). It prints the within-chain spread by year as a reading: sizes on a chain's list, at the account, with no door or week term. That is about 0.97 / 0.91 / 0.92, against A11.21's 0.70. "Every size as likely as any other" leaves the row. Ruling 20261220-2330.
