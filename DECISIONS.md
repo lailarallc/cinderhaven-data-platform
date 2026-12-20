@@ -19,6 +19,23 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — Seasonality is A7.19's: the Census grocery index, with a lift for three categories (decided here, for owner review)
+- **What went.** `SEASONALITY` (0.75 to 1.45, no source) and the six per-product profiles that scan data read. One module, `seed_season.py`,
+  now gives every scan week and every wholesale order its season. The own site keeps A8.17's months and Amazon group 9's.
+- **The lifts are the row's:** sauces 20% in May to August, condiments 10% in May to July, honey, maple and oil 25% in November and December.
+  Dried goods and the spice are named by no lift, so they keep the plain grocery index, as snacks do.
+- **Orders carry the lifts in what they contain and in how much is ordered.** An order's products are drawn by their lifts, and a day's total
+  carries the catalogue's average lift. Holding the total at the plain index would have made sauces' summer pull every other category down.
+  Group 9's daily ledger leaves the gift lift out of wholesale, as its own named simplification; it reads no generated order, so it does not move.
+- **No yearly dollar moves.** The order writer still lands each account's year to the cent, and the scan solve still lands each chain's pace.
+  At seed 0, November and December carry 17 to 18% of retailers' order dollars; the retired constants gave about 23%.
+- **Moves at seed 0:** scan data, every wholesale order table and what follows an order, copack's stock, and the costing tables, which plan
+  production from units sold. Baselines re-recorded.
+- **Checked** (`tests/season.py`, tolerances set before any build): scan units by category and month within 3% of the row and inside 0.80 to
+  1.35; honey, maple and oil's Q4/Q1 inside its band; order dollars by month; the products on an order. All three failed on the old world.
+- **Still owed, so the register's Seasonality row stays red:** the 2-point November-December fill dip, which A7.19 puts on A5.11's internal
+  fill. It lands with the purchase-order lifecycle. Today's 0.4 point dip stays until then; only the share that offsets it is now derived.
+
 ### 2026-12-19 — The own site collects no sales tax, and every order in it shipped (ruled by the reviewer, for owner review)
 - **Tax.** `total_tax` is 0 on every order. A8.19 has the brand registered in no state until a Florida notice in year 2, and the generator's 4 to
   10% was in no row: $159K / $185K / $196K a year at seed 0. Florida exempts this food except candy, and one product is a chocolate bite; that

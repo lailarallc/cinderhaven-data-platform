@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10: the own site's orders (DECISIONS 2026-12-19); costing reads their units",
+ "recorded_at": "U10: A7.19's seasonality (DECISIONS 2026-12-19); costing reads the orders' units",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "84dd930e9593709ff9a141f776932325",
+ "hash": "14413f3a67364fc9b19ec021151ad9d7",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "7f564b63776147009efd9ef5268b8a43"
+   "hash": "d31213dd73a268154b74cb5033cb13ce"
   },
   "costing.fct_production_runs": {
    "rows": 624,
-   "hash": "8d0dc966a534ddd0e7934e8e4cfd5d4e"
+   "hash": "64a7752c1187fb572a78eaef4a34e8b7"
   },
   "costing.dim_inventory_lots": {
-   "rows": 578,
-   "hash": "637783176b3f5b067950e97b42228ee0"
+   "rows": 580,
+   "hash": "b22f6dbd88ab360c03e61a116db2599f"
   },
   "costing.fct_lot_balances": {
-   "rows": 6028,
-   "hash": "351938b372b54132ac83e513b3eb67fe"
+   "rows": 5974,
+   "hash": "d2db8bfb98753ef8733ef5bac4f7b5a4"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "8490c852bbe84c77f30f089866f56b7e"
+   "hash": "22dbeae8ba67a70e4f75befa2bc333ac"
   },
   "costing.fct_lot_shipments": {
-   "rows": 1154693,
-   "hash": "e9b7a92001cd163c0a980805fe2c77ba"
+   "rows": 1153793,
+   "hash": "92c431d92d50291ab2bf014a5678f5c6"
   }
  }
 }
