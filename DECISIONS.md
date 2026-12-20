@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — The own site's orders are built, and seed 0 is re-recorded
+- **What writes them:** `generation/seed_own_site.py`. Dollars are to the cent by year and order type; jars, codes, boxes and units pass their
+  checks at seed 0. Real units come out 0.95% over the ledger's average, as disclosed below.
+- **What moved at seed 0:** the seven own-site tables and seven costing tables, nothing else. Costing plans its runs from the units sold, so
+  its invoices follow; they stay near $3.00 to $3.10 a unit shipped in each year. Costing's fixture follows.
+- **Five tests leave the red list:** the own-site ladder, the 3PL cost, the order counts by type, the subscription emails and recorded trade
+  at A4.14's share. The 30-seed run on this commit is the proof that they pass at every seed; nothing merges without it.
+- **Unregistered choices, marked owed to U10 in `seed_config`:** basket spread, box size, units of one size in a basket, the monthly interval,
+  the oldest subscription at the start, and the sales-tax range.
+- **Next, on its own change:** customers by state (A8.20, A8.17's halo), chargebacks (A8.03, A8.04, A8.21), refunds (A8.14) and the own-site
+  fee rates.
+
 ### 2026-12-19 — The own site's orders: what counts as sales, what it sells, and the email form (ruled by the reviewer, for owner review)
 - **Sales are `subtotal`:** lines at list, less `discount_amount` (Subscribe & Save's 15% included). Shipping and tax are added after, in
   `total`. By year and order type it is A8.01's own-site dollars to the cent. A4.14's trade check now reads it; its allowance is unchanged.

@@ -1,7 +1,7 @@
 {
  "entry_point": "generation/seed_all.py",
- "platform": "U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade",
- "proof": "DECISIONS 2026-12-19 (U10, store sales): seed 0 built by tests/seed_runs.py --seeds 1",
+ "platform": "U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade; the own site sells A8.01's dollars on group 8's orders, with subscriptions and A8.16's codes",
+ "proof": "DECISIONS 2026-12-19 (U10, own site): seed 0 built by tests/seed_runs.py --seeds 1",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -25,8 +25,8 @@
    "hash": "e0ca2372682e6049e361f3c172dab9d5"
   },
   "costing.dim_inventory_lots": {
-   "rows": 574,
-   "hash": "7373cbb03971dd1a41b043bbab18713d"
+   "rows": 578,
+   "hash": "25e54039b573453e2f67a27e535a73dc"
   },
   "costing.dim_suppliers": {
    "rows": 5,
@@ -34,27 +34,27 @@
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "5bb723986b6e3bfc1988e41efdf4bcaa"
+   "hash": "aee71c9dbaa313c6f345ec6d1da5a051"
   },
   "costing.fct_lot_balances": {
-   "rows": 6030,
-   "hash": "985aaf1e5661dcea98fe97c91db78154"
+   "rows": 6028,
+   "hash": "1829a703cac7ac2f7b9ba9403c6c5315"
   },
   "costing.fct_lot_shipments": {
-   "rows": 532977,
-   "hash": "e9a28b06ac29eae82b41996f3c5cc82d"
+   "rows": 1154779,
+   "hash": "3c2d04f8995579a341b3dcb7a62ef5e2"
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "afb1446a204e330e6aec1193d8996f35"
+   "hash": "07bb842a0e16200963ed4f8d68d3492c"
   },
   "costing.fct_production_runs": {
-   "rows": 620,
-   "hash": "e9a4a5c65c5e3f034c989f9773464454"
+   "rows": 624,
+   "hash": "63f5720df9514485c0e3325852dfe90f"
   },
   "costing.fct_supplier_invoices": {
    "rows": 3288,
-   "hash": "e264b614cff35f5ea7aa825cd70deac9"
+   "hash": "5d095bcc4ff212b2236a88379f7454a2"
   },
   "raw.amazon_3p_listings": {
    "rows": 0,
@@ -229,36 +229,36 @@
    "hash": "5abd242fa824b47084e7c5e31a526d32"
   },
   "raw.shopify_chargebacks": {
-   "rows": 83,
-   "hash": "440df04fe784a5b3b909b70f09e7e7bb"
+   "rows": 970,
+   "hash": "f3311d06b036bc07918fab22e313ff65"
   },
   "raw.shopify_order_lines": {
-   "rows": 35111,
-   "hash": "ad776984f104601572dd9f93c70ea4e9"
+   "rows": 656918,
+   "hash": "02bbf3e4ded41e7129547aad4aaac0ac"
   },
   "raw.shopify_orders": {
-   "rows": 18254,
-   "hash": "43177a85e18a418366149535fb9f17f4"
+   "rows": 216257,
+   "hash": "b9ff65c42ac647d0c4913e9c877437bb"
   },
   "raw.shopify_payouts": {
    "rows": 90,
-   "hash": "2bf4df0fa0c5d460f95d18cd053b3557"
+   "hash": "7667ff0d1ac833cd1f075aa54cd7d45b"
   },
   "raw.shopify_refunds": {
-   "rows": 870,
-   "hash": "b8ac9e4b5c96d9b361645d2d41b79984"
+   "rows": 9689,
+   "hash": "d0d140e854dd4d464e684b371d306ded"
   },
   "raw.shopify_subscription_cancellations": {
    "rows": 0,
    "hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "raw.shopify_subscriptions": {
-   "rows": 0,
-   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+   "rows": 9870,
+   "hash": "a444e1868519a93b91e5be63f6806fa8"
   },
   "raw.shopify_transactions": {
-   "rows": 18254,
-   "hash": "7bab7100fbbdace5d3bdde68c3cae7dc"
+   "rows": 216257,
+   "hash": "3e2b91911e73864a22daa69103ae661c"
   },
   "raw.sku_costs": {
    "rows": 39,

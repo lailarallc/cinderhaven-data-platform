@@ -1,5 +1,5 @@
 {
- "recorded_at": "U13: Amazon, small accounts, one clerk's filing queue, A3.01's cost layers, A4.10's deadlines, streams of their own",
+ "recorded_at": "U10: the own site's orders (DECISIONS 2026-12-19); costing reads their units",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "5973512fccce81844b96c248922c49ac",
+ "hash": "da146c52e189dbea87645956b4c09a60",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "afb1446a204e330e6aec1193d8996f35"
+   "hash": "07bb842a0e16200963ed4f8d68d3492c"
   },
   "costing.fct_production_runs": {
-   "rows": 620,
-   "hash": "e9a4a5c65c5e3f034c989f9773464454"
+   "rows": 624,
+   "hash": "63f5720df9514485c0e3325852dfe90f"
   },
   "costing.dim_inventory_lots": {
-   "rows": 574,
-   "hash": "7373cbb03971dd1a41b043bbab18713d"
+   "rows": 578,
+   "hash": "25e54039b573453e2f67a27e535a73dc"
   },
   "costing.fct_lot_balances": {
-   "rows": 6030,
-   "hash": "985aaf1e5661dcea98fe97c91db78154"
+   "rows": 6028,
+   "hash": "1829a703cac7ac2f7b9ba9403c6c5315"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "5bb723986b6e3bfc1988e41efdf4bcaa"
+   "hash": "aee71c9dbaa313c6f345ec6d1da5a051"
   },
   "costing.fct_lot_shipments": {
-   "rows": 532977,
-   "hash": "e9a28b06ac29eae82b41996f3c5cc82d"
+   "rows": 1154779,
+   "hash": "3c2d04f8995579a341b3dcb7a62ef5e2"
   }
  }
 }

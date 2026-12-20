@@ -64,11 +64,6 @@
   "unit": "U11",
   "why": "the register row's check lands with U11"
  },
- "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[own_site]": {
-  "shows": "closer to flat than to its registered",
-  "unit": "U10",
-  "why": "today's channel is flat by construction"
- },
  "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": {
   "shows": "awaiting: U10:",
   "unit": "U11",
@@ -78,21 +73,6 @@
   "shows": "co-pack invoices off the co-packed lots' cost, by window year:",
   "unit": "U10",
   "why": "moved to U10 (owner, 2026-12-18): U10 rewrites production runs and the owner rules there what A5.22's 30% is a share of; U13 set the account volumes and the check still misses"
- },
- "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": {
-  "shows": "jars an order",
-  "unit": "U10",
-  "why": "U10 writes group 8's one-time orders"
- },
- "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": {
-  "shows": "not yet generated: subscription orders (U10)",
-  "unit": "U10",
-  "why": "U10 writes subscription orders"
- },
- "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": {
-  "shows": "raw.shopify_subscriptions is not yet generated",
-  "unit": "U10",
-  "why": "U10 writes subscriptions"
  },
  "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": {
   "shows": "awaiting: U10:",
@@ -138,10 +118,5 @@
   "shows": "not yet measured -- no series for a line with a drop",
   "unit": "U11",
   "why": "series owed by U10, chains by U11"
- },
- "tests/acceptance/test_trade_on_the_card.py::test_recorded_trade_is_a4_14s_share_of_all_gross": {
-  "unit": "U10",
-  "shows": "of all gross against A4.14's 14.00%; direct-to-consumer is",
-  "why": "direct-to-consumer is about 4.4% of all gross until U10 writes own-site orders to A8.01's 10%"
  }
 }

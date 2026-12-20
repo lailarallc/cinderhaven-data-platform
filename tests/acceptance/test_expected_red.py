@@ -100,12 +100,8 @@ CEILING = {
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Returns -- DTC]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Seasonality]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Trade promotions]": "U11",
-    "tests/acceptance/test_company_character.py::test_the_channel_grows_on_the_ladder_in_every_window_year[own_site]": "U10",
     "tests/acceptance/test_company_character.py::test_what_the_character_suite_reads_is_named_until_it_lands": "U11",
     "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": "U10",  # owner, 2026-12-18
-    "tests/acceptance/test_generator_parity.py::test_own_site_one_time_orders_cost_the_3pl_a8_13_prints": "U10",
-    "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "U10",
-    "tests/acceptance/test_name_scan.py::test_every_person_shaped_value_is_generator_made[raw.shopify_subscriptions.email]": "U10",
     "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": "U12",
     "tests/acceptance/test_pre_registered_gates.py::test_exits_meet_r4s_pass_mark": "U10",
     "tests/acceptance/test_pre_registered_gates.py::test_the_bottom_quartile_sits_under_its_target": "U10",  # owner, 2026-12-05: the plan closes it in U10
@@ -115,7 +111,6 @@ CEILING = {
     "tests/acceptance/test_r6_reconciliation.py::test_every_line_of_every_channel_reconciles": "U10",
     "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": "U11",
     "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": "U11",
-    "tests/acceptance/test_trade_on_the_card.py::test_recorded_trade_is_a4_14s_share_of_all_gross": "U10",  # owner, 2026-12-18
     "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value": "U11",
 }
 
