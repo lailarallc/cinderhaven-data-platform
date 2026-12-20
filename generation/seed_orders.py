@@ -22,10 +22,12 @@ from seed_ladder import SHARE_ACCOUNT, account_targets, cents, close_exactly
 from seed_season import WEEK, week_index
 
 ORDER_SEED = 1010                       # and the next eight: one stream an account
+STREAMS = {a: ORDER_SEED + i for i, a in enumerate(SHARE_ACCOUNT)}
 #: A5.06: order to requested ship, and requested ship to arrival, days
 LEAD = {"Walmart": (5, 7), "Kroger": (7, 14), "WF": (10, 14), "Sprouts": (10, 14), "Regional": (5, 10),
         "Costco": (14, 21), "UNFI": (7, 10), "KeHE": (7, 10), "DPI": (7, 10)}
-TRANSIT = {"Walmart": (2, 3), "Kroger": (2, 3), "WF": (2, 3), "Sprouts": (2, 4), "Regional": (1, 2),
+TWO_THREE = (2, 3)  # mirror-exempt: A5.06 prints it; the bundle series it matches is another quantity
+TRANSIT = {"Walmart": TWO_THREE, "Kroger": TWO_THREE, "WF": TWO_THREE, "Sprouts": (2, 4), "Regional": (1, 2),
            "Costco": (3, 5), "UNFI": (1, 2), "KeHE": (1, 2), "DPI": (1, 2)}
 LINES_LOG_SD = 0.5                      # A5.37: the spread of lines a PO, in log space
 HORIZON_WEEKS = 12                      # weeks past the last scan the sales run on: past any PO's cover
@@ -330,8 +332,9 @@ def wholesale_orders(cur, accounts, price) -> list[tuple[str, PO]]:
     """[(account, PO)] for `accounts`, in date order; `price(account, size, day)` is what the invoice carries. Each
     account draws on its own stream, so one account's plan moves no other's."""
     sales, out = load_sales(cur), []
+    streams = {a: init_rng(seed) for a, seed in STREAMS.items()}
     for account in accounts:
-        rng = init_rng(ORDER_SEED + list(SHARE_ACCOUNT).index(account))
+        rng = streams[account]
         out += [(account, po) for po in plan_account(rng, account, sales[account],
                                                      lambda s, d, a=account: price(a, s, d))]
     return sorted(out, key=lambda x: (x[1].day, x[0], x[1].ship_to))
