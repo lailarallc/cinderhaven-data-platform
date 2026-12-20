@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — This branch's store sales get their own week and door calibration before its close run (session call, for owner review)
+- **Why.** Costco's doors now open with its club packs, so `raw.distribution_log` and `raw.scan_data` differ from the seasonality branch's. The rule
+  (door-sigma entry; ruling 20261220-0450) is that any change to store sales is calibrated before its close run is judged. No close run has
+  been made on these worlds, so nothing here follows a seen result.
+- **Method and stops as that ruling sets them:** `-f tier=bias`, unchanged. Expected week figure between -0.0008 and -0.0002. Outside it, or with a planted
+  draw not caught, or the ACV spread off by more than 2 standard errors, nothing is registered. Otherwise both figures go in as printed, in place of
+  the seasonality branch's.
+
 ### 2026-12-20 — Which distributor carries which size comes from its orders (ruled by the reviewer, for owner review)
 - **Rule.** `raw.sku_distributors` lists each size a distributor has ordered, and no other. It was a random draw of one to three distributors a
   size, and at seed 0 it missed 48 pairs the orders hold. `seed_distributor.py` writes it now, after the orders.
