@@ -127,7 +127,7 @@ def test_loading_and_replaying_the_pinned_trial_never_solve_and_the_replay_hashe
     r = subprocess.run([sys.executable, "-c", NEVER_SOLVES.format(vendor=str(VENDOR), generation=str(GENERATION))],
                        capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "REPLAYED ['club_accepted', 'club_exits_y3', 'decliners', 'exits', 'launches', 'trial', 'window_end', "            "'window_start']" \
+    assert "REPLAYED ['club_accepted', 'club_exits_y3', 'decliners', 'exits', 'launches', 'listings', 'pace', 'trial', 'window_end', "            "'window_start']" \
         in r.stdout
 
 

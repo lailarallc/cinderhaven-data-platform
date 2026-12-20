@@ -19,6 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — The trial's launches and exits reach every channel (ruled by the reviewer, for owner review)
+- **Shelves.** Nine launches list at the three launch accounts on the trial's dates, 27 listings, and at the independent doors group 9 charges for. The
+  trial decides what is dropped and when; eleven sizes leave the catalogue. A7.26's counts hold every quarter: a launch takes a growth slot or the
+  slowest mature size's, and an empty slot is refilled from the chain's own A7.35 order. `product_master` holds 50 rows, 39 before the window opens
+  and 37 single sizes plus 2 club packs at its end. That is not A2.02's 50 designs.
+- **Account factors are on their own stream (385),** so a launch's factors never move another size's.
+- **Online mix (session call).** Each size on sale takes equal dollars a day, then moves by the least that keeps the year's jars, dollars and fees
+  (`generation/channel_mix.py`). The checks work the same mix out again from the trial, by another method (`tests/trial_lists.py`).
+- **A subscriber's box holds a size on sale for all of it;** where the drawn size is not, another is drawn on its own stream (978).
+- **Submissions and placements.** 18 submissions with 57 lines, the pruned sizes included. Slotting and free-fill sum to group 9's `slotting(t)` to the
+  cent. A7.10's 40% cannot be read until N21's later half.
+- **Stock starts at the first order.** Chains order about ten days before a launch's shelf date, and those orders are on its first price list. Stock left
+  when a size goes stays on hand at its last month's cost: no write-off exists yet, which is the costing slice's work.
+- **The year-1 history gate** read scans and passed on an empty list. It now reads product history, wants a whole quarter before the window, and an
+  empty list is an error.
+- **Finding, nothing tuned: at seed 0, 9 of the 27 listings were dropped while selling above their chain's A7.13 bar.** The trial judged them on its own
+  forecast; the platform's velocity is redrawn each seed. The acceptance run prints all 27 each time. No page may say these launches failed their bar.
+- **Units, cost and scan dollars by size move,** and go to U12's relock list. No first-order figure is read from them here.
+
 ### 2026-12-20 — Nine sizes sell at the pinned trial's pace; the other 30 are drawn at the sigma that remains (ruled by the reviewer, for owner review)
 - **Written before any build that uses it.**
 - **Rule.** The six sizes A11.26 prunes and 2022's three launches sell at the trial's ratio to the live median, read from the vendored record (spec 1a37840).

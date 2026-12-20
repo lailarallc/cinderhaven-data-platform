@@ -167,7 +167,8 @@ _LAUNCH_NAMES = {
 }
 
 
-QUARTERS_PER_YEAR, MONTHS_PER_QUARTER = 4, 3
+QUARTERS_PER_YEAR = 4
+MONTHS_PER_QUARTER = 3
 
 
 def quarter_start(q: int) -> date:

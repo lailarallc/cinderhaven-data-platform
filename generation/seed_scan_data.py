@@ -126,7 +126,8 @@ def real_per_sauce_unit(b) -> dict[str, float]:
 
 def story_trend(sku: str, retailer_id, progress: float) -> float:
     if sku in TRIAL_PACE:         # the trial's own path: flat, or A2.09's signed share lost a year over the three years
-        return (1 - TRIAL_DECLINE[sku]) ** ((WINDOW_END.year + 1 - WINDOW_START.year) * progress)
+        years = WINDOW_END.year - WINDOW_START.year                    # the window ends on 2 January of the year after
+        return (1 - TRIAL_DECLINE[sku]) ** (years * progress)
     if retailer_id and sku in DELIST_RISK_SKUS.get(retailer_id, ()):
         return max(0.2, 1.0 - 0.5 * progress)
     if retailer_id and sku in BORDERLINE_SKUS.get(retailer_id, ()):
