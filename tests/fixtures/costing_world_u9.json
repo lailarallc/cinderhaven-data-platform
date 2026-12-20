@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, the trial's launches and exits: costing opens each size on its first order and closes it after its last month on sale, 2026-12-20",
+ "recorded_at": "U10, each size's account factor at A11.21's solved factor: orders follow the moved sales, 2026-12-21",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "e0d50b6e53f69e1fdd9bd408e3e502c0",
+ "hash": "2549fab9f64ce607933df8fd92405545",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1454,
-   "hash": "3f81db56f86188f60d047da3fac35f20"
+   "hash": "38aa83fc067216c730f059daeb2ff347"
   },
   "costing.fct_production_runs": {
-   "rows": 713,
-   "hash": "51cd241899e4ba1cf7fb020f9bf39d5a"
+   "rows": 622,
+   "hash": "76e6fcffe0f4ccc9fb5b99c833300ce2"
   },
   "costing.dim_inventory_lots": {
-   "rows": 674,
-   "hash": "e7cb9103fe59162451da4724781edf51"
+   "rows": 588,
+   "hash": "d1a27caf6a4c8cb5aef45bfaf7ddae15"
   },
   "costing.fct_lot_balances": {
-   "rows": 7291,
-   "hash": "14e25b0d46a9885d858efe528175325d"
+   "rows": 7568,
+   "hash": "5174a8be7875e39a0d381df826c1156d"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "e6da28047d45acb305f209dde0cade5b"
+   "hash": "e4a7568b03d1cb107881686663c81cea"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932237,
-   "hash": "d092153f4c4b86470d9c10828c3b3863"
+   "rows": 932491,
+   "hash": "8bd75f930a6b2190d1e60821d8165f40"
   }
  }
 }
