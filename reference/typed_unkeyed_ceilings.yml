@@ -23,11 +23,11 @@ product-master-data-model: 16
 production-demand-forecast: 9
 recall-blast-radius: 17
 remittance-stub-parsing: 12
-retail-velocity-decision-tool: 16
+retail-velocity-decision-tool: 15
 retailer-deduction-recovery: 25
 retailer-scorecard-renegotiation-simulator: 136
 short-ship-cost: 56
-sku-rationalization-framework: 54
+sku-rationalization-framework: 52
 slotmath-fair-share: 19
 spinrate-sales-penetration: 9
 the-question-engine: 3
