@@ -2422,3 +2422,15 @@ limits. DECISIONS 2026-12-18 "Signed" has the detail. Supersedes the three U13 e
 - `dispute_recovery_blended` is U11's. If it passes after U10's rebuild, the red list fails the run by design: take it to the owner,
   do not tune.
 - C: has about 33 GB free. A seed run needs 40, so the Docker disk must be compacted first (owner queue).
+
+## 2026-12-20 11:00
+
+**What changed:** setup-flyctl is pinned to 1.6 in verify-production-figures.yml
+
+**Why:** It was an unpinned master on a job that holds the production login (NEEDS-YOU #144).
+
+**State:** One line. The workflow runs only by hand and was not run. No data, figure or registry row changed.
+
+**Next:** Nothing open from this change.
+
+---
