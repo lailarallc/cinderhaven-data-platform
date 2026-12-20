@@ -21,10 +21,10 @@ import realism_bundle
 import seed_marketplace
 import seed_own_site
 import seed_own_site_after
-from seed_config import ALL_SKUS, DATABASE_URL, DTC_ORDER_SEED, WINDOW_END, init_rng
+from seed_config import ALL_SKUS, DATABASE_URL, WINDOW_END, init_rng
 from seed_ladder import CENTS
 
-FULFILLMENT = (("fulfilled", "unfulfilled", "partial"), (93, 5, 2))
+PAYOUT_SEED = 988                        # when each payout lands: its own stream
 
 
 def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
@@ -42,14 +42,15 @@ def dollars(c: int) -> str:
     return f"{c / CENTS:.2f}"
 
 
-def orders_and_lines(rng, planned):
-    """seed_own_site's orders as this pipeline's rows. fulfillment_status is still this stream's draw."""
+def orders_and_lines(planned):
+    """seed_own_site's orders as this pipeline's rows. Every one is settled and shipped, and none collects sales tax (A8.19:
+    registered in no state; ruling 20261220-0005)."""
     orders, lines = [], []
     names = {p["sku"]: p["product_name"] for p in ALL_SKUS}
     for o in planned:
         orders.append((
-            o["order_id"], o["number"], str(o["at"]), o["email"], o["state"], o["status"], rng.choices(*FULFILLMENT)[0],
-            dollars(o["subtotal"]), dollars(o["shipping"]), dollars(o["tax"]), dollars(o["total"]),
+            o["order_id"], o["number"], str(o["at"]), o["email"], o["state"], o["status"], "fulfilled",
+            dollars(o["subtotal"]), dollars(o["shipping"]), dollars(0), dollars(o["total"]),
             o["code"], dollars(o["discount"]), o["subscription"], dollars(o["shipped"]),
         ))
         lines += [(o["order_id"], sku, names[sku], q, dollars(price), dollars(q * price)) for sku, q, price in o["lines"]]
@@ -95,7 +96,6 @@ def main():
     conn.autocommit = False
     cur = conn.cursor()
 
-    rng = init_rng(seed=DTC_ORDER_SEED)
 
     print("\nGenerating Shopify orders and lines...")
     bundle = realism_bundle.load()
@@ -104,7 +104,7 @@ def main():
     site = seed_own_site.plan(bundle, cur.fetchall())
     planned = site["orders"]
     after = seed_own_site_after.plan(bundle, planned)
-    orders, lines = orders_and_lines(rng, planned)
+    orders, lines = orders_and_lines(planned)
     txns = transactions(planned)
     for table, columns, rows in (
             ("subscriptions", seed_own_site.SUBSCRIPTION_COLUMNS, site["subscriptions"]),
@@ -115,7 +115,7 @@ def main():
             ("transactions", ["transaction_id", "order_id", "transaction_date", "order_amount", "processing_fee",
                               "platform_fee", "net_amount", "gateway", "card_brand"], txns),
             ("payouts", ["payout_id", "payout_date", "gross_amount", "fees_amount", "net_amount", "status"],
-             generate_payouts(rng, txns)),
+             generate_payouts(init_rng(PAYOUT_SEED), txns)),
             ("refunds", ["refund_id", "order_id", "refund_date", "refund_amount", "reason"],
              [(f"REF-{i:05d}", r["order"]["order_id"], str(r["at"]), dollars(r["cents"]), r["reason"])
               for i, r in enumerate(after["refunds"], 1)]),

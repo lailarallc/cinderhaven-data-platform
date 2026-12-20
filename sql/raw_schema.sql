@@ -415,7 +415,7 @@ CREATE TABLE raw.shopify_subscription_cancellations (
 );
 
 -- subtotal is the own site's sales: its lines at list (MSRP) less discount_amount, which holds the order's code or Subscribe
--- & Save's 15%. total adds shipping and sales tax, which are not sales. discount_code's welcome code is used less than A8.16's
+-- & Save's 15%. total adds shipping, which is not sales. discount_code's welcome code is used less than A8.16's
 -- 55% of first orders, as A8.02's dollars leave no room for more: never cite its use or its rise (DECISIONS 2026-12-19).
 CREATE TABLE raw.shopify_orders (
     order_id                TEXT PRIMARY KEY,
@@ -424,10 +424,12 @@ CREATE TABLE raw.shopify_orders (
     email                   TEXT NOT NULL,
     ship_to_state           TEXT NOT NULL,          -- the customer's one state (A8.20's shares; A8.17's halo)
     financial_status        TEXT NOT NULL,          -- follows raw.shopify_refunds; a lost chargeback leaves it 'paid'
-    fulfillment_status      TEXT,
+    fulfillment_status      TEXT,                   -- every order here is settled and shipped. A8.16's 0.5% cancelled by fraud
+                                                    -- screening is not in this table; losses and late parcels (A8.15) did ship
     subtotal                NUMERIC(10,2) NOT NULL,
     shipping_cost           NUMERIC(10,2) NOT NULL DEFAULT 0,
-    total_tax               NUMERIC(10,2) NOT NULL DEFAULT 0,
+    total_tax               NUMERIC(10,2) NOT NULL DEFAULT 0,   -- 0: A8.19 has the brand registered in no state until a Florida
+                                                    -- notice. Florida exempts this food except candy, a small sum left out
     total                   NUMERIC(10,2) NOT NULL,
     discount_code           TEXT,
     discount_amount         NUMERIC(10,2) NOT NULL DEFAULT 0,
@@ -452,7 +454,7 @@ CREATE TABLE raw.shopify_transactions (
     order_id                TEXT NOT NULL REFERENCES raw.shopify_orders(order_id),
     transaction_date        TIMESTAMP NOT NULL,
     order_amount            NUMERIC(10,2) NOT NULL,
-    processing_fee          NUMERIC(10,2) NOT NULL,             -- A8.11: 3% of the order's subtotal, about 2.6% of order_amount
+    processing_fee          NUMERIC(10,2) NOT NULL,             -- A8.11: 3% of the order's subtotal, about 2.8% of order_amount
     platform_fee            NUMERIC(10,2) NOT NULL DEFAULT 0,   -- 0: no row registers one
     net_amount              NUMERIC(10,2) NOT NULL,
     gateway                 TEXT,
