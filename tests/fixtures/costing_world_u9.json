@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10: chain lists held to the pinned trial (DECISIONS 2026-12-20)",
+ "recorded_at": "U10, chain lists from the pinned trial on orders that follow sales, 2026-12-20",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
