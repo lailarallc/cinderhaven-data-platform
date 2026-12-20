@@ -40,7 +40,7 @@ def _gross():
 def test_the_drawn_rows_pass(drawn):
     assert b3.mix_problems(B, _gross(), _rows(drawn)) == []
     assert b3.amount_problems(B, _rows(drawn)) == []
-    assert b3.spike_problems(B, _rows(drawn)) == []
+    assert b3.spike_problems(B, {"retailer": _rows(drawn), "distributor": _rows(drawn)}) == []
 
 
 def test_no_order_is_deducted_past_its_value_or_twice_for_one_event(drawn):
@@ -69,9 +69,30 @@ def test_types_that_resemble_each_other_fail(drawn):
     assert {x.split(":")[0] for x in bad} == {k for k, _, _ in _rows(drawn)}
 
 
-def test_a_flat_year_fails_the_spike(drawn):
-    rows = [(k, a, date(d.year, i % 12 + 1, 15)) for i, (k, a, d) in enumerate(_rows(drawn))]
-    assert len(b3.spike_problems(B, rows)) == 2
+def _flat(rows):
+    return [(k, a, date(d.year, i % 12 + 1, 15)) for i, (k, a, d) in enumerate(rows)]
+
+
+def test_a_flat_world_fails_the_spike(drawn):
+    rows = _rows(drawn)
+    bad = b3.spike_problems(B, {"retailer": _flat(rows), "distributor": _flat(rows)})
+    assert [x.split(":")[0] for x in bad] == ["both channels", "distributor", "retailer"]
+
+
+def test_one_flat_channel_fails_on_its_own(drawn):
+    rows = _rows(drawn)
+    assert any(x.startswith("distributor") for x in b3.spike_problems(B, {"retailer": rows, "distributor": _flat(rows)}))
+
+
+def test_a_channel_with_no_rows_fails_the_spike(drawn):
+    assert any(x.startswith("distributor") for x in b3.spike_problems(B, {"retailer": _rows(drawn), "distributor": []}))
+
+
+def test_a_channels_year_is_its_own_reading(drawn):
+    """What the cross-seed gates record: one flat year moves that year's reading alone."""
+    rows = [r for r in _rows(drawn) if r[2].year != 2024] + _flat([r for r in _rows(drawn) if r[2].year == 2024])
+    assert b3.spike(rows, (2024,))[0] == pytest.approx(1.0, abs=0.01)
+    assert b3.spike(rows, (2025,)) == b3.spike(_rows(drawn), (2025,))
 
 
 def test_an_order_deducted_past_its_value_fails():

@@ -7,7 +7,6 @@ import pytest
 
 import order_plan as op
 import realism_bundle
-import season
 import seed_orders as so
 from seed_config import ALL_SKUS, CLUB_SKUS
 
@@ -85,16 +84,10 @@ def test_orders_are_whole_cases(lines):
     _none(op.case_problems(lines, {k: p["case_pack_qty"] for k, p in PRODUCT.items()}))
 
 
-def test_order_months_follow_the_sales_they_cover(lines, sold):
+def test_order_months_follow_the_sales_they_cover(db):
     """The season reaches orders through the stores' sales, whose own season tests/season.py checks."""
-    o, s = defaultdict(float), defaultdict(float)
-    for a, _, day, sku, n in lines:
-        for what in ("all", season.category(PRODUCT[sku])):
-            o[what, day.year, day.month] += n
-    for a, sku, week, n in sold:
-        for what in ("all", season.category(PRODUCT[sku])):
-            s[(what, *op.placed(week, so.lag(op.ACCOUNT[a])))] += n
-    _none(op.month_problems(o, s))
+    with db.cursor() as cur:
+        _none(op.month_problems(*op.units_by_month(cur)))
 
 
 def test_nothing_is_authorized_before_it_exists(db):
