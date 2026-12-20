@@ -2459,3 +2459,16 @@ scripts were not run against it. How each script gets its login is unchanged and
 **Next:** At U12's relock, restate the 62% (expected to move to about 60%) here and in the three places that quote it: the Ten Decisions page, its blog post and the deduction README.
 
 ---
+
+## 2026-12-20 15:06
+
+**What changed:** dump_flyio.sh's closing hint points at native PostgreSQL, not Docker (PR 42)
+
+**Why:** Owner's order; it was the leftover from PR 38.
+
+**State:** Merged, CI green. `docker-compose.yml` stays: `tests/test_local_db.py` reads it. The owner's main checkout was not fast-forwarded: it holds two
+untracked files, `data/cinderhaven_distressed.db-shm` and `.db-wal`.
+
+**Next:** Owner: say what to do with the two files, then fast-forward that checkout so it stops running the old Docker scripts.
+
+---
