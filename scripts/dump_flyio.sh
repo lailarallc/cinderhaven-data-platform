@@ -1,6 +1,6 @@
 #!/bin/bash
 # Dump the Cinderhaven Data Platform's Postgres database from Fly.io
-# to a local SQL file for use with docker-compose.
+# to a local SQL file, for a local PostgreSQL (README, Quick start).
 #
 # Prerequisites:
 #   - flyctl installed and authenticated
@@ -62,7 +62,7 @@ echo "Running pg_dump ..."
 # ground truth (injection_ledger, corruption_ledger, promo_events,
 # outage_episodes, defect_ledger) that estimation-path code must provably
 # never read. A dump is the widest egress path ON THE ESTIMATION PATH: this
-# file feeds docker-compose through init-db.sh, which restores as superuser,
+# file feeds a local PostgreSQL through init-db.sh, which restores as superuser,
 # so without this exclusion every local dev environment would hold the answer
 # key in the clear -- and the dump file on disk would be a second copy of it.
 #
@@ -99,4 +99,4 @@ pg_dump \
 
 echo "Dump written to $DUMP_FILE ($(du -h "$DUMP_FILE" | cut -f1))"
 echo ""
-echo "Next: run 'docker compose up -d postgres' to start local Postgres with this data."
+echo "Next: restore it into a local PostgreSQL 17 with scripts/init-db.sh (README, Quick start)."
