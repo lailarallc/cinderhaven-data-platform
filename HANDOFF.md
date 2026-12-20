@@ -2439,7 +2439,7 @@ limits. DECISIONS 2026-12-18 "Signed" has the detail. Supersedes the three U13 e
 
 **What changed:** the three owner login scripts back up with native pg_dump 17, not a container (PR 38)
 
-**Why:** Owner's order. Docker is no longer needed by anything that runs on this PC.
+**Why:** Owner's order. Nothing run on this PC from this repo needs Docker now.
 
 **State:** Merged, CI green. An old-way and a new-way backup of one scratch copy of the test world restored identically. Production was not touched; the
 scripts were not run against it. How each script gets its login is unchanged and still the owner's ruling. README quick start is native too.
