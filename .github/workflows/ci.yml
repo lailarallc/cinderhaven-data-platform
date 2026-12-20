@@ -161,7 +161,7 @@ jobs:
       - name: Fast test tier
         run: python -m pytest -m "not db and not windows and not pages"
 
-  # The owner's .ps1 scripts run in Windows PowerShell 5.1; their Docker probe is tested there.
+  # The owner's .ps1 scripts run in Windows PowerShell 5.1; they are tested there.
   windows-ps1:
     runs-on: windows-latest
     steps:
@@ -175,4 +175,4 @@ jobs:
         run: pip install pytest python-dotenv  # tests/conftest.py imports harness, which needs dotenv
 
       - name: Windows PowerShell tests
-        run: python -m pytest -m windows tests/test_ps1_docker_probe.py
+        run: python -m pytest -m windows tests/test_owner_ps1.py
