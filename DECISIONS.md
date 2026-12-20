@@ -37,6 +37,11 @@ Each entry:
 - **Still to bring:** retailers' and distributors' unpaid trade, before their payment dates are first run; and
   `mart_channel_contribution`, which charges the tier 14% where A11.29 gives it 15.09 / 15.16 / 15.23%.
 - **When small shops get revisions and cancellations (U10),** an order's trade follows the dollars the test counts as its gross.
+- **Six seeds (run 50568766382):** the card test passes on every seed, so it comes off the red list; A4.14's 14% stays on it.
+- **That run also missed A1.04's year-1 store sales:** $45.18M against a band of $45.31M to $45.66M. **Not this change:** seeds 0-5 read the same
+  store sales in the 30-seed run 50563567944, to the last digit. Those six are its low end (3.6 standard errors under the centre on
+  the 30 seeds' own spread). All 30 read $45.40M and pass, 2.1 under. Thirty is the ruled count, so no band or input moves. A 6-seed
+  run on these worlds will miss again; this branch merges on a 30-seed run, not on an explained miss.
 - Ruling: owner queue, 20261219-2205-U10-small-shops-unpaid-trade.
 
 ### 2026-12-19 — Door sigma's bias is measured again, on the built worlds' layouts: the method, written before the run (ruled by the reviewer, for owner review)
