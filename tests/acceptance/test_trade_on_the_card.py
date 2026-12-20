@@ -34,11 +34,19 @@ def test_every_remittance_carries_a11_29s_card_on_its_months_orders(db, reg):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_small_accounts_carry_a11_29s_card(db, reg):
-    with db.cursor() as cur:
-        cur.execute("SELECT count(*) FROM raw.small_account_remittances")
-        rows = cur.fetchone()[0]
-    problem = ts.small_problem(_read(db), reg, rows)
+    w = _read(db)
+    paid = {i.removeprefix("SAR-") for i, *_ in w["small_payments"]}
+    unpaid = [o for o in w["small_orders"] if o[0].removeprefix("SAO-") not in paid]
+    print(f"unpaid at the window's end: {len(unpaid)} of {len(w['small_orders'])} orders, ${float(sum(o[4] for o in unpaid)):,.2f} of trade")
+    problem = ts.small_problem(w, reg)
     assert problem is None, problem
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_every_small_account_payment_takes_its_own_orders_trade(db):
+    bad = ts.small_payment_problems(_read(db))
+    assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:3])
 
 
 @pytest.mark.db
