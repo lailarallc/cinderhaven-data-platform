@@ -5,7 +5,7 @@ expected units are A7.03's solved velocity for its window year times the terms g
 
     A7.02  (store ACV / banner median ACV) ** 0.6, sublinear
     A10.16 the catalogue multiplier, log-normal at SIGMA_VELOCITY across the sizes, ranked by archetype
-    A11.21 the account factor, SKU x banner, log-normal at the solved SIGMA_ACCOUNT
+    A11.21 the account factor, SKU x banner, log-normal at A11.21's factor solved on the window's sets (shelf_plan.account_sigma)
     A11.27 the door term, log-normal at SIGMA_DOOR less the part A7.02's ACV term already carries
     A11.28 the week term, log-normal at SIGMA_WEEK, mean one
     A7.08  60% -> 100% over a new authorization's first 8 weeks on shelf

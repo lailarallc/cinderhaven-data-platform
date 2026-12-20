@@ -15,7 +15,9 @@ The estimators were fixed from the seeder's model before any seed was measured; 
 - A11.27 door term: within a (SKU, banner) cell, the log-sd of the door-SKUs' y1 rates, less each rate's own
   sampling noise. A7.02's ACV term is part of it, as SIGMA_DOOR is. Centre SIGMA_DOOR.
 - A11.21 account factor (A11.27's solved log-sd keys): the residual log-sd of the cells' mean rates after SKU and
-  banner effects, on the fit's residual degrees of freedom, less the cells' sampling noise. Centre SIGMA_ACCOUNT.
+  banner effects, on the fit's residual degrees of freedom, less the cells' sampling noise. Centre: the sigma the seeder
+  draws the factor at (shelf_plan.account_sigma, A11.21's solved factor). The seeder's own check: it does not watch the
+  spread A11.21 signs for a carried set (ruling 20261221-0030).
 - A10.16 catalogue multiplier: the log-sd of the SKU effects of that fit, less the account factor's share
   averaged into each and the cells' noise. Centre SIGMA_VELOCITY.
 
@@ -59,11 +61,12 @@ def _gen():
 
 
 def centres(bundle) -> dict[str, float]:
+    import shelf_plan
     F = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
     v = bundle.printed("group10_floors", "A7.03", "A7.03 velocity, units per SKU per store per week")
     out = {f"a703_velocity[y{t + 1}]": float(v[t]) for t in range(3)}
     out.update({"a1128_sigma_week": F("SIGMA_WEEK"), "a1127_sigma_door": F("SIGMA_DOOR"),
-                "a1127_sigma_account": F("SIGMA_ACCOUNT"), "a1016_sigma_velocity": F("SIGMA_VELOCITY")})
+                "a1127_sigma_account": shelf_plan.account_sigma(bundle), "a1016_sigma_velocity": F("SIGMA_VELOCITY")})
     out.update({f"a104_scan_revenue[y{t + 1}]": float(r["revenue"]) for t, r in enumerate(F("scan_revenue")())})
     return out
 

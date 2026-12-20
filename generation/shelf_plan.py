@@ -31,6 +31,12 @@ def _bundle():
     return realism_bundle.load()
 
 
+def account_sigma(b=None) -> float:
+    """The sigma each size's account factor is drawn at: A11.21's factor solved on the window's carried sets, read by name.
+    SIGMA_ACCOUNT is A11.21's target for the spread a whole carried set leaves, not the factor (ruling 20261221-0030)."""
+    return (b or _bundle()).printed("group11_compliance", "A11.21", "the factor on the window and the spread it leaves, row")[0]
+
+
 def year_of(q: int) -> int:
     return q // 4
 
@@ -63,7 +69,7 @@ def velocity():
     trial lists it (ruled 2026-12-20)."""
     from seed_scan_data import catalogue_multiplier, story_trend  # deferred: it reads this module
     b = _bundle()
-    sigma = b.constant("group10_floors", "SIGMA_ACCOUNT")
+    sigma = account_sigma(b)
     cat = catalogue_multiplier(init_rng(SCAN_SEED), b.constant("group10_floors", "SIGMA_VELOCITY"))
     sizes = [p["sku"] for p in ALL_SKUS]
     rng = init_rng(ACCOUNT_SEED)

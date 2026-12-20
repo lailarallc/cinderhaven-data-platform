@@ -19,6 +19,42 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — Each size's account factor is drawn at A11.21's solved 0.57, not 0.702 (ruled by the reviewer, for owner review)
+
+- **Decision:** `shelf_plan.velocity` draws each size's account factor at `shelf_plan.account_sigma()`, which is A11.21's factor solved on the window's carried sets and read by name. `ACCOUNT_SEED` and the draw order are unchanged. `SIGMA_ACCOUNT` (0.702) stays as A11.21's target for the spread a whole carried set leaves. It is no longer read as the factor. Rulings 20261220-2345 and 20261221-0030.
+- **Why:** one value per quantity. The pinned trial, the launch factors already planted and group 10's floor figures all use 0.57.
+- **The sizing, before the plant:** 200 worlds, seeds 1000 to 1199, offline, code at 3b8728e (`--size`, `--displaced`, since retired). Readings in `docs/sizing/account_factor_sizing.json` (sha256 8e20c2f5…49b77680) and `docs/sizing/account_factor_displaced.json` (sha256 fd5e736b…4cb37).
+
+  | Reading | at 0.702 | at 0.57 |
+  |---|---|---|
+  | A7.32 expected, y1 / y2 / y3 | 7.31 / 7.23 / 7.66% | 7.05 / 7.04 / 7.40% |
+  | A1.04 expected, $M | 45.400 / 56.841 / 61.385 | 45.400 / 56.839 / 61.384 |
+  | Spread within a chain's list, at the account | 0.98 / 0.89 / 0.90 | 0.91 / 0.82 / 0.83 |
+  | Launch listings over A7.13's bar in 90 days, of 27 | 17.25 | 17.21 |
+
+  **Displacements (condition 2):** a mature size pushed off at a launch, still in the catalogue and not itself a launch; the trial's exits are left out.
+  - The three launch chains push off 10 a world at both sigmas: Walmart 3, Kroger 2, Whole Foods 5. Of those, 1.6 a world change identity at 0.57, in 134 of 200 worlds.
+  - The independents push off about 2,065 a world door by door. 561 of those change size.
+  - The reviewer estimated about 13 a world on the chains. This count follows `shelf_plan`'s own rule: a launch displaces only when the list is full, and never displaces a 2022 launch. The difference is recorded, not reconciled.
+- **The gate:** `a1127_sigma_account` centres on `account_sigma()`. It is the seeder's own check and does not watch A11.21's set spread (ruling 2330, condition 5, still owed). `door_math._a732_integrands` keeps `SIGMA_ACCOUNT` until A7.32 is restated.
+- **Do not:** type 0.57 anywhere, or bring back an override that reads the planted generator as if it were the other one.
+
+### 2026-12-21 — The shelf expectation recomputed at 0.57, on fresh seeds (ruled by the reviewer, for owner review)
+
+- **Decision:** `tests/fixtures/shelf_expectation.json` is rebuilt from the planted generator on seeds 1200 to 1399 (ruling 20261221-0030, conditions 6 to 8). The expected figures on built shelves:
+  - A7.32: 7.06 / 7.04 / 7.44% (se .00032 / .00023 / .00022).
+  - A1.04: $45.39M / $56.83M / $61.38M.
+  - The 0.57 column of the sizing on seeds 1000 to 1199 was 7.05 / 7.04 / 7.40% and $45.40M / $56.84M / $61.38M. Every figure is within three standard errors of it; the largest gap is y3's at about 1.8.
+  - The three planted failures each fail. The second is renamed "the 30 unpaced sizes drawn at A10.16's sigma".
+- **Superseded, never recomputed:** the fixture made at 03471ec at 0.702: 7.31 / 7.23 / 7.66% and $45.40M / $56.84M / $61.38M.
+- **Do not:** rebuild this fixture after a close run has read it.
+
+### 2026-12-21 — ACCOUNT_BIAS = -0.0035 (ruled by the reviewer, for owner review)
+
+- **Decision:** `two_way`'s account reading is corrected by ACCOUNT_BIAS = -0.0035, in the reported figure only. It was measured by `tests/account_bias.py`: 2,010 redraws at `account_sigma()` over the close run's 30 window-start year-1 layouts, never-stocked pairs out, no sales or truth read. The mean reading is 0.56651 (se 0.00163), and the fixture is `tests/fixtures/account_bias.json`. Ruling 20261221-0030, condition 4.
+- **Why:** the fit has 74 cells and 31 residual degrees of freedom, so its square root reads low. The reading is inside the ruled -0.002 to -0.007. The reviewer's estimate was -0.0043 on a layout that kept never-stocked pairs in.
+- **Do not:** recompute it after a run, or apply it to the stored runs at 0.702.
+
 ### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
 - **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its
   `pg_restore`, through the one `backup()` they share.

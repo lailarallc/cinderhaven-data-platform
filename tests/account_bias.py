@@ -34,9 +34,8 @@ AT_ONCE = 6  # contract: not a registry value -- layouts worked out side by side
 
 def factor_sigma(b=None) -> float:
     """A11.21's solved factor, read by name (ruling 20261220-2345, condition 2)."""
-    import realism_bundle
-    return (b or realism_bundle.load()).printed("group11_compliance", "A11.21",
-                                                "the factor on the window and the spread it leaves, row")[0]
+    import shelf_plan
+    return shelf_plan.account_sigma(b)
 
 
 def layout(seed: int) -> dict:
