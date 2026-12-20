@@ -2472,3 +2472,16 @@ untracked files, `data/cinderhaven_distressed.db-shm` and `.db-wal`.
 **Next:** Owner: say what to do with the two files, then fast-forward that checkout so it stops running the old Docker scripts.
 
 ---
+
+## 2026-12-20 15:30
+
+**What changed:** the owner's main checkout is fast-forwarded to main (887ddef)
+
+**Why:** Owner's order: it was 17 commits behind and still held the Docker versions of the three login scripts.
+
+**State:** Fast-forward only, no merge. The three scripts and their wrappers there now use native pg_dump 17, found at `~/tools/pg17`. The two untracked
+files `data/cinderhaven_distressed.db-shm` and `.db-wal` were left in place.
+
+**Next:** Nothing open from this change.
+
+---
