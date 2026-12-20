@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — A7.32's restatement states no spread within a chain; it prints the built one (ruled by the reviewer, for owner review)
+
+- **Decision:** at U10's close table, A7.32 is restated from the shelves the generator builds (`tests/shelf_expectation.py`). It prints the within-chain spread by year as a reading: sizes on a chain's list, at the account, with no door or week term. That is about 0.97 / 0.91 / 0.92, against A11.21's 0.70. "Every size as likely as any other" leaves the row. Ruling 20261220-2330.
+- **Why:** the built lists do not spread 0.70, so stating 0.70 would derive A7.32 from shelves that do not exist.
+- **Found, older than this branch:** the generator plants each size's account factor at `SIGMA_ACCOUNT` = 0.702. That is A11.21's target for a whole carried set; A11.21's factor solves to 0.57. Routed as question 20261220-2345. Nothing changes until it is ruled. If the factor changes, a new shelf expectation is committed under its own question, and the 03471ec fixture is never recomputed.
+- **Naming:** the planted failure "every size drawn at A10.16's sigma" draws the 30 unpaced sizes at 0.941, as ruling 2200 asked. Its label stays, because the fixture is not rewritten.
+- **For the owner, at the close table:** A7.32's value, and any restatement of A11.21's signed 0.70. A new check on the within-chain spread (y3 mean against 0.70, planted failure first, listed red under U10) is built in its own slice after this merge.
+- **Scope:** U10's close table; `tests/shelf_expectation.py`.
+
 ### 2026-12-20 — A7.32 and A1.04 are judged on the shelves this catalogue has; the signed rows stay owed (ruled by the reviewer, for owner review)
 
 - **Decision:** the 30-seed gates for A7.32's no-sales share and A1.04's scan revenue are judged against an expected figure worked out offline from the seeders' own shelf plan, paces and registered spreads on 200 run seeds outside 0 to 29 (`tests/shelf_expectation.py`, `tests/fixtures/shelf_expectation.json`). The gates are `no_sales_share_on_built_shelves[y1-3]` and `scan_revenue_on_built_shelves[y1-3]`. Their width is 17(a)'s plus the expected figure's own error. Both signed rows, `a732_centre()` and the parity tests are unchanged. Both rows sit on `shelf_expectation.OWED` with their gaps, so U10 cannot close until the owner signs a restatement. Ruling 20261220-2200.
