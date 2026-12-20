@@ -61,6 +61,14 @@ def test_own_site_parcels_and_3pl_are_the_ledgers_by_year(world, reg):
     _none(after.bill_problems(world, reg))
 
 
+def test_no_own_site_order_collects_sales_tax(world):
+    _none(after.tax_problems(world))
+
+
+def test_every_own_site_order_shipped(world):
+    _none(after.sent_problems(world))
+
+
 def test_an_own_site_order_pays_a8_11s_card_fee_and_no_other(world, reg):
     gap = sum(o["fee"] - reg["payment"] * o["subtotal"] for o in world["orders"].values())
     print(f"rounding each order's fee to the cent: ${float(gap) / 100:+,.2f} over the window")

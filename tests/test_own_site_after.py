@@ -42,7 +42,7 @@ def clean(reg):
     states = rng.choices(list(share), list(share.values()), k=N)
     for n, i in enumerate(names):
         orders[i] = dict(day=date(2023, n % 12 + 1, n % 28 + 1), email=f"{n}@mail.example", state=states[n], subscription=n % 2 == 0,
-                         subtotal=3000, total=3500, status="paid", charged=3500, fee=90, platform=0, kept=3410,
+                         subtotal=3000, tax=0, sent="fulfilled", total=3500, status="paid", charged=3500, fee=90, platform=0, kept=3410,
                          gateway="shopify_payments", lines=[(glass if n % 25 < 14 else dry, 3, 3000)])
     for card, ids in zip(("visa", "mastercard", "amex"), _split(rng, names, list(reg["mix"].values()))):
         for i in ids:
@@ -80,7 +80,8 @@ def clean(reg):
 
 
 CHECKS = {"states": after.state_problems, "cards": after.card_problems, "disputes": after.chargeback_problems,
-          "refunds": lambda w, r: after.refund_problems(w, r, LAST), "costs": after.cost_problems, "fees": after.fee_problems}
+          "refunds": lambda w, r: after.refund_problems(w, r, LAST), "costs": after.cost_problems, "fees": after.fee_problems,
+          "tax": lambda w, r: after.tax_problems(w), "sent": lambda w, r: after.sent_problems(w), "register": after.register_row}
 
 
 def test_the_clean_world_passes_every_check(clean, reg):
@@ -170,6 +171,11 @@ PLANTED = {
     "a fee on the total": ("fees", _edit(1, fee=105, kept=3395), "fee 105 on 3000"),
     "a platform fee": ("fees", _edit(1, platform=70, kept=3340), "platform fee 70"),
     "another gateway": ("fees", _edit(1, gateway="paypal"), "paid through paypal"),
+    "one order taxed": ("tax", _edit(1, tax=210), "210 cents of sales tax"),
+    "one order never shipped": ("sent", _edit(1, sent="unfulfilled"), "unfulfilled"),
+    "a reason nobody gives": ("register", lambda w, r: w.update(refunds=[x for x in w["refunds"] if x[3] != "wrong_item"]), "no refund for wrong_item"),
+    "glass refunded no more": ("register", lambda w, r: w.update(refunds=[x for x in w["refunds"] if x[3] != "breakage_in_transit"
+                                                                        or not after.mostly_glass(w["orders"][x[0]], r)]), "no more than the rest"),
     "a payout that does not add up": ("fees", _edit(1, kept=3400), "charge less fees"),
 }
 
