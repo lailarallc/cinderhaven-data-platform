@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — A small shop's trade is recorded on its order, paid or not (ruled by the reviewer, for owner review)
+- **Rule.** `raw.small_account_orders.trade_allowance` is A11.29's card for the order's year on the order's dollars, to the cent, on
+  every order. The payment copies it. The order holds what is owed and the payment what was taken: **never add the two.**
+- **Why.** Trade was written only on a payment, so orders unpaid at the window's end had it nowhere: at seed 0, 320 of 3,921 orders and
+  $21,868 of trade. **Ruled after that failure was seen.** The seeder changed; what the test demands did not.
+- **The check is stricter.** Each order is judged alone to half a cent, where a total over all of them could offset. Each payment must match
+  one order by id number, the same shop's, with the same trade. Red on the old world first, then green.
+- **At seed 0 only that table moves,** and its old columns hash as before. No new random draw.
+- **Still to bring:** retailers' and distributors' unpaid trade, before their payment dates are first run; and
+  `mart_channel_contribution`, which charges the tier 14% where A11.29 gives it 15.09 / 15.16 / 15.23%.
+- **When small shops get revisions and cancellations (U10),** an order's trade follows the dollars the test counts as its gross.
+- Ruling: owner queue, 20261219-2205-U10-small-shops-unpaid-trade.
+
 ### 2026-12-19 — Door sigma's bias is measured again, on the built worlds' layouts: the method, written before the run (ruled by the reviewer, for owner review)
 - **Why.** The store-sales close run (50563567944, 30 seeds) failed a1127_sigma_door. The seeder still draws at A11.27's 0.55. The
   estimator's error depends on how many units a product sells a door, and DOOR_BIAS = 0.0052 came from invented worlds with plenty.

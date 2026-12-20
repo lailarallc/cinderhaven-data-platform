@@ -477,14 +477,15 @@ def test_u13s_baseline_moves_only_the_tables_it_names():
 #: The tables U10's store sales move on seed 0, against U13's baseline (DECISIONS 2026-12-19). The re-vendored
 #: bundle (A7.04's doors, the real units, the ledger): stores, their addresses and authorizations, scan data, costing and
 #: Amazon's orders. Ship notices at A5.19's rate and distributors' proof of delivery: retailer shipments, both dispute
-#: tables and their evidence. A11.29's trade: small accounts' remittances.
+#: tables and their evidence. A11.29's trade: small accounts' remittances, and their orders' new trade_allowance column
+#: (2026-12-19: that table alone moved, and its old columns hash as they did).
 U10_MOVED = {
     "costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "costing.fct_lot_balances",
     "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
     "costing.fct_supplier_invoices", "raw.amazon_fees", "raw.amazon_order_lines", "raw.amazon_orders",
     "raw.distribution_log", "raw.distributor_disputes", "raw.retailer_dispute_evidence",
-    "raw.retailer_disputes", "raw.retailer_shipments", "raw.scan_data", "raw.small_account_remittances",
-    "raw.stores", "voidfinder.store_addresses"}
+    "raw.retailer_disputes", "raw.retailer_shipments", "raw.scan_data", "raw.small_account_orders",
+    "raw.small_account_remittances", "raw.stores", "voidfinder.store_addresses"}
 
 
 def test_u10s_baseline_moves_only_the_tables_it_names():
