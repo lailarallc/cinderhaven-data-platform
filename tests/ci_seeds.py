@@ -212,9 +212,9 @@ def _build_scan_world() -> None:
 
 def _bias_child(seed: int, out: Path) -> int:
     """One world's redraws (tests/week_bias.py), read as the role that cannot read truth."""
+    _build_scan_world()      # puts generation/ on the path
     import realism_bundle
     import week_bias
-    _build_scan_world()
     centre = realism_bundle.load().constant("group10_floors", "SIGMA_WEEK")
     out.write_text(json.dumps({"centre": centre, "readings": week_bias.readings(seed, centre)}), encoding="utf-8")
     return 0
