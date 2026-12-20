@@ -174,11 +174,9 @@ def quarter_start(q: int) -> date:
 
 
 def _build_launches():
-    """(the nine launches in the trial's order, {trial id: code}). `discontinued_on` is the day the size left the
-    catalogue: the trial's exit, the start of the quarter it is first not carried in."""
+    """(the nine launches in the trial's order, {trial id: code})."""
     import realism_bundle  # deferred, as in _build_catalogue
     trial = realism_bundle.load().trial()
-    exits = {x["id"]: x["quarter"] for x in trial["exits"]}
     small = [p for p in ALL_SKUS if p["size_index"] == 0]
     names = {k: iter(v) for k, v in _LAUNCH_NAMES.items()}
     rng = init_rng(LAUNCH_LINE_SEED)
@@ -188,14 +186,26 @@ def _build_launches():
         kind, *form = like["kind"].split()
         base, name = next(names[kind, form[0] if form else "jar"])
         row = dict(like, sku=f"{base}-S", base_product_id=base, available_from=quarter_start(x["quarter"]),
-                   product_name=f"{name} {like['net_content_value']} {like['net_content_uom']}",
-                   discontinued_on=quarter_start(exits[x["id"]]) if x["id"] in exits else None)
+                   product_name=f"{name} {like['net_content_value']} {like['net_content_uom']}")
         out.append(row)
         code_of[x["id"]] = row["sku"]
     return out, code_of
 
 
 LAUNCH_SKUS, LAUNCH_CODE = _build_launches()
+FIRST_LAUNCH_ID = 1000     # group 11's ids: a 2022 launch is 1000 and up, a window launch 2000 and up
+
+
+def _discontinued():
+    """{size: the first day it is out of the catalogue}, the trial's eleven exits (spec DECISIONS#u10-launch-record): a pruned
+    size goes on its quarter's first day, at the annual cycle; a launch that exits goes as the next quarter opens."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    trial = realism_bundle.load().trial()
+    name = LAUNCH_CODE | {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in trial["window_start"]["skus"]}
+    return {name[x["id"]]: quarter_start(x["quarter"] + (x["id"] >= FIRST_LAUNCH_ID)) for x in trial["exits"]}
+
+
+DISCONTINUED = _discontinued()
 
 # -- U9 origin-R2: the price waterfall --
 # Wholesale is A3.04's list by account: A3.30's list for the size (the natural list, Whole Foods'), times the account's
@@ -808,7 +818,6 @@ def _trial_sizes():
     return pruned, launched
 
 
-FIRST_LAUNCH_ID = 1000     # group 11's ids: a 2022 launch is 1000 and up, a window launch 2000 and up
 PRUNED_SIZES, LAUNCHED_2022 = _trial_sizes()
 
 
