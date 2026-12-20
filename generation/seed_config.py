@@ -732,6 +732,23 @@ _ARCHETYPE_NAME = {"star": "star", "gem": "hidden_gem", "moderate": "moderate", 
                    "at_risk": "at_risk", "fading": "fading", "wide_dead": "wide_dead"}
 
 
+def _trial_sizes():
+    """The sizes whose place the pinned trial fixes (ruled 2026-12-20): those A11.26 prunes, and 2022's launches with
+    the accounts that carry each at window start."""
+    import realism_bundle  # deferred, as in _build_catalogue
+    trial = realism_bundle.load().trial()
+    start = trial["window_start"]
+    name = {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in start["skus"]}      # ALL_SKUS is in slot order
+    pruned = {name[x["id"]] for x in trial["exits"] if x["source"] == "A11.26 pruning" and x["id"] in name}
+    mature = {i for i, _r, _m, _k in start["skus"] if i < FIRST_LAUNCH_ID}
+    launched = {name[i]: [a for a, ids in start["carried"].items() if i in ids] for i in name if i not in mature}
+    return pruned, launched
+
+
+FIRST_LAUNCH_ID = 1000     # group 11's ids: a 2022 launch is 1000 and up, a window launch 2000 and up
+PRUNED_SIZES, LAUNCHED_2022 = _trial_sizes()
+
+
 def _archetypes():
     import realism_bundle  # deferred, as in _build_catalogue
     b = realism_bundle.load()
@@ -744,10 +761,15 @@ def _archetypes():
             raise ValueError(f"the pinned trial's {kind} decliners do not match A2.09's count {counts[kind]}")
     rest = [p["sku"] for p in ALL_SKUS if p["sku"] not in out]
     init_rng(ARCHETYPE_SEED).shuffle(rest)
+    # A pruned size sold too little to keep and no launch account carried it: narrow and slow. A 2022 launch still on sale
+    # is neither slow nor hidden, so it takes a star or a moderate place.
+    first = {"question": PRUNED_SIZES, "moderate": LAUNCHED_2022}
+    barred = {"star": PRUNED_SIZES, "gem": PRUNED_SIZES | set(LAUNCHED_2022), "moderate": PRUNED_SIZES}
     for kind in ("star", "gem", "moderate", "question", "wide_dead"):
-        for sku in rest[:counts[kind]]:
+        order = sorted((s for s in rest if s not in barred.get(kind, ())), key=lambda s: s not in first.get(kind, ()))
+        for sku in order[:counts[kind]]:
             out[sku] = kind
-        rest = rest[counts[kind]:]
+        rest = [s for s in rest if s not in out]
     return {sku: _ARCHETYPE_NAME[kind] for sku, kind in out.items()}
 
 
@@ -776,12 +798,15 @@ ARCHETYPE_VELOCITY_ORDER = ["wide_dead", "question", "moderate", "at_risk", "fad
 # stream from the sellable sizes, weighted by the archetype's authorization midpoint (ARCHETYPE_DISTRIBUTION). Costco's
 # is its accepted club packs. The distributor-served independents draw per door, in seed_shared, from the same
 # weights. Counts are read from group 10 (AUTH_ALL); assortment order is the order sizes were drawn.
+# The pinned trial holds the draw where it places or ends a size (ruled 2026-12-20): no launch account (A10.18) carries a
+# size A11.26 prunes, and a 2022 launch is first on the lists the trial has it on and on no other chain's.
 ASSORTMENT_SEED = 380
 
 
 def _banner_assortments():
     import realism_bundle  # deferred, as in _build_catalogue
     auth = realism_bundle.load().constant("group10_floors", "AUTH_ALL")
+    launch_accounts = realism_bundle.load().constant("group10_floors", "LAUNCH_ACCOUNTS")
     rng = init_rng(ASSORTMENT_SEED)
     weight = {p["sku"]: ARCHETYPE_DISTRIBUTION[SKU_ARCHETYPES[p["sku"]]] for p in ALL_SKUS}
     out = {}
@@ -792,8 +817,9 @@ def _banner_assortments():
         if b == "Costco":
             out[b] = [p["sku"] for p in CLUB_SKUS][:k]
             continue
-        pool, drawn = sorted(weight), []
-        for _ in range(k):
+        drawn = sorted(s for s, at in LAUNCHED_2022.items() if b in at)
+        pool = sorted(set(weight) - set(LAUNCHED_2022) - (PRUNED_SIZES if b in launch_accounts else set()))
+        for _ in range(k - len(drawn)):
             pick = rng.choices(pool, weights=[weight[s] for s in pool])[0]
             pool.remove(pick)
             drawn.append(pick)
@@ -1009,6 +1035,7 @@ COVERAGE_KEYS = {
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
     "seed_config.SCAN_SEED": {"exempt": "a random seed"},
+    "seed_config.FIRST_LAUNCH_ID": {"exempt": "group 11's id scheme: where launch ids start, no quantity"},
     "seed_config.SHARED_STREAMS": {"exempt": "random seeds, one per seed_shared mechanism"},
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
     "seed_costing.SEED": {"exempt": "a random seed"},

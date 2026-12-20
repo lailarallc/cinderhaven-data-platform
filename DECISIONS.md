@@ -19,6 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — Chain lists and archetypes agree with the pinned trial where it places or ends a size (ruled by the reviewer, for owner review)
+- **Found.** The chains' lists are A7.35's own draw and never read the trial. Two sizes the trial discontinues because no launch account
+  carries them were on those shelves: one at Walmart and Kroger, one at Whole Foods.
+- **The lists stay A7.35's draw** (signed 2026-12-17). Making them the trial's was refused: it would set that row aside, and the trial's empty slots would
+  lower store sales. Two limits only, by rule and not by naming a size:
+  - no size A11.26 prunes is at Walmart, Kroger or Whole Foods;
+  - a 2022 launch still on sale is at the launch accounts the trial has it at, from the first year, and at no other chain.
+- **Archetypes.** A pruned size that is not a decliner is a "question" (narrow and slow). A 2022 launch is a star or a moderate. A2.09's counts
+  and A7.35's weights do not change.
+- **Re-read, not retyped:** the at-risk, borderline and void lists draw from the new lists.
+- **What moves:** units by size, cost of goods by size, runs and lots. No account's dollars, no signed value. Store sales change, so
+  both calibrations run again before this branch's close run.
+- **Not here:** launches, exits and freed slots are later slices. How fast launched and pruned sizes sell is a question of its own.
+- Ruling: owner queue, 20261220-0110-U10-launches-and-exits.
+
 ### 2026-12-20 — This branch's store sales get their own week and door calibration before its close run (session call, for owner review)
 - **Why.** Costco's doors now open with its club packs, so `raw.distribution_log` and `raw.scan_data` differ from the seasonality branch's. The rule
   (door-sigma entry; ruling 20261220-0450) is that any change to store sales is calibrated before its close run is judged. No close run has
