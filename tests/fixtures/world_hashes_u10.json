@@ -18,15 +18,15 @@
   },
   "copack.sku_inventory": {
    "rows": 39,
-   "hash": "03605f406b406ad69bf3a06e41e8612a"
+   "hash": "91286629654ac83a5555d6a85e719cbc"
   },
   "copack.sku_production_config": {
    "rows": 41,
    "hash": "e0ca2372682e6049e361f3c172dab9d5"
   },
   "costing.dim_inventory_lots": {
-   "rows": 578,
-   "hash": "637783176b3f5b067950e97b42228ee0"
+   "rows": 580,
+   "hash": "b22f6dbd88ab360c03e61a116db2599f"
   },
   "costing.dim_suppliers": {
    "rows": 5,
@@ -34,27 +34,27 @@
   },
   "costing.fct_inventory_snapshot": {
    "rows": 6123,
-   "hash": "8490c852bbe84c77f30f089866f56b7e"
+   "hash": "22dbeae8ba67a70e4f75befa2bc333ac"
   },
   "costing.fct_lot_balances": {
-   "rows": 6028,
-   "hash": "351938b372b54132ac83e513b3eb67fe"
+   "rows": 5974,
+   "hash": "d2db8bfb98753ef8733ef5bac4f7b5a4"
   },
   "costing.fct_lot_shipments": {
-   "rows": 1154693,
-   "hash": "e9b7a92001cd163c0a980805fe2c77ba"
+   "rows": 1153793,
+   "hash": "92c431d92d50291ab2bf014a5678f5c6"
   },
   "costing.fct_product_costs": {
    "rows": 1443,
-   "hash": "7f564b63776147009efd9ef5268b8a43"
+   "hash": "d31213dd73a268154b74cb5033cb13ce"
   },
   "costing.fct_production_runs": {
    "rows": 624,
-   "hash": "8d0dc966a534ddd0e7934e8e4cfd5d4e"
+   "hash": "64a7752c1187fb572a78eaef4a34e8b7"
   },
   "costing.fct_supplier_invoices": {
    "rows": 3288,
-   "hash": "2b6b6505334752bf8d2a48825c15edb1"
+   "hash": "b4a6ce2d3a3624140099987022c80560"
   },
   "raw.amazon_3p_listings": {
    "rows": 0,
@@ -81,36 +81,36 @@
    "hash": "d680bfc3eab32f71b28e0a1fbb0b3786"
   },
   "raw.distributor_chargebacks": {
-   "rows": 450,
-   "hash": "de24f6846a2cc074ec077d684a05ab4f"
+   "rows": 426,
+   "hash": "9d13e0262b5fe956baeb6ab2802000df"
   },
   "raw.distributor_deductions": {
-   "rows": 1741,
-   "hash": "ffb089bc4ad93d94e55f8f0257f8a535"
+   "rows": 1727,
+   "hash": "16fa1cf06b2f9cd17f0f0f2042615e88"
   },
   "raw.distributor_disputes": {
-   "rows": 344,
-   "hash": "c7b6ab7fe58ba6389d5c8b7a51f04795"
+   "rows": 318,
+   "hash": "1b32c1c950c4c54f1bfa2a34ce53581c"
   },
   "raw.distributor_order_lines": {
-   "rows": 39940,
-   "hash": "d821ea55991d048fa2bf9ee041c5cd03"
+   "rows": 39889,
+   "hash": "170d4c16fe036654b01e7cc0aa7b72aa"
   },
   "raw.distributor_orders": {
-   "rows": 7492,
-   "hash": "4737725faa20de854c5abc8fe8252446"
+   "rows": 7490,
+   "hash": "888efb3ec4e19111d52e0b997c89d931"
   },
   "raw.distributor_remittances": {
    "rows": 84,
-   "hash": "a8c03340cb92768aa14fc3b7c17f31bd"
+   "hash": "7ff8b1301e099c221301bacba024e2fc"
   },
   "raw.distributor_shipment_lines": {
-   "rows": 39940,
-   "hash": "dfd24b019c19db51a5bafe4fa2f4a6a4"
+   "rows": 39889,
+   "hash": "140f206714234af606accedad82ff3ee"
   },
   "raw.distributor_shipments": {
-   "rows": 7492,
-   "hash": "50af9b70c6600b629f6792320576046c"
+   "rows": 7490,
+   "hash": "02d661108e9e3a5593c9aaedf0cdf237"
   },
   "raw.distributors": {
    "rows": 3,
@@ -157,52 +157,52 @@
    "hash": "c889f387d09bab663bae05fd0b7b6fe2"
   },
   "raw.retailer_chargebacks": {
-   "rows": 3615,
-   "hash": "b61bcdd1ecc43a7311e3eec81ae59c9f"
+   "rows": 3617,
+   "hash": "9c25aa7c4d54f9c8df267c817544c026"
   },
   "raw.retailer_deduction_codes": {
    "rows": 111,
    "hash": "95868a6498efc20ffe132e93d1b5a848"
   },
   "raw.retailer_deductions": {
-   "rows": 18340,
-   "hash": "120e31cbf45a9d441dfbf6bb7a6945f8"
+   "rows": 18678,
+   "hash": "8780f978aed31bf9241660dc7028bbdc"
   },
   "raw.retailer_dispute_evidence": {
-   "rows": 3504,
-   "hash": "ea2d2b42c302346b6df42f834bfec3e5"
+   "rows": 3607,
+   "hash": "89f50a5e14d549b0b01c8df47e985a41"
   },
   "raw.retailer_disputes": {
-   "rows": 847,
-   "hash": "d0c09899583b4bc7286ab181dfc70426"
+   "rows": 874,
+   "hash": "6d33914940068663e93e498242373321"
   },
   "raw.retailer_edi_requirements": {
    "rows": 45,
    "hash": "75e87dfd9faea6e930164b45b778ecaa"
   },
   "raw.retailer_order_lines": {
-   "rows": 228986,
-   "hash": "e32119c7d0c66dbb7a19bab3dce67ad1"
+   "rows": 228148,
+   "hash": "69de01ef0b895da270a7dacc5abf05e4"
   },
   "raw.retailer_orders": {
-   "rows": 56529,
-   "hash": "3f2df7ccf0e36b3fd9db9a097c6e870e"
+   "rows": 56300,
+   "hash": "d5802954965d00eae51927021a592adf"
   },
   "raw.retailer_pack_records": {
-   "rows": 56529,
-   "hash": "67e7f3befc2b9c48b1fd336092b24570"
+   "rows": 56300,
+   "hash": "ec3fee36c7de5091a450f805dab10f81"
   },
   "raw.retailer_post_audit_claims": {
-   "rows": 272,
-   "hash": "4c2345f27015ac6cfcf6d9906a4deeee"
+   "rows": 267,
+   "hash": "150aeba2382b69ce04a02c0199f2c816"
   },
   "raw.retailer_receipt_lines": {
-   "rows": 228986,
-   "hash": "01ad8f6640f22ae59614e0cc694b38b3"
+   "rows": 228148,
+   "hash": "ceecc0b116e65c8a21f7817a5337846f"
   },
   "raw.retailer_remittances": {
    "rows": 180,
-   "hash": "59d05c230153ffdf69aa69939908a411"
+   "hash": "eccaef2ed61656edc4c2e8ab15b5cdfd"
   },
   "raw.retailer_requirements": {
    "rows": 66,
@@ -213,20 +213,20 @@
    "hash": "b31f1bf2f80fa3875fd6de0aee529313"
   },
   "raw.retailer_shipment_lines": {
-   "rows": 228986,
-   "hash": "de992fb87b25b89da2735511ded9dabc"
+   "rows": 228148,
+   "hash": "4bf3aae6c36a93b998bcdd858adb0095"
   },
   "raw.retailer_shipments": {
-   "rows": 56529,
-   "hash": "2c7f977952fe45619d7d80e21ea334d3"
+   "rows": 56300,
+   "hash": "6787d698d979e7f0e73929558c3cf55c"
   },
   "raw.retailers": {
    "rows": 6,
    "hash": "a8785b0ce7e9ce07fdf8f0dd1ab9e32b"
   },
   "raw.scan_data": {
-   "rows": 6706065,
-   "hash": "5abd242fa824b47084e7c5e31a526d32"
+   "rows": 6705628,
+   "hash": "a304c6dddf724a4d84cd4af51803f866"
   },
   "raw.shopify_chargebacks": {
    "rows": 1907,
@@ -269,32 +269,32 @@
    "hash": "b427a7a1b5b5139c7b6d7ea7a86b6673"
   },
   "raw.small_account_order_lines": {
-   "rows": 15712,
-   "hash": "da10808e2b3ddd244d0e66820f989214"
+   "rows": 15697,
+   "hash": "7414d549a980939b1fff533b84a03049"
   },
   "raw.small_account_orders": {
    "rows": 3921,
-   "hash": "f7be06b9c17737830e38d9198bc98274"
+   "hash": "a7fa198e17941e6c6c5b00001312a74e"
   },
   "raw.small_account_receipt_lines": {
-   "rows": 15558,
-   "hash": "6981b5c8762d15d3cc95065bafcc7a03"
+   "rows": 15573,
+   "hash": "8dc7d157e994c4d6f978955867156191"
   },
   "raw.small_account_remittances": {
-   "rows": 3601,
-   "hash": "8d0d966393c8f6b8652212b8cb0a6f71"
+   "rows": 3662,
+   "hash": "a8ebc1b6c60017b7cd61bfe673236b0e"
   },
   "raw.small_account_shipment_lines": {
-   "rows": 15639,
-   "hash": "d71d84864e6e2a7943d3aafde44dde6f"
+   "rows": 15622,
+   "hash": "38190e10f006ad76c5094ec751c9e720"
   },
   "raw.small_account_shipments": {
    "rows": 3903,
-   "hash": "00548df6907734c5e4379da65e0c41ab"
+   "hash": "3640f905c418d0b905c7e06a35450273"
   },
   "raw.small_accounts": {
    "rows": 506,
-   "hash": "572668605cd3d4839ac52d748acb9630"
+   "hash": "598d4dafdfcbbc824eaa8f031609b805"
   },
   "raw.store_week_oos": {
    "rows": 0,

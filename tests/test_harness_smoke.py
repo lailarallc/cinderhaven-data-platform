@@ -479,15 +479,23 @@ def test_u13s_baseline_moves_only_the_tables_it_names():
 #: Amazon's orders. Ship notices at A5.19's rate and distributors' proof of delivery: retailer shipments, both dispute
 #: tables and their evidence. A11.29's trade: small accounts' remittances, and their orders' new trade_allowance column
 #: (2026-12-19: that table alone moved, and its old columns hash as they did).
+#: A7.19's seasonality moves every order table, what follows an order, and scan data again.
 U10_MOVED = {
-    "costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "costing.fct_lot_balances",
-    "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
-    "costing.fct_supplier_invoices", "raw.amazon_fees", "raw.amazon_order_lines", "raw.amazon_orders",
-    "raw.distribution_log", "raw.distributor_disputes", "raw.retailer_dispute_evidence",
-    "raw.retailer_disputes", "raw.retailer_shipments", "raw.scan_data", "raw.shopify_chargebacks",
+    "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",
+    "costing.fct_lot_balances", "costing.fct_lot_shipments", "costing.fct_product_costs",
+    "costing.fct_production_runs", "costing.fct_supplier_invoices", "raw.amazon_fees", "raw.amazon_order_lines",
+    "raw.amazon_orders", "raw.distribution_log", "raw.distributor_chargebacks", "raw.distributor_deductions",
+    "raw.distributor_disputes", "raw.distributor_order_lines", "raw.distributor_orders",
+    "raw.distributor_remittances", "raw.distributor_shipment_lines", "raw.distributor_shipments",
+    "raw.retailer_chargebacks", "raw.retailer_deductions", "raw.retailer_dispute_evidence",
+    "raw.retailer_disputes", "raw.retailer_order_lines", "raw.retailer_orders", "raw.retailer_pack_records",
+    "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances",
+    "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.scan_data", "raw.shopify_chargebacks",
     "raw.shopify_order_lines", "raw.shopify_orders", "raw.shopify_payouts", "raw.shopify_refunds",
-    "raw.shopify_subscriptions", "raw.shopify_transactions", "raw.small_account_orders",
-    "raw.small_account_remittances", "raw.stores", "voidfinder.store_addresses"}
+    "raw.shopify_subscriptions", "raw.shopify_transactions", "raw.small_account_order_lines",
+    "raw.small_account_orders", "raw.small_account_receipt_lines", "raw.small_account_remittances",
+    "raw.small_account_shipment_lines", "raw.small_account_shipments", "raw.small_accounts", "raw.stores",
+    "voidfinder.store_addresses"}
 
 
 def test_u10s_baseline_moves_only_the_tables_it_names():

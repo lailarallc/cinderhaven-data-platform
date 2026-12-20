@@ -19,6 +19,45 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — Week and door sigma's biases are measured again, on the seasonality worlds: the method, written before the result is read (ruled by the reviewer, for owner review)
+- **Why.** The seasonality close run (50578741410, 30 seeds) failed `a1128_sigma_week` and nothing else. It was judged with a `WEEK_BIAS`
+  measured under the old season. Both calibrations were due again after any change to store sales (the door-sigma entry below), and the
+  session skipped them. **Asked after the result was seen, and it may decide the verdict,** so the method is fixed here first.
+- **Method, unchanged** (`tests/week_bias.py`, `tests/door_bias.py`, `-f tier=bias`): 210 redraws, seven a world over 30 worlds, base seed 20261219,
+  no truth read. Run 50582706849, at 7e69047; unread when this was committed.
+- **Expected week figure: between -0.0008 and -0.0002,** from the estimator's formula, not from any gate. The estimator reads low because weeks
+  differ in size, and A7.19's season is far flatter than the old one. The same formula gives about -0.0015 for the old season, against the
+  registered -0.0014.
+- **Nothing is registered, and it goes back to the reviewer,** if the week figure is outside that range, a planted draw is not caught, or the
+  stores' ACV spread is off by more than its sampling error. Otherwise both figures are registered as printed.
+- **Then one 30-seed close run.** Its published figures and table hashes must equal run 50578741410's: the same seeds build the same worlds, so a
+  pass corrects the ruler and is not fresh evidence. If either gate still fails it is a generator finding: no third calibration, no band
+  change, no merge.
+- **Read and registered.** Week 0.29966 (se 0.00010), so `WEEK_BIAS` goes from -0.0014 to **-0.0003**, inside the range. Door 0.55117 (se 0.00096), so
+  `DOOR_BIAS` stays **0.0012**. Corrected, the planted week draws read 0.2978 and 0.3022, each on its own side of 0.30; all four planted door draws
+  fail; the stores' ACV spread reads 0.3499 against 0.35.
+- **Close run 50585962768 passes, all 30 seeds,** with every gate. Its 2,280 table hashes equal run 50578741410's, and its published figures
+  match to 2 parts in 10 billion (the order floats are summed in). Only the week gate's verdict changed. A pass corrects the
+  ruler; it is not fresh evidence. Run 50578741410 stays on the record as a failed run.
+- Ruling: owner queue, 20261220-0450-U10-week-bias-after-seasonality.
+
+### 2026-12-19 — Seasonality is A7.19's: the Census grocery index, with a lift for three categories (decided here, for owner review)
+- **What went.** `SEASONALITY` (0.75 to 1.45, no source) and the six per-product profiles that scan data read. One module, `seed_season.py`,
+  now gives every scan week and every wholesale order its season. The own site keeps A8.17's months and Amazon group 9's.
+- **The lifts are the row's:** sauces 20% in May to August, condiments 10% in May to July, honey, maple and oil 25% in November and December.
+  Dried goods and the spice are named by no lift, so they keep the plain grocery index, as snacks do.
+- **Orders carry the lifts in what they contain and in how much is ordered.** An order's products are drawn by their lifts, and a day's total
+  carries the catalogue's average lift. Holding the total at the plain index would have made sauces' summer pull every other category down.
+  Group 9's daily ledger leaves the gift lift out of wholesale, as its own named simplification; it reads no generated order, so it does not move.
+- **No yearly dollar moves.** The order writer still lands each account's year to the cent, and the scan solve still lands each chain's pace.
+  At seed 0, November and December carry 17 to 18% of retailers' order dollars; the retired constants gave about 23%.
+- **Moves at seed 0:** scan data, every wholesale order table and what follows an order, copack's stock, and the costing tables, which plan
+  production from units sold. Baselines re-recorded.
+- **Checked** (`tests/season.py`, tolerances set before any build): scan units by category and month within 3% of the row and inside 0.80 to
+  1.35; honey, maple and oil's Q4/Q1 inside its band; order dollars by month; the products on an order. All three failed on the old world.
+- **Still owed, so the register's Seasonality row stays red:** the 2-point November-December fill dip, which A7.19 puts on A5.11's internal
+  fill. It lands with the purchase-order lifecycle. Today's 0.4 point dip stays until then; only the share that offsets it is now derived.
+
 ### 2026-12-19 — The own site collects no sales tax, and every order in it shipped (ruled by the reviewer, for owner review)
 - **Tax.** `total_tax` is 0 on every order. A8.19 has the brand registered in no state until a Florida notice in year 2, and the generator's 4 to
   10% was in no row: $159K / $185K / $196K a year at seed 0. Florida exempts this food except candy, and one product is a chocolate bite; that

@@ -18,6 +18,7 @@ from seed_config import (
     SHORTFALL_REASON_MIX, WINDOW_END, WINDOW_START, init_rng,
 )
 from seed_ladder import CENTS, account_dollars, cents, close_exactly, order_days
+from seed_season import pick
 
 SMALL_SEED = 990
 FILL_SEED = FULFILLMENT_SEED + SMALL_SEED   # the fill draw's stream; the days' and the dock's sit either side
@@ -97,9 +98,9 @@ def orders_per_account(rng, accounts: int, orders: int) -> list[int]:
     return n
 
 
-def draw_order(rng, aim: int, price) -> list[tuple[str, int]]:
-    """[(sku, units)] in whole cases, about A5.37's lines a PO, up to `aim` cents."""
-    skus = rng.sample(ALL_SKUS, rng.randint(LINES - 1, LINES + 1))
+def draw_order(rng, aim: int, price, day: date) -> list[tuple[str, int]]:
+    """[(sku, units)] in whole cases, about A5.37's lines a PO, up to `aim` cents, the products in season on `day`."""
+    skus = pick(rng, rng.randint(LINES - 1, LINES + 1), day)
     cases = [1] * len(skus)
     value = lambda: sum(c * p["case_pack_qty"] * price(p["sku"], sum(cases)) for c, p in zip(cases, skus))  # noqa: E731
     while value() < aim:
@@ -138,19 +139,19 @@ def plan(b) -> dict[str, list[tuple]]:
                 tier = [p for at, p in TIERS if cases >= at][-1]
                 return cents(natural[sku] * tier / NATURAL_LIST * index[t])
             while buyers:
-                lines = draw_order(rng, rng.uniform(*SIZE_SPREAD) * left / len(buyers), price) if len(buyers) > 1 else None
+                day = rng.choices(days[year][0], cum_weights=days[year][1])[0]
+                lines = draw_order(rng, rng.uniform(*SIZE_SPREAD) * left / len(buyers), price, day) if len(buyers) > 1 else None
                 tiered = lambda ls: sum(math.ceil(u / PACK[s]) for s, u in ls)  # noqa: E731
                 if lines is None:                     # the channel's last order of the year closes it to the cent
                     while lines is None:
-                        drawn = draw_order(rng, left, price)
+                        drawn = draw_order(rng, left, price, day)
                         at = {s: price(s, tiered(drawn)) for s, _ in drawn}
                         lines = close_exactly(drawn, at, left)
                         if lines and any(price(s, tiered(lines)) != at[s] for s in at):
                             lines = None
                 priced = [(s, u, price(s, tiered(lines))) for s, u in lines]
                 left -= sum(u * p for _, u, p in priced)
-                drafts.append((rng.choices(days[year][0], cum_weights=days[year][1])[0], channel, buyers.pop()["id"],
-                               priced, tiered(lines)))
+                drafts.append((day, channel, buyers.pop()["id"], priced, tiered(lines)))
 
     out = defaultdict(list)
     first, last = {}, {}

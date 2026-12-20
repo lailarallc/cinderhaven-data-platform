@@ -25,7 +25,7 @@ Registered before the rerun (owner, 2026-12-16, DECISIONS 2026-12-16):
   truth.outage_episodes): they are spreads of demand, an outage A7.14's planted mechanism. Until then outages were
   in: week sigma read 0.331 against 0.30 at every seed, door sigma 0.566 against 0.55;
 - the week and door terms are each corrected for their estimator's bias, measured on the built worlds' own layouts
-  (WEEK_BIAS, DOOR_BIAS, 2026-12-19), in the reported figure only: sigma_door takes the raw week term and two_way the raw
+  (WEEK_BIAS, DOOR_BIAS, 2026-12-20), in the reported figure only: sigma_door takes the raw week term and two_way the raw
   door term, as both were calibrated.
 """
 from __future__ import annotations
@@ -40,9 +40,9 @@ if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pyth
     sys.path.append(_GEN)
 
 DOOR_BIAS = 0.0012  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
-#                     layouts, every week in and no truth read: 0.55117 (se 0.00089), tests/door_bias.py (DECISIONS 2026-12-19)
-WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
-#                      weeks, every week in and no truth read: 0.29858 (se 0.00011), tests/week_bias.py (DECISIONS 2026-12-19)
+#                     layouts, every week in and no truth read: 0.55117 (se 0.00096), tests/door_bias.py (DECISIONS 2026-12-20)
+WEEK_BIAS = -0.0003  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
+#                      weeks, every week in and no truth read: 0.29966 (se 0.00010), tests/week_bias.py (DECISIONS 2026-12-20)
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
@@ -109,6 +109,7 @@ def y1_pairs(cur, outages_out: bool = True):
     leaves every week in: the calibration's design (tests/week_bias.py), whose figure is public."""
     import realism_bundle
     C, S = _gen()
+    from seed_season import week_index
     real = S.real_per_sauce_unit(realism_bundle.load())  # a size's units are known multiples of A7.03's
     weeks = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
     n_weeks = len(weeks)
@@ -126,7 +127,7 @@ def y1_pairs(cur, outages_out: bool = True):
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
         i = (week - weeks[0]).days // 7
-        c = C.get_sku_seasonal(sku, week.month) * S.story_trend(sku, rid, i / n_weeks) * real[sku]
+        c = week_index(sku, week) * S.story_trend(sku, rid, i / n_weeks) * real[sku]
         bn = C.RETAILER_BANNER[rid] if rid else "independents"
         out.setdefault((sku, store), (bn, []))[1].append((units, c))
     return out

@@ -420,11 +420,6 @@ DEDUCTION_TYPES = [
 DISPUTE_OUTCOMES = ["won", "lost", "partial", "pending"]
 EVIDENCE_TYPES = ["BOL", "POD", "invoice", "ASN", "pack_photo", "label_scan", "price_confirmation"]
 
-SEASONALITY = {
-    1: 0.75, 2: 0.80, 3: 0.90, 4: 0.95, 5: 1.00, 6: 1.00,
-    7: 0.95, 8: 0.90, 9: 1.05, 10: 1.10, 11: 1.35, 12: 1.45,
-}
-
 # ── FROZEN (cinderhaven-data-v2) ────────────────────────────────────
 # These economic constants drive cited portfolio figures.
 # Editing re-baselines the entire portfolio.
@@ -830,124 +825,6 @@ DELIST_RISK_SKUS, BORDERLINE_SKUS = _risk_lists()
 # SKUs whose velocity other tools curate, by retailer; the void seeder never voids or darkens them there.
 VOID_CURATED_SKUS = {r: set(DELIST_RISK_SKUS[r]) | set(BORDERLINE_SKUS[r]) for r in DELIST_RISK_SKUS}
 
-# ── SKU-LEVEL SEASONAL PROFILES ──────────────────────────────────
-# Replaces the uniform SEASONALITY with per-SKU monthly multipliers.
-# Each profile shape is month → raw multiplier (unnormalized).
-# At import time, profiles are scaled so their annual mean matches
-# the uniform SEASONALITY mean — this preserves annual totals while
-# redistributing velocity across quarters.
-# NOT frozen — can be adjusted without re-baselining portfolio
-# financials (annual envelope unchanged, only quarterly shape moves).
-
-SEASONAL_PROFILE_SHAPES = {
-    "grilling": {
-        1: 0.65, 2: 0.70, 3: 0.85, 4: 1.05, 5: 1.30, 6: 1.40,
-        7: 1.35, 8: 1.25, 9: 1.00, 10: 0.85, 11: 0.70, 12: 0.65,
-    },
-    "baking": {
-        1: 0.90, 2: 0.85, 3: 0.80, 4: 0.75, 5: 0.70, 6: 0.65,
-        7: 0.65, 8: 0.70, 9: 0.95, 10: 1.20, 11: 1.50, 12: 1.65,
-    },
-    "snack_flat": {
-        1: 0.90, 2: 0.92, 3: 0.95, 4: 0.98, 5: 1.00, 6: 1.02,
-        7: 1.00, 8: 0.98, 9: 1.02, 10: 1.05, 11: 1.10, 12: 1.12,
-    },
-    "gift_spike": {
-        1: 0.50, 2: 0.60, 3: 0.70, 4: 0.80, 5: 0.85, 6: 0.85,
-        7: 0.80, 8: 0.85, 9: 1.00, 10: 1.20, 11: 1.70, 12: 2.00,
-    },
-    "emerging": {
-        1: 0.70, 2: 0.75, 3: 0.80, 4: 0.85, 5: 0.90, 6: 0.95,
-        7: 1.00, 8: 1.05, 9: 1.10, 10: 1.15, 11: 1.20, 12: 1.25,
-    },
-    "pantry_staple": {
-        1: 0.92, 2: 0.93, 3: 0.95, 4: 0.97, 5: 1.00, 6: 1.00,
-        7: 0.98, 8: 0.97, 9: 1.00, 10: 1.03, 11: 1.10, 12: 1.15,
-    },
-}
-
-SKU_SEASONAL_PROFILE = {
-    "CHP-AS-001": "grilling",      # Smoky Chipotle BBQ Sauce
-    "CHP-AS-002": "grilling",      # Roasted Garlic Marinara
-    "CHP-AS-003": "grilling",      # Spicy Habanero Hot Sauce
-    "CHP-AS-004": "grilling",      # Sweet Thai Chili Sauce
-    "CHP-AS-005": "grilling",      # Classic Tomato Basil
-    "CHP-AS-006": "gift_spike",    # Balsamic Fig Glaze
-    "CHP-AS-007": "grilling",      # Lemon Herb Chimichurri
-    "CHP-AS-008": "grilling",      # Mango Jalapeño Salsa
-    "CHP-AS-009": "gift_spike",    # Truffle Mushroom Sauce
-    "CHP-AS-010": "grilling",      # Carolina Gold BBQ
-
-    "CHP-PS-001": "pantry_staple", # Stone Ground Mustard
-    "CHP-PS-002": "gift_spike",    # Wildflower Honey
-    "CHP-PS-003": "pantry_staple", # Apple Cider Vinegar
-    "CHP-PS-004": "pantry_staple", # Extra Virgin Olive Oil
-    "CHP-PS-005": "pantry_staple", # Sea Salt Blend
-    "CHP-PS-006": "pantry_staple", # Cracked Black Pepper
-    "CHP-PS-007": "baking",        # Smoked Paprika
-    "CHP-PS-008": "baking",        # Italian Seasoning Blend
-    "CHP-PS-009": "baking",        # Maple Syrup Grade A
-    "CHP-PS-010": "pantry_staple", # Raw Agave Nectar
-
-    "CHP-SC-001": "gift_spike",    # Bourbon Bacon Jam
-    "CHP-SC-002": "gift_spike",    # Caramelized Onion Spread
-    "CHP-SC-003": "grilling",      # Pickled Jalapeño Relish
-    "CHP-SC-004": "gift_spike",    # Sun-Dried Tomato Tapenade
-    "CHP-SC-005": "grilling",      # Roasted Red Pepper Hummus
-    "CHP-SC-006": "emerging",      # Artichoke Spinach Dip
-    "CHP-SC-007": "emerging",      # Everything Bagel Spread
-    "CHP-SC-008": "gift_spike",    # Herb Compound Butter
-    "CHP-SC-009": "gift_spike",    # Raspberry Chipotle Glaze
-    "CHP-SC-010": "pantry_staple", # Lemon Curd
-
-    "CHP-DG-001": "baking",        # Wild Rice Blend
-    "CHP-DG-002": "pantry_staple", # Quinoa Medley
-    "CHP-DG-003": "baking",        # Steel Cut Oats
-    "CHP-DG-004": "pantry_staple", # Organic Lentils
-    "CHP-DG-005": "grilling",      # Sun-Dried Tomatoes
-    "CHP-DG-006": "snack_flat",    # Roasted Chickpeas
-    "CHP-DG-007": "snack_flat",    # Trail Mix Premium
-    "CHP-DG-008": "snack_flat",    # Dried Mango Slices
-    "CHP-DG-009": "baking",        # Coconut Flakes Unsweetened
-    "CHP-DG-010": "emerging",      # Mixed Nut Butter Granola
-
-    "CHP-SB-001": "gift_spike",    # Dark Chocolate Sea Salt Bites
-    "CHP-SB-002": "emerging",      # Almond Butter Protein Bites
-    "CHP-SB-003": "gift_spike",    # Coconut Cashew Clusters
-    "CHP-SB-004": "snack_flat",    # Spicy Sriracha Crackers
-    "CHP-SB-005": "snack_flat",    # Rosemary Olive Oil Crisps
-    "CHP-SB-006": "gift_spike",    # Honey Walnut Bites
-    "CHP-SB-007": "snack_flat",    # Cheddar Herb Popcorn
-    "CHP-SB-008": "gift_spike",    # Maple Pecan Clusters
-    "CHP-SB-009": "snack_flat",    # Everything Seasoning Pretzels
-    "CHP-SB-010": "emerging",      # Tahini Date Energy Bites
-}
-# A recipe's attribute: every size of the base carries it (R1 step 3c: the re-key is the derivation)
-SKU_SEASONAL_PROFILE = _rekey_attr(SKU_SEASONAL_PROFILE)
-
-_UNIFORM_SEASONALITY_MEAN = sum(SEASONALITY.values()) / 12
-
-
-def _normalize_seasonal_profiles():
-    """Scale each profile so its annual mean matches the uniform SEASONALITY mean."""
-    normalized = {}
-    for name, shape in SEASONAL_PROFILE_SHAPES.items():
-        raw_mean = sum(shape.values()) / 12
-        scale = _UNIFORM_SEASONALITY_MEAN / raw_mean
-        normalized[name] = {m: round(v * scale, 4) for m, v in shape.items()}
-    return normalized
-
-
-SEASONAL_PROFILES = _normalize_seasonal_profiles()
-
-
-def get_sku_seasonal(sku: str, month: int) -> float:
-    """Return the normalized seasonal multiplier for a SKU in a given month."""
-    profile_name = SKU_SEASONAL_PROFILE.get(sku, "pantry_staple")
-    return SEASONAL_PROFILES[profile_name][month]
-
-# ── END SEASONAL PROFILES ────────────────────────────────────────
-
 # ── DTC COST LAYERS (isolated RNG stream, seed=700) ──────────────
 # Shipping/fulfillment, packaging-aware returns, platform fees.
 # Isolated from SEED=42 order generation so existing order data is
@@ -1160,6 +1037,10 @@ COVERAGE_KEYS = {
     "seed_own_site.SUBSCRIBE_OFF": {"key": "A8.16"},
     "seed_own_site.CHURN": {"key": "A8.06"},
     "seed_own_site.HALO": {"key": "A8.20"},
+    "seed_season.OVERLAY": {"key": "A7.19"},
+    "seed_season.OVERLAY_MONTHS": {"exempt": "the calendar months A7.19 names"},
+    "seed_season.PEAK": {"exempt": "the calendar months A7.19 names"},
+    "seed_season.PERCENT": {"exempt": "points in a whole"},
     "seed_own_site.LIFT": {"key": "A8.17"},
     "seed_own_site.STATE_SEED": {"exempt": "a random seed"},
     "seed_dtc.PAYOUT_SEED": {"exempt": "a random seed"},
@@ -1250,8 +1131,6 @@ COVERAGE_KEYS = {
                                                          "(owner, 2026-12-16; tests/test_costing_freight.py)"},
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
-    "seed_config.SEASONALITY": {"owed": "U10", "row": "A7.19", "why": "seasonality from the registry"},
-    "seed_config.SEASONAL_PROFILE_SHAPES": {"owed": "U10", "why": "per-category seasonality overlay"},
     "seed_config.RETAILER_FILL_TARGET": {"owed": "U10", "why": "fill from origin-R6's PO lifecycle"},
     "seed_config.DISTRIBUTOR_FILL_TARGET": {"owed": "U10", "why": "fill from origin-R6's PO lifecycle"},
     "seed_config.Q4_FILL_DIP": {"owed": "U10", "why": "the Q4 build and its fill"},

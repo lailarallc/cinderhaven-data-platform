@@ -152,8 +152,10 @@ def test_a_start_value_its_row_does_not_register_fails_naming_the_constant(base)
 
 
 def test_an_owed_entry_whose_row_does_not_print_the_value_passes(base):
-    keys, consts = _keys_and_consts(base)
-    assert keys["seed_config.SEASONALITY"]["row"] == "A7.19"
+    cfg = base["sources"]["seed_config"].replace('"seed_config.Q4_FILL_DIP": {"owed": "U10", "why"',
+                                                 '"seed_config.Q4_FILL_DIP": {"owed": "U10", "row": "A7.19", "why"')
+    keys, consts = _keys_and_consts(base, dict(base["sources"], seed_config=cfg))
+    assert keys["seed_config.Q4_FILL_DIP"]["row"] == "A7.19"
     report = cov.Report()
     cov.arm_prints(consts, keys, base["index"], base["ca"], report)
     assert report.blocking.get("seeder prints", []) == []
