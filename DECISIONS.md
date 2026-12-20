@@ -19,6 +19,26 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — What follows an own-site order: states, disputes, refunds, shipping cost and card fees (ruled by the reviewer, for owner review)
+- **States.** Each customer has one, on the Census 2024 count times A8.20's 1.3 where the brand has doors. A8.17's 12% lift runs for the first 56
+  days of a retailer whose first doors open inside the window, in the states where it opens them, read from the authorization rows. The year's
+  new customers and each month's orders do not change. The lift is under a hundred customers a year: never cite it as something the data shows.
+- **Disputes** are group 8's by month and network, on the month before's orders. January 2023 has none, since its 114 belong to orders from
+  before the window; about 162 on December 2025's orders are not written. Every case is won or lost. A8.04's 12% is of contested cases; it is
+  read here as if every case were contested.
+- **Refunds** are A8.14's rates, read with a glass order as one mostly glass by value. That is **a fit, not a finding**: it was chosen because the
+  row's own arithmetic closes on it. Refunds due after the window are not written. `financial_status` now follows the refunds.
+- **`fulfillment_cost`** is A8.12's parcel and surcharge plus A8.13's 3PL: $1.22M / $1.44M / $1.55M at seed 0, where percentages in no row gave
+  about $0.53M / $0.61M / $0.64M. **Card fees** are A8.11's 3% of `subtotal`, $68K / $79K / $84K; rounding each order leaves $35 over the
+  window. `platform_fee` is 0. The own site's line in `mart_channel_contribution` falls by about $0.6M to $0.8M a year. **It is not A8.11's
+  margin:** the mart's sales include tax and shipping, and it takes off refunds and disputes. Publish no own-site margin from it before U12.
+- **Correction, 2026-12-19, to ruling 20261219-2241's condition 7:** card fees are charged on `subtotal`, not `total`. Refunds still come off `total`.
+- **Owed to U10 by name in `seed_config`:** the win-rate reading, the Amex and Discover split, the refund wait, and the whole and part shares.
+- **To bring before U10 closes:** sales tax on every order against A8.19, which has the brand registered nowhere until year 2; and
+  `fulfillment_status`, which marks 7% of orders unfulfilled or partial for good. **For the owner at the close table:** the ledger has no line for
+  own-site refunds, lost disputes or the $15 fee.
+- Ruling: owner queue, 20261219-2350-U10-own-site-after-the-order.
+
 ### 2026-12-19 — The own site's orders are built, and seed 0 is re-recorded
 - **What writes them:** `generation/seed_own_site.py`. Dollars are to the cent by year and order type; jars, codes, boxes and units pass their
   checks at seed 0. Real units come out 0.95% over the ledger's average, as disclosed below.
