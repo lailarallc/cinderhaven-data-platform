@@ -75,6 +75,25 @@ Each entry:
   otif-blind-spot, edi-reconciliation-tool, chargeback-prediction-model, contract-to-cash, channel-profitability-analysis.
 - Ruling: owner queue, 20261220-0030-U10-orders-follow-sales.
 
+### 2026-12-20 — Week and door sigma's biases are measured again, on the seasonality worlds: the method, written before the result is read (ruled by the reviewer, for owner review)
+- **Why.** The seasonality close run (50578741410, 30 seeds) failed `a1128_sigma_week` and nothing else. It was judged with a `WEEK_BIAS`
+  measured under the old season. Both calibrations were due again after any change to store sales (the door-sigma entry below), and the
+  session skipped them. **Asked after the result was seen, and it may decide the verdict,** so the method is fixed here first.
+- **Method, unchanged** (`tests/week_bias.py`, `tests/door_bias.py`, `-f tier=bias`): 210 redraws, seven a world over 30 worlds, base seed 20261219,
+  no truth read. Run 50582706849, at 7e69047; unread when this was committed.
+- **Expected week figure: between -0.0008 and -0.0002,** from the estimator's formula, not from any gate. The estimator reads low because weeks
+  differ in size, and A7.19's season is far flatter than the old one. The same formula gives about -0.0015 for the old season, against the
+  registered -0.0014.
+- **Nothing is registered, and it goes back to the reviewer,** if the week figure is outside that range, a planted draw is not caught, or the
+  stores' ACV spread is off by more than its sampling error. Otherwise both figures are registered as printed.
+- **Then one 30-seed close run.** Its published figures and table hashes must equal run 50578741410's: the same seeds build the same worlds, so a
+  pass corrects the ruler and is not fresh evidence. If either gate still fails it is a generator finding: no third calibration, no band
+  change, no merge.
+- **Read and registered.** Week 0.29966 (se 0.00010), so `WEEK_BIAS` goes from -0.0014 to **-0.0003**, inside the range. Door 0.55117 (se 0.00096), so
+  `DOOR_BIAS` stays **0.0012**. Corrected, the planted week draws read 0.2978 and 0.3022, each on its own side of 0.30; all four planted door draws
+  fail; the stores' ACV spread reads 0.3499 against 0.35.
+- Ruling: owner queue, 20261220-0450-U10-week-bias-after-seasonality.
+
 ### 2026-12-19 — Seasonality is A7.19's: the Census grocery index, with a lift for three categories (decided here, for owner review)
 - **What went.** `SEASONALITY` (0.75 to 1.45, no source) and the six per-product profiles that scan data read. One module, `seed_season.py`,
   now gives every scan week and every wholesale order its season. The own site keeps A8.17's months and Amazon group 9's.
