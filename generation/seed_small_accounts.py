@@ -41,7 +41,7 @@ COLUMNS = {
                            "banner_type"],
     "raw.small_account_orders": ["order_id", "small_account_id", "ordering_channel", "po_date", "requested_ship_date",
                                  "total_units", "total_value", "freight_amount", "handling_amount", "order_status",
-                                 "cancelled_date", "cancelled_by"],
+                                 "cancelled_date", "cancelled_by", "trade_allowance"],
     "raw.small_account_order_lines": ["order_id", "sku", "units_originally_requested", "units_current",
                                       "units_acknowledged", "revision_count", "is_cancelled", "unit_price", "line_total"],
     "raw.small_account_shipments": ["shipment_id", "order_id", "ship_date", "delivery_date", "carrier", "units_shipped"],
@@ -169,9 +169,10 @@ def plan(b) -> dict[str, list[tuple]]:
         ship, door = ask, ask + timedelta(days=time_rng.randint(*TRANSIT_DAYS))
         carrier = time_rng.choice(carriers)
         gone = ship > WINDOW_END                      # placed in the window's last days, not shipped inside it
+        trade = cents(value / CENTS * float(card[day.year - WINDOW_START.year]))   # owed once ordered; the payment copies it
         out["raw.small_account_orders"].append((oid, account, channel, str(day), str(ask), sum(u for _, u, _ in lines),
                                                 value / CENTS, freight / CENTS, handling / CENTS,
-                                                "open" if gone else "shipped", None, None))
+                                                "open" if gone else "shipped", None, None, trade / CENTS))
         shipped = []
         for sku, units, p in lines:
             out["raw.small_account_order_lines"].append((oid, sku, units, units, None, 0, False, p / CENTS, units * p / CENTS))
@@ -201,7 +202,6 @@ def plan(b) -> dict[str, list[tuple]]:
             fees = cents(goods / CENTS * g9("FAIRE_COMMISSION")) if channel == "faire_marketplace" else 0
             fees += cents(goods / CENTS * rate + each) if on_faire and day >= faire_from else 0
             gross = goods + freight + handling
-            trade = cents(value / CENTS * float(card[day.year - WINDOW_START.year]))
             out["raw.small_account_remittances"].append((f"SAR-{num:06d}", account, channel, str(paid), gross / CENTS,
                                                          fees / CENTS, trade / CENTS, (gross - fees - trade) / CENTS))
     for a in accounts:

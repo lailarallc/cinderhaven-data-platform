@@ -168,10 +168,14 @@ sources:
           monthly fees (storage, inbound_placement, advertising, selling_plan) do not.
 
       - name: small_account_orders
-        description: N37. Small-account order headers with their ordering channel and 05's order-level R6 columns.
+        description: >
+          N37. Small-account order headers with their ordering channel and 05's order-level R6 columns.
+          trade_allowance is the allowance owed on the order, paid or not.
 
       - name: small_account_order_lines
         description: N37. Small-account order lines with 05's R6 line columns.
 
       - name: small_account_remittances
-        description: N37. Small-account payments with Faire's fees; direct accounts pay in full.
+        description: >
+          N37. Small-account payments with Faire's fees; direct accounts pay in full.
+          trade_allowance is the order's own, as taken. Never add it to the order's.
