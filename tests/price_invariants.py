@@ -428,6 +428,8 @@ def world_prices(conn) -> tuple[list[Price], dict, list[str]]:
                 continue
             now = [st for st in steps if st[0] <= month]
             if not now:
+                if acct == NATURAL:              # ordered ahead of its launch: on the launch's first list
+                    natural.setdefault((sku, month.year), steps[0][1])
                 continue
             _, whl, shelf = now[-1]
             rows.append(Price(sku, acct, "club" if acct == CLUB else "direct", month, cogs, landed, wholesale=whl,

@@ -318,12 +318,16 @@ for _p in ALL_PRODUCTS:   # MSRP is the natural shelf in the list's base year (A
     _p["cogs_per_unit"] = _STANDARD[_p["sku"]]
 
 
+_LISTS_FROM = {p["sku"]: p["available_from"] for p in CLUB_SKUS + LAUNCH_SKUS}
+
+
 def window_year(day) -> int:
     return min(2, max(0, day.year - WINDOW_START.year))
 
 
 def wholesale_price(account_id: str, sku: str, day) -> float:
-    """A3.04's list for this account and size in effect on `day`."""
+    """A3.04's list for this account and size in effect on `day`. An order ahead of a launch is on the launch's first list."""
+    day = max(day, _LISTS_FROM.get(sku, day))
     return WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[account_id], window_year(day))]
 
 

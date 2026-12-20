@@ -88,6 +88,14 @@ def test_each_independent_door_holds_its_count_and_a_launch_reaches_the_doors_gr
     assert all(k == shelf_plan.taking_doors(first.year - 2023) for (_s, first), k in took.items())
 
 
+def test_an_order_ahead_of_a_launch_is_on_the_launchs_first_list():
+    sku = next(p["sku"] for p in c.LAUNCH_SKUS if p["available_from"] == date(2024, 1, 1))
+    price = lambda d: c.wholesale_price("DIST-UNFI", sku, d)  # noqa: E731
+    assert price(date(2023, 12, 20)) == price(date(2024, 1, 1)) != c.WHOLESALE_BY_YEAR[sku, c.PRICE_ACCOUNT["DIST-UNFI"], 0]
+    old = c.ALL_SKUS[0]["sku"]
+    assert c.wholesale_price("DIST-UNFI", old, date(2023, 12, 20)) != c.wholesale_price("DIST-UNFI", old, date(2024, 1, 1))
+
+
 # ---------------------------------------------------------------- submissions and what a placement costs
 def test_one_submission_a_size_with_a_line_for_each_account():
     heads, lines = sub.submissions()

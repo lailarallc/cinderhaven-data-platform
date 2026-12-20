@@ -118,8 +118,8 @@ def units_by_month(cur) -> tuple[dict, dict]:
     import realism_bundle
     import season
     import seed_orders as so
-    from seed_config import ALL_SKUS, CLUB_SKUS
-    groups = {p["sku"]: ("all", season.category(p)) for p in ALL_SKUS + CLUB_SKUS}
+    from seed_config import ALL_PRODUCTS
+    groups = {p["sku"]: ("all", season.category(p)) for p in ALL_PRODUCTS}
     leg, lag = leg_units(realism_bundle.load()), {a: so.lag(n) for a, n in ACCOUNT.items()}
     ordered, sold = defaultdict(float), defaultdict(float)
     cur.execute("""

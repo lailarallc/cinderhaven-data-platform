@@ -41,7 +41,7 @@ def test_neither_online_channel_sells_a_size_off_the_catalogues_days(db):
                       "JOIN raw.amazon_orders o USING (order_id) GROUP BY 2 UNION ALL "
                       "SELECT 'own site', l.sku, min(o.created_at::date), max(o.created_at::date) FROM raw.shopify_order_lines l "
                       "JOIN raw.shopify_orders o USING (order_id) GROUP BY 2")
-    assert len({w for w, *_ in sold}) == 2
+    assert {w for w, *_ in sold} == {"Amazon", "own site"}
     bad = off_sale(sold, trial_lists.spans(realism_bundle.load(), c.ALL_SKUS + c.LAUNCH_SKUS))
     assert bad == [], "; ".join(bad[:4])
 
