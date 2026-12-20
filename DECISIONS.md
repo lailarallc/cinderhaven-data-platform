@@ -19,6 +19,54 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-19 — Door sigma's bias is measured again, on the built worlds' layouts: the method, written before the run (ruled by the reviewer, for owner review)
+- **Why.** The store-sales close run (50563567944, 30 seeds) failed a1127_sigma_door. The seeder still draws at A11.27's 0.55. The
+  estimator's error depends on how many units a product sells a door, and DOOR_BIAS = 0.0052 came from invented worlds with plenty.
+  **Asked after the result was seen, and it may decide the verdict,** so the method is fixed here first.
+- **Method** (`tests/door_bias.py`, `-f tier=bias`). 210 redraws at 0.55, seven a world over the 30 worlds, base seed 20261219, each
+  world's own trends, every week in, read as cinderhaven_reader. Each door sells at its product-and-chain mean rate (doors that sold
+  nothing included) times one fresh draw. Its own rate, its ACV and the seeder's split of 0.55 never enter: a fault there would sit
+  on both sides and cancel. A test proves it.
+- **Checked first on two invented layouts:** it reads high at 20 units a door and low at 4.
+- **Beside the figure, and never part of it:** draws at 0.50, 0.53, 0.57 and 0.60, each of which must fail the corrected gate; the
+  stores' ACV log-spread against A7.01's 0.35; one reading with weeks dropped at random at A7.14's y1 supplier-caused rate.
+- **One run, taken as it comes.** It comes off the reported door figure only. If the door gate still fails, or the ACV spread is off by
+  more than its sampling error, that is a generator finding: stop, with no second calibration.
+- **Result (run 50567448037): DOOR_BIAS = +0.0012** (0.55117, se 0.00089 over 30 worlds; between worlds, sd 0.0048). Registered before the
+  close run is judged. Corrected, draws at 0.50 / 0.53 / 0.57 / 0.60 read 0.4999 / 0.5307 / 0.5696 / 0.6001, and each fails. The stores' ACV
+  log-spread is 0.3499 (se 0.0007) against 0.35. Weeks dropped at random at 3.3% move the reading by -0.0002.
+- **The figure is not where the question guessed.** One world, seed 0, had read 0.006 low. Over 30 the estimator reads slightly high.
+- **It supersedes 0.0052 (2026-12-16),** taken on invented worlds. U9's and U13's door passes used that figure; neither unit reopens. The
+  same seeds build the same worlds, so a pass here corrects the ruler and is not fresh evidence.
+- **Do not** skip rerunning `-f tier=bias` after a rebuild that changes store sales, doors or assortment, before that run is judged.
+- Ruling: owner queue, 20261219-2115-U10-door-sigma-gate.
+
+### 2026-12-19 — The blended recovery check comes off the red list (ruled by the reviewer, for owner review)
+- **It passed at 30 seeds, narrowly:** 31.95% in 31.81 to 33.79% (run 50563567944). Both faults listed under U10 are built: ship notices fail
+  at A5.19's rate and distributors draw proof of delivery. From now on it must pass; the list and its ceiling are empty.
+- **This ends the owner's 2026-12-18 listing early.** That entry stands as written.
+- **U11 keeps its debt:** the deduction amounts, validity in the outcome, and the 51% and 57% brought to the owner.
+- **If it fails later, do not** relist it or tune a rate, an amount or the pass mark. Measure the cause. U10 fixes what U10 moved. If the old
+  amounts are the cause and U11 is not built, it goes back as a question: only the owner can relist it.
+- Ruling: owner queue, 20261219-2116-U10-blended-recovery-off-the-red-list.
+
+### 2026-12-19 — Store sales on the signed rows: every chain at its own pace, every size at its own units (owner)
+- **Rule (owner, spec DECISIONS #u10-store-sales, #u10-regional-doors; spec 0f07f47).** Scan data sells A7.03's pace chain by
+  chain, in 12 oz sauce units put back into each size's real units. A1.04 is each size at its own shelf; A7.32 is by chain and
+  size; Regional has 198 / 213 / 234 doors. That Regional sells at about twice the average pace is the owner's premise.
+- **The seeder reads group 10's `banner_velocity`;** its own copy is gone. The tests keep derivations of their own: A1.04 is added
+  up banner by banner (`tests/scan_revenue.py`) and A7.32 is integrated on another grid (`tests/door_math.py`). Both agree
+  with the signed rows.
+- **The three a104_scan_revenue gates leave the red list,** so from now on they must pass.
+- **Seed 0's baseline is `world_hashes_u10.json`;** 19 tables move and `U10_MOVED` names each.
+- **The late-invoice plant is set from the ledger's worst day, not the platform's.** The longest held co-pack invoice is now a day
+  short of that worst, so the old plant, one day later, broke no bound. The bound is unchanged.
+- **WEEK_BIAS is recalibrated on GitHub** (`-f tier=bias`): thirty worlds' demand, no truth read, the result printed and nothing
+  uploaded. It replaces the run over saved worlds, which GitHub does not keep. **Result on the
+  store-sales worlds: -0.0014** (0.29858, se 0.00011 over worlds; run 50561740863), the figure U13's worlds gave. Registered before
+  the close run. Corrected, a generator at 0.298 reads 0.2983 and one at 0.302 reads 0.3013.
+- **Do not** give the seeder its own pace arithmetic again, or cite Regional's pace as data.
+
 ### 2026-12-19 — Six and thirty seeds run on GitHub, seed 0 here on native PostgreSQL 17; truth-derived values stay on the runner (owner)
 - **Rule (owner).** Every multi-seed run is `seed-runs.yml`, started by hand: mid 6 seeds, close 30. This PC builds seed 0
   only; `seed_runs.py` refuses more. The harness database here is native PostgreSQL 17, production's major version

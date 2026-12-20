@@ -322,7 +322,7 @@ RETAILERS_BAND = (2, 4)                   # A7.09: each launch authorized at 2-4
 RETAILERS_PER_LAUNCH = tuple(range(RETAILERS_BAND[0], RETAILERS_BAND[1] + 1))   # every whole count in the band
 AUTH_ALL = {"Walmart": [6, 7, 8], "Kroger": [10, 11, 11], "WF": [14, 14, 15],
             "Regional": [8, 9, 10], "Sprouts": [12, 12, 12], "Costco": [2, 2, 2],
-            "independents": [6, 7, 7]}   # A7.26: its door-SKU totals, 33,136 / 47,075 / 61,021, put Whole
+            "independents": [6, 7, 7]}   # A7.26: its door-SKU totals, 33,172 / 46,926 / 60,789, put Whole
                                          # Foods' 15 and Regional's 10 in y3, so y2 carries 14 and 9
 A906_DISPUTE_FTE = (0.45, 0.45, 0.50)   # A9.06: the clerk's dispute FTE by window year, the FTE DISPUTE_CAPACITY buys
 DISPUTE_CAPACITY = [394.0, 394.0, 437.0]  # A9.06, disputes a year at A4.12's 1.5 h
@@ -1051,16 +1051,19 @@ RUN_FLOOR = {"in": 2 * 2000, "co": 2 * 5000}   # A5.29, two minimum economic run
 # seven lines need f <= 9/8. The registered plan lived only inside math.ceil(d * f - 1e-9). The plan is found by
 # exact integer search over the breakpoints n/d, no tolerance anywhere; the gate re-solves it the same way. The
 # floor is a y3 constraint, so y1 and y2 are carried by the one growth step and are not minimised on their own.
+# REGIONAL'S LINE IS A PREMISE, NOT A MEASUREMENT (owner, 2026-12-19, DECISIONS#u10-regional-doors): it is the brand's
+# home market and sells at about twice A7.03's average pace. Its base doors are set so, and grow with the rest.
 A704_BASE = {"Walmart": [900, 1400, 2000], "Kroger": [1100, 1150, 1200], "WF": [400, 420, 450],
-             "Regional": [80, 85, 90], "Sprouts": [0, 200, 400], "Costco": [0, 0, 60],
-             "independents": [1400, 1800, 2200]}          # the 2026-09-05 plan the ruling scales
+             "Regional": [190, 205, 225], "Sprouts": [0, 200, 400], "Costco": [0, 0, 60],
+             "independents": [1400, 1800, 2200]}          # the 2026-09-05 plan the ruling scales; Regional's line is the
+                                      # owner's premise of 2026-12-19 (DECISIONS#u10-regional-doors), 80 / 85 / 90 until then
 A704_UNIVERSE = {"Walmart": 3559, "Kroger": 2722, "WF": 535, "Sprouts": 440, "Costco": 614}   # A7.04's filed store
                                       # counts; Costco's 614 U.S. + PR warehouses read since U4 for its %ACV (not grown)
 A704_SCALED = ("Walmart", "Kroger", "WF", "Regional", "Sprouts", "independents")
-A704_DOORS = {"Walmart": [961, 1494, 2134],   # A7.04: authorized doors by banner, y1 / y2 / y3
-               "Kroger": [1174, 1227, 1281], "WF": [427, 449, 481],
-              "Regional": [86, 91, 97], "Sprouts": [0, 214, 427], "Costco": [0, 0, 60],
-              "independents": [1494, 1921, 2347]}
+A704_DOORS = {"Walmart": [935, 1454, 2077],   # A7.04: authorized doors by banner, y1 / y2 / y3
+               "Kroger": [1143, 1194, 1246], "WF": [416, 437, 468],
+              "Regional": [198, 213, 234], "Sprouts": [0, 208, 416], "Costco": [0, 0, 60],
+              "independents": [1454, 1869, 2285]}
 RETAIL_DOORS = dict((k, A704_DOORS[k]) for k in ("Walmart", "Kroger", "WF", "Sprouts", "Costco", "Regional"))
 CLUB_TWIN_PRICE = 11.30                                                # A3.04
 
@@ -2019,6 +2022,60 @@ def scan_identity():
     return out
 
 
+def size_shelf_ratio():
+    """A1.04's size term, by A7.04 banner and window year: a 12 oz sauce unit's worth of wholesale dollars, sold as each
+    of the 39 sizes at that size's own shelf (A3.08's rule on A3.30's list), over the 12 oz's shelf. A size is as likely
+    as any other in a banner's set: no row says which sizes a banner carries, and each world draws them. Exact. The
+    independents price as Whole Foods (SHELF_OF)."""
+    rows = dict(((r["kind"], r["j"]), r) for r in price_list())
+    S, out = _shelf_exact(_q(A328_TOLERANCE)), {}
+    for b in A304_MULT:
+        out[b] = []
+        for t in range(3):
+            stepped, tot = S[b]["shelf"][t] < S[b]["shelf"][2], Fraction(0)
+            for kind, j, _ in _SLOT_LIST:
+                r = rows[(kind, j)]
+                p = r["shelf"][b][0]
+                if stepped:          # the year before A3.08's step: every size stands one ending lower
+                    lad = ([Fraction(i * 10 + 9, 100) for i in range(60)] if r["list"] < _q(A330_LOW) else _ladder(b))
+                    p = max(x for x in lad if x < p)
+                tot += p * Fraction(A330_LIST["sauce"][0]) / r["list"]
+            out[b].append(float(tot / len(_SLOT_LIST) / S[b]["shelf"][t]))
+    out["independents"] = out["WF"]
+    return out
+
+
+def scan_revenue():
+    """A1.04 by window year, $M (owner, 2026-12-19): A7.03's measured sauce units, each banner's at its 12 oz shelf times
+    size_shelf_ratio(). `at_12oz` is scan_identity()'s retail, the figure A1.04 carried until then; `size` is the term
+    between them."""
+    f, S, ratio, out = G._price_index(G.ASK, G.GIVEBACK), shelf_series(), size_shelf_ratio(), []
+    for t, ident in enumerate(scan_identity()):
+        w = GROSS[t] * (1 - S_DTC)
+        tot = sum(w * SHARE[k][t] * reporting_weight(k, t) / (G.PRICE[k] * f[k][t]) * S[SHELF_OF.get(k, k)]["shelf"][t]
+                  * ratio[SHELF_OF.get(k, k)][t] for k in ("Walmart", "Kroger", "WF", "Sprouts", "Regional", "UNFI", "KeHE",
+                                                             "DPI"))
+        out.append(dict(revenue=tot, at_12oz=ident["retail"], size=tot / ident["retail"]))
+    return out
+
+
+def banner_velocity():
+    """A7.03 by banner and window year, sauce units a live authorized door-SKU-week: the banner's wholesale dollars over
+    its list, UNFI's Whole Foods leg (A7.30) with Whole Foods', over its own live grid. Weighted by the measured grid
+    it gives A7.03's blend. Costco's is club packs (A10.05), outside the blend."""
+    f, leg, out = G._price_index(G.ASK, G.GIVEBACK), wf_leg_share(), []
+    for t in range(3):
+        w = GROSS[t] * (1 - S_DTC) * 1e6
+        u = dict((k, w * SHARE[k][t] / (G.PRICE[k] * f[k][t]))
+                 for k in ("Walmart", "Kroger", "WF", "Sprouts", "Regional", "UNFI", "KeHE", "DPI"))
+        unfi = u.pop("UNFI")
+        u["WF"] += unfi * float(leg[t])
+        u["independents"] = unfi * (1 - float(leg[t])) + u.pop("KeHE") + u.pop("DPI")
+        u["Costco"] = costco_annual_units()[0] if A704_DOORS["Costco"][t] else 0.0
+        out.append(dict((b, x / live_door_sku_weeks(b, t)) for b, x in u.items() if A704_DOORS[b][t]))
+    return out
+
+
 A714_NOT_ON_SHELF = [0.09, 0.105, 0.12]   # A7.14: store-SKU-weeks not on shelf, 9% y1 -> 12% y3, y2 the midpoint
 A714_EPISODE_DAYS = (5.0, 14.0, 0.25)      # A7.14: episode median 5 days, 25% beyond 14 (two weeks)
 A714_US = (0.079, 0.28)                    # A7.14: GMA's U.S. out-of-stock rate, and its upstream-caused share
@@ -2058,12 +2115,14 @@ def void_episodes():
     return out
 
 
-A732_GRID = (8.0, 801)                     # mirror-exempt: the numerical integral's grid, sds either side and points
+A732_GRID = (8.0, 121)                     # mirror-exempt: the numerical integral's grid, sds either side and points
 
 
 def _a732_integrands():
-    """A7.32's chance term by window year: on a grid over the door-SKU term M, g(M) = E_W[exp(-v M W)], the chance a
-    stocked pair sells nothing in one week. v is A7.03's units per measured door-SKU-week (scan_identity), M the
+    """A7.32's chance term by window year, as [(share of the year's live pairs, g)]: g, on a grid over the door-SKU term M,
+    is g(M) = E_W[exp(-v M W)], the chance a stocked pair sells nothing in one week. v is the pair's own rate (owner,
+    2026-12-19): its banner's sauce units a door-SKU-week (banner_velocity) times the size's real units (SLOT_UNITS,
+    every size as likely as any other; a club pack counts 1). Banners weigh by their live door-SKU-weeks. M is the
     mean-one log-normal at A10.16's, A11.21's and A11.27's sigmas (variances added), W A11.28's mean-one week term."""
     sd, n = A732_GRID
     h = 2 * sd / (n - 1)
@@ -2074,10 +2133,16 @@ def _a732_integrands():
     s_m = math.sqrt(SIGMA_VELOCITY ** 2 + SIGMA_ACCOUNT ** 2 + SIGMA_DOOR ** 2)
     week = [(math.exp(-SIGMA_WEEK ** 2 / 2 + SIGMA_WEEK * z), w) for z, w in grid]
     out = []
-    for ident in scan_identity():
-        v = ident["upw"]
-        out.append([(sum(ww * math.exp(-v * math.exp(-s_m * s_m / 2 + s_m * z) * x) for x, ww in week), w)
-                    for z, w in grid])
+    for t, pace in enumerate(banner_velocity()):
+        live = dict((b, live_door_sku_weeks(b, t)) for b in pace)
+        year = []
+        for b, v in pace.items():
+            sizes = [1.0] if b == "Costco" else SLOT_UNITS
+            for r in sorted(set(sizes)):
+                year.append((live[b] / sum(live.values()) * sizes.count(r) / len(sizes),
+                             [(sum(ww * math.exp(-v * r * math.exp(-s_m * s_m / 2 + s_m * z) * x) for x, ww in week), w)
+                              for z, w in grid]))
+        out.append(year)
     return out
 
 
@@ -2146,7 +2211,7 @@ _A732 = {}
 
 
 def a732_no_sales():
-    """A7.32 by window year (owner-signed 2026-12-11): the void rate, the stocked pairs' no-sales share, the share of
+    """A7.32 by window year (restated by chain and size 2026-12-19): the void rate, the stocked pairs' no-sales share, the share of
     stocked pairs dark the whole quarter, and the centre, void + (1 - void) x stocked. A stocked pair sells nothing in
     a quarter when it is dark all of it, or sells nothing by chance in its remaining selling weeks:
     E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days. A year is the mean of its quarters. No free figure."""
@@ -2154,8 +2219,8 @@ def a732_no_sales():
         g = _a732_integrands()
         stocked, dark = [[] for _ in range(3)], [[] for _ in range(3)]
         for t, weeks, dist in _a732_dark_days():
-            stocked[t].append(sum(pd * sum(w * gg ** (weeks - d / 7.0) for gg, w in g[t])
-                                  for d, pd in enumerate(dist) if pd))
+            stocked[t].append(sum(pd * sum(share * sum(w * gg ** (weeks - d / 7.0) for gg, w in cell)
+                                           for share, cell in g[t]) for d, pd in enumerate(dist) if pd))
             dark[t].append(dist[-1])
         _A732["v"] = [dict(void=A714_VOID_RATE, stocked=sum(s) / len(s), dark=sum(k) / len(k),
                            centre=A714_VOID_RATE + (1 - A714_VOID_RATE) * sum(s) / len(s))
@@ -3698,6 +3763,9 @@ def _printed_group10(V):
         ('A7.15', 'A7.15 gap-weeks and episodes a year (thousands), and episodes per door-SKU',
          [x["gap_weeks"] / 1e3 for x in void_episodes()] + [x["episodes"] / 1e3 for x in void_episodes()]
          + [x["per_door_sku"] for x in void_episodes()]),
+        ('A1.04', "A1.04 measured scan revenue by window year, $M", [x["revenue"] for x in scan_revenue()]),
+        ('A1.04', "A1.04 the same units all at the 12 oz shelf, $M", [x["at_12oz"] for x in scan_revenue()]),
+        ('A1.04', "A1.04 its size term by year, %", [(x["size"] - 1) * 100 for x in scan_revenue()]),
         ('A7.32', "A7.32 the no-sales quarter share by year, %", [x["centre"] * 100 for x in a732_no_sales()]),
         ('A7.32', "A7.32 stocked pairs selling nothing in a quarter by year, %",
          [x["stocked"] * 100 for x in a732_no_sales()]),

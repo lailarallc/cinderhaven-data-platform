@@ -4,6 +4,8 @@
     lane   one job's seeds: full build, gates, measures and acceptance tests
     truth  every seed's truth-side statistic, on ONE runner, and each gate's cross-seed verdict from them
     judge  the run's verdict, from the lanes' files and the truth job's
+    bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
+           tests/door_bias.py); run alone
 
 The repository is public, so its logs and its files are too. No truth-derived value leaves a runner:
 
@@ -191,10 +193,9 @@ def lane(number: int, seeds: list[int], repeat: bool) -> int:
     return 0
 
 
-def _truth_child(seed: int, out: Path, store_path: Path) -> int:
-    """One seed's scan world and its truth-side statistics, on this process's database."""
+def _build_scan_world() -> None:
+    """The run seed's stores, authorizations and scan rows, on this process's database."""
     import harness
-    import truth_store
     vals = harness.harness_values()
     harness.guard(vals)
     harness.apply_roles(vals)
@@ -208,6 +209,28 @@ def _truth_child(seed: int, out: Path, store_path: Path) -> int:
     with_ddl.close()
     for module in ("seed_shared", "seed_scan_data"):
         seed_all.run_generator(module)
+
+
+def _bias_child(seed: int, out: Path) -> int:
+    """One world's redraws (tests/week_bias.py, tests/door_bias.py), read as the role that cannot read truth."""
+    _build_scan_world()      # puts generation/ on the path
+    import door_bias
+    import realism_bundle
+    import seed_config
+    import week_bias
+    F = lambda n: realism_bundle.load().constant("group10_floors", n)  # noqa: E731
+    week, door = F("SIGMA_WEEK"), F("SIGMA_DOOR")
+    outage = F("A714_NOT_ON_SHELF")[0] * F("supplier_share")(0)   # y1's supplier-caused weeks off shelf
+    out.write_text(json.dumps({"centre": week, "readings": week_bias.readings(seed, week), "door_centre": door,
+                               "door": door_bias.readings(seed, door, week, outage),
+                               "acv_sd": seed_config.STORE_ACV_LOG_SD}), encoding="utf-8")
+    return 0
+
+
+def _truth_child(seed: int, out: Path, store_path: Path) -> int:
+    """One seed's scan world and its truth-side statistics, on this process's database."""
+    import truth_store
+    _build_scan_world()
     world = seed_runs._hash_world()
     store = truth_store.TruthStore(store_path, seed_runs._validator_conn)
     for g in seed_runs._platform_gates():
@@ -223,13 +246,12 @@ def built_seeds(done: dict[int, dict]) -> list[int]:
     return sorted(s for s, e in done.items() if "outcomes" in e)
 
 
-def truth(tier: str, folder: Path) -> int:
+def _each_world(seeds: list[int], child) -> dict[int, dict] | None:
+    """Every seed's scan world built by `child(lane)`'s command on one of this runner's databases, TRUTH_WORKERS at
+    once: {seed: what it wrote}, or None once one fails."""
     import harness
-    import truth_store
-    vals, seeds = harness.harness_values(), built_seeds(read_lanes(tier, folder)[0])
+    vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
-    PUBLIC.mkdir(parents=True, exist_ok=True)
-    store = truth_store.TruthStore(PRIVATE / "truth.jsonl", seed_runs._validator_conn)
     ports = [seed_runs.lane_port(i, vals) for i in range(TRUTH_WORKERS)]
     free, failed, worlds = list(range(TRUTH_WORKERS)), [], {}
 
@@ -240,8 +262,7 @@ def truth(tier: str, folder: Path) -> int:
         out, log = PRIVATE / f"world-{seed}.json", PRIVATE / f"truth-{seed}.log"
         t0 = time.time()
         with log.open("w", encoding="utf-8") as f:
-            r = subprocess.run([sys.executable, __file__, "truth-child", "--seed", str(seed), "--out", str(out), "--store",
-                                str(store.path.with_name(f"truth.lane{i + 1}.jsonl"))], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
+            r = subprocess.run([sys.executable, __file__, *child(i), "--seed", str(seed), "--out", str(out)], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
                                env={**os.environ, **harness.child_env({**vals, "HARNESS_PG_PORT": ports[i]}, seed)})
         free.append(i)
         if r.returncode != 0:
@@ -254,7 +275,33 @@ def truth(tier: str, folder: Path) -> int:
 
     with ThreadPoolExecutor(TRUTH_WORKERS) as pool:
         list(pool.map(one, seeds))
-    if failed:
+    return None if failed else worlds
+
+
+def bias() -> int:
+    """Prints the calibrations. No gate is judged and nothing is uploaded."""
+    import door_bias
+    import week_bias
+    worlds = _each_world(list(range(seed_runs.TIERS["close"])), lambda i: ["bias-child"])
+    if worlds is None:
+        return 1
+    got = [tuple(r) for w in worlds.values() for r in w["readings"]]
+    one = next(iter(worlds.values()))
+    family = sum(g.centre is not None for g in seed_runs._platform_gates())   # the widest band any family gives
+    print(json.dumps({"week": week_bias.summary(got, one["centre"]),
+                      "door": door_bias.summary([w["door"] for w in worlds.values()], one["door_centre"], one["acv_sd"], family)},
+                     indent=1))
+    return 0
+
+
+def truth(tier: str, folder: Path) -> int:
+    import truth_store
+    seeds = built_seeds(read_lanes(tier, folder)[0])
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    store = truth_store.TruthStore(PRIVATE / "truth.jsonl", seed_runs._validator_conn)
+    worlds = _each_world(seeds, lambda i: ["truth-child", "--store", str(store.path.with_name(f"truth.lane{i + 1}.jsonl"))])
+    if worlds is None:
         return 1
     gates = seed_runs._platform_gates()
     verdicts = {g.name: seed_runs.judge(g, [{"seed": s} for s in seeds], store, k=seed_runs.family_size(gates, g))
@@ -324,10 +371,12 @@ def main(argv: list[str]) -> int:
     q.add_argument("--number", type=int, required=True)
     q.add_argument("--seeds", required=True)
     q.add_argument("--repeat", choices=("true", "false"), required=True)
-    q = sub.add_parser("truth-child")
-    q.add_argument("--seed", type=int, required=True)
-    q.add_argument("--out", type=Path, required=True)
-    q.add_argument("--store", type=Path, required=True)
+    sub.add_parser("bias")
+    for name in ("truth-child", "bias-child"):
+        q = sub.add_parser(name)
+        q.add_argument("--seed", type=int, required=True)
+        q.add_argument("--out", type=Path, required=True)
+    sub.choices["truth-child"].add_argument("--store", type=Path, required=True)
     a = p.parse_args(argv)
     if a.do == "plan":
         print(json.dumps(plan(a.tier)))
@@ -336,7 +385,11 @@ def main(argv: list[str]) -> int:
         return judge(a.tier, a.folder)
     if a.do == "truth-child":
         return _truth_child(a.seed, a.out, a.store)
+    if a.do == "bias-child":
+        return _bias_child(a.seed, a.out)
     try:
+        if a.do == "bias":
+            return bias()
         return truth(a.tier, a.folder) if a.do == "truth" else lane(a.number, [int(s) for s in a.seeds.split()], a.repeat == "true")
     except NotPublic as e:
         print(f"stopped, nothing more written: {e}", flush=True)   # names the field, never the value

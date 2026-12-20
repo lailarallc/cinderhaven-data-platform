@@ -141,8 +141,8 @@
  },
  "tests/acceptance/test_trade_on_the_card.py::test_small_accounts_carry_a11_29s_card": {
   "unit": "U10",
-  "shows": "small accounts' rate-card trade is $0.00 against A11.29's card on their orders, $",
-  "why": "the tier's remittances carry no trade, though A11.29 names small accounts among those at the residual rate; U10 writes it"
+  "shows": "against A11.29's card on their orders, $",
+  "why": "trade is recorded when an order is paid, and 320 of 3,921 orders at run seed 0 are unpaid at the window's end; the test counts every order"
  },
  "tests/acceptance/test_trade_on_the_card.py::test_recorded_trade_is_a4_14s_share_of_all_gross": {
   "unit": "U10",

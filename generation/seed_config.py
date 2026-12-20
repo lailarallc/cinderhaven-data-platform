@@ -1225,6 +1225,7 @@ COVERAGE_KEYS = {
     "seed_scan_data.A714_MEDIAN_DAYS": {"key": "A7.14"},
     "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
+    "seed_retailer.ASN_SEED": {"exempt": "a random seed"},
     "seed_costing.STOCKOUT_ALPHA": {"exempt": "a family-wise test size, a convention (seed_runs' 17(a)), not a figure"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
     "seed_retailer.A612_PRICING_AT_ORDER": {"key": "A6.12"},

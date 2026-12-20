@@ -1084,9 +1084,9 @@ def _check_lane_databases(ports: list[str]) -> None:
         seen[ident] = port
 
 
-# Seed 0 as U9 leaves it: the pre-U9 baseline with U9's costing tables moved (DECISIONS 2026-12-04). The pre-U9
-# fixture stays, held to the U2 baseline by a fast test.
-U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_u13.json"
+# Seed 0 as U10's store sales leave it (DECISIONS 2026-12-19). Each earlier unit's fixture stays, held to the one
+# before it by a fast test.
+U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_u10.json"
 
 
 DISK = Path(ROOT.anchor or "C:\\")

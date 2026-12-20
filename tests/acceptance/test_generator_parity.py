@@ -260,12 +260,16 @@ def test_an_invoice_a_day_past_the_ledgers_worst_fails_the_arm(bundle):
     planned = seed_costing.plan(bundle, _ledger_invoices(bundle))
     rows = [(r[0], r[1], r[3], r[5]) for r in planned]
     assert worst_days_problems(bundle, rows) == []
-    for materials in (False, True):
+    for materials, owed in ((False, bundle.copack_purchases()["max_past"]["larger"]),
+                            (True, bundle.materials_purchases()["max_past"])):
         held = max((r for r in rows if r[3] > bundle.ap_run(r[2]) and (r[1] == seed_costing.MATERIALS_ID) == materials),
                    key=lambda r: (r[3] - r[2]).days)
-        moved = list(rows)
-        moved[rows.index(held)] = held[:3] + (held[3] + timedelta(1),)
-        assert worst_days_problems(bundle, moved), materials
+        at_worst = held[2] + timedelta(bundle.supplier_terms("ingredients" if materials else "co-packers")
+                                       + owed[held[3].year - YEARS[0]] + 1)   # last open on the ledger's worst day
+        for late, caught in ((0, False), (1, True)):
+            moved = list(rows)
+            moved[rows.index(held)] = held[:3] + (at_worst + timedelta(late),)
+            assert bool(worst_days_problems(bundle, moved)) is caught, (materials, late)
 
 
 def test_fees_ahead_of_the_cut_do_not_hold_an_invoice_past_the_ledgers_worst(bundle):
@@ -826,8 +830,21 @@ def test_amazons_referral_rows_equal_a11_22(db, bundle):
     assert referral_problems(bundle, _amazon(db)) == []
 
 
+def test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre(bundle):
+    """A1.04 (owner-signed 2026-12-19): tests/scan_revenue.py adds it up banner by banner from the same rows, and the
+    a104_scan_revenue gates are centred on it. The size term is the gap between the two printed totals."""
+    import scan_draws
+    import scan_revenue
+    printed = bundle.outputs["generators"]["group10_floors"]["printed"]["A1.04"]
+    got, centre = printed["A1.04 measured scan revenue by window year, $M"], scan_draws.centres(bundle)
+    own = [sum(y["units"][b] * y["shelf"][b] for b in y["units"]) for y in scan_revenue.identity(bundle)]
+    assert got == pytest.approx(own) and got == pytest.approx([centre[f"a104_scan_revenue[y{t}]"] for t in (1, 2, 3)])
+    at_12oz, size = printed["A1.04 the same units all at the 12 oz shelf, $M"], printed["A1.04 its size term by year, %"]
+    assert size == pytest.approx([(a / b - 1) * 100 for a, b in zip(got, at_12oz)])
+
+
 def test_a7_32s_printed_derivation_equals_door_maths_own(bundle):
-    """A7.32 (owner-signed 2026-12-11): group 10 prints the derivation; tests/door_math.py computes it independently
+    """A7.32 (owner-signed 2026-12-19): group 10 prints the derivation; tests/door_math.py computes it independently
     from the same rows and is what the 30-seed band is centred on. The two must agree, year by year: the centre, the
     stocked pairs that sell nothing, and the stocked pairs dark the whole quarter."""
     import door_math

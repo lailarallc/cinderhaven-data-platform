@@ -9,7 +9,7 @@ The estimators were fixed from the seeder's model before any seed was measured; 
   the distributor-served independents weighted at A7.28's reporting share on both sides. Centre: A7.03's printed
   velocity (the solve's target, `scan_identity()`'s upw).
 - A1.04: measured scan revenue by window year, $M: the same doors and weights in dollars, each year's weekly mean over
-  the identity's 52 weeks. Centre: `scan_identity()`'s retail, A1.04's identity on A1.01's ladder (U13, 2026-12-17).
+  the identity's 52 weeks. Centre: `scan_revenue()`, A1.04's identity with each size at its own shelf (owner, 2026-12-19).
 - A11.28 week term: within a door-SKU, y1's weekly units against their known factors (seasonality and story
   trend divided out): the excess of the variance over Poisson, as a log-normal's log-sd. Centre SIGMA_WEEK.
 - A11.27 door term: within a (SKU, banner) cell, the log-sd of the door-SKUs' y1 rates, less each rate's own
@@ -24,9 +24,9 @@ Registered before the rerun (owner, 2026-12-16, DECISIONS 2026-12-16):
 - all four read none of a door-SKU's weeks with a day of a supplier outage (A7.14's episodes,
   truth.outage_episodes): they are spreads of demand, an outage A7.14's planted mechanism. Until then outages were
   in: week sigma read 0.331 against 0.30 at every seed, door sigma 0.566 against 0.55;
-- the week term is corrected for its estimator's bias (WEEK_BIAS, 2026-12-19), in the reported figure only: sigma_door
-  takes the raw one, as DOOR_BIAS was calibrated with it;
-- the door term is corrected for the estimator's bias as calibrated on synthetic worlds drawn at 0.55 (DOOR_BIAS).
+- the week and door terms are each corrected for their estimator's bias, measured on the built worlds' own layouts
+  (WEEK_BIAS, DOOR_BIAS, 2026-12-19), in the reported figure only: sigma_door takes the raw week term and two_way the raw
+  door term, as both were calibrated.
 """
 from __future__ import annotations
 
@@ -39,10 +39,10 @@ _GEN = str(Path(__file__).resolve().parents[1] / "generation")
 if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
     sys.path.append(_GEN)
 
-DOOR_BIAS = 0.0052  # contract: not a registry value -- sigma_door's mean excess on 200 synthetic worlds drawn at
-#                    0.55: 0.55518 (se 0.00030), registered before the rerun (DECISIONS 2026-12-16)
-WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 saved worlds'
-#                      weeks, every week in and no truth read: 0.29857 (se 0.00013), tests/week_bias.py (DECISIONS 2026-12-19)
+DOOR_BIAS = 0.0012  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
+#                     layouts, every week in and no truth read: 0.55117 (se 0.00089), tests/door_bias.py (DECISIONS 2026-12-19)
+WEEK_BIAS = -0.0014  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
+#                      weeks, every week in and no truth read: 0.29858 (se 0.00011), tests/week_bias.py (DECISIONS 2026-12-19)
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
@@ -58,7 +58,7 @@ def centres(bundle) -> dict[str, float]:
     out = {f"a703_velocity[y{t + 1}]": float(v[t]) for t in range(3)}
     out.update({"a1128_sigma_week": F("SIGMA_WEEK"), "a1127_sigma_door": F("SIGMA_DOOR"),
                 "a1127_sigma_account": F("SIGMA_ACCOUNT"), "a1016_sigma_velocity": F("SIGMA_VELOCITY")})
-    out.update({f"a104_scan_revenue[y{t + 1}]": float(r["retail"]) for t, r in enumerate(F("scan_identity")())})
+    out.update({f"a104_scan_revenue[y{t + 1}]": float(r["revenue"]) for t, r in enumerate(F("scan_revenue")())})
     return out
 
 
@@ -77,16 +77,29 @@ def revenue_by_year(cur, reporting: float) -> list[float]:
     return [rows[t] for t in range(3)]
 
 
-def velocity_by_year(cur, reporting: float) -> list[float]:
+def velocity_by_year(cur, bundle) -> list[float]:
+    """A7.03 as the row defines it: 12 oz sauce units over authorized door-SKU-weeks, never-stocked and went-dark pairs'
+    weeks among them (owner, 2026-12-18), Costco out and the independents at A7.28's share on both sides."""
+    C, S = _gen()
+    real, report = S.real_per_sauce_unit(bundle), bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")
+    years = [w.year - YEAR0 for w in S.get_week_endings(C.WINDOW_START, C.WINDOW_END)]
+    ends = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
+    units, grid = [0.0] * 3, [0.0] * 3
     cur.execute("""
-        SELECT least(2, greatest(0, extract(year FROM d.week_ending)::int - %s)) AS t,
-               sum(d.units_sold * CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END),
-               sum(CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END)
+        SELECT d.sku, extract(year FROM d.week_ending)::int - %s, sum(d.units_sold * CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END)
         FROM raw.scan_data d JOIN raw.stores s USING (store_id)
-        WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO'
-        GROUP BY 1 ORDER BY 1""", (YEAR0, reporting, reporting))
-    rows = {t: float(u) / float(w) for t, u, w in cur.fetchall()}
-    return [rows[t] for t in range(3)]
+        WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""", (YEAR0, report))
+    for sku, t, u in cur.fetchall():
+        units[t] += float(u) / real[sku]
+    cur.execute("""
+        SELECT first, s.retailer_id IS NULL, count(*)
+        FROM (SELECT sku, store_id, min(authorized_date) AS first FROM raw.distribution_log GROUP BY 1, 2) a
+        JOIN raw.stores s USING (store_id) WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2""")
+    for first, independent, n in cur.fetchall():
+        for end, t in zip(ends, years):
+            if end >= first:
+                grid[t] += n * (report if independent else 1.0)
+    return [u / g for u, g in zip(units, grid)]
 
 
 def y1_pairs(cur, outages_out: bool = True):
@@ -94,7 +107,9 @@ def y1_pairs(cur, outages_out: bool = True):
     no week with a day of a supplier outage (A7.14's episodes, truth.outage_episodes): the four terms are spreads of
     demand, and an outage is A7.14's mechanism (owner, 2026-12-16, DECISIONS). `outages_out=False` reads no truth and
     leaves every week in: the calibration's design (tests/week_bias.py), whose figure is public."""
+    import realism_bundle
     C, S = _gen()
+    real = S.real_per_sauce_unit(realism_bundle.load())  # a size's units are known multiples of A7.03's
     weeks = S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
     n_weeks = len(weeks)
     no_outage = """
@@ -111,7 +126,7 @@ def y1_pairs(cur, outages_out: bool = True):
     out: dict = {}
     for sku, store, rid, week, units in cur.fetchall():
         i = (week - weeks[0]).days // 7
-        c = C.get_sku_seasonal(sku, week.month) * S.story_trend(sku, rid, i / n_weeks)
+        c = C.get_sku_seasonal(sku, week.month) * S.story_trend(sku, rid, i / n_weeks) * real[sku]
         bn = C.RETAILER_BANNER[rid] if rid else "independents"
         out.setdefault((sku, store), (bn, []))[1].append((units, c))
     return out
@@ -203,7 +218,7 @@ TRUTH_SIDE = ("a1128_sigma_week", "a1127_sigma_door", "a1127_sigma_account", "a1
 def measure(cur, bundle) -> dict[str, float]:
     """One seed's raw-table statistics, keyed as `centres` keys them."""
     out = {f"a703_velocity[y{t + 1}]": v for t, v in enumerate(
-        velocity_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))}
+        velocity_by_year(cur, bundle))}
     out.update({f"a104_scan_revenue[y{t + 1}]": v for t, v in enumerate(
         revenue_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))})
     return out

@@ -3,7 +3,7 @@ and remittances.
 
 The dollars and the order count are group 9's (A5.38's share of A1.01's ladder, over A11.04's Faire-typical order),
 split 40 / 10 / 50 over the Faire marketplace, Faire Direct and direct (A11.04). The tier takes no deduction,
-chargeback or dispute (owner, 2026-12-17, spec DECISIONS#u13-start), so no legacy per-retailer path reaches it. An
+chargeback or dispute (owner, 2026-12-17, spec DECISIONS#u13-start) but does carry A11.29's trade (owner, 2026-12-18), so no legacy per-retailer path reaches it. An
 order is whole cases at A3.17's tier for its size; each channel's last order of a year also carries loose units, so
 the year's dollars close to the cent. seed_retailer.py writes the rows.
 """
@@ -49,7 +49,7 @@ COLUMNS = {
                                          "shortfall_reason"],
     "raw.small_account_receipt_lines": ["shipment_id", "sku", "units_received", "discrepancy_reason"],
     "raw.small_account_remittances": ["remittance_id", "small_account_id", "ordering_channel", "received_date",
-                                      "gross_amount", "fees_amount", "net_amount"],
+                                      "gross_amount", "fees_amount", "trade_allowance", "net_amount"],
 }
 LIKE = "regional"    # fill, its reasons and receiving read Regional's rates until U10 and U11 register the tier's
 SHAPES = ("gift shop", "specialty grocer", "cheese shop", "farm store", "cafe market")
@@ -157,6 +157,7 @@ def plan(b) -> dict[str, list[tuple]]:
     carriers = [c for c in CARRIERS if c in PARCEL]
     faire_from = date(WINDOW_START.year, 1, 1) + timedelta(days=g9("FAIRE_TERMS_FROM"))
     short = 1 - RETAILER_FILL_TARGET[LIKE]
+    card = [g9("trade_rate_card")(t)["small"] for t in range(len(index))]   # A11.29's, on the order's dollars
     for num, (day, channel, account, lines, cases) in enumerate(sorted(drafts), 1):
         oid, sid = f"SAO-{num:06d}", f"SAS-{num:06d}"
         first.setdefault(account, day)
@@ -200,8 +201,9 @@ def plan(b) -> dict[str, list[tuple]]:
             fees = cents(goods / CENTS * g9("FAIRE_COMMISSION")) if channel == "faire_marketplace" else 0
             fees += cents(goods / CENTS * rate + each) if on_faire and day >= faire_from else 0
             gross = goods + freight + handling
+            trade = cents(value / CENTS * float(card[day.year - WINDOW_START.year]))
             out["raw.small_account_remittances"].append((f"SAR-{num:06d}", account, channel, str(paid), gross / CENTS,
-                                                         fees / CENTS, (gross - fees) / CENTS))
+                                                         fees / CENTS, trade / CENTS, (gross - fees - trade) / CENTS))
     for a in accounts:
         policy = f"parcel, prepaid and added; freight-free at ${FREIGHT_FREE_AT:,}"
         out["raw.small_accounts"].append((a["id"], a["name"], a["type"], a["origin"], None, None, "by order size",

@@ -9,7 +9,8 @@ Shared by the database tier (tests/test_door_math.py, run seed 0) and the 30-see
     centre is the row's own derivation, from the bundle and the void seeder's keyed rate: the void rate, plus the
     stocked pairs that sell nothing in the quarter. A stocked pair sells nothing when it is dark all quarter, or when
     it sells nothing by chance in the weeks it is not dark (owner, 2026-12-10; the partial-quarter weeks, 2026-12-11):
-    units are Poisson on A7.03's velocity for the year times a mean-one log-normal door-SKU term M (A10.16's catalogue
+    units are Poisson on the pair's own rate, its chain's A7.03 pace times its size's real units a sauce unit (owner,
+    2026-12-19), every size as likely as another in a chain's set, times a mean-one log-normal door-SKU term M (A10.16's catalogue
     spread, A11.21's account factor and A11.27's door term, variances added) and, week by week, A11.28's mean-one
     week term W, so a pair with w selling weeks sells nothing with chance E_M[(E_W[exp(-v M W)])^w]. Its dark days
     come from A7.14's durations at A7.15's counts, exactly as the scan seeder plants them, by a chain on the days of
@@ -39,7 +40,7 @@ A732_QUARTER_DAYS = 91
 #: A7.32's quarter in weeks (the chance term's)
 A732_QUARTER_WEEKS = 13
 #: the numerical integral's grid over a standard normal, in standard deviations and points
-_GRID_SD, _GRID_POINTS = 8.0, 801
+_GRID_SD, _GRID_POINTS = 8.0, 161
 
 
 def _normal_grid() -> list[tuple[float, float]]:
@@ -50,22 +51,45 @@ def _normal_grid() -> list[tuple[float, float]]:
     return [(z, w / total) for z, w in pts]
 
 
+def _rates(bundle) -> list[dict[float, float]]:
+    """By window year, {a stocked pair's real units a week: its share of the live pairs}: each chain's sauce units
+    (scan_revenue.identity, a grocer's measured units over its measured grid; Costco's A10.05 packs over its own) times a
+    size's real units, the catalogue's 39 equally likely."""
+    import scan_revenue
+    import seed_scan_data
+    from seed_config import ALL_SKUS
+    F = lambda name: bundle.constant("group10_floors", name)  # noqa: E731
+    real, report, out = seed_scan_data.real_per_sauce_unit(bundle), F("A728_DISTRIBUTOR_REPORTING"), []
+    sizes = [real[p["sku"]] for p in ALL_SKUS]
+    for t, year in enumerate(scan_revenue.identity(bundle)):
+        live = {b: float(F("live_door_sku_weeks")(b, t)) for b in F("A704_DOORS") if F("A704_DOORS")[b][t]}
+        total, rates = sum(live.values()), {}
+        for b, weeks in live.items():
+            if b == "Costco":
+                each = {float(F("costco_annual_units")()[0]) / weeks: 1.0}
+            else:
+                pace = year["units"][b] * 1e6 / (weeks * (report if b == "independents" else 1.0))
+                each = {pace * s: sizes.count(s) / len(sizes) for s in set(sizes)}
+            for v, share in each.items():
+                rates[v] = rates.get(v, 0.0) + share * weeks / total
+        out.append(rates)
+    return out
+
+
 @functools.lru_cache(maxsize=None)
 def _a732_integrands():
-    """The chance term's pieces from the registered rows: the normal grid, and by window year the velocity and the
-    week term's E_W[exp(-v M W)] on the M grid, g(M) below."""
+    """The chance term's pieces from the registered rows, by window year: for each rate v a pair can have, its share of
+    the live pairs and E_W[exp(-v M W)] on the M grid, g(M) below."""
     import realism_bundle
-    F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
+    bundle = realism_bundle.load()
+    F = lambda name: bundle.constant("group10_floors", name)  # noqa: E731
     s_m = math.sqrt(F("SIGMA_VELOCITY") ** 2 + F("SIGMA_ACCOUNT") ** 2 + F("SIGMA_DOOR") ** 2)
     s_w = F("SIGMA_WEEK")
     grid = _normal_grid()
     week = [(math.exp(-s_w * s_w / 2 + s_w * z), w) for z, w in grid]
     m = [(math.exp(-s_m * s_m / 2 + s_m * z), w) for z, w in grid]
-    out = []
-    for ident in (F("scan_identity")()[t] for t in range(3)):
-        v = ident["upw"]
-        out.append([(sum(ww * math.exp(-v * mm * x) for x, ww in week), w) for mm, w in m])
-    return out
+    return [[(sum(ww * math.exp(-v * mm * x) for x, ww in week), share * w) for v, share in rates.items() for mm, w in m]
+            for rates in _rates(bundle)]
 
 
 def _chance(g, weeks: float) -> float:

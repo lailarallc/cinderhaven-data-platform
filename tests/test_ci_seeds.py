@@ -268,3 +268,76 @@ def test_seed_0_alone_is_judged_on_what_one_seed_can_show(monkeypatch):
     entry["world"] = {**base, "raw.stores": {"rows": 1, "hash": HASH}}
     assert seed_runs.seed0_problems(entry, gates) == ["moved from the baseline: raw.stores", "gate failed: h",
                                                       "tests/a.py::t: failed"]
+
+
+def test_the_calibration_is_the_redraws_mean_miss_over_the_worlds_and_shows_both_planted_sigmas():
+    import week_bias
+    got = [(s, 0.30, 0.2986 + d) for s, d in ((0, -1e-4), (1, 1e-4)) for _ in range(week_bias.DRAWS)]
+    got += [(s, x, x - 0.0014) for s in (0, 1) for x in week_bias.PLANTED]
+    out = week_bias.summary(got, 0.30)
+    assert out["bias"] == pytest.approx(-0.0014) and out["worlds"] == 2 and out["se"] == pytest.approx(1e-4)
+    assert [p["mean"] for p in out["planted"].values()] == pytest.approx([0.2966, 0.3006])
+
+
+# ---------------------------------------------------------------- DOOR_BIAS's calibration (tests/door_bias.py)
+def _door_pairs(doors: int, units: float, cells: int = 8, spread: float = 1.0) -> dict:
+    """Invented door-SKUs at `units` a year on average, half of each cell `spread` times the other half's rate."""
+    up, down = 2 * spread / (1 + spread), 2 / (1 + spread)
+    return {(f"K{c}", f"S{d:04d}"): ("B", [(units / 52 * (up if d % 2 else down), 1.0)] * 52)
+            for c in range(cells) for d in range(doors)}
+
+
+def _door_reads(pairs, n: int = 3) -> float:
+    import random
+    import statistics
+    import door_bias
+    rows = door_bias.layout(pairs)
+    return statistics.fmean(door_bias.redraw(rows, 0.55, 0.30, random.Random(f"t{i}")) for i in range(n))
+
+
+def test_the_door_calibration_never_sees_a_doors_own_rate_or_its_acv():
+    import inspect
+    import door_bias
+    even, uneven = _door_pairs(40, 52.0), _door_pairs(40, 52.0, spread=3.0)
+    assert len({o[0][0] for _b, o in uneven.values()}) == 2
+    assert _door_reads(uneven) == pytest.approx(_door_reads(even), abs=1e-9)
+    for f in (door_bias.layout, door_bias.redraw):
+        assert "acv" not in inspect.getsource(f).lower() and "A702" not in inspect.getsource(f)
+    assert "y1_pairs(cur, outages_out=False)" in inspect.getsource(door_bias.readings)
+    assert "_reader_conn()" in inspect.getsource(door_bias.readings)
+
+
+def test_the_door_estimator_reads_high_at_twenty_units_a_door_and_low_at_four():
+    """The reviewer's two layouts (owner queue 20261219-2115): a method that cannot show both is not measuring the bias."""
+    assert _door_reads(_door_pairs(500, 20.0)) > 0.56      # about 0.573
+    assert _door_reads(_door_pairs(500, 4.0)) < 0.53       # 0.441 at five units
+
+
+def test_a_door_that_sold_nothing_stays_in_its_cells_mean():
+    import door_bias
+    pairs = {("K", "a"): ("B", [(0, 1.0)] * 4), ("K", "b"): ("B", [(2, 1.0)] * 4)}
+    assert [m for _k, m, _c in door_bias.layout(pairs)] == [1.0, 1.0]
+
+
+def test_the_acv_spread_is_pooled_within_the_cells():
+    import math
+    import door_bias
+    pairs = {("K", s): (bn, [(5, 1.0)]) for s, bn in (("a", "B"), ("b", "B"), ("c", "D"), ("d", "D"))}
+    acv = {"a": math.exp(0.1), "b": math.exp(-0.1), "c": 100 * math.exp(0.1), "d": 100 * math.exp(-0.1)}
+    assert door_bias.acv_spread(pairs, acv) == pytest.approx(0.2 / 2 ** 0.5)
+
+
+def test_the_door_summary_fails_every_planted_sigma_and_flags_a_wrong_acv_spread():
+    import door_bias
+    def world(s, acv=0.35, shift=0.0):
+        e = 1e-3 * (s % 3 - 1)
+        return {"draws": [[s, 0.55, 0.545 + e]] * door_bias.DRAWS + [[s, x, x - 0.005 + e + shift] for x in door_bias.PLANTED],
+                "dropped": [s, 0.03, 0.546 + e * 1.1], "acv": [s, acv + e]}
+    out = door_bias.summary([world(s) for s in range(30)], 0.55, 0.35, 17)
+    assert out["bias"] == pytest.approx(-0.005) and out["draws"] == 210
+    assert all(p["fails"] for p in out["planted"].values())
+    assert out["weeks_dropped"]["moves_the_reading_by"] == pytest.approx(0.001)
+    assert out["store_acv_log_sd"]["off_by_more_than_2_se"] is False
+    assert door_bias.summary([world(s, acv=0.36) for s in range(30)], 0.55, 0.35, 17)["store_acv_log_sd"]["off_by_more_than_2_se"]
+    on_centre = door_bias.summary([world(s, shift=0.02) for s in range(30)], 0.55, 0.35, 17)["planted"]["0.53"]
+    assert on_centre["fails"] is False      # the plant can pass, so its failing means something

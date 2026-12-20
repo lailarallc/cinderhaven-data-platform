@@ -28,10 +28,10 @@ def _deductions(per_month=200):
             for i in range(per_month):
                 n = len(out)
                 d = dict(id=f"D-{n:06d}", account="RET-WALMART" if i % 2 else "DIST-UNFI", type="damaged",
-                         amount=10.0 + (n * 7919) % 5000, day=date(y, m, 1 + i % 28), delivered=True,
+                         amount=10.0 + (n * 7919) % 5000, day=date(y, m, 1 + i % 28), delivered=True, carrier="UPS",
                          sku=sc.ALL_SKUS[n % len(sc.ALL_SKUS)]["sku"])
                 if i % 2:
-                    d.update(carrier="UPS", asn_sent=True, asn_late=False, pack_ver="scan_verified")
+                    d.update(asn_sent=True, asn_late=False, pack_ver="scan_verified")
                 out.append(d)
     return out
 
@@ -39,7 +39,7 @@ def _deductions(per_month=200):
 @pytest.fixture(scope="module")
 def world(bundle):
     rows = _deductions()
-    return rows, sd.plan([r for r in rows if "carrier" in r], [r for r in rows if "carrier" not in r], bundle)
+    return rows, sd.plan([r for r in rows if "asn_sent" in r], [r for r in rows if "asn_sent" not in r], bundle)
 
 
 def _filed(tables):
@@ -75,6 +75,20 @@ def test_what_q4_leaves_is_filed_by_the_end_of_march_or_never():
     ds = [dict(id=str(i), day=day, ready=day, amount=100 - i) for i in range(4)]
     filed = sd.file_queue(ds, {(2023, 12): 1, (2024, 1): 1, (2024, 3): 1, (2024, 4): 5})
     assert [f.month for _, f in filed] == [12, 1, 3]
+
+
+@pytest.mark.parametrize("carrier,kind", [("UPS", "parcel"), ("LTL Freight", "ltl")])
+def test_a_distributors_proof_of_delivery_is_drawn_at_its_carriers_rates(bundle, carrier, kind, monkeypatch):
+    """A4.34, both channels: a delivered distributor order can still lack clean proof."""
+    sku = sc.ALL_SKUS[0]["sku"]
+    monkeypatch.setattr(sd, "data_tier", lambda score: "strong")
+    monkeypatch.setattr(sd, "filing_tier", lambda days: "strong")
+    rows = [dict(id=f"D-{i:06d}", account="DIST-UNFI", type="damaged", amount=100.0, day=date(2024, 5, 1), delivered=True,
+                 carrier=carrier, sku=sku) for i in range(8000)]
+    monkeypatch.setattr(sd, "month_capacity", lambda b: {(2024, m): len(rows) for m in range(5, 13)})
+    got = Counter(r[3] for r in sd.plan([], rows, bundle)["raw.distributor_disputes"])
+    want = bundle.constant("group10_floors", "A434_POD")[kind]
+    assert [100 * got[t] / len(rows) for t in sd.TIERS] == pytest.approx(want, abs=1.5)
 
 
 def test_every_late_filing_is_denied_and_still_takes_labor(world):

@@ -2,6 +2,8 @@ name: seed-runs
 
 # Every multi-seed run (owner, 2026-12-19): mid is 6 seeds, close is the ruled 30. Started by hand only.
 #   gh workflow run seed-runs.yml --ref <branch> -f tier=mid
+# bias recalibrates WEEK_BIAS and DOOR_BIAS (tests/week_bias.py, tests/door_bias.py): thirty worlds' demand, no truth
+# read, nothing uploaded.
 # This repository is public, so these logs and files are too. What may leave a runner, and how that is kept, is in
 # tests/ci_seeds.py; tests/test_ci_seeds.py holds this file to it. No `services:` (their logs are printed), no Actions
 # cache (a dump holds truth), no secret.
@@ -10,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "mid (6 seeds) or close (30)"
+        description: "mid (6 seeds), close (30) or bias (the two calibrations alone)"
         type: choice
-        options: [mid, close]
+        options: [mid, close, bias]
         default: mid
 
 permissions:
@@ -22,7 +24,20 @@ concurrency:
   group: seed-runs-${{ github.ref }}
 
 jobs:
+  bias:
+    if: inputs.tier == 'bias'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -q -r requirements.txt "dbt-core==1.11.9"
+      - run: bash tests/ci_databases.sh 3
+      - run: python tests/ci_seeds.py bias
+
   plan:
+    if: inputs.tier != 'bias'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
