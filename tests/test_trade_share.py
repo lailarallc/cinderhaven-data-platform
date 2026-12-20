@@ -30,12 +30,14 @@ def reg():
 def honest(reg):
     """A5.38's mix, the card on every row, small accounts' trade written and direct-to-consumer at A8.01's share."""
     share = realism_bundle.load().constant("group9_ledger", "SHARE")
-    orders, rems, small = {}, [], {}
+    orders, rems, small, shops = {}, [], {}, []
     for t, y in enumerate(ts.YEARS):
         for k, v in share.items():
             part = Fraction(str(v[t])) / 100 * WHOLESALE[y]
             if k == "small":
-                small[y] = part
+                small[y] = cents(part / 100) * 100
+                shops += [(f"SAO-{len(shops) + i:06d}", f"SHOP{i % 7}", y, small[y] / 100,
+                           cents(ts.rate(reg, "small", y) * small[y] / 100)) for i in range(100)]
             elif part:
                 for mo in range(1, 13):
                     m = date(y, mo, 1)
@@ -43,7 +45,8 @@ def honest(reg):
                     trade = cents(ts.rate(reg, k, y) * g)
                     rems.append((f"R{len(rems)}", IDS[k], m + timedelta(days=40), g, trade, g - trade, Fraction(0), Fraction(0)))
     w = {"orders": orders, "small": small, "direct": {}, "chargebacks": {}, "remittances": rems}
-    w["small_trade"] = cents(ts.small_due(w, reg))
+    w["small_orders"] = shops        # the last ten are unpaid at the window's end
+    w["small_payments"] = [(i.replace("SAO", "SAR"), a, t) for i, a, _y, _v, t in shops[:-10]]
     return on_the_mix(w, reg)
 
 
@@ -55,7 +58,7 @@ def on_the_mix(w, reg, share=None):
 
 
 def arms(w, reg) -> set[str]:
-    return {n for n, bad in (("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)),
+    return {n for n, bad in (("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w)),
                              ("share", ts.share_problem(w, reg))) if bad}
 
 
@@ -126,9 +129,43 @@ def test_too_little_direct_to_consumer_fails_a4_14s_arm_alone(honest, reg, direc
     assert arms(w, reg) == {"share"} and "of all gross against A4.14's" in ts.share_problem(w, reg)
 
 
+def reorder(w, new: dict, paid: bool = True):
+    """`new`: {position: trade}. A payment follows its order's trade unless `paid` is False."""
+    rows = [(*o[:4], new.get(i, o[4])) for i, o in enumerate(w["small_orders"])]
+    pays = [(p[0], p[1], rows[i][4]) for i, p in enumerate(w["small_payments"])] if paid else w["small_payments"]
+    return {**w, "small_orders": rows, "small_payments": pays}
+
+
 def test_small_accounts_at_zero_fail_their_own_arm(honest, reg):
-    w = {**honest, "small_trade": Fraction(0)}
+    w = reorder(honest, dict.fromkeys(range(300), Fraction(0)))
     assert arms(w, reg) == {"small", "share"} and "trade is $0.00 against" in ts.small_problem(w, reg)
+
+
+def test_one_small_order_at_zero_fails(honest, reg):
+    assert "small" in arms(reorder(honest, {3: Fraction(0)}), reg)
+
+
+def test_two_small_orders_off_by_equal_and_opposite_dollars_fail_though_the_total_holds(honest, reg):
+    rows = honest["small_orders"]
+    assert arms(reorder(honest, {1: rows[1][4] + 50, 2: rows[2][4] - 50}), reg) == {"small"}
+
+
+def test_a_small_order_on_another_years_rate_fails(honest, reg):
+    y1 = honest["small_orders"][0]
+    assert "small" in arms(reorder(honest, {0: cents(ts.rate(reg, "small", 2025) * y1[3])}), reg)
+
+
+def test_an_unpaid_small_order_with_no_trade_fails(honest, reg):
+    assert honest["small_orders"][-1][0].replace("SAO", "SAR") not in {p[0] for p in honest["small_payments"]}
+    assert "small" in arms(reorder(honest, {299: Fraction(0)}), reg)
+
+
+def test_a_small_payment_off_its_order_by_a_cent_or_anothers_or_none_fails(honest, reg):
+    pays = honest["small_payments"]
+    for wrong in ([(pays[0][0], pays[0][1], pays[0][2] + ts.CENT)], [(pays[0][0], "SHOP9", pays[0][2])], [("SAR-999999", *pays[0][1:])],
+                  [pays[0], pays[0]]):
+        assert arms({**honest, "small_payments": wrong + pays[1:]}, reg) == {"payment"}
+    assert ts.small_payment_problems({**honest, "small_payments": []})
 
 
 def test_a_world_with_no_trade_column_reads_as_zero():
@@ -136,4 +173,5 @@ def test_a_world_with_no_trade_column_reads_as_zero():
     def query(sql):
         asked.append(sql)
         return [(0,)] if sql == ts.SMALL_COLUMN_SQL else []
-    assert ts.read(query)["small_trade"] == 0 and ts.SMALL_TRADE_SQL not in asked
+    assert ts.small_trade(ts.read(query)) == 0 and ts.SMALL_ORDERS_SQL % "0" in asked
+    assert "'small_account_orders'" in ts.SMALL_COLUMN_SQL
