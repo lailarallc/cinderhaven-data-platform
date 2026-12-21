@@ -2517,3 +2517,15 @@ files `data/cinderhaven_distressed.db-shm` and `.db-wal` were left in place.
 **Next:** Owner: review the narrowed tokens.
 
 ---
+
+## 2026-12-20 21:17
+
+**What changed:** Compose container moved to 127.0.0.1:5433 (OPEN-ITEMS 35, #54 c988d29)
+
+**Why:** Owner ruling 35: host 5432 is by convention a flyctl proxy to production.
+
+**State:** docker-compose.yml kept (tests/test_local_db.py reads it, 5 pass); CI green; nothing deploys on push. CLAUDE.md and DECISIONS updated.
+
+**Next:** Nothing open from this ruling.
+
+---
