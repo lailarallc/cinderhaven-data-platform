@@ -28,7 +28,7 @@ from datetime import date, timedelta
 import realism_bundle
 import seed_deductions
 import seed_po_revisions as po
-from seed_ladder import account_targets
+from seed_ladder import SHARE_ACCOUNT, account_targets
 from seed_orders import wholesale_orders
 from seed_season import peak_share
 from seed_config import (
@@ -564,6 +564,7 @@ def main():
     revisions = po.table_rows("distributor_order_id", [(row[0], o) for row, o in zip(orders, lives)])
     copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
     print(f"  po_revisions, distributors: {len(revisions)} rows")
+    print("\n".join(po.report([(SHARE_ACCOUNT[account], o) for account, o in plan], realism_bundle.load())))
 
     account = {o[0]: o[1] for o in orders}
     listed = sorted({(l[1], account[l[0]]) for l in lines})      # a distributor carries what it orders

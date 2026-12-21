@@ -240,6 +240,7 @@ def plan(b) -> dict[str, list[tuple]]:
             out["raw.small_account_remittances"].append((f"SAR-{num:06d}", account, channel, str(paid), gross / CENTS,
                                                          fees / CENTS, trade / CENTS, (gross - fees - trade) / CENTS))
     out["raw.po_revisions"] = po.table_rows("n37_order_id", revised)
+    print("\n".join(po.report([("small", o) for _, o in revised], b)))
     for a in accounts:
         policy = f"parcel, prepaid and added; freight-free at ${FREIGHT_FREE_AT:,}"
         out["raw.small_accounts"].append((a["id"], a["name"], a["type"], a["origin"], None, None, "by order size",

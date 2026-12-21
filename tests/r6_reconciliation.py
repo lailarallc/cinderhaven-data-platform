@@ -192,7 +192,7 @@ def read_channel(conn, channel: str, key: str) -> tuple[list[Line], dict]:
             if (o, s) in lines:
                 lines[(o, s)].shipments.append((d, u))
         cur.execute(f"select {key}, revision_date, sku, initiated_by, revision_type, units_before, units_after "
-                    f"from raw.po_revisions where {key} is not null")
+                    f"from raw.po_revisions where {key} is not null order by {key}, revision_number")
         revs: dict = {}
         for o, d, s, who, kind, b, a in cur.fetchall():
             revs.setdefault(o, []).append(Revision(d, s, who, kind, b, a))

@@ -206,33 +206,112 @@ def test_the_shops_acknowledge_nothing_and_a_partner_acknowledges_only_cinderhav
 
 
 # ---------------------------------------------------------------- the rates, read off the bundle
-def test_the_types_the_whole_order_share_and_the_cancels_are_a5_07s_and_a5_08s(world):
-    rows = world["raw.po_revisions"]
-    kinds, mix = Counter(r["revision_type"] for r in rows), g10("A508_MIX")
-    # the few cases on a shop's line leave little room for an increase, so those become cuts: read at the wholesale lines
-    wide = [r for r in rows if not r["n37_order_id"]]
-    for kind, share in mix.items():
-        n = Counter(r["revision_type"] for r in wide)[kind]
-        assert _near(n, len(wide), share / 100), (kind, n / len(wide))
-    assert _near(sum(r["sku"] is None for r in rows), len(rows), po.WHOLE_SHARE / 100)
-    orders = sum(len(world[f"raw.{c}_orders"]) for c, _ in r6.CHANNELS)
-    assert _near(kinds["cancel_order"], orders, sum(g10("A507_RATE").values()))
+def _expected(t: int) -> dict:
+    """{(who, kind): rows a PO} in window year t, off the rows alone and not off po.rates: A5.07's order cancels are A5.08's 5%
+    of y1's rows; the retailer's stay there, Cinderhaven's grow to A5.03's share in cuts and date changes; its data_defect
+    share is U11's."""
+    mix, rate = g10("A508_MIX"), g10("A507_RATE")
+    first, last = g10("A503_RETAILER")
+    share, y1 = first + (last - first) * t / 2, 100 * sum(rate.values()) / (mix["cancel_order"] / 100)     # y1's rows per 100 POs
+    line = y1 * mix["cancel_line"] / 100
+    retailer = {"cancel_order": 100 * rate["order_retailer"], "increase": y1 * mix["increase"] / 100,
+                "cancel_line": line * g10("A507_LINE_SPLIT")["line_retailer"] / 100}
+    ours = {"cancel_order": 100 * rate["order_cinderhaven"], "cancel_line": line * g10("A507_LINE_SPLIT")["line_cinderhaven"] / 100}
+    rows = y1 * first / 100
+    for d, total in ((retailer, rows), (ours, rows * (100 - share) / share)):
+        left = total - sum(d.values())
+        d.update({k: left * mix[k] / (mix["cut"] + mix["date_change"]) for k in ("cut", "date_change")})
+    kept = 1 - po.CINDERHAVEN_REASONS["data_defect"] / sum(po.CINDERHAVEN_REASONS.values())
+    return {(who, k): n * part / 100 for who, d, part in (("retailer", retailer, 1), ("cinderhaven", ours, kept))
+            for k, n in d.items()}
+
+
+def _off(rows, pos: int, t: int) -> list:
+    """The kinds whose count sits over SEVERAL_SD Poisson sds from the registry's."""
+    got = Counter((r["initiated_by"], r["revision_type"]) for r in rows)
+    return [(k, got[k], round(n * pos, 1)) for k, n in _expected(t).items() if abs(got[k] - n * pos) > SEVERAL_SD * (n * pos) ** 0.5]
+
+
+def _by_year(world, t: int):
+    year = str(seed_config.WINDOW_START.year + t)
+    placed = {o["order_id"]: o for c, _ in r6.CHANNELS for o in world[f"raw.{c}_orders"] if o["po_date"][:4] == year}
+    return placed, [r for r in world["raw.po_revisions"] if next(r[k] for _, k in r6.CHANNELS if r[k]) in placed]
 
 
 @pytest.mark.parametrize("t", range(3))
-def test_the_retailers_share_of_changes_and_the_on_time_share_are_the_years(world, t):
-    """Cinderhaven's side is short of A5.03 by A5.10's data_defect rows, U11's to write."""
-    year = str(seed_config.WINDOW_START.year + t)
-    first, last = g10("A503_RETAILER")
-    share = (first + (last - first) * t / 2) / 100
-    held = po.CINDERHAVEN_REASONS["data_defect"] / sum(po.CINDERHAVEN_REASONS.values())
-    placed = {o["order_id"]: o for c, _ in r6.CHANNELS for o in world[f"raw.{c}_orders"] if o["po_date"][:4] == year}
-    rows = [r for r in world["raw.po_revisions"] if next(r[k] for _, k in r6.CHANNELS if r[k]) in placed]
-    assert _near(sum(r["initiated_by"] == "retailer" for r in rows), len(rows), share / (1 - held * (1 - share)))
+def test_rows_by_type_and_initiator_are_the_registrys(world, t):
+    placed, rows = _by_year(world, t)
+    assert _off(rows, len(placed), t) == []
+
+
+def test_increases_turned_into_cuts_or_lost_cancels_fail_the_rows(world):
+    placed, rows = _by_year(world, 2)
+    turned = [{**r, "revision_type": "cut" if r["revision_type"] == "increase" else r["revision_type"]} for r in rows]
+    assert ("retailer", "increase") in [k for k, *_ in _off(turned, len(placed), 2)]
+    lost = [r for r in rows if r["revision_type"] != "cancel_line"]
+    assert {k for k, *_ in _off(lost, len(placed), 2)} >= {("retailer", "cancel_line"), ("cinderhaven", "cancel_line")}
+
+
+def test_the_retailers_rows_a_po_are_flat_and_cinderhavens_grow_to_a5_03():
+    for name in g10("POS"):
+        by = [po.rates(name, t, B)["expected"] for t in range(3)]
+        totals = [[sum(n for (w, _), n in e.items() if w == who) for who in ("retailer", "cinderhaven")] for e in by]
+        assert len({round(r, 12) for r, _ in totals}) == 1
+        first, last = g10("A503_RETAILER")
+        assert [100 * r / (r + c) for r, c in totals] == pytest.approx([first, (first + last) / 2, last])
+        for t, e in enumerate(by):
+            kept = 1 - po.CINDERHAVEN_REASONS["data_defect"] / sum(po.CINDERHAVEN_REASONS.values())
+            assert {k: n * (kept if k[0] == "cinderhaven" else 1) for k, n in e.items() if n} == pytest.approx(_expected(t))
+
+
+def test_the_whole_order_rows_are_a5_08s_share(world):
+    _, rows = _by_year(world, 0)
+    assert _near(sum(r["sku"] is None for r in rows), len(rows), po.WHOLE_SHARE / 100)
+
+
+@pytest.mark.parametrize("t", range(3))
+def test_the_on_time_share_is_the_years(world, t):
+    placed, _ = _by_year(world, t)
     ships = [s for c, _ in r6.CHANNELS for s in world[f"raw.{c}_shipments"] if s["order_id"] in placed]
     late = sum(s["ship_date"] > placed[s["order_id"]]["requested_ship_date"] for s in ships)
     # a month's own rate is drawn too, at A5.17's spread, a month an account
     assert abs(late / len(ships) - (1 - g10("ONTIME")[t] / 100)) < 0.03   # contract: not a registry value
+
+
+def test_an_increase_on_a_small_line_is_one_case_and_never_a_cut():
+    sku, pack = next(iter(po.PACK.items()))
+    least = g10("A504_INCREASE")[0] / 100
+    for cases, one in ((2, True), *((n, False) for n in range(3, 60))):
+        row = po.Row(date(2024, 3, 1), "retailer", "increase", "forecast_change", po.Line(sku, cases * pack, 100))
+        before = po._before(seed_config.keyed_rng(7, "x"), row, cases * pack, B)
+        assert (row.kind, row.one_case) == ("increase", one) and 0 < before < cases * pack
+        assert before == pack if one else least <= cases * pack / before - 1 <= g10("A504_INCREASE")[1] / 100
+
+
+def test_half_the_cuts_are_below_the_registered_median():
+    sku = next(iter(po.PACK))
+    rng = seed_config.keyed_rng(8, "x")
+    for who, median in (("retailer", g10("CUT_DEPTH")[1]), ("cinderhaven", po.CINDERHAVEN_CUT / 100)):
+        n, after = 4000, 100_000 * po.PACK[sku]
+        below = 0
+        for _ in range(n):
+            before = po._before(rng, po.Row(date(2024, 3, 1), who, "cut", "x", po.Line(sku, after, 100)), after, B)
+            below += 1 - after / before < median
+        assert _near(below, n, 0.5)
+
+
+def test_what_is_not_kept_as_drawn_is_counted_and_printed():
+    sku, pack = next(iter(po.PACK.items()))
+    o = po.Order(date(2024, 3, 1), 0, [po.Line(sku, pack, 100)], date(2024, 3, 8), 2)
+    o.rows = [po.Row(o.day, "retailer", "increase", "forecast_change", o.lines[0]),
+              po.Row(o.asked, "retailer", "cancel_order", "overstock_at_dc")]
+    o.ship = o.asked
+    po._settle_cancels([o], None, 5)                            # no other PO can take its units
+    po._write_lines(seed_config.keyed_rng(9, "x"), o, True, B)
+    assert o.rows == [] and o.cancel is None and o.lost == [("retailer", "cancel_order"), ("retailer", "increase")]
+    printed = "\n".join(po.report([("Walmart", o)], B))
+    assert "not kept as drawn: Walmart retailer cancel_order 2024: 1" in printed
+    assert "not kept as drawn: Walmart retailer increase 2024: 1" in printed
 
 
 def test_leads_and_transits_are_a5_06s(world):
@@ -263,7 +342,8 @@ def test_cut_and_increase_depths_stay_inside_a5_04(world):
                 assert low - 1e-9 <= cuts[r["initiated_by"]][-1] <= high + 1e-9
             else:
                 least, most = (x / 100 for x in g10("A504_INCREASE"))
-                assert least - 1e-9 <= after / before - 1 <= most + 1e-9
+                one_case = after - before == po.PACK[r["sku"]]       # the smallest rise there is, where the line is small
+                assert least - 1e-9 <= after / before - 1 and (one_case or after / before - 1 <= most + 1e-9)
     middle = {k: sorted(v)[len(v) // 2] for k, v in cuts.items()}
     assert middle["cinderhaven"] > middle["retailer"]
 

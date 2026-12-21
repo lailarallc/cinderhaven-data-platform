@@ -988,6 +988,7 @@ def main():
     revisions = po.table_rows("order_id", [(row[0], o) for row, o in zip(orders, lives)])
     copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
     print(f"  po_revisions, retailers: {len(revisions)} rows")
+    print("\n".join(po.report([(SHARE_ACCOUNT[account], o) for account, o in plan], realism_bundle.load())))
 
     print("Generating shipments...")
     # Isolated fulfillment streams (design §6.2): they cannot disturb the

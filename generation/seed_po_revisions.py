@@ -19,7 +19,7 @@ Cinderhaven's side runs that share light until then; 2% keying on the 855, over-
 from __future__ import annotations
 
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -62,6 +62,7 @@ class Row:
     ship_after: date | None = None
     number: int = 0
     days_before: int = 0
+    one_case: bool = False               # an increase no line of the PO could take inside A5.04's range
 
 
 @dataclass(eq=False)
@@ -101,6 +102,7 @@ class Order:
     late: int = 0                        # days past due
     rows: list = field(default_factory=list)
     cancel: Row | None = None
+    lost: list = field(default_factory=list)     # (who, kind) of each row drawn that could not be kept as drawn
 
     @property
     def columns(self) -> tuple:
@@ -117,7 +119,8 @@ class Order:
 def rates(name: str, t: int, b) -> dict:
     """What an account's POs do in window year t, as counts a PO.
 
-    A5.07's order cancels are A5.08's 5% of rows, which sets the rows a PO; A5.01 says how many POs share them. Late
+    A5.07's order cancels are A5.08's 5% of rows, which sets y1's rows a PO; A5.01 says how many POs share them, read as
+    y1's, and that share rises with the rows, so a revised PO is revised as often in every year. Late
     cancels sit inside the retailer's 1.0%, so they come off its rate at the account's own expected count."""
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
     mix, by, by_line = g10("A508_MIX"), g10("A507_RATE"), g10("A507_LINE_SPLIT")["line_retailer"] / PERCENT
@@ -126,21 +129,33 @@ def rates(name: str, t: int, b) -> dict:
     pos = g10("POS")[name][t]
     late = g10("late_cancels")(t)["by_account"][name] / pos if pos else 0.0
     own = max(0.0, by["order_retailer"] - late)
-    whole_dates = WHOLE_SHARE - mix["cancel_order"]             # points: the whole-order rows that are not cancels
-    line = {"cut": mix["cut"], "date_change": mix["date_change"] - whole_dates, "increase": mix["increase"],
-            "cancel_line": mix["cancel_line"]}
-    per_line = g10("A508_PER_LINE")
-    # A5.03's share of all rows, less the increases (all the retailer's) and the cancels A5.07 splits, falls to the rest
+    # A5.08's points by initiator in y1: every increase the retailer's, the cancels A5.07's, the rest at A5.03's share
     first, last = g10("A503_RETAILER")
     share = first + (last - first) * t / (len(g10("POS")[name]) - 1)
-    rest = ((share - mix["increase"] - mix["cancel_line"] * by_line - mix["cancel_order"] * by["order_retailer"] / cancels)
-            / (mix["cut"] + mix["date_change"]))
-    return {"revised": g10("A501_REVISED")[g10("A501_CHANNEL")[name]] / PERCENT,
-            "cancel": own + by["order_cinderhaven"], "whole_dates": whole_dates * a_point,
+    of_retailer = {"increase": 1, "cancel_line": by_line, "cancel_order": by["order_retailer"] / cancels}
+    rest = (first - sum(mix[k] * x for k, x in of_retailer.items())) / (mix["cut"] + mix["date_change"])
+    of_retailer |= {"cut": rest, "date_change": rest}
+    retailer = {k: mix[k] * x for k, x in of_retailer.items()}
+    ours = {k: mix[k] - x for k, x in retailer.items()}
+    # A5.01 and A5.03: the retailer's rows a PO stay there and Cinderhaven's grow to its share. A5.07 holds both cancel
+    # rates in every year, so the growth is all in cuts and date changes
+    held = ours["cancel_line"] + ours["cancel_order"]
+    grown = (first * (PERCENT - share) / share - held) / (PERCENT - first - held)
+    ours |= {k: ours[k] * grown for k in ("cut", "date_change")}
+    points = {k: retailer[k] + ours[k] for k in mix}
+    whole = (WHOLE_SHARE - mix["cancel_order"]) / mix["date_change"]           # of date changes, for the whole order
+    line = {**{k: points[k] for k in ("cut", "increase", "cancel_line")}, "date_change": points["date_change"] * (1 - whole)}
+    per_line = g10("A508_PER_LINE")
+    return {"revised": g10("A501_REVISED")[g10("A501_CHANNEL")[name]] / PERCENT * sum(points.values()) / PERCENT,
+            "cancel": own + by["order_cinderhaven"], "whole_dates": points["date_change"] * whole * a_point,
             "lines": sum(line.values()) * a_point * PERCENT / sum(n * w for n, w in per_line.items()),
-            "line": line, "per_line": per_line, "increase_of_retailer": mix["increase"] / share,
-            "retailer": {"cancel_order": own / (own + by["order_cinderhaven"]), "cancel_line": by_line, "increase": 1,
-                         "cut": rest, "date_change": rest}}
+            # the fewest cases a line can end on after a rise of one whole case inside A5.04's range
+            "raised": 1 + math.ceil(PERCENT / g10("A504_INCREASE")[1]),
+            "line": line, "per_line": per_line, "increase_of_retailer": mix["increase"] / first,
+            "retailer": {**{k: retailer[k] / points[k] for k in points},
+                         "cancel_order": own / (own + by["order_cinderhaven"])},
+            # rows a PO by kind and initiator, what the drawn ones are printed beside
+            "expected": {(who, k): n * a_point for who, d in ((RETAILER, retailer), (CINDERHAVEN, ours)) for k, n in d.items()}}
 
 
 def _pick(rng, weights: dict):
@@ -199,16 +214,24 @@ def _draw(rng, o: Order, r: dict, b) -> list[Row]:
         d, band = _days_before(rng, who, lead, b)
         return Row(o.asked - timedelta(days=d), who, kind, _reason(rng, who, kind, r), line, band)
 
-    for ln in rng.sample(o.lines, min(len(o.lines), (first is None) + more)):
+    groups = []                                                 # each revised line's kinds
+    for _ in range((first is None) + more):
         kinds = [_pick(rng, r["line"]) for _ in range(_pick(rng, r["per_line"]))]
-        if "cancel_line" in kinds:                              # one at most, and nothing follows it
-            kinds = ["cut" if k == "cancel_line" else k for k in kinds]
-            kinds.remove("cut")
-            kinds.append("cancel_line")
+        cancels = kinds.count("cancel_line")
+        if cancels:                                             # nothing follows a cancel; a second one is another line's
+            kinds = [k for k in kinds if k != "cancel_line"] + ["cancel_line"]
+        groups += [kinds] + [["cancel_line"]] * (cancels - 1)
+    spare = rng.sample(o.lines, len(o.lines))
+    for kinds in groups[:len(spare)]:
+        # an increase goes on a line it can raise a whole case inside A5.04's range, else on the line with most cases
+        need = r["raised"] if "increase" in kinds else 0
+        ln = next((x for x in spare if x.planned >= need * PACK[x.sku]),
+                  None) or max(spare, key=lambda x: x.planned / PACK[x.sku])
+        spare.remove(ln)
         mine = [make(k, ln) for k in kinds]
-        when = sorted({x.day: x.band for x in mine}.items())    # one row a day on a line
-        for row, (row.day, row.band) in zip(mine[-len(when):], when):
-            out.append(row)
+        if "cancel_line" in kinds:
+            mine[-1].day, mine[-1].band = max((x.day, x.band) for x in mine)
+        out += mine                                             # two on one day are told apart by revision_number
     if first:
         whole = make(first)
         if first == "cancel_order" and out:                     # nothing follows it
@@ -308,15 +331,18 @@ def _settle_cancels(orders: list[Order], fits, cap: int) -> None:
             else:
                 row.line.cancelled = True
         elif not whole:
+            o.lost.append((row.who, row.kind))
             row.kind = "cut"
         else:
+            o.lost.append((row.who, row.kind))
             o.rows.remove(row)
             if row.reason == "late_cancel":                                 # it ships at the cap instead
                 _run_late(o, cap)
 
 
 def _before(rng, row: Row, after: int, b) -> int:
-    """The units a cut or an increase started from, in whole cases (A5.04)."""
+    """The units a cut or an increase started from, in whole cases (A5.04). An increase never becomes a cut: where the
+    line is too small for a case inside A5.04's range it is one case, and is marked."""
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
     pack = PACK[row.line.sku]
     low, median, high = g10("CUT_DEPTH")
@@ -325,12 +351,13 @@ def _before(rng, row: Row, after: int, b) -> int:
         up = rng.uniform(least, most)
         cases = max(1, round((after - after / (1 + up)) / pack))
         cases += cases * pack < least * (after - cases * pack)
-        if cases * pack <= most * (after - cases * pack):
-            return after - cases * pack
-        row.kind = "cut"                                        # too few cases on the line to be raised by one
+        while cases > 1 and cases * pack > most * (after - cases * pack):
+            cases -= 1
+        row.one_case = cases * pack > most * (after - cases * pack)
+        return after - cases * pack
     if row.who == CINDERHAVEN:
         median = CINDERHAVEN_CUT / PERCENT
-    deep = rng.uniform(*((low, median) if rng.random() < high else (median, high)))     # half the cuts either side
+    deep = rng.uniform(*rng.choice(((low, median), (median, high))))        # half the cuts either side of the median
     cases = max(1, round(after * deep / (1 - deep) / pack))
     cases += cases * pack < low * (after + cases * pack)
     while cases > 1 and cases * pack > high * (after + cases * pack):
@@ -344,10 +371,15 @@ def _write_lines(rng, o: Order, edi: bool, b) -> None:
         at = ln.current = 0 if ln.cancelled else ln.planned
         mine = [x for x in o.rows if x.line is ln]
         for row in reversed(mine):
+            if row.kind == "increase" and at <= PACK[ln.sku]:   # nothing to have risen from: not written, and counted
+                o.lost.append((row.who, row.kind))
+                o.rows.remove(row)
+                continue
             row.after = at
             row.before = (at if row.kind == "date_change" else ln.planned if row.kind == "cancel_line"
                           else _before(rng, row, at, b))
             at = row.before
+        mine = [x for x in mine if x in o.rows]
         ln.original = ln.acknowledged = at
         whole = [x for x in o.rows if x.line is None and not (ln.cancelled and x.day >= mine[-1].day)]
         ln.revisions = len(mine) + len(whole)
@@ -398,6 +430,44 @@ def wholesale(plan, price, b=None, window=None) -> list[tuple[str, Order]]:
     for account, orders in by_account.items():
         name = SHARE_ACCOUNT[account]
         live(name, orders, b, LEAD[name], TRANSIT[name], (window or {}).get(account, 0))
+    return out
+
+
+def report(lives, b) -> list[str]:
+    """What was drawn beside what the registry's rates give, for the seeder's log: rows by year, initiator and type, then the
+    cancels A5.07 registers, and every row not kept as drawn. `lives` [(seed_ladder's account name, Order)]. Late cancels
+    are the retailer's cancel_order rows, inside its 1.0%."""
+    g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
+    by_rate = g10("A507_RATE")
+    want, got, lost, one = Counter(), Counter(), Counter(), Counter()
+    pos, lines = Counter(), Counter()
+    for name, o in lives:
+        t = o.day.year - WINDOW_START.year
+        pos[name] += 1
+        lines[name] += len(o.lines)
+        want.update({(t, *k): n for k, n in rates(name, t, b)["expected"].items()})
+        got.update((t, x.who, x.kind) for x in o.rows)
+        got.update((name, x.who, x.kind) for x in o.rows)
+        lost.update((name, *k, o.day.year) for k in o.lost)
+        one.update((name, o.day.year) for x in o.rows if x.one_case)
+    ours = 1 - CINDERHAVEN_REASONS["data_defect"] / sum(CINDERHAVEN_REASONS.values())     # U11 writes the rest
+    out = ["PO revisions, year: initiator type drawn / expected (Cinderhaven's less its data_defect share)"]
+    for t, who, kind in sorted(k for k, n in want.items() if n):
+        n = want[t, who, kind] * (ours if who == CINDERHAVEN else 1)
+        out.append(f"  y{t + 1} {who} {kind}: {got[t, who, kind]} / {n:.1f}")
+    out.append("cancels kept / A5.07's count, by account: order retailer, order cinderhaven, line retailer, line cinderhaven")
+    for name in sorted(pos):
+        cells = []
+        for who in (RETAILER, CINDERHAVEN):
+            n, part = pos[name] * by_rate[f"order_{who}"], ours if who == CINDERHAVEN else 1
+            cells.append(f"{got[name, who, 'cancel_order']} / {n * part:.1f}")
+        line = sum(by_rate.values()) * g10("A508_MIX")["cancel_line"] / g10("A508_MIX")["cancel_order"]
+        for who in (RETAILER, CINDERHAVEN):
+            n, part = pos[name] * line * g10("A507_LINE_SPLIT")[f"line_{who}"] / PERCENT, ours if who == CINDERHAVEN else 1
+            cells.append(f"{got[name, who, 'cancel_line']} / {n * part:.1f}")
+        out.append(f"  {name} ({pos[name]} POs, {lines[name]} lines): " + ", ".join(cells))
+    out += [f"  not kept as drawn: {name} {who} {kind} {y}: {n}" for (name, who, kind, y), n in sorted(lost.items())]
+    out += [f"  increases of one case, outside A5.04's range: {name} {y}: {n}" for (name, y), n in sorted(one.items())]
     return out
 
 
