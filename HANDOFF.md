@@ -2505,3 +2505,15 @@ files `data/cinderhaven_distressed.db-shm` and `.db-wal` were left in place.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-20 20:22
+
+**What changed:** Canon short-ship prose reads $296K/yr; $300K/yr retired (PR #50, 53aea4b)
+
+**Why:** OPEN-ITEMS #5 owner ruling; bare $300K and net-60 left out after a fleet scan (decided for owner review, DECISIONS).
+
+**State:** CI green; drift gate clean with 62 tokens; no consumer repo has $300K/yr outside excluded files. Consumers pick the token up on their next refresh_canonical.
+
+**Next:** Owner: review the narrowed tokens.
+
+---
