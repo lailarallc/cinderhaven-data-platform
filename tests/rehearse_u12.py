@@ -1,0 +1,389 @@
+"""Plan U12's production rebuild, rehearsed on the harness instance: never production.
+
+    python tests/local_db.py start --lanes 2   # the rehearsal rebuilds lane 2's cinderhaven, never lane 1's
+    python tests/rehearse_u12.py               # about 10 minutes: one seed-0 build
+    python tests/rehearse_u12.py --keep        # leave lane 2's database for inspection
+    python tests/rehearse_u12.py --relock-only # the relock steps alone, on a kept database
+
+It builds a stand-in for production as the records describe it (the pre-regen raw, costing and copack DDL,
+populated; consumer schemas beside them; a consumer object that depends on raw), then runs deploy-costing.yml's
+steps in order, each as U12 would, and reports every step that would have failed:
+
+  0a  the guard's inputs: raw_schema.sql at RAW_REFERENCE_COMMIT, today's raw_schema.sql and dbt's manifest
+  0b  sql/drop_guard.sql with force_recreate, LEFTOVER as committed (empty)
+  1   sql/world_hashes.sql, the dated record (as the generator login, U12's reader steps' stand-in)
+  2   generation/seed_all.py as a generator login (U12's per-step login), not the superuser
+  2x  what the rebuild left of the consumer schemas: every relation, and the object that read raw
+  3   the post-rebuild hashes against reference/offhost_world_manifest.json
+  4   tests/test_costing_integrity.sql
+  R   the RAW_REFERENCE_COMMIT move: the guard on the rebuilt world at the old reference, then at the
+      commit of today's raw_schema.sql
+  L   the relock: scripts/verify_canonical.py on the rebuilt world, scripts/check_canonical.py
+  T   the retired-token list: each moving key's printed forms against every live value
+
+What it reads of the canon it reports by key name and count, never by value: the repository is public. Truth is
+never read: the guard reads it through public.truth_populated(), a boolean.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from decimal import Decimal
+from pathlib import Path
+
+import psycopg2
+import yaml
+
+import harness
+
+ROOT = Path(__file__).resolve().parent.parent
+DB = "cinderhaven"  # dbt's sources name the database; the rehearsal runs in one of that name, on its own instance
+LANE_PORT = "55434"  # the harness's second instance (`python tests/local_db.py start --lanes 2`), never lane 1's world
+GEN_LOGIN = "u12_rehearsal_generator"
+READ_LOGIN = "u12_rehearsal_reader"  # U12: Step 0, Steps 1 and 3 run as a reader login
+REFERENCE = "934785e"  # deploy-costing.yml's RAW_REFERENCE_COMMIT
+COPACK_FIVE = ("co_packers", "production_lines", "sku_production_config", "production_schedule", "sku_inventory")
+# What production holds outside the platform's DDL, per the records (spec DECISIONS 2026-11-17 catalog read,
+# platform DECISIONS 2026-11-30 read, fleet-ops 2026-12-18). Empty stand-ins: the rebuild must leave each alone.
+CONSUMER_SCHEMAS = {
+    "edi_raw": ["x12_850"], "edi_staging": [], "edi_marts": ["fct_match"],
+    "production_demand_forecast": ["forecast_snapshot", "forecast_week_snapshot", "snapshot_meta_t", "acc_t"],
+    "dimension_weight_integrity": ["netsuite_items", "fct_dimension_cost"],
+    "retail_velocity_decision_tool": ["stg_category_benchmarks"],
+}
+
+results: list[tuple[str, bool, str]] = []
+
+
+def note(step: str, ok: bool, detail: str) -> None:
+    results.append((step, ok, detail))
+    print(f"  {'PASS' if ok else 'FAIL'}  {step}: {detail}", flush=True)
+
+
+def conn_for(vals: dict, user: str | None = None, password: str | None = None):
+    v = dict(vals, HARNESS_PG_DB=DB)
+    if user:
+        v = dict(v, HARNESS_PG_USER=user, HARNESS_PG_PASSWORD=password)
+    return psycopg2.connect(harness.dsn(v), connect_timeout=10)
+
+
+def psql_file(vals: dict, sql_text: str, user=None, password=None) -> list[tuple]:
+    with conn_for(vals, user, password) as c, c.cursor() as cur:
+        cur.execute(sql_text)
+        rows = cur.fetchall() if cur.description else []
+    c.close()
+    return rows
+
+
+def git_show(commit: str, path: str) -> str:
+    return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True, text=True,
+                          check=True, encoding="utf-8").stdout
+
+
+# ── the stand-in ────────────────────────────────────────────────────
+
+def build_stand_in(vals: dict, gen_pw: str) -> None:
+    admin = psycopg2.connect(harness.dsn(vals), connect_timeout=10)
+    admin.autocommit = True
+    with admin.cursor() as c:
+        c.execute(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)")
+        c.execute(f"CREATE DATABASE {DB}")
+        for role in (GEN_LOGIN, READ_LOGIN):
+            c.execute(f"DROP ROLE IF EXISTS {role}")
+    admin.close()
+    with conn_for(vals) as c, c.cursor() as cur:
+        cur.execute((ROOT / "sql" / "truth_roles.sql").read_text(encoding="utf-8"))
+        cur.execute(git_show(REFERENCE, "sql/raw_schema.sql"))
+        cur.execute(git_show(REFERENCE, "sql/costing_schema.sql"))
+        cur.execute((ROOT / "sql" / "copack_schema.sql").read_text(encoding="utf-8"))  # PDF's, pre-U2: same five
+        cur.execute("CREATE SCHEMA IF NOT EXISTS voidfinder; CREATE TABLE IF NOT EXISTS voidfinder.store_addresses "
+                    "(store_id text PRIMARY KEY, street text NOT NULL, city text NOT NULL, state text NOT NULL, zip text NOT NULL)")
+        cur.execute((ROOT / "sql" / "truth_roles.sql").read_text(encoding="utf-8"))   # grants on what now exists
+        populated = 0
+        cur.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                    "WHERE n.nspname = 'raw' AND c.relkind = 'r' ORDER BY 1")
+        for (t,) in cur.fetchall():
+            cur.execute("SELECT attname, format_type(atttypid, atttypmod) FROM pg_attribute "
+                        "WHERE attrelid = %s::regclass AND attnum > 0 AND NOT attisdropped AND attnotnull "
+                        "AND NOT atthasdef", (f'raw."{t}"',))
+            req = cur.fetchall()
+            sample = {"date": "'2023-01-02'", "boolean": "true"}
+            cols = ", ".join(f'"{c}"' for c, _ in req)
+            vals_ = ", ".join(sample.get(ty, "'2023-01-02 00:00'" if ty.startswith("timestamp") else
+                                         "'x'" if ("char" in ty or ty == "text") else "1") + f"::{ty}"
+                              for _, ty in req)
+            cur.execute("SAVEPOINT p")
+            try:
+                cur.execute(f'INSERT INTO raw."{t}" ({cols}) VALUES ({vals_})' if req
+                            else f'INSERT INTO raw."{t}" DEFAULT VALUES')
+                populated += 1
+            except psycopg2.Error:
+                cur.execute("ROLLBACK TO SAVEPOINT p")
+        for schema, tables in CONSUMER_SCHEMAS.items():
+            cur.execute(f'CREATE SCHEMA "{schema}"')
+            for t in tables:
+                cur.execute(f'CREATE TABLE "{schema}"."{t}" (id int)')
+                cur.execute(f'INSERT INTO "{schema}"."{t}" VALUES (1)')
+        # A consumer object that reads a platform table: the case a DROP ... CASCADE would remove without a word.
+        cur.execute("CREATE VIEW edi_staging.stg_platform_orders AS SELECT * FROM raw.retailer_orders")
+        cur.execute(f"CREATE ROLE {GEN_LOGIN} LOGIN PASSWORD %s IN ROLE cinderhaven_generator", (gen_pw,))
+        cur.execute(f"CREATE ROLE {READ_LOGIN} LOGIN PASSWORD %s IN ROLE cinderhaven_reader", (gen_pw,))
+        cur.execute(f"GRANT CONNECT, CREATE ON DATABASE {DB} TO {GEN_LOGIN}")
+    c.close()
+    print(f"  stand-in: raw/costing at {REFERENCE} ({populated} raw tables populated), copack's five, "
+          f"{len(CONSUMER_SCHEMAS)} consumer schemas, one consumer view on raw", flush=True)
+
+
+# ── step 0: the guard ───────────────────────────────────────────────
+
+def guard_inputs(vals: dict, reference: str) -> tuple[str, str]:
+    """(expected, raw_reference JSON), as Step 0a makes them, on a scratch database of the harness instance."""
+    scratch = "u12_rehearsal_scratch"
+    admin = psycopg2.connect(harness.dsn(vals), connect_timeout=10)
+    admin.autocommit = True
+    with admin.cursor() as c:
+        c.execute(f"DROP DATABASE IF EXISTS {scratch} WITH (FORCE)")
+        c.execute(f"CREATE DATABASE {scratch}")
+    cols = ("SELECT coalesce(json_object_agg(relname, cols), '{}') FROM (SELECT c.relname, "
+            "json_agg(a.attname ORDER BY a.attnum) AS cols FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped "
+            "WHERE n.nspname = 'raw' AND c.relkind = 'r' GROUP BY c.relname) t")
+    with psycopg2.connect(harness.dsn(dict(vals, HARNESS_PG_DB=scratch))) as s, s.cursor() as cur:
+        cur.execute(git_show(reference, "sql/raw_schema.sql"))
+        cur.execute(cols)
+        ref = json.dumps(cur.fetchone()[0])
+        cur.execute("DROP SCHEMA raw CASCADE")
+        cur.execute((ROOT / "sql" / "raw_schema.sql").read_text(encoding="utf-8"))
+        cur.execute("SELECT string_agg('raw.' || relname, ',') FROM pg_class c JOIN pg_namespace n "
+                    "ON n.oid = c.relnamespace WHERE n.nspname = 'raw' AND c.relkind = 'r'")
+        raw = cur.fetchone()[0]
+    s.close()
+    with admin.cursor() as c:
+        c.execute(f"DROP DATABASE IF EXISTS {scratch} WITH (FORCE)")
+    admin.close()
+    return f"{raw},{dbt_expected(vals)}", ref
+
+
+_DBT_EXPECTED: list[str] = []
+
+
+def dbt_expected(vals: dict) -> str:
+    if not _DBT_EXPECTED:
+        env = harness.child_env(dict(vals, HARNESS_PG_DB=DB))
+        subprocess.run(harness.dbt_cmd("parse", "-q"), cwd=ROOT / "cinderhaven", env=env, check=True,
+                       capture_output=True)
+        nodes = json.loads((ROOT / "cinderhaven" / "target" / "manifest.json").read_text(encoding="utf-8"))["nodes"]
+        _DBT_EXPECTED.append(",".join(sorted(f"{n['schema']}.{n.get('alias') or n['name']}" for n in nodes.values()
+                                             if n["resource_type"] in ("model", "seed", "snapshot")
+                                             and n["config"].get("materialized") != "ephemeral")))
+    return _DBT_EXPECTED[0]
+
+
+def run_guard(vals: dict, expected: str, ref: str, force: bool, leftover: str = "",
+              user=None, password=None) -> list[str]:
+    with conn_for(vals, user, password) as c, c.cursor() as cur:
+        for k, v in (("force_recreate", "true" if force else "false"), ("expected", expected),
+                     ("raw_reference", ref), ("leftover", leftover)):
+            cur.execute("SELECT set_config(%s, %s, false)", (f"drop_guard.{k}", v))
+        cur.execute((ROOT / "sql" / "drop_guard.sql").read_text(encoding="utf-8"))
+        rows = [r[0] for r in cur.fetchall()]
+    c.close()
+    return rows
+
+
+def summarize(refusals: list[str]) -> str:
+    kinds: dict[str, int] = {}
+    for r in refusals:
+        k = r.split(":")[0]
+        kinds[k] = kinds.get(k, 0) + 1
+    return ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())) or "no refusals"
+
+
+# ── the relock ──────────────────────────────────────────────────────
+
+def forms(value) -> set[str]:
+    """The printed forms the plan lists for a retired figure (U12 step 4, Supersedes)."""
+    d = Decimal(str(value))
+    out = {str(value)}
+    if d == d.to_integral_value():
+        n = int(d)
+        out |= {str(n), f"{n:,}", f"{n:_}"}
+    else:
+        out |= {f"{d:,}", f"{d:f}".replace(".", ".", 1)}
+        out.add(f"{int(d.to_integral_value()):,}")
+    if abs(d) >= 1_000_000:
+        out.add(f"${d / 1_000_000:.1f}M")
+    return {f for f in out if len(f.strip("$-0.,_")) >= 3}
+
+
+def flatten(node, prefix=""):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            yield from flatten(v, f"{prefix}.{k}" if prefix else str(k))
+    elif isinstance(node, (int, float)) and not isinstance(node, bool):
+        yield prefix, node
+
+
+def relock(vals: dict) -> None:
+    env = dict(harness.child_env(dict(vals, HARNESS_PG_DB=DB)))
+    r = subprocess.run([sys.executable, "scripts/verify_canonical.py"], cwd=ROOT, env=env, capture_output=True,
+                       text=True, encoding="utf-8")
+    text = r.stdout + r.stderr
+    scratch = Path(tempfile.gettempdir()) / "u12_rehearsal_verify.txt"
+    scratch.write_text(text, encoding="utf-8")  # values stay on this PC, outside the repository
+    yml = yaml.safe_load((ROOT / "reference" / "canonical_values.yml").read_text(encoding="utf-8"))
+    keys = {k for k, _ in flatten({k: v for k, v in yml.items() if k not in ("meta", "supersedes", "history",
+                                                                              "producers")})}
+    # verify_canonical.py's own FAIL lines: "<key>: documented X, live Y" or "..., <repo> gives Y"; "no producer"
+    moving = sorted({m for m in re.findall(r"(?m)^\s*FAIL ([\w.]+): documented .*?(?:, live |gives )", text)})
+    missing = sorted({m for m in re.findall(r"(?m)^\s*FAIL ([\w.]+): documented .*no producer", text)})
+    # it emits the two vendored artifacts from the yml on every run; the rehearsal leaves the tree as it found it
+    subprocess.run(["git", "checkout", "--", "reference/canonical_values.json", "reference/supersedes.txt"], cwd=ROOT)
+    note("L  verify_canonical.py on the rebuilt world", r.returncode == 0,
+         f"exit {r.returncode}; {len(keys)} documented figures; {len(moving)} named as differing, {len(missing)} "
+         f"named as not produced (full output kept on this PC at {scratch})")
+    # The rehearsal database's DATABASE_URL, always: unset, check_canonical.py falls back to localhost:5432, which
+    # can be a tunnel to production. stdin closed, so a password prompt fails instead of waiting.
+    r2 = subprocess.run([sys.executable, "scripts/check_canonical.py"], cwd=ROOT, env=env, capture_output=True,
+                        text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=600)
+    note("L  check_canonical.py", r2.returncode == 0, f"exit {r2.returncode}")
+    # T: if every documented figure moved, would any old value's printed forms collide with a live one?
+    live = {k: v for k, v in flatten({k: v for k, v in yml.items() if k not in ("meta", "supersedes", "history",
+                                                                                "producers")})}
+    retiring = {k: live[k] for k in moving if k in live}
+    staying = {k: v for k, v in live.items() if k not in retiring}
+    live_forms = {f for v in staying.values() for f in forms(v)}
+    collide = sorted(k for k, v in retiring.items() if forms(v) & live_forms)
+    sup = (ROOT / "reference" / "supersedes.txt").read_text(encoding="utf-8").split()
+    already = sum(1 for k, v in retiring.items() if forms(v) & set(sup))
+    note("T  retired-token list", not collide,
+         f"{len(retiring)} moving keys -> {sum(len(forms(v)) for v in retiring.values())} printed forms; "
+         f"{len(collide)} keys whose old forms equal a staying value's form"
+         + (f" ({', '.join(collide[:8])})" if collide else "") + f"; {already} already partly in supersedes.txt")
+
+
+# ── main ────────────────────────────────────────────────────────────
+
+def main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--keep", action="store_true")
+    p.add_argument("--relock-only", action="store_true", help="the relock steps alone, on a kept u12_rehearsal")
+    args = p.parse_args(argv)
+    vals = dict(harness.harness_values(), HARNESS_PG_PORT=LANE_PORT, HARNESS_PG_DB="postgres")
+    if harness.harness_values()["HARNESS_PG_PORT"] == LANE_PORT:
+        print("refusing: lane 1 is on the rehearsal's port; its world is not rebuilt here", file=sys.stderr)
+        return 2
+    harness.guard(vals)
+    if args.relock_only:
+        relock(vals)
+        args.keep = True
+        return report(args, vals, time.time())
+    gen_pw = os.urandom(16).hex()
+    t0 = time.time()
+    print("\n== stand-in for production (pre-regen)", flush=True)
+    build_stand_in(vals, gen_pw)
+
+    print("\n== Step 0: the drop guard", flush=True)
+    expected, ref_old = guard_inputs(vals, REFERENCE)
+    refusals = run_guard(vals, expected, ref_old, force=True)
+    note("0b drop guard, force_recreate, LEFTOVER empty", not refusals, summarize(refusals))
+    for line in refusals[:12]:
+        print(f"        {line}")
+    as_gen = run_guard(vals, expected, ref_old, force=True, user=READ_LOGIN, password=gen_pw)
+    note("0b the same guard as a reader login (U12's Step 0 login)", as_gen == refusals,
+         "same refusals" if as_gen == refusals else f"differs: {summarize(as_gen)}")
+
+    print("\n== Step 1: world hashes before", flush=True)
+    try:
+        rows = psql_file(vals, (ROOT / "sql" / "world_hashes.sql").read_text(encoding="utf-8"), READ_LOGIN, gen_pw)
+        note("1  world_hashes.sql as a reader login", True, f"{len(rows)} tables hashed")
+    except psycopg2.Error as e:
+        note("1  world_hashes.sql as a reader login", False, str(e).splitlines()[0])
+
+    print("\n== Step 2: seed_all.py as the generator login (several minutes)", flush=True)
+    env = harness.child_env(dict(vals, HARNESS_PG_DB=DB, HARNESS_PG_USER=GEN_LOGIN, HARNESS_PG_PASSWORD=gen_pw))
+    t2 = time.time()
+    r = subprocess.run([sys.executable, "generation/seed_all.py"], cwd=ROOT, env=env, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    log = Path(tempfile.gettempdir()) / "u12_rehearsal_seed_all.log"
+    log.write_text(r.stdout + r.stderr, encoding="utf-8")
+    tail = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.strip()][-3:]
+    note("2  seed_all.py as a generator login", r.returncode == 0,
+         f"exit {r.returncode} in {time.time() - t2:.0f}s" + ("" if r.returncode == 0 else f"; last: {' | '.join(tail)}")
+         + f" (log on this PC: {log})")
+    if r.returncode != 0:
+        print("\n== Step 2 again, as the instance's superuser, so the later steps can be rehearsed", flush=True)
+        t2 = time.time()
+        r = subprocess.run([sys.executable, "generation/seed_all.py"], cwd=ROOT,
+                           env=harness.child_env(dict(vals, HARNESS_PG_DB=DB)), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        (log.with_name("u12_rehearsal_seed_all_superuser.log")).write_text(r.stdout + r.stderr, encoding="utf-8")
+        tail = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.strip()][-3:]
+        note("2  seed_all.py as the superuser (the fallback)", r.returncode == 0,
+             f"exit {r.returncode} in {time.time() - t2:.0f}s" + ("" if r.returncode == 0 else f"; last: {' | '.join(tail)}"))
+        if r.returncode != 0:
+            return report(args, vals, t0)
+
+    print("\n== Step 2x: what the rebuild left of the consumers", flush=True)
+    rows = psql_file(vals, "SELECT n.nspname, count(c.oid) FROM pg_namespace n LEFT JOIN pg_class c "
+                           "ON c.relnamespace = n.oid AND c.relkind IN ('r','v','m') WHERE n.nspname = ANY(%s) "
+                           "GROUP BY 1" .replace("%s", "ARRAY[" + ",".join(f"'{s}'" for s in CONSUMER_SCHEMAS) + "]"))
+    got = dict(rows)
+    want = {s: len(t) + (1 if s == "edi_staging" else 0) for s, t in CONSUMER_SCHEMAS.items()}
+    lost = {s: (want[s], got.get(s, 0)) for s in want if got.get(s, 0) != want[s]}
+    note("2x consumer schemas intact after the rebuild", not lost,
+         "every relation still there" if not lost else
+         "; ".join(f"{s}: {w} before, {g} after" for s, (w, g) in lost.items()))
+
+    print("\n== Step 3: post-rebuild hashes against the off-host manifest", flush=True)
+    manifest = ROOT / "reference" / "offhost_world_manifest.json"
+    rows = psql_file(vals, (ROOT / "sql" / "world_hashes.sql").read_text(encoding="utf-8"), READ_LOGIN, gen_pw)
+    note("3  reference/offhost_world_manifest.json", manifest.exists(),
+         f"{len(rows)} tables hashed; " + ("manifest present" if manifest.exists() else
+                                           "manifest absent: Step 3's python opens it and fails"))
+
+    print("\n== Step 4: costing integrity", flush=True)
+    rows = psql_file(vals, (ROOT / "tests" / "test_costing_integrity.sql").read_text(encoding="utf-8"))
+    note("4  test_costing_integrity.sql", not rows, f"{len(rows)} failing checks")
+
+    print("\n== The RAW_REFERENCE_COMMIT move", flush=True)
+    refusals = run_guard(vals, expected, ref_old, force=True)
+    cols = [x for x in refusals if x.startswith("columns differ")]
+    note(f"R  guard on the rebuilt world, reference {REFERENCE} (today's pin)", not refusals,
+         f"{summarize(refusals)} — the next deploy refuses unless the pin moves")
+    new_ref = subprocess.run(["git", "log", "-1", "--format=%h", "--", "sql/raw_schema.sql"], cwd=ROOT,
+                             capture_output=True, text=True).stdout.strip()
+    _, ref_new = guard_inputs(vals, new_ref)
+    refusals = run_guard(vals, expected, ref_new, force=True)
+    note(f"R  guard on the rebuilt world, reference {new_ref} (raw_schema.sql's last commit)", not refusals,
+         summarize(refusals) + f"; {len(cols)} column refusals at the old pin")
+
+    print("\n== The relock", flush=True)
+    relock(vals)
+    return report(args, vals, t0)
+
+
+def report(args, vals: dict, t0: float) -> int:
+    fails = [r for r in results if not r[1]]
+    print(f"\n== {len(results) - len(fails)} pass, {len(fails)} fail, {time.time() - t0:.0f}s")
+    for step, _, detail in fails:
+        print(f"  FAIL  {step}: {detail}")
+    if not args.keep:
+        admin = psycopg2.connect(harness.dsn(vals), connect_timeout=10)
+        admin.autocommit = True
+        with admin.cursor() as c:
+            c.execute(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)")
+            c.execute(f"DROP ROLE IF EXISTS {GEN_LOGIN}")
+            c.execute(f"DROP ROLE IF EXISTS {READ_LOGIN}")
+        admin.close()
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -229,3 +229,88 @@ def test_the_history_block_is_not_a_figure():
 def test_the_gather_sql_splits_into_statements():
     stmts = vc.gather_statements("\\pset footer off\n-- a; comment\nSELECT 1;\nSELECT 'a|1'\n;\n")
     assert [s.strip() for s in stmts] == ["SELECT 1", "SELECT 'a|1'"]
+
+
+# --- --producers-only --exports github: the scheduled CI comparison (2026-12-20) ---------------------------------
+
+class _Resp:
+    def __init__(self, body: str):
+        self.body = body.encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def _github(tmp_path, monkeypatch, files: dict[str, str], yml: str = YML_PRODUCED) -> list[str]:
+    """Serve `files` (url -> body) in place of GitHub; return the URLs read."""
+    y = tmp_path / "canonical_values.yml"
+    y.write_text(yml, encoding="utf-8")
+    monkeypatch.setattr(vc, "CANONICAL_YAML", y)
+    seen = []
+
+    def urlopen(req, timeout):
+        seen.append(req.full_url)
+        if req.full_url not in files:
+            raise vc.urllib.error.HTTPError(req.full_url, 404, "Not Found", None, None)
+        return _Resp(files[req.full_url])
+
+    monkeypatch.setattr(vc.urllib.request, "urlopen", urlopen)
+    return seen
+
+
+RAW_SS = "https://raw.githubusercontent.com/lailarallc/short-ship-cost/main/web/public/data/summary.json"
+RAW_CY = "https://raw.githubusercontent.com/lailarallc/cost-of-saying-yes/main/model/defaults.py"
+
+
+def test_github_producers_match(tmp_path, monkeypatch, capsys):
+    seen = _github(tmp_path, monkeypatch, {RAW_SS: '{"totals": [{}, {}, {}, {"cost": 888062.4}]}',
+                                           RAW_CY: "NET = -36_320\n"})
+    assert vc.run_producers(vc.GITHUB) == 0
+    assert sorted(seen) == sorted([RAW_SS, RAW_CY])
+    assert "producers compared: 2, read from github; failures: 0" in capsys.readouterr().out
+
+
+def test_github_producer_that_moved_fails(tmp_path, monkeypatch, capsys):
+    _github(tmp_path, monkeypatch, {RAW_SS: '{"totals": [{}, {}, {}, {"cost": 900000}]}', RAW_CY: "NET = -36_320\n"})
+    assert vc.run_producers(vc.GITHUB) == 1
+    assert "shortship.cost_3yr.trailing_36m: documented 888062.40, short-ship-cost gives 900000" in capsys.readouterr().out
+
+
+def test_github_unreadable_producer_fails(tmp_path, monkeypatch, capsys):
+    _github(tmp_path, monkeypatch, {RAW_CY: "NET = -36_320\n"})
+    assert vc.run_producers(vc.GITHUB) == 1
+    assert "shortship.cost_3yr.trailing_36m: producer short-ship-cost/web/public/data/summary.json unreadable" in \
+        capsys.readouterr().out
+
+
+def test_github_url_overrides_the_raw_path(tmp_path, monkeypatch):
+    url = "https://tool.example/downloads/summary.json"
+    yml = YML_PRODUCED.replace("json: totals.3.cost}", f"json: totals.3.cost, url: '{url}'}}")
+    seen = _github(tmp_path, monkeypatch, {url: '{"totals": [{}, {}, {}, {"cost": 888062.4}]}',
+                                           RAW_CY: "NET = -36_320\n"}, yml=yml)
+    assert vc.run_producers(vc.GITHUB) == 0
+    assert url in seen and RAW_SS not in seen
+
+
+def test_producers_only_with_an_empty_block_fails(tmp_path, monkeypatch, capsys):
+    _github(tmp_path, monkeypatch, {}, yml=YML)
+    assert vc.run_producers(vc.GITHUB) == 1
+    assert "producers block is empty" in capsys.readouterr().out
+
+
+def test_producers_only_cli_needs_exports_and_reads_github(tmp_path, monkeypatch):
+    _github(tmp_path, monkeypatch, {RAW_SS: '{"totals": [{}, {}, {}, {"cost": 900000}]}', RAW_CY: "NET = -36_320\n"})
+    with pytest.raises(SystemExit):
+        vc.main(["--producers-only"])
+    assert vc.main(["--producers-only", "--exports", "github"]) == 1
+
+
+def test_producers_only_still_reads_a_fleet_root(tmp_path, monkeypatch):
+    _github(tmp_path, monkeypatch, {})
+    assert vc.run_producers(_fleet(tmp_path)) == 0

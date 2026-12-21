@@ -74,6 +74,10 @@ chargebacks:
     all_time: 324887.78
   retailer_preventable_pct:
     all_time: 0.7281
+  # Keys batch 9 (2026-12-20): graded-answers-audit's truth table (producers: block), as the
+  # annotation-quality-assurance post prints it: the national mass retailer's chargebacks, all 37 months.
+  walmart_amount:
+    all_time: 123166.05
   retailer_count:
     cy2023: 906
     cy2024: 987
@@ -174,6 +178,10 @@ deductions:
     trailing_24m: 793678.88
     trailing_36m: 1116467.53
     all_time: 1118681.92  # U19 2026-11-15: contract-to-cash's printed total; production via the reader workflow
+  # Keys batch 9 (2026-12-20): graded-answers-audit's truth table (producers: block): retailer deduction
+  # dollars with status expired, all 37 months, as the annotation-quality-assurance post prints it.
+  retailer_expired_amount:
+    all_time: 586573.93
   # U19 2026-11-15: the cross-channel backlog as retailer-deduction-recovery prints it (int_all_deductions,
   # retailer + distributor, all time). Production, read through the reader workflow (run 43757097924).
   cross_channel_total:
@@ -334,7 +342,7 @@ margin:
   contribution_retail_blended: {fy2024_2026: 0.51}
   contribution_distributor_blended: {fy2024_2026: 0.4564}
   walmart_contribution_per_unit: {fy2024_2026: 1.86}
-  dtc_contribution_per_unit: {fy2024_2026: 8.73}
+  dtc_contribution_per_unit: {fy2024_2026: 5.56}  # definition R (owner, 2026-12-05); was 8.73, see history
   contribution_commercial_pct:
     all_time: 49.01
   gross_at_landed_pct:
@@ -787,6 +795,8 @@ rows:
 
 # --- PRODUCERS: figures no gather line produces (keys batch 8, U19, 2026-11-30). Not figures: verify_canonical.py
 # reads each from the named repo's committed file with --exports; the reader run names them without comparing.
+# producers.yml compares them daily and on push, read from each repo's main on GitHub or the entry's public `url`
+# (--producers-only --exports github; 2026-12-20).
 producers:
   chargebacks.retailer_preventable_amount.all_time: {kind: export, repo: chargeback-prediction-model, file: frontend/public/json/summary.json, json: total_preventable}
   chargebacks.retailer_preventable_pct.all_time: {kind: export, repo: chargeback-prediction-model, file: frontend/public/json/summary.json, json: preventable_pct}
@@ -817,6 +827,8 @@ producers:
   volume.units_walmart_annual_avg.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: walmart_volume_curve.2.volume_units}
   margin.walmart_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 0.contribution_per_unit}
   margin.dtc_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 9.contribution_per_unit}
+  chargebacks.walmart_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"chargebacks\.national_mass_all_dollars": \{\s*"value": (-?[\d.]+),', url: 'https://grading.lailarallc.com/downloads/truth_table.json'}
+  deductions.retailer_expired_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"deductions\.retailer_expired_dollars": \{\s*"value": (-?[\d.]+),', url: 'https://grading.lailarallc.com/downloads/truth_table.json'}
 
 # --- HISTORY: canon values replaced, each with its old value and why. Not
 # figures: verify_canonical.py skips this block, and every value is a string.
@@ -832,6 +844,7 @@ history:
   - {date: '2026-11-15', figure:revenue.net_collected_retailer.trailing_24m, was: '29788012.76', now: '29788012.77', reason: *cents}
   - {date: '2026-11-15', figure:revenue.net_collected_retailer.trailing_36m, was: '43470341.00', now: '43470341.01', reason: *cents}
   - {date: '2026-11-15', figure:trade.all_in_total.trailing_36m, was: '10669827.88', now: '10669827.87', reason: 'no definition reproduces .88; takes its producer, 3 x (structural_annual + op_waste_annual) (owner, 2026-11-15)'}
+  - {date: '2026-12-20', figure: margin.dtc_contribution_per_unit.fy2024_2026, was: '8.73', now: '5.56', reason: 'contribution definition R (where-the-money-comes-from DECISIONS, owner, 2026-12-05) subtracts DTC shipping, platform fees, refunds, chargebacks and dispute labour; keys batch 8 keyed the pre-R export five days earlier and no CI compared producers, so the canon kept 8.73 (owner, 2026-12-20)'}
 
 data_windows:  # min_date | max_date | row_count
   costing_inventory_snapshot: '2023-01-07|2025-12-27|7800'
@@ -933,6 +946,9 @@ supersedes:
   # now the current short-ship annual figure.
   - {token: '$298K', reason: 'short-ship pre-2026-09-30 Walmart rule; current $296K/yr, $888K/3yr'}
   - {token: '$894K', reason: 'short-ship pre-2026-09-30 Walmart rule; current $296K/yr, $888K/3yr'}
+  # Retired 2026-12-20 (owner, OPEN-ITEMS #5): the rounded short-ship prose "~$300K/yr". The
+  # bare $300K is not a token: it is a legitimate format example in fleet tests and docs.
+  - {token: '$300K/yr', reason: 'retired 2026-12-20: rounded short-ship prose; current $296K/yr, $888K/3yr'}
   # Launch example: 1,200 doors at $1.00 / $0.45, replaced 2026-12-01. Held until the
   # website's launch economics post was updated (lailara-website 6e1be94, 2026-12-02).
   - {token: '$499,200', reason: 'retired 2026-12-02: old launch example, gross revenue Year 1; current $637,312'}

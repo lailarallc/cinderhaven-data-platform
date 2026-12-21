@@ -9,6 +9,44 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-20 (wrap: U12 prep merged)
+
+**Started from:** the U12 prep entry below, with its branch open.
+
+**Did:** merged platform PR #49 (86b8936) and spec PRs #37 (recall-blast-radius's own-database exception) and #38 (the
+U12/U22 dependency loop that had the spec's main red). `u12-prep` and `u12-recall-ruling` are deleted; read "branch" in the
+entry below as "main". Two failures logged in FAILURES.md. Decisions were already recorded.
+
+**State:** the login script, the no-postgres check and the rehearsal are on main and tested on the harness only. None has run
+against production, Fly or the real `.env` files. The rehearsal still fails six steps, by design until U10 and U11 land.
+Open: `check_canonical.py`, `export_revenue_truth.py` and `query_canonical.py` all connect to localhost:5432 and prompt for
+the postgres password (grep of `scripts/*.py`). Each needs its own login before U12's superuser rotation.
+
+**Next:** the U12 list in the entry below, in its turn after U10 and U11. The owner's eight steps are in
+`docs/u12-prep-2026-12-20.md`; the first is ruling on the six retired-token collisions.
+
+---
+
+## 2026-12-20 (U12 prep, beside U10; nothing against production)
+
+**Started from:** owner: prep U12 while U10's runs are sorted out. No `generation/` change, nothing against production.
+
+**Did:** branch `u12-prep`. (a) `scripts/create_consumer_logins.{py,ps1}`: 13 readers and EDI's writer, owner-run,
+7 harness tests. (b) `scripts/check_no_postgres_login.py`: .env, Fly, workflow and code arms, owner-run, 8 tests.
+(c) `tests/rehearse_u12.py` on lane 2 (port 55434): six steps would have failed. (d) the owner's eight steps.
+All four in `docs/u12-prep-2026-12-20.md`. recall-blast-radius ruled by the reviewer (own-database exception,
+5 tests); spec branch `u12-recall-ruling` records it. Fast tier 1312 passed.
+
+**Next (U12, in its turn after U10 and U11):**
+1. Owner queue: the six token collisions; the copack/voidfinder hand-over to `cinderhaven_generator`; PUBLIC's
+   default CONNECT on `cinderhaven` (reviewer, routed); the Costco zero-promotions key (gather join, generator).
+2. A session writes the platform workflow-login script (generator, `cinderhaven_preserve_hash`, reader; copack and
+   voidfinder ownership), harness-tested, and re-runs `tests/rehearse_u12.py` until Step 2 passes as the generator.
+3. sku-rationalization-framework reads its user from `.env`; the five fallback defaults go; EDI's
+   `dbt-refresh.yml` reads `EDI_WRITER_DATABASE_URL`.
+
+---
+
 ## 2026-12-20 (U10: stopped for a PC shutdown)
 
 **Started from:** the owner's signed U10 table merged (spec PR 29). Small shops' trade and the own site (orders, states, refunds, fees, tax) merged.
@@ -2483,5 +2521,48 @@ untracked files, `data/cinderhaven_distressed.db-shm` and `.db-wal`.
 files `data/cinderhaven_distressed.db-shm` and `.db-wal` were left in place.
 
 **Next:** Nothing open from this change.
+
+---
+
+## 2026-12-20 20:22
+
+**What changed:** Canon short-ship prose reads $296K/yr; $300K/yr retired (PR #50, 53aea4b)
+
+**Why:** OPEN-ITEMS #5 owner ruling; bare $300K and net-60 left out after a fleet scan (decided for owner review, DECISIONS).
+
+**State:** CI green; drift gate clean with 62 tokens; no consumer repo has $300K/yr outside excluded files. Consumers pick the token up on their next refresh_canonical.
+
+**Next:** Owner: review the narrowed tokens.
+
+---
+
+## 2026-12-20 21:17
+
+**What changed:** Compose container moved to 127.0.0.1:5433 (OPEN-ITEMS 35, #54 c988d29)
+
+**Why:** Owner ruling 35: host 5432 is by convention a flyctl proxy to production.
+
+**State:** docker-compose.yml kept (tests/test_local_db.py reads it, 5 pass); CI green; nothing deploys on push. CLAUDE.md and DECISIONS updated.
+
+**Next:** Nothing open from this ruling.
+
+---
+
+## 2026-12-20 22:25
+
+**Started from:** U22 groundwork merged (typed figures to canon reads, blog claims labelled by source kind). Owner's
+paste: canon said 8.73 for `margin.dtc_contribution_per_unit`, where-the-money's export said 5.56.
+
+**Did:** Checked that everything in the paste is on main. PR #52 (another session, 8126263) restated the canon to 5.56,
+moved 8.73 to history and added `producers.yml`. This session built the same fix in parallel as PR #53 and closed it
+as superseded. All 31 producers compared against each repo's origin/main: 0 mismatches. The Kroger link (website #86)
+is live, and the published-rule link check (blog engine #55) is in CI.
+
+**State:** `producers.yml` green on main; it runs on push, on PRs and daily. This session's worktrees and branches are
+removed. Consumer repos that vendored the canon before #52 still hold 8.73 or lack the key; where-the-money's copy
+dates from 2026-10-01. No page prints $8.73.
+
+**Next:** U22, in its turn: the scheduled local link check for fda.gov, which CI cannot reach (already in the regen
+plan). Consumers pick up 5.56 at their next `refresh_canonical.py`.
 
 ---

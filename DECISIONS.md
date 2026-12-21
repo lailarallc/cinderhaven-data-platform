@@ -96,6 +96,93 @@ Each entry:
 - **Why:** the fit has 74 cells and 31 residual degrees of freedom, so its square root reads low. The reading is inside the ruled -0.002 to -0.007. The reviewer's estimate was -0.0043 on a layout that kept never-stocked pairs in.
 - **Do not:** recompute it after a run, or apply it to the stored runs at 0.702.
 
+### 2026-12-21 — A red cross-seed mean gate gets one confirmation run, on seeds registered first (owner; wording by the reviewer, ruling 20261221-0700)
+
+**Confirmation run for a red cross-seed mean gate (owner, 2026-12-21).**
+
+1. **Scope.** Every 17(a) mean gate judged across seeds, on a close run or on an offline fixture's honest set. It does not cover hard gates, draw gates, or a check that fails at one seed: there the failing seed is the finding.
+2. **One run.** When such a gate is red, one confirmation run may be made, once, for that run's red gates together. There is never a second.
+3. **Seeds registered first.** The confirmation seeds are the next unused block in the ledger below, as many as the original run had. Before any confirmation world is drawn or built, a commit on main's DECISIONS records: the red gates by name, each one's mean, band, k and z from the first run, the confirmation seeds, and the commit the confirmation will be run at. That commit hash is the registration. Seeds anyone has already drawn or read are spent and are never registered.
+4. **Same ruler.** The confirmation is run at the registered commit: same generator, same gate code, same centre and centre se, same k and z as the first run. Only the gates that were red are judged. Every other reading is recorded and not judged.
+5. **Reading.** A gate red on both runs is a finding: stop, bring a question, move nothing. A gate red once and green on the confirmation is recorded as chance, with both readings printed at full size.
+6. **The original seeds stay the close seeds.** Their record, hashes and verdicts stand as built. The confirmation seeds are never merged with them, never replace them, and never become the close seeds.
+7. **Ledger.** Offline honest sets: 1630 to 1659, then 1660 upward. Close runs: 3000 to 3029, then 3030 upward. Each block is used once and listed here when used. Spent without use: 2000 to 2029 (the reviewer drew them for ruling 20261221-0700).
+8. **No band, centre, seed or width changes between the two runs**, and none because of either.
+
+**Registration 1, before any world on these seeds is drawn.** Offline honest set, seeds 1600 to 1629, of `tests/season_expectation.py`:
+
+| Red gate | Mean | Band | k | z |
+|---|---|---|---|---|
+| `a719_month_index[sauces Jan]` | 1.01026 | 1.01032 to 1.01362 | 48 | 3.279 |
+
+- Confirmation seeds: 1630 to 1659. Run at commit ee389ee41ba49a6eaa728cbfc3351d6434bbd7bb (branch `u10-account-factor`), `python tests/season_expectation.py --confirm`. Centre 1.01197, its standard error 0.000235, from the fixture's 200 worlds.
+- Only that gate is judged. The result is recorded with the branch's merge, whichever way it reads.
+
+### 2026-12-20 — U12 prep: consumer logins, the no-postgres check and the rebuild rehearsal (session calls, for owner review)
+
+- **Decision:** `scripts/create_consumer_logins.py` gives 13 consumer repos a reader login named `<repo>_reader`
+  and edi-reconciliation-tool a writer login, `edi_reconciliation_tool`, that owns `edi_raw`, `edi_staging` and
+  `edi_marts`. `scripts/check_no_postgres_login.py` is the check the `postgres` rotation waits on.
+  `tests/rehearse_u12.py` rehearses the rebuild on the harness. None has run against production.
+- **Why:**
+  - Reader name `<repo>_reader` follows fleet-ops' 2026-12-18 logins (`spinrate_reader`, `voidfinder_reader`,
+    `the_question_engine_reader`), so one fleet uses one shape. Writers keep login = schema (2026-11-30).
+  - EDI gets a second login rather than widening fleet-ops' read-only `edi_reconciliation_reader`: its app keeps
+    the narrow one, and its loader and `dbt-refresh.yml` (today `postgres` with `OPERATOR_PASSWORD`) get the writer.
+    The writer's password goes to the app's Fly secret `EDI_WRITER_DATABASE_URL`, read at run time as the
+    workflow reads `OPERATOR_PASSWORD` today, because the fleet rule forbids a repo-level Actions secret.
+  - Placement removes any `.env` key whose whole value is the superuser's password; a key that embeds it in a
+    longer value makes the repo "not ready" instead of being guessed at. Otherwise the no-postgres check fails it.
+  - The `.env` files are written before the transaction and put back if it fails, so a failure leaves nothing
+    half-moved. Fly secrets are set after the commit; a Fly failure is a FAIL line, with the login already made.
+  - The no-postgres check adds a fourth arm, code in the path-4 population, beyond the owner's three (.env, Fly,
+    workflow): sku-rationalization-framework hardcodes `user="postgres"` and reads its password from `.env`, so
+    the rotation would hand it the new password and it would keep logging in as the superuser.
+  - recall-blast-radius: ruled by the reviewer, for owner review (owner queue `20261220-1900-U12-recall-login`;
+    spec DECISIONS `u12-recall-login`). A named own-database exception in `check_consumer_credentials.py`.
+- **Rehearsal findings** (`docs/u12-prep-2026-12-20.md`): the generator login cannot rebuild while copack and
+  voidfinder belong to other roles; `raw`'s `DROP ... CASCADE` removes a consumer object that depends on a platform
+  table and the guard does not look; the off-host manifest does not exist; the pin must move to `1c0a877` (10
+  tables refuse at `934785e`); six retiring keys' printed forms collide with staying figures; the Costco promotions
+  key drops out when the count is zero.
+- **Scope:** `scripts/create_consumer_logins.{py,ps1}`, `scripts/check_no_postgres_login.py`,
+  `scripts/check_consumer_credentials.py`, `tests/rehearse_u12.py`, the three test files, `docs/u12-prep-2026-12-20.md`.
+- **Do not:** run either script against production from a session; both are the owner's (rulebook STOP 4).
+
+### 2026-12-20 — DTC contribution per unit restates to 5.56; producers are compared in CI (owner)
+- **Decision (owner, 2026-12-20):** `margin.dtc_contribution_per_unit.fy2024_2026` restates from 8.73 to 5.56, the
+  value its producer (where-the-money-comes-from `src/data/channels.json`) gives under contribution definition R.
+  8.73 goes to `history`. No retired token: no page prints the DTC figure, and the bare 8.73 elsewhere is an
+  unrelated velocity (UPSPW).
+- **The two definitions:** before 2026-12-05, DTC contribution = revenue - COGS - deductions - promo, with no DTC
+  costs: $463,892 on $566,125 (81.9%), 53,125 units, 8.73 a unit. Definition R (where-the-money-comes-from DECISIONS
+  2026-12-05, owner ruling, commit 73a7452) also subtracts DTC shipping, platform fees, refunds, chargebacks and
+  dispute labour: $295,386 (52.2%), 5.56 a unit. R is the owner's ruling, so the tool is right and the canon was
+  stale. Keys batch 8 keyed the pre-R export on 2026-11-30; the R commit held the canon's 49.01% fixed but did not
+  look at this key.
+- **Why the check did not fail:** producer keys were compared only by `verify_canonical.py --exports` run on a
+  desktop against fleet working copies. The CI reader run (verify-production-figures.yml) names producers without
+  comparing them, and no desktop run happened between 2026-12-05 and 2026-12-20.
+- **Fix:** `--producers-only --exports github` compares every producer with no gather, reading each repo's main on
+  raw.githubusercontent.com, or the entry's `url` (graded-answers-audit is private; its truth table is served at
+  grading.lailarallc.com/downloads/truth_table.json, identical to the repo file). `producers.yml` runs it on push,
+  on pull requests and daily at 11:17 UTC, so a consumer that moves its export fails within a day. No secret.
+  First run: 31 producers, 0 failures after the restatement; with 8.73 restored it fails on this key. 7 tests.
+- **Do not:** add a producer CI cannot read: a private repo needs a public `url` serving the same file.
+
+### 2026-12-20 — Keys batch 9: two graded-answers figures get canon keys (session call, for owner review)
+- **Decision:** `chargebacks.walmart_amount.all_time` (123166.05) and `deductions.retailer_expired_amount.all_time`
+  (586573.93) join the canon, each produced by graded-answers-audit's `data/truth_table.json` (kind export; its
+  `src/extract.py` reads them from `fct_chargebacks` and `fct_retailer_deductions`). The producers use `regex`, not
+  `json`, because the truth table's keys contain dots and `read_export` splits a json path on dots.
+- **Why:** the blog post annotation-quality-assurance prints both as Cinderhaven figures, and the engine's
+  check_claims.py listed them as Cinderhaven figures nothing checks. With keys, a regen that moves either fails
+  verify_canonical.py --exports until graded-answers-audit re-extracts, and the post's claim fails check_claims.py.
+- **Checked:** verify_canonical.py --exports reads both from the fleet working copy and they match. The one other
+  producer failure in that run is pre-existing: `margin.dtc_contribution_per_unit.fy2024_2026` documented 8.73,
+  where-the-money-comes-from's export (local and origin/main) gives 5.56 since its contribution definition R commit.
+- **Do not:** key a figure to graded-answers-audit by `json` path while its keys contain dots.
+
 ### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
 - **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its
   `pg_restore`, through the one `backup()` they share.
@@ -2707,3 +2794,12 @@ current values live in `reference/canonical_values.yml`.
 - **Scope:** cost-side SKU margin; `fct_product_costs`.
 - **Do not:** treat a red check against the old 22–55% as a real failure — the
   check is wrong; this decision is the fix.
+
+## 2026-12-20 — Retire "~$300K/yr" short-ship prose; $300K/yr token, not bare $300K or net-60
+
+Owner ruling (OPEN-ITEMS #5): retire the canon's "~$300K/yr" short-ship wording and add `$300K` and `net-60` as retired tokens. The two rows now print $296K/yr (`shortship.total_cost_annual` 295,900). **Decided for owner review:** the token added is `$300K/yr`, not bare `$300K`, and `net-60` is not added. A fleet scan found both bare forms in legitimate use: `$300K` as a number-format example in otif-blind-spot, where-the-money-comes-from and remittance-stub-parsing tests and docs; `net-60` as a real payment term in two blog posts and in vendor/realism/anchors.yml (Faire terms). Either would fail those builds on their next canon refresh. The yml's own rule says a token is a rendering that cannot collide with live text. The Ten Decisions' own check (its PLAN.md grep) still covers its Net-60 regression.
+
+## 2026-12-20 — The compose container moves to host port 5433, this machine only
+
+Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for the owner" note): `docker-compose.yml` maps the `postgres` service to `127.0.0.1:5433:5432`. Host port 5432 is left free for a manual flyctl proxy to production, so a localhost:5432 connection can no longer reach the container by mistake or the proxy when the container was meant. The file stays: `tests/test_local_db.py` reads it. Nothing in the repo connected to the container's port (README's Quick start uses native PostgreSQL on 55440; the harness uses 55432/55434; scripts that default to 5432 mean the proxy). CLAUDE.md's stack line updated.
+- **Do not:** map any local service back to host 5432.

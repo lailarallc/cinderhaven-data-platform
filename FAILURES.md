@@ -862,3 +862,31 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
   read as seed 0's. The week gate passed because the estimator's own low bias hid the error.
 - **Lesson:** a test that reads the generator's draws must prove it holds the world's seed. `own_trends` now refuses any other.
   Calibrate an estimator on the built worlds' design, not on an invented one.
+
+## 2026-12-20 — The U12 rehearsal ran `check_canonical.py` with no `DATABASE_URL`, and it reached for localhost:5432
+- **What happened:** the rehearsal hung. With `DATABASE_URL` unset the script fell back to localhost:5432 and waited at a
+  password prompt. That port can be a tunnel to production; nothing was listening on it that day (checked).
+- **Instead:** `tests/rehearse_u12.py` passes the harness environment, closes stdin and sets a timeout. The script's own
+  fallback is unchanged. `export_revenue_truth.py` and `query_canonical.py` prompt on localhost:5432 the same way.
+- **Status:** Resolved in the rehearsal; open in the script.
+- **Tags:** localhost-5432, getpass, harness, rehearsal, U12
+
+## 2026-12-20 — Four stand-in faults in the U12 rehearsal looked like rebuild failures
+- **What happened:** early runs failed for the rehearsal's own reasons: `dbt` was not on PATH; the database was not named
+  `cinderhaven`, so dbt's source references failed; `voidfinder.store_addresses` had made-up columns; and `voidfinder` was
+  created after the grants were applied.
+- **Instead:** use `harness.dbt_cmd`, lane 2 (55434) with a database named `cinderhaven`, the real columns, and create
+  every schema before applying `sql/truth_roles.sql`. The six failures that remain are the rebuild's own.
+- **Status:** Resolved.
+- **Tags:** rehearsal, harness, dbt, lane-2, U12
+
+## 2026-12-20 — Two sessions built the same fix from one paste; PR #53 closed unmerged
+
+- **Attempted:** the DTC contribution restatement (8.73 to 5.56) plus a producer check inside `check_canonical_drift.py`.
+- **Why it didn't work:** the same brief had gone to another session, which merged PR #52 first. #53 then conflicted.
+  Its check was also weaker: it ran in each tool's repo, so it caught only a tool changing its own export.
+- **Instead:** closed #53 and kept #52, whose `producers.yml` reads every producer from GitHub daily.
+- **Next time:** before building from a pasted brief, fetch, then check open PRs, remote branches and running sessions
+  for the same key or file. Check again before opening the PR.
+- **Status:** Resolved
+- **Tags:** parallel sessions, duplicate work, canon, producers
