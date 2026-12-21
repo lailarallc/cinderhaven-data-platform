@@ -105,7 +105,6 @@ CEILING = {
     "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": "U10",
     "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": "U11",
     "tests/acceptance/test_price_invariants.py::test_what_the_other_invariants_read_is_named_until_it_lands": "U11",
-    "tests/acceptance/test_r6_reconciliation.py::test_every_line_of_every_channel_reconciles": "U10",
     "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": "U11",
     "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": "U11",
     "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value": "U11",
