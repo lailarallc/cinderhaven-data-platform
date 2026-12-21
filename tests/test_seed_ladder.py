@@ -14,6 +14,7 @@ import realism_bundle  # noqa: E402
 import seed_config  # noqa: E402
 import seed_distributor  # noqa: E402
 import seed_orders  # noqa: E402
+import seed_po_revisions  # noqa: E402
 import seed_retailer  # noqa: E402
 from seed_config import ALL_SKUS, CLUB_SKUS, takes, wholesale_price  # noqa: E402
 
@@ -52,16 +53,16 @@ def _on_the_ladder(got, want):
 @pytest.fixture(scope="module")
 def retailer():
     drift = seed_retailer.stale_cells()
-    orders, lines = seed_retailer.generate_orders_and_lines(seed_config.init_rng(100), _plan(
-        [r["retailer_id"] for r in seed_config.RETAILERS],
-        lambda a, s, d: seed_retailer.invoiced_price(a, s, d, drift)))
+    price = lambda a, s, d: seed_retailer.invoiced_price(a, s, d, drift)  # noqa: E731
+    orders, lines = seed_retailer.generate_orders_and_lines(seed_config.init_rng(100), seed_po_revisions.wholesale(
+        _plan([r["retailer_id"] for r in seed_config.RETAILERS], price), price))
     return seed_retailer.stale_price_own_file(orders, lines)
 
 
 @pytest.fixture(scope="module")
 def distributor():
-    return seed_distributor.generate_orders_and_lines(_plan(
-        [d["distributor_id"] for d in seed_config.DISTRIBUTORS], wholesale_price))
+    return seed_distributor.generate_orders_and_lines(seed_po_revisions.wholesale(
+        _plan([d["distributor_id"] for d in seed_config.DISTRIBUTORS], wholesale_price), wholesale_price))
 
 
 def test_every_retailer_year_is_on_the_ladder_after_the_underbilled_lines(retailer):
@@ -78,7 +79,7 @@ def test_order_totals_are_their_lines(retailer, distributor):
     for orders, lines, units, value in ((*retailer[:2], 5, 6), (*distributor, 4, 5)):
         u, v = defaultdict(int), defaultdict(int)
         for oid, _sku, n, price, total in lines:
-            assert n >= 1 and lv.cents(total) == n * lv.cents(price)
+            assert n >= 0 and lv.cents(total) == n * lv.cents(price)
             u[oid] += n
             v[oid] += lv.cents(total)
         assert {o[0]: (o[units], lv.cents(o[value])) for o in orders} == {k: (u[k], v[k]) for k in u}

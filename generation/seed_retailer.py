@@ -28,6 +28,7 @@ from datetime import date, timedelta
 
 import realism_bundle
 import seed_deductions
+import seed_po_revisions as po
 import seed_small_accounts
 import seed_submissions
 from seed_config import (
@@ -37,9 +38,8 @@ from seed_config import (
     DEFECT_SEED,
     FULFILLMENT_SEED, RETAILER_FILL_TARGET, Q4_FILL_DIP,
     SHORTFALL_REASON_MIX, RECEIVING_DISCREPANCY_RATE,
-    RECEIVING_DISCREPANCY_MIX, RETAILER_TRANSIT_DAYS,
-    RETAILER_OTIF_WINDOW_DAYS,
-    INTERNAL_ONTIME_TARGET, EVIDENCE_DQ_STRONG_MIN,
+    RECEIVING_DISCREPANCY_MIX,
+    RETAILER_OTIF_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
     SHORT_SHIP_CB_ASSESS_BASE, CB_AUTO_DEDUCT_LIFT, SHORT_SHIP_CB_RATE,
     LATE_CB_ASSESS, LATE_CB_RATE, RECEIVING_CB_ASSESS,
     RECEIVING_CB_FEE_MULT, CHARGEBACK_CLAMP,
@@ -48,8 +48,8 @@ from seed_config import (
                     trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT,
 )
-from seed_ladder import CENTS, PERCENT, account_targets, cents
-from seed_orders import wholesale_orders
+from seed_ladder import CENTS, PERCENT, SHARE_ACCOUNT, account_targets, cents
+from seed_orders import TRANSIT, wholesale_orders
 from seed_season import peak_share
 from truth_writer import populate_truth
 
@@ -104,7 +104,7 @@ def stale_price_own_file(orders, lines):
     delta, out, ledger = {}, [], []
     for order_id, sku, units, price, total in lines:
         rid, day = po[order_id]
-        if (sku, day.year, _quarter(day)) in drift:   # a 2026 PO is no window-year quarter
+        if units and (sku, day.year, _quarter(day)) in drift:   # a cancelled line underbills nothing; a 2026 PO is no window-year quarter
             old = WHOLESALE_BY_YEAR[(sku, PRICE_ACCOUNT[rid], day.year - WINDOW_START.year - 1)]
             if old < price:
                 short = round((price - old) * units, 2)
@@ -140,6 +140,8 @@ RETAILER_KEY = {
     "RET-REGIONAL": "regional",
 }
 
+ACCOUNT_OF_KEY = {key: SHARE_ACCOUNT[rid] for rid, key in RETAILER_KEY.items()}
+
 # U9 R1 step 2: a shipment's pallets are A2.07's, per SKU on the receiving channel (Walmart's loaded cap, the club
 # limits, grocery's height), with A2.22's central tare and A2.23's central carton: each line's cases fill a share of
 # one pallet, and a shipment takes the shares' sum rounded up. Replaces units // 48.
@@ -159,17 +161,19 @@ def pallets_for(retailer_key, line_rows):
 
 
 def generate_orders_and_lines(rng, plan):
-    """Retailer orders and their lines from seed_orders' plan, [(account, PO)] in date order. Each account's invoiced
+    """Retailer orders and their lines from seed_po_revisions, [(account, Order)] in date order, at their current units:
+    a cancelled line stays, at none. Each account's invoiced
     dollars by year are A1.01's ladder through A5.38's shares (U13): the underbilled lines stale_price_own_file reprices
     count at the price they are invoiced at."""
     orders, lines = [], []
-    for num, (rid, po) in enumerate(plan, 1):
+    for num, (rid, o) in enumerate(plan, 1):
         order_id = f"RO-{num:06d}"
         rows = []
-        for sku, units in po.lines:
-            unit_price = wholesale_price(rid, sku, po.day)   # A3.04 (R2)
-            rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
-        orders.append((order_id, rid, f"PO-{rid[-3:]}-{num:06d}", str(po.day), str(po.day + timedelta(days=rng.randint(1, 5))),
+        for ln in o.lines:
+            unit_price = wholesale_price(rid, ln.sku, o.day)   # A3.04 (R2)
+            rows.append((order_id, ln.sku, ln.current, unit_price, round(ln.current * unit_price, 2)))
+        rng.randint(1, 5)   # the retired requested-ship draw, kept so this stream moves nothing after it
+        orders.append((order_id, rid, f"PO-{rid[-3:]}-{num:06d}", str(o.day), str(o.requested),
                        sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
         lines.extend(rows)
     return orders, lines
@@ -223,9 +227,13 @@ def _shortfall_reason(fill_rng, mix, sku, carrier, defect, eligible_share):
     return fill_rng.choices(reasons, weights=[w[r] for r in reasons])[0]
 
 
-def generate_shipments(rng, orders, lines_by_order, fill_rng, timing_rng,
-                       defect, eligible_share):
+def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     """One shipment per order, shorted per-line by the causal model.
+
+    `lives` holds each order's seed_po_revisions.Order, which sets its ship and delivery dates. A cancelled order or line
+    is drawn like any other, at the units it held, and marked: the caller drops it once every draw on it is made, so a
+    cancel moves no other order's fill or receipt. Lines are (shipment, sku, units, shipped, reason, cancelled, drawn);
+    `drawn` is what the line would have shipped had nothing been cancelled, and sizes its receipt's draws.
 
     Main-rng draw count and order are preserved EXACTLY — the legacy
     delivery offset is still drawn (then discarded) — so every generator
@@ -233,8 +241,7 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, timing_rng,
     chargebacks, post-audit claims, pack records) sees an unchanged
     stream and reproduces byte-identically. All fulfillment randomness
     rides isolated streams: fill_rng = Random(FULFILLMENT_SEED) for
-    shortfall allocation, timing_rng = Random(FULFILLMENT_SEED+2) for
-    ship/delivery timing.
+    shortfall allocation, seed_po_revisions' for the dates.
     """
     shipments = []
     shipment_lines = []
@@ -242,14 +249,13 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, timing_rng,
     late, never = (p / PERCENT for p in realism_bundle.load().constant("group10_floors", "A434_ASN"))
     asn_rng = init_rng(ASN_SEED)
 
-    for i, order in enumerate(orders):
+    for i, (order, o) in enumerate(zip(orders, lives)):
         order_id = order[0]
         retailer_key = RETAILER_KEY[order[1]]
-        requested_ship = date.fromisoformat(order[4])
 
         # -- main-stream draws: identical count and order to the legacy
         # generator. The delivery offset is a dummy draw: delivery now
-        # comes from timing_rng (same pattern as generate_chargebacks'
+        # comes from the PO's life (same pattern as generate_chargebacks'
         # dummy draws).
         rng.randint(1, 7)
         carrier = rng.choice(CARRIERS)
@@ -264,61 +270,58 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, timing_rng,
         # orders (allocation cuts hit whole POs) rather than dusting
         # every order with small shorts.
         fill_target = RETAILER_FILL_TARGET[retailer_key] + Q4_ANNUAL_COMP
-        if requested_ship.month in (11, 12):
+        if o.asked.month in (11, 12):   # the date first requested: a date change moves no fill
             fill_target -= Q4_FILL_DIP
         p_constrained = min(0.95, (1.0 - fill_target) / EXPECTED_CONSTRAINED_LOSS)
         constrained = fill_rng.random() < p_constrained
 
         mix = SHORTFALL_REASON_MIX[retailer_key]
         order_line_rows = []
-        for sku, units in lines_by_order[order_id]:
-            shipped = units
+        for ln in o.lines:
+            sku, units = ln.sku, ln.planned
+            shipped, drawn = units, ln.placed
             reason = None
             if constrained and fill_rng.random() < 0.75:
                 if fill_rng.random() < 0.03:
-                    shipped = 0
+                    shipped = drawn = 0
                 else:
-                    shipped = units - math.ceil(units * fill_rng.uniform(0.03, 0.12))
+                    lost = fill_rng.uniform(0.03, 0.12)
+                    shipped, drawn = (n - math.ceil(n * lost) for n in (units, ln.placed))
                 reason = _shortfall_reason(fill_rng, mix, sku, carrier,
                                            defect, eligible_share)
-            order_line_rows.append([sku, units, shipped, reason])
+            order_line_rows.append([sku, units, shipped, reason, ln.cancelled, drawn])
+        live = [l for l in order_line_rows if not l[4]]
 
         # A constrained order never vanishes entirely: full-order
         # cancellation is not part of the §1.4 model, so if every line
         # was cut to zero, partially restore the largest one.
-        if order_line_rows and all(l[2] == 0 for l in order_line_rows):
-            biggest = max(order_line_rows, key=lambda l: l[1])
+        if live and all(l[2] == 0 for l in live):
+            biggest = max(live, key=lambda l: l[1])
             biggest[2] = max(1, math.ceil(biggest[1] * 0.4))
 
-        units_shipped = sum(l[2] for l in order_line_rows)
-
-        # -- timing: ~96% ship on the requested date (internal on-time),
-        # delivery rides per-retailer transit instead of a uniform 1-7.
-        if timing_rng.random() < INTERNAL_ONTIME_TARGET:
-            ship_date = requested_ship
-        else:
-            ship_date = requested_ship + timedelta(days=timing_rng.randint(1, 2))
-        t_lo, t_hi = RETAILER_TRANSIT_DAYS[retailer_key]
-        delivery_date = ship_date + timedelta(days=timing_rng.randint(t_lo, t_hi))
+        units_shipped = sum(l[2] for l in live)
 
         shipment_id = f"RS-{i+1:06d}"
         key_by_shipment[shipment_id] = retailer_key
-        pallets = pallets_for(retailer_key, order_line_rows)
+        pallets = pallets_for(retailer_key, [l[:4] for l in live])
 
         shipments.append((
-            shipment_id, order_id, str(ship_date),
-            str(delivery_date) if delivery_date <= WINDOW_END else None,
+            shipment_id, order_id, str(o.ship),
+            str(o.arrives) if o.arrives <= WINDOW_END else None,
             carrier, f"BOL-{i+1:06d}",
             units_shipped, pallets, asn_sent, asn_late,
         ))
-        for sku, units, shipped, reason in order_line_rows:
-            shipment_lines.append((shipment_id, sku, units, shipped, reason))
+        none_left = not any(l[5] for l in order_line_rows)      # the restored line above, had none been cancelled
+        restored = max(order_line_rows, key=lambda l: l[1])[0] if none_left else None
+        for sku, units, shipped, reason, cancelled, drawn in order_line_rows:
+            shipment_lines.append((shipment_id, sku, units, shipped, reason, cancelled, shipped if sku == restored else drawn))
 
     return shipments, shipment_lines, key_by_shipment
 
 
 def generate_receipt_lines(receipt_rng, shipment_lines, key_by_shipment):
-    """What the retailer reports receiving, per shipment line (§1.5).
+    """What the retailer reports receiving, per shipment line (§1.5). The draws follow each line's `drawn` units, so
+    neither a cancel nor the units it hands on moves a later line's receipt.
 
     Rides its own stream (Random(FULFILLMENT_SEED+1)) so later changes to
     shipment generation cannot shift receiving outcomes. Zero-shipped
@@ -326,9 +329,9 @@ def generate_receipt_lines(receipt_rng, shipment_lines, key_by_shipment):
     dock to miscount.
     """
     rows = []
-    for shipment_id, sku, _units_ordered, units_shipped, _reason in shipment_lines:
-        if units_shipped == 0:
-            rows.append((shipment_id, sku, 0, None))
+    for shipment_id, sku, _units_ordered, units_shipped, _reason, _cancelled, drawn in shipment_lines:
+        if drawn == 0:
+            rows.append((shipment_id, sku, units_shipped, None))
             continue
         key = key_by_shipment[shipment_id]
         if receipt_rng.random() >= RECEIVING_DISCREPANCY_RATE[key]:
@@ -340,10 +343,10 @@ def generate_receipt_lines(receipt_rng, shipment_lines, key_by_shipment):
         if reason == "carrier_damage":
             missing = max(1, math.ceil(units_shipped * receipt_rng.uniform(0.05, 0.25)))
         elif reason == "receiving_miscount":
-            missing = receipt_rng.randint(1, max(1, units_shipped // 10))
+            missing = receipt_rng.randint(1, max(1, drawn // 10))
         else:  # quality_rejection
             missing = max(1, math.ceil(units_shipped * receipt_rng.uniform(0.10, 0.40)))
-        rows.append((shipment_id, sku, max(0, units_shipped - missing), reason))
+        rows.append((shipment_id, sku, max(0, units_shipped - missing), reason if units_shipped else None))
     return rows
 
 
@@ -584,13 +587,13 @@ def _month_floor(d: date) -> str:
 def _is_late(key: str, requested_ship: date, delivery: date) -> bool:
     """Delivery beyond the retailer's MABD window (Group C trigger rule).
 
-    MABD = requested ship date + the retailer's maximum normal transit
-    (RETAILER_TRANSIT_DAYS upper bound) + its OTIF window. A shipment
-    that left on the requested date can never trip this; only the
-    timing_rng late-ship tail (~4%) can, which is what makes the
-    chargeback causal rather than statistical.
+    MABD = requested ship date + the retailer's longest transit (A5.06)
+    + its OTIF window. A shipment that left on the requested date can
+    never trip this; only a late one can (A5.11's on-time, drawn in
+    seed_po_revisions), which is what makes the chargeback causal
+    rather than statistical.
     """
-    t_hi = RETAILER_TRANSIT_DAYS[key][1]
+    t_hi = TRANSIT[ACCOUNT_OF_KEY[key]][1]
     window = RETAILER_OTIF_WINDOW_DAYS[key]
     return delivery > requested_ship + timedelta(days=t_hi + window)
 
@@ -912,8 +915,9 @@ def generate_post_audit_claims(rng, deductions):
     return claims
 
 
-def generate_pack_records(rng, orders, shipments):
-    """One pack record per order/shipment pair."""
+def generate_pack_records(rng, orders, shipments, placed):
+    """One pack record per order/shipment pair. `placed` holds the units each order was planned at, {order: units}, which
+    size the mispick's draw: neither a cancel nor the units it hands on moves a later order's record."""
     rows = []
     ship_map = {s[1]: s for s in shipments}
     for order in orders:
@@ -925,7 +929,7 @@ def generate_pack_records(rng, orders, shipments):
         ship_date = ship[2]
         units = order[5]
         pick_error = rng.random() < 0.03
-        packed = units if not pick_error else units - rng.randint(1, max(1, units // 10))
+        packed = units if not pick_error else max(0, units - rng.randint(1, max(1, placed[order_id] // 10)))
         verification = rng.choice(["scan_verified", "manual_count", "weight_check"])
         scannable = rng.random() < 0.95
         fmt = rng.choice(["photo", "scan_log", "checklist"])
@@ -961,21 +965,29 @@ def main():
 
     print("\nGenerating retailer orders and lines...")
     drift = stale_cells()
-    orders, lines = generate_orders_and_lines(rng, wholesale_orders(
-        cur, [r["retailer_id"] for r in RETAILERS], lambda rid, sku, day: invoiced_price(rid, sku, day, drift)))
+    invoiced = lambda rid, sku, day: invoiced_price(rid, sku, day, drift)  # noqa: E731
+    plan = po.wholesale(wholesale_orders(cur, [r["retailer_id"] for r in RETAILERS], invoiced), invoiced,
+                        window={rid: RETAILER_OTIF_WINDOW_DAYS[key] for rid, key in RETAILER_KEY.items()})
+    lives = [o for _, o in plan]
+    orders, lines = generate_orders_and_lines(rng, plan)
     orders, lines, stale = stale_price_own_file(orders, lines)
     populate_truth(conn, "injection_ledger", LEDGER_COLUMNS, stale)
     print(f"  stale_price_own_file: {len(stale)} underbilled lines ledgered")
     copy_rows(cur, "raw.retailer_orders",
               ["order_id", "retailer_id", "po_number", "po_date",
-               "requested_ship_date", "total_units", "total_value"],
-              orders)
+               "requested_ship_date", "total_units", "total_value",
+               "order_status", "cancelled_date", "cancelled_by"],
+              [(*row, *o.columns) for row, o in zip(orders, lives)])
     print(f"  retailer_orders: {len(orders)} rows")
 
     copy_rows(cur, "raw.retailer_order_lines",
-              ["order_id", "sku", "units_ordered", "unit_price", "line_total"],
-              lines)
+              ["order_id", "sku", "units_ordered", "unit_price", "line_total",
+               "units_originally_requested", "units_current", "units_acknowledged", "revision_count", "is_cancelled"],
+              [(*row, *ln.columns) for row, ln in zip(lines, [ln for o in lives for ln in o.lines])])
     print(f"  retailer_order_lines: {len(lines)} rows")
+    revisions = po.table_rows("order_id", [(row[0], o) for row, o in zip(orders, lives)])
+    copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
+    print(f"  po_revisions, retailers: {len(revisions)} rows")
 
     print("Generating shipments...")
     # Isolated fulfillment streams (design §6.2): they cannot disturb the
@@ -983,18 +995,24 @@ def main():
     # later groups cannot shift earlier outputs.
     fill_rng = init_rng(FULFILLMENT_SEED)         # shortfall allocation
     receipt_rng = init_rng(FULFILLMENT_SEED + 1)  # receiving discrepancies
-    timing_rng = init_rng(FULFILLMENT_SEED + 2)   # ship/delivery timing
     defect = compute_defect_profile()
     # Share of the order lines whose SKU can carry a data_defect short (DQ below strong)
     eligible_share = sum(defect[l[1]]["quality_score"] < EVIDENCE_DQ_STRONG_MIN for l in lines) / len(lines)
 
     lines_by_order = defaultdict(list)
     for order_id, sku, units, _price, _total in lines:
-        lines_by_order[order_id].append((sku, units))
+        if units:
+            lines_by_order[order_id].append((sku, units))
 
-    shipments, shipment_lines, key_by_shipment = generate_shipments(
-        rng, orders, lines_by_order, fill_rng, timing_rng, defect,
-        eligible_share)
+    all_shipments, all_lines, key_by_shipment = generate_shipments(
+        rng, orders, lives, fill_rng, defect, eligible_share)
+    all_receipts = generate_receipt_lines(receipt_rng, all_lines, key_by_shipment)
+    # every draw on a cancelled PO or line is made; now they go, for they shipped nothing
+    void = {l[:2] for l in all_lines if l[5]}
+    original = {(s[0], ln.sku): ln.original for s, o in zip(all_shipments, lives) for ln in o.lines}
+    shipments = [s for s, o in zip(all_shipments, lives) if not o.cancel]
+    shipment_lines = [l[:5] for l in all_lines if l[:2] not in void]
+    receipt_lines = [l for l in all_receipts if l[:2] not in void]
     copy_rows(cur, "raw.retailer_shipments",
               ["shipment_id", "order_id", "ship_date", "delivery_date",
                "carrier", "bol_number", "units_shipped", "pallets_shipped",
@@ -1004,13 +1022,11 @@ def main():
 
     copy_rows(cur, "raw.retailer_shipment_lines",
               ["shipment_id", "sku", "units_ordered", "units_shipped",
-               "shortfall_reason"],
-              shipment_lines)
+               "shortfall_reason", "units_originally_requested"],
+              [(*l, original[l[:2]]) for l in shipment_lines])
     print(f"  retailer_shipment_lines: {len(shipment_lines)} rows")
 
     print("Generating receipt lines...")
-    receipt_lines = generate_receipt_lines(receipt_rng, shipment_lines,
-                                           key_by_shipment)
     copy_rows(cur, "raw.retailer_receipt_lines",
               ["shipment_id", "sku", "units_received", "discrepancy_reason"],
               receipt_lines)
@@ -1047,7 +1063,8 @@ def main():
 
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map, codes_by_retailer)
-    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT]
+    billed = {s[1] for s in shipments}   # a cancelled PO is drawn on, and deducts nothing
+    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT and d[2] in billed]
     max_legacy_num = max(int(d[0].split("-")[1]) for d in legacy_deductions)
     event_deductions = generate_event_deductions(
         ded_rng, orders, shipments, lines_by_shipment, receipt_lines,
@@ -1168,7 +1185,8 @@ def main():
     print(f"  retailer_post_audit_claims: {len(pac)} rows")
 
     print("Generating pack records...")
-    pack = generate_pack_records(rng, orders, shipments)
+    pack = [r for r in generate_pack_records(rng, orders, all_shipments, {
+        row[0]: sum(ln.placed for ln in o.lines) for row, o in zip(orders, lives)}) if r[0] in billed]
     copy_rows(cur, "raw.retailer_pack_records",
               ["order_id", "shipment_id", "pack_date",
                "units_picked", "units_packed", "pack_verification",

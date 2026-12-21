@@ -68,8 +68,8 @@ def test_lines_sum_to_their_order_at_their_tiers_price(rows):
         mine = lines[o["order_id"]]
         assert sum(_cents(x["line_total"]) for x in mine) == _cents(o["total_value"])
         assert sum(x["units_current"] for x in mine) == o["total_units"]
-        assert all(x["units_current"] == x["units_originally_requested"] and x["revision_count"] == 0
-                   and not x["is_cancelled"] and x["units_acknowledged"] is None for x in mine)
+        assert all(x["units_acknowledged"] is None and x["is_cancelled"] == (x["units_current"] == 0) for x in mine)
+        assert all(x["units_current"] == x["units_originally_requested"] for x in mine if not x["revision_count"])
 
 
 def test_nothing_ships_more_than_ordered_or_is_received_more_than_shipped(rows):
