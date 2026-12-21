@@ -48,6 +48,11 @@ def _modes() -> dict[str, str]:
     return {p["sku"]: p["mode"] for p in seed_config.ALL_PRODUCTS}
 
 
+def _first_year() -> int:
+    import seed_config
+    return seed_config.WINDOW_START.year
+
+
 def test_a_one_unit_run_fails():
     """Seed 3 wrote one before the minimum (DECISIONS 2026-12-17)."""
     least, modes = minimum_runs(), {"a": "in", "b": "co"}
@@ -78,7 +83,9 @@ def test_the_plants_stockout_share_is_a521s(db):
     with db.cursor() as cur:
         cur.execute("SELECT extract(year FROM snapshot_date)::int, avg((units_on_hand = 0)::int)::float8 "
                     "FROM costing.fct_inventory_snapshot WHERE snapshot_date < '2026-01-01' GROUP BY 1 ORDER BY 1")
-        shares = [s for _y, s in cur.fetchall()]
-    assert len(shares) == 3, "not yet generated: costing"
-    gaps = stockout_gaps(shares, stockout_row())
+        shares = dict(cur.fetchall())
+    row = stockout_row()
+    years = [_first_year() + t for t in range(len(row))]
+    assert set(shares) == set(years), "not yet generated: costing"
+    gaps = stockout_gaps([shares[y] for y in years], row)
     assert not gaps, f"A5.21's plant stockout share, owed with the manufacturer's outages: {'; '.join(gaps)}"
