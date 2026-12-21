@@ -19,6 +19,28 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — A red cross-seed mean gate gets one confirmation run, on seeds registered first (owner; wording by the reviewer, ruling 20261221-0700)
+
+**Confirmation run for a red cross-seed mean gate (owner, 2026-12-21).**
+
+1. **Scope.** Every 17(a) mean gate judged across seeds, on a close run or on an offline fixture's honest set. It does not cover hard gates, draw gates, or a check that fails at one seed: there the failing seed is the finding.
+2. **One run.** When such a gate is red, one confirmation run may be made, once, for that run's red gates together. There is never a second.
+3. **Seeds registered first.** The confirmation seeds are the next unused block in the ledger below, as many as the original run had. Before any confirmation world is drawn or built, a commit on main's DECISIONS records: the red gates by name, each one's mean, band, k and z from the first run, the confirmation seeds, and the commit the confirmation will be run at. That commit hash is the registration. Seeds anyone has already drawn or read are spent and are never registered.
+4. **Same ruler.** The confirmation is run at the registered commit: same generator, same gate code, same centre and centre se, same k and z as the first run. Only the gates that were red are judged. Every other reading is recorded and not judged.
+5. **Reading.** A gate red on both runs is a finding: stop, bring a question, move nothing. A gate red once and green on the confirmation is recorded as chance, with both readings printed at full size.
+6. **The original seeds stay the close seeds.** Their record, hashes and verdicts stand as built. The confirmation seeds are never merged with them, never replace them, and never become the close seeds.
+7. **Ledger.** Offline honest sets: 1630 to 1659, then 1660 upward. Close runs: 3000 to 3029, then 3030 upward. Each block is used once and listed here when used. Spent without use: 2000 to 2029 (the reviewer drew them for ruling 20261221-0700).
+8. **No band, centre, seed or width changes between the two runs**, and none because of either.
+
+**Registration 1, before any world on these seeds is drawn.** Offline honest set, seeds 1600 to 1629, of `tests/season_expectation.py`:
+
+| Red gate | Mean | Band | k | z |
+|---|---|---|---|---|
+| `a719_month_index[sauces Jan]` | 1.01026 | 1.01032 to 1.01362 | 48 | 3.279 |
+
+- Confirmation seeds: 1630 to 1659. Run at commit ee389ee41ba49a6eaa728cbfc3351d6434bbd7bb (branch `u10-account-factor`), `python tests/season_expectation.py --confirm`. Centre 1.01197, its standard error 0.000235, from the fixture's 200 worlds.
+- Only that gate is judged. The result is recorded with the branch's merge, whichever way it reads.
+
 ### 2026-12-20 — U12 prep: consumer logins, the no-postgres check and the rebuild rehearsal (session calls, for owner review)
 
 - **Decision:** `scripts/create_consumer_logins.py` gives 13 consumer repos a reader login named `<repo>_reader`
