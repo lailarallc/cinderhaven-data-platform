@@ -89,11 +89,6 @@
   "unit": "U11",
   "why": "inputs owed by U10 and U11; U11 lands last (U9's landed 2026-12-17)"
  },
- "tests/acceptance/test_r6_reconciliation.py::test_every_line_of_every_channel_reconciles": {
-  "shows": "spec:05's columns not yet in raw",
-  "unit": "U10",
-  "why": "U10 writes the PO lifecycle"
- },
  "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": {
   "shows": "awaiting U11:",
   "unit": "U11",

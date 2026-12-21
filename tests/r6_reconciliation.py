@@ -169,8 +169,9 @@ CHANNELS = (("retailer", "order_id"), ("distributor", "distributor_order_id"), (
 NEEDS = {f"{ch}_order_lines": ("order_id", "sku", "units_originally_requested", "units_current") for ch, _ in CHANNELS}
 NEEDS["po_revisions"] = ("order_id", "distributor_order_id", "n37_order_id", "sku", "revision_date", "initiated_by",
                          "revision_type", "units_before", "units_after")
-#: What the check reads that U10 designs and no spec names: the stored decomposition, the five terms per order line.
-OWED_BY_U10 = ("the stored five-term decomposition per order line: its model and columns",)
+#: What the check reads that U10 designs and no spec names, once owed: the stored decomposition is
+#: public_marts.fct_po_line_reconciliation, the five terms per order line under their own names.
+OWED_BY_U10 = ()
 
 
 def missing_columns(conn) -> list[str]:
@@ -196,3 +197,24 @@ def read_channel(conn, channel: str, key: str) -> tuple[list[Line], dict]:
         for o, d, s, who, kind, b, a in cur.fetchall():
             revs.setdefault(o, []).append(Revision(d, s, who, kind, b, a))
     return list(lines.values()), revs
+
+
+def read_stored(conn, channel: str) -> dict:
+    """The warehouse's five terms by line."""
+    with conn.cursor() as cur:
+        cur.execute(f"select order_id, sku, {', '.join(FIVE)} from public_marts.fct_po_line_reconciliation"
+                    " where channel = %s", (channel,))
+        return {(o, s): dict(zip(FIVE, terms_)) for o, s, *terms_ in cur.fetchall()}
+
+
+def world_problems(conn) -> list[str]:
+    """Every way a line of the three channels fails R6 on a built world."""
+    bad = []
+    for channel, key in CHANNELS:
+        lines, revs = read_channel(conn, channel, key)
+        stored = read_stored(conn, channel)
+        if not lines:
+            bad.append(f"{channel}: no order lines")
+        for ln in lines:
+            bad += problems(ln, revs.get(ln.po, []), stored.get((ln.po, ln.sku), {}))
+    return bad
