@@ -38,7 +38,7 @@ def test_the_centres_are_a512s_endpoints_and_their_midpoint():
 
 def test_the_run_judges_them_as_a_family_of_their_own():
     gates = seed_runs._platform_gates()
-    mine = {g.name: g for g in gates if g.family}
+    mine = {g.name: g for g in gates if g.family == pt.FAMILY}
     assert {k: g.centre for k, g in mine.items()} == CENTRES
     rest = [g for g in gates if not g.family]
     assert all(seed_runs.family_size(gates, g) == seed_runs.family_size(rest, g) for g in rest if g.centre is not None)

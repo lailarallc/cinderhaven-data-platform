@@ -784,6 +784,14 @@ def _platform_gates() -> list[Gate]:
         return lambda seed: Outcome(passed=True, statistic=terms(seed)[key])
     ruled += [Gate(k, "mean", po_term(k), centre=c, family=po_terms.FAMILY) for k, c in po_terms.centres(bundle).items()]
 
+    import plant_terms
+    plant = once_a_seed(read(plant_terms.measure))
+
+    def plant_term(key: str):  # A5.21's share and the fill it causes: one seed's reading is recorded, never failed (17(a))
+        return lambda seed: Outcome(passed=True, statistic=plant(seed)[key])
+    ruled += [Gate(k, "mean", plant_term(k), centre=c, family=plant_terms.FAMILY)  # U10, for owner review
+              for k, c in plant_terms.centres(bundle).items()]
+
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
         Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [

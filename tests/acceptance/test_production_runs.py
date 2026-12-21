@@ -8,6 +8,7 @@ manufacturer's outages and judges it across seeds.
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -89,3 +90,78 @@ def test_the_plants_stockout_share_is_a521s(db):
     assert set(shares) == set(years), "not yet generated: costing"
     gaps = stockout_gaps([shares[y] for y in years], row)
     assert not gaps, f"A5.21's plant stockout share, owed with the manufacturer's outages: {'; '.join(gaps)}"
+
+
+#: Every wholesale line shorted at the plant, with the week of its PO date (generation/seed_plant_stockouts.py's week).
+SHORTED = """
+    SELECT DISTINCT l.sku, o.po_date + ((13 - extract(isodow FROM o.po_date)::int) % 7) AS week
+    FROM (SELECT s.order_id, l.sku, l.shortfall_reason FROM raw.retailer_shipment_lines l JOIN raw.retailer_shipments s USING (shipment_id)
+          UNION ALL SELECT s.order_id, l.sku, l.shortfall_reason FROM raw.distributor_shipment_lines l
+                    JOIN raw.distributor_shipments s USING (shipment_id)
+          UNION ALL SELECT s.order_id, l.sku, l.shortfall_reason FROM raw.small_account_shipment_lines l
+                    JOIN raw.small_account_shipments s USING (shipment_id)) l
+    JOIN (SELECT order_id, po_date FROM raw.retailer_orders UNION ALL SELECT order_id, po_date FROM raw.distributor_orders
+          UNION ALL SELECT order_id, po_date FROM raw.small_account_orders) o USING (order_id)
+    WHERE l.shortfall_reason IS NOT NULL"""
+
+
+def unstocked_misses(shorted, empty) -> list[str]:
+    """(size, week) pairs a line was shorted in where the shelf did not end empty: A5.21's data defects."""
+    return [f"{s} {w}" for s, w in sorted(set(shorted) - set(empty))]
+
+
+def unrefilled(empty, received, last_week, gone) -> list[str]:
+    """Empty (size, week)s, while the size is made and the window runs, with no run completed in the week: a run completes
+    at a week's end and is received for the next (seed_costing.simulate)."""
+    return [f"{s} {w}" for s, w in sorted(empty) if w < last_week and (s not in gone or w < gone[s])
+            and not any(w - timedelta(days=6) <= d <= w for d in received.get(s, ()))]
+
+
+def test_a_fill_miss_in_a_week_with_stock_fails():
+    from datetime import date
+    empty = [("a", date(2024, 1, 6))]
+    assert unstocked_misses([("a", date(2024, 1, 6))], empty) == []
+    assert unstocked_misses([("a", date(2024, 1, 13))], empty) == ["a 2024-01-13"]
+
+
+def test_an_empty_shelf_left_empty_fails():
+    from datetime import date
+    w = date(2024, 1, 6)
+    assert unrefilled([("a", w)], {"a": [w]}, date(2025, 12, 27), {}) == []
+    assert unrefilled([("a", w)], {"a": [w + timedelta(days=7)]}, date(2025, 12, 27), {}) == [f"a {w}"]
+    assert unrefilled([("a", w)], {}, date(2025, 12, 27), {"a": w}) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_every_plant_short_falls_in_a_week_the_shelf_ends_empty(db):
+    """A5.21: a fill miss without a stockout week is a data defect. Read from the data alone: the lines shorted, the weeks
+    the plant's shelf ended empty."""
+    with db.cursor() as cur:
+        cur.execute(SHORTED)
+        shorted = cur.fetchall()
+        cur.execute("SELECT sku, snapshot_date FROM costing.fct_inventory_snapshot WHERE units_on_hand = 0")
+        empty = cur.fetchall()
+    assert shorted, "not yet generated: no line shorted at the plant"
+    missed = unstocked_misses(shorted, empty)
+    assert not missed, f"{len(missed)} of {len(set(shorted))} shorted size-weeks with stock on the shelf: {missed[:5]}"
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_stockout_weeks_reconcile_to_production_timing(db):
+    """Carry-forward row "Out of stocks -- manufacturer": every week the shelf ends empty while the size is made, a run of
+    the size completes in it, received the week after."""
+    import seed_config
+    with db.cursor() as cur:
+        cur.execute("SELECT sku, snapshot_date FROM costing.fct_inventory_snapshot WHERE units_on_hand = 0")
+        empty = cur.fetchall()
+        cur.execute("SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot")
+        last = cur.fetchone()[0]
+        cur.execute("SELECT sku, completed_date FROM costing.fct_production_runs")
+        received = {}
+        for s, d in cur.fetchall():
+            received.setdefault(s, []).append(d)
+    assert last, "not yet generated: costing"
+    left = unrefilled(empty, received, last, dict(seed_config.DISCONTINUED))
+    assert not left, f"{len(left)} empty size-weeks with no run completing in them: {left[:5]}"
