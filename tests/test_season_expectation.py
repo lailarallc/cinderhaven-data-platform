@@ -12,15 +12,18 @@ def test_the_fixture_holds_its_worlds():
 
 
 def test_january_carries_the_outage_tilt():
-    """Ruling 0530, condition 4: January +0.8% to +1.5% over A7.19's in every category, or look again."""
+    """Ruling 20261221-1055, condition 8: January +0.3% to +0.9% over A7.19's in every category, or look again."""
     jan = {k: c for k, (c, se) in e.centres().items() if k.endswith(" Jan]")}
-    assert len(jan) == 4 and all(1.008 <= c <= 1.015 for c in jan.values()), jan
+    assert len(jan) == 4 and all(1.003 <= c <= 1.009 for c in jan.values()), jan
 
 
 def test_honest_worlds_pass_every_gate():
     """The standing confirmation rule (DECISIONS 2026-12-21): what was red once is the registered gate, green on its one
     confirmation run."""
     assert FOUND["plants"]["honest"] == sorted(FOUND["first_red"]) == list(e.REGISTERED)
+    if not e.REGISTERED:
+        assert "confirmation" not in FOUND            # the one confirmation block is spent only on a registered gate
+        return
     confirmed = FOUND["confirmation"]
     assert [int(s) for s in confirmed["ratios"]] == list(e.CONFIRM)
     assert set(confirmed["gates"]) == set(e.REGISTERED)

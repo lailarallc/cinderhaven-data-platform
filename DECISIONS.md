@@ -19,6 +19,27 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — Seed 0 with outages under way on the first day: 30 tables move, no first-order check does (ruling 20261221-1055, condition 4, for owner review)
+
+- **Read before any fixture or run.** Both worlds carry the streams and the one-uniform draw; they differ in the warm start alone. `docs/sizing/warm_costing.json`.
+
+  | Seed 0 | cold | warm |
+  |---|---|---|
+  | Production runs | 626 | 591 |
+  | of them hold-back, y1 / y2 / y3 | 100 / 99 / 132 | 39 / 117 / 139 |
+  | plain / launch / slug | 241 / 50 / 4 | 242 / 50 / 4 |
+  | `is_stockout` share, y1 / y2 / y3 (A5.21: 4 / 5 / 6%) | 3.0 / 5.4 / 6.1% | 1.7 / 4.7 / 6.4% |
+  | Units made, y1 / y2 / y3, M | 9.82 / 10.08 / 10.75 | 11.47 / 8.44 / 10.73 |
+  | Cost of goods, y1 / y2 / y3, $M | 14.739 / 18.601 / 21.390 | 14.739 / 18.515 / 21.392 |
+  | Stock on hand at year end, y1 / y2 / y3, M units | 1.79 / 1.91 / 1.53 | 3.80 / 1.92 / 1.53 |
+  | Scan units, y1 / y2 / y3, M | 7.116 / 9.289 / 10.793 | 7.113 / 9.288 / 10.792 |
+  | Supplier invoices paid over a week past terms | 1,393, 2023-02-16 to 2026-02-01 | the same |
+
+- **No gate and no acceptance test changes its verdict.** The hold's dates and EBITDA are group 9's ledger, which this does not touch; the world has no EBITDA of its own. So no STOP.
+- **Why y1 moves:** a size held back is topped up week by week, and a size that is not makes one 28-week run. With fewer held-back weeks in late 2023, some of those runs land before the year end instead of after it: 1.7M units of production move from y2 to y1, and y1 closes on a high point (stock and transit swing between 1.9M and 4.7M units inside the year). No check reads year-end stock.
+- **To the U10 close table:** y1's stockout share moves away from A5.21, as the ruling expected. It stays on the expected-red list with the manufacturer's outages. The 28 weeks of cover are U10's own open item (`COVERAGE_WEEKS`).
+- **Baselines re-recorded:** `world_hashes_u10.json` and `costing_world_u9.json`. The 30 tables are store scans; the retailers' and distributors' orders, shipments and what follows them; placement costs; and costing with `copack.sku_inventory`. All were already in `U10_MOVED`.
+
 ### 2026-12-21 — A7.14's outages open the window already under way, on streams of their own (ruled by the reviewer, ruling 20261221-1055, for owner review)
 
 Written before seed 0, either fixture, the bias run or the close run is spent on it. Every figure here is offline.
