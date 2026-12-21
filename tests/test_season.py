@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
 import season as s  # noqa: E402
+import season_expectation  # noqa: E402
 import seed_ladder as lv  # noqa: E402
 import seed_season as gen  # noqa: E402
 from seed_config import ALL_SKUS, CLUB_SKUS  # noqa: E402
@@ -48,13 +49,34 @@ def test_a_world_on_the_row_passes():
 def test_the_retired_december_fails():
     units = _units()
     units["flat"] = {w: u * (1.45 if w.month == 12 else 1) for w, u in units["flat"].items()}
-    got = s.scan_problems(REG, units)
-    assert any(x.startswith("flat Dec") and "outside" in x for x in got)
+    for centre in (None, season_expectation.tilt()):
+        got = s.scan_problems(REG, units, centre=centre)
+        assert any(x.startswith("flat Dec") and "outside" in x for x in got)
+        assert any(x.startswith("flat Dec") and "A7.19 gives" in x for x in got)
+
+
+def _scaled(by):
+    """The row's world, each category-month times by(category, month abbreviation)."""
+    return {c: {w: u * by(c, f"{w:%b}") for w, u in v.items()} for c, v in _units().items()}
+
+
+def test_a_world_on_the_row_with_the_outage_tilt_passes_the_centred_check():
+    tilt = season_expectation.tilt()
+    assert s.scan_problems(REG, _scaled(lambda c, m: tilt[f"{c} {m}"]), centre=tilt) == []
+
+
+def test_a_january_under_the_row_fails_the_centred_check_alone():
+    """2.5% under A7.19 in a wide category: inside the old band, outside the one around the tilt every world shares."""
+    units = _scaled(lambda c, m: 0.975 if (c, m) == ("flat", "Jan") else 1.0)
+    assert s.scan_problems(REG, units) == []
+    assert [x[:8] for x in s.scan_problems(REG, units, centre=season_expectation.tilt())] == ["flat Jan"]
 
 
 def test_a_category_without_its_lift_fails():
     units = dict(_units(), gifting=_units()["flat"])
-    assert any(x.startswith("gifting Q4/Q1") for x in s.scan_problems(REG, units))
+    for centre in (None, season_expectation.tilt()):
+        got = s.scan_problems(REG, units, centre=centre)
+        assert any(x.startswith("gifting Q4/Q1") for x in got) and any(x.startswith("gifting Dec") for x in got)
     lines = {k: (2400 if k[0] == "gifting" else n) for k, n in _lines().items()}
     assert [x.split(":")[0] for x in s.line_mix_problems(REG, lines)] == ["gifting"]
 
