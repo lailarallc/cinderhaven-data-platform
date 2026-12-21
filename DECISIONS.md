@@ -2699,3 +2699,8 @@ current values live in `reference/canonical_values.yml`.
 ## 2026-12-20 — Retire "~$300K/yr" short-ship prose; $300K/yr token, not bare $300K or net-60
 
 Owner ruling (OPEN-ITEMS #5): retire the canon's "~$300K/yr" short-ship wording and add `$300K` and `net-60` as retired tokens. The two rows now print $296K/yr (`shortship.total_cost_annual` 295,900). **Decided for owner review:** the token added is `$300K/yr`, not bare `$300K`, and `net-60` is not added. A fleet scan found both bare forms in legitimate use: `$300K` as a number-format example in otif-blind-spot, where-the-money-comes-from and remittance-stub-parsing tests and docs; `net-60` as a real payment term in two blog posts and in vendor/realism/anchors.yml (Faire terms). Either would fail those builds on their next canon refresh. The yml's own rule says a token is a rendering that cannot collide with live text. The Ten Decisions' own check (its PLAN.md grep) still covers its Net-60 regression.
+
+## 2026-12-20 — The compose container moves to host port 5433, this machine only
+
+Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for the owner" note): `docker-compose.yml` maps the `postgres` service to `127.0.0.1:5433:5432`. Host port 5432 is left free for a manual flyctl proxy to production, so a localhost:5432 connection can no longer reach the container by mistake or the proxy when the container was meant. The file stays: `tests/test_local_db.py` reads it. Nothing in the repo connected to the container's port (README's Quick start uses native PostgreSQL on 55440; the harness uses 55432/55434; scripts that default to 5432 mean the proxy). CLAUDE.md's stack line updated.
+- **Do not:** map any local service back to host 5432.
