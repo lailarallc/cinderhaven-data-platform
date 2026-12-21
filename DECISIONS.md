@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — The plant's stockouts move to A5.21, and fill comes from them (U10, for owner review; ruling 20261221-1500, Part 2)
+
+Code and offline tests only. No database has been built on it; every figure below is offline, on `tests/po_world.py`'s made-up sales.
+
+- **The manufacturer-stockout order (U18's partition row, routed to U10's start; no ruling found in either DECISIONS).** Decided, for review: neither seeder draws it from the other. `generation/seed_plant_stockouts.py` draws each size-week on its own stream (1040), keyed by size and week, at A5.21's share for the week's year (`group10_floors.STOCKOUT`). The wholesale writers run first and short from it; `seed_costing` runs after and times production to it. Why: costing reads the orders, so it cannot go first without splitting `seed_retailer`; a keyed draw lets both read one calendar with no coupling (principle 11); the 2026-12-02 rule (every unit sold made by its sale date) stays costing's.
+- **The week is the PO date's** (Saturday-ending, the scans' convention), because costing takes a wholesale sale off the shelf on its PO date.
+- **A line of a size out at the plant that week ships none of it; every other line ships in full.** No depth, length or season is drawn: none is registered. A PO with every size out writes no shipment. The constrained-order model, its restore-the-biggest-line rule and the small accounts' one-case cut are gone. The shortfall reason is still drawn from the account's mix (owed, `SHORTFALL_REASON_MIX`), so a plant short can carry `carrier` or `data_defect`: open.
+- **Retired:** `RETAILER_FILL_TARGET`, `DISTRIBUTOR_FILL_TARGET`, `Q4_FILL_DIP`, both `EXPECTED_CONSTRAINED_LOSS`, `Q4_ANNUAL_COMP`; costing's truth-anchored stockout weeks and `STOCKOUT_ALPHA` (costing no longer reads `truth`). 17 inline literals leave the list.
+- **Costing:** plant-shorted wholesale units are not made. A run stocked on or before a stockout week is cut to what is sold up to that week's end; the run for the week after is ordered a lead time before it. A cut under A5.29's minimum is raised to it, and that week ends with stock: slow sizes miss some of their weeks. No week ends empty outside a drawn one (offline).
+- **Condition 10:** the quantity drawn is neither. A5.21's size-week share is drawn; the miss acts on `units_current` (a line ships none of what stands), so A5.11's internal fill is the term generated, and A5.12's fill_failure on original units is reported. Both are judged.
+- **Checks:** `tests/plant_terms.py`, nine legs (A5.21 share, A5.12 fill_failure, A5.11 internal fill, by year) judged across seeds under 17(a), a family of their own (k = 9; no other gate's k moves). Not listed as expected-red. Two acceptance tests in `test_production_runs.py`: every plant short falls in a week the shelf ends empty (expected red where the minimum run leaves stock); every empty week has a run completing in it.
+- **Offline, one world, made-up sales (estimate):** internal fill 96.07 / 95.48 / 92.51% (retailer; A5.11 96.34 / 95.23 / 94.12); fill_failure 3.8 / 4.5 / 7.2% of original units (A5.12 3.5 / 4.5 / 5.5). Wholesale dollars shipped fall 3.0 / 4.0 / 6.8%; ordered gross, which the ladder reads, does not move. Short-ship deductions and chargebacks rise $0.09M / $0.17M / $0.31M. No Q4 dip appears (Nov-Dec fill equals the rest within noise; A7.19 registers 2 points).
+- **Do not** add a depth, a run length or a monthly weight to the draw to reach A5.12, A5.11 or A7.19's dip.
+
 ### 2026-12-21 — The PO lifecycle before its first build: three readings fixed, A5.12's levels judged (ruled by the reviewer, ruling 20261221-1500, for owner review)
 
 Written before any database is built on it. Every figure is offline, on made-up sales.

@@ -1,0 +1,106 @@
+"""U10, the plant's stockouts and the fill they cause: the before-and-after table at seed 0 (ruling 20261221-1500, condition 9),
+for owner review. Reads the harness database's built world and the vendored registry; prints and saves public figures only
+(raw, costing and marts; nothing from truth). Run it once on a world built from the branch's base and once on a world built
+from the branch, each from its own worktree, after `python tests/seed_runs.py --seeds 1`:
+    python docs/sizing/plant_fill.py NAME        adds the column NAME to docs/sizing/plant_fill.json
+
+Never on production: harness.guard refuses any database but the harness's.
+
+What it shows, by window year:
+- shipped units and dollars, and ordered (invoiced) gross on every channel, beside A1.01's ladder and A1.02's rates. Gross is
+  booked on the orders, so fill moves the shipped dollars and not the gross the ladder reads; the gap is printed;
+- short-ship deductions and chargebacks, retailer and distributor;
+- cost of goods (costing's lot shipments);
+- A5.11's internal fill, A5.12's fill_failure and A5.21's plant stockout share, built beside registered;
+- internal fill in November and December beside the rest of the year (A7.19's Q4 dip);
+- the plant's shorted size-weeks whose shelf did not end empty (A5.21: a fill miss without a stockout week is a defect).
+The hold's dates and EBITDA are group 9's ledger, which this world does not feed; they print as the registry's.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path[:0] = ["tests", "generation", "tests/acceptance"]
+import plant_terms
+import realism_bundle
+from company_character import CHANNELS, ladder_rates
+from test_production_runs import SHORTED, unstocked_misses
+
+YEARS = (2023, 2024, 2025)
+SHIPPED = " union all ".join(
+    f"select extract(year from o.po_date)::int as y, l.units_shipped, ol.unit_price from raw.{c}_shipment_lines l"
+    f" join raw.{c}_shipments s using (shipment_id) join raw.{c}_orders o on o.order_id = s.order_id"
+    f" join raw.{c}_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku"
+    for c in ("retailer", "distributor", "small_account"))
+PENALTIES = """
+    select 'deductions', extract(year from deduction_date)::int, sum(amount) from (
+        select deduction_date, amount from raw.retailer_deductions where deduction_type = 'short_ship'
+        union all select deduction_date, amount from raw.distributor_deductions where deduction_type = 'short_ship') d group by 2
+    union all select 'chargebacks', extract(year from month)::int, sum(amount) from (
+        select month, amount from raw.retailer_chargebacks where reason = 'short_ship'
+        union all select month, amount from raw.distributor_chargebacks where reason = 'short_ship') c group by 2"""
+GOODS = """select extract(year from s.sold_on)::int, sum(s.units * r.lot_cost / r.units_produced) from costing.fct_lot_shipments s
+    join costing.dim_inventory_lots l using (lot_code) join costing.fct_production_runs r using (run_id) group by 1 order by 1"""
+SEASON = plant_terms.SQL_FILL.replace("select extract(year", "select extract(month from o.po_date) >= 11 as late, extract(year"
+                                     ).replace("group by 1", "group by 1, 2")
+
+
+def table(cur, b) -> dict:
+    """{section: {row: figure}}."""
+    def rows(sql, *args):
+        cur.execute(sql, args)
+        return cur.fetchall()
+    g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
+    out = {}
+
+    gross = {}
+    for channel, (tbl, day, dollars) in CHANNELS.items():
+        for y, v in rows(f"select extract(year from {day})::int, sum({dollars}) from {tbl} group by 1"):
+            if y in YEARS:
+                gross[y] = gross.get(y, 0.0) + float(v)
+    ladder, rates = list(g9("GROSS")), ladder_rates(b)
+    out["gross on every channel, $M: built / A1.01's ladder / A1.02's rate"] = {
+        str(y): [round(gross.get(y, 0.0) / 1e6, 3), round(float(ladder[t]), 3), round(rates[t], 4)] for t, y in enumerate(YEARS)}
+    shipped = {y: (int(u), float(v)) for y, u, v in rows(
+        f"select y, sum(units_shipped), sum(units_shipped * unit_price) from ({SHIPPED}) s group by 1")}
+    ordered = {y: float(v) for y, v in rows(
+        "select extract(year from po_date)::int, sum(total_value) from (select po_date, total_value from raw.retailer_orders"
+        " union all select po_date, total_value from raw.distributor_orders union all select po_date, total_value"
+        " from raw.small_account_orders) o group by 1")}
+    out["wholesale: units shipped / dollars shipped $M / dollars ordered $M"] = {
+        str(y): [shipped.get(y, (0, 0.0))[0], round(shipped.get(y, (0, 0.0))[1] / 1e6, 3), round(ordered.get(y, 0.0) / 1e6, 3)]
+        for y in YEARS}
+    pen = {}
+    for kind, y, v in rows(PENALTIES):
+        pen.setdefault(str(y), {})[kind] = round(float(v), 2)
+    out["short-ship penalties, retailer and distributor, $"] = {y: pen.get(y, {}) for y in map(str, YEARS)}
+    out["cost of goods by year, $"] = {str(y): round(float(v), 2) for y, v in rows(GOODS)}
+
+    built, want = plant_terms.measure(cur), plant_terms.centres(b)
+    out["the plant's terms, % built / registered (A5.21, A5.12, A5.11)"] = {k: [round(v, 3), round(want[k], 3)]
+                                                                           for k, v in built.items()}
+    season = {}
+    for late, y, _ff, fill in rows(SEASON):
+        season.setdefault(f"y{y}", {})["Nov-Dec" if late else "Jan-Oct"] = round(float(fill), 3)
+    out["internal fill by season, % (A7.19: Nov-Dec 2 points under the rest)"] = season
+    shorted, empty = rows(SHORTED), rows("select sku, snapshot_date from costing.fct_inventory_snapshot where units_on_hand = 0")
+    out["shorted size-weeks with stock on the shelf / all shorted size-weeks"] = [
+        len(unstocked_misses(shorted, empty)), len(set(shorted))]
+    out["EBITDA by year, $M: group 9's ledger, which this world does not feed"] = [
+        round(float(v), 3) for v in g9("pnl")()["ebitda"]]
+    out["the supplier hold's first day: group 9's ledger"] = str(b.constant("group10_floors", "hold_day")())
+    return out
+
+
+if __name__ == "__main__":
+    import harness
+    import psycopg2
+    v = harness.harness_values()
+    harness.guard(v)
+    with psycopg2.connect(harness.dsn(v), connect_timeout=5) as conn, conn.cursor() as cur:
+        found = table(cur, realism_bundle.load())
+    path = Path(__file__).with_suffix(".json")
+    saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    saved[sys.argv[1]] = found
+    path.write_text(json.dumps(saved, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps(found, indent=1))
