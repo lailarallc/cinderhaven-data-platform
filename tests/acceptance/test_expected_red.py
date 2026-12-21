@@ -125,7 +125,7 @@ def test_every_entry_names_a_unit_of_the_plan_what_it_shows_and_why():
 
 #: Each suite's list of what later units still owe it; every line opens with the unit, or the whole list is one unit's.
 OWED = (("company_character", "OWED", None), ("name_scan", "OWED", None), ("pre_registered_gates", "OWED", None),
-        ("po_terms", "OWED", None), ("price_invariants", "OWED", None), ("r6_reconciliation", "OWED_BY_U10", "U10"),
+        ("late_fines", "OWED", None), ("po_terms", "OWED", None), ("price_invariants", "OWED", None), ("r6_reconciliation", "OWED_BY_U10", "U10"),
         ("r7_ledger_check", "OWED_BY_U11", "U11"), ("shelf_expectation", "OWED", "U10"))
 
 
