@@ -2674,3 +2674,7 @@ current values live in `reference/canonical_values.yml`.
 - **Scope:** cost-side SKU margin; `fct_product_costs`.
 - **Do not:** treat a red check against the old 22–55% as a real failure — the
   check is wrong; this decision is the fix.
+
+## 2026-12-20 — Retire "~$300K/yr" short-ship prose; $300K/yr token, not bare $300K or net-60
+
+Owner ruling (OPEN-ITEMS #5): retire the canon's "~$300K/yr" short-ship wording and add `$300K` and `net-60` as retired tokens. The two rows now print $296K/yr (`shortship.total_cost_annual` 295,900). **Decided for owner review:** the token added is `$300K/yr`, not bare `$300K`, and `net-60` is not added. A fleet scan found both bare forms in legitimate use: `$300K` as a number-format example in otif-blind-spot, where-the-money-comes-from and remittance-stub-parsing tests and docs; `net-60` as a real payment term in two blog posts and in vendor/realism/anchors.yml (Faire terms). Either would fail those builds on their next canon refresh. The yml's own rule says a token is a rendering that cannot collide with live text. The Ten Decisions' own check (its PLAN.md grep) still covers its Net-60 regression.

@@ -505,9 +505,9 @@ Downstream pieces copy these strings verbatim. They never re-derive.
 Usage rule: The 15% recovered / 42% win rate / 65% never filed are the same-denominator story told three ways. Pair freely. The old rule ("never pair 16% with 65%") no longer applies — the slotting dispute fix removed 333 fake disputes that distorted the denominators.
 
 | Lifecycle (retailer wholesale) | "87 cents per invoiced wholesale dollar (86–88¢ band)" |
-| Short-ship cost (annual) | "~$300K/yr in fulfillment shortfall costs across four dimensions" |
+| Short-ship cost (annual) | "~$296K/yr in fulfillment shortfall costs across four dimensions" |
 | Short-ship cost (3yr) | "$888K in total fulfillment shortfall costs over 36 months" |
-| Short-ship framing | "99% unit fill still costs $300K/yr — the gap between unit fill and in-full is where the money hides" |
+| Short-ship framing | "99% unit fill still costs $296K/yr — the gap between unit fill and in-full is where the money hides" |
 | Thesis range | "$508K-$674K a year across ten decisions, three of them costed" |
 
 **OVERLAP SCOPING NOTE:** OTIF exposure includes $39.6K/yr in short_ship chargebacks also counted in short-ship cost. Thesis range counts these once, under short-ship cost (Decision 4).

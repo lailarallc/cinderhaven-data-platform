@@ -2,7 +2,7 @@
  "_generated": {
   "generated": "2026-12-20",
   "generator": "scripts/verify_canonical.py",
-  "platform_head": "dc1c91b",
+  "platform_head": "86b8936",
   "source": "reference/canonical_values.yml",
   "verified_against_production": "2026-07-29"
  },
@@ -1206,6 +1206,10 @@
   {
    "reason": "short-ship pre-2026-09-30 Walmart rule; current $296K/yr, $888K/3yr",
    "token": "$894K"
+  },
+  {
+   "reason": "retired 2026-12-20: rounded short-ship prose; current $296K/yr, $888K/3yr",
+   "token": "$300K/yr"
   },
   {
    "reason": "retired 2026-12-02: old launch example, gross revenue Year 1; current $637,312",
