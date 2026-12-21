@@ -19,6 +19,37 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-20 — U12 prep: consumer logins, the no-postgres check and the rebuild rehearsal (session calls, for owner review)
+
+- **Decision:** `scripts/create_consumer_logins.py` gives 13 consumer repos a reader login named `<repo>_reader`
+  and edi-reconciliation-tool a writer login, `edi_reconciliation_tool`, that owns `edi_raw`, `edi_staging` and
+  `edi_marts`. `scripts/check_no_postgres_login.py` is the check the `postgres` rotation waits on.
+  `tests/rehearse_u12.py` rehearses the rebuild on the harness. None has run against production.
+- **Why:**
+  - Reader name `<repo>_reader` follows fleet-ops' 2026-12-18 logins (`spinrate_reader`, `voidfinder_reader`,
+    `the_question_engine_reader`), so one fleet uses one shape. Writers keep login = schema (2026-11-30).
+  - EDI gets a second login rather than widening fleet-ops' read-only `edi_reconciliation_reader`: its app keeps
+    the narrow one, and its loader and `dbt-refresh.yml` (today `postgres` with `OPERATOR_PASSWORD`) get the writer.
+    The writer's password goes to the app's Fly secret `EDI_WRITER_DATABASE_URL`, read at run time as the
+    workflow reads `OPERATOR_PASSWORD` today, because the fleet rule forbids a repo-level Actions secret.
+  - Placement removes any `.env` key whose whole value is the superuser's password; a key that embeds it in a
+    longer value makes the repo "not ready" instead of being guessed at. Otherwise the no-postgres check fails it.
+  - The `.env` files are written before the transaction and put back if it fails, so a failure leaves nothing
+    half-moved. Fly secrets are set after the commit; a Fly failure is a FAIL line, with the login already made.
+  - The no-postgres check adds a fourth arm, code in the path-4 population, beyond the owner's three (.env, Fly,
+    workflow): sku-rationalization-framework hardcodes `user="postgres"` and reads its password from `.env`, so
+    the rotation would hand it the new password and it would keep logging in as the superuser.
+  - recall-blast-radius: ruled by the reviewer, for owner review (owner queue `20261220-1900-U12-recall-login`;
+    spec DECISIONS `u12-recall-login`). A named own-database exception in `check_consumer_credentials.py`.
+- **Rehearsal findings** (`docs/u12-prep-2026-12-20.md`): the generator login cannot rebuild while copack and
+  voidfinder belong to other roles; `raw`'s `DROP ... CASCADE` removes a consumer object that depends on a platform
+  table and the guard does not look; the off-host manifest does not exist; the pin must move to `1c0a877` (10
+  tables refuse at `934785e`); six retiring keys' printed forms collide with staying figures; the Costco promotions
+  key drops out when the count is zero.
+- **Scope:** `scripts/create_consumer_logins.{py,ps1}`, `scripts/check_no_postgres_login.py`,
+  `scripts/check_consumer_credentials.py`, `tests/rehearse_u12.py`, the three test files, `docs/u12-prep-2026-12-20.md`.
+- **Do not:** run either script against production from a session; both are the owner's (rulebook STOP 4).
+
 ### 2026-12-20 — Keys batch 9: two graded-answers figures get canon keys (session call, for owner review)
 - **Decision:** `chargebacks.walmart_amount.all_time` (123166.05) and `deductions.retailer_expired_amount.all_time`
   (586573.93) join the canon, each produced by graded-answers-audit's `data/truth_table.json` (kind export; its

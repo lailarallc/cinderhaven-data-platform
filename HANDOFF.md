@@ -9,6 +9,26 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-20 (U12 prep, beside U10; nothing against production)
+
+**Started from:** owner: prep U12 while U10's runs are sorted out. No `generation/` change, nothing against production.
+
+**Did:** branch `u12-prep`. (a) `scripts/create_consumer_logins.{py,ps1}`: 13 readers and EDI's writer, owner-run,
+7 harness tests. (b) `scripts/check_no_postgres_login.py`: .env, Fly, workflow and code arms, owner-run, 8 tests.
+(c) `tests/rehearse_u12.py` on lane 2 (port 55434): six steps would have failed. (d) the owner's eight steps.
+All four in `docs/u12-prep-2026-12-20.md`. recall-blast-radius ruled by the reviewer (own-database exception,
+5 tests); spec branch `u12-recall-ruling` records it. Fast tier 1312 passed.
+
+**Next (U12, in its turn after U10 and U11):**
+1. Owner queue: the six token collisions; the copack/voidfinder hand-over to `cinderhaven_generator`; PUBLIC's
+   default CONNECT on `cinderhaven` (reviewer, routed); the Costco zero-promotions key (gather join, generator).
+2. A session writes the platform workflow-login script (generator, `cinderhaven_preserve_hash`, reader; copack and
+   voidfinder ownership), harness-tested, and re-runs `tests/rehearse_u12.py` until Step 2 passes as the generator.
+3. sku-rationalization-framework reads its user from `.env`; the five fallback defaults go; EDI's
+   `dbt-refresh.yml` reads `EDI_WRITER_DATABASE_URL`.
+
+---
+
 ## 2026-12-20 (U10: stopped for a PC shutdown)
 
 **Started from:** the owner's signed U10 table merged (spec PR 29). Small shops' trade and the own site (orders, states, refunds, fees, tax) merged.
