@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — Both offline fixtures redrawn on the warm world: every prediction held, no gate registered (for owner review)
+
+- **Season, 200 worlds (seeds 2200 to 2399).** January's centre reads 1.0060 to 1.0070 by category, December's 0.9960 to 0.9981. January was 1.4% over A7.19 at most from a cold start; it is inside the 1.003 to 1.009 registered before the draw.
+- **The honest thirty (1660 to 1689) fail no gate.** `REGISTERED` stays empty and seeds 1690 to 1719 stay unused.
+- **Planted failures still fail:** March up 2% in sauces, gifting without its lift, the retired December, and a centre without the outage tilt, which fails January in all four categories. The thin layout's lift fails too.
+- **Shelf, 200 worlds (from seed 2400).** A7.32's expected share by year, cold to warm: 7.06 to 7.41%, 7.04 to 7.11%, 7.44 to 7.48%. A1.04's expected revenue moves $0.01M or less a year.
+- **The month se formula is up to 13% low** (flat; sauces 3%, condiments 8%, gifting 4% high), as it was before (15%). It sets the per-seed widths only; the 30-seed gates read the spread between seeds. Left as it is.
+- **sha256** (the committed bytes): season `4769796c2b65c1ac4c1459bde4c4916446eab075a407939a39f5d33a1ebe9bc9`, shelf `cd0d1026d753994e5e0c7b2e3a1477287cc08f60e443d3d9e8eb08c3862a3ed4`.
+
 ### 2026-12-21 — Seed 0 with outages under way on the first day: 30 tables move, no first-order check does (ruling 20261221-1055, condition 4, for owner review)
 
 - **Read before any fixture or run.** Both worlds carry the streams and the one-uniform draw; they differ in the warm start alone. `docs/sizing/warm_costing.json`.
