@@ -9,6 +9,16 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-21 (log: apply_truth_roles.py no longer prints passwords)
+
+**Did:** beside U13, from its own worktree; no `generation/` change, nothing run against production. The script saves each password
+where it is read and prints only the login and the place (DECISIONS 2026-12-21). Harness: 24 apply tests and 7 rotate tests pass; the
+leak test fails when a leak is planted. Fast tier 1319 passed.
+
+**Next:** nothing here. The first real use is the owner's next `--apply` or `--rotate`.
+
+---
+
 ## 2026-12-20 (wrap: U12 prep merged)
 
 **Started from:** the U12 prep entry below, with its branch open.
