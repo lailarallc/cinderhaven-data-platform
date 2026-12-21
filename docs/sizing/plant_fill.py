@@ -48,7 +48,7 @@ SEASON = plant_terms.SQL_FILL.replace("select extract(year", "select extract(mon
 def table(cur, b) -> dict:
     """{section: {row: figure}}."""
     def rows(sql, *args):
-        cur.execute(sql, args)
+        cur.execute(sql, args or None)
         return cur.fetchall()
     g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
     out = {}
