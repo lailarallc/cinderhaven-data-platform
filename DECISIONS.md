@@ -39,6 +39,12 @@ Each entry:
 - **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
 - **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
 
+### 2026-12-21 — The warm start and the streams close: close run 50879912841 is green
+
+- **Read:** 30 of 30 seeds built at cd9db9a, every gate passed, seed 0 is the baseline and its repeat is identical. 657 acceptance tests, 21 red as listed. Merged as #65.
+- The 48 month gates pass around the redrawn centres. A7.32 and A1.04 pass on built shelves.
+- **Disclosed:** `a719_month_index[sauces Jan]` reads 1.0077 against an upper edge of 1.0081. It passes. No confirmation run applies, since the rule starts at a red gate.
+
 ### 2026-12-21 — Calibration on the warm world: WEEK_BIAS -0.0004, DOOR_BIAS -0.0039
 
 - **Decision:** bias run 50874465135 at b385800 registers WEEK_BIAS = -0.0004 (0.29959, se 0.00012) and DOOR_BIAS = -0.0039 (0.54612, se 0.00106), before the close run. They were -0.0003 and -0.0041. CALIBRATED_ON is seed 0's new key, fd40756a...
