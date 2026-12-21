@@ -39,6 +39,13 @@ Each entry:
 - **The gate:** `a1127_sigma_account` centres on `account_sigma()`. It is the seeder's own check and does not watch A11.21's set spread (ruling 2330, condition 5, still owed). `door_math._a732_integrands` keeps `SIGMA_ACCOUNT` until A7.32 is restated.
 - **Do not:** type 0.57 anywhere, or bring back an override that reads the planted generator as if it were the other one.
 
+### 2026-12-21 — Invariant 3's ceiling answers to the year of the list in effect, not the order's month
+
+- **Decision:** `price_invariants.inv3` applies A3.06's y3-only ceiling by the year of the list in effect (`Price.listed`), not by the cost month.
+- **Why:** close run 50696244946 failed invariant 3 at seeds 3, 5 and 15, one row each. The size left the catalogue on 2025-01-01 (DG-003-S at seed 3, DG-006-S at seeds 5 and 15). Its last order fell in January 2025 and was billed on its 2024 list, as ruled 2026-12-20. That list's Regional margin, 3.53 on 5.99 = 0.4107, is a y2 margin, where the ceiling does not bind. It was judged as y3's. At 0.702 those last orders fell in December 2024. The world is right; the check read the wrong year.
+- **The check can still fail:** a 2025 list over the ceiling fires (`test_3_the_ceiling_follows_the_year_of_the_list_in_effect`).
+- **Do not:** judge a margin by the month an order lands in.
+
 ### 2026-12-21 — Calibration at 0.57: WEEK_BIAS -0.0003, DOOR_BIAS -0.0041
 
 - **Decision:** bias run 50691886953 at cd2ebac (seed 0 re-recorded at 0.57) registers WEEK_BIAS = -0.0003 (0.29972, se 0.00013) and DOOR_BIAS = -0.0041 (0.54589, se 0.00116). CALIBRATED_ON is the new seed-0 key, 9c991240…

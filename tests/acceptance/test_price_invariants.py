@@ -59,6 +59,15 @@ def test_3_a_ceiling_breach_binds_only_in_the_ceiling_years():
     assert pi.inv3([y2], bands, {2025}) == []
 
 
+def test_3_the_ceiling_follows_the_year_of_the_list_in_effect():
+    """A size that left on 1 January 2025 has a last order that month, billed on its 2024 list (2026-12-20): that
+    list's margin answers to y2's rule. A 2025 list over the ceiling still fires."""
+    bands = {"Kroger": (0.25, 0.40)}
+    last = P(week=date(2025, 1, 1), shelf=10.0, listed=date(2024, 1, 1))          # margin 0.5 on the 2024 list
+    assert pi.inv3([last], bands, {2025}) == []
+    assert fired(pi.inv3([P(week=date(2025, 1, 1), shelf=10.0, listed=date(2025, 1, 1))], bands, {2025})) == [3]
+
+
 def test_3_wholesale_at_or_above_the_shelf_fires():
     assert fired(pi.inv3([P(shelf=5.0)], {"Kroger": (0.0, 1.0)}, {2025})) == [3]
 

@@ -55,6 +55,7 @@ class Price:
     oz: float | None = None
     family: str | None = None
     landed_wholesale: float | None = None
+    listed: date | None = None      # the day the list in effect took effect; its window year is the one judged
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,9 @@ def inv2(rows):
 
 def inv3(rows, bands, ceiling_years):
     """Wholesale < everyday retail, with realized margin 1 - wholesale/shelf inside that banner's band (A3.06).
-    `bands` maps account -> (floor, ceiling); the ceiling binds in `ceiling_years` (07:75)."""
+    `bands` maps account -> (floor, ceiling); the ceiling binds in `ceiling_years` (07:75), the year of the list in
+    effect: a last order after a size leaves is billed on its last list (2026-12-20), and that list's year is the one
+    its margin answers to."""
     out = []
     for r in rows:
         if r.kind not in GROCERY + ("club",) or r.shelf is None or r.wholesale is None:
@@ -113,7 +116,7 @@ def inv3(rows, bands, ceiling_years):
             continue
         lo, hi = bands[r.account]
         m = 1 - r.wholesale / r.shelf
-        if m < lo or (m > hi and r.week.year in ceiling_years):
+        if m < lo or (m > hi and (r.listed or r.week).year in ceiling_years):
             out.append(Violation(3, r.sku, r.account, r.week, f"margin {m:.4f} outside [{lo}, {hi}]"))
     return out
 
@@ -431,9 +434,9 @@ def world_prices(conn) -> tuple[list[Price], dict, list[str]]:
                 if acct == NATURAL:              # ordered ahead of its launch: on the launch's first list
                     natural.setdefault((sku, month.year), steps[0][1])
                 continue
-            _, whl, shelf = now[-1]
+            eff, whl, shelf = now[-1]
             rows.append(Price(sku, acct, "club" if acct == CLUB else "direct", month, cogs, landed, wholesale=whl,
-                              shelf=shelf))
+                              shelf=shelf, listed=eff))
             if acct == NATURAL:
                 natural[sku, month.year] = whl
         for acct in DISTRIBUTOR.values():
