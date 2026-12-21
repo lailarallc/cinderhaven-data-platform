@@ -138,7 +138,12 @@ CREATE TABLE raw.retailer_orders (
     po_date                 DATE NOT NULL,
     requested_ship_date     DATE,
     total_units             INTEGER NOT NULL,
-    total_value             NUMERIC(12,2) NOT NULL
+    total_value             NUMERIC(12,2) NOT NULL,
+    -- R6 (spec 05, plan U10): the PO's lifecycle
+    order_status            TEXT NOT NULL CHECK (order_status IN
+                                ('open', 'revised', 'partially_cancelled', 'cancelled', 'shipped')),
+    cancelled_date          DATE,
+    cancelled_by            TEXT CHECK (cancelled_by IN ('retailer', 'cinderhaven'))
 );
 CREATE INDEX idx_retailer_orders_retailer ON raw.retailer_orders(retailer_id);
 CREATE INDEX idx_retailer_orders_po_date ON raw.retailer_orders(po_date);
@@ -149,7 +154,14 @@ CREATE TABLE raw.retailer_order_lines (
     units_ordered           INTEGER NOT NULL,
     unit_price              NUMERIC(8,2) NOT NULL,
     line_total              NUMERIC(10,2) NOT NULL,
-    PRIMARY KEY (order_id, sku)
+    -- R6 (spec 05, plan U10): the quantity at receipt never changes; units_ordered always equals units_current
+    units_originally_requested INTEGER NOT NULL,
+    units_current           INTEGER NOT NULL,
+    units_acknowledged      INTEGER,
+    revision_count          INTEGER NOT NULL DEFAULT 0,
+    is_cancelled            BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (order_id, sku),
+    CHECK (units_ordered = units_current)
 );
 
 CREATE TABLE raw.retailer_remittances (
@@ -226,6 +238,7 @@ CREATE TABLE raw.retailer_shipment_lines (
     shipment_id             TEXT NOT NULL REFERENCES raw.retailer_shipments(shipment_id),
     sku                     TEXT NOT NULL REFERENCES raw.product_master(sku),
     units_ordered           INTEGER NOT NULL,
+    units_originally_requested INTEGER NOT NULL,
     units_shipped           INTEGER NOT NULL,
     shortfall_reason        TEXT,
     PRIMARY KEY (shipment_id, sku)
@@ -304,8 +317,14 @@ CREATE TABLE raw.distributor_orders (
     distributor_id          TEXT NOT NULL REFERENCES raw.distributors(distributor_id),
     po_number               TEXT NOT NULL,
     po_date                 DATE NOT NULL,
+    requested_ship_date     DATE,
     total_units             INTEGER NOT NULL,
-    total_value             NUMERIC(12,2) NOT NULL
+    total_value             NUMERIC(12,2) NOT NULL,
+    -- R6 (spec 05, plan U10): the PO's lifecycle
+    order_status            TEXT NOT NULL CHECK (order_status IN
+                                ('open', 'revised', 'partially_cancelled', 'cancelled', 'shipped')),
+    cancelled_date          DATE,
+    cancelled_by            TEXT CHECK (cancelled_by IN ('retailer', 'cinderhaven'))
 );
 CREATE INDEX idx_distributor_orders_distributor ON raw.distributor_orders(distributor_id);
 CREATE INDEX idx_distributor_orders_po_date ON raw.distributor_orders(po_date);
@@ -316,7 +335,14 @@ CREATE TABLE raw.distributor_order_lines (
     units_ordered           INTEGER NOT NULL,
     unit_price              NUMERIC(8,2) NOT NULL,
     line_total              NUMERIC(10,2) NOT NULL,
-    PRIMARY KEY (order_id, sku)
+    -- R6 (spec 05, plan U10): the quantity at receipt never changes; units_ordered always equals units_current
+    units_originally_requested INTEGER NOT NULL,
+    units_current           INTEGER NOT NULL,
+    units_acknowledged      INTEGER,
+    revision_count          INTEGER NOT NULL DEFAULT 0,
+    is_cancelled            BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (order_id, sku),
+    CHECK (units_ordered = units_current)
 );
 
 CREATE TABLE raw.distributor_remittances (
@@ -376,6 +402,7 @@ CREATE TABLE raw.distributor_shipment_lines (
     shipment_id             TEXT NOT NULL REFERENCES raw.distributor_shipments(shipment_id),
     sku                     TEXT NOT NULL REFERENCES raw.product_master(sku),
     units_ordered           INTEGER NOT NULL,
+    units_originally_requested INTEGER NOT NULL,
     units_shipped           INTEGER NOT NULL,
     shortfall_reason        TEXT,
     PRIMARY KEY (shipment_id, sku)
@@ -588,7 +615,7 @@ CREATE INDEX idx_scan_data_week ON raw.scan_data(week_ending);
 -- ORIGIN-R7 WRITE TARGETS (plan U8): N22, N35, N37, N17, N11
 -- Schema only. U13 writes the in-window channel rows, U11 the two scripted
 -- disasters' rows, Phase 4 the additive halves. G4's tables sit with the DTC
--- pipeline above; R6's raw.po_revisions is U10's.
+-- pipeline above; R6's raw.po_revisions (U10) follows the small-account tables it keys.
 -- ============================================================
 
 -- N22 / N37: the brand's marketplace accounts, Amazon (3P Seller Central with
@@ -791,6 +818,33 @@ CREATE TABLE raw.small_account_remittances (
     net_amount              NUMERIC(12,2) NOT NULL
 );
 CREATE INDEX idx_small_account_remittances_account ON raw.small_account_remittances(small_account_id);
+
+-- R6 (spec 05, plan U10): every change to a purchase order after it was placed, all three order channels. Exactly one of
+-- the three order keys is set. sku NULL is an action on the whole order; a whole-order cancel_order takes each open line
+-- to zero and a whole-order date_change moves no units.
+CREATE TABLE raw.po_revisions (
+    revision_id             SERIAL PRIMARY KEY,
+    order_id                TEXT REFERENCES raw.retailer_orders(order_id),
+    distributor_order_id    TEXT REFERENCES raw.distributor_orders(order_id),
+    n37_order_id            TEXT REFERENCES raw.small_account_orders(order_id),
+    sku                     TEXT REFERENCES raw.product_master(sku),
+    revision_number         INTEGER NOT NULL,
+    revision_date           DATE NOT NULL,
+    initiated_by            TEXT NOT NULL CHECK (initiated_by IN ('retailer', 'cinderhaven')),
+    revision_type           TEXT NOT NULL CHECK (revision_type IN
+                                ('cut', 'increase', 'cancel_line', 'cancel_order', 'date_change')),
+    units_before            INTEGER,
+    units_after             INTEGER,
+    requested_ship_before   DATE,
+    requested_ship_after    DATE,
+    reason_code             TEXT NOT NULL,
+    days_before_requested_ship INTEGER NOT NULL,  -- on the date in force; negative on a late_cancel
+    CHECK (num_nonnulls(order_id, distributor_order_id, n37_order_id) = 1),
+    UNIQUE (order_id, sku, revision_number),
+    UNIQUE (distributor_order_id, sku, revision_number),
+    UNIQUE (n37_order_id, sku, revision_number)
+);
+CREATE INDEX idx_po_revisions_date ON raw.po_revisions(revision_date);
 
 -- N22: A11.02's 3P/FBA event types and the Faire channel-conflict complaint
 -- (disaster 2), keyed to the brand's marketplace account.
