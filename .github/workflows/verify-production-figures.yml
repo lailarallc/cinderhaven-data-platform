@@ -26,6 +26,9 @@ concurrency:
   group: verify-production-figures
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
