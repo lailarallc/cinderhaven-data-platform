@@ -88,6 +88,35 @@ def outage_rng(store: str, sku: str):
     return keyed_rng(OUTAGE_SEED, store, sku)
 
 
+def carried_in(erng, per_day: float, sigma: float) -> list[tuple[int, int]]:
+    """The outages under way as the window opens: [(days run before it, whole length in days)], exact, with no history
+    length (U10, ruling 20261221-1055). Episodes starting at `per_day` and lasting K days leave Poisson(per_day * E[K - 1])
+    still dark on a given day, each K length-biased and its age uniform over the K - 1 days that reach it. Drawn by
+    thinning: the unrounded length-biased length at rate per_day * E[length], a point uniform along it, kept when that
+    point falls in the K - 1 days."""
+    out = []
+    mean = A714_MEDIAN_DAYS * math.sqrt(math.exp(sigma * sigma))
+    for _ in range(poisson(erng, per_day * mean)):
+        length = erng.lognormvariate(math.log(A714_MEDIAN_DAYS) + sigma * sigma, sigma)
+        days, at = max(1, int(round(length))), erng.random() * length
+        if at < days - 1:
+            out.append((int(at) + 1, days))
+    return out
+
+
+def days_out(spans: list[tuple[date, date]], weeks: list[date], first: int, last: int) -> dict[int, float]:
+    """{week index: the share of its days dark} over a shelf's own weeks, from its episodes' first and last days."""
+    out, week = {}, timedelta(weeks=1)
+    for start, end in spans:
+        i = max(first, (start - weeks[0]).days // week.days)
+        while i < last and weeks[i] - week < end:
+            lo, hi = max(start, weeks[i] - week + timedelta(days=1)), min(end, weeks[i])
+            if hi >= lo:
+                out[i] = min(1.0, out.get(i, 0.0) + ((hi - lo).days + 1) / week.days)
+            i += 1
+    return out
+
+
 def poisson(rng, lam: float) -> int:
     """A Poisson draw: inversion below 30, the normal approximation above (club and the fastest doors). One uniform at any
     rate, zero included, so a week an outage darkens moves its own units and no later row's (principle 11)."""
@@ -201,7 +230,8 @@ def main():
                 grid[year_of[i]][banner[store]] += 1
     # the went-dark pick's windows (seed_void_patterns): the trailing 52 weeks it budgets on, the last four it
     # takes live pairs from
-    trail_i = next(i for i, w in enumerate(weeks) if w >= WINDOW_END - timedelta(weeks=52))
+    year = timedelta(weeks=52)
+    trail_i = next(i for i, w in enumerate(weeks) if w >= WINDOW_END - year)
     recent_i = next(i for i, w in enumerate(weeks) if w >= WINDOW_END - timedelta(weeks=4))
     print(f"Loaded {len(stores):,} stores and {len(pairs) + len(void):,} authorized door-SKUs, {len(void):,} never "
           f"stocked; {n_weeks} weeks")
@@ -224,7 +254,7 @@ def main():
         if first >= last:
             continue
         until = closed.get((sku, store), WINDOW_END + timedelta(days=1)) - timedelta(days=1)      # its last day on the shelf
-        out = {}
+        spans = []
         erng = outage_rng(store, sku)
         for t in range(3):
             live = [i for i in range(first, last) if year_of[i] == t]
@@ -236,13 +266,15 @@ def main():
                 start = weeks[erng.choice(live)] - timedelta(days=erng.randint(0, 6))
                 days = max(1, int(round(erng.lognormvariate(math.log(A714_MEDIAN_DAYS), ep_sigma))))
                 end = min(start + timedelta(days=days - 1), until)
-                episodes.append((store, sku, start, end, "supplier"))
-                i = max(first, (start - weeks[0]).days // 7)
-                while i < last and weeks[i] - timedelta(days=6) <= end:
-                    lo, hi = max(start, weeks[i] - timedelta(days=6)), min(end, weeks[i])
-                    if hi >= lo:
-                        out[i] = min(1.0, out.get(i, 0.0) + ((hi - lo).days + 1) / 7.0)
-                    i += 1
+                spans.append((start, end))
+        # A7.15's rate is a steady state's, so a shelf stocked before the window opens may open dark (ruling 20261221-1055).
+        # Drawn after the window's own episodes, which it never moves; the row keeps its true start, before the window
+        if auth <= WINDOW_START and sku not in launched:
+            for ran, days in carried_in(erng, episodes_by_year[0]["per_door_sku"] / year.days, ep_sigma):
+                start = WINDOW_START - timedelta(days=ran)
+                spans.append((start, min(start + timedelta(days=days - 1), until)))
+        episodes += [(store, sku, start, end, "supplier") for start, end in spans]
+        out = days_out(spans, weeks, first, last)
         # A7.08's ramp is a new authorization's; window-start sets were on shelf, but for the launch of that day
         late = auth > WINDOW_START or sku in launched
         plan.append((sku, store, first, last, static, out, late))

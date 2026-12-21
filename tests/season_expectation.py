@@ -52,8 +52,8 @@ THIN_SEED = 8  # contract: not a registry value -- ruling 20261221-0400, conditi
 GATE = "a719_month_index"
 
 
-def _replay(fault: str = "") -> dict:
-    """One world's readings at CINDERHAVEN_RUN_SEED, in this process."""
+def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
+    """One world's readings at CINDERHAVEN_RUN_SEED, in this process. `truth` takes what the seeder writes to truth."""
     from datetime import date as _date
 
     import realism_bundle
@@ -121,7 +121,7 @@ def _replay(fault: str = "") -> dict:
     if fault == NO_DARK:
         g.went_dark_cutoffs = lambda *a, **k: {}
         g.check_deletion_guard = lambda *a, **k: None
-    g.truth_writer.populate_truth = lambda *a, **k: None          # the episodes never leave this process
+    g.truth_writer.populate_truth = truth          # the episodes never leave this process
     honest = g.week_index
     if fault == PLANTS[0]:
         g.week_index = lambda sku, w: honest(sku, w) * (1.02 if category[sku] == "sauces" and w.month == 3 else 1.0)

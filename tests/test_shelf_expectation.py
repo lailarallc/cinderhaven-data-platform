@@ -2,6 +2,8 @@
 The expected figures are committed before any run is judged on them, and each planted failure must fail a gate."""
 from __future__ import annotations
 
+import math
+
 import pytest
 
 import door_math
@@ -69,6 +71,19 @@ def test_a_shelfs_dark_days_count_from_its_own_first_day():
     from_start, opened = door_math._a732_dark_days(), door_math._a732_dark_days(quarters[4][1])
     assert len(opened) == len(quarters) - 4 and opened[0][2][-1] < from_start[4][2][-1] / 10
     assert opened[-1][2][-1] < from_start[-1][2][-1]
+
+
+def test_a_shelf_stocked_before_the_window_opens_dark_at_y1s_steady_share():
+    """1 - exp(-rate a day x mean days), the same on the window's first day as on its hundredth: a steady state."""
+    import realism_bundle
+    F = lambda n: realism_bundle.load().constant("group10_floors", n)  # noqa: E731
+    y1, warm = F("void_episodes")()[0], se.darkness()[-1]
+    steady = 1 - math.exp(-y1["per_door_sku"] / 364 * F("A714_EPISODE_DAYS")[0] * math.exp(y1["sigma"] ** 2 / 2))
+    y1_weeks = [1 - x for x in warm[1][:52]]
+    assert max(y1_weeks) - min(y1_weeks) < 1e-4 and y1_weeks[0] == pytest.approx(steady, rel=0.02)   # whole days, not hours
+    assert all(sum(d) == pytest.approx(1) for d in warm[0])
+    cold = door_math._a732_dark_days()
+    assert [w[-1] > d[-1] for w, (_t, _n, d) in zip(warm[0], cold)] == [True] * len(cold)
 
 
 def test_the_signed_rows_stay_owed_with_their_gaps():
