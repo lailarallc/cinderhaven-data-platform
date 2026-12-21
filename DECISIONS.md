@@ -21,7 +21,7 @@ Each entry:
 
 ### 2026-12-21 — Both offline fixtures redrawn on the warm world: every prediction held, no gate registered (for owner review)
 
-- **Season, 200 worlds (seeds 2200 to 2399).** January's centre reads 1.0060 to 1.0070 by category, December's 0.9960 to 0.9981. January was 1.4% over A7.19 at most from a cold start; it is inside the 1.003 to 1.009 registered before the draw.
+- **Season, 200 worlds (seeds 2200 to 2399).** January's centre reads 1.0060 to 1.0070 by category, December's 0.9960 to 0.9981. From a cold start January's centre read 1.0109 to 1.0120. The new one is inside the 1.003 to 1.009 registered before the draw.
 - **The honest thirty (1660 to 1689) fail no gate.** `REGISTERED` stays empty and seeds 1690 to 1719 stay unused.
 - **Planted failures still fail:** March up 2% in sauces, gifting without its lift, the retired December, and a centre without the outage tilt, which fails January in all four categories. The thin layout's lift fails too.
 - **Shelf, 200 worlds (from seed 2400).** A7.32's expected share by year, cold to warm: 7.06 to 7.41%, 7.04 to 7.11%, 7.44 to 7.48%. A1.04's expected revenue moves $0.01M or less a year.
