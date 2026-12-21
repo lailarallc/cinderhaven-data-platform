@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, every run at A5.29's minimum, launch builds included, 2026-12-21",
+ "recorded_at": "U10, a purchase order's revisions, cancels and lateness (R6), 2026-12-21",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "2549a165585f806f8e63d06827388e5a",
+ "hash": "6d11a4c4c63378040996767ccbe3777a",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1455,
-   "hash": "27d77fe70012175cef10c58687da9f8b"
+   "hash": "800555641d3cd7b930446fb06a1f35b4"
   },
   "costing.fct_production_runs": {
-   "rows": 521,
-   "hash": "c979091e9090b9c258dd073bfb3f4051"
+   "rows": 517,
+   "hash": "6cb0b048e86e48cf169c80dde1610fa4"
   },
   "costing.dim_inventory_lots": {
-   "rows": 483,
-   "hash": "3afe56b7d7c101794949d165424e8b07"
+   "rows": 479,
+   "hash": "eb85ee1bdc8ba29d59334bad9685918d"
   },
   "costing.fct_lot_balances": {
-   "rows": 8032,
-   "hash": "ed58b869d0066b3ab240633eafee3c8b"
+   "rows": 8028,
+   "hash": "5369968839dba79fd57a33d15f54ae7a"
   },
   "costing.fct_inventory_snapshot": {
-   "rows": 7008,
-   "hash": "051ec26ada4f5d748034cda72e7b7683"
+   "rows": 7007,
+   "hash": "a9b4c5c0bcc30ac2c8cb10087b1afce6"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932607,
-   "hash": "1f7b0c66d0bc6ab5509ebfc164b96321"
+   "rows": 931652,
+   "hash": "14096b64db438b79a963c5dec7d58391"
   }
  }
 }
