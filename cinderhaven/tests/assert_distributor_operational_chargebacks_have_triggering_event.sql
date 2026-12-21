@@ -9,15 +9,15 @@
 -- generate_operational_chargebacks):
 --   short_ship    -> a shorted shipment line, same distributor + SKU,
 --                    chargeback month = ship month
---   late_delivery -> a shipment delivered beyond the order-to-door
---                    window (po_date + 12 days; distributor orders
---                    carry no requested_ship_date, so the window is
---                    the observable MABD analog), same distributor,
+--   late_delivery -> a shipment delivered past its due date (the
+--                    requested ship date in force + the longest
+--                    transit, 2 days), same distributor,
 --                    SKU on its shipped lines, chargeback month =
 --                    delivery month
 --
--- The 12-day window mirrors DIST_DELIVERY_WINDOW_DAYS in
--- generation/seed_config.py (frozen block). There is no
+-- The 2 days mirror TRANSIT (upper bound, A5.06) in
+-- generation/seed_orders.py; tests/test_po_revisions.py holds them.
+-- There is no
 -- receiving_discrepancy category on this channel (design §1.6: no
 -- receipt lines — distributor discrepancies arrive via deductions).
 -- The kept quality-linked chargebacks (damaged, pricing_error) are out
@@ -55,7 +55,7 @@ late_events as (
         on sl.shipment_id = s.shipment_id
        and sl.units_shipped > 0
     where s.delivery_date is not null
-      and s.delivery_date > o.po_date + 12
+      and s.delivery_date > o.requested_ship_date + 2
 )
 
 select op.chargeback_id, op.chargeback_month, op.distributor_id, op.reason, op.sku

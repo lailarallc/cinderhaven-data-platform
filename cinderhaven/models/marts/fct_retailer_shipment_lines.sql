@@ -10,6 +10,11 @@ shipments as (
 orders as (
     select order_id, retailer_id
     from {{ ref('stg_retailer_orders') }}
+),
+
+order_lines as (
+    select order_id, sku, units_current
+    from {{ ref('stg_retailer_order_lines') }}
 )
 
 select
@@ -18,6 +23,8 @@ select
     o.retailer_id,
     s.order_id,
     s.ship_date,
+    l.units_originally_requested,
+    ol.units_current,
     l.units_ordered,
     l.units_shipped,
     l.units_ordered - l.units_shipped as units_short,
@@ -27,3 +34,4 @@ select
 from lines l
 inner join shipments s on l.shipment_id = s.shipment_id
 inner join orders o on s.order_id = o.order_id
+inner join order_lines ol on s.order_id = ol.order_id and l.sku = ol.sku

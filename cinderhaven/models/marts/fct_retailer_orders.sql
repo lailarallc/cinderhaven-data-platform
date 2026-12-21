@@ -23,6 +23,9 @@ select
     o.requested_ship_date,
     o.total_units,
     o.total_value,
+    o.order_status,
+    o.cancelled_date,
+    o.cancelled_by,
     coalesce(lc.line_count, 0) as line_count,
     coalesce(lc.sku_count, 0) as sku_count,
 

@@ -11,8 +11,9 @@ shipment_totals as (
     select
         o.distributor_id,
         count(distinct s.shipment_id) as shipment_count,
-        count(distinct case when s.shipment_id is null then o.order_id end) as unshipped_orders,
-        sum(o.total_units) as total_units_ordered,
+        count(distinct case when s.shipment_id is null and o.order_status <> 'cancelled' then o.order_id end)
+            as unshipped_orders,
+        sum(o.total_units) as total_units_ordered,  -- the lines' units_current: a cancelled line counts none
         sum(s.units_shipped) as total_units_shipped
     from {{ ref('stg_distributor_orders') }} o
     left join {{ ref('stg_distributor_shipments') }} s on o.order_id = s.order_id

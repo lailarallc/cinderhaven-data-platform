@@ -25,7 +25,7 @@ select
     'distributor' as channel_type,
     po_number,
     po_date,
-    null::date as requested_ship_date,
+    requested_ship_date,
     total_units,
     total_value
 from distributor_orders

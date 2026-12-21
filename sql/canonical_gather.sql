@@ -352,8 +352,8 @@ WITH fp(period, d0, d1) AS (VALUES
   ('full_corpus',  DATE '1900-01-01', DATE '2999-12-31')
 ),
 mabd(retailer_id, days) AS (VALUES
-  ('RET-WALMART', 3), ('RET-KROGER', 4), ('RET-COSTCO', 6), ('RET-WHOLEFOODS', 6), ('RET-SPROUTS', 5),
-  ('RET-REGIONAL', 8)
+  ('RET-WALMART', 3), ('RET-KROGER', 4), ('RET-COSTCO', 7), ('RET-WHOLEFOODS', 4), ('RET-SPROUTS', 5),
+  ('RET-REGIONAL', 4)
 ),
 sl AS (SELECT shipment_id, SUM(units_ordered) uo, SUM(units_shipped) us
        FROM public_marts.fct_retailer_shipment_lines GROUP BY 1),

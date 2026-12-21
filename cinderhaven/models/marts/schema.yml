@@ -81,6 +81,19 @@ models:
       - name: units_received
         tests: [not_null]
 
+  - name: fct_po_line_reconciliation
+    description: >
+      Why each order line shipped what it did: originally requested less shipped, as the retailer's reductions,
+      Cinderhaven's reductions and the fill failure, less over-ship and the retailer's increases. All three order
+      channels, one row a line.
+    columns:
+      - name: order_id
+        tests: [not_null]
+      - name: sku
+        tests: [not_null]
+      - name: channel
+        tests: [not_null]
+
   - name: fct_retailer_payments
     description: Retailer remittance-level payments with deduction summary.
     columns:

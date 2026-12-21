@@ -177,6 +177,18 @@ sources:
       - name: small_account_order_lines
         description: N37. Small-account order lines with 05's R6 line columns.
 
+      - name: small_account_shipments
+        description: N37. Small-account shipments, one an order that shipped inside the window.
+
+      - name: small_account_shipment_lines
+        description: N37. What each small-account shipment carried, by SKU.
+
+      - name: po_revisions
+        description: >
+          R6 (spec 05). Every change to a purchase order after it was placed: who made it, what it moved, why, and how
+          long before the requested ship date. Exactly one of the three order keys is set; sku is null for a change to
+          the whole order.
+
       - name: small_account_remittances
         description: >
           N37. Small-account payments with Faire's fees; direct accounts pay in full.
