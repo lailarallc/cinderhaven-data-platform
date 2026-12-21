@@ -115,7 +115,7 @@ def darkness() -> list[tuple[list, list]]:
     lit = [0.0] * len(week_year)
     for d in range(days):
         lit[d // 7] += math.exp(-running[d] - sum(starts[s] * lasts[d - s] for s in range(d + 1))) / 7
-    return out + [([d for _t, _w, d in door_math._a732_dark_days(0, True)], lit)]
+    return out + [([d for _t, _w, d in door_math._a732_dark_days()], lit)]
 
 
 # ---------------------------------------------------------------- one world

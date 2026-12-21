@@ -39,6 +39,12 @@ Each entry:
 - **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
 - **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
 
+### 2026-12-21 — Spec d828085 vendored: A7.32 counts outages already under way (owner, 2026-12-21; spec DECISIONS#u10-warm-start)
+
+- **Decision:** A7.32 is provisional at 9.0 / 9.5 / 10.7% until the owner signs it again. `door_math._a732_dark_days()` opens the window with outages under way, the row's definition now. Given a day, it opens a shelf then with none.
+- **Moved in the bundle:** A7.32's three printed lines alone (`outputs.json`), its row and group 10's chain. The spec gate is clean and the recompute held. Parity: door_math reads 9.047 / 9.516 / 10.662%.
+- **The world does not move.** No seeder reads A7.32. Seed 0 built at ce1603d equals its baseline, and every acceptance test reads as expected.
+
 ### 2026-12-21 — The minimum run closes: close run 50883074347 is green, and what it does over 30 seeds (ruling 20261221-0230, condition 10)
 
 - **Read:** 30 of 30 seeds built at 3ef9867, every gate passed, repeat identical. 664 acceptance tests, 22 red as listed (A5.21 is the new one). Merged as #66. No first-order check moved.

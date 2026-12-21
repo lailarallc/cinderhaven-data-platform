@@ -1,22 +1,22 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "d2702ae544de32b3b556df9815c4d67478432ee6eb6baea34d932a9dab0bd49d",
+    "anchors.yml": "11df0cc9902c3758f6aa70f529173ffa19b4409d75e70009d26257441bcdfaea",
     "check_anchors.py": "bb763a94645fe01cbe8598691d9be400ebcc5cc61c02cf6b15df2974eeb24455",
     "fixtures/u9_real_units.json": "2f76e8bc137940451a86468c1577923014f59635b0995b7e2778690185b09ea1",
-    "group10_floors.py": "2d1bb938d8fbdd9b66e7f38064ac867c6a220b0d954b9b9a1131d2091aa92f97",
+    "group10_floors.py": "7f62cbd01a708076cf5dbfd7883cc118dcec7b7bd08b075aa749f9a43c0d80c3",
     "group11_compliance.py": "21bd7a3565e281047f768f6a018e4442459b130d41e205f52678280a7ee48ea2",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "61d09af6503b00d8cbbce94edc43778e3d65b98155faec2f08cbb3f6758618f8",
-    "outputs.json": "1aa0262c106d435884dd6e9e4f9bf62af8482ee3329b3400efe5b9db522e9dfd",
+    "outputs.json": "f162be014b5200ee48cb29de20c9f5a69aeaaba10e84cfdd9b740c6f1ff02feb",
     "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "a6e17fe791dee9de9d3b3fd7253bac334fdae54dc42b47bcc4d30ca487436c3a",
+  "memo_sha256": "fea5555d5256c9363eee1d920a9a2e18f391dc18a898bdaa3317319e83e36d7f",
   "pinned_trial": {
     "digest": "2e5ae4a137ec4efc64c43ae2e7803272f1d5cc16e616319d84470d1ff19a0c79",
     "index": 0
   },
-  "spec_commit": "1a37840be5a8a0e1e55d0644139739d93d0e910e",
+  "spec_commit": "d82808577db9fcf693795287c9ab41dc79ec6f04",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -81,7 +81,7 @@
         "name": "Tier D carries its reasoning"
       },
       {
-        "findings": 0,
+        "findings": 1,
         "level": "INFO",
         "name": "numeric Tier D rows not yet owner-signed, so not pinnable"
       },
