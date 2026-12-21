@@ -1,0 +1,89 @@
+{
+ "as is": {
+  "runs": 622,
+  "under_min_incl_launch": 189,
+  "under_10k": 317,
+  "is_stockout_share": {
+   "y1": 0.0316,
+   "y2": 0.0539,
+   "y3": 0.061
+  },
+  "under_a_week_cover_share": {
+   "y1": 0.04,
+   "y2": 0.0653,
+   "y3": 0.0713
+  },
+  "units_sold_past_expiry": 76715,
+  "units_left_at_discontinuation": 207071,
+  "year_end_on_hand_plus_transit": {
+   "2023": 3218470,
+   "2024": 4515341,
+   "2025": 2206447
+  },
+  "cogs_by_year_$M": {
+   "2023": 14.741,
+   "2024": 18.574,
+   "2025": 21.378
+  },
+  "copack_fee_runs_under_4000": 55,
+  "fee_dollars_at_draw_mean": 20625
+ },
+ "A": {
+  "runs": 559,
+  "under_min_incl_launch": 0,
+  "under_10k": 255,
+  "is_stockout_share": {
+   "y1": 0.007,
+   "y2": 0.0272,
+   "y3": 0.0277
+  },
+  "under_a_week_cover_share": {
+   "y1": 0.0265,
+   "y2": 0.0579,
+   "y3": 0.0622
+  },
+  "units_sold_past_expiry": 79327,
+  "units_left_at_discontinuation": 211506,
+  "year_end_on_hand_plus_transit": {
+   "2023": 3238341,
+   "2024": 4540332,
+   "2025": 2206103
+  },
+  "cogs_by_year_$M": {
+   "2023": 14.741,
+   "2024": 18.573,
+   "2025": 21.378
+  },
+  "copack_fee_runs_under_4000": 0,
+  "fee_dollars_at_draw_mean": 0
+ },
+ "B": {
+  "runs": 325,
+  "under_min_incl_launch": 0,
+  "under_10k": 59,
+  "is_stockout_share": {
+   "y1": 0.0046,
+   "y2": 0.0079,
+   "y3": 0.0055
+  },
+  "under_a_week_cover_share": {
+   "y1": 0.0135,
+   "y2": 0.021,
+   "y3": 0.0162
+  },
+  "units_sold_past_expiry": 76715,
+  "units_left_at_discontinuation": 207516,
+  "year_end_on_hand_plus_transit": {
+   "2023": 3225573,
+   "2024": 4566810,
+   "2025": 2210042
+  },
+  "cogs_by_year_$M": {
+   "2023": 14.741,
+   "2024": 18.562,
+   "2025": 21.376
+  },
+  "copack_fee_runs_under_4000": 0,
+  "fee_dollars_at_draw_mean": 0
+ }
+}
