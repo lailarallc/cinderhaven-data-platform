@@ -1067,6 +1067,7 @@ SKU_PACKAGING |= {p["sku"]: SKU_PACKAGING[p["like"]] for p in LAUNCH_SKUS}   # a
 DEFECT_SEED = 300
 GTIN_INVALID_RATE = 0.02  # A2.14: check-digit failures, 2% of SKUs (k = round(rate x SKUs), at least one)
 SCAN_SEED = 940        # U9 R1 step 3d: scan data's own stream (was 400, FULFILLMENT_SEED's)
+OUTAGE_SEED = 941      # U10: A7.14's outage episodes, keyed by door-SKU (principle 11; was SCAN_SEED's, so a shelf-list change re-dealt them)
 # U9 R1 step 3d: seed_shared's mechanisms, one stream each (was one rng, SEED, for all of them)
 SHARED_STREAMS = {"product_master": SEED, "sku_costs": 901, "stores": 903,
                   "retailer_rules": 904, "retailer_requirements": 905, "deduction_codes": 906, "edi_requirements": 907,
@@ -1182,6 +1183,7 @@ COVERAGE_KEYS = {
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
     "seed_config.SCAN_SEED": {"exempt": "a random seed"},
+    "seed_config.OUTAGE_SEED": {"exempt": "a random seed"},
     "seed_config.FIRST_LAUNCH_ID": {"exempt": "group 11's id scheme: where launch ids start, no quantity"},
     "seed_config.SHARED_STREAMS": {"exempt": "random seeds, one per seed_shared mechanism"},
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},

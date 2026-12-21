@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import io
 import math
+import random
 from array import array
 from bisect import bisect_left
 from concurrent.futures import ThreadPoolExecutor
@@ -41,7 +42,7 @@ import truth_writer
 from catalogue_pace import solve_others
 from seed_void_patterns import check_deletion_guard, never_stocked, still_listed, went_dark_count, went_dark_cutoffs
 from seed_config import (
-    ALL_PRODUCTS, ALL_SKUS, CLUB_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED,
+    ALL_PRODUCTS, ALL_SKUS, CLUB_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED, OUTAGE_SEED, RUN_SEED, RUN_SEED_STRIDE,
     SKU_ARCHETYPES, ARCHETYPE_VELOCITY_ORDER, RETAILER_BANNER,
     DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, VOID_CURATED_SKUS, shelf_price, TRIAL_PACE,
     TRIAL_DECLINE,
@@ -78,6 +79,13 @@ def get_week_endings(start: date, end: date) -> list[date]:
         weeks.append(current)
         current += timedelta(weeks=1)
     return weeks
+
+
+def outage_rng(store: str, sku: str) -> random.Random:
+    """A7.14's outage episodes for one door-SKU, on a stream of their own keyed by the pair (principle 11): a change to a
+    shelf list moves only the outages of the pairs it adds or removes, and the door terms and weekly units never move
+    them. A string seed hashes the same on every platform."""
+    return random.Random(f"{OUTAGE_SEED + RUN_SEED * RUN_SEED_STRIDE}:{store}:{sku}")
 
 
 def poisson(rng, lam: float) -> int:
@@ -215,15 +223,16 @@ def main():
             continue
         until = closed.get((sku, store), WINDOW_END + timedelta(days=1)) - timedelta(days=1)      # its last day on the shelf
         out = {}
+        erng = outage_rng(store, sku)
         for t in range(3):
             live = [i for i in range(first, last) if year_of[i] == t]
             if not live:
                 continue
             # A7.15's planted episodes: a door-SKU's count in year t is Poisson at the year's rate per door-SKU
             # times the share of the year it is live
-            for _ in range(poisson(rng, episodes_by_year[t]["per_door_sku"] * len(live) / 52.0)):
-                start = weeks[rng.choice(live)] - timedelta(days=rng.randint(0, 6))
-                days = max(1, int(round(rng.lognormvariate(math.log(A714_MEDIAN_DAYS), ep_sigma))))
+            for _ in range(poisson(erng, episodes_by_year[t]["per_door_sku"] * len(live) / 52.0)):
+                start = weeks[erng.choice(live)] - timedelta(days=erng.randint(0, 6))
+                days = max(1, int(round(erng.lognormvariate(math.log(A714_MEDIAN_DAYS), ep_sigma))))
                 end = min(start + timedelta(days=days - 1), until)
                 episodes.append((store, sku, start, end, "supplier"))
                 i = max(first, (start - weeks[0]).days // 7)
