@@ -9,6 +9,24 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-20 (wrap: U12 prep merged)
+
+**Started from:** the U12 prep entry below, with its branch open.
+
+**Did:** merged platform PR #49 (86b8936) and spec PRs #37 (recall-blast-radius's own-database exception) and #38 (the
+U12/U22 dependency loop that had the spec's main red). `u12-prep` and `u12-recall-ruling` are deleted; read "branch" in the
+entry below as "main". Two failures logged in FAILURES.md. Decisions were already recorded.
+
+**State:** the login script, the no-postgres check and the rehearsal are on main and tested on the harness only. None has run
+against production, Fly or the real `.env` files. The rehearsal still fails six steps, by design until U10 and U11 land.
+Open: `check_canonical.py`, `export_revenue_truth.py` and `query_canonical.py` all connect to localhost:5432 and prompt for
+the postgres password (grep of `scripts/*.py`). Each needs its own login before U12's superuser rotation.
+
+**Next:** the U12 list in the entry below, in its turn after U10 and U11. The owner's eight steps are in
+`docs/u12-prep-2026-12-20.md`; the first is ruling on the six retired-token collisions.
+
+---
+
 ## 2026-12-20 (U12 prep, beside U10; nothing against production)
 
 **Started from:** owner: prep U12 while U10's runs are sorted out. No `generation/` change, nothing against production.
