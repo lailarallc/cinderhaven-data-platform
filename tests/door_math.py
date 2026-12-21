@@ -124,13 +124,33 @@ def _a732_quarters():
 
 
 @functools.lru_cache(maxsize=None)
-def _a732_dark_days(first: int = 0) -> list[tuple[int, int, list[float]]]:
+def carried_in_running(days: int) -> list[float]:
+    """Expected episodes a door-SKU that started before the window at y1's rate and are dark on more than r of its days,
+    r = 0..days: rate / 364 a day times the sum over ages j >= 1 of P(K > j + r). Summed to a tail under 1e-9."""
+    import realism_bundle
+    F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
+    y1, median = F("void_episodes")()[0], F("A714_EPISODE_DAYS")[0]
+    nd, lasts, k = statistics.NormalDist(), [], 1
+    while not lasts or lasts[-1] > 1e-12 or k <= days + 1:
+        lasts.append(nd.cdf(-(math.log(k + 0.5) - math.log(median)) / y1["sigma"]))      # P(K > k)
+        k += 1
+    tail, run = [], 0.0
+    for x in reversed(lasts):
+        run += x
+        tail.append(run)
+    return [y1["per_door_sku"] / 364 * t for t in tail[::-1][:days + 1]]
+
+
+@functools.lru_cache(maxsize=None)
+def _a732_dark_days(first: int = 0, warm: bool = False) -> list[tuple[int, int, list[float]]]:
     """By quarter: (window year, weeks, P(the quarter holds d dark days) for d = 0..days), a stocked pair's dark days
     from A7.15's supplier-caused episodes as the scan seeder plants them: starts at A7.15's rate a door-SKU a year,
     uniform over the days of the year's weeks (rate / 364 a day), durations A7.14's log-normal rounded to whole days,
     at least one; a day is dark when any episode covers it. Exact on that process, a chain on the days of darkness
     still to run, from the window's first day with none (a window-start pair; nothing is planted before the window), or
-    from day `first`, for a shelf that opens then: the quarters that start on it or later.
+    from day `first`, for a shelf that opens then: the quarters that start on it or later. `warm` opens the window with the
+    outages already under way (ruling 20261221-1055), as the seeder now does; A7.32's signed centre is the cold one until
+    the owner restates it.
     Not drawn: no seed."""
     import realism_bundle
     F = lambda name: realism_bundle.load().constant("group10_floors", name)  # noqa: E731
@@ -153,6 +173,9 @@ def _a732_dark_days(first: int = 0) -> list[tuple[int, int, list[float]]]:
         return out
 
     p = [1.0] + [0.0] * total          # days of darkness still to run, at the start of day 0
+    if warm:
+        upto = [math.exp(-r) for r in carried_in_running(total)]          # P(none runs more than r days into the window)
+        p = [upto[0]] + [b - a for a, b in zip(upto, upto[1:-1])] + [1.0 - upto[-2]]
     res, qi = [], next(i for i, q in enumerate(quarters) if q[1] >= first)
     for day in range(first, total):
         if qi < len(quarters) and day == quarters[qi][1]:

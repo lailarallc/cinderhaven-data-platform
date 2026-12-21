@@ -117,3 +117,39 @@ def test_sales_past_the_last_scan_week_are_inside_a_snapshot():
 def test_no_sales_is_an_error():
     with pytest.raises(RuntimeError, match="no units sold"):
         sc.simulate(PRODUCTS, {}, {}, {}, [])
+
+
+class _Bundle:
+    """One co-pack invoice a co-packer, dated after every run."""
+    def supplier_terms(self, _cls):
+        return 30
+
+    def copack_purchases(self):
+        return {"days": [{"day": date(2026, 1, 1), "larger": 0.1, "smaller": 0.0}]}
+
+
+def _causes(monkeypatch, runs):
+    """{(size, day ordered): (surcharge, fee, credit)} for each run, billed alone."""
+    monkeypatch.setattr(sc, "goods_billed", lambda prices, run: 10_000.0)
+    return {(r[1], r[3]): sc.copack_invoices(_Bundle(), [r], {})[0][8:] for r in runs}
+
+
+def _runs(units):
+    sid = sc.COPACKER_ID["larger"]
+    return [(f"RUN-{i:05d}", "a", sid, d, d + timedelta(days=42), u, "reorder_point")
+            for i, (d, u) in enumerate(zip(WEEKS[:60], units), 1)]
+
+
+def test_a_runs_invoice_causes_are_its_own(monkeypatch):
+    base = _causes(monkeypatch, _runs([9000] * 60))
+    fewer = _causes(monkeypatch, _runs([9000] * 60)[7:])                      # seven runs gone, every later run renumbered
+    assert fewer == {k: base[k] for k in fewer}
+    small = _causes(monkeypatch, _runs([1000] * 60))                          # a small run gains its fee and nothing else
+    assert all(small[k][1] > 0 and (small[k][0], small[k][2]) == (base[k][0], base[k][2]) for k in base)
+    assert {c[0] > 0 for c in base.values()} == {c[2] > 0 for c in base.values()} == {True, False}   # the causes do vary
+
+
+def test_a_shipments_store_does_not_depend_on_the_runs_or_the_causes():
+    draw = lambda ship, sku: sc.store_rng(ship, sku).random()  # noqa: E731
+    assert draw("SHP-1", "a") == draw("SHP-1", "a")
+    assert len({draw("SHP-1", "a"), draw("SHP-1", "b"), draw("SHP-2", "a"), sc.cause_rng("a", WEEKS[0]).random()}) == 4

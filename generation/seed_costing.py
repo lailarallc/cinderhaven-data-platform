@@ -29,10 +29,11 @@ import psycopg2.extras
 
 import prod_guard
 import realism_bundle  # the one import of the spec generators' outputs (plan U15)
-from seed_config import A529_LEAD_WEEKS, ALL_PRODUCTS, DISCONTINUED, init_rng  # the run seed shifts this stream too (plan U2)
+from seed_config import A529_LEAD_WEEKS, ALL_PRODUCTS, DISCONTINUED, keyed_rng
 
-# Isolated RNG stream — cannot cascade into trade/count generation.
-SEED = 800
+# One stream a mechanism (principle 11, U10; was one, SEED = 800, for both). The run seed shifts each (plan U2).
+INVOICE_CAUSE_SEED = 800   # cause_rng: a co-packed run's surcharge, credit and fee
+LOT_STORE_SEED = 801       # store_rng: the store a shipment's size went to
 
 WINDOW_START = date(2023, 1, 1)
 WINDOW_END = date(2026, 1, 2)
@@ -620,24 +621,37 @@ def materials_invoices(bundle, runs, first):
     return inv
 
 
-def copack_invoices(bundle, runs, prices, rng):
+def cause_rng(sku, sched):
+    """One run's invoice causes, on a stream of their own keyed by the size and the day the run was ordered (principle 11):
+    a run added, dropped or resized moves no other run's causes, and no lot shipment's store."""
+    return keyed_rng(INVOICE_CAUSE_SEED, sku, sched)
+
+
+def store_rng(shipment_id, sku):
+    """The store one shipment's size went to, keyed by the pair (principle 11): the lots a run makes decide which lot it
+    came from, never where it went. A line split across two lots goes to one store."""
+    return keyed_rng(LOT_STORE_SEED, shipment_id, sku)
+
+
+def copack_invoices(bundle, runs, prices):
     """The copack invoices (U9, owner 2026-12-10): one per co-packer per day of the noted daily ledger, its goods the
     ledger's co-pack purchase that day, to the cent. Each carries the co-packer's latest run completed by then, and
     the run-level causes (a freight surcharge, an MOQ fee, a short-ship credit) of its runs completed since its
     previous invoice; a run completing after the ledger's last day bills outside the window, and is not written.
-    Every run still takes its draws in the order it did, so the later streams (lot shipments) hold."""
+    Each run's causes are cause_rng's own."""
     terms = timedelta(days=bundle.supplier_terms("co-packers"))
     fees = {}                                      # run id -> billed
     done = defaultdict(list)                       # co-packer -> [(completed, run id, surcharge, moq, credit)]
     for rid, sku, sid, sched, comp, u, reason in runs:
+        if sid not in COPACKER_ID.values():
+            continue
         goods = goods_billed(prices, (rid, sku, sid, sched, comp, u, reason))
-        # modelled +/-2% causes, drawn for every run in the pre-U9 order (the stream)
+        rng = cause_rng(sku, sched)
+        # modelled +/-2% causes; the fee is drawn last, so a run's size decides its fee and nothing else
         surcharge = round(goods * rng.uniform(0.004, 0.018), 2) if rng.random() < 0.35 else 0
-        moq = round(rng.uniform(150, 600), 2) if u < 4000 else 0
         credit = round(goods * rng.uniform(0.003, 0.02), 2) if rng.random() < 0.18 else 0
-        rng.gauss(0, 6)                            # the retired AP scatter's draw, kept so the stream holds
-        if sid in COPACKER_ID.values():
-            done[sid].append((comp, rid, surcharge, moq, credit))
+        moq = round(rng.uniform(150, 600), 2) if u < 4000 else 0
+        done[sid].append((comp, rid, surcharge, moq, credit))
     for sid in done:
         done[sid].sort()
     inv, n = [], 0
@@ -658,7 +672,6 @@ def copack_invoices(bundle, runs, prices, rng):
 
 
 def main():
-    rng = init_rng(SEED)
     prod_guard.check(DATABASE_URL)  # refuses a fly tunnel to production
     bundle = realism_bundle.load()   # verified and memo-keyed; never solves
     conn = psycopg2.connect(DATABASE_URL)
@@ -736,7 +749,7 @@ def main():
         VALUES %s ON CONFLICT DO NOTHING""", balances, page_size=5000)
 
     print("Building supplier invoices ...")
-    inv = copack_invoices(bundle, runs, prices, rng)
+    inv = copack_invoices(bundle, runs, prices)
     inv += materials_invoices(bundle, runs, len(inv))
     if PAID_DATES_FROM_LEDGER:
         inv = plan(bundle, inv)
@@ -752,7 +765,7 @@ def main():
     ls = []
     for lc, sku, x, u in issues:
         st = stores_by_ret.get(x["retailer_id"]) if x["shipment_id"] else None
-        ls.append((lc, x["channel"], x["order_id"], x["shipment_id"], rng.choice(st) if st else None, sku, u,
+        ls.append((lc, x["channel"], x["order_id"], x["shipment_id"], store_rng(x["shipment_id"], sku).choice(st) if st else None, sku, u,
                    x["sold_on"], x["ship_date"]))
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.fct_lot_shipments (lot_code, channel, order_id, shipment_id, store_id, sku, units,

@@ -126,8 +126,8 @@ def by_month(rates: dict[date, float]) -> dict[int, float]:
 def scan_problems(reg, units, se: dict | None = None, centre: dict | None = None) -> list[str]:
     """`units` is {category: {week ending: units, story trends divided out}} over full window years; `se` is month_se's,
     which widens a month past SCAN_TOLERANCE where the category is thin (ruling 20261221-0400). `centre` is
-    season_expectation.tilt(): what an honest world's month reads over A7.19's, all twelve months, because outages start
-    cold and step each 1 January (ruling 20261221-0700). It moves where the band sits, never its width."""
+    season_expectation.tilt(): what an honest world's month reads over A7.19's, all twelve months, because the outage
+    rate steps each 1 January and takes months to fill in (ruling 20261221-0700). It moves where the band sits, never its width."""
     bad = []
     for cat in reg["lift"]:
         if not units.get(cat):

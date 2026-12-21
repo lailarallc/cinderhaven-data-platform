@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, each size's account factor at A11.21's solved factor: orders follow the moved sales, 2026-12-21",
+ "recorded_at": "U10, outages under way on the window's first day, and invoice causes and lot stores on their own streams, 2026-12-21",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,35 +19,35 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "2549fab9f64ce607933df8fd92405545",
+ "hash": "54a813541f1c9cd560e3bee7dee64217",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
    "hash": "1cae22229f0ada167baee37fa588e0f3"
   },
   "costing.fct_product_costs": {
-   "rows": 1454,
-   "hash": "38aa83fc067216c730f059daeb2ff347"
+   "rows": 1455,
+   "hash": "2a207c37b66de646a050a7a04bddb4f9"
   },
   "costing.fct_production_runs": {
-   "rows": 622,
-   "hash": "76e6fcffe0f4ccc9fb5b99c833300ce2"
+   "rows": 591,
+   "hash": "95f54889c268eebcf0e0079d767e5d0f"
   },
   "costing.dim_inventory_lots": {
-   "rows": 588,
-   "hash": "d1a27caf6a4c8cb5aef45bfaf7ddae15"
+   "rows": 551,
+   "hash": "86fe0090dcd2708beec6fb3226733571"
   },
   "costing.fct_lot_balances": {
-   "rows": 7568,
-   "hash": "5174a8be7875e39a0d381df826c1156d"
+   "rows": 7832,
+   "hash": "48ea43314ba1b6aecae13b93b3960d84"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "e4a7568b03d1cb107881686663c81cea"
+   "hash": "f6f8bbe936d379da8cde8d513ce33238"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932491,
-   "hash": "8bd75f930a6b2190d1e60821d8165f40"
+   "rows": 932506,
+   "hash": "ab3d5089baba70ee3e195f1269d03243"
   }
  }
 }

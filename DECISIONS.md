@@ -19,6 +19,41 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — Calibration on the warm world: WEEK_BIAS -0.0004, DOOR_BIAS -0.0039
+
+- **Decision:** bias run 50874465135 at b385800 registers WEEK_BIAS = -0.0004 (0.29959, se 0.00012) and DOOR_BIAS = -0.0039 (0.54612, se 0.00106), before the close run. They were -0.0003 and -0.0041. CALIBRATED_ON is seed 0's new key, fd40756a...
+- **Conditions:** the week bias is inside -0.0008..-0.0002. The planted week draws read 0.2974 and 0.3019 corrected, each on its own side of 0.30. All four door plants fail. The ACV spread is 0.3499 against 0.35, within 2 se. Dropped weeks move the reading by -0.0004 (disclosed).
+
+### 2026-12-21 — Both offline fixtures redrawn on the warm world: every prediction held, no gate registered (for owner review)
+
+- **Season, 200 worlds (seeds 2200 to 2399).** January's centre reads 1.0060 to 1.0070 by category, December's 0.9960 to 0.9981. From a cold start January's centre read 1.0109 to 1.0120. The new one is inside the 1.003 to 1.009 registered before the draw.
+- **The honest thirty (1660 to 1689) fail no gate.** `REGISTERED` stays empty and seeds 1690 to 1719 stay unused.
+- **Planted failures still fail:** March up 2% in sauces, gifting without its lift, the retired December, and a centre without the outage tilt, which fails January in all four categories. The thin layout's lift fails too.
+- **Shelf, 200 worlds (from seed 2400).** A7.32's expected share by year, cold to warm: 7.06 to 7.41%, 7.04 to 7.11%, 7.44 to 7.48%. A1.04's expected revenue moves $0.01M or less a year.
+- **The month se formula is up to 13% low** (flat; sauces 3%, condiments 8%, gifting 4% high), as it was before (15%). It sets the per-seed widths only; the 30-seed gates read the spread between seeds. Left as it is.
+- **sha256** (the committed bytes): season `4769796c2b65c1ac4c1459bde4c4916446eab075a407939a39f5d33a1ebe9bc9`, shelf `cd0d1026d753994e5e0c7b2e3a1477287cc08f60e443d3d9e8eb08c3862a3ed4`.
+
+### 2026-12-21 — Seed 0 with outages under way on the first day: 30 tables move, no first-order check does (ruling 20261221-1055, condition 4, for owner review)
+
+- **Read before any fixture or run.** Both worlds carry the streams and the one-uniform draw; they differ in the warm start alone. `docs/sizing/warm_costing.json`.
+
+  | Seed 0 | cold | warm |
+  |---|---|---|
+  | Production runs | 626 | 591 |
+  | of them hold-back, y1 / y2 / y3 | 100 / 99 / 132 | 39 / 117 / 139 |
+  | plain / launch / slug | 241 / 50 / 4 | 242 / 50 / 4 |
+  | `is_stockout` share, y1 / y2 / y3 (A5.21: 4 / 5 / 6%) | 3.0 / 5.4 / 6.1% | 1.7 / 4.7 / 6.4% |
+  | Units made, y1 / y2 / y3, M | 9.82 / 10.08 / 10.75 | 11.47 / 8.44 / 10.73 |
+  | Cost of goods, y1 / y2 / y3, $M | 14.739 / 18.601 / 21.390 | 14.739 / 18.515 / 21.392 |
+  | Stock on hand at year end, y1 / y2 / y3, M units | 1.79 / 1.91 / 1.53 | 3.80 / 1.92 / 1.53 |
+  | Scan units, y1 / y2 / y3, M | 7.116 / 9.289 / 10.793 | 7.113 / 9.288 / 10.792 |
+  | Supplier invoices paid over a week past terms | 1,393, 2023-02-16 to 2026-02-01 | the same |
+
+- **No gate and no acceptance test changes its verdict.** The hold's dates and EBITDA are group 9's ledger, which this does not touch; the world has no EBITDA of its own. So no STOP.
+- **Why y1 moves:** a size held back is topped up week by week, and a size that is not makes one 28-week run. With fewer held-back weeks in late 2023, some of those runs land before the year end instead of after it: 1.7M units of production move from y2 to y1, and y1 closes on a high point (stock and transit swing between 1.9M and 4.7M units inside the year). No check reads year-end stock.
+- **To the U10 close table:** y1's stockout share moves away from A5.21, as the ruling expected. It stays on the expected-red list with the manufacturer's outages. The 28 weeks of cover are U10's own open item (`COVERAGE_WEEKS`).
+- **Baselines re-recorded:** `world_hashes_u10.json` and `costing_world_u9.json`. The 30 tables are store scans; the retailers' and distributors' orders, shipments and what follows them; placement costs; and costing with `copack.sku_inventory`. All were already in `U10_MOVED`.
+
 ### 2026-12-21 — A7.14's outages open the window already under way, on streams of their own (ruled by the reviewer, ruling 20261221-1055, for owner review)
 
 Written before seed 0, either fixture, the bias run or the close run is spent on it. Every figure here is offline.

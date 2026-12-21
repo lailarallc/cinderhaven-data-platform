@@ -8,8 +8,8 @@
 
 The seasonality check judges each category's three-year month index over A7.19's (tests/season.py). At one seed it is
 judged at max(3%, 4 se). Across seeds it is 48 mean gates, one a category and month, centred here: not on the bare
-index, because A7.14's outages tilt every category (none is under way on the window's first day, and the episode rate
-steps each 1 January), which puts January about 1% over A7.19's in every world (rulings 0400 and 0530).
+index, because A7.14's outages tilt every category (the episode rate steps each 1 January and takes months to fill in),
+which puts January about half a percent over A7.19's in every world (rulings 20261221-0400, -0530 and -1055).
 
 Each world is `seed_scan_data.main()` replayed offline on the seeders' own plan: a stand-in connection serves the stores
 and the distribution log and catches the scan rows, so voids, went-dark pairs and outages are all the generator's. No
@@ -38,12 +38,12 @@ for p in (ROOT / "generation", ROOT / "tests"):
         sys.path.append(str(p))
 PATH = ROOT / "tests" / "fixtures" / "season_expectation.json"
 WORLDS = 200  # contract: not a registry value -- ruling 20261221-0400, condition 4: at least 200
-FIRST_SEED = 1400  # contract: not a registry value -- fresh seeds; a close run's are 0 to 29, shelf_expectation's 1000-1399
-HONEST = range(1600, 1630)  # contract: not a registry value -- 30 more fresh seeds, a close run's size, for the plants' run
+FIRST_SEED = 2200  # contract: not a registry value -- fresh seeds for the warm start (ruling 20261221-1055); a close run's are 0 to 29
+HONEST = range(1660, 1690)  # contract: not a registry value -- 30 more fresh seeds, a close run's size, for the plants' run
 AT_ONCE = 3  # contract: not a registry value -- worlds replayed side by side on this PC (each holds a world's rows)
 K_PLANT = 120  # contract: not a registry value -- a family wider than the close run's: a plant must fail even there
-REGISTERED = ("a719_month_index[sauces Jan]",)  # red on HONEST; its one confirmation is registered in DECISIONS first
-CONFIRM = range(1630, 1660)  # contract: not a registry value -- the standing rule's ledger, registered before they are drawn
+REGISTERED = ()  # what is red on HONEST; its one confirmation is registered in DECISIONS first
+CONFIRM = range(1690, 1720)  # contract: not a registry value -- the standing rule's ledger, registered before they are drawn
 K_HONEST = 48  # contract: not a registry value -- narrower than the run's (the 48 alone): an honest run must pass even there
 PLANTS = ("sauces Mar lifted 2%", "gifting without its lift", "the retired December", "no outage tilt in the centre")
 THIN = "gifting Feb lifted 10%"  # one seed's check on the thinnest layout found (seed 8: gifting at the independents alone)
@@ -52,8 +52,8 @@ THIN_SEED = 8  # contract: not a registry value -- ruling 20261221-0400, conditi
 GATE = "a719_month_index"
 
 
-def _replay(fault: str = "") -> dict:
-    """One world's readings at CINDERHAVEN_RUN_SEED, in this process."""
+def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
+    """One world's readings at CINDERHAVEN_RUN_SEED, in this process. `truth` takes what the seeder writes to truth."""
     from datetime import date as _date
 
     import realism_bundle
@@ -121,7 +121,7 @@ def _replay(fault: str = "") -> dict:
     if fault == NO_DARK:
         g.went_dark_cutoffs = lambda *a, **k: {}
         g.check_deletion_guard = lambda *a, **k: None
-    g.truth_writer.populate_truth = lambda *a, **k: None          # the episodes never leave this process
+    g.truth_writer.populate_truth = truth          # the episodes never leave this process
     honest = g.week_index
     if fault == PLANTS[0]:
         g.week_index = lambda sku, w: honest(sku, w) * (1.02 if category[sku] == "sauces" and w.month == 3 else 1.0)

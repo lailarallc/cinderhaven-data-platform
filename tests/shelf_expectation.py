@@ -9,7 +9,8 @@ close run's. A world is worked out, not drawn: the door and week terms and the d
 
   - A chain's level is its A7.03 pace times its whole built grid, never-stocked pairs included, over what its stocked, lit
     shelves would sell. The row leaves that out.
-  - A shelf's dark days count from its own first day: the seeder plants nothing on it before.
+  - A shelf's dark days count from its own first day: the seeder plants nothing on it before. A shelf stocked before the
+    window opens with its outages already under way (ruling 20261221-1055), which A7.32's signed centre leaves out.
 
 Left out: the went-dark pairs (A7.15), about 650 of them and only in the window's last half year.
 
@@ -33,7 +34,7 @@ for p in (ROOT / "generation", ROOT / "tests"):
 PATH = ROOT / "tests" / "fixtures" / "shelf_expectation.json"
 WORLDS = 200  # contract: not a registry value -- the ruling asks for at least 200
 PLANT_WORLDS = 60  # contract: not a registry value -- worlds behind each planted failure, the first of the same seeds
-FIRST_SEED = 1200  # contract: not a registry value -- fresh seeds for the planted 0.57 (ruling 20261221-0030); a close run's are 0 to 29
+FIRST_SEED = 2400  # contract: not a registry value -- fresh seeds for the warm start (ruling 20261221-1055); a close run's are 0 to 29
 AT_ONCE = 6  # contract: not a registry value -- worlds worked out side by side on this PC
 VOID_PLANT = 0.05  # contract: not a registry value -- the ruling's fault: never-stocked voids at 5%, not A7.14's 6%
 PLANTS = ("voids at 5%", "the 30 unpaced sizes drawn at A10.16's sigma", "no launches or exits")
@@ -90,7 +91,8 @@ def __getattr__(name: str):
 
 # ---------------------------------------------------------------- darkness, by the week a shelf opens
 def darkness() -> list[tuple[list, list]]:
-    """By a shelf's first week: ([P(d dark days) by quarter, None before it opens], [share of each week's days lit])."""
+    """By a shelf's first week: ([P(d dark days) by quarter, None before it opens], [share of each week's days lit]). One more
+    at the end, for a shelf stocked before the window: some of its outages are under way as it opens (ruling 20261221-1055)."""
     import door_math
     import realism_bundle
     F = lambda n: realism_bundle.load().constant("group10_floors", n)  # noqa: E731
@@ -109,7 +111,11 @@ def darkness() -> list[tuple[list, list]]:
         for d in range(7 * first, days):
             lit[d // 7] += math.exp(-sum(starts[s] * lasts[d - s] for s in range(7 * first, d + 1))) / 7
         out.append((dist, lit))
-    return out
+    running = door_math.carried_in_running(days)
+    lit = [0.0] * len(week_year)
+    for d in range(days):
+        lit[d // 7] += math.exp(-running[d] - sum(starts[s] * lasts[d - s] for s in range(d + 1))) / 7
+    return out + [([d for _t, _w, d in door_math._a732_dark_days(0, True)], lit)]
 
 
 # ---------------------------------------------------------------- one world
@@ -177,6 +183,7 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
     ramp = np.array([min(1.0, scan.A708_RAMP_FLOOR + (1 - scan.A708_RAMP_FLOOR) * k / scan.A708_RAMP_WEEKS) for k in range(n)])
     season = {s: np.array([week_index(s, w) for w in weeks]) for s in {k[1] for k in shelves}}
     chains = sorted({k[0] for k in shelves})
+    opened = lambda sku, first: -1 if first <= c.WINDOW_START and sku not in launched else bisect_left(weeks, first)  # noqa: E731
     grid, sells, dollars = (np.zeros((3, len(chains))) for _ in range(3))
     rates = {}
     for (bn, sku, first, gone, empty), count in shelves.items():
@@ -194,7 +201,7 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
             v[i:j] *= ramp[:j - i]
         v *= season[sku] * np.array([scan.story_trend(sku, retailer.get(bn), k / n) for k in range(n)])
         rates[bn, sku, first, gone] = v
-        lit = v * np.array(dark[i][1])
+        lit = v * np.array(dark[opened(sku, first)][1])
         for t in range(3):
             sells[t, b_] += count * lit[year == t].sum()
             book = lit[calendar == t].sum()
@@ -225,7 +232,7 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
                     continue
                 rate = level[t, chains.index(bn)] * real[sku] * rates[bn, sku, first, gone][quarter[q]]
                 quiet = log_none(door[:, None] * rate[None, :]).sum(1)
-                dist = np.array(dark[bisect_left(weeks, first)][0][q])
+                dist = np.array(dark[opened(sku, first)][0][q])
                 left = 1 - np.arange(len(dist)) / (len(dist) - 1)
                 none[t] += count * (weight * (np.exp(quiet[:, None] * left[None, :]) * dist).sum(1)).sum()
     share = np.array([F("A728_DISTRIBUTOR_REPORTING") if bn == "independents" else 1.0 for bn in chains])

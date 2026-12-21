@@ -38,6 +38,12 @@ def init_rng(seed: int = SEED) -> random.Random:
     """Create a seeded RNG for deterministic generation: the stream constant, shifted by the run seed."""
     return random.Random(seed + RUN_SEED * RUN_SEED_STRIDE)
 
+
+def keyed_rng(seed: int, *key) -> random.Random:
+    """One item's own stream inside a mechanism (principle 11): what the item draws depends on its key alone, never on
+    which other items exist or in what order they draw. A string seed hashes the same on every platform."""
+    return random.Random(":".join(map(str, (seed + RUN_SEED * RUN_SEED_STRIDE, *key))))
+
 # The harness passes the whole DSN, credential included (tests/harness.py child_env). No password is read from a
 # standing variable (owner, 2026-12-17); the default names no password.
 DATABASE_URL = os.environ.get("DATABASE_URL", "host=localhost port=5432 dbname=cinderhaven user=postgres")
@@ -1067,6 +1073,7 @@ SKU_PACKAGING |= {p["sku"]: SKU_PACKAGING[p["like"]] for p in LAUNCH_SKUS}   # a
 DEFECT_SEED = 300
 GTIN_INVALID_RATE = 0.02  # A2.14: check-digit failures, 2% of SKUs (k = round(rate x SKUs), at least one)
 SCAN_SEED = 940        # U9 R1 step 3d: scan data's own stream (was 400, FULFILLMENT_SEED's)
+OUTAGE_SEED = 941      # U10: A7.14's outage episodes, keyed by door-SKU (principle 11; was SCAN_SEED's, so a shelf-list change re-dealt them)
 # U9 R1 step 3d: seed_shared's mechanisms, one stream each (was one rng, SEED, for all of them)
 SHARED_STREAMS = {"product_master": SEED, "sku_costs": 901, "stores": 903,
                   "retailer_rules": 904, "retailer_requirements": 905, "deduction_codes": 906, "edi_requirements": 907,
@@ -1182,10 +1189,12 @@ COVERAGE_KEYS = {
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
     "seed_config.SCAN_SEED": {"exempt": "a random seed"},
+    "seed_config.OUTAGE_SEED": {"exempt": "a random seed"},
     "seed_config.FIRST_LAUNCH_ID": {"exempt": "group 11's id scheme: where launch ids start, no quantity"},
     "seed_config.SHARED_STREAMS": {"exempt": "random seeds, one per seed_shared mechanism"},
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
-    "seed_costing.SEED": {"exempt": "a random seed"},
+    "seed_costing.INVOICE_CAUSE_SEED": {"exempt": "a random seed"},
+    "seed_costing.LOT_STORE_SEED": {"exempt": "a random seed"},
     "seed_product_master_history.SEED": {"exempt": "a random seed"},
     "seed_void_patterns.VOID_SEED": {"exempt": "a random seed"},
     "seed_void_patterns.ADDRESS_SEED": {"exempt": "a random seed"},

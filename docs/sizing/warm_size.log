@@ -1,0 +1,22 @@
+y1: 0.752 episodes a door-SKU, steady dark share 0.0331
+y2: 1.093 episodes a door-SKU, steady dark share 0.0481
+y3: 1.433 episodes a door-SKU, steady dark share 0.0631
+cold y1 dark-share shortfall by month 1..12: [0.0198, 0.0108, 0.0074, 0.0056, 0.0044, 0.0036, 0.003, 0.0025, 0.0022, 0.0019, 0.0017, 0.0015]
+shortfall over y1/y2/y3: [0.00533, 0.00085, 0.00036] ; left out by PRE: 0.00051
+cold {'sauces Jan': 1.0119, 'sauces Feb': 1.0064, 'sauces Mar': 1.0036, 'sauces Nov': 0.9955, 'sauces Dec': 0.9951, 'gifting Jan': 1.0105, 'gifting Feb': 1.0059, 'gifting Mar': 1.0047, 'gifting Nov': 0.9947, 'gifting Dec': 0.9963, 'condiments Jan': 1.0113, 'condiments Feb': 1.0069, 'condiments Mar': 1.0046, 'condiments Nov': 0.9949, 'condiments Dec': 0.9951, 'flat Jan': 1.0104, 'flat Feb': 1.0032, 'flat Mar': 1.0029, 'flat Nov': 0.9963, 'flat Dec': 0.9954}
+warm {'sauces Jan': 1.0068, 'sauces Feb': 1.0035, 'sauces Mar': 1.0018, 'sauces Nov': 0.9961, 'sauces Dec': 0.997, 'gifting Jan': 1.0044, 'gifting Feb': 1.0026, 'gifting Mar': 1.0008, 'gifting Nov': 0.9977, 'gifting Dec': 0.9969, 'condiments Jan': 1.007, 'condiments Feb': 1.0055, 'condiments Mar': 1.004, 'condiments Nov': 0.9952, 'condiments Dec': 0.9974, 'flat Jan': 1.0041, 'flat Feb': 1.0016, 'flat Mar': 1.0015, 'flat Nov': 0.9968, 'flat Dec': 0.998}
+scan units 2023 warm/cold - 1: -0.0006 (se 0.0002)
+scan units 2024 warm/cold - 1: -0.0003 (se 0.0002)
+scan units 2025 warm/cold - 1: -0.0004 (se 0.0004)
+2023-01 units warm/cold - 1: -0.0151 (se 0.0010)
+2023-02 units warm/cold - 1: -0.0064 (se 0.0009)
+2023-03 units warm/cold - 1: -0.0043 (se 0.0012)
+2023-04 units warm/cold - 1: -0.0009 (se 0.0006)
+2023-05 units warm/cold - 1: +0.0005 (se 0.0008)
+2023-06 units warm/cold - 1: -0.0008 (se 0.0007)
+2023-07 units warm/cold - 1: +0.0019 (se 0.0009)
+2023-08 units warm/cold - 1: +0.0025 (se 0.0009)
+2023-09 units warm/cold - 1: +0.0032 (se 0.0011)
+2023-10 units warm/cold - 1: +0.0040 (se 0.0009)
+2023-11 units warm/cold - 1: +0.0015 (se 0.0011)
+2023-12 units warm/cold - 1: +0.0039 (se 0.0007)
