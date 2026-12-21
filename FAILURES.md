@@ -929,3 +929,21 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
 - **Instead:** the clone's own `.venv` (pandas 3.0.5), one process per test file. Everything in the default suite passed.
 - **Status:** Resolved.
 - **Tags:** pandas, venv, promo-response, slow-tests
+
+## 2026-12-21 — A tolerance set on a premise nobody measured failed an honest world at seed 8
+
+- **Attempted:** A7.19's month check at a flat 3%, on "scan noise by category and month is under 1%".
+- **Why it didn't work:** gifting at seed 8 is four sizes at the independents and no chain, with noise near 1.4%. The check was also centred on bare A7.19, while outages lift January 1.1% in every world. A follow-up diagnostic's trigger had no false-alarm rate either: it fires in 8 of 50 honest worlds.
+- **Instead:** the width comes from the judged rows' own counts, the centre from 200 offline replays of the generator.
+- **Next time:** before registering any threshold (a tolerance, a trigger, an "honest worlds pass" test), replay honest worlds offline and write its false-alarm rate beside it.
+- **Status:** Resolved on `u10-account-factor`.
+- **Tags:** tolerance, seasonality, false-alarm, seeds, U10
+
+## 2026-12-21 — Adding 48 gates silently widened eight existing ones
+
+- **Attempted:** the month gates as `apart=True`, on the reading that apart gates widen no other gate.
+- **Why it didn't work:** `family_size` gives every apart gate the whole family, so eight older gates went from k = 21 to 69 and 11% wider.
+- **Instead:** `Gate.alone`, and a test that holds 13 / 21 / 69.
+- **Next time:** when adding a gate, print every existing gate's k before and after.
+- **Status:** Resolved on `u10-account-factor`.
+- **Tags:** gates, family-wise, 17(a), U10

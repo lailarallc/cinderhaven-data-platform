@@ -41,6 +41,15 @@ Each entry:
 - Confirmation seeds: 1630 to 1659. Run at commit ee389ee41ba49a6eaa728cbfc3351d6434bbd7bb (branch `u10-account-factor`), `python tests/season_expectation.py --confirm`. Centre 1.01197, its standard error 0.000235, from the fixture's 200 worlds.
 - Only that gate is judged. The result is recorded with the branch's merge, whichever way it reads.
 
+### 2026-12-21 — Every production run under A5.29's minimum is raised to it, launch builds included (owner: option 1)
+
+- **Decision:** a run is at least 2,000 units in-house (one kettle batch) or 5,000 co-packed, per size. Not built yet: it follows the 0.57 merge and the outage stream, on its own branch.
+- **Why:** it is what A5.29 says and nothing a customer sees moves. One run per outage was refused: it hides the outage from the plant. At seed 0: 187 of 622 runs and two launch builds are under the minimum, runs go 622 to 559, units made rise 0.08%.
+- **A5.21 does not close U10 registered and unmet.** Option 1 leaves the plant's stockout share at 0.7 / 2.7 / 2.8% against 4 / 5.5 / 7%. U10 builds the manufacturer's outages, then checks A5.21 across seeds. If the plant is still off the row, the row restates to what the mechanism gives, the old value to history. Until then A5.21 is on the expected-red list, U10 as owner, with the exact gap text.
+- **Expired-lot units** (77K to 79K) stay U10's debt, sized when lot expiry is built.
+- **The co-packer's small-run fee** (about $21K over three years) going to zero is accepted. No registered row or EBITDA line carries it: it is the MOQ line on co-packer invoices, whose goods are the ledger's co-pack purchases to the cent.
+- **Do not:** tune outage rates, their count, length or timing to reach A5.21's figures.
+
 ### 2026-12-20 — U12 prep: consumer logins, the no-postgres check and the rebuild rehearsal (session calls, for owner review)
 
 - **Decision:** `scripts/create_consumer_logins.py` gives 13 consumer repos a reader login named `<repo>_reader`
