@@ -39,6 +39,21 @@ Each entry:
 - **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
 - **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
 
+### 2026-12-21 — The minimum run closes: close run 50883074347 is green, and what it does over 30 seeds (ruling 20261221-0230, condition 10)
+
+- **Read:** 30 of 30 seeds built at 3ef9867, every gate passed, repeat identical. 664 acceptance tests, 22 red as listed (A5.21 is the new one). Merged as #66. No first-order check moved.
+
+  | 30 seeds | mean | lowest to highest |
+  |---|---|---|
+  | Production runs | 530 | 457 to 620 |
+  | Runs under 10,000 units | 216 | 169 to 286 |
+  | Weeks with nothing on hand, 2023 / 2024 / 2025 | 1.3 / 2.3 / 3.3% (A5.21: 4 / 5.5 / 7%) | 0.5-2.3 / 0.7-4.9 / 1.9-5.4% |
+  | Year-end stock, 2023 / 2024 / 2025, units | 3.21M / 2.61M / 1.32M | 2.47-4.43M / 1.61-4.51M / 0.93-1.80M |
+  | Cost of goods, 2023 / 2024 / 2025, $M | 14.74 / 18.56 / 21.39 | 14.68-14.78 / 18.50-18.64 / 21.30-21.45 |
+  | Units sold after their lot's expiry | 100K | 0 to 808K |
+
+- **Finding, for U10's lot expiry slice:** one seed sells 808K units from expired lots, ten times seed 0's 74K. Seed 0 alone understates that debt.
+
 ### 2026-12-21 — The warm start and the streams close: close run 50879912841 is green
 
 - **Read:** 30 of 30 seeds built at cd9db9a, every gate passed, seed 0 is the baseline and its repeat is identical. 657 acceptance tests, 21 red as listed. Merged as #65.

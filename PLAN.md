@@ -5,7 +5,7 @@ session. For session-by-session state, see HANDOFF.md.
 
 ---
 
-## ACTIVE ARC (2026-12-12 restatement) — the realism regen, unit U13 next (U9 DONE 2026-12-17)
+## ACTIVE ARC (2026-12-12 restatement) — the realism regen, unit U10 in progress (U9 DONE 2026-12-17, U13 merged 2026-12-19)
 
 This repo carries the platform side of the 2026 realism regen. The plan and its
 unit statuses live in the spec repo, cinderhaven-data-realism:
@@ -18,7 +18,7 @@ pass every draw gate; A5.39, A7.34 and A7.35 signed; cost on A9.16's index; DPI 
 card. Handed forward to U10 (DTC volume, distributor payment dates, A5.29's run floor, held co-packer slips, A10.07 /
 A10.19's 24 arms), U13 (Amazon, small accounts' order-to-cash) and U12 (PPV, trade, terms re-lock).
 
-**Next: U13** (the company-character block), then U10 -> U11 -> U12. HANDOFF.md holds the session-level position.
+**Now: U10**, then U11 -> U12. U13 merged 2026-12-19 (#25). HANDOFF.md holds the session-level position.
 
 The June causal-fulfillment arc that stood here is complete; it is filed under
 Arc history below.

@@ -9,6 +9,21 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-21 (log: U10, outages warm and the minimum run merged; the PO lifecycle in build)
+
+**Did:**
+- #62 (account factor 0.57), #65 (outages under way on the first day, own streams) and #66 (every run at A5.29's minimum) merged, each on a green 30-seed close run.
+- `main` had no required status checks. It now requires five (`dbt-quarantine`, `python-check`, `windows-ps1`, `drift`, `producers`), admins included, proven on #62.
+- The PO lifecycle (R6) is built offline on branch `u10-po-lifecycle` (local worktree `../cinderhaven-data-platform-u10-po`). Ruling 20261221-1500 is being applied there.
+
+**Next:**
+1. Vendor the spec's main (A7.32 restated warm, spec PR 43), with `door_math.a732_centre` at `warm=True` in the same commit.
+2. R6: finish ruling 1500's conditions, then build seed 0 on the branch and print the slice table. **Do not merge it** on the red A5.12 level check: that is the owner's, with a restatement table after 30 seeds.
+3. Then A5.21's plant outages with A5.11's fill in one slice, sized at seed 0 first; then lot expiry, days to pay (A9.11), the inventory policy, slotting and free-fill, and the consequence chains.
+4. A5.22's 30% basis is shown to the owner before anything changes. Close-table lines go in the spec's `docs/plans/u10-working/u10-close-table.md`.
+
+---
+
 ## 2026-12-21 (log: apply_truth_roles.py no longer prints passwords)
 
 **Did:** beside U13, from its own worktree; no `generation/` change, nothing run against production. The script saves each password
