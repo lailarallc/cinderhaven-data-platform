@@ -66,10 +66,14 @@ def test_a_world_on_the_row_with_the_outage_tilt_passes_the_centred_check():
 
 
 def test_a_january_under_the_row_fails_the_centred_check_alone():
-    """2.5% under A7.19 in a wide category: inside the old band, outside the one around the tilt every world shares."""
-    units = _scaled(lambda c, m: 0.975 if (c, m) == ("flat", "Jan") else 1.0)
+    """A wide category's January halfway between the two bands' lower edges: inside the one on A7.19, outside the one
+    around the tilt every world shares. The edges are read from the fixture, so a redrawn tilt moves the plant with it."""
+    tilt = season_expectation.tilt()
+    low = (1 - s.SCAN_TOLERANCE) * (1 + tilt["flat Jan"]) / 2
+    drop = 11 * low / (12 - low)      # the index is over the year's mean, which the month pulls down with it
+    units = _scaled(lambda c, m: drop if (c, m) == ("flat", "Jan") else 1.0)
     assert s.scan_problems(REG, units) == []
-    assert [x[:8] for x in s.scan_problems(REG, units, centre=season_expectation.tilt())] == ["flat Jan"]
+    assert [x[:8] for x in s.scan_problems(REG, units, centre=tilt)] == ["flat Jan"]
 
 
 def test_a_category_without_its_lift_fails():
