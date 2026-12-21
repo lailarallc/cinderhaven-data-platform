@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — The 0.57 account factor closes: close run 50731008595 is green
+
+- **Read:** 30 of 30 seeds at 52027d4, every gate PASS, 657 acceptance tests with the same 21 red as listed, seed 0 rebuilt identical. The three PC-only tests passed on this PC's seed-0 run at the same commit.
+- **Nothing first-order moved:** the branch changes no file under `vendor/realism/` and neither expected-red list, so A9.02's EBITDA, the supplier hold and the owners' note are as signed.
+
+### 2026-12-21 — `main` requires five CI checks (owner approved)
+
+- **Decision:** branch protection on `main` requires `dbt-quarantine`, `python-check`, `windows-ps1`, `drift` and `producers`. Admins are included, force pushes and deletion are off, and a branch need not be up to date with main.
+- **Why:** `gh pr merge --auto` merges at once when nothing is required. PR 57 merged at 03:27:20Z and its CI ended at 03:30:13Z.
+- **CodeQL is left out:** GitHub's own setup decides when it runs, and a required check that never reports blocks a merge for good.
+- **Do not:** rename one of these jobs without changing the protection in the same change; every PR would wait on a name that no longer reports.
+
 ### 2026-12-21 — A7.19's month check judges a category at its own noise, around the tilt outages give every world, and 48 gates judge the months across seeds (ruled by the reviewer, rulings 20261221-0400, -0530 and -0700, for owner review)
 
 - **Decision, one seed:** a category-month is judged at max(3%, 4 standard errors). The standard error comes from the judged rows' counts, the trend each is divided by and A11.28's week sigma, never from the index's own deviations. The centre is A7.19's index times the offline fixture's centre for that month.
