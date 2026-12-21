@@ -94,6 +94,7 @@ class Gate:
     band: Optional[Callable[[int], tuple[float, float]]] = None  # mean gates: seed count -> (lo, hi)
     centre: Optional[float] = None  # 17(a) mean gates: the registry's value; the width comes from the seeds
     apart: bool = False  # 17(a) gates that count the whole family in their own width and widen no other gate's
+    alone: bool = False  # `apart` gates that also widen no other `apart` gate's width (ruling 20261221-0700, condition 5)
     centre_se: float = 0.0  # 17(a) gates whose centre is itself a mean: its standard error joins the seeds' (ruling 20261220-2200)
 
     def __post_init__(self):
@@ -371,7 +372,9 @@ def _first_built(results: list[dict]) -> Optional[int]:
 def family_size(gates: list[Gate], gate: Gate) -> int:
     """k in 17(a)'s family-wise width: every gate of the run with a registry centre, on either side of truth."""
     family = [g for g in gates if g.centre is not None]
-    return max(len(family) if gate.apart else sum(1 for g in family if not g.apart), 1)
+    if gate.alone:
+        return len(family)
+    return max(sum(1 for g in family if not g.alone and (gate.apart or not g.apart)), 1)
 
 
 def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: list[Gate], truth_store,
@@ -756,10 +759,20 @@ def _platform_gates() -> list[Gate]:
                 pre_registered_gates.read_velocity(conn), pre_registered_gates.read_revenue(conn)))
     under = math.nextafter(pre_registered_gates.quartile_target(), 0)
     season = {w: b for w, b in order_slopes.bands(order_slopes.load()).items() if b}
+    import season_expectation
+    months = once_a_seed(read(season_expectation.measure))
+
+    def month_index(name: str):  # A7.19 by category and month: one seed's reading is recorded, never failed (17(a))
+        def check(seed: int) -> Outcome:
+            own_trends(seed)
+            return Outcome(passed=True, statistic=months(seed)[name])
+        return check
     ruled = [Gate(f"bucket3_spike[{c} {y}]", "mean", spike(c, y), centre=bundle.constant("group10_floors", "A719_SPIKE"), apart=True)
              for c in SPIKE_CHANNELS for y in bucket3.SPIKE_YEARS] + [
         Gate(f"order_season_slope[{w}]", "mean", slope(w), band=lambda n, b=b: b) for w, b in season.items()] + [
-        Gate(SLOWEST, "mean", slowest, band=lambda n: (0.0, under))]  # ruling 20261220-1230, for owner review
+        Gate(SLOWEST, "mean", slowest, band=lambda n: (0.0, under))] + [  # ruling 20261220-1230, for owner review
+        Gate(k, "mean", month_index(k), centre=c, centre_se=se, apart=True, alone=True)  # ruling 20261221-0400, for owner review
+        for k, (c, se) in season_expectation.centres().items()]
 
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [

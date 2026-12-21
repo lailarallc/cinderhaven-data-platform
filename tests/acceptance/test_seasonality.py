@@ -6,6 +6,7 @@ from collections import defaultdict
 import pytest
 
 import season
+import season_expectation
 from seed_config import ALL_PRODUCTS, ALL_SKUS, LAUNCH_SKUS, WINDOW_END, WINDOW_START
 from seed_scan_data import get_week_endings, story_trend
 
@@ -24,21 +25,23 @@ def _none(bad):
     assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:4])
 
 
-def test_scan_units_by_category_and_month_follow_the_row(db):
-    """Shelves open from the window's first day to its last. A launch listed on the first day is out: its ramp is no season."""
+def scan_units(db):
+    """(units, var) on the rows the check judges (season.SCAN_SQL), story trends divided out."""
+    import realism_bundle
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
-    units = defaultdict(lambda: defaultdict(float))
-    for sku, rid, week, n in _query(db, """
-            WITH ws AS (SELECT sku, store_id FROM raw.distribution_log WHERE sku <> ALL (%s)
-                        GROUP BY 1, 2 HAVING min(authorized_date) <= %s
-                        AND bool_and(deauthorized_date IS NULL))
-            SELECT d.sku, s.retailer_id, d.week_ending, sum(d.units_sold)
-            FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
-            WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2, 3""",
-                                    ([p["sku"] for p in LAUNCH_SKUS], WINDOW_START, WINDOW_START.replace(year=LAST_YEAR + 1))):
-        i = (week - weeks[0]).days // 7
-        units[CATEGORY[sku]][week] += float(n) / story_trend(sku, rid, i / len(weeks))
-    _none(season.scan_problems(season.registry(), units))
+
+    def trend(sku, rid, week):
+        return story_trend(sku, rid, (week - weeks[0]).days // 7 / len(weeks))
+    rows = _query(db, season.SCAN_SQL, ([p["sku"] for p in LAUNCH_SKUS], WINDOW_START, WINDOW_START.replace(year=LAST_YEAR + 1)))
+    return season.scan_cells(rows, CATEGORY, trend, realism_bundle.load().constant("group10_floors", "SIGMA_WEEK"))
+
+
+def test_scan_units_by_category_and_month_follow_the_row(db):
+    """Shelves open from the window's first day to its last. A launch listed on the first day is out: its ramp is no season.
+    A thin category's month is judged at its own noise (ruling 20261221-0400), every month around the outage tilt all worlds
+    share (ruling 20261221-0700)."""
+    units, var = scan_units(db)
+    _none(season.scan_problems(season.registry(), units, season.month_se(units, var), season_expectation.tilt()))
 
 
 def test_small_shops_orders_by_month_follow_the_row(db):

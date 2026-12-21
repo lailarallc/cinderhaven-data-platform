@@ -1,0 +1,4402 @@
+{
+"1000": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2065,
+"at_057": 2071,
+"changing": 460
+}
+},
+"1001": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2043,
+"at_057": 2048,
+"changing": 668
+}
+},
+"1002": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 1929,
+"at_057": 2008,
+"changing": 516
+}
+},
+"1003": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2086,
+"at_057": 2091,
+"changing": 576
+}
+},
+"1004": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2059,
+"at_057": 2069,
+"changing": 542
+}
+},
+"1005": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2065,
+"at_057": 2068,
+"changing": 576
+}
+},
+"1006": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2079,
+"at_057": 2089,
+"changing": 552
+}
+},
+"1007": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2070,
+"at_057": 2067,
+"changing": 688
+}
+},
+"1008": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2070,
+"at_057": 2086,
+"changing": 252
+}
+},
+"1009": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2027,
+"at_057": 2039,
+"changing": 621
+}
+},
+"1010": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2062,
+"at_057": 2078,
+"changing": 644
+}
+},
+"1011": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2070,
+"at_057": 2062,
+"changing": 614
+}
+},
+"1012": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2080,
+"at_057": 2080,
+"changing": 387
+}
+},
+"1013": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2054,
+"at_057": 2068,
+"changing": 568
+}
+},
+"1014": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2070,
+"at_057": 2071,
+"changing": 574
+}
+},
+"1015": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2058,
+"at_057": 2068,
+"changing": 636
+}
+},
+"1016": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2072,
+"at_057": 2085,
+"changing": 513
+}
+},
+"1017": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 4
+},
+"independents": {
+"at_0702": 2063,
+"at_057": 2069,
+"changing": 444
+}
+},
+"1018": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2076,
+"at_057": 2074,
+"changing": 554
+}
+},
+"1019": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2052,
+"at_057": 2053,
+"changing": 562
+}
+},
+"1020": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2057,
+"at_057": 2057,
+"changing": 523
+}
+},
+"1021": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2090,
+"at_057": 2084,
+"changing": 547
+}
+},
+"1022": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2073,
+"at_057": 2079,
+"changing": 623
+}
+},
+"1023": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2080,
+"at_057": 2080,
+"changing": 532
+}
+},
+"1024": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2050,
+"at_057": 2066,
+"changing": 579
+}
+},
+"1025": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 4
+},
+"independents": {
+"at_0702": 2080,
+"at_057": 2086,
+"changing": 648
+}
+},
+"1026": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 3
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2070,
+"at_057": 2068,
+"changing": 589
+}
+},
+"1027": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2079,
+"at_057": 2062,
+"changing": 696
+}
+},
+"1028": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2012,
+"at_057": 2038,
+"changing": 682
+}
+},
+"1029": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2079,
+"at_057": 2088,
+"changing": 782
+}
+},
+"1030": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2061,
+"changing": 638
+}
+},
+"1031": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2037,
+"at_057": 2053,
+"changing": 517
+}
+},
+"1032": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2068,
+"at_057": 2062,
+"changing": 683
+}
+},
+"1033": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2066,
+"at_057": 2064,
+"changing": 497
+}
+},
+"1034": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2027,
+"at_057": 2046,
+"changing": 835
+}
+},
+"1035": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2056,
+"at_057": 2057,
+"changing": 422
+}
+},
+"1036": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2072,
+"at_057": 2070,
+"changing": 571
+}
+},
+"1037": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2061,
+"at_057": 2056,
+"changing": 515
+}
+},
+"1038": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2080,
+"at_057": 2075,
+"changing": 536
+}
+},
+"1039": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2078,
+"at_057": 2077,
+"changing": 667
+}
+},
+"1040": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2046,
+"at_057": 2056,
+"changing": 580
+}
+},
+"1041": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2082,
+"at_057": 2086,
+"changing": 520
+}
+},
+"1042": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2036,
+"at_057": 2041,
+"changing": 630
+}
+},
+"1043": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2043,
+"at_057": 2060,
+"changing": 588
+}
+},
+"1044": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2093,
+"at_057": 2094,
+"changing": 568
+}
+},
+"1045": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2089,
+"at_057": 2096,
+"changing": 596
+}
+},
+"1046": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2088,
+"at_057": 2075,
+"changing": 554
+}
+},
+"1047": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 3
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2082,
+"at_057": 2099,
+"changing": 477
+}
+},
+"1048": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2069,
+"at_057": 2075,
+"changing": 477
+}
+},
+"1049": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2089,
+"at_057": 2087,
+"changing": 602
+}
+},
+"1050": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2043,
+"at_057": 2050,
+"changing": 575
+}
+},
+"1051": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2067,
+"changing": 558
+}
+},
+"1052": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2092,
+"at_057": 2095,
+"changing": 582
+}
+},
+"1053": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2094,
+"at_057": 2089,
+"changing": 559
+}
+},
+"1054": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2084,
+"changing": 538
+}
+},
+"1055": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2070,
+"at_057": 2061,
+"changing": 568
+}
+},
+"1056": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2076,
+"at_057": 2094,
+"changing": 644
+}
+},
+"1057": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2044,
+"at_057": 2052,
+"changing": 682
+}
+},
+"1058": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2082,
+"at_057": 2078,
+"changing": 622
+}
+},
+"1059": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2076,
+"at_057": 2081,
+"changing": 520
+}
+},
+"1060": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2073,
+"at_057": 2086,
+"changing": 675
+}
+},
+"1061": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2063,
+"at_057": 2050,
+"changing": 746
+}
+},
+"1062": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2089,
+"at_057": 2089,
+"changing": 648
+}
+},
+"1063": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2052,
+"at_057": 2067,
+"changing": 621
+}
+},
+"1064": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2069,
+"at_057": 2078,
+"changing": 770
+}
+},
+"1065": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 3
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2046,
+"at_057": 2043,
+"changing": 596
+}
+},
+"1066": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2075,
+"at_057": 2080,
+"changing": 450
+}
+},
+"1067": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2085,
+"at_057": 2100,
+"changing": 477
+}
+},
+"1068": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 1980,
+"at_057": 2023,
+"changing": 443
+}
+},
+"1069": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2079,
+"at_057": 2084,
+"changing": 574
+}
+},
+"1070": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2083,
+"at_057": 2085,
+"changing": 638
+}
+},
+"1071": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 4
+},
+"independents": {
+"at_0702": 2019,
+"at_057": 2035,
+"changing": 620
+}
+},
+"1072": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2109,
+"at_057": 2111,
+"changing": 546
+}
+},
+"1073": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2068,
+"at_057": 2076,
+"changing": 579
+}
+},
+"1074": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2084,
+"changing": 726
+}
+},
+"1075": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2061,
+"at_057": 2076,
+"changing": 693
+}
+},
+"1076": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2052,
+"at_057": 2058,
+"changing": 507
+}
+},
+"1077": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2058,
+"at_057": 2066,
+"changing": 386
+}
+},
+"1078": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2022,
+"at_057": 2042,
+"changing": 666
+}
+},
+"1079": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 1902,
+"at_057": 1994,
+"changing": 497
+}
+},
+"1080": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2030,
+"at_057": 2044,
+"changing": 498
+}
+},
+"1081": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2087,
+"at_057": 2084,
+"changing": 628
+}
+},
+"1082": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2058,
+"at_057": 2074,
+"changing": 491
+}
+},
+"1083": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2046,
+"at_057": 2053,
+"changing": 628
+}
+},
+"1084": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2059,
+"at_057": 2066,
+"changing": 662
+}
+},
+"1085": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2075,
+"at_057": 2071,
+"changing": 838
+}
+},
+"1086": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2090,
+"at_057": 2099,
+"changing": 661
+}
+},
+"1087": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2061,
+"at_057": 2070,
+"changing": 341
+}
+},
+"1088": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2099,
+"at_057": 2100,
+"changing": 698
+}
+},
+"1089": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2079,
+"at_057": 2071,
+"changing": 537
+}
+},
+"1090": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2107,
+"at_057": 2106,
+"changing": 610
+}
+},
+"1091": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2075,
+"at_057": 2074,
+"changing": 483
+}
+},
+"1092": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2072,
+"at_057": 2080,
+"changing": 518
+}
+},
+"1093": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2108,
+"at_057": 2111,
+"changing": 480
+}
+},
+"1094": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2113,
+"at_057": 2105,
+"changing": 298
+}
+},
+"1095": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2091,
+"at_057": 2092,
+"changing": 564
+}
+},
+"1096": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2088,
+"at_057": 2091,
+"changing": 666
+}
+},
+"1097": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2064,
+"at_057": 2065,
+"changing": 475
+}
+},
+"1098": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 4
+},
+"independents": {
+"at_0702": 2030,
+"at_057": 2043,
+"changing": 519
+}
+},
+"1099": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2082,
+"at_057": 2074,
+"changing": 580
+}
+},
+"1100": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2039,
+"at_057": 2055,
+"changing": 622
+}
+},
+"1101": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2110,
+"at_057": 2105,
+"changing": 614
+}
+},
+"1102": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2101,
+"at_057": 2101,
+"changing": 630
+}
+},
+"1103": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2083,
+"at_057": 2090,
+"changing": 396
+}
+},
+"1104": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2028,
+"at_057": 2058,
+"changing": 207
+}
+},
+"1105": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2087,
+"at_057": 2071,
+"changing": 481
+}
+},
+"1106": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2096,
+"at_057": 2097,
+"changing": 765
+}
+},
+"1107": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2065,
+"at_057": 2067,
+"changing": 520
+}
+},
+"1108": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2069,
+"at_057": 2064,
+"changing": 526
+}
+},
+"1109": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2021,
+"at_057": 2005,
+"changing": 602
+}
+},
+"1110": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2035,
+"at_057": 2050,
+"changing": 544
+}
+},
+"1111": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2066,
+"at_057": 2078,
+"changing": 481
+}
+},
+"1112": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2072,
+"changing": 784
+}
+},
+"1113": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2051,
+"at_057": 2058,
+"changing": 788
+}
+},
+"1114": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2036,
+"at_057": 2037,
+"changing": 333
+}
+},
+"1115": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 1992,
+"at_057": 2024,
+"changing": 565
+}
+},
+"1116": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2067,
+"at_057": 2069,
+"changing": 468
+}
+},
+"1117": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2025,
+"at_057": 2025,
+"changing": 658
+}
+},
+"1118": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2080,
+"at_057": 2077,
+"changing": 660
+}
+},
+"1119": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 4
+},
+"independents": {
+"at_0702": 2083,
+"at_057": 2082,
+"changing": 486
+}
+},
+"1120": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2083,
+"at_057": 2077,
+"changing": 755
+}
+},
+"1121": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2074,
+"at_057": 2073,
+"changing": 564
+}
+},
+"1122": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2073,
+"at_057": 2060,
+"changing": 798
+}
+},
+"1123": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2090,
+"at_057": 2075,
+"changing": 888
+}
+},
+"1124": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2065,
+"at_057": 2068,
+"changing": 387
+}
+},
+"1125": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2076,
+"at_057": 2082,
+"changing": 495
+}
+},
+"1126": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2032,
+"at_057": 2055,
+"changing": 327
+}
+},
+"1127": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 1926,
+"at_057": 1975,
+"changing": 502
+}
+},
+"1128": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2080,
+"at_057": 2079,
+"changing": 531
+}
+},
+"1129": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2093,
+"at_057": 2087,
+"changing": 503
+}
+},
+"1130": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2070,
+"changing": 598
+}
+},
+"1131": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2046,
+"at_057": 2053,
+"changing": 506
+}
+},
+"1132": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2051,
+"at_057": 2061,
+"changing": 535
+}
+},
+"1133": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2080,
+"changing": 547
+}
+},
+"1134": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2072,
+"at_057": 2056,
+"changing": 525
+}
+},
+"1135": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2068,
+"at_057": 2072,
+"changing": 616
+}
+},
+"1136": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2013,
+"at_057": 2021,
+"changing": 670
+}
+},
+"1137": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2001,
+"at_057": 2032,
+"changing": 713
+}
+},
+"1138": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2066,
+"at_057": 2083,
+"changing": 482
+}
+},
+"1139": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2089,
+"at_057": 2099,
+"changing": 618
+}
+},
+"1140": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2061,
+"at_057": 2072,
+"changing": 711
+}
+},
+"1141": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2077,
+"at_057": 2088,
+"changing": 811
+}
+},
+"1142": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2046,
+"at_057": 2066,
+"changing": 481
+}
+},
+"1143": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2093,
+"at_057": 2093,
+"changing": 321
+}
+},
+"1144": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2084,
+"at_057": 2079,
+"changing": 641
+}
+},
+"1145": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 4
+},
+"independents": {
+"at_0702": 2092,
+"at_057": 2100,
+"changing": 522
+}
+},
+"1146": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2092,
+"at_057": 2082,
+"changing": 417
+}
+},
+"1147": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2105,
+"at_057": 2093,
+"changing": 554
+}
+},
+"1148": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2069,
+"at_057": 2051,
+"changing": 496
+}
+},
+"1149": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2011,
+"at_057": 2038,
+"changing": 425
+}
+},
+"1150": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2072,
+"at_057": 2080,
+"changing": 394
+}
+},
+"1151": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2050,
+"at_057": 2051,
+"changing": 865
+}
+},
+"1152": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2083,
+"changing": 486
+}
+},
+"1153": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2091,
+"at_057": 2087,
+"changing": 435
+}
+},
+"1154": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2084,
+"at_057": 2084,
+"changing": 577
+}
+},
+"1155": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 4
+},
+"independents": {
+"at_0702": 2014,
+"at_057": 2029,
+"changing": 188
+}
+},
+"1156": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2063,
+"at_057": 2057,
+"changing": 691
+}
+},
+"1157": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2030,
+"at_057": 2038,
+"changing": 579
+}
+},
+"1158": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 1791,
+"at_057": 1890,
+"changing": 651
+}
+},
+"1159": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 2
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2029,
+"at_057": 2035,
+"changing": 429
+}
+},
+"1160": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2093,
+"at_057": 2099,
+"changing": 467
+}
+},
+"1161": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2074,
+"at_057": 2077,
+"changing": 603
+}
+},
+"1162": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2048,
+"at_057": 2052,
+"changing": 614
+}
+},
+"1163": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2049,
+"at_057": 2076,
+"changing": 527
+}
+},
+"1164": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2074,
+"at_057": 2074,
+"changing": 464
+}
+},
+"1165": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2096,
+"at_057": 2103,
+"changing": 386
+}
+},
+"1166": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2062,
+"at_057": 2074,
+"changing": 377
+}
+},
+"1167": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2068,
+"at_057": 2081,
+"changing": 586
+}
+},
+"1168": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2078,
+"changing": 345
+}
+},
+"1169": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2063,
+"at_057": 2062,
+"changing": 601
+}
+},
+"1170": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2058,
+"at_057": 2045,
+"changing": 587
+}
+},
+"1171": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2079,
+"at_057": 2086,
+"changing": 833
+}
+},
+"1172": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2025,
+"at_057": 2027,
+"changing": 389
+}
+},
+"1173": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 1
+},
+"independents": {
+"at_0702": 2069,
+"at_057": 2065,
+"changing": 560
+}
+},
+"1174": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 1896,
+"at_057": 1983,
+"changing": 520
+}
+},
+"1175": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2049,
+"at_057": 2059,
+"changing": 548
+}
+},
+"1176": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2089,
+"at_057": 2107,
+"changing": 727
+}
+},
+"1177": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2058,
+"at_057": 2093,
+"changing": 420
+}
+},
+"1178": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2083,
+"at_057": 2087,
+"changing": 608
+}
+},
+"1179": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 1
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2091,
+"at_057": 2089,
+"changing": 516
+}
+},
+"1180": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2093,
+"at_057": 2071,
+"changing": 543
+}
+},
+"1181": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2057,
+"at_057": 2058,
+"changing": 496
+}
+},
+"1182": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2071,
+"at_057": 2087,
+"changing": 345
+}
+},
+"1183": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2061,
+"at_057": 2069,
+"changing": 506
+}
+},
+"1184": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2074,
+"at_057": 2081,
+"changing": 555
+}
+},
+"1185": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2055,
+"at_057": 2049,
+"changing": 531
+}
+},
+"1186": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2101,
+"at_057": 2097,
+"changing": 608
+}
+},
+"1187": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2061,
+"at_057": 2074,
+"changing": 482
+}
+},
+"1188": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 1973,
+"at_057": 2040,
+"changing": 504
+}
+},
+"1189": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 2
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2054,
+"at_057": 2055,
+"changing": 671
+}
+},
+"1190": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2085,
+"at_057": 2094,
+"changing": 624
+}
+},
+"1191": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2051,
+"at_057": 2077,
+"changing": 467
+}
+},
+"1192": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 3
+},
+"independents": {
+"at_0702": 2092,
+"at_057": 2088,
+"changing": 550
+}
+},
+"1193": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2042,
+"at_057": 2058,
+"changing": 533
+}
+},
+"1194": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 1
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2053,
+"at_057": 2073,
+"changing": 685
+}
+},
+"1195": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2086,
+"at_057": 2077,
+"changing": 394
+}
+},
+"1196": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2057,
+"at_057": 2063,
+"changing": 701
+}
+},
+"1197": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2072,
+"at_057": 2072,
+"changing": 370
+}
+},
+"1198": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 0
+},
+"independents": {
+"at_0702": 2023,
+"at_057": 2050,
+"changing": 649
+}
+},
+"1199": {
+"Walmart": {
+"at_0702": 3,
+"at_057": 3,
+"changing": 0
+},
+"Kroger": {
+"at_0702": 2,
+"at_057": 2,
+"changing": 0
+},
+"WF": {
+"at_0702": 5,
+"at_057": 5,
+"changing": 2
+},
+"independents": {
+"at_0702": 2052,
+"at_057": 2069,
+"changing": 472
+}
+}
+}

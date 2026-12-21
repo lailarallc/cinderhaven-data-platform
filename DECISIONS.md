@@ -19,6 +19,95 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — The 0.57 account factor closes: close run 50731008595 is green
+
+- **Read:** 30 of 30 seeds at 52027d4, every gate PASS, 657 acceptance tests with the same 21 red as listed, seed 0 rebuilt identical. The three PC-only tests passed on this PC's seed-0 run at the same commit.
+- **Nothing first-order moved:** the branch changes no file under `vendor/realism/` and neither expected-red list, so A9.02's EBITDA, the supplier hold and the owners' note are as signed.
+
+### 2026-12-21 — `main` requires five CI checks (owner approved)
+
+- **Decision:** branch protection on `main` requires `dbt-quarantine`, `python-check`, `windows-ps1`, `drift` and `producers`. Admins are included, force pushes and deletion are off, and a branch need not be up to date with main.
+- **Why:** `gh pr merge --auto` merges at once when nothing is required. PR 57 merged at 03:27:20Z and its CI ended at 03:30:13Z.
+- **CodeQL is left out:** GitHub's own setup decides when it runs, and a required check that never reports blocks a merge for good.
+- **Do not:** rename one of these jobs without changing the protection in the same change; every PR would wait on a name that no longer reports.
+
+### 2026-12-21 — A7.19's month check judges a category at its own noise, around the tilt outages give every world, and 48 gates judge the months across seeds (ruled by the reviewer, rulings 20261221-0400, -0530 and -0700, for owner review)
+
+- **Decision, one seed:** a category-month is judged at max(3%, 4 standard errors). The standard error comes from the judged rows' counts, the trend each is divided by and A11.28's week sigma, never from the index's own deviations. The centre is A7.19's index times the offline fixture's centre for that month.
+- **Decision, across seeds:** 48 mean gates, one a category and month, on the three-year index over A7.19's. Centre and its standard error come from `tests/fixtures/season_expectation.json`: 200 worlds on seeds 1400 to 1599, `seed_scan_data.main()` replayed offline on the seeders' own plan, so outages, never-stocked voids and went-dark pairs are the generator's. sha256 c75338df…ed406 as first built; 8327ed75…b27d82e with the honest set's readings kept. The `worlds` block is the same in both.
+- **Why:** the 3% was set before any build on "scan noise by category and month is under 1%". That is false for a thin category. Close run 50696244946 failed at seed 8: gifting February 0.972 against 0.942. Gifting there is four sizes on 571 authorized door-SKUs at the independents (552 with rows, 19 never-stocked voids) and no chain, with a standard error near 1.4%.
+- **Seed 8's February is chance, not a defect.** Its scan stream redrawn 50 times offline reads +0.45% over three years, sd 1.3%. A diagnostic's trigger (one size, or the independents, at +2% or more in all three years) fired at seed 8, was found to fire in 8 of 50 honest worlds, and is withdrawn. No generator change, no expected-red entry.
+- **The tilt.** No outage is under way on the window's first day and the episode rate steps each 1 January. Centres: January 1.0109 to 1.0120, February 1.0039 to 1.0064, December 0.9947 to 0.9966. Went-dark pairs are part of it: on 30 worlds with and without them they take 0.1 to 0.4 points off November and December and add 0.1 to 0.3 to January.
+- **Known in advance:** the next close run rebuilds the same worlds, so seed 8's February is known to pass the new width, and offline seed 1524 (gifting January, the one of 200 that failed around bare A7.19) is known to pass the new centre. Both rules rest on counts, registered constants and a mechanism every world shares, not on those two readings.
+- **Chance-red rate of the per-seed check, 30-seed close:** about 1 to 5%, from about 14%. None of 230 offline worlds fails. All of the rest is gifting on thin layouts.
+- **Planted failures:** offline worlds with sauces March lifted 2%, gifting without its lift, the retired December, and a centre without the tilt (January red in all four categories) each fail at a family of 120. At one seed: a 10% February on seed 8's gifting fails at its 6.0% width, and a January 2.5% under A7.19 in a wide category passes the old centre and fails the new one.
+- **Sauces January, red once, is chance.** On honest seeds 1600 to 1629 it read 1.01026 against 1.01032 to 1.01362 (k = 48, z 3.279). Under the standing confirmation rule, registered on main first (b94b787, PR 58), its one run on seeds 1630 to 1659 at ee389ee read 1.01230 against 1.00957 to 1.01438: green. Same centre, k and z. Block 1630 to 1659 is used. Fixture sha256 with that run in it: f8694be4…ef9c04c.
+- **No other gate widens.** The first build took eight gates that count the whole family (three shelf revenue, four bucket-3 spike, the recovery blend) from k = 21 to 69, 11% wider. The month gates now count in their own k only (`Gate.alone`), and a test holds 13 / 21 / 69.
+- **For the owner:** (1) "the fixture's January tilt" is read as all twelve months, because one mechanism moves them all. January only is one line. (2) An honest 30-seed run shows a red gate among the 48 about 9% of the time, not 5%: 17(a) uses a normal z on a spread estimated from 30 seeds. Unchanged; to U10's close table.
+- **Recorded, not corrected:** the standard error reads up to about 15% low on wide categories, because it leaves out outage draws. The outage-stream work re-draws the fixture and checks it again.
+- **To U12's relock list:** the per-seed centres, the fixture's hash, and the confirmation rule with its ledger.
+- **Scope:** `tests/season.py`, `tests/season_expectation.py`, `tests/seed_runs.py`, `tests/acceptance/test_seasonality.py`. A7.19's own printed bands (monthly range, gifting Q4/Q1) are judged as before.
+
+### 2026-12-21 — Each size's account factor is drawn at A11.21's solved 0.57, not 0.702 (ruled by the reviewer, for owner review)
+
+- **Decision:** `shelf_plan.velocity` draws each size's account factor at `shelf_plan.account_sigma()`, which is A11.21's factor solved on the window's carried sets and read by name. `ACCOUNT_SEED` and the draw order are unchanged. `SIGMA_ACCOUNT` (0.702) stays as A11.21's target for the spread a whole carried set leaves. It is no longer read as the factor. Rulings 20261220-2345 and 20261221-0030.
+- **Why:** one value per quantity. The pinned trial, the launch factors already planted and group 10's floor figures all use 0.57.
+- **The sizing, before the plant:** 200 worlds, seeds 1000 to 1199, offline, code at 3b8728e (`--size`, `--displaced`, since retired). Readings in `docs/sizing/account_factor_sizing.json` (sha256 8e20c2f5…49b77680) and `docs/sizing/account_factor_displaced.json` (sha256 fd5e736b…4cb37).
+
+  | Reading | at 0.702 | at 0.57 |
+  |---|---|---|
+  | A7.32 expected, y1 / y2 / y3 | 7.31 / 7.23 / 7.66% | 7.05 / 7.04 / 7.40% |
+  | A1.04 expected, $M | 45.400 / 56.841 / 61.385 | 45.400 / 56.839 / 61.384 |
+  | Spread within a chain's list, at the account | 0.98 / 0.89 / 0.90 | 0.91 / 0.82 / 0.83 |
+  | Launch listings over A7.13's bar in 90 days, of 27 | 17.25 | 17.21 |
+
+  **Displacements (condition 2):** a mature size pushed off at a launch, still in the catalogue and not itself a launch; the trial's exits are left out.
+  - The three launch chains push off 10 a world at both sigmas: Walmart 3, Kroger 2, Whole Foods 5. Of those, 1.6 a world change identity at 0.57, in 134 of 200 worlds.
+  - The independents push off about 2,065 a world door by door. 561 of those change size.
+  - The reviewer estimated about 13 a world on the chains. This count follows `shelf_plan`'s own rule: a launch displaces only when the list is full, and never displaces a 2022 launch. The difference is recorded, not reconciled.
+- **The gate:** `a1127_sigma_account` centres on `account_sigma()`. It is the seeder's own check and does not watch A11.21's set spread (ruling 2330, condition 5, still owed). `door_math._a732_integrands` keeps `SIGMA_ACCOUNT` until A7.32 is restated.
+- **Do not:** type 0.57 anywhere, or bring back an override that reads the planted generator as if it were the other one.
+
+### 2026-12-21 — Invariant 3's ceiling answers to the year of the list in effect, not the order's month
+
+- **Decision:** `price_invariants.inv3` applies A3.06's y3-only ceiling by the year of the list in effect (`Price.listed`), not by the cost month.
+- **Why:** close run 50696244946 failed invariant 3 at seeds 3, 5 and 15, one row each. The size left the catalogue on 2025-01-01 (DG-003-S at seed 3, DG-006-S at seeds 5 and 15). Its last order fell in January 2025 and was billed on its 2024 list, as ruled 2026-12-20. That list's Regional margin, 3.53 on 5.99 = 0.4107, is a y2 margin, where the ceiling does not bind. It was judged as y3's. At 0.702 those last orders fell in December 2024. The world is right; the check read the wrong year.
+- **The check can still fail:** a 2025 list over the ceiling fires (`test_3_the_ceiling_follows_the_year_of_the_list_in_effect`).
+- **Do not:** judge a margin by the month an order lands in.
+
+### 2026-12-21 — Calibration at 0.57: WEEK_BIAS -0.0003, DOOR_BIAS -0.0041
+
+- **Decision:** bias run 50691886953 at cd2ebac (seed 0 re-recorded at 0.57) registers WEEK_BIAS = -0.0003 (0.29972, se 0.00013) and DOOR_BIAS = -0.0041 (0.54589, se 0.00116). CALIBRATED_ON is the new seed-0 key, 9c991240…
+- **Conditions:** the week bias is inside -0.0008..-0.0002. The planted week draws read 0.2980 and 0.3013. All four door plants fail. ACV spread is 0.3499 against 0.35, within 2 se. Dropped weeks move the reading by -0.0004 (disclosed).
+- **Finding:** the door bias moves from -0.0065 to -0.0041 with the factor. The door redraw keeps each cell's mean, and at 0.57 the cells are tighter. Recorded, not tuned.
+
+### 2026-12-21 — Seed 0's production runs fall 713 -> 622 at 0.57: explained, two findings (for owner review)
+
+- **What moved:** 0.702 was rebuilt at seed 0 from 1c0a877, which matches its own baseline. `seed_costing.simulate` was rerun on each world and every run tagged.
+  - Runs in a stockout blackout window (the lead-time weeks before an anchored stockout week, where a size is topped up only by its weekly shortfall): 425 at 0.702, 336 at 0.57. That is 89 of the 91.
+  - Plain runs 209 -> 209. Launch 50 -> 50. Slug 29 -> 27.
+  - Units ordered move +1.0% and units produced +1.4%. CHP-PS-009-L orders the same 192.7K units and falls from 37 runs to 8. CHP-AS-001-S rises from 9 to 47.
+- **Why, in one sentence:** the factor changes which sizes a launch pushes off a list (1.6 a world). `seed_scan_data` draws A7.14's outage episodes on the same random stream as each door's term, so the changed door-SKU list re-deals the planted outages across sizes and weeks. That moves the anchored stockout weeks, and with them the blackout runs. It is a consequence of the plant through the shelf lists, not of sales volume.
+- **Finding 1, routed to U12's relock list:** outage episodes share the door-term stream. Any shelf-list change re-deals every later door-SKU's outages. Their own stream would keep them steady.
+- **Finding 2, routed to the U10 close table (A5.22 / co-packer purchases):** half or more of seed 0's runs are blackout top-ups, mostly under 10K units: 372 of 713 and 272 of 622. A production-run count is therefore a noisy figure at one seed. The 30-seed close run shows its mean.
+- **Do not:** remove a worktree whose world is the baseline for a comparison still open.
+
+### 2026-12-21 — The shelf expectation recomputed at 0.57, on fresh seeds (ruled by the reviewer, for owner review)
+
+- **Decision:** `tests/fixtures/shelf_expectation.json` is rebuilt from the planted generator on seeds 1200 to 1399 (ruling 20261221-0030, conditions 6 to 8). The expected figures on built shelves:
+  - A7.32: 7.06 / 7.04 / 7.44% (se .00032 / .00023 / .00022).
+  - A1.04: $45.39M / $56.83M / $61.38M.
+  - The 0.57 column of the sizing on seeds 1000 to 1199 was 7.05 / 7.04 / 7.40% and $45.40M / $56.84M / $61.38M. Every figure is within three standard errors of it; the largest gap is y3's at about 1.8.
+  - The three planted failures each fail. The second is renamed "the 30 unpaced sizes drawn at A10.16's sigma".
+- **Superseded, never recomputed:** the fixture made at 03471ec at 0.702: 7.31 / 7.23 / 7.66% and $45.40M / $56.84M / $61.38M.
+- **Do not:** rebuild this fixture after a close run has read it.
+
+### 2026-12-21 — ACCOUNT_BIAS = -0.0035 (ruled by the reviewer, for owner review)
+
+- **Decision:** `two_way`'s account reading is corrected by ACCOUNT_BIAS = -0.0035, in the reported figure only. It was measured by `tests/account_bias.py`: 2,010 redraws at `account_sigma()` over the close run's 30 window-start year-1 layouts, never-stocked pairs out, no sales or truth read. The mean reading is 0.56651 (se 0.00163), and the fixture is `tests/fixtures/account_bias.json`. Ruling 20261221-0030, condition 4.
+- **Why:** the fit has 74 cells and 31 residual degrees of freedom, so its square root reads low. The reading is inside the ruled -0.002 to -0.007. The reviewer's estimate was -0.0043 on a layout that kept never-stocked pairs in.
+- **Do not:** recompute it after a run, or apply it to the stored runs at 0.702.
+
 ### 2026-12-21 — apply_truth_roles.py saves each new password and never prints it (owner)
 - **Decision:** a new or rotated `cinderhaven_dbt` login goes into `~/.dbt/profiles.yml`, and `cinderhaven_ci_reader` into this repo's
   `POSTGRES_PASSWORD` Actions secret, through the code `rotate_and_place.py` already uses. The output names the login and the place.

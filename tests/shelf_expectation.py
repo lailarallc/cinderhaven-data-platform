@@ -33,10 +33,10 @@ for p in (ROOT / "generation", ROOT / "tests"):
 PATH = ROOT / "tests" / "fixtures" / "shelf_expectation.json"
 WORLDS = 200  # contract: not a registry value -- the ruling asks for at least 200
 PLANT_WORLDS = 60  # contract: not a registry value -- worlds behind each planted failure, the first of the same seeds
-FIRST_SEED = 1000  # contract: not a registry value -- a random seed; a close run's are 0 to 29
+FIRST_SEED = 1200  # contract: not a registry value -- fresh seeds for the planted 0.57 (ruling 20261221-0030); a close run's are 0 to 29
 AT_ONCE = 6  # contract: not a registry value -- worlds worked out side by side on this PC
 VOID_PLANT = 0.05  # contract: not a registry value -- the ruling's fault: never-stocked voids at 5%, not A7.14's 6%
-PLANTS = ("voids at 5%", "every size drawn at A10.16's sigma", "no launches or exits")
+PLANTS = ("voids at 5%", "the 30 unpaced sizes drawn at A10.16's sigma", "no launches or exits")
 NO_SALES, REVENUE = "no_sales_share_on_built_shelves", "scan_revenue_on_built_shelves"
 SIGNED = {NO_SALES: "a732_no_sales_quarter_share", REVENUE: "a104_scan_revenue"}
 KEYS = [f"{name}[y{t}]" for name in (NO_SALES, REVENUE) for t in (1, 2, 3)]

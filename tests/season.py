@@ -21,9 +21,62 @@ import yaml
 
 ANCHORS = Path(__file__).resolve().parents[1] / "vendor" / "realism" / "anchors.yml"
 MONTHS = range(1, 13)  # contract: not a registry value -- the calendar
-SCAN_TOLERANCE = 0.03  # contract: not a registry value -- set before any build: scan noise by category and month is under 1%,
-#                        and an outage or a door gone dark late in y3 can move a month by another point
+SCAN_TOLERANCE = 0.03  # contract: not a registry value -- set before any build: covers one world's noise and its own outage
+#                        draws. The tilt every world shares is in the centre, not here (ruling 20261221-0700)
 SIGMAS = 4  # contract: not a registry value -- the width of the order-month and line-mix tests
+#: The scan check's width at one seed (ruling 20261221-0400): max(SCAN_TOLERANCE, SIGMAS x the month index's own standard
+#: error), the se from the judged rows' counts, the trend each is divided by and A11.28's week sigma (`month_se`), never from
+#: the index's deviations. A thin category (seed 8's gifting: four sizes at the independents alone) is that much wider.
+
+#: The rows the scan check judges: door-SKUs on shelf the whole window (authorized by its first day, never deauthorized),
+#: launches and Costco out, years 1-3; per (size, retailer, week) the units and the sum of their squares.
+SCAN_SQL = """
+    WITH ws AS (SELECT sku, store_id FROM raw.distribution_log WHERE sku <> ALL (%s)
+                GROUP BY 1, 2 HAVING min(authorized_date) <= %s AND bool_and(deauthorized_date IS NULL))
+    SELECT d.sku, s.retailer_id, d.week_ending, sum(d.units_sold), sum(d.units_sold::float8 * d.units_sold)
+    FROM raw.scan_data d JOIN ws USING (sku, store_id) JOIN raw.stores s USING (store_id)
+    WHERE d.week_ending < %s AND s.retailer_id IS DISTINCT FROM 'RET-COSTCO' GROUP BY 1, 2, 3"""
+
+
+def scan_cells(rows, category_of, trend, week_sigma: float):
+    """({category: {week: units, trends divided out}}, {category: {week: their variance}}) from SCAN_SQL's rows.
+    `trend(sku, retailer_id, week)` is the story trend the generator multiplied in. A door-SKU-week's units are Poisson on a
+    rate carrying a mean-one log-normal week term, so their variance is u + expm1(sigma^2) u^2, read off the counts."""
+    k = math.expm1(week_sigma ** 2)
+    units, var = defaultdict(lambda: defaultdict(float)), defaultdict(lambda: defaultdict(float))
+    for sku, rid, week, n, n2 in rows:
+        t = trend(sku, rid, week)
+        cat = category_of[sku]
+        units[cat][week] += float(n) / t
+        var[cat][week] += (float(n) + k * float(n2)) / (t * t)
+    return units, var
+
+
+def month_se(units: dict, var: dict) -> dict:
+    """{category: {month: se of by_month's index}}: each week's variance over its year's mean squared, summed over the
+    month's weeks, over their count squared. The year means' own noise is left out (they average 52 weeks)."""
+    out = {}
+    for cat, rates in units.items():
+        year = defaultdict(list)
+        for w, r in rates.items():
+            year[w.year].append(r)
+        mean = {y: sum(v) / len(v) for y, v in year.items()}
+        s, n = defaultdict(float), defaultdict(int)
+        for w in rates:
+            s[w.month] += var[cat][w] / mean[w.year] ** 2
+            n[w.month] += 1
+        out[cat] = {m: math.sqrt(s[m]) / n[m] for m in s}
+    return out
+
+
+def ratios(reg, units) -> dict[str, float]:
+    """{"category Mon": the three-year month index over A7.19's}, the statistic ruling 20261221-0400's mean gates judge."""
+    out = {}
+    for cat in reg["lift"]:
+        if units.get(cat):
+            got, want = by_month(units[cat]), by_month({w: week_rate(reg, cat, w) for w in units[cat]})
+            out.update({f"{cat} {calendar.month_abbr[m]}": got[m] / want[m] for m in MONTHS})
+    return out
 
 
 def registry() -> dict:
@@ -70,8 +123,11 @@ def by_month(rates: dict[date, float]) -> dict[int, float]:
     return {m: sum(v) / len(v) for m, v in got.items()}
 
 
-def scan_problems(reg, units) -> list[str]:
-    """`units` is {category: {week ending: units, story trends divided out}} over full window years."""
+def scan_problems(reg, units, se: dict | None = None, centre: dict | None = None) -> list[str]:
+    """`units` is {category: {week ending: units, story trends divided out}} over full window years; `se` is month_se's,
+    which widens a month past SCAN_TOLERANCE where the category is thin (ruling 20261221-0400). `centre` is
+    season_expectation.tilt(): what an honest world's month reads over A7.19's, all twelve months, because outages start
+    cold and step each 1 January (ruling 20261221-0700). It moves where the band sits, never its width."""
     bad = []
     for cat in reg["lift"]:
         if not units.get(cat):
@@ -80,8 +136,11 @@ def scan_problems(reg, units) -> list[str]:
         got, want = by_month(units[cat]), by_month({w: week_rate(reg, cat, w) for w in units[cat]})
         lo, hi = reg["range"]
         for m in MONTHS:
-            if abs(got[m] / want[m] - 1) > SCAN_TOLERANCE:
-                bad.append(f"{cat} {calendar.month_abbr[m]}: index {got[m]:.3f}, A7.19 gives {want[m]:.3f}")
+            width = max(SCAN_TOLERANCE, SIGMAS * se[cat][m] / want[m]) if se else SCAN_TOLERANCE
+            at = centre[f"{cat} {calendar.month_abbr[m]}"] if centre else 1.0
+            if abs(got[m] / (want[m] * at) - 1) > width:
+                bad.append(f"{cat} {calendar.month_abbr[m]}: index {got[m]:.3f}, A7.19 gives {want[m]:.3f}"
+                           + (f", {want[m] * at:.3f} with the outage tilt" if centre else ""))
             if not lo <= got[m] <= hi:
                 bad.append(f"{cat} {calendar.month_abbr[m]}: index {got[m]:.3f} outside {lo}-{hi}")
         if cat == "gifting":

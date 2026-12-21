@@ -602,14 +602,14 @@
  },
  "group10_floors|printed|A11.27|A11.27's band-end solves: the account target at the door band's ends": {
   "class": "draw",
-  "note": "a draw: the SKU x account factor's residual log-sd is recorded at every run seed and its cross-seed mean tested against SIGMA_ACCOUNT, the sigma the seeder draws at, at 17(a)'s width (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "note": "a draw: the SKU x account factor's residual log-sd is recorded at every run seed and its cross-seed mean tested against the sigma the seeder draws the factor at, A11.21's solved factor (shelf_plan.account_sigma; SIGMA_ACCOUNT is the set's target spread, ruling 20261221-0030), at 17(a)'s width (tests/scan_draws.py; U9 close-out, 2026-12-15)",
   "route": "arm",
   "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
  },
  "group10_floors|printed|A11.27|the SKU x account factor's log-sd, solved on the window's own carried sets": {
   "class": "draw",
-  "note": "a draw: the SKU x account factor's residual log-sd is recorded at every run seed and its cross-seed mean tested against SIGMA_ACCOUNT, the sigma the seeder draws at, at 17(a)'s width (tests/scan_draws.py; U9 close-out, 2026-12-15)",
+  "note": "a draw: the SKU x account factor's residual log-sd is recorded at every run seed and its cross-seed mean tested against the sigma the seeder draws the factor at, A11.21's solved factor (shelf_plan.account_sigma; SIGMA_ACCOUNT is the set's target spread, ruling 20261221-0030), at 17(a)'s width (tests/scan_draws.py; U9 close-out, 2026-12-15)",
   "route": "arm",
   "test": "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at",
   "writer": "U9"
