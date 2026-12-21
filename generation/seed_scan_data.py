@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import io
 import math
+import statistics
 from array import array
 from bisect import bisect_left
 from concurrent.futures import ThreadPoolExecutor
@@ -88,13 +89,15 @@ def outage_rng(store: str, sku: str):
 
 
 def poisson(rng, lam: float) -> int:
-    """A Poisson draw: inversion below 30, the normal approximation above (club and the fastest doors)."""
+    """A Poisson draw: inversion below 30, the normal approximation above (club and the fastest doors). One uniform at any
+    rate, zero included, so a week an outage darkens moves its own units and no later row's (principle 11)."""
+    u = rng.random()
     if lam <= 0:
         return 0
     if lam >= 30:
-        return max(0, int(round(rng.gauss(lam, math.sqrt(lam)))))
+        return max(0, int(round(statistics.NormalDist(lam, math.sqrt(lam)).inv_cdf(u))))
     x, p = 0, math.exp(-lam)
-    s, u = p, rng.random()
+    s = p
     while u > s:
         x += 1
         p *= lam / x
