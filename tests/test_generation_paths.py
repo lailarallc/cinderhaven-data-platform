@@ -123,14 +123,14 @@ def _seed_config(monkeypatch, run_seed: str):
     return importlib.import_module("seed_config")
 
 
-def test_no_generator_builds_a_random_stream_but_through_init_rng():
+def test_no_generator_builds_a_random_stream_but_through_seed_config():
     direct = []
     for p in sorted(GEN.glob("*.py")):
         for node in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
             if (isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", None)) == "Random"
                     and p.name != "seed_config.py"):
                 direct.append(f"{p.name}:{node.lineno}")
-    assert direct == [], f"random.Random built outside init_rng: {direct}"
+    assert direct == [], f"random.Random built outside init_rng and keyed_rng: {direct}"
 
 
 def test_run_seed_zero_reproduces_every_stream_constant(monkeypatch):

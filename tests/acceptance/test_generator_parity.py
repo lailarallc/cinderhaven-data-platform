@@ -363,8 +363,7 @@ def class_problems(bundle, rows) -> list[str]:
 
 
 def _ledger_invoices(bundle):
-    import random
-    inv = seed_costing.copack_invoices(bundle, [], {}, random.Random(0))
+    inv = seed_costing.copack_invoices(bundle, [], {})
     return inv + seed_costing.materials_invoices(bundle, [], len(inv))
 
 

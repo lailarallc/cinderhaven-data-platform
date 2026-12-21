@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import io
 import math
-import random
 from array import array
 from bisect import bisect_left
 from concurrent.futures import ThreadPoolExecutor
@@ -42,7 +41,7 @@ import truth_writer
 from catalogue_pace import solve_others
 from seed_void_patterns import check_deletion_guard, never_stocked, still_listed, went_dark_count, went_dark_cutoffs
 from seed_config import (
-    ALL_PRODUCTS, ALL_SKUS, CLUB_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_START, WINDOW_END, init_rng, SCAN_SEED, OUTAGE_SEED, RUN_SEED, RUN_SEED_STRIDE,
+    ALL_PRODUCTS, ALL_SKUS, CLUB_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_START, WINDOW_END, init_rng, keyed_rng, SCAN_SEED, OUTAGE_SEED,
     SKU_ARCHETYPES, ARCHETYPE_VELOCITY_ORDER, RETAILER_BANNER,
     DELIST_RISK_SKUS, BORDERLINE_SKUS, STORE_ACV_LOG_SD, VOID_CURATED_SKUS, shelf_price, TRIAL_PACE,
     TRIAL_DECLINE,
@@ -81,11 +80,11 @@ def get_week_endings(start: date, end: date) -> list[date]:
     return weeks
 
 
-def outage_rng(store: str, sku: str) -> random.Random:
+def outage_rng(store: str, sku: str):
     """A7.14's outage episodes for one door-SKU, on a stream of their own keyed by the pair (principle 11): a change to a
     shelf list moves only the outages of the pairs it adds or removes, and the door terms and weekly units never move
-    them. A string seed hashes the same on every platform."""
-    return random.Random(f"{OUTAGE_SEED + RUN_SEED * RUN_SEED_STRIDE}:{store}:{sku}")
+    them."""
+    return keyed_rng(OUTAGE_SEED, store, sku)
 
 
 def poisson(rng, lam: float) -> int:

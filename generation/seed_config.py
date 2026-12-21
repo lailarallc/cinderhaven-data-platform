@@ -38,6 +38,12 @@ def init_rng(seed: int = SEED) -> random.Random:
     """Create a seeded RNG for deterministic generation: the stream constant, shifted by the run seed."""
     return random.Random(seed + RUN_SEED * RUN_SEED_STRIDE)
 
+
+def keyed_rng(seed: int, *key) -> random.Random:
+    """One item's own stream inside a mechanism (principle 11): what the item draws depends on its key alone, never on
+    which other items exist or in what order they draw. A string seed hashes the same on every platform."""
+    return random.Random(":".join(map(str, (seed + RUN_SEED * RUN_SEED_STRIDE, *key))))
+
 # The harness passes the whole DSN, credential included (tests/harness.py child_env). No password is read from a
 # standing variable (owner, 2026-12-17); the default names no password.
 DATABASE_URL = os.environ.get("DATABASE_URL", "host=localhost port=5432 dbname=cinderhaven user=postgres")
@@ -1187,7 +1193,8 @@ COVERAGE_KEYS = {
     "seed_config.FIRST_LAUNCH_ID": {"exempt": "group 11's id scheme: where launch ids start, no quantity"},
     "seed_config.SHARED_STREAMS": {"exempt": "random seeds, one per seed_shared mechanism"},
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
-    "seed_costing.SEED": {"exempt": "a random seed"},
+    "seed_costing.INVOICE_CAUSE_SEED": {"exempt": "a random seed"},
+    "seed_costing.LOT_STORE_SEED": {"exempt": "a random seed"},
     "seed_product_master_history.SEED": {"exempt": "a random seed"},
     "seed_void_patterns.VOID_SEED": {"exempt": "a random seed"},
     "seed_void_patterns.ADDRESS_SEED": {"exempt": "a random seed"},
