@@ -29,6 +29,8 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
@@ -45,6 +47,9 @@ GATHER_SQL = ROOT / "sql" / "canonical_gather.sql"
 NOT_FIGURES = ("meta", "supersedes", "history", "producers")
 FLEET_ROOT = Path.home() / "projects"
 PRODUCER_KINDS = ("export", "fixed_input")
+GITHUB = "github"  # --exports github: read each producer's file from GitHub, not a working copy (CI)
+RAW = "https://raw.githubusercontent.com"
+GITHUB_ORG = "lailarallc"
 
 if not CANONICAL_YAML.exists():
     print(f"canonical file not found at {CANONICAL_YAML} -- a hard failure, not a skip.", file=sys.stderr)
@@ -117,15 +122,31 @@ def producers(text: str) -> dict[str, dict]:
     return block
 
 
-def read_export(spec: dict, fleet_root: Path) -> Decimal:
-    """The value a producers entry points at, read from the fleet working copy's committed file."""
-    hits = [p for p in fleet_root.glob(f"*/{spec['repo']}") if (p / ".git").exists()]
+def _export_text(spec: dict, fleet_root: Path | str) -> str:
+    """The producer's file: from GitHub (fleet_root GITHUB) or the fleet working copy under fleet_root.
+
+    From GitHub an entry's `url` wins (a private repo's published copy of the same file); otherwise the file at the
+    repo's main branch on raw.githubusercontent.com, which serves public repos only."""
+    if fleet_root == GITHUB:
+        url = spec.get("url") or f"{RAW}/{GITHUB_ORG}/{spec['repo']}/main/{spec['file']}"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "verify_canonical"}),
+                                        timeout=30) as r:
+                return r.read().decode("utf-8")
+        except (urllib.error.URLError, TimeoutError) as e:
+            raise VerifyError(f"{url}: {e}") from e
+    hits = [p for p in Path(fleet_root).glob(f"*/{spec['repo']}") if (p / ".git").exists()]
     if not hits:
         raise VerifyError(f"no working copy of {spec['repo']} under {fleet_root}")
     path = hits[0] / spec["file"]
     if not path.exists():
         raise VerifyError(f"{spec['repo']}/{spec['file']} not found")
-    text = path.read_text(encoding="utf-8")
+    return path.read_text(encoding="utf-8")
+
+
+def read_export(spec: dict, fleet_root: Path | str) -> Decimal:
+    """The value a producers entry points at, read from its committed file (see _export_text)."""
+    text = _export_text(spec, fleet_root)
     if "json" in spec:
         node = json.loads(text, parse_float=Decimal)
         for part in str(spec["json"]).split("."):
@@ -336,14 +357,44 @@ def run(gather_file: Path | None, fleet_root: Path | None = None) -> int:
     return 0
 
 
+def run_producers(fleet_root: Path | str) -> int:
+    """Only the producers block: every key a consumer's export or a fixed-input model produces, compared at the yml's
+    precision. Needs no gather, so CI runs it on a schedule: a consumer that changes its export fails it the next day
+    (the 2026-12-05 DTC case went unseen because only a desktop --exports run compared producers)."""
+    text = CANONICAL_YAML.read_text(encoding="utf-8")
+    try:
+        prods = producers(text)
+    except VerifyError as e:
+        print(f"\nFAIL: {e}")
+        return 1
+    if not prods:
+        print("\nFAIL: the producers block is empty; refusing to pass a check of nothing.")
+        return 1
+    bad = compare_producers(documented(text), prods, {}, fleet_root)
+    print(f"  producers compared: {len(prods)}, read from {fleet_root}; failures: {len(bad)}")
+    for b in bad:
+        print(f"  FAIL {b}")
+    if bad:
+        return 1
+    print("\n  OK -- every producer gives its documented figure at the yml's precision.")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--gather", type=Path, help="a saved canonical_gather.sql output (key|value lines)")
-    p.add_argument("--exports", nargs="?", const=FLEET_ROOT, type=Path, metavar="FLEET_ROOT",
+    p.add_argument("--exports", nargs="?", const=FLEET_ROOT, metavar="FLEET_ROOT",
                    help="also compare the keys a consumer's committed export produces, read from the working copies "
-                        f"under FLEET_ROOT (default {FLEET_ROOT})")
+                        f"under FLEET_ROOT (default {FLEET_ROOT}), or from GitHub with the value 'github'")
+    p.add_argument("--producers-only", action="store_true",
+                   help="compare only the producers block (no gather); needs --exports")
     args = p.parse_args(argv)
-    return run(args.gather, args.exports)
+    exports = args.exports if args.exports in (None, GITHUB) else Path(args.exports)
+    if args.producers_only:
+        if exports is None:
+            p.error("--producers-only needs --exports")
+        return run_producers(exports)
+    return run(args.gather, exports)
 
 
 if __name__ == "__main__":

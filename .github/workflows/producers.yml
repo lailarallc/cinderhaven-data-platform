@@ -1,0 +1,29 @@
+name: producers
+
+# Every canon key a consumer's export or a fixed-input model produces (the
+# yml's producers: block), read from each repo's main on GitHub (or the entry's
+# public url) and compared at the yml's precision. Daily as well as on push,
+# because a consumer can move its export without touching this repo: on
+# 2026-12-05 where-the-money-comes-from moved DTC contribution per unit from
+# 8.73 to 5.56 and nothing compared it until 2026-12-20. Reads public files
+# only; no secret. See scripts/verify_canonical.py --producers-only.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 11 * * *"
+
+jobs:
+  producers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Every producer gives its documented figure
+        run: python scripts/verify_canonical.py --producers-only --exports github

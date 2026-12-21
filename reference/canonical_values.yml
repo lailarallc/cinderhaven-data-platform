@@ -795,6 +795,8 @@ rows:
 
 # --- PRODUCERS: figures no gather line produces (keys batch 8, U19, 2026-11-30). Not figures: verify_canonical.py
 # reads each from the named repo's committed file with --exports; the reader run names them without comparing.
+# producers.yml compares them daily and on push, read from each repo's main on GitHub or the entry's public `url`
+# (--producers-only --exports github; 2026-12-20).
 producers:
   chargebacks.retailer_preventable_amount.all_time: {kind: export, repo: chargeback-prediction-model, file: frontend/public/json/summary.json, json: total_preventable}
   chargebacks.retailer_preventable_pct.all_time: {kind: export, repo: chargeback-prediction-model, file: frontend/public/json/summary.json, json: preventable_pct}
@@ -825,8 +827,8 @@ producers:
   volume.units_walmart_annual_avg.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: walmart_volume_curve.2.volume_units}
   margin.walmart_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 0.contribution_per_unit}
   margin.dtc_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 9.contribution_per_unit}
-  chargebacks.walmart_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"chargebacks\.national_mass_all_dollars": \{\s*"value": (-?[\d.]+),'}
-  deductions.retailer_expired_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"deductions\.retailer_expired_dollars": \{\s*"value": (-?[\d.]+),'}
+  chargebacks.walmart_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"chargebacks\.national_mass_all_dollars": \{\s*"value": (-?[\d.]+),', url: 'https://grading.lailarallc.com/downloads/truth_table.json'}
+  deductions.retailer_expired_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"deductions\.retailer_expired_dollars": \{\s*"value": (-?[\d.]+),', url: 'https://grading.lailarallc.com/downloads/truth_table.json'}
 
 # --- HISTORY: canon values replaced, each with its old value and why. Not
 # figures: verify_canonical.py skips this block, and every value is a string.
