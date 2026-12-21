@@ -19,6 +19,22 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — The PO lifecycle before its first build: three readings fixed, A5.12's levels judged (ruled by the reviewer, ruling 20261221-1500, for owner review)
+
+Written before any database is built on it. Every figure is offline, on made-up sales.
+
+- **An increase never becomes a cut.** It goes on a line of the PO that can take a whole case inside A5.04's 20 to 50% (three cases or more), else it is one case, counted by account: 35 rows, all small accounts. A line that ends at one case has nothing to have risen from, so that row is not written, and is counted: 5 rows.
+- **Lost cancels are counted and printed by the seeders,** by account, initiator and year. One line cancel of 3,921 shop orders was not kept, and none at a retailer or distributor, so no taker was widened. The reviewer's guess that lost cancels made Cinderhaven's term light does not hold.
+- **What did lose rows was stage 1's own rule,** one change a day on a line: it dropped 6% of rows, unprinted. It is gone; `revision_number` orders two on one day. A line drawn two cancels gives the second to another line instead of making it a cut.
+- **READING, for the U10 close table:** A5.01's printed shares are y1's. The retailer's rows a PO stay at y1's. Cinderhaven's grow until its share is A5.03's 35 / 40 / 45, and the share of POs revised grows with the rows. The growth is in cuts and date changes only: A5.07 registers both initiators' line cancels as flat too.
+- **Half the cuts are drawn below the registered median,** no longer CUT_DEPTH's upper bound read as a chance.
+- **Drawn against expected, 60 redraws on one plan:** every type's mean is within 10% of the rates' expectation, most within 3%. A5.12's terms, mean and one world's sd, y1 / y2 / y3: retailer reductions 1.52 / 1.47 / 1.69 (sd about 0.3), Cinderhaven's 0.69 / 0.80 / 0.95 (0.2), increases 0.09 / 0.09 / 0.10 (0.02). Stage 1's odd readings, 1.15 in y2 and 1.03 in y3, sat inside that spread.
+- **A5.12's levels are judged across seeds** (`tests/po_terms.py`): 17(a)'s rule, nine legs in a family of their own so no other gate widens. The rule was committed before any result was read with it. It will be red, it is not listed, and the branch does not merge on it. Cinderhaven's leg is owed to U11 in part.
+- **`case_problems` skips a line only when it is cancelled and at zero.** A zero line not cancelled fails, and so does a cancelled line above zero.
+- **Late fines are owed to U11** (`tests/late_fines.py`, A6.22). The typed constants, at A5.11's on-time, charge about 2.6 times A10.11's $146,221 of y3. They are not tuned.
+- **The slice table** is `docs/sizing/po_lifecycle.py`, for seed 0. EBITDA and the hold are group 9's ledger, which this world does not feed, so it prints them as the registry's.
+- **Do not** tune depth, breadth or rate to A5.12, or list its red gates without the owner's word.
+
 ### 2026-12-21 — A purchase order now has a life after it is placed: revisions, cancels, dates and lateness from the registry (U10, origin-R6, for owner review)
 
 Code and offline tests only. No database has been built on it; every figure here is offline, on made-up sales.
