@@ -74,6 +74,10 @@ chargebacks:
     all_time: 324887.78
   retailer_preventable_pct:
     all_time: 0.7281
+  # Keys batch 9 (2026-12-20): graded-answers-audit's truth table (producers: block), as the
+  # annotation-quality-assurance post prints it: the national mass retailer's chargebacks, all 37 months.
+  walmart_amount:
+    all_time: 123166.05
   retailer_count:
     cy2023: 906
     cy2024: 987
@@ -174,6 +178,10 @@ deductions:
     trailing_24m: 793678.88
     trailing_36m: 1116467.53
     all_time: 1118681.92  # U19 2026-11-15: contract-to-cash's printed total; production via the reader workflow
+  # Keys batch 9 (2026-12-20): graded-answers-audit's truth table (producers: block): retailer deduction
+  # dollars with status expired, all 37 months, as the annotation-quality-assurance post prints it.
+  retailer_expired_amount:
+    all_time: 586573.93
   # U19 2026-11-15: the cross-channel backlog as retailer-deduction-recovery prints it (int_all_deductions,
   # retailer + distributor, all time). Production, read through the reader workflow (run 43757097924).
   cross_channel_total:
@@ -817,6 +825,8 @@ producers:
   volume.units_walmart_annual_avg.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/scenarios.json, json: walmart_volume_curve.2.volume_units}
   margin.walmart_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 0.contribution_per_unit}
   margin.dtc_contribution_per_unit.fy2024_2026: {kind: export, repo: where-the-money-comes-from, file: src/data/channels.json, json: 9.contribution_per_unit}
+  chargebacks.walmart_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"chargebacks\.national_mass_all_dollars": \{\s*"value": (-?[\d.]+),'}
+  deductions.retailer_expired_amount.all_time: {kind: export, repo: graded-answers-audit, file: data/truth_table.json, regex: '"deductions\.retailer_expired_dollars": \{\s*"value": (-?[\d.]+),'}
 
 # --- HISTORY: canon values replaced, each with its old value and why. Not
 # figures: verify_canonical.py skips this block, and every value is a string.
