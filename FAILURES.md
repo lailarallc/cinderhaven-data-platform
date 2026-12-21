@@ -890,3 +890,60 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
   for the same key or file. Check again before opening the PR.
 - **Status:** Resolved
 - **Tags:** parallel sessions, duplicate work, canon, producers
+
+## 2026-12-20 — The canon refresh recipe's platform export broke the refresh script and carried CRLF
+
+- **Attempted:** `git archive origin/main reference scripts` as the clean source for 40 repos' refreshes.
+- **Why it didn't work:** the current `refresh_canonical.py` also copies `quarantine/`, so it exited 1 without it. The
+  archive also applied this machine's line-ending conversion, so graded-answers-audit's byte-pinned copies hashed wrong.
+- **Instead:** agents added `quarantine/` to the export; the byte-pinned repo took its files from `git show <commit>:<path>`.
+- **Status:** Resolved.
+- **Tags:** canon, refresh, CRLF, git-archive, quarantine
+
+## 2026-12-20 — Refresh commit messages cite the wrong platform commit and token count
+
+- **Attempted:** one commit-message template for the whole fleet, citing `86b8936`.
+- **Why it didn't work:** `86b8936` is the `platform_head` stamp inside the JSON, the commit the generator ran on. It
+  predates #50 and #52, whose content the files carry. Ten messages also give 25 new retired tokens, a number nobody
+  counted (21 in nine repos, 1 in the-ten-decisions).
+- **Instead:** the last two refreshes cite `8126263` and `c1965a6`. The merged messages stay: fixing them needs a force-push.
+- **Status:** Open by choice; the files are right.
+- **Tags:** canon, provenance, commit-message, platform_head
+
+## 2026-12-20 — A fleet-wide refresh ran into the GitHub Actions limit part-way
+
+- **Attempted:** 41 refresh PRs and merges in one evening, without checking the organization's Actions allowance first.
+- **Why it didn't work:** GitHub refused jobs in private repos. graded-answers-audit merged but could not deploy, and
+  cinderhaven-promo-response's scan never started. A refused job reads as a plain failure; the reason is only in the
+  check run's annotations.
+- **Instead:** stopped, the owner raised the budget, then both finished. A default-setup CodeQL run could not be re-run,
+  and closing and reopening the PR did not start one; an empty commit did.
+- **Status:** Resolved.
+- **Tags:** actions, billing, fan-out, codeql, private-repos
+
+## 2026-12-20 — cinderhaven-promo-response's tests ran under the wrong Python
+
+- **Attempted:** the full suite with this machine's default Python (pandas 2.3.3), 19 minutes.
+- **Why it didn't work:** `test_string_dtype_representation_does_not_move_the_hash` needs pandas 3, so it fails there with
+  or without a change.
+- **Instead:** the clone's own `.venv` (pandas 3.0.5), one process per test file. Everything in the default suite passed.
+- **Status:** Resolved.
+- **Tags:** pandas, venv, promo-response, slow-tests
+
+## 2026-12-21 — A tolerance set on a premise nobody measured failed an honest world at seed 8
+
+- **Attempted:** A7.19's month check at a flat 3%, on "scan noise by category and month is under 1%".
+- **Why it didn't work:** gifting at seed 8 is four sizes at the independents and no chain, with noise near 1.4%. The check was also centred on bare A7.19, while outages lift January 1.1% in every world. A follow-up diagnostic's trigger had no false-alarm rate either: it fires in 8 of 50 honest worlds.
+- **Instead:** the width comes from the judged rows' own counts, the centre from 200 offline replays of the generator.
+- **Next time:** before registering any threshold (a tolerance, a trigger, an "honest worlds pass" test), replay honest worlds offline and write its false-alarm rate beside it.
+- **Status:** Resolved on `u10-account-factor`.
+- **Tags:** tolerance, seasonality, false-alarm, seeds, U10
+
+## 2026-12-21 — Adding 48 gates silently widened eight existing ones
+
+- **Attempted:** the month gates as `apart=True`, on the reading that apart gates widen no other gate.
+- **Why it didn't work:** `family_size` gives every apart gate the whole family, so eight older gates went from k = 21 to 69 and 11% wider.
+- **Instead:** `Gate.alone`, and a test that holds 13 / 21 / 69.
+- **Next time:** when adding a gate, print every existing gate's k before and after.
+- **Status:** Resolved on `u10-account-factor`.
+- **Tags:** gates, family-wise, 17(a), U10

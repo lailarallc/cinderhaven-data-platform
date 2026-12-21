@@ -77,7 +77,7 @@ def _create_logins(probe):
     r = _run(probe, "--apply", "--dagster-login", "cinderhaven_dagster", "--reader-login", "cinderhaven_ci_reader",
              stdin="APPLY\n")
     assert r.returncode == 0, r.stderr
-    return _passwords(r.stdout)
+    return _passwords(probe)
 
 
 def _logs_in(probe, user, password):

@@ -24,14 +24,21 @@ refused (owner, 2026-11-10, after both first passwords went unkept).
 
 --reader-login creates a NEW non-superuser login, a member of cinderhaven_reader,
 the same way, for the platform's own read paths (verify-production-figures.yml,
-dump_flyio.sh). Where its password is kept is the owner's ruling.
+dump_flyio.sh). It must be cinderhaven_ci_reader, the user that workflow connects as.
 
 --dagster-login creates a NEW non-superuser login, a member of cinderhaven_dbt
-(path 5). Its password is generated at apply time and printed ONCE, after the
-commit, for the owner to place in ~/.dbt/profiles.yml, where Dagster's
-credential already lives. The script never writes it anywhere, and the server
-receives only a SCRAM-SHA-256 verifier computed here, so no statement log can
+(path 5).
+
+No password is ever printed (owner, 2026-12-21). Each is generated at apply time and,
+after the commit, saved where it is read, by the same code rotate_and_place.py uses:
+a cinderhaven_dbt login into ~/.dbt/profiles.yml (the old file is kept beside it), the
+reader into the platform repo's POSTGRES_PASSWORD Actions secret. Both places are
+checked before the typed confirmation. The script prints the login and the place. The
+server receives only a SCRAM-SHA-256 verifier computed here, so no statement log can
 hold the plaintext.
+
+A run against anything but production must name its own places (--profiles, --gh), so a
+test database's password never replaces a real one.
 
 The DSN is never printed. The SQL applied is sql/truth_roles.sql, unchanged, then
 the dbt-model transfers, in the same transaction.
@@ -44,6 +51,7 @@ import hashlib
 import hmac
 import os
 import secrets
+import subprocess
 import sys
 from pathlib import Path
 
@@ -166,7 +174,7 @@ def change_list(cur, logins: list[tuple[str, str]]) -> list[str]:
                "cinderhaven_generator; EXECUTE to reader, validator, generator)")
     for login, role in logins:
         out.append(f"CREATE ROLE {login} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE {role} "
-                   "(password generated at apply, shown once)")
+                   f"(password generated at apply, saved to {PLACE[role]}, never printed)")
     return out
 
 
@@ -177,10 +185,11 @@ def check_new_login(cur, login: str) -> None:
                          "it never takes over or resets an existing one.")
 
 
-#: Where each new login's password goes, printed beside it (owner, 2026-11-09).
-PLACE = {"cinderhaven_dbt": "Place it in ~/.dbt/profiles.yml (user and password of Dagster's cinderhaven target) now.",
-         "cinderhaven_reader": "Place it in the platform repo's POSTGRES_PASSWORD Actions secret "
-                               "(lailarallc/cinderhaven-data-platform) now."}
+#: Where each new login's password is saved, by role (owner, 2026-11-09; saved, not printed: owner, 2026-12-21).
+PLACE = {"cinderhaven_dbt": "the cinderhaven target in ~/.dbt/profiles.yml",
+         "cinderhaven_reader": "the POSTGRES_PASSWORD Actions secret of lailarallc/cinderhaven-data-platform"}
+#: The user verify-production-figures.yml connects as; that secret is this login's and no other's.
+READER_LOGIN = "cinderhaven_ci_reader"
 
 #: The only logins --rotate touches (owner, 2026-11-10), each with the role it must still be in.
 ROTATABLE = {"cinderhaven_dagster": "cinderhaven_dbt", "cinderhaven_ci_reader": "cinderhaven_reader"}
@@ -234,24 +243,78 @@ def rotate_passwords(conn, names: list[str]) -> dict[str, str]:
     return passwords
 
 
-def rotate(conn, names: list[str], apply: bool) -> int:
+def check_places(logins: list[tuple[str, str]], profiles: Path | None, gh: str | None) -> tuple[Path, list[str]]:
+    """Before anything changes: every place a password will go can take it. Returns the places.
+    Raises SystemExit otherwise, so a committed password always has somewhere to go."""
+    import rotate_and_place as rap  # it imports this module, so not at the top
+    roles = {role for _, role in logins}
+    if os.environ.get("ALLOW_PROD_DB") != "1":
+        missing = [flag for flag, role, given in (("--profiles", "cinderhaven_dbt", profiles),
+                                                  ("--gh", "cinderhaven_reader", gh)) if role in roles and not given]
+        if missing:
+            raise SystemExit(f"This is not a production run (ALLOW_PROD_DB is not 1): pass {' and '.join(missing)}, so "
+                             "this database's password does not replace production's. Nothing changed.")
+    profiles, gh_cmd = profiles or Path.home() / ".dbt" / "profiles.yml", (gh or "gh").split("|")
+    if "cinderhaven_dbt" in roles:
+        try:
+            rap.profile_credential(profiles)  # has a user and a password line to replace
+            outputs = len(rap.yaml.safe_load(profiles.read_text(encoding="utf-8"))["cinderhaven"]["outputs"])
+        except (OSError, KeyError, TypeError, AttributeError, StopIteration, rap.yaml.YAMLError) as e:
+            raise SystemExit(f"{profiles}: no cinderhaven profile to write to ({type(e).__name__}). Nothing changed.")
+        if outputs != 1:
+            raise SystemExit(f"{profiles}: the cinderhaven profile has {outputs} outputs; expected one. Nothing changed.")
+    if "cinderhaven_reader" in roles:
+        try:
+            ok = subprocess.run([*gh_cmd, "secret", "list", "--repo", rap.REPO], stdin=subprocess.DEVNULL,
+                                capture_output=True).returncode == 0
+        except OSError:
+            ok = False
+        if not ok:
+            raise SystemExit(f"gh cannot reach the Actions secrets of {rap.REPO}; run gh auth login. Nothing changed.")
+    return profiles, gh_cmd
+
+
+def save_logins(logins: list[tuple[str, str]], passwords: dict[str, str], profiles: Path, gh: list[str]) -> int:
+    """Save each login's password where it is read; print the login and the place, never the password."""
+    import rotate_and_place as rap
+    failed = 0
+    for login, role in logins:
+        try:
+            if role == "cinderhaven_dbt":
+                kept = rap.write_profile(profiles, login, passwords[login])
+                saved, where = True, f"{profiles} (old file kept as {kept.name})"
+            else:
+                saved, where = rap.set_secret(gh, passwords[login]), PLACE[role]
+        except (OSError, SystemExit) as e:  # the other logins are still saved
+            saved, where = False, f"{PLACE[role]} ({type(e).__name__})"
+        if saved:
+            print(f"Login {login} ({role}): password saved to {where}")
+        else:
+            failed += 1
+            again = (f"run --rotate {login} --apply for a new one" if login in ROTATABLE
+                     else f"drop the role {login} and create it again")
+            print(f"Login {login} ({role}): its password was NOT saved to {where} and is lost; {again}.")
+    return 1 if failed else 0
+
+
+def rotate(conn, names: list[str], apply: bool, profiles: Path | None = None, gh: str | None = None) -> int:
     """Give each named login a new generated password; change nothing else."""
     check_rotatable(conn, names)
     print(f"\n{len(names)} change(s):")
     for n in names:
-        print(f"  ALTER ROLE {n} PASSWORD (new, generated at apply, shown once; nothing else changes)")
+        print(f"  ALTER ROLE {n} PASSWORD (new, generated at apply, saved to {PLACE[ROTATABLE[n]]}, "
+              "never printed; nothing else changes)")
     if not apply:
         print("\nDry run: nothing changed. Re-run with --apply to make these changes.")
         return 0
+    logins = [(n, ROTATABLE[n]) for n in names]
+    places = check_places(logins, profiles, gh)
     if input("\nType APPLY to make these changes in one transaction: ").strip() != "APPLY":
         print("Not confirmed: nothing changed.")
         return 1
     passwords = rotate_passwords(conn, names)
     print("Applied and committed. The old passwords no longer work.")
-    for n in names:
-        print(f"\nLogin {n} ({ROTATABLE[n]}): its password follows, shown ONCE and stored nowhere.\n"
-              f"{PLACE[ROTATABLE[n]]}\n\n    {passwords[n]}\n")
-    return 0
+    return save_logins(logins, passwords, *places)
 
 
 def main(argv: list[str]) -> int:
@@ -261,9 +324,14 @@ def main(argv: list[str]) -> int:
     p.add_argument("--reader-login", help="create a workflow reader login, a member of cinderhaven_reader")
     p.add_argument("--rotate", action="append", metavar="LOGIN",
                    help=f"new password for an existing login, repeatable; only {', '.join(ROTATABLE)}")
+    p.add_argument("--profiles", type=Path, help="the dbt profiles file to save to (default: ~/.dbt/profiles.yml)")
+    p.add_argument("--gh", help=argparse.SUPPRESS)  # tests pass a fake: "program|argument"
     args = p.parse_args(argv)
     if args.rotate and (args.dagster_login or args.reader_login):
         raise SystemExit("--rotate runs alone: it changes passwords and nothing else")
+    if args.reader_login not in (None, READER_LOGIN):
+        raise SystemExit(f"--reader-login {args.reader_login}: refused; {PLACE['cinderhaven_reader']} is read as "
+                         f"{READER_LOGIN}, so only that login can be saved there")
     logins = [(n, r) for n, r in ((args.dagster_login, "cinderhaven_dbt"),
                                   (args.reader_login, "cinderhaven_reader")) if n]
     if len({n for n, _ in logins}) != len(logins):
@@ -288,7 +356,7 @@ def main(argv: list[str]) -> int:
             user, db, port = cur.fetchone()
             print(f"Target: database {db}, port {port}, as {user}")
         if args.rotate:
-            return rotate(conn, list(dict.fromkeys(args.rotate)), args.apply)
+            return rotate(conn, list(dict.fromkeys(args.rotate)), args.apply, args.profiles, args.gh)
         with conn.cursor() as cur:
             for login, _ in logins:
                 check_new_login(cur, login)
@@ -299,15 +367,13 @@ def main(argv: list[str]) -> int:
         if not args.apply:
             print("\nDry run: nothing changed. Re-run with --apply to make these changes.")
             return 0
+        places = check_places(logins, args.profiles, args.gh)
         if input("\nType APPLY to make these changes in one transaction: ").strip() != "APPLY":
             print("Not confirmed: nothing changed.")
             return 1
         passwords = apply_roles(conn, logins)
         print("Applied and committed.")
-        for login, role in logins:
-            print(f"\nLogin {login} ({role}): its password follows, shown ONCE and stored nowhere.\n"
-                  f"{PLACE[role]}\n\n    {passwords[login]}\n")
-        return 0
+        return save_logins(logins, passwords, *places)
     finally:
         conn.close()
 

@@ -108,6 +108,16 @@ Each entry:
 - **Why:** the fit has 74 cells and 31 residual degrees of freedom, so its square root reads low. The reading is inside the ruled -0.002 to -0.007. The reviewer's estimate was -0.0043 on a layout that kept never-stocked pairs in.
 - **Do not:** recompute it after a run, or apply it to the stored runs at 0.702.
 
+### 2026-12-21 — apply_truth_roles.py saves each new password and never prints it (owner)
+- **Decision:** a new or rotated `cinderhaven_dbt` login goes into `~/.dbt/profiles.yml`, and `cinderhaven_ci_reader` into this repo's
+  `POSTGRES_PASSWORD` Actions secret, through the code `rotate_and_place.py` already uses. The output names the login and the place.
+  This replaces "shown once" in `#u4-custody-shape`; the places are unchanged.
+- **Why:** a printed password stays in the terminal's history, and both of the first ones were lost. Code scanning alerts 9 and 10.
+- **Session calls, for owner review:** both places are checked before the typed confirmation; a run without `ALLOW_PROD_DB=1` must name its
+  own `--profiles` and `--gh`, so a test database's password cannot replace a real one; `--reader-login` accepts only
+  `cinderhaven_ci_reader`, the user the secret's workflow connects as.
+- **Do not:** print a password from any script here, on success or on failure. `tests/test_apply_truth_roles.py` fails if one appears.
+
 ### 2026-12-21 — A red cross-seed mean gate gets one confirmation run, on seeds registered first (owner; wording by the reviewer, ruling 20261221-0700)
 
 **Confirmation run for a red cross-seed mean gate (owner, 2026-12-21).**
@@ -129,6 +139,15 @@ Each entry:
 
 - Confirmation seeds: 1630 to 1659. Run at commit ee389ee41ba49a6eaa728cbfc3351d6434bbd7bb (branch `u10-account-factor`), `python tests/season_expectation.py --confirm`. Centre 1.01197, its standard error 0.000235, from the fixture's 200 worlds.
 - Only that gate is judged. The result is recorded with the branch's merge, whichever way it reads.
+
+### 2026-12-21 — Every production run under A5.29's minimum is raised to it, launch builds included (owner: option 1)
+
+- **Decision:** a run is at least 2,000 units in-house (one kettle batch) or 5,000 co-packed, per size. Not built yet: it follows the 0.57 merge and the outage stream, on its own branch.
+- **Why:** it is what A5.29 says and nothing a customer sees moves. One run per outage was refused: it hides the outage from the plant. At seed 0: 187 of 622 runs and two launch builds are under the minimum, runs go 622 to 559, units made rise 0.08%.
+- **A5.21 does not close U10 registered and unmet.** Option 1 leaves the plant's stockout share at 0.7 / 2.7 / 2.8% against 4 / 5.5 / 7%. U10 builds the manufacturer's outages, then checks A5.21 across seeds. If the plant is still off the row, the row restates to what the mechanism gives, the old value to history. Until then A5.21 is on the expected-red list, U10 as owner, with the exact gap text.
+- **Expired-lot units** (77K to 79K) stay U10's debt, sized when lot expiry is built.
+- **The co-packer's small-run fee** (about $21K over three years) going to zero is accepted. No registered row or EBITDA line carries it: it is the MOQ line on co-packer invoices, whose goods are the ledger's co-pack purchases to the cent.
+- **Do not:** tune outage rates, their count, length or timing to reach A5.21's figures.
 
 ### 2026-12-20 — U12 prep: consumer logins, the no-postgres check and the rebuild rehearsal (session calls, for owner review)
 
@@ -2815,3 +2834,22 @@ Owner ruling (OPEN-ITEMS #5): retire the canon's "~$300K/yr" short-ship wording 
 
 Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for the owner" note): `docker-compose.yml` maps the `postgres` service to `127.0.0.1:5433:5432`. Host port 5432 is left free for a manual flyctl proxy to production, so a localhost:5432 connection can no longer reach the container by mistake or the proxy when the container was meant. The file stays: `tests/test_local_db.py` reads it. Nothing in the repo connected to the container's port (README's Quick start uses native PostgreSQL on 55440; the harness uses 55432/55434; scripts that default to 5432 mean the proxy). CLAUDE.md's stack line updated.
 - **Do not:** map any local service back to host 5432.
+
+## 2026-12-20 — A vendored canon copy comes from a named platform commit, byte for byte
+
+- **Why:** the 41-repo refresh showed two ways a copy's provenance goes wrong: line-ending conversion changes its hash, and
+  the `platform_head` stamp inside the JSON is the commit the generator ran on, not the commit that holds the file.
+- **Scope:** every repo that vendors the canon. That covers `canonical_values.json`, `supersedes.txt` and
+  `retailer_display_labels.json`, and the pins that record them: graded-answers-audit `reference/PIN.json`,
+  cinderhaven-promo-response `reference/VENDORED_AT.json`.
+- **Do not:** hash or pin a copy taken through a Windows checkout or `git archive`; use `git show <commit>:<path>`. Do not
+  cite `platform_head` as the commit a copy came from. Do not refresh a pinned repo without moving its pin in the same commit.
+- Session call, for owner review.
+
+## 2026-12-20 — No fan-out across the private repos before 2027-01-01 (owner)
+
+- **Why:** the refresh used up the private repos' included Actions minutes for December.
+- **Scope:** any batch of pushes, PRs or merges across the organization's private repos. The six older refresh scripts
+  (lailara-website, retail-readiness-scorecard, decompose-sales-penetration, sku-rationalization-framework,
+  doormath-sales-penetration, data-differences-tool) wait until then.
+- **Do not:** start a fleet-wide change without checking the organization's Actions usage and budget first.

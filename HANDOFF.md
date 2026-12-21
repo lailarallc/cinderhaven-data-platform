@@ -9,6 +9,16 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-21 (log: apply_truth_roles.py no longer prints passwords)
+
+**Did:** beside U13, from its own worktree; no `generation/` change, nothing run against production. The script saves each password
+where it is read and prints only the login and the place (DECISIONS 2026-12-21). Harness: 24 apply tests and 7 rotate tests pass; the
+leak test fails when a leak is planted. Fast tier 1319 passed.
+
+**Next:** nothing here. The first real use is the owner's next `--apply` or `--rotate`.
+
+---
+
 ## 2026-12-20 (wrap: U12 prep merged)
 
 **Started from:** the U12 prep entry below, with its branch open.
@@ -2566,3 +2576,38 @@ dates from 2026-10-01. No page prints $8.73.
 plan). Consumers pick up 5.56 at their next `refresh_canonical.py`.
 
 ---
+
+## 2026-12-20 23:46
+
+**Started from:** platform #52 merged (DTC contribution per unit 5.56); consumer copies not yet refreshed.
+
+**Did:** refreshed every vendored canon copy older than #52: 41 repos, the blog engine first. Each merged with its CI checks
+green; database tests were skipped. graded-answers-audit was re-pinned to `8126263` and redeployed (its figures did not
+change); cinderhaven-promo-response's `VENDORED_AT.json` moved with its refresh.
+
+**State:** all 42 copies, this repo's included, match platform main and read 5.56. The producer check compares 31 figures, 0 failures.
+Refresh worktrees and branches are gone.
+
+**Next:** after 2027-01-01, replace the old `refresh_canonical.py` in lailara-website, retail-readiness-scorecard,
+decompose-sales-penetration, sku-rationalization-framework, doormath-sales-penetration and data-differences-tool. Theirs never
+updates itself, so they lack the newest gate scripts. Also open: README line 79 here still says the refresh copies four
+artifacts; the vendored `quarantine/` gate is a library that no workflow or test calls in the 16 consumer repos checked. No fan-out across the private repos before then.
+
+---
+
+## 2026-12-20 23:52
+
+**Started from:** U10, A11.21's 0.57 account factor. Close run 50696244946 had failed two acceptance checks: price invariant 3 at seeds 3, 5 and 15, and gifting's February at seed 8.
+
+**Did:** Fixed invariant 3 (the ceiling follows the year of the list in effect). Found the February miss was chance on a thin category and rebuilt the month check on three reviewer rulings (20261221-0400, -0530, -0700) and the owner's instructions. Registered a standing confirmation rule on main (PR 58); sauces January came back green on its one run (seeds 1630 to 1659). Recorded the owner's minimum-run answer, option 1.
+
+**State:** Branch `u10-account-factor` at 52027d4 has main merged in and is pushed; 1,333 fast tests pass. **Close run 50731008595 (30 seeds, that commit) is running on GitHub.** Nothing from 0.57 is on main yet. Harness database on 55432 is still running (seed 0, 0.57 world).
+
+**Next:**
+1. Read close run 50731008595. Green, and no first-order check, EBITDA sign, hold or owners' note moved: open the PR and squash-merge. A red mean gate gets one confirmation run (seeds 3000 to 3029, registered on main first). A per-seed red goes to the reviewer (Fable) as a question.
+2. After the merge: remove the u10-factor and u10-preplant worktrees, and the `u10-diag-factor-checks` branch and worktree (diagnostic only, never merged).
+3. Rebase `u10-outage-stream` (9806cd0) onto main. Give the invoice causes and the lot-shipment pick their own streams in the same work. Re-record seed 0 with the moved tables named, re-draw the season fixture, bias run, close run, merge.
+4. Build the minimum run (option 1; ruling 20261221-0230, conditions 7 to 12) and put A5.21 on the expected-red list.
+5. The rest of U10's brief. Its close table for the owner includes: A5.22's co-packed share effect before any change, the A7.32 / A1.04 restatement, and the 9% (not 5%) red rate of honest 30-seed runs under 17(a).
+
+**For the owner's review, nothing waits on them:** "January tilt" was read as all twelve months; the 9% rate above.
