@@ -236,6 +236,14 @@ def emit_artifacts() -> None:
     generated = date.today().isoformat()
     head = _platform_head()
 
+    # Each producers entry carries its documented value as the yml literal (a string, so 41.00 keeps its two
+    # places): a producer repo's drift gate compares its own export against it at that precision.
+    docs = documented(CANONICAL_YAML.read_text(encoding="utf-8"))
+    canon = dict(_cv)
+    if isinstance(canon.get("producers"), dict):
+        canon["producers"] = {k: ({**v, "documented": str(docs[k])} if k in docs and isinstance(v, dict) else v)
+                              for k, v in canon["producers"].items()}
+
     payload = {
         "_generated": {
             "source": "reference/canonical_values.yml",
@@ -246,7 +254,7 @@ def emit_artifacts() -> None:
                 "verified_against_production"
             ),
         },
-        **_cv,
+        **canon,
     }
     json_path = ROOT / "reference" / "canonical_values.json"
     json_path.write_text(

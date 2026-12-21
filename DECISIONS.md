@@ -50,6 +50,31 @@ Each entry:
   `scripts/check_consumer_credentials.py`, `tests/rehearse_u12.py`, the three test files, `docs/u12-prep-2026-12-20.md`.
 - **Do not:** run either script against production from a session; both are the owner's (rulebook STOP 4).
 
+### 2026-12-20 — DTC contribution per unit restates to 5.56; the drift gate compares a producer's own exports (owner ruling; gate design a session call, for owner review)
+- **Decision:** `margin.dtc_contribution_per_unit.fy2024_2026` restates from 8.73 to 5.56, the value its producer
+  (where-the-money-comes-from `src/data/channels.json`) has given since its contribution definition R commit
+  (73a7452, 2026-12-05); 8.73 goes to `history`. The owner's 2026-12-05 ruling made R the definition: revenue less
+  COGS, all deductions before recoveries, promo, DTC shipping, platform fees, refunds, chargebacks and dispute labour.
+  The old value subtracted only COGS, deductions and promo (DTC contribution $463,892 on $566,125, 81.9%); R gives
+  $295,386 (52.2%) over the same 53,125 units. No live surface printed $8.73, so no retired token is added (a bare
+  "8.73" is also the 2024 units-per-pair-per-week figure in two posts).
+- **Why the producer check did not fail:** the only comparison of a producer's export with the canon is
+  `verify_canonical.py --exports`, which reads fleet working copies on this PC and needs a gather, so no workflow runs
+  it; CI's run names producer keys as "not compared". where-the-money's own drift gate checks retired tokens only,
+  and its vendored canon dated from 2026-10-01, before the key existed.
+- **Fix:** `check_canonical_drift.py`, which every repo vendors and runs in CI, now also reads the vendored canon's
+  `producers` block and fails when this repo is the named producer of a figure and its committed export no longer
+  gives the documented value at the canon's precision. `verify_canonical.py` writes each producers entry's
+  documented value into the emitted JSON as the yml literal (a string, so 41.00 keeps its places). Tests:
+  `tests/test_drift_gate_producers.py`. All 31 producer keys were compared with each repo's origin/main on this
+  date: 0 mismatches.
+- **Limit:** the gate bites in a producer repo once it refreshes; where-the-money refreshed with this change, the
+  other 10 get it at their scheduled refresh (U12 for classes A, B and D, U22 for class C). It catches a producer that
+  changes its export, not a canon edit that a producer has not yet vendored: that direction needs the platform to
+  read the producer repos, private ones included, which needs a cross-repo read token (owner's call, not made here).
+- **Do not:** restate a producer key without its producer's value and a history line; loosen the gate to pass a
+  producer mismatch.
+
 ### 2026-12-20 — Keys batch 9: two graded-answers figures get canon keys (session call, for owner review)
 - **Decision:** `chargebacks.walmart_amount.all_time` (123166.05) and `deductions.retailer_expired_amount.all_time`
   (586573.93) join the canon, each produced by graded-answers-audit's `data/truth_table.json` (kind export; its

@@ -2,7 +2,7 @@
  "_generated": {
   "generated": "2026-12-20",
   "generator": "scripts/verify_canonical.py",
-  "platform_head": "86b8936",
+  "platform_head": "f391109",
   "source": "reference/canonical_values.yml",
   "verified_against_production": "2026-07-29"
  },
@@ -441,6 +441,13 @@
    "now": "10669827.87",
    "reason": "no definition reproduces .88; takes its producer, 3 x (structural_annual + op_waste_annual) (owner, 2026-11-15)",
    "was": "10669827.88"
+  },
+  {
+   "date": "2026-12-20",
+   "figure:margin.dtc_contribution_per_unit.fy2024_2026": null,
+   "now": "5.56",
+   "reason": "takes its producer: where-the-money-comes-from moved to contribution definition R on 2026-12-05 (owner ruling), which also subtracts DTC shipping, platform fees, refunds, chargebacks and dispute labour; 8.73 was revenue less COGS, deductions and promo only (81.9% DTC margin). The mismatch went unseen because no automated run compared exports (owner, 2026-12-20)",
+   "was": "8.73"
   }
  ],
  "launch_model": {
@@ -491,7 +498,7 @@
    "fy2024_2026": -53589.0
   },
   "dtc_contribution_per_unit": {
-   "fy2024_2026": 8.73
+   "fy2024_2026": 5.56
   },
   "gross_at_landed_pct": {
    "all_time": 43.46
@@ -581,54 +588,63 @@
  },
  "producers": {
   "chargebacks.retailer_preventable_amount.all_time": {
+   "documented": "324887.78",
    "file": "frontend/public/json/summary.json",
    "json": "total_preventable",
    "kind": "export",
    "repo": "chargeback-prediction-model"
   },
   "chargebacks.retailer_preventable_pct.all_time": {
+   "documented": "0.7281",
    "file": "frontend/public/json/summary.json",
    "json": "preventable_pct",
    "kind": "export",
    "repo": "chargeback-prediction-model"
   },
   "chargebacks.walmart_amount.all_time": {
+   "documented": "123166.05",
    "file": "data/truth_table.json",
    "kind": "export",
    "regex": "\"chargebacks\\.national_mass_all_dollars\": \\{\\s*\"value\": (-?[\\d.]+),",
    "repo": "graded-answers-audit"
   },
   "deductions.retailer_expired_amount.all_time": {
+   "documented": "586573.93",
    "file": "data/truth_table.json",
    "kind": "export",
    "regex": "\"deductions\\.retailer_expired_dollars\": \\{\\s*\"value\": (-?[\\d.]+),",
    "repo": "graded-answers-audit"
   },
   "dimension.hero_gdsn_freight_class.current_catalog": {
+   "documented": "55",
    "file": "frontend/src/data/hero.json",
    "json": "cost.ltl_reclass.basis.gdsn_class",
    "kind": "export",
    "repo": "dimension-weight-integrity"
   },
   "dimension.portfolio_divergence_cost_annual.current_catalog": {
+   "documented": "208310.87",
    "file": "frontend/src/data/all_skus.json",
    "json": "aggregate.total_annual_cost",
    "kind": "export",
    "repo": "dimension-weight-integrity"
   },
   "fulfillment.fill_rate_b2b_units.window_20230102_20260107": {
+   "documented": "0.9931",
    "file": "web/public/data/meta.json",
    "json": "overall_fill_rate",
    "kind": "export",
    "repo": "short-ship-cost"
   },
   "fulfillment.gap_infull_walmart_pts.full_corpus": {
+   "documented": "12.66",
    "file": "frontend/src/data/summary.json",
    "json": "infull_gap_pts",
    "kind": "export",
    "repo": "otif-blind-spot"
   },
   "launch_model.walmart_example_gross_revenue_year1.fixed_inputs": {
+   "documented": "637312",
    "file": "test_golden.py",
    "kind": "fixed_input",
    "regex": "\"gross_revenue_year1\": (-?[\\d.]+),",
@@ -636,6 +652,7 @@
    "why": "the launch calculator on fixed example inputs; no warehouse value enters it; test_golden.py pins its output"
   },
   "launch_model.walmart_example_net_cash_impact_year1.fixed_inputs": {
+   "documented": "-1583.89",
    "file": "test_golden.py",
    "kind": "fixed_input",
    "regex": "\"net_cash_impact_year1\": (-?[\\d.]+),",
@@ -643,6 +660,7 @@
    "why": "the launch calculator on fixed example inputs; no warehouse value enters it; test_golden.py pins its output"
   },
   "launch_model.walmart_example_peak_cash_trough.fixed_inputs": {
+   "documented": "-91978.67",
    "file": "test_golden.py",
    "kind": "fixed_input",
    "regex": "trough_value == (-?[\\d.]+)",
@@ -650,60 +668,70 @@
    "why": "the launch calculator on fixed example inputs; no warehouse value enters it; test_golden.py pins its output"
   },
   "lifecycle.time_to_cash_slowest_retailer_avg_days.trailing_36m": {
+   "documented": "28.3",
    "file": "frontend/public/json/retailers.json",
    "json": "time_to_cash.0.avg_days",
    "kind": "export",
    "repo": "contract-to-cash"
   },
   "margin.contribution_distributor_blended.fy2024_2026": {
+   "documented": "0.4564",
    "file": "src/data/scenarios.json",
    "json": "capital_allocation.distributor.margin_pct",
    "kind": "export",
    "repo": "where-the-money-comes-from"
   },
   "margin.contribution_retail_blended.fy2024_2026": {
+   "documented": "0.51",
    "file": "src/data/scenarios.json",
    "json": "capital_allocation.retailer.margin_pct",
    "kind": "export",
    "repo": "where-the-money-comes-from"
   },
   "margin.distributor_minus_retail_contribution_per_1m.fy2024_2026": {
+   "documented": "-53589.0",
    "file": "src/data/scenarios.json",
    "json": "capital_allocation.delta",
    "kind": "export",
    "repo": "where-the-money-comes-from"
   },
   "margin.dtc_contribution_per_unit.fy2024_2026": {
+   "documented": "5.56",
    "file": "src/data/channels.json",
    "json": "9.contribution_per_unit",
    "kind": "export",
    "repo": "where-the-money-comes-from"
   },
   "margin.walmart_contribution_per_unit.fy2024_2026": {
+   "documented": "1.86",
    "file": "src/data/channels.json",
    "json": "0.contribution_per_unit",
    "kind": "export",
    "repo": "where-the-money-comes-from"
   },
   "otif.walmart_exposure_annual.full_corpus": {
+   "documented": "57196.45",
    "file": "frontend/src/data/exposure.json",
    "json": "total_exposure",
    "kind": "export",
    "repo": "otif-blind-spot"
   },
   "otif.walmart_fines_annual.full_corpus": {
+   "documented": "23696.78",
    "file": "frontend/src/data/exposure.json",
    "json": "annual_fines",
    "kind": "export",
    "repo": "otif-blind-spot"
   },
   "otif.walmart_velocity_damage_annual_modeled.full_corpus": {
+   "documented": "33499.67",
    "file": "frontend/src/data/exposure.json",
    "json": "annual_velocity_damage",
    "kind": "export",
    "repo": "otif-blind-spot"
   },
   "product_data.chargeback_cost_annual.causal_attribution": {
+   "documented": "93000",
    "file": "shiny/app.R",
    "kind": "fixed_input",
    "regex": "last <- reactiveValues\\(N = 50, R = 4, C = (\\d+),",
@@ -711,36 +739,42 @@
    "why": "the causal attribution measured once (281 of 2,873 retailer chargebacks, CINDERHAVEN_CANONICAL.md); PDHA commits no export that recomputes it, and its Data Debt Calculator carries it as the fixed default. A causal regen that moves it must update both"
   },
   "revenue.kroger_gross_annual_avg.fy2024_2026": {
+   "documented": "3519207.6",
    "file": "src/data/layers.json",
    "json": "0.channels.7.value",
    "kind": "export",
    "repo": "channel-profitability-analysis"
   },
   "revenue.shipped_b2b.window_20230102_20260107": {
+   "documented": "75543979.99",
    "file": "web/public/data/meta.json",
    "json": "shipped_revenue",
    "kind": "export",
    "repo": "short-ship-cost"
   },
   "revenue.walmart_gross_annual_avg.fy2024_2026": {
+   "documented": "3596550.0",
    "file": "src/data/layers.json",
    "json": "0.channels.8.value",
    "kind": "export",
    "repo": "channel-profitability-analysis"
   },
   "revenue.whole_foods_gross_annual_avg.fy2024_2026": {
+   "documented": "3277454.56",
    "file": "src/data/layers.json",
    "json": "0.channels.5.value",
    "kind": "export",
    "repo": "channel-profitability-analysis"
   },
   "shortship.deductions.window_20230102_20260107": {
+   "documented": "87490.49",
    "file": "web/public/data/validation.json",
    "json": "baseline_totals.deductions",
    "kind": "export",
    "repo": "short-ship-cost"
   },
   "shortship.total_cost.window_20230102_20260107": {
+   "documented": "887699.01",
    "file": "web/public/data/validation.json",
    "json": "baseline_totals.total",
    "kind": "export",
@@ -748,24 +782,28 @@
   },
   "shortship.total_cost_annual.window_20230102_20260107": {
    "divide_by": 3,
+   "documented": "295900",
    "file": "web/public/data/validation.json",
    "json": "baseline_totals.total",
    "kind": "export",
    "repo": "short-ship-cost"
   },
   "sku_scoring.quadrant_kill_count.all_time": {
+   "documented": "2",
    "file": "data/cinderhaven_scored.json",
    "json": "meta.quadrant_counts.kill",
    "kind": "export",
    "repo": "sku-rationalization-framework"
   },
   "sku_scoring.quadrant_review_count.all_time": {
+   "documented": "22",
    "file": "data/cinderhaven_scored.json",
    "json": "meta.quadrant_counts.review",
    "kind": "export",
    "repo": "sku-rationalization-framework"
   },
   "volume.units_walmart_annual_avg.fy2024_2026": {
+   "documented": "934280",
    "file": "src/data/scenarios.json",
    "json": "walmart_volume_curve.2.volume_units",
    "kind": "export",
