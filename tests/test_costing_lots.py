@@ -20,6 +20,8 @@ from test_costing_reconciliation import unit_gaps  # noqa: E402
 WEEKS = [date(2023, 1, 7) + timedelta(days=7 * i) for i in range(156)]
 PRODUCTS = {s: {"product_line": "Artisan Sauces", "cogs_per_unit": 2.10} for s in ("a", "b")}
 
+MIN_RUN = {"a": 2000, "b": 5000}   # contract: not a registry value -- any two minimums; the world test reads A5.29
+
 
 def _sales(seed=1):
     rng = random.Random(seed)
@@ -34,7 +36,7 @@ def _sales(seed=1):
 def _world(sales=None, outs=None):
     sales = _sales() if sales is None else sales
     demand = {s: {w: 1 for w in WEEKS} for s in PRODUCTS}
-    runs, lots, balances, snaps, issues = sc.simulate(PRODUCTS, demand, sales, outs or {}, ["b"])
+    runs, lots, balances, snaps, issues = sc.simulate(PRODUCTS, demand, sales, outs or {}, ["b"], MIN_RUN)
     sold = {s: sum(x["units"] for x in v) for s, v in sales.items()}
     prices = sc.bill_prices(PRODUCTS, sold, [0.98, 1.01, 1.02])   # contract: not a registry value -- the lots test the bill, not the path
     return dict(sales=sales, runs=runs, lots=lots, balances=balances, snaps=snaps, issues=issues, sold=sold,
@@ -116,7 +118,7 @@ def test_sales_past_the_last_scan_week_are_inside_a_snapshot():
 
 def test_no_sales_is_an_error():
     with pytest.raises(RuntimeError, match="no units sold"):
-        sc.simulate(PRODUCTS, {}, {}, {}, [])
+        sc.simulate(PRODUCTS, {}, {}, {}, [], MIN_RUN)
 
 
 class _Bundle:
@@ -144,8 +146,8 @@ def test_a_runs_invoice_causes_are_its_own(monkeypatch):
     base = _causes(monkeypatch, _runs([9000] * 60))
     fewer = _causes(monkeypatch, _runs([9000] * 60)[7:])                      # seven runs gone, every later run renumbered
     assert fewer == {k: base[k] for k in fewer}
-    small = _causes(monkeypatch, _runs([1000] * 60))                          # a small run gains its fee and nothing else
-    assert all(small[k][1] > 0 and (small[k][0], small[k][2]) == (base[k][0], base[k][2]) for k in base)
+    assert _causes(monkeypatch, _runs([5000] * 60)) == base                   # nor does a run's size
+    assert {c[1] for c in base.values()} == {0}                               # no small-run fee: no run is small
     assert {c[0] > 0 for c in base.values()} == {c[2] > 0 for c in base.values()} == {True, False}   # the causes do vary
 
 
@@ -153,3 +155,23 @@ def test_a_shipments_store_does_not_depend_on_the_runs_or_the_causes():
     draw = lambda ship, sku: sc.store_rng(ship, sku).random()  # noqa: E731
     assert draw("SHP-1", "a") == draw("SHP-1", "a")
     assert len({draw("SHP-1", "a"), draw("SHP-1", "b"), draw("SHP-2", "a"), sc.cause_rng("a", WEEKS[0]).random()}) == 4
+
+
+def small_runs(rows, minimum):
+    """rows: (run id, size, units). The runs under their size's minimum."""
+    return [r[0] for r in rows if r[2] < minimum[r[1]]]
+
+
+def test_no_run_is_under_its_sizes_minimum(w):
+    rows = [(r[0], r[1], r[5]) for r in w["runs"]]
+    assert small_runs(rows, MIN_RUN) == []
+    assert any(r[6] == "launch_build" for r in w["runs"])
+    assert small_runs(rows + [("RUN-X", "a", 1)], MIN_RUN) == ["RUN-X"]        # seed 3's one-unit run, 2026-12-17
+
+
+def test_a_shortfall_is_raised_to_the_minimum_and_a_large_one_is_not():
+    held = {"a": set(WEEKS[20:40]), "b": set(WEEKS[20:40])}                    # a slow size and a fast one, held back
+    sizes = defaultdict(list)
+    for r in _world(outs=held)["runs"]:
+        sizes[r[1]].append(r[5])
+    assert MIN_RUN["a"] in sizes["a"] and any(u > MIN_RUN["b"] for u in sizes["b"])

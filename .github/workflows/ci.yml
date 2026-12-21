@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   # Plan U4: the truth quarantine's database tier, on a throwaway service
   # container that holds no truth rows. Roles as the bootstrap superuser (the
