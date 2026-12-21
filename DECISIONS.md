@@ -49,6 +49,7 @@ Each entry:
 - **Scope:** `scripts/create_consumer_logins.{py,ps1}`, `scripts/check_no_postgres_login.py`,
   `scripts/check_consumer_credentials.py`, `tests/rehearse_u12.py`, the three test files, `docs/u12-prep-2026-12-20.md`.
 - **Do not:** run either script against production from a session; both are the owner's (rulebook STOP 4).
+
 ### 2026-12-20 — Keys batch 9: two graded-answers figures get canon keys (session call, for owner review)
 - **Decision:** `chargebacks.walmart_amount.all_time` (123166.05) and `deductions.retailer_expired_amount.all_time`
   (586573.93) join the canon, each produced by graded-answers-audit's `data/truth_table.json` (kind export; its
