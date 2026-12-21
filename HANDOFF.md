@@ -2611,3 +2611,15 @@ artifacts; the vendored `quarantine/` gate is a library that no workflow or test
 5. The rest of U10's brief. Its close table for the owner includes: A5.22's co-packed share effect before any change, the A7.32 / A1.04 restatement, and the 9% (not 5%) red rate of honest 30-seed runs under 17(a).
 
 **For the owner's review, nothing waits on them:** "January tilt" was read as all twelve months; the 9% rate above.
+
+## 2026-12-21 12:30
+
+**What changed:** `permissions: contents: read` in every workflow that lacked it.
+
+**Why:** OPEN-ITEMS #75. The code scan asks each workflow to say how little access its token needs.
+
+**State:** Workflow files only; no app code or figure changed.
+
+**Next:** Nothing open from this change.
+
+---
