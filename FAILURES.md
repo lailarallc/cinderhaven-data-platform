@@ -862,3 +862,14 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
   read as seed 0's. The week gate passed because the estimator's own low bias hid the error.
 - **Lesson:** a test that reads the generator's draws must prove it holds the world's seed. `own_trends` now refuses any other.
   Calibrate an estimator on the built worlds' design, not on an invented one.
+
+## 2026-12-20 — Two sessions built the same fix from one paste; PR #53 closed unmerged
+
+- **Attempted:** the DTC contribution restatement (8.73 to 5.56) plus a producer check inside `check_canonical_drift.py`.
+- **Why it didn't work:** the same brief had gone to another session, which merged PR #52 first. #53 then conflicted.
+  Its check was also weaker: it ran in each tool's repo, so it caught only a tool changing its own export.
+- **Instead:** closed #53 and kept #52, whose `producers.yml` reads every producer from GitHub daily.
+- **Next time:** before building from a pasted brief, fetch, then check open PRs, remote branches and running sessions
+  for the same key or file. Check again before opening the PR.
+- **Status:** Resolved
+- **Tags:** parallel sessions, duplicate work, canon, producers

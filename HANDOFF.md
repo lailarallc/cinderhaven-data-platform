@@ -2529,3 +2529,22 @@ files `data/cinderhaven_distressed.db-shm` and `.db-wal` were left in place.
 **Next:** Nothing open from this ruling.
 
 ---
+
+## 2026-12-20 22:25
+
+**Started from:** U22 groundwork merged (typed figures to canon reads, blog claims labelled by source kind). Owner's
+paste: canon said 8.73 for `margin.dtc_contribution_per_unit`, where-the-money's export said 5.56.
+
+**Did:** Checked that everything in the paste is on main. PR #52 (another session, 8126263) restated the canon to 5.56,
+moved 8.73 to history and added `producers.yml`. This session built the same fix in parallel as PR #53 and closed it
+as superseded. All 31 producers compared against each repo's origin/main: 0 mismatches. The Kroger link (website #86)
+is live, and the published-rule link check (blog engine #55) is in CI.
+
+**State:** `producers.yml` green on main; it runs on push, on PRs and daily. This session's worktrees and branches are
+removed. Consumer repos that vendored the canon before #52 still hold 8.73 or lack the key; where-the-money's copy
+dates from 2026-10-01. No page prints $8.73.
+
+**Next:** U22, in its turn: the scheduled local link check for fda.gov, which CI cannot reach (already in the regen
+plan). Consumers pick up 5.56 at their next `refresh_canonical.py`.
+
+---
