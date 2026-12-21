@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — apply_truth_roles.py saves each new password and never prints it (owner)
+- **Decision:** a new or rotated `cinderhaven_dbt` login goes into `~/.dbt/profiles.yml`, and `cinderhaven_ci_reader` into this repo's
+  `POSTGRES_PASSWORD` Actions secret, through the code `rotate_and_place.py` already uses. The output names the login and the place.
+  This replaces "shown once" in `#u4-custody-shape`; the places are unchanged.
+- **Why:** a printed password stays in the terminal's history, and both of the first ones were lost. Code scanning alerts 9 and 10.
+- **Session calls, for owner review:** both places are checked before the typed confirmation; a run without `ALLOW_PROD_DB=1` must name its
+  own `--profiles` and `--gh`, so a test database's password cannot replace a real one; `--reader-login` accepts only
+  `cinderhaven_ci_reader`, the user the secret's workflow connects as.
+- **Do not:** print a password from any script here, on success or on failure. `tests/test_apply_truth_roles.py` fails if one appears.
+
 ### 2026-12-21 — A red cross-seed mean gate gets one confirmation run, on seeds registered first (owner; wording by the reviewer, ruling 20261221-0700)
 
 **Confirmation run for a red cross-seed mean gate (owner, 2026-12-21).**

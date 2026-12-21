@@ -14,23 +14,52 @@ import psycopg2
 import psycopg2.errors
 import pytest
 
+import yaml
+
 import harness
 
 pytestmark = pytest.mark.db
 
 ROOT = Path(__file__).resolve().parent.parent
 PROBE_DB = "apply_roles_probe"
+READER = "cinderhaven_ci_reader"
+PROFILE = """cinderhaven:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      user: postgres
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+"""
+#: Records the secret it is sent. With fail_set beside it, it fails and says the secret out loud, as a bad tool might.
+FAKE_GH = """import sys
+from pathlib import Path
+here = Path(sys.argv[0]).parent
+if (here / "fail_all").exists():
+    sys.exit(1)
+if sys.argv[1:3] == ["secret", "set"]:
+    value = sys.stdin.read()
+    if (here / "fail_set").exists():
+        print(value); print(value, file=sys.stderr); sys.exit(1)
+    (here / "secret.txt").write_text(value, newline="")
+"""
 
 
 @pytest.fixture
-def probe():
+def probe(tmp_path):
+    """The scratch database, and stand-ins for the two places passwords are saved."""
+    places = tmp_path / "places"
+    places.mkdir()
+    (places / "profiles.yml").write_text(PROFILE)
+    (places / "fake_gh.py").write_text(FAKE_GH)
     vals = harness.harness_values()
     admin = psycopg2.connect(harness.dsn(vals), connect_timeout=5)
     admin.autocommit = True
     with admin.cursor() as c:
         c.execute(f"DROP DATABASE IF EXISTS {PROBE_DB}")
         c.execute(f"CREATE DATABASE {PROBE_DB}")
-    probe_vals = dict(vals, HARNESS_PG_DB=PROBE_DB)
+    probe_vals = dict(vals, HARNESS_PG_DB=PROBE_DB, PROBE_PLACES=str(places))
     with psycopg2.connect(harness.dsn(probe_vals)) as conn, conn.cursor() as c:
         c.execute("CREATE SCHEMA raw; CREATE TABLE raw.stores (store_id text PRIMARY KEY);"
                   "CREATE SCHEMA costing; CREATE TABLE costing.fct_product_costs (sku text);")
@@ -41,10 +70,27 @@ def probe():
     admin.close()
 
 
-def _run(vals, *args, stdin=""):
-    env = harness.child_env(vals)
-    return subprocess.run([sys.executable, str(ROOT / "scripts" / "apply_truth_roles.py"), *args],
-                          input=stdin, capture_output=True, text=True, env=env, cwd=ROOT)
+def _run(vals, *args, stdin="", places=True):
+    """Run the script. Whatever it did, no password it saved, and not the administrator's, is in its output."""
+    at = Path(vals["PROBE_PLACES"])
+    if places:
+        args = (*args, "--profiles", str(at / "profiles.yml"), "--gh", f"{sys.executable}|{at / 'fake_gh.py'}")
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "apply_truth_roles.py"), *args],
+                       input=stdin, capture_output=True, text=True, env=harness.child_env(vals), cwd=ROOT)
+    for password in (*_passwords(vals).values(), vals["HARNESS_PG_PASSWORD"]):
+        assert password not in r.stdout + r.stderr, "a password reached the output"
+    return r
+
+
+def _passwords(vals) -> dict[str, str]:
+    """The logins and passwords the script saved, read from the stand-in profile and secret."""
+    at, out = Path(vals["PROBE_PLACES"]), {}
+    dev = yaml.safe_load((at / "profiles.yml").read_text())["cinderhaven"]["outputs"]["dev"]
+    if dev["user"] != "postgres":
+        out[dev["user"]] = dev["password"]
+    if (at / "secret.txt").exists():
+        out[READER] = (at / "secret.txt").read_text()
+    return out
 
 
 def _owner(vals, schema):
@@ -185,15 +231,15 @@ def test_a_dbt_login_rebuilds_its_models_and_cannot_touch_a_foreign_relation(dbt
         conn.close()
 
 
-def test_dagsters_login_is_created_once_shown_once_and_works(probe):
+def test_dagsters_login_is_created_once_saved_and_works(probe):
     name = "dagster_probe"
     dry = _run(probe, "--dagster-login", name)
-    assert f"CREATE ROLE {name} LOGIN NOSUPERUSER" in dry.stdout and "shown once" in dry.stdout
+    assert f"CREATE ROLE {name} LOGIN NOSUPERUSER" in dry.stdout and "never printed" in dry.stdout
     r = _run(probe, "--apply", "--dagster-login", name, stdin="APPLY\n")
     try:
         assert r.returncode == 0, r.stderr
-        lines = r.stdout.splitlines()
-        password = lines[lines.index(next(l for l in lines if "shown ONCE" in l)) + 3].strip()
+        assert f"Login {name} (cinderhaven_dbt): password saved to" in r.stdout and "profiles.yml" in r.stdout
+        password = _passwords(probe)[name]
         # The password works as a login, and the login is a non-superuser member of the dbt role.
         login = dict(probe, HARNESS_PG_USER=name, HARNESS_PG_PASSWORD=password)
         with psycopg2.connect(harness.dsn(login)) as conn, conn.cursor() as c:
@@ -215,11 +261,12 @@ def test_dagsters_login_is_created_once_shown_once_and_works(probe):
 
 
 def test_a_workflow_reader_login_is_created_in_the_reader_role(probe):
-    name = "workflow_reader_probe"
+    name = READER
     r = _run(probe, "--apply", "--reader-login", name, stdin="APPLY\n")
     try:
         assert r.returncode == 0, r.stderr
-        assert f"Login {name} (cinderhaven_reader)" in r.stdout
+        assert f"Login {name} (cinderhaven_reader): password saved to the POSTGRES_PASSWORD" in r.stdout
+        assert _can_login(probe, name, _passwords(probe)[name])
         with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
             c.execute("SELECT rolsuper, rolcanlogin, pg_has_role(%s, 'cinderhaven_reader', 'MEMBER'), "
                       "pg_has_role(%s, 'cinderhaven_dbt', 'MEMBER') FROM pg_roles WHERE rolname = %s",
@@ -248,19 +295,10 @@ def rotatable(probe):
     r = _run(probe, "--apply", "--dagster-login", "cinderhaven_dagster", "--reader-login", "cinderhaven_ci_reader",
              stdin="APPLY\n")
     assert r.returncode == 0, r.stderr
-    yield probe, _passwords(r.stdout)
+    yield probe, _passwords(probe)
     with psycopg2.connect(harness.dsn(probe)) as conn, conn.cursor() as c:
         c.execute("DROP ROLE IF EXISTS cinderhaven_dagster; DROP ROLE IF EXISTS cinderhaven_ci_reader")
     conn.close()
-
-
-def _passwords(stdout: str) -> dict[str, str]:
-    lines = stdout.splitlines()
-    out = {}
-    for i, line in enumerate(lines):
-        if line.startswith("Login ") and "shown ONCE" in line:
-            out[line.split()[1]] = lines[i + 3].strip()
-    return out
 
 
 def test_rotate_dry_run_changes_nothing(rotatable):
@@ -282,9 +320,9 @@ def test_rotate_replaces_both_passwords_once_and_changes_nothing_else(rotatable)
     r = _run(probe, "--rotate", "cinderhaven_dagster", "--rotate", "cinderhaven_ci_reader", "--apply",
              stdin="APPLY\n")
     assert r.returncode == 0, r.stderr
-    new = _passwords(r.stdout)
+    new = _passwords(probe)
     assert set(new) == {"cinderhaven_dagster", "cinderhaven_ci_reader"}
-    assert "POSTGRES_PASSWORD" in r.stdout and "~/.dbt/profiles.yml" in r.stdout
+    assert "POSTGRES_PASSWORD" in r.stdout and "profiles.yml" in r.stdout
     for user in new:
         assert not _can_login(probe, user, old[user]), f"{user}'s old password still works"
         assert _can_login(probe, user, new[user]), f"{user}'s new password does not work"
@@ -321,3 +359,60 @@ def test_rotate_refuses_a_login_that_became_a_superuser(rotatable):
 def test_rotate_runs_alone(probe):
     r = _run(probe, "--rotate", "cinderhaven_ci_reader", "--reader-login", "x")
     assert r.returncode != 0 and "runs alone" in r.stdout + r.stderr
+
+
+# ── no password on screen (owner, 2026-12-21) ──
+
+def test_no_password_is_printed_even_when_it_cannot_be_saved(rotatable, monkeypatch):
+    """Every password the script makes is fixed here, so a lost one can be looked for too."""
+    import io
+    import apply_truth_roles as atr
+    probe, _ = rotatable
+    at = Path(probe["PROBE_PLACES"])
+    (at / "fail_set").touch()
+    made = []
+    real = atr.secrets.token_urlsafe
+    monkeypatch.setattr(atr.secrets, "token_urlsafe", lambda n: made.append(real(n)) or made[-1])
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", out)
+    monkeypatch.setattr(sys, "stdin", io.StringIO("APPLY\n"))
+    monkeypatch.setenv("DATABASE_URL", harness.dsn(probe))
+    monkeypatch.delenv("ALLOW_PROD_DB", raising=False)
+    code = atr.main(["--rotate", "cinderhaven_dagster", "--rotate", READER, "--apply", "--profiles",
+                     str(at / "profiles.yml"), "--gh", f"{sys.executable}|{at / 'fake_gh.py'}"])
+    shown = out.getvalue()
+    assert code == 1 and len(made) == 2
+    assert not any(p in shown for p in made), "a password reached the output"
+    assert "Login cinderhaven_dagster (cinderhaven_dbt): password saved to" in shown
+    assert "NOT saved to the POSTGRES_PASSWORD" in shown and f"run --rotate {READER} --apply" in shown
+
+
+@pytest.mark.parametrize("broken", ["profile", "gh"])
+def test_a_place_that_cannot_take_a_password_stops_the_run_before_any_change(rotatable, broken):
+    probe, old = rotatable
+    at = Path(probe["PROBE_PLACES"])
+    kept = (at / "profiles.yml").read_text()
+    if broken == "gh":
+        (at / "fail_all").touch()
+    else:
+        (at / "profiles.yml").write_text("cinderhaven: {}\n")
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "apply_truth_roles.py"), "--apply",
+                        "--rotate", "cinderhaven_dagster", "--rotate", READER, "--profiles", str(at / "profiles.yml"),
+                        "--gh", f"{sys.executable}|{at / 'fake_gh.py'}"],
+                       input="APPLY\n", capture_output=True, text=True, env=harness.child_env(probe), cwd=ROOT)
+    assert r.returncode != 0 and "Nothing changed" in r.stderr
+    (at / "profiles.yml").write_text(kept)
+    assert all(_can_login(probe, u, p) for u, p in old.items())
+
+
+def test_a_test_database_never_writes_to_the_real_places(rotatable):
+    probe, old = rotatable
+    r = _run(probe, "--rotate", "cinderhaven_dagster", "--rotate", READER, "--apply", stdin="APPLY\n", places=False)
+    assert r.returncode != 0 and "--profiles and --gh" in r.stderr and "Nothing changed" in r.stderr
+    assert all(_can_login(probe, u, p) for u, p in old.items())
+
+
+def test_the_reader_secret_takes_only_the_login_its_workflow_uses(probe):
+    r = _run(probe, "--reader-login", "someone_else", "--apply", stdin="APPLY\n")
+    assert r.returncode != 0 and "refused" in r.stderr
