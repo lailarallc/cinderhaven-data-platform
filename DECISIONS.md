@@ -19,7 +19,7 @@ Each entry:
 
 ## Infrastructure & Ops
 
-### 2026-12-21 — Every production run is at A5.29's minimum, launch builds included (owner, option 1; ruling 20261221-0230)
+### 2026-12-21 — The minimum run, built: what it moves (the owner's option 1, decided below; ruling 20261221-0230)
 
 - **Decision:** a run is at least 2,000 units in-house and 5,000 co-packed, per size. The owner chose option 1.
 - **Two quantities in A5.29.** The *minimum run* is per run, and is what this builds. The *run floor*, two minimum runs a year on a recipe's sizes together, is the catalogue's rule for dropping a recipe; it is not read here.
@@ -38,6 +38,11 @@ Each entry:
 - **Units sold after their lot's expiry:** 74K at seed 0, unchanged. Costing never expires a lot; U10 owes it (condition 14).
 - **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
 - **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
+
+### 2026-12-21 — Calibration on the warm world: WEEK_BIAS -0.0004, DOOR_BIAS -0.0039
+
+- **Decision:** bias run 50874465135 at b385800 registers WEEK_BIAS = -0.0004 (0.29959, se 0.00012) and DOOR_BIAS = -0.0039 (0.54612, se 0.00106), before the close run. They were -0.0003 and -0.0041. CALIBRATED_ON is seed 0's new key, fd40756a...
+- **Conditions:** the week bias is inside -0.0008..-0.0002. The planted week draws read 0.2974 and 0.3019 corrected, each on its own side of 0.30. All four door plants fail. The ACV spread is 0.3499 against 0.35, within 2 se. Dropped weeks move the reading by -0.0004 (disclosed).
 
 ### 2026-12-21 — Both offline fixtures redrawn on the warm world: every prediction held, no gate registered (for owner review)
 
