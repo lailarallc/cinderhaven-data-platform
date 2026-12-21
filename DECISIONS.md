@@ -19,6 +19,32 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — The minimum run, built: what it moves (the owner's option 1, decided below; ruling 20261221-0230)
+
+- **Decision:** a run is at least 2,000 units in-house and 5,000 co-packed, per size. The owner chose option 1.
+- **Two quantities in A5.29.** The *minimum run* is per run, and is what this builds. The *run floor*, two minimum runs a year on a recipe's sizes together, is the catalogue's rule for dropping a recipe; it is not read here.
+- **The co-packer's small-run fee is retired.** It fired under 4,000 units, a second typed value beside A5.29's 5,000. No run is that small now, and a fee that cannot fire is not left drawing (condition 8).
+- **Seed 0, before and after:**
+
+  | Seed 0 | before | after |
+  |---|---|---|
+  | Production runs | 591 | 521 |
+  | Weeks with nothing on hand, share, 2023 / 2024 / 2025 | 1.7 / 4.7 / 6.4% | 0.5 / 2.1 / 2.7% |
+  | Year-end 2023 stock, units | 3.80M | 3.81M |
+  | Cost of goods, $M | 14.739 / 18.515 / 21.392 | 14.739 / 18.515 / 21.392 |
+
+  Seven tables move, all in costing. No first-order figure does.
+- **A5.21 is on the expected-red list under U10.** The minimum takes the plant's stockout share further under A5.21's 4 / 5.5 / 7%. U10's manufacturer outages set it, and the check judges it there.
+- **Units sold after their lot's expiry:** 74K at seed 0, unchanged. Costing never expires a lot; U10 owes it (condition 14).
+- **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
+- **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
+
+### 2026-12-21 — The warm start and the streams close: close run 50879912841 is green
+
+- **Read:** 30 of 30 seeds built at cd9db9a, every gate passed, seed 0 is the baseline and its repeat is identical. 657 acceptance tests, 21 red as listed. Merged as #65.
+- The 48 month gates pass around the redrawn centres. A7.32 and A1.04 pass on built shelves.
+- **Disclosed:** `a719_month_index[sauces Jan]` reads 1.0077 against an upper edge of 1.0081. It passes. No confirmation run applies, since the rule starts at a red gate.
+
 ### 2026-12-21 — Calibration on the warm world: WEEK_BIAS -0.0004, DOOR_BIAS -0.0039
 
 - **Decision:** bias run 50874465135 at b385800 registers WEEK_BIAS = -0.0004 (0.29959, se 0.00012) and DOOR_BIAS = -0.0039 (0.54612, se 0.00106), before the close run. They were -0.0003 and -0.0041. CALIBRATED_ON is seed 0's new key, fd40756a...

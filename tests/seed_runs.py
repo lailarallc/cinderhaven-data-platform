@@ -921,8 +921,32 @@ def _platform_measures(seed: int) -> dict:
         with conn.cursor() as cur:
             found = scan_revenue.measure(scan_revenue.read(cur, bundle), scan_revenue.identity(bundle))
             trade = trade_terms(cur)
+            produced = production_terms(cur)
         return {**band_measures.measure(conn), "scan_revenue_terms": {k: [v, None, None] for k, v in found.items()},
-                "trade_share_terms": trade}
+                "trade_share_terms": trade, "production_terms": produced}
+
+
+#: What A5.29's minimum moves, by seed (ruling 20261221-0230, condition 10). Costing tables only.
+PRODUCTION_SQL = """
+    SELECT 'runs', count(*)::float8 FROM costing.fct_production_runs
+    UNION ALL SELECT 'runs under 10,000 units', count(*) FROM costing.fct_production_runs WHERE units_produced < 10000
+    UNION ALL SELECT 'units sold after expiry', coalesce(sum(s.units), 0) FROM costing.fct_lot_shipments s
+        JOIN costing.dim_inventory_lots l USING (lot_code) WHERE s.sold_on > l.expiry_date
+    UNION ALL SELECT 'stockout share ' || extract(year FROM snapshot_date), avg((units_on_hand = 0)::int)
+        FROM costing.fct_inventory_snapshot GROUP BY extract(year FROM snapshot_date)
+    UNION ALL SELECT 'year-end units on hand ' || extract(year FROM snapshot_date), sum(units_on_hand)
+        FROM costing.fct_inventory_snapshot WHERE snapshot_date IN
+            (SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot GROUP BY extract(year FROM snapshot_date))
+        GROUP BY extract(year FROM snapshot_date)
+    UNION ALL SELECT 'cost of goods ' || extract(year FROM s.sold_on), sum(s.units * r.lot_cost / r.units_produced)
+        FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code)
+        JOIN costing.fct_production_runs r USING (run_id) GROUP BY extract(year FROM s.sold_on)"""
+
+
+def production_terms(cur) -> dict[str, list]:
+    """Findings, with no band of their own."""
+    cur.execute(PRODUCTION_SQL)
+    return {k: [float(v), None, None] for k, v in cur.fetchall()}
 
 
 def trade_terms(cur) -> dict[str, list]:

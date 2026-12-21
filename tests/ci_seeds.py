@@ -164,7 +164,7 @@ def leaked(text: str, values) -> int:
 
 def measure_names() -> set[str]:
     import band_measures
-    return {*band_measures.MEASURES, "scan_revenue_terms", "trade_share_terms"}
+    return {*band_measures.MEASURES, "scan_revenue_terms", "trade_share_terms", "production_terms"}
 
 
 def truth_file(verdicts: dict[str, dict], worlds: dict[int, dict]) -> dict:

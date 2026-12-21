@@ -29,10 +29,10 @@ import psycopg2.extras
 
 import prod_guard
 import realism_bundle  # the one import of the spec generators' outputs (plan U15)
-from seed_config import A529_LEAD_WEEKS, ALL_PRODUCTS, DISCONTINUED, keyed_rng
+from seed_config import A529_LEAD_WEEKS, A529_MIN_RUN_UNITS, ALL_PRODUCTS, DISCONTINUED, keyed_rng
 
 # One stream a mechanism (principle 11, U10; was one, SEED = 800, for both). The run seed shifts each (plan U2).
-INVOICE_CAUSE_SEED = 800   # cause_rng: a co-packed run's surcharge, credit and fee
+INVOICE_CAUSE_SEED = 800   # cause_rng: a co-packed run's surcharge and credit
 LOT_STORE_SEED = 801       # store_rng: the store a shipment's size went to
 
 WINDOW_START = date(2023, 1, 1)
@@ -440,12 +440,15 @@ def slip_windows(bundle, products):
     return out
 
 
-def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
+def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=None):
     """Walk weekly inventory per SKU. Runs fire on reorder-point crossing; run size is forward-looking coverage, so
     build-ahead emerges from whatever the sales say. Every unit sold is made and leaves the oldest lot (owner,
-    2026-12-02): where a held-back reorder would leave a sale with no stock, the run is the shortfall and no more, so
-    stock still runs down to the stockout weeks the scans show. A run completes at a week's end and is received
+    2026-12-02): where a held-back reorder would leave a sale with no stock, the run is the shortfall, raised to the
+    size's minimum run, so stock still runs low around the stockout weeks the scans show. A run completes at a week's end and is received
     for the next week: at that week's end it is in transit.
+
+    `min_run` is {sku: units}, A5.29's minimum economic run for the size's mode: no run is smaller, launch builds
+    included (owner, 2026-12-21). It is per run; A5.29's run floor, two of them a year on a recipe, is the catalogue's.
 
     `slip` is slip_windows()'s: a run at a held co-packer completes at the release plus A5.29's lead, and is
     received the week after.
@@ -500,7 +503,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
 
         # Launch build: the stocking run before the window opens, or before a later size's first order.
         make(opens - timedelta(days=LEAD_TIME_DAYS), opens,
-             max(1, sum(need[start:start + LAUNCH_BUILD_WEEKS])), "launch_build", True)
+             max(min_run[sku], sum(need[start:start + LAUNCH_BUILD_WEEKS])), "launch_build", True)
 
         for wi, w in list(enumerate(weeks))[start:]:
             for k, u, rid in [x for x in pipeline if x[0] == wi - 1]:
@@ -534,6 +537,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, slip=None):
                 if sku in slug_skus and date(2024, 1, 1) <= w <= date(2024, 6, 30):
                     size = int(size * 2.4)      # over-production ahead of a retailer launch that underperformed
             if size:
+                size = max(size, min_run[sku])
                 done, arrive = w + timedelta(days=LEAD_TIME_DAYS), wi + lead_weeks
                 if sku in slip and slip[sku][0] <= done < slip[sku][1]:
                     # completes at the week's end on or after the release plus the lead, as every run completes
@@ -636,22 +640,22 @@ def store_rng(shipment_id, sku):
 def copack_invoices(bundle, runs, prices):
     """The copack invoices (U9, owner 2026-12-10): one per co-packer per day of the noted daily ledger, its goods the
     ledger's co-pack purchase that day, to the cent. Each carries the co-packer's latest run completed by then, and
-    the run-level causes (a freight surcharge, an MOQ fee, a short-ship credit) of its runs completed since its
+    the run-level causes (a freight surcharge, a short-ship credit) of its runs completed since its
     previous invoice; a run completing after the ledger's last day bills outside the window, and is not written.
-    Each run's causes are cause_rng's own."""
+    Each run's causes are cause_rng's own. No run is under A5.29's minimum, so no small-run fee is billed: `moq_fee`
+    stays, at zero (owner, 2026-12-21)."""
     terms = timedelta(days=bundle.supplier_terms("co-packers"))
     fees = {}                                      # run id -> billed
-    done = defaultdict(list)                       # co-packer -> [(completed, run id, surcharge, moq, credit)]
+    done = defaultdict(list)                       # co-packer -> [(completed, run id, surcharge, credit)]
     for rid, sku, sid, sched, comp, u, reason in runs:
         if sid not in COPACKER_ID.values():
             continue
         goods = goods_billed(prices, (rid, sku, sid, sched, comp, u, reason))
         rng = cause_rng(sku, sched)
-        # modelled +/-2% causes; the fee is drawn last, so a run's size decides its fee and nothing else
+        # modelled +/-2% causes
         surcharge = round(goods * rng.uniform(0.004, 0.018), 2) if rng.random() < 0.35 else 0
         credit = round(goods * rng.uniform(0.003, 0.02), 2) if rng.random() < 0.18 else 0
-        moq = round(rng.uniform(150, 600), 2) if u < 4000 else 0
-        done[sid].append((comp, rid, surcharge, moq, credit))
+        done[sid].append((comp, rid, surcharge, credit))
     for sid in done:
         done[sid].sort()
     inv, n = [], 0
@@ -664,10 +668,10 @@ def copack_invoices(bundle, runs, prices):
             prior = [x for x in done.get(sid, ()) if x[0] <= d["day"]]
             billed = [x for x in prior if x[1] not in fees]
             fees.update((x[1], True) for x in billed)
-            s, m, c = (sum(col) for col in zip(*[x[2:] for x in billed])) if billed else (0, 0, 0)
+            s, c = (sum(col) for col in zip(*[x[2:] for x in billed])) if billed else (0, 0)
             n += 1
             inv.append((f"SINV-{n:06d}", sid, prior[-1][1] if prior else None, d["day"], d["day"] + terms, None,
-                        "copack", float(goods), round(s, 2), round(m, 2), round(c, 2)))
+                        "copack", float(goods), round(s, 2), 0, round(c, 2)))
     return inv
 
 
@@ -701,6 +705,7 @@ def main():
 
     print("Simulating inventory ...")
     runs, lots, balances, snaps, issues = simulate(products, demand, sales, outs, slug,
+                                          {s: A529_MIN_RUN_UNITS[MODE[s]] for s in products},
                                           slip_windows(bundle, products) if SLIP_HELD_RUNS else None)
     runs = [(r[0], r[1], supplier_of(r[1]), r[3], r[4], r[5], r[6]) for r in runs]
 
