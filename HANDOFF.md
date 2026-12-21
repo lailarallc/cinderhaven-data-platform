@@ -9,6 +9,19 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-21 23:40 (log: U10, A7.32 vendored; PO lifecycle and plant outages wait on the owner)
+
+**Merged:** PR 68 (spec d828085 vendored: A7.32 counts outages already under way, provisional 9.0 / 9.5 / 10.7% until re-signed; seed 0 unmoved).
+
+**Waiting on the owner, both local worktrees, both pushed, neither merged:**
+1. `u10-po-lifecycle` (worktree `-u10-po`, tip 2134c27): R6 built. Seed 0 re-recorded (35 tables, `raw.po_revisions` added). Close run 50897651856: only A5.12's nine levels red, as ruling 20261221-1500 expected. Owner item `owner/20261221-2200-U10-a512-restatement.md`, recommendation (a) restate. Owed before signing: trace why increases are about a sixth of A5.12 (the row's 84/131 ratio). Condition 14 (spec 05's stale notes) still owed.
+2. `u10-plant-outages` (worktree `-u10-plant`, from the PO branch, tip d95c9f3): A5.21 stockouts drive fill (stream 1040); typed fill targets retired. Seed 0 sized both ways in `docs/sizing/plant_fill.json` (uncommitted, local). First-order: shipped dollars fall $0.7M / $1.2M / $2.75M while A1.01's check reads orders. Owner item `owner/20261221-2330-U10-plant-fill-money.md`, recommendation (a) check A1.01 on shipped and raise orders by the gap. Thread stopped.
+   Branch defects to fix whatever is ruled: 71/319 shorted weeks keep stock (slow sizes); 2 empty weeks with no run; A7.19's Q4 dip absent or backwards; stockout share 2.5 / 3.4 / 4.6% under A5.21; shortfall reasons still draw carrier/data_defect for plant shorts; discontinued sizes count as stockout weeks; old per-seed A5.21 check should give way to the cross-seed gate.
+
+**Harness DB (55432)** holds the PO-lifecycle seed-0 world.
+
+**Next (no owner word needed):** U10's remaining slices that touch neither branch's files, from origin/main: days to pay (A9.11), lead/inventory policy, launch builds and the Q4 build, slotting and free fill, consequence chains, co-packer hold. Lot expiry (the 808K finding) touches `seed_costing`, as the plant branch does: start it after the plant ruling. Brief: spec plan lines 4426-4584.
+
 ## 2026-12-21 (log: U10, outages warm and the minimum run merged; the PO lifecycle in build)
 
 **Did:**
