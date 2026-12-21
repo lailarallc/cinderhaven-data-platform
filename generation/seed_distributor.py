@@ -19,24 +19,23 @@ Usage:
 from __future__ import annotations
 
 import io
-import math
 import psycopg2
 import psycopg2.extras
 from collections import defaultdict
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_plant_stockouts
 import seed_deductions
 import seed_po_revisions as po
 from seed_ladder import SHARE_ACCOUNT, account_targets
 from seed_orders import wholesale_orders
-from seed_season import peak_share
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
     DISPUTE_OUTCOMES,
     WINDOW_START, WINDOW_END, init_rng, wholesale_price,
     compute_defect_profile, DEFECT_SEED,
-    FULFILLMENT_SEED, DISTRIBUTOR_FILL_TARGET, Q4_FILL_DIP,
+    FULFILLMENT_SEED,
     DISTRIBUTOR_SHORTFALL_MIX, EVIDENCE_DQ_STRONG_MIN,
     DIST_SHORT_SHIP_CB_ASSESS, DIST_SHORT_SHIP_CB_RATE,
     DIST_LATE_CB_ASSESS, DIST_LATE_CB_RATE, DIST_CHARGEBACK_CLAMP,
@@ -85,15 +84,6 @@ def generate_orders_and_lines(plan):
     return orders, lines
 
 
-# Unit loss on a constrained order — same line mechanics as the retailer
-# pipeline (3% zero-fill + 97% × uniform(0.03, 0.12) on 75% of lines
-# → 0.077 expected loss per constrained order).
-EXPECTED_CONSTRAINED_LOSS = 0.077
-
-# §1.6 targets are annual; same Q4 compensation as the retailer pipeline
-# (the peak months' share of the year's orders, A7.19).
-Q4_ANNUAL_COMP = peak_share() * Q4_FILL_DIP
-
 LTL_CARRIERS = ("LTL Freight", "R+L Carriers")
 
 
@@ -127,6 +117,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     """
     shipments = []
     shipment_lines = []
+    empty = 0
 
     for i, (order, o) in enumerate(zip(orders, lives)):
         order_id = order[0]
@@ -136,22 +127,14 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         rng.randint(2, 10)
         carrier = rng.choice(CARRIERS)
 
-        fill_target = DISTRIBUTOR_FILL_TARGET[dist_key] + Q4_ANNUAL_COMP
-        if po_date.month in (11, 12):
-            fill_target -= Q4_FILL_DIP
-        p_constrained = min(0.95, (1.0 - fill_target) / EXPECTED_CONSTRAINED_LOSS)
-        constrained = fill_rng.random() < p_constrained
-
+        # U10, A5.21: a line ships none of a size out at the plant in its PO date's week, all of it otherwise
         order_line_rows = []
         for ln in o.lines:
             sku, units = ln.sku, ln.planned
             shipped = units
             reason = None
-            if constrained and fill_rng.random() < 0.75:
-                if fill_rng.random() < 0.03:
-                    shipped = 0
-                else:
-                    shipped = units - math.ceil(units * fill_rng.uniform(0.03, 0.12))
+            if seed_plant_stockouts.out(sku, po_date):
+                shipped = 0
                 reason = _shortfall_reason(fill_rng, sku, carrier, defect,
                                            eligible_share)
             order_line_rows.append([sku, units, shipped, reason, ln.original, ln.cancelled])
@@ -159,11 +142,10 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
             continue
         order_line_rows = [l[:5] for l in order_line_rows if not l[5]]
 
-        if order_line_rows and all(l[2] == 0 for l in order_line_rows):
-            biggest = max(order_line_rows, key=lambda l: l[1])
-            biggest[2] = max(1, math.ceil(biggest[1] * 0.4))
-
         units_shipped = sum(l[2] for l in order_line_rows)
+        if not units_shipped:   # every size out at the plant: nothing leaves the dock, the lines stand as fill failures
+            empty += 1
+            continue
         shipment_id = f"DS-{i+1:06d}"
 
         shipments.append((
@@ -174,6 +156,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         for sku, units, shipped, reason, original in order_line_rows:
             shipment_lines.append((shipment_id, sku, units, shipped, reason, original))
 
+    print(f"  POs with every size out at the plant, so no shipment: {empty}")
     return shipments, shipment_lines
 
 

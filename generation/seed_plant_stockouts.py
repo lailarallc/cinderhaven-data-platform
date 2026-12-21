@@ -1,0 +1,45 @@
+"""The plant's stockout weeks (A5.21), drawn before any order ships (plan U10, for owner review).
+
+A size is out at the plant for a whole week, Sunday to Saturday (the scan weeks' own convention), or it is not. Each
+size-week is drawn on its own stream, keyed by the size and the week (principle 11), at A5.21's share for the week's
+window year, read from the vendored bundle. Nothing else is drawn here: no length, no depth, no season.
+
+Who reads it (the manufacturer-stockout order, U18's partition row, routed to U10's start and not ruled there):
+- the wholesale writers (`seed_retailer`, `seed_distributor`, `seed_small_accounts`) run first. A line whose size is out
+  in the week of its PO date ships none of it: that is the only fill failure they write (A5.21: a fill miss without a
+  stockout week is a data defect, U11's);
+- `seed_costing` runs after them, and times production so the size's shelf is empty at the end of each of its weeks.
+Both read this function; neither reads the other. The PO date is the week, because costing takes a wholesale sale off
+the shelf on its PO date (owner, 2026-12-02: every unit sold is made by its sale date).
+"""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from seed_config import WINDOW_START, keyed_rng
+
+PLANT_STOCKOUT_SEED = 1040   # A5.21's size-weeks: a stream of their own (principle 11)
+WEEK_ENDS_ON = 5             # Saturday, date.weekday()'s number: raw.scan_data's week_ending
+WEEK_DAYS = 7
+
+_SHARE: list | None = None
+
+
+def week_ending(day: date) -> date:
+    """The Saturday that ends `day`'s week, as raw.scan_data's week_ending and costing's snapshots."""
+    return day + timedelta(days=(WEEK_ENDS_ON - day.weekday()) % WEEK_DAYS)
+
+
+def share(week: date) -> float:
+    """A5.21's plant stockout share for the window year the week ends in (a week past the window is y3's)."""
+    global _SHARE
+    if _SHARE is None:
+        import realism_bundle  # deferred, as seed_config's readers: generation/ is on every seeder's path
+        _SHARE = list(realism_bundle.load().constant("group10_floors", "STOCKOUT"))
+    return _SHARE[min(max(week.year - WINDOW_START.year, 0), len(_SHARE) - 1)]
+
+
+def out(sku: str, day: date) -> bool:
+    """Is `sku` out at the plant in the week that holds `day`?"""
+    week = week_ending(day)
+    return keyed_rng(PLANT_STOCKOUT_SEED, sku, week).random() < share(week)

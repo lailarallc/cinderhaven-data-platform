@@ -27,6 +27,7 @@ import psycopg2.extras
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_plant_stockouts
 import seed_deductions
 import seed_po_revisions as po
 import seed_small_accounts
@@ -36,7 +37,7 @@ from seed_config import (
     DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, QUARTERS_PER_YEAR, quarter_start,
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
-    FULFILLMENT_SEED, RETAILER_FILL_TARGET, Q4_FILL_DIP,
+    FULFILLMENT_SEED,
     SHORTFALL_REASON_MIX, RECEIVING_DISCREPANCY_RATE,
     RECEIVING_DISCREPANCY_MIX,
     RETAILER_OTIF_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
@@ -50,7 +51,6 @@ from seed_config import (
 )
 from seed_ladder import CENTS, PERCENT, SHARE_ACCOUNT, account_targets, cents
 from seed_orders import TRANSIT, wholesale_orders
-from seed_season import peak_share
 from truth_writer import populate_truth
 
 
@@ -179,17 +179,6 @@ def generate_orders_and_lines(rng, plan):
     return orders, lines
 
 
-# Unit loss on a capacity-constrained order under the line mechanics in
-# generate_shipments (3% zero-fill + 97% × uniform(0.03, 0.12) on 75% of
-# lines → 0.077 expected loss per constrained order). Used to back out
-# the constrained-order probability from the §2.1 fill targets.
-EXPECTED_CONSTRAINED_LOSS = 0.077
-
-# §2.1 targets are annual figures. Q4 months dip Q4_FILL_DIP below the
-# base rate, so the base rate sits their share of the year's orders
-# (A7.19) x dip above target for the annual blend to land on target.
-Q4_ANNUAL_COMP = peak_share() * Q4_FILL_DIP
-
 # LTL carriers see more pickup-delay and pre-load damage shortfalls (§1.4)
 LTL_CARRIERS = ("LTL Freight", "R+L Carriers")
 
@@ -265,39 +254,21 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         asn_sent = notice >= never
         asn_late = asn_sent and notice < never + late
 
-        # -- fulfillment: §2.1 fill targets with Q4 dip, applied through
-        # a constrained-order model — shorts concentrate in a minority of
-        # orders (allocation cuts hit whole POs) rather than dusting
-        # every order with small shorts.
-        fill_target = RETAILER_FILL_TARGET[retailer_key] + Q4_ANNUAL_COMP
-        if o.asked.month in (11, 12):   # the date first requested: a date change moves no fill
-            fill_target -= Q4_FILL_DIP
-        p_constrained = min(0.95, (1.0 - fill_target) / EXPECTED_CONSTRAINED_LOSS)
-        constrained = fill_rng.random() < p_constrained
-
+        # -- fulfillment (U10, A5.21): a line ships none of a size that is out at the plant in its PO date's week, and
+        # all of it otherwise. That is the only fill failure written here; the reason is still drawn from the
+        # account's mix, one fill_rng draw a short line (owed: SHORTFALL_REASON_MIX).
         mix = SHORTFALL_REASON_MIX[retailer_key]
         order_line_rows = []
         for ln in o.lines:
             sku, units = ln.sku, ln.planned
             shipped, drawn = units, ln.placed
             reason = None
-            if constrained and fill_rng.random() < 0.75:
-                if fill_rng.random() < 0.03:
-                    shipped = drawn = 0
-                else:
-                    lost = fill_rng.uniform(0.03, 0.12)
-                    shipped, drawn = (n - math.ceil(n * lost) for n in (units, ln.placed))
+            if seed_plant_stockouts.out(sku, o.day):
+                shipped = drawn = 0
                 reason = _shortfall_reason(fill_rng, mix, sku, carrier,
                                            defect, eligible_share)
             order_line_rows.append([sku, units, shipped, reason, ln.cancelled, drawn])
         live = [l for l in order_line_rows if not l[4]]
-
-        # A constrained order never vanishes entirely: full-order
-        # cancellation is not part of the §1.4 model, so if every line
-        # was cut to zero, partially restore the largest one.
-        if live and all(l[2] == 0 for l in live):
-            biggest = max(live, key=lambda l: l[1])
-            biggest[2] = max(1, math.ceil(biggest[1] * 0.4))
 
         units_shipped = sum(l[2] for l in live)
 
@@ -311,10 +282,8 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
             carrier, f"BOL-{i+1:06d}",
             units_shipped, pallets, asn_sent, asn_late,
         ))
-        none_left = not any(l[5] for l in order_line_rows)      # the restored line above, had none been cancelled
-        restored = max(order_line_rows, key=lambda l: l[1])[0] if none_left else None
         for sku, units, shipped, reason, cancelled, drawn in order_line_rows:
-            shipment_lines.append((shipment_id, sku, units, shipped, reason, cancelled, shipped if sku == restored else drawn))
+            shipment_lines.append((shipment_id, sku, units, shipped, reason, cancelled, drawn))
 
     return shipments, shipment_lines, key_by_shipment
 
@@ -1008,12 +977,15 @@ def main():
     all_shipments, all_lines, key_by_shipment = generate_shipments(
         rng, orders, lives, fill_rng, defect, eligible_share)
     all_receipts = generate_receipt_lines(receipt_rng, all_lines, key_by_shipment)
-    # every draw on a cancelled PO or line is made; now they go, for they shipped nothing
-    void = {l[:2] for l in all_lines if l[5]}
+    # every draw on a cancelled PO or line is made; now they go, for they shipped nothing. So does a PO whose every
+    # size was out at the plant (U10): nothing left the dock, and its lines stand as fill failures
+    empty = {s[0] for s, o in zip(all_shipments, lives) if not o.cancel and not s[6]}
+    void = {l[:2] for l in all_lines if l[5] or l[0] in empty}
     original = {(s[0], ln.sku): ln.original for s, o in zip(all_shipments, lives) for ln in o.lines}
-    shipments = [s for s, o in zip(all_shipments, lives) if not o.cancel]
+    shipments = [s for s, o in zip(all_shipments, lives) if not o.cancel and s[0] not in empty]
     shipment_lines = [l[:5] for l in all_lines if l[:2] not in void]
     receipt_lines = [l for l in all_receipts if l[:2] not in void]
+    print(f"  POs with every size out at the plant, so no shipment: {len(empty)}")
     copy_rows(cur, "raw.retailer_shipments",
               ["shipment_id", "order_id", "ship_date", "delivery_date",
                "carrier", "bol_number", "units_shipped", "pallets_shipped",

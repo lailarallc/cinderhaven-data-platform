@@ -14,10 +14,11 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from seed_config import (
-    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS, RETAILER_FILL_TARGET,
+    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS,
     SHORTFALL_REASON_MIX, WINDOW_END, WINDOW_START, init_rng,
 )
 from seed_ladder import CENTS, account_dollars, cents, close_exactly, order_days
+import seed_plant_stockouts
 import seed_po_revisions as po
 from seed_season import pick
 
@@ -171,7 +172,6 @@ def plan(b) -> dict[str, list[tuple]]:
     first, last = {}, {}
     carriers = [c for c in CARRIERS if c in PARCEL]
     faire_from = date(WINDOW_START.year, 1, 1) + timedelta(days=g9("FAIRE_TERMS_FROM"))
-    short = 1 - RETAILER_FILL_TARGET[LIKE]
     card = [g9("trade_rate_card")(t)["small"] for t in range(len(index))]   # A11.29's, on the order's dollars
     drafts.sort()
     # every order's draws in the order they were always made, before any order is revised
@@ -206,21 +206,18 @@ def plan(b) -> dict[str, list[tuple]]:
         for ln in o.lines:
             out["raw.small_account_order_lines"].append((oid, ln.sku, *ln.columns, ln.price / CENTS,
                                                          ln.current * ln.price / CENTS))
-            cut = fill_rng.random() < short           # a short line is a case short: the tier buys single cases
+            cut = seed_plant_stockouts.out(ln.sku, day)    # U10, A5.21: none of a size out at the plant in the PO's week
             mix = SHORTFALL_REASON_MIX[LIKE]
             why = fill_rng.choices(list(mix), weights=mix.values())[0] if cut else None
-            shipped.append((ln, max(0, ln.planned - PACK[ln.sku]) if cut else ln.planned, why))
-            drawn.append(max(0, ln.placed - PACK[ln.sku]) if cut else ln.placed)
-        if not any(sent for ln, sent, _ in shipped if not ln.cancelled):   # a one-case order is never cut to nothing
-            shipped = [(ln, ln.planned, None) for ln, _, _ in shipped]
-        if not any(drawn):
-            drawn = [ln.placed for ln in o.lines]
+            shipped.append((ln, 0 if cut else ln.planned, why))
+            drawn.append(0 if cut else ln.placed)
+        nothing = not any(sent for ln, sent, _ in shipped if not ln.cancelled)   # every size out: nothing leaves the dock
         for (ln, sent, _), of in zip(shipped, drawn):
             lost = of and dock_rng.random() < RECEIVING_DISCREPANCY_RATE[LIKE]
             mix = RECEIVING_DISCREPANCY_MIX["default"]
             why = dock_rng.choices(list(mix), weights=mix.values())[0] if lost else None
             receipts.append((sid, ln.sku, max(0, sent - (dock_rng.randint(1, of) if lost else 0)), why))
-        if gone or o.cancel:
+        if gone or nothing or o.cancel:
             continue
         out["raw.small_account_shipments"].append((sid, oid, str(ship), str(door) if door <= WINDOW_END else None, carrier,
                                                    sum(sent for ln, sent, _ in shipped if not ln.cancelled)))
