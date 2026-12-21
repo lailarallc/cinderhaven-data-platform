@@ -1,0 +1,90 @@
+{
+ "cold, as streams": {
+  "units made by year": {
+   "2023": 9815230,
+   "2024": 10082161,
+   "2025": 10754090,
+   "2026": 877548
+  },
+  "is_stockout share by year": {
+   "2023": 0.0302,
+   "2024": 0.0544,
+   "2025": 0.061,
+   "2026": 0.06
+  },
+  "cost of goods by year, $M": {
+   "2023": 14.739,
+   "2024": 18.601,
+   "2025": 21.39
+  },
+  "year-end stock on hand, units": {
+   "2023-12-30": 1792931,
+   "2024-12-28": 1914893,
+   "2025-12-27": 1533034,
+   "2026-01-03": 1499888
+  },
+  "supplier invoices paid past terms: count, first, last paid": [
+   "1393",
+   "2023-02-16",
+   "2026-02-01"
+  ],
+  "scan units by year": {
+   "2023": 7115622,
+   "2024": 9288549,
+   "2025": 10792713
+  },
+  "production runs": 626,
+  "runs by tag": {
+   "hold-back, 2023": 100,
+   "hold-back, 2024": 99,
+   "hold-back, 2025": 132,
+   "launch": 50,
+   "plain": 241,
+   "slug": 4
+  }
+ },
+ "warm": {
+  "units made by year": {
+   "2023": 11472662,
+   "2024": 8441135,
+   "2025": 10725985,
+   "2026": 876942
+  },
+  "is_stockout share by year": {
+   "2023": 0.0172,
+   "2024": 0.0469,
+   "2025": 0.0641,
+   "2026": 0.06
+  },
+  "cost of goods by year, $M": {
+   "2023": 14.739,
+   "2024": 18.515,
+   "2025": 21.392
+  },
+  "year-end stock on hand, units": {
+   "2023-12-30": 3800823,
+   "2024-12-28": 1923472,
+   "2025-12-27": 1526572,
+   "2026-01-03": 1492226
+  },
+  "supplier invoices paid past terms: count, first, last paid": [
+   "1393",
+   "2023-02-16",
+   "2026-02-01"
+  ],
+  "scan units by year": {
+   "2023": 7113209,
+   "2024": 9287975,
+   "2025": 10791794
+  },
+  "production runs": 591,
+  "runs by tag": {
+   "hold-back, 2023": 39,
+   "hold-back, 2024": 117,
+   "hold-back, 2025": 139,
+   "launch": 50,
+   "plain": 242,
+   "slug": 4
+  }
+ }
+}
