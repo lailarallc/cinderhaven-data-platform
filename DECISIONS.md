@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — A purchase order now has a life after it is placed: revisions, cancels, dates and lateness from the registry (U10, origin-R6, for owner review)
+
+Code and offline tests only. No database has been built on it; every figure here is offline, on made-up sales.
+
+- **Decision, the quantity:** the plan's order is what stands after every revision. The original is worked back from it, so gross and the count of POs do not move (A5.14). What a cancelled line or PO gave up is ordered on other POs of the same account, year, size and price.
+- **One mechanic, three writers:** `generation/seed_po_revisions.py`, on streams 1030 to 1032, keyed by account and order. The fill's, carrier's and dock's draws are still made for a cancelled line and then dropped, so a revision moves no other order's.
+- **Who and what:** a distributor's or a shop's own change is coded `retailer`, the only other value spec 05 allows. Only a cancel_order or a date_change covers a whole order. Cinderhaven never raises a quantity. A late_cancel is a retailer cancel_order and ships nothing.
+- **Dates:** lead and transit are A5.06's by account, lateness A5.11's by year at A5.17's spread by month. `RETAILER_TRANSIT_DAYS`, `INTERNAL_ONTIME_TARGET`, `INTERNAL_OTIF_TOLERANCE_DAYS` and `DIST_DELIVERY_WINDOW_DAYS` are gone. Late means past the requested ship date in force plus the account's longest transit (and a retailer's window), on every channel.
+- **`requested_ship_date` added to distributor orders,** which spec 05 does not list: without it no distributor PO can be late against its own date.
+- **`fct_po_line_reconciliation` stores the five terms** from the revisions and shipments, not from the line's stored quantity, so the two can disagree and a test sees it.
+- **Left to U11:** `data_defect` rows (Cinderhaven's side is short of A5.03 by that share until then), over-ship, disaster 1's cuts.
+- **Do not** tune the cut rate or depth to A5.12's endpoints. The offline draw lands below them; that is an open question for the owner.
+- **Scope:** wholesale and small-account orders, their shipments and what follows them.
+
 ### 2026-12-21 — Both offline fixtures redrawn on the warm world: every prediction held, no gate registered (for owner review)
 
 - **Season, 200 worlds (seeds 2200 to 2399).** January's centre reads 1.0060 to 1.0070 by category, December's 0.9960 to 0.9981. From a cold start January's centre read 1.0109 to 1.0120. The new one is inside the 1.003 to 1.009 registered before the draw.
