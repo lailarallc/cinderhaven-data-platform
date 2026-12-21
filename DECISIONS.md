@@ -2726,3 +2726,22 @@ Owner ruling (OPEN-ITEMS #5): retire the canon's "~$300K/yr" short-ship wording 
 
 Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for the owner" note): `docker-compose.yml` maps the `postgres` service to `127.0.0.1:5433:5432`. Host port 5432 is left free for a manual flyctl proxy to production, so a localhost:5432 connection can no longer reach the container by mistake or the proxy when the container was meant. The file stays: `tests/test_local_db.py` reads it. Nothing in the repo connected to the container's port (README's Quick start uses native PostgreSQL on 55440; the harness uses 55432/55434; scripts that default to 5432 mean the proxy). CLAUDE.md's stack line updated.
 - **Do not:** map any local service back to host 5432.
+
+## 2026-12-20 — A vendored canon copy comes from a named platform commit, byte for byte
+
+- **Why:** the 41-repo refresh showed two ways a copy's provenance goes wrong: line-ending conversion changes its hash, and
+  the `platform_head` stamp inside the JSON is the commit the generator ran on, not the commit that holds the file.
+- **Scope:** every repo that vendors the canon. That covers `canonical_values.json`, `supersedes.txt` and
+  `retailer_display_labels.json`, and the pins that record them: graded-answers-audit `reference/PIN.json`,
+  cinderhaven-promo-response `reference/VENDORED_AT.json`.
+- **Do not:** hash or pin a copy taken through a Windows checkout or `git archive`; use `git show <commit>:<path>`. Do not
+  cite `platform_head` as the commit a copy came from. Do not refresh a pinned repo without moving its pin in the same commit.
+- Session call, for owner review.
+
+## 2026-12-20 — No fan-out across the private repos before 2027-01-01 (owner)
+
+- **Why:** the refresh used up the private repos' included Actions minutes for December.
+- **Scope:** any batch of pushes, PRs or merges across the organization's private repos. The six older refresh scripts
+  (lailara-website, retail-readiness-scorecard, decompose-sales-penetration, sku-rationalization-framework,
+  doormath-sales-penetration, data-differences-tool) wait until then.
+- **Do not:** start a fleet-wide change without checking the organization's Actions usage and budget first.

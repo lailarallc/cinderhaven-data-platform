@@ -2566,3 +2566,19 @@ dates from 2026-10-01. No page prints $8.73.
 plan). Consumers pick up 5.56 at their next `refresh_canonical.py`.
 
 ---
+
+## 2026-12-20 23:46
+
+**Started from:** platform #52 merged (DTC contribution per unit 5.56); consumer copies not yet refreshed.
+
+**Did:** refreshed every vendored canon copy older than #52: 41 repos, the blog engine first. Each merged with its CI checks
+green; database tests were skipped. graded-answers-audit was re-pinned to `8126263` and redeployed (its figures did not
+change); cinderhaven-promo-response's `VENDORED_AT.json` moved with its refresh.
+
+**State:** all 42 copies, this repo's included, match platform main and read 5.56. The producer check compares 31 figures, 0 failures.
+Refresh worktrees and branches are gone.
+
+**Next:** after 2027-01-01, replace the old `refresh_canonical.py` in lailara-website, retail-readiness-scorecard,
+decompose-sales-penetration, sku-rationalization-framework, doormath-sales-penetration and data-differences-tool. Theirs never
+updates itself, so they lack the newest gate scripts. Also open: README line 79 here still says the refresh copies four
+artifacts; the vendored `quarantine/` gate is a library that no workflow or test calls in the 16 consumer repos checked. No fan-out across the private repos before then.
