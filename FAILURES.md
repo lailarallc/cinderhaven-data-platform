@@ -879,3 +879,14 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
   every schema before applying `sql/truth_roles.sql`. The six failures that remain are the rebuild's own.
 - **Status:** Resolved.
 - **Tags:** rehearsal, harness, dbt, lane-2, U12
+
+## 2026-12-20 — Two sessions built the same fix from one paste; PR #53 closed unmerged
+
+- **Attempted:** the DTC contribution restatement (8.73 to 5.56) plus a producer check inside `check_canonical_drift.py`.
+- **Why it didn't work:** the same brief had gone to another session, which merged PR #52 first. #53 then conflicted.
+  Its check was also weaker: it ran in each tool's repo, so it caught only a tool changing its own export.
+- **Instead:** closed #53 and kept #52, whose `producers.yml` reads every producer from GitHub daily.
+- **Next time:** before building from a pasted brief, fetch, then check open PRs, remote branches and running sessions
+  for the same key or file. Check again before opening the PR.
+- **Status:** Resolved
+- **Tags:** parallel sessions, duplicate work, canon, producers
