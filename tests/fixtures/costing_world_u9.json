@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, outages under way on the window's first day, and invoice causes and lot stores on their own streams, 2026-12-21",
+ "recorded_at": "U10, every run at A5.29's minimum, launch builds included, 2026-12-21",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "54a813541f1c9cd560e3bee7dee64217",
+ "hash": "2549a165585f806f8e63d06827388e5a",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1455,
-   "hash": "2a207c37b66de646a050a7a04bddb4f9"
+   "hash": "27d77fe70012175cef10c58687da9f8b"
   },
   "costing.fct_production_runs": {
-   "rows": 591,
-   "hash": "95f54889c268eebcf0e0079d767e5d0f"
+   "rows": 521,
+   "hash": "c979091e9090b9c258dd073bfb3f4051"
   },
   "costing.dim_inventory_lots": {
-   "rows": 551,
-   "hash": "86fe0090dcd2708beec6fb3226733571"
+   "rows": 483,
+   "hash": "3afe56b7d7c101794949d165424e8b07"
   },
   "costing.fct_lot_balances": {
-   "rows": 7832,
-   "hash": "48ea43314ba1b6aecae13b93b3960d84"
+   "rows": 8032,
+   "hash": "ed58b869d0066b3ab240633eafee3c8b"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "f6f8bbe936d379da8cde8d513ce33238"
+   "hash": "051ec26ada4f5d748034cda72e7b7683"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932506,
-   "hash": "ab3d5089baba70ee3e195f1269d03243"
+   "rows": 932607,
+   "hash": "1f7b0c66d0bc6ab5509ebfc164b96321"
   }
  }
 }

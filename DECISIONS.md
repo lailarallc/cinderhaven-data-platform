@@ -19,6 +19,26 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — Every production run is at A5.29's minimum, launch builds included (owner, option 1; ruling 20261221-0230)
+
+- **Decision:** a run is at least 2,000 units in-house and 5,000 co-packed, per size. The owner chose option 1.
+- **Two quantities in A5.29.** The *minimum run* is per run, and is what this builds. The *run floor*, two minimum runs a year on a recipe's sizes together, is the catalogue's rule for dropping a recipe; it is not read here.
+- **The co-packer's small-run fee is retired.** It fired under 4,000 units, a second typed value beside A5.29's 5,000. No run is that small now, and a fee that cannot fire is not left drawing (condition 8).
+- **Seed 0, before and after:**
+
+  | Seed 0 | before | after |
+  |---|---|---|
+  | Production runs | 591 | 521 |
+  | Weeks with nothing on hand, share, 2023 / 2024 / 2025 | 1.7 / 4.7 / 6.4% | 0.5 / 2.1 / 2.7% |
+  | Year-end 2023 stock, units | 3.80M | 3.81M |
+  | Cost of goods, $M | 14.739 / 18.515 / 21.392 | 14.739 / 18.515 / 21.392 |
+
+  Seven tables move, all in costing. No first-order figure does.
+- **A5.21 is on the expected-red list under U10.** The minimum takes the plant's stockout share further under A5.21's 4 / 5.5 / 7%. U10's manufacturer outages set it, and the check judges it there.
+- **Units sold after their lot's expiry:** 74K at seed 0, unchanged. Costing never expires a lot; U10 owes it (condition 14).
+- **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
+- **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
+
 ### 2026-12-21 — Both offline fixtures redrawn on the warm world: every prediction held, no gate registered (for owner review)
 
 - **Season, 200 worlds (seeds 2200 to 2399).** January's centre reads 1.0060 to 1.0070 by category, December's 0.9960 to 0.9981. From a cold start January's centre read 1.0109 to 1.0120. The new one is inside the 1.003 to 1.009 registered before the draw.
