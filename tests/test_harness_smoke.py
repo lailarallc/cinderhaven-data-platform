@@ -161,7 +161,8 @@ def test_a_gate_judged_apart_counts_the_whole_family_and_widens_no_other_gate():
     apart = {g.name.split("[")[0] for g in seed_runs._platform_gates() if g.apart}
     # the blend joined 2026-12-18 (owner asked for it), the spike by channel and year 2026-12-20 (ruling 20261220-1230)
     # A1.04 on the built shelves took its place 2026-12-20 (ruling 20261220-2200)
-    assert apart == {"scan_revenue_on_built_shelves", "dispute_recovery_blended", "bucket3_spike"}
+    # the 48 month gates joined 2026-12-21 (ruling 20261221-0400); they widen no other apart gate either (`Gate.alone`)
+    assert apart == {"scan_revenue_on_built_shelves", "dispute_recovery_blended", "bucket3_spike", "a719_month_index"}
 
 
 def test_17a_is_family_wise_over_the_gates_a_run_tests():
