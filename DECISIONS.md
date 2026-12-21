@@ -50,6 +50,27 @@ Each entry:
   `scripts/check_consumer_credentials.py`, `tests/rehearse_u12.py`, the three test files, `docs/u12-prep-2026-12-20.md`.
 - **Do not:** run either script against production from a session; both are the owner's (rulebook STOP 4).
 
+### 2026-12-20 — DTC contribution per unit restates to 5.56; producers are compared in CI (owner)
+- **Decision (owner, 2026-12-20):** `margin.dtc_contribution_per_unit.fy2024_2026` restates from 8.73 to 5.56, the
+  value its producer (where-the-money-comes-from `src/data/channels.json`) gives under contribution definition R.
+  8.73 goes to `history`. No retired token: no page prints the DTC figure, and the bare 8.73 elsewhere is an
+  unrelated velocity (UPSPW).
+- **The two definitions:** before 2026-12-05, DTC contribution = revenue - COGS - deductions - promo, with no DTC
+  costs: $463,892 on $566,125 (81.9%), 53,125 units, 8.73 a unit. Definition R (where-the-money-comes-from DECISIONS
+  2026-12-05, owner ruling, commit 73a7452) also subtracts DTC shipping, platform fees, refunds, chargebacks and
+  dispute labour: $295,386 (52.2%), 5.56 a unit. R is the owner's ruling, so the tool is right and the canon was
+  stale. Keys batch 8 keyed the pre-R export on 2026-11-30; the R commit held the canon's 49.01% fixed but did not
+  look at this key.
+- **Why the check did not fail:** producer keys were compared only by `verify_canonical.py --exports` run on a
+  desktop against fleet working copies. The CI reader run (verify-production-figures.yml) names producers without
+  comparing them, and no desktop run happened between 2026-12-05 and 2026-12-20.
+- **Fix:** `--producers-only --exports github` compares every producer with no gather, reading each repo's main on
+  raw.githubusercontent.com, or the entry's `url` (graded-answers-audit is private; its truth table is served at
+  grading.lailarallc.com/downloads/truth_table.json, identical to the repo file). `producers.yml` runs it on push,
+  on pull requests and daily at 11:17 UTC, so a consumer that moves its export fails within a day. No secret.
+  First run: 31 producers, 0 failures after the restatement; with 8.73 restored it fails on this key. 7 tests.
+- **Do not:** add a producer CI cannot read: a private repo needs a public `url` serving the same file.
+
 ### 2026-12-20 — Keys batch 9: two graded-answers figures get canon keys (session call, for owner review)
 - **Decision:** `chargebacks.walmart_amount.all_time` (123166.05) and `deductions.retailer_expired_amount.all_time`
   (586573.93) join the canon, each produced by graded-answers-audit's `data/truth_table.json` (kind export; its

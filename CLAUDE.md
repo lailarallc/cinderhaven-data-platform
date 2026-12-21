@@ -34,7 +34,8 @@ Tier: Heavy
 - Dagster: `orchestration/` (`cinderhaven_orchestration`), wrapping the dbt models as assets; its dependencies
   are in `orchestration/pyproject.toml`, not `requirements.txt`.
 - GitHub Actions: `ci.yml` (fast tier: `python -m pytest -m "not db and not windows and not pages"`),
-  `canonical-drift.yml`, `deploy-costing.yml`, `seed-runs.yml`, `verify-production-figures.yml`.
+  `canonical-drift.yml`, `deploy-costing.yml`, `producers.yml` (daily and on push: every `producers:` key against
+  its export on GitHub), `seed-runs.yml`, `verify-production-figures.yml`.
 - Canon: `reference/canonical_values.yml` is the source of truth (human view
   `reference/CINDERHAVEN_CANONICAL.md`, which `scripts/check_canonical.py` parses). Vendored: the realism spec bundle in `vendor/realism/`; do not edit it here.
 
