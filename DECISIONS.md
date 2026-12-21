@@ -49,6 +49,18 @@ Each entry:
 - **Scope:** `scripts/create_consumer_logins.{py,ps1}`, `scripts/check_no_postgres_login.py`,
   `scripts/check_consumer_credentials.py`, `tests/rehearse_u12.py`, the three test files, `docs/u12-prep-2026-12-20.md`.
 - **Do not:** run either script against production from a session; both are the owner's (rulebook STOP 4).
+### 2026-12-20 — Keys batch 9: two graded-answers figures get canon keys (session call, for owner review)
+- **Decision:** `chargebacks.walmart_amount.all_time` (123166.05) and `deductions.retailer_expired_amount.all_time`
+  (586573.93) join the canon, each produced by graded-answers-audit's `data/truth_table.json` (kind export; its
+  `src/extract.py` reads them from `fct_chargebacks` and `fct_retailer_deductions`). The producers use `regex`, not
+  `json`, because the truth table's keys contain dots and `read_export` splits a json path on dots.
+- **Why:** the blog post annotation-quality-assurance prints both as Cinderhaven figures, and the engine's
+  check_claims.py listed them as Cinderhaven figures nothing checks. With keys, a regen that moves either fails
+  verify_canonical.py --exports until graded-answers-audit re-extracts, and the post's claim fails check_claims.py.
+- **Checked:** verify_canonical.py --exports reads both from the fleet working copy and they match. The one other
+  producer failure in that run is pre-existing: `margin.dtc_contribution_per_unit.fy2024_2026` documented 8.73,
+  where-the-money-comes-from's export (local and origin/main) gives 5.56 since its contribution definition R commit.
+- **Do not:** key a figure to graded-answers-audit by `json` path while its keys contain dots.
 
 ### 2026-12-20 — The owner scripts' production backup is native pg_dump 17 (owner)
 - **Decision:** `rotate_and_place`, `move_writer_tables` and `create_writer_logins` back up with PostgreSQL 17's own `pg_dump` and check the file with its

@@ -7,7 +7,7 @@ chargeback-prediction-model: 64
 cinderhaven-promo-response: 142
 competitive-shelf-intelligence: 6
 contract-to-cash: 16
-cost-of-saying-yes: 59
+cost-of-saying-yes: 57
 decompose-sales-penetration: 50
 dimension-weight-integrity: 37
 doormath-sales-penetration: 47
@@ -22,12 +22,12 @@ product-data-health-audit: 4
 product-master-data-model: 16
 production-demand-forecast: 9
 recall-blast-radius: 17
-remittance-stub-parsing: 13
-retail-velocity-decision-tool: 16
+remittance-stub-parsing: 12
+retail-velocity-decision-tool: 15
 retailer-deduction-recovery: 25
 retailer-scorecard-renegotiation-simulator: 136
-short-ship-cost: 59
-sku-rationalization-framework: 57
+short-ship-cost: 56
+sku-rationalization-framework: 52
 slotmath-fair-share: 19
 spinrate-sales-penetration: 9
 the-question-engine: 3
