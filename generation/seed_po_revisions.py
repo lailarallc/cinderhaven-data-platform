@@ -290,9 +290,14 @@ def _lateness(name: str, key: str, orders: list[Order], b) -> None:
 
 def _rehome(row: Row, o: Order, takers: dict, fits) -> bool:
     """Order a cancelled PO's or line's units again on POs that already carry the size at its price in its year: the
-    next at the same ship-to, else the account's next, else its last before. All of it moves, or none does."""
+    next at the same ship-to, else the account's next, else its last before. All of it moves, or none does. The one PO a
+    year that breaks cases keeps them together: a cancel that would leave part cases on two POs is not taken."""
+    going = [row.line] if row.line else [x for x in o.lines if not x.cancelled]
+    part = [x for x in o.lines if not x.cancelled and x.planned % PACK[x.sku]]
+    if len(part) > 1 and any(x in going for x in part):
+        return False
     moved = []
-    for ln in [row.line] if row.line else [x for x in o.lines if not x.cancelled]:
+    for ln in going:
         pack = PACK[ln.sku] if fits else ln.planned             # with a limit an order, a case at a time
         options = sorted((c for c in takers[o.day.year, ln.sku, ln.price] if c[0] is not o),
                          key=lambda c: (c[0].day < o.day, c[0].ship_to != o.ship_to or c[0].day < row.day,

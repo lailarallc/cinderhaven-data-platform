@@ -314,6 +314,21 @@ def test_what_is_not_kept_as_drawn_is_counted_and_printed():
     assert "not kept as drawn: Walmart retailer increase 2024: 1" in printed
 
 
+@pytest.mark.parametrize("part_lines, kept", ((1, True), (2, False)))
+def test_a_cancel_never_leaves_part_cases_on_two_pos(part_lines, kept):
+    """One PO an account-year may break a case (tests/order_plan.py). At seed 0 a cancelled line took its part case to another."""
+    skus = list(po.PACK)[:2]
+    day = date(seed_config.WINDOW_START.year, 5, 1)
+    units = [po.PACK[s] * 3 + (i < part_lines) for i, s in enumerate(skus)]
+    odd = po.Order(day, 1, [po.Line(s, n, 100) for s, n in zip(skus, units)])
+    whole = po.Order(day + timedelta(days=7), 1, [po.Line(s, po.PACK[s] * 5, 100) for s in skus])
+    odd.rows = [po.Row(day, po.RETAILER, "cancel_line", "forecast_change", odd.lines[0])]
+    po._settle_cancels([odd, whole], None, 7)
+    assert odd.lines[0].cancelled is kept and bool(odd.lost) is not kept
+    broken = [any(x.planned % po.PACK[x.sku] for x in o.lines if not x.cancelled) for o in (odd, whole)]
+    assert sum(broken) == 1
+
+
 def test_leads_and_transits_are_a5_06s(world):
     moved = {(r["order_id"] or r["distributor_order_id"]) for r in world["raw.po_revisions"]
              if r["revision_type"] == "date_change" and r["sku"] is None}
