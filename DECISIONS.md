@@ -19,6 +19,37 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — A7.14's outages open the window already under way, on streams of their own (ruled by the reviewer, ruling 20261221-1055, for owner review)
+
+Written before seed 0, either fixture, the bias run or the close run is spent on it. Every figure here is offline.
+
+- **Decision, the plant:** a shelf stocked before the window, not a launch, may open it dark. The number under way is Poisson at y1's rate a day times the mean days already run; each has a length-biased length and an age uniform within it. It is drawn exactly, with no history length, on the pair's outage stream after the window's own episodes, which do not move. Each is a `truth.outage_episodes` row with its true start, before the window: that start is what marks it.
+- **Why:** A7.15 divides gap-weeks by the mean episode, so its count gives A7.14's rate only in a steady state. The cold start left out a term the generator can compute (principle 1). "None carried in" in A7.32 describes the seeder; it was never a decision that outages start cold.
+- **A start before the shelf's authorized date:** kept as drawn. The distribution log opens with the window, so a window-start shelf's authorized date is the log's first day, not the day it was stocked.
+- **Any later reading of episode lengths leaves out the rows that start before the window.** They are the long ones by construction.
+- **What it does not close (finding 4):** y2 and y3 still sit about 0.24 points under their registered rate each, because each new year's rate takes months to fill in. The 1 January step is the owner's, at the U10 close table.
+- **The costing side reads these outages (finding 2).** The cold start pulled y1's pooled dark share down, so late-2023 weeks stood above it as stockout weeks: about half of y1's, on the reviewer's made-up layout. So y1's runs and `is_stockout` share will move, the share away from A5.21's 4%. Seed 0 is read before and after, before anything else runs. If a first-order figure, the hold's year or EBITDA's sign moves: stop, NEEDS OWNER.
+- **The 104-week history the question used left out 0.054 points of the first day's dark share (finding 5).** The exact draw leaves out none and types no number.
+- **Also on this branch, four draws that followed something they should not (principle 11):**
+  - the outage episodes, on a stream keyed by door-SKU: a shelf-list change re-deals only its own pairs' outages;
+  - the supplier invoices' causes, keyed by size and order day, and the store a shipped lot went to, keyed by shipment and size, so a line split over two lots goes to one store. A run added or resized moves neither;
+  - `poisson()` takes one uniform at any rate. It skipped its draw on a fully dark week and changed method at 30, so an outage moved every later door's weekly units (finding 6).
+- **A7.32 is provisional.** Its "none carried in", its three whole-quarter figures and its centre join the restatement U10 already owes. `door_math.a732_centre` and its parity with group 10 do not move before the owner signs. The warm start enters `shelf_expectation.darkness()` alone.
+- **Planted failures:** a darkened week with no truth row, and a world with none carried in judged against January's warm share, both fail (`tests/outage_world.py`).
+- **Seeds registered here, before any is drawn:**
+
+  | For | Seeds |
+  |---|---|
+  | Season fixture, 200 worlds | 2200 to 2399 |
+  | Its honest set | 1660 to 1689 |
+  | Its one confirmation block, if a gate is red | 1690 to 1719 |
+  | Shelf expectation, 200 worlds | 2400 to 2599 |
+
+  Spent: 2100 to 2111 (the sizing), 2000 to 2029.
+- **Expected, written first:** January's month centres about 1.004 to 1.007 (outside 1.003 to 1.009, find out why before going on); the last quarter about 0.997. A7.32's expected share: y1 up about 0.3 points, y2 under 0.1, y3 nil. Ruling 0400's planted failures run unchanged at the same family sizes; if "no outage tilt in the centre" stops failing January in a category, that is reported and nothing is narrowed.
+- **Routed:** no check reads the planted dark share against A7.14 by year (U10, owed). U12's relock list: carried-in episodes start before the data does. A week two episodes overlap counts their shared days twice, in the scans and in the costing's out-days alike; under 0.2 points, left as it is.
+- **Do not:** add a history length, or read a red gate after this as a reason to move an outage rate.
+
 ### 2026-12-21 — The 0.57 account factor closes: close run 50731008595 is green
 
 - **Read:** 30 of 30 seeds at 52027d4, every gate PASS, 657 acceptance tests with the same 21 red as listed, seed 0 rebuilt identical. The three PC-only tests passed on this PC's seed-0 run at the same commit.
