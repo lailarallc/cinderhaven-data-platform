@@ -49,9 +49,16 @@ def test_a_size_ordered_out_of_step_with_its_sales_fails():
 
 def test_a_second_broken_case_in_a_year_fails():
     pack = {"a": 12}
-    one = [("A", "1", DAY, "a", 24), ("A", "2", DAY, "a", 25)]
+    one = [("A", "1", DAY, "a", 24, False), ("A", "2", DAY, "a", 25, False)]
     assert op.case_problems(one, pack) == []
-    assert op.case_problems(one + [("A", "3", DAY, "a", 13)], pack) == ["A 2024: 2 orders break a case"]
+    assert op.case_problems(one + [("A", "3", DAY, "a", 13, False)], pack) == ["A 2024: 2 orders break a case"]
+
+
+def test_a_zero_line_is_skipped_only_where_it_is_cancelled():
+    pack = {"a": 12}
+    assert op.case_problems([("A", "1", DAY, "a", 0, True)], pack) == []
+    assert op.case_problems([("A", "1", DAY, "a", 0, False)], pack) == ["1 a: 0 units, not cancelled"]
+    assert op.case_problems([("A", "1", DAY, "a", 24, True)], pack) == ["1 a: 24 units, cancelled"]
 
 
 def _season(what="all", lift=1.25, months=(11, 12)):
@@ -170,7 +177,7 @@ def test_the_builder_lands_the_count_the_dollars_and_whole_cases(walmart):
     # to the cent, or as near as these eight sizes' prices come where they share a divisor
     step = {y: math.gcd(*(lv.cents(wholesale_price("RET-WALMART", s, date(y, 6, 1))) for s in RATES)) for y in n}
     assert all(abs(cents[y] - c) <= step[y] / 2 for y, c in lv.account_targets("RET-WALMART").items())
-    assert op.case_problems([("W", i, po.day, s, u) for i, po in enumerate(walmart) for s, u in po.lines], pack) == []
+    assert op.case_problems([("W", i, po.day, s, u, False) for i, po in enumerate(walmart) for s, u in po.lines], pack) == []
     assert all(len({s for s, _ in po.lines}) == len(po.lines) and po.day.weekday() < 5 for po in walmart)
 
 

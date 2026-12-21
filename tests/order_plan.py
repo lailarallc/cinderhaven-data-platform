@@ -68,12 +68,16 @@ def size_problems(ordered: dict, sold: dict) -> list[str]:
 
 
 def case_problems(lines, pack: dict) -> list[str]:
-    """`lines` [(account, order, PO date, size, units)]: only one order an account-year may break a case."""
-    broken = defaultdict(set)
-    for a, order, day, sku, units in lines:
-        if units <= 0 or units % pack[sku]:
+    """`lines` [(account, order, PO date, size, units, cancelled)]: only one order an account-year may break a case. A line is
+    skipped only when it is both cancelled and at zero (ruling 20261221-1500, part 4); one without the other always fails."""
+    broken, bad = defaultdict(set), []
+    for a, order, day, sku, units, cancelled in lines:
+        if cancelled or units == 0:
+            if not (cancelled and units == 0):
+                bad.append(f"{order} {sku}: {units} units, " + ("cancelled" if cancelled else "not cancelled"))
+        elif units < 0 or units % pack[sku]:
             broken[a, day.year].add(order)
-    return [f"{a} {y}: {len(o)} orders break a case" for (a, y), o in sorted(broken.items()) if len(o) > 1]
+    return bad + [f"{a} {y}: {len(o)} orders break a case" for (a, y), o in sorted(broken.items()) if len(o) > 1]
 
 
 def _by_month(units: dict, what: str) -> dict[int, float]:
