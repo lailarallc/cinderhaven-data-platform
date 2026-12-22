@@ -65,10 +65,9 @@ def test_dollars_three_tenths_of_a_percent_off_in_one_year_fail(found, gates, ye
 
 
 def test_a_shelfs_dark_days_count_from_its_own_first_day():
-    assert door_math._a732_dark_days(0) == door_math._a732_dark_days()
     quarters, _ = door_math._a732_quarters()
     full = lambda first: {(t, w): d[-1] for t, w, d in door_math._a732_dark_days(first)}  # noqa: E731
-    from_start, opened = door_math._a732_dark_days(), door_math._a732_dark_days(quarters[4][1])
+    from_start, opened = door_math._a732_dark_days(0), door_math._a732_dark_days(quarters[4][1])
     assert len(opened) == len(quarters) - 4 and opened[0][2][-1] < from_start[4][2][-1] / 10
     assert opened[-1][2][-1] < from_start[-1][2][-1]
 
@@ -82,7 +81,7 @@ def test_a_shelf_stocked_before_the_window_opens_dark_at_y1s_steady_share():
     y1_weeks = [1 - x for x in warm[1][:52]]
     assert max(y1_weeks) - min(y1_weeks) < 1e-4 and y1_weeks[0] == pytest.approx(steady, rel=0.02)   # whole days, not hours
     assert all(sum(d) == pytest.approx(1) for d in warm[0])
-    cold = door_math._a732_dark_days()
+    cold = door_math._a732_dark_days(0)
     assert [w[-1] > d[-1] for w, (_t, _n, d) in zip(warm[0], cold)] == [True] * len(cold)
 
 

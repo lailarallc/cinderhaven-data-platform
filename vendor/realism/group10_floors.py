@@ -2146,13 +2146,30 @@ def _a732_integrands():
     return out
 
 
-def _a732_dark_days():
+def _a732_under_way(days):
+    """P(no episode under way as the window opens runs more than r days into it), r = 0..days. A7.15's count is a steady
+    state's, so some are: episodes started on every day before the window at y1's rate, and one of age j is dark past day
+    r when it lasts more than j + r. Exact, with no history length: the sum runs until a term is under 1e-12."""
+    y1, median = void_episodes()[0], A714_EPISODE_DAYS[0]
+    lasts, k = [], 1
+    while not lasts or lasts[-1] > 1e-12 or k <= days + 1:
+        lasts.append(NORM.cdf(-(math.log(k + 0.5) - math.log(median)) / y1["sigma"]))
+        k += 1
+    out, run = [], 0.0
+    for x in reversed(lasts):
+        run += x
+        out.append(math.exp(-y1["per_door_sku"] / 364.0 * run))
+    return out[::-1][:days + 1]
+
+
+def _a732_dark_days(warm=True):
     """By measured quarter: (window year, weeks, P(the quarter holds d dark days), d = 0..days). A quarter is the weeks
     whose Saturday week-ending falls in its calendar quarter (2023's run 12 / 13 / 14 / 13). A stocked pair's dark
     days come from A7.15's supplier-caused episodes as the platform plants them: starts at A7.15's rate a door-SKU a
     year over the days of the year's weeks (rate / 364 a day), durations A7.14's log-normal rounded to whole days, at
     least one; a day is dark when any episode covers it. Exact on that process: a chain on the days of darkness still
-    to run, from the window's first day with none (nothing is planted before the window)."""
+    to run, from the window's first day with the episodes already under way (_a732_under_way; owner, 2026-12-21,
+    DECISIONS#u10-warm-start). `warm=False` opens it with none, the definition signed 2026-12-19."""
     eps = void_episodes()
     median, sigma = A714_EPISODE_DAYS[0], eps[0]["sigma"]
     first = date(2023, 1, 1) + timedelta(days=(5 - date(2023, 1, 1).weekday()) % 7)
@@ -2181,6 +2198,9 @@ def _a732_dark_days():
         return out
 
     p = [1.0] + [0.0] * total
+    if warm:
+        upto = _a732_under_way(total)
+        p = [upto[0]] + [b - a for a, b in zip(upto, upto[1:-1])] + [1.0 - upto[-2]]
     res, qi = [], 0
     for day in range(total):
         if qi < len(quarters) and day == quarters[qi][1]:
@@ -2210,22 +2230,23 @@ def _a732_dark_days():
 _A732 = {}
 
 
-def a732_no_sales():
+def a732_no_sales(warm=True):
     """A7.32 by window year (restated by chain and size 2026-12-19): the void rate, the stocked pairs' no-sales share, the share of
     stocked pairs dark the whole quarter, and the centre, void + (1 - void) x stocked. A stocked pair sells nothing in
     a quarter when it is dark all of it, or sells nothing by chance in its remaining selling weeks:
-    E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days. A year is the mean of its quarters. No free figure."""
-    if "v" not in _A732:
+    E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days. A year is the mean of its quarters. No free figure. `warm=False`
+    is the definition signed 2026-12-19, kept for the row's history."""
+    if warm not in _A732:
         g = _a732_integrands()
         stocked, dark = [[] for _ in range(3)], [[] for _ in range(3)]
-        for t, weeks, dist in _a732_dark_days():
+        for t, weeks, dist in _a732_dark_days(warm):
             stocked[t].append(sum(pd * sum(share * sum(w * gg ** (weeks - d / 7.0) for gg, w in cell)
                                            for share, cell in g[t]) for d, pd in enumerate(dist) if pd))
             dark[t].append(dist[-1])
-        _A732["v"] = [dict(void=A714_VOID_RATE, stocked=sum(s) / len(s), dark=sum(k) / len(k),
+        _A732[warm] = [dict(void=A714_VOID_RATE, stocked=sum(s) / len(s), dark=sum(k) / len(k),
                            centre=A714_VOID_RATE + (1 - A714_VOID_RATE) * sum(s) / len(s))
                       for s, k in zip(stocked, dark)]
-    return _A732["v"]
+    return _A732[warm]
 
 
 def channel_velocity():

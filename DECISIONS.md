@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — The plant's stockout rate will be calibrated once, on seeds 3000 to 3029, named here before any run (owner)
+
+- **Ruled (owner, 2026-12-22):** "Calibration seeds disjoint from the close seeds and named on main before either run. One rate per year, registered once, never adjusted after. A5.21 becomes a derived row, marked as derived from A5.11, provisional until I sign at close. If fill is still red at 30 seeds, it is a finding and comes to me."
+- **Why:** A5.21 and A5.11 cannot both hold. A size out at the plant ships none of its lines, so a point of stockouts costs about a point of fill. A5.11 is first-order and stands; A5.21 gives way.
+- **The seeds:** calibration on 3000 to 3029. The close run is 0 to 29. No fixture, calibration or run has used 3000 to 3029 before this entry.
+- **What is solved, fixed before the run:** for each window year, the rate at which a size-week is drawn out, such that the mean internal fill over the 30 calibration worlds is A5.11's for that year (`A511_INTERNAL`, from the vendored bundle). Each world's stockouts are redrawn many times, so the world's one draw does not decide it. The calendar's own rule applies: a drawn week whose shelf cannot empty is refused and never made up. The three years are solved together, since a refused or kept week changes the next stretch.
+- **How it is registered:** each rate rounded to 0.01 of a point, with its standard error, the commit it was measured at and the plant's size-weeks it gives, which is what A5.21 will print.
+- **Not the way the two bias constants were set:** `tests/ci_seeds.py`'s bias tier measures WEEK_BIAS and DOOR_BIAS on the close run's own seeds, with fresh draws. This one uses other seeds.
+- **Do not:** read a close seed while solving, solve twice for a better answer, move a rate after the close run, or widen a gate. If a fault is found in the solver itself after it has run, that comes to the owner before a second run.
+
 ### 2026-12-21 — A5.12 restated by the owner's (a): the increase gap traced, A5.12 and A5.18 PROVISIONAL, A4.01 listed red for U11, the cancel split the registry's (owner's answer, conditions 1 to 4)
 
 Offline only: the registry, both seeders on made-up sales, and close run 50897651856's 30-seed means. No database.
@@ -89,6 +99,12 @@ Code and offline tests only. No database has been built on it; every figure here
 - **Units sold after their lot's expiry:** 74K at seed 0, unchanged. Costing never expires a lot; U10 owes it (condition 14).
 - **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
 - **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
+
+### 2026-12-21 — Spec d828085 vendored: A7.32 counts outages already under way (owner, 2026-12-21; spec DECISIONS#u10-warm-start)
+
+- **Decision:** A7.32 is provisional at 9.0 / 9.5 / 10.7% until the owner signs it again. `door_math._a732_dark_days()` opens the window with outages under way, the row's definition now. Given a day, it opens a shelf then with none.
+- **Moved in the bundle:** A7.32's three printed lines alone (`outputs.json`), its row and group 10's chain. The spec gate is clean and the recompute held. Parity: door_math reads 9.047 / 9.516 / 10.662%.
+- **The world does not move.** No seeder reads A7.32. Seed 0 built at ce1603d equals its baseline, and every acceptance test reads as expected.
 
 ### 2026-12-21 — The minimum run closes: close run 50883074347 is green, and what it does over 30 seeds (ruling 20261221-0230, condition 10)
 
