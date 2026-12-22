@@ -30,6 +30,38 @@ failed and may have its own entry below]
 
 ## Entries
 
+### 2026-12-22 — Two commits landed with a red test, hidden by a pipe again
+
+**Attempted:** Two chains under `set -e`, each `python -m pytest ... | tail` and then `git commit`, one on the PO branch
+and one on the plant branch. Neither had been pushed.
+
+**Why it didn't work:** two holes. `tail` exits 0, so the pipe hid the red. And `set -e` does nothing in the shell Claude
+Code's Bash tool runs a command in: `set -eo pipefail; false; echo on` prints `on` (shown 2026-12-22, found when a failed
+edit did not stop its chain). So `pipefail` alone would not have stopped the commit either. `test_the_owed_arms_only_shrink` was
+red both times: a new route had been added to a list that may only shrink. This is the 2026-11-11 failure again, with its
+rule already in CLAUDE.md. A rule that has to be remembered did not hold.
+
+The script used that day to split the fast tier had the same defect without a pipe between test and commit: it ended on a
+`grep`, so it exited 0 with three tests red.
+
+**What we tried instead:** `scripts/fast_tier.py`. It exits 1 unless every part of the run exits 0, prints RED or GREEN on
+its last line, so `| tail` still shows it, and counts a part that ran no test as red. Shown on a planted red test: joined to the
+next step by `&&` in the tool's own shell, it stopped the chain. The first showing used `set -e` in a child `bash`, where it
+works, and so proved less than it claimed. `tests/test_fast_tier.py` holds it to that.
+
+**Rule (scoped to the surface, not this repro):** the fast tier is run by `scripts/fast_tier.py` and nothing else. A gate is
+joined to what it gates by `&&`, never by `set -e` and a `;` or a new line: a commit, a push, a merge, a workflow start, a
+recorded result. Any other gating command (`harness.py`, `seed_runs.py`, a single test file, `dbt`, the spec gate, an edit
+script) runs unpiped, and a wrapper script ends by returning the runner's own exit code, never that of a print, a `grep` or a `tail`.
+
+**Limit:** the runner cannot stop a chain that pipes it and ignores the word RED. It makes the red visible, not impossible.
+
+**Status:** Resolved
+
+**Tags:** exit code, pipefail, set -e, pipe, tail, grep, wrapper script, commit gate, fast tier, repeat
+
+---
+
 ### 2026-12-17 — Docker pruning freed nothing on C:
 - **What happened:** C: had 34 GB free, under the 40 GB run floor. `docker builder prune -a` and `docker image prune
   -a` reclaimed ~1.2 GB inside Docker and C: stayed at 34.0 GB.

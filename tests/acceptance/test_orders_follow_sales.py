@@ -27,11 +27,11 @@ def _none(bad):
 
 @pytest.fixture(scope="module")
 def lines(db):
-    """[(account, order, PO date, size, units)]"""
+    """[(account, order, PO date, size, units, cancelled)]"""
     return _query(db, """
-        SELECT o.retailer_id, order_id, o.po_date, l.sku, l.units_ordered
+        SELECT o.retailer_id, order_id, o.po_date, l.sku, l.units_ordered, l.is_cancelled
         FROM raw.retailer_order_lines l JOIN raw.retailer_orders o USING (order_id) UNION ALL
-        SELECT o.distributor_id, order_id, o.po_date, l.sku, l.units_ordered
+        SELECT o.distributor_id, order_id, o.po_date, l.sku, l.units_ordered, l.is_cancelled
         FROM raw.distributor_order_lines l JOIN raw.distributor_orders o USING (order_id)""")
 
 
@@ -53,7 +53,7 @@ def sold(db):
 
 def test_each_account_places_a5_02s_orders(lines):
     got = defaultdict(set)
-    for a, order, day, _, _ in lines:
+    for a, order, day, *_ in lines:
         got[a, day.year].add(order)
     _none(op.count_problems({k: len(v) for k, v in got.items()}, realism_bundle.load().constant("group10_floors", "POS")))
 
@@ -73,7 +73,7 @@ def test_every_size_ordered_is_one_the_account_carries(db, lines):
 
 def test_units_ordered_by_size_follow_units_sold(lines, sold):
     o, s = defaultdict(float), defaultdict(float)
-    for a, _, _, sku, n in lines:
+    for a, _, _, sku, n, _ in lines:
         o[op.JOIN.get(a, a), sku] += n
     for a, sku, _, n in sold:
         s[a, sku] += n

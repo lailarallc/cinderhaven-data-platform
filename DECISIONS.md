@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — Cinderhaven's own cuts are listed red until U11, with exact gaps (owner)
+
+- **Ruled (owner, 2026-12-22):** "Cinderhaven's own cuts: (a). Three expected-red entries, owner U11, exact gaps. U11's close lands them on
+  A5.12's 2.00 / 2.75 / 3.50 with no tuning, or brings me a restatement."
+- **Listed** in `tests/acceptance/expected_red_gates.json`: 0.8521 / 0.9456 / 1.0662% of originally ordered units, 30-seed means, against
+  2.00 / 2.75 / 3.50%. A listed gate that passes, or shows another mean or band, fails the run.
+- **Where the figures come from.** Close run 50897651856's own readings, judged on the row as it stands. Nothing under `generation/` has
+  changed since that run and seed 0 is unmoved, so its worlds are this branch's. The next close run tests the entries.
+- **A5.12's 2024 retailer cuts are judged at the row's own 1.66%** (owner, the same day), no longer at the endpoints' midpoint, 1.815%. All six
+  retailer legs pass on those readings.
+- **On the plant branch the worlds differ**, so its close run shows its own figures and the entries are restated there.
+- **Do not** tune U10's revisions to close the gap, or loosen an entry's words to make a run pass.
+
 ### 2026-12-22 — The plant's stockout rate will be calibrated once, on seeds 3000 to 3029, named here before any run (owner)
 
 - **Ruled (owner, 2026-12-22):** "Calibration seeds disjoint from the close seeds and named on main before either run. One rate per year, registered once, never adjusted after. A5.21 becomes a derived row, marked as derived from A5.11, provisional until I sign at close. If fill is still red at 30 seeds, it is a finding and comes to me."
@@ -28,6 +41,57 @@ Each entry:
 - **How it is registered:** each rate rounded to 0.01 of a point, with its standard error, the commit it was measured at and the plant's size-weeks it gives, which is what A5.21 will print.
 - **Not the way the two bias constants were set:** `tests/ci_seeds.py`'s bias tier measures WEEK_BIAS and DOOR_BIAS on the close run's own seeds, with fresh draws. This one uses other seeds.
 - **Do not:** read a close seed while solving, solve twice for a better answer, move a rate after the close run, or widen a gate. If a fault is found in the solver itself after it has run, that comes to the owner before a second run.
+
+### 2026-12-21 — A5.12 restated by the owner's (a): the increase gap traced, A5.12 and A5.18 PROVISIONAL, A4.01 listed red for U11, the cancel split the registry's (owner's answer, conditions 1 to 4)
+
+Offline only: the registry, both seeders on made-up sales, and close run 50897651856's 30-seed means. No database.
+
+- **A5.12 and A5.18 are PROVISIONAL** until the owner signs at U10's close. So are A5.11's two fill series, which derive from A5.12. `tests/po_terms.py` and `docs/sizing/po_lifecycle.py` say so where they print A5.12.
+- **The increase gap is the row's arithmetic, not a defect** (`docs/sizing/a512_increase_trace.py`, 24 redraws). The generator weighs a whole-order cancel at every line still open on its PO. So do `r6_reconciliation.terms` and `fct_po_line_reconciliation`, the one `po_terms` reads. That is A5.12's own ruled reading. `_a512_ri` weighs it as one line. Swapping in one generator factor at a time, the ratio of increase units to retailer-reduction units, y1 / y2 / y3:
+
+  | Step | y1 | y2 | y3 |
+  |---|---|---|---|
+  | `_a512_ri` (84/131, 112/111) | 0.214 | 0.231 | 0.252 |
+  | 1. a whole-order cancel takes its PO's open lines (7.2 to 7.9 lines, at about the mean line) | 0.088 | 0.093 | 0.095 |
+  | 2. each kind's share of rows, as drawn | 0.087 | 0.090 | 0.087 |
+  | 3. line size and depth, as drawn | 0.053 | 0.057 | 0.060 |
+
+  The built world reads 0.059 / 0.066 / 0.063. Step 1 is the large departure. Step 3 is a second one: a cut's units_before sits at 1.2 to 1.4 times the mean original line, because the plan's line is what stands after the cut and the original is worked back from it (A5.14). An increase's sits at 0.6 to 0.75 times it. Nothing was changed to move the levels.
+- **A5.18 re-derived** (`docs/sizing/a512_restated.py 1.87,1.66,1.76 0.11,0.11,0.11`), Cinderhaven's term and fill failure held at the signed row: scored in-full 94.58 / 92.97 / 91.35%, against the signed 94.50 / 92.79 / 91.08. A5.11's internal fill reads 96.36 / 95.28 / 94.20, against 96.34 / 95.23 / 94.12.
+- **What reads scored fill or A5.12's levels:** `tests/po_terms.py` (A5.12's six retailer legs, and Cinderhaven's three, as cross-seed gates in `tests/seed_runs.py`); `docs/sizing/po_lifecycle.py` (prints them). `parity_routes.json` routes A5.11's two fill series, A5.12's fill, short-ship and increase figures to generator parity as owed by U10. It routes A5.12's scored in-full readings to the survivability suite, whose `test_the_pre_corruption_world_survives` is red for U11. `seed_config.RETAILER_FILL_TARGET` and `DISTRIBUTOR_FILL_TARGET` (typed, owed by U10) are what the seeders, and `seed_small_accounts`, draw fill from today. No test reads A5.18's series yet.
+- **A4.01 is judged on the built world, and listed red for U11** by the owner's word: `test_the_operational_deduction_rate_is_a4_01s_in_every_window_year`, each year within half of the row's printed quarter point. No check read A4.01's level before; `company_character.OWED` only named it. The 2.4 / 2.8 / 3.2% are read from raw deductions and raw order gross, not truth.
+- **The whole-order cancel split is A5.07's.** The generator already read 1.0 and 0.5% of POs (66.7 / 33.3). A test now plants `A503_ORDER_CANCEL_RETAILER` and finds nothing moves. At 70 / 30 the retailer would gain 1.27 / 1.35 / 1.59 cancel_order rows a year, and lose the same number of cuts and date changes. `_a512_ri` on 66.7 / 33.3 gives 42/65 (0.6462) and 56/55 (1.0182). The spec's `group10_floors.py` line 60, `A503_ORDER_CANCEL_RETAILER = 70`, is the coordinator's to correct.
+- **Do not** tune depth, breadth, rate or line placement to A5.12's endpoints. Do not sign A5.12 or A5.18 here.
+
+### 2026-12-21 — The PO lifecycle before its first build: three readings fixed, A5.12's levels judged (ruled by the reviewer, ruling 20261221-1500, for owner review)
+
+Written before any database is built on it. Every figure is offline, on made-up sales.
+
+- **An increase never becomes a cut.** It goes on a line of the PO that can take a whole case inside A5.04's 20 to 50% (three cases or more), else it is one case, counted by account: 35 rows, all small accounts. A line that ends at one case has nothing to have risen from, so that row is not written, and is counted: 5 rows.
+- **Lost cancels are counted and printed by the seeders,** by account, initiator and year. One line cancel of 3,921 shop orders was not kept, and none at a retailer or distributor, so no taker was widened. The reviewer's guess that lost cancels made Cinderhaven's term light does not hold.
+- **What did lose rows was stage 1's own rule,** one change a day on a line: it dropped 6% of rows, unprinted. It is gone; `revision_number` orders two on one day. A line drawn two cancels gives the second to another line instead of making it a cut.
+- **READING, for the U10 close table:** A5.01's printed shares are y1's. The retailer's rows a PO stay at y1's. Cinderhaven's grow until its share is A5.03's 35 / 40 / 45, and the share of POs revised grows with the rows. The growth is in cuts and date changes only: A5.07 registers both initiators' line cancels as flat too.
+- **Half the cuts are drawn below the registered median,** no longer CUT_DEPTH's upper bound read as a chance.
+- **Drawn against expected, 60 redraws on one plan:** every type's mean is within 10% of the rates' expectation, most within 3%. A5.12's terms, mean and one world's sd, y1 / y2 / y3: retailer reductions 1.52 / 1.47 / 1.69 (sd about 0.3), Cinderhaven's 0.69 / 0.80 / 0.95 (0.2), increases 0.09 / 0.09 / 0.10 (0.02). Stage 1's odd readings, 1.15 in y2 and 1.03 in y3, sat inside that spread.
+- **A5.12's levels are judged across seeds** (`tests/po_terms.py`): 17(a)'s rule, nine legs in a family of their own so no other gate widens. The rule was committed before any result was read with it. It will be red, it is not listed, and the branch does not merge on it. Cinderhaven's leg is owed to U11 in part.
+- **`case_problems` skips a line only when it is cancelled and at zero.** A zero line not cancelled fails, and so does a cancelled line above zero.
+- **Late fines are owed to U11** (`tests/late_fines.py`, A6.22). The typed constants, at A5.11's on-time, charge about 2.6 times A10.11's $146,221 of y3. They are not tuned.
+- **The slice table** is `docs/sizing/po_lifecycle.py`, for seed 0. EBITDA and the hold are group 9's ledger, which this world does not feed, so it prints them as the registry's.
+- **Do not** tune depth, breadth or rate to A5.12, or list its red gates without the owner's word.
+
+### 2026-12-21 — A purchase order now has a life after it is placed: revisions, cancels, dates and lateness from the registry (U10, origin-R6, for owner review)
+
+Code and offline tests only. No database has been built on it; every figure here is offline, on made-up sales.
+
+- **Decision, the quantity:** the plan's order is what stands after every revision. The original is worked back from it, so gross and the count of POs do not move (A5.14). What a cancelled line or PO gave up is ordered on other POs of the same account, year, size and price.
+- **One mechanic, three writers:** `generation/seed_po_revisions.py`, on streams 1030 to 1032, keyed by account and order. The fill's, carrier's and dock's draws are still made for a cancelled line and then dropped, so a revision moves no other order's.
+- **Who and what:** a distributor's or a shop's own change is coded `retailer`, the only other value spec 05 allows. Only a cancel_order or a date_change covers a whole order. Cinderhaven never raises a quantity. A late_cancel is a retailer cancel_order and ships nothing.
+- **Dates:** lead and transit are A5.06's by account, lateness A5.11's by year at A5.17's spread by month. `RETAILER_TRANSIT_DAYS`, `INTERNAL_ONTIME_TARGET`, `INTERNAL_OTIF_TOLERANCE_DAYS` and `DIST_DELIVERY_WINDOW_DAYS` are gone. Late means past the requested ship date in force plus the account's longest transit (and a retailer's window), on every channel.
+- **`requested_ship_date` added to distributor orders,** which spec 05 does not list: without it no distributor PO can be late against its own date.
+- **`fct_po_line_reconciliation` stores the five terms** from the revisions and shipments, not from the line's stored quantity, so the two can disagree and a test sees it.
+- **Left to U11:** `data_defect` rows (Cinderhaven's side is short of A5.03 by that share until then), over-ship, disaster 1's cuts.
+- **Do not** tune the cut rate or depth to A5.12's endpoints. The offline draw lands below them; that is an open question for the owner.
+- **Scope:** wholesale and small-account orders, their shipments and what follows them.
 
 ### 2026-12-21 — The minimum run, built: what it moves (the owner's option 1, decided below; ruling 20261221-0230)
 

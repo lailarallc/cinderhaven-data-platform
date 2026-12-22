@@ -19,8 +19,9 @@
 --                            receipt line, same retailer + SKU,
 --                            chargeback month = delivery month
 --
--- The MABD values mirror RETAILER_TRANSIT_DAYS (upper bound) +
--- RETAILER_OTIF_WINDOW_DAYS in generation/seed_config.py (frozen block).
+-- The MABD values mirror TRANSIT (upper bound, A5.06) in
+-- generation/seed_orders.py + RETAILER_OTIF_WINDOW_DAYS in
+-- generation/seed_config.py; tests/test_po_revisions.py holds them.
 -- Path A data-defect chargebacks (label_fine, damaged, pricing_error)
 -- are out of scope: they are triggered by product-data defects
 -- (triggered_by_field), not fulfillment events.
@@ -35,10 +36,10 @@ mabd as (
     select * from (values
         ('RET-WALMART', 3, 0),
         ('RET-KROGER', 3, 1),
-        ('RET-COSTCO', 4, 2),
-        ('RET-WHOLEFOODS', 5, 1),
+        ('RET-COSTCO', 5, 2),
+        ('RET-WHOLEFOODS', 3, 1),
         ('RET-SPROUTS', 4, 1),
-        ('RET-REGIONAL', 6, 2)
+        ('RET-REGIONAL', 2, 2)
     ) as t (retailer_id, max_transit_days, otif_window_days)
 ),
 

@@ -9,5 +9,8 @@ select
     po_date,
     requested_ship_date,
     total_units,
-    total_value
+    total_value,
+    order_status,
+    cancelled_date,
+    cancelled_by
 from source

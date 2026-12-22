@@ -87,6 +87,7 @@ def test_a_listed_name_no_test_has_fails_a_run_over_all_the_tests(tmp_path):
 #: which writes the Amazon rows (2026-12-15).
 #: Two more by the owner's word: trade on small accounts and as a share of all gross, U10 (2026-12-18).
 #: One more by the owner's word: A5.21's plant stockout share, U10, until the manufacturer's outages (2026-12-21).
+#: One more by the owner's word: A4.01's operational deduction rate by window year, U11 (2026-12-21).
 CEILING = {
     "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": "U12",
@@ -107,7 +108,7 @@ CEILING = {
     "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": "U11",
     "tests/acceptance/test_price_invariants.py::test_what_the_other_invariants_read_is_named_until_it_lands": "U11",
     "tests/acceptance/test_production_runs.py::test_the_plants_stockout_share_is_a521s": "U10",
-    "tests/acceptance/test_r6_reconciliation.py::test_every_line_of_every_channel_reconciles": "U10",
+    "tests/acceptance/test_rate_queries.py::test_the_operational_deduction_rate_is_a4_01s_in_every_window_year": "U11",  # owner, 2026-12-21
     "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": "U11",
     "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": "U11",
     "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value": "U11",
@@ -126,7 +127,7 @@ def test_every_entry_names_a_unit_of_the_plan_what_it_shows_and_why():
 
 #: Each suite's list of what later units still owe it; every line opens with the unit, or the whole list is one unit's.
 OWED = (("company_character", "OWED", None), ("name_scan", "OWED", None), ("pre_registered_gates", "OWED", None),
-        ("price_invariants", "OWED", None), ("r6_reconciliation", "OWED_BY_U10", "U10"),
+        ("late_fines", "OWED", None), ("po_terms", "OWED", None), ("price_invariants", "OWED", None), ("r6_reconciliation", "OWED_BY_U10", "U10"),
         ("r7_ledger_check", "OWED_BY_U11", "U11"), ("shelf_expectation", "OWED", "U10"))
 
 

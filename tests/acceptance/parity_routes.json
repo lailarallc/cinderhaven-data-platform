@@ -1060,6 +1060,10 @@
   "suite": "survivability",
   "writer": "U10"
  },
+ "group10_floors|printed|A5.18|A5.18's retailer-scored in-full, re-derived on A5.12's components": {
+  "route": "unread",
+  "why": "the same series as A5.11's retailer-scored in-full, exact, whose owed arm judges it; printed again under A5.18 for the spec gate's figure checks"
+ },
  "group10_floors|printed|A5.20|A1.10's roster: EDI partners, A5.20": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"

@@ -225,6 +225,7 @@ jobs:
 
       - name: "Canonical gather — every metric by basis and period"
         run: |
+          set -o pipefail  # a failed gather is a failed step: tee exits 0
           echo "=== BEGIN CANONICAL GATHER ==="
           # Production is pre-U8 until U12: a channel table it lacks is read as empty (scripts/gather_without.py).
           MISSING=$(psql -tA -v ON_ERROR_STOP=1 -c "SELECT t FROM unnest(ARRAY['raw.small_account_orders',

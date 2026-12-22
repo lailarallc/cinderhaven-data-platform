@@ -150,6 +150,11 @@ models:
         tests: [not_null]
       - name: total_value
         tests: [not_null]
+      - name: order_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['open', 'revised', 'partially_cancelled', 'cancelled', 'shipped']
 
   - name: stg_retailer_order_lines
     description: ~19,000 retailer order line items.
@@ -158,7 +163,39 @@ models:
         tests: [not_null]
       - name: sku
         tests: [not_null]
+      - name: units_originally_requested
+        description: Units on the line when the order arrived. Never changes.
+        tests: [not_null]
+      - name: units_current
+        description: Units standing after every revision; units_ordered is the same figure under its old name.
+        tests: [not_null]
+      - name: units_acknowledged
+        description: Units on the 855 acknowledgment.
       - name: line_total
+        tests: [not_null]
+
+  - name: stg_po_revisions
+    description: >
+      Every change to a purchase order after it was placed, all three order channels (spec 05). One row a change;
+      sku is null for a change to the whole order.
+    columns:
+      - name: revision_id
+        tests: [unique, not_null]
+      - name: channel
+        tests:
+          - accepted_values:
+              values: ['retailer', 'distributor', 'small_account']
+      - name: order_id
+        tests: [not_null]
+      - name: revision_type
+        tests:
+          - accepted_values:
+              values: ['cut', 'increase', 'cancel_line', 'cancel_order', 'date_change']
+      - name: initiated_by
+        tests:
+          - accepted_values:
+              values: ['retailer', 'cinderhaven']
+      - name: reason_code
         tests: [not_null]
 
   - name: stg_retailer_remittances
@@ -246,6 +283,8 @@ models:
         tests: [not_null]
       - name: sku
         tests: [not_null]
+      - name: units_originally_requested
+        tests: [not_null]
       - name: units_ordered
         tests: [not_null]
       - name: units_shipped
@@ -330,6 +369,11 @@ models:
         tests: [not_null]
       - name: total_value
         tests: [not_null]
+      - name: order_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['open', 'revised', 'partially_cancelled', 'cancelled', 'shipped']
 
   - name: stg_distributor_order_lines
     description: ~7,400 distributor order line items.
@@ -338,6 +382,14 @@ models:
         tests: [not_null]
       - name: sku
         tests: [not_null]
+      - name: units_originally_requested
+        description: Units on the line when the order arrived. Never changes.
+        tests: [not_null]
+      - name: units_current
+        description: Units standing after every revision; units_ordered is the same figure under its old name.
+        tests: [not_null]
+      - name: units_acknowledged
+        description: Units on the 855 acknowledgment.
       - name: line_total
         tests: [not_null]
 
@@ -410,6 +462,8 @@ models:
       - name: shipment_id
         tests: [not_null]
       - name: sku
+        tests: [not_null]
+      - name: units_originally_requested
         tests: [not_null]
       - name: units_ordered
         tests: [not_null]

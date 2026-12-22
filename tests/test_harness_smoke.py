@@ -486,7 +486,8 @@ def test_u13s_baseline_moves_only_the_tables_it_names():
 #: (2026-12-20) add the club packs' prices and costs, and A4.05's type names move the retailers' codes and rules.
 #: Promotions run only where the size is carried (2026-12-20): raw.promotions.
 #: tables U10 builds that no earlier baseline holds: A7.10's submissions and what a placement costs
-U10_ADDED = {"raw.item_submissions", "raw.item_submission_lines", "raw.placement_costs"}
+U10_ADDED = {"raw.item_submissions", "raw.item_submission_lines", "raw.placement_costs",
+             "raw.po_revisions"}  # the PO lifecycle (R6, 2026-12-21)
 U10_MOVED = {
     "copack.production_schedule", "copack.sku_inventory", "copack.sku_production_config", "raw.product_master",
     "raw.product_master_history", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot",

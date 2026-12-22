@@ -27,7 +27,8 @@ from datetime import date, timedelta
 
 import realism_bundle
 import seed_deductions
-from seed_ladder import account_targets
+import seed_po_revisions as po
+from seed_ladder import SHARE_ACCOUNT, account_targets
 from seed_orders import wholesale_orders
 from seed_season import peak_share
 from seed_config import (
@@ -37,7 +38,6 @@ from seed_config import (
     compute_defect_profile, DEFECT_SEED,
     FULFILLMENT_SEED, DISTRIBUTOR_FILL_TARGET, Q4_FILL_DIP,
     DISTRIBUTOR_SHORTFALL_MIX, EVIDENCE_DQ_STRONG_MIN,
-    DIST_DELIVERY_WINDOW_DAYS,
     DIST_SHORT_SHIP_CB_ASSESS, DIST_SHORT_SHIP_CB_RATE,
     DIST_LATE_CB_ASSESS, DIST_LATE_CB_RATE, DIST_CHARGEBACK_CLAMP,
     DIST_SHORT_SHIP_DED_ASSESS, DIST_SHORT_SHIP_DED_RATE,
@@ -70,15 +70,16 @@ DISTRIBUTOR_KEY = {
 }
 
 def generate_orders_and_lines(plan):
-    """Distributor orders and their lines from seed_orders' plan, [(account, PO)] in date order."""
+    """Distributor orders and their lines from seed_po_revisions, [(account, Order)] in date order, at their current
+    units: a cancelled line stays, at none."""
     orders, lines = [], []
-    for num, (did, po) in enumerate(plan, 1):
+    for num, (did, o) in enumerate(plan, 1):
         order_id = f"DO-{num:06d}"
         rows = []
-        for sku, units in po.lines:
-            unit_price = wholesale_price(did, sku, po.day)   # A3.04/A3.05
-            rows.append((order_id, sku, units, unit_price, round(units * unit_price, 2)))
-        orders.append((order_id, did, f"DPO-{did[-4:]}-{num:06d}", str(po.day),
+        for ln in o.lines:
+            unit_price = wholesale_price(did, ln.sku, o.day)   # A3.04/A3.05
+            rows.append((order_id, ln.sku, ln.current, unit_price, round(ln.current * unit_price, 2)))
+        orders.append((order_id, did, f"DPO-{did[-4:]}-{num:06d}", str(o.day),
                        sum(r[2] for r in rows), round(sum(r[4] for r in rows), 2)))
         lines.extend(rows)
     return orders, lines
@@ -113,25 +114,26 @@ def _shortfall_reason(fill_rng, sku, carrier, defect, eligible_share):
     return fill_rng.choices(reasons, weights=[w[r] for r in reasons])[0]
 
 
-def generate_shipments(rng, orders, lines_by_order, fill_rng, defect,
-                       eligible_share):
+def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     """One shipment per order, shorted per-line by the causal model.
 
-    Main-rng draws keep their original count, order, AND values — the
-    distributor timing model is unchanged by design (§1.6: simpler
-    channel, no receipt documents, flexible windows). Only units_shipped
-    changes, computed from the per-line allocation on the isolated
-    fill_rng = Random(FULFILLMENT_SEED + 10) stream.
+    Main-rng draws keep their original count and order; the two timing
+    draws are dummies, since `lives`, each order's
+    seed_po_revisions.Order, sets its dates (A5.06, A5.11).
+    units_shipped comes from the per-line allocation on the isolated
+    fill_rng = Random(FULFILLMENT_SEED + 10) stream. A cancelled order
+    or line is drawn like any other, so it moves no other order's fill,
+    and is not returned.
     """
     shipments = []
     shipment_lines = []
 
-    for i, order in enumerate(orders):
+    for i, (order, o) in enumerate(zip(orders, lives)):
         order_id = order[0]
         dist_key = DISTRIBUTOR_KEY[order[1]]
         po_date = date.fromisoformat(order[3])
-        ship_date = po_date + timedelta(days=rng.randint(1, 4))
-        delivery_date = ship_date + timedelta(days=rng.randint(2, 10))
+        rng.randint(1, 4)
+        rng.randint(2, 10)
         carrier = rng.choice(CARRIERS)
 
         fill_target = DISTRIBUTOR_FILL_TARGET[dist_key] + Q4_ANNUAL_COMP
@@ -141,7 +143,8 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, defect,
         constrained = fill_rng.random() < p_constrained
 
         order_line_rows = []
-        for sku, units in lines_by_order[order_id]:
+        for ln in o.lines:
+            sku, units = ln.sku, ln.planned
             shipped = units
             reason = None
             if constrained and fill_rng.random() < 0.75:
@@ -151,7 +154,10 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, defect,
                     shipped = units - math.ceil(units * fill_rng.uniform(0.03, 0.12))
                 reason = _shortfall_reason(fill_rng, sku, carrier, defect,
                                            eligible_share)
-            order_line_rows.append([sku, units, shipped, reason])
+            order_line_rows.append([sku, units, shipped, reason, ln.original, ln.cancelled])
+        if o.cancel:
+            continue
+        order_line_rows = [l[:5] for l in order_line_rows if not l[5]]
 
         if order_line_rows and all(l[2] == 0 for l in order_line_rows):
             biggest = max(order_line_rows, key=lambda l: l[1])
@@ -161,12 +167,12 @@ def generate_shipments(rng, orders, lines_by_order, fill_rng, defect,
         shipment_id = f"DS-{i+1:06d}"
 
         shipments.append((
-            shipment_id, order_id, str(ship_date),
-            str(delivery_date) if delivery_date <= WINDOW_END else None,
+            shipment_id, order_id, str(o.ship),
+            str(o.arrives) if o.arrives <= WINDOW_END else None,
             carrier, units_shipped,
         ))
-        for sku, units, shipped, reason in order_line_rows:
-            shipment_lines.append((shipment_id, sku, units, shipped, reason))
+        for sku, units, shipped, reason, original in order_line_rows:
+            shipment_lines.append((shipment_id, sku, units, shipped, reason, original))
 
     return shipments, shipment_lines
 
@@ -348,7 +354,7 @@ def _month_floor(d: date) -> str:
 
 
 def generate_operational_chargebacks(cb_rng, orders, shipments,
-                                     lines_by_shipment, price_by_order_sku):
+                                     lines_by_shipment, price_by_order_sku, due):
     """Distributor operational chargebacks triggered by real shipment
     events (Group C2). Replaces the legacy unconditional short_ship /
     late_delivery draws. Two causal categories, both riding cb_rng =
@@ -357,11 +363,11 @@ def generate_operational_chargebacks(cb_rng, orders, shipments,
       short_ship — a shipment with shorted lines draws one assessment
         at the distributor's p(assess). Fine = rate × shorted value,
         clamped. SKU = largest-shortfall line; month = ship month.
-      late_delivery — delivery beyond the order-to-door window
-        (po_date + DIST_DELIVERY_WINDOW_DAYS; distributor orders carry
-        no requested_ship_date, so the window is the observable MABD
-        analog — design §1.6's "flexible delivery windows" encoded as a
-        generous window + low assessment, not zero enforcement). Fine =
+      late_delivery — delivery past the order's due date, `due`
+        {order: date}: the requested ship date in force plus A5.06's
+        longest transit, so an agreed date change is not lateness.
+        Design §1.6's "flexible delivery windows" are the low
+        assessment, not zero enforcement. Fine =
         rate × shipped value. SKU = largest shipped-value line; month =
         delivery month.
 
@@ -404,8 +410,7 @@ def generate_operational_chargebacks(cb_rng, orders, shipments,
 
         if s[3] is not None:
             delivery = date.fromisoformat(s[3])
-            po_date = date.fromisoformat(order[3])
-            if delivery > po_date + timedelta(days=DIST_DELIVERY_WINDOW_DAYS):
+            if delivery > due[order_id]:
                 if cb_rng.random() < DIST_LATE_CB_ASSESS[key]:
                     shipped_value = sum(
                         us * price_by_order_sku[(order_id, sku)]
@@ -425,7 +430,7 @@ def generate_operational_chargebacks(cb_rng, orders, shipments,
 
 
 def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
-                              price_by_order_sku, remittance_map, start_num):
+                              price_by_order_sku, remittance_map, start_num, due):
     """Short-ship and late-delivery deductions driven by fulfillment
     events (Group C2). The caller discards the legacy random draws for
     these two types; every other deduction type still comes off the
@@ -436,7 +441,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
         distributors short-pay incomplete POs slightly less reflexively
         than retail compliance programs).
       late_delivery — small admin fee proportional to order value for
-        deliveries beyond the order-to-door window (same rule as the
+        deliveries past the due date (same rule as the
         chargebacks, drawn independently on this stream).
 
     Rides ded_rng = Random(FULFILLMENT_SEED+12). IDs continue the
@@ -479,8 +484,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
                     anchor + timedelta(days=ded_rng.randint(15, 45)))
 
         if delivery is not None:
-            po_date = date.fromisoformat(order[3])
-            if delivery > po_date + timedelta(days=DIST_DELIVERY_WINDOW_DAYS):
+            if delivery > due[order_id]:
                 if ded_rng.random() < DIST_LATE_DED_ASSESS:
                     lo, hi = DIST_LATE_DED_CLAMP
                     amount = min(hi, max(lo, DIST_LATE_DED_RATE * float(order[5])))
@@ -541,18 +545,26 @@ def main():
     rng = init_rng(seed=200)
 
     print("\nGenerating distributor orders and lines...")
-    orders, lines = generate_orders_and_lines(wholesale_orders(
-        cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price))
+    plan = po.wholesale(wholesale_orders(cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price),
+                        wholesale_price)
+    lives = [o for _, o in plan]
+    orders, lines = generate_orders_and_lines(plan)
     copy_rows(cur, "raw.distributor_orders",
               ["order_id", "distributor_id", "po_number", "po_date",
-               "total_units", "total_value"],
-              orders)
+               "total_units", "total_value", "requested_ship_date",
+               "order_status", "cancelled_date", "cancelled_by"],
+              [(*row, str(o.requested), *o.columns) for row, o in zip(orders, lives)])
     print(f"  distributor_orders: {len(orders)} rows")
 
     copy_rows(cur, "raw.distributor_order_lines",
-              ["order_id", "sku", "units_ordered", "unit_price", "line_total"],
-              lines)
+              ["order_id", "sku", "units_ordered", "unit_price", "line_total",
+               "units_originally_requested", "units_current", "units_acknowledged", "revision_count", "is_cancelled"],
+              [(*row, *ln.columns) for row, ln in zip(lines, [ln for o in lives for ln in o.lines])])
     print(f"  distributor_order_lines: {len(lines)} rows")
+    revisions = po.table_rows("distributor_order_id", [(row[0], o) for row, o in zip(orders, lives)])
+    copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
+    print(f"  po_revisions, distributors: {len(revisions)} rows")
+    print("\n".join(po.report([(SHARE_ACCOUNT[account], o) for account, o in plan], realism_bundle.load())))
 
     account = {o[0]: o[1] for o in orders}
     listed = sorted({(l[1], account[l[0]]) for l in lines})      # a distributor carries what it orders
@@ -566,12 +578,8 @@ def main():
     defect = compute_defect_profile()
     eligible_share = sum(defect[l[1]]["quality_score"] < EVIDENCE_DQ_STRONG_MIN for l in lines) / len(lines)
 
-    lines_by_order = defaultdict(list)
-    for order_id, sku, units, _price, _total in lines:
-        lines_by_order[order_id].append((sku, units))
-
     shipments, shipment_lines = generate_shipments(
-        rng, orders, lines_by_order, fill_rng, defect, eligible_share)
+        rng, orders, lives, fill_rng, defect, eligible_share)
     copy_rows(cur, "raw.distributor_shipments",
               ["shipment_id", "order_id", "ship_date", "delivery_date",
                "carrier", "units_shipped"],
@@ -580,7 +588,7 @@ def main():
 
     copy_rows(cur, "raw.distributor_shipment_lines",
               ["shipment_id", "sku", "units_ordered", "units_shipped",
-               "shortfall_reason"],
+               "shortfall_reason", "units_originally_requested"],
               shipment_lines)
     print(f"  distributor_shipment_lines: {len(shipment_lines)} rows")
 
@@ -608,18 +616,20 @@ def main():
     ded_rng = init_rng(FULFILLMENT_SEED + 12)  # event-driven deductions
 
     lines_by_shipment = defaultdict(list)
-    for sid, sku, units_ordered, units_shipped, reason in shipment_lines:
+    for sid, sku, units_ordered, units_shipped, reason, _original in shipment_lines:
         lines_by_shipment[sid].append((sku, units_ordered, units_shipped, reason))
     price_by_order_sku = {(order_id, sku): price
                           for order_id, sku, _units, price, _total in lines}
 
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map)
-    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT]
+    due = {row[0]: o.due for row, o in zip(orders, lives)}
+    billed = {s[1] for s in shipments}   # a cancelled PO is drawn on, and deducts nothing
+    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT and d[2] in billed]
     max_legacy_num = max(int(d[0].split("-")[1]) for d in legacy_deductions)
     event_deductions = generate_event_deductions(
         ded_rng, orders, shipments, lines_by_shipment, price_by_order_sku,
-        rem_map, max_legacy_num)
+        rem_map, max_legacy_num, due)
     others = kept_deductions + event_deductions
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
     structural = [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day))
@@ -658,7 +668,7 @@ def main():
     legacy_cb = generate_chargebacks(rng, {a: sorted(s) for a, s in ordered.items()})
     kept_cb = [r for r in legacy_cb if r[2] in ("damaged", "pricing_error")]
     event_cb = generate_operational_chargebacks(
-        cb_rng, orders, shipments, lines_by_shipment, price_by_order_sku)
+        cb_rng, orders, shipments, lines_by_shipment, price_by_order_sku, due)
     chargebacks = kept_cb + event_cb
     copy_rows(cur, "raw.distributor_chargebacks",
               ["month", "distributor_id", "reason", "sku", "amount"],

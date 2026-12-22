@@ -5,6 +5,7 @@ with source as (
 select
     shipment_id,
     sku,
+    units_originally_requested,
     units_ordered,
     units_shipped,
     shortfall_reason

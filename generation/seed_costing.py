@@ -149,14 +149,14 @@ def load_inputs(cur):
     # order is sold on its PO date and a web order on the day it was placed. The first shipment of a retailer order
     # carries the shipment id; the other channels have none to carry.
     cur.execute("""
-        SELECT ol.sku, o.po_date AS sold_on, 'retailer' AS channel, o.order_id, ol.units_ordered AS units,
+        SELECT ol.sku, o.po_date AS sold_on, 'retailer' AS channel, o.order_id, ol.units_current AS units,
                s.shipment_id, s.ship_date, o.retailer_id
         FROM public_staging.stg_retailer_order_lines ol
         JOIN public_staging.stg_retailer_orders o USING (order_id)
         LEFT JOIN (SELECT DISTINCT ON (order_id) order_id, shipment_id, ship_date FROM raw.retailer_shipments
                    ORDER BY order_id, ship_date, shipment_id) s USING (order_id)
         UNION ALL
-        SELECT ol.sku, o.po_date, 'distributor', o.order_id, ol.units_ordered, NULL, s.ship_date, NULL
+        SELECT ol.sku, o.po_date, 'distributor', o.order_id, ol.units_current, NULL, s.ship_date, NULL
         FROM public_staging.stg_distributor_order_lines ol
         JOIN public_staging.stg_distributor_orders o USING (order_id)
         LEFT JOIN (SELECT order_id, min(ship_date) AS ship_date FROM raw.distributor_shipments

@@ -631,19 +631,7 @@ RECEIVING_DISCREPANCY_MIX = {
     "whole_foods": {"carrier_damage": 0.40, "receiving_miscount": 0.25, "quality_rejection": 0.35},
 }
 
-# Design §2.2 — per-retailer transit-day ranges (delivery = ship + transit).
-# Replaces the uniform 1-7 day draw that produced identical 71% lateness
-# across all six retailers (plausibility audit §2.6 realism finding).
-RETAILER_TRANSIT_DAYS = {
-    "walmart": (1, 3),
-    "kroger": (1, 3),
-    "costco": (2, 4),
-    "whole_foods": (2, 5),
-    "sprouts": (2, 4),
-    "regional": (3, 6),
-}
-
-# Design §2.2 — OTIF timing: retailer on-time window (days); internal ±1
+# Design §2.2 — OTIF timing: retailer on-time window (days past the due date)
 RETAILER_OTIF_WINDOW_DAYS = {
     "walmart": 0,
     "kroger": 1,
@@ -652,8 +640,6 @@ RETAILER_OTIF_WINDOW_DAYS = {
     "sprouts": 1,
     "regional": 2,
 }
-INTERNAL_OTIF_TOLERANCE_DAYS = 1
-INTERNAL_ONTIME_TARGET = 0.96  # share of shipments departing inside the internal window
 
 # Design §2.4 — evidence tier -> dispute outcome distributions
 EVIDENCE_OUTCOME_WEIGHTS = {
@@ -681,8 +667,8 @@ REMITTANCE_SEED = 600   # Group E: isolated stream for residual fraction draws
 
 # Design §2.3 (Group C) — operational chargeback enforcement.
 # Triggering events: per-line shipment shortfalls, deliveries beyond the
-# retailer MABD window (requested ship + max transit + OTIF window,
-# reusing RETAILER_TRANSIT_DAYS / RETAILER_OTIF_WINDOW_DAYS above), and
+# retailer MABD window (requested ship + max transit + OTIF window:
+# seed_orders.TRANSIT and RETAILER_OTIF_WINDOW_DAYS above), and
 # receiving discrepancies (carrier_damage / quality_rejection only —
 # decision #2 keeps receiving_discrepancy a separate category, never
 # folded into shortage chargebacks; receiving_miscount feeds short_ship
@@ -737,17 +723,15 @@ LATE_DED_CLAMP = (25.0, 500.0)
 
 # Design §1.6 (Group C2) — distributor operational enforcement.
 # Triggering events: per-line shipment shortfalls and deliveries beyond
-# the distributor's order-to-door window (po_date + window days; there
-# is no requested_ship_date on distributor orders, so the window is the
-# observable MABD analog — only the slowest ~8% of deliveries qualify).
+# the order's due date (the requested ship date in force + A5.06's
+# longest transit).
 # No receipt lines on this channel (§1.6: discrepancies arrive via
 # deductions), so there is NO receiving_discrepancy category here.
-# "Flexible delivery windows" is encoded as a generous window plus low
+# "Flexible delivery windows" is encoded as low
 # assessment probabilities, not zero enforcement. Calibrated below the
 # retailer §2.3 bands: short-ship + late 0.2–0.45% of distributor
 # shipped $; total compliance 0.7–1.1% with the kept quality-linked
 # chargebacks (damaged / pricing_error) unchanged.
-DIST_DELIVERY_WINDOW_DAYS = 12
 DIST_SHORT_SHIP_CB_ASSESS = {"unfi": 0.40, "kehe": 0.35, "dpi": 0.25}
 DIST_SHORT_SHIP_CB_RATE = {"unfi": 0.10, "kehe": 0.09, "dpi": 0.07}
 DIST_LATE_CB_ASSESS = {"unfi": 0.30, "kehe": 0.25, "dpi": 0.15}
@@ -1214,6 +1198,17 @@ COVERAGE_KEYS = {
     "seed_deductions.POST_AUDIT": {"key": "A4.24"},
     "seed_deductions.SPIKE_MONTHS": {"exempt": "the calendar months A7.19 names"},
     "seed_deductions.TRIES": {"exempt": "a guard: it stops a run, it shapes nothing"},
+    "seed_po_revisions.TIMING_SEED": {"exempt": "a random seed"},
+    "seed_po_revisions.REVISION_SEED": {"exempt": "a random seed"},
+    "seed_po_revisions.LATE_SEED": {"exempt": "a random seed"},
+    "seed_po_revisions.CINDERHAVEN_CUT": {"key": "A5.04"},
+    "seed_po_revisions.PUSH_OUT": {"key": "A5.09"},
+    "seed_po_revisions.PULL_IN": {"key": "A5.09"},
+    "seed_po_revisions.PUSH_SHARE": {"key": "A5.09"},
+    "seed_po_revisions.AT_ACKNOWLEDGMENT": {"key": "A5.19"},
+    "seed_po_revisions.RETAILER_REASONS": {"key": "A5.10"},
+    "seed_po_revisions.CINDERHAVEN_REASONS": {"key": "A5.10"},
+    "seed_po_revisions.WHOLE_SHARE": {"key": "A5.08"},
     "seed_orders.TWO_THREE": {"key": "A5.06"},
     "seed_orders.LEAD": {"key": "A5.06"},
     "seed_orders.TRANSIT": {"key": "A5.06"},
@@ -1349,10 +1344,7 @@ COVERAGE_KEYS = {
     "seed_config.DISTRIBUTOR_SHORTFALL_MIX": {"owed": "U10", "why": "shortfall causes in the PO lifecycle"},
     "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U10", "why": "receipts in the PO lifecycle"},
     "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U10", "why": "receipts in the PO lifecycle"},
-    "seed_config.RETAILER_TRANSIT_DAYS": {"owed": "U10", "why": "transit replaced by registry reads"},
     "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "on-time windows replaced by registry reads"},
-    "seed_config.INTERNAL_OTIF_TOLERANCE_DAYS": {"owed": "U10", "why": "on-time replaced by registry reads"},
-    "seed_config.INTERNAL_ONTIME_TARGET": {"owed": "U10", "why": "on-time replaced by registry reads"},
     "seed_config.REMITTANCE_RESIDUAL_TARGET": {"owed": "U10", "why": "remittances at A9.11's days to pay"},
     "seed_retailer.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
     "seed_distributor.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
@@ -1365,29 +1357,28 @@ COVERAGE_KEYS = {
     "seed_config.SHORT_SHIP_CB_ASSESS_BASE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.CB_AUTO_DEDUCT_LIFT": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.SHORT_SHIP_CB_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.LATE_CB_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.LATE_CB_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
+    "seed_config.LATE_CB_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
+    "seed_config.LATE_CB_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
     "seed_config.RECEIVING_CB_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.RECEIVING_CB_FEE_MULT": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.CHARGEBACK_CLAMP": {"owed": "U11", "why": "A6.22's bound replaces the clamps"},
     "seed_config.SHORT_SHIP_DED_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.SHORT_SHIP_DED_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.SHORT_SHIP_DED_CLAMP": {"owed": "U11", "why": "A6.22's bound replaces the clamps"},
-    "seed_config.LATE_DED_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.LATE_DED_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.LATE_DED_CLAMP": {"owed": "U11", "why": "A6.22's bound replaces the clamps"},
-    "seed_config.DIST_DELIVERY_WINDOW_DAYS": {"owed": "U11", "why": "event-driven distributor chargebacks"},
+    "seed_config.LATE_DED_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
+    "seed_config.LATE_DED_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
+    "seed_config.LATE_DED_CLAMP": {"owed": "U11", "why": "A6.22's bound replaces the clamps; late fines run over A10.11, tests/late_fines.py"},
     "seed_config.DIST_SHORT_SHIP_CB_ASSESS": {"owed": "U11", "why": "event-driven distributor chargebacks"},
     "seed_config.DIST_SHORT_SHIP_CB_RATE": {"owed": "U11", "why": "event-driven distributor chargebacks"},
-    "seed_config.DIST_LATE_CB_ASSESS": {"owed": "U11", "why": "event-driven distributor chargebacks"},
-    "seed_config.DIST_LATE_CB_RATE": {"owed": "U11", "why": "event-driven distributor chargebacks"},
+    "seed_config.DIST_LATE_CB_ASSESS": {"owed": "U11", "why": "event-driven distributor chargebacks; late fines run over A10.11, tests/late_fines.py"},
+    "seed_config.DIST_LATE_CB_RATE": {"owed": "U11", "why": "event-driven distributor chargebacks; late fines run over A10.11, tests/late_fines.py"},
     "seed_config.DIST_CHARGEBACK_CLAMP": {"owed": "U11", "why": "event-driven distributor chargebacks"},
     "seed_config.DIST_SHORT_SHIP_DED_ASSESS": {"owed": "U11", "why": "event-driven distributor deductions"},
     "seed_config.DIST_SHORT_SHIP_DED_RATE": {"owed": "U11", "why": "event-driven distributor deductions"},
     "seed_config.DIST_SHORT_SHIP_DED_CLAMP": {"owed": "U11", "why": "event-driven distributor deductions"},
-    "seed_config.DIST_LATE_DED_ASSESS": {"owed": "U11", "why": "event-driven distributor deductions"},
-    "seed_config.DIST_LATE_DED_RATE": {"owed": "U11", "why": "event-driven distributor deductions"},
-    "seed_config.DIST_LATE_DED_CLAMP": {"owed": "U11", "why": "event-driven distributor deductions"},
+    "seed_config.DIST_LATE_DED_ASSESS": {"owed": "U11", "why": "event-driven distributor deductions; late fines run over A10.11, tests/late_fines.py"},
+    "seed_config.DIST_LATE_DED_RATE": {"owed": "U11", "why": "event-driven distributor deductions; late fines run over A10.11, tests/late_fines.py"},
+    "seed_config.DIST_LATE_DED_CLAMP": {"owed": "U11", "why": "event-driven distributor deductions; late fines run over A10.11, tests/late_fines.py"},
     "seed_config.GTIN_INVALID_RATE": {"key": "A2.14"},
     "seed_config.MISSING_RATES": {"owed": "U11", "why": "error injection (origin-R7)"},
 
