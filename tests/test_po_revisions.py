@@ -17,6 +17,7 @@ import r6_reconciliation as r6
 import realism_bundle
 import seed_config
 import seed_orders
+import seed_plant_stockouts as plant
 import seed_po_revisions as po
 import seed_retailer
 
@@ -30,10 +31,16 @@ def g10(name):
     return B.constant("group10_floors", name)
 
 
+def _built(mp) -> dict:
+    """The world with the plant's calendar it was written on, {size: weeks out}."""
+    world = po_world.build(mp)
+    return {**world, "calendar": plant._CALENDAR}
+
+
 @pytest.fixture(scope="module")
 def world():
     with pytest.MonkeyPatch.context() as mp:
-        return po_world.build(mp)
+        return _built(mp)
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +48,7 @@ def unrevised():
     """The same world with no revision drawn."""
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(po, "_draw", lambda *_a: [])
-        return po_world.build(mp)
+        return _built(mp)
 
 
 def _problems(world) -> list[str]:
@@ -109,8 +116,12 @@ def test_revisions_move_no_order_count_and_no_invoiced_dollar(world, unrevised):
 def test_revisions_move_no_other_streams_draw(world, unrevised):
     """Every line both worlds ship at the same units has the same fill, reason, carrier and receipt; the draws that no
     order's dollars enter are the same rows. A cut or an increase can decide whether a size's shelf empties in a drawn
-    week (seed_plant_calendar), so a few size-weeks are out in one world alone: those lines are counted, not compared."""
+    week (seed_plant_calendar), so a few size-weeks are out in one world alone: a line's short may differ there and
+    nowhere else, and there it must."""
     moved = 0
+    out = [{(s, w) for s, weeks in x["calendar"].items() for w in weeks} for x in (world, unrevised)]
+    one_world_alone = out[0] ^ out[1]
+    assert out[0] & out[1]
     for channel, _ in r6.CHANNELS:
         t = f"raw.{channel}_shipment_lines"
         mine, theirs = ({(r["shipment_id"], r["sku"]): r for r in w[t]} for w in (world, unrevised))
@@ -120,9 +131,11 @@ def test_revisions_move_no_other_streams_draw(world, unrevised):
             at = {(r["order_id"], r["sku"]): r["units_current"] for r in w[f"raw.{channel}_order_lines"]}
             units[name] = {k: at[order[k[0]]["order_id"], k[1]] for k in (mine if name == "a" else theirs)}
         same = [k for k in mine.keys() & theirs.keys() if units["a"][k] == units["b"][k]]
-        turned = [k for k in same if (mine[k]["shortfall_reason"] is None) != (theirs[k]["shortfall_reason"] is None)]
-        assert len(turned) < 0.01 * len(theirs)
-        same = sorted(set(same) - set(turned))
+        turned = {k for k in same if (mine[k]["shortfall_reason"] is None) != (theirs[k]["shortfall_reason"] is None)}
+        order_of = {s["shipment_id"]: s["order_id"] for s in world[f"raw.{channel}_shipments"]}
+        week_of = {o["order_id"]: plant.week_ending(date.fromisoformat(o["po_date"])) for o in world[f"raw.{channel}_orders"]}
+        assert turned == {k for k in same if (k[1], week_of[order_of[k[0]]]) in one_world_alone}
+        same = sorted(set(same) - turned)
         assert len(same) > 0.9 * len(theirs)
         moved += len(theirs) - len(same)
         assert all((mine[k]["units_shipped"], mine[k]["shortfall_reason"])
