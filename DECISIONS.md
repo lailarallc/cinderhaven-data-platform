@@ -19,6 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — The plant's close run: every gate passes, one acceptance test red at one seed; not merged, with the owner
+
+- **Run 51154910019** at ee5ba73, 30 seeds. Fill 96.15 / 95.34 / 94.16%, stockouts 3.22 / 4.46 / 5.75%, wholesale invoiced $29.18M / $36.60M / $42.01M,
+  recorded trade 14.00%: all inside their bounds. 679 of 680 acceptance tests are as expected at every seed.
+- **Red:** `test_stockout_weeks_reconcile_to_production_timing` at seed 1, three empty size-weeks in December 2025.
+- **Cause, read from that world rebuilt alone (run 51162926241, every table hash as the close run's).** CHP-AS-002-C sold out in the week ending
+  12-06, stood empty with nothing sold to 12-20, and its run completed that week. CHP-SB-003-C did the same from 12-06 to 12-13. Each is one
+  outage. The order each was short on was placed in the outage's last week (12-16, 12-09) and asked for on 01-04 and 12-29. The test leaves out an
+  unshipped order asked for that near the window's end, because it could still ship, so it sees no short and no outage.
+- **Not changed.** The test's rule is the owner's (2026-12-22, item 3), and any red comes back. `u10-diag-seed1` holds the diagnostic and never merges.
+- **The one-cent misses did not return** at any of the 30 seeds, so nothing was built (owner, 2026-12-22, item 4).
+- **The three U11 reds** carry this branch's own figures: 0.8700 / 0.9270 / 1.0710%. The same lanes judged again show them red as listed.
+- **Condition 5, seed 0, before to after:** EBITDA, the hold's first day (2024-12-13), the November peak and the owners' note ($5.58M) do not
+  move; they are the registry's ledger. A1.04 moves by $0. No plant short falls in a week with stock on the shelf (49 of 317 before, 0 of 252 now).
+
 ### 2026-12-22 — The plant's stockout rate is registered: 3.91 / 5.04 / 6.18%, solved once; seed 0 re-recorded
 
 - **The calibration** is run 51128282722, on seeds 3000 to 3029, at 172984d and spec cbd8518. It stopped at its third trial. The rounded rates give fill of
