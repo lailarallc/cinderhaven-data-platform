@@ -28,7 +28,7 @@ import realism_bundle
 import seed_plant_stockouts
 import seed_deductions
 import seed_po_revisions as po
-from seed_ladder import SHARE_ACCOUNT, account_targets
+from seed_ladder import CENTS, SHARE_ACCOUNT, account_targets, cents
 from seed_orders import wholesale_orders
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
@@ -159,8 +159,9 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     return shipments, shipment_lines
 
 
-def generate_remittances(rng, orders):
-    """Legacy rng draws preserved verbatim (stream preservation). The
+def generate_remittances(rng, orders, billed):
+    """Each remittance pays what its month's orders shipped and were invoiced (`billed`, order -> $; A1.01 is shipped
+    and invoiced gross, owner 2026-12-21). Legacy rng draws preserved verbatim (stream preservation). The
     deduction_rate draw is a dummy — Group E replaces the amounts with
     causal reconstruction in finalize_remittances. Returns rem_meta
     mapping rem_id -> (distributor_id, year, month)."""
@@ -179,7 +180,7 @@ def generate_remittances(rng, orders):
     for (did, year, month), month_orders in sorted(by_dist_month.items()):
         rem_num += 1
         rem_id = f"DREM-{rem_num:04d}"
-        gross = sum(float(o[5]) for o in month_orders)
+        gross = sum(billed.get(o[0], 0.0) for o in month_orders)
         deduction_rate = rng.uniform(0.05, 0.12)
         total_ded = round(gross * deduction_rate, 2)
         net = round(gross - total_ded, 2)
@@ -574,8 +575,21 @@ def main():
               shipment_lines)
     print(f"  distributor_shipment_lines: {len(shipment_lines)} rows")
 
+    lines_by_shipment = defaultdict(list)
+    for sid, sku, units_ordered, units_shipped, reason, _original in shipment_lines:
+        lines_by_shipment[sid].append((sku, units_ordered, units_shipped, reason))
+    price_by_order_sku = {(order_id, sku): price
+                          for order_id, sku, _units, price, _total in lines}
+
+    # what each order shipped and was invoiced, to the cent: its remittance's gross, A11.29's trade and A4.01's pool
+    # are drawn on it (owner, 2026-12-21: A1.01 is shipped and invoiced gross)
+    billed_value = defaultdict(float)
+    for s in shipments:
+        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
+            billed_value[s[1]] += cents(us * price_by_order_sku[(s[1], sku)]) / CENTS
+
     print("Generating remittance skeletons...")
-    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders)
+    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders, billed_value)
     skeleton_rows = [
         (r[0], r[1], r[2], r[3], r[4], r[5], 0, 0, 0)
         for r in legacy_remittances
@@ -597,12 +611,6 @@ def main():
     cb_rng = init_rng(FULFILLMENT_SEED + 11)   # operational chargeback assessment
     ded_rng = init_rng(FULFILLMENT_SEED + 12)  # event-driven deductions
 
-    lines_by_shipment = defaultdict(list)
-    for sid, sku, units_ordered, units_shipped, reason, _original in shipment_lines:
-        lines_by_shipment[sid].append((sku, units_ordered, units_shipped, reason))
-    price_by_order_sku = {(order_id, sku): price
-                          for order_id, sku, _units, price, _total in lines}
-
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map)
     due = {row[0]: o.due for row, o in zip(orders, lives)}
@@ -618,10 +626,6 @@ def main():
     event_cb = generate_operational_chargebacks(
         cb_rng, orders, shipments, lines_by_shipment, price_by_order_sku, due)
     po_year = {o[0]: int(o[3][:4]) for o in orders}
-    billed_value = defaultdict(float)       # what each order shipped and was invoiced: A4.01's pool is drawn on it
-    for s in shipments:
-        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
-            billed_value[s[1]] += us * price_by_order_sku[(s[1], sku)]
     invoiced = defaultdict(float)
     for order_id, v in billed_value.items():
         invoiced[po_year[order_id]] += v

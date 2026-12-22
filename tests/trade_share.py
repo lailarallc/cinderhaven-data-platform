@@ -1,10 +1,13 @@
 """A11.29's rate-card trade and A4.14's 14% on the built world (ruled by the reviewer, 2026-12-18, for owner review).
 PYTEST_DONT_REWRITE
 
+Gross is A1.01's: on wholesale, what shipped and was invoiced, each shipped unit at its order line's price, dated by its
+PO (owner, 2026-12-21; tests/company_character.py reads A1.01 the same way). An order that shipped nothing has no gross.
+
 Judged in parts, each exact; nothing here is an allowance but the half cent a stored figure rounds to:
 - every retailer and distributor remittance pays one account's orders of one month, and its trade is the card's rate for
-  the ORDER year on those dollars. A floored row must prove its floor;
-- every small-account order, paid or not, records the card for its year on its own dollars, and every payment takes exactly
+  the ORDER year on what those orders invoiced. A floored row must prove its floor;
+- every small-account order, paid or not, records the card for its year on what it invoiced, and every payment takes exactly
   its order's trade (ruled by the reviewer, 2026-12-19, for owner review). The order holds what is owed, the payment what
   was taken: one fact in two places, never added together;
 - A4.14's own arm: recorded trade on all orders placed in the window is 14% of all gross placed in it.
@@ -21,10 +24,15 @@ YEARS = (2023, 2024, 2025)
 HALF_CENT = Fraction(1, 200)  # contract: not a registry value -- a dollar figure stored to the cent
 CENT = Fraction(1, 100)  # contract: not a registry value -- the cent a floored row's remainder is stored to
 
-ORDERS_SQL = """SELECT acct, date_trunc('month', po_date)::date, sum(v) FROM (
-        SELECT retailer_id acct, po_date, total_value v FROM raw.retailer_orders
-        UNION ALL SELECT distributor_id, po_date, total_value FROM raw.distributor_orders) o GROUP BY 1, 2"""
-SMALL_SQL = "SELECT extract(year FROM po_date)::int, sum(total_value) FROM raw.small_account_orders GROUP BY 1"
+#: each order's invoiced dollars: its shipped units at their order line's price; none where it shipped nothing
+INVOICED = """(SELECT o.order_id, o.{acct} acct, o.po_date, coalesce(sum(l.units_shipped * ol.unit_price), 0) v
+        FROM raw.{ch}_orders o LEFT JOIN raw.{ch}_shipments s ON s.order_id = o.order_id
+        LEFT JOIN raw.{ch}_shipment_lines l ON l.shipment_id = s.shipment_id
+        LEFT JOIN raw.{ch}_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3)"""
+RETAILER, DISTRIBUTOR, SMALL = (INVOICED.format(ch=ch, acct=f"{ch}_id") for ch in ("retailer", "distributor", "small_account"))
+ORDERS_SQL = f"""SELECT acct, date_trunc('month', po_date)::date, sum(v) FROM (
+        SELECT acct, po_date, v FROM {RETAILER} r UNION ALL SELECT acct, po_date, v FROM {DISTRIBUTOR} d) o GROUP BY 1, 2"""
+SMALL_SQL = f"SELECT extract(year FROM po_date)::int, sum(v) FROM {SMALL} o GROUP BY 1"
 #: A8.01's dollars: `subtotal` is merchandise after the code; `total` adds shipping and sales tax, which are not sales
 #: (ruled by the reviewer, 2026-12-19, for owner review).
 DIRECT_SQL = """SELECT y, sum(v) FROM (SELECT extract(year FROM created_at)::int y, subtotal v FROM raw.shopify_orders
@@ -42,7 +50,8 @@ CHARGEBACKS_SQL = """SELECT retailer_id, date_trunc('month', month)::date, sum(a
 #: A world built before the order table had a trade column recorded none: no column is no trade.
 SMALL_COLUMN_SQL = """SELECT count(*) FROM information_schema.columns WHERE table_schema = 'raw'
     AND table_name = 'small_account_orders' AND column_name = 'trade_allowance'"""
-SMALL_ORDERS_SQL = "SELECT order_id, small_account_id, extract(year FROM po_date)::int, total_value, %s FROM raw.small_account_orders"
+SMALL_ORDERS_SQL = f"""SELECT o.order_id, o.small_account_id, extract(year FROM o.po_date)::int, i.v, %s
+        FROM raw.small_account_orders o JOIN {SMALL} i USING (order_id)"""
 SMALL_PAYMENTS_SQL = "SELECT remittance_id, small_account_id, trade_allowance FROM raw.small_account_remittances"
 
 

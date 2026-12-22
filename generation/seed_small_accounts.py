@@ -172,7 +172,7 @@ def plan(b) -> dict[str, list[tuple]]:
     first, last = {}, {}
     carriers = [c for c in CARRIERS if c in PARCEL]
     faire_from = date(WINDOW_START.year, 1, 1) + timedelta(days=g9("FAIRE_TERMS_FROM"))
-    card = [g9("trade_rate_card")(t)["small"] for t in range(len(index))]   # A11.29's, on the order's dollars
+    card = [g9("trade_rate_card")(t)["small"] for t in range(len(index))]   # A11.29's, on what the order invoiced
     drafts.sort()
     # every order's draws in the order they were always made, before any order is revised
     lives = []
@@ -196,10 +196,8 @@ def plan(b) -> dict[str, list[tuple]]:
         handling = cents(HANDLING) if a_case and value else 0
         ship, door = o.ship, o.arrives
         gone = ship > WINDOW_END                      # placed in the window's last days, not shipped inside it
-        trade = cents(value / CENTS * float(card[day.year - WINDOW_START.year]))   # owed once ordered; the payment copies it
-        out["raw.small_account_orders"].append((oid, account, channel, str(day), str(o.requested),
-                                                sum(ln.current for ln in o.lines), value / CENTS, freight / CENTS,
-                                                handling / CENTS, *o.columns, trade / CENTS))
+        row = len(out["raw.small_account_orders"])
+        out["raw.small_account_orders"].append(None)   # its trade is owed on what it invoiced, known once it ships
         # the fill's and the dock's draws are made for every line, on the units the plan placed, and dropped where the line
         # or its order is cancelled or ships past the window: a revision moves no other order's shipment or receipt
         shipped, drawn, receipts = [], [], []
@@ -217,6 +215,13 @@ def plan(b) -> dict[str, list[tuple]]:
             mix = RECEIVING_DISCREPANCY_MIX["default"]
             why = dock_rng.choices(list(mix), weights=mix.values())[0] if lost else None
             receipts.append((sid, ln.sku, max(0, sent - (dock_rng.randint(1, of) if lost else 0)), why))
+        goods = 0 if gone or nothing or o.cancel else sum(sent * ln.price for ln, sent, _ in shipped if not ln.cancelled)
+        # A11.29's card on what the order shipped and was invoiced (owner, 2026-12-21: A1.01 is shipped and invoiced
+        # gross); an order that ships nothing inside the window invoices nothing and owes none. The payment copies it
+        trade = cents(goods / CENTS * float(card[day.year - WINDOW_START.year]))
+        out["raw.small_account_orders"][row] = (oid, account, channel, str(day), str(o.requested),
+                                                sum(ln.current for ln in o.lines), value / CENTS, freight / CENTS,
+                                                handling / CENTS, *o.columns, trade / CENTS)
         if gone or nothing or o.cancel:
             continue
         out["raw.small_account_shipments"].append((sid, oid, str(ship), str(door) if door <= WINDOW_END else None, carrier,
@@ -225,7 +230,6 @@ def plan(b) -> dict[str, list[tuple]]:
         out["raw.small_account_shipment_lines"] += [(sid, ln.sku, ln.original, sent, reason)
                                                     for ln, sent, reason in shipped if ln.sku in kept]
         out["raw.small_account_receipt_lines"] += [x for x in receipts if x[1] in kept and door <= WINDOW_END]
-        goods = sum(sent * ln.price for ln, sent, _ in shipped if not ln.cancelled)
         on_faire = channel != "direct"
         wait = g9("FAIRE_DAYS_BEFORE") if on_faire and ship < faire_from else g9("DAYS_TO_PAY")["small"]
         paid = ship + timedelta(days=wait)

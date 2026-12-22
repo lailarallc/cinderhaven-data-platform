@@ -168,3 +168,12 @@ def test_amazons_margin_bounds_and_the_small_accounts_trade_rate_are_the_registr
     mart = (ROOT / "cinderhaven/models/marts/mart_channel_contribution.sql").read_text(encoding="utf-8")
     rates = re.findall(r"select ([\d.]+) \* sum\(line_total\) from \{\{ ref\('stg_small_account_orders'\)", mart)
     assert [float(x) for x in rates] == [bundle.constant("group9_ledger", "TRADE")]
+
+
+def test_the_trade_leakage_rate_is_on_invoiced_dollars_in_the_test_and_its_mirror():
+    """A1.01 is shipped and invoiced gross (owner, 2026-12-21): the leakage rate's denominator is shipped units at their
+    order lines' price, in the dbt test and in the measure that restates it."""
+    path, sql = band_measures.MEASURES["trade_leakage_rate"]
+    test = (ROOT / path).read_text(encoding="utf-8")
+    for text in (sql, test.split("with leakage as", 1)[1]):
+        assert "total_value" not in text and text.count("units_shipped * ol.unit_price") == 2

@@ -3,8 +3,9 @@
 -- revenue. CPG norm for the deduction problem runs 3-10% of revenue;
 -- Cinderhaven is built to sit at the bad end of normal, not outside it.
 --
--- Currently ~3.4% ($2.59M leakage on $76.1M invoiced, 36 months). A
--- regen that 10x-es deduction generation, zeroes it, or breaks the
+-- Invoiced revenue is A1.01's wholesale gross: what shipped and was
+-- invoiced, each shipped unit at its order line's price (owner,
+-- 2026-12-21), not what was ordered. A regen that 10x-es deduction generation, zeroes it, or breaks the
 -- order-value linkage moves this ratio out of band. Structural trade
 -- (rate x scan revenue) is intentionally excluded: it is validated
 -- against seed_config rates by check_canonical.py, while this test
@@ -19,8 +20,14 @@ with leakage as (
       + (select sum(chargeback_amount) from {{ ref('stg_retailer_chargebacks') }})
       + (select sum(chargeback_amount) from {{ ref('stg_distributor_chargebacks') }})
         as total_leakage,
-        (select sum(total_value) from {{ ref('stg_retailer_orders') }})
-      + (select sum(total_value) from {{ ref('stg_distributor_orders') }})
+        (select sum(l.units_shipped * ol.unit_price)
+         from {{ ref('stg_retailer_shipment_lines') }} l
+         join {{ ref('stg_retailer_shipments') }} s using (shipment_id)
+         join {{ ref('stg_retailer_order_lines') }} ol on ol.order_id = s.order_id and ol.sku = l.sku)
+      + (select sum(l.units_shipped * ol.unit_price)
+         from {{ ref('stg_distributor_shipment_lines') }} l
+         join {{ ref('stg_distributor_shipments') }} s using (shipment_id)
+         join {{ ref('stg_distributor_order_lines') }} ol on ol.order_id = s.order_id and ol.sku = l.sku)
         as invoiced_revenue
 )
 

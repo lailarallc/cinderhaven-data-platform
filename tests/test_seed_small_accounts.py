@@ -98,19 +98,36 @@ def test_payments_come_at_the_tiers_days_and_only_faire_takes_fees(bundle, rows)
         assert _cents(r["gross_amount"]) - _cents(r["fees_amount"]) - _cents(r["trade_allowance"]) == _cents(r["net_amount"])
 
 
-def test_every_order_paid_or_not_carries_the_cards_trade_on_its_dollars(bundle, rows):
-    card = bundle.constant(G9, "trade_rate_card")
+def _invoiced(rows) -> Counter:
+    """{order: $ it shipped and was invoiced}: each shipped unit at its order line's price (A1.01, owner 2026-12-21)."""
+    price = {(ln["order_id"], ln["sku"]): float(ln["unit_price"]) for ln in rows["raw.small_account_order_lines"]}
+    got = Counter()
+    for ln in rows["raw.small_account_shipment_lines"]:
+        order = "SAO" + ln["shipment_id"][3:]
+        got[order] += ln["units_shipped"] * price[order, ln["sku"]]
+    return got
+
+
+def test_every_order_paid_or_not_carries_the_cards_trade_on_what_it_invoiced(bundle, rows):
+    card, invoiced = bundle.constant(G9, "trade_rate_card"), _invoiced(rows)
+    assert invoiced
     for o in rows["raw.small_account_orders"]:
         rate = card(date.fromisoformat(o["po_date"]).year - 2023)["small"]
-        assert float(o["trade_allowance"]) == pytest.approx(float(o["total_value"]) * float(rate), abs=0.0051)
+        assert float(o["trade_allowance"]) == pytest.approx(invoiced[o["order_id"]] * float(rate), abs=0.0051)
 
 
-def test_each_payment_carries_the_cards_trade_on_its_orders_dollars(bundle, rows):
-    order = {o["order_id"]: o for o in rows["raw.small_account_orders"]}
+def test_an_order_that_ships_nothing_owes_no_trade(rows):
+    invoiced = _invoiced(rows)
+    none = [o for o in rows["raw.small_account_orders"] if not invoiced[o["order_id"]]]
+    assert none and all(o["trade_allowance"] == 0 for o in none)
+
+
+def test_each_payment_carries_the_cards_trade_on_what_its_order_invoiced(bundle, rows):
+    order, invoiced = {o["order_id"]: o for o in rows["raw.small_account_orders"]}, _invoiced(rows)
     for r in rows["raw.small_account_remittances"]:
         o = order["SAO" + r["remittance_id"][3:]]
         rate = bundle.constant(G9, "trade_rate_card")(date.fromisoformat(o["po_date"]).year - 2023)["small"]
-        assert float(r["trade_allowance"]) == pytest.approx(float(o["total_value"]) * float(rate), abs=0.0051)
+        assert float(r["trade_allowance"]) == pytest.approx(invoiced[o["order_id"]] * float(rate), abs=0.0051)
 
 
 def test_every_account_is_a_distinct_shop_that_ordered_on_the_channel_it_opened_on(rows):

@@ -106,8 +106,13 @@ MEASURES: dict[str, tuple[str, str]] = {
                  + (select sum(deduction_amount) from public_marts.fct_distributor_deductions)
                  + (select sum(chargeback_amount) from public_staging.stg_retailer_chargebacks)
                  + (select sum(chargeback_amount) from public_staging.stg_distributor_chargebacks) as leakage,
-                   (select sum(total_value) from public_staging.stg_retailer_orders)
-                 + (select sum(total_value) from public_staging.stg_distributor_orders) as invoiced)
+                   (select sum(l.units_shipped * ol.unit_price) from public_staging.stg_retailer_shipment_lines l
+                    join public_staging.stg_retailer_shipments s using (shipment_id)
+                    join public_staging.stg_retailer_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku)
+                 + (select sum(l.units_shipped * ol.unit_price) from public_staging.stg_distributor_shipment_lines l
+                    join public_staging.stg_distributor_shipments s using (shipment_id)
+                    join public_staging.stg_distributor_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku)
+                   as invoiced)
         select 'wholesale', leakage / invoiced, 0.01, 0.09 from l where invoiced > 0"""),
     "lot_cost_vs_cogs": ("tests/test_costing_integrity.sql", """
         with t as (select (select sum(r.lot_cost * s.units / r.units_produced)

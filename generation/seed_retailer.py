@@ -318,8 +318,10 @@ def generate_receipt_lines(receipt_rng, shipment_lines, key_by_shipment):
     return rows
 
 
-def generate_remittances(rng, orders):
-    """Group orders into monthly remittances per retailer.
+def generate_remittances(rng, orders, billed):
+    """Group orders into monthly remittances per retailer, paying what each month's orders shipped and were invoiced
+    (`billed`, order -> $; A1.01 is shipped and invoiced gross, owner 2026-12-21). An order that shipped nothing pays
+    nothing, and its month still has its remittance.
 
     Legacy rng draws preserved verbatim (stream preservation). The
     deduction_rate draw is a dummy — Group E replaces the amounts with
@@ -342,7 +344,7 @@ def generate_remittances(rng, orders):
     for (rid, year, month), month_orders in sorted(by_retailer_month.items()):
         rem_num += 1
         rem_id = f"RREM-{rem_num:04d}"
-        gross = sum(float(o[6]) for o in month_orders)
+        gross = sum(billed.get(o[0], 0.0) for o in month_orders)
         deduction_rate = rng.uniform(0.08, 0.18)
         total_ded = round(gross * deduction_rate, 2)
         net = round(gross - total_ded, 2)
@@ -1008,8 +1010,21 @@ def main():
               receipt_lines)
     print(f"  retailer_receipt_lines: {len(receipt_lines)} rows")
 
+    lines_by_shipment = defaultdict(list)
+    for sid, sku, units_ordered, units_shipped, reason in shipment_lines:
+        lines_by_shipment[sid].append((sku, units_ordered, units_shipped, reason))
+    price_by_order_sku = {(order_id, sku): price
+                          for order_id, sku, _units, price, _total in lines}
+
+    # what each order shipped and was invoiced, to the cent: its remittance's gross, A11.29's trade and A4.01's pool
+    # are drawn on it (owner, 2026-12-21: A1.01 is shipped and invoiced gross)
+    billed_value = defaultdict(float)
+    for s in shipments:
+        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
+            billed_value[s[1]] += cents(us * price_by_order_sku[(s[1], sku)]) / CENTS
+
     print("Generating remittance skeletons...")
-    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders)
+    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders, billed_value)
     skeleton_rows = [
         (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], 0, 0, 0)
         for r in legacy_remittances
@@ -1031,12 +1046,6 @@ def main():
     cb_rng = init_rng(FULFILLMENT_SEED + 3)   # operational chargeback assessment
     ded_rng = init_rng(FULFILLMENT_SEED + 4)  # event-driven deductions
 
-    lines_by_shipment = defaultdict(list)
-    for sid, sku, units_ordered, units_shipped, reason in shipment_lines:
-        lines_by_shipment[sid].append((sku, units_ordered, units_shipped, reason))
-    price_by_order_sku = {(order_id, sku): price
-                          for order_id, sku, _units, price, _total in lines}
-
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map, codes_by_retailer)
     billed = {s[1] for s in shipments}   # a cancelled PO is drawn on, and deducts nothing
@@ -1053,9 +1062,8 @@ def main():
         key_by_shipment, price_by_order_sku, auto_deduct)
     po_year = {o[0]: int(o[3][:4]) for o in orders}
     invoiced = defaultdict(float)
-    for s in shipments:
-        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
-            invoiced[po_year[s[1]]] += us * price_by_order_sku[(s[1], sku)]
+    for order_id, v in billed_value.items():
+        invoiced[po_year[order_id]] += v
     short_cb = [i for i, r in enumerate(event_cb) if r[2] == "short_ship"]
     pooled = seed_deductions.in_pool(
         [(date.fromisoformat(event_deductions[i][7]), event_deductions[i][6]) for i in plant]
@@ -1086,10 +1094,6 @@ def main():
         slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
         slotted[i] = slotting[-1]
     others = kept_deductions + event_deductions + slotting
-    billed_value = defaultdict(float)       # what each order shipped and was invoiced: A4.01's pool is drawn on it
-    for s in shipments:
-        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
-            billed_value[s[1]] += us * price_by_order_sku[(s[1], sku)]
     flag_rng = init_rng(seed_deductions.CODE_SEED)
     structural = []
     for order_id, kind, amount, day in seed_deductions.structural(
