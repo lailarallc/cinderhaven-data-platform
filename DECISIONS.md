@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — A1.01 is shipped and invoiced gross: orders derived from it and A5.11, short-ships inside A4.01's pool, the plant's three defects (owner's ruling (a) of 20261221-2330, applied; for owner review)
+
+Code and offline tests only; no database built. Offline figures are on `tests/po_world.py`'s made-up sales: estimates.
+
+- **Orders (ruling (b)):** `seed_ladder.order_dollars` = A1.01's dollars through A5.38's share over A5.11's registered internal fill (`A511_INTERNAL`), for every retailer, distributor and the small-account tier. A5.02's counts stay; order size grows. Offline, shipped lands at +0.2 / +0.5 / -1.0% (retailers) and +0.3 / +0.4 / -1.1% (distributors) of the ladder: the realised fill against A5.11's, not tuned.
+- **What A1.01's checks read (ruling (a)):** `company_character.CHANNELS` (retailer, distributor, small accounts) reads shipment lines at their order lines' prices by PO date; `rate_queries.read_gross` (A4.01's denominator) the same. Decided: the exact parity arms (`test_small_account_gross_equals_the_ladder`, `test_wholesale_gross_by_account_equals_the_ladder`, A5.38's account table, the first year's growth) check the derivation, orders = A1.01 / A5.11 to the cent, and read orders at the registered fill. Why: shipped dollars can equal the ladder only at a realised fill equal to the row's, so a to-the-cent check on them is red in every world, and `expected_red.json` only shrinks. Not changed: the dbt `assert_trade_leakage_rate_in_band` and its `band_measures` mirror still divide by ordered `total_value`.
+- **Condition 7:** each year's plant short-ship deductions and chargebacks together are A4.01 x A4.05's short_ship 26% x A4.32's bucket-2 45% of gross invoiced (`seed_deductions.in_pool`); the events choose which shipments carry one and their relative sizes. Bucket 3 is drawn on each order's shipped value. Receiving-miscount rows typed `short_ship` are not rescaled. Rescaled rows can sit outside the typed clamps.
+- **Defects:** a run before a stockout week takes any remainder under A5.29's minimum (no stub runs); the run after a stockout week is made even when nothing sells before the next one; a discontinued size is never drawn out and its sold-out weeks leave A5.21's measure; a plant short draws `allocation` or `production` only. Left, and infeasible under the registered rows: a stretch selling under a minimum run cannot end empty; a size with no unshorted sale in its stockout week empties at its last sale, so the weeks between have no run.
+- **A7.19's Q4 dip:** no registered row produces it. A7.19 names A4.11's x0.3, which is the deduction clerk's filing capacity; no row registers a plant capacity or a month weight on A5.21. The mechanism's expected Nov-Dec gap is zero: over 16 stockout streams offline it is -0.1 points, sd 0.9 / 1.9 / 1.2 by year. Seed 0's +2.9 / +0.4 / -5.3 sit 3 and 4.6 sd out in y1 and y3; the made-up sales are flat, so they understate how far a few gifting sizes carry Nov-Dec. Unverified until a build; nothing was changed for it.
+- **A1.04:** scans are drawn before any order (`seed_all` step 5) from the registry's identity, so stores going short move A1.04 by $0.
+- **Do not** add a month weight, a run length or a depth to reach A7.19's dip or A5.21's share; do not hold shipped dollars to the cent.
+
 ### 2026-12-21 — The plant's stockouts move to A5.21, and fill comes from them (U10, for owner review; ruling 20261221-1500, Part 2)
 
 Code and offline tests only. No database has been built on it; every figure below is offline, on `tests/po_world.py`'s made-up sales.
