@@ -18,14 +18,24 @@ end is not a failure.
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+_GEN = str(Path(__file__).resolve().parents[1] / "generation")
+if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pythonpath
+    sys.path.append(_GEN)
+
 YEARS = (1, 2, 3)  # contract: not a registry value -- the window's years
 FAMILY = "plant"
 
+#: a size from the week it leaves the catalogue (seed_config.DISCONTINUED) is not made, so it is no size-week of the
+#: plant's: its shelf, sold out, is not a stockout (generation/seed_plant_stockouts.out draws none there either)
 SQL_STOCKOUT = """
     select extract(year from snapshot_date)::int - (select min(extract(year from snapshot_date))::int
                                                     from costing.fct_inventory_snapshot) + 1,
            100.0 * avg((units_on_hand = 0)::int)
-    from costing.fct_inventory_snapshot where snapshot_date < '2026-01-01' group by 1"""
+    from costing.fct_inventory_snapshot left join (select unnest(%s::text[]) as sku, unnest(%s::date[]) as gone) g using (sku)
+    where snapshot_date < '2026-01-01' and (g.gone is null or snapshot_date < g.gone) group by 1"""
 
 SQL_FILL = """
     select extract(year from o.po_date)::int - (select min(extract(year from po_date))::int from raw.retailer_orders) + 1,
@@ -58,7 +68,8 @@ def centres(bundle) -> dict[str, float]:
 
 def measure(cur) -> dict[str, float]:
     """{gate: the built world's %}. A year with no reading is an error, never a pass."""
-    cur.execute(SQL_STOCKOUT)
+    from seed_config import DISCONTINUED
+    cur.execute(SQL_STOCKOUT, (list(DISCONTINUED), list(DISCONTINUED.values())))
     got = {name("a521_stockout", y): float(v) for y, v in cur.fetchall() if y in YEARS}
     cur.execute(SQL_FILL)
     for y, ff, fill in cur.fetchall():

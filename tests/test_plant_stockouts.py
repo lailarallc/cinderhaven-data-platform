@@ -145,3 +145,11 @@ def test_the_plant_restocks_after_a_stockout_week_even_when_nothing_sells_before
     done = {r[4] for r in runs}
     assert WEEKS[19] in empty and WEEKS[19] in done
     assert all(w in done for w in empty if w < WEEKS[-1]), "an empty week with no run completing in it"
+
+
+def test_a_size_is_never_out_at_the_plant_once_it_has_left_the_catalogue():
+    from seed_config import DISCONTINUED
+    for sku, gone in DISCONTINUED.items():
+        after = [gone + timedelta(days=d) for d in range(0, 700, 3)]
+        assert not any(ps.out(sku, d) for d in after if ps.week_ending(d) >= gone), sku
+    assert any(ps.out(sku, w) for sku, gone in DISCONTINUED.items() for w in WEEKS if w < gone)

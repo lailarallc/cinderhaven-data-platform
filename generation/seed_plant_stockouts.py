@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from seed_config import WINDOW_START, keyed_rng
+from seed_config import DISCONTINUED, WINDOW_START, keyed_rng
 
 PLANT_STOCKOUT_SEED = 1040   # A5.21's size-weeks: a stream of their own (principle 11)
 WEEK_ENDS_ON = 5             # Saturday, date.weekday()'s number: raw.scan_data's week_ending
@@ -43,8 +43,11 @@ def share(week: date) -> float:
 
 
 def out(sku: str, day: date) -> bool:
-    """Is `sku` out at the plant in the week that holds `day`?"""
+    """Is `sku` out at the plant in the week that holds `day`? Never from the week a size leaves the catalogue: the plant
+    no longer makes it (costing's last run is before that week), so selling out what is left is not a stockout."""
     week = week_ending(day)
+    if sku in DISCONTINUED and week >= DISCONTINUED[sku]:
+        return False
     return keyed_rng(PLANT_STOCKOUT_SEED, sku, week).random() < share(week)
 
 

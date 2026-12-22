@@ -52,7 +52,7 @@ class _Cursor:
     def __init__(self, *answers):
         self.answers, self.rows = list(answers), []
 
-    def execute(self, sql):
+    def execute(self, sql, args=None):
         self.rows = self.answers.pop(0)
 
     def fetchall(self):
@@ -64,3 +64,17 @@ def test_a_year_with_no_reading_is_an_error():
         pl.measure(_Cursor([(1, 4.0), (2, 5.0), (3, 6.0)], [(1, 3.5, 96.0), (2, 4.5, 95.0)]))
     got = pl.measure(_Cursor([(y, 4.0) for y in (1, 2, 3, 4)], [(y, 3.5, 96.0) for y in (1, 2, 3)]))
     assert got[pl.name("a511_internal_fill", 3)] == 96.0 and len(got) == 9
+
+
+def test_a_size_is_counted_only_while_the_catalogue_holds_it():
+    """A gone size's sold-out shelf is no stockout: the measure is passed every discontinued size and its first day."""
+    from seed_config import DISCONTINUED
+    seen = []
+
+    class Seen(_Cursor):
+        def execute(self, sql, args=None):
+            seen.append((sql, args))
+            super().execute(sql)
+    pl.measure(Seen([(y, 4.0) for y in (1, 2, 3)], [(y, 3.5, 96.0) for y in (1, 2, 3)]))
+    sql, args = seen[0]
+    assert "snapshot_date < g.gone" in sql and dict(zip(*args)) == DISCONTINUED and DISCONTINUED
