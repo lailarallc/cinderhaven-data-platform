@@ -463,8 +463,11 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
         avg_daily = (sum(need) / (stop - start)) / 7.0
 
         # The plant's stockout weeks while the size is made (U10, A5.21): the shelf is empty at each one's end. A run
-        # stocked on or before one is cut to what is sold up to its end; the run that serves the week after is ordered
-        # a lead time before it. A cut under the minimum run is raised to it, and that week then ends with stock.
+        # stocked on or before one is cut to what is sold up to its end, and never leaves less than a minimum run
+        # still to make before it: what would be left is made in this run. The run that serves the week after is
+        # ordered a lead time before it, and is made even when nothing is sold before the next one: the plant
+        # restocks. A stretch between two stockout weeks that sells less than a minimum run cannot end empty: its
+        # run is raised to the minimum (A5.29), and that week ends with stock.
         dark = sorted(widx[w] for w in stockout_weeks.get(sku, ()) if w in widx and start <= widx[w] < stop)
 
         def cap(wi, stocked, on_hand, held):
@@ -475,10 +478,11 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
                 return None
             return sum(need[wi + 1:s + 1]) - on_hand - sum(u for k, u, _ in held if k < s)
 
-        def sized(wi, stocked, on_hand, held, size):
+        def sized(wi, stocked, on_hand, held, size, restock=False):
             c = cap(wi, stocked, on_hand, held)
-            size = size if c is None else min(size, c)
-            return max(size, min_run[sku]) if size > 0 else 0
+            if c is not None and c - size < min_run[sku]:
+                size = c                     # the rest up to the stockout week, so no run under the minimum is owed
+            return max(size, min_run[sku]) if size > 0 or restock else 0
 
         shelf = []             # [lot_code, units left], oldest first
         pipeline = []          # (arrival week index, units, run_id)
@@ -501,7 +505,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
              "launch_build", True)
         # a stockout week too early for the run after it to be ordered in the loop: that run is ordered now
         for s in [d for d in dark if d - lead_weeks < start and d + 1 < stop]:
-            size = sized(s, s + 1, 0, [], sum(need[s + 1:s + 1 + COVERAGE_WEEKS]))
+            size = sized(s, s + 1, 0, [], sum(need[s + 1:s + 1 + COVERAGE_WEEKS]), restock=True)
             if size:
                 pipeline.append((s, size, make(weeks[s] - timedelta(days=LEAD_TIME_DAYS), weeks[s], size, "reorder_point",
                                                 False)))
@@ -536,7 +540,9 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
                 size = max(fwd, int(avg_daily * 30), short)
                 if sku in slug_skus and date(2024, 1, 1) <= w <= date(2024, 6, 30):
                     size = int(size * 2.4)      # over-production ahead of a retailer launch that underperformed
-                size = sized(wi, wi + lead_weeks + 1, on_hand, pipeline, size)
+                d = wi + lead_weeks          # the shelf ends that stockout week empty, unless a raised run left stock
+                empty = sum(need[wi + 1:d + 1]) >= on_hand + sum(u for k, u, _ in pipeline if k < d)
+                size = sized(wi, d + 1, on_hand, pipeline, size, restock=release and empty)
             if size:
                 done, arrive = w + timedelta(days=LEAD_TIME_DAYS), wi + lead_weeks
                 if sku in slip and slip[sku][0] <= done < slip[sku][1]:

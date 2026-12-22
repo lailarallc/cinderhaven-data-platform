@@ -123,3 +123,25 @@ def test_a_plant_reason_is_one_draw_on_the_accounts_mix_over_the_plants_causes()
     assert rng.random() == twin.random(), "one draw a short"
     assert set(got) == set(ps.PLANT_CAUSES)
     assert abs(got["allocation"] / 20000 - 0.75) < 0.01
+
+
+def test_a_stretch_selling_at_least_a_minimum_run_ends_its_stockout_week_empty():
+    """No run leaves less than a minimum run to make before a stockout week, so a size selling about 300 a week empties
+    every stockout week whose stretch sells 2,000 or more, however the reorders fall."""
+    outs = {"mid": {WEEKS[i] for i in (12, 30, 41, 70, 95, 130)}}
+    runs, snaps, issues, empty, sales = _world({"mid": 43}, {"mid": 2000}, outs)
+    assert {w for s, w in empty} >= outs["mid"]
+    assert all(r[5] >= 2000 for r in runs)
+
+
+def test_the_plant_restocks_after_a_stockout_week_even_when_nothing_sells_before_the_next():
+    """A run completes in the stockout week whose shelf ends empty, though the size sells nothing up to the next one."""
+    quiet = range(WEEKS[20].toordinal() - 6, WEEKS[60].toordinal() + 1)
+    sales = {"s": [x for x in _sales(40) if x["sold_on"].toordinal() not in quiet]}
+    outs = {"s": {WEEKS[10], WEEKS[19], WEEKS[60]}}
+    products = {"s": {"product_line": "Artisan Sauces", "cogs_per_unit": 2.10}}
+    runs, lots, balances, snaps, issues = sc.simulate(products, {"s": {w: 1 for w in WEEKS}}, sales, outs, [], {"s": 2000})
+    empty = {d for d, s, oh, *_ in snaps if oh == 0}
+    done = {r[4] for r in runs}
+    assert WEEKS[19] in empty and WEEKS[19] in done
+    assert all(w in done for w in empty if w < WEEKS[-1]), "an empty week with no run completing in it"
