@@ -69,3 +69,16 @@ def test_a_slotting_row_planted_in_the_table_moves_neither_rate(db, a405, table)
     # and through a query that counts slotting the rate does move
     assert rq.deduction_rate(rows, gross, a405 | {"slotting"}) > before[0]
     assert rq.trade_rate(rows, gross, rq.TRADE_TYPES | {"slotting"}) > before[1]
+
+
+# ---------------------------------------------------------------- A4.01's level on the built world (owner, 2026-12-21)
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_the_operational_deduction_rate_is_a4_01s_in_every_window_year(db, a405):
+    """A4.01 is first-order: each window year's rate on retailer and distributor gross, within rate_queries.ROOM."""
+    import realism_bundle
+    import seed_config
+    rows, gross = rq.read_by_year(db)
+    row = realism_bundle.load().constant("group10_floors", "OPDED")
+    gaps = rq.a401_gaps(rows, gross, row, a405, seed_config.WINDOW_START.year)
+    assert not gaps, "A4.01's operational deduction rate, owed by U11: " + "; ".join(gaps)
