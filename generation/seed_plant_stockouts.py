@@ -21,6 +21,9 @@ from seed_config import WINDOW_START, keyed_rng
 PLANT_STOCKOUT_SEED = 1040   # A5.21's size-weeks: a stream of their own (principle 11)
 WEEK_ENDS_ON = 5             # Saturday, date.weekday()'s number: raw.scan_data's week_ending
 WEEK_DAYS = 7
+#: the shortfall reasons a plant stockout can carry. Never `carrier` (nothing left the dock) or `data_defect` (A5.21: a
+#: fill miss with no stockout week is a data defect, U11's)
+PLANT_CAUSES = ("allocation", "production")
 
 _SHARE: list | None = None
 
@@ -43,3 +46,9 @@ def out(sku: str, day: date) -> bool:
     """Is `sku` out at the plant in the week that holds `day`?"""
     week = week_ending(day)
     return keyed_rng(PLANT_STOCKOUT_SEED, sku, week).random() < share(week)
+
+
+def reason(rng, mix: dict) -> str:
+    """A plant short's reason: one draw on `rng`, the account's own mix over the plant's causes alone."""
+    causes = [c for c in PLANT_CAUSES if mix.get(c)]
+    return rng.choices(causes, weights=[mix[c] for c in causes])[0]

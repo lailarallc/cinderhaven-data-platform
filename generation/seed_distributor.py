@@ -135,8 +135,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
             reason = None
             if seed_plant_stockouts.out(sku, po_date):
                 shipped = 0
-                reason = _shortfall_reason(fill_rng, sku, carrier, defect,
-                                           eligible_share)
+                reason = seed_plant_stockouts.reason(fill_rng, DISTRIBUTOR_SHORTFALL_MIX)
             order_line_rows.append([sku, units, shipped, reason, ln.original, ln.cancelled])
         if o.cancel:
             continue

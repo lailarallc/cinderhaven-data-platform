@@ -208,7 +208,7 @@ def plan(b) -> dict[str, list[tuple]]:
                                                          ln.current * ln.price / CENTS))
             cut = seed_plant_stockouts.out(ln.sku, day)    # U10, A5.21: none of a size out at the plant in the PO's week
             mix = SHORTFALL_REASON_MIX[LIKE]
-            why = fill_rng.choices(list(mix), weights=mix.values())[0] if cut else None
+            why = seed_plant_stockouts.reason(fill_rng, mix) if cut else None
             shipped.append((ln, 0 if cut else ln.planned, why))
             drawn.append(0 if cut else ln.placed)
         nothing = not any(sent for ln, sent, _ in shipped if not ln.cancelled)   # every size out: nothing leaves the dock

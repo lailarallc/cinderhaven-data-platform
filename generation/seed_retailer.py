@@ -255,8 +255,8 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         asn_late = asn_sent and notice < never + late
 
         # -- fulfillment (U10, A5.21): a line ships none of a size that is out at the plant in its PO date's week, and
-        # all of it otherwise. That is the only fill failure written here; the reason is still drawn from the
-        # account's mix, one fill_rng draw a short line (owed: SHORTFALL_REASON_MIX).
+        # all of it otherwise. That is the only fill failure written here; its reason is the account's mix over the
+        # plant's causes, one fill_rng draw a short line (owed: SHORTFALL_REASON_MIX).
         mix = SHORTFALL_REASON_MIX[retailer_key]
         order_line_rows = []
         for ln in o.lines:
@@ -265,8 +265,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
             reason = None
             if seed_plant_stockouts.out(sku, o.day):
                 shipped = drawn = 0
-                reason = _shortfall_reason(fill_rng, mix, sku, carrier,
-                                           defect, eligible_share)
+                reason = seed_plant_stockouts.reason(fill_rng, mix)
             order_line_rows.append([sku, units, shipped, reason, ln.cancelled, drawn])
         live = [l for l in order_line_rows if not l[4]]
 

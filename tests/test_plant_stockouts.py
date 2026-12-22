@@ -95,6 +95,7 @@ def world():
 
 @pytest.mark.parametrize("channel", ("retailer", "distributor", "small_account"))
 def test_a_line_ships_none_of_a_size_out_at_the_plant_and_all_of_any_other(world, channel):
+    """And a short carries one of the plant's causes, never `carrier` or `data_defect`; a full line carries none."""
     orders = {o["order_id"]: o for o in world[f"raw.{channel}_orders"]}
     ships = {s["shipment_id"]: s for s in world[f"raw.{channel}_shipments"]}
     current = {(l["order_id"], l["sku"]): int(l["units_current"]) for l in world[f"raw.{channel}_order_lines"]}
@@ -103,7 +104,7 @@ def test_a_line_ships_none_of_a_size_out_at_the_plant_and_all_of_any_other(world
         oid = ships[l["shipment_id"]]["order_id"]
         out = ps.out(l["sku"], date.fromisoformat(orders[oid]["po_date"]))
         want = 0 if out else current[oid, l["sku"]]
-        if int(l["units_shipped"]) != want or (l["shortfall_reason"] is not None) != out:
+        if int(l["units_shipped"]) != want or (l["shortfall_reason"] in ps.PLANT_CAUSES) != out:
             wrong.append((oid, l["sku"], out, l["units_shipped"], want))
     assert not wrong, f"{len(wrong)} lines off the plant's weeks: {wrong[:3]}"
 
@@ -112,3 +113,13 @@ def test_a_line_ships_none_of_a_size_out_at_the_plant_and_all_of_any_other(world
 def test_no_shipment_carries_nothing(world, channel):
     """A PO whose every size is out at the plant writes no shipment: nothing left the dock."""
     assert all(int(s["units_shipped"]) > 0 for s in world[f"raw.{channel}_shipments"]), "a shipment of nothing"
+
+
+def test_a_plant_reason_is_one_draw_on_the_accounts_mix_over_the_plants_causes():
+    mix = {"allocation": 0.6, "production": 0.2, "carrier": 0.15, "data_defect": 0.05}
+    rng, twin = random.Random(5), random.Random(5)
+    got = Counter(ps.reason(rng, mix) for _ in range(20000))
+    [twin.random() for _ in range(20000)]
+    assert rng.random() == twin.random(), "one draw a short"
+    assert set(got) == set(ps.PLANT_CAUSES)
+    assert abs(got["allocation"] / 20000 - 0.75) < 0.01
