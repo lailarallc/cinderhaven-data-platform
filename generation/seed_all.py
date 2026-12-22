@@ -6,7 +6,9 @@
    dbt schemas; raw (drops with CASCADE); truth (U4); costing; copack's five
    tables (table-scoped: the schema and that repo's snapshot tables stay).
 2. The raw generators: shared, retailer, distributor, DTC, scan data, void
-   patterns (voidfinder.store_addresses), product master history.
+   patterns (voidfinder.store_addresses), product master history. The
+   plant's calendar (seed_plant_calendar) is settled after the scans and the
+   online orders and before the wholesale writers, which short from it.
 3. copack's rows.
 4. dbt staging build: seed_costing reads public_staging's views.
 5. seed_costing.
@@ -263,14 +265,15 @@ def main():
     print("\nStep 2: Seeding shared tables...")
     run_generator("seed_shared")
 
-    # The online stores' step reads no table and no other generator reads its own, so it runs beside the scans and the
-    # wholesale steps, which read the scans (seed_orders: an account orders what it sells). Its rows are in before the
-    # foreign keys go back.
-    print("\nStep 5: Seeding DTC/Shopify pipeline beside the steps below...")
+    # The online stores' step reads only step 2's doors, so it runs beside the scans. Its rows are in before the plant's
+    # calendar, which reads every channel's orders; the wholesale steps read the scans (seed_orders: an account orders
+    # what it sells) and the calendar.
+    print("\nStep 5: Seeding DTC/Shopify pipeline beside the scans...")
     online = start_generator("seed_dtc")
     try:
         print("\nStep 6: Seeding scan data (this is the big one)...")
         run_generator("seed_scan_data")
+        online()                      # the plant's calendar reads the online orders
         seed_wholesale_and_the_rest()
     finally:
         online()
@@ -304,6 +307,9 @@ def main():
 
 def seed_wholesale_and_the_rest():
     """Steps 3 to 8 but the scans and the online stores, which have their own lines in main()."""
+    print("\nStep 2.5: Settling the plant's stockout weeks...")
+    run_generator("seed_plant_calendar")
+
     print("\nStep 3: Seeding retailer pipeline...")
     run_generator("seed_retailer")
 

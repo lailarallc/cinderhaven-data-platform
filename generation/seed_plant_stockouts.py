@@ -1,16 +1,22 @@
-"""The plant's stockout weeks (A5.21), drawn before any order ships (plan U10, for owner review).
+"""The plant's stockout weeks (A5.21): the draw, and the one calendar every reader shares (plan U10, for owner review).
 
 A size is out at the plant for a whole week, Sunday to Saturday (the scan weeks' own convention), or it is not. Each
 size-week is drawn on its own stream, keyed by the size and the week (principle 11), at A5.21's share for the week's
-window year, read from the vendored bundle. Nothing else is drawn here: no length, no depth, no season.
+window year, read from the vendored bundle (`drawn`). Nothing else is drawn here: no length, no depth, no season.
 
-Who reads it (the manufacturer-stockout order, U18's partition row, routed to U10's start and not ruled there):
-- the wholesale writers (`seed_retailer`, `seed_distributor`, `seed_small_accounts`) run first. A line whose size is out
-  in the week of its PO date ships none of it: that is the only fill failure they write (A5.21: a fill miss without a
-  stockout week is a data defect, U11's);
-- `seed_costing` runs after them, and times production so the size's shelf is empty at the end of each of its weeks.
-Both read this function; neither reads the other. The PO date is the week, because costing takes a wholesale sale off
-the shelf on its PO date (owner, 2026-12-02: every unit sold is made by its sale date).
+A drawn week is honoured only where the size's shelf can end it empty (owner, 2026-12-21: no short unless the shelf is
+empty, so a size that cannot empty does not short). `seed_plant_calendar` decides that once, on what every channel's
+orders stand at, before any shipment is written, and hands the answer to `settle`. A refused week is a week like any
+other: nothing is shorted in it, and nothing makes up for it.
+
+Who reads the calendar (`out`), all in seed_all.py's one process:
+- the wholesale writers (`seed_retailer`, `seed_distributor`, `seed_small_accounts`). A line whose size is out in the week
+  of its PO date ships none of it: that is the only fill failure they write (A5.21: a fill miss without a stockout week is
+  a data defect, U11's);
+- `seed_costing`, after them, which times production so the size's shelf is empty at the end of each of its weeks, and
+  stops the run if the orders it reads are not the ones the calendar was settled on (`check`).
+The PO date is the week, because costing takes a wholesale sale off the shelf on its PO date (owner, 2026-12-02: every
+unit sold is made by its sale date).
 """
 from __future__ import annotations
 
@@ -21,11 +27,16 @@ from seed_config import ALL_PRODUCTS, DISCONTINUED, WINDOW_START, keyed_rng
 PLANT_STOCKOUT_SEED = 1040   # A5.21's size-weeks: a stream of their own (principle 11)
 WEEK_ENDS_ON = 5             # Saturday, date.weekday()'s number: raw.scan_data's week_ending
 WEEK_DAYS = 7
+
 #: the shortfall reasons a plant stockout can carry. Never `carrier` (nothing left the dock) or `data_defect` (A5.21: a
 #: fill miss with no stockout week is a data defect, U11's)
 PLANT_CAUSES = ("allocation", "production")
+#: the channels whose lines a plant stockout shorts: every other sale is made as it was sold
+WHOLESALE = ("retailer", "distributor", "small_account")
 
 _SHARE: list | None = None
+_CALENDAR: dict | None = None    # {size: the weeks it is out}, settled once a run
+_STANDING: dict | None = None    # by_week() of the orders it was settled on
 #: a size's first day in the catalogue; a chain may order it ahead (seed_costing.opens_on), before the plant has made any
 _FROM = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}
 
@@ -44,17 +55,50 @@ def share(week: date) -> float:
     return _SHARE[min(max(week.year - WINDOW_START.year, 0), len(_SHARE) - 1)]
 
 
-def out(sku: str, day: date) -> bool:
-    """Is `sku` out at the plant in the week that holds `day`? Never from the week a size leaves the catalogue: the plant
-    no longer makes it (costing's last run is before that week), so selling out what is left is not a stockout. Nor before
-    the week it enters the catalogue: nothing of it has been made, so its shelf has no week to end empty, and an order
-    placed ahead ships from the launch build."""
+def drawn(sku: str, day: date) -> bool:
+    """Is `sku` drawn out at the plant in the week that holds `day`? Never from the week a size leaves the catalogue: the
+    plant no longer makes it (costing's last run is before that week), so selling out what is left is not a stockout. Nor
+    before the week it enters the catalogue: nothing of it has been made, so its shelf has no week to end empty, and an
+    order placed ahead ships from the launch build."""
     week = week_ending(day)
     if sku in DISCONTINUED and week >= DISCONTINUED[sku]:
         return False
     if sku in _FROM and week < week_ending(_FROM[sku]):
         return False
     return keyed_rng(PLANT_STOCKOUT_SEED, sku, week).random() < share(week)
+
+
+def by_week(sales: dict) -> dict:
+    """{(size, week, wholesale?): units} of {size: [sale]}: what the calendar is settled on, and what costing must read."""
+    units: dict = {}
+    for sku, rows in sales.items():
+        for x in rows:
+            k = sku, week_ending(x["sold_on"]), x["channel"] in WHOLESALE
+            units[k] = units.get(k, 0) + int(x["units"])
+    return {k: n for k, n in units.items() if n}
+
+
+def settle(calendar: dict, sales: dict) -> None:
+    """Fix the run's calendar, {size: weeks out}, and the orders as they stand that it was worked out on."""
+    global _CALENDAR, _STANDING
+    _CALENDAR, _STANDING = {s: frozenset(w) for s, w in calendar.items()}, by_week(sales)
+
+
+def check(sales: dict) -> None:
+    """Stop the run unless `sales`, before any short, are the ones the calendar was settled on."""
+    if _STANDING is None:
+        raise RuntimeError("the plant's calendar is not settled: seed_all.py runs seed_plant_calendar before the orders")
+    got = by_week(sales)
+    off = sorted(k for k in got.keys() | _STANDING.keys() if got.get(k) != _STANDING.get(k))
+    if off:
+        raise RuntimeError(f"the plant's calendar was settled on other orders: {len(off)} size-weeks differ, {off[:3]}")
+
+
+def out(sku: str, day: date) -> bool:
+    """Is `sku` out at the plant in the week that holds `day`? The settled calendar's answer: the shelf ends it empty."""
+    if _CALENDAR is None:
+        raise RuntimeError("the plant's calendar is not settled: seed_all.py runs seed_plant_calendar before the orders")
+    return week_ending(day) in _CALENDAR.get(sku, ())
 
 
 def reason(rng, mix: dict) -> str:

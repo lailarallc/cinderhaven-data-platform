@@ -15,6 +15,8 @@ What it shows, by window year:
 - cost of goods (costing's lot shipments);
 - A5.11's internal fill, A5.12's fill_failure and A5.21's plant stockout share, built beside registered;
 - internal fill in November and December beside the rest of the year (A7.19's Q4 dip);
+- the size-weeks drawn out at the plant, honoured and refused (seed_plant_calendar settled again on the built world), with the
+  share drawn and honoured beside A5.21's, and whether the weeks honoured are the weeks the shelf ended empty;
 - the plant's shorted size-weeks whose shelf did not end empty (A5.21: a fill miss without a stockout week is a defect);
 - what is left red on the two acceptance tests (tests/acceptance/test_production_runs.py), by size and year, each with
   the test it fails and its cause read from the data alone (`residuals`). Nothing is invented to clear them.
@@ -103,6 +105,26 @@ def residuals(shorted, empty, runs, last, gone, modes, least) -> dict:
     return out
 
 
+def calendar(cur, empty: set) -> dict:
+    """{year: [drawn, honoured, refused by reason]}, and the honoured weeks against the weeks the built shelf ended empty."""
+    import seed_plant_calendar as cal
+    verdicts = cal.settle(*cal.read(cur.connection))
+    out = {}
+    for y in YEARS:
+        at = [why for v in verdicts.values() for w, why in v.items() if w.year == y]
+        cur.execute("select count(*) from costing.fct_inventory_snapshot left join (select unnest(%s::text[]) as sku,"
+                    " unnest(%s::date[]) as gone) g using (sku) where extract(year from snapshot_date) = %s"
+                    " and (g.gone is null or snapshot_date < g.gone)",
+                    (list(cal.DISCONTINUED), list(cal.DISCONTINUED.values()), y))
+        n = cur.fetchone()[0]
+        out[str(y)] = {"drawn": len(at), "honoured": at.count(None), "size-weeks": n,
+                       "share drawn / honoured, %": [round(100 * len(at) / n, 3), round(100 * at.count(None) / n, 3)],
+                       "refused": {r: at.count(r) for r in cal.REFUSALS}}
+    honoured = {(s, w) for s, ws in cal.honoured(verdicts).items() for w in ws}
+    out["honoured, not empty / empty, not honoured"] = [len(honoured - empty), len(empty - honoured)]
+    return out
+
+
 def table(cur, b) -> dict:
     """{section: {row: figure}}."""
     def rows(sql, *args):
@@ -156,6 +178,8 @@ def table(cur, b) -> dict:
     out["shorted size-weeks with stock on the shelf / all shorted size-weeks"] = [
         len(unstocked_misses(shorted, empty)), len(set(shorted))]
     import seed_config
+    made = {(s, w) for s, w in empty if s not in seed_config.DISCONTINUED or w < seed_config.DISCONTINUED[s]}
+    out["the plant's size-weeks: drawn, honoured, refused"] = calendar(cur, made)
     last = rows("select max(snapshot_date) from costing.fct_inventory_snapshot")[0][0]
     out["left red on the plant's two acceptance tests: {test: {cause: {size: {year: size-weeks}}}}"] = residuals(
         shorted, empty, rows("select sku, completed_date, units_produced from costing.fct_production_runs"), last,

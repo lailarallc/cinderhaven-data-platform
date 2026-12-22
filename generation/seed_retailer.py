@@ -222,7 +222,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     `lives` holds each order's seed_po_revisions.Order, which sets its ship and delivery dates. A cancelled order or line
     is drawn like any other, at the units it held, and marked: the caller drops it once every draw on it is made, so a
     cancel moves no other order's fill or receipt. Lines are (shipment, sku, units, shipped, reason, cancelled, drawn);
-    `drawn` is what the line would have shipped had nothing been cancelled, and sizes its receipt's draws.
+    `drawn` is what the line would have shipped had nothing been cancelled or out, and sizes its receipt's draws.
 
     Main-rng draw count and order are preserved EXACTLY — the legacy
     delivery offset is still drawn (then discarded) — so every generator
@@ -256,17 +256,14 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
 
         # -- fulfillment (U10, A5.21): a line ships none of a size that is out at the plant in its PO date's week, and
         # all of it otherwise. That is the only fill failure written here; its reason is the account's mix over the
-        # plant's causes, one fill_rng draw a short line (owed: SHORTFALL_REASON_MIX).
+        # plant's causes (owed: SHORTFALL_REASON_MIX), one fill_rng draw a line, short or not, so a week the calendar
+        # honours or refuses moves no other line's reason, and no other line's receipt.
         mix = SHORTFALL_REASON_MIX[retailer_key]
         order_line_rows = []
         for ln in o.lines:
-            sku, units = ln.sku, ln.planned
-            shipped, drawn = units, ln.placed
-            reason = None
-            if seed_plant_stockouts.out(sku, o.day):
-                shipped = drawn = 0
-                reason = seed_plant_stockouts.reason(fill_rng, mix)
-            order_line_rows.append([sku, units, shipped, reason, ln.cancelled, drawn])
+            sku, units, cause = ln.sku, ln.planned, seed_plant_stockouts.reason(fill_rng, mix)
+            out = seed_plant_stockouts.out(sku, o.day)
+            order_line_rows.append([sku, units, 0 if out else units, cause if out else None, ln.cancelled, ln.placed])
         live = [l for l in order_line_rows if not l[4]]
 
         units_shipped = sum(l[2] for l in live)
@@ -289,18 +286,15 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
 
 def generate_receipt_lines(receipt_rng, shipment_lines, key_by_shipment):
     """What the retailer reports receiving, per shipment line (§1.5). The draws follow each line's `drawn` units, so
-    neither a cancel nor the units it hands on moves a later line's receipt.
+    neither a cancel, the units it hands on nor a stockout moves a later line's receipt.
 
     Rides its own stream (Random(FULFILLMENT_SEED+1)) so later changes to
-    shipment generation cannot shift receiving outcomes. Zero-shipped
-    lines receive zero with no discrepancy draw — nothing arrived at the
-    dock to miscount.
+    shipment generation cannot shift receiving outcomes. A line that
+    shipped nothing receives zero with no discrepancy, whatever was
+    drawn: nothing arrived at the dock to miscount.
     """
     rows = []
     for shipment_id, sku, _units_ordered, units_shipped, _reason, _cancelled, drawn in shipment_lines:
-        if drawn == 0:
-            rows.append((shipment_id, sku, units_shipped, None))
-            continue
         key = key_by_shipment[shipment_id]
         if receipt_rng.random() >= RECEIVING_DISCREPANCY_RATE[key]:
             rows.append((shipment_id, sku, units_shipped, None))
@@ -915,6 +909,13 @@ def generate_pack_records(rng, orders, shipments, placed):
     return rows
 
 
+def standing_pos(cur, drift) -> list:
+    """[(account, seed_po_revisions.Order)]: the retailers' POs as they stand after every revision, before any ships."""
+    invoiced = lambda rid, sku, day: invoiced_price(rid, sku, day, drift)  # noqa: E731
+    return po.wholesale(wholesale_orders(cur, [r["retailer_id"] for r in RETAILERS], invoiced), invoiced,
+                        window={rid: RETAILER_OTIF_WINDOW_DAYS[key] for rid, key in RETAILER_KEY.items()})
+
+
 def main():
     print("Connecting to Postgres...")
     conn = psycopg2.connect(DATABASE_URL)
@@ -939,9 +940,7 @@ def main():
 
     print("\nGenerating retailer orders and lines...")
     drift = stale_cells()
-    invoiced = lambda rid, sku, day: invoiced_price(rid, sku, day, drift)  # noqa: E731
-    plan = po.wholesale(wholesale_orders(cur, [r["retailer_id"] for r in RETAILERS], invoiced), invoiced,
-                        window={rid: RETAILER_OTIF_WINDOW_DAYS[key] for rid, key in RETAILER_KEY.items()})
+    plan = standing_pos(cur, drift)
     lives = [o for _, o in plan]
     orders, lines = generate_orders_and_lines(rng, plan)
     orders, lines, stale = stale_price_own_file(orders, lines)

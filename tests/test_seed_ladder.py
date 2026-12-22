@@ -16,7 +16,7 @@ import seed_distributor  # noqa: E402
 import seed_orders  # noqa: E402
 import seed_po_revisions  # noqa: E402
 import seed_retailer  # noqa: E402
-from seed_config import ALL_SKUS, CLUB_SKUS, takes, wholesale_price  # noqa: E402
+from seed_config import ALL_SKUS, CLUB_SKUS, DISCONTINUED, takes, wholesale_price  # noqa: E402
 
 
 
@@ -32,13 +32,15 @@ def _by_year(orders, value):
 
 
 def _plan(accounts, price):
-    """Every account selling every size it has a price for, 900 units a week and falling by 20 a size."""
+    """Every account selling every size it has a price for, 900 units a week and falling by 20 a size, until it leaves the catalogue."""
     out = []
     for i, a in enumerate(accounts):
         skus = [p for p in ALL_SKUS + CLUB_SKUS if takes(a, p)]
-        units = {p["sku"]: {w: 900 - 20 * j for w in seed_orders.week_ends() if w > p["available_from"]}
+        units = {p["sku"]: {w: 900 - 20 * j for w in seed_orders.week_ends()
+                            if p["available_from"] < w < DISCONTINUED.get(p["sku"], date.max)}
                  for j, p in enumerate(skus)}
-        sales = seed_orders.Sales(a, units, {p["sku"]: p["available_from"] for p in skus})
+        sales = seed_orders.Sales(a, units, {p["sku"]: p["available_from"] for p in skus},
+                                  {p["sku"]: DISCONTINUED[p["sku"]] for p in skus if p["sku"] in DISCONTINUED})
         out += [(a, po) for po in seed_orders.plan_account(seed_config.init_rng(100 + i), a, sales,
                                                            lambda s, d, a=a: price(a, s, d))]
     return sorted(out, key=lambda x: (x[1].day, x[0], x[1].ship_to))

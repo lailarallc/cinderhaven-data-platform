@@ -127,16 +127,14 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         rng.randint(2, 10)
         carrier = rng.choice(CARRIERS)
 
-        # U10, A5.21: a line ships none of a size out at the plant in its PO date's week, all of it otherwise
+        # U10, A5.21: a line ships none of a size out at the plant in its PO date's week, all of it otherwise; its reason
+        # is drawn either way, so the calendar moves no other line's
         order_line_rows = []
         for ln in o.lines:
             sku, units = ln.sku, ln.planned
-            shipped = units
-            reason = None
-            if seed_plant_stockouts.out(sku, po_date):
-                shipped = 0
-                reason = seed_plant_stockouts.reason(fill_rng, DISTRIBUTOR_SHORTFALL_MIX)
-            order_line_rows.append([sku, units, shipped, reason, ln.original, ln.cancelled])
+            cause = seed_plant_stockouts.reason(fill_rng, DISTRIBUTOR_SHORTFALL_MIX)
+            out = seed_plant_stockouts.out(sku, po_date)
+            order_line_rows.append([sku, units, 0 if out else units, cause if out else None, ln.original, ln.cancelled])
         if o.cancel:
             continue
         order_line_rows = [l[:5] for l in order_line_rows if not l[5]]
@@ -519,6 +517,12 @@ def generate_chargebacks(rng, ordered):
     return rows
 
 
+def standing_pos(cur) -> list:
+    """[(account, seed_po_revisions.Order)]: the distributors' POs as they stand after every revision, before any ships."""
+    return po.wholesale(wholesale_orders(cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price),
+                        wholesale_price)
+
+
 def main():
     print("Connecting to Postgres...")
     conn = psycopg2.connect(DATABASE_URL)
@@ -528,8 +532,7 @@ def main():
     rng = init_rng(seed=200)
 
     print("\nGenerating distributor orders and lines...")
-    plan = po.wholesale(wholesale_orders(cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price),
-                        wholesale_price)
+    plan = standing_pos(cur)
     lives = [o for _, o in plan]
     orders, lines = generate_orders_and_lines(plan)
     copy_rows(cur, "raw.distributor_orders",

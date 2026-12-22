@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
+import po_world  # noqa: E402
 import realism_bundle  # noqa: E402
 import seed_small_accounts as ss  # noqa: E402
 from seed_ladder import order_dollars  # noqa: E402
@@ -21,8 +22,18 @@ def bundle():
     return realism_bundle.load()
 
 
+@pytest.fixture(scope="module", autouse=True)
+def calendar():
+    """The plant's weeks on po_world's made-up sales, for every plan in this file."""
+    with pytest.MonkeyPatch.context() as mp:
+        for module in (po_world.seed_retailer, po_world.seed_distributor):
+            mp.setattr(module, "wholesale_orders", lambda _cur, accounts, price: po_world.plans(accounts, price))
+        po_world.settle(mp)
+        yield
+
+
 @pytest.fixture(scope="module")
-def rows(bundle):
+def rows(bundle, calendar):
     got = ss.plan(bundle)
     return {t: [dict(zip(ss.COLUMNS[t], r, strict=True)) for r in rs] for t, rs in got.items()}
 

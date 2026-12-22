@@ -8,15 +8,18 @@ from __future__ import annotations
 
 import sys
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
 import seed_distributor  # noqa: E402
+import seed_orders  # noqa: E402
+import seed_plant_calendar  # noqa: E402
+import seed_plant_stockouts  # noqa: E402
 import seed_retailer  # noqa: E402
 import seed_shared  # noqa: E402
 from r6_reconciliation import CHANNELS, Line, Revision  # noqa: E402
-from seed_config import init_rng  # noqa: E402
+from seed_config import ALL_PRODUCTS, DISCONTINUED, init_rng  # noqa: E402
 from test_seed_ladder import _plan  # noqa: E402
 
 _PLANS: dict = {}
@@ -65,6 +68,27 @@ class Connection:
     commit = close = lambda self: None
 
 
+ONLINE_A_WEEK = 60   # made up: what each size on the grocery shelf sells online a week; a club pack sells none
+
+
+def online_sales() -> list[dict]:
+    return [dict(sku=p["sku"], sold_on=w - timedelta(days=1), channel="dtc", units=ONLINE_A_WEEK)
+            for p in ALL_PRODUCTS if p["pack_format"] != "club" for w in seed_orders.week_ends()
+            if p["available_from"] < w - timedelta(days=1) and w < DISCONTINUED.get(p["sku"], date.max)]
+
+
+def settle(monkeypatch) -> dict[str, dict]:
+    """The plant's calendar on these made-up sales, seed_plant_calendar's own; its verdicts. The one settled before comes
+    back with `monkeypatch`."""
+    for name in ("_CALENDAR", "_STANDING"):
+        monkeypatch.setattr(seed_plant_stockouts, name, None)
+    retailers = [o for _, o in seed_retailer.standing_pos(None, seed_retailer.stale_cells())]
+    distributors = [o for _, o in seed_distributor.standing_pos(None)]
+    small = [o for _, _, o in seed_retailer.seed_small_accounts.standing_pos(seed_retailer.realism_bundle.load())[2]]
+    return seed_plant_calendar.settle(seed_plant_calendar.standing(retailers, distributors, small, online_sales()),
+                                      set(seed_orders.week_ends()), [])
+
+
 def build(monkeypatch) -> dict[str, list[dict]]:
     """{table: rows} as the two seeders write them, cells as COPY's text."""
     cur = Cursor()
@@ -75,6 +99,7 @@ def build(monkeypatch) -> dict[str, list[dict]]:
         monkeypatch.setattr(module.psycopg2.extras, "execute_values", lambda *_a, **_k: None)
         monkeypatch.setattr(module, "wholesale_orders", lambda _cur, accounts, price: plans(accounts, price))
     monkeypatch.setattr(seed_retailer, "populate_truth", lambda *_a, **_k: None)
+    settle(monkeypatch)
     seed_retailer.main()
     seed_distributor.main()
     return dict(cur.tables)

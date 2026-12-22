@@ -108,7 +108,8 @@ def test_revisions_move_no_order_count_and_no_invoiced_dollar(world, unrevised):
 
 def test_revisions_move_no_other_streams_draw(world, unrevised):
     """Every line both worlds ship at the same units has the same fill, reason, carrier and receipt; the draws that no
-    order's dollars enter are the same rows."""
+    order's dollars enter are the same rows. A cut or an increase can decide whether a size's shelf empties in a drawn
+    week (seed_plant_calendar), so a few size-weeks are out in one world alone: those lines are counted, not compared."""
     moved = 0
     for channel, _ in r6.CHANNELS:
         t = f"raw.{channel}_shipment_lines"
@@ -119,6 +120,9 @@ def test_revisions_move_no_other_streams_draw(world, unrevised):
             at = {(r["order_id"], r["sku"]): r["units_current"] for r in w[f"raw.{channel}_order_lines"]}
             units[name] = {k: at[order[k[0]]["order_id"], k[1]] for k in (mine if name == "a" else theirs)}
         same = [k for k in mine.keys() & theirs.keys() if units["a"][k] == units["b"][k]]
+        turned = [k for k in same if (mine[k]["shortfall_reason"] is None) != (theirs[k]["shortfall_reason"] is None)]
+        assert len(turned) < 0.01 * len(theirs)
+        same = sorted(set(same) - set(turned))
         assert len(same) > 0.9 * len(theirs)
         moved += len(theirs) - len(same)
         assert all((mine[k]["units_shipped"], mine[k]["shortfall_reason"])
