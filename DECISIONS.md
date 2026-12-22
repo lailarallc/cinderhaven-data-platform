@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — The plant's stockout rate is registered: 3.91 / 5.04 / 6.18%, solved once; seed 0 re-recorded
+
+- **The calibration** is run 51128282722, on seeds 3000 to 3029, at 172984d and spec cbd8518. It stopped at its third trial. The rounded rates give fill of
+  96.367 / 95.286 / 94.201% against A5.11's 96.363 / 95.282 / 94.201%. Its whole record is `tests/fixtures/plant_rate_calibration.json`,
+  and a test holds `seed_plant_stockouts.STOCKOUT_RATE` to it. The solver refuses to run again while a rate is registered.
+- **A5.21** is now 3.13 / 4.51 / 5.64%, the share those rates leave empty: derived from A5.11, provisional until the owner signs (spec fadd0e1).
+- **Seed 0: 37 tables move**, all wholesale or costing, for two reasons: the plant's weeks are drawn at the new rate, and orders are placed over
+  A5.11's restated fill. No scan, store, own-site or Amazon table moves. One acceptance test failed, costing's recorded fingerprint, which is
+  the same move.
+- **`seed_retailer.py`'s `[1, 1, 2, 3]`** matches A10.08's new mode by chance; the line says what it is.
+- **Do not** solve again, or move a rate after the close run.
+
 ### 2026-12-22 — Cinderhaven's own cuts are listed red until U11, with exact gaps (owner)
 
 - **Ruled (owner, 2026-12-22):** "Cinderhaven's own cuts: (a). Three expected-red entries, owner U11, exact gaps. U11's close lands them on
