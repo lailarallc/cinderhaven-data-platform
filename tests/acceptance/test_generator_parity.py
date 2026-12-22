@@ -516,6 +516,25 @@ def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
     assert wholesale_gross_problems(bundle, {**good, ("Costco", 2024): 0.01})
 
 
+def test_the_account_table_holds_half_a_pack_and_no_more(bundle):
+    """The ladder's own dollars pass; Costco's year off by just under half a pack passes on every account's share and
+    index; just over it fails. Each account is planted alone, so no account is left out of the bound."""
+    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+    good = {a: [ordered(bundle, a, t) * fill[t] / 100.0 for t in range(len(YEARS))] for a in c("SHARE")}
+    want = account_table(good)
+    half, last = c("PRICE_CLUB") / 2 * fill[-1] / 100.0, len(YEARS) - 1
+
+    def problems(account: str, packs: float) -> list[str]:
+        moved = {a: list(v) for a, v in good.items()}
+        moved[account][last] += packs * 2 * half
+        return account_table_problems(moved, want, half_a_pack(bundle, moved))
+    assert problems("Costco", 0) == [] and problems("Costco", 0.499) == [] and problems("Costco", -0.499) == []
+    for a in good:
+        assert any(p.startswith(f"{a} column") for p in problems(a, 0.51)), a
+    assert account_table_problems({a: v for a, v in good.items() if a != "KeHE"}, want, half_a_pack(bundle, good))
+
+
 def test_an_order_moved_between_the_types_fails(bundle):
     v = bundle.printed(*OWN_SITE)
     good = {(y, kind): round(v[3 * k + t]) for k, kind in enumerate(("one_time", "subscription"))
@@ -969,6 +988,28 @@ def account_table(got: dict) -> dict:
             for a, v in got.items()}
 
 
+def half_a_pack(bundle, got: dict) -> list[float]:
+    """The table's own tolerance, a value a column: half a club pack, in % of the total each column is read on.
+
+    Orders come in whole packs, so Costco's year can miss its dollars by half a pack (wholesale_gross_problems holds it
+    there), and its miss is in the total every other account's share is read on. No share moves by more than that half
+    pack over the total, so one bound serves every account (owner, 2026-12-21). It is computed from group 9's pack price,
+    at A5.11's fill as `_wholesale` reads the orders, and never typed."""
+    half = bundle.constant("group9_ledger", "PRICE_CLUB") / 2
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+    total = [sum(v[t] for v in got.values()) for t in range(len(YEARS))]
+    dollars = [half * f / 100.0 for f in fill]
+    return [100 * d / total[t] for t, d in enumerate(dollars)] + [100 * d / total[0] for d in dollars]
+
+
+def account_table_problems(got: dict, want: dict, tol: list[float]) -> list[str]:
+    """Every cell of A5.38's table more than half a pack off, shares and index alike."""
+    table = account_table(got)
+    bad = [f"{a}: in one table only" for a in sorted(set(table) ^ set(want))]
+    return bad + [f"{a} column {i + 1}: {x} against {w}, over {t}" for a in want if a in table
+                  for i, (x, w, t) in enumerate(zip(table[a], want[a], tol, strict=True)) if abs(x - w) > t]
+
+
 def declines(got: dict, order) -> list[float]:
     """The % fall of every account that sells in both years and falls, year by year, in the registry's account order."""
     return [100 * (1 - got[a][t] / got[a][t - 1]) for t in range(1, len(YEARS)) for a in order
@@ -981,10 +1022,7 @@ def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
     got = _wholesale(db, bundle)
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
-    table = account_table(got)
-    assert set(table) == set(want)
-    for a in want:
-        assert table[a] == pytest.approx(want[a], abs=1e-5), a
+    assert account_table_problems(got, want, half_a_pack(bundle, got)) == []
     falls = bundle.printed("group10_floors", "A5.38", "A5.38's surviving accounts that decline: small accounts in y2, "
                                                       "then Whole Foods direct in y3")
     assert declines(got, bundle.constant("group9_ledger", "SHARE")) == pytest.approx(falls, abs=1e-5)
