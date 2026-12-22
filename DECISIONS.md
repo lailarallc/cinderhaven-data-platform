@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — The plant's stockout rate will be calibrated once, on seeds 3000 to 3029, named here before any run (owner)
+
+- **Ruled (owner, 2026-12-22):** "Calibration seeds disjoint from the close seeds and named on main before either run. One rate per year, registered once, never adjusted after. A5.21 becomes a derived row, marked as derived from A5.11, provisional until I sign at close. If fill is still red at 30 seeds, it is a finding and comes to me."
+- **Why:** A5.21 and A5.11 cannot both hold. A size out at the plant ships none of its lines, so a point of stockouts costs about a point of fill. A5.11 is first-order and stands; A5.21 gives way.
+- **The seeds:** calibration on 3000 to 3029. The close run is 0 to 29. No fixture, calibration or run has used 3000 to 3029 before this entry.
+- **What is solved, fixed before the run:** for each window year, the rate at which a size-week is drawn out, such that the mean internal fill over the 30 calibration worlds is A5.11's for that year (`A511_INTERNAL`, from the vendored bundle). Each world's stockouts are redrawn many times, so the world's one draw does not decide it. The calendar's own rule applies: a drawn week whose shelf cannot empty is refused and never made up. The three years are solved together, since a refused or kept week changes the next stretch.
+- **How it is registered:** each rate rounded to 0.01 of a point, with its standard error, the commit it was measured at and the plant's size-weeks it gives, which is what A5.21 will print.
+- **Not the way the two bias constants were set:** `tests/ci_seeds.py`'s bias tier measures WEEK_BIAS and DOOR_BIAS on the close run's own seeds, with fresh draws. This one uses other seeds.
+- **Do not:** read a close seed while solving, solve twice for a better answer, move a rate after the close run, or widen a gate. If a fault is found in the solver itself after it has run, that comes to the owner before a second run.
+
 ### 2026-12-21 — The minimum run, built: what it moves (the owner's option 1, decided below; ruling 20261221-0230)
 
 - **Decision:** a run is at least 2,000 units in-house and 5,000 co-packed, per size. The owner chose option 1.
