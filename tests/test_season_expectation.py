@@ -32,13 +32,15 @@ def test_honest_worlds_pass_every_gate():
 
 def test_the_month_gates_widen_no_other_gate():
     """Ruling 0700, condition 5: k is 13 for a common gate, 21 for one apart, 69 for a month's. A5.12's nine are a family of
-    their own (ruling 20261221-1500) and leave all three as they were."""
+    their own (ruling 20261221-1500), as are the plant's nine and A1.01's three wholesale years (owner, 2026-12-21), and
+    leave all three as they were."""
     import seed_runs
     gates = [g for g in seed_runs._platform_gates() if g.centre is not None]
     k = lambda pick: {seed_runs.family_size(gates, g) for g in gates if pick(g)}  # noqa: E731
     assert sum(g.name.startswith(GATE) for g in gates) == 48 and all(g.alone == g.name.startswith(GATE) for g in gates)
     assert (k(lambda g: not g.apart and not g.family), k(lambda g: g.apart and not g.alone), k(lambda g: g.alone)) == ({13}, {21}, {69})
-    assert k(lambda g: g.family) == {9} and not any(g.apart or g.alone for g in gates if g.family)
+    families = {f: {seed_runs.family_size(gates, g) for g in gates if g.family == f} for f in {g.family for g in gates} - {""}}
+    assert families == {"a512": {9}, "plant": {9}, "invoiced": {3}} and not any(g.apart or g.alone for g in gates if g.family)
 
 
 def test_a_two_percent_lift_in_one_month_fails():

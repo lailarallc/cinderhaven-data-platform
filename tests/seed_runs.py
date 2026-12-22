@@ -792,6 +792,14 @@ def _platform_gates() -> list[Gate]:
     ruled += [Gate(k, "mean", plant_term(k), centre=c, family=plant_terms.FAMILY)  # U10, for owner review
               for k, c in plant_terms.centres(bundle).items()]
 
+    import invoiced_terms
+    invoiced = once_a_seed(read(invoiced_terms.measure))
+
+    def invoiced_term(key: str):  # A1.01's wholesale level, shipped and invoiced: recorded at one seed, never failed (17(a))
+        return lambda seed: Outcome(passed=True, statistic=invoiced(seed)[key])
+    ruled += [Gate(k, "mean", invoiced_term(k), centre=c, family=invoiced_terms.FAMILY)  # owner, 2026-12-21, for review
+              for k, c in invoiced_terms.centres(bundle).items()]
+
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
         Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [
