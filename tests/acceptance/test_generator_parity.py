@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
@@ -475,6 +476,18 @@ def wholesale_gross_problems(bundle, got: dict) -> list[str]:
                   > (cents(c("PRICE_CLUB")) // 2 if a == "Costco" and want[(a, y)] else 0))
 
 
+def cent_evidence(target: int, got: int, prices: set) -> str:
+    """What says whether an account-year's miss, in cents, is its price list's: the greatest common divisor of the year's
+    line prices, what it leaves of the target, and the gap. Whole units can only make a multiple of the divisor, so a
+    remainder is a miss no plan avoids, and the nearest it can land is the smaller of the remainder and the rest."""
+    step = math.gcd(*prices)
+    if not step:
+        return f"gap {got - target} cents, no line stands"
+    left = target % step
+    return (f"gap {got - target} cents; {len(prices)} line prices share a divisor of {step} cents, which leaves {left} of the "
+            f"target; nearest reachable {min(left, step - left)} away")
+
+
 def order_type_problems(bundle, got: dict) -> list[str]:
     """got: {(year, 'one_time' | 'subscription'): orders}, each the whole number nearest group 8's count."""
     v = bundle.printed(*OWN_SITE)
@@ -502,6 +515,14 @@ def test_an_empty_or_moved_small_account_channel_fails(bundle):
     good = {y: ordered(bundle, "small", t) for t, y in enumerate(YEARS)}
     assert small_account_problems(bundle, good) == []
     assert small_account_problems(bundle, {}) and small_account_problems(bundle, {**good, 2025: good[2025] + 1})
+
+
+def test_a_failing_account_years_message_says_whether_its_price_list_is_the_cause():
+    even = cent_evidence(425054927, 425054928, {436, 548, 770})
+    assert "gap 1 cents" in even and "divisor of 2 cents, which leaves 1 of" in even and "reachable 1 away" in even
+    other = cent_evidence(425054927, 425054928, {436, 547, 770})
+    assert "divisor of 1 cents, which leaves 0 of" in other and "reachable 0 away" in other
+    assert cent_evidence(100, 0, set()) == "gap -100 cents, no line stands"
 
 
 def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
@@ -976,7 +997,16 @@ def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
                         "FROM raw.distributor_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
     got = {(WHOLESALE_ACCOUNT[a], y): float(v) for a, y, v in rows}
     bad = wholesale_gross_problems(bundle, got)
-    assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(bad[:4])
+    told = []
+    if bad:                      # the check is the line above; this says why, in the run's record
+        prices = defaultdict(set)
+        for a, y, p in _grouped(db, " UNION ALL ".join(
+                f"SELECT DISTINCT o.{c}_id, extract(year FROM o.po_date)::int, l.unit_price FROM raw.{c}_orders o "
+                f"JOIN raw.{c}_order_lines l USING (order_id) WHERE l.units_current > 0" for c in ("retailer", "distributor"))):
+            prices[WHOLESALE_ACCOUNT[a], y].add(cents(p))
+        told = [f"{line} ({cent_evidence(cents(ordered(bundle, a, y - YEARS[0])), cents(got.get((a, y), 0)), prices[a, y])})"
+                for line in bad[:4] for a, y in [(line.split(" ")[0], int(line.split(" ")[1].rstrip(":")))]]
+    assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(told)
 
 
 # ---------------------------------------------------------------- U13's five owed arms, read off the built world
