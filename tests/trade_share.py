@@ -4,13 +4,13 @@ PYTEST_DONT_REWRITE
 Gross is A1.01's: on wholesale, what shipped and was invoiced, each shipped unit at its order line's price, dated by its
 PO (owner, 2026-12-21; tests/company_character.py reads A1.01 the same way). An order that shipped nothing has no gross.
 
-Judged in parts, each exact; nothing here is an allowance but the half cent a stored figure rounds to:
+Judged in parts, the card's each exact; nothing here is an allowance but the half cent a stored figure rounds to:
 - every retailer and distributor remittance pays one account's orders of one month, and its trade is the card's rate for
   the ORDER year on what those orders invoiced. A floored row must prove its floor;
 - every small-account order, paid or not, records the card for its year on what it invoiced, and every payment takes exactly
   its order's trade (ruled by the reviewer, 2026-12-19, for owner review). The order holds what is owed, the payment what
   was taken: one fact in two places, never added together;
-- A4.14's own arm: recorded trade on all orders placed in the window is 14% of all gross placed in it.
+- A4.14's own arm, recorded trade as 14% of all gross, is judged across seeds (tests/trade_terms.py; owner, 2026-12-21).
 The card is the vendored `trade_rate_card`, never `seed_config.trade_rate`: the seeder does not grade itself.
 """
 from __future__ import annotations
@@ -151,16 +151,6 @@ def gross(w: dict) -> Fraction:
 
 def recorded(w: dict) -> Fraction:
     return sum((r[4] for r in w["remittances"]), Fraction(0)) + small_trade(w)
-
-
-def share_problem(w: dict, reg: dict) -> str | None:
-    got, all_gross, direct = recorded(w), gross(w), sum(w["direct"].values())
-    if abs(got - reg["trade"] * all_gross) <= HALF_CENT * (len(w["remittances"]) + 1):
-        return None
-    pc = lambda x: f"{float(100 * x):.2f}%"  # noqa: E731
-    return (f"recorded trade is {pc(got / all_gross)} of all gross against A4.14's {pc(reg['trade'])}; direct-to-consumer is "
-            f"{pc(direct / all_gross)} of it against A8.01's {pc(reg['direct'])}, and small accounts' trade is "
-            f"${float(small_trade(w)):,.0f} of ${float(small_due(w, reg)):,.0f}")
 
 
 def terms(w: dict, reg: dict) -> dict[str, float]:
