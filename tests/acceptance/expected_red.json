@@ -89,11 +89,6 @@
   "unit": "U11",
   "why": "inputs owed by U10 and U11; U11 lands last (U9's landed 2026-12-17)"
  },
- "tests/acceptance/test_production_runs.py::test_the_plants_stockout_share_is_a521s": {
-  "shows": "A5.21's plant stockout share, owed with the manufacturer's outages: y1: ",
-  "unit": "U10",
-  "why": "U10's outages are drawn at A5.21's 4 / 5.5 / 7% of size-weeks and honoured only where the shelf can end empty, so seed 0 is out 3.1 / 4.2 / 6.3%: slow sizes cannot empty at A5.29's minimum run. The share is judged across seeds (plant_terms), and the row restates if the plant is still off it (owner, 2026-12-21)"
- },
  "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": {
   "shows": "awaiting U11:",
   "unit": "U11",
