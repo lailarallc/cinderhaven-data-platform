@@ -19,6 +19,49 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — A size shorts only in a week its shelf can end empty; A4.14 across seeds; gross is invoiced everywhere (owner's rulings of 2026-12-21, applied; for owner review)
+
+Seed 0 built on the harness before (a611e01) and after (301c70a). Public tables only.
+
+- **The rule, turned round:** `generation/seed_plant_calendar.py` runs after the scans and before any order is written. It takes the orders as they will stand and the weeks A5.21's draw asks for, size by size in week order, and walks costing's own production plan. A drawn week is kept only if it and every week kept before it still end empty, no other week empties, and a run completes in it. Otherwise the size is not out: nothing is shorted and its stock carries on. The writers and costing read that one calendar, and costing stops if the orders differ from those it was settled on.
+- **No make-up:** a refused week is not moved, lengthened, deepened or redrawn. The draw stays at A5.21's share.
+
+| Seed 0, 2023 / 2024 / 2025 | registered | before | after |
+|---|---|---|---|
+| A5.21, size-weeks ending empty, % | 4.0 / 5.5 / 7.0 | 2.929 / 4.220 / 6.142 | 3.115 / 4.220 / 6.043 |
+| A5.11, internal fill, % | 96.34 / 95.23 / 94.12 | 96.436 / 95.906 / 93.256 | 96.593 / 96.468 / 93.715 |
+| A5.12, fill failure, % | 3.5 / 4.5 / 5.5 | 3.459 / 4.016 / 6.546 | 3.307 / 3.465 / 6.100 |
+| Wholesale invoiced, $M | 29.25 / 36.56 / 42.05 | 29.464 / 36.828 / 41.465 | 29.505 / 37.079 / 41.735 |
+| All gross, $M (A1.01) | 32.50 / 40.63 / 46.72 | 32.714 / 40.891 / 46.136 | 32.755 / 41.141 / 46.406 |
+| Wholesale ordered, $M | derived | 30.361 / 38.394 / 44.675 | the same |
+| Cost of goods, $M | none | 14.841 / 18.745 / 21.133 | 14.860 / 18.867 / 21.271 |
+| Weeks drawn | none | not counted | 81 / 96 / 139 |
+| Weeks kept | none | not counted | 67 / 82 / 122 |
+| Weeks refused | none | none | 14 / 14 / 17 |
+| Shorted size-weeks with stock on the shelf | 0 | 49 of 317 | 0 of 274 |
+| Empty weeks with no run | 0 | 3 | 0 |
+
+- **Why weeks are refused:** 42 of 45 would end with stock, because the stretch sells under A5.29's minimum run. The other three are the two club packs, sold to Costco alone: with Costco shorted nothing is sold that week, so the shelf would empty the week before, with no run to follow. A club pack can therefore never be out.
+- **Both plant tests judge every size** and pass at seed 0. No exemption is left; neither was on the expected-red list. A5.21's share stays listed there, as before.
+- **A5.21 and A5.11 cannot both hold.** A size out ships none of its lines, so the miss is the share of size-weeks out times what those sizes sell against the average. The rows want 0.92 / 0.87 / 0.84 points of miss per point out. Over 200 redraws of the stockouts on seed 0's orders (an estimate; the orders are held still):
+
+| Mean of 200 redraws, 2023 / 2024 / 2025 | registered | every drawn week kept | the calendar |
+|---|---|---|---|
+| Size-weeks out, % | 4.0 / 5.5 / 7.0 | 4.02 / 5.49 / 6.96 | 3.22 / 4.91 / 5.90 |
+| Internal fill, % | 96.34 / 95.23 / 94.12 | 95.98 / 94.65 / 92.96 | 96.29 / 94.96 / 93.61 |
+
+  At A5.21's share the fill would sit 0.4 / 0.6 / 1.2 points under A5.11 even with no week refused. The calendar refuses slow sizes, so stockouts fall and those left are in sizes that sell more than average. Recommendation, for the owner: A5.21 restates to what the plant can do, and A5.11, first-order, stands. That leaves 2025's fill about half a point under its row; if the 30-seed gate is red there it is a finding.
+- **A1.01, expected (same estimate):** invoiced wholesale about 0.1 / 0.3 / 0.5% under the ladder. The 30-seed gate judges it. No width changed.
+- **Decided, for review:** a size's last week in the catalogue is never out, because no run follows it. Costing orders a run when the shelf would end at exactly nothing, not only when short: large, rare orders had left empty weeks nobody drew. The late-planted sizes costing picks break ties by size name (seed 0's choice is the same). A shortfall reason and a receipt are drawn for every line, used only where they apply, so one week kept or refused moves no other line's.
+- **Not isolated:** short-ship chargebacks and deductions are still drawn in order from one stream, so a kept week can move a later event. It was so before.
+- **A4.14 (17(a)):** `tests/trade_terms.py`, the recorded share across seeds, a family of its own (k = 1), so no other gate's width moves. The rule was committed before any world was read. A planted 14.1% fails. At 30 seeds it fails for any spread under 0.28 points a seed. Seed 0 reads 14.004%.
+- **A5.38's account table:** half a club pack, computed from group 9's pack price at A5.11's fill, over the total each column is read on. One bound serves every account, because Costco's miss is in the total. First-order: for signature in the close table.
+- **Gross is invoiced:** `int_invoiced_lines` is the one definition; the marts, the gather and the scripts read it, with cost of goods on the same units. `total_value` stays as what was ordered. Keys and consumers: `docs/sizing/invoiced_value_moves.md`. This closes what the entry below left as "not changed, reported".
+- **Until U12** the gather reads invoiced while the published canon is ordered and production holds the old world, so `verify-production-figures.yml` will fail on those keys if dispatched, and the revenue export stops on a missing column.
+- **Baselines:** 37 tables move from the PO lifecycle's, all on `U10_MOVED` or `U10_ADDED`. The calendar itself moves 29 of them; the other eight are the orders derived from A1.01 and A5.11, their lines and revisions, the shops' first and last order dates and the co-packer's stock.
+- **A7.19's dip:** Nov-Dec less the rest is +2.8 / +0.2 / -6.1 points at seed 0. No weight added.
+- **Do not** raise the draw, move a refused week or lengthen a stockout to win back A5.21's share. Do not short a size whose shelf has stock.
+
 ### 2026-12-21 — A1.01 is shipped and invoiced gross: orders derived from it and A5.11, short-ships inside A4.01's pool, the plant's three defects (owner's ruling (a) of 20261221-2330, applied; for owner review)
 
 Code and offline tests only; no database built. Offline figures are on `tests/po_world.py`'s made-up sales: estimates.

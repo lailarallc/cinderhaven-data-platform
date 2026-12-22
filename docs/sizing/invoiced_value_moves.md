@@ -88,3 +88,12 @@ TTM"), and the "$25M" pages (`edi-preflight`, `gtin-validator`, `monday-morning-
 
 Every repo that vendors `canonical_values.json` receives the new values with the U12 refresh. Only two of the ten that read
 it assert a key on this page: channel-profitability-analysis and where-the-money-comes-from.
+
+## Not settled here
+
+- Own-site gross in the marts, the gather and the revenue export is the Shopify order's `total`, which includes shipping and
+  sales tax. The tests read A8.01's dollars from `subtotal`. The owner's ruling was on wholesale, so this is reported, not
+  changed.
+- `scripts/export_revenue_truth.py` lists no small account and no Amazon in its order revenue. It did not before.
+- `scripts/generate_distressed_scenario.py` now needs `order_lines` and `shipment_lines` in its SQLite baseline. No baseline
+  file is on this machine, so the script is tested on a made-up one only.
