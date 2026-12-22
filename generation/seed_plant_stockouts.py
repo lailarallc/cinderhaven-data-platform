@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from seed_config import DISCONTINUED, WINDOW_START, keyed_rng
+from seed_config import ALL_PRODUCTS, DISCONTINUED, WINDOW_START, keyed_rng
 
 PLANT_STOCKOUT_SEED = 1040   # A5.21's size-weeks: a stream of their own (principle 11)
 WEEK_ENDS_ON = 5             # Saturday, date.weekday()'s number: raw.scan_data's week_ending
@@ -26,6 +26,8 @@ WEEK_DAYS = 7
 PLANT_CAUSES = ("allocation", "production")
 
 _SHARE: list | None = None
+#: a size's first day in the catalogue; a chain may order it ahead (seed_costing.opens_on), before the plant has made any
+_FROM = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}
 
 
 def week_ending(day: date) -> date:
@@ -44,9 +46,13 @@ def share(week: date) -> float:
 
 def out(sku: str, day: date) -> bool:
     """Is `sku` out at the plant in the week that holds `day`? Never from the week a size leaves the catalogue: the plant
-    no longer makes it (costing's last run is before that week), so selling out what is left is not a stockout."""
+    no longer makes it (costing's last run is before that week), so selling out what is left is not a stockout. Nor before
+    the week it enters the catalogue: nothing of it has been made, so its shelf has no week to end empty, and an order
+    placed ahead ships from the launch build."""
     week = week_ending(day)
     if sku in DISCONTINUED and week >= DISCONTINUED[sku]:
+        return False
+    if sku in _FROM and week < week_ending(_FROM[sku]):
         return False
     return keyed_rng(PLANT_STOCKOUT_SEED, sku, week).random() < share(week)
 

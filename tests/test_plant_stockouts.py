@@ -153,3 +153,24 @@ def test_a_size_is_never_out_at_the_plant_once_it_has_left_the_catalogue():
         after = [gone + timedelta(days=d) for d in range(0, 700, 3)]
         assert not any(ps.out(sku, d) for d in after if ps.week_ending(d) >= gone), sku
     assert any(ps.out(sku, w) for sku, gone in DISCONTINUED.items() for w in WEEKS if w < gone)
+
+
+def test_a_run_ordered_before_the_window_nets_what_the_launch_build_leaves():
+    """A stockout week in the window's first weeks: the launch build is raised to the minimum and leaves stock, and the run
+    ordered for the week after is cut by what is left, so a stretch selling more than a minimum run still ends empty."""
+    outs = {"s": {WEEKS[0], WEEKS[15]}}
+    runs, snaps, issues, empty, sales = _world({"s": 43}, {"s": 2000}, outs)
+    assert ("s", WEEKS[0]) not in empty, "the launch build was not left with stock: the case is not exercised"
+    assert ("s", WEEKS[15]) in empty
+
+
+def test_a_size_is_never_out_at_the_plant_before_its_first_catalogue_week():
+    """A chain may order a size ahead of its catalogue date (seed_costing.opens_on); the plant has made none of it yet, so
+    its shelf has no week to end empty: those weeks are no size-weeks of the plant's."""
+    from seed_config import ALL_PRODUCTS, WINDOW_START
+    late = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS if p["available_from"] > WINDOW_START}
+    assert late
+    for sku, opens in late.items():
+        before = [opens - timedelta(days=d) for d in range(1, 400, 3)]
+        assert not any(ps.out(sku, d) for d in before if ps.week_ending(d) < ps.week_ending(opens)), sku
+    assert any(ps.out(sku, w) for sku, opens in late.items() for w in WEEKS if w >= ps.week_ending(opens))

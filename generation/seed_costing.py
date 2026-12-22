@@ -500,12 +500,14 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             shelf.append([lc, units])
 
         # Launch build: the stocking run before the window opens, or before a later size's first order.
-        make(opens - timedelta(days=LEAD_TIME_DAYS), opens,
-             sized(start - 1, start, 0, [], max(min_run[sku], sum(need[start:start + LAUNCH_BUILD_WEEKS]))) or min_run[sku],
-             "launch_build", True)
-        # a stockout week too early for the run after it to be ordered in the loop: that run is ordered now
+        launch = sized(start - 1, start, 0, [], max(min_run[sku], sum(need[start:start + LAUNCH_BUILD_WEEKS]))) or min_run[sku]
+        make(opens - timedelta(days=LEAD_TIME_DAYS), opens, launch, "launch_build", True)
+        # a stockout week too early for the run after it to be ordered in the loop: that run is ordered now, net of what
+        # the shelf will hold at that week's end (a launch build or an earlier run raised to the minimum leaves stock)
         for s in [d for d in dark if d - lead_weeks < start and d + 1 < stop]:
-            size = sized(s, s + 1, 0, [], sum(need[s + 1:s + 1 + COVERAGE_WEEKS]), restock=True)
+            left = max(0, launch + sum(u for k, u, _ in pipeline if k < s) - sum(need[start:s + 1]))
+            size = sized(s, s + 1, left, [x for x in pipeline if x[0] >= s], sum(need[s + 1:s + 1 + COVERAGE_WEEKS]),
+                         restock=True)
             if size:
                 pipeline.append((s, size, make(weeks[s] - timedelta(days=LEAD_TIME_DAYS), weeks[s], size, "reorder_point",
                                                 False)))
