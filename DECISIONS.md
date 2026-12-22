@@ -19,6 +19,41 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — Club packs can be out at the plant; the half pack at Costco alone; A5.21 judged across seeds only (independent review, round 5; for owner review)
+
+Seed 0 built on the harness before (046da21) and after (c621509's baselines). Public tables only.
+
+- **PROPOSED, waiting for the owner (their condition 8 asked for a run in every empty week).** An empty week now needs a run completing in it, or to start an outage: every week after it ends empty with nothing of the size sold or shorted, up to a week the size is shorted in that ends empty with the run at its end. General; no size or account is named. An empty week with no such outage after it still fails, planted in the test. To drop it, revert 5afea71 and 0d2af8b together, then re-record the baselines.
+- **Why:** the two club packs are sold to Costco alone. With Costco shorted nothing sells that week, so the shelf had emptied at the sale before, and the calendar refused the week. The rule is no short unless the shelf is empty, and that week it is. Three weeks of 2025 are now kept.
+- **A5.21 counts every empty size-week, as its row says,** so the three weeks those outages start in count too. 2025 reads 6.340%; without them 6.191%.
+- **The rule holds at week ends.** Inside a stockout week the shelf still holds what that week's online orders take, and they ship. Only wholesale lines are shorted.
+- **A PO that never shipped is a short too.** With every size out a PO writes no shipment, and the two plant tests read shipment lines only. They now read those lines as well: one more size-week at seed 0, held to the same rule.
+
+| Seed 0, 2023 / 2024 / 2025 | registered | before (046da21) | now |
+|---|---|---|---|
+| A5.21, size-weeks ending empty, % | 4.0 / 5.5 / 7.0 | 3.115 / 4.220 / 6.043 | 3.115 / 4.220 / 6.340 |
+| A5.11, internal fill, % | 96.34 / 95.23 / 94.12 | 96.593 / 96.468 / 93.715 | 96.593 / 96.468 / 93.604 |
+| A5.12, fill failure, % | 3.5 / 4.5 / 5.5 | 3.307 / 3.465 / 6.100 | 3.307 / 3.465 / 6.208 |
+| Wholesale invoiced, $M | 29.25 / 36.56 / 42.05 | 29.505 / 37.079 / 41.735 | 29.505 / 37.079 / 41.591 |
+| All gross, $M (A1.01) | 32.50 / 40.63 / 46.72 | 32.755 / 41.141 / 46.406 | 32.755 / 41.141 / 46.263 |
+| Cost of goods, $M | none | 14.860 / 18.867 / 21.271 | 14.860 / 18.867 / 21.197 |
+| Weeks drawn / kept / refused, 2025 | none | 139 / 122 / 17 | 139 / 125 / 14 |
+| Costco's share of wholesale invoiced, % | 0 / 0 / 5.5 | 0 / 0 / 5.887 | 0 / 0 / 5.562 |
+| Costco, $ off A1.01's ladder | none | 0 / 0 / +144,516 | 0 / 0 / +803 |
+
+- **200 redraws, orders held still (an estimate):** size-weeks out 3.22 / 4.91 / 6.29% (was 3.22 / 4.91 / 5.90) and fill 96.29 / 94.96 / 93.50% (was 96.29 / 94.96 / 93.61). The draw rate is unchanged.
+- **Thirty seeds at 046da21 (run 50988800801), before this change:** A5.21 3.29 / 4.84 / 6.02; A5.11 96.05 / 94.98 / 93.50, 2025 red; fill failure 3.85 / 4.89 / 6.32, 2025 red; wholesale invoiced $29.16 / 36.48 / 41.85M, 2025 red; A4.14 13.994%, red by 0.003 points, because trade sits on wholesale and wholesale is light. Findings; no width and no draw changed.
+- **A5.21's one-world test is retired** with its expected-red entry (`test_the_plants_stockout_share_is_a521s`). One world's share scatters by about half a point, so it passed at seed 3 while listed red. The cross-seed `a521_stockout` gates judge the same share, and they are **red now**.
+- **OPEN, a ruling needed: `test_wholesale_gross_by_account_equals_the_ladder` fails at seeds 5, 7 and 26.** Whole Foods, 2023. At those seeds every size it orders has a 2023 list in even cents, and its target, $4,250,549.27 now that orders are A1.01's dollars over A5.11's fill, is odd. No whole number of units makes an odd total, so the plan lands a cent away. The old target was a round $4,095,000, which every list divides. The check is unchanged and no generator change meets it without inventing a price or an order. Recommended: hold an account to the nearest amount its own year's prices can make, the bound worked out from their common divisor (here one cent), as Costco's half pack is. Found offline from each run seed's own assortment and price list; seeds 5, 7 and 26 were not built, because this PC builds seed 0 only.
+- **A5.38's account table:** half a pack is worked out cell by cell. Only Costco's own 2025 share and index get more than the table's rounding room. Half a pack at any other account, or at Costco in a year it does not order in, fails. This replaces the one bound for every account in the entry below. First-order: for signature in the close table.
+- **A5.38 on invoiced dollars** is reported by account and year in the seed runs (`invoiced_account_terms`) and `plant_fill.py`. No pass mark, no width: the parity arms hold orders only, which is why Costco's excess went unseen.
+- **PO revisions:** the typed 1% allowance is gone. A line's short may differ between the revised and unrevised worlds exactly where their calendars differ.
+- **Marts:** a size with no cost keeps its revenue, and the build fails on its COGS (`mart_channel_contribution`, `int_loaded_contribution_by_sku`). Both dropped its revenue in silence before.
+- **Finding for the unit that owns A4.14 and A11.29:** `mart_channel_contribution` types the small accounts' trade as 0.14 of gross, while the world writes it off A11.29's rate card. Not fixed here.
+- **For U16:** `seed_plant_calendar` walks production with no slipped runs. Turning on `SLIP_HELD_RUNS` without passing the same slip to it would let the calendar and costing disagree; the note sits beside that switch.
+- **Baselines:** 19 tables move: costing's seven, the retailers' shipments, receipts and remittances, and the deductions, chargebacks and disputes drawn on them. No order, scan or online table moves.
+- **Do not** name a size or an account in the plant's rule, and do not raise the draw to win back A5.21's share.
+
 ### 2026-12-22 — A size shorts only in a week its shelf can end empty; A4.14 across seeds; gross is invoiced everywhere (owner's rulings of 2026-12-21, applied; for owner review)
 
 Seed 0 built on the harness before (a611e01) and after (301c70a). Public tables only.
@@ -41,8 +76,8 @@ Seed 0 built on the harness before (a611e01) and after (301c70a). Public tables 
 | Shorted size-weeks with stock on the shelf | 0 | 49 of 317 | 0 of 274 |
 | Empty weeks with no run | 0 | 3 | 0 |
 
-- **Why weeks are refused:** 42 of 45 would end with stock, because the stretch sells under A5.29's minimum run. The other three are the two club packs, sold to Costco alone: with Costco shorted nothing is sold that week, so the shelf would empty the week before, with no run to follow. A club pack can therefore never be out.
-- **Both plant tests judge every size** and pass at seed 0. No exemption is left; neither was on the expected-red list. A5.21's share stays listed there, as before.
+- **Why weeks are refused:** 42 of 45 would end with stock, because the stretch sells under A5.29's minimum run. The other three are the two club packs, sold to Costco alone: with Costco shorted nothing is sold that week, so the shelf would empty the week before, with no run to follow. A club pack can therefore never be out (superseded above, same day).
+- **Both plant tests judge every size** and pass at seed 0. No exemption is left; neither was on the expected-red list. A5.21's share stays listed there, as before (retired above).
 - **A5.21 and A5.11 cannot both hold.** A size out ships none of its lines, so the miss is the share of size-weeks out times what those sizes sell against the average. The rows want 0.92 / 0.87 / 0.84 points of miss per point out. Over 200 redraws of the stockouts on seed 0's orders (an estimate; the orders are held still):
 
 | Mean of 200 redraws, 2023 / 2024 / 2025 | registered | every drawn week kept | the calendar |
@@ -55,7 +90,7 @@ Seed 0 built on the harness before (a611e01) and after (301c70a). Public tables 
 - **Decided, for review:** a size's last week in the catalogue is never out, because no run follows it. Costing orders a run when the shelf would end at exactly nothing, not only when short: large, rare orders had left empty weeks nobody drew. The late-planted sizes costing picks break ties by size name (seed 0's choice is the same). A shortfall reason and a receipt are drawn for every line, used only where they apply, so one week kept or refused moves no other line's.
 - **Not isolated:** short-ship chargebacks and deductions are still drawn in order from one stream, so a kept week can move a later event. It was so before.
 - **A4.14 (17(a)):** `tests/trade_terms.py`, the recorded share across seeds, a family of its own (k = 1), so no other gate's width moves. The rule was committed before any world was read. A planted 14.1% fails. At 30 seeds it fails for any spread under 0.28 points a seed. Seed 0 reads 14.004%.
-- **A5.38's account table:** half a club pack, computed from group 9's pack price at A5.11's fill, over the total each column is read on. One bound serves every account, because Costco's miss is in the total. First-order: for signature in the close table.
+- **A5.38's account table:** half a club pack, computed from group 9's pack price at A5.11's fill, over the total each column is read on. One bound serves every account, because Costco's miss is in the total (superseded above). First-order: for signature in the close table.
 - **Gross is invoiced:** `int_invoiced_lines` is the one definition; the marts, the gather and the scripts read it, with cost of goods on the same units. `total_value` stays as what was ordered. Keys and consumers: `docs/sizing/invoiced_value_moves.md`. This closes what the entry below left as "not changed, reported".
 - **Until U12** the gather reads invoiced while the published canon is ordered and production holds the old world, so `verify-production-figures.yml` will fail on those keys if dispatched, and the revenue export stops on a missing column.
 - **Baselines:** 37 tables move from the PO lifecycle's, all on `U10_MOVED` or `U10_ADDED`. The calendar itself moves 29 of them; the other eight are the orders derived from A1.01 and A5.11, their lines and revisions, the shops' first and last order dates and the co-packer's stock.
