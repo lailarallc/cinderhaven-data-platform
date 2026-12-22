@@ -77,6 +77,9 @@ PAID_DATES_FROM_LEDGER = True
 # U16's slipped runs (slip_windows(), below), OFF: sales are written before costing and do not fall during A10.07's
 # hold, so a run slipped to the held co-packer's release plus A5.29's lead leaves 174,374 units sold at 8 of its 13
 # sizes with no lot to hold them at seed 0 (owner's ruling owed, 2026-12-10). On when the hold reaches the sales.
+# For U16: seed_plant_calendar settles the plant's stockout weeks on this module's walk with no slip. With slips on, a held
+# size's runs would land later here than in that walk, so a week it honoured could end with stock, or a week end empty with
+# no run at its end, and no check stops the run. Pass the same slip_windows() to seed_plant_calendar._walk in the same change.
 SLIP_HELD_RUNS = False
 
 # A5.30: two co-packers, both net 30. The larger runs 70% of co-packed volume (snack bites, both dried lines), the
