@@ -37,8 +37,10 @@ def read_rows(conn) -> list:
 
 
 def read_gross(conn) -> float:
-    """Gross invoiced over the window, retailers and distributors."""
+    """Gross invoiced over the window, retailers and distributors: what shipped, at its line's price (A1.01 is shipped
+    and invoiced gross, owner 2026-12-21; A4.01's denominator is gross invoiced)."""
+    import company_character as cc
     with conn.cursor() as cur:
-        cur.execute("SELECT (SELECT sum(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN %s AND %s) + "
-                    "(SELECT sum(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN %s AND %s)", WINDOW * 2)
+        cur.execute(f"SELECT (SELECT sum(invoiced) FROM {cc.shipped('retailer')} WHERE po_date BETWEEN %s AND %s) + "
+                    f"(SELECT sum(invoiced) FROM {cc.shipped('distributor')} WHERE po_date BETWEEN %s AND %s)", WINDOW * 2)
         return float(cur.fetchone()[0])
