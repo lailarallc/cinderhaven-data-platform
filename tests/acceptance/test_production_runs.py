@@ -55,15 +55,25 @@ def test_no_production_run_is_under_a529s_minimum(db):
     assert not small, f"{len(small)} runs under A5.29's minimum: {small[:5]}"
 
 
-#: A PO whose every size is out writes no shipment, so its lines carry no shortfall: they are what still stands on an order
-#: that never shipped. An order that could still ship after the window is none: asked for later than the longest a shipment
-#: of its channel has run behind its asked date, counted back from the window's end.
-NEVER_SHIPPED = " UNION ALL ".join(f"""
+def _unshipped(asked: str) -> str:
+    """Lines still standing on orders that never shipped, by whether the order's asked date is `asked` ('<' or '>=') the
+    last day it had to ship by: the longest a shipment of its channel has run behind its asked date, counted back from
+    the window's end."""
+    return " UNION ALL ".join(f"""
     SELECT l.sku, o.po_date FROM raw.{c}_orders o JOIN raw.{c}_order_lines l USING (order_id)
     WHERE l.units_current > 0 AND NOT EXISTS (SELECT 1 FROM raw.{c}_shipments s WHERE s.order_id = o.order_id)
       AND o.requested_ship_date + (SELECT max(s.ship_date - x.requested_ship_date) FROM raw.{c}_shipments s
-                                   JOIN raw.{c}_orders x USING (order_id)) < '2026-01-01'"""
-                                   for c in ("retailer", "distributor", "small_account"))
+                                   JOIN raw.{c}_orders x USING (order_id)) {asked} '2026-01-01'"""
+                              for c in ("retailer", "distributor", "small_account"))
+
+
+#: A PO whose every size is out writes no shipment, so its lines carry no shortfall: they are what still stands on an order
+#: that never shipped, asked for early enough that it had to have.
+NEVER_SHIPPED = _unshipped("<")
+#: Every (size, week) an order was placed in that is still waiting at the window's end: asked for too late to say from the
+#: data whether the plant was short or the order is simply not due.
+WAITING = ("SELECT DISTINCT sku, po_date + ((13 - extract(isodow FROM po_date)::int) % 7) AS week "
+           f"FROM ({_unshipped('>=')}) n")
 #: Every wholesale line shorted at the plant, with the week of its PO date (generation/seed_plant_stockouts.py's week).
 SHORTED = f"""
     SELECT DISTINCT sku, po_date + ((13 - extract(isodow FROM po_date)::int) % 7) AS week FROM ({NEVER_SHIPPED}) n UNION
@@ -88,7 +98,7 @@ def unstocked_misses(shorted, empty) -> list[str]:
     return [f"{s} {w}" for s, w in sorted(set(shorted) - set(empty))]
 
 
-def unrefilled(empty, received, last_week, gone, sold, shorted) -> list[str]:
+def unrefilled(empty, received, last_week, gone, sold, shorted, waiting=()) -> list[str]:
     """Empty (size, week)s, while the size is made and the window runs, that no run and no outage accounts for.
 
     An empty week is accounted for when a run of the size completes in it: a run completes at a week's end and is
@@ -96,20 +106,45 @@ def unrefilled(empty, received, last_week, gone, sold, shorted) -> list[str]:
     with nothing of the size sold or shorted, up to a week the size is shorted in, which ends empty too and has the run
     completing in it. The size sold out, and its refill was late by the outage. Any other empty week is a defect.
 
+    An outage's last week may instead hold an order still waiting at the window's end (`waiting`, WAITING): an order the
+    size was short on there cannot be told from one not yet due, and leaving it out hid a real outage (owner, 2026-12-22,
+    DECISIONS "a test defect"). The rest of the rule holds for it: every week empty, nothing sold, the run at the end.
+
     `sold` and `shorted` are the (size, week)s with a unit off the shelf and with a line shorted at the plant. Ruled by
     the owner (DECISIONS, 2026-12-22); before, every empty week needed a run in it."""
     empty, sold, shorted = set(empty), set(sold), set(shorted)
+    asked = shorted | set(waiting)
 
     def run_in(s, w) -> bool:
         return any(w - timedelta(days=6) <= d <= w for d in received.get(s, ()))
 
-    def starts_an_outage(s, w) -> bool:
+    def starts_an_outage(s, w, wanted) -> bool:
         w += timedelta(days=7)
-        while (s, w) in empty and (s, w) not in sold and (s, w) not in shorted and w < last_week:
+        while (s, w) in empty and (s, w) not in sold and (s, w) not in wanted and w < last_week:
             w += timedelta(days=7)
-        return (s, w) in empty and (s, w) in shorted and (s, w) not in sold and (run_in(s, w) or w == last_week)
+        return (s, w) in empty and (s, w) in wanted and (s, w) not in sold and (run_in(s, w) or w == last_week)
     return [f"{s} {w}" for s, w in sorted(empty) if w < last_week and (s not in gone or w < gone[s])
-            and not run_in(s, w) and not starts_an_outage(s, w)]
+            and not run_in(s, w) and not starts_an_outage(s, w, shorted) and not starts_an_outage(s, w, asked)]
+
+
+def excused_by_waiting(*rule, waiting) -> list[str]:
+    """The empty (size, week)s only an order still waiting at the window's end accounts for: unrefilled's six arguments."""
+    return sorted(set(unrefilled(*rule)) - set(unrefilled(*rule, waiting=waiting)))
+
+
+def read_rule(cur) -> tuple[tuple, list]:
+    """(unrefilled's six arguments, the waiting weeks) of the world `cur` reads."""
+    import seed_config
+
+    def rows(sql):
+        cur.execute(sql)
+        return cur.fetchall()
+    received = {}
+    for s, d in rows("SELECT sku, completed_date FROM costing.fct_production_runs"):
+        received.setdefault(s, []).append(d)
+    empty = rows("SELECT sku, snapshot_date FROM costing.fct_inventory_snapshot WHERE units_on_hand = 0")
+    last = rows("SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot")[0][0]
+    return (empty, received, last, dict(seed_config.DISCONTINUED), rows(SOLD), rows(SHORTED)), rows(WAITING)
 
 
 def test_a_fill_miss_in_a_week_with_stock_fails():
@@ -147,6 +182,30 @@ def test_empty_weeks_before_a_stockout_week_are_its_outage_and_no_others_are():
     assert left(shorted=[("a", w[1]), ("a", w[2])]) == [first], "a line shorted in between, in a week with no run at its end"
 
 
+def test_an_order_waiting_at_the_windows_end_ends_an_outage_and_nothing_less_does():
+    """Seed 1's December 2025 (run 51162926241): sold out 12-06, empty to 12-20, the run that week, and the order placed
+    12-16 asked for on 01-04. Planted breaks of it, all in December, still fail."""
+    from datetime import date
+    w = [date(2025, 11, 29) + timedelta(days=7 * i) for i in range(6)]         # 11-29 .. 01-03
+    last = w[-1]
+    a, b, end = w[1], w[2], w[3]
+
+    def left(empty=(a, b, end), runs=(end,), sold=(a,), waiting=(("x", end),), shorted=()):
+        return unrefilled([("x", d) for d in empty], {"x": list(runs)}, last, {}, [("x", d) for d in sold], shorted, waiting)
+    assert left() == []
+    assert left(waiting=()) == [f"x {a}", f"x {b}"], "no stockout and no waiting order after them"
+    assert left(empty=(a,), runs=(b,), waiting=()) == [f"x {a}"], "one empty December week, nothing after it"
+    assert left(waiting=[("x", a)]) == [f"x {a}", f"x {b}"], "the order waits from before the outage's end"
+    assert left(waiting=[("y", end)]) == [f"x {a}", f"x {b}"], "another size's order"
+    assert left(waiting=[("x", w[4])]) == [f"x {a}", f"x {b}"], "the order came once the shelf was filled"
+    assert left(runs=()) == [f"x {a}", f"x {b}", f"x {end}"], "no run at the end"
+    assert left(sold=(a, b)) == [f"x {a}"], "the size sold in between"
+    assert left(empty=(a, end)) == [f"x {a}"], "a week with stock in between"
+    rule = [("x", d) for d in (a, b, end)], {"x": [end]}, last, {}, [("x", a)]
+    assert excused_by_waiting(*rule, (), waiting=[("x", end)]) == [f"x {a}", f"x {b}"]
+    assert excused_by_waiting(*rule, [("x", end)], waiting=[("x", end)]) == [], "the short already accounts for them"
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_every_plant_short_falls_in_a_week_the_shelf_ends_empty(db):
@@ -167,20 +226,8 @@ def test_every_plant_short_falls_in_a_week_the_shelf_ends_empty(db):
 def test_stockout_weeks_reconcile_to_production_timing(db):
     """Carry-forward row "Out of stocks -- manufacturer": every week the shelf ends empty while the size is made, a run of
     the size completes in it, received the week after, or the week starts an outage that ends so (`unrefilled`)."""
-    import seed_config
     with db.cursor() as cur:
-        cur.execute("SELECT sku, snapshot_date FROM costing.fct_inventory_snapshot WHERE units_on_hand = 0")
-        empty = cur.fetchall()
-        cur.execute("SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot")
-        last = cur.fetchone()[0]
-        cur.execute("SELECT sku, completed_date FROM costing.fct_production_runs")
-        received = {}
-        for s, d in cur.fetchall():
-            received.setdefault(s, []).append(d)
-        cur.execute(SOLD)
-        sold = cur.fetchall()
-        cur.execute(SHORTED)
-        shorted = cur.fetchall()
-    assert last and sold, "not yet generated: costing"
-    left = unrefilled(empty, received, last, dict(seed_config.DISCONTINUED), sold, shorted)
+        rule, waiting = read_rule(cur)
+    assert rule[2] and rule[4], "not yet generated: costing"
+    left = unrefilled(*rule, waiting=waiting)
     assert not left, f"{len(left)} empty size-weeks with no run completing in them and no outage they start: {left[:5]}"

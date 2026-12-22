@@ -996,9 +996,16 @@ PRODUCTION_SQL = """
 
 
 def production_terms(cur) -> dict[str, list]:
-    """Findings, with no band of their own."""
+    """Findings, with no band of their own. The last: empty size-weeks the production-timing test passes only on an order
+    still waiting at the window's end (owner, 2026-12-22: more than a handful over 30 seeds goes back to them)."""
+    acceptance = str(ROOT / "tests" / "acceptance")
+    if acceptance not in sys.path:
+        sys.path.append(acceptance)
+    import test_production_runs as rule
     cur.execute(PRODUCTION_SQL)
-    return {k: [float(v), None, None] for k, v in cur.fetchall()}
+    found = {k: [float(v), None, None] for k, v in cur.fetchall()}
+    args, waiting = rule.read_rule(cur)
+    return {**found, "empty weeks excused by a waiting order": [float(len(rule.excused_by_waiting(*args, waiting=waiting))), None, None]}
 
 
 def trade_terms(cur) -> dict[str, list]:

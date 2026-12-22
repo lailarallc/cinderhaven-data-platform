@@ -19,6 +19,23 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — A test defect: the production-timing test could not see an order still waiting at the window's end (owner)
+
+- **Ruled (owner, 2026-12-22): "(a), count an order still waiting at year end."** "The data is right and the test had a blind spot at year end, so widen
+  what the test can see." Stopping the test in December was refused: it would leave the month closest to where the story ends unchecked.
+- **The evidence is seed 1** (run 51154910019; that world again, hash for hash, in run 51162926241). CHP-AS-002-C: sold out in the week ending 12-06,
+  empty 12-13 and 12-20, its run in the week of 12-20, its order placed 12-16 and asked for on 01-04. CHP-SB-003-C: sold out 12-06, empty and refilled
+  12-13, its order placed 12-09 and asked for on 12-29. The test left both orders out because each could still ship.
+- **Changed:** `unrefilled` in `tests/acceptance/test_production_runs.py` takes the waiting orders too. An outage's last week may hold one in place of a
+  short. Every week must still be empty, nothing sold, and the run at the end. No generator, rate, gate or list changes.
+- **Planted, all in December 2025, and still failing:** empty weeks with no stockout and no waiting order after them; one empty week alone; an order
+  waiting from before the outage's end, from after it, or for another size; no run at the end; a sale or a stocked week in between.
+- **The cost, named:** near the window's end an order that was only waiting can excuse an empty shelf. Each world now reports how many weeks that is
+  (`production_terms`, "empty weeks excused by a waiting order"). Seed 0 has none.
+- **Set before the run:** the owner's "more than a handful" is more than 5 size-weeks over the 30 seeds. Over it, the run stops here and goes back.
+- **The same 30 worlds.** The runners keep no world, so the seeds are rebuilt with the generator untouched, and every table hash of every seed must
+  equal run 51154910019's. One that differs voids the run.
+
 ### 2026-12-22 — The plant's close run: every gate passes, one acceptance test red at one seed; not merged, with the owner
 
 - **Run 51154910019** at ee5ba73, 30 seeds. Fill 96.15 / 95.34 / 94.16%, stockouts 3.22 / 4.46 / 5.75%, wholesale invoiced $29.18M / $36.60M / $42.01M,
@@ -28,7 +45,7 @@ Each entry:
   12-06, stood empty with nothing sold to 12-20, and its run completed that week. CHP-SB-003-C did the same from 12-06 to 12-13. Each is one
   outage. The order each was short on was placed in the outage's last week (12-16, 12-09) and asked for on 01-04 and 12-29. The test leaves out an
   unshipped order asked for that near the window's end, because it could still ship, so it sees no short and no outage.
-- **Not changed.** The test's rule is the owner's (2026-12-22, item 3), and any red comes back. `u10-diag-seed1` holds the diagnostic and never merges.
+- **Not changed.** The test's rule is the owner's (2026-12-22, item 3), and any red comes back. The diagnostic was `u10-diag-seed1` at 7f85b6c, deleted unmerged on the owner's word.
 - **The one-cent misses did not return** at any of the 30 seeds, so nothing was built (owner, 2026-12-22, item 4).
 - **The three U11 reds** carry this branch's own figures: 0.8700 / 0.9270 / 1.0710%. The same lanes judged again show them red as listed.
 - **Condition 5, seed 0, before to after:** EBITDA, the hold's first day (2024-12-13), the November peak and the owners' note ($5.58M) do not
