@@ -9,6 +9,34 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-22 (log: U10, purchase orders and the plant's stockouts merged; the close table waits for signatures)
+
+**Merged:**
+- PR 71 (R6, purchase orders revised, cancelled and late), close run 51145694823 green.
+- PR 72 (the plant's stockouts cause the shorts; orders placed over A5.11's fill), close run 51170360148 green, on the same worlds as 51154910019.
+- Spec PRs 44 to 47: A5.11 and A9.02 signed; A5.12, A5.18, A5.21, A7.19 restated; the close table filled.
+
+**Expected red, by the owner's word:** A4.01 and Cinderhaven's own cuts (A5.12), both owner U11, exact figures listed.
+
+**Waiting on the owner:** signatures, spec `docs/plans/u10-working/u10-close-table.md`. A7.32 is not ready: its built-shelf restatement is still owed.
+
+**Tests run only as `python scripts/fast_tier.py [files]`,** and a gate is joined to its commit by `&&` (FAILURES 2026-12-22). Judge 30-seed lanes into a
+folder other than `output/seed_runs`.
+
+**Next (no owner word needed), U10's remaining slices:** days to pay (A9.11) first; then lead and inventory policy with the launch and Q4 builds, slotting
+and free fill, consequence chains, co-packer hold, split shipments, and lot expiry (in one earlier world 808K units were sold after expiry; the plant's 30
+worlds average 3.9K, most in any one 74K). Brief: spec plan lines 4426-4584. Then U11, then U12.
+
+**Findings to carry:**
+- The mart's typed 0.14 small-account trade, against A11.29's card.
+- Own-site gross reads Shopify `total` in the marts and `subtotal` in the tests.
+- Until U12, `verify-production-figures.yml` and the revenue export fail if dispatched.
+- U16's slip setting would let co-packed sizes run short with stock on the shelf.
+- In a stockout week online orders still ship.
+
+**Harness DB (55432):** stopped; it holds main's seed-0 world. The worktree `-u10-plant` is merged and kept only for the untracked
+`docs/sizing/plant_fill.json`, the before-and-after sizing table.
+
 ## 2026-12-21 23:40 (log: U10, A7.32 vendored; PO lifecycle and plant outages wait on the owner)
 
 **Merged:** PR 68 (spec d828085 vendored: A7.32 counts outages already under way, provisional 9.0 / 9.5 / 10.7% until re-signed; seed 0 unmoved).
