@@ -3994,7 +3994,8 @@
     1.87 -> 1.76; cinderhaven_reduction 2.0 -> 3.5; fill_failure 3.5 -> 5.5; over_ship 0.3 -> 0.5; retailer_increase
     0.11 -> 0.11, band 0.06 - 0.16 -> 0.06 - 0.16 on A5.04''s +20-50% increase. Each term >= 0 on every line. THE TWO RETAILER
     TERMS ARE WHAT THE REVISION MECHANICS DRAW from A5.01, A5.03, A5.04, A5.07 and A5.08, the mean of 30 seeds; a
-    whole-order cancel takes every open line on the PO, and y2 is the midpoint. CINDERHAVEN_REDUCTION IS
+    whole-order cancel takes every open line on the PO. y2 is the midpoint, except retailer_reduction''s y2, 1.66, which the
+    seeds draw (owner, 2026-12-22); A5.11''s and A5.18''s y2 do not read it. CINDERHAVEN_REDUCTION IS
     OPEN: it keeps its registered endpoints until U11 writes its data-defect cuts. Retailer-perceived short-ship
     (AGGREGATE unit identity) = rr + cr + ff - os - ri = 7.0% -> 10%. The fill METRICS are PER LINE and over-ship never credits - a per-line metric cannot offset an overage
     on one line against a short on another, and the overage units are charged back via A4.05''s `overage`, so crediting

@@ -565,6 +565,7 @@ def _a6_mirrors(index, F):
             ("A512_Y1['cr']", F.A512_Y1["cr"], "A5.12", r"cinderhaven_reduction ([\d.]+) ->"),
             ("A512_Y1['ff']", F.A512_Y1["ff"], "A5.12", r"fill_failure ([\d.]+) ->"),
             ("A512_Y3['rr']", F.A512_Y3["rr"], "A5.12", r"retailer_reduction [\d.]+ -> ([\d.]+)"),
+            ("A512_Y2_RR", F.A512_Y2_RR, "A5.12", r"retailer_reduction's y2, ([\d.]+)"),
             ("A512_Y3['cr']", F.A512_Y3["cr"], "A5.12", r"cinderhaven_reduction [\d.]+ -> ([\d.]+)"),
             ("A512_Y3['ff']", F.A512_Y3["ff"], "A5.12", r"fill_failure [\d.]+ -> ([\d.]+)"),
             ("A511_WELL_RUN['internal']", F.A511_WELL_RUN["internal"], "A5.11", r"WELL-RUN endpoint: internal ([\d.]+)"),
