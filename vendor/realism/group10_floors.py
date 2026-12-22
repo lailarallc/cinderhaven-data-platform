@@ -50,11 +50,11 @@ SHARE = dict((k, [x / 100.0 for x in v]) for k, v in G.SHARE.items())   # A5.38,
 ONTIME = [87.0, 84.5, 82.0]           # A5.11, y2 the midpoint per A5.17
 A512_Y1 = dict(rr=1.87, cr=2.0, ff=3.5, ri=Fraction("0.11"))   # A5.12 y1, % of original units: retailer and
                                       # Cinderhaven reductions, fill failure, retailer increase
-A512_Y3 = dict(rr=1.76, cr=3.5, ff=5.5, ri=Fraction("0.11"))   # A5.12 y3, the same four. rr and ri are PROVISIONAL:
+A512_Y3 = dict(rr=1.76, cr=3.5, ff=5.5, ri=Fraction("0.11"))   # A5.12 y3, the same four. rr and ri are
                                       # what the revision mechanics draw over 30 seeds (owner, 2026-12-21,
                                       # DECISIONS#u10-a512-restatement). ri was sized as a ratio to rr until then
 A512_Y2_RR = 1.66                     # A5.12 y2's retailer reduction, as the seeds draw it, not the midpoint (owner,
-                                      # 2026-12-22, PROVISIONAL). A5.11 and A5.18 do not read it: their y2 is A5.17's midpoint
+                                      # 2026-12-22). A5.11 and A5.18 do not read it: their y2 is A5.17's midpoint
 
 A508_MIX = dict(cut=45, date_change=30, increase=10, cancel_line=10, cancel_order=5)   # A5.08, % of revision rows
 A503_RETAILER = (65, 55)              # A5.03, the retailer's % of revisions, y1 / y3
@@ -124,7 +124,7 @@ def dcs(d, y):
     return v[y] if isinstance(v, (list, tuple)) else v
 WM_DCS = [8, 11, 16]                  # A5.32; y3 16 (owner, 2026-09-24): Walmart runs ~110 stores a DC, so <=145
 STOCKOUT = [0.0313, 0.0451, 0.0564]    # A5.21, share of SKU-weeks: what the rate that gives A5.11's fill leaves empty,
-                                       # calibrated once (platform run 51128282722). PROVISIONAL (owner, 2026-12-22)
+                                       # calibrated once (platform run 51128282722). Signed 2026-12-22
 SKUS = 39                             # A2.01 restated 2026-09-12: 39 at window start, club
                                       # packs created with Costco's y3 acceptance
 CLUB_ACCEPTED = 2                     # A7.26 Costco rotation, from Q2 y3

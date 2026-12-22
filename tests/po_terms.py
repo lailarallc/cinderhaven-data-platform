@@ -14,8 +14,8 @@ Cinderhaven's three legs run light until U11 writes A5.10's data_defect rows. Th
 until U11, with the figures a 30-seed run shows (owner, 2026-12-22). U11's close lands them on the row with no tuning, or brings
 the owner a restatement.
 
-PROVISIONAL (owner, 2026-12-21): A5.12's retailer terms are what the mechanism draws, and A5.18's scored in-full moves with them
-(docs/sizing/a512_restated.py). Both print as provisional until the owner signs at U10's close.
+Restated 2026-12-21, signed 2026-12-22 (owner): A5.12's retailer terms are what the mechanism draws, and A5.18's scored in-full moves with them
+(docs/sizing/a512_restated.py).
 """
 from __future__ import annotations
 

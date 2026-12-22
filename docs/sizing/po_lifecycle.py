@@ -66,7 +66,7 @@ def table(cur, b) -> dict:
                                              f" join ({ORDERS}) o using (channel, order_id) where r.revision_type = 'increase'")
         if after - before > before * b.constant("group10_floors", "A504_INCREASE")[1] / 100).items()))
     terms, a512 = po_terms.measure(cur), po_terms.centres(b)
-    out["A5.12's terms, % of original units, built / registered (A5.12 PROVISIONAL until the owner signs at U10's close)"] = {k: [round(v, 3), round(a512[k], 3)] for k, v in terms.items()}
+    out["A5.12's terms, % of original units, built / registered"] = {k: [round(v, 3), round(a512[k], 3)] for k, v in terms.items()}
 
     # condition 11: the first-order checks the late fines reach. A4.02 is truth's; the P&L and the hold are group 9's ledger
     gross = dict(rows(f"select y, sum(total_value) from ({ORDERS}) o where channel <> 'small_account' group by 1"))
