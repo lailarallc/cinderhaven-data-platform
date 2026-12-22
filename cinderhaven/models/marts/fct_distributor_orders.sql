@@ -1,3 +1,5 @@
+-- total_value is the PO's own value, ordered and standing after its revisions. invoiced_value is the order's gross: what
+-- shipped, at its lines' prices (A1.01, owner 2026-12-21). Read revenue from invoiced_value; none shipped is zero.
 with orders as (
     select * from {{ ref('stg_distributor_orders') }}
 ),
@@ -8,6 +10,13 @@ line_counts as (
         count(*) as line_count,
         count(distinct sku) as sku_count
     from {{ ref('stg_distributor_order_lines') }}
+    group by order_id
+),
+
+invoiced as (
+    select order_id, sum(units_invoiced) as units_invoiced, sum(invoiced_value) as invoiced_value
+    from {{ ref('int_invoiced_lines') }}
+    where channel_type = 'distributor'
     group by order_id
 ),
 
@@ -23,6 +32,8 @@ select
     o.requested_ship_date,
     o.total_units,
     o.total_value,
+    coalesce(i.units_invoiced, 0) as units_invoiced,
+    coalesce(i.invoiced_value, 0) as invoiced_value,
     o.order_status,
     o.cancelled_date,
     o.cancelled_by,
@@ -37,4 +48,5 @@ select
 
 from orders o
 left join line_counts lc on o.order_id = lc.order_id
+left join invoiced i on o.order_id = i.order_id
 left join shipments s on o.order_id = s.order_id

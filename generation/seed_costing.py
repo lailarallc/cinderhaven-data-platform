@@ -22,11 +22,11 @@ import sys
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
-from statistics import NormalDist
 
 import psycopg2
 import psycopg2.extras
 
+import seed_plant_stockouts
 import prod_guard
 import realism_bundle  # the one import of the spec generators' outputs (plan U15)
 from seed_config import A529_LEAD_WEEKS, A529_MIN_RUN_UNITS, ALL_PRODUCTS, DISCONTINUED, keyed_rng
@@ -77,6 +77,9 @@ PAID_DATES_FROM_LEDGER = True
 # U16's slipped runs (slip_windows(), below), OFF: sales are written before costing and do not fall during A10.07's
 # hold, so a run slipped to the held co-packer's release plus A5.29's lead leaves 174,374 units sold at 8 of its 13
 # sizes with no lot to hold them at seed 0 (owner's ruling owed, 2026-12-10). On when the hold reaches the sales.
+# For U16: seed_plant_calendar settles the plant's stockout weeks on this module's walk with no slip. With slips on, a held
+# size's runs would land later here than in that walk, so a week it honoured could end with stock, or a week end empty with
+# no run at its end, and no check stops the run. Pass the same slip_windows() to seed_plant_calendar._walk in the same change.
 SLIP_HELD_RUNS = False
 
 # A5.30: two co-packers, both net 30. The larger runs 70% of co-packed volume (snack bites, both dried lines), the
@@ -103,8 +106,6 @@ LAUNCH_BUILD_WEEKS = 22
 FREIGHT_IN_A_JAR = 0.15
 OVERHEAD_A_JAR = 0.36
 
-STOCKOUT_ALPHA = 0.05      # the stockout anchor's family-wise test size (two-sided), as seed_runs' 17(a)
-
 # The harness passes the whole DSN, credential included; no password from a standing variable (owner, 2026-12-17).
 DATABASE_URL = os.environ.get("DATABASE_URL", "host=localhost port=5432 dbname=cinderhaven user=postgres")
 
@@ -125,6 +126,18 @@ def freight_class_for(density):
 
 
 # ── Load ────────────────────────────────────────────────────────────
+
+def slug_sizes(cur) -> list[str]:
+    """The DIO cause: SKUs hit hardest by the 2024 deauthorization wave. These carry the over-production slug that never
+    cleared."""
+    cur.execute("""
+        SELECT sku, COUNT(*) AS deauths
+        FROM raw.distribution_log
+        WHERE deauthorized_date BETWEEN '2024-01-01' AND '2024-12-31'
+        GROUP BY sku ORDER BY deauths DESC, sku LIMIT 8
+    """)
+    return [r["sku"] for r in cur.fetchall()]
+
 
 def load_inputs(cur):
     cur.execute("""
@@ -185,47 +198,22 @@ def load_inputs(cur):
         shipped[r["sku"]] += int(r["units"])
         units_by_month[r["sku"]][month_start(r["sold_on"])] += int(r["units"])
 
-    # Stockout anchors (U9 costing loose ends): the SKU-weeks a supplier-caused outage really takes out of the
-    # chain, read from A7.14's planted episodes (truth.outage_episodes), not from dips in the scans. A SKU-week's
-    # out share is its episode door-days over 7 x its live door rows; it anchors only where that share stands above
-    # its window year's pooled share by more than chance at a family-wise test (two-sided 0.05 over every SKU-week,
-    # as seed_runs' 17(a) bands). Independent door-level episodes rarely cross it: R5 plants no chain-wide outage.
-    cur.execute("""
-        WITH live AS (SELECT sku, week_ending, COUNT(*) AS n FROM raw.scan_data GROUP BY 1, 2),
-        weeks AS (SELECT DISTINCT week_ending FROM raw.scan_data),
-        out_days AS (
-            SELECT e.sku, w.week_ending,
-                   SUM(LEAST(e.end_date, w.week_ending) - GREATEST(e.start_date, w.week_ending - 6) + 1) AS days
-            FROM truth.outage_episodes e
-            JOIN weeks w ON e.start_date <= w.week_ending AND e.end_date >= w.week_ending - 6
-            GROUP BY 1, 2
-        )
-        SELECT l.sku, l.week_ending, l.n, COALESCE(o.days, 0) AS days
-        FROM live l LEFT JOIN out_days o USING (sku, week_ending)
-        ORDER BY 1, 2
-    """)
-    cells = [(r["sku"], r["week_ending"], int(r["n"]), int(r["days"])) for r in cur.fetchall()]
-    pooled = defaultdict(lambda: [0, 0])
-    for _sku, w, n, days in cells:
-        pooled[min(2, max(0, w.year - WINDOW_START.year))][0] += days
-        pooled[min(2, max(0, w.year - WINDOW_START.year))][1] += 7 * n
-    z = NormalDist().inv_cdf(1 - STOCKOUT_ALPHA / (2 * max(1, len(cells))))
-    stockout_weeks = defaultdict(set)
-    for sku, w, n, days in cells:
-        d, live = pooled[min(2, max(0, w.year - WINDOW_START.year))]
-        m = d / live
-        if days / (7 * n) > m + z * math.sqrt(m * (1 - m) / (7 * n)):
-            stockout_weeks[sku].add(w)
+    # The plant's stockout weeks (U10, A5.21): seed_plant_stockouts' one calendar, as the wholesale writers read it. A
+    # wholesale line out at the plant in its PO date's week shipped none of it, so none of it is made.
+    seed_plant_stockouts.check(sales)
+    weeks = week_ends({w for d in demand.values() for w in d}, max(x["sold_on"] for v in sales.values() for x in v))
+    for sku in list(sales):
+        kept = []
+        for x in sales[sku]:
+            if x["channel"] in seed_plant_stockouts.WHOLESALE and seed_plant_stockouts.out(sku, x["sold_on"]):
+                shipped[sku] -= int(x["units"])
+                units_by_month[sku][month_start(x["sold_on"])] -= int(x["units"])
+            else:
+                kept.append(x)
+        sales[sku] = kept
+    stockout_weeks = {sku: {w for w in weeks if seed_plant_stockouts.out(sku, w)} for sku in products}
 
-    # The DIO cause: SKUs hit hardest by the 2024 deauthorization wave. These
-    # carry the over-production slug that never cleared.
-    cur.execute("""
-        SELECT sku, COUNT(*) AS deauths
-        FROM raw.distribution_log
-        WHERE deauthorized_date BETWEEN '2024-01-01' AND '2024-12-31'
-        GROUP BY sku ORDER BY deauths DESC LIMIT 8
-    """)
-    slug_skus = [r["sku"] for r in cur.fetchall()]
+    slug_skus = slug_sizes(cur)
 
     cur.execute("SELECT store_id, retailer_id FROM raw.stores ORDER BY store_id")
     stores = [(r["store_id"], r["retailer_id"]) for r in cur.fetchall()]
@@ -440,7 +428,7 @@ def slip_windows(bundle, products):
     return out
 
 
-def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=None):
+def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=None, weeks=None):
     """Walk weekly inventory per SKU. Runs fire on reorder-point crossing; run size is forward-looking coverage, so
     build-ahead emerges from whatever the sales say. Every unit sold is made and leaves the oldest lot (owner,
     2026-12-02): where a held-back reorder would leave a sale with no stock, the run is the shortfall, raised to the
@@ -453,11 +441,15 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
     `slip` is slip_windows()'s: a run at a held co-packer completes at the release plus A5.29's lead, and is
     received the week after.
 
+    `weeks` are the week ends to walk, the scans' carried to the last sale by default: seed_plant_calendar walks one size
+    at a time over every size's weeks.
+
     Returns runs, lots, balances, snaps and issues: (lot, sku, sale, units), one a sale and lot."""
     slip = slip or {}
     if not any(sales.values()):
         raise RuntimeError("no units sold: raw and staging are not built")
-    weeks = week_ends({w for d in demand.values() for w in d}, max(x["sold_on"] for v in sales.values() for x in v))
+    weeks = weeks or week_ends({w for d in demand.values() for w in d},
+                               max(x["sold_on"] for v in sales.values() for x in v))
     widx = {w: i for i, w in enumerate(weeks)}
     lead_weeks = LEAD_TIME_DAYS // 7
     if LEAD_TIME_DAYS % 7:
@@ -479,12 +471,27 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
         stop = next((i for i, w in enumerate(weeks) if ends and w >= ends), len(weeks))   # no run once the size has gone
         avg_daily = (sum(need) / (stop - start)) / 7.0
 
-        # Replenishment blackout: skip reordering in the lead-time window ahead of each anchored coverage-collapse
-        # week, so on-hand runs down at the weeks scan_data already shows going dark.
-        suppress = set()
-        for ow in stockout_weeks.get(sku, ()):
-            if ow in widx:
-                suppress.update(range(max(0, widx[ow] - lead_weeks - 2), widx[ow] + 1))
+        # The plant's stockout weeks while the size is made (U10, A5.21): the shelf is empty at each one's end. A run
+        # stocked on or before one is cut to what is sold up to its end, and never leaves less than a minimum run
+        # still to make before it: what would be left is made in this run. The run that serves the week after is
+        # ordered a lead time before it, and is made even when nothing is sold before the next one: the plant
+        # restocks. A stretch between two stockout weeks that sells less than a minimum run cannot end empty: its
+        # run would be raised to the minimum (A5.29) and leave stock, so seed_plant_calendar refuses that week.
+        dark = sorted(widx[w] for w in stockout_weeks.get(sku, ()) if w in widx and start <= widx[w] < stop)
+
+        def cap(wi, stocked, on_hand, held):
+            """The most a run ordered at week `wi` and stocked at week `stocked` may be: what empties the shelf at the
+            end of the first stockout week on or after it, or None when none follows. `held`: the pipeline."""
+            s = next((d for d in dark if d >= stocked), None)
+            if s is None:
+                return None
+            return sum(need[wi + 1:s + 1]) - on_hand - sum(u for k, u, _ in held if k < s)
+
+        def sized(wi, stocked, on_hand, held, size, restock=False):
+            c = cap(wi, stocked, on_hand, held)
+            if c is not None and c - size < min_run[sku]:
+                size = c                     # the rest up to the stockout week, so no run under the minimum is owed
+            return max(size, min_run[sku]) if size > 0 or restock else 0
 
         shelf = []             # [lot_code, units left], oldest first
         pipeline = []          # (arrival week index, units, run_id)
@@ -502,8 +509,17 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             shelf.append([lc, units])
 
         # Launch build: the stocking run before the window opens, or before a later size's first order.
-        make(opens - timedelta(days=LEAD_TIME_DAYS), opens,
-             max(min_run[sku], sum(need[start:start + LAUNCH_BUILD_WEEKS])), "launch_build", True)
+        launch = sized(start - 1, start, 0, [], max(min_run[sku], sum(need[start:start + LAUNCH_BUILD_WEEKS]))) or min_run[sku]
+        make(opens - timedelta(days=LEAD_TIME_DAYS), opens, launch, "launch_build", True)
+        # a stockout week too early for the run after it to be ordered in the loop: that run is ordered now, net of what
+        # the shelf will hold at that week's end (a launch build or an earlier run raised to the minimum leaves stock)
+        for s in [d for d in dark if d - lead_weeks < start and d + 1 < stop]:
+            left = max(0, launch + sum(u for k, u, _ in pipeline if k < s) - sum(need[start:s + 1]))
+            size = sized(s, s + 1, left, [x for x in pipeline if x[0] >= s], sum(need[s + 1:s + 1 + COVERAGE_WEEKS]),
+                         restock=True)
+            if size:
+                pipeline.append((s, size, make(weeks[s] - timedelta(days=LEAD_TIME_DAYS), weeks[s], size, "reorder_point",
+                                                False)))
 
         for wi, w in list(enumerate(weeks))[start:]:
             for k, u, rid in [x for x in pipeline if x[0] == wi - 1]:
@@ -525,19 +541,20 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             on_hand = sum(u for _, u in shelf)
             incoming = sum(x[1] for x in pipeline)
             fwd = sum(need[wi + 1:wi + 1 + COVERAGE_WEEKS])
-            # what has to be here by the week a run ordered now first serves
+            # what has to be here by the week a run ordered now first serves: at nothing over, that week would end empty
             short = sum(need[wi + 1:wi + lead_weeks + 2]) - on_hand - incoming
             size = 0
+            release = wi + lead_weeks in dark and wi + lead_weeks + 1 < stop   # it serves the week after a stockout week
             if wi >= stop:
                 pass
-            elif wi in suppress:
-                size = max(0, short)
-            elif on_hand + incoming < avg_daily * (LEAD_TIME_DAYS + SAFETY_DAYS) or short > 0:
+            elif release or on_hand + incoming < avg_daily * (LEAD_TIME_DAYS + SAFETY_DAYS) or short >= 0:
                 size = max(fwd, int(avg_daily * 30), short)
                 if sku in slug_skus and date(2024, 1, 1) <= w <= date(2024, 6, 30):
                     size = int(size * 2.4)      # over-production ahead of a retailer launch that underperformed
+                d = wi + lead_weeks          # the shelf ends that stockout week empty, unless a raised run left stock
+                empty = sum(need[wi + 1:d + 1]) >= on_hand + sum(u for k, u, _ in pipeline if k < d)
+                size = sized(wi, d + 1, on_hand, pipeline, size, restock=release and empty)
             if size:
-                size = max(size, min_run[sku])
                 done, arrive = w + timedelta(days=LEAD_TIME_DAYS), wi + lead_weeks
                 if sku in slip and slip[sku][0] <= done < slip[sku][1]:
                     # completes at the week's end on or after the release plus the lead, as every run completes

@@ -1,22 +1,22 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "93b287bab222c5bd435247f67b56b48999a8311921b49e5f8a2e549a018329dc",
+    "anchors.yml": "5e37c311f4edfe5eeee531e210b0b483fdb9fa3b8e198e06fbcaf5d1543a7bd2",
     "check_anchors.py": "726656215fb6bad83ccc68ed8753f1cf8801431c27b2a43dfc159b447b9f8137",
     "fixtures/u9_real_units.json": "2f76e8bc137940451a86468c1577923014f59635b0995b7e2778690185b09ea1",
-    "group10_floors.py": "e79a1cae156c856f4ce5efa0fb848efbb690e9eca05b5ac0516eb537cef8d4b6",
+    "group10_floors.py": "30d46fac5cd53b49b70c03bac13a3f40197308dba216db23aff398cc9b0d5bc7",
     "group11_compliance.py": "21bd7a3565e281047f768f6a018e4442459b130d41e205f52678280a7ee48ea2",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "61d09af6503b00d8cbbce94edc43778e3d65b98155faec2f08cbb3f6758618f8",
-    "outputs.json": "0f336990c48f94382c3ba1beb753ac77ec2e51235f0fda8cba0fddec24e70556",
+    "outputs.json": "6fa13ae5a81b6bf408886dc55923fcd076ee7db9b3c9fbed1a4ea7c8e8e404fb",
     "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "deeda3a61ee3daf7c795766118b4863e15743adbf4fd6de2fee57d60c4b73a52",
+  "memo_sha256": "fd52b5a69e4e99f340fce929d49e3ee36323a6f2620deb466c83b0214dc751d7",
   "pinned_trial": {
     "digest": "2e5ae4a137ec4efc64c43ae2e7803272f1d5cc16e616319d84470d1ff19a0c79",
     "index": 0
   },
-  "spec_commit": "9f86f34007d46f2a55a402f5721110ff52cfb7c1",
+  "spec_commit": "fadd0e1de840074625c4a3d39953a44bf1c8584a",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -151,7 +151,7 @@
         "name": "credits owed to a later closure unit"
       },
       {
-        "findings": 29,
+        "findings": 30,
         "level": "INFO",
         "name": "a figure another row retired, printed beside its id"
       },

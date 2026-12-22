@@ -16,7 +16,7 @@ import seed_distributor  # noqa: E402
 import seed_orders  # noqa: E402
 import seed_po_revisions  # noqa: E402
 import seed_retailer  # noqa: E402
-from seed_config import ALL_SKUS, CLUB_SKUS, takes, wholesale_price  # noqa: E402
+from seed_config import ALL_SKUS, CLUB_SKUS, DISCONTINUED, takes, wholesale_price  # noqa: E402
 
 
 
@@ -32,13 +32,15 @@ def _by_year(orders, value):
 
 
 def _plan(accounts, price):
-    """Every account selling every size it has a price for, 900 units a week and falling by 20 a size."""
+    """Every account selling every size it has a price for, 900 units a week and falling by 20 a size, until it leaves the catalogue."""
     out = []
     for i, a in enumerate(accounts):
         skus = [p for p in ALL_SKUS + CLUB_SKUS if takes(a, p)]
-        units = {p["sku"]: {w: 900 - 20 * j for w in seed_orders.week_ends() if w > p["available_from"]}
+        units = {p["sku"]: {w: 900 - 20 * j for w in seed_orders.week_ends()
+                            if p["available_from"] < w < DISCONTINUED.get(p["sku"], date.max)}
                  for j, p in enumerate(skus)}
-        sales = seed_orders.Sales(a, units, {p["sku"]: p["available_from"] for p in skus})
+        sales = seed_orders.Sales(a, units, {p["sku"]: p["available_from"] for p in skus},
+                                  {p["sku"]: DISCONTINUED[p["sku"]] for p in skus if p["sku"] in DISCONTINUED})
         out += [(a, po) for po in seed_orders.plan_account(seed_config.init_rng(100 + i), a, sales,
                                                            lambda s, d, a=a: price(a, s, d))]
     return sorted(out, key=lambda x: (x[1].day, x[0], x[1].ship_to))
@@ -129,3 +131,17 @@ def test_prices_that_cannot_reach_the_remainder_are_refused():
 def test_days_stay_inside_their_year():
     days = lv.order_days(lambda: 1.0)
     assert all(d.year == y for y, (ds, _) in days.items() for d in ds) and date(2023, 1, 1) in days[2023][0]
+
+
+def test_an_accounts_orders_are_its_a1_01_dollars_over_a5_11s_internal_fill():
+    """A1.01 is shipped and invoiced gross: orders stand above it by A5.11's registered fill, read from the bundle, so at
+    that fill what ships is the ladder. Moving the fill row moves the orders and nothing else."""
+    b = realism_bundle.load()
+    fill = b.constant("group10_floors", "A511_INTERNAL")
+    for t in range(3):
+        assert lv.order_dollars("Walmart", t, b) * fill[t] / 100 == pytest.approx(lv.account_dollars("Walmart", t, b), rel=1e-12)
+        assert lv.order_dollars("Walmart", t, b) > lv.account_dollars("Walmart", t, b)
+    moved = b.patched(("constant", "group10_floors", "A511_INTERNAL"), [100.0, 100.0, 100.0])
+    assert [lv.order_dollars("small", t, moved) for t in range(3)] == pytest.approx(
+        [lv.account_dollars("small", t, b) for t in range(3)], rel=1e-12)
+    assert lv.account_targets("RET-KROGER")[2025] == lv.cents(lv.order_dollars("Kroger", 2, b))

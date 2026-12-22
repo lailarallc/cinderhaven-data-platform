@@ -1,4 +1,5 @@
-"""A11.29's card and A4.14's 14% on the built world (tests/trade_share.py; planted failures in tests/test_trade_share.py).
+"""A11.29's card on the built world (tests/trade_share.py; planted failures in tests/test_trade_share.py). A4.14's 14% is
+judged across seeds (tests/trade_terms.py; owner, 2026-12-21).
 PYTEST_DONT_REWRITE"""
 from __future__ import annotations
 
@@ -47,10 +48,3 @@ def test_small_accounts_carry_a11_29s_card(db, reg):
 def test_every_small_account_payment_takes_its_own_orders_trade(db):
     bad = ts.small_payment_problems(_read(db))
     assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:3])
-
-
-@pytest.mark.db
-@pytest.mark.world("pre_injection")
-def test_recorded_trade_is_a4_14s_share_of_all_gross(db, reg):
-    problem = ts.share_problem(_read(db), reg)
-    assert problem is None, problem

@@ -19,7 +19,9 @@ bundle, must change that seeder's planned rows (the probe method).
 """
 from __future__ import annotations
 
+import itertools
 import json
+import math
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
@@ -437,10 +439,20 @@ def fee_problems(bundle, got: dict) -> list[str]:
                   if k not in want or k not in got or cents(got[k]) != cents(want[k]))
 
 
-def small_account_problems(bundle, got: dict) -> list[str]:
-    """got: {year: dollars}. A5.38's small-account share of wholesale on A1.01's ladder, to the cent."""
+def ordered(bundle, account: str, t: int) -> float:
+    """An account's order dollars in window year t (owner, 2026-12-21): A1.01 is shipped and invoiced gross, and orders
+    are derived from it and the fill row, never typed. Its A1.01 dollars through A5.38's share, over A5.11's registered
+    internal fill (generation/seed_ladder.order_dollars, recomputed here from the bundle). The exact arms below check
+    that derivation; A1.01 read on shipped and invoiced dollars is the company-character suite's (CHANNELS)."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    want = {y: c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")["small"][t] / 100.0 * 1e6 for t, y in enumerate(YEARS)}
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")[t] / 100.0
+    return c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[account][t] / 100.0 * 1e6 / fill
+
+
+def small_account_problems(bundle, got: dict) -> list[str]:
+    """got: {year: dollars}. A5.38's small-account share of wholesale on A1.01's ladder, ordered over A5.11's fill
+    (ordered), to the cent."""
+    want = {y: ordered(bundle, "small", t) for t, y in enumerate(YEARS)}
     return sorted(f"{y}: {got.get(y)} against {want.get(y)}" for y in set(want) | set(got)
                   if y not in want or y not in got or cents(got[y]) != cents(want[y]))
 
@@ -452,16 +464,28 @@ WHOLESALE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOL
 
 
 def wholesale_gross_problems(bundle, got: dict) -> list[str]:
-    """got: {(account, year): dollars}, account as group 9's SHARE names it. The wholesale gross of every direct
-    and distributor account in every window year is A1.01's ladder less DTC through A5.38's share, to the cent; the
-    small-account channel is its own arm (U7, on N37's tables). Costco's packs share one price, so its year can land
-    only on a whole pack: it is held to the nearest one, which no plan of whole packs can beat."""
+    """got: {(account, year): dollars}, account as group 9's SHARE names it. The wholesale orders of every direct
+    and distributor account in every window year are A1.01's ladder less DTC through A5.38's share, over A5.11's fill
+    (ordered), to the cent; the small-account channel is its own arm (U7, on N37's tables). Costco's packs share one
+    price, so its year can land only on a whole pack: it is held to the nearest one, which no plan of whole packs can
+    beat."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    want = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
-            for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
+    want = {(a, y): ordered(bundle, a, t) for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
     return sorted(f"{a} {y}: {got.get((a, y))} against {want.get((a, y))}" for a, y in set(want) | set(got)
                   if (a, y) not in want or abs(cents(got.get((a, y), 0)) - cents(want[(a, y)]))
                   > (cents(c("PRICE_CLUB")) // 2 if a == "Costco" and want[(a, y)] else 0))
+
+
+def cent_evidence(target: int, got: int, prices: set) -> str:
+    """What says whether an account-year's miss, in cents, is its price list's: the greatest common divisor of the year's
+    line prices, what it leaves of the target, and the gap. Whole units can only make a multiple of the divisor, so a
+    remainder is a miss no plan avoids, and the nearest it can land is the smaller of the remainder and the rest."""
+    step = math.gcd(*prices)
+    if not step:
+        return f"gap {got - target} cents, no line stands"
+    left = target % step
+    return (f"gap {got - target} cents; {len(prices)} line prices share a divisor of {step} cents, which leaves {left} of the "
+            f"target; nearest reachable {min(left, step - left)} away")
 
 
 def order_type_problems(bundle, got: dict) -> list[str]:
@@ -488,16 +512,22 @@ def test_a_fee_a_cent_off_a_missing_one_and_an_extra_one_each_fail(bundle):
 
 
 def test_an_empty_or_moved_small_account_channel_fails(bundle):
-    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    good = {y: c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")["small"][t] / 100.0 * 1e6 for t, y in enumerate(YEARS)}
+    good = {y: ordered(bundle, "small", t) for t, y in enumerate(YEARS)}
     assert small_account_problems(bundle, good) == []
     assert small_account_problems(bundle, {}) and small_account_problems(bundle, {**good, 2025: good[2025] + 1})
 
 
+def test_a_failing_account_years_message_says_whether_its_price_list_is_the_cause():
+    even = cent_evidence(425054927, 425054928, {436, 548, 770})
+    assert "gap 1 cents" in even and "divisor of 2 cents, which leaves 1 of" in even and "reachable 1 away" in even
+    other = cent_evidence(425054927, 425054928, {436, 547, 770})
+    assert "divisor of 1 cents, which leaves 0 of" in other and "reachable 0 away" in other
+    assert cent_evidence(100, 0, set()) == "gap -100 cents, no line stands"
+
+
 def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    good = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
-            for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
+    good = {(a, y): ordered(bundle, a, t) for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
     assert wholesale_gross_problems(bundle, good) == []
     k = ("Walmart", 2024)
     assert wholesale_gross_problems(bundle, {**good, k: good[k] + 0.01})
@@ -506,6 +536,37 @@ def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
     assert wholesale_gross_problems(bundle, {**good, k: good[k] + c("PRICE_CLUB") / 2 - 0.01}) == []
     assert wholesale_gross_problems(bundle, {**good, k: good[k] + c("PRICE_CLUB")})
     assert wholesale_gross_problems(bundle, {**good, ("Costco", 2024): 0.01})
+
+
+def test_the_account_table_holds_half_a_pack_at_costco_and_no_more(bundle):
+    """The ladder's own dollars pass. Costco's 2025 off by just under half a pack passes on every account's share and
+    index, and just over it fails. Half a pack anywhere else fails: each account alone, and Costco in a year it does not
+    order in."""
+    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    good, tol = ladder_dollars(bundle), account_tolerance(bundle)
+    want, last = account_table(good), len(YEARS) - 1
+    half = c("PRICE_CLUB") / 2 * bundle.constant("group10_floors", "A511_INTERNAL")[last] / 100.0
+
+    def problems(account: str, packs: float, t: int = last) -> list[str]:
+        moved = {a: list(v) for a, v in good.items()}
+        moved[account][t] += packs * 2 * half
+        return account_table_problems(moved, want, tol)
+    assert problems("Costco", 0) == [] and problems("Costco", 0.499) == [] and problems("Costco", -0.499) == []
+    for a in good:
+        assert any(p.startswith(f"{a} column") for p in problems(a, 0.51)), a
+        if a != "Costco":
+            assert problems(a, 0.4), f"{a} is given Costco's half pack"
+    idle = [t for t, v in enumerate(good["Costco"]) if not v]
+    assert idle and all(problems("Costco", 0.4, t) for t in idle), "a year Costco does not order in is given a half pack"
+    assert account_table_problems({a: v for a, v in good.items() if a != "KeHE"}, want, tol)
+
+
+def test_only_costcos_own_cells_are_wider_than_the_tables_room(bundle):
+    """What half a pack moves in another account's share is under the room the table always had."""
+    tol = account_tolerance(bundle)
+    wide = {(a, i) for a, row in tol.items() for i, t in enumerate(row) if t > TABLE_ROOM}
+    last = len(YEARS) - 1
+    assert wide == {("Costco", last), ("Costco", last + len(YEARS))}
 
 
 def test_an_order_moved_between_the_types_fails(bundle):
@@ -529,6 +590,7 @@ THREEPL = (G9, "A11.31", "A8.13's own-site 3PL on a one-time order and a jar, an
                          "plausibility anchor")
 PEAK = (G9, "A9.01", "A11.31's peak charge on the window's days")     # not one of the eight
 CENT = 0.01
+TABLE_ROOM = 1e-5  # contract: not a registry value -- A5.38's account table is printed in full; its room is rounding
 
 
 def by_year(want, got: dict, tol) -> list[str]:
@@ -935,19 +997,31 @@ def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
                         "FROM raw.distributor_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
     got = {(WHOLESALE_ACCOUNT[a], y): float(v) for a, y, v in rows}
     bad = wholesale_gross_problems(bundle, got)
-    assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(bad[:4])
+    told = []
+    if bad:                      # the check is the line above; this says why, in the run's record
+        prices = defaultdict(set)
+        for a, y, p in _grouped(db, " UNION ALL ".join(
+                f"SELECT DISTINCT o.{c}_id, extract(year FROM o.po_date)::int, l.unit_price FROM raw.{c}_orders o "
+                f"JOIN raw.{c}_order_lines l USING (order_id) WHERE l.units_current > 0" for c in ("retailer", "distributor"))):
+            prices[WHOLESALE_ACCOUNT[a], y].add(cents(p))
+        told = [f"{line} ({cent_evidence(cents(ordered(bundle, a, y - YEARS[0])), cents(got.get((a, y), 0)), prices[a, y])})"
+                for line in bad[:4] for a, y in [(line.split(" ")[0], int(line.split(" ")[1].rstrip(":")))]]
+    assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(told)
 
 
 # ---------------------------------------------------------------- U13's five owed arms, read off the built world
-def _wholesale(db) -> dict:
-    """{group 9's account: [dollars by window year]}, the small-account channel included."""
+def _wholesale(db, bundle) -> dict:
+    """{group 9's account: [dollars by window year]}, the small-account channel included: each account's orders at
+    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them."""
     rows = _grouped(db, "SELECT retailer_id, po_date, total_value FROM raw.retailer_orders UNION ALL "
                         "SELECT distributor_id, po_date, total_value FROM raw.distributor_orders UNION ALL "
                         "SELECT 'small', po_date, total_value FROM raw.small_account_orders")
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")
     out: dict = {}
     for acct, day, v in rows:
         if day.year in YEARS:
-            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[day.year - YEARS[0]] += float(v)
+            t = day.year - YEARS[0]
+            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += float(v) * fill[t] / 100.0
     return out
 
 
@@ -956,6 +1030,38 @@ def account_table(got: dict) -> dict:
     total = [sum(v[t] for v in got.values()) for t in range(len(YEARS))]
     return {a: [100 * v[t] / total[t] for t in range(len(YEARS))] + [100 * x / total[0] for x in v]
             for a, v in got.items()}
+
+
+def account_tolerance(bundle) -> dict[str, list[float]]:
+    """{account: the tolerance of each of its columns}: TABLE_ROOM, or what half a club pack at Costco can move the cell by
+    where that is more.
+
+    Orders come in whole packs, so Costco's year can miss its dollars by half a pack (wholesale_gross_problems holds it
+    there; owner, 2026-12-21). The effect is derived, never typed: Costco's dollars on the ladder are moved by half of
+    group 9's pack price at A5.11's fill, up and down, in the years it orders, and the table is read again. A year it does
+    not order in moves nothing, and another account feels only its own share of the half pack, through the total."""
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+    good = ladder_dollars(bundle)
+    half = [bundle.constant("group9_ledger", "PRICE_CLUB") / 2 * f / 100.0 if v else 0.0 for f, v in zip(fill, good["Costco"])]
+    table = account_table(good)
+    moved = [account_table({**good, "Costco": [v + s * h for v, s, h in zip(good["Costco"], signs, half)]})
+             for signs in itertools.product((-1, 1), repeat=len(YEARS))]
+    return {a: [max(TABLE_ROOM, *(abs(m[a][i] - x) for m in moved)) for i, x in enumerate(row)] for a, row in table.items()}
+
+
+def ladder_dollars(bundle) -> dict:
+    """{account: [its A1.01 dollars by window year]}, as `_wholesale` reads a world whose orders are exact."""
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+    return {a: [ordered(bundle, a, t) * fill[t] / 100.0 for t in range(len(YEARS))]
+            for a in bundle.constant("group9_ledger", "SHARE")}
+
+
+def account_table_problems(got: dict, want: dict, tol: dict) -> list[str]:
+    """Every cell of A5.38's table off by more than its own tolerance, shares and index alike."""
+    table = account_table(got)
+    bad = [f"{a}: in one table only" for a in sorted(set(table) ^ set(want))]
+    return bad + [f"{a} column {i + 1}: {x} against {w}, over {t}" for a in want if a in table
+                  for i, (x, w, t) in enumerate(zip(table[a], want[a], tol[a], strict=True)) if abs(x - w) > t]
 
 
 def declines(got: dict, order) -> list[float]:
@@ -967,13 +1073,10 @@ def declines(got: dict, order) -> list[float]:
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
-    got = _wholesale(db)
+    got = _wholesale(db, bundle)
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
-    table = account_table(got)
-    assert set(table) == set(want)
-    for a in want:
-        assert table[a] == pytest.approx(want[a], abs=1e-5), a
+    assert account_table_problems(got, want, account_tolerance(bundle)) == []
     falls = bundle.printed("group10_floors", "A5.38", "A5.38's surviving accounts that decline: small accounts in y2, "
                                                       "then Whole Foods direct in y3")
     assert declines(got, bundle.constant("group9_ledger", "SHARE")) == pytest.approx(falls, abs=1e-5)
@@ -984,7 +1087,7 @@ def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
 def test_the_first_years_growth_held_takes_the_built_2023_to_a1_01s_band_top(db, bundle):
     """2023's gross is the built wholesale over its share of the ladder; own-site dollars are U10's."""
     start = bundle.constant("group9_ledger", "GROSS_PRE")
-    first = sum(v[0] for v in _wholesale(db).values()) / (1 - bundle.constant("group9_ledger", "S_DTC")) / 1e6
+    first = sum(v[0] for v in _wholesale(db, bundle).values()) / (1 - bundle.constant("group9_ledger", "S_DTC")) / 1e6
     top = bundle.printed("group10_floors", "A1.01", "A1.01 the second endpoint's band top, sustained y1 growth, $M")
     assert first * (first / start) ** (len(YEARS) - 1) == pytest.approx(top[0], abs=1e-5)
 
@@ -1005,7 +1108,7 @@ def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
-    table, dtc = account_table(_wholesale(db)), g9("S_DTC")
+    table, dtc = account_table(_wholesale(db, bundle)), g9("S_DTC")
     got = [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")
            + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365 for t in range(len(YEARS))]
     assert got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)

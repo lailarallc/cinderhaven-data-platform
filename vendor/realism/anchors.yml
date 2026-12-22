@@ -4374,23 +4374,32 @@
   - A5.12
   - A4.05
   - N27
-  status: practitioner
+  status: derived
   owner: shawn
   two_endpoint: true
   unit: pct
   denominator: stocked-out SKU-weeks / SKU-weeks; written-off $ / average inventory $
-  value: 'Plant stockout, y1 / y2 / y3: 4% / 5.5% / 7% of SKU-weeks, y2 the midpoint of the registered endpoints (must reconcile
-    with A5.12''s fill_failure - a fill miss without a stockout week is a data defect, not supply). Days of supply,
+  value: 'Plant stockout, y1 / y2 / y3: 3.13% / 4.51% / 5.64% of SKU-weeks, DERIVED FROM A5.11 and PROVISIONAL until the
+    owner signs at U10''s close (owner, 2026-12-22, DECISIONS#u10-stockouts-give-way): the share of size-weeks the plant''s
+    shelf ends empty when stockouts are drawn at the rate that gives A5.11''s internal fill. The rate, 3.91% / 5.04% / 6.18%,
+    was solved once on seeds 3000 to 3029, which no close run uses, and is never adjusted; a drawn week whose shelf cannot
+    empty is refused, so the share is below the rate. It must reconcile
+    with A5.12''s fill_failure: a fill miss without a stockout week is a data defect, not supply. THE REST OF THE ROW IS NOT
+    DERIVED and stays a practitioner estimate, not for citation. Days of supply,
     finished goods: shelf-stable 35-50; refrigerated 12-18. Inventory write-off (short-dated + damage), y1 / y2 / y3: 1.5% / 2.0% / 2.5% of average inventory value per year, y2 the midpoint of the registered endpoints; lots DO expire (A2.12
     dates drive it). Both series are the CURRENT state, y1 to y3. ACHIEVABLE: OWED, not for citation - no well-run
     endpoint is registered for stockout or write-off (U14 batch 8, DECISIONS#u14), and A6.31''s spoilage removal of 0.60
     stays practitioner until one is.'
+  history: 'Until 2026-12-22 the row registered plant stockout at 4% / 5.5% / 7% of SKU-weeks, a practitioner estimate. A size
+    out at the plant ships nothing, so a point of stockouts costs about 0.9 of a point of fill, and those shares and A5.11''s
+    fill cannot both hold. A5.11 is first-order and stands.'
   source_url: https://refed.org/uploads/by-sector-manufacturing.pdf
   source_date: '2025-01-01'
   figure: null
   measured: 'ReFED 2023: surplus food from manufacturing = 5% of manufacturing sales, INCLUDING trimmings and byproducts
     (the largest category is dairy and eggs, not produce; corrected 2026-09-25) - an upper bound, not a comparable.'
   depends_on:
+  - A5.11
   - A5.12
   - A2.12
   effective_from: '2023-01-01'
@@ -9899,7 +9908,7 @@
     50% at the 90-day check, Sprouts 55%) or against the MODULAR (Walmart bottom quintile at reset). A bottom-15%-of-the-brand''s-SKUs
     rule would be a second definition of one quantity with a different denominator, and would delist Cinderhaven
     SKUs in a year when every one of them beat the category. This row reads A7.12 and adds no floor. THE MECHANISM:
-    A5.21''s stockouts (4% -> 7% of SKU-weeks) concentrate on B and C items, which is what drives those SKUs'' fill
+    A5.21''s stockouts (3.13% -> 5.64% of SKU-weeks) concentrate on B and C items, which is what drives those SKUs'' fill
     below 90 and their velocity toward the floor - A7.12''s grocery index runs 85 / 78 / 70 against a floor of 60,
     so the BRAND MEAN clears it in every year and only dispersion puts an individual SKU below. THE AUTHORIZATION
     RULE IS NOW REGISTERED ON A10.16 and the count derives from the draw rather than from a tail integral: authorize
@@ -10215,13 +10224,12 @@
     draw and this row states the distribution''s parameters, which are the frequencies above, and nothing else.
     THE WINDOW IS ASSERTED AND THE DURATION IS GENERATED - they are different quantities and conflating them is
     what let the worklist read ''occasionally'' as though it were a number. BREADTH, from A5.21''s stockout share
-    across the live catalogue - 39 / 39 / 41 SKUs, club packs existing only from y3 (A2.01): 1.6 / 2.1 / 2.9 SKUs
+    across the live catalogue - 39 / 39 / 41 SKUs, club packs existing only from y3 (A2.01): 1.2 / 1.8 / 2.3 SKUs
     in any month. DERIVED AS A DISTRIBUTION AND NOT A MEAN (2026-09-21, scripts/group10_floors.py''s breadth_concurrency()):
-    each live SKU is out or not in a month, so the count is Binomial(active, stockout) and THE MODE IS 1 / 2 / 2.
-    The y3 mean is 2.87, and the mode of a binomial is floor((n + 1) p). THE THREE-SKU NARRATIVE SURVIVES AND IS
-    NOW EXACT: a three-SKU month is 13.45 / 19.84 / 23.20% likely, so in y3 it sits beside the mode rather than
-    at it - 23.20% against the mode''s 23.71% - and at least three are out in 20.40 / 36.36 / 55.44% of months,
-    which is one month in five in y1 and better than half of them by y3. A three-SKU story is ordinary by y3 and
+    each live SKU is out or not in a month, so the count is Binomial(active, stockout) and THE MODE IS 1 / 1 / 2.
+    The y3 mean is 2.31, and the mode of a binomial is floor((n + 1) p). A three-SKU month is 8.92 / 15.92 / 21.06%
+    likely, in y3 21.06% against the mode''s 27.11%, and at least three are out in 12.23 / 25.68 / 40.96% of months,
+    which is one month in eight in y1 and two in five by y3. A three-SKU month is common by y3 and
     uncommon before it.'
   history: 'A10.08 HAD ASSERTED an episode duration, struck 2026-09-21. It read ''on-time episodes are long (most of
     a year at these means) and in-full episodes 1-2 months'', which is an episode length, where DECISIONS#A10.08, this
@@ -10231,7 +10239,9 @@
     A10.08 had Walmart''s in-full below 90 in 41% of y3 months, on A5.11''s one-decimal fill prints. 2026-12-21: Walmart
     in-full below 90 restated 4 / 13 / 33% -> 3 / 12 / 29% of months (owner''s ruling, DECISIONS#u10-a512-restatement:
     A5.11''s fill series are provisional). The 2026-12-04 signature is withdrawn with the figures it covered; the row awaits
-    the owner''s at U10''s close.'
+    the owner''s at U10''s close. 2026-12-22: BREADTH restated on A5.21''s derived stockout share (owner,
+    DECISIONS#u10-stockouts-give-way), from 1.6 / 2.1 / 2.9 SKUs a month with the mode at 1 / 2 / 2, a three-SKU month 13.45 /
+    19.84 / 23.20% likely and at least three out in 20.40 / 36.36 / 55.44% of months, better than half of y3''s.'
   source_url: null
   source_date: None
   figure: null

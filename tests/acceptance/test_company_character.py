@@ -163,3 +163,13 @@ def test_no_month_files_more_disputes_than_one_clerk_can_and_every_late_one_is_l
 def test_what_the_character_suite_reads_is_named_until_it_lands(db):
     """Red by design (platform DECISIONS 2026-12-01): each entry is an input U10 or U11 lands."""
     assert cc.OWED == (), "awaiting: " + "; ".join(cc.OWED)
+
+
+# ---------------------------------------------------------------- what A1.01 is read on
+@pytest.mark.parametrize("channel", ["retailer", "distributor", "small_account"])
+def test_a_wholesale_channel_is_read_on_what_shipped_and_was_invoiced(channel):
+    """Owner, 2026-12-21: A1.01 is shipped and invoiced gross, so a wholesale channel's dollars are its shipment lines at
+    their order lines' prices, never the orders' total_value."""
+    table, day, dollars = cc.CHANNELS[channel]
+    assert f"raw.{channel}_shipment_lines" in table and "units_shipped * ol.unit_price" in table
+    assert "total_value" not in table and (day, dollars) == ("po_date", "invoiced")

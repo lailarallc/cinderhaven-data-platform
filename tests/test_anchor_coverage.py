@@ -101,12 +101,12 @@ def test_an_entry_for_a_constant_that_no_longer_exists_fails_naming_it(base):
 
 def test_an_owed_entry_without_its_reason_fails(base):
     cfg = base["sources"]["seed_config"].replace(
-        '"seed_config.Q4_FILL_DIP": {"owed": "U10", "why": "the Q4 build and its fill"}',
-        '"seed_config.Q4_FILL_DIP": {"owed": "U10", "why": ""}')
+        '"seed_config.SHORTFALL_REASON_MIX": {"owed": "U10", "why": "shortfall causes in the PO lifecycle"}',
+        '"seed_config.SHORTFALL_REASON_MIX": {"owed": "U10", "why": ""}')
     keys, consts = _keys_and_consts(base, dict(base["sources"], seed_config=cfg))
     report = cov.Report()
     cov.arm_keys(consts, keys, base["index"], report)
-    assert report.blocking["seeder keys"] == ["seed_config.Q4_FILL_DIP: an owed entry names its unit and why"]
+    assert report.blocking["seeder keys"] == ["seed_config.SHORTFALL_REASON_MIX: an owed entry names its unit and why"]
 
 
 def test_exempt_and_owed_entries_print_every_run_with_reasons_and_units(base):
@@ -115,7 +115,7 @@ def test_exempt_and_owed_entries_print_every_run_with_reasons_and_units(base):
     cov.arm_keys(consts, keys, base["index"], report)
     shown = report.printed["seeder keys"]
     assert "exempt seed_retailer.COPY_CHUNK_SIZE: a COPY chunk size" in shown
-    assert any(l.startswith("owed to U10 (") and "seed_config.Q4_FILL_DIP (the Q4 build and its fill)" in l
+    assert any(l.startswith("owed to U10 (") and "seed_config.SHORTFALL_REASON_MIX (shortfall causes in the PO lifecycle)" in l
                for l in shown)
 
 
@@ -152,10 +152,10 @@ def test_a_start_value_its_row_does_not_register_fails_naming_the_constant(base)
 
 
 def test_an_owed_entry_whose_row_does_not_print_the_value_passes(base):
-    cfg = base["sources"]["seed_config"].replace('"seed_config.Q4_FILL_DIP": {"owed": "U10", "why"',
-                                                 '"seed_config.Q4_FILL_DIP": {"owed": "U10", "row": "A7.19", "why"')
+    cfg = base["sources"]["seed_config"].replace('"seed_config.SHORTFALL_REASON_MIX": {"owed": "U10", "why"',
+                                                 '"seed_config.SHORTFALL_REASON_MIX": {"owed": "U10", "row": "A7.19", "why"')
     keys, consts = _keys_and_consts(base, dict(base["sources"], seed_config=cfg))
-    assert keys["seed_config.Q4_FILL_DIP"]["row"] == "A7.19"
+    assert keys["seed_config.SHORTFALL_REASON_MIX"]["row"] == "A7.19"
     report = cov.Report()
     cov.arm_prints(consts, keys, base["index"], base["ca"], report)
     assert report.blocking.get("seeder prints", []) == []

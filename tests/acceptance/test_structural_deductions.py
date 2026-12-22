@@ -11,6 +11,7 @@ from collections import defaultdict
 import pytest
 
 import bucket3 as b3
+import company_character as cc
 import realism_bundle
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
@@ -23,7 +24,8 @@ CHANNELS = {"retailer": "retailer_orders", "distributor": "distributor_orders"}
 def channel(request, db):
     c = request.param
     with db.cursor() as cur:
-        cur.execute(f"select extract(year from po_date)::int, sum(total_value)::float from raw.{c}_orders group by 1")
+        # A4.01's pool sits on A1.01's gross, what shipped and was invoiced (owner, 2026-12-21)
+        cur.execute(f"select extract(year from po_date)::int, sum(invoiced)::float from {cc.shipped(c)} group by 1")
         gross = dict(cur.fetchall())
         rows = b3.read_rows(cur, c)
         cur.execute(f"select o.order_id, max(o.total_value)::float, sum(d.amount)::float from raw.{c}_deductions d "

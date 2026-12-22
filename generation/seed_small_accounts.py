@@ -14,10 +14,11 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 from seed_config import (
-    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS, RETAILER_FILL_TARGET,
+    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS,
     SHORTFALL_REASON_MIX, WINDOW_END, WINDOW_START, init_rng,
 )
-from seed_ladder import CENTS, account_dollars, cents, close_exactly, order_days
+from seed_ladder import CENTS, cents, close_exactly, order_dollars, order_days
+import seed_plant_stockouts
 import seed_po_revisions as po
 from seed_season import pick
 
@@ -125,10 +126,11 @@ def _fits(o, units: int, price: int) -> bool:
             and (value >= cents(FREIGHT_FREE_AT) or value + units * price < cents(FREIGHT_FREE_AT)))
 
 
-def plan(b) -> dict[str, list[tuple]]:
+def standing_pos(b) -> tuple[list, list, list]:
+    """The accounts, their orders, and each order's (freight a case, carrier, seed_po_revisions.Order) as it stands after
+    every revision, before any ships."""
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
-    rng = init_rng(SMALL_SEED)
-    fill_rng, time_rng, dock_rng = init_rng(FILL_SEED), init_rng(FILL_SEED + 1), init_rng(FILL_SEED - 1)
+    rng, time_rng = init_rng(SMALL_SEED), init_rng(FILL_SEED + 1)
     index = g9("_price_index")(g9("ASK"), g9("GIVEBACK"))["small"]
     natural = {p["sku"]: float(p["list_price"]) for p in ALL_SKUS + LAUNCH_SKUS}
     split = g9("FAIRE_SPLIT")
@@ -139,7 +141,7 @@ def plan(b) -> dict[str, list[tuple]]:
     drafts = []
     for t, total in enumerate(counts):
         year = WINDOW_START.year + t
-        dollars = cents(account_dollars("small", t, b))
+        dollars = cents(order_dollars("small", t, b))
         money = [round(dollars * split[k]) for k, _ in CHANNELS[:-1]]
         money.append(dollars - sum(money))
         here = [[a for a in accounts if a["channel"] == ch and t in a["years"]] for _, ch in CHANNELS]
@@ -167,12 +169,7 @@ def plan(b) -> dict[str, list[tuple]]:
                 left -= sum(u * p for _, u, p in priced)
                 drafts.append((day, channel, buyers.pop()["id"], priced, tiered(lines)))
 
-    out = defaultdict(list)
-    first, last = {}, {}
     carriers = [c for c in CARRIERS if c in PARCEL]
-    faire_from = date(WINDOW_START.year, 1, 1) + timedelta(days=g9("FAIRE_TERMS_FROM"))
-    short = 1 - RETAILER_FILL_TARGET[LIKE]
-    card = [g9("trade_rate_card")(t)["small"] for t in range(len(index))]   # A11.29's, on the order's dollars
     drafts.sort()
     # every order's draws in the order they were always made, before any order is revised
     lives = []
@@ -185,6 +182,17 @@ def plan(b) -> dict[str, list[tuple]]:
     for _, channel in CHANNELS:                       # a channel keeps its own dollars, so its orders take each other's
         po.live("small", [o for (_, _, o), d in zip(lives, drafts) if d[1] == channel], b, reach=TRANSIT_DAYS[1],
                 edi=False, fits=_fits, key=channel)
+    return accounts, drafts, lives
+
+
+def plan(b) -> dict[str, list[tuple]]:
+    g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
+    fill_rng, dock_rng = init_rng(FILL_SEED), init_rng(FILL_SEED - 1)
+    accounts, drafts, lives = standing_pos(b)
+    out = defaultdict(list)
+    first, last = {}, {}
+    faire_from = date(WINDOW_START.year, 1, 1) + timedelta(days=g9("FAIRE_TERMS_FROM"))
+    card = [g9("trade_rate_card")(t)["small"] for t in range(len(g9("GROSS")))]   # A11.29's, on what the order invoiced
     revised = []
     for num, ((day, channel, account, _, _), (a_case, carrier, o)) in enumerate(zip(drafts, lives), 1):
         oid, sid = f"SAO-{num:06d}", f"SAS-{num:06d}"
@@ -196,31 +204,32 @@ def plan(b) -> dict[str, list[tuple]]:
         handling = cents(HANDLING) if a_case and value else 0
         ship, door = o.ship, o.arrives
         gone = ship > WINDOW_END                      # placed in the window's last days, not shipped inside it
-        trade = cents(value / CENTS * float(card[day.year - WINDOW_START.year]))   # owed once ordered; the payment copies it
-        out["raw.small_account_orders"].append((oid, account, channel, str(day), str(o.requested),
-                                                sum(ln.current for ln in o.lines), value / CENTS, freight / CENTS,
-                                                handling / CENTS, *o.columns, trade / CENTS))
+        row = len(out["raw.small_account_orders"])
+        out["raw.small_account_orders"].append(None)   # its trade is owed on what it invoiced, known once it ships
         # the fill's and the dock's draws are made for every line, on the units the plan placed, and dropped where the line
-        # or its order is cancelled or ships past the window: a revision moves no other order's shipment or receipt
-        shipped, drawn, receipts = [], [], []
+        # or its order is cancelled, ships past the window or is out at the plant: neither a revision nor a stockout moves
+        # another order's shipment or receipt
+        shipped, receipts = [], []
         for ln in o.lines:
             out["raw.small_account_order_lines"].append((oid, ln.sku, *ln.columns, ln.price / CENTS,
                                                          ln.current * ln.price / CENTS))
-            cut = fill_rng.random() < short           # a short line is a case short: the tier buys single cases
-            mix = SHORTFALL_REASON_MIX[LIKE]
-            why = fill_rng.choices(list(mix), weights=mix.values())[0] if cut else None
-            shipped.append((ln, max(0, ln.planned - PACK[ln.sku]) if cut else ln.planned, why))
-            drawn.append(max(0, ln.placed - PACK[ln.sku]) if cut else ln.placed)
-        if not any(sent for ln, sent, _ in shipped if not ln.cancelled):   # a one-case order is never cut to nothing
-            shipped = [(ln, ln.planned, None) for ln, _, _ in shipped]
-        if not any(drawn):
-            drawn = [ln.placed for ln in o.lines]
-        for (ln, sent, _), of in zip(shipped, drawn):
-            lost = of and dock_rng.random() < RECEIVING_DISCREPANCY_RATE[LIKE]
+            cut = seed_plant_stockouts.out(ln.sku, day)    # U10, A5.21: none of a size out at the plant in the PO's week
+            why = seed_plant_stockouts.reason(fill_rng, SHORTFALL_REASON_MIX[LIKE])
+            shipped.append((ln, 0 if cut else ln.planned, why if cut else None))
+        nothing = not any(sent for ln, sent, _ in shipped if not ln.cancelled)   # every size out: nothing leaves the dock
+        for ln, sent, _ in shipped:
+            lost = dock_rng.random() < RECEIVING_DISCREPANCY_RATE[LIKE]
             mix = RECEIVING_DISCREPANCY_MIX["default"]
             why = dock_rng.choices(list(mix), weights=mix.values())[0] if lost else None
-            receipts.append((sid, ln.sku, max(0, sent - (dock_rng.randint(1, of) if lost else 0)), why))
-        if gone or o.cancel:
+            receipts.append((sid, ln.sku, max(0, sent - (dock_rng.randint(1, ln.placed) if lost else 0)), why if sent else None))
+        goods = 0 if gone or nothing or o.cancel else sum(sent * ln.price for ln, sent, _ in shipped if not ln.cancelled)
+        # A11.29's card on what the order shipped and was invoiced (owner, 2026-12-21: A1.01 is shipped and invoiced
+        # gross); an order that ships nothing inside the window invoices nothing and owes none. The payment copies it
+        trade = cents(goods / CENTS * float(card[day.year - WINDOW_START.year]))
+        out["raw.small_account_orders"][row] = (oid, account, channel, str(day), str(o.requested),
+                                                sum(ln.current for ln in o.lines), value / CENTS, freight / CENTS,
+                                                handling / CENTS, *o.columns, trade / CENTS)
+        if gone or nothing or o.cancel:
             continue
         out["raw.small_account_shipments"].append((sid, oid, str(ship), str(door) if door <= WINDOW_END else None, carrier,
                                                    sum(sent for ln, sent, _ in shipped if not ln.cancelled)))
@@ -228,7 +237,6 @@ def plan(b) -> dict[str, list[tuple]]:
         out["raw.small_account_shipment_lines"] += [(sid, ln.sku, ln.original, sent, reason)
                                                     for ln, sent, reason in shipped if ln.sku in kept]
         out["raw.small_account_receipt_lines"] += [x for x in receipts if x[1] in kept and door <= WINDOW_END]
-        goods = sum(sent * ln.price for ln, sent, _ in shipped if not ln.cancelled)
         on_faire = channel != "direct"
         wait = g9("FAIRE_DAYS_BEFORE") if on_faire and ship < faire_from else g9("DAYS_TO_PAY")["small"]
         paid = ship + timedelta(days=wait)

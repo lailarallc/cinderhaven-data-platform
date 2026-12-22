@@ -10,6 +10,10 @@ may carry several, and never more than its value.
 first-year spike, which follows Q4 2022's shipments, is not shown. No order takes a bucket-3 row of a type its own short,
 late or miscounted shipment already drew (those event rows stand in for buckets 1 and 2 until U11's A6.22), so no event is
 counted twice.
+
+The pool is drawn on gross invoiced: what shipped, at its lines' prices (A1.01, owner 2026-12-21), not what was ordered.
+The plant's short-ships, deductions and chargebacks together, are inside it (in_pool): A4.05's short_ship share of the pool
+at A4.32's Cinderhaven-caused weight, whatever the number of shorts.
 """
 from __future__ import annotations
 
@@ -38,6 +42,35 @@ MONTHS = range(1, 13)
 EVENT_HOLDS = {"short_ship": ("short_ship", "receiving_miscount"), "late_otif": ("late_otif",)}
 #: the old draw's type that stays until its own writer lands: U11's trade claims
 KEPT = ("promo_billback",)
+
+
+def plant_short_share(b) -> list[float]:
+    """The share of gross invoiced, by window year, that plant short-ships carry inside A4.01's pool (owner, 2026-12-21:
+    inside the pool, not on top of it): A4.01's rate x A4.05's short_ship share of the pool x A4.32's bucket-2 weight for
+    short_ship, the Cinderhaven-caused part. Bucket 1, the retailer's own error, is U11's; bucket 3 is structural()'s."""
+    g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
+    share = g10("A405_SHARE")["short_ship"] / PERCENT * g10("A432_WEIGHTS")["short_ship"][1] / PERCENT
+    return [rate * share for rate in g10("OPDED")]
+
+
+def in_pool(rows: list[tuple[date, float]], invoiced: dict[int, float], b) -> list[float]:
+    """Plant short-ship deductions and chargebacks, [(day, dollars)], put inside A4.01's pool: each window year's rows
+    rescaled to plant_short_share() of that year's gross invoiced, `invoiced` {year: dollars shipped}. Which shipments
+    carry one, and their sizes against each other, stay the events'; a short adds no dollar to the pool. To the cent: a
+    year's rounding goes on its largest row. Returns the new dollars, in `rows`' order."""
+    share, out = plant_short_share(b), [cents(v) for _, v in rows]
+    for t, rate in enumerate(share):
+        y = WINDOW_START.year + t
+        mine = [i for i, (d, _) in enumerate(rows) if d.year == y]
+        if not mine:
+            continue
+        budget, drawn = cents(invoiced.get(y, 0.0) * rate), sum(out[i] for i in mine)
+        if not drawn:
+            continue
+        for i in mine:
+            out[i] = out[i] * budget // drawn
+        out[max(mine, key=lambda i: out[i])] += budget - sum(out[i] for i in mine)
+    return [c / CENTS for c in out]
 
 
 def structural(rng, orders, others, b) -> list[tuple]:

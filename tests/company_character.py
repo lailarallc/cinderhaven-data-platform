@@ -23,12 +23,21 @@ WINDOW = (2023, 2024, 2025)
 #: filing capacity (A4.06), the write-off share from A4.09, net catalogue growth from A1.10.
 FORBIDDEN = ("DISPUTE_FILING_RATE", "WRITE_OFF_SHARE_OF_GROSS", "NEW_SKUS_PER_YEAR")
 
+def shipped(channel: str) -> str:
+    """A wholesale channel's shipped and invoiced dollars as a table: each line's units shipped at its order line's
+    price, dated by its PO, as the orders are planned (seed_ladder.order_dollars)."""
+    return (f"(select o.po_date, l.units_shipped * ol.unit_price as invoiced from raw.{channel}_shipment_lines l"
+            f" join raw.{channel}_shipments s using (shipment_id) join raw.{channel}_orders o on o.order_id = s.order_id"
+            f" join raw.{channel}_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku) {channel}_invoiced")
+
+
 #: Each channel this unit's world reads, as (table, date column, dollars column). Every window year must carry
-#: revenue on every channel: an empty channel fails, it is never skipped.
+#: revenue on every channel: an empty channel fails, it is never skipped. A1.01 is shipped and invoiced gross (owner,
+#: 2026-12-21): a wholesale channel is read on what shipped, not on what was ordered.
 CHANNELS = {
-    "retailer": ("raw.retailer_orders", "po_date", "total_value"),
-    "distributor": ("raw.distributor_orders", "po_date", "total_value"),
-    "small_account": ("raw.small_account_orders", "po_date", "total_value"),
+    "retailer": (shipped("retailer"), "po_date", "invoiced"),
+    "distributor": (shipped("distributor"), "po_date", "invoiced"),
+    "small_account": (shipped("small_account"), "po_date", "invoiced"),
     "amazon": ("raw.amazon_orders", "order_date", "total_value"),
     "own_site": ("raw.shopify_orders", "created_at", "subtotal"),
 }

@@ -584,21 +584,8 @@ def _trade_card(t: int) -> dict:
 FULFILLMENT_SEED = 400   # shortfall allocation, receiving discrepancies
 EVIDENCE_SEED = 500      # evidence assembly, outcome conditioning
 
-# Design §2.1 — per-retailer unit fill-rate targets (realistic specialty
-# food ranges: 7-15% of shipments fail in-full with 5-10% shortfall severity,
-# yielding 85-93% in-full rate and 83-88% OTIF).
-RETAILER_FILL_TARGET = {
-    "walmart": 0.991,
-    "kroger": 0.992,
-    "costco": 0.993,
-    "whole_foods": 0.994,
-    "sprouts": 0.993,
-    "regional": 0.995,
-}
-# Design §1.6 — distributors fill 2-3 points above the retailer portfolio
-DISTRIBUTOR_FILL_TARGET = {"unfi": 0.995, "kehe": 0.995, "dpi": 0.996}
-# Design §2.1 — fill drops during the Nov-Dec seasonal peak, in points
-Q4_FILL_DIP = 0.004
+# The typed fill targets and Q4 dip are retired (U10): fill fails only where a size is out at the plant
+# (generation/seed_plant_stockouts.py, A5.21), and A5.12's fill_failure and A5.11's internal fill are what follows.
 
 # Design §1.4 — shortfall-reason mix per retailer (shares of shortage units)
 SHORTFALL_REASON_MIX = {
@@ -1317,7 +1304,10 @@ COVERAGE_KEYS = {
     "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
     "seed_retailer.ASN_SEED": {"exempt": "a random seed"},
-    "seed_costing.STOCKOUT_ALPHA": {"exempt": "a family-wise test size, a convention (seed_runs' 17(a)), not a figure"},
+    "seed_plant_stockouts.PLANT_STOCKOUT_SEED": {"exempt": "a random seed"},
+    "seed_plant_stockouts.STOCKOUT_RATE": {"key": "A5.21"},
+    "seed_plant_stockouts.WEEK_ENDS_ON": {"exempt": "a calendar convention: the scans' Saturday week end"},
+    "seed_plant_stockouts.WEEK_DAYS": {"exempt": "days in a week"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
     "seed_retailer.A612_PRICING_AT_ORDER": {"key": "A6.12"},
     "seed_config.ARCHETYPE_DISTRIBUTION": {"key": "A7.35"},
@@ -1337,17 +1327,12 @@ COVERAGE_KEYS = {
                                                          "(owner, 2026-12-16; tests/test_costing_freight.py)"},
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
-    "seed_config.RETAILER_FILL_TARGET": {"owed": "U10", "why": "fill from origin-R6's PO lifecycle"},
-    "seed_config.DISTRIBUTOR_FILL_TARGET": {"owed": "U10", "why": "fill from origin-R6's PO lifecycle"},
-    "seed_config.Q4_FILL_DIP": {"owed": "U10", "why": "the Q4 build and its fill"},
     "seed_config.SHORTFALL_REASON_MIX": {"owed": "U10", "why": "shortfall causes in the PO lifecycle"},
     "seed_config.DISTRIBUTOR_SHORTFALL_MIX": {"owed": "U10", "why": "shortfall causes in the PO lifecycle"},
     "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U10", "why": "receipts in the PO lifecycle"},
     "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U10", "why": "receipts in the PO lifecycle"},
     "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "on-time windows replaced by registry reads"},
     "seed_config.REMITTANCE_RESIDUAL_TARGET": {"owed": "U10", "why": "remittances at A9.11's days to pay"},
-    "seed_retailer.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
-    "seed_distributor.EXPECTED_CONSTRAINED_LOSS": {"owed": "U10", "why": "fill loss from origin-R6"},
     "seed_costing.LEAD_TIME_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
     "seed_costing.SAFETY_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
     "seed_costing.COVERAGE_WEEKS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},

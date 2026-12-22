@@ -12,6 +12,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
 import realism_bundle  # noqa: E402
 import trade_share as ts  # noqa: E402
+import trade_terms  # noqa: E402
+from test_trade_terms import verdict  # noqa: E402  -- made-up seeds about a planted world's share
 
 IDS = {v: k for k, v in ts.ACCOUNTS.items()}
 WHOLESALE = {2023: 29_000_000, 2024: 36_000_000, 2025: 42_000_000}
@@ -59,7 +61,7 @@ def on_the_mix(w, reg, share=None):
 
 def arms(w, reg) -> set[str]:
     return {n for n, bad in (("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w)),
-                             ("share", ts.share_problem(w, reg))) if bad}
+                             ("share", not verdict(trade_terms.share(w))["passed"])) if bad}
 
 
 def retrade(w, pick, new):
@@ -126,7 +128,7 @@ def test_a_floored_row_passes_only_when_the_rest_of_the_row_leaves_that_much(hon
 @pytest.mark.parametrize("direct", [0.007, 0.044])  # contract: not a registry value -- U9's and U13's built shares
 def test_too_little_direct_to_consumer_fails_a4_14s_arm_alone(honest, reg, direct):
     w = on_the_mix(honest, reg, direct)
-    assert arms(w, reg) == {"share"} and "of all gross against A4.14's" in ts.share_problem(w, reg)
+    assert arms(w, reg) == {"share"}
 
 
 def reorder(w, new: dict, paid: bool = True):
@@ -187,3 +189,12 @@ def test_direct_sales_read_with_tax_and_shipping_in_or_before_the_code_fail_a4_1
 def test_the_own_sites_dollars_are_read_from_subtotal():
     own = ts.DIRECT_SQL.split("UNION ALL")[0]
     assert "subtotal v FROM raw.shopify_orders" in own and "total_value" not in own
+
+
+def test_gross_is_what_shipped_and_was_invoiced():
+    """A1.01 is shipped and invoiced gross (owner, 2026-12-21): every wholesale reading here prices shipped units at their
+    order line, and none reads an order's total_value."""
+    for sql in (ts.ORDERS_SQL, ts.SMALL_SQL, ts.SMALL_ORDERS_SQL):
+        assert "total_value" not in sql and "units_shipped * ol.unit_price" in sql
+    assert all(f"raw.{ch}_shipment_lines" in ts.ORDERS_SQL for ch in ("retailer", "distributor"))
+    assert "LEFT JOIN raw.retailer_shipments" in ts.ORDERS_SQL   # an order that shipped nothing keeps its month, at $0

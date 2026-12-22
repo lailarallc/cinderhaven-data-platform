@@ -206,6 +206,22 @@ def description_for(rng: random.Random, ded_type: str) -> str:
     return ded_type.replace("_", " ").title()
 
 
+def invoiced_orders(cur) -> list[tuple]:
+    """Each order with the units and dollars it shipped and was invoiced, by PO date: a deduction is taken off an invoice,
+    never off what was ordered (A1.01, owner 2026-12-21). An order that shipped nothing has no invoice to deduct from."""
+    return cur.execute("""
+        SELECT o.order_id, o.retailer_id, o.po_date, o.requested_ship_date,
+               SUM(sl.units_shipped), SUM(sl.units_shipped * ol.unit_price)
+        FROM orders o
+        JOIN shipments s ON s.order_id = o.order_id
+        JOIN shipment_lines sl ON sl.shipment_id = s.shipment_id
+        JOIN order_lines ol ON ol.order_id = o.order_id AND ol.sku = sl.sku
+        GROUP BY o.order_id, o.retailer_id, o.po_date, o.requested_ship_date
+        HAVING SUM(sl.units_shipped) > 0
+        ORDER BY o.po_date, o.order_id
+    """).fetchall()
+
+
 # ── Main ─────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -237,11 +253,7 @@ def main() -> None:
     print(f"Baseline: {baseline_orders:,} orders, {baseline_cb} chargebacks")
 
     # ── Load reference data ───────────────────────────────────────
-    orders = cur.execute("""
-        SELECT order_id, retailer_id, po_date, requested_ship_date,
-               total_units, total_value
-        FROM orders ORDER BY po_date
-    """).fetchall()
+    orders = invoiced_orders(cur)
 
     ship_map: dict[str, tuple[str, str | None]] = {}
     for oid, sid, dd in cur.execute(

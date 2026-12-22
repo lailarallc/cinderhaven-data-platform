@@ -19,6 +19,55 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — A test defect: the production-timing test could not see an order still waiting at the window's end (owner)
+
+- **Ruled (owner, 2026-12-22): "(a), count an order still waiting at year end."** "The data is right and the test had a blind spot at year end, so widen
+  what the test can see." Stopping the test in December was refused: it would leave the month closest to where the story ends unchecked.
+- **The evidence is seed 1** (run 51154910019; that world again, hash for hash, in run 51162926241). CHP-AS-002-C: sold out in the week ending 12-06,
+  empty 12-13 and 12-20, its run in the week of 12-20, its order placed 12-16 and asked for on 01-04. CHP-SB-003-C: sold out 12-06, empty and refilled
+  12-13, its order placed 12-09 and asked for on 12-29. The test left both orders out because each could still ship.
+- **Changed:** `unrefilled` in `tests/acceptance/test_production_runs.py` takes the waiting orders too. An outage's last week may hold one in place of a
+  short. Every week must still be empty, nothing sold, and the run at the end. No generator, rate, gate or list changes.
+- **Planted, all in December 2025, and still failing:** empty weeks with no stockout and no waiting order after them; one empty week alone; an order
+  waiting from before the outage's end, from after it, or for another size; no run at the end; a sale or a stocked week in between.
+- **The cost, named:** near the window's end an order that was only waiting can excuse an empty shelf. Each world now reports how many weeks that is
+  (`production_terms`, "empty weeks excused by a waiting order"). Seed 0 has none.
+- **Set before the run:** the owner's "more than a handful" is more than 5 size-weeks over the 30 seeds. Over it, the run stops here and goes back.
+- **The same 30 worlds.** The runners keep no world, so the seeds are rebuilt with the generator untouched, and every table hash of every seed must
+  equal run 51154910019's. One that differs voids the run.
+- **Read: green** (run 51170360148 at e9379a0). All 80 tables of all 30 seeds hash as before. 681 acceptance tests at every seed, 21 red as listed, every
+  gate as listed. The new rule excuses 3 empty size-weeks over the 30 seeds, all at seed 1: the three above. Seed 0 passes on the PC.
+- **A false alarm on the PC:** `test_no_public_seed_run_file_carries_a_truth_side_value` went red once, on the 30-seed record a local re-judging had
+  left in `output/seed_runs`. No value matched exactly; two sizes' four-place margins fell near stored values by chance. The file is git-ignored
+  and never left the PC. It was moved out and seed 0 rerun, green. Judge 30-seed lanes into another folder.
+
+### 2026-12-22 — The plant's close run: every gate passes, one acceptance test red at one seed; not merged, with the owner
+
+- **Run 51154910019** at ee5ba73, 30 seeds. Fill 96.15 / 95.34 / 94.16%, stockouts 3.22 / 4.46 / 5.75%, wholesale invoiced $29.18M / $36.60M / $42.01M,
+  recorded trade 14.00%: all inside their bounds. 679 of 680 acceptance tests are as expected at every seed.
+- **Red:** `test_stockout_weeks_reconcile_to_production_timing` at seed 1, three empty size-weeks in December 2025.
+- **Cause, read from that world rebuilt alone (run 51162926241, every table hash as the close run's).** CHP-AS-002-C sold out in the week ending
+  12-06, stood empty with nothing sold to 12-20, and its run completed that week. CHP-SB-003-C did the same from 12-06 to 12-13. Each is one
+  outage. The order each was short on was placed in the outage's last week (12-16, 12-09) and asked for on 01-04 and 12-29. The test leaves out an
+  unshipped order asked for that near the window's end, because it could still ship, so it sees no short and no outage.
+- **Not changed.** The test's rule is the owner's (2026-12-22, item 3), and any red comes back. The diagnostic was `u10-diag-seed1` at 7f85b6c, deleted unmerged on the owner's word.
+- **The one-cent misses did not return** at any of the 30 seeds, so nothing was built (owner, 2026-12-22, item 4).
+- **The three U11 reds** carry this branch's own figures: 0.8700 / 0.9270 / 1.0710%. The same lanes judged again show them red as listed.
+- **Condition 5, seed 0, before to after:** EBITDA, the hold's first day (2024-12-13), the November peak and the owners' note ($5.58M) do not
+  move; they are the registry's ledger. A1.04 moves by $0. No plant short falls in a week with stock on the shelf (49 of 317 before, 0 of 252 now).
+
+### 2026-12-22 — The plant's stockout rate is registered: 3.91 / 5.04 / 6.18%, solved once; seed 0 re-recorded
+
+- **The calibration** is run 51128282722, on seeds 3000 to 3029, at 172984d and spec cbd8518. It stopped at its third trial. The rounded rates give fill of
+  96.367 / 95.286 / 94.201% against A5.11's 96.363 / 95.282 / 94.201%. Its whole record is `tests/fixtures/plant_rate_calibration.json`,
+  and a test holds `seed_plant_stockouts.STOCKOUT_RATE` to it. The solver refuses to run again while a rate is registered.
+- **A5.21** is now 3.13 / 4.51 / 5.64%, the share those rates leave empty: derived from A5.11, provisional until the owner signs (spec fadd0e1).
+- **Seed 0: 37 tables move**, all wholesale or costing, for two reasons: the plant's weeks are drawn at the new rate, and orders are placed over
+  A5.11's restated fill. No scan, store, own-site or Amazon table moves. One acceptance test failed, costing's recorded fingerprint, which is
+  the same move.
+- **`seed_retailer.py`'s `[1, 1, 2, 3]`** matches A10.08's new mode by chance; the line says what it is.
+- **Do not** solve again, or move a rate after the close run.
+
 ### 2026-12-22 — Cinderhaven's own cuts are listed red until U11, with exact gaps (owner)
 
 - **Ruled (owner, 2026-12-22):** "Cinderhaven's own cuts: (a). Three expected-red entries, owner U11, exact gaps. U11's close lands them on
@@ -31,6 +80,132 @@ Each entry:
   retailer legs pass on those readings.
 - **On the plant branch the worlds differ**, so its close run shows its own figures and the entries are restated there.
 - **Do not** tune U10's revisions to close the gap, or loosen an entry's words to make a run pass.
+
+### 2026-12-22 — The tool that solves the plant's stockout rate, built and not run (for owner review)
+
+The seeds, the method and the owner's words are in the entry that names seeds 3000 to 3029, on main before any run. This one says how it is built.
+
+- **What:** `gh workflow run seed-runs.yml -f tier=plant -f spec_commit=<sha>` runs `tests/plant_rate.py`. Each world is built only as far as the calendar reads it: doors, scans, online orders. Its stockouts are redrawn 50 times on a stream of the tool's own, every redraw through `seed_plant_calendar.resolve`.
+- **Fixed before the run:** the first rate is A5.11's miss; each year's rate then moves by what its mean fill is still off, all three together, until every year is within 0.005 of a point. Ten trials without an answer stop it. Rates are rounded to 0.01 and read once more, and must land within 0.02 of a point of the fill.
+- **What it refuses:** any seed outside 3000 to 3029, a vendored spec commit other than the one named to it, and a second solve once a rate is registered. It runs after the signed A5.11 is vendored, because orders are placed over that fill.
+- **Where the rate will live:** `STOCKOUT_RATE` and `STOCKOUT_RATE_FROM` in `generation/seed_plant_stockouts.py`, printed ready to register. Both are unset, so the draw is still A5.21's share and no table moves. Once set, A5.21's `STOCKOUT` is what the plant shows, judged by the `a521_stockout` gates as now.
+- **Held by tests:** the registered rates are one untouched calibration's, on the named seeds, against the A5.11 vendored now; calibration and close seeds share none.
+- **Checked at seed 0, with no solve:** the tool's reading of the world's own calendar equals the built world's fill and size-weeks out in all three years, and the short build gives the same orders as the full one.
+- **Do not** edit a printed calibration. Its digest is checked.
+
+### 2026-12-22 — A seed run keeps the message of a failed acceptance test that cannot reach truth (for owner review)
+
+- **What:** a seed run recorded pass or fail only, so a failure seen on GitHub alone (Whole Foods 2023, seeds 5, 7 and 26) named no account, year or amount. The record now holds the failed test's assertion message on one line, cut to 600 characters. No check changed.
+- **What stays back:** `tests/public_failures.py` keeps no message from a suite in `TRUTH_READING` (moved there from the suite contract), or from a test that can reach code naming truth through its helpers, fixtures or imports. A driver's error and a message that itself says truth are dropped too. `ci_seeds.public_entry` checks each message again before it leaves the runner, and the truth job still searches the lanes' files for its values.
+- **Do not** list a test as public by name to get its message. The rule reads the code, and what it cannot follow stays back.
+
+### 2026-12-22 — Club packs can be out at the plant; the half pack at Costco alone; A5.21 judged across seeds only (independent review, round 5; for owner review)
+
+Seed 0 built on the harness before (046da21) and after (c621509's baselines). Public tables only.
+
+- **Ruled (owner, 2026-12-22): "Item 3: yes. Keep the test that an empty week with no stockout after it fails."** It changes their condition 8, which asked for a run in every empty week. An empty week now needs a run completing in it, or to start an outage: every week after it ends empty with nothing of the size sold or shorted, up to a week the size is shorted in that ends empty with the run at its end. General; no size or account is named. An empty week with no such outage after it still fails, planted in the test. To drop it, revert 5afea71 and 0d2af8b together, then re-record the baselines.
+- **Why:** the two club packs are sold to Costco alone. With Costco shorted nothing sells that week, so the shelf had emptied at the sale before, and the calendar refused the week. The rule is no short unless the shelf is empty, and that week it is. Three weeks of 2025 are now kept.
+- **A5.21 counts every empty size-week, as its row says,** so the three weeks those outages start in count too. 2025 reads 6.340%; without them 6.191%.
+- **The rule holds at week ends.** Inside a stockout week the shelf still holds what that week's online orders take, and they ship. Only wholesale lines are shorted.
+- **A PO that never shipped is a short too.** With every size out a PO writes no shipment, and the two plant tests read shipment lines only. They now read those lines as well: one more size-week at seed 0, held to the same rule.
+
+| Seed 0, 2023 / 2024 / 2025 | registered | before (046da21) | now |
+|---|---|---|---|
+| A5.21, size-weeks ending empty, % | 4.0 / 5.5 / 7.0 | 3.115 / 4.220 / 6.043 | 3.115 / 4.220 / 6.340 |
+| A5.11, internal fill, % | 96.34 / 95.23 / 94.12 | 96.593 / 96.468 / 93.715 | 96.593 / 96.468 / 93.604 |
+| A5.12, fill failure, % | 3.5 / 4.5 / 5.5 | 3.307 / 3.465 / 6.100 | 3.307 / 3.465 / 6.208 |
+| Wholesale invoiced, $M | 29.25 / 36.56 / 42.05 | 29.505 / 37.079 / 41.735 | 29.505 / 37.079 / 41.591 |
+| All gross, $M (A1.01) | 32.50 / 40.63 / 46.72 | 32.755 / 41.141 / 46.406 | 32.755 / 41.141 / 46.263 |
+| Cost of goods, $M | none | 14.860 / 18.867 / 21.271 | 14.860 / 18.867 / 21.197 |
+| Weeks drawn / kept / refused, 2025 | none | 139 / 122 / 17 | 139 / 125 / 14 |
+| Costco's share of wholesale invoiced, % | 0 / 0 / 5.5 | 0 / 0 / 5.887 | 0 / 0 / 5.562 |
+| Costco, $ off A1.01's ladder | none | 0 / 0 / +144,516 | 0 / 0 / +803 |
+
+- **200 redraws, orders held still (an estimate):** size-weeks out 3.22 / 4.91 / 6.29% (was 3.22 / 4.91 / 5.90) and fill 96.29 / 94.96 / 93.50% (was 96.29 / 94.96 / 93.61). The draw rate is unchanged.
+- **Thirty seeds at 046da21 (run 50988800801), before this change:** A5.21 3.29 / 4.84 / 6.02; A5.11 96.05 / 94.98 / 93.50, 2025 red; fill failure 3.85 / 4.89 / 6.32, 2025 red; wholesale invoiced $29.16 / 36.48 / 41.85M, 2025 red; A4.14 13.994%, red by 0.003 points, because trade sits on wholesale and wholesale is light. Findings; no width and no draw changed.
+- **A5.21's one-world test is retired** with its expected-red entry (`test_the_plants_stockout_share_is_a521s`). One world's share scatters by about half a point, so it passed at seed 3 while listed red. The cross-seed `a521_stockout` gates judge the same share, and they are **red now**.
+- **Ruled on a condition (owner, 2026-12-22): "yes, only if the run confirms the even-cent cause by reading those worlds. The bound is computed from the account's own prices. If the cause is something else, stop and bring it."** Nothing in the check has changed. Its failure message now gives the common divisor of the account's prices that year, what it leaves of the target, and the gap, so the next run settles it. `test_wholesale_gross_by_account_equals_the_ladder` fails at seeds 5, 7 and 26.** Whole Foods, 2023. At those seeds every size it orders has a 2023 list in even cents, and its target, $4,250,549.27 now that orders are A1.01's dollars over A5.11's fill, is odd. No whole number of units makes an odd total, so the plan lands a cent away. The old target was a round $4,095,000, which every list divides. The check is unchanged and no generator change meets it without inventing a price or an order. Recommended: hold an account to the nearest amount its own year's prices can make, the bound worked out from their common divisor (here one cent), as Costco's half pack is. Found offline from each run seed's own assortment and price list; seeds 5, 7 and 26 were not built, because this PC builds seed 0 only.
+- **A5.38's account table:** half a pack is worked out cell by cell. Only Costco's own 2025 share and index get more than the table's rounding room. Half a pack at any other account, or at Costco in a year it does not order in, fails. This replaces the one bound for every account in the entry below. First-order: for signature in the close table.
+- **A5.38 on invoiced dollars** is reported by account and year in the seed runs (`invoiced_account_terms`) and `plant_fill.py`. No pass mark, no width: the parity arms hold orders only, which is why Costco's excess went unseen.
+- **PO revisions:** the typed 1% allowance is gone. A line's short may differ between the revised and unrevised worlds exactly where their calendars differ.
+- **Marts:** a size with no cost keeps its revenue, and the build fails on its COGS (`mart_channel_contribution`, `int_loaded_contribution_by_sku`). Both dropped its revenue in silence before.
+- **Finding for the unit that owns A4.14 and A11.29:** `mart_channel_contribution` types the small accounts' trade as 0.14 of gross, while the world writes it off A11.29's rate card. Not fixed here.
+- **For U16:** `seed_plant_calendar` walks production with no slipped runs. Turning on `SLIP_HELD_RUNS` without passing the same slip to it would let the calendar and costing disagree; the note sits beside that switch.
+- **Baselines:** 19 tables move: costing's seven, the retailers' shipments, receipts and remittances, and the deductions, chargebacks and disputes drawn on them. No order, scan or online table moves.
+- **Do not** name a size or an account in the plant's rule, and do not raise the draw to win back A5.21's share.
+
+### 2026-12-22 — A size shorts only in a week its shelf can end empty; A4.14 across seeds; gross is invoiced everywhere (owner's rulings of 2026-12-21, applied; for owner review)
+
+Seed 0 built on the harness before (a611e01) and after (301c70a). Public tables only.
+
+- **The rule, turned round:** `generation/seed_plant_calendar.py` runs after the scans and before any order is written. It takes the orders as they will stand and the weeks A5.21's draw asks for, size by size in week order, and walks costing's own production plan. A drawn week is kept only if it and every week kept before it still end empty, no other week empties, and a run completes in it. Otherwise the size is not out: nothing is shorted and its stock carries on. The writers and costing read that one calendar, and costing stops if the orders differ from those it was settled on.
+- **No make-up:** a refused week is not moved, lengthened, deepened or redrawn. The draw stays at A5.21's share.
+
+| Seed 0, 2023 / 2024 / 2025 | registered | before | after |
+|---|---|---|---|
+| A5.21, size-weeks ending empty, % | 4.0 / 5.5 / 7.0 | 2.929 / 4.220 / 6.142 | 3.115 / 4.220 / 6.043 |
+| A5.11, internal fill, % | 96.34 / 95.23 / 94.12 | 96.436 / 95.906 / 93.256 | 96.593 / 96.468 / 93.715 |
+| A5.12, fill failure, % | 3.5 / 4.5 / 5.5 | 3.459 / 4.016 / 6.546 | 3.307 / 3.465 / 6.100 |
+| Wholesale invoiced, $M | 29.25 / 36.56 / 42.05 | 29.464 / 36.828 / 41.465 | 29.505 / 37.079 / 41.735 |
+| All gross, $M (A1.01) | 32.50 / 40.63 / 46.72 | 32.714 / 40.891 / 46.136 | 32.755 / 41.141 / 46.406 |
+| Wholesale ordered, $M | derived | 30.361 / 38.394 / 44.675 | the same |
+| Cost of goods, $M | none | 14.841 / 18.745 / 21.133 | 14.860 / 18.867 / 21.271 |
+| Weeks drawn | none | not counted | 81 / 96 / 139 |
+| Weeks kept | none | not counted | 67 / 82 / 122 |
+| Weeks refused | none | none | 14 / 14 / 17 |
+| Shorted size-weeks with stock on the shelf | 0 | 49 of 317 | 0 of 274 |
+| Empty weeks with no run | 0 | 3 | 0 |
+
+- **Why weeks are refused:** 42 of 45 would end with stock, because the stretch sells under A5.29's minimum run. The other three are the two club packs, sold to Costco alone: with Costco shorted nothing is sold that week, so the shelf would empty the week before, with no run to follow. A club pack can therefore never be out (superseded above, same day).
+- **Both plant tests judge every size** and pass at seed 0. No exemption is left; neither was on the expected-red list. A5.21's share stays listed there, as before (retired above).
+- **A5.21 and A5.11 cannot both hold.** A size out ships none of its lines, so the miss is the share of size-weeks out times what those sizes sell against the average. The rows want 0.92 / 0.87 / 0.84 points of miss per point out. Over 200 redraws of the stockouts on seed 0's orders (an estimate; the orders are held still):
+
+| Mean of 200 redraws, 2023 / 2024 / 2025 | registered | every drawn week kept | the calendar |
+|---|---|---|---|
+| Size-weeks out, % | 4.0 / 5.5 / 7.0 | 4.02 / 5.49 / 6.96 | 3.22 / 4.91 / 5.90 |
+| Internal fill, % | 96.34 / 95.23 / 94.12 | 95.98 / 94.65 / 92.96 | 96.29 / 94.96 / 93.61 |
+
+  At A5.21's share the fill would sit 0.4 / 0.6 / 1.2 points under A5.11 even with no week refused. The calendar refuses slow sizes, so stockouts fall and those left are in sizes that sell more than average. Recommendation, for the owner: A5.21 restates to what the plant can do, and A5.11, first-order, stands. That leaves 2025's fill about half a point under its row; if the 30-seed gate is red there it is a finding.
+- **A1.01, expected (same estimate):** invoiced wholesale about 0.1 / 0.3 / 0.5% under the ladder. The 30-seed gate judges it. No width changed.
+- **Decided, for review:** a size's last week in the catalogue is never out, because no run follows it. Costing orders a run when the shelf would end at exactly nothing, not only when short: large, rare orders had left empty weeks nobody drew. The late-planted sizes costing picks break ties by size name (seed 0's choice is the same). A shortfall reason and a receipt are drawn for every line, used only where they apply, so one week kept or refused moves no other line's.
+- **Not isolated:** short-ship chargebacks and deductions are still drawn in order from one stream, so a kept week can move a later event. It was so before.
+- **A4.14 (17(a)):** `tests/trade_terms.py`, the recorded share across seeds, a family of its own (k = 1), so no other gate's width moves. The rule was committed before any world was read. A planted 14.1% fails. At 30 seeds it fails for any spread under 0.28 points a seed. Seed 0 reads 14.004%.
+- **A5.38's account table:** half a club pack, computed from group 9's pack price at A5.11's fill, over the total each column is read on. One bound serves every account, because Costco's miss is in the total (superseded above). First-order: for signature in the close table.
+- **Gross is invoiced:** `int_invoiced_lines` is the one definition; the marts, the gather and the scripts read it, with cost of goods on the same units. `total_value` stays as what was ordered. Keys and consumers: `docs/sizing/invoiced_value_moves.md`. This closes what the entry below left as "not changed, reported".
+- **Until U12** the gather reads invoiced while the published canon is ordered and production holds the old world, so `verify-production-figures.yml` will fail on those keys if dispatched, and the revenue export stops on a missing column.
+- **Baselines:** 37 tables move from the PO lifecycle's, all on `U10_MOVED` or `U10_ADDED`. The calendar itself moves 29 of them; the other eight are the orders derived from A1.01 and A5.11, their lines and revisions, the shops' first and last order dates and the co-packer's stock.
+- **A7.19's dip:** Nov-Dec less the rest is +2.8 / +0.2 / -6.1 points at seed 0. No weight added.
+- **Do not** raise the draw, move a refused week or lengthen a stockout to win back A5.21's share. Do not short a size whose shelf has stock.
+
+### 2026-12-21 — A1.01 is shipped and invoiced gross: orders derived from it and A5.11, short-ships inside A4.01's pool, the plant's three defects (owner's ruling (a) of 20261221-2330, applied; for owner review)
+
+Code and offline tests only; no database built. Offline figures are on `tests/po_world.py`'s made-up sales: estimates.
+
+- **Orders (ruling (b)):** `seed_ladder.order_dollars` = A1.01's dollars through A5.38's share over A5.11's registered internal fill (`A511_INTERNAL`), for every retailer, distributor and the small-account tier. A5.02's counts stay; order size grows. Offline, shipped lands at +0.2 / +0.5 / -1.0% (retailers) and +0.3 / +0.4 / -1.1% (distributors) of the ladder: the realised fill against A5.11's, not tuned.
+- **What A1.01's checks read (ruling (a)):** `company_character.CHANNELS` (retailer, distributor, small accounts) reads shipment lines at their order lines' prices by PO date; `rate_queries.read_gross` (A4.01's denominator) the same. Decided: the exact parity arms (`test_small_account_gross_equals_the_ladder`, `test_wholesale_gross_by_account_equals_the_ladder`, A5.38's account table, the first year's growth) check the derivation, orders = A1.01 / A5.11 to the cent, and read orders at the registered fill. Why: shipped dollars can equal the ladder only at a realised fill equal to the row's, so a to-the-cent check on them is red in every world, and `expected_red.json` only shrinks. Round 2 (coordinator, same day) moved the dbt `assert_trade_leakage_rate_in_band` and its `band_measures` mirror onto invoiced dollars.
+- **Remittances and A11.29's trade (round 2):** a retailer or distributor remittance's gross is what its month's orders shipped and were invoiced (`billed_value`, each line to the cent); the card's trade follows it. A small-account order's trade is the card on what it shipped and was invoiced; an order that ships nothing inside the window (cancelled, every size out, or shipped past the window's end) owes none, so its payment-side copy and the order row agree. `tests/trade_share.py` reads every wholesale gross the same way, an order with nothing shipped kept at $0 so its month still pairs. The A4.01 structural test's gross reads invoiced. Not changed, reported: `mart_channel_contribution`'s gross revenue, `int_all_orders`, `scripts/export_revenue_truth.py` still sum ordered `total_value`.
+- **A1.01's level (round 2):** `tests/invoiced_terms.py`, wholesale shipped and invoiced $M by year centred on A1.01's ladder less DTC, judged across seeds under 17(a) as a family of its own (k = 3; no other gate's k moves). Its rule was written into the docstring before any world was read. Decided: one leg per year on all wholesale, not per account, because the derivation per account is already exact on the order side and the level question is A1.01's, which is a year's total.
+- **Condition 7:** each year's plant short-ship deductions and chargebacks together are A4.01 x A4.05's short_ship 26% x A4.32's bucket-2 45% of gross invoiced (`seed_deductions.in_pool`); the events choose which shipments carry one and their relative sizes. Bucket 3 is drawn on each order's shipped value. Receiving-miscount rows typed `short_ship` are not rescaled. Rescaled rows can sit outside the typed clamps.
+- **Defects:** a run before a stockout week takes any remainder under A5.29's minimum (no stub runs); the run after a stockout week is made even when nothing sells before the next one; a discontinued size is never drawn out and its sold-out weeks leave A5.21's measure; a plant short draws `allocation` or `production` only. Left, and infeasible under the registered rows: a stretch selling under a minimum run cannot end empty; a size with no unshorted sale in its stockout week empties at its last sale, so the weeks between have no run.
+- **Round 3, seed 0 (built at 8cdfdf5):** of 55 shorted size-weeks with stock, 49 sit on a run raised to A5.29's minimum (the classifier had read the run completing in the week, not the one on its shelf). The other six were two defects, fixed: the run ordered before the window for an early stockout week did not net the launch build's leftover (four); a size could be drawn out before its first catalogue week, when a chain orders ahead and nothing has been made (two). Decided: no size is out before the week it enters the catalogue, the mirror of the discontinued rule.
+- **Costco in A5.38's account table:** not fixed, reported. Ordered dollars are whole packs at $11.30; at A5.11's fill each pack is worth $10.64 of A1.01, so the nearest attainable ordered x fill to Costco's y3 ladder dollars is $4.58 off, past the table's 1e-5 (about $4.2 on the share row, $2.9 on the index row). Before the derivation the nearest whole pack happened to be $0.78 off; the bound was always half a pack. No derivation with whole packs does better; the check was not loosened.
+- **A7.19's Q4 dip:** no registered row produces it. A7.19 names A4.11's x0.3, which is the deduction clerk's filing capacity; no row registers a plant capacity or a month weight on A5.21. The mechanism's expected Nov-Dec gap is zero: over 16 stockout streams offline it is -0.1 points, sd 0.9 / 1.9 / 1.2 by year. Seed 0's +2.9 / +0.4 / -5.3 sit 3 and 4.6 sd out in y1 and y3; the made-up sales are flat, so they understate how far a few gifting sizes carry Nov-Dec. Unverified until a build; nothing was changed for it.
+- **A1.04:** scans are drawn before any order (`seed_all` step 5) from the registry's identity, so stores going short move A1.04 by $0.
+- **Do not** add a month weight, a run length or a depth to reach A7.19's dip or A5.21's share; do not hold shipped dollars to the cent.
+
+### 2026-12-21 — The plant's stockouts move to A5.21, and fill comes from them (U10, for owner review; ruling 20261221-1500, Part 2)
+
+Code and offline tests only. No database has been built on it; every figure below is offline, on `tests/po_world.py`'s made-up sales.
+
+- **The manufacturer-stockout order (U18's partition row, routed to U10's start; no ruling found in either DECISIONS).** Decided, for review: neither seeder draws it from the other. `generation/seed_plant_stockouts.py` draws each size-week on its own stream (1040), keyed by size and week, at A5.21's share for the week's year (`group10_floors.STOCKOUT`). The wholesale writers run first and short from it; `seed_costing` runs after and times production to it. Why: costing reads the orders, so it cannot go first without splitting `seed_retailer`; a keyed draw lets both read one calendar with no coupling (principle 11); the 2026-12-02 rule (every unit sold made by its sale date) stays costing's.
+- **The week is the PO date's** (Saturday-ending, the scans' convention), because costing takes a wholesale sale off the shelf on its PO date.
+- **A line of a size out at the plant that week ships none of it; every other line ships in full.** No depth, length or season is drawn: none is registered. A PO with every size out writes no shipment. The constrained-order model, its restore-the-biggest-line rule and the small accounts' one-case cut are gone. The shortfall reason is still drawn from the account's mix (owed, `SHORTFALL_REASON_MIX`), so a plant short can carry `carrier` or `data_defect`: open.
+- **Retired:** `RETAILER_FILL_TARGET`, `DISTRIBUTOR_FILL_TARGET`, `Q4_FILL_DIP`, both `EXPECTED_CONSTRAINED_LOSS`, `Q4_ANNUAL_COMP`; costing's truth-anchored stockout weeks and `STOCKOUT_ALPHA` (costing no longer reads `truth`). 17 inline literals leave the list.
+- **Costing:** plant-shorted wholesale units are not made. A run stocked on or before a stockout week is cut to what is sold up to that week's end; the run for the week after is ordered a lead time before it. A cut under A5.29's minimum is raised to it, and that week ends with stock: slow sizes miss some of their weeks. No week ends empty outside a drawn one (offline).
+- **Condition 10:** the quantity drawn is neither. A5.21's size-week share is drawn; the miss acts on `units_current` (a line ships none of what stands), so A5.11's internal fill is the term generated, and A5.12's fill_failure on original units is reported. Both are judged.
+- **Checks:** `tests/plant_terms.py`, nine legs (A5.21 share, A5.12 fill_failure, A5.11 internal fill, by year) judged across seeds under 17(a), a family of their own (k = 9; no other gate's k moves). Not listed as expected-red. Two acceptance tests in `test_production_runs.py`: every plant short falls in a week the shelf ends empty (expected red where the minimum run leaves stock); every empty week has a run completing in it.
+- **Offline, one world, made-up sales (estimate):** internal fill 96.07 / 95.48 / 92.51% (retailer; A5.11 96.34 / 95.23 / 94.12); fill_failure 3.8 / 4.5 / 7.2% of original units (A5.12 3.5 / 4.5 / 5.5). Wholesale dollars shipped fall 3.0 / 4.0 / 6.8%; ordered gross, which the ladder reads, does not move. Short-ship deductions and chargebacks rise $0.09M / $0.17M / $0.31M. No Q4 dip appears (Nov-Dec fill equals the rest within noise; A7.19 registers 2 points).
+- **Do not** add a depth, a run length or a monthly weight to the draw to reach A5.12, A5.11 or A7.19's dip.
 
 ### 2026-12-22 — The plant's stockout rate will be calibrated once, on seeds 3000 to 3029, named here before any run (owner)
 

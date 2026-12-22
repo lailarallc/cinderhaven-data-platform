@@ -1,9 +1,10 @@
-"""Order volume on the revenue ladder (plan U13; A1.01 through A5.38's shares).
+"""Order volume on the revenue ladder (plan U13; A1.01 through A5.38's shares, over A5.11's fill).
 
-Each account's invoiced dollars in each window year are group 9's, read through the bundle: the ladder less the
-direct-to-consumer share, times the account's share. One closing order takes what the others leave, to the cent, so
-the year lands exactly. An account with no share in a year places no order in it (A1.10's roster). seed_orders plans
-the retailers' and distributors' orders, seed_small_accounts the small shops'.
+A1.01 is shipped and invoiced gross (owner, 2026-12-21). Each account's shipped dollars in each window year are group
+9's, read through the bundle: the ladder less the direct-to-consumer share, times the account's share. Its orders are
+derived from those dollars and the fill row, never typed (order_dollars). One closing order takes what the others
+leave, to the cent, so the year's orders land exactly. An account with no share in a year places no order in it
+(A1.10's roster). seed_orders plans the retailers' and distributors' orders, seed_small_accounts the small shops'.
 """
 from __future__ import annotations
 
@@ -28,16 +29,34 @@ def cents(dollars) -> int:
 
 
 def account_dollars(name: str, t: int, b) -> float:
-    """A5.38's account `name`, as group 9's SHARE names it, on A1.01's ladder less direct-to-consumer, window year t."""
+    """A5.38's account `name`, as group 9's SHARE names it, on A1.01's ladder less direct-to-consumer, window year t: the
+    dollars it is shipped and invoiced."""
     g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
     return g9("GROSS")[t] * (1 - g9("S_DTC")) * g9("SHARE")[name][t] / PERCENT * MILLION
 
 
+def order_dollars(name: str, t: int, b) -> float:
+    """What account `name` orders in window year t, $: its A1.01 dollars over A5.11's registered internal fill.
+
+    A1.01 is what ships and is invoiced. A line ships its units_current unless its size is out at the plant in its PO's
+    week (seed_plant_stockouts, A5.21), so what ships is what stands at the internal fill, A5.11's measure: shipped over
+    units_current. For shipped dollars to stand on A1.01's ladder at that fill, the orders stand above it by the fill:
+
+        ordered[a, t] = A1.01[t] x (1 - S_DTC) x SHARE[a, t] / f[t]      f[t] = A5.11's internal fill, y(t+1), / 100
+        shipped[a, t] = ordered[a, t] x the realised fill                 = account_dollars(a, t) when the fill is f[t]
+
+    f is the registered row (group10_floors.A511_INTERNAL), never a measured or typed factor. A5.02's PO counts do not
+    move: seed_orders keeps every PO and grows its lines (units ordered a unit sold), so only the size of an order
+    grows. Where the realised fill misses A5.11's, shipped dollars miss the ladder by the same share: a finding, not
+    tuned. Each sale stays on its own stream (principle 11): the order plan's, the stockout draw's and the fill's."""
+    return account_dollars(name, t, b) / (b.constant("group10_floors", "A511_INTERNAL")[t] / PERCENT)
+
+
 def account_targets(account_id: str, bundle=None) -> dict[int, int]:
-    """{window year: invoiced cents} for the years the account is on the roster."""
+    """{window year: ordered cents} for the years the account is on the roster (order_dollars)."""
     import realism_bundle  # deferred, as in seed_config
     b = bundle or realism_bundle.load()
-    out = {WINDOW_START.year + t: cents(account_dollars(SHARE_ACCOUNT[account_id], t, b))
+    out = {WINDOW_START.year + t: cents(order_dollars(SHARE_ACCOUNT[account_id], t, b))
            for t in range(len(b.constant("group9_ledger", "GROSS")))}
     return {y: c for y, c in out.items() if c}
 

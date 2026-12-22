@@ -38,8 +38,10 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # seed_small_accounts.py (the small-account channel), seed_disputes.py and seed_roster.py;
     # U10 added seed_own_site.py (the own site's orders) and seed_own_site_after.py (what follows them),
     # seed_season.py (A7.19), which the scan and order seeders share, seed_orders.py (the wholesale POs), seed_deductions.py (bucket 3)
-    # seed_submissions.py (item submissions and what placements cost) and seed_po_revisions.py (a PO's dates, revisions and cancels).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 23
+    # seed_submissions.py (item submissions and what placements cost) and seed_po_revisions.py (a PO's dates, revisions and cancels),
+    # and seed_plant_stockouts.py with seed_plant_calendar.py (A5.21's plant stockout weeks: the draw and the one calendar the
+    # order seeders and costing share, and the step that settles it).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 25
 
 
 @pytest.fixture

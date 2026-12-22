@@ -123,7 +123,8 @@ def dcs(d, y):
     v = DCS[d]
     return v[y] if isinstance(v, (list, tuple)) else v
 WM_DCS = [8, 11, 16]                  # A5.32; y3 16 (owner, 2026-09-24): Walmart runs ~110 stores a DC, so <=145
-STOCKOUT = [0.04, 0.055, 0.07]         # A5.21, share of SKU-weeks; y2 the midpoint
+STOCKOUT = [0.0313, 0.0451, 0.0564]    # A5.21, share of SKU-weeks: what the rate that gives A5.11's fill leaves empty,
+                                       # calibrated once (platform run 51128282722). PROVISIONAL (owner, 2026-12-22)
 SKUS = 39                             # A2.01 restated 2026-09-12: 39 at window start, club
                                       # packs created with Costco's y3 acceptance
 CLUB_ACCEPTED = 2                     # A7.26 Costco rotation, from Q2 y3
@@ -2298,9 +2299,8 @@ def breadth_concurrency(k_story=3):
     support: each live SKU is out or not in a month, so the count is Binomial(active, stockout)
     and its mode is floor((n + 1) p), not the mean rounded up.
 
-    The narrative around it survives -- a three-SKU story DOES sit beside the mode in y3, at
-    23.2% against the mode's 23.7% -- and that is worth stating precisely rather than as the
-    word "mode", because the two are different claims and only one of them is true.
+    A three-SKU month in y3 is 21.06% likely, against the mode's 27.11%. Until A5.21 was derived from A5.11
+    (owner, 2026-12-22) it was 23.2% against 23.7%.
     """
     out = []
     for t_ in range(3):
