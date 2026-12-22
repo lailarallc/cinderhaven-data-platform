@@ -86,13 +86,20 @@ def test_a_table_that_holds_todays_figures_is_never_emptied():
 @pytest.mark.db
 def test_the_marts_wholesale_gross_and_cogs_are_what_shipped(db):
     """Owner, 2026-12-21: each wholesale channel's gross is its shipped units at their lines' prices, and its COGS is on
-    the same units; the order facts, the partner totals and the size table each sum to the same dollars."""
+    the same units; the order facts, the partner totals and the size table each sum to the same dollars. The small
+    accounts have no fact or partner table, so their dollars are held to the one definition and the mart.
+    Every invoiced size has a cost: the read here keeps a line with none, so its dollars could not leave both sides."""
     with db.cursor() as cur:
         for ch, label in (("retailer", "Retailer"), ("distributor", "Distributor"), ("small_account", "Small account")):
             cur.execute(f"""SELECT sum(l.units_shipped * ol.unit_price), sum(l.units_shipped * c.cogs_per_unit)
                 FROM raw.{ch}_shipment_lines l JOIN raw.{ch}_shipments s USING (shipment_id)
-                JOIN raw.{ch}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku JOIN raw.sku_costs c ON c.sku = l.sku""")
+                JOIN raw.{ch}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku LEFT JOIN raw.sku_costs c ON c.sku = l.sku""")
             want = cur.fetchone()
+            cur.execute(f"""SELECT DISTINCT l.sku FROM raw.{ch}_shipment_lines l LEFT JOIN raw.sku_costs c USING (sku)
+                WHERE c.cogs_per_unit IS NULL""")
+            assert cur.fetchall() == [], f"{ch}: shipped sizes with no cost"
+            cur.execute("SELECT sum(invoiced_value) FROM public_intermediate.int_invoiced_lines WHERE channel_type = %s", (ch,))
+            assert cur.fetchone()[0] == want[0], f"{ch}: the one definition"
             cur.execute("SELECT gross_revenue, total_cogs FROM public_marts.mart_channel_contribution WHERE channel = %s", (label,))
             assert cur.fetchone() == want, ch
             if ch == "small_account":

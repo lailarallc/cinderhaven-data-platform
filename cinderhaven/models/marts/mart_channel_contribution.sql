@@ -1,12 +1,14 @@
 -- Wholesale gross is what shipped and was invoiced (int_invoiced_lines; A1.01, owner 2026-12-21), and its COGS is on
--- the same units. Small accounts' trade is on that gross too.
+-- the same units. Small accounts' trade is on that gross too. A size with no cost keeps its revenue here and leaves its
+-- channel's COGS null, which the not_null test on total_cogs fails: neither is dropped in silence.
 with invoiced as (
     select
         i.channel_type,
         sum(i.invoiced_value) as gross_revenue,
-        sum(i.units_invoiced * c.cogs_per_unit) as total_cogs
+        case when count(*) = count(c.cogs_per_unit)
+            then sum(i.units_invoiced * c.cogs_per_unit) end as total_cogs
     from {{ ref('int_invoiced_lines') }} i
-    inner join {{ ref('stg_sku_costs') }} c on i.sku = c.sku
+    left join {{ ref('stg_sku_costs') }} c on i.sku = c.sku
     group by i.channel_type
 ),
 

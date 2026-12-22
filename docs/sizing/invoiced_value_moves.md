@@ -16,7 +16,7 @@ a missing column (`invoiced_value`) rather than export the old meaning. Neither 
 | Reader | Was | Now |
 |---|---|---|
 | `int_invoiced_lines` | did not exist | the one definition: channel, order, partner, PO date, size, `units_invoiced`, `invoiced_value` |
-| `mart_channel_contribution` | ordered gross and COGS on ordered units; small accounts' trade on ordered gross | invoiced gross, COGS on the same units, trade on invoiced gross |
+| `mart_channel_contribution` | ordered gross and COGS on ordered units; small accounts' trade on ordered gross | invoiced gross, COGS on the same units, trade on invoiced gross; a size with no cost keeps its revenue and fails the build |
 | `int_loaded_contribution_by_sku` | `gross_revenue`, COGS and deduction shares on ordered lines | on invoiced lines; adds `units_invoiced`; `total_cases_ordered` stays ordered |
 | `int_all_orders` | `total_value` only | adds `invoiced_value` |
 | `fct_retailer_orders`, `fct_distributor_orders` | `total_value` only | add `units_invoiced`, `invoiced_value` |
@@ -94,6 +94,17 @@ it assert a key on this page: channel-profitability-analysis and where-the-money
 - Own-site gross in the marts, the gather and the revenue export is the Shopify order's `total`, which includes shipping and
   sales tax. The tests read A8.01's dollars from `subtotal`. The owner's ruling was on wholesale, so this is reported, not
   changed.
+- `volume.units_b2b` and `volume.cases_b2b` in `sql/canonical_gather.sql` still count what was ordered, while the revenue
+  keys beside them are invoiced. They read higher than the units behind the revenue, by what the plant shorted, so a price
+  worked out from the two reads low. An `_ordered` name or an invoiced count is U12's to choose.
+- `scripts/export_revenue_truth.py` counts every order and line placed (`order_count`, `line_count`, and the `row_count` made
+  from them) beside invoiced revenue and units. An order or a line that shipped nothing is counted with no dollars, so both
+  counts read higher than the invoices, and revenue an order reads low.
+- `mart_channel_contribution` still takes its own-site and Amazon COGS through an inner join to `stg_sku_costs`. Their revenue
+  is summed apart, so none can drop; a size with no cost would leave their COGS low.
+- **For the unit that owns A4.14 and A11.29:** the same mart types the small accounts' trade as 0.14 of gross, A4.14's
+  brand-wide rate, while the world writes each small-account order's trade off A11.29's rate card
+  (`raw.small_account_orders.trade_allowance`). The mart can disagree with the payments it sits beside. Not fixed here.
 - `scripts/export_revenue_truth.py` lists no small account and no Amazon in its order revenue. It did not before.
 - `scripts/generate_distressed_scenario.py` now needs `order_lines` and `shipment_lines` in its SQLite baseline. No baseline
   file is on this machine, so the script is tested on a made-up one only.

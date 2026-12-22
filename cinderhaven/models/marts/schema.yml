@@ -431,6 +431,9 @@ models:
               values: ['Retailer', 'Distributor', 'DTC', 'Small account', 'Amazon']
       - name: gross_revenue
         tests: [not_null]
+      - name: total_cogs
+        description: Null when a wholesale channel invoiced a size with no row in sku_costs, so a missing cost fails here.
+        tests: [not_null]
       - name: total_fulfillment
         description: DTC shipping/fulfillment cost; Amazon's fulfilment, storage and inbound placement (0 for wholesale).
         tests: [not_null]

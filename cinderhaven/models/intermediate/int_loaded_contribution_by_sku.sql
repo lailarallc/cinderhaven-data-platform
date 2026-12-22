@@ -124,8 +124,9 @@ select
     end                                                                  as loaded_margin_pct
 
 from revenue_by_sku r
-inner join product_master pm on r.sku = pm.sku
-inner join sku_costs sc      on r.sku = sc.sku
+-- left joins: a size with no line or no cost keeps its revenue, and the not_null tests on those columns fail
+left join  product_master pm on r.sku = pm.sku
+left join  sku_costs sc      on r.sku = sc.sku
 left join  trade_spend ts    on r.sku = ts.sku
 left join  chargebacks cb    on r.sku = cb.sku
 left join  allocated_deductions ad on r.sku = ad.sku
