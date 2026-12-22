@@ -1305,6 +1305,7 @@ COVERAGE_KEYS = {
     "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
     "seed_retailer.ASN_SEED": {"exempt": "a random seed"},
     "seed_plant_stockouts.PLANT_STOCKOUT_SEED": {"exempt": "a random seed"},
+    "seed_plant_stockouts.STOCKOUT_RATE": {"key": "A5.21"},
     "seed_plant_stockouts.WEEK_ENDS_ON": {"exempt": "a calendar convention: the scans' Saturday week end"},
     "seed_plant_stockouts.WEEK_DAYS": {"exempt": "days in a week"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},

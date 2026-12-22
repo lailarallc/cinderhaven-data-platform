@@ -2,6 +2,7 @@
 rule, and what it prints is what may be registered."""
 from __future__ import annotations
 
+import json
 import random
 from datetime import date, timedelta
 from pathlib import Path
@@ -153,7 +154,8 @@ def _registered(target):
 
 def test_the_registered_rates_are_the_calibrations_or_none_is_registered():
     close = range(seed_runs.TIERS["close"])
-    assert pr.registration_problems(ps.STOCKOUT_RATE, ps.STOCKOUT_RATE_FROM, pr.target_fill(), close) == []
+    source = json.loads(pr.REGISTERED.read_text(encoding="utf-8")) if pr.REGISTERED.exists() else None
+    assert pr.registration_problems(ps.STOCKOUT_RATE, source, pr.target_fill(), close) == []
 
 
 def test_a_registration_that_is_not_one_calibrations_own_fails():

@@ -46,6 +46,7 @@ STEP = 0.01                 # a rate is registered to a hundredth of a point
 CLOSE_ENOUGH = 0.005        # points of fill, at which the search stops
 REACHED = 0.02              # points of fill the rounded rates may be off
 MAX_TRIALS = 10
+REGISTERED = Path(__file__).parent / "fixtures" / "plant_rate_calibration.json"   # the record behind STOCKOUT_RATE
 HIGHEST = 25.0              # points: a rate past this is a fault, not an answer
 NUDGE = 0.25                # points every rate is raised by to read what a point of rate costs in fill
 
@@ -250,7 +251,7 @@ def digest(result: dict) -> str:
 
 
 def registration(solved: dict, bundle: dict, commit: str) -> dict:
-    """The printed result: STOCKOUT_RATE_FROM as it is to be registered."""
+    """The printed result: STOCKOUT_RATE_FROM, kept whole in REGISTERED once the rate is registered."""
     out = {**solved, **bundle, "commit": commit, "seeds": [CALIBRATION_SEEDS[0], CALIBRATION_SEEDS[-1]]}
     return {**out, "digest": digest(out)}
 

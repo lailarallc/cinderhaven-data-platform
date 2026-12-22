@@ -452,7 +452,7 @@ def generate_deductions(rng, orders, remittance_map, deduction_codes_by_retailer
         rem_info = remittance_map.get(order_id)
         rem_id = rem_info[0] if rem_info else None
 
-        n_deds = rng.choices([1, 1, 2, 3], weights=[60, 20, 15, 5])[0]
+        n_deds = rng.choices([1, 1, 2, 3], weights=[60, 20, 15, 5])[0]  # mirror-exempt: deductions an old order carries, not A10.08's mode
         for _ in range(n_deds):
             ded_num += 1
             ded_type = rng.choice(OLD_TYPES)
