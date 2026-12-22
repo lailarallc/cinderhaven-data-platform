@@ -92,8 +92,18 @@ def test_the_plants_stockout_share_is_a521s(db):
     assert not gaps, f"A5.21's plant stockout share, owed with the manufacturer's outages: {'; '.join(gaps)}"
 
 
+#: A PO whose every size is out writes no shipment, so its lines carry no shortfall: they are what still stands on an order
+#: that never shipped. An order that could still ship after the window is none: asked for later than the longest a shipment
+#: of its channel has run behind its asked date, counted back from the window's end.
+NEVER_SHIPPED = " UNION ALL ".join(f"""
+    SELECT l.sku, o.po_date FROM raw.{c}_orders o JOIN raw.{c}_order_lines l USING (order_id)
+    WHERE l.units_current > 0 AND NOT EXISTS (SELECT 1 FROM raw.{c}_shipments s WHERE s.order_id = o.order_id)
+      AND o.requested_ship_date + (SELECT max(s.ship_date - x.requested_ship_date) FROM raw.{c}_shipments s
+                                   JOIN raw.{c}_orders x USING (order_id)) < '2026-01-01'"""
+                                   for c in ("retailer", "distributor", "small_account"))
 #: Every wholesale line shorted at the plant, with the week of its PO date (generation/seed_plant_stockouts.py's week).
-SHORTED = """
+SHORTED = f"""
+    SELECT DISTINCT sku, po_date + ((13 - extract(isodow FROM po_date)::int) % 7) AS week FROM ({NEVER_SHIPPED}) n UNION
     SELECT DISTINCT l.sku, o.po_date + ((13 - extract(isodow FROM o.po_date)::int) % 7) AS week
     FROM (SELECT s.order_id, l.sku, l.shortfall_reason FROM raw.retailer_shipment_lines l JOIN raw.retailer_shipments s USING (shipment_id)
           UNION ALL SELECT s.order_id, l.sku, l.shortfall_reason FROM raw.distributor_shipment_lines l
