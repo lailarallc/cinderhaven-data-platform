@@ -12,6 +12,10 @@ no allowance for the shortfall the ruling expects: the registered input rows giv
 owner restates one or the other, and it is not on the expected-red list.
 
 Cinderhaven's leg runs light until U11 writes A5.10's data_defect rows, so its miss is U11's in part.
+
+PROVISIONAL (owner, 2026-12-21): the owner chose to restate A5.12's retailer terms to what the mechanism draws, and A5.18's
+scored in-full with them (docs/sizing/a512_restated.py). Both print as provisional until the owner signs at U10's close;
+these centres are the signed row's until the spec restates it.
 """
 from __future__ import annotations
 
