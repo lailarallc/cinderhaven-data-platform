@@ -39,8 +39,25 @@ WHOLESALE = ("retailer", "distributor", "small_account")
 #: `tests/ci_seeds.py plant` prints, never adjusted after (owner, 2026-12-22; tests/plant_rate.py). It is solved so that
 #: the mean internal fill over the calibration worlds is A5.11's; A5.21's share is then what the rate builds. None: the
 #: rate is not calibrated yet, and A5.21's share is the rate.
-STOCKOUT_RATE: tuple | None = None
-STOCKOUT_RATE_FROM: dict | None = None
+STOCKOUT_RATE: tuple | None = (0.0391, 0.0504, 0.0618)
+STOCKOUT_RATE_FROM: dict | None = {
+    'rate': [3.91, 5.04, 6.18],
+    'se': [0.0214, 0.0228, 0.0191],
+    'target_fill': [96.36325852036575, 95.2823145527501, 94.20137058513443],
+    'fill': [96.3669, 95.2862, 94.2007],
+    'fill_per_point': [-0.8967, -0.9016, -0.8813],
+    'size_weeks_out': [3.1322, 4.5145, 5.6393],
+    'size_weeks_drawn': [3.8886, 5.0132, 6.157],
+    'refused_a_world': {'stock left at its end': [16.05, 9.54, 13.27], 'another week ends empty with it that is no part of its outage': [0.0, 0.0, 1.1], 'no run completes in it: the size is leaving the catalogue, or sells nothing later that needs one': [0.22, 0.15, 0.13]},
+    'worlds': 30,
+    'redraws': 50,
+    'trials': 3,
+    'spec_commit': 'cbd8518c100fb9b8f1e4b071fb466100fecac2ea',
+    'bundle': '95d6fa0d7f89a5b7210fbd735d844f923130f25c384155ef61e59688fa0e227b',
+    'commit': '172984d2080e7a92634a717460b9e0f622fc5ec1',
+    'seeds': [3000, 3029],
+    'digest': '7c24922b4e98f3fdb36376f1be98e1b9d2fcbb8c0857064d684cfe38a3cdae4a',
+}
 
 _SHARE: list | None = None
 _CALENDAR: dict | None = None    # {size: the weeks it is out}, settled once a run

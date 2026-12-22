@@ -133,6 +133,7 @@ def test_any_other_seed_is_refused_before_anything_is_built(seed, rates, monkeyp
 
 
 def test_a_stale_bundle_or_a_second_solve_is_refused(monkeypatch, capsys):
+    monkeypatch.setattr(ps, "STOCKOUT_RATE", None)            # as before the calibration was registered
     monkeypatch.setattr(ci_seeds, "_each_world", lambda *a: pytest.fail("a world was built"))
     here = pr.bundle_id()["spec_commit"]
     assert pr.refuse_start(here)["spec_commit"] == here
@@ -184,6 +185,7 @@ def test_the_plant_draws_at_the_registered_rate_and_at_a521s_until_there_is_one(
 
 
 def test_the_whole_tier_prints_what_may_be_registered(monkeypatch, capsys):
+    monkeypatch.setattr(ps, "STOCKOUT_RATE", None)            # as before the calibration was registered
     read = planted([0.92] * 3)
     asked = []
 
