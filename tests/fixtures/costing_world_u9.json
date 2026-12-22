@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "34f89881a1a5fd7633538fb17d141bfc",
+ "hash": "36facfdea171e5afdbbda7ecaac4f509",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1454,
-   "hash": "53c9f064da35ec33808d0736f0f20483"
+   "hash": "55a1c86a6540a9c8f7de412426662483"
   },
   "costing.fct_production_runs": {
-   "rows": 450,
-   "hash": "892032a6d531520bef55c88779f976e0"
+   "rows": 453,
+   "hash": "885f4b6f79928a1f65fe2733a910841f"
   },
   "costing.dim_inventory_lots": {
-   "rows": 412,
-   "hash": "30533289729128e2134446e6296678b0"
+   "rows": 414,
+   "hash": "caed486e71846df8a9f74c783c027674"
   },
   "costing.fct_lot_balances": {
-   "rows": 7376,
-   "hash": "542962e8d8d27dc855e9e7a49041be37"
+   "rows": 7370,
+   "hash": "e47fc23a7bf69853f21e7774bf853f90"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "df2fd653fbd0d8fe120ca1b337b6aaa9"
+   "hash": "3576fb9339c04b371218e97b50bda688"
   },
   "costing.fct_lot_shipments": {
-   "rows": 928933,
-   "hash": "5fc92835549e0f5a2acf3324cca90822"
+   "rows": 928931,
+   "hash": "1c40fd3b82c35305c306086c8cfe38ca"
   }
  }
 }
