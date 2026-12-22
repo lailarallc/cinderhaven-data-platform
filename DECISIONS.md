@@ -19,6 +19,27 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-21 — A5.12 restated by the owner's (a): the increase gap traced, A5.12 and A5.18 PROVISIONAL, A4.01 listed red for U11, the cancel split the registry's (owner's answer, conditions 1 to 4)
+
+Offline only: the registry, both seeders on made-up sales, and close run 50897651856's 30-seed means. No database.
+
+- **A5.12 and A5.18 are PROVISIONAL** until the owner signs at U10's close. So are A5.11's two fill series, which derive from A5.12. `tests/po_terms.py` and `docs/sizing/po_lifecycle.py` say so where they print A5.12.
+- **The increase gap is the row's arithmetic, not a defect** (`docs/sizing/a512_increase_trace.py`, 24 redraws). The generator weighs a whole-order cancel at every line still open on its PO. So do `r6_reconciliation.terms` and `fct_po_line_reconciliation`, the one `po_terms` reads. That is A5.12's own ruled reading. `_a512_ri` weighs it as one line. Swapping in one generator factor at a time, the ratio of increase units to retailer-reduction units, y1 / y2 / y3:
+
+  | Step | y1 | y2 | y3 |
+  |---|---|---|---|
+  | `_a512_ri` (84/131, 112/111) | 0.214 | 0.231 | 0.252 |
+  | 1. a whole-order cancel takes its PO's open lines (7.2 to 7.9 lines, at about the mean line) | 0.088 | 0.093 | 0.095 |
+  | 2. each kind's share of rows, as drawn | 0.087 | 0.090 | 0.087 |
+  | 3. line size and depth, as drawn | 0.053 | 0.057 | 0.060 |
+
+  The built world reads 0.059 / 0.066 / 0.063. Step 1 is the large departure. Step 3 is a second one: a cut's units_before sits at 1.2 to 1.4 times the mean original line, because the plan's line is what stands after the cut and the original is worked back from it (A5.14). An increase's sits at 0.6 to 0.75 times it. Nothing was changed to move the levels.
+- **A5.18 re-derived** (`docs/sizing/a512_restated.py 1.87,1.66,1.76 0.11,0.11,0.11`), Cinderhaven's term and fill failure held at the signed row: scored in-full 94.58 / 92.97 / 91.35%, against the signed 94.50 / 92.79 / 91.08. A5.11's internal fill reads 96.36 / 95.28 / 94.20, against 96.34 / 95.23 / 94.12.
+- **What reads scored fill or A5.12's levels:** `tests/po_terms.py` (A5.12's six retailer legs, and Cinderhaven's three, as cross-seed gates in `tests/seed_runs.py`); `docs/sizing/po_lifecycle.py` (prints them). `parity_routes.json` routes A5.11's two fill series, A5.12's fill, short-ship and increase figures to generator parity as owed by U10. It routes A5.12's scored in-full readings to the survivability suite, whose `test_the_pre_corruption_world_survives` is red for U11. `seed_config.RETAILER_FILL_TARGET` and `DISTRIBUTOR_FILL_TARGET` (typed, owed by U10) are what the seeders, and `seed_small_accounts`, draw fill from today. No test reads A5.18's series yet.
+- **A4.01 is judged on the built world, and listed red for U11** by the owner's word: `test_the_operational_deduction_rate_is_a4_01s_in_every_window_year`, each year within half of the row's printed quarter point. No check read A4.01's level before; `company_character.OWED` only named it. The 2.4 / 2.8 / 3.2% are read from raw deductions and raw order gross, not truth.
+- **The whole-order cancel split is A5.07's.** The generator already read 1.0 and 0.5% of POs (66.7 / 33.3). A test now plants `A503_ORDER_CANCEL_RETAILER` and finds nothing moves. At 70 / 30 the retailer would gain 1.27 / 1.35 / 1.59 cancel_order rows a year, and lose the same number of cuts and date changes. `_a512_ri` on 66.7 / 33.3 gives 42/65 (0.6462) and 56/55 (1.0182). The spec's `group10_floors.py` line 60, `A503_ORDER_CANCEL_RETAILER = 70`, is the coordinator's to correct.
+- **Do not** tune depth, breadth, rate or line placement to A5.12's endpoints. Do not sign A5.12 or A5.18 here.
+
 ### 2026-12-21 — The PO lifecycle before its first build: three readings fixed, A5.12's levels judged (ruled by the reviewer, ruling 20261221-1500, for owner review)
 
 Written before any database is built on it. Every figure is offline, on made-up sales.
