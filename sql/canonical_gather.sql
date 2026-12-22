@@ -13,6 +13,10 @@
 --   trailing_36m  2023-01-01 .. 2025-12-31
 --   full          each source table's own min..max, reported per table below
 --
+-- GROSS (owner, 2026-12-21): wholesale is what shipped and was invoiced, each shipped unit at its order line's price,
+-- dated by its PO (the inv_* CTEs). An order's total_value is what was ordered, and is read here as no revenue.
+-- Amazon's orders ship whole, so their totals are their gross. Own-site keys read the order's `total`, as before.
+--
 -- Run: psql -tA -f sql/canonical_gather.sql
 
 \pset footer off
@@ -31,35 +35,51 @@ scanned AS (
   SELECT p.period, s.sku, s.store_id
   FROM p JOIN raw.scan_data s ON s.week_ending BETWEEN p.d0 AND p.d1
   GROUP BY 1,2,3
-)
+),
+-- each wholesale order's invoiced units and dollars; an order that shipped nothing has no row
+inv_retailer AS (
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
+  JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
+  JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
+inv_distributor AS (
+  SELECT o.order_id, o.distributor_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  FROM raw.distributor_orders AS o JOIN raw.distributor_shipments AS s ON s.order_id = o.order_id
+  JOIN raw.distributor_shipment_lines AS l ON l.shipment_id = s.shipment_id
+  JOIN raw.distributor_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
+inv_small_account AS (
+  SELECT o.order_id, o.small_account_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  FROM raw.small_account_orders AS o JOIN raw.small_account_shipments AS s ON s.order_id = o.order_id
+  JOIN raw.small_account_shipment_lines AS l ON l.shipment_id = s.shipment_id
+  JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3)
 
 -- ── REVENUE ────────────────────────────────────────────────────────
 SELECT 'revenue.retail_scan.'||p.period||'|'||COALESCE(SUM(s.dollars_sold),0)::numeric(16,2)
 FROM p LEFT JOIN raw.scan_data s ON s.week_ending BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
-SELECT 'revenue.wholesale_retailer.'||p.period||'|'||COALESCE(SUM(o.total_value),0)::numeric(16,2)
-FROM p LEFT JOIN raw.retailer_orders o ON o.po_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+SELECT 'revenue.wholesale_retailer.'||p.period||'|'||COALESCE(SUM(o.value),0)::numeric(16,2)
+FROM p LEFT JOIN inv_retailer o ON o.po_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
-SELECT 'revenue.wholesale_distributor.'||p.period||'|'||COALESCE(SUM(o.total_value),0)::numeric(16,2)
-FROM p LEFT JOIN raw.distributor_orders o ON o.po_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+SELECT 'revenue.wholesale_distributor.'||p.period||'|'||COALESCE(SUM(o.value),0)::numeric(16,2)
+FROM p LEFT JOIN inv_distributor o ON o.po_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
-SELECT 'revenue.wholesale_small.'||p.period||'|'||COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)::numeric(16,2)
+SELECT 'revenue.wholesale_small.'||p.period||'|'||COALESCE((SELECT SUM(value) FROM inv_small_account WHERE po_date BETWEEN p.d0 AND p.d1),0)::numeric(16,2)
 FROM p
 UNION ALL
 SELECT 'revenue.b2b_invoiced.'||p.period||'|'||(
-  COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-+ COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-+ COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0))::numeric(16,2)
+  COALESCE((SELECT SUM(value) FROM inv_retailer WHERE po_date BETWEEN p.d0 AND p.d1),0)
++ COALESCE((SELECT SUM(value) FROM inv_distributor WHERE po_date BETWEEN p.d0 AND p.d1),0)
++ COALESCE((SELECT SUM(value) FROM inv_small_account WHERE po_date BETWEEN p.d0 AND p.d1),0))::numeric(16,2)
 FROM p
 UNION ALL
 SELECT 'revenue.dtc_gross.'||p.period||'|'||COALESCE(SUM(o.total),0)::numeric(16,2)
 FROM p LEFT JOIN raw.shopify_orders o ON o.created_at::date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
 SELECT 'revenue.combined_invoiced.'||p.period||'|'||(
-  COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-+ COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
+  COALESCE((SELECT SUM(value) FROM inv_retailer WHERE po_date BETWEEN p.d0 AND p.d1),0)
++ COALESCE((SELECT SUM(value) FROM inv_distributor WHERE po_date BETWEEN p.d0 AND p.d1),0)
 + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0)
-+ COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
++ COALESCE((SELECT SUM(value) FROM inv_small_account WHERE po_date BETWEEN p.d0 AND p.d1),0)
 + COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN p.d0 AND p.d1),0))::numeric(16,2)
 FROM p
 UNION ALL
@@ -144,19 +164,19 @@ FROM p LEFT JOIN costing.fct_product_costs c ON c.cost_period BETWEEN p.d0 AND p
 UNION ALL
 SELECT 'margin.loaded_actual_pct.'||p.period||'|'||ROUND(100.0*(1 -
    COALESCE((SELECT SUM(units_basis*fully_loaded_cost_per_unit) FROM costing.fct_product_costs WHERE cost_period BETWEEN p.d0 AND p.d1),0)
- / NULLIF(COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-        + COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
+ / NULLIF(COALESCE((SELECT SUM(value) FROM inv_retailer WHERE po_date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(value) FROM inv_distributor WHERE po_date BETWEEN p.d0 AND p.d1),0)
         + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0)
-        + COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(value) FROM inv_small_account WHERE po_date BETWEEN p.d0 AND p.d1),0)
         + COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN p.d0 AND p.d1),0),0)),2)::text
 FROM p
 UNION ALL
 SELECT 'margin.loaded_standard_pct.'||p.period||'|'||ROUND(100.0*(1 -
    COALESCE((SELECT SUM(units_basis*loaded_cost_at_standard) FROM costing.fct_product_costs WHERE cost_period BETWEEN p.d0 AND p.d1),0)
- / NULLIF(COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
-        + COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
+ / NULLIF(COALESCE((SELECT SUM(value) FROM inv_retailer WHERE po_date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(value) FROM inv_distributor WHERE po_date BETWEEN p.d0 AND p.d1),0)
         + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN p.d0 AND p.d1),0)
-        + COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN p.d0 AND p.d1),0)
+        + COALESCE((SELECT SUM(value) FROM inv_small_account WHERE po_date BETWEEN p.d0 AND p.d1),0)
         + COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN p.d0 AND p.d1),0),0)),2)::text
 FROM p
 UNION ALL
@@ -207,8 +227,8 @@ SELECT 'workingcapital.dpo_days.'||p.period||'|'||COALESCE((
 FROM p
 UNION ALL
 SELECT 'workingcapital.dso_days.'||p.period||'|'||COALESCE((
-  SELECT ROUND(SUM(o.total_value*(r.received_date-o.po_date))/NULLIF(SUM(o.total_value),0),2)
-  FROM raw.retailer_orders o
+  SELECT ROUND(SUM(o.value*(r.received_date-o.po_date))/NULLIF(SUM(o.value),0),2)
+  FROM inv_retailer o
   JOIN raw.retailer_remittances r ON r.retailer_id=o.retailer_id
    AND r.received_date BETWEEN (make_date(EXTRACT(YEAR FROM o.po_date)::int, EXTRACT(MONTH FROM o.po_date)::int,1)+25)
                            AND (make_date(EXTRACT(YEAR FROM o.po_date)::int, EXTRACT(MONTH FROM o.po_date)::int,1)+55)
@@ -524,8 +544,8 @@ UNION ALL SELECT 'trade.op_waste_retailer_rate_pct.trailing_52w|'||ROUND(100 * a
 
 -- ── KEYS BATCH 2: COUNTS AND RATIOS CONSUMERS QUERY (U19, 2026-11-15) ─
 -- the-question-engine (scripts/check_canonical.py), each to four places:
--- the top retailer's share of all-time order value (fct_retailer_orders
--- total_value); recovered / gross over fct_retailer_deductions; the share of
+-- the top retailer's share of all-time invoiced value (fct_retailer_orders
+-- invoiced_value); recovered / gross over fct_retailer_deductions; the share of
 -- fct_retailer_shipments with asn_sent_late; the mean of total_deductions /
 -- gross_amount over fct_retailer_payments. retail-velocity-decision-tool
 -- (tests/test_canonical_regression.py): promotions per retailer; retailer
@@ -534,7 +554,12 @@ UNION ALL SELECT 'trade.op_waste_retailer_rate_pct.trailing_52w|'||ROUND(100 * a
 -- places, per product line. And retailer gross invoiced, all time (the sum
 -- of fct_retailer_payments.gross_amount; CINDERHAVEN_CANONICAL.md documents
 -- it, the yml had no key), which contract-to-cash restates to.
-WITH rev AS (SELECT retailer_id, SUM(total_value) AS v FROM public_marts.fct_retailer_orders GROUP BY retailer_id)
+WITH inv_retailer AS (
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
+  JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
+  JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
+rev AS (SELECT retailer_id, SUM(value) AS v FROM inv_retailer GROUP BY retailer_id)
 SELECT 'concentration.top_retailer_share_of_orders.all_time|'||ROUND(MAX(v) / SUM(v), 4)::text FROM rev
 UNION ALL SELECT 'deductions_recovery.retailer_recovery_rate.all_time|'||
   ROUND(SUM(recovered_amount) / NULLIF(SUM(deduction_amount), 0), 4)::text FROM public_marts.fct_retailer_deductions
@@ -667,11 +692,26 @@ UNION ALL SELECT 'deductions.retailer_types.all_time|'||COUNT(DISTINCT deduction
 -- annualized as it does (share rounded to a whole percent, x 12 / months),
 -- and the rest. trade-spend-data-diagnostic: the Sprouts rate card, mean.
 -- channel-profitability-analysis: combined invoiced (retailer, distributor
--- and DTC orders) by 2025 quarter and over its fiscal 2025, April 2024 to
+-- and DTC invoiced) by 2025 quarter and over its fiscal 2025, April 2024 to
 -- March 2025. trial-vs-repeat: CY2025 retail dollars per unit.
 -- where-the-money-comes-from: Walmart's realized wholesale price per unit,
--- all orders. decompose-sales-penetration: doors per scan retailer.
-WITH c AS (SELECT amount, month, COALESCE(triggered_by_field, '') <> '' AS is_data FROM public_marts.fct_chargebacks),
+-- all invoiced. decompose-sales-penetration: doors per scan retailer.
+WITH inv_retailer AS (
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
+  JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
+  JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
+inv_distributor AS (
+  SELECT o.order_id, o.distributor_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  FROM raw.distributor_orders AS o JOIN raw.distributor_shipments AS s ON s.order_id = o.order_id
+  JOIN raw.distributor_shipment_lines AS l ON l.shipment_id = s.shipment_id
+  JOIN raw.distributor_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
+inv_small_account AS (
+  SELECT o.order_id, o.small_account_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  FROM raw.small_account_orders AS o JOIN raw.small_account_shipments AS s ON s.order_id = o.order_id
+  JOIN raw.small_account_shipment_lines AS l ON l.shipment_id = s.shipment_id
+  JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
+c AS (SELECT amount, month, COALESCE(triggered_by_field, '') <> '' AS is_data FROM public_marts.fct_chargebacks),
 cs AS (SELECT SUM(amount) AS amt, ROUND(100 * SUM(amount) FILTER (WHERE is_data) / SUM(amount)) AS share,
               COUNT(DISTINCT month) AS months FROM c),
 q(period, d0, d1) AS (VALUES ('q1_2025', DATE '2025-01-01', DATE '2025-03-31'), ('q2_2025', DATE '2025-04-01', DATE '2025-06-30'),
@@ -682,14 +722,14 @@ UNION ALL SELECT 'chargebacks.retailer_data_defect_annualized.all_time|'||ROUND(
 UNION ALL SELECT 'chargebacks.retailer_non_data_annualized.all_time|'||ROUND(ROUND(amt * 12 / months) * (100 - share) / 100, 2)::text FROM cs
 UNION ALL SELECT 'trade.rate_card_sprouts_pct.all_time|'||ROUND(100 * AVG(trade_spend_pct_sprouts), 2)::text FROM raw.sku_costs
 UNION ALL SELECT 'revenue.combined_invoiced.'||q.period||'|'||(
-  COALESCE((SELECT SUM(total_value) FROM raw.retailer_orders WHERE po_date BETWEEN q.d0 AND q.d1), 0)
-+ COALESCE((SELECT SUM(total_value) FROM raw.distributor_orders WHERE po_date BETWEEN q.d0 AND q.d1), 0)
+  COALESCE((SELECT SUM(value) FROM inv_retailer WHERE po_date BETWEEN q.d0 AND q.d1), 0)
++ COALESCE((SELECT SUM(value) FROM inv_distributor WHERE po_date BETWEEN q.d0 AND q.d1), 0)
 + COALESCE((SELECT SUM(total) FROM raw.shopify_orders WHERE created_at::date BETWEEN q.d0 AND q.d1), 0)
-+ COALESCE((SELECT SUM(total_value) FROM raw.small_account_orders WHERE po_date BETWEEN q.d0 AND q.d1),0)
++ COALESCE((SELECT SUM(value) FROM inv_small_account WHERE po_date BETWEEN q.d0 AND q.d1),0)
 + COALESCE((SELECT SUM(total_value) FROM raw.amazon_orders WHERE order_date BETWEEN q.d0 AND q.d1),0))::numeric(16,2)::text FROM q
 UNION ALL SELECT 'price.retail_avg_unit.cy2025|'||ROUND(SUM(dollars_sold) / SUM(units_sold), 2)::text
   FROM raw.scan_data WHERE week_ending BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'
-UNION ALL SELECT 'price.walmart_realized_wholesale.all_time|'||ROUND(SUM(o.total_value) / SUM(o.total_units), 4)::text
-  FROM raw.retailer_orders o JOIN raw.retailers r ON r.retailer_id = o.retailer_id WHERE r.name = 'Walmart'
+UNION ALL SELECT 'price.walmart_realized_wholesale.all_time|'||ROUND(SUM(o.value) / SUM(o.units), 4)::text
+  FROM inv_retailer o JOIN raw.retailers r ON r.retailer_id = o.retailer_id WHERE r.name = 'Walmart'
 UNION ALL SELECT 'universe.stores_by_retailer.'||lower(replace(r.name, ' ', '_'))||'.all_time|'||COUNT(*)::text
   FROM raw.stores s JOIN raw.retailers r ON r.retailer_id = s.retailer_id GROUP BY r.name;

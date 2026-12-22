@@ -17,6 +17,14 @@ order_summary as (
         max(po_date) as last_order_date
     from {{ ref('stg_distributor_orders') }}
     group by distributor_id
+),
+
+-- gross is what shipped and was invoiced; total_order_value is what was ordered (owner, 2026-12-21)
+invoiced as (
+    select partner_id, sum(invoiced_value) as total_invoiced_value
+    from {{ ref('int_invoiced_lines') }}
+    where channel_type = 'distributor'
+    group by partner_id
 )
 
 select
@@ -29,9 +37,11 @@ select
     coalesce(sc.sku_count, 0) as sku_count,
     coalesce(os.total_orders, 0) as total_orders,
     coalesce(os.total_order_value, 0) as total_order_value,
+    coalesce(i.total_invoiced_value, 0) as total_invoiced_value,
     os.first_order_date,
     os.last_order_date
 
 from distributors d
 left join sku_counts sc on d.distributor_id = sc.distributor_id
 left join order_summary os on d.distributor_id = os.distributor_id
+left join invoiced i on d.distributor_id = i.partner_id

@@ -228,6 +228,7 @@ jobs:
           echo "=== BEGIN CANONICAL GATHER ==="
           # Production is pre-U8 until U12: a channel table it lacks is read as empty (scripts/gather_without.py).
           MISSING=$(psql -tA -v ON_ERROR_STOP=1 -c "SELECT t FROM unnest(ARRAY['raw.small_account_orders',
+            'raw.small_account_shipments', 'raw.small_account_shipment_lines', 'raw.small_account_order_lines',
             'raw.amazon_orders', 'raw.small_account_remittances']) t WHERE to_regclass(t) IS NULL")
           echo "# channel tables not in this instance:" $MISSING
           python3 scripts/gather_without.py $MISSING > "$RUNNER_TEMP/gather.sql"
@@ -249,19 +250,21 @@ jobs:
           FROM public_marts.fct_retailer_payments;
 
           \echo '=== DSO, value-weighted order PO date to cash receipt (replica said 25.6) ==='
-          WITH o AS (
-            SELECT order_id, retailer_id, po_date, total_value,
-                   EXTRACT(YEAR FROM po_date)::int y, EXTRACT(MONTH FROM po_date)::int m
-            FROM public_marts.fct_retailer_orders
+          WITH o AS (  -- weighted by what each order shipped and was invoiced (owner, 2026-12-21)
+            SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped * ol.unit_price) AS invoiced,
+                   EXTRACT(YEAR FROM o.po_date)::int y, EXTRACT(MONTH FROM o.po_date)::int m
+            FROM raw.retailer_orders o JOIN raw.retailer_shipments s ON s.order_id = o.order_id
+            JOIN raw.retailer_shipment_lines l ON l.shipment_id = s.shipment_id
+            JOIN raw.retailer_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3
           ), r AS (
             SELECT retailer_id, received_date FROM public_marts.fct_retailer_payments
           ), j AS (
-            SELECT o.total_value, (r.received_date - o.po_date) AS days
+            SELECT o.invoiced, (r.received_date - o.po_date) AS days
             FROM o JOIN r ON r.retailer_id = o.retailer_id
              AND r.received_date BETWEEN (make_date(o.y,o.m,1) + 25) AND (make_date(o.y,o.m,1) + 55)
           )
           SELECT COUNT(*) AS matched_orders,
-                 (SUM(total_value*days)/SUM(total_value))::numeric(8,2) AS value_weighted_dso,
+                 (SUM(invoiced*days)/SUM(invoiced))::numeric(8,2) AS value_weighted_dso,
                  AVG(days)::numeric(8,2) AS simple_avg_days,
                  MIN(days) AS min_d, MAX(days) AS max_d
           FROM j;
@@ -308,7 +311,9 @@ jobs:
                  (SELECT SUM(net_amount) FROM public_marts.fct_retailer_payments)::numeric(14,2)   AS mart_net;
 
           \echo '=== mart_channel_contribution inputs: do they match their own sources? ==='
-          SELECT (SELECT SUM(total_value) FROM public_staging.stg_retailer_orders)::numeric(14,2) AS stg_retailer_orders,
+          SELECT (SELECT SUM(l.units_shipped * ol.unit_price) FROM raw.retailer_shipment_lines l
+                    JOIN raw.retailer_shipments s ON s.shipment_id = l.shipment_id
+                    JOIN raw.retailer_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku)::numeric(14,2) AS retailer_invoiced,
                  (SELECT SUM(promo_cost) FROM public_staging.stg_promotions)::numeric(14,2)       AS stg_promotions,
                  (SELECT SUM(deduction_amount) FROM public_intermediate.int_retailer_payments)::numeric(14,2) AS int_deductions,
                  (SELECT SUM(chargeback_amount) FROM public_staging.stg_retailer_chargebacks)::numeric(14,2)  AS stg_chargebacks;

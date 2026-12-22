@@ -23,6 +23,10 @@ models:
       - name: retailer_id
         tests: [not_null]
       - name: total_value
+        description: The PO's own value, ordered. Not revenue.
+        tests: [not_null]
+      - name: invoiced_value
+        description: The order's gross - what shipped, at its lines' prices (0 where nothing shipped).
         tests: [not_null]
 
   - name: fct_retailer_deductions
@@ -132,6 +136,10 @@ models:
       - name: distributor_id
         tests: [not_null]
       - name: total_value
+        description: The PO's own value, ordered. Not revenue.
+        tests: [not_null]
+      - name: invoiced_value
+        description: The order's gross - what shipped, at its lines' prices (0 where nothing shipped).
         tests: [not_null]
 
   - name: fct_distributor_deductions

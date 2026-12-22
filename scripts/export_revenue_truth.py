@@ -95,15 +95,16 @@ def query_scan_revenue(cur, start: date, end: date) -> list[dict]:
 
 
 def query_order_revenue(cur, start: date, end: date) -> list[dict]:
-    """Invoiced revenue from channel-specific order marts, by partner."""
+    """Invoiced revenue from channel-specific order marts, by partner: wholesale is what shipped, at its lines' prices
+    (A1.01, owner 2026-12-21), dollars and units alike. Needs marts built from 2026-12-21 on (invoiced_value)."""
     cur.execute("""
         SELECT retailer, channel, revenue, units, order_count, line_count, date_min, date_max
         FROM (
             SELECT
                 dr.retailer_name            AS retailer,
                 'B2B'                       AS channel,
-                SUM(fo.total_value)::float  AS revenue,
-                SUM(fo.total_units)::float  AS units,
+                SUM(fo.invoiced_value)::float  AS revenue,
+                SUM(fo.units_invoiced)::float  AS units,
                 COUNT(*)::int               AS order_count,
                 SUM(fo.line_count)::int     AS line_count,
                 MIN(fo.po_date)::text       AS date_min,
@@ -118,8 +119,8 @@ def query_order_revenue(cur, start: date, end: date) -> list[dict]:
             SELECT
                 dd.distributor_name         AS retailer,
                 'B2B'                       AS channel,
-                SUM(fo.total_value)::float  AS revenue,
-                SUM(fo.total_units)::float  AS units,
+                SUM(fo.invoiced_value)::float  AS revenue,
+                SUM(fo.units_invoiced)::float  AS units,
                 COUNT(*)::int               AS order_count,
                 SUM(fo.line_count)::int     AS line_count,
                 MIN(fo.po_date)::text       AS date_min,
@@ -298,7 +299,7 @@ def query_shopify_dtc(cur, start: date, end: date) -> list[dict]:
 
 
 def query_quarterly(cur) -> list[dict]:
-    """Order revenue by quarter and partner."""
+    """Invoiced revenue by the quarter of the order, and partner."""
     cur.execute("""
         SELECT quarter, retailer, channel, revenue, order_count
         FROM (
@@ -306,7 +307,7 @@ def query_quarterly(cur) -> list[dict]:
                 DATE_TRUNC('quarter', fo.po_date)::date::text AS quarter,
                 dr.retailer_name                              AS retailer,
                 'B2B'                                         AS channel,
-                SUM(fo.total_value)::float                    AS revenue,
+                SUM(fo.invoiced_value)::float                 AS revenue,
                 COUNT(*)::int                                 AS order_count
             FROM public_marts.fct_retailer_orders fo
             JOIN public_marts.dim_retailers dr ON dr.retailer_id = fo.retailer_id
@@ -319,7 +320,7 @@ def query_quarterly(cur) -> list[dict]:
                 DATE_TRUNC('quarter', fo.po_date)::date::text AS quarter,
                 dd.distributor_name                           AS retailer,
                 'B2B'                                         AS channel,
-                SUM(fo.total_value)::float                    AS revenue,
+                SUM(fo.invoiced_value)::float                 AS revenue,
                 COUNT(*)::int                                 AS order_count
             FROM public_marts.fct_distributor_orders fo
             JOIN public_marts.dim_distributors dd ON dd.distributor_id = fo.distributor_id

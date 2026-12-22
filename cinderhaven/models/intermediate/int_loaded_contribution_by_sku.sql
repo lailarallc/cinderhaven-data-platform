@@ -1,20 +1,19 @@
 -- Grain: one row per SKU (retailer channel only, 2024-2027 window)
 -- Full loaded contribution = gross_revenue minus COGS, trade spend,
 -- chargebacks, and prorated deductions.
--- COGS formula: units_ordered * cogs_per_unit. units_ordered is already in
--- units (priced per unit at order-line generation); multiplying by
--- case_pack_qty inflated COGS 6-24x per SKU. Same fix as a6b4d20 in
--- mart_channel_contribution.
+-- gross_revenue is what shipped and was invoiced (int_invoiced_lines; A1.01, owner 2026-12-21), and COGS is
+-- units_invoiced * cogs_per_unit, on the same units. total_cases_ordered stays what was ordered.
 
 with order_lines as (
     select
         ol.order_id,
         ol.sku,
         ol.units_ordered,
-        ol.line_total,
-        o.retailer_id
+        coalesce(i.units_invoiced, 0) as units_invoiced,
+        coalesce(i.invoiced_value, 0) as invoiced_value
     from {{ ref('stg_retailer_order_lines') }} ol
-    inner join {{ ref('stg_retailer_orders') }} o on ol.order_id = o.order_id
+    left join {{ ref('int_invoiced_lines') }} i
+        on i.channel_type = 'retailer' and ol.order_id = i.order_id and ol.sku = i.sku
 ),
 
 product_master as (
@@ -44,14 +43,14 @@ chargebacks as (
     group by sku
 ),
 
--- Prorate order-level deductions to SKUs by each SKU's revenue share in the order
+-- Prorate order-level deductions to SKUs by each SKU's share of the order's invoiced value
 order_revenue_shares as (
     select
         order_id,
         sku,
-        line_total,
-        sum(line_total) over (partition by order_id) as order_total
-    from {{ ref('stg_retailer_order_lines') }}
+        invoiced_value,
+        sum(invoiced_value) over (partition by order_id) as order_total
+    from order_lines
 ),
 
 allocated_deductions as (
@@ -59,7 +58,7 @@ allocated_deductions as (
         r.sku,
         sum(
             d.deduction_amount
-            * (r.line_total / nullif(r.order_total, 0))
+            * (r.invoiced_value / nullif(r.order_total, 0))
         ) as total_allocated_deductions
     from order_revenue_shares r
     inner join {{ ref('stg_retailer_deductions') }} d on r.order_id = d.order_id
@@ -71,7 +70,8 @@ revenue_by_sku as (
         sku,
         -- holds units, not cases (the column name is historical)
         sum(units_ordered)                               as total_cases_ordered,
-        sum(line_total)                                  as gross_revenue
+        sum(units_invoiced)                              as units_invoiced,
+        sum(invoiced_value)                              as gross_revenue
     from order_lines
     group by sku
 )
@@ -80,10 +80,11 @@ select
     r.sku,
     pm.product_line,
     r.total_cases_ordered,
+    r.units_invoiced,
     r.gross_revenue,
 
-    -- COGS: units ordered × cost per unit
-    r.total_cases_ordered * sc.cogs_per_unit                            as total_cogs,
+    -- COGS: units invoiced × cost per unit
+    r.units_invoiced * sc.cogs_per_unit                            as total_cogs,
 
     coalesce(ts.total_promo_cost, 0)                                    as trade_spend,
     coalesce(cb.total_chargebacks, 0)                                   as total_chargebacks,
@@ -91,21 +92,21 @@ select
 
     -- Loaded contribution
     r.gross_revenue
-        - (r.total_cases_ordered * sc.cogs_per_unit)
+        - (r.units_invoiced * sc.cogs_per_unit)
         - coalesce(ts.total_promo_cost, 0)
         - coalesce(cb.total_chargebacks, 0)
         - coalesce(ad.total_allocated_deductions, 0)                    as loaded_contribution,
 
     -- Per-unit loaded contribution (per individual unit sold, not per case)
     case
-        when r.total_cases_ordered > 0
+        when r.units_invoiced > 0
         then round((
             r.gross_revenue
-                - (r.total_cases_ordered * sc.cogs_per_unit)
+                - (r.units_invoiced * sc.cogs_per_unit)
                 - coalesce(ts.total_promo_cost, 0)
                 - coalesce(cb.total_chargebacks, 0)
                 - coalesce(ad.total_allocated_deductions, 0)
-        )::numeric / (r.total_cases_ordered), 4)
+        )::numeric / (r.units_invoiced), 4)
         else null
     end                                                                  as loaded_contribution_per_unit,
 
@@ -114,7 +115,7 @@ select
         when r.gross_revenue > 0
         then round((
             r.gross_revenue
-                - (r.total_cases_ordered * sc.cogs_per_unit)
+                - (r.units_invoiced * sc.cogs_per_unit)
                 - coalesce(ts.total_promo_cost, 0)
                 - coalesce(cb.total_chargebacks, 0)
                 - coalesce(ad.total_allocated_deductions, 0)

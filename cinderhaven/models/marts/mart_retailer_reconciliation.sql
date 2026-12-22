@@ -1,3 +1,5 @@
+-- A remittance pays what shipped and was invoiced, so both gaps are struck on invoiced value (owner, 2026-12-21). On
+-- ordered value they would carry every short unit as money owed.
 with order_totals as (
     select
         retailer_id,
@@ -5,6 +7,13 @@ with order_totals as (
         sum(total_value) as total_order_value
     from {{ ref('stg_retailer_orders') }}
     group by retailer_id
+),
+
+invoiced_totals as (
+    select partner_id, sum(invoiced_value) as total_invoiced_value
+    from {{ ref('int_invoiced_lines') }}
+    where channel_type = 'retailer'
+    group by partner_id
 ),
 
 shipment_totals as (
@@ -62,6 +71,7 @@ select
 
     ot.order_count,
     ot.total_order_value,
+    coalesce(iv.total_invoiced_value, 0) as total_invoiced_value,
 
     st.shipment_count,
     st.unshipped_orders,
@@ -90,10 +100,10 @@ select
     cbt.chargeback_count,
     coalesce(cbt.total_chargeback_amount, 0) as total_chargeback_amount,
 
-    ot.total_order_value - coalesce(rt.total_remittance_gross, 0) as orders_vs_remittance_diff,
+    coalesce(iv.total_invoiced_value, 0) - coalesce(rt.total_remittance_gross, 0) as orders_vs_remittance_diff,
     coalesce(rt.total_remittance_deductions, 0)
         - coalesce(dt.total_deduction_amount, 0) as remittance_vs_deduction_diff,
-    ot.total_order_value
+    coalesce(iv.total_invoiced_value, 0)
         - coalesce(rt.total_remittance_net, 0)
         - coalesce(dt.total_deduction_amount, 0)
         - coalesce(cbt.total_chargeback_amount, 0)
@@ -101,6 +111,7 @@ select
 
 from {{ ref('stg_retailers') }} r
 left join order_totals ot on r.retailer_id = ot.retailer_id
+left join invoiced_totals iv on r.retailer_id = iv.partner_id
 left join shipment_totals st on r.retailer_id = st.retailer_id
 left join remittance_totals rt on r.retailer_id = rt.retailer_id
 left join deduction_totals dt on r.retailer_id = dt.retailer_id

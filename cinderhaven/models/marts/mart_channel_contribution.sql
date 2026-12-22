@@ -1,13 +1,20 @@
-with retailer as (
+-- Wholesale gross is what shipped and was invoiced (int_invoiced_lines; A1.01, owner 2026-12-21), and its COGS is on
+-- the same units. Small accounts' trade is on that gross too.
+with invoiced as (
+    select
+        i.channel_type,
+        sum(i.invoiced_value) as gross_revenue,
+        sum(i.units_invoiced * c.cogs_per_unit) as total_cogs
+    from {{ ref('int_invoiced_lines') }} i
+    inner join {{ ref('stg_sku_costs') }} c on i.sku = c.sku
+    group by i.channel_type
+),
+
+retailer as (
     select
         'Retailer' as channel,
-        (select sum(total_value) from {{ ref('stg_retailer_orders') }}) as gross_revenue,
-        -- units_ordered is already in units (priced per unit at order-line
-        -- generation); multiplying by case_pack_qty inflated COGS ~13x
-        (select sum(ol.units_ordered * c.cogs_per_unit)
-         from {{ ref('stg_retailer_order_lines') }} ol
-         inner join {{ ref('stg_sku_costs') }} c on ol.sku = c.sku
-        ) as total_cogs,
+        (select gross_revenue from invoiced where channel_type = 'retailer') as gross_revenue,
+        (select total_cogs from invoiced where channel_type = 'retailer') as total_cogs,
         (select sum(deduction_amount) from {{ ref('int_retailer_payments') }}) as total_deductions,
         (select sum(coalesce(recovered_amount, 0)) from {{ ref('int_retailer_payments') }}) as total_recovered,
         (select sum(chargeback_amount) from {{ ref('stg_retailer_chargebacks') }}) as total_chargebacks,
@@ -19,12 +26,8 @@ with retailer as (
 distributor as (
     select
         'Distributor' as channel,
-        (select sum(total_value) from {{ ref('stg_distributor_orders') }}) as gross_revenue,
-        -- units_ordered is already in units; see retailer CTE note
-        (select sum(ol.units_ordered * c.cogs_per_unit)
-         from {{ ref('stg_distributor_order_lines') }} ol
-         inner join {{ ref('stg_sku_costs') }} c on ol.sku = c.sku
-        ) as total_cogs,
+        (select gross_revenue from invoiced where channel_type = 'distributor') as gross_revenue,
+        (select total_cogs from invoiced where channel_type = 'distributor') as total_cogs,
         (select sum(deduction_amount) from {{ ref('stg_distributor_deductions') }}) as total_deductions,
         (select sum(coalesce(recovered_amount, 0)) from {{ ref('stg_distributor_disputes') }}) as total_recovered,
         (select sum(chargeback_amount) from {{ ref('stg_distributor_chargebacks') }}) as total_chargebacks,
@@ -52,17 +55,14 @@ dtc as (
 small_account as (
     select
         'Small account' as channel,
-        (select sum(line_total) from {{ ref('stg_small_account_orders') }}) as gross_revenue,
-        (select sum(ol.units_current * c.cogs_per_unit)
-         from {{ ref('stg_small_account_orders') }} ol
-         inner join {{ ref('stg_sku_costs') }} c on ol.sku = c.sku
-        ) as total_cogs,
+        (select gross_revenue from invoiced where channel_type = 'small_account') as gross_revenue,
+        (select total_cogs from invoiced where channel_type = 'small_account') as total_cogs,
         -- the tier takes no deduction, chargeback or dispute (owner, 2026-12-17)
         0::numeric as total_deductions,
         0::numeric as total_recovered,
         0::numeric as total_chargebacks,
         -- A4.14's brand-wide accrual: no row gives the tier a rate of its own (plan U13)
-        (select 0.14 * sum(line_total) from {{ ref('stg_small_account_orders') }}) as total_trade_spend,
+        (select 0.14 * gross_revenue from invoiced where channel_type = 'small_account') as total_trade_spend,
         0::numeric as total_fulfillment,
         (select sum(fees_amount) from {{ ref('stg_small_account_remittances') }}) as total_platform_fees
 ),
