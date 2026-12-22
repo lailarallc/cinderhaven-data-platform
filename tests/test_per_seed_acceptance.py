@@ -212,8 +212,10 @@ def test_at_another_seed_count_a_listed_gate_is_printed_and_decides_nothing(pass
     assert v["passed"] and v["gate_failed"] is not passed
 
 
-#: The list as first pinned (owner, 2026-12-18). Only ever remove a line.
-RED_GATE_CEILING: dict[str, str] = {}  # dispute_recovery_blended came off 2026-12-19: it passed at 30 seeds
+#: The list as pinned (owner, 2026-12-18). Only ever remove a line; one joins by the owner's word alone.
+#: dispute_recovery_blended came off 2026-12-19: it passed at 30 seeds. Three by the owner's word: Cinderhaven's own cuts
+#: by window year, U11, which writes the data-defect cuts (2026-12-22).
+RED_GATE_CEILING: dict[str, str] = {f"a512_cinderhaven_reduction_owed_u11[y{y}]": "U11" for y in (1, 2, 3)}
 
 
 def test_the_red_gate_list_never_gains_a_gate_or_changes_a_unit_and_names_real_gates():

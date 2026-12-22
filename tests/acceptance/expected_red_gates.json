@@ -1,1 +1,17 @@
-{}
+{
+ "a512_cinderhaven_reduction_owed_u11[y1]": {
+  "unit": "U11",
+  "shows": "mean 0.8521 in 1.85865..2.14135",
+  "why": "Cinderhaven's own cuts in window year 1 are 0.85% of originally ordered units against A5.12's 2.00%: U11 writes A5.10's data_defect cuts. U11's close lands them on the row with no tuning, or brings the owner a restatement (owner, 2026-12-22)"
+ },
+ "a512_cinderhaven_reduction_owed_u11[y2]": {
+  "unit": "U11",
+  "shows": "mean 0.9456 in 2.61961..2.88039",
+  "why": "Cinderhaven's own cuts in window year 2 are 0.95% of originally ordered units against A5.12's 2.75%: U11 writes A5.10's data_defect cuts. U11's close lands them on the row with no tuning, or brings the owner a restatement (owner, 2026-12-22)"
+ },
+ "a512_cinderhaven_reduction_owed_u11[y3]": {
+  "unit": "U11",
+  "shows": "mean 1.0662 in 3.38948..3.61052",
+  "why": "Cinderhaven's own cuts in window year 3 are 1.07% of originally ordered units against A5.12's 3.50%: U11 writes A5.10's data_defect cuts. U11's close lands them on the row with no tuning, or brings the owner a restatement (owner, 2026-12-22)"
+ }
+}
