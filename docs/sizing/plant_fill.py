@@ -15,7 +15,9 @@ What it shows, by window year:
 - cost of goods (costing's lot shipments);
 - A5.11's internal fill, A5.12's fill_failure and A5.21's plant stockout share, built beside registered;
 - internal fill in November and December beside the rest of the year (A7.19's Q4 dip);
-- the plant's shorted size-weeks whose shelf did not end empty (A5.21: a fill miss without a stockout week is a defect).
+- the plant's shorted size-weeks whose shelf did not end empty (A5.21: a fill miss without a stockout week is a defect);
+- what is left red on the two acceptance tests (tests/acceptance/test_production_runs.py), by size and year, each with
+  the test it fails and its cause read from the data alone (`residuals`). Nothing is invented to clear them.
 The hold's dates, EBITDA, the November peak and the owners' note are group 9's ledger, which this world does not feed; they
 print as the registry's (condition 5 is measured by the coordinator), beside what the world itself gives toward each: the
 P&L lines it writes (gross invoiced, cost of goods, deductions and chargebacks, trade), wholesale cash remitted by month,
@@ -29,7 +31,7 @@ sys.path[:0] = ["tests", "generation", "tests/acceptance"]
 import plant_terms
 import realism_bundle
 from company_character import CHANNELS, ladder_rates
-from test_production_runs import SHORTED, unstocked_misses
+from test_production_runs import SHORTED, minimum_runs, unrefilled, unstocked_misses
 
 YEARS = (2023, 2024, 2025)
 SHIPPED = " union all ".join(
@@ -64,6 +66,41 @@ GOODS = """select extract(year from s.sold_on)::int, sum(s.units * r.lot_cost / 
     join costing.dim_inventory_lots l using (lot_code) join costing.fct_production_runs r using (run_id) group by 1 order by 1"""
 SEASON = plant_terms.SQL_FILL.replace("select extract(year", "select extract(month from o.po_date) >= 11 as late, extract(year"
                                      ).replace("group by 1", "group by 1, 2")
+
+
+SHELF_TEST = "test_every_plant_short_falls_in_a_week_the_shelf_ends_empty"
+RUN_TEST = "test_stockout_weeks_reconcile_to_production_timing"
+FLOOR = "the run on the shelf was raised to A5.29's minimum: its stretch sold under the minimum run, so stock stays"
+EARLY = "the week before a stockout week: the size had no unshorted sale in its stockout week, so the shelf emptied a week early"
+OTHER = "neither: a defect, unexplained"
+
+
+def residuals(shorted, empty, runs, last, gone, modes, least) -> dict:
+    """{test: {cause: {size: {year: size-weeks}}}} for what each of the two acceptance tests still fails on.
+
+    `runs` is (size, completed day, units). A shorted size-week with stock on the shelf fails SHELF_TEST; it is FLOOR when
+    the last run completed by that week made exactly A5.29's minimum for the size's mode. An empty size-week with no run
+    completing in it fails RUN_TEST; it is EARLY when the size is shorted at the plant the week after."""
+    from datetime import date, timedelta
+    done = {}
+    for sku, day, units in runs:
+        done.setdefault(sku, []).append((day, units))
+    out = {SHELF_TEST: {}, RUN_TEST: {}}
+
+    def add(test, cause, sku, week):
+        year = out[test].setdefault(cause, {}).setdefault(sku, {})
+        year[str(week.year)] = year.get(str(week.year), 0) + 1
+    weeks = set(shorted)
+    for miss in unstocked_misses(shorted, empty):
+        sku, week = miss.split(" ")
+        week = date.fromisoformat(week)
+        before = [u for d, u in sorted(done.get(sku, [])) if d <= week]
+        add(SHELF_TEST, FLOOR if before and before[-1] == least[modes[sku]] else OTHER, sku, week)
+    for left in unrefilled(empty, {s: [d for d, _ in r] for s, r in done.items()}, last, gone):
+        sku, week = left.split(" ")
+        week = date.fromisoformat(week)
+        add(RUN_TEST, EARLY if (sku, week + timedelta(days=7)) in weeks else OTHER, sku, week)
+    return out
 
 
 def table(cur, b) -> dict:
@@ -118,6 +155,11 @@ def table(cur, b) -> dict:
     shorted, empty = rows(SHORTED), rows("select sku, snapshot_date from costing.fct_inventory_snapshot where units_on_hand = 0")
     out["shorted size-weeks with stock on the shelf / all shorted size-weeks"] = [
         len(unstocked_misses(shorted, empty)), len(set(shorted))]
+    import seed_config
+    last = rows("select max(snapshot_date) from costing.fct_inventory_snapshot")[0][0]
+    out["left red on the plant's two acceptance tests: {test: {cause: {size: {year: size-weeks}}}}"] = residuals(
+        shorted, empty, rows("select sku, completed_date, units_produced from costing.fct_production_runs"), last,
+        dict(seed_config.DISCONTINUED), {p["sku"]: p["mode"] for p in seed_config.ALL_PRODUCTS}, minimum_runs())
     out["EBITDA by year, $M: group 9's ledger, which this world does not feed"] = [
         round(float(v), 3) for v in g9("pnl")()["ebitda"]]
     out["the supplier hold's first day: group 9's ledger"] = str(b.constant("group10_floors", "hold_day")())
