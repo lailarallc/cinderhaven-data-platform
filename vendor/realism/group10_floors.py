@@ -53,6 +53,8 @@ A512_Y1 = dict(rr=1.87, cr=2.0, ff=3.5, ri=Fraction("0.11"))   # A5.12 y1, % of 
 A512_Y3 = dict(rr=1.76, cr=3.5, ff=5.5, ri=Fraction("0.11"))   # A5.12 y3, the same four. rr and ri are PROVISIONAL:
                                       # what the revision mechanics draw over 30 seeds (owner, 2026-12-21,
                                       # DECISIONS#u10-a512-restatement). ri was sized as a ratio to rr until then
+A512_Y2_RR = 1.66                     # A5.12 y2's retailer reduction, as the seeds draw it, not the midpoint (owner,
+                                      # 2026-12-22, PROVISIONAL). A5.11 and A5.18 do not read it: their y2 is A5.17's midpoint
 
 A508_MIX = dict(cut=45, date_change=30, increase=10, cancel_line=10, cancel_order=5)   # A5.08, % of revision rows
 A503_RETAILER = (65, 55)              # A5.03, the retailer's % of revisions, y1 / y3

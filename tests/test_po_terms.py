@@ -29,11 +29,12 @@ def test_each_leg_fails_alone_when_it_alone_is_off(leg, share):
     assert [k for k, v in _verdicts(share, leg).items() if not v["passed"]] == [leg]
 
 
-def test_the_centres_are_a512s_endpoints_and_their_midpoint():
-    first, last = (realism_bundle.load().constant("group10_floors", k) for k in ("A512_Y1", "A512_Y3"))
+def test_the_centres_are_a512s_endpoints_and_their_midpoint_but_for_the_retailers_y2():
+    first, last, stated = (realism_bundle.load().constant("group10_floors", k) for k in ("A512_Y1", "A512_Y3", "A512_Y2_RR"))
     for term, k in pt.TERMS.items():
+        middle = stated if term == "retailer_reduction" else float(first[k] + last[k]) / 2
         assert [CENTRES[pt.name(term, y)] for y in pt.YEARS] == [
-            float(first[k]), pytest.approx(float(first[k] + last[k]) / 2), float(last[k])]
+            float(first[k]), pytest.approx(float(middle)), float(last[k])]
 
 
 def test_the_run_judges_them_as_a_family_of_their_own():

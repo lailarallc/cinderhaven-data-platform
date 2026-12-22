@@ -2,20 +2,20 @@
 
 R6's own suite holds the identity on every line and says nothing about size. This reads three of its terms by window year, as
 % of the units originally requested on every wholesale and small-account line, and judges them against A5.12: the retailer's
-reductions, Cinderhaven's reductions, the retailer's increases. y1 and y3 are the row's endpoints, y2 their midpoint, all
-from the vendored bundle.
+reductions, Cinderhaven's reductions, the retailer's increases. y1 and y3 are the row's endpoints, y2 their midpoint, except the
+retailer's reductions, whose y2 the row states (owner, 2026-12-22). All from the vendored bundle.
 
 THE TOLERANCE RULE, set before any result was computed with it: 17(a)'s, as every other registry centre. One seed's reading is
 recorded and never failed. The mean over a run's seeds sits within z sd / sqrt(n) of the row, sd across those seeds, two-sided
 at 0.05 / 9 because the nine legs are one family of their own, so they widen no gate that was registered before them. There is
-no allowance for the shortfall the ruling expects: the registered input rows give about half of A5.12, so this is red until the
-owner restates one or the other, and it is not on the expected-red list.
+no allowance for any shortfall.
 
-Cinderhaven's leg runs light until U11 writes A5.10's data_defect rows, so its miss is U11's in part.
+Cinderhaven's three legs run light until U11 writes A5.10's data_defect rows. They go on the red list (expected_red_gates.json)
+until U11, with the figures a 30-seed run shows (owner, 2026-12-22). U11's close lands them on the row with no tuning, or brings
+the owner a restatement.
 
-PROVISIONAL (owner, 2026-12-21): the owner chose to restate A5.12's retailer terms to what the mechanism draws, and A5.18's
-scored in-full with them (docs/sizing/a512_restated.py). Both print as provisional until the owner signs at U10's close;
-these centres are the signed row's until the spec restates it.
+PROVISIONAL (owner, 2026-12-21): A5.12's retailer terms are what the mechanism draws, and A5.18's scored in-full moves with them
+(docs/sizing/a512_restated.py). Both print as provisional until the owner signs at U10's close.
 """
 from __future__ import annotations
 
@@ -41,8 +41,9 @@ def name(term: str, year: int) -> str:
 def centres(bundle) -> dict[str, float]:
     """{gate: A5.12's % of original units}."""
     first, last = (bundle.constant("group10_floors", k) for k in ("A512_Y1", "A512_Y3"))
-    return {name(t, y): float(a + (b - a) * (y - 1) / (len(YEARS) - 1))
-            for t, k in TERMS.items() for a, b in [(first[k], last[k])] for y in YEARS}
+    out = {name(t, y): float(a + (b - a) * (y - 1) / (len(YEARS) - 1))
+           for t, k in TERMS.items() for a, b in [(first[k], last[k])] for y in YEARS}
+    return {**out, name("retailer_reduction", 2): float(bundle.constant("group10_floors", "A512_Y2_RR"))}
 
 
 def measure(cur) -> dict[str, float]:

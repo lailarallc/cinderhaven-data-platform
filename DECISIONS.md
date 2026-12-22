@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — Cinderhaven's own cuts are listed red until U11, with exact gaps (owner)
+
+- **Ruled (owner, 2026-12-22):** "Cinderhaven's own cuts: (a). Three expected-red entries, owner U11, exact gaps. U11's close lands them on
+  A5.12's 2.00 / 2.75 / 3.50 with no tuning, or brings me a restatement."
+- **Listed** in `tests/acceptance/expected_red_gates.json`: 0.8521 / 0.9456 / 1.0662% of originally ordered units, 30-seed means, against
+  2.00 / 2.75 / 3.50%. A listed gate that passes, or shows another mean or band, fails the run.
+- **Where the figures come from.** Close run 50897651856's own readings, judged on the row as it stands. Nothing under `generation/` has
+  changed since that run and seed 0 is unmoved, so its worlds are this branch's. The next close run tests the entries.
+- **A5.12's 2024 retailer cuts are judged at the row's own 1.66%** (owner, the same day), no longer at the endpoints' midpoint, 1.815%. All six
+  retailer legs pass on those readings.
+- **On the plant branch the worlds differ**, so its close run shows its own figures and the entries are restated there.
+- **Do not** tune U10's revisions to close the gap, or loosen an entry's words to make a run pass.
+
 ### 2026-12-22 — The tool that solves the plant's stockout rate, built and not run (for owner review)
 
 The seeds, the method and the owner's words are in the entry that names seeds 3000 to 3029, on main before any run. This one says how it is built.
