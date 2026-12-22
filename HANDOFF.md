@@ -9,6 +9,21 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-22 (log: U10's close table, lines 2 to 6 signed; more is owed before U10 closes)
+
+**Signed by the owner:** every row in the close table's lines 2 to 6 (spec PR 48, c5040ef), vendored here. A7.32 is not signed.
+
+**This was not U10's last table (owner).** Still owed before U10 closes, in the spec's `docs/plans/u10-working/u10-close-table.md`, last section:
+1. A7.32 and A1.04 restated on built shelves, with A11.21's spread.
+2. A5.22's co-packed share on its three bases, with the hold date and the owners' note for each.
+3. The own site's warehouse fee (sized) and parcel cost (not sized) on real units.
+4. The own site's code use against A8.02 (sized).
+5. The own site's refunds and lost disputes (sized): EBITDA about -1.76 / -2.38 / -2.48%, the owners' note $5.94M on 2024-12-01.
+
+Items 3 to 5 are one ruling, so A9.02 is signed once. The figures are in the owner queue's three 20261219 notes. The smaller items are in the same section.
+
+**Next (no owner word needed):** items 1 and 2, then the slices listed below, days to pay (A9.11) first.
+
 ## 2026-12-22 (log: U10, purchase orders and the plant's stockouts merged; the close table waits for signatures)
 
 **Merged:**
@@ -18,7 +33,7 @@ For things that didn't work, see FAILURES.md.
 
 **Expected red, by the owner's word:** A4.01 and Cinderhaven's own cuts (A5.12), both owner U11, exact figures listed.
 
-**Waiting on the owner:** signatures, spec `docs/plans/u10-working/u10-close-table.md`. A7.32 is not ready: its built-shelf restatement is still owed.
+**Waiting on the owner:** signatures (given the same day, entry above). A7.32 is not ready: its built-shelf restatement is still owed.
 
 **Tests run only as `python scripts/fast_tier.py [files]`,** and a gate is joined to its commit by `&&` (FAILURES 2026-12-22). Judge 30-seed lanes into a
 folder other than `output/seed_runs`.

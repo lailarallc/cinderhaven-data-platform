@@ -6,7 +6,7 @@ RR and RI are the built world's retailer reductions and increases, % of original
 means print them (tests/po_terms.py). Prints:
 1. A5.18's scored in-full and A5.11's internal fill re-derived on them (group10_floors.scored_infull and A5.12's identity),
    Cinderhaven's reductions and fill failure held at A5.12's signed values (Cinderhaven's term stays open until U11, and
-   fill is the next slice's), beside the signed series. PROVISIONAL until the owner signs at U10's close.
+   fill is the next slice's), beside the signed series. Signed by the owner 2026-12-22.
 2. The whole-order cancel split both ways: A5.07's 1.0 and 0.5% of POs (66.7 / 33.3), which the generator reads, and
    group10_floors.A503_ORDER_CANCEL_RETAILER's 70 / 30 at the same 1.5%: the rows a year by initiator and kind, and what
    the registry derives from the constant.
@@ -52,7 +52,7 @@ def rows(b, cancel=None):
 def main(rr, ri):
     b = realism_bundle.load()
     g = b._m["group10_floors"]
-    print("1. A5.18's scored in-full / A5.11's internal fill, %, y1 / y2 / y3 (PROVISIONAL)")
+    print("1. A5.18's scored in-full / A5.11's internal fill, %, y1 / y2 / y3")
     print("  signed: " + " / ".join(f"{s:.4f}" for s in g.INFULL) + "  |  " + " / ".join(f"{x:.4f}" for x in g.A511_INTERNAL))
     got = scored(b, rr, ri)
     print("  on the mechanism's retailer terms: " + " / ".join(f"{s:.4f}" for s, _ in got) + "  |  "

@@ -92,22 +92,24 @@
   first_order: true
   unit: usd-curve
   denominator: null
-  value: '$25M at window start; growth 30% / 25% / 15%; ~$46.7M at window end, the current endpoint. The second
-    endpoint is a band (owner, 2026-10-23, DECISIONS#u14): its top the counterfactual at sustained 30%, $54.9M, which
-    credits systems with all of the slowdown; its bottom the convergence-only path at A1.02''s own speed, which is
-    the current path, $46.7M. The registered 30 / 25 / 15 fits pure convergence toward the category rate at a
-    constant speed, so the registry alone supports a systems share of zero; the comparables'' speeds give
-    anywhere from none to about half. No point inside the band prints: it turns on how fast a brand
-    this size converges to category growth, which nothing registers (owner, 2026-11-06, U14), and no outside review
-    takes place to supply it (owner, DECISIONS#u17-start). Gross by window year, the start compounded at A1.02''s rates: y1 / y2 / y3 $32.5M / $40.625M / $46.71875M,
-    y3 the window end above (registered 2026-09-25)'
-  history: 'SFA figure (A1.01), corrected 2026-10-01 (owner, DECISIONS#A1.01-sfa): the row printed "US specialty
-    food industry ~$207B (2024); forecast growth 5.5% (2025)" on SFA''s 2025 Outlook page, which prints neither
-    figure; $207B is SFA''s 2023 total, and 5.5% is the total-industry forecast, foodservice included. The plausibility
-    anchor read that total as the "category growth" rate. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade),
-    the gross ladder printed y3 as $46.7M, the window end''s rounding, and both generators typed y3 to three places;
-    the owner ruled it exact on 2026-09-25 ("exact wins"). Until 2026-10-23 (DECISIONS#u14) the row printed the
-    counterfactual at sustained 30% as "≈ $55M", a single endpoint, flagged two_endpoint false.'
+  value: '$25M at window start; growth 30% / 25% / 15%; ~$46.7M at window end, the current endpoint. The second endpoint
+    is a band (owner, 2026-10-23, DECISIONS#u14): its top the counterfactual at sustained 30%, $54.9M, which credits systems
+    with all of the slowdown; its bottom the convergence-only path at A1.02''s own speed, which is the current path, $46.7M.
+    The registered 30 / 25 / 15 fits pure convergence toward the category rate at a constant speed, so the registry alone
+    supports a systems share of zero; the comparables'' speeds give anywhere from none to about half. No point inside the
+    band prints: it turns on how fast a brand this size converges to category growth, which nothing registers (owner, 2026-11-06,
+    U14), and no outside review takes place to supply it (owner, DECISIONS#u17-start). GROSS IS WHAT SHIPPED AND WAS INVOICED;
+    what was ordered is derived from it and A5.11''s internal fill, never typed (owner, DECISIONS#u10-gross-invoiced).
+    Gross by window year, the start compounded at A1.02''s rates: y1 / y2 / y3 $32.5M / $40.625M / $46.71875M, y3 the window
+    end above (registered 2026-09-25)'
+  history: 'SFA figure (A1.01), corrected 2026-10-01 (owner, DECISIONS#A1.01-sfa): the row printed "US specialty food
+    industry ~$207B (2024); forecast growth 5.5% (2025)" on SFA''s 2025 Outlook page, which prints neither figure; $207B
+    is SFA''s 2023 total, and 5.5% is the total-industry forecast, foodservice included. The plausibility anchor read that
+    total as the "category growth" rate. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), the gross ladder
+    printed y3 as $46.7M, the window end''s rounding, and both generators typed y3 to three places; the owner ruled it
+    exact on 2026-09-25 ("exact wins"). Until 2026-10-23 (DECISIONS#u14) the row printed the counterfactual at sustained
+    30% as "≈ $55M", a single endpoint, flagged two_endpoint false. 2026-12-22: the row states what gross means; no figure
+    moved. First signed 2026-11-12, signed again with the reading (DECISIONS#u10-close-signed).'
   source_url: https://www.specialtyfood.com/getmedia/1d1e550b-344e-4a94-b368-f8a0862c72ce/State-of-the-Specialty-Food-Industry-24-25-2.pdf
   source_date: 2024-25 edition (undated PDF; the earliest archive capture is owed)
   figure: US specialty food and beverage sales $206.8B (2023); forecast growth for 2025 5.0% at retail, 5.5% in
@@ -121,9 +123,9 @@
   independence: trade-association
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-12'
+  owner_signed: '2026-12-22'
   signed_figures: 25:65132e6139c2
-  signed_value: '2026-11-12|25|30|25|15|46.7|30|54.9|46.7|30|25|15|32.5|40.625|46.71875'
+  signed_value: '2026-12-22|25|30|25|15|46.7|30|54.9|46.7|30|25|15|32.5|40.625|46.71875'
   signed_rest: 11:7796e849d5f9
   decision_ref: DECISIONS.md#A1.01
   plausibility_anchor: 'SFA State of the Specialty Food Industry: specialty retail growth 5.0% (2025 forecast) -
@@ -2576,7 +2578,8 @@
     A10.11''s derivation of 2026-09-12, left standing through A10.11''s account-mix restatements of 2026-09-17 and 2026-09-24.
     It also said the mix should move A9.19''s median deduction amount and could not, the finding of 2026-09-12 (DECISIONS#A9.19-mean-gap)
     that A10.17''s per-type means, registered the same day, answered. 2026-12-21, on A5.11''s provisional fill (DECISIONS#u10-a512-restatement):
-    the mechanisms'' y3 fines were $0.1462M, 5.22% of the operational pool, a ratio of 0.96x.'
+    the mechanisms'' y3 fines were $0.1462M, 5.22% of the operational pool, a ratio of 0.96x. Signed by the owner for the
+    first time 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: https://www.fmi.org/docs/supply/gma_unsale.pdf
   source_date: '2005-01-01'
   figure: unsaleables = 1.05-1.13% of manufacturer sales (FMI/GMA joint-industry benchmarks, 2004-05); up from 0.75%
@@ -2592,6 +2595,10 @@
   independence: trade-association
   evidence_class: published-benchmark
   verified_by: null
+  owner_signed: '2026-12-22'
+  signed_figures: 27:dced2058860c
+  signed_value: '2026-12-22|26|5|15|9|8|10|11|6|1|9|20|-2|93|99|0.1445|5.15|5|0.97|8'
+  signed_rest: 8:e620d4a9557a
   sourcing_note: docs/anchors/sourcing/group-4-trade-deductions.md#the-pools-and-the-buckets-a401--a405-a431-a432
 - anchor_id: A4.06
   tier: D
@@ -2717,8 +2724,8 @@
     and ~$703K until 2026-10-13. A4.08''s y3 delta to full was ~$947K before 2026-09-18: the rounded delta times the pool.
     It was ~$943K until 2026-10-13. 2026-12-21: full prevention 0.704 -> 0.703, the achievable $0.349 -> $0.348 per bucket-pool
     dollar and the y3 delta to full ~$967K -> ~$966K, on A6.31 (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s
-    fill series are provisional). The 2026-11-06 signature is withdrawn with the figures it covered; the row awaits the
-    owner''s at U10''s close.'
+    fill series are provisional). The 2026-11-06 signature is withdrawn with the figures it covered; the owner signed the
+    restated row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -2733,7 +2740,10 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 25:88a2486b82ff
+  signed_value: '2026-12-22|0.20|0.90|0.568|0.35|0.480|0.270|0.703|0.348|0.20|0.5125|0.35|0.15|0.053|0.044|0.040|3.14|6.71|0.230|0.308|721|966|1|2'
+  signed_rest: 2:e9faed697ed5
   decision_ref: DECISIONS.md#A4.08
   plausibility_anchor: Endless Commerce / OverDeduct $0.60-0.80 per invalid dollar with a structured process (vendor)
   rationale: 'CORRECTION x2: the first draft multiplied two by-count rates and labelled the product dollars-per-dollar
@@ -3989,36 +3999,34 @@
   owner: shawn
   two_endpoint: false
   unit: formula
-  value: 'The identity on ORIGINAL units, per window year (y1 -> y3), as % of units_originally_requested, PROVISIONAL until
-    the owner signs it again at U10''s close (owner, 2026-12-21, DECISIONS#u10-a512-restatement): retailer_reduction
-    1.87 -> 1.76; cinderhaven_reduction 2.0 -> 3.5; fill_failure 3.5 -> 5.5; over_ship 0.3 -> 0.5; retailer_increase
-    0.11 -> 0.11, band 0.06 - 0.16 -> 0.06 - 0.16 on A5.04''s +20-50% increase. Each term >= 0 on every line. THE TWO RETAILER
-    TERMS ARE WHAT THE REVISION MECHANICS DRAW from A5.01, A5.03, A5.04, A5.07 and A5.08, the mean of 30 seeds; a
-    whole-order cancel takes every open line on the PO. y2 is the midpoint, except retailer_reduction''s y2, 1.66, which the
-    seeds draw (owner, 2026-12-22); A5.11''s and A5.18''s y2 do not read it. CINDERHAVEN_REDUCTION IS
-    OPEN: it keeps its registered endpoints until U11 writes its data-defect cuts. Retailer-perceived short-ship
-    (AGGREGATE unit identity) = rr + cr + ff - os - ri = 7.0% -> 10%. The fill METRICS are PER LINE and over-ship never credits - a per-line metric cannot offset an overage
-    on one line against a short on another, and the overage units are charged back via A4.05''s `overage`, so crediting
-    them would count them twice: internal fill = 1 - ff / (100 - rr - cr + ri) = 96% -> 94%; retailer-scored in-full
-    is A5.18''s, account by account (owner, 2026-11-17, DECISIONS#u7-start): per account, 1 - (uncredited rr + late
-    cancels + uncredited cr + ff) / (100 - credited rr + credited ri), weighted by wholesale units
-    (group10_floors.scored_infull) = 95% -> 91%. It replaces the aggregate rule 1 - (cr + ff) / (100 - rr + ri), which
-    credited every retailer reduction and no Cinderhaven one at every account.
-    THE READINGS scored_infull rests on, printed as the generator holds them (owner, 2026-11-24; signing this row
-    accepts them): accounts A5.18 names no rule for: Whole Foods, Sprouts, Regional and the small accounts score on
-    A5.12''s rule: every retailer change credited, no Cinderhaven cut (READING); distributors'' retailer-side
-    changes: credited, as A5.12 has it; A5.18 names only vendor cuts there (READING); the clock: A5.18''s cutoffs
-    count back from MABD, A5.05''s timing from the requested ship date; MABD is that date plus A5.06''s transit, at
-    the midpoints of A5.06''s lead and transit ranges (READING); inside a band: uniform: early and mid over their
-    fractions of the lead, late over 0 to 2 days (READING); a distributor''s pickup: the requested ship date, so the
-    late band (<= 2 days) is not 48 h of notice (READING); an increase: a retailer change, on the same cutoff as a
-    cut (A5.18: ''a retailer-initiated change'') (READING); late_cancel: never credited at any account: a miss in
-    the scored series, out of internal fill (owner, item 2); a cancelled PO''s lines carry the account''s mean units
-    (RULED); the rest of A5.12: rr less the late cancels, cr, ff and ri at A5.12''s rates at every account
-    (READING). The level check the exact-sum test lacked. CINDERHAVEN_REDUCTION, FILL_FAILURE
-    AND OVER_SHIP DO NOT REPRODUCE FROM A5.01 x A5.08 x A5.04 (owner, 2026-10-06). That is not a defect to fix here; it is what the
-    regen tests. The generator produces all five terms from the revision mechanics, and these endpoints are the check
-    it has to land inside.'
+  value: 'The identity on ORIGINAL units, per window year (y1 -> y3), as % of units_originally_requested, as restated
+    by the owner (2026-12-21, DECISIONS#u10-a512-restatement): retailer_reduction 1.87 -> 1.76; cinderhaven_reduction 2.0
+    -> 3.5; fill_failure 3.5 -> 5.5; over_ship 0.3 -> 0.5; retailer_increase 0.11 -> 0.11, band 0.06 - 0.16 -> 0.06 - 0.16
+    on A5.04''s +20-50% increase. Each term >= 0 on every line. THE TWO RETAILER TERMS ARE WHAT THE REVISION MECHANICS
+    DRAW from A5.01, A5.03, A5.04, A5.07 and A5.08, the mean of 30 seeds; a whole-order cancel takes every open line on
+    the PO. y2 is the midpoint, except retailer_reduction''s y2, 1.66, which the seeds draw (owner, 2026-12-22); A5.11''s
+    and A5.18''s y2 do not read it. CINDERHAVEN_REDUCTION IS OPEN: it keeps its registered endpoints until U11 writes its
+    data-defect cuts. Retailer-perceived short-ship (AGGREGATE unit identity) = rr + cr + ff - os - ri = 7.0% -> 10%. The
+    fill METRICS are PER LINE and over-ship never credits - a per-line metric cannot offset an overage on one line against
+    a short on another, and the overage units are charged back via A4.05''s `overage`, so crediting them would count them
+    twice: internal fill = 1 - ff / (100 - rr - cr + ri) = 96% -> 94%; retailer-scored in-full is A5.18''s, account by
+    account (owner, 2026-11-17, DECISIONS#u7-start): per account, 1 - (uncredited rr + late cancels + uncredited cr + ff)
+    / (100 - credited rr + credited ri), weighted by wholesale units (group10_floors.scored_infull) = 95% -> 91%. It replaces
+    the aggregate rule 1 - (cr + ff) / (100 - rr + ri), which credited every retailer reduction and no Cinderhaven one
+    at every account. THE READINGS scored_infull rests on, printed as the generator holds them (owner, 2026-11-24; signing
+    this row accepts them): accounts A5.18 names no rule for: Whole Foods, Sprouts, Regional and the small accounts score
+    on A5.12''s rule: every retailer change credited, no Cinderhaven cut (READING); distributors'' retailer-side changes:
+    credited, as A5.12 has it; A5.18 names only vendor cuts there (READING); the clock: A5.18''s cutoffs count back from
+    MABD, A5.05''s timing from the requested ship date; MABD is that date plus A5.06''s transit, at the midpoints of A5.06''s
+    lead and transit ranges (READING); inside a band: uniform: early and mid over their fractions of the lead, late over
+    0 to 2 days (READING); a distributor''s pickup: the requested ship date, so the late band (<= 2 days) is not 48 h of
+    notice (READING); an increase: a retailer change, on the same cutoff as a cut (A5.18: ''a retailer-initiated change'')
+    (READING); late_cancel: never credited at any account: a miss in the scored series, out of internal fill (owner, item
+    2); a cancelled PO''s lines carry the account''s mean units (RULED); the rest of A5.12: rr less the late cancels, cr,
+    ff and ri at A5.12''s rates at every account (READING). The level check the exact-sum test lacked. CINDERHAVEN_REDUCTION,
+    FILL_FAILURE AND OVER_SHIP DO NOT REPRODUCE FROM A5.01 x A5.08 x A5.04 (owner, 2026-10-06). That is not a defect to
+    fix here; it is what the regen tests. The generator produces all five terms from the revision mechanics, and these
+    endpoints are the check it has to land inside.'
   history: 'Until 2026-10-06 the identity had four terms, rr + cr + ff - os = 8.2% -> 12.5%, with internal fill 96.3%
     -> 94.1% and retailer-scored in-full 94.3% -> 90.6%; A5.08''s increases had no term, so a net retailer increase made
     retailer_reduction negative. 2026-12-21: PROVISIONAL, on the owner''s ruling (DECISIONS#u10-a512-restatement). The
@@ -4026,8 +4034,8 @@
     0.58 - 1.4, with short-ship 7.6% -> 11%. The increase was a ratio to the reduction, exactly 84/131 in y1 and 112/111
     in y3 (owner, 2026-10-06), and that ratio counted a whole-order cancel as one line; the generator and the warehouse
     count every open line, 7 to 8 a PO. Over 30 seeds the mechanics draw 1.87 and 1.76, and 0.11 in every year, with every
-    row that drives them met. The 2026-11-30 signature is withdrawn with the figures it covered; the row awaits the owner''s
-    at U10''s close.'
+    row that drives them met. The 2026-11-30 signature is withdrawn with the figures it covered; the owner signed the restated
+    row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -4047,7 +4055,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 41:9d193350d400
+  signed_value: '2026-12-22|1.87|1.76|2.0|3.5|3.5|5.5|0.3|0.5|0.11|0.11|0.06|0.16|0.06|0.16|20|50|0|30|1.66|7.0|10|1|100|96|94|1|100|95|91|1|100|0|2|2|48|2'
+  signed_rest: 5:f58bed337684
   decision_ref: DECISIONS.md#u10-a512-restatement
   plausibility_anchor: 'FourKites 2023: CPG vendors delivered 84% of orders on time across retailers (RetailWire,
     Feb 2024); WSJ 2017 analysts: 75% on time'
@@ -4252,7 +4263,8 @@
     80 about one time in five, which is the character sitting near the line.'
   history: '(measured) A5.17 was restated twice: the first draft asserted month shares inconsistent with its own means;
     the second recomputed y2 and y3 but carried y1 unrecomputed (~99% against a model that gives 93-96%). 2026-12-21: Walmart
-    in-full months below target restated 92% / 84% / 94% -> 91% / 82% / 93% on A5.11''s provisional in-full series (DECISIONS#u10-a512-restatement).'
+    in-full months below target restated 92% / 84% / 94% -> 91% / 82% / 93% on A5.11''s provisional in-full series (DECISIONS#u10-a512-restatement).
+    Signed by the owner for the first time 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -4266,7 +4278,10 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 33:108e4636b700
+  signed_value: '2026-12-22|2.5|4|98|98|95|90|2|10|91|82|93|2|6|100|93|98|1|10|84|2023|90|3|97.5|95|1.5|2|5|1|10|85|80|82|80'
+  signed_rest: 0:e3b0c44298fc
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#fill-otif-and-the-gap-a511--a513-a517-a518
 - anchor_id: A5.18
   tier: B
@@ -4280,14 +4295,14 @@
   two_endpoint: false
   unit: definition
   value: 'Scorecard credit rules: Walmart - vendor-initiated cuts NEVER credited; a retailer-initiated change resets
-    the scored PO only if made >=3 days before MABD, else the pre-change quantity stands. Kroger - same shape, 5-day
-    cutoff. Distributors - credit vendor cuts notified >=48 h before pickup. Costco - no credit either way. Baseline-reset
-    cutoff is the column `scorecard_reset_cutoff_days` in retailer_rules. RE-DERIVED, PROVISIONAL until the owner signs
-    at U10''s close (owner, 2026-12-21, DECISIONS#u10-a512-restatement): on A5.12''s restated components these rules
-    give a retailer-scored in-full of 94.58% / 92.97% / 91.35% y1 / y2 / y3, which A5.11 carries to four places. The
-    rules themselves do not move.'
+    the scored PO only if made >=3 days before MABD, else the pre-change quantity stands. Kroger - same shape, 5-day cutoff.
+    Distributors - credit vendor cuts notified >=48 h before pickup. Costco - no credit either way. Baseline-reset cutoff
+    is the column `scorecard_reset_cutoff_days` in retailer_rules. RE-DERIVED (owner, 2026-12-21, DECISIONS#u10-a512-restatement):
+    on A5.12''s restated components these rules give a retailer-scored in-full of 94.58% / 92.97% / 91.35% y1 / y2 / y3,
+    which A5.11 carries to four places. The rules themselves do not move.'
   history: 'Until 2026-12-21 the row stated the rules and printed no result; on A5.12''s components as signed 2026-11-30
-    they gave a retailer-scored in-full of 94.50% / 92.79% / 91.08%. The row has never carried an owner signature.'
+    they gave a retailer-scored in-full of 94.50% / 92.79% / 91.08%. The row has never carried an owner signature. Signed
+    by the owner 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -4299,6 +4314,10 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
+  owner_signed: '2026-12-22'
+  signed_figures: 6:89eff0003cb1
+  signed_value: '2026-12-22|3|5|48|94.58|92.97|91.35'
+  signed_rest: 0:e3b0c44298fc
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#fill-otif-and-the-gap-a511--a513-a517-a518
 - anchor_id: A5.19
   tier: B
@@ -4379,20 +4398,19 @@
   two_endpoint: true
   unit: pct
   denominator: stocked-out SKU-weeks / SKU-weeks; written-off $ / average inventory $
-  value: 'Plant stockout, y1 / y2 / y3: 3.13% / 4.51% / 5.64% of SKU-weeks, DERIVED FROM A5.11 and PROVISIONAL until the
-    owner signs at U10''s close (owner, 2026-12-22, DECISIONS#u10-stockouts-give-way): the share of size-weeks the plant''s
-    shelf ends empty when stockouts are drawn at the rate that gives A5.11''s internal fill. The rate, 3.91% / 5.04% / 6.18%,
-    was solved once on seeds 3000 to 3029, which no close run uses, and is never adjusted; a drawn week whose shelf cannot
-    empty is refused, so the share is below the rate. It must reconcile
-    with A5.12''s fill_failure: a fill miss without a stockout week is a data defect, not supply. THE REST OF THE ROW IS NOT
-    DERIVED and stays a practitioner estimate, not for citation. Days of supply,
-    finished goods: shelf-stable 35-50; refrigerated 12-18. Inventory write-off (short-dated + damage), y1 / y2 / y3: 1.5% / 2.0% / 2.5% of average inventory value per year, y2 the midpoint of the registered endpoints; lots DO expire (A2.12
-    dates drive it). Both series are the CURRENT state, y1 to y3. ACHIEVABLE: OWED, not for citation - no well-run
-    endpoint is registered for stockout or write-off (U14 batch 8, DECISIONS#u14), and A6.31''s spoilage removal of 0.60
-    stays practitioner until one is.'
-  history: 'Until 2026-12-22 the row registered plant stockout at 4% / 5.5% / 7% of SKU-weeks, a practitioner estimate. A size
-    out at the plant ships nothing, so a point of stockouts costs about 0.9 of a point of fill, and those shares and A5.11''s
-    fill cannot both hold. A5.11 is first-order and stands.'
+  value: 'Plant stockout, y1 / y2 / y3: 3.13% / 4.51% / 5.64% of SKU-weeks, DERIVED FROM A5.11 (owner, 2026-12-22, DECISIONS#u10-stockouts-give-way):
+    the share of size-weeks the plant''s shelf ends empty when stockouts are drawn at the rate that gives A5.11''s internal
+    fill. The rate, 3.91% / 5.04% / 6.18%, was solved once on seeds 3000 to 3029, which no close run uses, and is never
+    adjusted; a drawn week whose shelf cannot empty is refused, so the share is below the rate. It must reconcile with
+    A5.12''s fill_failure: a fill miss without a stockout week is a data defect, not supply. THE REST OF THE ROW IS NOT
+    DERIVED and stays a practitioner estimate, not for citation. Days of supply, finished goods: shelf-stable 35-50; refrigerated
+    12-18. Inventory write-off (short-dated + damage), y1 / y2 / y3: 1.5% / 2.0% / 2.5% of average inventory value per
+    year, y2 the midpoint of the registered endpoints; lots DO expire (A2.12 dates drive it). Both series are the CURRENT
+    state, y1 to y3. ACHIEVABLE: OWED, not for citation - no well-run endpoint is registered for stockout or write-off
+    (U14 batch 8, DECISIONS#u14), and A6.31''s spoilage removal of 0.60 stays practitioner until one is.'
+  history: 'Until 2026-12-22 the row registered plant stockout at 4% / 5.5% / 7% of SKU-weeks, a practitioner estimate.
+    A size out at the plant ships nothing, so a point of stockouts costs about 0.9 of a point of fill, and those shares
+    and A5.11''s fill cannot both hold. A5.11 is first-order and stands. Signed by the owner 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: https://refed.org/uploads/by-sector-manufacturing.pdf
   source_date: '2025-01-01'
   figure: null
@@ -4407,7 +4425,10 @@
   independence: aggregator
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 19:c383f4ec8168
+  signed_value: '2026-12-22|3.13|4.51|5.64|3.91|5.04|6.18|3000|3029|35|50|12|18|1.5|2.0|2.5|8|0.60'
+  signed_rest: 2:0894c5137355
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#supply-production-and-inventory-a521--a523-a526--a530-a534
 - anchor_id: A5.22
   tier: B
@@ -4891,25 +4912,33 @@
   unit: pct-mix
   denominator: share of gross invoiced WHOLESALE revenue (A1.03 less the DTC share group 8 owns) - not of total
     gross
-  value: 'Account share of WHOLESALE revenue by window year (y1 / y2 / y3): Walmart 30/31.5/29.5 (top account from
-    window start - the worklist''s ''Walmart is probably 35%''); Kroger 22/19/16.5; Whole Foods direct 14/12/10
-    (WF volume migrates to the UNFI leg); Regional 10/9/8; UNFI 12/14/16; KeHE 8/9.5/9; DPI 2/0/0; small accounts
-    2/1.5/1.5; Sprouts direct 0/3.5/4 (authorized Q1 y2); Costco 0/0/5.5 (rotation from Q2 y3). Each year sums to
-    100. DPI''S ACQUISITION IS A CONSEQUENCE EVENT, REGISTERED (owner, 2026-09-15, item 5): KeHE closed on DPI Specialty
-    Foods on 2023-06-20, DPI as a SEPARATE ACCOUNT ends 2023-12-31 on an integration lag, and its two points move
-    into KeHE''s line from y2. It is distributor consolidation, not a reallocation on paper - terms and chargebacks
-    change on the transition, A3.04''s DPI price ends with the account, A5.32''s DPI ship-to point is absorbed into
-    KeHE''s, and A11.25''s Oregon volume moves with it. CONSTRAINT this table is held to: on the A1.01 curve (index
-    100 / 125 / 143.75) no SURVIVING account''s absolute dollars fall by more than 6% year over year. THE TABLE
-    BREACHES IT: small accounts fall 6.25% in y2, which is more than 6% - attention goes to the nationals - and
-    they are not the only decliners: Kroger falls 0.13% and Whole Foods direct 4.17% in y3, Kroger the tightest
-    against the constraint. DPI''s -100% in y2 is EXEMPT BY CONSTRUCTION, not by tolerance: the constraint exists
-    to catch an account shrunk silently to make room for a new one, and an account that ceases to exist on a dated
-    acquisition is neither silent nor shrinking - its dollars are still on the table, under KeHE. UNFI''s non-Whole Foods business is HELD AT 9 POINTS, so UNFI is 12/14/16. A7.30 re-derives to 25/35.7/43.8%.
-    FINDING, published and not resolved: Walmart''s 29.5% y3 share is the top account''s, and it sits below A1.08''s
-    30-40% top-account band. START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022): 2022''s shares
-    are y1''s column, on A1.01''s $25M.'
-  history: 'The first draft of A5.38 put Walmart at 0/30/36 and silently shrank every existing account by 12-14% in y2, which is the failure the no-more-than-6% constraint is for. RESTATED 2026-09-24 (owner) to resolve the inconsistency the row had flagged: the UNFI line shrank 12 -> 11 -> 10 while absorbing the points leaving Whole Foods direct, so UNFI''s non-Whole Foods business fell from 9 points to 3 as wholesale grew 43.75%. RESTATED 2026-09-24 (owner): to hold UNFI''s non-Whole Foods business at 9 points, UNFI''s 3 and 6 points in y2 and y3 came from the accounts whose shares were most assumption-driven: Walmart 33/33 -> 31.5/29.5, Kroger 20/18 -> 19/16.5, Sprouts 4/5 -> 3.5/4 (y2/y3).'
+  value: 'Account share of WHOLESALE revenue by window year (y1 / y2 / y3): Walmart 30/31.5/29.5 (top account from window
+    start - the worklist''s ''Walmart is probably 35%''); Kroger 22/19/16.5; Whole Foods direct 14/12/10 (WF volume migrates
+    to the UNFI leg); Regional 10/9/8; UNFI 12/14/16; KeHE 8/9.5/9; DPI 2/0/0; small accounts 2/1.5/1.5; Sprouts direct
+    0/3.5/4 (authorized Q1 y2); Costco 0/0/5.5 (rotation from Q2 y3). Each year sums to 100. DPI''S ACQUISITION IS A CONSEQUENCE
+    EVENT, REGISTERED (owner, 2026-09-15, item 5): KeHE closed on DPI Specialty Foods on 2023-06-20, DPI as a SEPARATE
+    ACCOUNT ends 2023-12-31 on an integration lag, and its two points move into KeHE''s line from y2. It is distributor
+    consolidation, not a reallocation on paper - terms and chargebacks change on the transition, A3.04''s DPI price ends
+    with the account, A5.32''s DPI ship-to point is absorbed into KeHE''s, and A11.25''s Oregon volume moves with it. CONSTRAINT
+    this table is held to: on the A1.01 curve (index 100 / 125 / 143.75) no SURVIVING account''s absolute dollars fall
+    by more than 6% year over year. THE TABLE BREACHES IT: small accounts fall 6.25% in y2, which is more than 6% - attention
+    goes to the nationals - and they are not the only decliners: Kroger falls 0.13% and Whole Foods direct 4.17% in y3,
+    Kroger the tightest against the constraint. DPI''s -100% in y2 is EXEMPT BY CONSTRUCTION, not by tolerance: the constraint
+    exists to catch an account shrunk silently to make room for a new one, and an account that ceases to exist on a dated
+    acquisition is neither silent nor shrinking - its dollars are still on the table, under KeHE. UNFI''s non-Whole Foods
+    business is HELD AT 9 POINTS, so UNFI is 12/14/16. A7.30 re-derives to 25/35.7/43.8%. FINDING, published and not resolved:
+    Walmart''s 29.5% y3 share is the top account''s, and it sits below A1.08''s 30-40% top-account band. START VALUE, PRE-WINDOW
+    (owner, 2026-11-17, DECISIONS#pre-window-2022): 2022''s shares are y1''s column, on A1.01''s $25M. THE CHECK ON THE
+    BUILT ORDERS: every account''s year is held to the cent, except Costco''s, whose packs share one price: its year is
+    held within half a pack, computed from the pack price and never typed (owner, DECISIONS#u10-gross-invoiced).'
+  history: 'The first draft of A5.38 put Walmart at 0/30/36 and silently shrank every existing account by 12-14% in y2,
+    which is the failure the no-more-than-6% constraint is for. RESTATED 2026-09-24 (owner) to resolve the inconsistency
+    the row had flagged: the UNFI line shrank 12 -> 11 -> 10 while absorbing the points leaving Whole Foods direct, so
+    UNFI''s non-Whole Foods business fell from 9 points to 3 as wholesale grew 43.75%. RESTATED 2026-09-24 (owner): to
+    hold UNFI''s non-Whole Foods business at 9 points, UNFI''s 3 and 6 points in y2 and y3 came from the accounts whose
+    shares were most assumption-driven: Walmart 33/33 -> 31.5/29.5, Kroger 20/18 -> 19/16.5, Sprouts 4/5 -> 3.5/4 (y2/y3).
+    2026-12-22: the row states the check on the built orders; no share moved. Last signed 2026-11-30, signed again with
+    the check (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -4923,9 +4952,9 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-30'
+  owner_signed: '2026-12-22'
   signed_figures: 62:0e6e41172502
-  signed_value: '2026-11-30|30|31.5|29.5|35|22|19|16.5|14|12|10|10|9|8|12|14|16|8|9.5|9|2|0|0|2|1.5|1.5|0|3.5|4|0|0|5.5|100|5|100|125|143.75|6|6.25|6|0.13|4.17|-100|9|12|14|16|25|35.7|43.8|29.5|30|40|2022|2022|25'
+  signed_value: '2026-12-22|30|31.5|29.5|35|22|19|16.5|14|12|10|10|9|8|12|14|16|8|9.5|9|2|0|0|2|1.5|1.5|0|3.5|4|0|0|5.5|100|5|100|125|143.75|6|6.25|6|0.13|4.17|-100|9|12|14|16|25|35.7|43.8|29.5|30|40|2022|2022|25'
   signed_rest: 7:382e170ec51c
   decision_ref: DECISIONS.md#A5.38
   plausibility_anchor: A1.08 (Hain 18% -> Mama's 44% observed top-account band); the 30/25/15 growth curve leaves
@@ -5482,7 +5511,7 @@
     its restatement of 2026-09-18 A6.15 carried bucket 1 0.635, bucket-2 residuals 1.20 and 0.67, and well-run pools 4.76
     and 4.23. 2026-12-21: full prevention 0.704 -> 0.703 and its bucket-2 residual 0.69 -> 0.70, on A6.31 (owner''s ruling,
     DECISIONS#u10-a512-restatement: A5.11''s fill series are provisional). The 2026-11-06 signature is withdrawn with the
-    figures it covered; the row awaits the owner''s at U10''s close.'
+    figures it covered; the owner signed the restated row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -5501,7 +5530,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 39:2d1e105df145
+  signed_value: '2026-12-22|6.71|1.342|2.349|3.020|1|1.342|1|0.9|0.568|0.656|2|2.349|1|0.480|1.22|0.703|0.70|3|3.020|4.90|4.37|3|7|2|25|16|10|15|0.3|1|0.43'
+  signed_rest: 8:45fb848c6813
   decision_ref: DECISIONS.md#A6.15
   plausibility_anchor: Finortal 3-7% of gross (group 1) - both well-run pools land inside; A4.02's owner endpoint
     10-15 is the check that fails
@@ -5992,7 +6024,7 @@
     as reachable. 2026-12-21: removal restated on A5.11''s y3 internal fill, short_ship 0.745 -> 0.741 (fill 94.1 -> 98.5
     and fill_failure 5.5 -> 1.40 until then), weighted 0.716 -> 0.713, 22.4 -> 22.3 points, full prevention 0.704 -> 0.703
     (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s fill series are provisional). The 2026-11-06 signature is
-    withdrawn with the figures it covered; the row awaits the owner''s at U10''s close.'
+    withdrawn with the figures it covered; the owner signed the restated row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -6011,7 +6043,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 34:834734132e92
+  signed_value: '2026-12-22|21.8|3.8|5.7|31.3|41.1|6.1|3.6|5|0.741|94.2|98.5|5.5|1.42|0.722|82|95|18|5|0.60|0.713|22.3|2|0.480|0.223|0.703|0|0.713'
+  signed_rest: 7:328b884f5b65
   decision_ref: DECISIONS.md#A6.31
   plausibility_anchor: A5.11 well-run endpoints (internal 98.5, on-time 95) and A5.25's IBF band; FourKites 84%
     on-time (group 5)
@@ -6872,25 +6907,24 @@
   two_endpoint: false
   unit: ratio
   denominator: month sales / annual mean month (index); Q4 sum / Q1 sum
-  value: 'Grocery-store baseline seasonality, Census MRTS NSA (NAICS 4451), 2023-2025 average monthly index, the
-    series as read 2026-11-02 (owner, DECISIONS#u14): Jan 0.983, Feb 0.917, Mar 0.995, Apr 0.969, May 1.027, Jun
-    0.990, Jul 1.022, Aug 1.023, Sep 0.981, Oct 1.014, Nov 1.020, Dec 1.060; Q4/Q1 = 1.069; per-DAY index (Feb is
-    short) ranges 0.965-1.041. Category overlay (practitioner,
-    on the per-day baseline): sauces & marinades summer +20% May-Aug; pantry gifting (honey, maple, oils) +25% Nov-Dec;
-    condiments +10% May-Jul; snacks flat -> per-category monthly range 0.80-1.35, replacing the 0.75-1.45 constants.
-    Q4/Q1 unit ratio band 1.10-1.35 FOR PANTRY GIFTING, the one category whose overlay reaches Q4; sauces & marinades,
-    condiments and snacks carry the baseline''s Q4/Q1 (owner, 2026-10-03: the band was written for the one category
-    it fits; no volume moves). NO SEASONAL FILL DIP, PROVISIONAL
-    until the owner signs at U10''s close (owner, 2026-12-21, DECISIONS#u10-no-q4-dip): fill fails only when the plant
-    is out (A5.21), and that draw has no month weight; no row registers a plant capacity or a monthly weight. The cause
-    the row once gave, A4.11''s Q4 multiplier, is the deduction clerk''s filing capacity, not the plant''s. Q1 DEDUCTION SPIKE: deductions taken in Jan-Feb = 1.4x the monthly average (Q4 shipments''
-    deductions land 30-60 days later, A4.24) - redistributes A4.01''s annual rate, never adds to it.'
+  value: 'Grocery-store baseline seasonality, Census MRTS NSA (NAICS 4451), 2023-2025 average monthly index, the series
+    as read 2026-11-02 (owner, DECISIONS#u14): Jan 0.983, Feb 0.917, Mar 0.995, Apr 0.969, May 1.027, Jun 0.990, Jul 1.022,
+    Aug 1.023, Sep 0.981, Oct 1.014, Nov 1.020, Dec 1.060; Q4/Q1 = 1.069; per-DAY index (Feb is short) ranges 0.965-1.041.
+    Category overlay (practitioner, on the per-day baseline): sauces & marinades summer +20% May-Aug; pantry gifting (honey,
+    maple, oils) +25% Nov-Dec; condiments +10% May-Jul; snacks flat -> per-category monthly range 0.80-1.35, replacing
+    the 0.75-1.45 constants. Q4/Q1 unit ratio band 1.10-1.35 FOR PANTRY GIFTING, the one category whose overlay reaches
+    Q4; sauces & marinades, condiments and snacks carry the baseline''s Q4/Q1 (owner, 2026-10-03: the band was written
+    for the one category it fits; no volume moves). NO SEASONAL FILL DIP (owner, 2026-12-21, DECISIONS#u10-no-q4-dip):
+    fill fails only when the plant is out (A5.21), and that draw has no month weight; no row registers a plant capacity
+    or a monthly weight. The cause the row once gave, A4.11''s Q4 multiplier, is the deduction clerk''s filing capacity,
+    not the plant''s. Q1 DEDUCTION SPIKE: deductions taken in Jan-Feb = 1.4x the monthly average (Q4 shipments'' deductions
+    land 30-60 days later, A4.24) - redistributes A4.01''s annual rate, never adds to it.'
   history: 'Index restated 2026-11-02 (owner, DECISIONS#u14): the row printed Jan 0.984, Feb 0.918, Mar 0.996, May 1.028,
     Oct 1.013, Nov 1.019, Dec 1.058, Q4/Q1 1.066 and a per-day range of 0.966-1.039, computed 2026-08-14. The Census series
     has since been revised; the earlier vintage cannot be read, so the old figures do not reproduce from the series as
     published. 2026-12-21 (owner, DECISIONS#u10-no-q4-dip): the row printed "Q4 FILL DIP: internal fill -2 pts in Nov-Dec
     (A5.11) as A4.11''s capacity x0.3 bites". No row can produce a plant-driven dip, so it went; the index, the band and
-    the Q1 deduction spike did not move.'
+    the Q1 deduction spike did not move. Signed by the owner 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: https://fred.stlouisfed.org/data/MRTSSM4451USN
   source_date: '2026-11-02'
   figure: 'Retail Sales: Grocery Stores, NSA, monthly, millions of dollars, 1992-2026 (series MRTSSM4451USN); 2023-2025
@@ -6912,6 +6946,10 @@
   independence: government
   evidence_class: published-benchmark
   verified_by: null
+  owner_signed: '2026-12-22'
+  signed_figures: 38:2582fbc3d3fd
+  signed_value: '2026-12-22|4451|2023|2025|0.983|0.917|0.995|0.969|1.027|0.990|1.022|1.023|0.981|1.014|1.020|1.060|1.069|0.965|1.041|20|25|10|0.80|1.35|0.75|1.45|1.10|1.35|1.4|30|60'
+  signed_rest: 8:64b3431eb5b2
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#seasonality-a719
 - anchor_id: A7.20
   tier: D
@@ -8866,7 +8904,8 @@
     per bucket-pool dollar of A4.08''s first draft, replaced by the falling series; moved here 2026-09-30 by the cross-row
     copy scan. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), on A1.01''s y3 gross rounded to 46.719, the
     y3 deduction count was 8,093. y3 deltas to A4.08''s achievable endpoints (A9.06): $0.721M / $0.967M on endpoints $0.270
-    / $0.349 until 2026-12-21, when A5.11''s provisional fill moved A6.31''s full prevention (DECISIONS#u10-a512-restatement).'
+    / $0.349 until 2026-12-21, when A5.11''s provisional fill moved A6.31''s full prevention (DECISIONS#u10-a512-restatement).
+    Signed by the owner for the first time 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -8886,6 +8925,10 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
+  owner_signed: '2026-12-22'
+  signed_figures: 58:ce59601e9e56
+  signed_value: '2026-12-22|2080|1880|10|10|5|1485|79|22|14|10|8|8|6|32|15|0.45|0.50|590|590|656|0.3|1.5|394|394|437|4,835|6,913|8,950|350.3|8.1|5.7|4.9|25|1.38|1.97|2.56|0.3|20|30|5.21|5.96|6.71|34.0|28.2|26.0|1|0.20|0.5125|0.35|0.15|0.053|0.044|0.040|0.270|0.348|3.14|0.721|0.966'
+  signed_rest: 0:e3b0c44298fc
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#people-a904--a908
 - anchor_id: A9.07
   tier: B
@@ -9761,7 +9804,7 @@
   drives:
   - survivability_check
   - R8
-  status: decided
+  status: pinned
   owner: shawn
   two_endpoint: false
   unit: pct
@@ -9803,8 +9846,8 @@
     signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-21:
     Walmart''s in-full drop line restated 4.2 and 5.4 -> 4.4 and 5.5 quarterly sd below the y3 and y2 means, Whole Foods''
     90 line 0.74 -> 0.94 below the y3 mean and its adjacent-pair probability 13.24% -> 8.06% (owner''s ruling, DECISIONS#u10-a512-restatement:
-    A5.11''s fill series are provisional). The 2026-12-19 signature is withdrawn with the figures it covered; the row awaits
-    the owner''s at U10''s close.'
+    A5.11''s fill series are provisional). The 2026-12-19 signature is withdrawn with the figures it covered; the owner
+    signed the restated row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: None
   figure: null
@@ -9820,6 +9863,10 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
+  owner_signed: '2026-12-22'
+  signed_figures: 58:fa6634269bc4
+  signed_value: '2026-12-22|5|90|85|75|10|100|12|90|95|98|8|5|98|95|90|85|98|90|85|80|95|95|90|60|95|90|90|95|90|90|95|85|100|12|75|10|60|95|98|90|0|15|45|90|2.5|85|0.05|4.4|1.44|5.5|6.6|90|0.94|8.06|9.8|45'
+  signed_rest: 2:7db8e156540b
   decision_ref: DECISIONS.md#A10.02
   plausibility_anchor: A5.15's published targets; A5.17's registered drop rule (<85 in-full or <80 on-time, two
     consecutive quarters)
@@ -9828,7 +9875,6 @@
     the target and the drop are both already registered, so the row adds one owner-signed convention and reads the
     rest.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1002--the-three-lines
-  owner_signed: null
 - anchor_id: A10.03
   tier: D
   drives:
@@ -9862,8 +9908,8 @@
     EACH OTHER AND BOTH WERE WRONG, so no cross-check could see it - the figure checks compare the row to the generator
     and there they matched. The 2026-09-21 correction did not move y1 and y2. 2026-12-21: A5.17''s in-full below-target
     shares restated 92 / 84 / 94% -> 91 / 82 / 93% (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s fill series
-    are provisional). The 2026-11-30 signature is withdrawn with the figures it covered; the row awaits the owner''s at
-    U10''s close.'
+    are provisional). The 2026-11-30 signature is withdrawn with the figures it covered; the owner signed the restated
+    row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: None
   figure: null
@@ -9879,7 +9925,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 51:ce6dd71c4327
+  signed_value: '2026-12-22|1|91|82|93|100|93|98|2|3|0|6|4|25|10|50|5|0|6|9|18|4|4|3|2.31|80|0.1|2.6|19.3|0.0|0.1|3.7|0.0|0.2|9.8|4|4|4|3|3|2|2|4,000,000|0.09749|82|10|1|2|11|4'
+  signed_rest: 2:330330c64636
   decision_ref: DECISIONS.md#A10.03
   plausibility_anchor: A5.17's own statement that a single quarter falls below 80 about one time in five at an 82
     mean
@@ -9943,8 +9992,8 @@
     the owner''s signature of the one table. 2026-12-21: the 90 line''s distance restated 3.12 / 1.93 / 0.74 -> 3.17 /
     2.06 / 0.94 quarterly sd, a stated y1 pair 1 in 1,210,177 -> 1 in 1,778,071, y3''s stated and adjacent pairs 5.21%
     and 13.24% -> 3.04% and 8.06%, and the y3 mean 91.1 -> 91.4 (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s
-    fill series are provisional). The 2026-12-19 signature is withdrawn with the figures it covered; the row awaits the
-    owner''s at U10''s close.'
+    fill series are provisional). The 2026-12-19 signature is withdrawn with the figures it covered; the owner signed the
+    restated row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: None
   figure: null
@@ -9966,7 +10015,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 33:b7040d5572eb
+  signed_value: '2026-12-22|95|95|60|60|50|90|55|15|3.13|5.64|90|85|78|70|60|4.69|5.21|5.87|9.900|90|3|90|3.17|2.06|0.94|1|1,778,071|3.04|8.06|91.4|14|12|10'
+  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A10.04
   plausibility_anchor: A7.12's registered floors; A5.38's registered WF direct-to-UNFI migration
   rationale: The worklist asked for per-retailer targets and drop lines and called them unanchored. They are anchored
@@ -10238,10 +10290,11 @@
     read the mean of 2.87 as though rounding it up gave the mode. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade),
     A10.08 had Walmart''s in-full below 90 in 41% of y3 months, on A5.11''s one-decimal fill prints. 2026-12-21: Walmart
     in-full below 90 restated 4 / 13 / 33% -> 3 / 12 / 29% of months (owner''s ruling, DECISIONS#u10-a512-restatement:
-    A5.11''s fill series are provisional). The 2026-12-04 signature is withdrawn with the figures it covered; the row awaits
-    the owner''s at U10''s close. 2026-12-22: BREADTH restated on A5.21''s derived stockout share (owner,
-    DECISIONS#u10-stockouts-give-way), from 1.6 / 2.1 / 2.9 SKUs a month with the mode at 1 / 2 / 2, a three-SKU month 13.45 /
-    19.84 / 23.20% likely and at least three out in 20.40 / 36.36 / 55.44% of months, better than half of y3''s.'
+    A5.11''s fill series are provisional). The 2026-12-04 signature is withdrawn with the figures it covered; the owner
+    signed the restated row on 2026-12-22 (DECISIONS#u10-close-signed). 2026-12-22: BREADTH restated on A5.21''s derived
+    stockout share (owner, DECISIONS#u10-stockouts-give-way), from 1.6 / 2.1 / 2.9 SKUs a month with the mode at 1 / 2
+    / 2, a three-SKU month 13.45 / 19.84 / 23.20% likely and at least three out in 20.40 / 36.36 / 55.44% of months, better
+    than half of y3''s.'
   source_url: null
   source_date: None
   figure: null
@@ -10258,7 +10311,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 34:126ffcd5ae11
+  signed_value: '2026-12-22|2|2|2|2|45|90|3|12|29|85|31|55|77|39|39|41|1.2|1.8|2.3|1|1|2|2.31|1|8.92|15.92|21.06|21.06|27.11|12.23|25.68|40.96'
+  signed_rest: 2:810896c5537f
   decision_ref: DECISIONS.md#A10.08
   plausibility_anchor: FourKites' 84% cross-retailer on-time average, itself below Walmart's 90 target
   rationale: 'The worklist had narrative only - ''occasionally'', ''at Kroger for two quarters, on three SKUs''.
@@ -10444,7 +10500,7 @@
     reading, which A4.05''s rebalance of 2026-09-12 had already answered. 2026-12-21, on A5.11''s provisional fill (DECISIONS#u10-a512-restatement):
     y3 fines were $0.1462M, 5.22% of the operational pool and a ratio of 0.96x, 5% above the registered share - Walmart
     $0.0942M on a 25.3% non-compliant case share, UNFI $0.0120M, KeHE $0.0101M, Costco $0.00619M, with the correlated and
-    mutually exclusive readings at $0.1190M and $0.1522M.'
+    mutually exclusive readings at $0.1190M and $0.1522M. Signed by the owner for the first time 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: None
   figure: null
@@ -10464,6 +10520,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
+  owner_signed: '2026-12-22'
+  signed_figures: 47:03f055d1f5a8
+  signed_value: '2026-12-22|3|95|85|500|2|2|3|4|0.1445|0.0934|0.0207|0.0116|0.0098|0.00599|0.00302|5.15|2.80|9|5|5|0.140|0.1445|0.97|3|8|1.06|26|11|25.1|0.0934|0.1181|0.1503|1.5|1|3|1.2|1.5|2.5|1.5|1.0|1.4793|0.41|0.01|7.78|2.14|2.56|3.14'
+  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A10.11
   plausibility_anchor: A5.15's and A5.16's published fine rates and bases, applied to A5.11's registered performance
   rationale: 'The worklist asked for a fine-escalation curve below tolerance. There is no such curve in any published
@@ -10562,8 +10622,8 @@
     of 2026-09-22 had withdrawn. Until 2026-10-05 the delist-to-last-PO lag read Walmart''s order-to-MABD of 10 days as
     its lead: Walmart <=17 days, 10 + 7. 2026-12-21: A5.11''s gap restated 1.84 / 2.44 / 3.04 -> 1.78 / 2.31 / 2.85 points,
     its window mean 2.44 -> 2.31 and the band''s top 5.54 -> 5.35, raw -0.66 -> -0.72 (owner''s ruling, DECISIONS#u10-a512-restatement:
-    A5.11''s fill series are provisional). The 2026-12-04 signature is withdrawn with the figures it covered; the row awaits
-    the owner''s at U10''s close.'
+    A5.11''s fill series are provisional). The 2026-12-04 signature is withdrawn with the figures it covered; the owner
+    signed the restated row on 2026-12-22 (DECISIONS#u10-close-signed).'
   source_url: null
   source_date: None
   figure: null
@@ -10580,7 +10640,10 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: null
+  owner_signed: '2026-12-22'
+  signed_figures: 34:f64d27361395
+  signed_value: '2026-12-22|12.29|9|20|60|20|60|365|3.29|14|28|17|51|7|7|14|14|10|7|21|30|10|0|6|2.31|1.78|2.31|2.85|2.5|0.00|5.35|-0.72|5.35'
+  signed_rest: 2:90972f8a2b29
   decision_ref: DECISIONS.md#A10.13
   plausibility_anchor: A4.05's 9% permanently-other and A4.21's 20% unitemized-at-arrival, which bound any tie-out
   rationale: '''Must be consistent with'' was tightened to ''hold exactly'' at some point, which made it stricter
@@ -12808,20 +12871,21 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 9:b5e49ae2c01e
-  signed_value: 2026-12-19|0.30|0.3|3|90
-  signed_rest: 5:09b0bd2a95bc
+  owner_signed: '2026-12-22'
+  signed_figures: 9:e1ae37ba0bb3
+  signed_value: '2026-12-22|0.30|0.3|3|90'
+  signed_rest: 5:fea17c69dc80
   decision_ref: DECISIONS.md#A11.21-fourth-rulings
-  plausibility_anchor: 'Arithmetic on the registered rows, not a source: it is the smaller of the two components
-    the ruling signed, and at 0.30 it accounts for 10.2% of A7.03''s variance against the door component''s 34.2%.
-    A5.21''s stockout share, 4-7% of SKU-weeks, is the only registered week-level quantity, and it bounds nothing
-    here.'
+  plausibility_anchor: 'Arithmetic on the registered rows, not a source: it is the smaller of the two components the
+    ruling signed, and at 0.30 it accounts for 10.2% of A7.03''s variance against the door component''s 34.2%. A5.21''s
+    stockout share, 3-6% of SKU-weeks, is the only registered week-level quantity, and it bounds nothing here.'
   rationale: The week term has to be registered for the door term to be a decomposition rather than a haircut. It
     is signed at a value, not a band, because the ruling gave one.
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1127-a1128--door-and-week-dispersion
-  history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-09-24; its figures moved only
-    with A7.04''s doors, on the owner''s signature of the one table.'
+  history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-09-24; its figures moved only with
+    A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: the note quoted A5.21''s stockout share as
+    4-7% of SKU-weeks until A5.21 was derived from A5.11; the row''s own figure does not move. Signed again by the owner
+    2026-12-22 (DECISIONS#u10-close-signed).'
 - anchor_id: A11.30
   tier: B
   drives:

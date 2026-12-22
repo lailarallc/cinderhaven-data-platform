@@ -7131,8 +7131,8 @@ def self_test(rows, index, enums):
         cases.append(("a signed row gains a figure in its %s" % field, check_signed_figures,
                       ([resigned("A4.08", **{field: str(a408.get(field) or "") + text})],), sf))
     # And the three shapes _NUMBER could not see, each on the row the verification found it in: a range's upper
-    # bound (A11.28's 4-7%), a leading-dot decimal (A3.02's Walmart .48) and an NxM's second operand (A2.01's 2x18).
-    for rid, field, was, now in (("A11.28", "plausibility_anchor", "4-7%", "4-9%"),
+    # bound (A11.28's 3-6%), a leading-dot decimal (A3.02's Walmart .48) and an NxM's second operand (A2.01's 2x18).
+    for rid, field, was, now in (("A11.28", "plausibility_anchor", "3-6%", "3-9%"),
                                  ("A3.02", "value", "Walmart .48", "Walmart .52"),
                                  ("A2.01", "value", "2x18", "2x20"),
                                  ("A10.16", "value", "2.86:1", "2.87:1")):
