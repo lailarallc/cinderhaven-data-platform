@@ -1,22 +1,22 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "d2702ae544de32b3b556df9815c4d67478432ee6eb6baea34d932a9dab0bd49d",
-    "check_anchors.py": "bb763a94645fe01cbe8598691d9be400ebcc5cc61c02cf6b15df2974eeb24455",
+    "anchors.yml": "7a67931e59964a56a071175fbc1e2540cf33c01e2153bcd6ef857b7a121fa46a",
+    "check_anchors.py": "8caea93371bea4e17dd67604f667843c0b81e334442fee02b9e0a4bde11389cf",
     "fixtures/u9_real_units.json": "2f76e8bc137940451a86468c1577923014f59635b0995b7e2778690185b09ea1",
-    "group10_floors.py": "2d1bb938d8fbdd9b66e7f38064ac867c6a220b0d954b9b9a1131d2091aa92f97",
+    "group10_floors.py": "09e97eae4e5b19ea39a9fe8ee6e528f3ee1d546e32098867e3dd9a80eb0b4c82",
     "group11_compliance.py": "21bd7a3565e281047f768f6a018e4442459b130d41e205f52678280a7ee48ea2",
     "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
     "group9_ledger.py": "61d09af6503b00d8cbbce94edc43778e3d65b98155faec2f08cbb3f6758618f8",
-    "outputs.json": "1aa0262c106d435884dd6e9e4f9bf62af8482ee3329b3400efe5b9db522e9dfd",
+    "outputs.json": "f746b90bb623da53515f082b9e30f25401127a78eee5c9edffad27d0a8d27a79",
     "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "a6e17fe791dee9de9d3b3fd7253bac334fdae54dc42b47bcc4d30ca487436c3a",
+  "memo_sha256": "bbf27c5eee48a98bd7dd66a9a46e6cca6c3677717c025636cb23edc85f8d9016",
   "pinned_trial": {
     "digest": "2e5ae4a137ec4efc64c43ae2e7803272f1d5cc16e616319d84470d1ff19a0c79",
     "index": 0
   },
-  "spec_commit": "1a37840be5a8a0e1e55d0644139739d93d0e910e",
+  "spec_commit": "cbd8518c100fb9b8f1e4b071fb466100fecac2ea",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -81,7 +81,7 @@
         "name": "Tier D carries its reasoning"
       },
       {
-        "findings": 0,
+        "findings": 1,
         "level": "INFO",
         "name": "numeric Tier D rows not yet owner-signed, so not pinnable"
       },
@@ -151,7 +151,7 @@
         "name": "credits owed to a later closure unit"
       },
       {
-        "findings": 27,
+        "findings": 29,
         "level": "INFO",
         "name": "a figure another row retired, printed beside its id"
       },
@@ -176,7 +176,7 @@
         "name": "generator constants owed to a closure unit: named, dated to the unit, not yet printed"
       },
       {
-        "findings": 1,
+        "findings": 0,
         "level": "WARN",
         "name": "no generator constant is published only by a row's history"
       },
@@ -326,7 +326,7 @@
         "name": "slotting stays outside A4.05's types and A4.01's and A4.14's rates"
       },
       {
-        "findings": 1208,
+        "findings": 1211,
         "level": "INFO",
         "name": "figures printed past the print rule's precision (DECISIONS#print-rule)"
       },

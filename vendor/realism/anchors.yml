@@ -2557,24 +2557,26 @@
     term - unauthorized overage handling); other 9. ''Other'' here = permanently unclassified after itemization;
     A4.21''s 20% is unitemized AT ARRIVAL and cuts across every type - different quantities. Slotting excluded (event-based).
     Replaces nine types within +/-2% averaging $93-99. WHY THE REBALANCE: the registered mechanisms (A5.15''s and
-    A5.16''s rates on A5.11''s performance) derive $0.1462M of y3 fines in A10.11 - 5.22% of the operational
-    pool, against which the registered 5% is a ratio of 0.96x (over A4.01 alone, the base this mix splits: owner,
+    A5.16''s rates on A5.11''s performance) derive $0.1445M of y3 fines in A10.11 - 5.15% of the operational
+    pool, against which the registered 5% is a ratio of 0.97x (over A4.01 alone, the base this mix splits: owner,
     2026-11-06, U14 batch 8). THE MIX DOES NOT RESIZE THE POOL: A4.01 and A4.31 set the dollars and
     this row only splits them, so nothing downstream of the pool TOTAL moves. What the mix DOES move is the deduction
     COUNT: A4.05''s dollar shares over A10.17''s per-type means give the count by type, which weights A9.19''s mixture
     (DECISIONS#A9.19-is-a-mixture), so a rebalance moves A9.19''s mean and median deduction amounts.'
-  history: 'A4.05''s y3 fines were read over the bucket pool (A4.01 + A4.31) until 2026-11-06, at 4.73% of it and a ratio of 1.06x to the registered 5%; restated onto A4.01 alone, the base the mix splits (owner, U14 batch 8). A4.05 type mix, dollars, of the operational pool: short_ship was 22 until the owner-signed rebalance
-    of 2026-09-12 set it at 26. A4.05 type mix, dollars, of the operational pool: late/OTIF fines were 12 until
-    the owner-signed rebalance of 2026-09-12 set them at 5. A4.05 type mix, dollars, of the operational pool: pricing_error
-    was 8 until the owner-signed rebalance of 2026-09-12 set it at 11. Before the 2026-09-12 rebalance of A4.05,
-    a 12% late/OTIF share implied $0.367M of y3 fines against the $0.1537M the registered mechanisms (A5.15''s and
-    A5.16''s rates on A5.11''s performance) derived - a ratio of 2.28x. The 2026-09-12 rebalance of A4.05 moved
-    7 points out of late/OTIF fines to short_ship and pricing_error, the two types the shortfall is most plausibly
-    mis-attributed from. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A4.05 printed the mechanisms
-    as deriving $0.1537M of y3 fines, 5.03% of the pool, a ratio of 0.99x after the move: A10.11''s derivation of
-    2026-09-12, left standing through A10.11''s account-mix restatements of 2026-09-17 and 2026-09-24. It also said
-    the mix should move A9.19''s median deduction amount and could not, the finding of 2026-09-12 (DECISIONS#A9.19-mean-gap)
-    that A10.17''s per-type means, registered the same day, answered.'
+  history: 'A4.05''s y3 fines were read over the bucket pool (A4.01 + A4.31) until 2026-11-06, at 4.73% of it and a ratio
+    of 1.06x to the registered 5%; restated onto A4.01 alone, the base the mix splits (owner, U14 batch 8). A4.05 type
+    mix, dollars, of the operational pool: short_ship was 22 until the owner-signed rebalance of 2026-09-12 set it at 26.
+    A4.05 type mix, dollars, of the operational pool: late/OTIF fines were 12 until the owner-signed rebalance of 2026-09-12
+    set them at 5. A4.05 type mix, dollars, of the operational pool: pricing_error was 8 until the owner-signed rebalance
+    of 2026-09-12 set it at 11. Before the 2026-09-12 rebalance of A4.05, a 12% late/OTIF share implied $0.367M of y3 fines
+    against the $0.1537M the registered mechanisms (A5.15''s and A5.16''s rates on A5.11''s performance) derived - a ratio
+    of 2.28x. The 2026-09-12 rebalance of A4.05 moved 7 points out of late/OTIF fines to short_ship and pricing_error,
+    the two types the shortfall is most plausibly mis-attributed from. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade),
+    A4.05 printed the mechanisms as deriving $0.1537M of y3 fines, 5.03% of the pool, a ratio of 0.99x after the move:
+    A10.11''s derivation of 2026-09-12, left standing through A10.11''s account-mix restatements of 2026-09-17 and 2026-09-24.
+    It also said the mix should move A9.19''s median deduction amount and could not, the finding of 2026-09-12 (DECISIONS#A9.19-mean-gap)
+    that A10.17''s per-type means, registered the same day, answered. 2026-12-21, on A5.11''s provisional fill (DECISIONS#u10-a512-restatement):
+    the mechanisms'' y3 fines were $0.1462M, 5.22% of the operational pool, a ratio of 0.96x.'
   source_url: https://www.fmi.org/docs/supply/gma_unsale.pdf
   source_date: '2005-01-01'
   figure: unsaleables = 1.05-1.13% of manufacturer sales (FMI/GMA joint-industry benchmarks, 2004-05); up from 0.75%
@@ -2699,13 +2701,24 @@
   denominator: recovered $ / BUCKET-POOL $ - one base for both endpoints
   value: 'CURRENT recovered per bucket-pool dollar = b1 x f1$ x r1$ + b2 x f2$ x r2$ (formula; the figure is stated
     once, below). ACHIEVABLE = b1 x A4.06 achievable filing x A4.07 ACHIEVABLE recovery + b2 x A6.15 prevention
-    = 0.20 x 0.90 x 0.568 + 0.35 x prevention: controls-only (prevention 0.480) = $0.270; full (prevention 0.704,
-    A6.31) = $0.349 per bucket-pool dollar. CURRENT = 0.20 x f$ x 0.5125 + 0.35 x f$ x 0.15, with f$ the DOLLAR
+    = 0.20 x 0.90 x 0.568 + 0.35 x prevention: controls-only (prevention 0.480) = $0.270; full (prevention 0.703,
+    A6.31) = $0.348 per bucket-pool dollar. CURRENT = 0.20 x f$ x 0.5125 + 0.35 x f$ x 0.15, with f$ the DOLLAR
     filing rate A4.06 derives from A9.06 capacity and A9.19 concentration = $0.053 / $0.044 / $0.040 per bucket-pool dollar (on A9.19''s MIXTURE, DECISIONS#A9.19-is-a-mixture, as restated 2026-10-13). It is a FALLING SERIES: the pool outgrows one clerk, so recovery per dollar decays before any error rate moves. y3 DELTAS on the y3 bucket pool ($3.14M = A4.01 + A4.31 at 6.71%
-    of gross): $0.230 to controls-only and $0.308 to full = ~$721K and ~$967K a year (the deltas FALL as current recovery rises, which is the restatement working and not a second move). Levels are not deltas; the delta is what a CFO is quoted. Every figure here is computed by group10_floors.recovery(),
+    of gross): $0.230 to controls-only and $0.308 to full = ~$721K and ~$966K a year (the deltas FALL as current recovery rises, which is the restatement working and not a second move). Levels are not deltas; the delta is what a CFO is quoted. Every figure here is computed by group10_floors.recovery(),
     registered 2026-09-18, from the functions that compute A6.15, and the gate reads them. The generator prices the unrounded delta times the pool. Recovery can never exceed
     bucket 1''s share plus bucket-2 settlements, which caps the current endpoint by construction.'
-  history: 'A4.08''s CURRENT recovered per bucket-pool dollar was $0.053 / $0.043 / $0.039 on the single-log-normal reading of A9.19, and $0.074 / $0.061 / $0.056 before A9.19''s mean and sigma were derived; restated 2026-09-21 on A9.19''s MIXTURE (DECISIONS#A9.19-is-a-mixture) to $0.054 / $0.044 / $0.040, the series until A10.17 moved three means into their bands on 2026-10-13. A4.08''s first draft asserted a flat CURRENT recovery of $0.082 per bucket-pool dollar; replaced by the falling series derived from A4.06''s dollar filing rate. A4.08''s flat-rate first draft gave y3 deltas of ~$562K to controls-only and ~$809K to full. Before A4.08 was RESTATED 2026-09-18 with A6.15''s prevention, controls-only was $0.268 at prevention 0.473, a y3 delta of $0.229 and ~$700K; then $0.270 at prevention 0.480, a delta of $0.230 and ~$703K until 2026-10-13. A4.08''s y3 delta to full was ~$947K before 2026-09-18: the rounded delta times the pool. It was ~$943K until 2026-10-13.'
+  history: 'A4.08''s CURRENT recovered per bucket-pool dollar was $0.053 / $0.043 / $0.039 on the single-log-normal reading
+    of A9.19, and $0.074 / $0.061 / $0.056 before A9.19''s mean and sigma were derived; restated 2026-09-21 on A9.19''s
+    MIXTURE (DECISIONS#A9.19-is-a-mixture) to $0.054 / $0.044 / $0.040, the series until A10.17 moved three means into
+    their bands on 2026-10-13. A4.08''s first draft asserted a flat CURRENT recovery of $0.082 per bucket-pool dollar;
+    replaced by the falling series derived from A4.06''s dollar filing rate. A4.08''s flat-rate first draft gave y3 deltas
+    of ~$562K to controls-only and ~$809K to full. Before A4.08 was RESTATED 2026-09-18 with A6.15''s prevention, controls-only
+    was $0.268 at prevention 0.473, a y3 delta of $0.229 and ~$700K; then $0.270 at prevention 0.480, a delta of $0.230
+    and ~$703K until 2026-10-13. A4.08''s y3 delta to full was ~$947K before 2026-09-18: the rounded delta times the pool.
+    It was ~$943K until 2026-10-13. 2026-12-21: full prevention 0.704 -> 0.703, the achievable $0.349 -> $0.348 per bucket-pool
+    dollar and the y3 delta to full ~$967K -> ~$966K, on A6.31 (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s
+    fill series are provisional). The 2026-11-06 signature is withdrawn with the figures it covered; the row awaits the
+    owner''s at U10''s close.'
   source_url: null
   source_date: null
   figure: null
@@ -2720,10 +2733,7 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-11-06'
-  signed_figures: 25:06f5636c601e
-  signed_value: '2026-11-06|0.20|0.90|0.568|0.35|0.480|0.270|0.704|0.349|0.20|0.5125|0.35|0.15|0.053|0.044|0.040|3.14|6.71|0.230|0.308|721|967|1|2'
-  signed_rest: 2:e9faed697ed5
+  owner_signed: null
   decision_ref: DECISIONS.md#A4.08
   plausibility_anchor: Endless Commerce / OverDeduct $0.60-0.80 per invalid dollar with a structured process (vendor)
   rationale: 'CORRECTION x2: the first draft multiplied two by-count rates and labelled the product dollars-per-dollar
@@ -3925,9 +3935,9 @@
   unit: pct
   denominator: units shipped / units_current (internal); units shipped / retailer-scored PO units (scored); shipments
     arriving inside the window / shipments (on-time)
-  value: 'Internal fill (per line, shipped / units_current, capped at 100) 96.3405% / 95.2294% / 94.1182% y1 / y2
+  value: 'Internal fill (per line, shipped / units_current, capped at 100) 96.3633% / 95.2823% / 94.2014% y1 / y2
     / y3; retailer-scored in-full (per line, against the scored PO A5.18''s per-account credit rules define, late
-    cancels as misses, owner 2026-11-17, DECISIONS#u7-start; no credit for over-ship) 94.5011% / 92.7882% / 91.0752%;
+    cancels as misses, owner 2026-11-17, DECISIONS#u7-start; no credit for over-ship) 94.5823% / 92.9674% / 91.3525%;
     gap = A5.18''s credit rules on A5.12''s components (group10_floors.scored_infull). On-time (prepaid, Walmart
     clock): 87% / 84.5% / 82% - the character CROSSES FourKites'' 84% cross-retailer average (2023) going the wrong
     way, mid-window. y2 is the midpoint of the registered endpoints in each, per A5.17. Internal fill is EXACT (owner,
@@ -3939,9 +3949,13 @@
     is BELOW on both in every window year; the March 2024 relaxation narrows the depth, not the sign.'
   history: '(measured) A5.11''s first draft had on-time 91 -> 86 and called FourKites'' 84% ''between the endpoints'',
     which it was not (it was below both). Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A5.11 printed
-    internal fill 96.3% / 95.2% / 94.1% and retailer-scored in-full 94.3% / 92.45% / 90.6%: A5.12''s endpoints at
-    one decimal, with y2 the midpoint of those prints. Until A5.12 gained retailer_increase on 2026-10-06, internal
-    fill was 96.3158% / 95.1849% / 94.0541% and retailer-scored in-full 94.3299% / 92.4774% / 90.625%.'
+    internal fill 96.3% / 95.2% / 94.1% and retailer-scored in-full 94.3% / 92.45% / 90.6%: A5.12''s endpoints at one decimal,
+    with y2 the midpoint of those prints. Until A5.12 gained retailer_increase on 2026-10-06, internal fill was 96.3158%
+    / 95.1849% / 94.0541% and retailer-scored in-full 94.3299% / 92.4774% / 90.625%. 2026-12-21: PROVISIONAL, on the owner''s
+    ruling (DECISIONS#u10-a512-restatement): A5.12''s two retailer terms were restated to what the revision mechanics draw,
+    and both fill series derive from them. As signed 2026-12-19: internal fill 96.3405% / 95.2294% / 94.1182% and retailer-scored
+    in-full 94.5011% / 92.7882% / 91.0752%. On-time did not move. The 2026-12-19 signature
+    was withdrawn with the figures it covered. The owner signed the restated row on 2026-12-22, ahead of U10''s close.'
   source_url: null
   source_date: null
   figure: null
@@ -3958,9 +3972,9 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 28:5ee84b768b56
-  signed_value: 2026-12-19|100|96.3405|95.2294|94.1182|94.5011|92.7882|91.0752|87|84.5|82|84|2023|98.5|97.5|95|69.35|86|98|98|95|90|2024
+  owner_signed: '2026-12-22'
+  signed_figures: 28:75aff017e999
+  signed_value: 2026-12-22|100|96.3633|95.2823|94.2014|94.5823|92.9674|91.3525|87|84.5|82|84|2023|98.5|97.5|95|69.35|86|98|98|95|90|2024
   signed_rest: 6:8cb6e9217e7f
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#fill-otif-and-the-gap-a511--a513-a517-a518
 - anchor_id: A5.12
@@ -3975,15 +3989,14 @@
   owner: shawn
   two_endpoint: false
   unit: formula
-  value: 'The identity on ORIGINAL units, per window year (y1 -> y3), as % of units_originally_requested: retailer_reduction
-    3.0 -> 4.0; cinderhaven_reduction 2.0 -> 3.5; fill_failure 3.5 -> 5.5; over_ship 0.3 -> 0.5; retailer_increase
-    0.64 -> 1.0, band 0.37 - 0.92 -> 0.58 - 1.4 on A5.04''s +20-50% increase. Each term >= 0 on every line. The
-    first four are pinned. RETAILER_INCREASE IS SIZED AS A RATIO TO RETAILER_REDUCTION, on registered rows alone (owner,
-    2026-10-06): the increase units over the retailer-reduction units per revision row - A5.08''s mix, every increase
-    the retailer''s, at A5.04''s 35% midpoint; the retailer''s cuts at A5.04''s 25% median and its line and order cancels
-    at full depth, on A5.03''s initiator split - exactly 84/131 in y1 and 112/111 in y3, y2 the midpoint
-    (group10_floors._a512_ri). Retailer-perceived short-ship (AGGREGATE unit identity) = rr + cr + ff - os - ri =
-    7.6% -> 11%. The fill METRICS are PER LINE and over-ship never credits - a per-line metric cannot offset an overage
+  value: 'The identity on ORIGINAL units, per window year (y1 -> y3), as % of units_originally_requested, PROVISIONAL until
+    the owner signs it again at U10''s close (owner, 2026-12-21, DECISIONS#u10-a512-restatement): retailer_reduction
+    1.87 -> 1.76; cinderhaven_reduction 2.0 -> 3.5; fill_failure 3.5 -> 5.5; over_ship 0.3 -> 0.5; retailer_increase
+    0.11 -> 0.11, band 0.06 - 0.16 -> 0.06 - 0.16 on A5.04''s +20-50% increase. Each term >= 0 on every line. THE TWO RETAILER
+    TERMS ARE WHAT THE REVISION MECHANICS DRAW from A5.01, A5.03, A5.04, A5.07 and A5.08, the mean of 30 seeds; a
+    whole-order cancel takes every open line on the PO, and y2 is the midpoint. CINDERHAVEN_REDUCTION IS
+    OPEN: it keeps its registered endpoints until U11 writes its data-defect cuts. Retailer-perceived short-ship
+    (AGGREGATE unit identity) = rr + cr + ff - os - ri = 7.0% -> 10%. The fill METRICS are PER LINE and over-ship never credits - a per-line metric cannot offset an overage
     on one line against a short on another, and the overage units are charged back via A4.05''s `overage`, so crediting
     them would count them twice: internal fill = 1 - ff / (100 - rr - cr + ri) = 96% -> 94%; retailer-scored in-full
     is A5.18''s, account by account (owner, 2026-11-17, DECISIONS#u7-start): per account, 1 - (uncredited rr + late
@@ -4001,13 +4014,19 @@
     cut (A5.18: ''a retailer-initiated change'') (READING); late_cancel: never credited at any account: a miss in
     the scored series, out of internal fill (owner, item 2); a cancelled PO''s lines carry the account''s mean units
     (RULED); the rest of A5.12: rr less the late cancels, cr, ff and ri at A5.12''s rates at every account
-    (READING). The level check the exact-sum test lacked. THE FOUR PINNED TERMS
-    DO NOT REPRODUCE FROM A5.01 x A5.08 x A5.04 (owner, 2026-10-06). That is not a defect to fix here; it is what the
+    (READING). The level check the exact-sum test lacked. CINDERHAVEN_REDUCTION, FILL_FAILURE
+    AND OVER_SHIP DO NOT REPRODUCE FROM A5.01 x A5.08 x A5.04 (owner, 2026-10-06). That is not a defect to fix here; it is what the
     regen tests. The generator produces all five terms from the revision mechanics, and these endpoints are the check
     it has to land inside.'
   history: 'Until 2026-10-06 the identity had four terms, rr + cr + ff - os = 8.2% -> 12.5%, with internal fill 96.3%
-    -> 94.1% and retailer-scored in-full 94.3% -> 90.6%; A5.08''s increases had no term, so a net retailer increase
-    made retailer_reduction negative.'
+    -> 94.1% and retailer-scored in-full 94.3% -> 90.6%; A5.08''s increases had no term, so a net retailer increase made
+    retailer_reduction negative. 2026-12-21: PROVISIONAL, on the owner''s ruling (DECISIONS#u10-a512-restatement). The
+    row signed 2026-11-30 printed retailer_reduction 3.0 -> 4.0 and retailer_increase 0.64 -> 1.0, band 0.37 - 0.92 ->
+    0.58 - 1.4, with short-ship 7.6% -> 11%. The increase was a ratio to the reduction, exactly 84/131 in y1 and 112/111
+    in y3 (owner, 2026-10-06), and that ratio counted a whole-order cancel as one line; the generator and the warehouse
+    count every open line, 7 to 8 a PO. Over 30 seeds the mechanics draw 1.87 and 1.76, and 0.11 in every year, with every
+    row that drives them met. The 2026-11-30 signature is withdrawn with the figures it covered; the row awaits the owner''s
+    at U10''s close.'
   source_url: null
   source_date: null
   figure: null
@@ -4027,11 +4046,8 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 45:137b27a28d32
-  signed_value: '2026-11-30|3.0|4.0|2.0|3.5|3.5|5.5|0.3|0.5|0.64|1.0|0.37|0.92|0.58|1.4|20|50|0|35|25|84|131|112|111|7.6|11|1|100|96|94|1|100|95|91|1|100|0|2|2|48|2'
-  signed_rest: 5:f58bed337684
-  decision_ref: DECISIONS.md#A5.12
+  owner_signed: null
+  decision_ref: DECISIONS.md#u10-a512-restatement
   plausibility_anchor: 'FourKites 2023: CPG vendors delivered 84% of orders on time across retailers (RetailWire,
     Feb 2024); WSJ 2017 analysts: 75% on time'
   rationale: 'Pinning the three components independently let the sum land anywhere. This row pins the components
@@ -4226,15 +4242,16 @@
   denominator: months with the scored metric below the account's target / months the account is live
   value: 'DERIVED from A5.11''s annual means with a monthly dispersion parameter (sd 2.5 pts in-full, 4 pts on-time,
     practitioner); y2 means are the y1/y3 midpoints; the target is 98/98 through 2024-02 and 95/90 after, so y2
-    blends 2 months at the old target with 10 at the new. Walmart in-full months below target: y1 92%, y2 84%, y3
-    94% (depth 2-6 pts). On-time months below target: y1 100%, y2 93%, y3 98% (depth 1-10 pts). Below-target-most-months
+    blends 2 months at the old target with 10 at the new. Walmart in-full months below target: y1 91%, y2 82%, y3 93% (depth 2-6 pts). On-time months below target: y1 100%, y2 93%, y3 98% (depth 1-10 pts). Below-target-most-months
     is the INDUSTRY norm, not a strawman: FourKites'' 84% cross-retailer on-time average (2023) is itself below
     Walmart''s 90. Fines apply to the non-compliant CASES every month regardless (3% of COGS on those cases), so
     fine dollars follow the case share; the monthly pass/fail is what the scorecard and survivability_check see.
     Achievable: means 97.5 / 95 with sd 1.5 / 2 -> below target 5% / 1% of months. Drop line (group 10): sustained
     <85 in-full or <80 on-time for two consecutive quarters - at an 82 on-time mean a single quarter falls below
     80 about one time in five, which is the character sitting near the line.'
-  history: '(measured) A5.17 was restated twice: the first draft asserted month shares inconsistent with its own means; the second recomputed y2 and y3 but carried y1 unrecomputed (~99% against a model that gives 93-96%).'
+  history: '(measured) A5.17 was restated twice: the first draft asserted month shares inconsistent with its own means;
+    the second recomputed y2 and y3 but carried y1 unrecomputed (~99% against a model that gives 93-96%). 2026-12-21: Walmart
+    in-full months below target restated 92% / 84% / 94% -> 91% / 82% / 93% on A5.11''s provisional in-full series (DECISIONS#u10-a512-restatement).'
   source_url: null
   source_date: null
   figure: null
@@ -4264,7 +4281,12 @@
   value: 'Scorecard credit rules: Walmart - vendor-initiated cuts NEVER credited; a retailer-initiated change resets
     the scored PO only if made >=3 days before MABD, else the pre-change quantity stands. Kroger - same shape, 5-day
     cutoff. Distributors - credit vendor cuts notified >=48 h before pickup. Costco - no credit either way. Baseline-reset
-    cutoff is the column `scorecard_reset_cutoff_days` in retailer_rules.'
+    cutoff is the column `scorecard_reset_cutoff_days` in retailer_rules. RE-DERIVED, PROVISIONAL until the owner signs
+    at U10''s close (owner, 2026-12-21, DECISIONS#u10-a512-restatement): on A5.12''s restated components these rules
+    give a retailer-scored in-full of 94.58% / 92.97% / 91.35% y1 / y2 / y3, which A5.11 carries to four places. The
+    rules themselves do not move.'
+  history: 'Until 2026-12-21 the row stated the rules and printed no result; on A5.12''s components as signed 2026-11-30
+    they gave a retailer-scored in-full of 94.50% / 92.79% / 91.08%. The row has never carried an owner signature.'
   source_url: null
   source_date: null
   figure: null
@@ -5434,14 +5456,23 @@
   value: 'WELL-RUN RESIDUALS, % of gross, on the y3 bucket pool A4.01 + A4.31 = 6.71 (b1 1.342 / b2 2.349 / b3 3.020), ALL
     DERIVED. REGISTERED AS A GENERATOR OUTPUT 2026-09-18: group10_floors.well_run_pool() computes it and the gate reads
     it. Bucket 1 = 1.342 x (1 - A4.06 achievable filing 0.9 x A4.07 ACHIEVABLE recovery 0.568) = 0.656 (both factors at the achievable endpoint). Bucket 2 = 2.349 x (1 - prevention). TWO TIERS: controls-only prevention = sum over A6.26 shares x
-    A6.13 rates = 0.480 -> residual 1.22; full (controls + A6.31 over the reachable `none` base) = 0.704 -> residual 0.69.
+    A6.13 rates = 0.480 -> residual 1.22; full (controls + A6.31 over the reachable `none` base) = 0.703 -> residual 0.70.
     Bucket 3 = 3.020 unchanged - it is the structural, norm-level stream by A4.02''s definition and no registered mechanism
     reduces it. Well-run pool: controls-only 4.90, full 4.37%
     of gross - both inside Finortal''s 3-7. Bucket-2 share of the well-run pool: controls-only 25%, full 16% - A4.02''s
     owner endpoint (10-15) is NOT met at either tier and is flagged, not tuned to. TWO ENDPOINTS on one base: the current
     pool above vs the well-run pools. Chargebacks/fines residual 0.3% of gross; dispute-loss residual = 1 - A4.07 achievable
     recovery = 0.43 of disputed dollars. The owner ruled one pool for every row that reads it.'
-  history: 'A6.15''s bucket-1 well-run residual: the first revision mixed A4.06''s achievable filing with A4.07''s current recovery 0.52; the draft before it asserted 0.4. Both factors are now at the achievable endpoint (0.639). An earlier draft of A6.15 asserted a well-run bucket 3 of 2.4 with no mechanism; retracted - bucket 3 is 2.943 unchanged. A6.15 was RESTATED 2026-09-18, for two causes. A6.26''s restatement of 2026-09-18 moved A6.15''s controls-only prevention from 0.473 to 0.480. Before 2026-09-18 A6.15 computed on the pool rounded to 6.5 before multiplying, so its bucket 2 read 2.275 where A4.09 reads 2.289 for the same dollars; the owner ruled one pool for every row that reads it. Before its restatement of 2026-09-18 A6.15 carried bucket 1 0.635, bucket-2 residuals 1.20 and 0.67, and well-run pools 4.76 and 4.23.'
+  history: 'A6.15''s bucket-1 well-run residual: the first revision mixed A4.06''s achievable filing with A4.07''s current
+    recovery 0.52; the draft before it asserted 0.4. Both factors are now at the achievable endpoint (0.639). An earlier
+    draft of A6.15 asserted a well-run bucket 3 of 2.4 with no mechanism; retracted - bucket 3 is 2.943 unchanged. A6.15
+    was RESTATED 2026-09-18, for two causes. A6.26''s restatement of 2026-09-18 moved A6.15''s controls-only prevention
+    from 0.473 to 0.480. Before 2026-09-18 A6.15 computed on the pool rounded to 6.5 before multiplying, so its bucket
+    2 read 2.275 where A4.09 reads 2.289 for the same dollars; the owner ruled one pool for every row that reads it. Before
+    its restatement of 2026-09-18 A6.15 carried bucket 1 0.635, bucket-2 residuals 1.20 and 0.67, and well-run pools 4.76
+    and 4.23. 2026-12-21: full prevention 0.704 -> 0.703 and its bucket-2 residual 0.69 -> 0.70, on A6.31 (owner''s ruling,
+    DECISIONS#u10-a512-restatement: A5.11''s fill series are provisional). The 2026-11-06 signature is withdrawn with the
+    figures it covered; the row awaits the owner''s at U10''s close.'
   source_url: null
   source_date: null
   figure: null
@@ -5460,10 +5491,7 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-06'
-  signed_figures: 39:227fecbe58b5
-  signed_value: '2026-11-06|6.71|1.342|2.349|3.020|1|1.342|1|0.9|0.568|0.656|2|2.349|1|0.480|1.22|0.704|0.69|3|3.020|4.90|4.37|3|7|2|25|16|10|15|0.3|1|0.43'
-  signed_rest: 8:45fb848c6813
+  owner_signed: null
   decision_ref: DECISIONS.md#A6.15
   plausibility_anchor: Finortal 3-7% of gross (group 1) - both well-run pools land inside; A4.02's owner endpoint
     10-15 is the check that fails
@@ -5942,12 +5970,19 @@
   value: 'S&OP lever, DERIVED over the REACHABLE base (short_ship 21.8 + late/OTIF 3.8 + spoilage 5.7 = 31.3 of the 41.1-point
     `none` share; damaged 6.1 and other 3.6 are unreachable by any lever named here). REGISTERED AS A GENERATOR OUTPUT 2026-09-18:
     group10_floors.sop_lever() computes it and the gate reads it. Removal per type from group 5''s registered well-run endpoints:
-    short_ship 0.745 (A5.11 internal fill 94.1 -> 98.5 => fill_failure 5.5 -> 1.40 of original units); late/OTIF 0.722 (A5.11
+    short_ship 0.741 (A5.11 internal fill 94.2 -> 98.5 => fill_failure 5.5 -> 1.42 of original units); late/OTIF 0.722 (A5.11
     on-time 82 -> 95 => late share 18 -> 5); spoilage 0.60 (practitioner - A5.21 has no registered achievable). Weighted:
-    0.716 of the reachable base = 22.4 points of bucket-2 dollars; full prevention = 0.480 + 0.224 = 0.704. Cut propagation
+    0.713 of the reachable base = 22.3 points of bucket-2 dollars; full prevention = 0.480 + 0.223 = 0.703. Cut propagation
     (A5.33), plan adherence (A5.34) and the allocation rule (A5.26) are the MECHANISMS behind A5.11''s endpoint, not separate
-    multipliers. TWO ENDPOINTS: current removal 0 by construction, achievable 0.716 of the reachable base.'
-  history: 'RESTATED 2026-09-18 on A6.26''s restatement: A6.31 carried a reachable base of 32.4 points of a 41.9-point `none` share (short_ship 18.0, late/OTIF 8.9, spoilage 5.6) and a weighted removal of 0.715 = 23.2 points. Full prevention is 0.705 before and after. (measured) A6.31''s first draft asserted 60% of the whole `none` pool at Tier B with no decision record - the audit called it a fresh assertion at a weaker gate than the one it replaced, and it named damage as reachable.'
+    multipliers. TWO ENDPOINTS: current removal 0 by construction, achievable 0.713 of the reachable base.'
+  history: 'RESTATED 2026-09-18 on A6.26''s restatement: A6.31 carried a reachable base of 32.4 points of a 41.9-point
+    `none` share (short_ship 18.0, late/OTIF 8.9, spoilage 5.6) and a weighted removal of 0.715 = 23.2 points. Full prevention
+    is 0.705 before and after. (measured) A6.31''s first draft asserted 60% of the whole `none` pool at Tier B with no
+    decision record - the audit called it a fresh assertion at a weaker gate than the one it replaced, and it named damage
+    as reachable. 2026-12-21: removal restated on A5.11''s y3 internal fill, short_ship 0.745 -> 0.741 (fill 94.1 -> 98.5
+    and fill_failure 5.5 -> 1.40 until then), weighted 0.716 -> 0.713, 22.4 -> 22.3 points, full prevention 0.704 -> 0.703
+    (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s fill series are provisional). The 2026-11-06 signature is
+    withdrawn with the figures it covered; the row awaits the owner''s at U10''s close.'
   source_url: null
   source_date: null
   figure: null
@@ -5966,10 +6001,7 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-06'
-  signed_figures: 34:a98504ced718
-  signed_value: '2026-11-06|21.8|3.8|5.7|31.3|41.1|6.1|3.6|5|0.745|94.1|98.5|5.5|1.40|0.722|82|95|18|5|0.60|0.716|22.4|2|0.480|0.224|0.704|0|0.716'
-  signed_rest: 7:328b884f5b65
+  owner_signed: null
   decision_ref: DECISIONS.md#A6.31
   plausibility_anchor: A5.11 well-run endpoints (internal 98.5, on-time 95) and A5.25's IBF band; FourKites 84%
     on-time (group 5)
@@ -6825,7 +6857,6 @@
   - R5
   - SEASONALITY
   - A4.11
-  - A5.11
   status: pinned
   owner: shawn
   two_endpoint: false
@@ -6839,13 +6870,17 @@
     condiments +10% May-Jul; snacks flat -> per-category monthly range 0.80-1.35, replacing the 0.75-1.45 constants.
     Q4/Q1 unit ratio band 1.10-1.35 FOR PANTRY GIFTING, the one category whose overlay reaches Q4; sauces & marinades,
     condiments and snacks carry the baseline''s Q4/Q1 (owner, 2026-10-03: the band was written for the one category
-    it fits; no volume moves). Q4 FILL DIP: internal fill -2 pts in Nov-Dec (A5.11) as A4.11''s
-    capacity x0.3 bites. Q1 DEDUCTION SPIKE: deductions taken in Jan-Feb = 1.4x the monthly average (Q4 shipments''
+    it fits; no volume moves). NO SEASONAL FILL DIP, PROVISIONAL
+    until the owner signs at U10''s close (owner, 2026-12-21, DECISIONS#u10-no-q4-dip): fill fails only when the plant
+    is out (A5.21), and that draw has no month weight; no row registers a plant capacity or a monthly weight. The cause
+    the row once gave, A4.11''s Q4 multiplier, is the deduction clerk''s filing capacity, not the plant''s. Q1 DEDUCTION SPIKE: deductions taken in Jan-Feb = 1.4x the monthly average (Q4 shipments''
     deductions land 30-60 days later, A4.24) - redistributes A4.01''s annual rate, never adds to it.'
-  history: 'Index restated 2026-11-02 (owner, DECISIONS#u14): the row printed Jan 0.984, Feb 0.918, Mar 0.996, May
-    1.028, Oct 1.013, Nov 1.019, Dec 1.058, Q4/Q1 1.066 and a per-day range of 0.966-1.039, computed 2026-08-14. The
-    Census series has since been revised; the earlier vintage cannot be read, so the old figures do not reproduce from
-    the series as published.'
+  history: 'Index restated 2026-11-02 (owner, DECISIONS#u14): the row printed Jan 0.984, Feb 0.918, Mar 0.996, May 1.028,
+    Oct 1.013, Nov 1.019, Dec 1.058, Q4/Q1 1.066 and a per-day range of 0.966-1.039, computed 2026-08-14. The Census series
+    has since been revised; the earlier vintage cannot be read, so the old figures do not reproduce from the series as
+    published. 2026-12-21 (owner, DECISIONS#u10-no-q4-dip): the row printed "Q4 FILL DIP: internal fill -2 pts in Nov-Dec
+    (A5.11) as A4.11''s capacity x0.3 bites". No row can produce a plant-driven dip, so it went; the index, the band and
+    the Q1 deduction spike did not move.'
   source_url: https://fred.stlouisfed.org/data/MRTSSM4451USN
   source_date: '2026-11-02'
   figure: 'Retail Sales: Grocery Stores, NSA, monthly, millions of dollars, 1992-2026 (series MRTSSM4451USN); 2023-2025
@@ -6860,9 +6895,8 @@
     source_date: '2026-11-02'
     independence: government
   depends_on:
-  - A4.11
   - A4.24
-  - A5.11
+  - A5.21
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: government
@@ -7313,14 +7347,15 @@
   unit: pct
   denominator: authorized door-SKU pairs with no unit sold in a calendar quarter / authorized door-SKU pairs, per
     year
-  value: 'NO-SALES QUARTER SHARE (Door Math''s measure (a), owner, 2026-12-02 and 2026-12-05; restated by chain
-    and size 2026-12-19, DECISIONS#u10-store-sales): 8.7% / 9.4% / 10.6% y1 / y2 / y3. DERIVED, NO FREE FIGURE:
-    pairs never stocked, A7.14''s void rate of 6%, plus the stocked pairs that sell nothing in the quarter, 2.9%
-    / 3.7% / 4.9% of them; the share is 6% + 94% x that. A stocked pair sells nothing when it is dark the whole
+  value: 'NO-SALES QUARTER SHARE, PROVISIONAL until the owner signs it again at U10''s close (Door Math''s measure
+    (a), owner, 2026-12-02 and 2026-12-05; outages under way on the first day 2026-12-21, DECISIONS#u10-warm-start;
+    by chain and size 2026-12-19, DECISIONS#u10-store-sales): 9.0% / 9.5% / 10.7% y1 / y2 / y3. DERIVED, NO FREE FIGURE:
+    pairs never stocked, A7.14''s void rate of 6%, plus the stocked pairs that sell nothing in the quarter, 3.2%
+    / 3.7% / 5.0% of them; the share is 6% + 94% x that. A stocked pair sells nothing when it is dark the whole
     quarter, or when it sells nothing by chance in the weeks it is not dark. Its dark days come from A7.15''s 0.8
     / 1.1 / 1.4 supplier-caused episodes a door-SKU a year at A7.14''s durations (log-normal, median 5 days, sigma
-    1.53), counted from the window''s start with none carried in, so the stocked pairs dark the whole quarter are
-    0.30% / 0.71% / 1.02%. The chance over w selling weeks is E_M[(E_W[exp(-v M W)])^w]: v the pair''s own weekly
+    1.53); the window opens with the episodes already under way at y1''s rate, so the stocked pairs dark the whole
+    quarter are 0.65% / 0.79% / 1.05%. The chance over w selling weeks is E_M[(E_W[exp(-v M W)])^w]: v the pair''s own weekly
     rate, its chain''s A7.03 sauce units (A5.38''s dollars at A3.04''s list over A7.04''s doors) times the size''s
     real units per sauce unit on A3.30''s list, every size as likely as any other and the chains weighed by their
     live door-SKU-weeks; M the door-SKU term at A10.16''s, A11.21''s and A11.27''s sigmas, W A11.28''s week term.
@@ -7354,16 +7389,17 @@
     DECISIONS#u10-store-sales), on A7.04''s plan re-solved the same day (DECISIONS#u10-regional-doors). The signed
     figures (owner, 2026-12-11, DECISIONS#a732-signed) ran every pair at A7.03''s one blended pace and one size;
     slow chains and large sizes sell nothing far more often than the average pair. The 2026-12-11 signature is withdrawn
-    with the figures it covered; the owner signed the restated row on 2026-12-19.'
-  decision_ref: DECISIONS.md#u10-store-sales
+    with the figures it covered; the owner signed the restated row on 2026-12-19. 2026-12-21: PROVISIONAL, 8.7% / 9.4% / 10.6%
+    -> 9.0% / 9.5% / 10.7% (owner''s ruling, DECISIONS#u10-warm-start). The row signed 2026-12-19 counted dark days from the
+    window''s start with none carried in: stocked pairs dark the whole quarter 0.30% / 0.71% / 1.02%, stocked pairs selling nothing
+    2.9% / 3.7% / 4.9%. A7.15''s count is a steady state''s, so outages are now under way on the first day. The 2026-12-19
+    signature is withdrawn with the figures it covered; the row awaits the owner''s at U10''s close.'
+  decision_ref: DECISIONS.md#u10-warm-start
   plausibility_anchor: A7.14 x A7.15
   rationale: Door Math reads the share from the warehouse and needs a registered target to test against; the void
     rate alone is a floor, and the episodes that span a quarter are the rest.
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#availability-a714-a715
-  owner_signed: '2026-12-19'
-  signed_figures: 24:575aa28a0f2f
-  signed_value: 2026-12-19|8.7|9.4|10.6|6|2.9|3.7|4.9|6|94|0.8|1.1|1.4|5|1.53|0.30|0.71|1.02|2023|12|13|14|13|10|17
-  signed_rest: 0:e3b0c44298fc
+  owner_signed: null
 - anchor_id: A7.33
   tier: D
   drives:
@@ -8117,11 +8153,12 @@
   denominator: month orders / average month; acquisitions in halo weeks / baseline
   value: 'Q4 gifting: DTC orders in Nov-Dec = 2.2x the average month (gift-set AOV $60), February 0.7x, the other
     nine months flat at 0.7667x so the twelve average 1 -> Q4 is 43.06% of annual DTC orders (scripts/group8_dtc.py)
-    - jointly plausible with A4.11''s Q4 filing backlog and A5.11''s Q4 fill dip because the same lean team ships DTC
+    - jointly plausible with A4.11''s Q4 filing backlog because the same lean team ships DTC
     peak and wholesale peak at once. RETAIL HALO: +12% new-customer acquisition for 8 weeks after each new retailer
     authorization, in that retailer''s states (A8.20) - the named acquisition source on the customer entity.'
   history: 'The row printed Q4 as 32% of annual DTC orders, which Nov-Dec alone at 2.2x (36.7%) contradicts (sweep 3);
-    derived from the registered month shape in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice).'
+    derived from the registered month shape in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice). Until 2026-12-21
+    the row named A5.11''s Q4 fill dip beside the filing backlog; A7.19 registers no seasonal fill dip (DECISIONS#u10-no-q4-dip).'
   source_url: null
   source_date: null
   figure: null
@@ -8530,7 +8567,7 @@
     endpoints, each on the base the P&L charges. DEDUCTIONS at A6.15''s well-run pool on A4.01''s base. pnl() charges
     A4.01 alone, 6.0% of gross in y3; A6.15''s pool is on A4.01 + A4.31 = 6.71, and A4.31''s invalid trade claims
     are all bucket 1 and sit in trade, not in that line, so their well-run residual, 0.348, comes off: full tier
-    4.371 - 0.348 = 4.023% against 6.0%, +1.977 pts, $0.923M; controls-only 4.897 - 0.348 = 4.550%, +1.450 pts,
+    4.373 - 0.348 = 4.025% against 6.0%, +1.975 pts, $0.923M; controls-only 4.897 - 0.348 = 4.550%, +1.450 pts,
     $0.678M. SETTLEMENTS at accrual, the midpoint of A4.15''s achievable +/-2%: the over-settlement goes, +1.584
     pts, $0.740M. OWN-SITE DTC at A8.11''s achievable contribution, 35% against 20% in y3, on own-site dollars of
     $2.803M, 6.0% of gross: +0.940 pts, $0.439M; DTC''s share is held at A8.01''s 10%. The terms enter three separate
@@ -8550,35 +8587,37 @@
     date, $0K in y2 and $446K in y3, and $38K and $449K had it landed December 1 y2, the counterfactual. It is a
     cost the P&L shows and the cash ledger does not: PIK pays no cash, and with pre-tax income negative in every
     year it cannot move the owners'' distributions.'
-  history: 'Group 11''s cost block (A9.02) carried AMAZON''S referral fee at its 8% floor plus the Professional
-    plan until 2026-09-18, when AMAZON''S FEES LEFT THIS BLOCK for A9.01''s marketplace line; the 8% floor retires
-    on A11.03''s signed pack mix. EBITDA (A9.02) before the 2026-09-18 restatement on A9.01''s derivation was -$0.133M
-    / -$0.128M / -$0.293M = -0.41% / -0.31% / -0.63% of gross; the loss roughly triples because the marketplace
-    was given the cost of sale it had never carried. Achievable y3 EBITDA (A9.02), RETIRED: +3.7% of gross, $1.74M
-    against -$0.20M, carried to 2026-09-18 - two of its four terms were computed by nothing, its DTC term (~+0.5)
-    did not reproduce from A8.11, and its deduction term subtracted a pool on the 6.54 base from a line on the 6.0.
-    The achievable was restated 2026-09-23 on the owner''s ruling (derive it or retire it): +$1.090M = +2.33% of
-    gross at the full tier. EBITDA (A9.02), WITHDRAWN: the 2026-09-06 restatement (+2.9 / +3.8 / +2.4%, peaking
-    in y2, called ''not a loss'') took A4.14''s rate-card 14% as settled trade, priced three years of COGS at a
-    frozen $2.61 while A9.16 and A9.17 register the movement, held prices flat while A3.22 registers an annual increase,
-    and costed the club twin at the 12 oz per-ounce cost. EBITDA (A9.02): the first draft''s y3 loss was an unsourced
-    freight ramp and a double-counted warehouse, both retracted. EBITDA (A9.02), before the restatement of 2026-10-01
-    on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff): y3 COGS 27.081, wholesale COGS ratio 60.82%, EBITDA
-    -$1.007M = -2.16% of gross, y3 -2.16% at every point in the price band; the achievable +$1.090M = +2.33% at
-    the full tier, +$0.850M = +1.82% at controls-only, +2.07% in A4.15''s excess; the funding-gap band $4.34M to
-    $5.71M. Gross profit (A9.02), stale and read by no check until 2026-10-01: 7.317 / 8.564 / 9.790, 22.5 -> 21.0%
-    of gross, against net revenue less COGS of 7.317 / 8.452 / 9.554. EBITDA (A9.02), SUPERSEDED 2026-09-14: the
-    breakeven of 2026-09-11, +0.11% / +0.30% / +0.09% of gross, which read none of group 11''s registered costs.
-    Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade): COGS y1 and y2 18.662 / 23.714 and gross profit
-    7.317 / 8.452, 22.5% of gross in y1; opex 7.617 / 8.953 / 10.391; group 11''s costs y2 0.125; EBITDA -$0.392M
-    / -$0.626M / -$1.023M = -1.21% / -1.54% / -2.19% of gross; A8.11''s DTC COGS one 31.7% literal for all three
-    years; the price band -0.22 / -1.03 / -2.19% at the low corner and -2.26 / -2.08 / -2.19% at the high, y3 -2.19%
-    at every point; own-site DTC at A8.11''s achievable 34% against 19% in y3, +0.900 pts, $0.420M; the achievable
-    +$1.074M = +2.30% at the full tier and +$0.834M = +1.79% at controls-only, +2.04% in A4.15''s excess; the funding-gap
-    band $4.35M to $5.72M; the organic certificate without the facility fee; and an OWED note that A8.11''s 34%
-    was a practitioner figure computed by nothing. Before U16''s restatement of 2026-10-22 (DECISIONS#u16-daily-ledger)
-    the coupon was $201K in y3, simple, from the note''s August 1 y3 date, and $361K from the first day of Q2 y3,
-    the counterfactual.'
+  history: 'Group 11''s cost block (A9.02) carried AMAZON''S referral fee at its 8% floor plus the Professional plan
+    until 2026-09-18, when AMAZON''S FEES LEFT THIS BLOCK for A9.01''s marketplace line; the 8% floor retires on A11.03''s
+    signed pack mix. EBITDA (A9.02) before the 2026-09-18 restatement on A9.01''s derivation was -$0.133M / -$0.128M /
+    -$0.293M = -0.41% / -0.31% / -0.63% of gross; the loss roughly triples because the marketplace was given the cost of
+    sale it had never carried. Achievable y3 EBITDA (A9.02), RETIRED: +3.7% of gross, $1.74M against -$0.20M, carried to
+    2026-09-18 - two of its four terms were computed by nothing, its DTC term (~+0.5) did not reproduce from A8.11, and
+    its deduction term subtracted a pool on the 6.54 base from a line on the 6.0. The achievable was restated 2026-09-23
+    on the owner''s ruling (derive it or retire it): +$1.090M = +2.33% of gross at the full tier. EBITDA (A9.02), WITHDRAWN:
+    the 2026-09-06 restatement (+2.9 / +3.8 / +2.4%, peaking in y2, called ''not a loss'') took A4.14''s rate-card 14%
+    as settled trade, priced three years of COGS at a frozen $2.61 while A9.16 and A9.17 register the movement, held prices
+    flat while A3.22 registers an annual increase, and costed the club twin at the 12 oz per-ounce cost. EBITDA (A9.02):
+    the first draft''s y3 loss was an unsourced freight ramp and a double-counted warehouse, both retracted. EBITDA (A9.02),
+    before the restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff): y3 COGS 27.081, wholesale
+    COGS ratio 60.82%, EBITDA -$1.007M = -2.16% of gross, y3 -2.16% at every point in the price band; the achievable +$1.090M
+    = +2.33% at the full tier, +$0.850M = +1.82% at controls-only, +2.07% in A4.15''s excess; the funding-gap band $4.34M
+    to $5.71M. Gross profit (A9.02), stale and read by no check until 2026-10-01: 7.317 / 8.564 / 9.790, 22.5 -> 21.0%
+    of gross, against net revenue less COGS of 7.317 / 8.452 / 9.554. EBITDA (A9.02), SUPERSEDED 2026-09-14: the breakeven
+    of 2026-09-11, +0.11% / +0.30% / +0.09% of gross, which read none of group 11''s registered costs. Before U4''s restatement
+    of 2026-10-01 (DECISIONS#u4-cascade): COGS y1 and y2 18.662 / 23.714 and gross profit 7.317 / 8.452, 22.5% of gross
+    in y1; opex 7.617 / 8.953 / 10.391; group 11''s costs y2 0.125; EBITDA -$0.392M / -$0.626M / -$1.023M = -1.21% / -1.54%
+    / -2.19% of gross; A8.11''s DTC COGS one 31.7% literal for all three years; the price band -0.22 / -1.03 / -2.19% at
+    the low corner and -2.26 / -2.08 / -2.19% at the high, y3 -2.19% at every point; own-site DTC at A8.11''s achievable
+    34% against 19% in y3, +0.900 pts, $0.420M; the achievable +$1.074M = +2.30% at the full tier and +$0.834M = +1.79%
+    at controls-only, +2.04% in A4.15''s excess; the funding-gap band $4.35M to $5.72M; the organic certificate without
+    the facility fee; and an OWED note that A8.11''s 34% was a practitioner figure computed by nothing. Before U16''s restatement
+    of 2026-10-22 (DECISIONS#u16-daily-ledger) the coupon was $201K in y3, simple, from the note''s August 1 y3 date, and
+    $361K from the first day of Q2 y3, the counterfactual. Restated
+    2026-12-21 and signed by the owner 2026-12-22 (DECISIONS#u10-a902-proposed):
+    the full tier''s deduction term read 4.371 - 0.348 = 4.023% and +1.977 pts, as signed 2026-12-19; A6.15''s well-run
+    pool moved on A5.11''s restated fill. The totals, +$1.092M and +2.34% of gross, print the same. The 2026-12-19 signature
+    was withdrawn with the figures it covered.'
   source_url: null
   source_date: null
   figure: null
@@ -8622,9 +8661,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 188:4d488c1b67d3
-  signed_value: 2026-12-19|11|2025|32.500|40.625|46.719|14|4.550|5.688|6.541|11.5|45|0.508|0.638|0.740|4.5|5.25|6.0|1.462|2.133|2.803|0.090|0.092|0.092|0.107|0.272|0.142|25.782|31.803|36.401|18.674|23.764|27.104|7.108|8.039|9.297|21.9|19.9|7.411|8.685|10.082|0.054|0.055|0.055|11|0.092|0.126|0.171|0.044|0.078|0.115|40|60|10|0.038|0.038|0.044|0.009|0.009|0.010|2024|2025|0.000|0.000|0.001|13.6|0.449|0.826|1.010|-1.38|-2.03|-2.16|2.61|18|31.30|31.50|31.71|2025|0.981|1.012|1.000|1|0|0|1.94|0|1.75|2.65|60.36|61.40|60.82|20.1|20.8|21.6|15|1|2|50|-0.40|-1.53|-2.16|3|4|30|-2.44|-2.57|-2.16|-2.16|11|0|0.1|1|1|6.0|6.71|1|0.348|4.371|0.348|4.023|6.0|1.977|0.923|4.897|0.348|4.550|1.450|0.678|-2|1.584|0.740|35|20|2.803|6.0|0.940|0.439|10|1.092|2.34|0.846|1.81|1.010|-2.16|11|68|16|14|3|35|20|3|0.348|1.99|0.363|0.711|1|0.9|0.568|1.10|4.65|6.02|10|1|8|0|446|38|449|1
+  owner_signed: '2026-12-22'
+  signed_figures: 188:bee1fac9401b
+  signed_value: 2026-12-22|11|2025|32.500|40.625|46.719|14|4.550|5.688|6.541|11.5|45|0.508|0.638|0.740|4.5|5.25|6.0|1.462|2.133|2.803|0.090|0.092|0.092|0.107|0.272|0.142|25.782|31.803|36.401|18.674|23.764|27.104|7.108|8.039|9.297|21.9|19.9|7.411|8.685|10.082|0.054|0.055|0.055|11|0.092|0.126|0.171|0.044|0.078|0.115|40|60|10|0.038|0.038|0.044|0.009|0.009|0.010|2024|2025|0.000|0.000|0.001|13.6|0.449|0.826|1.010|-1.38|-2.03|-2.16|2.61|18|31.30|31.50|31.71|2025|0.981|1.012|1.000|1|0|0|1.94|0|1.75|2.65|60.36|61.40|60.82|20.1|20.8|21.6|15|1|2|50|-0.40|-1.53|-2.16|3|4|30|-2.44|-2.57|-2.16|-2.16|11|0|0.1|1|1|6.0|6.71|1|0.348|4.373|0.348|4.025|6.0|1.975|0.923|4.897|0.348|4.550|1.450|0.678|-2|1.584|0.740|35|20|2.803|6.0|0.940|0.439|10|1.092|2.34|0.846|1.81|1.010|-2.16|11|68|16|14|3|35|20|3|0.348|1.99|0.363|0.711|1|0.9|0.568|1.10|4.65|6.02|10|1|8|0|446|38|449|1
   signed_rest: 19:a8df4ff8e028
   decision_ref: DECISIONS.md#A9.02-reads-group-11
   plausibility_anchor: 'small-cap specialty food 10-Ks, EBITDA (operating income plus D&A) over NET sales, filers
@@ -8806,17 +8845,18 @@
     A4.01 + A4.31''s invalid trade claims, 5.21 / 5.96 / 6.71% of gross - one pool for every row that reads it.
     DOLLAR-WEIGHTED: filed largest-first on A9.19''s concentration curve, the same capacity files 34.0 / 28.2 / 26.0% of deduction DOLLARS (on A9.19''s MIXTURE, DECISIONS#A9.19-is-a-mixture) - the figure A4.06''s dollar-weighted
     endpoint must read, and its bucket-1 rate is the same figure because the clerk files by size, not by validity.
-    A4.08''s CURRENT term on those rates, 0.20 x f$ x 0.5125 + 0.35 x f$ x 0.15 = $0.053 / $0.044 / $0.040 per bucket-pool dollar - a series that FALLS - and the y3 deltas to A4.08''s achievable endpoints $0.270 / $0.349 on the $3.14M
-    y3 bucket pool are $0.721M and $0.967M a year (on A9.19''s MIXTURE (DECISIONS#A9.19-is-a-mixture)), printed
+    A4.08''s CURRENT term on those rates, 0.20 x f$ x 0.5125 + 0.35 x f$ x 0.15 = $0.053 / $0.044 / $0.040 per bucket-pool dollar - a series that FALLS - and the y3 deltas to A4.08''s achievable endpoints $0.270 / $0.348 on the $3.14M
+    y3 bucket pool are $0.721M and $0.966M a year (on A9.19''s MIXTURE (DECISIONS#A9.19-is-a-mixture)), printed
     here by the script that prints the capacity.'
-  history: 'Dispute capacity (A9.06): the mean deduction behind the counts was RESTATED 2026-09-12 from $600 to
-    the $377.6 that A10.17 derives (A9.19). Dollar-weighted filing rates (A9.06): restated 2026-09-21 on A9.19''s
-    MIXTURE (DECISIONS#A9.19-is-a-mixture) from the 34.2 / 27.5 / 24.9% that a single log-normal at A9.19''s derived
-    sigma of 0.9296 gave on 2026-09-12, to 34.9 / 28.3 / 25.8%. y3 deltas to A4.08''s achievable endpoints (A9.06):
-    $0.708M / $0.948M on 2026-09-18 with A6.15''s prevention, restated 2026-09-21 on A9.19''s MIXTURE to $0.703M
-    and $0.944M a year. A4.08''s current term (A9.06): the flat $0.082 per bucket-pool dollar of A4.08''s first
-    draft, replaced by the falling series; moved here 2026-09-30 by the cross-row copy scan. Before U4''s restatement
-    of 2026-10-01 (DECISIONS#u4-cascade), on A1.01''s y3 gross rounded to 46.719, the y3 deduction count was 8,093.'
+  history: 'Dispute capacity (A9.06): the mean deduction behind the counts was RESTATED 2026-09-12 from $600 to the $377.6
+    that A10.17 derives (A9.19). Dollar-weighted filing rates (A9.06): restated 2026-09-21 on A9.19''s MIXTURE (DECISIONS#A9.19-is-a-mixture)
+    from the 34.2 / 27.5 / 24.9% that a single log-normal at A9.19''s derived sigma of 0.9296 gave on 2026-09-12, to 34.9
+    / 28.3 / 25.8%. y3 deltas to A4.08''s achievable endpoints (A9.06): $0.708M / $0.948M on 2026-09-18 with A6.15''s prevention,
+    restated 2026-09-21 on A9.19''s MIXTURE to $0.703M and $0.944M a year. A4.08''s current term (A9.06): the flat $0.082
+    per bucket-pool dollar of A4.08''s first draft, replaced by the falling series; moved here 2026-09-30 by the cross-row
+    copy scan. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), on A1.01''s y3 gross rounded to 46.719, the
+    y3 deduction count was 8,093. y3 deltas to A4.08''s achievable endpoints (A9.06): $0.721M / $0.967M on endpoints $0.270
+    / $0.349 until 2026-12-21, when A5.11''s provisional fill moved A6.31''s full prevention (DECISIONS#u10-a512-restatement).'
   source_url: null
   source_date: null
   figure: null
@@ -9711,7 +9751,7 @@
   drives:
   - survivability_check
   - R8
-  status: pinned
+  status: decided
   owner: shawn
   two_endpoint: false
   unit: pct
@@ -9739,19 +9779,22 @@
     this row carries the lines. NINE ROWS. The generator computes how often five lines are crossed - Walmart''s
     in-full and on-time, Whole Foods'' 90, Kroger''s velocity floor and the supplier hold - and computes no frequency
     for the rest. TWO LINES ARE DEAD AND THE ROW SAYS SO: at A5.11''s in-full means and A5.17''s sd 2.5 the Walmart
-    in-full DROP line of 85 is crossed by a quarter mean with probability under 0.05% in every window year - 4.2
-    standard deviations on the quarterly sd of 1.44 in y3, and 5.4 and 6.6 in y2 and y1, so the character does close
+    in-full DROP line of 85 is crossed by a quarter mean with probability under 0.05% in every window year - 4.4 standard deviations on the quarterly sd of 1.44 in y3, and 5.5 and 6.6 in y2 and y1, so the character does close
     on it across the window and still ends four standard deviations clear - so it is a line that exists and never
     fires. The on-time drop line is live only in y3, and it is not the only live one. Whole Foods direct''s fill
-    line of 90 is live in y3 too, on the same in-full means and sd: it sits 0.74 quarterly sd below the y3 mean,
-    and any adjacent pair of quarters in y3 falls under it with probability 13.24% (A10.04), against 9.8% for the
+    line of 90 is live in y3 too, on the same in-full means and sd: it sits 0.94 quarterly sd below the y3 mean,
+    and any adjacent pair of quarters in y3 falls under it with probability 8.06% (A10.04), against 9.8% for the
     on-time line (A10.03). Kroger''s velocity floor delists inside the window (A10.16), and the supplier line reaches
     its 45-day hold in y3 on the annual average (A10.07). A line that cannot be reached is not a finding about the
     character; it is a line carried for completeness, and reading it as a risk would overstate what the data does.'
   history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A10.02 put the y1 in-full mean 6.4 quarterly
-    sd above Walmart''s in-full drop line of 85, and Whole Foods'' 90 line 0.42 quarterly sd below the y3 mean with
-    an adjacent-pair probability of 26.66%, on A5.11''s one-decimal fill prints. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
-    signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table.'
+    sd above Walmart''s in-full drop line of 85, and Whole Foods'' 90 line 0.42 quarterly sd below the y3 mean with an
+    adjacent-pair probability of 26.66%, on A5.11''s one-decimal fill prints. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
+    signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-21:
+    Walmart''s in-full drop line restated 4.2 and 5.4 -> 4.4 and 5.5 quarterly sd below the y3 and y2 means, Whole Foods''
+    90 line 0.74 -> 0.94 below the y3 mean and its adjacent-pair probability 13.24% -> 8.06% (owner''s ruling, DECISIONS#u10-a512-restatement:
+    A5.11''s fill series are provisional). The 2026-12-19 signature is withdrawn with the figures it covered; the row awaits
+    the owner''s at U10''s close.'
   source_url: null
   source_date: None
   figure: null
@@ -9775,10 +9818,7 @@
     the target and the drop are both already registered, so the row adds one owner-signed convention and reads the
     rest.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1002--the-three-lines
-  owner_signed: '2026-12-19'
-  signed_figures: 58:19c4a31183fe
-  signed_value: 2026-12-19|5|90|85|75|10|100|12|90|95|98|8|5|98|95|90|85|98|90|85|80|95|95|90|60|95|90|90|95|90|90|95|85|100|12|75|10|60|95|98|90|0|15|45|90|2.5|85|0.05|4.2|1.44|5.4|6.6|90|0.74|13.24|9.8|45
-  signed_rest: 2:7db8e156540b
+  owner_signed: null
 - anchor_id: A10.03
   tier: D
   drives:
@@ -9793,7 +9833,7 @@
     are per quarter and per year
   value: 'THE WALMART CHAIN, with its lags and its probability. Stage 1, fines monthly at the registered rate on
     the non-compliant cases (A5.16), which happens in every month of every window year - A5.17''s below-target shares
-    are 92 / 84 / 94% in-full and 100 / 93 / 98% on-time. Stage 2, the tolerance line crossed. Stage 3, a category-review
+    are 91 / 82 / 93% in-full and 100 / 93 / 98% on-time. Stage 2, the tolerance line crossed. Stage 3, a category-review
     conversation at the next line review - line reviews run twice a year against the spring and fall modular resets,
     so the lag is 0-6 months (practitioner). Stage 4, order reduction at A5.04''s registered cut depth, median 25%
     of the line''s units (band 10-50), on the affected SKUs'' POs for one quarter - ONE COUNT READ, NOT A NEW NUMBER.
@@ -9806,7 +9846,14 @@
     across the window would overstate y1 and y2 by two orders of magnitude. WHAT THE WINDOW CARRIES WITH CERTAINTY:
     fines every month; one category-review conversation after the y2 line review; 1-2 SKUs in the reduced-order
     state after the y3 review. The delist is a registered floor in group 11''s lifecycle (owner, 2026-10-14, DECISIONS#u18-rulings Q4): the trial draws the breach at these any-pair odds and delists Walmart''s lowest-velocity carried SKU at the next modular reset, so the chain''s cause is the chain, never a velocity floor; most y3 chains land past 2025-12-31 and leave the account in the consequence state. In the recomputed trial the floor fires rarely and only in y3 (DECISIONS#u18-rulings Q4 records the rate): the window most likely shows a stage-4 consequence state and no delist, and truth carries the stage the chain reached.'
-  history: 'A10.03''s y3 probability of at least one consecutive below-line pair inside a year was 10.8% until CORRECTED 2026-09-21 to 9.8%: the generator had computed it as 1 - (1 - pair)^3, treating the three adjacent pairs in four quarters as independent when (Q1,Q2), (Q2,Q3) and (Q3,Q4) share quarters. At 10.8% THE GENERATOR AND A10.03 HAD AGREED WITH EACH OTHER AND BOTH WERE WRONG, so no cross-check could see it - the figure checks compare the row to the generator and there they matched. The 2026-09-21 correction did not move y1 and y2.'
+  history: 'A10.03''s y3 probability of at least one consecutive below-line pair inside a year was 10.8% until CORRECTED
+    2026-09-21 to 9.8%: the generator had computed it as 1 - (1 - pair)^3, treating the three adjacent pairs in four quarters
+    as independent when (Q1,Q2), (Q2,Q3) and (Q3,Q4) share quarters. At 10.8% THE GENERATOR AND A10.03 HAD AGREED WITH
+    EACH OTHER AND BOTH WERE WRONG, so no cross-check could see it - the figure checks compare the row to the generator
+    and there they matched. The 2026-09-21 correction did not move y1 and y2. 2026-12-21: A5.17''s in-full below-target
+    shares restated 92 / 84 / 94% -> 91 / 82 / 93% (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s fill series
+    are provisional). The 2026-11-30 signature is withdrawn with the figures it covered; the row awaits the owner''s at
+    U10''s close.'
   source_url: null
   source_date: None
   figure: null
@@ -9822,10 +9869,7 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 51:3cb3c1346438
-  signed_value: '2026-11-30|1|92|84|94|100|93|98|2|3|0|6|4|25|10|50|5|0|6|9|18|4|4|3|2.31|80|0.1|2.6|19.3|0.0|0.1|3.7|0.0|0.2|9.8|4|4|4|3|3|2|2|4,000,000|0.09749|82|10|1|2|11|4'
-  signed_rest: 2:330330c64636
+  owner_signed: null
   decision_ref: DECISIONS.md#A10.03
   plausibility_anchor: A5.17's own statement that a single quarter falls below 80 about one time in five at an 82
     mean
@@ -9865,28 +9909,32 @@
     counted one level against the other; it is withdrawn. WHOLE FOODS: fill below 90 for two quarters is A10.02''s
     registered delist-review trigger, and THE y1 Q3-Q4 SCRIPTING IS RETRACTED (2026-09-21), DERIVED BY scripts/group10_floors.py''s
     wf_fill_risk() where the row had scripted a date with nothing computing it. A quarter mean carries A5.17''s
-    monthly sd over sqrt(3), so the 90 line sits 3.12 / 1.93 / 0.74 quarterly sd above A5.11''s scored in-full by
-    window year. A STATED pair of quarters in y1 is therefore a 1 in 1,210,177 event. A10.02 IS IN THIS ROW''S OWN
+    monthly sd over sqrt(3), so the 90 line sits 3.17 / 2.06 / 0.94 quarterly sd above A5.11''s scored in-full by
+    window year. A STATED pair of quarters in y1 is therefore a 1 in 1,778,071 event. A10.02 IS IN THIS ROW''S OWN
     depends_on AND SAYS IN TERMS that a line the model cannot reach ''is not a finding about the character'' and
     that reading it as a risk ''would overstate what the data does'' - and this row had done exactly that, in the
-    one year where the line is furthest out of reach. THE RISK IS REAL IN y3 AND ONLY THERE: a stated pair is 5.21%
-    and any adjacent pair in the year 13.24%, because A5.11''s mean falls to 91.1 and the line is three-quarters
-    of a quarterly sd away. THE MIGRATION DOES NOT NEED THE BREACH AND NEVER DID: A5.38 registers Whole Foods direct
+    one year where the line is furthest out of reach. THE RISK IS REAL IN y3 AND ONLY THERE: a stated pair is 3.04%
+    and any adjacent pair in the year 8.06%, because A5.11''s mean falls to 91.4 and the line is under one quarterly
+    sd away. THE MIGRATION DOES NOT NEED THE BREACH AND NEVER DID: A5.38 registers Whole Foods direct
     at 14 -> 12 -> 10 of wholesale across the window, a smooth three-year shift onto the UNFI leg that is registered
     independently of any fill event. This row names that migration as the consequence and adds nothing numeric to
     it. SPROUTS: authorized Q1 y2, no consequence reachable in the window.'
-  history: 'THE FIRST, STATIC READING OF A10.04''S KROGER FLOOR COUNT GAVE ZERO - WHICH MOVED THE GAP RATHER THAN
-    CLOSING IT. At the retired cadence sigma of 0.4784 on 50 SKUs, 31.2 / 38.4 / 46.7% of the catalogue sat below
-    Kroger''s 60 floor - 15.6 / 19.2 / 23.3 of 50 - which would have delisted half the catalogue, while on A7.26''s
-    AUTHORIZED set, Kroger carrying 10 / 11 / 11, top-k authorization by velocity put the cut at index 113 / 100
-    / 90 and no authorized SKU within reach of 60, so the count was 0.00 in every year. The authorization rule registered
-    on A10.16 replaced it with 4.69 / 5.21 / 5.86 per review. The top-k reading was the static version of the same
-    question and understated the answer by giving the authorized set no noise at all. Before U4''s restatement of
-    2026-10-01 (DECISIONS#u4-cascade), A10.04 put A10.02''s 90 line 2.98 / 1.70 / 0.42 quarterly sd above A5.11''s
-    scored in-full, a stated y1 pair at 1 in 478,688 and y3''s stated and adjacent pairs at 11.48% and 26.66%, all
-    on A5.11''s one-decimal fill prints; and it said Kroger''s category review is annual, with nothing on the mid-year
-    review or on which review runs the floor. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed
-    2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table.'
+  history: 'THE FIRST, STATIC READING OF A10.04''S KROGER FLOOR COUNT GAVE ZERO - WHICH MOVED THE GAP RATHER THAN CLOSING
+    IT. At the retired cadence sigma of 0.4784 on 50 SKUs, 31.2 / 38.4 / 46.7% of the catalogue sat below Kroger''s 60
+    floor - 15.6 / 19.2 / 23.3 of 50 - which would have delisted half the catalogue, while on A7.26''s AUTHORIZED set,
+    Kroger carrying 10 / 11 / 11, top-k authorization by velocity put the cut at index 113 / 100 / 90 and no authorized
+    SKU within reach of 60, so the count was 0.00 in every year. The authorization rule registered on A10.16 replaced it
+    with 4.69 / 5.21 / 5.86 per review. The top-k reading was the static version of the same question and understated the
+    answer by giving the authorized set no noise at all. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade),
+    A10.04 put A10.02''s 90 line 2.98 / 1.70 / 0.42 quarterly sd above A5.11''s scored in-full, a stated y1 pair at 1 in
+    478,688 and y3''s stated and adjacent pairs at 11.48% and 26.66%, all on A5.11''s one-decimal fill prints; and it said
+    Kroger''s category review is annual, with nothing on the mid-year review or on which review runs the floor. SIGNATURE
+    CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only with A7.04''s doors, on
+    the owner''s signature of the one table. 2026-12-21: the 90 line''s distance restated 3.12 / 1.93 / 0.74 -> 3.17 /
+    2.06 / 0.94 quarterly sd, a stated y1 pair 1 in 1,210,177 -> 1 in 1,778,071, y3''s stated and adjacent pairs 5.21%
+    and 13.24% -> 3.04% and 8.06%, and the y3 mean 91.1 -> 91.4 (owner''s ruling, DECISIONS#u10-a512-restatement: A5.11''s
+    fill series are provisional). The 2026-12-19 signature is withdrawn with the figures it covered; the row awaits the
+    owner''s at U10''s close.'
   source_url: null
   source_date: None
   figure: null
@@ -9908,10 +9956,7 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 33:f8b395d3dc9b
-  signed_value: 2026-12-19|95|95|60|60|50|90|55|15|4|7|90|85|78|70|60|4.69|5.21|5.87|9.900|90|3|90|3.12|1.93|0.74|1|1,210,177|5.21|13.24|91.1|14|12|10
-  signed_rest: 0:e3b0c44298fc
+  owner_signed: null
   decision_ref: DECISIONS.md#A10.04
   plausibility_anchor: A7.12's registered floors; A5.38's registered WF direct-to-UNFI migration
   rationale: The worklist asked for per-retailer targets and drop lines and called them unanchored. They are anchored
@@ -10160,7 +10205,7 @@
     narrative. WINDOW, from A5.36''s cadence and A10.02''s consecutive-period rule: Walmart 2 quarters; Kroger 2
     quarters then the next annual review; Whole Foods 2 quarters; UNFI and KeHE 2 weeks to a corrective action plan,
     on one distributor-side trigger; Costco per rotation; suppliers 45 days. FREQUENCY of crossing the TOLERANCE
-    line, from A5.11''s means and A5.17''s dispersion: Walmart in-full below 90 in 4 / 13 / 33% of months; Walmart
+    line, from A5.11''s means and A5.17''s dispersion: Walmart in-full below 90 in 3 / 12 / 29% of months; Walmart
     on-time below 85 in 31 / 55 / 77% of months. ON-TIME LIVES BELOW ITS TOLERANCE LINE, and that is the shape of
     the character - large fine dollars every month with delisting still rare, because the fine tracks the case share
     while the drop line tracks the quarter mean. DURATION is GENERATED, not asserted: DECISIONS#A10.08 - this row''s
@@ -10177,13 +10222,15 @@
     at it - 23.20% against the mode''s 23.71% - and at least three are out in 20.40 / 36.36 / 55.44% of months,
     which is one month in five in y1 and better than half of them by y3. A three-SKU story is ordinary by y3 and
     uncommon before it.'
-  history: A10.08 HAD ASSERTED an episode duration, struck 2026-09-21. It read 'on-time episodes are long (most
-    of a year at these means) and in-full episodes 1-2 months', which is an episode length, where DECISIONS#A10.08,
-    this row's own decision_ref, forbids one. The row had put a number where the same sentence forbids one. A10.08
-    had stated 'Three concurrent is the y3 mode'. THE MODE IS 1 / 2 / 2, NOT 3, and the statement was RETRACTED
-    2026-09-21 - it read the mean of 2.87 as though rounding it up gave the mode. Before U4's restatement of 2026-10-01
-    (DECISIONS#u4-cascade), A10.08 had Walmart's in-full below 90 in 41% of y3 months, on A5.11's one-decimal fill
-    prints.
+  history: 'A10.08 HAD ASSERTED an episode duration, struck 2026-09-21. It read ''on-time episodes are long (most of
+    a year at these means) and in-full episodes 1-2 months'', which is an episode length, where DECISIONS#A10.08, this
+    row''s own decision_ref, forbids one. The row had put a number where the same sentence forbids one. A10.08 had stated
+    ''Three concurrent is the y3 mode''. THE MODE IS 1 / 2 / 2, NOT 3, and the statement was RETRACTED 2026-09-21 - it
+    read the mean of 2.87 as though rounding it up gave the mode. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade),
+    A10.08 had Walmart''s in-full below 90 in 41% of y3 months, on A5.11''s one-decimal fill prints. 2026-12-21: Walmart
+    in-full below 90 restated 4 / 13 / 33% -> 3 / 12 / 29% of months (owner''s ruling, DECISIONS#u10-a512-restatement:
+    A5.11''s fill series are provisional). The 2026-12-04 signature is withdrawn with the figures it covered; the row awaits
+    the owner''s at U10''s close.'
   source_url: null
   source_date: None
   figure: null
@@ -10200,10 +10247,7 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-04'
-  signed_figures: 34:5bde4747ce26
-  signed_value: '2026-12-04|2|2|2|2|45|90|4|13|33|85|31|55|77|39|39|41|1.6|2.1|2.9|1|2|2|2.87|1|13.45|19.84|23.20|23.20|23.71|20.40|36.36|55.44'
-  signed_rest: 2:810896c5537f
+  owner_signed: null
   decision_ref: DECISIONS.md#A10.08
   plausibility_anchor: FourKites' 84% cross-retailer on-time average, itself below Walmart's 90 target
   rationale: 'The worklist had narrative only - ''occasionally'', ''at Kroger for two quarters, on three SKUs''.
@@ -10356,15 +10400,15 @@
     action plan, reduced orders, delist - and it is carried by the per-account consequence rows rather than by any
     fine schedule. The tolerance line''s financial signature is therefore fine dollars per month rising with depth,
     printed by scripts/group10_floors.py from A5.11 and A5.15. CROSS-CHECK INTO GROUP 4, REPORTED NOT FIXED: at
-    the registered rates and A5.11''s y3 performance, late and OTIF fines derive to $0.1462M - Walmart $0.0942M,
-    Kroger $0.0207M, UNFI $0.0120M, KeHE $0.0101M, Costco $0.00619M, Regional $0.00302M - which is 5.22% of the $2.80M y3 operational pool (A4.01 alone, the base A4.05''s mix splits; owner, 2026-11-06). RESTATED 2026-09-17 on the registered account mix, with KeHE at the registered 9%; 2026-09-24 on A5.38''s
+    the registered rates and A5.11''s y3 performance, late and OTIF fines derive to $0.1445M - Walmart $0.0934M,
+    Kroger $0.0207M, UNFI $0.0116M, KeHE $0.0098M, Costco $0.00599M, Regional $0.00302M - which is 5.15% of the $2.80M y3 operational pool (A4.01 alone, the base A4.05''s mix splits; owner, 2026-11-06). RESTATED 2026-09-17 on the registered account mix, with KeHE at the registered 9%; 2026-09-24 on A5.38''s
     UNFI line; and 2026-10-01 on U4''s cascade (DECISIONS#u4-cascade), which reads A5.11''s exact in-full and caps
     lateness at A5.07''s five days at every account. THE REBALANCE IS SIGNED AND THE MECHANISM CONFIRMS IT: A4.05''s
-    late/OTIF share moved to 5% on 2026-09-12, and 5% of the operational pool is $0.140M against the derived $0.1462M - a ratio of 0.96x, the mechanisms 5% above the registered share (restated 2026-11-06 onto A4.01 alone, U14 batch 8; it read 1.06x on the bucket pool from 2026-10-19). The rebalance went to short_ship (26) and pricing_error (11). BOTH INPUTS THAT BLOCKED A POINT ESTIMATE
+    late/OTIF share moved to 5% on 2026-09-12, and 5% of the operational pool is $0.140M against the derived $0.1445M - a ratio of 0.97x, the mechanisms 3% above the registered share (restated 2026-11-06 onto A4.01 alone, U14 batch 8; it read 1.06x on the bucket pool from 2026-10-19). The rebalance went to short_ship (26) and pricing_error (11). BOTH INPUTS THAT BLOCKED A POINT ESTIMATE
     ARE NOW SIGNED. Walmart''s on-time and in-full misses are INDEPENDENT (owner-signed 2026-09-12): nothing registered
     gives a late shipment a different case count, the seeder generates per shipment and the fine follows the cases
     on it, and the realised correlation is reported as an OUTPUT rather than assumed a second time. That holds the
-    non-compliant case share at 25.3% and Walmart''s fine at $0.0942M; the correlated and mutually exclusive readings give $0.1190M and $0.1522M, and the row prints the band. Kroger''s days past the window are GEOMETRIC with mean
+    non-compliant case share at 25.1% and Walmart''s fine at $0.0934M; the correlated and mutually exclusive readings give $0.1181M and $0.1503M, and the row prints the band. Kroger''s days past the window are GEOMETRIC with mean
     1.5 (band 1-3, owner-signed). LATENESS AT EVERY ACCOUNT, owner-signed practitioner 2026-10-01: days past each
     account''s window are geometric, with means Walmart 1.2, on a tight MABD window; Kroger 1.5; Regional 2.5, on
     a loose window; and every other account Kroger''s 1.5 until a window is registered for it. A5.07''s five-day
@@ -10375,19 +10419,21 @@
     not lateness, and the revision rows that carry push-outs are deliberately not reused as a lateness distribution
     here. A5.11 also defines on-time on SHIPMENTS while A5.16 fines CASES, and no row carries the cases-per-shipment
     relationship for late versus on-time shipments.'
-  history: Before 2026-09-17 A10.11 read group 10's own stale copy of A5.38, in which KeHE never absorbed DPI, so
-    KeHE's fine ran $0.0083M on a 7% share against the registered 9%; on the registered share it rose to $0.0107M.
-    A4.05's late/OTIF share was 12% until 2026-09-12, when it moved to 5%; the ratio of that share of the pool to
-    A10.11's derived late/OTIF fines was 2.28x before the move and 0.99x just after it. In A4.05's 2026-09-12 rebalance
-    the 7 points late/OTIF gave up went to short_ship (22 to 26) and pricing_error (8 to 11). Before U4's restatement
-    of 2026-10-01 (DECISIONS#u4-cascade), A10.11 printed y3 late and OTIF fines of $0.1495M, a ratio of 1.02x to
-    A4.05's 5%, beside parts left from A5.38's mix before 2026-09-24 - Walmart $0.1070M, Kroger $0.0207M, KeHE $0.0107M,
-    UNFI $0.0079M, Costco $0.0065M and Regional $0.0033M, which summed to $0.1561M, the figure it printed again
-    against 5% of the pool, and to 5.11% of that pool; Walmart's fine again at $0.1070M; the correlated and mutually
-    exclusive readings at $0.1216M and $0.1607M, the derivation of 2026-09-12; A5.11's means credited to 'A4.89',
-    an id the cascade of 2026-09-24 wrote in A5.11's place; the five-day cap at Kroger alone; and a rationale saying
-    the cross-check contradicted A4.05's type mix by more than 2x under every reading, which A4.05's rebalance of
-    2026-09-12 had already answered.
+  history: 'Before 2026-09-17 A10.11 read group 10''s own stale copy of A5.38, in which KeHE never absorbed DPI, so KeHE''s
+    fine ran $0.0083M on a 7% share against the registered 9%; on the registered share it rose to $0.0107M. A4.05''s late/OTIF
+    share was 12% until 2026-09-12, when it moved to 5%; the ratio of that share of the pool to A10.11''s derived late/OTIF
+    fines was 2.28x before the move and 0.99x just after it. In A4.05''s 2026-09-12 rebalance the 7 points late/OTIF gave
+    up went to short_ship (22 to 26) and pricing_error (8 to 11). Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade),
+    A10.11 printed y3 late and OTIF fines of $0.1495M, a ratio of 1.02x to A4.05''s 5%, beside parts left from A5.38''s
+    mix before 2026-09-24 - Walmart $0.1070M, Kroger $0.0207M, KeHE $0.0107M, UNFI $0.0079M, Costco $0.0065M and Regional
+    $0.0033M, which summed to $0.1561M, the figure it printed again against 5% of the pool, and to 5.11% of that pool;
+    Walmart''s fine again at $0.1070M; the correlated and mutually exclusive readings at $0.1216M and $0.1607M, the derivation
+    of 2026-09-12; A5.11''s means credited to ''A4.89'', an id the cascade of 2026-09-24 wrote in A5.11''s place; the five-day
+    cap at Kroger alone; and a rationale saying the cross-check contradicted A4.05''s type mix by more than 2x under every
+    reading, which A4.05''s rebalance of 2026-09-12 had already answered. 2026-12-21, on A5.11''s provisional fill (DECISIONS#u10-a512-restatement):
+    y3 fines were $0.1462M, 5.22% of the operational pool and a ratio of 0.96x, 5% above the registered share - Walmart
+    $0.0942M on a 25.3% non-compliant case share, UNFI $0.0120M, KeHE $0.0101M, Costco $0.00619M, with the correlated and
+    mutually exclusive readings at $0.1190M and $0.1522M.'
   source_url: null
   source_date: None
   figure: null
@@ -10485,25 +10531,28 @@
     transit included (A5.06, owner 2026-10-05). The order cycle had not been cited to a row; it is A5.02''s registered
     cadence, weekly for Walmart and the distributors, biweekly for Kroger, monthly for Costco. OTIF-TO-FILL SPREAD:
     SCORED IS AT OR BELOW INTERNAL FILL ALWAYS, by A5.18''s credit rules, and THE GAP IS 0 TO 6 POINTS IN ANY MONTH
-    WITH A WINDOW MEAN ABOVE ZERO, 2.44 points - RULED 2026-09-22 (DECISIONS#A10.13-otif-band) on the derivation
-    and not on an assertion. A5.11''s gap is internal fill less retailer-scored in-full, 1.84 / 2.44 / 3.04 points
-    by window year, widened by A5.17''s in-full sd of 2.5, giving a band of 0.00 to 5.54 points - raw -0.66 to 5.54,
+    WITH A WINDOW MEAN ABOVE ZERO, 2.31 points - RULED 2026-09-22 (DECISIONS#A10.13-otif-band) on the derivation
+    and not on an assertion. A5.11''s gap is internal fill less retailer-scored in-full, 1.78 / 2.31 / 2.85 points
+    by window year, widened by A5.17''s in-full sd of 2.5, giving a band of 0.00 to 5.35 points - raw -0.72 to 5.35,
     clipped at zero because A5.18''s credit rules make the gap non-negative by construction. The window mean equals
     y2''s gap because the series is linear across the window, which is arithmetic and not a coincidence worth reading
     into. AND THE ZERO EDGE IS NOT A DEFECT: the earlier ''equality is a defect, not a pass'' is CORRECTED with
     the band (owner, 2026-09-22). A month in which no credit rule bites sits at the zero edge legitimately, so the
     acceptance suite tests the band and the window mean, not an inequality in every month.'
   history: 'A10.13''s PUBLISHED OTIF-to-fill band of 2-8 points IS RETIRED (ruled 2026-09-22, DECISIONS#A10.13-otif-band):
-    it was asserted, and four readings were tried before the ruling and none returned it - per-year bands 0-4.50,
-    0.25-5.25 and 1.00-6.00; the gap as a difference of two independent metrics (sd x sqrt 2) -1.54 to 7.04; A5.17''s
-    ON-TIME sd of 4.0 -2.00 to 7.50; two sd -3.00 to 8.50. It was replaced by 0 to 6 points with a window mean of
-    2.75. The retired 2-8 band''s lower edge of 2 was never reachable, since the smallest registered gap was 2.00
-    itself and any widening can only lower it. The retired 2-8 band was asserted; the zero edge was not, and only
-    one of them needed replacing. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A10.13 printed
-    A5.11''s gap as 2.00 / 2.75 / 3.50 points by window year, its window mean 2.75 and the band 0.00 to 6.00 points,
-    raw -0.50 to 6.00, on A5.11''s one-decimal fill prints; and its rationale said the OTIF-to-fill case inverts
-    and the suite must fail on equality, which the ruling of 2026-09-22 had withdrawn. Until 2026-10-05 the
-    delist-to-last-PO lag read Walmart''s order-to-MABD of 10 days as its lead: Walmart <=17 days, 10 + 7.'
+    it was asserted, and four readings were tried before the ruling and none returned it - per-year bands 0-4.50, 0.25-5.25
+    and 1.00-6.00; the gap as a difference of two independent metrics (sd x sqrt 2) -1.54 to 7.04; A5.17''s ON-TIME sd
+    of 4.0 -2.00 to 7.50; two sd -3.00 to 8.50. It was replaced by 0 to 6 points with a window mean of 2.75. The retired
+    2-8 band''s lower edge of 2 was never reachable, since the smallest registered gap was 2.00 itself and any widening
+    can only lower it. The retired 2-8 band was asserted; the zero edge was not, and only one of them needed replacing.
+    Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A10.13 printed A5.11''s gap as 2.00 / 2.75 / 3.50 points
+    by window year, its window mean 2.75 and the band 0.00 to 6.00 points, raw -0.50 to 6.00, on A5.11''s one-decimal fill
+    prints; and its rationale said the OTIF-to-fill case inverts and the suite must fail on equality, which the ruling
+    of 2026-09-22 had withdrawn. Until 2026-10-05 the delist-to-last-PO lag read Walmart''s order-to-MABD of 10 days as
+    its lead: Walmart <=17 days, 10 + 7. 2026-12-21: A5.11''s gap restated 1.84 / 2.44 / 3.04 -> 1.78 / 2.31 / 2.85 points,
+    its window mean 2.44 -> 2.31 and the band''s top 5.54 -> 5.35, raw -0.66 -> -0.72 (owner''s ruling, DECISIONS#u10-a512-restatement:
+    A5.11''s fill series are provisional). The 2026-12-04 signature is withdrawn with the figures it covered; the row awaits
+    the owner''s at U10''s close.'
   source_url: null
   source_date: None
   figure: null
@@ -10520,10 +10569,7 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-12-04'
-  signed_figures: 34:2e89f247f1b1
-  signed_value: '2026-12-04|12.29|9|20|60|20|60|365|3.29|14|28|17|51|7|7|14|14|10|7|21|30|10|0|6|2.44|1.84|2.44|3.04|2.5|0.00|5.54|-0.66|5.54'
-  signed_rest: 2:90972f8a2b29
+  owner_signed: null
   decision_ref: DECISIONS.md#A10.13
   plausibility_anchor: A4.05's 9% permanently-other and A4.21's 20% unitemized-at-arrival, which bound any tie-out
   rationale: '''Must be consistent with'' was tightened to ''hold exactly'' at some point, which made it stricter
@@ -10547,12 +10593,14 @@
     pool PLUS A4.31''s invalid trade claims, which is the same content A4.05''s denominator uses, on-time below
     70, fill below 85, trade above 20% of gross, DSO above 60. INVISIBILITY FLOOR - any one of these and there is nothing for a verdict tool to find: deductions below 2%, on-time above 93, fill above 97, trade over-settlement below 3%, product-data defects below 5% of SKUs (A11.16, from A6.01''s well-run endpoint, 2026-10-20). THE CHARACTER SITS INSIDE BOTH, at the bad end: deductions 6.71% of gross on that same pool content
     - A4.01''s 6.00% plus A4.31''s 0.711% invalid share, and NOT A4.01''s rate alone, on-time 82, retailer-scored
-    fill 94 at the start and 91 at the end, trade 15.6% including over-settlement, DSO 41.90 / 42.19 / 41.49 (A9.11).
+    fill 95 at the start and 91 at the end, trade 15.6% including over-settlement, DSO 41.90 / 42.19 / 41.49 (A9.11).
     The gate checks GENERATED DATA against both bounds, not the specification - a spec can satisfy a bound that
     the seeder then misses. The worklist had one value for one side (''a 5% OTIF brand does not exist'') and calibration
     for neither.'
-  history: Before U4's restatement of 2026-10-01 (DECISIONS#u4-cascade), A10.14 printed the character's DSO as 42-43,
-    the range it was drafted with on 2026-09-12, which A9.11's DSO identity did not reproduce.
+  history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A10.14 printed the character''s DSO as 42-43,
+    the range it was drafted with on 2026-09-12, which A9.11''s DSO identity did not reproduce. 2026-12-21: the character''s
+    scored fill at the start read 94, A5.11''s in-full before U7''s start (94.3); it is 95 on A5.11''s series, as signed
+    2026-12-19 and as restated (DECISIONS#u10-a512-restatement).'
   source_url: null
   source_date: None
   figure: null

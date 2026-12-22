@@ -281,6 +281,20 @@ def test_the_retailers_rows_a_po_are_flat_and_cinderhavens_grow_to_a5_03():
             assert {k: n * (kept if k[0] == "cinderhaven" else 1) for k, n in e.items() if n} == pytest.approx(_expected(t))
 
 
+def test_the_whole_order_cancel_split_is_a5_07s_whatever_group_10s_constant_says(monkeypatch):
+    """A5.07's 1.0 and 0.5% of POs make the split 66.7 / 33.3; A503_ORDER_CANCEL_RETAILER (70 on spec main) never reaches
+    the generator (owner, 2026-12-21, condition 4)."""
+    rate = g10("A507_RATE")
+    before = {name: [po.rates(name, t, B)["expected"] for t in range(3)] for name in g10("POS")}
+    for planted in (0, 50, 100):
+        monkeypatch.setitem(B._overrides, ("constant", "group10_floors", "A503_ORDER_CANCEL_RETAILER"), planted)
+        assert {name: [po.rates(name, t, B)["expected"] for t in range(3)] for name in g10("POS")} == before
+    for name, years in before.items():
+        for e in years:      # cancel_order rows a PO, the retailer's late cancels inside its own
+            assert (e["retailer", "cancel_order"], e["cinderhaven", "cancel_order"]) == pytest.approx(
+                (rate["order_retailer"], rate["order_cinderhaven"])), name
+
+
 def test_the_whole_order_rows_are_a5_08s_share(world):
     _, rows = _by_year(world, 0)
     assert _near(sum(r["sku"] is None for r in rows), len(rows), po.WHOLE_SHARE / 100)

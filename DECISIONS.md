@@ -145,6 +145,37 @@ Code and offline tests only. No database has been built on it; every figure belo
 - **Offline, one world, made-up sales (estimate):** internal fill 96.07 / 95.48 / 92.51% (retailer; A5.11 96.34 / 95.23 / 94.12); fill_failure 3.8 / 4.5 / 7.2% of original units (A5.12 3.5 / 4.5 / 5.5). Wholesale dollars shipped fall 3.0 / 4.0 / 6.8%; ordered gross, which the ladder reads, does not move. Short-ship deductions and chargebacks rise $0.09M / $0.17M / $0.31M. No Q4 dip appears (Nov-Dec fill equals the rest within noise; A7.19 registers 2 points).
 - **Do not** add a depth, a run length or a monthly weight to the draw to reach A5.12, A5.11 or A7.19's dip.
 
+### 2026-12-22 — The plant's stockout rate will be calibrated once, on seeds 3000 to 3029, named here before any run (owner)
+
+- **Ruled (owner, 2026-12-22):** "Calibration seeds disjoint from the close seeds and named on main before either run. One rate per year, registered once, never adjusted after. A5.21 becomes a derived row, marked as derived from A5.11, provisional until I sign at close. If fill is still red at 30 seeds, it is a finding and comes to me."
+- **Why:** A5.21 and A5.11 cannot both hold. A size out at the plant ships none of its lines, so a point of stockouts costs about a point of fill. A5.11 is first-order and stands; A5.21 gives way.
+- **The seeds:** calibration on 3000 to 3029. The close run is 0 to 29. No fixture, calibration or run has used 3000 to 3029 before this entry.
+- **What is solved, fixed before the run:** for each window year, the rate at which a size-week is drawn out, such that the mean internal fill over the 30 calibration worlds is A5.11's for that year (`A511_INTERNAL`, from the vendored bundle). Each world's stockouts are redrawn many times, so the world's one draw does not decide it. The calendar's own rule applies: a drawn week whose shelf cannot empty is refused and never made up. The three years are solved together, since a refused or kept week changes the next stretch.
+- **How it is registered:** each rate rounded to 0.01 of a point, with its standard error, the commit it was measured at and the plant's size-weeks it gives, which is what A5.21 will print.
+- **Not the way the two bias constants were set:** `tests/ci_seeds.py`'s bias tier measures WEEK_BIAS and DOOR_BIAS on the close run's own seeds, with fresh draws. This one uses other seeds.
+- **Do not:** read a close seed while solving, solve twice for a better answer, move a rate after the close run, or widen a gate. If a fault is found in the solver itself after it has run, that comes to the owner before a second run.
+
+### 2026-12-21 — A5.12 restated by the owner's (a): the increase gap traced, A5.12 and A5.18 PROVISIONAL, A4.01 listed red for U11, the cancel split the registry's (owner's answer, conditions 1 to 4)
+
+Offline only: the registry, both seeders on made-up sales, and close run 50897651856's 30-seed means. No database.
+
+- **A5.12 and A5.18 are PROVISIONAL** until the owner signs at U10's close. So are A5.11's two fill series, which derive from A5.12. `tests/po_terms.py` and `docs/sizing/po_lifecycle.py` say so where they print A5.12.
+- **The increase gap is the row's arithmetic, not a defect** (`docs/sizing/a512_increase_trace.py`, 24 redraws). The generator weighs a whole-order cancel at every line still open on its PO. So do `r6_reconciliation.terms` and `fct_po_line_reconciliation`, the one `po_terms` reads. That is A5.12's own ruled reading. `_a512_ri` weighs it as one line. Swapping in one generator factor at a time, the ratio of increase units to retailer-reduction units, y1 / y2 / y3:
+
+  | Step | y1 | y2 | y3 |
+  |---|---|---|---|
+  | `_a512_ri` (84/131, 112/111) | 0.214 | 0.231 | 0.252 |
+  | 1. a whole-order cancel takes its PO's open lines (7.2 to 7.9 lines, at about the mean line) | 0.088 | 0.093 | 0.095 |
+  | 2. each kind's share of rows, as drawn | 0.087 | 0.090 | 0.087 |
+  | 3. line size and depth, as drawn | 0.053 | 0.057 | 0.060 |
+
+  The built world reads 0.059 / 0.066 / 0.063. Step 1 is the large departure. Step 3 is a second one: a cut's units_before sits at 1.2 to 1.4 times the mean original line, because the plan's line is what stands after the cut and the original is worked back from it (A5.14). An increase's sits at 0.6 to 0.75 times it. Nothing was changed to move the levels.
+- **A5.18 re-derived** (`docs/sizing/a512_restated.py 1.87,1.66,1.76 0.11,0.11,0.11`), Cinderhaven's term and fill failure held at the signed row: scored in-full 94.58 / 92.97 / 91.35%, against the signed 94.50 / 92.79 / 91.08. A5.11's internal fill reads 96.36 / 95.28 / 94.20, against 96.34 / 95.23 / 94.12.
+- **What reads scored fill or A5.12's levels:** `tests/po_terms.py` (A5.12's six retailer legs, and Cinderhaven's three, as cross-seed gates in `tests/seed_runs.py`); `docs/sizing/po_lifecycle.py` (prints them). `parity_routes.json` routes A5.11's two fill series, A5.12's fill, short-ship and increase figures to generator parity as owed by U10. It routes A5.12's scored in-full readings to the survivability suite, whose `test_the_pre_corruption_world_survives` is red for U11. `seed_config.RETAILER_FILL_TARGET` and `DISTRIBUTOR_FILL_TARGET` (typed, owed by U10) are what the seeders, and `seed_small_accounts`, draw fill from today. No test reads A5.18's series yet.
+- **A4.01 is judged on the built world, and listed red for U11** by the owner's word: `test_the_operational_deduction_rate_is_a4_01s_in_every_window_year`, each year within half of the row's printed quarter point. No check read A4.01's level before; `company_character.OWED` only named it. The 2.4 / 2.8 / 3.2% are read from raw deductions and raw order gross, not truth.
+- **The whole-order cancel split is A5.07's.** The generator already read 1.0 and 0.5% of POs (66.7 / 33.3). A test now plants `A503_ORDER_CANCEL_RETAILER` and finds nothing moves. At 70 / 30 the retailer would gain 1.27 / 1.35 / 1.59 cancel_order rows a year, and lose the same number of cuts and date changes. `_a512_ri` on 66.7 / 33.3 gives 42/65 (0.6462) and 56/55 (1.0182). The spec's `group10_floors.py` line 60, `A503_ORDER_CANCEL_RETAILER = 70`, is the coordinator's to correct.
+- **Do not** tune depth, breadth, rate or line placement to A5.12's endpoints. Do not sign A5.12 or A5.18 here.
+
 ### 2026-12-21 — The PO lifecycle before its first build: three readings fixed, A5.12's levels judged (ruled by the reviewer, ruling 20261221-1500, for owner review)
 
 Written before any database is built on it. Every figure is offline, on made-up sales.
@@ -194,6 +225,12 @@ Code and offline tests only. No database has been built on it; every figure here
 - **Units sold after their lot's expiry:** 74K at seed 0, unchanged. Costing never expires a lot; U10 owes it (condition 14).
 - **The 30-seed figures** (condition 10) are a public measure, `production_terms`, in every seed run's record.
 - **Do not:** call the minimum run "the run floor", or bring back a fee threshold that is not A5.29's.
+
+### 2026-12-21 — Spec d828085 vendored: A7.32 counts outages already under way (owner, 2026-12-21; spec DECISIONS#u10-warm-start)
+
+- **Decision:** A7.32 is provisional at 9.0 / 9.5 / 10.7% until the owner signs it again. `door_math._a732_dark_days()` opens the window with outages under way, the row's definition now. Given a day, it opens a shelf then with none.
+- **Moved in the bundle:** A7.32's three printed lines alone (`outputs.json`), its row and group 10's chain. The spec gate is clean and the recompute held. Parity: door_math reads 9.047 / 9.516 / 10.662%.
+- **The world does not move.** No seeder reads A7.32. Seed 0 built at ce1603d equals its baseline, and every acceptance test reads as expected.
 
 ### 2026-12-21 — The minimum run closes: close run 50883074347 is green, and what it does over 30 seeds (ruling 20261221-0230, condition 10)
 

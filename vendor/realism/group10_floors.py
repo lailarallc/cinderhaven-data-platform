@@ -48,35 +48,17 @@ S_DTC = 0.10                         # A8.01
 SHARE = dict((k, [x / 100.0 for x in v]) for k, v in G.SHARE.items())   # A5.38, via group 9
 
 ONTIME = [87.0, 84.5, 82.0]           # A5.11, y2 the midpoint per A5.17
-A512_Y1 = dict(rr=3.0, cr=2.0, ff=3.5)    # A5.12 y1, % of original units: retailer and Cinderhaven reductions,
-                                          # fill failure
-A512_Y3 = dict(rr=4.0, cr=3.5, ff=5.5)    # A5.12 y3, the same three
+A512_Y1 = dict(rr=1.87, cr=2.0, ff=3.5, ri=Fraction("0.11"))   # A5.12 y1, % of original units: retailer and
+                                      # Cinderhaven reductions, fill failure, retailer increase
+A512_Y3 = dict(rr=1.76, cr=3.5, ff=5.5, ri=Fraction("0.11"))   # A5.12 y3, the same four. rr and ri are PROVISIONAL:
+                                      # what the revision mechanics draw over 30 seeds (owner, 2026-12-21,
+                                      # DECISIONS#u10-a512-restatement). ri was sized as a ratio to rr until then
 
-# A5.12's fifth term, retailer_increase (owner, 2026-10-06), is NOT pinned: it is sized as a ratio to its pinned
-# sibling rr on registered rows alone, against what rr holds - the retailer's cuts at A5.04's median depth and its
-# line and order cancels at full depth - with the initiator split from A5.03 (DECISIONS#retailer-increase).
 A508_MIX = dict(cut=45, date_change=30, increase=10, cancel_line=10, cancel_order=5)   # A5.08, % of revision rows
 A503_RETAILER = (65, 55)              # A5.03, the retailer's % of revisions, y1 / y3
-A503_ORDER_CANCEL_RETAILER = 70       # A5.03, the retailer's % of whole-order cancels
+A503_ORDER_CANCEL_RETAILER = Fraction(200, 3)   # A5.03, the retailer's % of whole-order cancels, 66.7: A5.07's rates
 CUT_DEPTH = (0.10, 0.25, 0.50)        # A5.04, low / median / high
 A504_INCREASE = (20, 50)              # A5.04, an increase as % of the line, low / high
-
-
-def _a512_ri(rr, y):
-    """retailer_increase, % of original units, EXACT: rr x (increase units / retailer-reduction units per revision
-    row). Every increase is the retailer's (A5.10 has no Cinderhaven increase code); each row weighs one line's
-    units_before; the retailer's share of the other line-level rows is what A5.03's share leaves after its increases
-    and order cancels; date changes move no units."""
-    m = dict((k, Fraction(v)) for k, v in A508_MIX.items())
-    order = m["cancel_order"] * Fraction(A503_ORDER_CANCEL_RETAILER, 100)
-    other = (A503_RETAILER[y] - m["increase"] - order) / (m["cut"] + m["date_change"] + m["cancel_line"])
-    up = m["increase"] * Fraction(sum(A504_INCREASE), 2) / 100
-    down = other * (m["cut"] * Fraction(str(CUT_DEPTH[1])) + m["cancel_line"]) + order
-    return Fraction(str(rr)) * up / down
-
-
-A512_Y1["ri"] = _a512_ri(A512_Y1["rr"], 0)   # 84/131, 0.641%
-A512_Y3["ri"] = _a512_ri(A512_Y3["rr"], 1)   # 112/111, 1.009%
 
 
 def _a512_fill(c):
@@ -89,7 +71,7 @@ def _a512_fill(c):
 
 # A5.11's internal fill and retailer-scored in-full DERIVE from A5.12's endpoints, exactly, and y2 is their midpoint
 # per A5.17 (owner, 2026-09-25: exact wins). Typed until U4 as A5.11's one-decimal prints, 96.3 / 95.2 / 94.1 and
-# 94.3 / 92.45 / 90.6; y1's in-full is 9150/97 and does not terminate, so only a computed value is exact.
+# 94.3 / 92.45 / 90.6; neither fraction terminates, so only a computed value is exact.
 _A512 = (_a512_fill(A512_Y1), _a512_fill(A512_Y3))
 A511_INTERNAL = [float(_A512[0][0]), float((_A512[0][0] + _A512[1][0]) / 2), float(_A512[1][0])]
 # The retailer-scored in-full is A5.18's, account by account (owner, 2026-11-17, DECISIONS#u7-start items 2 and 3):
@@ -2146,13 +2128,30 @@ def _a732_integrands():
     return out
 
 
-def _a732_dark_days():
+def _a732_under_way(days):
+    """P(no episode under way as the window opens runs more than r days into it), r = 0..days. A7.15's count is a steady
+    state's, so some are: episodes started on every day before the window at y1's rate, and one of age j is dark past day
+    r when it lasts more than j + r. Exact, with no history length: the sum runs until a term is under 1e-12."""
+    y1, median = void_episodes()[0], A714_EPISODE_DAYS[0]
+    lasts, k = [], 1
+    while not lasts or lasts[-1] > 1e-12 or k <= days + 1:
+        lasts.append(NORM.cdf(-(math.log(k + 0.5) - math.log(median)) / y1["sigma"]))
+        k += 1
+    out, run = [], 0.0
+    for x in reversed(lasts):
+        run += x
+        out.append(math.exp(-y1["per_door_sku"] / 364.0 * run))
+    return out[::-1][:days + 1]
+
+
+def _a732_dark_days(warm=True):
     """By measured quarter: (window year, weeks, P(the quarter holds d dark days), d = 0..days). A quarter is the weeks
     whose Saturday week-ending falls in its calendar quarter (2023's run 12 / 13 / 14 / 13). A stocked pair's dark
     days come from A7.15's supplier-caused episodes as the platform plants them: starts at A7.15's rate a door-SKU a
     year over the days of the year's weeks (rate / 364 a day), durations A7.14's log-normal rounded to whole days, at
     least one; a day is dark when any episode covers it. Exact on that process: a chain on the days of darkness still
-    to run, from the window's first day with none (nothing is planted before the window)."""
+    to run, from the window's first day with the episodes already under way (_a732_under_way; owner, 2026-12-21,
+    DECISIONS#u10-warm-start). `warm=False` opens it with none, the definition signed 2026-12-19."""
     eps = void_episodes()
     median, sigma = A714_EPISODE_DAYS[0], eps[0]["sigma"]
     first = date(2023, 1, 1) + timedelta(days=(5 - date(2023, 1, 1).weekday()) % 7)
@@ -2181,6 +2180,9 @@ def _a732_dark_days():
         return out
 
     p = [1.0] + [0.0] * total
+    if warm:
+        upto = _a732_under_way(total)
+        p = [upto[0]] + [b - a for a, b in zip(upto, upto[1:-1])] + [1.0 - upto[-2]]
     res, qi = [], 0
     for day in range(total):
         if qi < len(quarters) and day == quarters[qi][1]:
@@ -2210,22 +2212,23 @@ def _a732_dark_days():
 _A732 = {}
 
 
-def a732_no_sales():
+def a732_no_sales(warm=True):
     """A7.32 by window year (restated by chain and size 2026-12-19): the void rate, the stocked pairs' no-sales share, the share of
     stocked pairs dark the whole quarter, and the centre, void + (1 - void) x stocked. A stocked pair sells nothing in
     a quarter when it is dark all of it, or sells nothing by chance in its remaining selling weeks:
-    E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days. A year is the mean of its quarters. No free figure."""
-    if "v" not in _A732:
+    E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days. A year is the mean of its quarters. No free figure. `warm=False`
+    is the definition signed 2026-12-19, kept for the row's history."""
+    if warm not in _A732:
         g = _a732_integrands()
         stocked, dark = [[] for _ in range(3)], [[] for _ in range(3)]
-        for t, weeks, dist in _a732_dark_days():
+        for t, weeks, dist in _a732_dark_days(warm):
             stocked[t].append(sum(pd * sum(share * sum(w * gg ** (weeks - d / 7.0) for gg, w in cell)
                                            for share, cell in g[t]) for d, pd in enumerate(dist) if pd))
             dark[t].append(dist[-1])
-        _A732["v"] = [dict(void=A714_VOID_RATE, stocked=sum(s) / len(s), dark=sum(k) / len(k),
+        _A732[warm] = [dict(void=A714_VOID_RATE, stocked=sum(s) / len(s), dark=sum(k) / len(k),
                            centre=A714_VOID_RATE + (1 - A714_VOID_RATE) * sum(s) / len(s))
                       for s, k in zip(stocked, dark)]
-    return _A732["v"]
+    return _A732[warm]
 
 
 def channel_velocity():
@@ -2589,13 +2592,13 @@ def revision_presence():
     (A5.01's share of A5.02's POs) carries A5.08's revisions-per-revised-line distribution of rows; each row is an
     increase at A5.08's share (all retailer-side), Cinderhaven-initiated at A5.03's share, or a retailer reduction
     (cut, line cancel or whole-order cancel) at what A5.03's retailer share leaves after its increases and order
-    cancels (`_a512_ri`'s split). A5.03 runs y1 -> y3; y2 reads the midpoint. A leg is tested per window year where
+    cancels (A5.03's own split). A5.03 runs y1 -> y3; y2 reads the midpoint. A leg is tested per window year where
     at least A507_PER_YEAR_EXPECTED rows are expected every live year, over the window elsewhere; `fail` is the chance
     the test fails on a correct run."""
     k = dict((n, w / 100.0) for n, w in A508_PER_LINE.items())
     rows_per_po = sum(n * w for n, w in k.items())
     retailer = [A503_RETAILER[0], sum(A503_RETAILER) / 2.0, A503_RETAILER[1]]
-    order = A508_MIX["cancel_order"] * A503_ORDER_CANCEL_RETAILER / 100.0
+    order = float(A508_MIX["cancel_order"] * A503_ORDER_CANCEL_RETAILER / 100)
     legs = {"increase": lambda t: A508_INCREASE / 100.0,
             "cinderhaven": lambda t: 1 - retailer[t] / 100.0,
             "retailer_reduction": lambda t: ((retailer[t] - A508_INCREASE - order)
@@ -3430,6 +3433,8 @@ def _printed_restated_21(V):
         ('A5.11', "A5.11's internal fill, exact",
          A511_INTERNAL),
         ('A5.11', "A5.11's retailer-scored in-full, exact",
+         INFULL),
+        ('A5.18', "A5.18's retailer-scored in-full, re-derived on A5.12's components",
          INFULL),
         ('A5.12', "A5.12's retailer_increase and its band",
          [float(A512_Y1["ri"]), float(A512_Y3["ri"])]
