@@ -103,7 +103,9 @@ FAILURES.md as relevant.
   unpiped or under `set -o pipefail`, and the gate reads the test
   runner's own exit code. Never `test | tail && git commit`: `tail`
   exits 0. Trim output only in a separate command (FAILURES.md,
-  2026-11-11).
+  2026-11-11 and 2026-12-22). The fast tier runs as
+  `python scripts/fast_tier.py`: it exits 1 on a red and says RED on
+  its last line.
 
 ## Working with PLAN.md
 
