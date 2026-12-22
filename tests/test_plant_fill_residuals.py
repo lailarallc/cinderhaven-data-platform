@@ -33,3 +33,10 @@ def test_an_empty_week_with_no_run_before_a_stockout_week_is_early_and_fails_the
 def test_an_empty_week_with_no_run_and_no_stockout_after_it_is_unexplained():
     got = pf.residuals([], [("a", W)], [], LAST, {}, MODES, LEAST)
     assert got[pf.RUN_TEST] == {pf.OTHER: {"a": {"2024": 1}}}
+
+
+def test_a_run_completing_in_the_short_week_is_not_the_one_on_its_shelf():
+    """A run completes at a week's end and is received the week after: the shelf in the week holds the run before it."""
+    runs = [("a", W - timedelta(days=21), 2000), ("a", W, 9000)]
+    got = pf.residuals([("a", W)], [], runs, LAST, {}, MODES, LEAST)
+    assert got[pf.SHELF_TEST] == {pf.FLOOR: {"a": {"2024": 1}}}

@@ -94,7 +94,7 @@ def residuals(shorted, empty, runs, last, gone, modes, least) -> dict:
     for miss in unstocked_misses(shorted, empty):
         sku, week = miss.split(" ")
         week = date.fromisoformat(week)
-        before = [u for d, u in sorted(done.get(sku, [])) if d <= week]
+        before = [u for d, u in sorted(done.get(sku, [])) if d < week]   # a run completing in the week is received after it
         add(SHELF_TEST, FLOOR if before and before[-1] == least[modes[sku]] else OTHER, sku, week)
     for left in unrefilled(empty, {s: [d for d, _ in r] for s, r in done.items()}, last, gone):
         sku, week = left.split(" ")
