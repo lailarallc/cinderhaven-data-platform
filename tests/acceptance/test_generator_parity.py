@@ -19,6 +19,7 @@ bundle, must change that seeder's planned rows (the probe method).
 """
 from __future__ import annotations
 
+import itertools
 import json
 import sys
 from collections import defaultdict
@@ -516,23 +517,35 @@ def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
     assert wholesale_gross_problems(bundle, {**good, ("Costco", 2024): 0.01})
 
 
-def test_the_account_table_holds_half_a_pack_and_no_more(bundle):
-    """The ladder's own dollars pass; Costco's year off by just under half a pack passes on every account's share and
-    index; just over it fails. Each account is planted alone, so no account is left out of the bound."""
+def test_the_account_table_holds_half_a_pack_at_costco_and_no_more(bundle):
+    """The ladder's own dollars pass. Costco's 2025 off by just under half a pack passes on every account's share and
+    index, and just over it fails. Half a pack anywhere else fails: each account alone, and Costco in a year it does not
+    order in."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    fill = bundle.constant("group10_floors", "A511_INTERNAL")
-    good = {a: [ordered(bundle, a, t) * fill[t] / 100.0 for t in range(len(YEARS))] for a in c("SHARE")}
-    want = account_table(good)
-    half, last = c("PRICE_CLUB") / 2 * fill[-1] / 100.0, len(YEARS) - 1
+    good, tol = ladder_dollars(bundle), account_tolerance(bundle)
+    want, last = account_table(good), len(YEARS) - 1
+    half = c("PRICE_CLUB") / 2 * bundle.constant("group10_floors", "A511_INTERNAL")[last] / 100.0
 
-    def problems(account: str, packs: float) -> list[str]:
+    def problems(account: str, packs: float, t: int = last) -> list[str]:
         moved = {a: list(v) for a, v in good.items()}
-        moved[account][last] += packs * 2 * half
-        return account_table_problems(moved, want, half_a_pack(bundle, moved))
+        moved[account][t] += packs * 2 * half
+        return account_table_problems(moved, want, tol)
     assert problems("Costco", 0) == [] and problems("Costco", 0.499) == [] and problems("Costco", -0.499) == []
     for a in good:
         assert any(p.startswith(f"{a} column") for p in problems(a, 0.51)), a
-    assert account_table_problems({a: v for a, v in good.items() if a != "KeHE"}, want, half_a_pack(bundle, good))
+        if a != "Costco":
+            assert problems(a, 0.4), f"{a} is given Costco's half pack"
+    idle = [t for t, v in enumerate(good["Costco"]) if not v]
+    assert idle and all(problems("Costco", 0.4, t) for t in idle), "a year Costco does not order in is given a half pack"
+    assert account_table_problems({a: v for a, v in good.items() if a != "KeHE"}, want, tol)
+
+
+def test_only_costcos_own_cells_are_wider_than_the_tables_room(bundle):
+    """What half a pack moves in another account's share is under the room the table always had."""
+    tol = account_tolerance(bundle)
+    wide = {(a, i) for a, row in tol.items() for i, t in enumerate(row) if t > TABLE_ROOM}
+    last = len(YEARS) - 1
+    assert wide == {("Costco", last), ("Costco", last + len(YEARS))}
 
 
 def test_an_order_moved_between_the_types_fails(bundle):
@@ -556,6 +569,7 @@ THREEPL = (G9, "A11.31", "A8.13's own-site 3PL on a one-time order and a jar, an
                          "plausibility anchor")
 PEAK = (G9, "A9.01", "A11.31's peak charge on the window's days")     # not one of the eight
 CENT = 0.01
+TABLE_ROOM = 1e-5  # contract: not a registry value -- A5.38's account table is printed in full; its room is rounding
 
 
 def by_year(want, got: dict, tol) -> list[str]:
@@ -988,26 +1002,36 @@ def account_table(got: dict) -> dict:
             for a, v in got.items()}
 
 
-def half_a_pack(bundle, got: dict) -> list[float]:
-    """The table's own tolerance, a value a column: half a club pack, in % of the total each column is read on.
+def account_tolerance(bundle) -> dict[str, list[float]]:
+    """{account: the tolerance of each of its columns}: TABLE_ROOM, or what half a club pack at Costco can move the cell by
+    where that is more.
 
     Orders come in whole packs, so Costco's year can miss its dollars by half a pack (wholesale_gross_problems holds it
-    there), and its miss is in the total every other account's share is read on. No share moves by more than that half
-    pack over the total, so one bound serves every account (owner, 2026-12-21). It is computed from group 9's pack price,
-    at A5.11's fill as `_wholesale` reads the orders, and never typed."""
-    half = bundle.constant("group9_ledger", "PRICE_CLUB") / 2
+    there; owner, 2026-12-21). The effect is derived, never typed: Costco's dollars on the ladder are moved by half of
+    group 9's pack price at A5.11's fill, up and down, in the years it orders, and the table is read again. A year it does
+    not order in moves nothing, and another account feels only its own share of the half pack, through the total."""
     fill = bundle.constant("group10_floors", "A511_INTERNAL")
-    total = [sum(v[t] for v in got.values()) for t in range(len(YEARS))]
-    dollars = [half * f / 100.0 for f in fill]
-    return [100 * d / total[t] for t, d in enumerate(dollars)] + [100 * d / total[0] for d in dollars]
+    good = ladder_dollars(bundle)
+    half = [bundle.constant("group9_ledger", "PRICE_CLUB") / 2 * f / 100.0 if v else 0.0 for f, v in zip(fill, good["Costco"])]
+    table = account_table(good)
+    moved = [account_table({**good, "Costco": [v + s * h for v, s, h in zip(good["Costco"], signs, half)]})
+             for signs in itertools.product((-1, 1), repeat=len(YEARS))]
+    return {a: [max(TABLE_ROOM, *(abs(m[a][i] - x) for m in moved)) for i, x in enumerate(row)] for a, row in table.items()}
 
 
-def account_table_problems(got: dict, want: dict, tol: list[float]) -> list[str]:
-    """Every cell of A5.38's table more than half a pack off, shares and index alike."""
+def ladder_dollars(bundle) -> dict:
+    """{account: [its A1.01 dollars by window year]}, as `_wholesale` reads a world whose orders are exact."""
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+    return {a: [ordered(bundle, a, t) * fill[t] / 100.0 for t in range(len(YEARS))]
+            for a in bundle.constant("group9_ledger", "SHARE")}
+
+
+def account_table_problems(got: dict, want: dict, tol: dict) -> list[str]:
+    """Every cell of A5.38's table off by more than its own tolerance, shares and index alike."""
     table = account_table(got)
     bad = [f"{a}: in one table only" for a in sorted(set(table) ^ set(want))]
     return bad + [f"{a} column {i + 1}: {x} against {w}, over {t}" for a in want if a in table
-                  for i, (x, w, t) in enumerate(zip(table[a], want[a], tol, strict=True)) if abs(x - w) > t]
+                  for i, (x, w, t) in enumerate(zip(table[a], want[a], tol[a], strict=True)) if abs(x - w) > t]
 
 
 def declines(got: dict, order) -> list[float]:
@@ -1022,7 +1046,7 @@ def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
     got = _wholesale(db, bundle)
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
-    assert account_table_problems(got, want, half_a_pack(bundle, got)) == []
+    assert account_table_problems(got, want, account_tolerance(bundle)) == []
     falls = bundle.printed("group10_floors", "A5.38", "A5.38's surviving accounts that decline: small accounts in y2, "
                                                       "then Whole Foods direct in y3")
     assert declines(got, bundle.constant("group9_ledger", "SHARE")) == pytest.approx(falls, abs=1e-5)
