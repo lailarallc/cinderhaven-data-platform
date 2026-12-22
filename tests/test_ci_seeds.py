@@ -60,6 +60,23 @@ def test_a_truth_value_planted_in_a_lanes_line_stops_it_and_is_not_quoted(plante
     assert str(CANARY) not in str(e.value)
 
 
+PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder"
+
+
+def test_a_failed_public_tests_message_leaves_and_no_other():
+    ok = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: "AssertionError: WF 2023: 1.01 against 1.0"})
+    assert ci_seeds.public_entry(ok, _gates(), {"m"}) == ok
+    truths = "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named"
+    for acceptance, failures in (({truths: "failed"}, {truths: f"AssertionError: {CANARY}"}),
+                                 ({PUBLIC_TEST: "passed"}, {PUBLIC_TEST: f"AssertionError: {CANARY}"}),
+                                 ({PUBLIC_TEST: "failed"}, {PUBLIC_TEST: f"truth.outage_episodes {CANARY}"}),
+                                 ({PUBLIC_TEST: "failed"}, {PUBLIC_TEST: f"two\nlines {CANARY}"}),
+                                 ({PUBLIC_TEST: "failed"}, {PUBLIC_TEST: CANARY})):
+        with pytest.raises(ci_seeds.NotPublic) as e:
+            ci_seeds.public_entry(_entry(acceptance=acceptance, failures=failures), _gates(), {"m"})
+        assert str(CANARY) not in str(e.value)
+
+
 def test_a_refused_build_sends_the_guards_name_and_no_figure():
     out = ci_seeds.public_refusal({"guard": "void_deletion", "retailer": "RET-KROGER", "loss": CANARY, "limit": 0.03})
     assert out == {"guard": "void_deletion"}

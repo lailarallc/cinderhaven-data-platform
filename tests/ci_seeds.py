@@ -15,7 +15,8 @@ The repository is public, so its logs and its files are too. No truth-derived va
 2. Every other statistic is read as cinderhaven_reader, which has no USAGE on truth: the database refuses it
    (seed_runs.READER). An undeclared truth read stops the lane.
 3. `public_entry` writes named fields only, each checked by type, and raises on any other. A gate that reads truth and
-   records a boolean (A7.33) sends the boolean. A refused build sends the guard's name and no figure.
+   records a boolean (A7.33) sends the boolean. A refused build sends the guard's name and no figure. A failed
+   acceptance test sends its assertion message only when it cannot reach truth (tests/public_failures.py).
 4. The truth job, which holds the real values, searches every lane's file and its own for them (`leaked`) and stops
    the run if one is there.
 5. Children write to files on the runner, never to the log. After a failure `where_it_failed` prints file, line and
@@ -40,6 +41,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
+import public_failures  # noqa: E402
 import seed_runs  # noqa: E402
 
 PUBLIC = ROOT / "output" / "public"         # the only folder the workflow uploads from
@@ -125,7 +127,7 @@ def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
         _keys(entry, {"repeat_of", "world", "not_built"}, "the repeat")
         out = {"repeat_of": entry["repeat_of"]}
     else:
-        _keys(entry, {"seed", "commit", "outcomes", "world", "measures", "acceptance", "not_built"}, "a seed")
+        _keys(entry, {"seed", "commit", "outcomes", "world", "measures", "acceptance", "failures", "not_built"}, "a seed")
         out = {"seed": entry["seed"], "commit": entry["commit"]}
     if "not_built" in entry:
         out["not_built"] = public_refusal(entry["not_built"])
@@ -153,6 +155,13 @@ def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
         if bad:
             raise NotPublic(f"an outcome that is no known word: {bad[:3]}")
         out["acceptance"] = dict(entry["acceptance"])
+    if "failures" in entry:
+        for t, said in entry["failures"].items():
+            if entry.get("acceptance", {}).get(t) != "failed" or not public_failures.is_public(t, ROOT):
+                raise NotPublic("the message of a test that did not fail or can reach truth")
+            if not isinstance(said, str) or said != public_failures.short(said) or public_failures.SECRET.search(said):
+                raise NotPublic("a failed test's message that is no short line, or names truth")
+        out["failures"] = dict(entry["failures"])
     return out
 
 

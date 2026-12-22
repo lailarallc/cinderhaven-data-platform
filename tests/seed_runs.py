@@ -135,6 +135,7 @@ class RunRecord:
     repeat: Optional[dict] = None  # {"repeat_of": seed, "world": ...}: a second rebuild of one seed
     measures: dict[int, dict] = field(default_factory=dict)  # seed -> band_measures.measure(), seeds whose models built
     acceptance: dict[int, dict] = field(default_factory=dict)  # seed -> {test: outcome}, seeds whose models built
+    failures: dict[int, dict] = field(default_factory=dict)  # seed -> {failed test: its message}, public tests only
 
     @property
     def passed(self) -> bool:
@@ -308,6 +309,17 @@ def once_a_seed(measure: Callable[[], object]) -> Callable[[int], object]:
     return get
 
 
+class Outcomes(dict):
+    """{test: outcome}, with the messages of the failed tests that cannot reach truth (tests/public_failures.py)."""
+    failures: dict[str, str] = {}
+
+
+def _accepted(entry: dict, outcomes: dict) -> None:
+    entry["acceptance"] = outcomes
+    if getattr(outcomes, "failures", None):
+        entry["failures"] = outcomes.failures
+
+
 def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=None, truth_store=None,
                accept=None, workers: int = 1) -> dict:
     """Rebuild one seed and return its progress line: every gate's outcome, or what refused the build.
@@ -323,7 +335,7 @@ def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=
         if measure is not None and e.detail.get("guard") == "dbt_tests":
             entry["measures"] = measure(seed)
         if accept is not None and e.detail.get("guard") == "dbt_tests":
-            entry["acceptance"] = accept(seed)
+            _accepted(entry, accept(seed))
         return entry
     clock.mark("build")
     if workers > 1:
@@ -351,7 +363,7 @@ def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=
         entry["measures"] = measure(seed)
         clock.mark("measures")
     if accept is not None:  # last: the world is hashed and measured before any test runs on it
-        entry["acceptance"] = accept(seed)
+        _accepted(entry, accept(seed))
         clock.mark("acceptance")
     clock.report()
     return entry
@@ -395,6 +407,7 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.not_built = {e["seed"]: e["not_built"] for e in results if "not_built" in e}
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
+    rec.failures = {e["seed"]: e["failures"] for e in results if "failures" in e}
     rec.repeat = repeat
     for g in gates:
         if truth_verdicts is not None and g.truth_side:
@@ -611,6 +624,7 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
                                 "not_built": {str(s): d for s, d in rec.not_built.items()},
                                 "measures": {str(s): m for s, m in rec.measures.items()},
                                 "acceptance": {str(s): a for s, a in rec.acceptance.items()},
+                                "failures": {str(s): f for s, f in rec.failures.items()},
                                 "band_spread": band_spread(rec)}, indent=2))
     return path
 
@@ -1021,7 +1035,8 @@ NO_WORLD_PORT = "1"
 
 class PytestRun:
     """One pytest run of `marks` over `what` against `vals`' database. It collects at once and runs no test until
-    `outcomes()` says go. The output is dropped, because a failure's text can hold a truth value."""
+    `outcomes()` says go. The output is dropped, because a failure's text can hold a truth value; the plugin hands over
+    the messages of failed tests that cannot reach truth."""
 
     def __init__(self, seed: int, marks: str, vals: dict, may_be_empty: bool = False,
                  what: tuple[str, ...] = ("tests",)):
@@ -1030,9 +1045,11 @@ class PytestRun:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
         self.tmp = tempfile.TemporaryDirectory(dir=OUT_DIR)  # not %TEMP%: Storage Sense empties it on a full disk
         self.out, self.go = Path(self.tmp.name) / "outcomes.json", Path(self.tmp.name) / "go"
+        self.said = Path(self.tmp.name) / "failures.json"
         self.child = subprocess.Popen(
             [sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, *what], cwd=ROOT,
             env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(self.out),
+                 "CINDERHAVEN_FAILURES": str(self.said),
                  "CINDERHAVEN_WAIT_FOR": str(self.go)}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def start(self) -> None:
@@ -1054,7 +1071,9 @@ class PytestRun:
             if code not in (*ok, 1) or not self.out.exists():
                 raise RuntimeError(f"seed {seed}: the acceptance run did not finish (pytest exit {code}); run "
                                    f'pytest -m "{self.marks}" tests on this world to see why')
-            outcomes = json.loads(self.out.read_text(encoding="utf-8"))
+            outcomes = Outcomes(json.loads(self.out.read_text(encoding="utf-8")))
+            if self.said.exists():
+                outcomes.failures = json.loads(self.said.read_text(encoding="utf-8"))
         finally:
             self.stop()
         ran = {t: o for t, o in outcomes.items() if o not in HELD_BACK}
@@ -1077,9 +1096,13 @@ def _platform_acceptance(seed: int) -> dict[str, str]:
     try:
         for r in runs:  # seed 0's two run side by side: the second has no database
             r.start()
-        outcomes = runs[0].outcomes()
+        first = runs[0].outcomes()
+        outcomes = Outcomes(first)
+        outcomes.failures = dict(getattr(first, "failures", {}))
         for alone in runs[1:]:
-            outcomes.update({t: o for t, o in alone.outcomes().items() if o not in HELD_BACK})
+            more = alone.outcomes()
+            outcomes.update({t: o for t, o in more.items() if o not in HELD_BACK})
+            outcomes.failures.update(getattr(more, "failures", {}))
     finally:
         for r in runs:
             r.stop()
@@ -1290,7 +1313,8 @@ def seed0_problems(entry: dict, gates: list[Gate]) -> list[str]:
     moved = sorted(t for t in set(base) | set(entry["world"]) if base.get(t) != entry["world"].get(t))
     return ([f"moved from the baseline: {', '.join(moved)}"] if moved else []) + [
         f"gate failed: {g.name}" for g in gates if g.kind == "hard" and not entry["outcomes"][g.name]["passed"]] + [
-        f"{t}: {o}" for t, o in sorted(entry["acceptance"].items()) if o not in EXPECTED]
+        f"{t}: {o}" + (f": {entry['failures'][t]}" if t in entry.get("failures", {}) else "")
+        for t, o in sorted(entry["acceptance"].items()) if o not in EXPECTED]
 
 
 def _main_run(args) -> int:
@@ -1347,6 +1371,8 @@ def merge_retest(done: dict[int, dict], retest: list[dict], listed: dict, suite:
         kept = {t: o for t, o in e["acceptance"].items() if t not in header["replaces"]}
         e["acceptance"] = {**kept, **by_seed[s]["acceptance"],
                            **{t: o if s == 0 else "seed 0 only" for t, o in (no_world or {}).items()}}
+        if "failures" in e:  # a replaced test's message goes with it
+            e["failures"] = {t: m for t, m in e["failures"].items() if t in kept}
         e["measures"] = {**e["measures"], **by_seed[s]["measures"]}
         added = by_seed[s].get("outcomes", {})
         if set(added) != set(header.get("gates", [])) or set(added) & set(e.get("outcomes", {})):
@@ -1432,6 +1458,9 @@ def _report(rec: RunRecord) -> int:
             print(f"  not run here, needs the PC's seed-0 run: {t}")
         for t, w in a["wrong"].items():
             print(f"  acceptance wrong: {t}: " + "; ".join(f"{o} at {s}" for o, s in w.items()))
+            for s, said in sorted(rec.failures.items()):
+                if t in said:
+                    print(f"    seed {s}: {said[t]}")
     _print_scan_terms(rec)
     _print_shelves(rec)
     _print_slowest(rec)

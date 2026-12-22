@@ -1,6 +1,8 @@
 """pytest plugin for the per-seed acceptance run: each test's outcome and nothing else, to $CINDERHAVEN_OUTCOMES.
 
-A failure's text can hold a truth value and the seed run's files are public, so only pass, fail, xfail or skip leaves.
+A failure's text can hold a truth value and the seed run's files are public, so only pass, fail, xfail or skip leaves,
+but for one thing: a failed test that tests/public_failures.py finds cannot reach truth has its assertion message, cut
+short, written to $CINDERHAVEN_FAILURES.
 A seed0 or seed_independent test held back from another seed is written as "seed 0 only", so it is not mistaken for
 one that did not run.
 """
@@ -11,7 +13,12 @@ import os
 import time
 from pathlib import Path
 
+import pytest
+
+import public_failures
+
 _seen: dict[str, str] = {}
+_said: dict[str, str] = {}
 WAIT_LIMIT_S = 1800
 
 
@@ -38,6 +45,16 @@ def pytest_collection_finish(session):
         time.sleep(0.1)
 
 
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    yield
+    if (os.environ.get("CINDERHAVEN_FAILURES") and call.when == "call" and call.excinfo is not None
+            and call.excinfo.type is AssertionError):
+        said = public_failures.message(item.nodeid, item.config.rootpath, call.excinfo.exconly())
+        if said:
+            _said[item.nodeid] = said
+
+
 def pytest_runtest_logreport(report):
     if hasattr(report, "wasxfail"):
         out = "xfailed" if report.skipped else "failed"  # an unexpected pass is a failure
@@ -53,3 +70,6 @@ def pytest_runtest_logreport(report):
 
 def pytest_sessionfinish(session, exitstatus):
     Path(os.environ["CINDERHAVEN_OUTCOMES"]).write_text(json.dumps(_seen), encoding="utf-8")
+    if os.environ.get("CINDERHAVEN_FAILURES"):
+        said = {t: m for t, m in _said.items() if _seen.get(t) == "failed"}
+        Path(os.environ["CINDERHAVEN_FAILURES"]).write_text(json.dumps(said), encoding="utf-8")

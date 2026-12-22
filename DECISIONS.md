@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — A seed run keeps the message of a failed acceptance test that cannot reach truth (for owner review)
+
+- **What:** a seed run recorded pass or fail only, so a failure seen on GitHub alone (Whole Foods 2023, seeds 5, 7 and 26) named no account, year or amount. The record now holds the failed test's assertion message on one line, cut to 600 characters. No check changed.
+- **What stays back:** `tests/public_failures.py` keeps no message from a suite in `TRUTH_READING` (moved there from the suite contract), or from a test that can reach code naming truth through its helpers, fixtures or imports. A driver's error and a message that itself says truth are dropped too. `ci_seeds.public_entry` checks each message again before it leaves the runner, and the truth job still searches the lanes' files for its values.
+- **Do not** list a test as public by name to get its message. The rule reads the code, and what it cannot follow stays back.
+
 ### 2026-12-22 — Club packs can be out at the plant; the half pack at Costco alone; A5.21 judged across seeds only (independent review, round 5; for owner review)
 
 Seed 0 built on the harness before (046da21) and after (c621509's baselines). Public tables only.
