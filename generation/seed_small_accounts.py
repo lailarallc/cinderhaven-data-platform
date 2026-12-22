@@ -17,7 +17,7 @@ from seed_config import (
     ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS,
     SHORTFALL_REASON_MIX, WINDOW_END, WINDOW_START, init_rng,
 )
-from seed_ladder import CENTS, account_dollars, cents, close_exactly, order_days
+from seed_ladder import CENTS, cents, close_exactly, order_dollars, order_days
 import seed_plant_stockouts
 import seed_po_revisions as po
 from seed_season import pick
@@ -140,7 +140,7 @@ def plan(b) -> dict[str, list[tuple]]:
     drafts = []
     for t, total in enumerate(counts):
         year = WINDOW_START.year + t
-        dollars = cents(account_dollars("small", t, b))
+        dollars = cents(order_dollars("small", t, b))
         money = [round(dollars * split[k]) for k, _ in CHANNELS[:-1]]
         money.append(dollars - sum(money))
         here = [[a for a in accounts if a["channel"] == ch and t in a["years"]] for _, ch in CHANNELS]

@@ -11,7 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
 import realism_bundle  # noqa: E402
 import seed_small_accounts as ss  # noqa: E402
-from seed_ladder import account_dollars  # noqa: E402
+from seed_ladder import order_dollars  # noqa: E402
 
 G9 = "group9_ledger"
 
@@ -36,12 +36,13 @@ def _year(row) -> int:
 
 
 def test_each_years_dollars_by_channel_are_the_tiers_share_split_as_a11_04_splits_it(bundle, rows):
+    """The tier's ordered dollars: its A1.01 dollars over A5.11's fill (seed_ladder.order_dollars), to the cent."""
     got = Counter()
     for o in rows["raw.small_account_orders"]:
         got[_year(o), o["ordering_channel"]] += _cents(o["total_value"])
     split = bundle.constant(G9, "FAIRE_SPLIT")
     for t in range(len(bundle.constant(G9, "GROSS"))):
-        y, total = ss.WINDOW_START.year + t, _cents(account_dollars("small", t, bundle))
+        y, total = ss.WINDOW_START.year + t, _cents(order_dollars("small", t, bundle))
         assert sum(v for (yy, _), v in got.items() if yy == y) == total
         assert all(abs(got[y, ch] - total * split[key]) <= 1 for key, ch in ss.CHANNELS)
 

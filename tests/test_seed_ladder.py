@@ -129,3 +129,17 @@ def test_prices_that_cannot_reach_the_remainder_are_refused():
 def test_days_stay_inside_their_year():
     days = lv.order_days(lambda: 1.0)
     assert all(d.year == y for y, (ds, _) in days.items() for d in ds) and date(2023, 1, 1) in days[2023][0]
+
+
+def test_an_accounts_orders_are_its_a1_01_dollars_over_a5_11s_internal_fill():
+    """A1.01 is shipped and invoiced gross: orders stand above it by A5.11's registered fill, read from the bundle, so at
+    that fill what ships is the ladder. Moving the fill row moves the orders and nothing else."""
+    b = realism_bundle.load()
+    fill = b.constant("group10_floors", "A511_INTERNAL")
+    for t in range(3):
+        assert lv.order_dollars("Walmart", t, b) * fill[t] / 100 == pytest.approx(lv.account_dollars("Walmart", t, b), rel=1e-12)
+        assert lv.order_dollars("Walmart", t, b) > lv.account_dollars("Walmart", t, b)
+    moved = b.patched(("constant", "group10_floors", "A511_INTERNAL"), [100.0, 100.0, 100.0])
+    assert [lv.order_dollars("small", t, moved) for t in range(3)] == pytest.approx(
+        [lv.account_dollars("small", t, b) for t in range(3)], rel=1e-12)
+    assert lv.account_targets("RET-KROGER")[2025] == lv.cents(lv.order_dollars("Kroger", 2, b))

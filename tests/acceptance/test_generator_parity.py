@@ -437,10 +437,20 @@ def fee_problems(bundle, got: dict) -> list[str]:
                   if k not in want or k not in got or cents(got[k]) != cents(want[k]))
 
 
-def small_account_problems(bundle, got: dict) -> list[str]:
-    """got: {year: dollars}. A5.38's small-account share of wholesale on A1.01's ladder, to the cent."""
+def ordered(bundle, account: str, t: int) -> float:
+    """An account's order dollars in window year t (owner, 2026-12-21): A1.01 is shipped and invoiced gross, and orders
+    are derived from it and the fill row, never typed. Its A1.01 dollars through A5.38's share, over A5.11's registered
+    internal fill (generation/seed_ladder.order_dollars, recomputed here from the bundle). The exact arms below check
+    that derivation; A1.01 read on shipped and invoiced dollars is the company-character suite's (CHANNELS)."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    want = {y: c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")["small"][t] / 100.0 * 1e6 for t, y in enumerate(YEARS)}
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")[t] / 100.0
+    return c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[account][t] / 100.0 * 1e6 / fill
+
+
+def small_account_problems(bundle, got: dict) -> list[str]:
+    """got: {year: dollars}. A5.38's small-account share of wholesale on A1.01's ladder, ordered over A5.11's fill
+    (ordered), to the cent."""
+    want = {y: ordered(bundle, "small", t) for t, y in enumerate(YEARS)}
     return sorted(f"{y}: {got.get(y)} against {want.get(y)}" for y in set(want) | set(got)
                   if y not in want or y not in got or cents(got[y]) != cents(want[y]))
 
@@ -452,13 +462,13 @@ WHOLESALE_ACCOUNT = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOL
 
 
 def wholesale_gross_problems(bundle, got: dict) -> list[str]:
-    """got: {(account, year): dollars}, account as group 9's SHARE names it. The wholesale gross of every direct
-    and distributor account in every window year is A1.01's ladder less DTC through A5.38's share, to the cent; the
-    small-account channel is its own arm (U7, on N37's tables). Costco's packs share one price, so its year can land
-    only on a whole pack: it is held to the nearest one, which no plan of whole packs can beat."""
+    """got: {(account, year): dollars}, account as group 9's SHARE names it. The wholesale orders of every direct
+    and distributor account in every window year are A1.01's ladder less DTC through A5.38's share, over A5.11's fill
+    (ordered), to the cent; the small-account channel is its own arm (U7, on N37's tables). Costco's packs share one
+    price, so its year can land only on a whole pack: it is held to the nearest one, which no plan of whole packs can
+    beat."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    want = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
-            for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
+    want = {(a, y): ordered(bundle, a, t) for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
     return sorted(f"{a} {y}: {got.get((a, y))} against {want.get((a, y))}" for a, y in set(want) | set(got)
                   if (a, y) not in want or abs(cents(got.get((a, y), 0)) - cents(want[(a, y)]))
                   > (cents(c("PRICE_CLUB")) // 2 if a == "Costco" and want[(a, y)] else 0))
@@ -488,16 +498,14 @@ def test_a_fee_a_cent_off_a_missing_one_and_an_extra_one_each_fail(bundle):
 
 
 def test_an_empty_or_moved_small_account_channel_fails(bundle):
-    c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    good = {y: c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")["small"][t] / 100.0 * 1e6 for t, y in enumerate(YEARS)}
+    good = {y: ordered(bundle, "small", t) for t, y in enumerate(YEARS)}
     assert small_account_problems(bundle, good) == []
     assert small_account_problems(bundle, {}) and small_account_problems(bundle, {**good, 2025: good[2025] + 1})
 
 
 def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
-    good = {(a, y): c("GROSS")[t] * (1 - c("S_DTC")) * c("SHARE")[a][t] / 100.0 * 1e6
-            for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
+    good = {(a, y): ordered(bundle, a, t) for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
     assert wholesale_gross_problems(bundle, good) == []
     k = ("Walmart", 2024)
     assert wholesale_gross_problems(bundle, {**good, k: good[k] + 0.01})
@@ -939,15 +947,18 @@ def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
 
 
 # ---------------------------------------------------------------- U13's five owed arms, read off the built world
-def _wholesale(db) -> dict:
-    """{group 9's account: [dollars by window year]}, the small-account channel included."""
+def _wholesale(db, bundle) -> dict:
+    """{group 9's account: [dollars by window year]}, the small-account channel included: each account's orders at
+    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them."""
     rows = _grouped(db, "SELECT retailer_id, po_date, total_value FROM raw.retailer_orders UNION ALL "
                         "SELECT distributor_id, po_date, total_value FROM raw.distributor_orders UNION ALL "
                         "SELECT 'small', po_date, total_value FROM raw.small_account_orders")
+    fill = bundle.constant("group10_floors", "A511_INTERNAL")
     out: dict = {}
     for acct, day, v in rows:
         if day.year in YEARS:
-            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[day.year - YEARS[0]] += float(v)
+            t = day.year - YEARS[0]
+            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += float(v) * fill[t] / 100.0
     return out
 
 
@@ -967,7 +978,7 @@ def declines(got: dict, order) -> list[float]:
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
-    got = _wholesale(db)
+    got = _wholesale(db, bundle)
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
     table = account_table(got)
@@ -984,7 +995,7 @@ def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
 def test_the_first_years_growth_held_takes_the_built_2023_to_a1_01s_band_top(db, bundle):
     """2023's gross is the built wholesale over its share of the ladder; own-site dollars are U10's."""
     start = bundle.constant("group9_ledger", "GROSS_PRE")
-    first = sum(v[0] for v in _wholesale(db).values()) / (1 - bundle.constant("group9_ledger", "S_DTC")) / 1e6
+    first = sum(v[0] for v in _wholesale(db, bundle).values()) / (1 - bundle.constant("group9_ledger", "S_DTC")) / 1e6
     top = bundle.printed("group10_floors", "A1.01", "A1.01 the second endpoint's band top, sustained y1 growth, $M")
     assert first * (first / start) ** (len(YEARS) - 1) == pytest.approx(top[0], abs=1e-5)
 
@@ -1005,7 +1016,7 @@ def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
-    table, dtc = account_table(_wholesale(db)), g9("S_DTC")
+    table, dtc = account_table(_wholesale(db, bundle)), g9("S_DTC")
     got = [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")
            + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365 for t in range(len(YEARS))]
     assert got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
