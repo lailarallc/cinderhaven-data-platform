@@ -14,7 +14,7 @@ import seed_plant_stockouts as ps
 import realism_bundle
 import seed_costing as sc
 
-STOCKOUT = realism_bundle.load().constant("group10_floors", "STOCKOUT")
+RATE = ps.STOCKOUT_RATE or realism_bundle.load().constant("group10_floors", "STOCKOUT")
 WEEKS = [date(2023, 1, 7) + timedelta(days=7 * i) for i in range(156)]
 
 
@@ -24,13 +24,13 @@ def test_a_week_is_saturday_ending_as_the_scans():
     assert all(ps.drawn("X", w) == ps.drawn("X", w - timedelta(days=d)) for w in WEEKS[:20] for d in range(7))
 
 
-def test_the_share_by_year_is_a521s_within_the_draw():
-    """5,000 made-up sizes a year: the drawn share sits within four standard errors of A5.21's."""
+def test_the_drawn_share_by_year_is_the_rates_within_the_draw():
+    """5,000 made-up sizes a year: the drawn share sits within four standard errors of the rate."""
     for t, year in enumerate((2023, 2024, 2025)):
         weeks = [w for w in WEEKS if w.year == year]
         n = 5000 * len(weeks)
         got = sum(ps.drawn(f"S{i}", w) for i in range(5000) for w in weeks) / n
-        assert abs(got - STOCKOUT[t]) < 4 * (STOCKOUT[t] * (1 - STOCKOUT[t]) / n) ** 0.5, (year, got, STOCKOUT[t])
+        assert abs(got - RATE[t]) < 4 * (RATE[t] * (1 - RATE[t]) / n) ** 0.5, (year, got, RATE[t])
 
 
 def test_a_weeks_draw_is_its_own():

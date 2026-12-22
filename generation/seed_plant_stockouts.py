@@ -1,8 +1,9 @@
 """The plant's stockout weeks (A5.21): the draw, and the one calendar every reader shares (plan U10, for owner review).
 
 A size is out at the plant for a whole week, Sunday to Saturday (the scan weeks' own convention), or it is not. Each
-size-week is drawn on its own stream, keyed by the size and the week (principle 11), at A5.21's share for the week's
-window year, read from the vendored bundle (`drawn`). Nothing else is drawn here: no length, no depth, no season.
+size-week is drawn on its own stream, keyed by the size and the week (principle 11), at one rate for the week's window
+year (`drawn`): STOCKOUT_RATE once it is calibrated and registered, A5.21's share from the vendored bundle until then.
+Nothing else is drawn here: no length, no depth, no season.
 
 A drawn week is honoured only where the size's shelf can end it empty (owner, 2026-12-21: no short unless the shelf is
 empty, so a size that cannot empty does not short). `seed_plant_calendar` decides that once, on what every channel's
@@ -34,6 +35,13 @@ PLANT_CAUSES = ("allocation", "production")
 #: the channels whose lines a plant stockout shorts: every other sale is made as it was sold
 WHOLESALE = ("retailer", "distributor", "small_account")
 
+#: The rate a size-week is drawn out at, by window year, and the calibration it came from: both set once, from what
+#: `tests/ci_seeds.py plant` prints, never adjusted after (owner, 2026-12-22; tests/plant_rate.py). It is solved so that
+#: the mean internal fill over the calibration worlds is A5.11's; A5.21's share is then what the rate builds. None: the
+#: rate is not calibrated yet, and A5.21's share is the rate.
+STOCKOUT_RATE: tuple | None = None
+STOCKOUT_RATE_FROM: dict | None = None
+
 _SHARE: list | None = None
 _CALENDAR: dict | None = None    # {size: the weeks it is out}, settled once a run
 _STANDING: dict | None = None    # by_week() of the orders it was settled on
@@ -47,25 +55,28 @@ def week_ending(day: date) -> date:
 
 
 def share(week: date) -> float:
-    """A5.21's plant stockout share for the window year the week ends in (a week past the window is y3's)."""
+    """The rate for the window year the week ends in (a week past the window is y3's)."""
     global _SHARE
     if _SHARE is None:
         import realism_bundle  # deferred, as seed_config's readers: generation/ is on every seeder's path
-        _SHARE = list(realism_bundle.load().constant("group10_floors", "STOCKOUT"))
+        _SHARE = list(STOCKOUT_RATE or realism_bundle.load().constant("group10_floors", "STOCKOUT"))
     return _SHARE[min(max(week.year - WINDOW_START.year, 0), len(_SHARE) - 1)]
 
 
-def drawn(sku: str, day: date) -> bool:
-    """Is `sku` drawn out at the plant in the week that holds `day`? Never from the week a size leaves the catalogue: the
-    plant no longer makes it (costing's last run is before that week), so selling out what is left is not a stockout. Nor
-    before the week it enters the catalogue: nothing of it has been made, so its shelf has no week to end empty, and an
-    order placed ahead ships from the launch build."""
-    week = week_ending(day)
+def can_be_out(sku: str, week: date) -> bool:
+    """May `sku` be drawn out in `week`? Never from the week a size leaves the catalogue: the plant no longer makes it
+    (costing's last run is before that week), so selling out what is left is not a stockout. Nor before the week it enters
+    the catalogue: nothing of it has been made, so its shelf has no week to end empty, and an order placed ahead ships
+    from the launch build."""
     if sku in DISCONTINUED and week >= DISCONTINUED[sku]:
         return False
-    if sku in _FROM and week < week_ending(_FROM[sku]):
-        return False
-    return keyed_rng(PLANT_STOCKOUT_SEED, sku, week).random() < share(week)
+    return not (sku in _FROM and week < week_ending(_FROM[sku]))
+
+
+def drawn(sku: str, day: date) -> bool:
+    """Is `sku` drawn out at the plant in the week that holds `day`?"""
+    week = week_ending(day)
+    return can_be_out(sku, week) and keyed_rng(PLANT_STOCKOUT_SEED, sku, week).random() < share(week)
 
 
 def by_week(sales: dict) -> dict:

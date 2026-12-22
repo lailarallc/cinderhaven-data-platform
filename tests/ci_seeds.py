@@ -7,6 +7,8 @@
     judge  the run's verdict, from the lanes' files and the truth job's
     bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
            tests/door_bias.py); run alone
+    plant  the rate the plant's stockouts are drawn at, solved once on run seeds 3000 to 3029 (tests/plant_rate.py).
+           Prints it; no truth read, no gate judged, nothing uploaded.
 
 The repository is public, so its logs and its files are too. No truth-derived value leaves a runner:
 
@@ -225,8 +227,9 @@ def lane(number: int, seeds: list[int], repeat: bool) -> int:
     return 0
 
 
-def _build_scan_world() -> None:
-    """The run seed's stores, authorizations and scan rows, on this process's database."""
+def _build_scan_world(modules: tuple[str, ...] = ("seed_shared", "seed_scan_data"), keys: bool = True) -> None:
+    """The run seed's stores, authorizations and scan rows, on this process's database. `modules`: more of seed_all's steps,
+    in its order; `keys` False drops the foreign keys first, as seed_all does before it loads."""
     import harness
     vals = harness.harness_values()
     harness.guard(vals)
@@ -238,8 +241,10 @@ def _build_scan_world() -> None:
     with_ddl = psycopg2.connect(harness.dsn(vals))
     with_ddl.autocommit = True
     seed_all.execute_ddl(with_ddl)
+    if not keys:
+        seed_all.detach_foreign_keys(with_ddl)
     with_ddl.close()
-    for module in ("seed_shared", "seed_scan_data"):
+    for module in modules:
         seed_all.run_generator(module)
 
 
@@ -256,6 +261,26 @@ def _bias_child(seed: int, out: Path) -> int:
     out.write_text(json.dumps({"centre": week, "readings": week_bias.readings(seed, week), "door_centre": door,
                                "door": door_bias.readings(seed, door, week, outage),
                                "acv_sd": seed_config.STORE_ACV_LOG_SD}), encoding="utf-8")
+    return 0
+
+
+def _plant_child(seed: int, out: Path, rates: str | None) -> int:
+    """One calibration world of the plant's rate. Without `rates` it is built and its design kept on the runner; with them,
+    the design is redrawn at them and no database is touched."""
+    import plant_rate
+    plant_rate.refuse_seed(seed)
+    kept, known = PRIVATE / f"plant-{seed}.json", PRIVATE / f"plant-known-{seed}.json"
+    if rates is None:
+        _build_scan_world(("seed_shared", "seed_scan_data", "seed_dtc"), keys=False)
+        with seed_runs._reader_conn() as conn:       # a role that cannot read truth
+            kept.write_text(json.dumps(plant_rate.design(conn)), encoding="utf-8")
+        known.unlink(missing_ok=True)
+        out.write_text("{}", encoding="utf-8")
+        return 0
+    world = plant_rate.World(json.loads(kept.read_text(encoding="utf-8")),
+                             json.loads(known.read_text(encoding="utf-8")) if known.exists() else None)
+    out.write_text(json.dumps(plant_rate.world_mean(world, [float(r) for r in rates.split(",")], seed)), encoding="utf-8")
+    known.write_text(json.dumps(world.known), encoding="utf-8")
     return 0
 
 
@@ -278,9 +303,9 @@ def built_seeds(done: dict[int, dict]) -> list[int]:
     return sorted(s for s, e in done.items() if "outcomes" in e)
 
 
-def _each_world(seeds: list[int], child) -> dict[int, dict] | None:
+def _each_world(seeds: list[int], child, say: str = "scan world read") -> dict[int, dict] | None:
     """Every seed's scan world built by `child(lane)`'s command on one of this runner's databases, TRUTH_WORKERS at
-    once: {seed: what it wrote}, or None once one fails."""
+    once: {seed: what it wrote}, or None once one fails. `say`: what a finished seed's line calls it, "" for no line."""
     import harness
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
@@ -303,7 +328,8 @@ def _each_world(seeds: list[int], child) -> dict[int, dict] | None:
             print(f"seed {seed} failed: {where} (messages stay on the runner)", flush=True)
             return
         worlds[seed] = json.loads(out.read_text(encoding="utf-8"))
-        print(f"seed {seed}: scan world read in {time.time() - t0:.0f}s", flush=True)
+        if say:
+            print(f"seed {seed}: {say} in {time.time() - t0:.0f}s", flush=True)
 
     with ThreadPoolExecutor(TRUTH_WORKERS) as pool:
         list(pool.map(one, seeds))
@@ -323,6 +349,31 @@ def bias() -> int:
     print(json.dumps({"week": week_bias.summary(got, one["centre"]),
                       "door": door_bias.summary([w["door"] for w in worlds.values()], one["door_centre"], one["acv_sd"], family)},
                      indent=1))
+    return 0
+
+
+def plant(spec_commit: str) -> int:
+    """Solves the plant's stockout rate and prints it. No gate is judged, nothing is uploaded, no close seed is read."""
+    import plant_rate
+    seeds = list(plant_rate.CALIBRATION_SEEDS)
+    try:
+        bundle = plant_rate.refuse_start(spec_commit)
+        if _each_world(seeds, lambda i: ["plant-child"], "calibration world read") is None:
+            return 1
+
+        def read(rates: list[float]) -> list[dict]:
+            got = _each_world(seeds, lambda i: ["plant-child", "--rates", ",".join(map(repr, rates))], "")
+            if got is None:
+                raise plant_rate.CalibrationError("a world could not be redrawn")
+            return [got[s] for s in seeds]
+        solved = plant_rate.solve(plant_rate.target_fill(), read, lambda line: print(line, flush=True))
+    except plant_rate.CalibrationError as e:      # its message holds public figures only
+        print(f"not calibrated: {e}", flush=True)
+        return 1
+    got = plant_rate.registration(solved, bundle, seed_runs._commit())
+    print(json.dumps(got, indent=1))
+    print(f"STOCKOUT_RATE = {tuple(round(r / 100, 6) for r in got['rate'])}")
+    print(f"STOCKOUT_RATE_FROM = {got!r}")
     return 0
 
 
@@ -405,11 +456,13 @@ def main(argv: list[str]) -> int:
     q.add_argument("--seeds", required=True)
     q.add_argument("--repeat", choices=("true", "false"), required=True)
     sub.add_parser("bias")
-    for name in ("truth-child", "bias-child"):
+    sub.add_parser("plant").add_argument("--spec-commit", required=True)
+    for name in ("truth-child", "bias-child", "plant-child"):
         q = sub.add_parser(name)
         q.add_argument("--seed", type=int, required=True)
         q.add_argument("--out", type=Path, required=True)
     sub.choices["truth-child"].add_argument("--store", type=Path, required=True)
+    sub.choices["plant-child"].add_argument("--rates")
     a = p.parse_args(argv)
     if a.do == "calibrated":
         refuse_stale(a.tier, json.loads(seed_runs.U2_BASELINE.read_text(encoding="utf-8"))["tables"])
@@ -423,9 +476,13 @@ def main(argv: list[str]) -> int:
         return _truth_child(a.seed, a.out, a.store)
     if a.do == "bias-child":
         return _bias_child(a.seed, a.out)
+    if a.do == "plant-child":
+        return _plant_child(a.seed, a.out, a.rates)
     try:
         if a.do == "bias":
             return bias()
+        if a.do == "plant":
+            return plant(a.spec_commit)
         return truth(a.tier, a.folder) if a.do == "truth" else lane(a.number, [int(s) for s in a.seeds.split()], a.repeat == "true")
     except NotPublic as e:
         print(f"stopped, nothing more written: {e}", flush=True)   # names the field, never the value

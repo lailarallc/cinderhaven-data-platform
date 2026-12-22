@@ -68,17 +68,33 @@ def standing(retailers: list, distributors: list, small: list, online: list[dict
     return dict(sales)
 
 
-def _walk(sku: str, line: str, rows: dict, dark: set, weeks: list, slug: list, least: int) -> tuple[set, set]:
-    """({weeks the shelf ends empty while the size is made}, {weeks a run completes in}) with the size out in `dark`.
-    `rows` is {(week, wholesale?): (first day, units)}: the walk reads a week's total and the size's first sale alone."""
+def weekly(sales: list[dict]) -> dict:
+    """{(week, wholesale?): (first day, units)} of one size's sales: all the walk reads of them."""
+    rows: dict = {}
+    for x in sales:
+        k = plant.week_ending(x["sold_on"]), x["channel"] in plant.WHOLESALE
+        day, n = rows.get(k, (x["sold_on"], 0))
+        rows[k] = min(day, x["sold_on"]), n + x["units"]
+    return rows
+
+
+def shelf(sku: str, line: str, rows: dict, dark: set, weeks: list, slug: list, least: int) -> tuple[list, dict]:
+    """(costing's runs, {week the size is made in: units on hand at its end}) with the size out in `dark`. `rows` is
+    weekly()'s."""
     sales = [dict(sold_on=day, channel="", order_id="", units=n) for (w, wholesale), (day, n) in sorted(rows.items())
              if not (wholesale and w in dark)]
     if not sales:
-        return set(), set()
+        return [], {}
     runs, _lots, _balances, snaps, _issues = seed_costing.simulate({sku: {"product_line": line}}, {}, {sku: sales}, {sku: dark},
                                                                    slug, {sku: least}, weeks=weeks)
     gone = DISCONTINUED.get(sku, date.max)
-    return {w for w, _s, on_hand, *_ in snaps if not on_hand and w < gone}, {r[4] for r in runs}
+    return runs, {w: on_hand for w, _s, on_hand, *_ in snaps if w < gone}
+
+
+def _walk(*world) -> tuple[set, set]:
+    """({weeks the shelf ends empty while the size is made}, {weeks a run completes in}): shelf()'s, on its arguments."""
+    runs, on_hand = shelf(*world)
+    return {w for w, n in on_hand.items() if not n}, {r[4] for r in runs}
 
 
 def _outage_start(w: date, dark: set, rows: dict, empty: set) -> set:
@@ -100,11 +116,7 @@ def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn
     """{size: {drawn week: None when it is honoured, else why it is refused}}: the module's rule."""
     out = {}
     for sku in sorted(sales):
-        rows: dict = {}
-        for x in sales[sku]:
-            k = plant.week_ending(x["sold_on"]), x["channel"] in plant.WHOLESALE
-            day, n = rows.get(k, (x["sold_on"], 0))
-            rows[k] = min(day, x["sold_on"]), n + x["units"]
+        rows = weekly(sales[sku])
         asked = [w for w in weeks if drawn(sku, w)]
         if not asked:
             continue
@@ -142,16 +154,21 @@ def settle(sales: dict, scan_weeks, slug: list) -> dict[str, dict]:
     return verdicts
 
 
-def read(conn) -> tuple[dict, set, list]:
-    """(sales, scan weeks, slug sizes) from the scans, the shelf log and the online orders."""
+def wholesale(conn) -> tuple[list, list, list]:
+    """The retailers', the distributors' and the small accounts' POs, after every revision."""
     cur = conn.cursor()
     with contextlib.redirect_stdout(io.StringIO()):     # the writers print the same plans when they place them
-        retailers = [o for _, o in seed_retailer.standing_pos(cur, seed_retailer.stale_cells())]
-        distributors = [o for _, o in seed_distributor.standing_pos(cur)]
-        small = [o for _, _, o in seed_small_accounts.standing_pos(realism_bundle.load())[2]]
+        return ([o for _, o in seed_retailer.standing_pos(cur, seed_retailer.stale_cells())],
+                [o for _, o in seed_distributor.standing_pos(cur)],
+                [o for _, _, o in seed_small_accounts.standing_pos(realism_bundle.load())[2]])
+
+
+def read(conn, orders=None) -> tuple[dict, set, list]:
+    """(sales, scan weeks, slug sizes) from the scans, the shelf log and the online orders. `orders`: wholesale()'s."""
+    orders = orders or wholesale(conn)
     rows = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     rows.execute(ONLINE)
-    sales = standing(retailers, distributors, small, rows.fetchall())
+    sales = standing(*orders, rows.fetchall())
     rows.execute("SELECT DISTINCT week_ending FROM raw.scan_data")
     return sales, {r["week_ending"] for r in rows.fetchall()}, seed_costing.slug_sizes(rows)
 

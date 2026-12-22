@@ -4,6 +4,8 @@ name: seed-runs
 #   gh workflow run seed-runs.yml --ref <branch> -f tier=mid
 # bias recalibrates WEEK_BIAS and DOOR_BIAS (tests/week_bias.py, tests/door_bias.py): thirty worlds' demand, no truth
 # read, nothing uploaded.
+# plant solves the rate the plant's stockouts are drawn at (tests/plant_rate.py), once, on run seeds 3000 to 3029: no truth
+# read, nothing uploaded. It needs spec_commit, the vendored bundle's.
 # This repository is public, so these logs and files are too. What may leave a runner, and how that is kept, is in
 # tests/ci_seeds.py; tests/test_ci_seeds.py holds this file to it. No `services:` (their logs are printed), no Actions
 # cache (a dump holds truth), no secret.
@@ -12,10 +14,14 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "mid (6 seeds), close (30) or bias (the two calibrations alone)"
+        description: "mid (6 seeds), close (30), bias (the two calibrations alone) or plant (the stockout rate, solved once)"
         type: choice
-        options: [mid, close, bias]
+        options: [mid, close, bias, plant]
         default: mid
+      spec_commit:
+        description: "plant only: the spec commit the vendored bundle must be at"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -36,8 +42,21 @@ jobs:
       - run: bash tests/ci_databases.sh 3
       - run: python tests/ci_seeds.py bias
 
+  plant:
+    if: inputs.tier == 'plant'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -q -r requirements.txt "dbt-core==1.11.9"
+      - run: bash tests/ci_databases.sh 3
+      - run: python tests/ci_seeds.py plant --spec-commit "$SPEC_COMMIT"
+        env: {SPEC_COMMIT: "${{ inputs.spec_commit }}"}
+
   plan:
-    if: inputs.tier != 'bias'
+    if: inputs.tier == 'mid' || inputs.tier == 'close'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
