@@ -181,15 +181,17 @@ def test_the_builder_lands_the_count_the_dollars_and_whole_cases(walmart):
     assert all(len({s for s, _ in po.lines}) == len(po.lines) and po.day.weekday() < 5 for po in walmart)
 
 
-def test_a_year_whose_every_price_is_even_lands_a_cent_off_an_odd_target_and_no_plan_can_do_better():
-    """Whole Foods in 2023 at run seeds 5, 7 and 26 (2026-12-22): no size it orders has a list in odd cents, so whole units
-    cannot make its odd target. The builder lands on the nearest amount the year's prices can make."""
+def test_a_year_whose_every_price_is_even_lands_a_cent_off_an_odd_target_and_no_plan_can_do_better(monkeypatch):
+    """Where no size an account orders has a list in odd cents, whole units cannot make an odd target. The builder lands on
+    the nearest amount the year's prices can make. The target is made odd here: the registry's own parity moves with A5.11."""
     acct = "RET-WHOLEFOODS"
+    odd = {y: c | 1 for y, c in lv.account_targets(acct).items()}
+    monkeypatch.setattr(so, "account_targets", lambda account_id, bundle=None: odd)
     even = [p["sku"] for p in ALL_SKUS if all(lv.cents(wholesale_price(acct, p["sku"], date(2023, m, 1))) % 2 == 0
                                               for m in (1, 12))][:8]
     lines = [(lv.cents(wholesale_price(acct, s, po.day)), u) for po in _plan(_sales(acct, {s: 900 for s in even}), acct)
              if po.day.year == 2023 for s, u in po.lines]
-    step, target = math.gcd(*(c for c, _ in lines)), lv.account_targets(acct)[2023]
+    step, target = math.gcd(*(c for c, _ in lines)), odd[2023]
     off = abs(sum(c * u for c, u in lines) - target)
     assert step > 1 and target % step and off == min(target % step, step - target % step)
 
