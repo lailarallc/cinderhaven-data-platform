@@ -33,7 +33,7 @@ sys.path[:0] = ["tests", "generation", "tests/acceptance"]
 import plant_terms
 import realism_bundle
 from company_character import CHANNELS, ladder_rates
-from test_production_runs import SHORTED, minimum_runs, unrefilled, unstocked_misses
+from test_production_runs import SHORTED, SOLD, minimum_runs, unrefilled, unstocked_misses
 
 YEARS = (2023, 2024, 2025)
 SHIPPED = " union all ".join(
@@ -73,16 +73,17 @@ SEASON = plant_terms.SQL_FILL.replace("select extract(year", "select extract(mon
 SHELF_TEST = "test_every_plant_short_falls_in_a_week_the_shelf_ends_empty"
 RUN_TEST = "test_stockout_weeks_reconcile_to_production_timing"
 FLOOR = "the run on the shelf was raised to A5.29's minimum: its stretch sold under the minimum run, so stock stays"
-EARLY = "the week before a stockout week: the size had no unshorted sale in its stockout week, so the shelf emptied a week early"
+EARLY = "the week before a stockout week that no outage accounts for: that week has no run at its end"
 OTHER = "neither: a defect, unexplained"
 
 
-def residuals(shorted, empty, runs, last, gone, modes, least) -> dict:
+def residuals(shorted, empty, runs, last, gone, modes, least, sold) -> dict:
     """{test: {cause: {size: {year: size-weeks}}}} for what each of the two acceptance tests still fails on.
 
     `runs` is (size, completed day, units). A shorted size-week with stock on the shelf fails SHELF_TEST; it is FLOOR when
     the last run completed by that week made exactly A5.29's minimum for the size's mode. An empty size-week with no run
-    completing in it fails RUN_TEST; it is EARLY when the size is shorted at the plant the week after."""
+    completing in it and no outage it starts (`unrefilled`) fails RUN_TEST; it is EARLY when the size is shorted at the
+    plant the week after."""
     from datetime import date, timedelta
     done = {}
     for sku, day, units in runs:
@@ -98,7 +99,7 @@ def residuals(shorted, empty, runs, last, gone, modes, least) -> dict:
         week = date.fromisoformat(week)
         before = [u for d, u in sorted(done.get(sku, [])) if d < week]   # a run completing in the week is received after it
         add(SHELF_TEST, FLOOR if before and before[-1] == least[modes[sku]] else OTHER, sku, week)
-    for left in unrefilled(empty, {s: [d for d, _ in r] for s, r in done.items()}, last, gone):
+    for left in unrefilled(empty, {s: [d for d, _ in r] for s, r in done.items()}, last, gone, sold, shorted):
         sku, week = left.split(" ")
         week = date.fromisoformat(week)
         add(RUN_TEST, EARLY if (sku, week + timedelta(days=7)) in weeks else OTHER, sku, week)
@@ -183,7 +184,7 @@ def table(cur, b) -> dict:
     last = rows("select max(snapshot_date) from costing.fct_inventory_snapshot")[0][0]
     out["left red on the plant's two acceptance tests: {test: {cause: {size: {year: size-weeks}}}}"] = residuals(
         shorted, empty, rows("select sku, completed_date, units_produced from costing.fct_production_runs"), last,
-        dict(seed_config.DISCONTINUED), {p["sku"]: p["mode"] for p in seed_config.ALL_PRODUCTS}, minimum_runs())
+        dict(seed_config.DISCONTINUED), {p["sku"]: p["mode"] for p in seed_config.ALL_PRODUCTS}, minimum_runs(), rows(SOLD))
     out["EBITDA by year, $M: group 9's ledger, which this world does not feed"] = [
         round(float(v), 3) for v in g9("pnl")()["ebitda"]]
     out["the supplier hold's first day: group 9's ledger"] = str(b.constant("group10_floors", "hold_day")())

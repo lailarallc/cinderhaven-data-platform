@@ -219,8 +219,10 @@ def _wrong(sales, calendar, least, weeks):
     from seed_config import DISCONTINUED
     from test_production_runs import unrefilled, unstocked_misses
     shorted, empty, done = _shorts_and_shelf(sales, calendar, least, weeks)
+    sold = {(s, ps.week_ending(x["sold_on"])) for s, v in sales.items() for x in v
+            if x["channel"] not in ps.WHOLESALE or ps.week_ending(x["sold_on"]) not in calendar.get(s, ())}
     assert shorted, "nothing is shorted: the case is not exercised"
-    return unstocked_misses(shorted, empty), unrefilled(empty, done, weeks[-1], dict(DISCONTINUED))
+    return unstocked_misses(shorted, empty), unrefilled(empty, done, weeks[-1], dict(DISCONTINUED), sold, shorted)
 
 
 def test_every_short_falls_in_a_week_that_ends_empty_with_a_run_completing_in_it():
