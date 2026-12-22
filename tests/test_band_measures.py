@@ -166,7 +166,7 @@ def test_amazons_margin_bounds_and_the_small_accounts_trade_rate_are_the_registr
         got = re.findall(r"channel = 'Amazon' then (-?[\d.]+)", sql)
         assert [round(float(x) * 100, 4) for x in got] == [round(v, 1) for v in band]
     mart = (ROOT / "cinderhaven/models/marts/mart_channel_contribution.sql").read_text(encoding="utf-8")
-    rates = re.findall(r"select ([\d.]+) \* sum\(line_total\) from \{\{ ref\('stg_small_account_orders'\)", mart)
+    rates = re.findall(r"select ([\d.]+) \* gross_revenue from invoiced where channel_type = 'small_account'", mart)
     assert [float(x) for x in rates] == [bundle.constant("group9_ledger", "TRADE")]
 
 
