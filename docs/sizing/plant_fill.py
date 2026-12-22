@@ -7,14 +7,19 @@ from the branch, each from its own worktree, after `python tests/seed_runs.py --
 Never on production: harness.guard refuses any database but the harness's.
 
 What it shows, by window year:
-- shipped units and dollars, and ordered (invoiced) gross on every channel, beside A1.01's ladder and A1.02's rates. Gross is
-  booked on the orders, so fill moves the shipped dollars and not the gross the ladder reads; the gap is printed;
+- A1.01's gross on every channel, wholesale read on what shipped and was invoiced (owner, 2026-12-21; company_character's
+  CHANNELS), beside A1.01's ladder and A1.02's rates; wholesale units shipped, dollars shipped and ordered, and the orders at
+  A5.11's registered fill, which is the ladder when the orders are derived from it (seed_ladder.order_dollars);
+- A4.01's pool: every deduction type and every chargeback reason by year, and the deductions' rate on gross invoiced;
 - short-ship deductions and chargebacks, retailer and distributor;
 - cost of goods (costing's lot shipments);
 - A5.11's internal fill, A5.12's fill_failure and A5.21's plant stockout share, built beside registered;
 - internal fill in November and December beside the rest of the year (A7.19's Q4 dip);
 - the plant's shorted size-weeks whose shelf did not end empty (A5.21: a fill miss without a stockout week is a defect).
-The hold's dates and EBITDA are group 9's ledger, which this world does not feed; they print as the registry's.
+The hold's dates, EBITDA, the November peak and the owners' note are group 9's ledger, which this world does not feed; they
+print as the registry's (condition 5 is measured by the coordinator), beside what the world itself gives toward each: the
+P&L lines it writes (gross invoiced, cost of goods, deductions and chargebacks, trade), wholesale cash remitted by month,
+supplier invoices by month, and finished goods on hand at each month's end, at actual cost.
 """
 import json
 import sys
@@ -39,6 +44,22 @@ PENALTIES = """
     union all select 'chargebacks', extract(year from month)::int, sum(amount) from (
         select month, amount from raw.retailer_chargebacks where reason = 'short_ship'
         union all select month, amount from raw.distributor_chargebacks where reason = 'short_ship') c group by 2"""
+POOL = """
+    select 'deduction ' || deduction_type, extract(year from deduction_date)::int, sum(amount) from (
+        select deduction_type, deduction_date, amount from raw.retailer_deductions
+        union all select deduction_type, deduction_date, amount from raw.distributor_deductions) d group by 1, 2
+    union all select 'chargeback ' || reason, extract(year from month)::int, sum(amount) from (
+        select reason, month, amount from raw.retailer_chargebacks
+        union all select reason, month, amount from raw.distributor_chargebacks) c group by 1, 2"""
+REMITTED = """select date_trunc('month', received_date)::date, sum(net_amount), sum(trade_allowance) from (
+        select received_date, net_amount, trade_allowance from raw.retailer_remittances
+        union all select received_date, net_amount, trade_allowance from raw.distributor_remittances
+        union all select received_date, net_amount, trade_allowance from raw.small_account_remittances) r group by 1 order by 1"""
+SUPPLIERS = """select date_trunc('month', invoice_date)::date, sum(goods_amount) from costing.fct_supplier_invoices
+    group by 1 order by 1"""
+ON_HAND = """select snapshot_date, sum(value_at_actual) from costing.fct_inventory_snapshot
+    where snapshot_date in (select max(snapshot_date) from costing.fct_inventory_snapshot
+                            group by date_trunc('month', snapshot_date)) group by 1 order by 1"""
 GOODS = """select extract(year from s.sold_on)::int, sum(s.units * r.lot_cost / r.units_produced) from costing.fct_lot_shipments s
     join costing.dim_inventory_lots l using (lot_code) join costing.fct_production_runs r using (run_id) group by 1 order by 1"""
 SEASON = plant_terms.SQL_FILL.replace("select extract(year", "select extract(month from o.po_date) >= 11 as late, extract(year"
@@ -59,7 +80,7 @@ def table(cur, b) -> dict:
             if y in YEARS:
                 gross[y] = gross.get(y, 0.0) + float(v)
     ladder, rates = list(g9("GROSS")), ladder_rates(b)
-    out["gross on every channel, $M: built / A1.01's ladder / A1.02's rate"] = {
+    out["A1.01's gross, wholesale shipped and invoiced, $M: built / A1.01's ladder / A1.02's rate"] = {
         str(y): [round(gross.get(y, 0.0) / 1e6, 3), round(float(ladder[t]), 3), round(rates[t], 4)] for t, y in enumerate(YEARS)}
     shipped = {y: (int(u), float(v)) for y, u, v in rows(
         f"select y, sum(units_shipped), sum(units_shipped * unit_price) from ({SHIPPED}) s group by 1")}
@@ -67,9 +88,20 @@ def table(cur, b) -> dict:
         "select extract(year from po_date)::int, sum(total_value) from (select po_date, total_value from raw.retailer_orders"
         " union all select po_date, total_value from raw.distributor_orders union all select po_date, total_value"
         " from raw.small_account_orders) o group by 1")}
-    out["wholesale: units shipped / dollars shipped $M / dollars ordered $M"] = {
-        str(y): [shipped.get(y, (0, 0.0))[0], round(shipped.get(y, (0, 0.0))[1] / 1e6, 3), round(ordered.get(y, 0.0) / 1e6, 3)]
-        for y in YEARS}
+    fill = b.constant("group10_floors", "A511_INTERNAL")
+    out["wholesale: units shipped / dollars shipped $M / dollars ordered $M / ordered at A5.11's fill $M / ladder $M"] = {
+        str(y): [shipped.get(y, (0, 0.0))[0], round(shipped.get(y, (0, 0.0))[1] / 1e6, 3), round(ordered.get(y, 0.0) / 1e6, 3),
+                 round(ordered.get(y, 0.0) * fill[t] / 100 / 1e6, 3), round(float(ladder[t]) * (1 - g9("S_DTC")), 3)]
+        for t, y in enumerate(YEARS)}
+    pool = {}
+    for kind, y, v in rows(POOL):
+        if y in YEARS:
+            pool.setdefault(kind, {})[str(y)] = round(float(v), 2)
+    out["A4.01's pool by type and year, $ (deductions, retailer and distributor; chargebacks by reason)"] = pool
+    a405 = set(b.constant("group10_floors", "A405_SHARE"))
+    out["A4.05's ten types, % of wholesale shipped and invoiced (A4.01: 4.5 / 5.25 / 6.0)"] = {
+        str(y): round(100 * sum(v.get(str(y), 0.0) for k, v in pool.items() if k.split(" ", 1)[1] in a405
+                                and k.startswith("deduction")) / shipped.get(y, (0, 1.0))[1], 3) for y in YEARS}
     pen = {}
     for kind, y, v in rows(PENALTIES):
         pen.setdefault(str(y), {})[kind] = round(float(v), 2)
@@ -89,6 +121,17 @@ def table(cur, b) -> dict:
     out["EBITDA by year, $M: group 9's ledger, which this world does not feed"] = [
         round(float(v), 3) for v in g9("pnl")()["ebitda"]]
     out["the supplier hold's first day: group 9's ledger"] = str(b.constant("group10_floors", "hold_day")())
+    out["the November peak: group 9's ledger, an input it derives"] = dict(
+        (k, v) for k, v, _why in g9("INPUTS")).get("peak month")
+    g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
+    out["the owners' note, $M, and the day it lands: group 10's, on group 9's ledger"] = [
+        g10("note")(g10("call_size")(g10("call_date")())), str(g10("call_date")())]
+    cash = rows(REMITTED)
+    out["wholesale cash remitted by month, $: net / trade allowance (toward the hold and the peak)"] = {
+        str(m): [round(float(n or 0), 2), round(float(t or 0), 2)] for m, n, t in cash}
+    out["supplier invoices by month, goods $ (toward the hold)"] = {str(m): round(float(v), 2) for m, v in rows(SUPPLIERS)}
+    out["finished goods on hand at each month's last snapshot, $ at actual (toward the November peak)"] = {
+        str(d): round(float(v), 2) for d, v in rows(ON_HAND)}
     return out
 
 
