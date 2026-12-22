@@ -690,17 +690,19 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
 
     Rides ded_rng = Random(FULFILLMENT_SEED+4). IDs continue the legacy
     RD-______ sequence from start_num so the two populations stay
-    distinguishable by position but uniform in format.
+    distinguishable by position but uniform in format. Returns the rows
+    and the positions of those a plant short drew (the caller puts them
+    inside A4.01's pool, seed_deductions.in_pool).
     """
     order_by_id = {o[0]: o for o in orders}
     shipment_by_id = {s[0]: s for s in shipments}
-    rows = []
+    rows, plant = [], []      # plant: the rows a plant short drew, by position; a receiving miscount's are not
     ded_num = start_num
 
     def _append(retailer_id, order_id, ded_type, amount, ded_date):
         nonlocal ded_num
         if ded_date > WINDOW_END:
-            return
+            return False
         ded_num += 1
         ded_rng.choice("held")   # the retired deadline's one-of-four draw, kept so the stream holds
         codes = deduction_codes_by_retailer.get(retailer_id, [])
@@ -714,6 +716,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
             dispute_deadline(retailer_id, ded_date),
             ded_rng.random() < 0.03,
         ))
+        return True
 
     for s in shipments:
         shipment_id, order_id = s[0], s[1]
@@ -733,8 +736,9 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
             lo, hi = SHORT_SHIP_DED_CLAMP
             amount = min(hi, max(lo, SHORT_SHIP_DED_RATE * shorted_value))
             anchor = delivery if delivery else ship_date
-            _append(retailer_id, order_id, "short_ship", amount,
-                    anchor + timedelta(days=ded_rng.randint(15, 45)))
+            if _append(retailer_id, order_id, "short_ship", amount,
+                       anchor + timedelta(days=ded_rng.randint(15, 45))):
+                plant.append(len(rows) - 1)
 
         if delivery is not None:
             requested = date.fromisoformat(order[4])
@@ -763,7 +767,7 @@ def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
         _append(retailer_id, order_id, "short_ship", value,
                 delivery + timedelta(days=ded_rng.randint(10, 30)))
 
-    return rows
+    return rows, plant
 
 
 def generate_chargebacks(rng, ordered):
@@ -1038,10 +1042,29 @@ def main():
     billed = {s[1] for s in shipments}   # a cancelled PO is drawn on, and deducts nothing
     kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT and d[2] in billed]
     max_legacy_num = max(int(d[0].split("-")[1]) for d in legacy_deductions)
-    event_deductions = generate_event_deductions(
+    event_deductions, plant = generate_event_deductions(
         ded_rng, orders, shipments, lines_by_shipment, receipt_lines,
         key_by_shipment, price_by_order_sku, rem_map, codes_by_retailer,
         max_legacy_num)
+    # drawn here on its own stream (cb_rng), so the plant's short-ships, deductions and chargebacks, go into A4.01's pool
+    # together before any other row is placed beside them (owner, 2026-12-21: inside the pool, not on top of it)
+    event_cb = generate_operational_chargebacks(
+        cb_rng, orders, shipments, lines_by_shipment, receipt_lines,
+        key_by_shipment, price_by_order_sku, auto_deduct)
+    po_year = {o[0]: int(o[3][:4]) for o in orders}
+    invoiced = defaultdict(float)
+    for s in shipments:
+        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
+            invoiced[po_year[s[1]]] += us * price_by_order_sku[(s[1], sku)]
+    short_cb = [i for i, r in enumerate(event_cb) if r[2] == "short_ship"]
+    pooled = seed_deductions.in_pool(
+        [(date.fromisoformat(event_deductions[i][7]), event_deductions[i][6]) for i in plant]
+        + [(date.fromisoformat(event_cb[i][0]), event_cb[i][4]) for i in short_cb], invoiced, realism_bundle.load())
+    for i, v in zip(plant + [None] * len(short_cb), pooled):
+        if i is not None:
+            event_deductions[i] = (*event_deductions[i][:6], v, *event_deductions[i][7:])
+    for i, v in zip(short_cb, pooled[len(plant):]):
+        event_cb[i] = (*event_cb[i][:4], v, *event_cb[i][5:])
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
     order_of = {o[0]: o for o in orders}
     # A4.29's deducted slotting, off the first orders each new size came in on, the day their payment lands
@@ -1063,11 +1086,15 @@ def main():
         slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
         slotted[i] = slotting[-1]
     others = kept_deductions + event_deductions + slotting
+    billed_value = defaultdict(float)       # what each order shipped and was invoiced: A4.01's pool is drawn on it
+    for s in shipments:
+        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
+            billed_value[s[1]] += us * price_by_order_sku[(s[1], sku)]
     flag_rng = init_rng(seed_deductions.CODE_SEED)
     structural = []
     for order_id, kind, amount, day in seed_deductions.structural(
             init_rng(seed_deductions.DEDUCTION_SEED),
-            [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], float(o[6])) for o in orders if o[0] in ship_day],
+            [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day],
             [(d[2], d[4], float(d[6])) for d in others], realism_bundle.load()):
         rid = order_of[order_id][1]
         codes = [c[0] for c in codes_by_retailer.get(rid, []) if c[4] == kind]
@@ -1116,9 +1143,6 @@ def main():
         ordered[account_of[l[0]]][l[1]] += 1
     legacy_cb = generate_chargebacks(rng, {a: dict(sorted(n.items())) for a, n in ordered.items()})
     path_a_cb = [r for r in legacy_cb if r[5] is not None]
-    event_cb = generate_operational_chargebacks(
-        cb_rng, orders, shipments, lines_by_shipment, receipt_lines,
-        key_by_shipment, price_by_order_sku, auto_deduct)
     chargebacks = path_a_cb + event_cb
     copy_rows(cur, "raw.retailer_chargebacks",
               ["month", "retailer_id", "reason", "sku", "amount", "triggered_by_field"],

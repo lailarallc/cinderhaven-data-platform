@@ -612,12 +612,34 @@ def main():
     event_deductions = generate_event_deductions(
         ded_rng, orders, shipments, lines_by_shipment, price_by_order_sku,
         rem_map, max_legacy_num, due)
+    # drawn here on its own stream (cb_rng), so the plant's short-ships, deductions and chargebacks, go into A4.01's pool
+    # together before any other row is placed beside them (owner, 2026-12-21: inside the pool, not on top of it). Every
+    # event short_ship row on this channel is a plant short: distributors have no receipt lines.
+    event_cb = generate_operational_chargebacks(
+        cb_rng, orders, shipments, lines_by_shipment, price_by_order_sku, due)
+    po_year = {o[0]: int(o[3][:4]) for o in orders}
+    billed_value = defaultdict(float)       # what each order shipped and was invoiced: A4.01's pool is drawn on it
+    for s in shipments:
+        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
+            billed_value[s[1]] += us * price_by_order_sku[(s[1], sku)]
+    invoiced = defaultdict(float)
+    for order_id, v in billed_value.items():
+        invoiced[po_year[order_id]] += v
+    short_ded = [i for i, d in enumerate(event_deductions) if d[4] == "short_ship"]
+    short_cb = [i for i, r in enumerate(event_cb) if r[2] == "short_ship"]
+    pooled = seed_deductions.in_pool(
+        [(date.fromisoformat(event_deductions[i][6]), event_deductions[i][5]) for i in short_ded]
+        + [(date.fromisoformat(event_cb[i][0]), event_cb[i][4]) for i in short_cb], invoiced, realism_bundle.load())
+    for i, v in zip(short_ded, pooled):
+        event_deductions[i] = (*event_deductions[i][:5], v, *event_deductions[i][6:])
+    for i, v in zip(short_cb, pooled[len(short_ded):]):
+        event_cb[i] = (*event_cb[i][:4], v, *event_cb[i][5:])
     others = kept_deductions + event_deductions
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
     structural = [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day))
                   for order_id, kind, amount, day in seed_deductions.structural(
                       init_rng(seed_deductions.DISTRIBUTOR_SEED),
-                      [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], float(o[5])) for o in orders if o[0] in ship_day],
+                      [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day],
                       [(d[2], d[4], float(d[5])) for d in others], realism_bundle.load())]
     # numbered by date across every source, so an id says nothing about which draw wrote the row
     deductions = [(f"DD-{n:06d}", *d[1:]) for n, d in
@@ -649,8 +671,6 @@ def main():
         ordered[account_of[l[0]]].add(l[1])
     legacy_cb = generate_chargebacks(rng, {a: sorted(s) for a, s in ordered.items()})
     kept_cb = [r for r in legacy_cb if r[2] in ("damaged", "pricing_error")]
-    event_cb = generate_operational_chargebacks(
-        cb_rng, orders, shipments, lines_by_shipment, price_by_order_sku, due)
     chargebacks = kept_cb + event_cb
     copy_rows(cur, "raw.distributor_chargebacks",
               ["month", "distributor_id", "reason", "sku", "amount"],

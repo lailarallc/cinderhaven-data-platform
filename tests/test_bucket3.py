@@ -106,3 +106,23 @@ def test_a_deduction_no_order_can_carry_is_refused():
 
 def test_the_same_seed_gives_the_same_rows(drawn):
     assert sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, B) == drawn
+
+
+def test_the_plants_short_ships_are_a405s_short_ship_share_of_a401s_pool_at_a432s_bucket_2():
+    """Owner, 2026-12-21: the plant's short-ship deductions and chargebacks sit inside A4.01's pool. Each year's rows sum
+    to A4.01 x A4.05's short_ship share x A4.32's bucket-2 weight of the year's gross invoiced, to the cent, whatever
+    the events drew; their sizes against each other stay the events'."""
+    from datetime import date
+    import seed_deductions as sd
+    b = realism_bundle.load()
+    g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
+    want = [r * g10("A405_SHARE")["short_ship"] / 100 * g10("A432_WEIGHTS")["short_ship"][1] / 100 for r in g10("OPDED")]
+    assert sd.plant_short_share(b) == pytest.approx(want)
+    rows = [(date(2023, 3, 1), 100.0), (date(2023, 9, 1), 300.0), (date(2024, 5, 1), 50.0), (date(2025, 1, 2), 7.0)]
+    invoiced = {2023: 1e6, 2024: 2e6, 2025: 3e6}
+    got = sd.in_pool(rows, invoiced, b)
+    for t, y in enumerate((2023, 2024, 2025)):
+        assert round(sum(v for (d, _), v in zip(rows, got) if d.year == y), 2) == round(invoiced[y] * want[t], 2)
+    assert got[1] == pytest.approx(3 * got[0], abs=0.02)
+    doubled = sd.in_pool(rows + [(date(2023, 6, 1), 400.0)], invoiced, b)
+    assert round(sum(doubled[:2]) + doubled[-1], 2) == round(invoiced[2023] * want[0], 2), "more shorts add no dollar"
