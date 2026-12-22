@@ -35,6 +35,11 @@ Each entry:
 - **Set before the run:** the owner's "more than a handful" is more than 5 size-weeks over the 30 seeds. Over it, the run stops here and goes back.
 - **The same 30 worlds.** The runners keep no world, so the seeds are rebuilt with the generator untouched, and every table hash of every seed must
   equal run 51154910019's. One that differs voids the run.
+- **Read: green** (run 51170360148 at e9379a0). All 80 tables of all 30 seeds hash as before. 681 acceptance tests at every seed, 21 red as listed, every
+  gate as listed. The new rule excuses 3 empty size-weeks over the 30 seeds, all at seed 1: the three above. Seed 0 passes on the PC.
+- **A false alarm on the PC:** `test_no_public_seed_run_file_carries_a_truth_side_value` went red once, on the 30-seed record a local re-judging had
+  left in `output/seed_runs`. No value matched exactly; two sizes' four-place margins fell near stored values by chance. The file is git-ignored
+  and never left the PC. It was moved out and seed 0 rerun, green. Judge 30-seed lanes into another folder.
 
 ### 2026-12-22 — The plant's close run: every gate passes, one acceptance test red at one seed; not merged, with the owner
 
