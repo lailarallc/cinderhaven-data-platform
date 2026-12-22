@@ -96,8 +96,8 @@ def unrefilled(empty, received, last_week, gone, sold, shorted) -> list[str]:
     with nothing of the size sold or shorted, up to a week the size is shorted in, which ends empty too and has the run
     completing in it. The size sold out, and its refill was late by the outage. Any other empty week is a defect.
 
-    `sold` and `shorted` are the (size, week)s with a unit off the shelf and with a line shorted at the plant. PROPOSED,
-    waiting for the owner (DECISIONS, 2026-12-22): it was a run in every empty week."""
+    `sold` and `shorted` are the (size, week)s with a unit off the shelf and with a line shorted at the plant. Ruled by
+    the owner (DECISIONS, 2026-12-22); before, every empty week needed a run in it."""
     empty, sold, shorted = set(empty), set(sold), set(shorted)
 
     def run_in(s, w) -> bool:
