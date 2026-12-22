@@ -22,6 +22,9 @@ What it shows, by window year:
 - the plant's shorted size-weeks whose shelf did not end empty (A5.21: a fill miss without a stockout week is a defect);
 - what is left red on the two acceptance tests (tests/acceptance/test_production_runs.py), by size and year, each with
   the test it fails and its cause read from the data alone (`residuals`). Nothing is invented to clear them.
+The rule holds at week ends: a stockout week is one the shelf ends empty. Inside it the shelf still holds what that week's
+online orders take, and they ship; only wholesale lines are shorted. An outage can start in weeks before the one a line is
+shorted in, when the size had already sold out and nobody ordered it: those weeks end empty and count in A5.21's share.
 The hold's dates, EBITDA, the November peak and the owners' note are group 9's ledger, which this world does not feed; they
 print as the registry's (condition 5 is measured by the coordinator), beside what the world itself gives toward each: the
 P&L lines it writes (gross invoiced, cost of goods, deductions and chargebacks, trade), wholesale cash remitted by month,
