@@ -5253,11 +5253,14 @@ def _restated_21_figures(E):
          r"on-time:\s+\**|at every account,\s+"),
         ("A5.11's internal fill, exact", PRINTED, ("A5.11",), 4, False, r"capped at \d+\)\s+"),
         ("A5.11's retailer-scored in-full, exact", PRINTED, ("A5.11",), 4, False, r"over-ship\)\s+"),
+        # the row that states the credit rules prints what they give (owner, 2026-12-21, DECISIONS#u10-a512-restatement)
+        ("A5.18's retailer-scored in-full, re-derived on A5.12's components", PRINTED, ("A5.18",), 2, False,
+         r"retailer-scored in-full of\s+"),
         # A5.12's fifth term (owner, 2026-10-06): retailer_increase and its band on A5.04's +20-50%, then the identity's
         # aggregate short-ship and the two fills it moves, at the row's printed precision
         ("A5.12's retailer_increase and its band",
          PRINTED,
-         ("A5.12",), [2, 1, 2, 2, 2, 1], False, r"retailer_increase\s+"),
+         ("A5.12",), 2, False, r"retailer_increase\s+"),
         # over_ship's 0.3 / 0.5 are A5.13's, which no generator transcribes: two literals, named here
         ("A5.12's aggregate short-ship",
          PRINTED,
