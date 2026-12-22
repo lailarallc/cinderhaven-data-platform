@@ -11,8 +11,14 @@ weeks ship none, and costing's own production walk (seed_costing.simulate) runs 
 the launch build, the lead time, the pipeline and the stock carried in. The week is honoured only when
 - its shelf, and every honoured week's before it, ends empty;
 - a run of the size completes in it, for the week after (none does in the last week before a size leaves the catalogue); and
-- no other week ends empty because of it. A size with nothing left to sell in the week would have emptied the week before,
-  when nothing was short and no run was due.
+- no other week ends empty because of it, but the weeks its own outage starts in. A size whose every sale of the week is
+  shorted sold out at its last sale before it, so the shelf ends that week and any quiet week after it empty too, and the
+  refill is late by the whole outage. Those weeks are the outage's only when they run up to the week with nothing sold
+  between and a line is shorted in the week (`_outage_start`). Nothing is shorted in them: nobody ordered.
+
+The rule holds at week ends, which is what costing's snapshots show. Inside a stockout week the shelf still holds what the
+online orders of that week take: they ship, and only wholesale lines are shorted.
+
 Else it is refused: the size is not out, nothing is shorted, and the stock carries on into the next stretch. Refused weeks
 are never made up for: no redraw, no moved week, no length, no depth. So the built share is at or under the drawn one.
 
@@ -38,8 +44,8 @@ from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTI
 
 WEEK = timedelta(days=plant.WEEK_DAYS)
 #: why a drawn week is refused
-STOCK, BEFORE, LAST = REFUSALS = ("stock left at its end", "nothing to sell in it, so the shelf emptied before it",
-                                  "no run follows it: the size's last week")
+STOCK, LOOSE, NO_RUN = REFUSALS = ("stock left at its end", "another week ends empty with it that is no part of its outage",
+                                   "no run completes in it: the size is leaving the catalogue, or sells nothing later that needs one")
 
 ONLINE = """
     SELECT ol.sku, o.created_at::date AS sold_on, 'dtc' AS channel, sum(ol.quantity) AS units
@@ -75,6 +81,21 @@ def _walk(sku: str, line: str, rows: dict, dark: set, weeks: list, slug: list, l
     return {w for w, _s, on_hand, *_ in snaps if not on_hand and w < gone}, {r[4] for r in runs}
 
 
+def _outage_start(w: date, dark: set, rows: dict, empty: set) -> set:
+    """The empty weeks before `w` that are its outage's: back from it with nothing sold or shorted in between, to the week
+    the size sold out in. None when no line is shorted in `w`: an empty shelf nobody met is no outage's."""
+    out: set = set()
+    if (w, True) not in rows:
+        return out
+    at = w - WEEK
+    while at in empty and at not in dark:
+        out.add(at)
+        if (at, True) in rows or (at, False) in rows:     # the size sold out in this week
+            break
+        at -= WEEK
+    return out
+
+
 def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn=plant.drawn) -> dict[str, dict]:
     """{size: {drawn week: None when it is honoured, else why it is refused}}: the module's rule."""
     out = {}
@@ -89,19 +110,19 @@ def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn
             continue
         walk = lambda dark: _walk(sku, line[sku], rows, dark, weeks, slug, least[sku])  # noqa: E731
         kept, verdict = set(), {}
-        stray = walk(kept)[0]                      # weeks that end empty with no stockout drawn: none is this step's
+        stray = walk(kept)[0]                      # weeks that end empty and are accounted for: undrawn ones, outages' starts
         for w in asked:
             if w + WEEK >= DISCONTINUED.get(sku, date.max):   # the last week it is made: what still sells is on the shelf
-                verdict[w] = LAST
+                verdict[w] = NO_RUN
                 continue
             tried = kept | {w}
             empty, done = walk(tried)
             if tried - empty:
                 verdict[w] = STOCK
-            elif empty - tried - stray:
-                verdict[w] = BEFORE
+            elif empty - tried - stray - _outage_start(w, tried, rows, empty):
+                verdict[w] = LOOSE
             elif w not in done and w < weeks[-1]:
-                verdict[w] = LAST
+                verdict[w] = NO_RUN
             else:
                 kept, stray, verdict[w] = tried, empty - tried, None
         out[sku] = verdict

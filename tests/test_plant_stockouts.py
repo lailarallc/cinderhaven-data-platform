@@ -242,9 +242,32 @@ def test_a_slow_size_that_cannot_empty_its_shelf_is_never_out():
     assert set(_resolved(early)["slow"].values()) == {cal.STOCK}
 
 
-def test_a_size_with_nothing_to_sell_in_a_stockout_week_is_not_out():
-    """Sold on wholesale POs alone, its shelf would empty the week before, with nothing short and no run due."""
-    assert set(_resolved()["club"].values()) == {cal.BEFORE}
+def test_a_size_sold_on_wholesale_orders_alone_is_out_and_its_outage_starts_at_its_last_sale():
+    """With its week's only orders shorted, its shelf empties at the sale before: the week before is empty too, and the
+    run comes at the stockout week's end, late by the outage."""
+    assert set(_resolved()["club"].values()) == {None}
+    club = {"club": SALES["club"]}
+    shorted, empty, done = _shorts_and_shelf(club, cal.honoured(_resolved()), {"club": 2000}, WEEKS)
+    outs = {WEEKS[40], WEEKS[90]}
+    assert {w for _s, w in shorted} == outs and outs <= set(done["club"])
+    assert {w for _s, w in empty} == outs | {WEEKS[39], WEEKS[89]} and not {WEEKS[39], WEEKS[89]} & set(done["club"])
+
+
+def test_quiet_weeks_between_the_last_sale_and_a_stockout_week_are_that_outages():
+    """A size ordered every fourth week: three weeks end empty before the one it is shorted in."""
+    sales = {"rare": [x for i, x in enumerate(_made_up(9000, 0)) if i % 4 == 0]}
+    got = cal.resolve(sales, WEEKS, [], {"rare": LINE}, {"rare": 2000}, lambda s, w: w == WEEKS[40])
+    assert got["rare"] == {WEEKS[40]: None}
+    _short, empty, _done = _shorts_and_shelf(sales, cal.honoured(got), {"rare": 2000}, WEEKS)
+    assert {w for _s, w in empty if w < WEEKS[-9]} == set(WEEKS[36:41])
+    assert _wrong(sales, cal.honoured(got), {"rare": 2000}, WEEKS)[1] == []
+
+
+def test_a_drawn_week_nobody_orders_in_shorts_nothing_and_is_not_honoured_on_empty_weeks_before_it():
+    """The same size drawn out in a quiet week: no line is short, so weeks emptied before it belong to no outage."""
+    sales = {"rare": [x for i, x in enumerate(_made_up(9000, 0)) if i % 4 == 0]}
+    got = cal.resolve(sales, WEEKS, [], {"rare": LINE}, {"rare": 2000}, lambda s, w: w == WEEKS[38])
+    assert got["rare"] == {WEEKS[38]: cal.LOOSE}
 
 
 def test_a_fast_size_is_out_in_each_week_that_can_empty_and_a_refused_week_is_not_made_up_for():

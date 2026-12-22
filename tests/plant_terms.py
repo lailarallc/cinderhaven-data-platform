@@ -4,7 +4,8 @@ PYTEST_DONT_REWRITE
 Three readings by window year, each beside its row in the vendored bundle:
 - A5.21's plant stockout share: every size-week the shelf ends empty, over every size-week costing snapshots (the input
   `generation/seed_plant_stockouts.py` draws at; its gap is the drawn weeks `seed_plant_calendar` refuses, because the shelf
-  cannot end them empty at A5.29's minimum run with every online sale made);
+  cannot end them empty at A5.29's minimum run with every online sale made, less the empty weeks an outage starts in,
+  which nobody drew and which count: the row is every size-week the shelf ends empty);
 - A5.12's fill_failure, % of the units originally requested on every wholesale and small-account line;
 - A5.11's internal fill, shipped over units_current per line, capped at the line (first-order).
 The last two are consequences of the first, never drawn.
