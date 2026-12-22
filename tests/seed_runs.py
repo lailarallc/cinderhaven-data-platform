@@ -646,6 +646,9 @@ def _print_scan_terms(rec: RunRecord) -> None:
     for key in trade[0] if trade else ():
         seen = [m[key][0] for m in trade]
         print(f"  trade share, {key:27s} {statistics.fmean(seen):+.4f}  ({min(seen):.4f}..{max(seen):.4f})")
+    accounts = [m["invoiced_account_terms"] for m in rec.measures.values() if "invoiced_account_terms" in m]
+    for key in accounts[0] if accounts else ():
+        print(f"  invoiced by account, {key:36s} {statistics.fmean(m[key][0] for m in accounts):,.3f}")
 
 
 def band_spread(rec: RunRecord) -> dict:
@@ -954,8 +957,11 @@ def _platform_measures(seed: int) -> dict:
             found = scan_revenue.measure(scan_revenue.read(cur, bundle), scan_revenue.identity(bundle))
             trade = trade_terms(cur)
             produced = production_terms(cur)
+            import invoiced_terms
+            by_account = invoiced_terms.accounts(cur, bundle)
         return {**band_measures.measure(conn), "scan_revenue_terms": {k: [v, None, None] for k, v in found.items()},
-                "trade_share_terms": trade, "production_terms": produced}
+                "trade_share_terms": trade, "production_terms": produced,
+                "invoiced_account_terms": {k: [v, None, None] for k, v in by_account.items()}}
 
 
 #: What A5.29's minimum moves, by seed (ruling 20261221-0230, condition 10). Costing tables only.

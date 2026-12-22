@@ -14,6 +14,10 @@ is recorded and never failed. The mean over a run's seeds sits within z sd / sqr
 moves with them. No band is typed and no factor is fitted: the width is the seeds' own spread. A year that misses is a
 finding, sized, never a reason to move the centre.
 
+`accounts` reads the same dollars account by account beside A5.38's shares. It is a report: no pass mark and no width. The
+parity arms hold each account's ORDERS to its share, so an account whose sizes run out more or less than the average is
+seen only here.
+
 A PO placed in the window's last days that ships after it has no shipment line, so it carries no dollars here, as in
 A1.01's own reading.
 """
@@ -56,3 +60,42 @@ def measure(cur) -> dict[str, float]:
     if len(got) != len(YEARS):
         raise RuntimeError(f"A1.01's wholesale dollars are read for every year; this world gives {sorted(got)}")
     return got
+
+
+def accounts_sql() -> str:
+    """(account, calendar year, invoiced $): each order's invoiced dollars as tests/trade_share.py reads them."""
+    import trade_share as ts
+    return (f"select acct, extract(year from po_date)::int, sum(v) from (select acct, po_date, v from {ts.RETAILER} r"
+            f" union all select acct, po_date, v from {ts.DISTRIBUTOR} d"
+            f" union all select 'small', po_date, v from {ts.SMALL} s) o group by 1, 2")
+
+
+def account_shares(rows, bundle) -> dict[str, float]:
+    """{"account year, reading": value} from accounts_sql()'s rows: every A5.38 account in every window year, its share of
+    wholesale invoiced built and registered, %, and its dollars less A1.01's ladder through that share."""
+    from seed_config import WINDOW_START
+    from seed_ladder import SHARE_ACCOUNT, account_dollars
+    shares = bundle.constant("group9_ledger", "SHARE")
+    got: dict = {}
+    for acct, year, dollars in rows:
+        k = SHARE_ACCOUNT.get(acct, acct), year - WINDOW_START.year
+        if k[1] in range(len(YEARS)):
+            got[k] = got.get(k, 0.0) + float(dollars)
+    if {a for a, _ in got} - set(shares):
+        raise RuntimeError(f"accounts A5.38 does not name: {sorted({a for a, _ in got} - set(shares))}")
+    out = {}
+    for t in range(len(YEARS)):
+        total = sum(v for (_, at), v in got.items() if at == t)
+        if not total:
+            raise RuntimeError(f"no wholesale dollars in window year {t + 1}")
+        for a in shares:
+            at = f"{a} {WINDOW_START.year + t}, "
+            out[at + "built share, %"] = 100.0 * got.get((a, t), 0.0) / total
+            out[at + "registered share, %"] = float(shares[a][t])
+            out[at + "gap, $"] = got.get((a, t), 0.0) - account_dollars(a, t, bundle)
+    return out
+
+
+def accounts(cur, bundle) -> dict[str, float]:
+    cur.execute(accounts_sql())
+    return account_shares(cur.fetchall(), bundle)

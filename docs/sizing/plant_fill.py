@@ -10,6 +10,8 @@ What it shows, by window year:
 - A1.01's gross on every channel, wholesale read on what shipped and was invoiced (owner, 2026-12-21; company_character's
   CHANNELS), beside A1.01's ladder and A1.02's rates; wholesale units shipped, dollars shipped and ordered, and the orders at
   A5.11's registered fill, which is the ladder when the orders are derived from it (seed_ladder.order_dollars);
+- each account's share of wholesale invoiced beside A5.38's, and its dollars less A1.01's ladder through that share (a
+  report, no pass mark: tests/invoiced_terms.py's `accounts`);
 - A4.01's pool: every deduction type and every chargeback reason by year, and the deductions' rate on gross invoiced;
 - short-ship deductions and chargebacks, retailer and distributor;
 - cost of goods (costing's lot shipments);
@@ -30,6 +32,7 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = ["tests", "generation", "tests/acceptance"]
+import invoiced_terms
 import plant_terms
 import realism_bundle
 from company_character import CHANNELS, ladder_rates
@@ -153,6 +156,11 @@ def table(cur, b) -> dict:
         str(y): [shipped.get(y, (0, 0.0))[0], round(shipped.get(y, (0, 0.0))[1] / 1e6, 3), round(ordered.get(y, 0.0) / 1e6, 3),
                  round(ordered.get(y, 0.0) * fill[t] / 100 / 1e6, 3), round(float(ladder[t]) * (1 - g9("S_DTC")), 3)]
         for t, y in enumerate(YEARS)}
+    by_account = {}
+    for key, v in invoiced_terms.accounts(cur, b).items():
+        at, reading = key.split(", ", 1)
+        by_account.setdefault(at, {})[reading] = round(v, 3 if reading.endswith("%") else 0)
+    out["wholesale invoiced by account and year: share built and registered (A5.38), and $ off A1.01's ladder"] = by_account
     pool = {}
     for kind, y, v in rows(POOL):
         if y in YEARS:

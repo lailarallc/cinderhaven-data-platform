@@ -66,3 +66,23 @@ def test_a_year_with_no_reading_is_an_error():
         it.measure(_Cursor([(1, 20.0), (2, 30.0)]))
     got = it.measure(_Cursor([(y, 10.0 * y) for y in (1, 2, 3, 4)]))
     assert got == {it.name(y): 10.0 * y for y in it.YEARS}
+
+
+def test_the_reading_by_account_is_its_dollars_beside_a5_38s_share_and_an_excess_shows_in_dollars():
+    """A report with no pass mark: the ladder's own dollars read no gap; Costco shipped whole reads its orders' excess."""
+    from seed_config import WINDOW_START
+    from seed_ladder import SHARE_ACCOUNT, account_dollars, order_dollars
+    bundle = realism_bundle.load()
+    ids, shares = {n: a for a, n in SHARE_ACCOUNT.items()}, bundle.constant("group9_ledger", "SHARE")
+    rows = {(ids.get(a, a), WINDOW_START.year + t): account_dollars(a, t, bundle) for a in shares for t in range(3)}
+    got = it.account_shares([(a, y, v) for (a, y), v in rows.items() if v], bundle)
+    assert {k.split(", ")[0] for k in got} == {f"{a} {WINDOW_START.year + t}" for a in shares for t in range(3)}
+    assert all(abs(v) < 0.01 for k, v in got.items() if k.endswith("gap, $"))
+    assert all(got[k.replace("built", "registered")] == pytest.approx(v) for k, v in got.items() if "built" in k)
+    last = WINDOW_START.year + 2
+    rows["RET-COSTCO", last] = order_dollars("Costco", 2, bundle)
+    got = it.account_shares([(a, y, v) for (a, y), v in rows.items() if v], bundle)
+    assert got[f"Costco {last}, gap, $"] == pytest.approx(order_dollars("Costco", 2, bundle) - account_dollars("Costco", 2, bundle))
+    assert got[f"Costco {last}, built share, %"] > got[f"Costco {last}, registered share, %"]
+    with pytest.raises(RuntimeError, match="does not name"):
+        it.account_shares([("RET-NEW", last, 1.0)], bundle)
