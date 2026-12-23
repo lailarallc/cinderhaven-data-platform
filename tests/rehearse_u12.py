@@ -6,19 +6,23 @@
     python tests/rehearse_u12.py --relock-only # the relock steps alone, on a kept database
 
 It builds a stand-in for production as the records describe it (the pre-regen raw, costing and copack DDL,
-populated; consumer schemas beside them; a consumer object that depends on raw), then runs deploy-costing.yml's
-steps in order, each as U12 would, and reports every step that would have failed:
+populated; consumer schemas beside them; a consumer object that depends on raw), makes the platform's own
+logins with scripts/create_platform_logins.py's survey and apply, then runs deploy-costing.yml's steps in order, each
+as the login U12 gives it, and reports every step that would have failed:
 
+  a   the logins and the copack/voidfinder hand-over
   0a  the guard's inputs: raw_schema.sql at RAW_REFERENCE_COMMIT, today's raw_schema.sql and dbt's manifest
   0b  sql/drop_guard.sql with force_recreate, LEFTOVER as committed (empty)
-  1   sql/world_hashes.sql, the dated record (as the generator login, U12's reader steps' stand-in)
-  2   generation/seed_all.py as a generator login (U12's per-step login), not the superuser
-  2x  what the rebuild left of the consumer schemas: every relation, and the object that read raw
+  1   sql/world_hashes.sql, the dated record, as cinderhaven_ci_reader
+  2   generation/seed_all.py as cinderhaven_rebuild, not the superuser
+  2x  what the rebuild left of the consumer schemas: every relation, and the object that read raw; and the preserved
+      tables' hashes before and after, as cinderhaven_preserve_hash
   3   the post-rebuild hashes against reference/offhost_world_manifest.json
-  4   tests/test_costing_integrity.sql
+  4   tests/test_costing_integrity.sql, as cinderhaven_ci_reader
+  D   Dagster's daily build on the rebuilt world, before and after create_platform_logins.py --retire's changes
   R   the RAW_REFERENCE_COMMIT move: the guard on the rebuilt world at the old reference, then at the
       commit of today's raw_schema.sql
-  L   the relock: scripts/verify_canonical.py on the rebuilt world, scripts/check_canonical.py
+  L   the relock: scripts/verify_canonical.py on the rebuilt world, and the three canon scripts, each as its own login
   T   the retired-token list: each moving key's printed forms against every live value
 
 What it reads of the canon it reports by key name and count, never by value: the repository is public. Truth is
@@ -43,10 +47,18 @@ import yaml
 import harness
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import create_platform_logins as cpl  # noqa: E402
+from script_login import SCRIPT_LOGINS  # noqa: E402
+
 DB = "cinderhaven"  # dbt's sources name the database; the rehearsal runs in one of that name, on its own instance
-LANE_PORT = "55434"  # the harness's second instance (`python tests/local_db.py start --lanes 2`), never lane 1's world
-GEN_LOGIN = "u12_rehearsal_generator"
-READ_LOGIN = "u12_rehearsal_reader"  # U12: Step 0, Steps 1 and 3 run as a reader login
+LANE_PORT = os.environ.get("HARNESS_PG_PORT_2") or "55434"  # the harness's second instance (`python tests/local_db.py start --lanes 2`), never lane 1's world
+GEN_LOGIN, READ_LOGIN = cpl.REBUILD, cpl.CI_READER
+DAGSTER = "cinderhaven_dagster"
+# The consumer schemas' owners once create_consumer_logins.py has run; no login here, only the names.
+OWNERS = {"edi_raw": "edi_reconciliation_tool", "edi_staging": "edi_reconciliation_tool",
+          "edi_marts": "edi_reconciliation_tool", "production_demand_forecast": "cinderhaven_demand_forecast"}
+ROLES = (*cpl.LOGINS, cpl.CI_READER, DAGSTER, *sorted(set(OWNERS.values())))
 REFERENCE = "934785e"  # deploy-costing.yml's RAW_REFERENCE_COMMIT
 COPACK_FIVE = ("co_packers", "production_lines", "sku_production_config", "production_schedule", "sku_inventory")
 # What production holds outside the platform's DDL, per the records (spec DECISIONS 2026-11-17 catalog read,
@@ -94,7 +106,7 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
     with admin.cursor() as c:
         c.execute(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)")
         c.execute(f"CREATE DATABASE {DB}")
-        for role in (GEN_LOGIN, READ_LOGIN):
+        for role in ROLES:
             c.execute(f"DROP ROLE IF EXISTS {role}")
     admin.close()
     with conn_for(vals) as c, c.cursor() as cur:
@@ -132,12 +144,56 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
                 cur.execute(f'INSERT INTO "{schema}"."{t}" VALUES (1)')
         # A consumer object that reads a platform table: the case a DROP ... CASCADE would remove without a word.
         cur.execute("CREATE VIEW edi_staging.stg_platform_orders AS SELECT * FROM raw.retailer_orders")
-        cur.execute(f"CREATE ROLE {GEN_LOGIN} LOGIN PASSWORD %s IN ROLE cinderhaven_generator", (gen_pw,))
+        for owner in sorted(set(OWNERS.values())):
+            cur.execute(f"CREATE ROLE {owner} NOLOGIN")
+        for schema, owner in OWNERS.items():
+            cur.execute(f'ALTER SCHEMA "{schema}" OWNER TO {owner}')
+            for t in CONSUMER_SCHEMAS[schema]:
+                cur.execute(f'ALTER TABLE "{schema}"."{t}" OWNER TO {owner}')
         cur.execute(f"CREATE ROLE {READ_LOGIN} LOGIN PASSWORD %s IN ROLE cinderhaven_reader", (gen_pw,))
-        cur.execute(f"GRANT CONNECT, CREATE ON DATABASE {DB} TO {GEN_LOGIN}")
+        cur.execute(f"CREATE ROLE {DAGSTER} LOGIN PASSWORD %s IN ROLE cinderhaven_dbt", (gen_pw,))
     c.close()
     print(f"  stand-in: raw/costing at {REFERENCE} ({populated} raw tables populated), copack's five, "
           f"{len(CONSUMER_SCHEMAS)} consumer schemas, one consumer view on raw", flush=True)
+
+
+def make_logins(vals: dict, gen_pw: str) -> None:
+    """create_platform_logins.py's own survey and apply; its prompt, backup, secrets and .env are its tests' matter."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env_file = Path(tmp) / ".env"
+        env_file.write_text("")
+        with conn_for(vals) as c:
+            s = cpl.survey(c, env_file)
+            assert not s["problems"], s["problems"]
+            with c.cursor() as cur:
+                cpl.apply(cur, s, dict.fromkeys(cpl.LOGINS, gen_pw), DB)
+        c.close()
+    checks = {login: cpl.verify(vals["HARNESS_PG_HOST"], int(vals["HARNESS_PG_PORT"]), DB, login, gen_pw)
+              for login in (cpl.REBUILD, cpl.PRESERVE)}
+    note("a  create_platform_logins.py: logins and hand-over", all(ok for ok, _ in checks.values()),
+         f"{len(cpl.LOGINS)} logins, {len(s['handover'])} ownership changes; "
+         + "; ".join(f"{k}: {d}" for k, (_, d) in checks.items()))
+
+
+def preserved(vals: dict, pw: str) -> dict[str, str]:
+    """Each preserved table's md5 over its sorted rows, read as cinderhaven_preserve_hash."""
+    out = {}
+    with conn_for(vals, cpl.PRESERVE, pw) as c, c.cursor() as cur:
+        for schema in cpl.PRESERVED:
+            for t in CONSUMER_SCHEMAS[schema]:
+                cur.execute(f'SELECT md5(string_agg(x::text, chr(10) ORDER BY x::text)) FROM "{schema}"."{t}" x')
+                out[f"{schema}.{t}"] = cur.fetchone()[0]
+    c.close()
+    return out
+
+
+def dagster_build(vals: dict, pw: str) -> tuple[bool, str]:
+    """One view and one table rebuilt as Dagster's login: enough to show whether it may replace what is there."""
+    env = harness.child_env(dict(vals, HARNESS_PG_DB=DB, HARNESS_PG_USER=DAGSTER, HARNESS_PG_PASSWORD=pw))
+    r = subprocess.run(harness.dbt_cmd("run", "--select", "stg_retailers", "dim_retailers"), cwd=ROOT / "cinderhaven",
+                       env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    errs = sorted(set(re.findall(r"must be owner of \w+ \w+|permission denied for \w+ \w+", r.stdout)))
+    return r.returncode == 0, "one view and one table replaced" if r.returncode == 0 else "; ".join(errs) or "failed"
 
 
 # ── step 0: the guard ───────────────────────────────────────────────
@@ -230,7 +286,7 @@ def flatten(node, prefix=""):
         yield prefix, node
 
 
-def relock(vals: dict) -> None:
+def relock(vals: dict, pw: str | None = None) -> None:
     env = dict(harness.child_env(dict(vals, HARNESS_PG_DB=DB)))
     r = subprocess.run([sys.executable, "scripts/verify_canonical.py"], cwd=ROOT, env=env, capture_output=True,
                        text=True, encoding="utf-8")
@@ -248,11 +304,17 @@ def relock(vals: dict) -> None:
     note("L  verify_canonical.py on the rebuilt world", r.returncode == 0,
          f"exit {r.returncode}; {len(keys)} documented figures; {len(moving)} named as differing, {len(missing)} "
          f"named as not produced (full output kept on this PC at {scratch})")
-    # The rehearsal database's DATABASE_URL, always: unset, check_canonical.py falls back to localhost:5432, which
-    # can be a tunnel to production. stdin closed, so a password prompt fails instead of waiting.
-    r2 = subprocess.run([sys.executable, "scripts/check_canonical.py"], cwd=ROOT, env=env, capture_output=True,
-                        text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=600)
-    note("L  check_canonical.py", r2.returncode == 0, f"exit {r2.returncode}")
+    # The rehearsal database's DATABASE_URL, always: unset, the script would use its .env key and localhost:5432, which
+    # can be a tunnel to production. stdin closed, so nothing can wait at a prompt.
+    for script, (login, _) in SCRIPT_LOGINS.items():
+        own = dict(vals, HARNESS_PG_DB=DB, **({"HARNESS_PG_USER": login, "HARNESS_PG_PASSWORD": pw} if pw else {}))
+        r2 = subprocess.run([sys.executable, f"scripts/{script}.py"], cwd=ROOT, env=harness.child_env(own),
+                            capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=600)
+        shown = [ln.strip() for ln in (r2.stdout + r2.stderr).splitlines() if ln.strip()]
+        drift = [ln.split()[1].rstrip(":") for ln in shown if ln.startswith("XX ")]
+        note(f"L  {script}.py as {login if pw else 'the superuser'}", r2.returncode == 0, f"exit {r2.returncode}"
+             + (f"; {len(drift)} drift: {', '.join(drift)}" if drift else
+                f"; last: {shown[-1][:160]}" if r2.returncode and shown else ""))
     # T: if every documented figure moved, would any old value's printed forms collide with a live one?
     live = {k: v for k, v in flatten({k: v for k, v in yml.items() if k not in ("meta", "supersedes", "history",
                                                                                 "producers")})}
@@ -288,6 +350,10 @@ def main(argv: list[str]) -> int:
     t0 = time.time()
     print("\n== stand-in for production (pre-regen)", flush=True)
     build_stand_in(vals, gen_pw)
+
+    print("\n== The platform's own logins", flush=True)
+    make_logins(vals, gen_pw)
+    kept = preserved(vals, gen_pw)
 
     print("\n== Step 0: the drop guard", flush=True)
     expected, ref_old = guard_inputs(vals, REFERENCE)
@@ -341,6 +407,10 @@ def main(argv: list[str]) -> int:
          "every relation still there" if not lost else
          "; ".join(f"{s}: {w} before, {g} after" for s, (w, g) in lost.items()))
 
+    after = preserved(vals, gen_pw)
+    note("2x preserved tables' hashes as cinderhaven_preserve_hash", after == kept,
+         f"{len(kept)} tables, {sum(after.get(k) == v for k, v in kept.items())} unchanged")
+
     print("\n== Step 3: post-rebuild hashes against the off-host manifest", flush=True)
     manifest = ROOT / "reference" / "offhost_world_manifest.json"
     rows = psql_file(vals, (ROOT / "sql" / "world_hashes.sql").read_text(encoding="utf-8"), READ_LOGIN, gen_pw)
@@ -349,8 +419,16 @@ def main(argv: list[str]) -> int:
                                            "manifest absent: Step 3's python opens it and fails"))
 
     print("\n== Step 4: costing integrity", flush=True)
-    rows = psql_file(vals, (ROOT / "tests" / "test_costing_integrity.sql").read_text(encoding="utf-8"))
+    rows = psql_file(vals, (ROOT / "tests" / "test_costing_integrity.sql").read_text(encoding="utf-8"),
+                     READ_LOGIN, gen_pw)
     note("4  test_costing_integrity.sql", not rows, f"{len(rows)} failing checks")
+
+    print("\n== Dagster's daily build", flush=True)
+    note("D  Dagster's login on the rebuilt world, before --retire", *dagster_build(vals, gen_pw))
+    with conn_for(vals) as c, c.cursor() as cur:
+        cpl.hand_back(cur)
+    c.close()
+    note("D  Dagster's login after --retire's changes", *dagster_build(vals, gen_pw))
 
     print("\n== The RAW_REFERENCE_COMMIT move", flush=True)
     refusals = run_guard(vals, expected, ref_old, force=True)
@@ -365,7 +443,7 @@ def main(argv: list[str]) -> int:
          summarize(refusals) + f"; {len(cols)} column refusals at the old pin")
 
     print("\n== The relock", flush=True)
-    relock(vals)
+    relock(vals, gen_pw)
     return report(args, vals, t0)
 
 
@@ -379,8 +457,8 @@ def report(args, vals: dict, t0: float) -> int:
         admin.autocommit = True
         with admin.cursor() as c:
             c.execute(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)")
-            c.execute(f"DROP ROLE IF EXISTS {GEN_LOGIN}")
-            c.execute(f"DROP ROLE IF EXISTS {READ_LOGIN}")
+            for role in ROLES:
+                c.execute(f"DROP ROLE IF EXISTS {role}")
         admin.close()
     return 1 if fails else 0
 

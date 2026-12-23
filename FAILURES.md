@@ -900,7 +900,8 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
   password prompt. That port can be a tunnel to production; nothing was listening on it that day (checked).
 - **Instead:** `tests/rehearse_u12.py` passes the harness environment, closes stdin and sets a timeout. The script's own
   fallback is unchanged. `export_revenue_truth.py` and `query_canonical.py` prompt on localhost:5432 the same way.
-- **Status:** Resolved in the rehearsal; open in the script.
+- **Status:** Resolved. 2026-12-22: none of the three prompts; each has its own login (`scripts/script_login.py`). They still use
+  localhost:5432 when `DATABASE_URL` is unset, as a read-only login.
 - **Tags:** localhost-5432, getpass, harness, rehearsal, U12
 
 ## 2026-12-20 — Four stand-in faults in the U12 rehearsal looked like rebuild failures

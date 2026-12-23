@@ -61,7 +61,7 @@ createdb -h localhost -p 55440 -U postgres cinderhaven
 PGHOST=localhost PGPORT=55440 DUMP_FILE=data/cinderhaven_dump.sql bash scripts/init-db.sh
 
 # Validate the local warehouse against the canonical locked figures.
-# check_canonical.py reads DATABASE_URL, never .env; without it, it asks for a password and uses port 5432.
+# Always set DATABASE_URL here: without it, check_canonical.py uses its own login from .env, on port 5432 (production).
 DATABASE_URL="host=localhost port=55440 dbname=cinderhaven user=postgres" make check-canonical
 
 # Stop it when done.

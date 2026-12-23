@@ -19,6 +19,29 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — U12: the platform's own logins, and no canon script asks for the `postgres` password
+
+- **Decision:** `scripts/create_platform_logins.{py,ps1}`, run by the owner, makes five logins and hands copack and voidfinder to
+  `cinderhaven_generator`. Nothing has run against production. Decided under the autonomy rule, for owner review.
+- **Two for the rebuild:** `cinderhaven_rebuild` (in `cinderhaven_generator`) and `cinderhaven_preserve_hash` (SELECT on `edi_*` and
+  `production_demand_forecast` only, and on tables their owners make later). The read steps use `cinderhaven_ci_reader`, which exists.
+- **Their passwords' home, approved by the owner typing CREATE:** two org Actions secrets visible to this repository only. The plan ruled out
+  an org secret for the generator because every repository could read it; one limited to a single repository does not have that problem,
+  and it is not a repo-level secret, which the fleet rule forbids. Rejected: a read from Fly at run time (the platform has no app of its
+  own but the database's, and setting a secret there restarts it).
+- **Used once (owner, 2026-11-09):** `--retire` drops `cinderhaven_rebuild` after the rebuild. It is also needed for the daily build: the
+  rehearsal shows `cinderhaven_dagster` is refused on the rebuilt dbt schemas (`permission denied for schema public_staging`) until
+  the relations go to `cinderhaven_dbt`.
+- **One reader per canon script:** `check_canonical_reader`, `export_revenue_truth_reader`, `query_canonical_reader`, each with its own key in this
+  repo's `.env` (`scripts/script_login.py`). The caller's `DATABASE_URL` still wins.
+- **This narrows the 2026-12-17 "Do not" (no password from `.env`)** for these three keys only. That rule was about the superuser's
+  password. The owner asked that nothing prompt, and her standing rule (2026-12-17) is that secrets come from the repo's `.env`. The
+  script reads its one key and refuses any login but its own; the file is never loaded into the environment.
+- **Waits on the owner:** the copack and voidfinder hand-over reverses her ruling of 2026-11-11 (owner queue
+  `20261222-2131-U12-copack-voidfinder-owner.md`), and the retired numbers that collide (`20261222-2130-U12-six-retired-numbers.md`).
+- **Do not:** run `create_platform_logins.ps1` before `create_consumer_logins.ps1` (it stops: a superuser still owns `edi_*`), or dispatch
+  the rebuild without `--retire` planned after it.
+
 ### 2026-12-22 — A test defect: the production-timing test could not see an order still waiting at the window's end (owner)
 
 - **Ruled (owner, 2026-12-22): "(a), count an order still waiting at year end."** "The data is right and the test had a blind spot at year end, so widen
