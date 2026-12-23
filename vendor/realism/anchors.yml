@@ -209,17 +209,21 @@
   unit: formula
   denominator: null
   value: 'scan_revenue is A7.03''s scan identity: gross (A1.01 curve) x (1 - A8.01''s DTC share) x A7.28''s measured
-    coverage x A7.29''s wholesale-to-retail markup by banner - the identity the door plan and velocity were derived
-    through (owner, 2026-10-05) - with every size sold at its own shelf (owner, 2026-12-19, DECISIONS#u10-store-sales).
-    Measured scan revenue with each size at its own shelf is $45.49M / $56.88M / $61.49M y1 / y2 / y3; the same
-    units all at the 12 oz shelf they are $45.67M / $57.17M / $61.91M, and the size term is -0.39% / -0.50% / -0.69%.
-    A 12 oz unit''s worth of wholesale dollars sells as each of the 39 sizes at A3.08''s shelf on A3.30''s list,
-    every size as likely as any other: no row says which sizes a banner carries. Printed by group 10 (scan_revenue).
-    Pinned at relock from the generated world.'
-  history: 'scan_revenue: $46,753,366.78 retired — pre-R1 overlay output; scan_revenue is pinned at relock from
-    the generated world. Until 2026-10-05 the row stated the earlier form, wholesale revenue x measured-retail share
-    of shipments (A1.06) x wholesale-to-retail markup by banner (A1.05); A7.29 holds that A1.05''s markup is the
-    retailer''s alone and not the one the identity needs.'
+    coverage x A7.29''s wholesale-to-retail markup by banner - the identity the door plan and velocity were derived through
+    (owner, 2026-10-05) - with every size sold at its own shelf (owner, 2026-12-19, DECISIONS#u10-store-sales), on the
+    shelves the generator builds. PROVISIONAL until the owner signs it at U10''s close (owner, 2026-12-22, DECISIONS#u10-one-table).
+    Measured scan revenue with each size at its own shelf is $45.40M / $56.84M / $61.38M y1 / y2 / y3; the same units all
+    at the 12 oz shelf they are $45.67M / $57.17M / $61.91M, and the size term is -0.59% / -0.58% / -0.86%. A 12 oz unit''s
+    worth of wholesale dollars sells as each of the 39 sizes at A3.08''s shelf on A3.30''s list. Which sizes a banner carries
+    is the trial''s draw, so the figure is the mean of 200 worlds worked out by the platform''s tests/shelf_expectation.py.
+    Printed by group 10 (scan_revenue). Pinned at relock from the generated world.'
+  history: 'scan_revenue: $46,753,366.78 retired — pre-R1 overlay output; scan_revenue is pinned at relock from the generated
+    world. Until 2026-10-05 the row stated the earlier form, wholesale revenue x measured-retail share of shipments (A1.06)
+    x wholesale-to-retail markup by banner (A1.05); A7.29 holds that A1.05''s markup is the retailer''s alone and not the
+    one the identity needs. Restated 2026-12-22 (DECISIONS#u10-one-table): the mean on built shelves. As signed 2026-12-19
+    it was $45.49M / $56.88M / $61.49M, every size as likely as any other. The signature is withdrawn with the figures
+    it covered. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19
+    is withdrawn and the row awaits the owner''s.'
   depends_on:
   - A1.01
   - A8.01
@@ -241,10 +245,6 @@
   rationale: Derived by rule so that scan revenue and company revenue are never two independently asserted numbers;
     the v0.6.1 overlay figure is retired because it was computed on the pre-R1 catalog.
   sourcing_note: docs/anchors/sourcing/group-1-revenue.md#a104--post-regen-canonical-scan-revenue-target
-  owner_signed: '2026-12-19'
-  signed_figures: 15:e0aa2f49cbf4
-  signed_value: 2026-12-19|1|45.49|56.88|61.49|12|45.67|57.17|61.91|-0.39|-0.50|-0.69|12|39|10
-  signed_rest: 1:9f14025af006
 - anchor_id: A1.05
   tier: A
   drives:
@@ -826,27 +826,27 @@
   drives:
   - R1
   - R3
-  status: pinned
+  status: candidate
   owner: shawn
   two_endpoint: false
   unit: pct-mix
   denominator: share of the sellable SKUs at the time of measurement
   value: 'ARCHETYPE SHARES ARE STATED OVER SELLABLE SKUs (ruled 2026-09-17 - velocity rows take the sellable population):
-    star 15 / hidden gem 8 / moderate 40 / question 12 / at-risk 10 / fading 8 / wide-dead 7 (= 100), applied to
-    the 39 sellable at window start. THAT IS WHAT THE GENERATOR ALREADY DID - group11_compliance.py''s DECLINER_COUNT
-    rounds these shares over group10_floors.SKUS, which is 39 - so this restatement closes a disagreement between
-    the row and the code, and moves no figure. Delist-risk 3-4 per retailer, borderline 1-2, as today. Parity test
-    gains proportions. Integer rule: proportions are targets; the seeder assigns integers by largest-remainder rounding;
-    parity asserts integer counts +/-1. DECLINE, owner-signed 2026-09-14 (DECISIONS#A2.09-decline): at-risk SKUs
-    lose 20% of their velocity a year and fading SKUs 35%, from window start and through the window, with exits
-    deriving through A5.29''s run floor - 0.04 at-risk and 0.08 fading exits over the window on A11.21''s draw,
-    4 and 3 of 39 by the integer rule. MOST OF THE DECLINERS NOW LEAVE THROUGH A11.26, the brand''s own rationalization
-    at the annual planning cycle, not through the run floor: it takes 0.71 at-risk and 0.87 fading sizes over the
-    window (2026-09-16), which is why the two figures above fell.'
-  history: 'Archetype shares: the earlier reading stated the shares over all 50 designs, club designs included,
-    while the generator applied them to the 39 sellable; the ruling of 2026-09-17 settles it on the sellable population,
-    the one the code already used. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-03;
-    its figures moved only with A7.04''s doors, on the owner''s signature of the one table.'
+    star 15 / hidden gem 8 / moderate 40 / question 12 / at-risk 10 / fading 8 / wide-dead 7 (= 100), applied to the 39
+    sellable at window start. THAT IS WHAT THE GENERATOR ALREADY DID - group11_compliance.py''s DECLINER_COUNT rounds these
+    shares over group10_floors.SKUS, which is 39 - so this restatement closes a disagreement between the row and the code,
+    and moves no figure. Delist-risk 3-4 per retailer, borderline 1-2, as today. Parity test gains proportions. Integer
+    rule: proportions are targets; the seeder assigns integers by largest-remainder rounding; parity asserts integer counts
+    +/-1. DECLINE, owner-signed 2026-09-14 (DECISIONS#A2.09-decline): at-risk SKUs lose 20% of their velocity a year and
+    fading SKUs 35%, from window start and through the window, with exits deriving through A5.29''s run floor - 0.03 at-risk
+    and 0.08 fading exits over the window on A11.21''s draw, 4 and 3 of 39 by the integer rule. MOST OF THE DECLINERS NOW
+    LEAVE THROUGH A11.26, the brand''s own rationalization at the annual planning cycle, not through the run floor: it
+    takes 0.71 at-risk and 0.87 fading sizes over the window (2026-09-16), which is why the two figures above fell.'
+  history: 'Archetype shares: the earlier reading stated the shares over all 50 designs, club designs included, while
+    the generator applied them to the 39 sellable; the ruling of 2026-09-17 settles it on the sellable population, the
+    one the code already used. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-03; its figures
+    moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one
+    table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
   source_url: null
   source_date: null
   figure: null
@@ -856,10 +856,6 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 24:057163710465
-  signed_value: 2026-12-19|15|8|40|12|10|8|7|100|39|39|3|4|1|2|-1|20|35|0.04|0.08|4|3|39|0.71|0.87
-  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A2.09
   plausibility_anchor: 'Pareto-shaped portfolio: a minority of stars, a long moderate middle, a visible tail'
   rationale: R1 must reassign every archetype; without proportions the parity test passes with one SKU each.
@@ -1349,32 +1345,32 @@
   drives:
   - R2
   - N15
-  status: pinned
+  status: candidate
   owner: shawn
   two_endpoint: false
   unit: formula
   denominator: null
-  value: 'cogs_per_unit = MANUFACTURED cost (ingredient+packaging+conversion) = 2.10 for CHP-AS-001; landed = fully
-    loaded = manufactured + freight-in 7% + overhead 17%, each layer to the cent: 2.10 + 0.15 + 0.36 = 2.61. The
-    ~24% uplift sits on top of manufactured cost and does not double-count. PRICE PERIOD (owner-signed 2026-09-11,
-    DECISIONS.md#A3.01-period): both figures are at 2025 average input prices, excluding tariff. Actual cost in
-    any window year = this standard x A9.16''s weighted index relative to 2025 (0.981 / 1.012 / 1.000 on A9.16''s
-    contract-weighted index, derived 2026-10-27, DECISIONS#u14) x (1 + A9.17''s tariff, 0 / 0 / 1.94%). The books
-    roll the standard once, at the January 2023 index, and never re-roll it inside the window; actual minus standard
-    is booked to COGS monthly as PPV (A3.03). The group-3 pass recorded no price date and no observed price at any
-    date - A3.04 is a decision and A3.08''s shelves are derived from it - so the period is a decision, not a reading.
-    A3.04 shares this base, so cost and price move together and the choice moves every year: at A4.15''s midpoint
-    and A3.22''s sized increases, EBITDA is -1.38 / -2.03 / -2.16% of gross at the signed 2025 base on A9.02''s
-    current P&L, which reads group 11''s costs (DECISIONS#A9.02-reads-group-11) and A9.01''s derived opex (DECISIONS#A9.01-derived).
-    The 2026-09-11 restatement read neither and printed +1.34 / +1.51 / +1.27% at 2023 and +2.07 / +2.26 / +2.02%
-    at 2024; the 2023 and 2024 bases have not been re-run on the restated P&L. 2025 is the owner''s call and the
-    harshest of the three.'
+  value: 'cogs_per_unit = MANUFACTURED cost (ingredient+packaging+conversion) = 2.10 for CHP-AS-001; landed = fully loaded
+    = manufactured + freight-in 7% + overhead 17%, each layer to the cent: 2.10 + 0.15 + 0.36 = 2.61. The ~24% uplift sits
+    on top of manufactured cost and does not double-count. PRICE PERIOD (owner-signed 2026-09-11, DECISIONS.md#A3.01-period):
+    both figures are at 2025 average input prices, excluding tariff. Actual cost in any window year = this standard x A9.16''s
+    weighted index relative to 2025 (0.981 / 1.012 / 1.000 on A9.16''s contract-weighted index, derived 2026-10-27, DECISIONS#u14)
+    x (1 + A9.17''s tariff, 0 / 0 / 1.94%). The books roll the standard once, at the January 2023 index, and never re-roll
+    it inside the window; actual minus standard is booked to COGS monthly as PPV (A3.03). The group-3 pass recorded no
+    price date and no observed price at any date - A3.04 is a decision and A3.08''s shelves are derived from it - so the
+    period is a decision, not a reading. A3.04 shares this base, so cost and price move together and the choice moves every
+    year: at A4.15''s midpoint and A3.22''s sized increases, EBITDA is -1.82 / -2.43 / -2.53% of gross at the signed 2025
+    base on A9.02''s current P&L, which reads group 11''s costs (DECISIONS#A9.02-reads-group-11) and A9.01''s derived opex
+    (DECISIONS#A9.01-derived). The 2026-09-11 restatement read neither and printed +1.34 / +1.51 / +1.27% at 2023 and +2.07
+    / +2.26 / +2.02% at 2024; the 2023 and 2024 bases have not been re-run on the restated P&L. 2025 is the owner''s call
+    and the harshest of the three.'
   history: 'EBITDA % of gross at the 2025 base: the 2026-09-11 restatement read neither group 11''s costs nor A9.01''s
-    derived opex and printed +0.11 / +0.30 / +0.09%. Before the restatement of 2026-10-01 on A9.17''s day-weighted
-    tariff (DECISIONS#A9.17-tariff) it printed the tariff 0 / 0 / 1.94% and y3 EBITDA -2.16%, and the wholesale
-    COGS ratio 60.82%. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), the 2025 base read -1.21 /
-    -1.54 / -2.19% of gross on A9.02''s P&L. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed
-    2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table.'
+    derived opex and printed +0.11 / +0.30 / +0.09%. Before the restatement of 2026-10-01 on A9.17''s day-weighted tariff
+    (DECISIONS#A9.17-tariff) it printed the tariff 0 / 0 / 1.94% and y3 EBITDA -2.16%, and the wholesale COGS ratio 60.82%.
+    Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), the 2025 base read -1.21 / -1.54 / -2.19% of gross on
+    A9.02''s P&L. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only
+    with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
+    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
   source_url: null
   source_date: null
   figure: null
@@ -1384,10 +1380,6 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 37:d1a00ba47675
-  signed_value: 2026-12-19|2.10|001|7|17|2.10|0.15|0.36|2.61|24|2025|2025|0.981|1.012|1.000|1|0|0|1.94|2023|3|-1.38|-2.03|-2.16|2025|11|11|1.34|1.51|1.27|2023|2.07|2.26|2.02|2024|2023|2024|2025
-  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A3.01
   plausibility_anchor: 'costing.fct_product_costs generated columns: manufactured_cost_per_unit and fully_loaded_cost_per_unit
     already encode exactly this split'
@@ -2007,10 +1999,10 @@
   unit: pct
   denominator: absorbed shipping cost / DTC gross revenue
   value: 'DTC shipping absorbed ~14 per 6-jar order (~9 lb glass, ground). The DTC percentage is SUPERSEDED 2026-09-05
-    by A8.12, which DERIVES it: parcel = 4.50 + A3.26''s per-jar rate against A3.18''s free-shipping threshold.
-    Net shipping derives at 25.0% / 26.1% / 27.2% of merchandise revenue (A8.12) at the $22 mid rate - nearly double
-    this practitioner band, and it is what the DTC contribution stack uses. The per-order dollar figure here stands
-    as the wholesale-side view; the DTC percentage does not.'
+    by A8.12, which DERIVES it: parcel = 4.50 + A3.26''s per-jar rate against A3.18''s free-shipping threshold. Net shipping
+    derives at 20.9% / 21.9% / 22.9% of merchandise revenue (A8.12) at the $22 mid rate - half as much again as this practitioner
+    band, and it is what the DTC contribution stack uses. The per-order dollar figure here stands as the wholesale-side
+    view; the DTC percentage does not.'
   history: 'DTC shipping as a share of DTC revenue: ~14% blended - top of the published band because glass; SUPERSEDED
     2026-09-05 by A8.12''s derived net shipping 24.5 -> 26.7% of merchandise revenue. Before U4''s restatement of
     2026-10-01 (DECISIONS#u4-cascade), A3.19''s value printed A8.12''s net shipping as 24.5 -> 26.7% of merchandise
@@ -2974,23 +2966,23 @@
   - TSL
   - C2C
   - A9.02
-  status: pinned
+  status: candidate
   owner: shawn
   two_endpoint: true
   unit: pct
   denominator: (settled - accrued) / accrued, annual
-  value: 'Actual trade settlements land 8-15% above rate-card accrual - the under-accrual A6 exists to expose. Two
-    endpoints: current +8-15% -> achievable within +/-2%. BOOKING (owner-signed 2026-09-11, DECISIONS.md#A4.15):
-    A4.14''s 14% is accrued at the event; the excess is booked when the deduction lands, not accrued, so Q4''s over-settlement
-    arrives in Q1 alongside A7.19''s deduction spike. The P&L carries the MIDPOINT, 11.5% (1.61 pts of gross), and
-    the band is published. y3 EBITDA does NOT cross zero inside it: it crosses at an over-settlement of -4.20%,
-    below the band''s floor, so the whole band, the midpoint included, is a y3 loss (A9.02). Achievable: settlements
-    within +/-2% of accrual, accrued at the event. The achievable P&L carries that band''s MIDPOINT, 0%, and books
-    no over-settlement (registered 2026-09-25).'
+  value: 'Actual trade settlements land 8-15% above rate-card accrual - the under-accrual A6 exists to expose. Two endpoints:
+    current +8-15% -> achievable within +/-2%. BOOKING (owner-signed 2026-09-11, DECISIONS.md#A4.15): A4.14''s 14% is accrued
+    at the event; the excess is booked when the deduction lands, not accrued, so Q4''s over-settlement arrives in Q1 alongside
+    A7.19''s deduction spike. The P&L carries the MIDPOINT, 11.5% (1.61 pts of gross), and the band is published. y3 EBITDA
+    does NOT cross zero inside it: it crosses at an over-settlement of -6.84%, below the band''s floor, so the whole band,
+    the midpoint included, is a y3 loss (A9.02). Achievable: settlements within +/-2% of accrual, accrued at the event.
+    The achievable P&L carries that band''s MIDPOINT, 0%, and books no over-settlement (registered 2026-09-25).'
   history: 'y3 zero crossing (A4.15), before the restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff):
-    an over-settlement of -4.15%. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), y3 EBITDA crossed
-    zero at an over-settlement of -4.40%. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04;
-    its figures moved only with A7.04''s doors, on the owner''s signature of the one table.'
+    an over-settlement of -4.15%. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), y3 EBITDA crossed zero
+    at an over-settlement of -4.40%. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its
+    figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with
+    U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
   source_url: null
   source_date: null
   figure: null
@@ -3002,10 +2994,6 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 11:090f4a5428b3
-  signed_value: 2026-12-19|8|15|8|15|-2|14|11.5|1.61|-4.20|-2|0
-  signed_rest: 0:e3b0c44298fc
   sourcing_note: docs/anchors/sourcing/group-4-trade-deductions.md#trade-a413--a415-a427
 - anchor_id: A4.16
   tier: B
@@ -4440,11 +4428,18 @@
   owner: shawn
   two_endpoint: false
   unit: pct
-  denominator: good units / expected units (yield); scrapped material $ / material $ (scrap); co-packed units /
-    units produced
+  denominator: 'good units / expected units (yield); scrapped material $ / material $ (scrap); cost of co-packed lots
+    / cost of all lots produced, by window year (co-pack share)'
   value: 'Production yield 97% (3% loss: kettle heel, changeover purge, rejected fills); scrap rate 1.5% of materials;
-    co-packer share of VOLUME 30% (dry and snack lines, per the owner''s in-house-plus-co-pack decision); co-packed
-    lines carry 2 pts lower yield and a 6-8 week lead (A5.29).'
+    CO-PACKER SHARE OF COST 30% over the three years, 27.7% / 30.0% / 32.2% by year (dry and snack lines, per the owner''s
+    in-house-plus-co-pack decision; a share of what production costs, owner, 2026-12-22, DECISIONS#u10-one-table). The
+    by-year shape is derived: the co-packed products grow faster than the in-house ones, and the ledger''s purchases follow
+    it. MEASURED OVER 30 WORLDS (seed run 51207361377), the co-packed lots'' cost over all lots'' cost: 24.4% / 26.5% /
+    28.4%, and 26.5% over the three years, 18% to 41% from world to world; of real units 37% / 41% / 41%, and 40%. The three-year 30% is the owner''s figure (ruled 2026-12-22, kept 2026-12-23) and is above what is built. THE BY-YEAR FIGURES ARE PROVISIONAL, derived, until the 30 worlds run on the changed ledger. The row then prints what those worlds measure, by year
+    and over three years, and the 30% goes to its history (owner, 2026-12-23); the owner signs it after that run; co-packed lines carry
+    2 pts lower yield and a 6-8 week lead (A5.29).'
+  history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the share read as VOLUME, 30%, one figure for every year,
+    and the ledger already spent it as a share of purchases.'
   source_url: https://refed.org/uploads/by-sector-manufacturing.pdf
   source_date: '2025-01-01'
   figure: null
@@ -7395,22 +7390,22 @@
   unit: pct
   denominator: authorized door-SKU pairs with no unit sold in a calendar quarter / authorized door-SKU pairs, per
     year
-  value: 'NO-SALES QUARTER SHARE, PROVISIONAL until the owner signs it again at U10''s close (Door Math''s measure
-    (a), owner, 2026-12-02 and 2026-12-05; outages under way on the first day 2026-12-21, DECISIONS#u10-warm-start;
-    by chain and size 2026-12-19, DECISIONS#u10-store-sales): 9.0% / 9.5% / 10.7% y1 / y2 / y3. DERIVED, NO FREE FIGURE:
-    pairs never stocked, A7.14''s void rate of 6%, plus the stocked pairs that sell nothing in the quarter, 3.2%
-    / 3.7% / 5.0% of them; the share is 6% + 94% x that. A stocked pair sells nothing when it is dark the whole
-    quarter, or when it sells nothing by chance in the weeks it is not dark. Its dark days come from A7.15''s 0.8
-    / 1.1 / 1.4 supplier-caused episodes a door-SKU a year at A7.14''s durations (log-normal, median 5 days, sigma
-    1.53); the window opens with the episodes already under way at y1''s rate, so the stocked pairs dark the whole
-    quarter are 0.65% / 0.79% / 1.05%. The chance over w selling weeks is E_M[(E_W[exp(-v M W)])^w]: v the pair''s own weekly
-    rate, its chain''s A7.03 sauce units (A5.38''s dollars at A3.04''s list over A7.04''s doors) times the size''s
-    real units per sauce unit on A3.30''s list, every size as likely as any other and the chains weighed by their
-    live door-SKU-weeks; M the door-SKU term at A10.16''s, A11.21''s and A11.27''s sigmas, W A11.28''s week term.
-    Each quarter takes its own weeks (2023''s run 12 / 13 / 14 / 13); a year is the mean of its quarters. Printed
-    by group 10 (a732_no_sales). LEFT OUT, NAMED: seasonality, the interim story trends (owed U10) and A7.08''s
-    ramp on new authorizations; went-dark pairs past the quarter they stop in; store-caused gaps, which A7.14 keeps
-    as days inside the weekly rate. TESTED as a cross-seed mean per year under 17(a), centred on this row.'
+  value: 'NO-SALES QUARTER SHARE ON THE SHELVES THE GENERATOR BUILDS, PROVISIONAL until the owner signs it at U10''s
+    close (Door Math''s measure (a), owner, 2026-12-02 and 2026-12-05; built shelves, owner, 2026-12-22, DECISIONS#u10-one-table):
+    7.4% / 7.1% / 7.5% y1 / y2 / y3. DERIVED, NO FREE FIGURE: pairs never stocked, A7.14''s void rate of 6%, plus the stocked
+    pairs that sell nothing in the quarter, 1.5% / 1.2% / 1.6% of them; the share is 6% + 94% x that. WHICH SIZES A SHELF
+    HOLDS IS THE TRIAL''S DRAW, so no closed form states the share: it is the mean of 200 worlds worked out by the platform''s
+    tests/shelf_expectation.py, the door and week terms and the dark days taken over their distributions and not drawn.
+    ITS INPUTS, each a registered row: A10.16''s size-to-size spread with the trial''s nine sizes, A11.21''s account factor
+    of 0.57, A11.27''s door term, A11.28''s week term, A7.35''s lists, the trial''s listings and exits, A7.14''s void rate
+    and A7.15''s outages, already under way on the first day. A chain''s pace is A7.03''s over its whole built grid, never-stocked
+    pairs included, sold by its stocked, lit shelves. THE SPREAD OF THE CARRIED SETS IS A READING, NOT AN INPUT: A11.21''s
+    own measure on the built sets gives 0.77 / 0.75 / 0.82. A stocked pair sells nothing when it is dark the whole quarter,
+    or when it sells nothing by chance in the weeks it is not dark; the stocked pairs dark the whole quarter are 0.65%
+    / 0.79% / 1.05%. Each quarter takes its own weeks (2023''s run 12 / 13 / 14 / 13); a year is the mean of its quarters.
+    LEFT OUT, NAMED: seasonality, the interim story trends (owed U10), A7.08''s ramp on new authorizations, and went-dark
+    pairs past the quarter they stop in (about 650, all in the window''s last half year); store-caused gaps, which A7.14
+    keeps as days inside the weekly rate. TESTED as a cross-seed mean per year under 17(a), centred on this row.'
   source_url: null
   source_date: null
   figure: null
@@ -7428,20 +7423,24 @@
   - A3.30
   - A5.38
   - A7.04
+  - A7.35
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  history: '2026-12-19: restated by chain and size, 7.7% / 8.4% / 9.4% -> 8.7% / 9.4% / 10.6% (owner''s ruling,
-    DECISIONS#u10-store-sales), on A7.04''s plan re-solved the same day (DECISIONS#u10-regional-doors). The signed
-    figures (owner, 2026-12-11, DECISIONS#a732-signed) ran every pair at A7.03''s one blended pace and one size;
-    slow chains and large sizes sell nothing far more often than the average pair. The 2026-12-11 signature is withdrawn
-    with the figures it covered; the owner signed the restated row on 2026-12-19. 2026-12-21: PROVISIONAL, 8.7% / 9.4% / 10.6%
-    -> 9.0% / 9.5% / 10.7% (owner''s ruling, DECISIONS#u10-warm-start). The row signed 2026-12-19 counted dark days from the
-    window''s start with none carried in: stocked pairs dark the whole quarter 0.30% / 0.71% / 1.02%, stocked pairs selling nothing
-    2.9% / 3.7% / 4.9%. A7.15''s count is a steady state''s, so outages are now under way on the first day. The 2026-12-19
-    signature is withdrawn with the figures it covered; the row awaits the owner''s at U10''s close.'
+  history: '2026-12-19: restated by chain and size, 7.7% / 8.4% / 9.4% -> 8.7% / 9.4% / 10.6% (owner''s ruling, DECISIONS#u10-store-sales),
+    on A7.04''s plan re-solved the same day (DECISIONS#u10-regional-doors). The signed figures (owner, 2026-12-11, DECISIONS#a732-signed)
+    ran every pair at A7.03''s one blended pace and one size; slow chains and large sizes sell nothing far more often than
+    the average pair. The 2026-12-11 signature is withdrawn with the figures it covered; the owner signed the restated
+    row on 2026-12-19. 2026-12-21: PROVISIONAL, 8.7% / 9.4% / 10.6% -> 9.0% / 9.5% / 10.7% (owner''s ruling, DECISIONS#u10-warm-start).
+    The row signed 2026-12-19 counted dark days from the window''s start with none carried in: stocked pairs dark the whole
+    quarter 0.30% / 0.71% / 1.02%, stocked pairs selling nothing 2.9% / 3.7% / 4.9%. A7.15''s count is a steady state''s,
+    so outages are now under way on the first day. The 2026-12-19 signature is withdrawn with the figures it covered; the
+    row awaits the owner''s at U10''s close. Restated 2026-12-22 (DECISIONS#u10-one-table): on built shelves the share
+    is lower than the 9.0% / 9.5% / 10.7% provisional since 2026-12-21, whose stocked pairs sold nothing at 3.2% / 3.7%
+    / 5.0% with every size as likely as any other on a shelf. A chain carries its faster sizes, so slow pairs are fewer
+    than that assumed.'
   decision_ref: DECISIONS.md#u10-warm-start
   plausibility_anchor: A7.14 x A7.15
   rationale: Door Math reads the share from the warehouse and needs a registered target to test against; the void
@@ -7619,19 +7618,26 @@
   owner: shawn
   two_endpoint: false
   unit: usd-curve
-  value: 'AOV is REALIZED revenue per order: one-time $42, Subscribe & Save $28, Q4 gift sets $60. ONE JAR COUNT
-    PER ORDER TYPE, used for revenue, COGS, parcel and 3PL alike: one-time = $42 / $8.68 = 4.84 jars, where $8.68
-    is A3.18''s $8.99 less the welcome codes on first orders (A8.16) blended across one-time orders - a code order
-    has the same jars and less revenue; S&S = $28 / $7.64 = 3.66 jars. A3.18''s free-shipping threshold is $50, so most one-time orders pay $7.95 shipping, which is why the
-    AOV clusters at four to five jars. Order counts DERIVED from A8.01''s OWN-SITE dollars - the 10% less Amazon''s
-    share of it, $2.275 / $2.641 / $2.803M - x the S&S share (30 -> 35 -> 40% of own-site $): one-time 37,917 /
-    40,867 / 40,045; subscription 24,375 / 33,008 / 40,045; total 62,292 / 73,875 / 80,089 per year. First orders =
-    45 / 42 / 38% of one-time orders = 17,062 / 17,164 / 15,217 new customers per year. Amazon''s orders are A11.01''s
-    and are not counted here (scripts/group8_dtc.py reads the ledger''s dtc_orders()). START VALUE, PRE-WINDOW
-    (owner, 2026-11-17, DECISIONS#pre-window-2022): 2022''s own-site jars derive from A1.01''s $25M x A8.01''s 10%
-    x y1''s own-site share, at the 2022 price - A3.18 carries no year, so the realized prices above on y1''s S&S
-    split: own-site $1.75M, 209,846 jars.'
-  history: 'A8.02''s revision 1 fixed the same jar priced two ways and then counted the same order two ways - 4.67 jars for revenue and shipping, 4.84 for COGS; one count now (4.84). On A8.01''s whole 10%, Amazon''s included, the counts were one-time 54,167 / 62,872 / 66,741, subscription 34,821 / 50,781 / 66,741, total 88,988 / 113,653 / 133,482 and new customers 24,375 / 26,406 / 25,362; restated onto own-site dollars in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice).'
+  value: 'AOV is REALIZED revenue per order: one-time $42, Subscribe & Save $28, Q4 gift sets $60. ONE JAR COUNT PER
+    ORDER TYPE, used for revenue, COGS, parcel and 3PL alike: one-time = $42 over the realized price a jar, $8.62 / $8.64
+    / $8.66 = 4.87 / 4.86 / 4.85 jars. That price is A3.18''s $8.99 less A8.16''s two codes at the share of orders that
+    use them: the welcome code, 15% off 55% of first orders, and the win-back code, 10% off 8% of repeat orders. It rises
+    as first orders fall as a share of one-time orders; a code order has the same jars and less revenue; S&S = $28 / $7.64
+    = 3.66 jars. A3.18''s free-shipping threshold is $50, so most one-time orders pay $7.95 shipping, which is why the
+    AOV clusters at four to five jars. Order counts DERIVED from A8.01''s OWN-SITE dollars - the 10% less Amazon''s share
+    of it, $2.275 / $2.641 / $2.803M - x the S&S share (30 -> 35 -> 40% of own-site $): one-time 37,917 / 40,867 / 40,045;
+    subscription 24,375 / 33,008 / 40,045; total 62,292 / 73,875 / 80,089 per year. First orders = 45 / 42 / 38% of one-time
+    orders = 17,062 / 17,164 / 15,217 new customers per year. Amazon''s orders are A11.01''s and are not counted here (scripts/group8_dtc.py
+    reads the ledger''s dtc_orders()). START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022): 2022''s
+    own-site jars derive from A1.01''s $25M x A8.01''s 10% x y1''s own-site share, at the 2022 price - A3.18 carries no
+    year, so the realized prices above on y1''s S&S split: own-site $1.75M, 210,883 jars.'
+  history: 'A8.02''s revision 1 fixed the same jar priced two ways and then counted the same order two ways - 4.67 jars
+    for revenue and shipping, 4.84 for COGS; one count now (4.84). On A8.01''s whole 10%, Amazon''s included, the counts
+    were one-time 54,167 / 62,872 / 66,741, subscription 34,821 / 50,781 / 66,741, total 88,988 / 113,653 / 133,482 and
+    new customers 24,375 / 26,406 / 25,362; restated onto own-site dollars in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice).
+    Restated 2026-12-22 (DECISIONS#u10-one-table): the price a one-time jar was typed as $8.68, giving 4.84 jars an order.
+    It left out the win-back code and did not follow the first-order share by year. Order counts and revenue do not move.
+    The 2022 jars were 209,846.'
   source_url: null
   source_date: null
   figure: null
@@ -7893,14 +7899,18 @@
   owner: shawn
   two_endpoint: false
   unit: formula
-  value: 'Repeat and LTV, DERIVED, stated as a BAND over A3.26''s parcel rate because the subscription figure changes
-    sign inside it. One-time buyers: repeat within 12 months 40% -> expected orders 1/(1-0.4) = 1.67; revenue LTV
-    $70; contribution LTV $24 / $23 / $21 at $20 / $22 / $24 per case. Subscribers: expected life 11.1 months x
-    $28 = $311 revenue; contribution per S&S order $+0.79 / $+0.18 / $-0.43, so contribution LTV $+8.78 / $+2.00
-    / $-4.79 - ZERO-CROSSING at $22.59 per case, slope about -$0.31 per dollar of case rate. The finding is not
-    a point value: a free-shipping $28 glass box contributes roughly nothing across the whole band, and less than
-    nothing at its top. LTV is fully determined by repeat, churn, AOV and the cost rows - never set independently.
-    Achievable (repeat 50%, churn 5%, a six-jar $45.8 S&S minimum): one-time ~$27, subscriber ~$115.'
+  value: 'Repeat and LTV, DERIVED, stated as a BAND over A3.26''s parcel rate because the subscription figure moves most
+    with it. One-time buyers: repeat within 12 months 40% -> expected orders 1/(1-0.4) = 1.67; revenue LTV $70; contribution
+    LTV $26 / $25 / $24 at $20 / $22 / $24 per case. Subscribers: expected life 11.1 months x $28 = $311 revenue; contribution
+    per S&S order $+1.78 / $+1.29 / $+0.79, so contribution LTV $+19.77 / $+14.30 / $+8.82 - ZERO-CROSSING at $27.22 per
+    case, above A3.26''s band, slope about -$0.25 per dollar of case rate. BEFORE REFUNDS AND DISPUTES (A9.01''s own line):
+    an S&S order''s share of them is $1.43 at the $22 rate, so after them it contributes $-0.14. The finding is not a point
+    value: a free-shipping $28 glass box contributes roughly nothing. LTV is fully determined by repeat, churn, AOV and
+    the cost rows - never set independently. Achievable (repeat 50%, churn 5%, a six-jar $45.8 S&S minimum): one-time ~$30,
+    subscriber ~$157.'
+  history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the parcel is priced on the products'' own weights and the
+    3PL on real units. The subscriber figures were $+0.79 / $+0.18 / $-0.43 an order, LTV $+8.78 / $+2.00 / $-4.79, zero-crossing
+    $22.59; one-time LTV $24 / $23 / $21; achievable $27 and $115.'
   source_url: null
   source_date: null
   figure: null
@@ -7932,25 +7942,26 @@
   owner: shawn
   two_endpoint: true
   unit: usd-curve
-  value: 'CAC: paid blended $52 (band $45-58 for F&B DTC); paid share of new customers 40% (the rest organic and
-    retail halo, A8.17) -> paid spend = A8.02''s own-site new customers x 0.4 x $52 = $354.9K / $357.0K / $316.5K =
-    16% of own-site revenue in y1.
-    THE 30% RULE: healthy CAC < 30% of first-order revenue; a first order with the code = 4.84 jars x $8.99 x 0.85
-    = $36.98, so paid CAC is 141% of it - the brand fails the rule by 4.7x. PAYBACK, on the derived contributions
-    at the $22 case rate: a one-time order clears $13.58 -> 3.8 orders to recover a paid CAC against 1.67 expected
-    (A8.09) - a paid one-time customer never pays back; an S&S order clears $+0.18 (band $+0.79 to $-0.43) -> never
-    at any point in the band. THE CHANNEL IS CARRIED BY THE 60% OF CUSTOMERS WHO ARRIVE FREE: y1 own-site channel
-    P&L = one-time contribution $514.8K + S&S $4.3K - $354.9K paid marketing = $+164.2K (7% of own-site revenue);
-    across A3.26''s band $+209.7K / $+164.2K / $+118.7K - positive at every rate, and positive only because 60% of
-    customers cost nothing to acquire. Paid
-    acquisition destroys value and S&S is a loss leader; the conclusion holds across the band, the point values
-    do not. Achievable: CAC $45, paid share 30%, repeat 50%, a six-jar S&S minimum -> paid payback 3 orders, S&S
-    payback 8 months.'
-  history: Before U4's restatement of 2026-10-01 (DECISIONS#u4-cascade), a one-time order cleared $13.57 at the
-    $22 case rate, on the jar count typed at 4.84; on the exact 42 / 8.68 jars it clears $13.58, and the 3.8 orders
-    to repay a paid CAC hold. On A8.01's whole 10%, Amazon's included, the paid spend was $507K / $549K / $528K and
-    the y1 channel P&L $+299K / $+234K / $+170K across the band (one-time 735K + S&S 6K - $507K at $22); restated
-    onto own-site orders in U4's group-8 slice (2026-10-02, DECISIONS#group8-slice).
+  value: 'CAC: paid blended $52 (band $45-58 for F&B DTC); paid share of new customers 40% (the rest organic and retail
+    halo, A8.17) -> paid spend = A8.02''s own-site new customers x 0.4 x $52 = $354.9K / $357.0K / $316.5K = 16% of own-site
+    revenue in y1. THE 30% RULE: healthy CAC < 30% of first-order revenue; a first order with the code = 4.87 jars x $8.99
+    x 0.85 = $37.25, so paid CAC is 140% of it - the brand fails the rule by 4.7x. PAYBACK, on the derived contributions
+    at the $22 case rate: a one-time order clears $14.88 -> 3.5 orders to recover a paid CAC against 1.67 expected (A8.09)
+    - a paid one-time customer never pays back; an S&S order clears $+1.29 (band $+1.78 to $+0.79) -> 40 orders against
+    the 11.1 expected, so never within its life at any point in the band. THE CHANNEL IS CARRIED BY THE 60% OF CUSTOMERS
+    WHO ARRIVE FREE: y1 own-site channel P&L = one-time contribution $564.2K + S&S $31.4K - $354.9K paid marketing = $+240.7K
+    (11% of own-site revenue); across A3.26''s band $+277.6K / $+240.7K / $+203.8K - positive at every rate, and positive
+    only because 60% of customers cost nothing to acquire. ALL OF THIS IS BEFORE REFUNDS AND DISPUTES, $123.3K in y1 (A9.01''s
+    own line): after them the channel makes $+117.4K, and an S&S order loses $0.14. Paid acquisition destroys value and
+    S&S is a loss leader once its refunds are counted; the conclusion holds, the point values do not. Achievable: CAC $45,
+    paid share 30%, repeat 50%, a six-jar S&S minimum -> paid payback 3 orders, S&S payback 6 months.'
+  history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), a one-time order cleared $13.57 at the $22
+    case rate, on the jar count typed at 4.84; on the exact 42 / 8.68 jars it clears $13.58, and the 3.8 orders to repay
+    a paid CAC hold. On A8.01''s whole 10%, Amazon''s included, the paid spend was $507K / $549K / $528K and the y1 channel
+    P&L $+299K / $+234K / $+170K across the band (one-time 735K + S&S 6K - $507K at $22); restated onto own-site orders
+    in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice). Restated 2026-12-22 (DECISIONS#u10-one-table): the parcel
+    on the products'' own weights, the 3PL on real units and the price a jar on A8.16''s codes. The y1 channel P&L was
+    $+209.7K / $+164.2K / $+118.7K across the band, the one-time order''s contribution $13.58 and the S&S order''s $+0.18.'
   source_url: null
   source_date: null
   figure: null
@@ -7981,24 +7992,26 @@
   unit: pct
   denominator: (revenue - COGS) / revenue; (revenue - COGS - net shipping - fulfillment - payment) / merchandise
     revenue
-  value: 'DTC margins, DERIVED from A3''s rows with ONE jar count per order type (A8.02): one-time 4.84 jars ->
-    COGS $12.63 against $42 realized = 70% product gross margin; S&S 3.66 jars -> $9.57 against $28 = 66%; blended
-    69% -> 68%. DTC COGS is 31.30 / 31.50 / 31.71% of realized DTC revenue: A3.01''s fully loaded cost over the
-    realized price of an own-site jar, blended at each year''s S&S share of own-site dollars (A8.02), the ratio
-    A9.02 reads in every window year and A3.02 at the 2025 base (registered 2026-09-25, per year by the owner''s
-    ruling of that day). After net shipping (A8.12, 25% -> 27% at the $22 case rate), 3PL and packaging (A8.13,
-    18% -> 18%) and payment 3%: contribution before marketing 23% -> 20% at $22; BAND over A3.26: 25% / 23% / 21%
-    in y1 at $20 / $22 / $24 - BELOW the 40% ''F&B DTC struggles to reach'' ceiling everywhere in the band, and
-    falling as the S&S mix rises because an S&S order contributes $+0.18 against $13.58 for a one-time order. A
-    paid first order: $36.975 revenue -> $-43. Achievable: S&S box >= $45, shipping charged under $50, right-sized
-    cartons -> contribution 35%, the y3 margin less A8.12''s 16%, A8.13''s 14% and 3% for payment. (Revision 1 held
-    shipping and 3PL flat and counted the one-time order two ways; both fixed.)'
-  history: Before U4's restatement of 2026-10-01 (DECISIONS#u4-cascade), A8.11 printed its blended product margin
-    as 68% -> 68% and DTC COGS as one 31.7% of realized DTC revenue, y3's S&S share applied in every year; the S&S
-    order's COGS as $9.56; contribution before marketing as 22% -> 19% at $22, the y3 figure reproducing only on
-    the margin rounded to 68%, and a y1 band of 24% / 22% / 20% across A3.26's case rates; a one-time order's contribution
-    as $13.57 and a paid first order's revenue as $36.98, on the typed 4.84-jar order; and its achievable contribution
-    as 34%, which its own components did not give.
+  value: 'DTC margins, DERIVED from A3''s rows with ONE jar count per order type (A8.02): one-time 4.87 jars in y1 ->
+    COGS $12.72 against $42 realized = 70% product gross margin; S&S 3.66 jars -> $9.57 against $28 = 66%; blended 69%
+    -> 68%. DTC COGS is 31.45 / 31.60 / 31.74% of realized DTC revenue: A3.01''s fully loaded cost over the realized price
+    of an own-site jar, blended at each year''s S&S share of own-site dollars (A8.02), the ratio A9.02 reads in every window
+    year and A3.02 at the 2025 base (registered 2026-09-25, per year by the owner''s ruling of that day). After net shipping
+    (A8.12, 21% -> 23% at the $22 case rate), 3PL and packaging (A8.13, 18% -> 19%) and payment 3%: contribution before
+    marketing, refunds and disputes 26% -> 23% at $22; BAND over A3.26: 28% / 26% / 25% in y1 at $20 / $22 / $24 - BELOW
+    the 40% ''F&B DTC struggles to reach'' ceiling everywhere in the band, and falling as the S&S mix rises because an
+    S&S order contributes $+1.29 against $14.88 for a one-time order. Refunds and disputes are A9.01''s own line, 5.4%
+    of own-site revenue: after them the contribution is 21% -> 18%. A paid first order: $37.25 revenue -> $-42. Achievable:
+    S&S box >= $45, shipping charged under $50, right-sized cartons -> contribution 35%, the y3 margin less A8.12''s 16%,
+    A8.13''s 14% and 3% for payment. (Revision 1 held shipping and 3PL flat and counted the one-time order two ways; both
+    fixed.)'
+  history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A8.11 printed its blended product margin as
+    68% -> 68% and DTC COGS as one 31.7% of realized DTC revenue, y3''s S&S share applied in every year; the S&S order''s
+    COGS as $9.56; contribution before marketing as 22% -> 19% at $22, the y3 figure reproducing only on the margin rounded
+    to 68%, and a y1 band of 24% / 22% / 20% across A3.26''s case rates; a one-time order''s contribution as $13.57 and
+    a paid first order''s revenue as $36.98, on the typed 4.84-jar order; and its achievable contribution as 34%, which
+    its own components did not give. Restated 2026-12-22 (DECISIONS#u10-one-table): DTC COGS was 31.30 / 31.50 / 31.71%
+    and the contribution 23% -> 20%, on 4.84 jars at $8.68, a parcel billed as 12 oz jars and a 3PL fee on jars.'
   source_url: null
   source_date: null
   figure: null
@@ -8030,21 +8043,32 @@
   two_endpoint: true
   unit: pct
   denominator: (carrier cost - customer-paid shipping) / DTC merchandise revenue; surcharge $ not billed / year
-  value: 'DTC shipping, DERIVED from A3.26 and A3.18: parcel cost = ($4.50 carton-and-dim overhead + A3.26''s case
-    rate / 12 per jar), all carrier-billed -> at the $22 mid rate $13.37 on a one-time order (4.84 jars) and $11.22
-    on an S&S order (3.66). Customers pay $7.95 on the 70% of one-time orders under A3.18''s $50 threshold; S&S
-    ships free. NET shipping $7.81 per one-time order, $11.22 per S&S order = 25.0% / 26.1% / 27.2% of merchandise
-    revenue at $22; BAND over A3.26 ($20 / $22 / $24): 23.0% / 25.0% / 27.0% in y1 - the very top of the 1.9-22.6%
-    public-DTC range (Eightx, vendor) and beyond it at the band top, where a glass-and-liquid brand belongs. SUPERSEDES
-    A3.19''s ''~14% blended'' (group 3, practitioner). ONE sensitivity, defined once: a 30% negotiated carrier discount
-    on the whole carrier-billed parcel (both components) at $22 -> share 14.7%, S&S contribution $+3.54, y1 own-site
-    P&L $+398.3K; the S&S order still never repays a paid CAC. UNRECOVERED SURCHARGES, derived: 12% of own-site parcels
-    draw a dimensional-weight or additional-handling surcharge averaging $4.50, none passed on = $33.6K / $39.9K /
-    $43.2K per year (the vendor''s $15-40K is the plausibility, not the source). Achievable: charge shipping on S&S
-    under $50, six-jar S&S minimum, zone skipping -> 16%.'
-  history: 'On A8.01''s whole 10%, Amazon''s included, the surcharges were $48K / $61K / $72K and the discount''s
-    y1 P&L $+569K; the S&S contribution under the discount was printed $+3.55, exact $3.542. Restated onto own-site
-    orders in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice).'
+  value: 'DTC shipping, DERIVED from A3.26 and A3.18, BY WEIGHT: parcel cost = $4.50 carton-and-dim overhead + A3.26''s
+    case rate / 13 lb x the order''s filled weight, all carrier-billed. The weight is the products'' own (A2.20 on Table
+    D''s sizes, 0.87 lb a jar''s worth): 4.26 lb on a one-time order (4.87 jars), 3.21 lb on an S&S order (3.66) -> at
+    the $22 mid rate $11.71 and $9.92. Customers pay $7.95 on the 70% of one-time orders under A3.18''s $50 threshold;
+    S&S ships free. NET shipping $6.15 per one-time order, $9.92 per S&S order = 20.9% / 21.9% / 22.9% of merchandise revenue
+    at $22; BAND over A3.26 ($20 / $22 / $24): 19.3% / 20.9% / 22.5% in y1 - the top of the 1.9-22.6% public-DTC range
+    (Eightx, vendor), where a glass-and-liquid brand belongs. THIS IS THE MOST THE SAVING CAN BE (owner, 2026-12-22, DECISIONS#u10-one-table).
+    A3.26 says dimensional weight applies and no row registers the carrier''s rule, so a light, bulky box may bill above
+    its weight. THE BAND: from this figure up to 25.1% / 26.2% / 27.2%, every unit billed as a 12 oz jar, which is no saving
+    at all and what the row printed until then; the saving is between nothing and $97K / $113K / $121K a year. A CHECK,
+    NOT A FIGURE THE ROW RESTS ON: on seed 0''s built orders, with the catalogue''s own weights and dimensions, weight
+    alone gives 21.1% / 22.9% / 24.0%, and the greater of weight and size at the 139 cubic inches a pound that carriers
+    publish gives 22.3% / 23.7% / 24.8%, inside the band. AMAZON''S PARCEL IS HELD AT ITS SIGNED DOLLARS, $0.244M / $0.371M
+    / $0.508M: A9.01''s freight is a flat share of gross with Amazon''s parcel taken out of it, so a cheaper own-site rate
+    would shrink what is taken out and raise the brand''s freight with no dollar spent. SO EBITDA DOES NOT MOVE WITH THIS
+    ROW: the own site''s parcel sits inside that flat share. SUPERSEDES A3.19''s ''~14% blended'' (group 3, practitioner).
+    ONE sensitivity, defined once: a 30% negotiated carrier discount on the whole carrier-billed parcel (both components)
+    at $22 -> share 11.8%, S&S contribution $+4.26, y1 own-site P&L $+446.5K; the S&S order still never repays a paid CAC.
+    UNRECOVERED SURCHARGES, derived: 12% of own-site parcels draw a dimensional-weight or additional-handling surcharge
+    averaging $4.50, none passed on = $33.6K / $39.9K / $43.2K per year (the vendor''s $15-40K is the plausibility, not
+    the source). Achievable: charge shipping on S&S under $50, six-jar S&S minimum, zone skipping -> 16%.'
+  history: 'On A8.01''s whole 10%, Amazon''s included, the surcharges were $48K / $61K / $72K and the discount''s y1
+    P&L $+569K; the S&S contribution under the discount was printed $+3.55, exact $3.542. Restated onto own-site orders
+    in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice). Restated 2026-12-22 (DECISIONS#u10-one-table): every unit
+    had been billed as a 12 oz jar, a twelfth of A3.26''s case: $13.37 and $11.22 a parcel, net 25.0% / 26.1% / 27.2%,
+    and the discount gave 14.7%, $+3.54 and $+398.3K.'
   source_url: null
   source_date: null
   figure: null
@@ -8054,6 +8078,8 @@
   - A3.18
   - A8.02
   - A5.24
+  - A2.20
+  - A8.16
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
@@ -8070,15 +8096,20 @@
   owner: shawn
   two_endpoint: false
   unit: usd-curve
-  value: '3PL: pick $2.75 per order + $0.45 per unit; glass-safe packaging (dividers, void fill) $1.80 per order
-    -> $6.73 per one-time order (4.84 jars), $6.20 per S&S order (3.66) = 18% -> 18% of merchandise revenue. Storage
-    $18 per pallet-month, ~40 pallets. Achievable: 14% with a right-sized carton set.'
+  value: '3PL: pick $2.75 per order + $0.45 per unit; glass-safe packaging (dividers, void fill) $1.80 per order. THE
+    UNIT IS THE PRODUCT''S OWN (owner, 2026-12-22, DECISIONS#u10-one-table): a jar''s worth is 1.11 real units over Table
+    D''s sizes -> $6.99 per one-time order (4.87 jars, 5.42 units in y1), $6.38 per S&S order (3.66 jars, 4.07 units) =
+    18% -> 19% of merchandise revenue. Storage $18 per pallet-month, ~40 pallets. Achievable: 14% with a right-sized carton
+    set.'
+  history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the fee was charged on 12 oz jars: $6.73 and $6.20 an order,
+    18% -> 18%.'
   source_url: null
   source_date: null
   figure: null
   measured: null
   depends_on:
   - A8.02
+  - A2.20
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
@@ -8096,11 +8127,17 @@
   two_endpoint: true
   unit: pct
   denominator: orders refunded / orders; refunds with no return / refunds; breakage refunds / glass orders
-  value: 'Refunds: 4.5% of DTC orders refunded in whole or part; 85% refunded WITHOUT a return (food, glass - the
-    customer keeps or discards it); glass orders 3.0% breakage-driven refund vs 0.8% non-glass (the parity test
-    now has magnitudes, not a direction). Reason mix: breakage 45, late/never arrived 25, wrong item 15, taste/quality
-    15. NRF''s 16.9% total-retail and 19.3% online return rates are the ceiling for GENERAL merchandise; food DTC
-    sits an order of magnitude below because product is not returned, it is refunded. Achievable: 2.5% / glass 1.2%.'
+  value: 'Refunds: 4.5% of DTC orders refunded in whole or part; 85% refunded WITHOUT a return (food, glass - the customer
+    keeps or discards it). HOW MUCH A REFUND RETURNS, practitioner estimates with no source (2026-12-22): 70% of refunds
+    return the whole order, shipping included, and the rest return 50% of it on average (20 to 80%), so a refund returns
+    85% of an order; A9.01''s own-site refund line reads them. A refund is paid 3 to 30
+    days after the order, any day as likely as another, on the same footing; glass orders 3.0% breakage-driven refund vs 0.8% non-glass
+    (the parity test now has magnitudes, not a direction). Reason mix: breakage 45, late/never arrived 25, wrong item 15,
+    taste/quality 15. NRF''s 16.9% total-retail and 19.3% online return rates are the ceiling for GENERAL merchandise;
+    food DTC sits an order of magnitude below because product is not returned, it is refunded. Achievable: 2.5% / glass
+    1.2%.'
+  history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the row states how much of an order a refund returns, which
+    the generator already drew and no row carried.'
   source_url: https://nrf.com/media-center/press-releases/nrf-and-happy-returns-report-2024-retail-returns-total-890-billion
   source_date: '2024-12-01'
   figure: 'NRF / Happy Returns 2024: returns 16.9% of annual sales ($890B); online 19.3% (2025 estimate)'
@@ -8431,7 +8468,7 @@
   - N16
   - A9.02
   - channel-profitability
-  status: pinned
+  status: derived
   pinned_from: derived
   owner: shawn
   two_endpoint: false
@@ -8440,85 +8477,90 @@
     the generator sums them so the claim is checked rather than asserted; the Establish check is warehousing $ /
     A9.02's net revenue
   value: 'OPEX, DERIVED LINE BY LINE BY scripts/group9_ledger.py''s opex() - not a figure but the generator''s output,
-    from 2026-09-18 (DECISIONS#A9.01-derived). It had been a hardcoded input at group9_ledger.py:65 since 2026-09-11:
-    about thirty magnitudes behind no cross-check, the largest unwatched surface in the package, and deriving it
-    found three defects the literal had hidden. $M y1 / y2 / y3 and % of gross (A1.03). NON-PRODUCTION PAYROLL (20
-    / 20 / 25 heads, A9.04''s 36 / 37 / 44 less production 16 / 17 / 19, at A9.05''s loaded costs, and the 5 / 5
-    / 6 warehouse heads are IN it) 2.264 / 2.343 / 2.888. A9.05''s burden operator is the wage over the ECEC wage
-    share 0.703, NOT the 1.4225 multiplier the same row also states; the two are not the same operator and six of
-    A9.05''s seven registered LOADED figures separate them. The seat-to-role mapping inside each A9.04 function
-    is registered in A9.04 (2026-09-25): with each function drawing its own roles, it is the one assignment that
-    reproduces the registered y1 and y2 and the warehouse check, and y3 follows it. BROKER COMMISSION AND RETAINERS
-    (A9.09) 0.704 / 0.821 / 0.884: A9.09''s broker-managed share is 55 / 52 / 49 because A5.38''s DPI line ends
-    after y1 (owner, 2026-09-15, item 5) and its two points move to KeHE - and A9.09 names DPI DIRECT and KeHE inside
-    the broker-managed natural channel, so two points of wholesale cross INTO commission. A9.09 alone in that chain
-    never followed the ruling. MARKETING (A8.10 paid + 1.0% brand) 0.680 / 0.763 / 0.784 ON OWN-SITE NEW CUSTOMERS
-    ONLY, the brand line on gross (owner, 2026-10-01, DECISIONS#u4-cascade): A8.10''s paid programme buys the own
-    site''s new customers, and A11.30''s advertising, in the marketplace line below, buys Amazon''s. Charging A8.10''s
-    blended CAC on Amazon''s customers as well counted Amazon''s acquisition twice. The loss narrows because a cost
-    was counted twice, not because anything got better. OUTBOUND FREIGHT at A5.24''s 5.5% of gross, HELD FLAT, LESS
-    THE AMAZON PARCEL 1.544 / 1.863 / 2.061 (A8.12''s net parcel on Amazon''s dollars, 0.244 / 0.371 / 0.508, is
-    CARVED OUT from 2026-09-18 because A11.31''s FBA fee INCLUDES delivery and the channel would otherwise pay for
-    it twice - once inside this share of gross, once inside the fee). A READING on the rate: carving at A5.24''s
-    flat 5.5% instead would remove 0.0536 / 0.0782 / 0.103, and A8.12''s rate is used because what is being removed
-    is a PARCEL cost and not an average of parcel and truckload - decomposing at A8.12''s rate leaves wholesale
-    freight near 3.3% of wholesale dollars, the shape a truckload programme has - the line has no registered driver
-    for a ramp (the DTC parcel share cannot rise while A8.01''s s_dtc is flat, and A5.38''s shift toward retailer-DC
-    truckloads LOWERS freight intensity), so A9.16''s trucking PPI is the only time variation, applied by the seeder;
-    the DTC parcel is inside this line and A8.12 is not added a second time. WAREHOUSING SUPPLIES, equipment and
-    outside storage only, 0.2% of gross 0.0650 / 0.0813 / 0.0934. DTC 3PL (A8.13) 0.406 / 0.480 / 0.518 ON OWN-SITE
-    ORDERS ONLY (owner, 2026-09-18): A11.01 decides Amazon is 3P Seller Central WITH FBA, so Amazon fulfils its
-    own orders and the brand''s 3PL never picks them. A8.13''s storage is NOT charged here: it is outside storage,
-    which the warehousing line already carries by name. MARKETPLACE (A11.31 + A11.22 + A11.30) 0.709 / 1.033 / 1.358
-    - A11.31''s FBA fulfilment at $2.945 a jar 0.284 / 0.414 / 0.544, the peak uplift inside it at $3.153 a jar
+    from 2026-09-18 (DECISIONS#A9.01-derived). It had been a hardcoded input at group9_ledger.py:65 since 2026-09-11: about
+    thirty magnitudes behind no cross-check, the largest unwatched surface in the package, and deriving it found three
+    defects the literal had hidden. $M y1 / y2 / y3 and % of gross (A1.03). NON-PRODUCTION PAYROLL (20 / 20 / 25 heads,
+    A9.04''s 36 / 37 / 44 less production 16 / 17 / 19, at A9.05''s loaded costs, and the 5 / 5 / 6 warehouse heads are
+    IN it) 2.264 / 2.343 / 2.888. A9.05''s burden operator is the wage over the ECEC wage share 0.703, NOT the 1.4225 multiplier
+    the same row also states; the two are not the same operator and six of A9.05''s seven registered LOADED figures separate
+    them. The seat-to-role mapping inside each A9.04 function is registered in A9.04 (2026-09-25): with each function drawing
+    its own roles, it is the one assignment that reproduces the registered y1 and y2 and the warehouse check, and y3 follows
+    it. BROKER COMMISSION AND RETAINERS (A9.09) 0.704 / 0.821 / 0.884: A9.09''s broker-managed share is 55 / 52 / 49 because
+    A5.38''s DPI line ends after y1 (owner, 2026-09-15, item 5) and its two points move to KeHE - and A9.09 names DPI DIRECT
+    and KeHE inside the broker-managed natural channel, so two points of wholesale cross INTO commission. A9.09 alone in
+    that chain never followed the ruling. MARKETING (A8.10 paid + 1.0% brand) 0.680 / 0.763 / 0.784 ON OWN-SITE NEW CUSTOMERS
+    ONLY, the brand line on gross (owner, 2026-10-01, DECISIONS#u4-cascade): A8.10''s paid programme buys the own site''s
+    new customers, and A11.30''s advertising, in the marketplace line below, buys Amazon''s. Charging A8.10''s blended
+    CAC on Amazon''s customers as well counted Amazon''s acquisition twice. The loss narrows because a cost was counted
+    twice, not because anything got better. OUTBOUND FREIGHT at A5.24''s 5.5% of gross, HELD FLAT, LESS THE AMAZON PARCEL
+    1.544 / 1.863 / 2.061 (A8.12''s net parcel on Amazon''s dollars, 0.244 / 0.371 / 0.508, HELD at the rate signed 2026-12-19,
+    25.0 / 26.1 / 27.2% of merchandise revenue, when A8.12 was restated by weight, is CARVED OUT from 2026-09-18 because
+    A11.31''s FBA fee INCLUDES delivery and the channel would otherwise pay for it twice - once inside this share of gross,
+    once inside the fee). A READING on the rate: carving at A5.24''s flat 5.5% instead would remove 0.0536 / 0.0782 / 0.103,
+    and A8.12''s rate is used because what is being removed is a PARCEL cost and not an average of parcel and truckload
+    - decomposing at A8.12''s rate leaves wholesale freight near 3.3% of wholesale dollars, the shape a truckload programme
+    has - the line has no registered driver for a ramp (the DTC parcel share cannot rise while A8.01''s s_dtc is flat,
+    and A5.38''s shift toward retailer-DC truckloads LOWERS freight intensity), so A9.16''s trucking PPI is the only time
+    variation, applied by the seeder; the DTC parcel is inside this line and A8.12 is not added a second time. WAREHOUSING
+    SUPPLIES, equipment and outside storage only, 0.2% of gross 0.0650 / 0.0813 / 0.0934. DTC 3PL (A8.13) 0.421 / 0.496
+    / 0.535 ON OWN-SITE ORDERS ONLY (owner, 2026-09-18) and on real units (owner, 2026-12-22): A11.01 decides Amazon is
+    3P Seller Central WITH FBA, so Amazon fulfils its own orders and the brand''s 3PL never picks them. A8.13''s storage
+    is NOT charged here: it is outside storage, which the warehousing line already carries by name. OWN-SITE REFUNDS AND
+    LOST DISPUTES (A8.14, A8.04; owner, 2026-12-22, DECISIONS#u10-one-table) 0.123 / 0.142 / 0.151, a cost the order data
+    carries and this ladder had left out: refunds 0.0951 / 0.1097 / 0.1157, 4.5% of orders at 85% of what the customer
+    paid; disputes lost 0.0205 / 0.0231 / 0.0253, the order gone on the 88% of A8.03''s chargebacks not won; and the $15
+    fee on each 0.0077 / 0.0089 / 0.0100. Nothing comes back as stock. MARKETPLACE (A11.31 + A11.22 + A11.30) 0.709 / 1.033
+    / 1.358 - A11.31''s FBA fulfilment at $2.945 a jar 0.284 / 0.414 / 0.544, the peak uplift inside it at $3.153 a jar
     on the window''s 92 days 0.00479 / 0.00698 / 0.0092, the referral fee, BLENDED AT 13.6% over A11.03''s owner-signed
-    pack mix, 0.131 / 0.191 / 0.251, A11.30''s advertising at a 25% ACoS 0.244 / 0.355 / 0.467, storage 0.00471
-    / 0.00687 / 0.0090, inbound placement 0.0254 / 0.0371 / 0.0488, returnless refunds 0.0195 / 0.0284 / 0.0374
-    and the Professional plan 0.000480. MOVED HERE from A9.02''s group-11 cost block on 2026-09-18 (owner): a marketplace
-    fee is the cost of selling that channel, beside the own site''s 3PL, and carrying one in opex and the other
-    outside it made the two channels incomparable. It is a MOVE, not an addition. FBA FULFILMENT IS READ FROM 2026-09-18
-    (A11.31), which closes what had been the package''s largest known omission on the cost side and which this row''s
-    own 3PL restatement had made larger the same day. THE PEAK UPLIFT IS READ TOO, at Tier B (owner, 2026-09-18).
-    STILL OWED: the 2023 and 2024 cards, so the 2025 rates are back-dated at Tier B across the window; and Amazon''s
-    units by month, which the peak charge reads as a flat 25.2% share for want of a registered seasonality. G&A
-    3.2% of gross, DECOMPOSED (the one practitioner line): rent 1.0 (60% of it the warehouse), insurance 0.4, software/IT
-    0.4, professional fees 0.5, travel 0.3, bad debt 0.2, other 0.4 = 1.040 / 1.300 / 1.495. TOTAL OPEX 7.411 /
-    8.685 / 10.082 = 22.8% / 21.4% / 21.6% of gross. EBITDA -1.38% / -2.03% / -2.16% of gross (A9.02) and the y3
-    funding gap $5.33M (A9.13). ESTABLISH CHECK, a check and not a line: warehouse payroll (the heads x A9.05) 0.284
-    / 0.294 / 0.366 + warehouse rent (0.6 x the G&A rent line) + supplies = 0.544 / 0.619 / 0.739 = 2.11 / 1.95
-    / 2.03% of NET revenue against Establish''s 2.13% of net sales (A5.24) - the plausibility, satisfied, headroom
-    0.02 / 0.18 / 0.10 points. The package has one net revenue and this is it. Production payroll is inside A3.01''s
-    conversion cost and is NOT here.'
-  history: 'Non-production payroll (A9.01): the y3 figure was 2.895, restated to 2.896, and the restatement CLOSES
-    a gap rather than opening one: the seven opex lines as previously printed summed to 9.762 against a registered
-    total of 9.763. Broker commission and retainers (A9.01, from A9.09): RESTATED 2026-09-18 from 0.704 / 0.791
-    / 0.850 to 0.704 / 0.821 / 0.884, as A9.09''s broker-managed share rose from 55 / 50 / 47 to 55 / 52 / 49 on
-    A5.38''s DPI move. Outbound freight (A9.01): the PRE-CARVE line was 1.788 / 2.234 / 2.570, before A8.12''s net
-    parcel on Amazon''s dollars was CARVED OUT from 2026-09-18. Outbound freight (A9.01): the 5.5 -> 6.5% ramp A5.24
-    asserted had no registered driver and is RETRACTED; the rate is HELD FLAT at 5.5% of gross. DTC 3PL (A9.01,
-    A8.13): restated 2026-09-18 from 0.582 / 0.739 / 0.864 to 0.406 / 0.480 / 0.518 on own-site orders only (owner).
-    DTC 3PL (A9.01): the retired 0.582 / 0.739 / 0.864 reproduced on NO construction of A8.13''s rates - pick-and-pack
-    alone gave 0.580 / 0.738 / 0.863 and adding A8.13''s storage gave 0.589 / 0.746 / 0.871, with it sitting between
-    the two. Marketplace referral fee (A9.01): the 8% floor retires with A11.03''s owner-signed pack mix, now registered;
-    the fee blends at 13.6%. Total opex (A9.01) was 7.280 / 8.452 / 9.763 before the restatement to 7.617 / 8.953
-    / 10.391 - it RISES, and twice over: first because the advertising the registry never carried (A11.30) is larger
-    than the fulfilment the 3PL restatement removed, then because A11.31''s FBA fee is larger again, net of the
-    freight it lets this row carve out. Opex restatement (A9.01): the y3 funding gap was $3.57M before the opex
-    rise and $4.80M after it. Opex restatement (A9.01): the direction was never in doubt: a channel that had revenue
-    and no cost of sale could only look better than it was. Establish check (A9.01): the warehousing shares of net
-    revenue were 2.06 / 1.89 / 1.98 and were BORN INCONSISTENT, not drifted: they divided by gross less trade and
-    operational deductions only, omitting A4.15''s over-settlement, which A9.02 books. They are now 2.10 / 1.93
-    / 2.02. Establish check (A9.01): against the retired shares 2.06 / 1.89 / 1.98, the verdict survives; the published
-    margin halves in y1. Opex (A9.01): the first draft charged A5.24''s 2.1% as a LINE, against GROSS, on top of
-    the warehouse heads in payroll and the rent in G&A: a double count of ~1.9 pts of gross found at audit, which
-    together with the freight ramp had turned y3 into a loss. EBITDA y3 and the y3 funding gap (A9.01), before the
-    restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff): -2.16% of gross and $5.02M.
-    Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), marketing was 0.832 / 0.956 / 0.995 on A8.01''s
-    whole 10%, marketplace included, under the ruling of 2026-09-18 that a blended CAC buys a customer for the brand,
-    not for a storefront, with A11.30''s advertising charged on top; total opex 7.617 / 8.953 / 10.391 = 23.4% /
-    22.0% / 22.2% of gross; EBITDA -1.21% / -1.54% / -2.19% of gross and the y3 funding gap $5.03M. SIGNATURE CARRIED
-    2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only with A7.04''s doors, on
-    the owner''s signature of the one table.'
+    pack mix, 0.131 / 0.191 / 0.251, A11.30''s advertising at a 25% ACoS 0.244 / 0.355 / 0.467, storage 0.00471 / 0.00687
+    / 0.0090, inbound placement 0.0254 / 0.0371 / 0.0488, returnless refunds 0.0195 / 0.0284 / 0.0374 and the Professional
+    plan 0.000480. MOVED HERE from A9.02''s group-11 cost block on 2026-09-18 (owner): a marketplace fee is the cost of
+    selling that channel, beside the own site''s 3PL, and carrying one in opex and the other outside it made the two channels
+    incomparable. It is a MOVE, not an addition. FBA FULFILMENT IS READ FROM 2026-09-18 (A11.31), which closes what had
+    been the package''s largest known omission on the cost side and which this row''s own 3PL restatement had made larger
+    the same day. THE PEAK UPLIFT IS READ TOO, at Tier B (owner, 2026-09-18). STILL OWED: the 2023 and 2024 cards, so the
+    2025 rates are back-dated at Tier B across the window; and Amazon''s units by month, which the peak charge reads as
+    a flat 25.2% share for want of a registered seasonality. G&A 3.2% of gross, DECOMPOSED (the one practitioner line):
+    rent 1.0 (60% of it the warehouse), insurance 0.4, software/IT 0.4, professional fees 0.5, travel 0.3, bad debt 0.2,
+    other 0.4 = 1.040 / 1.300 / 1.495. TOTAL OPEX 7.549 / 8.843 / 10.250 = 23.2% / 21.8% / 21.9% of gross. EBITDA -1.82%
+    / -2.43% / -2.53% of gross (A9.02) and the y3 funding gap $5.87M (A9.13). ESTABLISH CHECK, a check and not a line:
+    warehouse payroll (the heads x A9.05) 0.284 / 0.294 / 0.366 + warehouse rent (0.6 x the G&A rent line) + supplies =
+    0.544 / 0.619 / 0.739 = 2.11 / 1.95 / 2.03% of NET revenue against Establish''s 2.13% of net sales (A5.24) - the plausibility,
+    satisfied, headroom 0.02 / 0.18 / 0.10 points. The package has one net revenue and this is it. Production payroll is
+    inside A3.01''s conversion cost and is NOT here.'
+  history: 'Non-production payroll (A9.01): the y3 figure was 2.895, restated to 2.896, and the restatement CLOSES a
+    gap rather than opening one: the seven opex lines as previously printed summed to 9.762 against a registered total
+    of 9.763. Broker commission and retainers (A9.01, from A9.09): RESTATED 2026-09-18 from 0.704 / 0.791 / 0.850 to 0.704
+    / 0.821 / 0.884, as A9.09''s broker-managed share rose from 55 / 50 / 47 to 55 / 52 / 49 on A5.38''s DPI move. Outbound
+    freight (A9.01): the PRE-CARVE line was 1.788 / 2.234 / 2.570, before A8.12''s net parcel on Amazon''s dollars was
+    CARVED OUT from 2026-09-18. Outbound freight (A9.01): the 5.5 -> 6.5% ramp A5.24 asserted had no registered driver
+    and is RETRACTED; the rate is HELD FLAT at 5.5% of gross. DTC 3PL (A9.01, A8.13): restated 2026-09-18 from 0.582 /
+    0.739 / 0.864 to 0.406 / 0.480 / 0.518 on own-site orders only (owner). DTC 3PL (A9.01): the retired 0.582 / 0.739
+    / 0.864 reproduced on NO construction of A8.13''s rates - pick-and-pack alone gave 0.580 / 0.738 / 0.863 and adding
+    A8.13''s storage gave 0.589 / 0.746 / 0.871, with it sitting between the two. Marketplace referral fee (A9.01): the
+    8% floor retires with A11.03''s owner-signed pack mix, now registered; the fee blends at 13.6%. Total opex (A9.01)
+    was 7.280 / 8.452 / 9.763 before the restatement to 7.617 / 8.953 / 10.391 - it RISES, and twice over: first because
+    the advertising the registry never carried (A11.30) is larger than the fulfilment the 3PL restatement removed, then
+    because A11.31''s FBA fee is larger again, net of the freight it lets this row carve out. Opex restatement (A9.01):
+    the y3 funding gap was $3.57M before the opex rise and $4.80M after it. Opex restatement (A9.01): the direction was
+    never in doubt: a channel that had revenue and no cost of sale could only look better than it was. Establish check
+    (A9.01): the warehousing shares of net revenue were 2.06 / 1.89 / 1.98 and were BORN INCONSISTENT, not drifted: they
+    divided by gross less trade and operational deductions only, omitting A4.15''s over-settlement, which A9.02 books.
+    They are now 2.10 / 1.93 / 2.02. Establish check (A9.01): against the retired shares 2.06 / 1.89 / 1.98, the verdict
+    survives; the published margin halves in y1. Opex (A9.01): the first draft charged A5.24''s 2.1% as a LINE, against
+    GROSS, on top of the warehouse heads in payroll and the rent in G&A: a double count of ~1.9 pts of gross found at audit,
+    which together with the freight ramp had turned y3 into a loss. EBITDA y3 and the y3 funding gap (A9.01), before the
+    restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff): -2.16% of gross and $5.02M. Before
+    U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), marketing was 0.832 / 0.956 / 0.995 on A8.01''s whole 10%,
+    marketplace included, under the ruling of 2026-09-18 that a blended CAC buys a customer for the brand, not for a storefront,
+    with A11.30''s advertising charged on top; total opex 7.617 / 8.953 / 10.391 = 23.4% / 22.0% / 22.2% of gross; EBITDA
+    -1.21% / -1.54% / -2.19% of gross and the y3 funding gap $5.03M. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
+    signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. Restated
+    2026-12-22 (DECISIONS#u10-one-table): own-site refunds, lost disputes and fees enter as a line and the 3PL is charged
+    on real units. Opex was 7.411 / 8.685 / 10.082, 22.8% / 21.4% / 21.6% of gross, and the 3PL 0.406 / 0.480 / 0.518.
+    The signature is withdrawn with the figures it covered. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
+    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s. Total opex was 7.411 / 8.685 / 10.082, with
+    no line for own-site refunds and lost disputes.'
   source_url: null
   source_date: null
   figure: null
@@ -8542,15 +8584,14 @@
   - A11.31
   - A11.03
   - A8.12
+  - A8.14
+  - A8.04
+  - A8.03
   effective_from: '2023-01-01'
   effective_to: '2025-12-31'
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 127:1d31489ba1dc
-  signed_value: 2026-12-19|65|20|20|25|36|37|44|16|17|19|5|5|6|2.264|2.343|2.888|0.703|1.4225|0.704|0.821|0.884|55|52|49|5|1.0|0.680|0.763|0.784|5.5|1.544|1.863|2.061|0.244|0.371|0.508|5.5|0.0536|0.0782|0.103|3.3|0.2|0.0650|0.0813|0.0934|3|0.406|0.480|0.518|3|3|0.709|1.033|1.358|2.945|0.284|0.414|0.544|3.153|92|0.00479|0.00698|0.0092|13.6|0.131|0.191|0.251|25|0.244|0.355|0.467|0.00471|0.00687|0.0090|0.0254|0.0371|0.0488|0.0195|0.0284|0.0374|0.000480|11|3|3|2023|2024|2025|25.2|3.2|1.0|60|0.4|0.4|0.5|0.3|0.2|0.4|1.040|1.300|1.495|7.411|8.685|10.082|22.8|21.4|21.6|-1.38|-2.03|-2.16|5.33|0.284|0.294|0.366|0.6|0.544|0.619|0.739|2.11|1.95|2.03|2.13|0.02|0.18|0.10
-  signed_rest: 3:460cfda750b2
   decision_ref: DECISIONS.md#A9.01-derived
   plausibility_anchor: Establish Davis logistics shares (A5.24) as the check on payroll + rent + supplies; small-cap
     food SG&A 20-30% of revenue in 10-Ks (U14 extraction)
@@ -8575,66 +8616,63 @@
   first_order: true
   unit: pct
   denominator: EBITDA / gross invoiced revenue A1.03, annual; residual tolerance as % of gross
-  value: 'EBITDA, DERIVED, not asserted - restated 2026-09-14 to read the costs group 11 registers (ruled), on the
-    2026-09-11 base and its two owner-signed calls (A3.01 and A3.04 at a 2025 base with A3.22''s increases back-cast;
-    A4.15 booked at settlement): gross 32.500 / 40.625 / 46.719; less trade accrued at rate card (A4.14, 14%) 4.550
-    / 5.688 / 6.541, trade OVER-SETTLEMENT booked when the deduction lands (A4.15 at the owner-signed midpoint 11.5%,
-    on A4.30''s 45-day lag) 0.508 / 0.638 / 0.740, operational deductions (A4.01, 4.5 / 5.25 / 6.0%) 1.462 / 2.133
-    / 2.803, and SLOTTING off net from 2026-10-15 (U18 Q5, DECISIONS#u18-rulings; A4.16, A4.17, A4.29): the deducted
-    share at Kroger and Regional 0.090 / 0.092 / 0.092 and free-fill 0.107 / 0.272 / 0.142 = net revenue 25.782
-    / 31.803 / 36.401; less COGS, slotting''s in-kind share at cost inside it, 18.674 / 23.764 / 27.104 = gross
-    profit 7.108 / 8.039 / 9.297 (21.9 -> 19.9% of gross); less opex (A9.01, DERIVED by the generator from 2026-09-18
-    rather than carried as a literal) 7.411 / 8.685 / 10.082; less slotting''s invoiced share, an expense, 0.054
-    / 0.055 / 0.055; less the costs group 11 registers 0.092 / 0.126 / 0.171 - A5.21''s write-off rate on inventory
-    at COGS 0.044 / 0.078 / 0.115, Faire''s commission on the marketplace 40% of the small-account tier and, from
-    2023-07-05 when the fee began, its 60-day processing on that and on Faire Direct''s 10%, the direct half paying
-    neither, on the split the owner signed 2026-09-15 (A3.20, A11.04) 0.038 / 0.038 / 0.044, the organic certificate
-    at Oregon Tilth''s Retail class with its inspection and the facility fee on its one facility, net of OCCSP (A11.09)
-    0.009 / 0.009 / 0.010, Oregon''s fee on 2024 supply, invoiced in 2025, at the PACKAGING weight as ruled (A11.25)
-    0.000 / 0.000 / 0.001; AMAZON''S FEES sit in A9.01''s marketplace line, with A11.31''s FBA fulfilment and A11.30''s
-    advertising beside them; the referral blends at 13.6% over A11.03''s signed pack mix. = EBITDA -$0.449M / -$0.826M
-    / -$1.010M = -1.38% / -2.03% / -2.16% of gross (RESTATED 2026-09-18 on A9.01''s derivation, when the loss roughly
-    tripled because the marketplace was given the cost of sale it had never carried, and in U4''s cascade of 2026-10-01,
+  value: 'EBITDA, DERIVED, not asserted - restated 2026-09-14 to read the costs group 11 registers (ruled), on the 2026-09-11
+    base and its two owner-signed calls (A3.01 and A3.04 at a 2025 base with A3.22''s increases back-cast; A4.15 booked
+    at settlement): gross 32.500 / 40.625 / 46.719; less trade accrued at rate card (A4.14, 14%) 4.550 / 5.688 / 6.541,
+    trade OVER-SETTLEMENT booked when the deduction lands (A4.15 at the owner-signed midpoint 11.5%, on A4.30''s 45-day
+    lag) 0.508 / 0.638 / 0.740, operational deductions (A4.01, 4.5 / 5.25 / 6.0%) 1.462 / 2.133 / 2.803, and SLOTTING off
+    net from 2026-10-15 (U18 Q5, DECISIONS#u18-rulings; A4.16, A4.17, A4.29): the deducted share at Kroger and Regional
+    0.090 / 0.092 / 0.092 and free-fill 0.107 / 0.272 / 0.142 = net revenue 25.782 / 31.803 / 36.401; less COGS, slotting''s
+    in-kind share at cost inside it, 18.679 / 23.768 / 27.105 = gross profit 7.103 / 8.035 / 9.295 (21.9 -> 19.9% of gross);
+    less opex (A9.01, DERIVED by the generator from 2026-09-18 rather than carried as a literal) 7.549 / 8.843 / 10.250;
+    less slotting''s invoiced share, an expense, 0.054 / 0.055 / 0.055; less the costs group 11 registers 0.092 / 0.126
+    / 0.171 - A5.21''s write-off rate on inventory at COGS 0.044 / 0.078 / 0.115, Faire''s commission on the marketplace
+    40% of the small-account tier and, from 2023-07-05 when the fee began, its 60-day processing on that and on Faire Direct''s
+    10%, the direct half paying neither, on the split the owner signed 2026-09-15 (A3.20, A11.04) 0.038 / 0.038 / 0.044,
+    the organic certificate at Oregon Tilth''s Retail class with its inspection and the facility fee on its one facility,
+    net of OCCSP (A11.09) 0.009 / 0.009 / 0.010, Oregon''s fee on 2024 supply, invoiced in 2025, at the PACKAGING weight
+    as ruled (A11.25) 0.000 / 0.000 / 0.001; AMAZON''S FEES sit in A9.01''s marketplace line, with A11.31''s FBA fulfilment
+    and A11.30''s advertising beside them; the referral blends at 13.6% over A11.03''s signed pack mix. = EBITDA -$0.592M
+    / -$0.988M / -$1.181M = -1.82% / -2.43% / -2.53% of gross (RESTATED 2026-09-18 on A9.01''s derivation, when the loss
+    roughly tripled because the marketplace was given the cost of sale it had never carried, and in U4''s cascade of 2026-10-01,
     when it narrowed, chiefly because A9.01''s marketing had counted Amazon''s acquisition twice - DECISIONS#u4-cascade).
-    A SMALL LOSS IN EVERY WINDOW YEAR - the deduction recovery is the margin and then some. The recall cost is a
-    draw at generation (A11.08), not a line here. COGS = A3.01''s $2.61 at A3.04''s prices weighted by A5.38 on
-    wholesale, Costco''s club twin at A3.27''s 18 oz loaded cost, and A8.11''s 31.30 / 31.50 / 31.71% on DTC $,
-    by year, with cost moved by A9.16''s index relative to 2025 (0.981 / 1.012 / 1.000) x (1 + A9.17''s tariff 0
-    / 0 / 1.94%) and price back-cast by A3.22''s realized increases (0 / 1.75 / 2.65%) - wholesale COGS ratio 60.36
-    / 61.40 / 60.82%. THE LEAKAGE IS THE STORY: trade accrual + over-settlement + operational deductions = 20.1
-    / 20.8 / 21.6% of gross, and a brand leaking a fifth of gross cannot fund 15% growth out of margin. BANDS. A4.15''s
-    over-settlement and A3.22''s increases both move the result, and both are published: at the low corner (1% /
-    2% asks, 50% give-back) EBITDA is -0.40 / -1.53 / -2.16% of gross, at the high corner (3% / 4%, 30%) -2.44 /
-    -2.57 / -2.16%. y3 is -2.16% at EVERY point in the price band, because y3 IS the base year - the schedule moves
-    y1 and y2 only. RECONCILIATION TOLERANCE: revenue - COGS - opex - slotting''s invoiced share - group 11''s costs
-    - EBITDA = 0 within 0.1% of gross per year on GENERATED rows (rounding only); any larger residual is a defect,
-    not a tolerance. The figures are printed to $1K, so the identity reproduces from them within $1K a year, the
-    rounding of the lines. A9.16''s index is carried at its rounded weighted figures; U14 read its named series
-    and each reproduces the row''s means, so nothing moved. ACHIEVABLE, y3, DERIVED by group9_ledger.achievable()
+    A SMALL LOSS IN EVERY WINDOW YEAR - the deduction recovery is the margin and then some. The recall cost is a draw at
+    generation (A11.08), not a line here. COGS = A3.01''s $2.61 at A3.04''s prices weighted by A5.38 on wholesale, Costco''s
+    club twin at A3.27''s 18 oz loaded cost, and A8.11''s 31.45 / 31.60 / 31.74% on DTC $, by year, with cost moved by
+    A9.16''s index relative to 2025 (0.981 / 1.012 / 1.000) x (1 + A9.17''s tariff 0 / 0 / 1.94%) and price back-cast by
+    A3.22''s realized increases (0 / 1.75 / 2.65%) - wholesale COGS ratio 60.36 / 61.40 / 60.82%. THE LEAKAGE IS THE STORY:
+    trade accrual + over-settlement + operational deductions = 20.1 / 20.8 / 21.6% of gross, and a brand leaking a fifth
+    of gross cannot fund 15% growth out of margin. BANDS. A4.15''s over-settlement and A3.22''s increases both move the
+    result, and both are published: at the low corner (1% / 2% asks, 50% give-back) EBITDA is -0.84 / -1.93 / -2.53% of
+    gross, at the high corner (3% / 4%, 30%) -2.88 / -2.97 / -2.53%. y3 is -2.53% at EVERY point in the price band, because
+    y3 IS the base year - the schedule moves y1 and y2 only. RECONCILIATION TOLERANCE: revenue - COGS - opex - slotting''s
+    invoiced share - group 11''s costs - EBITDA = 0 within 0.1% of gross per year on GENERATED rows (rounding only); any
+    larger residual is a defect, not a tolerance. The figures are printed to $1K, so the identity reproduces from them
+    within $1K a year, the rounding of the lines. A9.16''s index is carried at its rounded weighted figures; U14 read its
+    named series and each reproduces the row''s means, so nothing moved. ACHIEVABLE, y3, DERIVED by group9_ledger.achievable()
     and restated 2026-09-23 on the owner''s ruling (derive it or retire it): the P&L run at three registered achievable
-    endpoints, each on the base the P&L charges. DEDUCTIONS at A6.15''s well-run pool on A4.01''s base. pnl() charges
-    A4.01 alone, 6.0% of gross in y3; A6.15''s pool is on A4.01 + A4.31 = 6.71, and A4.31''s invalid trade claims
-    are all bucket 1 and sit in trade, not in that line, so their well-run residual, 0.348, comes off: full tier
-    4.373 - 0.348 = 4.025% against 6.0%, +1.975 pts, $0.923M; controls-only 4.897 - 0.348 = 4.550%, +1.450 pts,
-    $0.678M. SETTLEMENTS at accrual, the midpoint of A4.15''s achievable +/-2%: the over-settlement goes, +1.584
-    pts, $0.740M. OWN-SITE DTC at A8.11''s achievable contribution, 35% against 20% in y3, on own-site dollars of
-    $2.803M, 6.0% of gross: +0.940 pts, $0.439M; DTC''s share is held at A8.01''s 10%. The terms enter three separate
-    lines and none reads another, so they add exactly: EBITDA +$1.092M = +2.34% of gross at the full tier and +$0.846M
-    = +1.81% at controls-only, against -$1.010M = -2.16%, group 11''s costs and every other row held. NO BROKER
-    CLAWBACK: A9.09 registers none, and no endpoint for one, so the term is dropped. A8.11''s achievable contribution
-    DERIVES (owner, 2026-10-01, DECISIONS#u4-cascade): its y3 margin of 68% less 16% shipping, 14% fulfilment and
-    3% payment gives 35%, and the current 20% in y3 is the same construction at the current shipping and 3PL shares.
-    OWED: where A4.31''s dollars sit in trade is registered nowhere. In A4.15''s excess, settlement at accrual clears
-    the 0.348 residual and the full tier reads +1.99%; in A4.14''s accrual, the 0.363 recovered on them - A4.31''s
-    0.711 at A6.15''s bucket-1 recovery, 0.9 x 0.568 - has no line and the block omits it. THE DEDUCTION RECOVERY
-    IS THE MARGIN AND THEN SOME: it closes a loss before it makes a margin. CONSEQUENCE, carried by A9.13 and A9.14:
-    at this EBITDA, (EBITDA - capex) is negative in all three years, so a 1.10x fixed-charge covenant cannot hold
-    in any of them and the November y3 funding gap runs $4.65M to $6.02M across the D0, capex and price bands. BELOW
-    EBITDA, the equity call''s coupon (group 10, owner-signed 2026-10-06, dated 2026-10-15): the owners'' convertible
-    note, dated January 1 y3 by the daily ledger''s December y2 hold notice, accrues 8% PIK compounding from that
-    date, $0K in y2 and $446K in y3, and $38K and $449K had it landed December 1 y2, the counterfactual. It is a
-    cost the P&L shows and the cash ledger does not: PIK pays no cash, and with pre-tax income negative in every
-    year it cannot move the owners'' distributions.'
+    endpoints, each on the base the P&L charges. DEDUCTIONS at A6.15''s well-run pool on A4.01''s base. pnl() charges A4.01
+    alone, 6.0% of gross in y3; A6.15''s pool is on A4.01 + A4.31 = 6.71, and A4.31''s invalid trade claims are all bucket
+    1 and sit in trade, not in that line, so their well-run residual, 0.348, comes off: full tier 4.373 - 0.348 = 4.025%
+    against 6.0%, +1.975 pts, $0.923M; controls-only 4.897 - 0.348 = 4.550%, +1.450 pts, $0.678M. SETTLEMENTS at accrual,
+    the midpoint of A4.15''s achievable +/-2%: the over-settlement goes, +1.584 pts, $0.740M. OWN-SITE DTC at A8.11''s
+    achievable contribution, 35% against 23% in y3, on own-site dollars of $2.803M, 6.0% of gross: +0.719 pts, $0.336M;
+    DTC''s share is held at A8.01''s 10%. The terms enter three separate lines and none reads another, so they add exactly:
+    EBITDA +$0.818M = +1.75% of gross at the full tier and +$0.573M = +1.23% at controls-only, against -$1.181M = -2.53%,
+    group 11''s costs and every other row held. NO BROKER CLAWBACK: A9.09 registers none, and no endpoint for one, so the
+    term is dropped. A8.11''s achievable contribution DERIVES (owner, 2026-10-01, DECISIONS#u4-cascade): its y3 margin
+    of 68% less 16% shipping, 14% fulfilment and 3% payment gives 35%, and the current 23% in y3 is the same construction
+    at the current shipping and 3PL shares. OWED: where A4.31''s dollars sit in trade is registered nowhere. In A4.15''s
+    excess, settlement at accrual clears the 0.348 residual and the full tier reads +1.40%; in A4.14''s accrual, the 0.363
+    recovered on them - A4.31''s 0.711 at A6.15''s bucket-1 recovery, 0.9 x 0.568 - has no line and the block omits it.
+    THE DEDUCTION RECOVERY IS THE MARGIN AND THEN SOME: it closes a loss before it makes a margin. CONSEQUENCE, carried
+    by A9.13 and A9.14: at this EBITDA, (EBITDA - capex) is negative in all three years, so a 1.10x fixed-charge covenant
+    cannot hold in any of them and the November y3 funding gap runs $5.19M to $6.56M across the D0, capex and price bands.
+    BELOW EBITDA, the equity call''s coupon (group 10, owner-signed 2026-10-06, dated 2026-10-15): the owners'' convertible
+    note, dated December 1 y2 by the daily ledger''s November y2 hold notice, accrues 8% PIK compounding from that date,
+    $41K in y2 and $483K in y3, and $80K and $486K had it landed November 1 y2, the counterfactual. It is a cost the P&L
+    shows and the cash ledger does not: PIK pays no cash, and with pre-tax income negative in every year it cannot move
+    the owners'' distributions.'
   history: 'Group 11''s cost block (A9.02) carried AMAZON''S referral fee at its 8% floor plus the Professional plan
     until 2026-09-18, when AMAZON''S FEES LEFT THIS BLOCK for A9.01''s marketplace line; the 8% floor retires on A11.03''s
     signed pack mix. EBITDA (A9.02) before the 2026-09-18 restatement on A9.01''s derivation was -$0.133M / -$0.128M /
@@ -8661,11 +8699,13 @@
     at controls-only, +2.04% in A4.15''s excess; the funding-gap band $4.35M to $5.72M; the organic certificate without
     the facility fee; and an OWED note that A8.11''s 34% was a practitioner figure computed by nothing. Before U16''s restatement
     of 2026-10-22 (DECISIONS#u16-daily-ledger) the coupon was $201K in y3, simple, from the note''s August 1 y3 date, and
-    $361K from the first day of Q2 y3, the counterfactual. Restated
-    2026-12-21 and signed by the owner 2026-12-22 (DECISIONS#u10-a902-proposed):
+    $361K from the first day of Q2 y3, the counterfactual. Restated 2026-12-21 and signed by the owner 2026-12-22 (DECISIONS#u10-a902-proposed):
     the full tier''s deduction term read 4.371 - 0.348 = 4.023% and +1.977 pts, as signed 2026-12-19; A6.15''s well-run
     pool moved on A5.11''s restated fill. The totals, +$1.092M and +2.34% of gross, print the same. The 2026-12-19 signature
-    was withdrawn with the figures it covered.'
+    was withdrawn with the figures it covered. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
+    the signature of 2026-12-22 is withdrawn and the owner signed the restated row on 2026-12-23 (DECISIONS#u10-signed-1223).
+    EBITDA was -$0.449M / -$0.826M / -$1.010M, -1.38 / -2.03 / -2.16% of gross, before the own site''s refunds and lost
+    disputes, the 3PL''s real units and A8.02''s price a jar; the well-run year 3 was +$1.092M, +2.34%.'
   source_url: null
   source_date: null
   figure: null
@@ -8709,15 +8749,15 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-22'
-  signed_figures: 188:bee1fac9401b
-  signed_value: 2026-12-22|11|2025|32.500|40.625|46.719|14|4.550|5.688|6.541|11.5|45|0.508|0.638|0.740|4.5|5.25|6.0|1.462|2.133|2.803|0.090|0.092|0.092|0.107|0.272|0.142|25.782|31.803|36.401|18.674|23.764|27.104|7.108|8.039|9.297|21.9|19.9|7.411|8.685|10.082|0.054|0.055|0.055|11|0.092|0.126|0.171|0.044|0.078|0.115|40|60|10|0.038|0.038|0.044|0.009|0.009|0.010|2024|2025|0.000|0.000|0.001|13.6|0.449|0.826|1.010|-1.38|-2.03|-2.16|2.61|18|31.30|31.50|31.71|2025|0.981|1.012|1.000|1|0|0|1.94|0|1.75|2.65|60.36|61.40|60.82|20.1|20.8|21.6|15|1|2|50|-0.40|-1.53|-2.16|3|4|30|-2.44|-2.57|-2.16|-2.16|11|0|0.1|1|1|6.0|6.71|1|0.348|4.373|0.348|4.025|6.0|1.975|0.923|4.897|0.348|4.550|1.450|0.678|-2|1.584|0.740|35|20|2.803|6.0|0.940|0.439|10|1.092|2.34|0.846|1.81|1.010|-2.16|11|68|16|14|3|35|20|3|0.348|1.99|0.363|0.711|1|0.9|0.568|1.10|4.65|6.02|10|1|8|0|446|38|449|1
-  signed_rest: 19:a8df4ff8e028
+  owner_signed: '2026-12-23'
+  signed_figures: 188:50416db5e5ce
+  signed_value: '2026-12-23|11|2025|32.500|40.625|46.719|14|4.550|5.688|6.541|11.5|45|0.508|0.638|0.740|4.5|5.25|6.0|1.462|2.133|2.803|0.090|0.092|0.092|0.107|0.272|0.142|25.782|31.803|36.401|18.679|23.768|27.105|7.103|8.035|9.295|21.9|19.9|7.549|8.843|10.250|0.054|0.055|0.055|11|0.092|0.126|0.171|0.044|0.078|0.115|40|60|10|0.038|0.038|0.044|0.009|0.009|0.010|2024|2025|0.000|0.000|0.001|13.6|0.592|0.988|1.181|-1.82|-2.43|-2.53|2.61|18|31.45|31.60|31.74|2025|0.981|1.012|1.000|1|0|0|1.94|0|1.75|2.65|60.36|61.40|60.82|20.1|20.8|21.6|15|1|2|50|-0.84|-1.93|-2.53|3|4|30|-2.88|-2.97|-2.53|-2.53|11|0|0.1|1|1|6.0|6.71|1|0.348|4.373|0.348|4.025|6.0|1.975|0.923|4.897|0.348|4.550|1.450|0.678|-2|1.584|0.740|35|23|2.803|6.0|0.719|0.336|10|0.818|1.75|0.573|1.23|1.181|-2.53|11|68|16|14|3|35|23|3|0.348|1.40|0.363|0.711|1|0.9|0.568|1.10|5.19|6.56|10|1|8|41|483|80|486|1'
+  signed_rest: 19:a81f9f17e266
   decision_ref: DECISIONS.md#A9.02-reads-group-11
-  plausibility_anchor: 'small-cap specialty food 10-Ks, EBITDA (operating income plus D&A) over NET sales, filers
-    with window statements (U14 batch 7, owner, 2026-11-06, DECISIONS#u14): Laird -30.4 / -4.4 / -6.3% on $34-50M,
-    Stryve -74.6% (2023, $18M), Mama''s +10.7 / +6.5 / +7.0% on $103-172M. Cinderhaven is -1.7 / -2.6 / -2.8% of
-    net sales. Real Good Foods, named until 2026-11-06, filed no window 10-K, and its last was declared non-reliable.'
+  plausibility_anchor: 'small-cap specialty food 10-Ks, EBITDA (operating income plus D&A) over NET sales, filers with
+    window statements (U14 batch 7, owner, 2026-11-06, DECISIONS#u14): Laird -30.4 / -4.4 / -6.3% on $34-50M, Stryve -74.6%
+    (2023, $18M), Mama''s +10.7 / +6.5 / +7.0% on $103-172M. Cinderhaven is -2.3 / -3.1 / -3.2% of net sales. Real Good
+    Foods, named until 2026-11-06, filed no window 10-K, and its last was declared non-reliable.'
   rationale: Becomes a new canonical figure; stated as the closing line of an identity over registered rows so that
     no test can find it asserted. The tolerance is stated because every other reconciliation in the package has
     one.
@@ -9135,7 +9175,7 @@
   - A9.13
   - A9.14
   - A7.19
-  status: pinned
+  status: derived
   pinned_from: derived
   owner: shawn
   two_endpoint: false
@@ -9143,8 +9183,8 @@
   value: 'Cash conversion cycle = DSO + DIO - DPO = 67.9 / 70.2 / 71.5 days, on A9.11''s restated DSO. DIO 58 / 60 /
     62. THE FINISHED-GOODS SHARE IS DERIVED, not split by hand: A9.12 states DIO = finished goods + about 20 days of raw
     and packaging, so the FG share is (DIO - 20) / DIO = 65.5 / 66.7 / 67.7% - one series, and the Q4 build and A9.14''s
-    inventory leg both read it. Inventory at COGS 2.967 / 3.906 / 4.604, AP 1.637 / 2.083 / 2.376 (both move with A9.02''s
-    restated COGS), finished goods 1.944 / 2.604 / 3.119, AR 3.731 / 4.696 / 5.311 on the restated DSO. Q4 BUILD: finished
+    inventory leg both read it. Inventory at COGS 2.968 / 3.907 / 4.604, AP 1.638 / 2.084 / 2.376 (both move with A9.02''s
+    restated COGS), finished goods 1.945 / 2.605 / 3.119, AR 3.731 / 4.696 / 5.311 on the restated DSO. Q4 BUILD: finished
     goods +40% built in August-September for the pantry-gifting and DTC peaks = 0.778 / 1.042 / 1.248 funded before the
     receipts arrive; the +40% is owner-signed (2026-09-11), its plausibility A7.19''s Q4/Q1 unit ratio band 1.10-1.35 with
     the pantry-gifting overlay. THE PEAK AND TROUGH ARE DERIVED, and the earlier ''late September into early October''
@@ -9154,18 +9194,18 @@
     DPO + DSO, about 2.4 months - which is what A9.13 uses for the interest average. AP runs on the 1st and 16th give the
     daily ledger its sawtooth. THE TROUGH DAY, DATED on U16''s daily ledger (owner, 2026-10-22, DECISIONS#u16-daily-ledger):
     need peaks on the 1 November AP run and falls first at the run of November 16, when Q4 collections first cover the
-    payables, in every window year. START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022 and
-    #u7-start): inventory at COGS at window start, 31 December 2022, is y1''s structure at A1.01''s $25M - y1''s COGS
-    x 25 / 32.5 at y1''s DIO: opening inventory $2.283M, the daily ledger''s opening balance.'
-  history: 'Finished goods (A9.12), restated 2026-10-01 (DECISIONS#A9.17-tariff): the row printed 1.943 / 2.587
-    / 3.089 against the ledger''s 1.943 / 2.599 / 3.116, stale in y2 and y3 and read by no check; y3 inventory 4.600,
-    AP 2.374 and the Q4 build 1.246 moved with A9.17''s day-weighted tariff. Finished-goods share (A9.12): the earlier
-    60/40 split was a second, incompatible series, replaced by the derived (DIO - 20) / DIO = 65.5 / 66.7 / 67.7%.
-    Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade): inventory at COGS 2.966 / 3.898 in y1 and y2,
-    AP 1.636 / 2.079, finished goods 1.943 / 2.599 and the y2 Q4 build 1.040, on A9.02''s COGS before A8.11''s DTC
-    COGS share went per year; and, stale since A9.11''s DSO was restated on 2026-09-24 and read by no check, the
-    cash cycle 68 days y1 -> 73 y3, collection at DSO 43 from about 17 November, and the build about 2.5 months
-    on the line.'
+    payables, in every window year. START VALUE, PRE-WINDOW (owner, 2026-11-17, DECISIONS#pre-window-2022 and #u7-start):
+    inventory at COGS at window start, 31 December 2022, is y1''s structure at A1.01''s $25M - y1''s COGS x 25 / 32.5 at
+    y1''s DIO: opening inventory $2.283M, the daily ledger''s opening balance.'
+  history: 'Finished goods (A9.12), restated 2026-10-01 (DECISIONS#A9.17-tariff): the row printed 1.943 / 2.587 / 3.089
+    against the ledger''s 1.943 / 2.599 / 3.116, stale in y2 and y3 and read by no check; y3 inventory 4.600, AP 2.374
+    and the Q4 build 1.246 moved with A9.17''s day-weighted tariff. Finished-goods share (A9.12): the earlier 60/40 split
+    was a second, incompatible series, replaced by the derived (DIO - 20) / DIO = 65.5 / 66.7 / 67.7%. Before U4''s restatement
+    of 2026-10-01 (DECISIONS#u4-cascade): inventory at COGS 2.966 / 3.898 in y1 and y2, AP 1.636 / 2.079, finished goods
+    1.943 / 2.599 and the y2 Q4 build 1.040, on A9.02''s COGS before A8.11''s DTC COGS share went per year; and, stale
+    since A9.11''s DSO was restated on 2026-09-24 and read by no check, the cash cycle 68 days y1 -> 73 y3, collection
+    at DSO 43 from about 17 November, and the build about 2.5 months on the line. 2026-12-22: figures moved with U10''s
+    one table (DECISIONS#u10-one-table); the signature of 2026-11-30 is withdrawn and the row awaits the owner''s.'
   source_url: null
   source_date: null
   figure: null
@@ -9182,10 +9222,6 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-11-30'
-  signed_figures: 47:66ce196d813a
-  signed_value: '2026-11-30|67.9|70.2|71.5|58|60|62|20|20|65.5|66.7|67.7|2.967|3.906|4.604|1.637|2.083|2.376|1.944|2.604|3.119|3.731|4.696|5.311|40|0.778|1.042|1.248|40|1.10|1.35|32|1|42|10.5|12|2.4|1|16|1|16|2022|31|2022|25|25|32.5|2.283'
-  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A9.12
   plausibility_anchor: A9.11
   rationale: The build is the largest single cash outflow of the year and the reason the trough exists; a daily
@@ -9198,103 +9234,100 @@
   - survivability_check
   - deductions-as-interest
   - A9.14
-  status: pinned
+  status: derived
   pinned_from: derived
   owner: shawn
   two_endpoint: false
   unit: usd-curve
-  value: 'Cash ledger, DERIVED and printed by scripts/group9_ledger.py, which is now the single generator for this
-    group. THE FREE INPUTS ARE THREE, ALL SIGNED 2026-09-11: D0, the net standing draw at window start, $1.00M with
-    its 0.5-1.5 band still published; maintenance capex $0.30M; and owner tax distributions at 35% of POSITIVE pre-tax
-    income. The distribution rate is signed and INERT in this window - pre-tax income is negative in every year,
-    so nothing distributes and the rate moves no figure; it is registered for the counterfactual, where income is
-    positive. Two former inputs are now derived: the peak month (A9.12, first half of November) and the finished-goods
-    share of DIO (A9.12). NET WORKING CAPITAL = AR + inventory - AP less the deductions A9.02 has already charged
-    - the accrued billback/MCB and operational deductions in unpaid invoices 0.477 / 0.628 / 0.740 and the non-recoverable
-    residual 0.189 / 0.277 / 0.365 = 4.395 / 5.614 / 6.434 against 3.321 pre-window - its small-account balance
-    at Faire''s 30-day payout on the half of the tier that is on Faire at all, the terms in force before 2023-07-05
-    (A3.20) - growth 1.074 / 1.219 / 0.821. CASH FROM OPERATIONS -0.966 / -1.710 / -2.172 - negative in every window
-    year. Standing draw at year end 3.040 / 5.968 / 8.961, the annual means beside the daily ledger''s Dec 31 positions
-    below; interest and fees at A9.14''s actual/360 0.217 / 0.583 / 0.862 - which now READ A9.14''s breach terms
-    rather than leaving them beside the ledger. PEAK NEED, first half of November (0.875 elapsed) = the standing
-    draw at that point plus the whole build = 3.563 / 6.644 / 9.834; excess availability against min(commitment,
-    A9.14''s base) -0.563 / -2.144 / -5.334. THE BRAND ARRIVES ALREADY TIGHT: availability is negative in y1 at
-    the signed D0, so the line is exceeded in the first window year, not merely the covenant tripped. THE EVENT:
-    A9.14''s springing FCCR is tested when excess availability falls below the greater of 10% of commitment and
-    $250K (0.30 / 0.45 / 0.45), and it FAILS whenever it springs, because (EBITDA - capex - distributions) is negative
-    in every year (FCCR -3.45 / -1.93 / -1.52). At the signed D0 it springs in EVERY window year - y1, y2 AND y3;
-    the earlier reading that it springs once was the generator printing only the FIRST spring. At every point of
-    the D0 band the first spring is y1. BREACH CONSEQUENCES, now read into the fee line: the y1 spring is cured
-    by the Q1 y2 amendment, so its $7,500 fee lands in y2; the y2 and y3 springs cannot be cured by a further upsize
-    because the base will not support one, so each is forborne at $11,250 and carries A9.14''s +200bp default rate
-    - 0.0956 in y2 and 0.1565 in y3. THE DEFAULT-RATE FIGURE IS AN UPPER BOUND on the annual ledger: the breach
-    begins when availability crosses the trigger, and the daily ledger dates the springs to July 16 y1, January
-    1 y2 and January 1 y3, so y2''s and y3''s charge runs from the first day of each year. THE y1 STUB, dated: from
-    y1''s spring to the Q1 y2 cure, the default rate costs $24K on the daily draw. FUNDING GAP at the November peak
-    of y3: $5.33M, band $4.65M to $6.02M over D0, capex and the price band. SENSITIVITY, printed because these are
-    the signed inputs: capex 0.15 / 0.30 / 0.45 gives a y3 gap of 4.82 / 5.33 / 5.84; distributions 0 or 35% gives
-    the same gap, because nothing distributes on a loss. Group 9 publishes the gap and stops. Closing it - an owner
-    equity call, a DPO stretch (A5.21''s stockouts rise), or a Q4 build cut (A5.11''s fill dips) - is group 10''s
-    consequence chain. GROUP 10 REGISTERS THE CALL (owner, 2026-10-06, dated 2026-10-15): a convertible note from
-    the existing owners, dated January 1 y3, the first of the month after the daily ledger''s first credit hold
-    on December 13 y2, funds y3''s November peak. This ledger is the line''s own, before the note, and the gap it
-    prints is the finding; a call on December 1 y2 is the counterfactual beside it. THE y1 EXCEEDANCE IS A COMMITMENT
-    SHORTFALL, NOT A COLLATERAL ONE, and y1 is the only year where that is true: peak need 3.563 against a 3.0 line
-    with the base at 3.834, so 0.271 of collateral sits unused behind the draw. Availability crosses the springing
-    trigger at a need of 2.700 before it crosses zero at 3.000, so the FCCR is tested and fails ahead of the ceiling
-    touch, on July 16 y1. The 0.563 is absorbed by PAYMENT TIMING, not by a lender advance: 11.00 days of COGS at
-    A9.11''s DPO - 72.3% of one semi-monthly AP run of 0.778, 6.3 days of invoicing - so a run on A9.12''s 1st-and-16th
-    cadence in the first half of November is part-held until the first Q4 collections land in the middle of November
-    (the daily ledger part-holds 55 runs across the window, the first on September 1 y1), and DPO runs 32 -> 43.0
-    for the year: 13.0 days past the co-packers'' net 30, short of every consequence A10.07 registers - priority
-    loss from 15 days past due, the late fee from 30, the hold at 45. IT IS NOT AN OVER-ADVANCE: the loan sits 0.271
-    UNDER the base, and naming a commitment shortfall an over-advance is the incoherence recorded 2026-09-06. THE
-    LADDER GROUP 10 INHERITS: the same DPO lever funds the shortfall in 11.00 / 32.93 / 71.84 days, DPO 32 -> 43.0
-    / 64.9 / 103.8. y3''s is the line alone, never capped: a co-packer stops at the hold, and on the daily ledger
-    the first hold lands December 13 y2, so A10.19 lands January 1 y3 (2026-10-22). y1 is absorbed by timing; y2
-    and y3 are not, and from y2 the peak need passes the BASE as well (+2.089 / +4.950), so no upsize is a remedy.
-    That is why y3 is a funding gap and y1 is not. DEDUCTIONS AS CASH: the open residuals are cash not collected,
-    borrowed at the facility rate; the dilution reserve prices the base at the field exam and never binds because
-    the commitment sits below the base; and the link that decides the package - unrecovered deductions are not merely
-    the working capital, they ARE the margin, since A9.02''s achievable, +2.34% of gross against -2.16% current,
-    is four-fifths deduction recovery and settlement discipline - 3.56 of its 4.50 points, the rest own-site DTC.
-    The counterfactual does not close the funding gap on its own and this row does not claim it does. THE DAILY
-    LEDGER (U16, owner, 2026-10-22, DECISIONS#u16-daily-ledger) is the source for balances: the same transactions
-    on a calendar, its flows reconciling to the annual ledger''s at $1K. Its Dec 31 positions on the line alone:
-    a draw on the line of 2.178 / 3.477 / 3.333 with the supplier stretch 0.727 / 2.194 / 4.943 behind it, a need
-    of 2.905 / 5.671 / 8.276; AR 3.902 / 4.911 / 5.556 and AP 2.710 / 4.689 / 7.703. Dec 31 sits just before the
-    1 January AP run and after November-December''s invoicing, which the annual means cannot see. Its own readings:
-    need peaks on the 1 November run at 4.000 / 7.002 / 9.878 and falls first at the run of November 16, A9.12''s
-    trough day; line interest and fees run 0.244 / 0.473 / 0.454, because the stretch is supplier credit the annual
-    ledger charges at the line''s rate; the fixed-charge ratio on that interest is -3.07 / -2.38 / -2.89; and A10.07''s
-    late fee, a reading and not charged, 0 / 0.017 / 0.262.'
+  value: 'Cash ledger, DERIVED and printed by scripts/group9_ledger.py, which is now the single generator for this group.
+    THE FREE INPUTS ARE THREE, ALL SIGNED 2026-09-11: D0, the net standing draw at window start, $1.00M with its 0.5-1.5
+    band still published; maintenance capex $0.30M; and owner tax distributions at 35% of POSITIVE pre-tax income. The
+    distribution rate is signed and INERT in this window - pre-tax income is negative in every year, so nothing distributes
+    and the rate moves no figure; it is registered for the counterfactual, where income is positive. Two former inputs
+    are now derived: the peak month (A9.12, first half of November) and the finished-goods share of DIO (A9.12). NET WORKING
+    CAPITAL = AR + inventory - AP less the deductions A9.02 has already charged - the accrued billback/MCB and operational
+    deductions in unpaid invoices 0.477 / 0.628 / 0.740 and the non-recoverable residual 0.189 / 0.277 / 0.365 = 4.395
+    / 5.614 / 6.434 against 3.321 pre-window - its small-account balance at Faire''s 30-day payout on the half of the tier
+    that is on Faire at all, the terms in force before 2023-07-05 (A3.20) - growth 1.074 / 1.218 / 0.820. CASH FROM OPERATIONS
+    -1.116 / -1.901 / -2.392 - negative in every window year. Standing draw at year end 3.190 / 6.310 / 9.522, the annual
+    means beside the daily ledger''s Dec 31 positions below; interest and fees at A9.14''s actual/360 0.224 / 0.613 / 0.911
+    - which now READ A9.14''s breach terms rather than leaving them beside the ledger. PEAK NEED, first half of November
+    (0.875 elapsed) = the standing draw at that point plus the whole build = 3.694 / 6.962 / 10.368; excess availability
+    against min(commitment, A9.14''s base) -0.694 / -2.462 / -5.868. THE BRAND ARRIVES ALREADY TIGHT: availability is negative
+    in y1 at the signed D0, so the line is exceeded in the first window year, not merely the covenant tripped. THE EVENT:
+    A9.14''s springing FCCR is tested when excess availability falls below the greater of 10% of commitment and $250K (0.30
+    / 0.45 / 0.45), and it FAILS whenever it springs, because (EBITDA - capex - distributions) is negative in every year
+    (FCCR -3.98 / -2.10 / -1.62). At the signed D0 it springs in EVERY window year - y1, y2 AND y3; the earlier reading
+    that it springs once was the generator printing only the FIRST spring. At every point of the D0 band the first spring
+    is y1. BREACH CONSEQUENCES, now read into the fee line: the y1 spring is cured by the Q1 y2 amendment, so its $7,500
+    fee lands in y2; the y2 and y3 springs cannot be cured by a further upsize because the base will not support one, so
+    each is forborne at $11,250 and carries A9.14''s +200bp default rate - 0.1006 in y2 and 0.1656 in y3. THE DEFAULT-RATE
+    FIGURE IS AN UPPER BOUND on the annual ledger: the breach begins when availability crosses the trigger, and the daily
+    ledger dates the springs to July 1 y1, January 1 y2 and January 1 y3, so y2''s and y3''s charge runs from the first
+    day of each year. THE y1 STUB, dated: from y1''s spring to the Q1 y2 cure, the default rate costs $26K on the daily
+    draw. FUNDING GAP at the November peak of y3: $5.87M, band $5.19M to $6.56M over D0, capex and the price band. SENSITIVITY,
+    printed because these are the signed inputs: capex 0.15 / 0.30 / 0.45 gives a y3 gap of 5.36 / 5.87 / 6.38; distributions
+    0 or 35% gives the same gap, because nothing distributes on a loss. Group 9 publishes the gap and stops. Closing it
+    - an owner equity call, a DPO stretch (A5.21''s stockouts rise), or a Q4 build cut (A5.11''s fill dips) - is group
+    10''s consequence chain. GROUP 10 REGISTERS THE CALL (owner, 2026-10-06, dated 2026-10-15): a convertible note from
+    the existing owners, dated December 1 y2, the first of the month after the daily ledger''s first credit hold on November
+    28 y2, funds y3''s November peak. This ledger is the line''s own, before the note, and the gap it prints is the finding;
+    a call on November 1 y2 is the counterfactual beside it. THE y1 EXCEEDANCE IS A COMMITMENT SHORTFALL, NOT A COLLATERAL
+    ONE, and y1 is the only year where that is true: peak need 3.694 against a 3.0 line with the base at 3.834, so 0.140
+    of collateral sits unused behind the draw. Availability crosses the springing trigger at a need of 2.700 before it
+    crosses zero at 3.000, so the FCCR is tested and fails ahead of the ceiling touch, on July 1 y1. The 0.694 is absorbed
+    by PAYMENT TIMING, not by a lender advance: 13.56 days of COGS at A9.11''s DPO - 89.2% of one semi-monthly AP run of
+    0.778, 7.8 days of invoicing - so a run on A9.12''s 1st-and-16th cadence in the first half of November is part-held
+    until the first Q4 collections land in the middle of November (the daily ledger part-holds 57 runs across the window,
+    the first on August 16 y1), and DPO runs 32 -> 45.6 for the year: 15.6 days past the co-packers'' net 30, just past
+    the first consequence A10.07 registers, priority loss from 15 days past due, and short of the late fee from 30 and
+    the hold at 45. IT IS NOT AN OVER-ADVANCE: the loan sits 0.140 UNDER the base, and naming a commitment shortfall an
+    over-advance is the incoherence recorded 2026-09-06. THE LADDER GROUP 10 INHERITS: the same DPO lever funds the shortfall
+    in 13.56 / 37.80 / 79.02 days, DPO 32 -> 45.6 / 69.8 / 111.0. y3''s is the line alone, never capped: a co-packer stops
+    at the hold, and on the daily ledger the first hold lands November 28 y2, so A10.19 lands December 1 y2 (2026-12-22).
+    y1 is absorbed by timing; y2 and y3 are not, and from y2 the peak need passes the BASE as well (+2.407 / +5.484), so
+    no upsize is a remedy. That is why y3 is a funding gap and y1 is not. DEDUCTIONS AS CASH: the open residuals are cash
+    not collected, borrowed at the facility rate; the dilution reserve prices the base at the field exam and never binds
+    because the commitment sits below the base; and the link that decides the package - unrecovered deductions are not
+    merely the working capital, they ARE the margin, since A9.02''s achievable, +1.75% of gross against -2.53% current,
+    is four-fifths deduction recovery and settlement discipline - 3.56 of its 4.28 points, the rest own-site DTC. The counterfactual
+    does not close the funding gap on its own and this row does not claim it does. THE DAILY LEDGER (U16, owner, 2026-10-22,
+    DECISIONS#u16-daily-ledger) is the source for balances: the same transactions on a calendar, its flows reconciling
+    to the annual ledger''s at $1K. Its Dec 31 positions on the line alone: a draw on the line of 2.183 / 3.484 / 3.340
+    with the supplier stretch 0.869 / 2.498 / 5.417 behind it, a need of 3.053 / 5.982 / 8.757; AR 3.902 / 4.911 / 5.556
+    and AP 2.853 / 4.993 / 8.177. Dec 31 sits just before the 1 January AP run and after November-December''s invoicing,
+    which the annual means cannot see. Its own readings: need peaks on the 1 November run at 4.124 / 7.286 / 10.331 and
+    falls first at the run of November 16, A9.12''s trough day; line interest and fees run 0.249 / 0.473 / 0.454, because
+    the stretch is supplier credit the annual ledger charges at the line''s rate; the fixed-charge ratio on that interest
+    is -3.58 / -2.72 / -3.26; and A10.07''s late fee, a reading and not charged, 0 / 0.027 / 0.332.'
   history: 'Ledger (A9.13), before the restatement of 2026-09-30 on A9.14''s corrected prime (DECISIONS#A9.14-prime):
-    cash from operations -0.906 / -1.491 / -2.137; draw 2.980 / 5.686 / 8.645; interest and fees 0.214 / 0.565 /
-    0.829; peak need 3.510 / 6.387 / 9.521; excess availability -0.510 / -1.887 / -5.021; the DPO stretch 9.96 /
-    29.04 / 67.68 days, DPO 42.0 / 61.0 / 99.7; the peak need over the base +1.832 / +4.637. FCCR and the accrual
-    (A9.13), found stale the same day and read by no check: the row printed FCCR -3.23 / -1.45 / -1.32 against the
-    ledger''s -3.23 / -1.64 / -1.58, and an accrual of 0.477 / 0.638 / 0.767 against the ledger''s 0.477 / 0.628
-    / 0.740; both restated and now gate-read. Ledger (A9.13), before the restatement of 2026-10-01 on A9.17''s day-weighted
-    tariff (DECISIONS#A9.17-tariff): NWC y3 6.432, growth 0.822; cash from operations y3 -2.136; draw 8.641; interest
-    and fees 0.828; peak need 9.518; excess availability -5.018; FCCR y3 -1.58; the +200bp charge 0.1504; the y3
-    gap $5.02M, band $4.34M to $5.71M, capex sensitivity 4.51 / 5.02 / 5.53; the DPO stretch 67.63 days, DPO 99.6;
-    the peak need over the base +4.634. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade): the residual
-    net of recovery y2 0.278; NWC y2 5.610 against 3.321 pre-window, growth 1.215 / 0.823 in y2 and y3; cash from
-    operations -0.906 / -1.488 / -2.153; draw 2.980 / 5.684 / 8.660; interest and fees 0.214 / 0.563 / 0.829; peak
-    need 3.510 / 6.385 / 9.535; excess availability -0.510 / -1.885 / -5.035; FCCR -3.23 / -1.64 / -1.60; the +200bp
-    charge 0.0921 / 0.1505; the y3 gap $5.03M, band $4.35M to $5.72M, capex sensitivity 4.53 / 5.03 / 5.55; the
-    base at the y1 peak 3.833, with 0.323 of collateral unused; the y1 exceedance 0.510, 9.97 days of COGS, 65.5%
-    of an AP run of 0.778 and 5.7 days of invoicing, with the 16 November run part-held to the first Q4 collections
-    at DSO ~17 November; the ladder 9.97 / 29.01 / 67.82 days, DPO 42.0 / 61.0 / 99.8, y1 12.0 days past terms;
-    the peak need over the base +1.830 / +4.650; and A9.02''s achievable +2.30% against -2.19%, 4.49 points in all.
-    Until 2026-10-20 the plausibility anchor read the ~$1.0M-a-year working-capital growth as the CCC x the revenue
-    step. That identity does not hold: it gives 1.40 / 1.56 / 1.19 against the ledger''s 1.074 / 1.216 / 0.825,
-    because DIO and DPO are days of COGS, not of revenue, the netted deductions are left out, and DIO moves from
-    58 to 62 across the window. Before U16''s restatement of 2026-10-22 (DECISIONS#u16-daily-ledger) the y1 stub
-    was NOT MODELLED, ~$15K at 200bp over ~75 days from the November y1 peak to the Q1 y2 cure, and the note was
-    dated August 1 y3 by y3''s July hold notice on the annual interpolation, the first day of Q2 y3 its counterfactual.
-    SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only with
-    A7.04''s doors, on the owner''s signature of the one table.'
+    cash from operations -0.906 / -1.491 / -2.137; draw 2.980 / 5.686 / 8.645; interest and fees 0.214 / 0.565 / 0.829;
+    peak need 3.510 / 6.387 / 9.521; excess availability -0.510 / -1.887 / -5.021; the DPO stretch 9.96 / 29.04 / 67.68
+    days, DPO 42.0 / 61.0 / 99.7; the peak need over the base +1.832 / +4.637. FCCR and the accrual (A9.13), found stale
+    the same day and read by no check: the row printed FCCR -3.23 / -1.45 / -1.32 against the ledger''s -3.23 / -1.64 /
+    -1.58, and an accrual of 0.477 / 0.638 / 0.767 against the ledger''s 0.477 / 0.628 / 0.740; both restated and now gate-read.
+    Ledger (A9.13), before the restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff): NWC
+    y3 6.432, growth 0.822; cash from operations y3 -2.136; draw 8.641; interest and fees 0.828; peak need 9.518; excess
+    availability -5.018; FCCR y3 -1.58; the +200bp charge 0.1504; the y3 gap $5.02M, band $4.34M to $5.71M, capex sensitivity
+    4.51 / 5.02 / 5.53; the DPO stretch 67.63 days, DPO 99.6; the peak need over the base +4.634. Before U4''s restatement
+    of 2026-10-01 (DECISIONS#u4-cascade): the residual net of recovery y2 0.278; NWC y2 5.610 against 3.321 pre-window,
+    growth 1.215 / 0.823 in y2 and y3; cash from operations -0.906 / -1.488 / -2.153; draw 2.980 / 5.684 / 8.660; interest
+    and fees 0.214 / 0.563 / 0.829; peak need 3.510 / 6.385 / 9.535; excess availability -0.510 / -1.885 / -5.035; FCCR
+    -3.23 / -1.64 / -1.60; the +200bp charge 0.0921 / 0.1505; the y3 gap $5.03M, band $4.35M to $5.72M, capex sensitivity
+    4.53 / 5.03 / 5.55; the base at the y1 peak 3.833, with 0.323 of collateral unused; the y1 exceedance 0.510, 9.97 days
+    of COGS, 65.5% of an AP run of 0.778 and 5.7 days of invoicing, with the 16 November run part-held to the first Q4
+    collections at DSO ~17 November; the ladder 9.97 / 29.01 / 67.82 days, DPO 42.0 / 61.0 / 99.8, y1 12.0 days past terms;
+    the peak need over the base +1.830 / +4.650; and A9.02''s achievable +2.30% against -2.19%, 4.49 points in all. Until
+    2026-10-20 the plausibility anchor read the ~$1.0M-a-year working-capital growth as the CCC x the revenue step. That
+    identity does not hold: it gives 1.40 / 1.56 / 1.19 against the ledger''s 1.074 / 1.216 / 0.825, because DIO and DPO
+    are days of COGS, not of revenue, the netted deductions are left out, and DIO moves from 58 to 62 across the window.
+    Before U16''s restatement of 2026-10-22 (DECISIONS#u16-daily-ledger) the y1 stub was NOT MODELLED, ~$15K at 200bp over
+    ~75 days from the November y1 peak to the Q1 y2 cure, and the note was dated August 1 y3 by y3''s July hold notice
+    on the annual interpolation, the first day of Q2 y3 its counterfactual. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
+    signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22:
+    figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row
+    awaits the owner''s. The November peaks were 3.563 / 6.644 / 9.834, the y3 gap $5.33M, the first hold December 13 y2
+    and the call January 1 y3.'
   source_url: null
   source_date: null
   figure: null
@@ -9320,20 +9353,16 @@
   evidence_class: derived-from-adjacent
   verified_by: null
   decision_ref: DECISIONS.md#A9.13
-  plausibility_anchor: 'A9.12. Working-capital growth, 1.074 / 1.216 / 0.825, is the ledger''s breakdown at each
-    year''s days (owner, 2026-10-20, DECISIONS#u18-rulings): receivables on gross, plus inventory less payables
-    on COGS, less the deductions netted in unpaid invoices and the open residual. In y2 receivables add 0.965, inventory
-    0.939, payables take 0.446, the netted accrual 0.151 and the residual 0.088; in y3 0.615, 0.698, 0.293, 0.112
-    and 0.087. y1 is measured against the pre-window balance.'
+  plausibility_anchor: 'A9.12. Working-capital growth, 1.074 / 1.218 / 0.820, is the ledger''s breakdown at each year''s
+    days (owner, 2026-10-20, DECISIONS#u18-rulings): receivables on gross, plus inventory less payables on COGS, less the
+    deductions netted in unpaid invoices and the open residual. In y2 receivables add 0.965, inventory 0.939, payables
+    take 0.446, the netted accrual 0.151 and the residual 0.088; in y3 0.615, 0.697, 0.293, 0.112 and 0.087. y1 is measured
+    against the pre-window balance.'
   rationale: A cumulative daily ledger needs an opening balance, a floor and one starting draw; everything else
     about the trough is arithmetic on working-capital growth, cash from operations, the build, terms and payroll
     cadence. The one free input (D0) is owner-signed and its band is published because the y3 sign moves inside
     it.
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#working-capital-and-cash-a911--a915
-  owner_signed: '2026-12-19'
-  signed_figures: 157:4ae9ee3e41ec
-  signed_value: 2026-12-19|1.00|0.5|1.5|0.30|35|0.477|0.628|0.740|0.189|0.277|0.365|4.395|5.614|6.434|3.321|30|1.074|1.219|0.821|-0.966|-1.710|-2.172|3.040|5.968|8.961|31|360|0.217|0.583|0.862|0.875|3.563|6.644|9.834|-0.563|-2.144|-5.334|10|250|0.30|0.45|0.45|-3.45|-1.93|-1.52|7,500|11,250|200|0.0956|0.1565|16|1|1|24|5.33|4.65|6.02|0.15|0.30|0.45|4.82|5.33|5.84|0|35|9|10|10|1|13|1|3.563|3.0|3.834|0.271|2.700|3.000|16|0.563|11.00|72.3|0.778|6.3|1|16|55|1|32|43.0|13.0|30|15|30|45|0.271|10|11.00|32.93|71.84|32|43.0|64.9|103.8|13|1|2.089|4.950|2.34|-2.16|3.56|4.50|1|31|2.178|3.477|3.333|0.727|2.194|4.943|2.905|5.671|8.276|3.902|4.911|5.556|2.710|4.689|7.703|31|1|1|4.000|7.002|9.878|16|0.244|0.473|0.454|-3.07|-2.38|-2.89|0|0.017|0.262
-  signed_rest: 13:ed0907efe28d
 - anchor_id: A9.14
   tier: A
   drives:
@@ -9346,61 +9375,61 @@
   first_order: true
   unit: usd-curve
   denominator: $M; advance rate = share of eligible AR; availability = min(commitment, base) - draw
-  value: 'Credit facility: asset-based revolver, $3.0M commitment at window start, UPSIZED to $4.5M in Q1 y2 after
-    a field exam - the ledger (A9.13) is what forces it, DATES it and SIZES it: the November y1 peak need of $3.56M
-    already exceeds the $3.0M line, so the exam follows that peak and the upsize lands in the first quarter of y2.
-    The commitment by window year is $3.0M / $4.5M / $4.5M, held after the upsize. The earlier Q2 y2 date was derived
-    from a September y2 breach the restated ledger no longer produces, and a date that no longer falls out of the
-    rows is not a derived date. SIZING: $4.5M is the largest half-million increment at or below the PROJECTED y2
-    peak base of $4.555M, which it clears by 1.2%. Against the $3.834M base actually examined at the November y1
-    peak, $4.5M is 117.4%; the y3 base of $4.885M no lender can examine in Q1 y2. Rate: prime + 1.5% - FRED MPRIME
-    annual averages 2023 8.19% / 2024 8.31% / 2025 7.37% -> all-in 9.69% / 9.81% / 8.87%; ACTUAL/360, which A9.13
-    now carries (x 365/360) rather than asserting; unused-line fee 0.375%. The 150bp spread is practitioner and
-    unsourced - the INDEX is Tier A, the spread is not, and the row says so. BORROWING BASE, standard ABL rules:
-    advance 85% of eligible AR LESS a dilution reserve (dilution above 5%, point for point). DILUTION = A4.31''s
-    billback and MCB dollars deducted from remittances (9.0% of gross) + A4.01''s operational deductions = 13.50
-    / 14.25 / 15.00% -> advance 76.5 / 75.8 / 75.0%. INELIGIBLE: invoices > 90 days (8% of AR), the open deduction
-    residuals (A9.15), DTC receivables; concentration cap 25% of eligible AR per obligor, 50% for investment-grade
-    obligors, which does not bind. Inventory 50% of eligible finished goods at cost (at the November peak 2.722
-    / 3.646 / 4.366) with a $1.5M sublimit, which binds in y2 and y3. November-peak base 3.83 / 4.55 / 4.88 - ABOVE
-    the commitment in every year - though y2 clears by only $0.0549M - so the COMMITMENT binds and the base never
-    does. BUT THE BASE IS NOT LARGE ENOUGH EITHER, FROM y2 ON: peak need 6.644 against 4.555 and 9.834 against 4.885,
-    so a commitment written to the WHOLE examined base would still leave $2.09M and $4.95M unfunded. After Q1 y2
-    no further upsize is a remedy, which is what makes the y3 shortfall a funding gap rather than a paperwork one.
-    COVENANTS, restructured 2026-09-11 (owner-signed): the HARD test is minimum excess availability $250K, availability
-    = min(commitment, base) - draw. The fixed-charge covenant is SPRINGING, not standing - an asset-based lender
-    underwrites collateral, not profit, so a borrower at or near breakeven gets the line with the FCCR dormant.
-    It is tested only when excess availability falls below the greater of 10% of the commitment and $250K (0.30
-    / 0.45 / 0.45), on trailing twelve months at that date, at >= 1.10x with (EBITDA - maintenance capex - owner
-    distributions) over (interest + fees). TRIGGER VALUES, both stated because the upsize moves the test and not
-    only the line: the greater of 10% of commitment and $250K is $300K in y1 and $450K from the Q1 y2 upsize, so
-    the y2 and y3 tests run against the larger. CONSEQUENCE ON BREACH: default rate +200bp (2.00% a year over the
-    contract rate), borrowing-base certificates weekly rather than monthly, and a FORBEARANCE FEE of $11,250 = 0.25%
-    of the $4.5M commitment. Both the fee and the +200bp are READ by A9.13''s fee line in every year the ledger
-    forbears, which is y2 and y3; the default-rate charge is an upper bound because the breach begins when availability
-    crosses the trigger, not on 1 January. THE y1 EVENT IS ONE AMENDMENT WITH THREE TERMS, not three events: waiver
-    of the sprung FCCR, the upsize to $4.5M, and the covenant reset that follows it, on a SINGLE AMENDMENT FEE of
-    $7,500 = 0.50% of the $1.5M commitment increase, effective Q1 y2 and read into A9.13''s y2 fee line. It is NOT
-    the $7.5K over-advance fee retracted on 2026-09-06 - same figure, different instrument and a different derivation
-    - and the row says so because the coincidence would otherwise read as a resurrection. Both fees are practitioner,
-    owner-signed 2026-09-11, plausibility standard small-ABL amendment terms. The forbearance fee prices a breach
-    the lender does NOT cure, and is the other path, not this one. The standing 1.10x covenant is WITHDRAWN: at
-    A9.02''s restated EBITDA it is breached in every window year, which describes a facility that would never have
-    closed. Need, utilization, availability, interest, the events and the deductions-as-cash links are the ledger''s
-    outputs and live in A9.13; the consequence chain after a breach belongs to group 10.'
-  history: 'Facility sizing (A9.14): the "sized to ~90% of the examined base" phrase is STRUCK - ~90% reconciles
-    only against the y3 base of $5.009M, which no lender can examine in Q1 y2. Dilution (A9.14), corrected 2026-09-11:
-    the first version added the whole bucket pool, which contains A4.31''s invalid trade claims a second time, counting
-    0.54 points of gross twice and understating the advance rate by the same. Rate (A9.14), corrected 2026-09-30
-    (DECISIONS#A9.14-prime): the row printed annual prime means 8.19 / 8.36 / 7.38 and all-in 9.69 / 9.86 / 8.88;
-    8.36 was no year''s mean and 7.38 was September 2025''s month, not 2025''s mean. The peaks it printed against
-    the base were 6.387 and 9.521, and $4.64M unfunded in y3. Before the restatement of 2026-10-01 on A9.17''s day-weighted
-    tariff (DECISIONS#A9.17-tariff): the y3 peak 9.518 against the base, and $4.63M unfunded. Before U4''s restatement
-    of 2026-10-01 (DECISIONS#u4-cascade): the November y1 peak need $3.51M, the base examined at that peak $3.833M,
-    the y2 and y3 peak needs 6.385 and 9.535, and $1.83M and $4.65M unfunded; and, read by no check, the projected
-    y2 peak base $4.605M, cleared by 2.3%, and the y3 base $5.009M - both the bases from before 2026-09-16 - and
-    finished goods at the November peak 2.720 / 3.619 / 4.322, whose y2 and y3 were 1.4x A9.12''s finished goods
-    of 2026-09-11, 2.585 and 3.087.'
+  value: 'Credit facility: asset-based revolver, $3.0M commitment at window start, UPSIZED to $4.5M in Q1 y2 after a
+    field exam - the ledger (A9.13) is what forces it, DATES it and SIZES it: the November y1 peak need of $3.694M already
+    exceeds the $3.0M line, so the exam follows that peak and the upsize lands in the first quarter of y2. The commitment
+    by window year is $3.0M / $4.5M / $4.5M, held after the upsize. The earlier Q2 y2 date was derived from a September
+    y2 breach the restated ledger no longer produces, and a date that no longer falls out of the rows is not a derived
+    date. SIZING: $4.5M is the largest half-million increment at or below the PROJECTED y2 peak base of $4.555M, which
+    it clears by 1.2%. Against the $3.834M base actually examined at the November y1 peak, $4.5M is 117.4%; the y3 base
+    of $4.885M no lender can examine in Q1 y2. Rate: prime + 1.5% - FRED MPRIME annual averages 2023 8.19% / 2024 8.31%
+    / 2025 7.37% -> all-in 9.69% / 9.81% / 8.87%; ACTUAL/360, which A9.13 now carries (x 365/360) rather than asserting;
+    unused-line fee 0.375%. The 150bp spread is practitioner and unsourced - the INDEX is Tier A, the spread is not, and
+    the row says so. BORROWING BASE, standard ABL rules: advance 85% of eligible AR LESS a dilution reserve (dilution above
+    5%, point for point). DILUTION = A4.31''s billback and MCB dollars deducted from remittances (9.0% of gross) + A4.01''s
+    operational deductions = 13.50 / 14.25 / 15.00% -> advance 76.5 / 75.8 / 75.0%. INELIGIBLE: invoices > 90 days (8%
+    of AR), the open deduction residuals (A9.15), DTC receivables; concentration cap 25% of eligible AR per obligor, 50%
+    for investment-grade obligors, which does not bind. Inventory 50% of eligible finished goods at cost (at the November
+    peak 2.723 / 3.647 / 4.367) with a $1.5M sublimit, which binds in y2 and y3. November-peak base 3.83 / 4.55 / 4.88
+    - ABOVE the commitment in every year - though y2 clears by only $0.0549M - so the COMMITMENT binds and the base never
+    does. BUT THE BASE IS NOT LARGE ENOUGH EITHER, FROM y2 ON: peak need 6.962 against 4.555 and 10.368 against 4.885,
+    so a commitment written to the WHOLE examined base would still leave $2.41M and $5.48M unfunded. After Q1 y2 no further
+    upsize is a remedy, which is what makes the y3 shortfall a funding gap rather than a paperwork one. COVENANTS, restructured
+    2026-09-11 (owner-signed): the HARD test is minimum excess availability $250K, availability = min(commitment, base)
+    - draw. The fixed-charge covenant is SPRINGING, not standing - an asset-based lender underwrites collateral, not profit,
+    so a borrower at or near breakeven gets the line with the FCCR dormant. It is tested only when excess availability
+    falls below the greater of 10% of the commitment and $250K (0.30 / 0.45 / 0.45), on trailing twelve months at that
+    date, at >= 1.10x with (EBITDA - maintenance capex - owner distributions) over (interest + fees). TRIGGER VALUES, both
+    stated because the upsize moves the test and not only the line: the greater of 10% of commitment and $250K is $300K
+    in y1 and $450K from the Q1 y2 upsize, so the y2 and y3 tests run against the larger. CONSEQUENCE ON BREACH: default
+    rate +200bp (2.00% a year over the contract rate), borrowing-base certificates weekly rather than monthly, and a FORBEARANCE
+    FEE of $11,250 = 0.25% of the $4.5M commitment. Both the fee and the +200bp are READ by A9.13''s fee line in every
+    year the ledger forbears, which is y2 and y3; the default-rate charge is an upper bound because the breach begins when
+    availability crosses the trigger, not on 1 January. THE y1 EVENT IS ONE AMENDMENT WITH THREE TERMS, not three events:
+    waiver of the sprung FCCR, the upsize to $4.5M, and the covenant reset that follows it, on a SINGLE AMENDMENT FEE of
+    $7,500 = 0.50% of the $1.5M commitment increase, effective Q1 y2 and read into A9.13''s y2 fee line. It is NOT the
+    $7.5K over-advance fee retracted on 2026-09-06 - same figure, different instrument and a different derivation - and
+    the row says so because the coincidence would otherwise read as a resurrection. Both fees are practitioner, owner-signed
+    2026-09-11, plausibility standard small-ABL amendment terms. The forbearance fee prices a breach the lender does NOT
+    cure, and is the other path, not this one. The standing 1.10x covenant is WITHDRAWN: at A9.02''s restated EBITDA it
+    is breached in every window year, which describes a facility that would never have closed. Need, utilization, availability,
+    interest, the events and the deductions-as-cash links are the ledger''s outputs and live in A9.13; the consequence
+    chain after a breach belongs to group 10.'
+  history: 'Facility sizing (A9.14): the "sized to ~90% of the examined base" phrase is STRUCK - ~90% reconciles only
+    against the y3 base of $5.009M, which no lender can examine in Q1 y2. Dilution (A9.14), corrected 2026-09-11: the first
+    version added the whole bucket pool, which contains A4.31''s invalid trade claims a second time, counting 0.54 points
+    of gross twice and understating the advance rate by the same. Rate (A9.14), corrected 2026-09-30 (DECISIONS#A9.14-prime):
+    the row printed annual prime means 8.19 / 8.36 / 7.38 and all-in 9.69 / 9.86 / 8.88; 8.36 was no year''s mean and 7.38
+    was September 2025''s month, not 2025''s mean. The peaks it printed against the base were 6.387 and 9.521, and $4.64M
+    unfunded in y3. Before the restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff): the
+    y3 peak 9.518 against the base, and $4.63M unfunded. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade):
+    the November y1 peak need $3.51M, the base examined at that peak $3.833M, the y2 and y3 peak needs 6.385 and 9.535,
+    and $1.83M and $4.65M unfunded; and, read by no check, the projected y2 peak base $4.605M, cleared by 2.3%, and the
+    y3 base $5.009M - both the bases from before 2026-09-16 - and finished goods at the November peak 2.720 / 3.619 / 4.322,
+    whose y2 and y3 were 1.4x A9.12''s finished goods of 2026-09-11, 2.585 and 3.087. 2026-12-22: figures moved with U10''s
+    one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the owner signed the restated row
+    on 2026-12-23, with the y1 peak printed to three decimals, $3.69M -> $3.694M (DECISIONS#u10-signed-1223). The November
+    peaks it reads were 3.563 / 6.644 / 9.834.'
   source_url: https://fred.stlouisfed.org/data/MPRIME.txt
   source_date: '2025-12-31'
   figure: 'MPRIME monthly averages, % a year, Jan..Dec: 2023 7.50 / 7.74 / 7.82 / 8.00 / 8.23 / 8.25 / 8.29 / 8.50
@@ -9424,9 +9453,9 @@
   independence: government
   evidence_class: published-benchmark
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 124:f4ad42679981
-  signed_value: 2026-12-19|3.0|4.5|3.56|3.0|3.0|4.5|4.5|4.5|4.555|1.2|3.834|4.5|117.4|4.885|1.5|2023|8.19|2024|8.31|2025|7.37|9.69|9.81|8.87|360|365|360|0.375|150|85|5|9.0|13.50|14.25|15.00|76.5|75.8|75.0|90|8|25|50|50|2.722|3.646|4.366|1.5|3.83|4.55|4.88|0.0549|6.644|4.555|9.834|4.885|2.09|4.95|250|10|250|0.30|0.45|0.45|1.10|10|250|300|450|200|2.00|11,250|0.25|4.5|200|1|4.5|7,500|0.50|1.5|7.5|1.10|10
+  owner_signed: '2026-12-23'
+  signed_figures: 124:21425eb96031
+  signed_value: '2026-12-23|3.0|4.5|3.694|3.0|3.0|4.5|4.5|4.5|4.555|1.2|3.834|4.5|117.4|4.885|1.5|2023|8.19|2024|8.31|2025|7.37|9.69|9.81|8.87|360|365|360|0.375|150|85|5|9.0|13.50|14.25|15.00|76.5|75.8|75.0|90|8|25|50|50|2.723|3.647|4.367|1.5|3.83|4.55|4.88|0.0549|6.962|4.555|10.368|4.885|2.41|5.48|250|10|250|0.30|0.45|0.45|1.10|10|250|300|450|200|2.00|11,250|0.25|4.5|200|1|4.5|7,500|0.50|1.5|7.5|1.10|10'
   signed_rest: 42:307557efe478
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#working-capital-and-cash-a911--a915
 - anchor_id: A9.15
@@ -10169,60 +10198,59 @@
   survivability_metric: true
   unit: count
   denominator: days past stated terms; holds as count of suppliers per window year
-  value: 'THE SUPPLIER SIDE, and the one chain that runs inward. Terms are A9.11''s: ingredients net 30, glass net
-    45, co-packers net 30, AP run twice monthly on the 1st and 16th. Consequences, owner-signed practitioner: a
-    1.5% per month late fee from 30 days past due; PRIORITY LOSS at 15 days past, where the supplier ships after
-    its on-time customers; CREDIT HOLD at 45 days past due or 2 missed AP runs; release on payment of past-due,
-    with the next order on cash-in-advance and no separate deposit (owner, 2026-10-20, DECISIONS#u18-rulings). THE
-    CHAIN: hold -> materials or co-packed goods not shipped -> production runs slip by A5.29''s lead time, co-pack
-    for a co-packer (owner, 2026-10-21, DECISIONS#u16-lead-time) and in-house for the materials suppliers -> allocation_shortage
-    cuts on every account, largest first by A5.26''s revenue-rank priority - the simultaneous short that makes one
-    supplier''s hold visible at six retailers in the same week. DATED ON U16''S DAILY LEDGER (owner, 2026-10-22,
-    DECISIONS#u16-daily-ledger): each invoice is paid at the AP run nearest its 32nd day, and a part-held run pays
-    the oldest first. On the line''s own cash the oldest unpaid invoice runs at worst 28 / 47 / 77 days past terms
-    in y1 / y2 / y3. y1 reaches PRIORITY LOSS on October 12 y1 and stops short of the late fee. y2 reaches priority
-    loss on March 31 y2, the LATE FEE on October 13 y2 and THE CREDIT HOLD on December 13 y2, at the end of the
-    second holiday build. THE y2 HOLD IS AT THE EDGE AGAIN (U9, 2026-12-04, DECISIONS#table-d): paid at the run
-    before each invoice''s 32nd day the oldest invoice peaks at 43 days and, at the run after, 50; at the run before
-    no y2 hold lands, the worst short of the line. From 2026-10-27 (DECISIONS#u14) until Table D the run before
-    reached 45, the line itself, and the hold reached at every AP timing; over Table D''s band it reaches 40 to
-    45 days. The hold falls on every supplier the same day - both co-packers and the materials suppliers - because
-    a part-held run holds the newest invoices across all of them: A5.30''s larger co-packer is the largest exposure,
-    70% of co-packed volume, not the first. The missed-runs line never binds: no supplier goes a run unpaid. A10.19''s
-    note lands January 1 y3 and pays the $2.19M held; every supplier is released that day, and its next order, to
-    its next AP run, goes cash-in-advance, $1.016M. With the note, y3 carries no supplier consequence. THE HOLD-CUT
-    FIT (owner, 2026-10-22): the co-packers'' 30% of volume (A5.22) slips 6-8 weeks, and the 42.6 days of finished
-    goods on hand at the hold absorb the rest: the cut is between 0 and 1.10% of a year''s units, in January y3,
-    inside y3''s allocation_shortage share of 1.05% (A5.10''s 30% of A5.12''s 3.5%). Beside it, what the cover absorbed:
-    a gross slip of 3.45 to 4.60%. The materials'' 70% slips in-house 2-3 weeks, 2.68 to 4.03% gross, all inside
-    the cover: no cut. THE HOLD COUNT IS NOT A TARGET: it is the daily ledger''s output, and a count fitted to a
-    chosen date is the retraction this row has recorded four times. A9.13 prints the annual ladder beside it, the
-    stretch that funds each year''s shortfall on the annual means. THE COUNTERFACTUAL, printed beside it: the same
-    note on December 1 y2, the latest first of a month that leaves the window no hold, keeps every supplier short
-    of the hold; y1 and y2 run as above until it lands.'
+  value: 'THE SUPPLIER SIDE, and the one chain that runs inward. Terms are A9.11''s: ingredients net 30, glass net 45,
+    co-packers net 30, AP run twice monthly on the 1st and 16th. Consequences, owner-signed practitioner: a 1.5% per month
+    late fee from 30 days past due; PRIORITY LOSS at 15 days past, where the supplier ships after its on-time customers;
+    CREDIT HOLD at 45 days past due or 2 missed AP runs; release on payment of past-due, with the next order on cash-in-advance
+    and no separate deposit (owner, 2026-10-20, DECISIONS#u18-rulings). THE CHAIN: hold -> materials or co-packed goods
+    not shipped -> production runs slip by A5.29''s lead time, co-pack for a co-packer (owner, 2026-10-21, DECISIONS#u16-lead-time)
+    and in-house for the materials suppliers -> allocation_shortage cuts on every account, largest first by A5.26''s revenue-rank
+    priority - the simultaneous short that makes one supplier''s hold visible at six retailers in the same week. DATED
+    ON U16''S DAILY LEDGER (owner, 2026-10-22, DECISIONS#u16-daily-ledger): each invoice is paid at the AP run nearest
+    its 32nd day, and a part-held run pays the oldest first. On the line''s own cash the oldest unpaid invoice runs at
+    worst 31 / 50 / 82 days past terms in y1 / y2 / y3. y1 reaches PRIORITY LOSS on September 29 y1 and the LATE FEE on
+    November 29 y1, and stops short of the hold. y2 reaches priority loss on March 14 y2, the LATE FEE on August 15 y2
+    and THE CREDIT HOLD on November 28 y2, inside the second holiday build. THE y2 HOLD REACHES AT EVERY AP TIMING (owner,
+    2026-12-22, DECISIONS#u10-one-table): paid at the run before each invoice''s 32nd day the oldest invoice peaks at 47
+    days and, at the run after, 55, so the hold lands at every AP timing; over Table D''s band the run before reaches 46
+    to 49 days. The hold falls on every supplier the same day - both co-packers and the materials suppliers - because a
+    part-held run holds the newest invoices across all of them: A5.30''s larger co-packer is the largest exposure, 70%
+    of co-packed volume, not the first. The missed-runs line never binds: no supplier goes a run unpaid. A10.19''s note
+    lands December 1 y2 and pays the $2.61M held; every supplier is released that day, and its next order, to its next
+    AP run, goes cash-in-advance, $0.897M. With the note, y3 carries no supplier consequence. THE HOLD-CUT FIT (owner,
+    2026-10-22): the co-packers'' 30% of volume (A5.22) slips 6-8 weeks, and the 44.7 days of finished goods on hand at
+    the hold absorb the rest: the cut is between 0 and 0.93% of a year''s units, in January y3, inside y3''s allocation_shortage
+    share of 1.05% (A5.10''s 30% of A5.12''s 3.5%). Beside it, what the cover absorbed: a gross slip of 3.45 to 4.60%.
+    The materials'' 70% slips in-house 2-3 weeks, 2.68 to 4.03% gross, all inside the cover: no cut. THE HOLD COUNT IS
+    NOT A TARGET: it is the daily ledger''s output, and a count fitted to a chosen date is the retraction this row has
+    recorded four times. A9.13 prints the annual ladder beside it, the stretch that funds each year''s shortfall on the
+    annual means. THE COUNTERFACTUAL, printed beside it: the same note on November 1 y2, the latest first of a month that
+    leaves the window no hold, keeps every supplier short of the hold; y1 and y2 run as above until it lands.'
   history: 'Before A10.07 was RESTATED 2026-09-18 on A9.01''s derived opex, the DPO stretch was 5.32 / 18.09 / 48.54
-    days -> 7.3 / 20.1 / 50.5 days past terms; it was then 9.96 / 29.04 / 67.68 -> 12.0 / 31.0 / 69.7, and after
-    the restatement of 2026-09-30 on A9.14''s corrected prime (DECISIONS#A9.14-prime) it was 9.97 / 29.01 / 67.63
-    -> 12.0 / 31.0 / 69.6, and after the restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff)
-    it was 9.97 / 29.01 / 67.82 -> 12.0 / 31.0 / 69.8, until U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade).
-    Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), DPO ran 42.0 / 61.0 / 99.8, and y2 reached the
-    late fee as well as priority loss: 31.0 days past terms cleared the fee threshold by one day, a crossing real
-    and narrow with no registered band around it. Before U18 Q5''s restatement of 2026-10-15 (DECISIONS#u18-rulings),
-    the stretch was 7.00 / 23.21 / 59.18 days, DPO 39.0 / 55.2 / 91.2, 9.0 / 25.2 / 61.2 days past terms: y2 reached
-    priority loss and the fee fell away, y3 reached all three on the annual average, and A10.19 was dated December
-    y3, repaying the stretch at year end. Before U16''s restatement of 2026-10-22 (DECISIONS#u16-daily-ledger) A10.07
-    read A9.13''s annual ladder with A10.19''s August 1 y3 note in it: a DPO stretch of 11.93 / 34.51 / 45.82 days,
-    DPO 43.9 / 66.5 / 77.8, 13.9 / 36.5 / 47.8 days past terms; y1 past terms and short of every consequence; y2
-    priority loss and the late fee, short of the hold; y3 on its monthly path priority loss in January, the late
-    fee in February and the hold in July, month-end DPO 56.7 in January and 77.8 in July, 32.0 from August. A hold
-    slipped production by A5.29''s 2-3 week in-house lead time, and the larger co-packer was called the first exposure.
-    The counterfactual was the same note on the first day of Q2 y3, DPO holding at 32. Until 2026-10-27 (owner,
-    DECISIONS#u14) it read THE y2 HOLD IS AT THE EDGE: paid at the run before each invoice''s 32nd day the oldest
-    invoice peaked at 44 days and no hold landed in y2; at the run after, 51. Under A9.16''s contract-weighted index
-    the run before reaches the 45-day line, which A10.07 sets at 45 (past >= 45), so the hold reaches at every AP
-    timing. SIGNATURE CARRIED 2026-11-10 (DECISIONS#signature-carry): value reprinted 0.90 -> 0.897, each equal
-    at the coarser precision to the figure owner-signed 2026-11-02. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
-    signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table.'
+    days -> 7.3 / 20.1 / 50.5 days past terms; it was then 9.96 / 29.04 / 67.68 -> 12.0 / 31.0 / 69.7, and after the restatement
+    of 2026-09-30 on A9.14''s corrected prime (DECISIONS#A9.14-prime) it was 9.97 / 29.01 / 67.63 -> 12.0 / 31.0 / 69.6,
+    and after the restatement of 2026-10-01 on A9.17''s day-weighted tariff (DECISIONS#A9.17-tariff) it was 9.97 / 29.01
+    / 67.82 -> 12.0 / 31.0 / 69.8, until U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade). Before U4''s restatement
+    of 2026-10-01 (DECISIONS#u4-cascade), DPO ran 42.0 / 61.0 / 99.8, and y2 reached the late fee as well as priority loss:
+    31.0 days past terms cleared the fee threshold by one day, a crossing real and narrow with no registered band around
+    it. Before U18 Q5''s restatement of 2026-10-15 (DECISIONS#u18-rulings), the stretch was 7.00 / 23.21 / 59.18 days,
+    DPO 39.0 / 55.2 / 91.2, 9.0 / 25.2 / 61.2 days past terms: y2 reached priority loss and the fee fell away, y3 reached
+    all three on the annual average, and A10.19 was dated December y3, repaying the stretch at year end. Before U16''s
+    restatement of 2026-10-22 (DECISIONS#u16-daily-ledger) A10.07 read A9.13''s annual ladder with A10.19''s August 1 y3
+    note in it: a DPO stretch of 11.93 / 34.51 / 45.82 days, DPO 43.9 / 66.5 / 77.8, 13.9 / 36.5 / 47.8 days past terms;
+    y1 past terms and short of every consequence; y2 priority loss and the late fee, short of the hold; y3 on its monthly
+    path priority loss in January, the late fee in February and the hold in July, month-end DPO 56.7 in January and 77.8
+    in July, 32.0 from August. A hold slipped production by A5.29''s 2-3 week in-house lead time, and the larger co-packer
+    was called the first exposure. The counterfactual was the same note on the first day of Q2 y3, DPO holding at 32. Until
+    2026-10-27 (owner, DECISIONS#u14) it read THE y2 HOLD IS AT THE EDGE: paid at the run before each invoice''s 32nd day
+    the oldest invoice peaked at 44 days and no hold landed in y2; at the run after, 51. Under A9.16''s contract-weighted
+    index the run before reaches the 45-day line, which A10.07 sets at 45 (past >= 45), so the hold reaches at every AP
+    timing. SIGNATURE CARRIED 2026-11-10 (DECISIONS#signature-carry): value reprinted 0.90 -> 0.897, each equal at the
+    coarser precision to the figure owner-signed 2026-11-02. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
+    signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22:
+    figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row
+    awaits the owner''s. The oldest invoice ran at worst 28 / 47 / 77 days past terms, y1 stopped short of the late fee,
+    and the hold landed December 13 y2, at the edge: 43 days at the run before.'
   source_url: null
   source_date: None
   figure: null
@@ -10248,10 +10276,6 @@
     runs on registered rows end to end - A9.13's ladder into A9.11's terms into A5.29's lead time into A5.26's priority
     - and the one thing the annual ledger cannot produce, the hold count, is flagged rather than placed.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1007--the-supplier-side
-  owner_signed: '2026-12-19'
-  signed_figures: 45:21a51528eaf5
-  signed_value: 2026-12-19|30|45|30|1|16|1.5|30|15|45|2|32|28|47|77|12|31|13|13|32|43|50|45|40|45|70|1|2.19|1.016|30|6|8|42.6|0|1.10|1.05|30|3.5|3.45|4.60|70|2|3|2.68|4.03|1
-  signed_rest: 0:e3b0c44298fc
 - anchor_id: A10.08
   tier: D
   drives:
@@ -10986,68 +11010,63 @@
   first_order: true
   unit: usd-curve
   value: 'The equity call, DERIVED by scripts/group10_floors.py (equity_call) on U16''s daily ledger and owner-signed
-    for its instrument, date rule and coupon (2026-10-06; the date derived 2026-10-15 and re-derived on the daily
-    ledger 2026-10-22, DECISIONS#u16-daily-ledger). SIZE: the note that leaves A9.14''s y3 springing trigger, $0.45M,
-    at the tightest day after it lands - $5.58M at the signed D0, band $5.23M to $6.10M over D0''s signed 0.5-1.5,
-    whose ends date the note July 1 y3 and December 1 y2. OVER TABLE D''S BAND, A2.20''s estimated packaging weights
-    at +/-30% and A11.30''s 20-30% ACoS (DECISIONS#table-d): $5.37M to $5.76M, the 30% ACoS corners dating it December
-    1 y2 and the 20% corners January 1 y3. A note prints at the first three-figure amount at or above its bisected
-    size, and is issued at what it prints, so the printed note always finances the window (owner, 2026-10-27, DECISIONS#u14).
-    COST-INDEX TERM: $0.285M more note for every 1.5 points of A9.16''s 2023 cost level, the 2024 move absorbing
-    it and 2025 held (owner, 2026-10-25, DECISIONS#u14). INSTRUMENT: a convertible note from the existing owners,
-    subordinated to the line, coupon 8% a year PIK, compounding annually: the coupon adds to the principal on each
-    anniversary and pays no cash (owner, 2026-10-22); conversion terms fall outside the window and are not registered.
-    DATE: January 1 y3 at the point, December 1 y2 inside its band, DERIVED, not chosen: the first day of the month
-    after the daily ledger''s first credit hold on the line''s own cash, the hold notice being the trigger. Each
-    invoice is paid at the AP run nearest its 32nd day (A9.11), and the oldest unpaid invoice reaches A10.07''s
-    45-day hold on December 13 y2, at the end of the second holiday build. THE y2 HOLD IS AT THE EDGE AGAIN AT THE
-    POINT (U9, 2026-12-04, DECISIONS#table-d): paid at the run before each invoice''s 32nd day the worst is 43 days
-    and the note dates June 1 y3 at $6.06M; at the run after, 50, and at the run before no y2 hold lands, the worst
-    short of the line. In real units the run-before timing, which touched the hold line exactly from 2026-10-27
-    (DECISIONS#u14), no longer reaches it at the point: the second holiday season again turns on a week of payables
-    timing. Over Table D''s band the run before reaches 40 to 45 days, touching the hold line at one corner, 30%
-    ACoS with the heavier packaging, where the hold lands at every timing. The note pays the $2.19M held, every
-    supplier is released, and the next orders go cash-in-advance, $1.016M. It leaves y3 with no supplier consequence,
-    and A9.14''s covenant is not tested in y3: availability touches the trigger at the November y3 peak and does
-    not cross it. On the daily ledger the Dec 31 draw is $3.477M in y2 and $2.42M in y3, the y2 draw before the
-    note lands, and line interest and fees run $0.473M and $0.182M, against the $0.583M and $0.862M A9.13''s annual
-    ledger charges the line alone. A9.13''s ledger is the line''s own, before the note; its gap is the finding and
-    does not move. THE COUPON: $0K in y2 and $446K in y3, none in y2 because the note lands on the first of y3,
-    below EBITDA in A9.02. It moves no cash, and it could not move the owners'' tax distributions, which run on
-    positive pre-tax income, of which the window has none. EQUITY UNDER DURESS: the note is called on the first
-    of the month after the hold, and y3 carries its aftermath - the compounding coupon, the cash-in-advance order,
-    and a fixed-charge ratio of -7.20 on the daily ledger''s interest, untested. THE COUNTERFACTUAL, what fixed
-    looks like: the same note on December 1 y2, the latest first of a month that leaves the window no hold - the
-    CFO who calls a month earlier. Every supplier stays short of the hold; availability after it bottoms at $0.493M;
-    y3 line interest and fees are $0.171M; its coupon is $38K in y2 and $449K in y3.'
-  history: 'DATED DECEMBER y3 from 2026-10-06 to 2026-10-14, after the November peak: the character raised money
-    after the squeeze. On the ledger before U18 Q5 the call was $4.84M (band $4.16M to $5.52M), the year-end draw
-    fell from 7.98 to 3.09 with $1.41M of headroom, y3 line interest fell from $0.770M to $0.723M, and the coupon
-    was $32.3K, one month; the Q2 counterfactual held +0.88 at the peak, $0.276M of interest and a $291K coupon.
-    RETIRED 2026-10-14 (owner, DECISIONS#u18-rulings Q5): a co-packer past the hold line does not run product, so
-    the stretch is capped at the hold and never reaches the November peak a December date assumes. The call then
-    moved to April 1 y3, the first day of Q2, an interim: the ruling capped the stretch without dating the cap.
-    On 2026-10-15 the date was derived from the month the hold is reached, and April returned to the counterfactual
-    (owner). DATED AUGUST 1 y3 from 2026-10-15 to 2026-10-22, on group 9''s annual interpolation: y3''s month-end
-    DPO ran 56.7 in January and 77.8 in July, 47.8 days past terms, the hold notice. The note was $6.02M (band $5.33M
-    to $6.70M), the y3 gap $5.57M plus the $0.45M cushion; it left y3 +0.81 at the November peak, the y3 year-end
-    draw falling from 9.21 to 2.78 with $1.72M of headroom, and y3 line interest falling from $0.881M to $0.466M;
-    its coupon was $201K over five months, simple. The counterfactual was the same note on April 1 y3, the first
-    day of Q2: +0.97 at the peak, y3 line interest $0.283M, a $361K coupon over nine months. RETIRED 2026-10-22
-    (owner, DECISIONS#u16-daily-ledger): the daily ledger dates the first hold on the AP runs to November 30 y2,
-    a year before the month-end average could see one, and April 1 y3 no longer fixes anything, the y2 hold landing
-    before it. Until 2026-10-27 (owner, DECISIONS#u14) it read THE HOLD IS AT THE EDGE: paid at the run before each
-    invoice''s 32nd day the worst was 44 days, no hold landed in y2 and the note dated May 1 y3 at $6.22M, at the
-    run after 51, and "this company''s second holiday season turned on a week of payables timing". Under A9.16''s
-    contract-weighted index the run before reaches the 45-day line itself, so the hold reaches at every AP timing.
-    SIGNATURE CARRIED 2026-11-10 (DECISIONS#signature-carry): value reprinted 0.28 -> 0.284, 0.90 -> 0.897, 0.91
-    -> 0.910, 0.50 -> 0.498, each equal at the coarser precision to the figure owner-signed 2026-11-02. Until 2026-12-04
-    (DECISIONS#table-d), on sauce-equivalent units, the note was $5.76M (band $5.42M to $6.27M, its ends dating
-    it June 1 y3 and November 1 y2), dated December 1 y2 on a hold reached November 30 y2; the run-before timing
-    reached exactly 45 days and dated it January 1 y3 at $6.09M, the run after 52; it paid $2.44M held and $0.897M
-    cash-in-advance; the Dec 31 draw was $0.910M in y2 and $2.43M in y3; its coupon $39K and $464K; the fixed-charge
-    ratio -8.14; the counterfactual November 1 y2, $0.498M of availability, $0.167M of y3 interest and a $77K and
-    $467K coupon.'
+    for its instrument, date rule and coupon (2026-10-06; the date derived 2026-10-15 and re-derived on the daily ledger
+    2026-10-22, DECISIONS#u16-daily-ledger). SIZE: the note that leaves A9.14''s y3 springing trigger, $0.45M, at the tightest
+    day after it lands - $6.00M at the signed D0, band $5.66M to $6.51M over D0''s signed 0.5-1.5, whose ends date the
+    note June 1 y3 and November 1 y2. OVER TABLE D''S BAND, A2.20''s estimated packaging weights at +/-30% and A11.30''s
+    20-30% ACoS (DECISIONS#table-d): $5.79M to $6.21M, every corner dating it December 1 y2. A note prints at the first
+    three-figure amount at or above its bisected size, and is issued at what it prints, so the printed note always finances
+    the window (owner, 2026-10-27, DECISIONS#u14). COST-INDEX TERM: $0.284M more note for every 1.5 points of A9.16''s
+    2023 cost level, the 2024 move absorbing it and 2025 held (owner, 2026-10-25, DECISIONS#u14). INSTRUMENT: a convertible
+    note from the existing owners, subordinated to the line, coupon 8% a year PIK, compounding annually: the coupon adds
+    to the principal on each anniversary and pays no cash (owner, 2026-10-22); conversion terms fall outside the window
+    and are not registered. DATE: December 1 y2 at the point and across Table D''s band, DERIVED, not chosen: the first
+    day of the month after the daily ledger''s first credit hold on the line''s own cash, the hold notice being the trigger.
+    Each invoice is paid at the AP run nearest its 32nd day (A9.11), and the oldest unpaid invoice reaches A10.07''s 45-day
+    hold on November 28 y2, inside the second holiday build. THE y2 HOLD REACHES AT EVERY AP TIMING (owner, 2026-12-22,
+    DECISIONS#u10-one-table): paid at the run before each invoice''s 32nd day the worst is 47 days and the note dates January
+    1 y3 at $6.33M; at the run after, 55. The hold lands at every AP timing, and what a week of payables timing moves is
+    the note''s month. Over Table D''s band the run before reaches 46 to 49 days, past the hold line at every corner. The
+    note pays the $2.61M held, every supplier is released, and the next orders go cash-in-advance, $0.897M. It leaves y3
+    with no supplier consequence, and A9.14''s covenant is not tested in y3: availability touches the trigger at the November
+    y3 peak and does not cross it. On the daily ledger the Dec 31 draw is $0.852M in y2 and $2.45M in y3, both with the
+    note in, and line interest and fees run $0.447M and $0.171M, against the $0.613M and $0.911M A9.13''s annual ledger
+    charges the line alone. A9.13''s ledger is the line''s own, before the note; its gap is the finding and does not move.
+    THE COUPON: $41K in y2 and $483K in y3, one month of it in y2, below EBITDA in A9.02. It moves no cash, and it could
+    not move the owners'' tax distributions, which run on positive pre-tax income, of which the window has none. EQUITY
+    UNDER DURESS: the note is called on the first of the month after the hold, and y3 carries its aftermath - the compounding
+    coupon, the cash-in-advance order, and a fixed-charge ratio of -8.67 on the daily ledger''s interest, untested. THE
+    COUNTERFACTUAL, what fixed looks like: the same note on November 1 y2, the latest first of a month that leaves the
+    window no hold - the CFO who calls a month earlier. Every supplier stays short of the hold; availability after it bottoms
+    at $0.497M; y3 line interest and fees are $0.165M; its coupon is $80K in y2 and $486K in y3.'
+  history: 'DATED DECEMBER y3 from 2026-10-06 to 2026-10-14, after the November peak: the character raised money after
+    the squeeze. On the ledger before U18 Q5 the call was $4.84M (band $4.16M to $5.52M), the year-end draw fell from 7.98
+    to 3.09 with $1.41M of headroom, y3 line interest fell from $0.770M to $0.723M, and the coupon was $32.3K, one month;
+    the Q2 counterfactual held +0.88 at the peak, $0.276M of interest and a $291K coupon. RETIRED 2026-10-14 (owner, DECISIONS#u18-rulings
+    Q5): a co-packer past the hold line does not run product, so the stretch is capped at the hold and never reaches the
+    November peak a December date assumes. The call then moved to April 1 y3, the first day of Q2, an interim: the ruling
+    capped the stretch without dating the cap. On 2026-10-15 the date was derived from the month the hold is reached, and
+    April returned to the counterfactual (owner). DATED AUGUST 1 y3 from 2026-10-15 to 2026-10-22, on group 9''s annual
+    interpolation: y3''s month-end DPO ran 56.7 in January and 77.8 in July, 47.8 days past terms, the hold notice. The
+    note was $6.02M (band $5.33M to $6.70M), the y3 gap $5.57M plus the $0.45M cushion; it left y3 +0.81 at the November
+    peak, the y3 year-end draw falling from 9.21 to 2.78 with $1.72M of headroom, and y3 line interest falling from $0.881M
+    to $0.466M; its coupon was $201K over five months, simple. The counterfactual was the same note on April 1 y3, the
+    first day of Q2: +0.97 at the peak, y3 line interest $0.283M, a $361K coupon over nine months. RETIRED 2026-10-22 (owner,
+    DECISIONS#u16-daily-ledger): the daily ledger dates the first hold on the AP runs to November 30 y2, a year before
+    the month-end average could see one, and April 1 y3 no longer fixes anything, the y2 hold landing before it. Until
+    2026-10-27 (owner, DECISIONS#u14) it read THE HOLD IS AT THE EDGE: paid at the run before each invoice''s 32nd day
+    the worst was 44 days, no hold landed in y2 and the note dated May 1 y3 at $6.22M, at the run after 51, and "this company''s
+    second holiday season turned on a week of payables timing". Under A9.16''s contract-weighted index the run before reaches
+    the 45-day line itself, so the hold reaches at every AP timing. SIGNATURE CARRIED 2026-11-10 (DECISIONS#signature-carry):
+    value reprinted 0.28 -> 0.284, 0.90 -> 0.897, 0.91 -> 0.910, 0.50 -> 0.498, each equal at the coarser precision to
+    the figure owner-signed 2026-11-02. Until 2026-12-04 (DECISIONS#table-d), on sauce-equivalent units, the note was $5.76M
+    (band $5.42M to $6.27M, its ends dating it June 1 y3 and November 1 y2), dated December 1 y2 on a hold reached November
+    30 y2; the run-before timing reached exactly 45 days and dated it January 1 y3 at $6.09M, the run after 52; it paid
+    $2.44M held and $0.897M cash-in-advance; the Dec 31 draw was $0.910M in y2 and $2.43M in y3; its coupon $39K and $464K;
+    the fixed-charge ratio -8.14; the counterfactual November 1 y2, $0.498M of availability, $0.167M of y3 interest and
+    a $77K and $467K coupon. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of
+    2026-12-19 is withdrawn and the owner signed the restated row on 2026-12-23 (DECISIONS#u10-signed-1223). The note was
+    $5.58M on January 1 y3, after a hold on December 13 y2, at the edge: at the run before no y2 hold landed.'
   source_url: null
   source_date: null
   figure: null
@@ -11065,9 +11084,9 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 54:2a138ed7f49f
-  signed_value: 2026-12-19|0.45|5.58|5.23|6.10|0.5|1.5|1|1|-30|20|30|5.37|5.76|30|1|20|1|0.285|1.5|2023|2024|2025|8|1|1|32|45|13|32|43|1|6.06|50|40|45|30|2.19|1.016|31|3.477|2.42|0.473|0.182|0.583|0.862|0|446|-7.20|1|0.493|0.171|38|449
+  owner_signed: '2026-12-23'
+  signed_figures: 49:5dd0f2d644b6
+  signed_value: '2026-12-23|0.45|6.00|5.66|6.51|0.5|1.5|1|1|-30|20|30|5.79|6.21|1|0.284|1.5|2023|2024|2025|8|1|32|45|28|32|47|1|6.33|55|46|49|2.61|0.897|31|0.852|2.45|0.447|0.171|0.613|0.911|41|483|-8.67|1|0.497|0.165|80|486'
   signed_rest: 1:2c624232cdd2
   decision_ref: DECISIONS.md#equity-call
   plausibility_anchor: an insider convertible note at 8% PIK is the usual shape for a founder-held brand that has
@@ -11454,30 +11473,29 @@
   tier: B
   drives:
   - N28
-  status: pinned
+  status: candidate
   owner: shawn
   two_endpoint: false
   unit: ratio
   denominator: complaints / units shipped; recall events / US food-manufacturing establishments, per year; units
     per lot
   value: 'LOT = ONE KETTLE BATCH on the in-house lines, A5.29''s 2,000-unit minimum economic run (owner, 2026-09-12).
-    THE RULING DEFINES ONLY THE IN-HOUSE LOT; the co-packed lot is owed, and nothing here signs one. COMPLAINTS
-    about 1 per 10,000 units (owner-signed), 0.0001 complaints a unit: on A5.38''s wholesale dollars at A3.04''s
-    realized prices, Costco''s twins and A8.02''s own-site jars and Amazon''s units, the brand ships 8.05M, 9.92M
-    and 11.03M units, so 805, 992 and 1103 complaints a year - 3.2, 4.0 and 4.4 a working day at 250 days. AMAZON''S
-    UNITS COUNT HERE (item 12, ruled 2026-09-15): complaints run per unit sold, so a marketplace unit counts as
-    an own-site one does, and leaving it out would have dropped the base by the share the split moved. In-house
-    kettle lots run 2,007, 2,469 and 2,780 a year, with the in-house share of units taken at the catalogue''s in-house
-    share of SKUs, and of the club designs for Costco''s jars, because volume by line is not registered. RECALL,
-    sized from government data: FDA food recall events (openFDA enforcement, fiscal 2022-2024: 471, 464 and 456)
-    over US food-manufacturing establishments (BLS QCEW, NAICS 311: 38,817, 40,712 and 42,010) run 1.21%, 1.14%
-    and 1.09% a year, so one firm''s chance of a recall inside the window is about 3.4%. The direction of that figure''s
-    bias is not established - the numerator includes retailers, distributors and importers, the denominator counts
-    establishments rather than firms - and fiscal 2022-2024 stands in for calendar 2023-2025. NO RECALL IS PLACED:
-    the seeder draws one at that rate and prints the draw. OWED: the co-packed lot, intake-channel mix, retail under-reporting,
-    complaint type mix, escalation-to-trace rate, cost per complaint, and a recall''s cost if drawn. The worklist''s
-    point was the channel complaints are reported through, and it stands; A8.01''s 10% changes only the size of
-    the DTC stream.'
+    THE RULING DEFINES ONLY THE IN-HOUSE LOT; the co-packed lot is owed, and nothing here signs one. COMPLAINTS about 1
+    per 10,000 units (owner-signed), 0.0001 complaints a unit: on A5.38''s wholesale dollars at A3.04''s realized prices,
+    Costco''s twins and A8.02''s own-site jars and Amazon''s units, the brand ships 8.05M, 9.92M and 11.03M units, so 805,
+    992 and 1103 complaints a year - 3.2, 4.0 and 4.4 a working day at 250 days. AMAZON''S UNITS COUNT HERE (item 12, ruled
+    2026-09-15): complaints run per unit sold, so a marketplace unit counts as an own-site one does, and leaving it out
+    would have dropped the base by the share the split moved. In-house kettle lots run 2,008, 2,470 and 2,780 a year, with
+    the in-house share of units taken at the catalogue''s in-house share of SKUs, and of the club designs for Costco''s
+    jars, because volume by line is not registered. RECALL, sized from government data: FDA food recall events (openFDA
+    enforcement, fiscal 2022-2024: 471, 464 and 456) over US food-manufacturing establishments (BLS QCEW, NAICS 311: 38,817,
+    40,712 and 42,010) run 1.21%, 1.14% and 1.09% a year, so one firm''s chance of a recall inside the window is about
+    3.4%. The direction of that figure''s bias is not established - the numerator includes retailers, distributors and
+    importers, the denominator counts establishments rather than firms - and fiscal 2022-2024 stands in for calendar 2023-2025.
+    NO RECALL IS PLACED: the seeder draws one at that rate and prints the draw. OWED: the co-packed lot, intake-channel
+    mix, retail under-reporting, complaint type mix, escalation-to-trace rate, cost per complaint, and a recall''s cost
+    if drawn. The worklist''s point was the channel complaints are reported through, and it stands; A8.01''s 10% changes
+    only the size of the DTC stream.'
   source_url: https://api.fda.gov/food/enforcement.json
   source_date: '2026-09-02'
   figure: 'Food recall events by fiscal year of classification, distinct event ids: FY2022 471, FY2023 464, FY2024
@@ -11504,13 +11522,10 @@
   independence: government
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 39:9c6ecb466c81
-  signed_value: 2026-12-19|2,000|1|10,000|0.0001|8.05|9.92|11.03|805|992|1103|3.2|4.0|4.4|250|12|2,007|2,469|2,780|2022|2024|471|464|456|311|38,817|40,712|42,010|1.21|1.14|1.09|3.4|2022|2024|2023|2025|10
-  signed_rest: 3:d4c707ba3771
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1108--complaints-lots-and-recalls
-  history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only
-    with A7.04''s doors, on the owner''s signature of the one table.'
+  history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only with
+    A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
+    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
 - anchor_id: A11.09
   tier: B
   drives:
@@ -11807,16 +11822,17 @@
   unit: pct
   denominator: written-off $ / average inventory value at COGS (A9.12), per year; disposition as shares of written-off
     $
-  value: 'WRITE-OFFS READ A5.21: 1.5% of average inventory value in y1 rising to 2.5% in y3, y2 the midpoint at
-    2.0%, on A9.12''s inventory at COGS of $2.967M, $3.906M and $4.604M - $0.0445M, $0.0781M and $0.1151M a year.
-    VALUATION AT STANDARD WITH PPV (A3.01): a written-off unit leaves at standard and its variance stays in PPV.
-    DISPOSITION 40 / 30 / 30 donate / liquidate / destroy (owner, 2026-09-12). Liquidated product re-enters the
-    market at a deep discount - the path from overproduction to A3.13''s 3P listings below MAP. BUILD-AHEAD OVERPRODUCTION
-    is A5.34''s plan deviation, not a second forecast error. OWED: recovery on liquidated and donated product, and
-    a check that the write-off rate agrees with A5.25''s forecast error. A9.02 READS THEM (ruled 2026-09-14): they
-    are its write-off line. A5.21''s rate was registered and unread until then.'
-  history: Before U4's restatement of 2026-10-01 (DECISIONS#u4-cascade), A9.12's inventory at COGS was $2.966M in
-    y1 and $3.898M in y2, and the y2 write-off $0.0780M.
+  value: 'WRITE-OFFS READ A5.21: 1.5% of average inventory value in y1 rising to 2.5% in y3, y2 the midpoint at 2.0%,
+    on A9.12''s inventory at COGS of $2.968M, $3.907M and $4.604M - $0.0445M, $0.0781M and $0.1151M a year. VALUATION AT
+    STANDARD WITH PPV (A3.01): a written-off unit leaves at standard and its variance stays in PPV. DISPOSITION 40 / 30
+    / 30 donate / liquidate / destroy (owner, 2026-09-12). Liquidated product re-enters the market at a deep discount -
+    the path from overproduction to A3.13''s 3P listings below MAP. BUILD-AHEAD OVERPRODUCTION is A5.34''s plan deviation,
+    not a second forecast error. OWED: recovery on liquidated and donated product, and a check that the write-off rate
+    agrees with A5.25''s forecast error. A9.02 READS THEM (ruled 2026-09-14): they are its write-off line. A5.21''s rate
+    was registered and unread until then.'
+  history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A9.12''s inventory at COGS was $2.966M in
+    y1 and $3.898M in y2, and the y2 write-off $0.0780M. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
+    the signature of 2026-11-02 is withdrawn and the row awaits the owner''s.'
   source_url: null
   source_date: null
   figure: null
@@ -11833,10 +11849,6 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-11-02'
-  signed_figures: 13:29e807e3210b
-  signed_value: '2026-11-02|1.5|2.5|2.0|2.967|3.906|4.604|0.0445|0.0781|0.1151|40|30|30|3'
-  signed_rest: 0:e3b0c44298fc
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1112--write-offs
 - anchor_id: A11.13
   tier: B
@@ -12583,31 +12595,30 @@
   two_endpoint: false
   unit: formula
   denominator: null
-  value: 'OREGON''S OBLIGATION AND FEE, DERIVED (ruled 2026-09-14: derive the obligation, don''t assert it). THE
-    REVENUE TEST FAILS: gross revenue in 2024, the year 2025''s invoice prices, is $40.6M against ORS 459A.863''s
-    $5M (A11.10). THE TONNAGE TEST DECIDES, AND IT FAILS. Units sold into Oregon in 2024: Walmart 22,479 - the brand''s
-    Walmart units at Oregon''s share of Walmart U.S. Supercenters, 27 of 3,560, because Walmart is authorized nationally
-    (A7.22); own-site DTC jars 4,444, Amazon units 1,723 and small-account units 1,712 at Oregon''s 1.254% of the
-    U.S. population; UNFI''s and KeHE''s 31,246 at the same share, a READING, because no source read names the DC
-    that serves an Oregon retailer - UNFI has no Oregon DC, KeHE has two, one of them the Tualatin building it bought
-    with DPI; DPI''s 0, because its line ends after y1 (A5.38, ruled 2026-09-15, item 5) and 2024 is a y2 year -
-    its volume is inside KeHE''s above, which is why the distributors'' figure rose as DPI''s fell. AMAZON IS ITS
-    OWN LINE, not part of DTC (item 12): a marketplace unit shipped to an Oregon consumer is placed into Oregon
-    by the brand exactly as an own-site one is, the brand being the producer under ORS 459A.866 either way. REGIONAL''S
-    ZERO IS NOW SIGNED, not read: A7.22 places Regional in the Northeast and Mid-Atlantic (ruled 2026-09-15, ruling
-    5). Costco''s club packs arrive only in Q2 y3. Kroger''s, Whole Foods'' and Sprouts'' authorized regions do
-    not reach Oregon (A7.22). 61,604 units in all. At 0.80 lb a unit, the mean over Oregon''s units of each size''s
-    filled weight, that is 22.2 metric tons (U9: the weights by size are A2.20''s, the 12 oz bottle at the filled
-    unit A2.08 registers, not re-derived from its ~13 lb case, owner, 2026-09-28); A FEE READS PACKAGING, so at
-    the packaging alone, 0.17 lb a unit, it is 4.7 tons. Without the distributors, 11.0 and 2.3 tons. EVERY READING
-    PASSES ONE METRIC TON: the brand is obligated. THE FEE, at the 2025 glass rate A11.10 reports, $0.11 a pound
-    - Tier B and EFFECTIVE-DATED TO 2025 (ruled 2026-09-15, item 6), because no dated CAA schedule for 2025 is public:
-    $0.11 is the class average for glass and ceramics in CAA''s deck of 2025-05-29, and CAA''s first dated schedule,
-    for 2026, prints glass bottles and jars at $0.10, which A1.07''s Do-not keeps out of the window - is $5,391
-    at the ruled weight and $1,151 ON PACKAGING ALONE, invoiced in 2025 on 2024 supply. A9.02 READS THE PACKAGING
-    FIGURE (ruled 2026-09-15, item 3), not the filled unit''s: the two weights are different quantities, each in
-    its place, and an EPR fee is charged on packaging placed into a state. OWED: packaging weight by SKU and material
-    (A2''s column), which of the brand''s DCs serve Oregon, and whether CAA prorated its first year.'
+  value: 'OREGON''S OBLIGATION AND FEE, DERIVED (ruled 2026-09-14: derive the obligation, don''t assert it). THE REVENUE
+    TEST FAILS: gross revenue in 2024, the year 2025''s invoice prices, is $40.6M against ORS 459A.863''s $5M (A11.10).
+    THE TONNAGE TEST DECIDES, AND IT FAILS. Units sold into Oregon in 2024: Walmart 22,479 - the brand''s Walmart units
+    at Oregon''s share of Walmart U.S. Supercenters, 27 of 3,560, because Walmart is authorized nationally (A7.22); own-site
+    DTC jars 4,458, Amazon units 1,723 and small-account units 1,712 at Oregon''s 1.254% of the U.S. population; UNFI''s
+    and KeHE''s 31,246 at the same share, a READING, because no source read names the DC that serves an Oregon retailer
+    - UNFI has no Oregon DC, KeHE has two, one of them the Tualatin building it bought with DPI; DPI''s 0, because its
+    line ends after y1 (A5.38, ruled 2026-09-15, item 5) and 2024 is a y2 year - its volume is inside KeHE''s above, which
+    is why the distributors'' figure rose as DPI''s fell. AMAZON IS ITS OWN LINE, not part of DTC (item 12): a marketplace
+    unit shipped to an Oregon consumer is placed into Oregon by the brand exactly as an own-site one is, the brand being
+    the producer under ORS 459A.866 either way. REGIONAL''S ZERO IS NOW SIGNED, not read: A7.22 places Regional in the
+    Northeast and Mid-Atlantic (ruled 2026-09-15, ruling 5). Costco''s club packs arrive only in Q2 y3. Kroger''s, Whole
+    Foods'' and Sprouts'' authorized regions do not reach Oregon (A7.22). 61,618 units in all. At 0.80 lb a unit, the mean
+    over Oregon''s units of each size''s filled weight, that is 22.2 metric tons (U9: the weights by size are A2.20''s,
+    the 12 oz bottle at the filled unit A2.08 registers, not re-derived from its ~13 lb case, owner, 2026-09-28); A FEE
+    READS PACKAGING, so at the packaging alone, 0.17 lb a unit, it is 4.7 tons. Without the distributors, 11.0 and 2.3
+    tons. EVERY READING PASSES ONE METRIC TON: the brand is obligated. THE FEE, at the 2025 glass rate A11.10 reports,
+    $0.11 a pound - Tier B and EFFECTIVE-DATED TO 2025 (ruled 2026-09-15, item 6), because no dated CAA schedule for 2025
+    is public: $0.11 is the class average for glass and ceramics in CAA''s deck of 2025-05-29, and CAA''s first dated schedule,
+    for 2026, prints glass bottles and jars at $0.10, which A1.07''s Do-not keeps out of the window - is $5,392 at the
+    ruled weight and $1,151 ON PACKAGING ALONE, invoiced in 2025 on 2024 supply. A9.02 READS THE PACKAGING FIGURE (ruled
+    2026-09-15, item 3), not the filled unit''s: the two weights are different quantities, each in its place, and an EPR
+    fee is charged on packaging placed into a state. OWED: packaging weight by SKU and material (A2''s column), which of
+    the brand''s DCs serve Oregon, and whether CAA prorated its first year.'
   history: 'The owner signed A11.25''s Oregon EPR fee at $1,956 on 2026-09-15, measured before items 5 and 12 landed;
     with DPI''s line ending and Amazon''s units very nearly cancelling it derived at $1,952, and the door-scaled
     cascade of 2026-09-24 moved it to $2,050. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A11.25
@@ -12683,34 +12694,32 @@
   two_endpoint: false
   unit: ratio
   denominator: median catalogue velocity of the live non-club sizes, in the same quarter
-  value: 'THE BRAND PRUNES ITS OWN CATALOGUE AT THE ANNUAL PLANNING CYCLE (owner, 2026-09-14, third rulings 4):
-    discontinue a size below 25% OF MEDIAN CATALOGUE VELOCITY (dollar velocity in sauce units, DECISIONS#split-by-kind)
-    in 2 consecutive quarters that NO NATIONAL ACCOUNT AUTHORIZES. Mature pruning is the brand''s decision, not
-    the run floor''s: at A2.09''s fading rate the ruling''s own arithmetic put a size at the draw''s y1 mean almost
-    nine years from A5.29''s floor, and the run floor binds the RECIPE, so a declining size survives beside a recipe-mate
-    in a recipe selling a median 14.6 times its two minimum runs. Brands cut on contribution and complexity long
-    before that. THE THRESHOLD IS OWNER-SIGNED AND SET LOW, because a poorly managed brand keeps zombies; the count
-    derives and is printed, and a count near zero is the finding, not a reason to move the threshold. FOUR READINGS
-    CONFIRMED with the ruling: velocity is the size''s catalogue multiplier with its A2.09 decline, not its units
-    at any account; the median runs over the live non-club sizes, the club designs being Costco''s rotation rather
-    than catalogue slots; ''national authorization'' is A11.24''s three launch accounts, where A11.19''s resets
-    also count Sprouts and Costco; and the rule first applies at y2''s cycle, the first with two in-window quarters
-    behind it. WHICH TWO QUARTERS IS A READING - the two the cycle has behind it, t-1 and t-2, each measured before
-    that year''s fill and that quarter''s launch. WHAT DERIVES, at 6,000 trials: 4.22 sizes over the window, 0.00
-    / 2.95 / 1.27 by year - other mature 2.63, A2.09 at-risk 0.71, fading 0.87, launches 0.00, since a launch no
-    national account carries already exits through A11.24. Only 0.04% of them were carried at an account with a
-    set in the quarter they went: these are zombies living on distributor and DTC volume. THE RULE DOES NOT MOVE
-    THE ACCOUNT FACTOR - pruned sizes sit in no formal-review account''s set, so the y3 sets spread 0.70 either
-    way and A11.21''s factor, A7.13''s shares and the 24-month share are unchanged to every published decimal (measured
-    2026-09-16). What it moves is exits, SKU-DC pairs and the mature hazard: with the rule the draw''s hazard is
-    0.31 / 8.23 / 3.90% a year, and with the rule off the draw gives 3.89 exits over the window, 1.09 / 1.28 / 1.52
-    a year, with R4''s pass mark there at 2 against a median of 4. See A10.09, A11.21 and A1.10. TWO REGISTERED
-    READINGS THE RULE RECONCILES, neither of them its input. A2.01 reads the live catalogue as 39 sizes at window
-    start: with the rule off the draw inflates it to 39.00 / 40.91 / 42.63 non-club sizes at each year''s start,
-    ending the window at 44.11, because launches arrive at three a year and almost nothing mature leaves. With it
-    the draw gives 39.00 / 40.91 / 39.69, ending at 39.93. The second is the hazard above: without the rule it is
-    0.31 / 0.18 / 0.19% a year, which the owner flagged against the 5-8% expected when A2.09''s decline rates were
-    signed.'
+  value: 'THE BRAND PRUNES ITS OWN CATALOGUE AT THE ANNUAL PLANNING CYCLE (owner, 2026-09-14, third rulings 4): discontinue
+    a size below 25% OF MEDIAN CATALOGUE VELOCITY (dollar velocity in sauce units, DECISIONS#split-by-kind) in 2 consecutive
+    quarters that NO NATIONAL ACCOUNT AUTHORIZES. Mature pruning is the brand''s decision, not the run floor''s: at A2.09''s
+    fading rate the ruling''s own arithmetic put a size at the draw''s y1 mean almost nine years from A5.29''s floor, and
+    the run floor binds the RECIPE, so a declining size survives beside a recipe-mate in a recipe selling a median 14.7
+    times its two minimum runs. Brands cut on contribution and complexity long before that. THE THRESHOLD IS OWNER-SIGNED
+    AND SET LOW, because a poorly managed brand keeps zombies; the count derives and is printed, and a count near zero
+    is the finding, not a reason to move the threshold. FOUR READINGS CONFIRMED with the ruling: velocity is the size''s
+    catalogue multiplier with its A2.09 decline, not its units at any account; the median runs over the live non-club sizes,
+    the club designs being Costco''s rotation rather than catalogue slots; ''national authorization'' is A11.24''s three
+    launch accounts, where A11.19''s resets also count Sprouts and Costco; and the rule first applies at y2''s cycle, the
+    first with two in-window quarters behind it. WHICH TWO QUARTERS IS A READING - the two the cycle has behind it, t-1
+    and t-2, each measured before that year''s fill and that quarter''s launch. WHAT DERIVES, at 6,000 trials: 4.22 sizes
+    over the window, 0.00 / 2.95 / 1.27 by year - other mature 2.63, A2.09 at-risk 0.71, fading 0.87, launches 0.00, since
+    a launch no national account carries already exits through A11.24. Only 0.04% of them were carried at an account with
+    a set in the quarter they went: these are zombies living on distributor and DTC volume. THE RULE DOES NOT MOVE THE
+    ACCOUNT FACTOR - pruned sizes sit in no formal-review account''s set, so the y3 sets spread 0.70 either way and A11.21''s
+    factor, A7.13''s shares and the 24-month share are unchanged to every published decimal (measured 2026-09-16). What
+    it moves is exits, SKU-DC pairs and the mature hazard: with the rule the draw''s hazard is 0.31 / 8.23 / 3.90% a year,
+    and with the rule off the draw gives 3.89 exits over the window, 1.09 / 1.28 / 1.52 a year, with R4''s pass mark there
+    at 2 against a median of 4. See A10.09, A11.21 and A1.10. TWO REGISTERED READINGS THE RULE RECONCILES, neither of them
+    its input. A2.01 reads the live catalogue as 39 sizes at window start: with the rule off the draw inflates it to 39.00
+    / 40.91 / 42.63 non-club sizes at each year''s start, ending the window at 44.11, because launches arrive at three
+    a year and almost nothing mature leaves. With it the draw gives 39.00 / 40.91 / 39.69, ending at 39.93. The second
+    is the hazard above: without the rule it is 0.31 / 0.18 / 0.19% a year, which the owner flagged against the 5-8% expected
+    when A2.09''s decline rates were signed.'
   source_url: null
   source_date: null
   figure: null
@@ -12725,10 +12734,6 @@
   independence: none
   evidence_class: owner-judgment
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 41:84fd1a5919cf
-  signed_value: 2026-12-19|4|25|2|14.6|1|2|6,000|4.22|0.00|2.95|1.27|2.63|0.71|0.87|0.00|0.04|0.70|24|0.31|8.23|3.90|3.89|1.09|1.28|1.52|2|4|39|39.00|40.91|42.63|44.11|39.00|40.91|39.69|39.93|0.31|0.18|0.19|5|8
-  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A11.26
   plausibility_anchor: No published rationalization threshold for a specialty food brand was found, and the ruling
     signed one rather than sourcing it. What stands in its place is two registered readings the rule reconciles
@@ -12738,8 +12743,9 @@
   rationale: The run floor alone keeps a declining size alive on its recipe-mate's volume for a decade, which no
     brand does. The ruling makes the brand's own annual decision explicit and gives it a threshold that can be checked.
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1126--the-brands-own-rationalization
-  history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-03; its figures moved only
-    with A7.04''s doors, on the owner''s signature of the one table.'
+  history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-03; its figures moved only with
+    A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
+    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
 - anchor_id: A11.29
   tier: B
   drives:
@@ -13012,11 +13018,12 @@
     above and Tier B for the same reason: +$0.24 / +$0.26 / +$0.28 / +$0.29 / +$0.30 / +$0.31 / +$0.32 / +$0.33
     / +$0.37 / +$0.39 / +$0.40 / +$0.41 / +$0.54.'
   history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A11.31 printed A11.01''s units as 108,454
-    / 158,162 / 207,871, read off y3 gross before A1.01''s ladder was carried exact. It sat at status pinned from
-    its registration on 2026-09-18 until 2026-10-23, when it reverted to candidate for U14''s record (owner, DECISIONS#u14);
-    and it printed returnless refunds at two figures, 0.020 / 0.028 / 0.037 $M, until the same day. SIGNATURE CARRIED
-    2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only with A7.04''s doors, on
-    the owner''s signature of the one table.'
+    / 158,162 / 207,871, read off y3 gross before A1.01''s ladder was carried exact. It sat at status pinned from its registration
+    on 2026-09-18 until 2026-10-23, when it reverted to candidate for U14''s record (owner, DECISIONS#u14); and it printed
+    returnless refunds at two figures, 0.020 / 0.028 / 0.037 $M, until the same day. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
+    signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22:
+    figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row
+    awaits the owner''s.'
   source_url: https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW
   source_date: '2025-01-15'
   figure: null
@@ -13031,15 +13038,11 @@
   independence: company-published
   evidence_class: published-benchmark
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 198:314086df980b
-  signed_value: 2026-12-19|2025|2025|2026|2025|2026|15|2025|14|2025|2025|1|1.25|4.22|10|4.99|10|50|2.25|2.5|6.05|3|20|6.92|0.08|4|3|12|0.26|1.08|4.22|6.05|7.16|1.08|10|8.99|4.22|2|2.40|6.05|3.03|3|3.55|6.92|3|0.08|7.16|2.39|20|30|50|2.945|12|2.97|2.96|2.96|94,148|137,406|180,656|0.279|0.407|0.535|0.284|0.414|0.544|0.05|0.00471|0.00687|0.0090|0.27|0.0254|0.0371|0.0488|2|0.0195|0.0284|0.0374|3|3|2026|15|2026|14|2027|1|1.25|4.52|10|5.34|10|50|2.25|2.5|6.49|3|20|7.51|0.08|4|2026|0.30|0.30|0.39|0.54|2025|2025|4.52|2|6.44|3|7.70|3.153|0.209|92|0.00479|0.00698|0.0092|2025|92|25.2|0.00479|0.00698|0.0092|2023|2024|2025|2025|2025|2025|10|10|50|0.25|2.91|3.68|0.5|3.13|3.90|0.75|3.38|4.15|1|3.78|4.55|1.25|4.22|4.99|1.5|4.60|5.37|1.75|4.75|5.52|2|5.00|5.77|2.25|5.10|5.87|2.5|5.28|6.05|2.75|5.44|6.21|3|5.85|6.62|3|6.15|6.92|0.08|4|10|2026|2026|3|2025|0.24|0.26|0.28|0.29|0.30|0.31|0.32|0.33|0.37|0.39|0.40|0.41|0.54
-  signed_rest: 8:7447babb7ab3
   decision_ref: DECISIONS.md#A9.01-derived
-  plausibility_anchor: $2.94 a jar against A3.18's $8.99 retail is 33% of the price, and A8.13's own-site 3PL runs
-    $6.73 on a 4.84-jar order, $1.39 a jar, before the parcel A8.12 prices at 25% of merchandise revenue - so a
-    delivered FBA jar sits between the own site's pick-only cost and its pick-plus-parcel cost, which is where a
-    fulfilment fee that includes delivery belongs
+  plausibility_anchor: '$2.94 a jar against A3.18''s $8.99 retail is 33% of the price, and A8.13''s own-site 3PL runs
+    $6.99 on a 4.87-jar order, $1.43 a jar, before the parcel A8.12 prices at 21% of merchandise revenue - so a delivered
+    FBA jar sits between the own site''s pick-only cost and its pick-plus-parcel cost, which is where a fulfilment fee
+    that includes delivery belongs'
   rationale: A channel cannot be given revenue and left without the cost of moving the goods. The fee is per PACK
     and the mix decides which pack, so the rate card alone was never enough - A11.03's mix and this card close together
     or not at all.

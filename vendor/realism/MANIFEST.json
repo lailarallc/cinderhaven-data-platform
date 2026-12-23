@@ -1,22 +1,23 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "22655319c870e537a89b80c913e4fad50cc015b30038e702b9291473e6daa1ec",
-    "check_anchors.py": "e61912d918c64559b52278f38452ed41267f2d8e413149c48affb030f3f35d84",
+    "anchors.yml": "94dbea51b7817f81f4aac2e01c5377f380b17d37fb8ca2a4053d7c343b3e518c",
+    "check_anchors.py": "6799b36bcdd22f6b1ac281205bf9bf4e354433ae44d94d3fbfd015349b7dff6c",
+    "fixtures/built_shelves.json": "379788733fd660ee8585a3e6fbe9376d447cc2a62e0f84503da0e4abadf0f936",
     "fixtures/u9_real_units.json": "2f76e8bc137940451a86468c1577923014f59635b0995b7e2778690185b09ea1",
-    "group10_floors.py": "ac7880395c9a896498e9535dd0f4b3f6568eb4a3fa346dd42469059248ee1934",
+    "group10_floors.py": "c95820631e110c25aa1cdafc9a232b7ea52999d2224f9736a4e3df8761c27df6",
     "group11_compliance.py": "21bd7a3565e281047f768f6a018e4442459b130d41e205f52678280a7ee48ea2",
-    "group8_dtc.py": "0fdafeef975d0395b55afd36931f693f9ee20fe05ba492f325c14748c03e72e5",
-    "group9_ledger.py": "61d09af6503b00d8cbbce94edc43778e3d65b98155faec2f08cbb3f6758618f8",
-    "outputs.json": "be656c5b5c739572012d4e1bd9fa5bd7491ffefdc22fe0cf3777553142c36e7e",
+    "group8_dtc.py": "f7a005198940fc037af77996184359f1bd1ac8714d8138d2f58118c76aef09eb",
+    "group9_ledger.py": "3c94f8f06d7838c204f62ff6ea36191aa018a5da5a8f8e222fb1f5b01f9dcae2",
+    "outputs.json": "1068dc82bebf89509a1ca014c81fbffb781f1110f8ff960a91260fd5d2fc9eaf",
     "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "c2158d4a433eaa1e54f74ddeddbb08504098ef6f1662f26c0f853605f86ebd72",
+  "memo_sha256": "3823dbc92b24fed903c4b80034e0df9cb0bfe5798fb0fb9749efcff78f590476",
   "pinned_trial": {
     "digest": "2e5ae4a137ec4efc64c43ae2e7803272f1d5cc16e616319d84470d1ff19a0c79",
     "index": 0
   },
-  "spec_commit": "c5040ef9789523b8f3c807c891176b4697509c18",
+  "spec_commit": "f4ada942236168987b6cb2207e89ac7dc7210781",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -151,7 +152,7 @@
         "name": "credits owed to a later closure unit"
       },
       {
-        "findings": 28,
+        "findings": 29,
         "level": "INFO",
         "name": "a figure another row retired, printed beside its id"
       },
@@ -186,7 +187,7 @@
         "name": "generator constants exempt from the mirror, each with its reason"
       },
       {
-        "findings": 33,
+        "findings": 34,
         "level": "INFO",
         "name": "generator constants (or elements) computed from other values: the figure checks cover them, this check covers what is typed"
       },
@@ -326,7 +327,7 @@
         "name": "slotting stays outside A4.05's types and A4.01's and A4.14's rates"
       },
       {
-        "findings": 1211,
+        "findings": 1221,
         "level": "INFO",
         "name": "figures printed past the print rule's precision (DECISIONS#print-rule)"
       },

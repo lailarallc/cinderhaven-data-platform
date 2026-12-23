@@ -133,9 +133,18 @@ TARIFF = [0.0, 0.0, 0.07 * (0.10 * 124 + 0.15 * 147) / 365 + 0.03 * (0.25 * 84 +
                                           # 10896's 25% 03-12..06-03 (84), 10947's 50% 06-04..12-31 (211), at full
                                           # value until Annex I is read. Spices 4%: 10% 04-05..11-12 (222), out
                                           # from 11-13 on EO 14360's annex (owner read it, 2026-11-02).
-JAR_ONE_TIME, JAR_SS = 8.68, 7.64         # A8.02 realized price a jar: one-time orders, Subscribe & Save
+FIRST_ORDER_SHARE = [0.45, 0.42, 0.38]    # A8.02 first orders as a share of one-time orders
+DTC_PRICE = 8.99                          # A3.18 the own site's everyday price a jar
+WELCOME, WIN_BACK = (0.55, 0.15), (0.08, 0.10)   # A8.16: share of first orders on the welcome code and what it takes
+                                          # off; share of repeat one-time orders on the win-back code and what it takes off
+JAR_ONE_TIME = [DTC_PRICE * (1 - f * WELCOME[0] * WELCOME[1] - (1 - f) * WIN_BACK[0] * WIN_BACK[1])
+                for f in FIRST_ORDER_SHARE]
+                                          # A8.02 realized price a jar on one-time orders, by year: A3.18's price less
+                                          # A8.16's two codes at A8.02's first-order share (owner, 2026-12-22,
+                                          # DECISIONS#u10-one-table). Typed 8.68 until then, which left out the win-back
+JAR_SS = 7.64                             # A8.02 realized price a jar, Subscribe & Save
 SS_SHARE = [0.30, 0.35, 0.40]             # A8.02 S&S share of own-site dollars
-DTC_COGS = [COST_12 * ((1 - SS_SHARE[t]) / JAR_ONE_TIME + SS_SHARE[t] / JAR_SS) for t in range(3)]
+DTC_COGS = [COST_12 * ((1 - SS_SHARE[t]) / JAR_ONE_TIME[t] + SS_SHARE[t] / JAR_SS) for t in range(3)]
                                           # A8.11, per year (owner, 2026-09-25: exact wins): A3.01's cost over the
                                           # realized own-site jar, blended at A8.02's S&S share -- the blend
                                           # dtc_jars() uses. It was one 0.317 literal, y3's share applied to all three.
@@ -223,15 +232,15 @@ GA_SPLIT = [("rent", 0.010), ("insurance", 0.004), ("software_it", 0.004), ("pro
 GA_RENT_WAREHOUSE = 0.60                  # A9.01: the warehouse share of the rent line
 CAC = 52.0                                # A8.10 paid blended
 PAID_SHARE = 0.40                         # A8.10 paid share of new customers
-FIRST_ORDER_SHARE = [0.45, 0.42, 0.38]    # A8.02 first orders as a share of one-time orders
 BRAND_MARKETING_PCT = 0.010               # A9.01's brand line. REGISTERED NOWHERE ELSE: 1.0% of gross
                                           # appears only inside A9.01's own value and the group-9 doc.
                                           # OWED: its own row, or a decision_ref that sizes it.
 AOV = {"one_time": 42.0, "subscription": 28.0}          # A8.02 realized revenue an order
 PICK, PER_UNIT, PACK_MATERIAL = 2.75, 0.45, 1.80        # A8.13 3PL, per order / per unit / per order
-JARS_PER_ORDER = {"one_time": AOV["one_time"] / JAR_ONE_TIME, "subscription": AOV["subscription"] / JAR_SS}
-                                          # A8.02, one jar count per order type: the realized AOV over the realized
-                                          # jar, exact (4.8387 / 3.6649, printed 4.84 / 3.66). Typed as 4.84 / 3.66
+JARS_PER_ORDER = {"one_time": [AOV["one_time"] / p for p in JAR_ONE_TIME],
+                  "subscription": [AOV["subscription"] / JAR_SS] * 3}
+                                          # A8.02, one jar count per order type and year: the realized AOV over the
+                                          # realized jar, exact. Typed as 4.84 / 3.66
                                           # until U4, it disagreed with DTC_COGS's cost over the same jar (owner,
                                           # 2026-09-25: exact wins), so 3PL and COGS read two jar counts
 # ---- A11.31, FBA fulfilment. Tier A on the 2025 fee (owner, 2026-09-18), transcribed by the owner
@@ -280,8 +289,36 @@ FBA_INBOUND_UNIT = 0.27                   # A11.31, Tier B: inbound placement a 
 RETURNLESS_SHARE = 0.02                   # A11.31, Tier B: returnless refunds, share of Amazon orders. READ
                                           # as the order's revenue lost, since a returnless refund forgoes
                                           # both the unit and the sale.
-SHIPPING_NET = [0.250, 0.261, 0.272]      # A8.12 net DTC shipping, share of merchandise revenue. A9.01's
-                                          # freight line carries the DTC parcel inside A5.24's 5.5% of gross;
+CASE_RATE, CASE_LB = 22.0, 13.0           # A8.12: the parcel rate of a glass case at A3.26's midpoint, $, and its weight
+CARTON = 4.50                             # A8.12: carton-and-dim overhead a parcel, carrier-billed, $
+SHIP_CHARGE, UNDER_THRESHOLD = 7.95, 0.70 # A8.12 / A3.18: what a one-time order under $50 pays, and how many do
+
+
+def parcel_lb(kind, t):
+    """A8.12: the filled weight of an own-site order in the products' own sizes, lb: its jars at the catalogue's flat
+    spread (Table D's real units, A2.20's weights). No carton weight is registered, so none is added."""
+    fill = UNIT_LB if REAL_UNITS is None else REAL_UNITS["accounts"]["flat|%d" % t][3]
+    return JARS_PER_ORDER[kind][t] * fill
+
+
+def shipping_net(t, case_rate=CASE_RATE, by_jar=False):
+    """A8.12's net own-site shipping, share of merchandise revenue: the parcel at A3.26's rate a pound of filled product
+    plus the carton, less what customers pay. BY WEIGHT, THE MOST THE SAVING CAN BE (owner, 2026-12-22,
+    DECISIONS#u10-one-table): A3.26 says dimensional weight applies and no row registers the carrier's rule, so a light,
+    bulky box may bill higher. `by_jar` is the band's other end, no saving: every unit billed as a 12 oz jar, a
+    twelfth of the case, which was the row's own figure until then."""
+    o, cost = dtc_orders(t, own_site_dollars(t)), 0.0
+    for k in o:
+        moved = case_rate / 12.0 * JARS_PER_ORDER[k][t] if by_jar else case_rate / CASE_LB * parcel_lb(k, t)
+        cost += o[k] * (CARTON + moved - (UNDER_THRESHOLD * SHIP_CHARGE if k == "one_time" else 0.0))
+    return cost / own_site_dollars(t)
+
+
+AMAZON_PARCEL = [0.250, 0.261, 0.272]     # A9.01: the parcel rate Amazon's dollars are carved out of freight at, HELD at
+                                          # the rate signed 2026-12-19 (owner, 2026-12-22, DECISIONS#u10-one-table): the
+                                          # freight line is a flat share of gross, so letting a cheaper own-site parcel
+                                          # shrink the carve-out would raise the brand's freight with no dollar spent.
+                                          # A9.01's freight line carries the DTC parcel inside A5.24's 5.5% of gross;
                                           # FBA fulfilment INCLUDES delivery, so the Amazon share of that
                                           # parcel is carved out or the channel pays for delivery twice.
 ACOS = 0.25                               # A11.30 Amazon advertising, share of Amazon sales. OWNER-SIGNED
@@ -426,7 +463,7 @@ def dtc_jars(year):
     """A8.02's jars, the OWN-SITE unit count: the own-site dollars split by order type, each at its own
     realized price. Amazon's units are amazon_units(); together they are the consumer-channel units the
     catalogue draw spreads over every live SKU."""
-    return own_site_dollars(year) * ((1 - SS_SHARE[year]) / JAR_ONE_TIME + SS_SHARE[year] / JAR_SS)
+    return own_site_dollars(year) * ((1 - SS_SHARE[year]) / JAR_ONE_TIME[year] + SS_SHARE[year] / JAR_SS)
 
 
 def amazon_units(year):
@@ -653,9 +690,33 @@ def threepl():
     out = []
     for t in range(3):
         o = dtc_orders(t, own_site_dollars(t))
-        rate = dict((k, PICK + JARS_PER_ORDER[k] * PER_UNIT + PACK_MATERIAL) for k in o)
-        out.append(sum(o[k] * rate[k] for k in o) / 1e6)
+        out.append(sum(o[k] * threepl_order(k, t) for k in o) / 1e6)
     return out
+
+
+def threepl_order(kind, t):
+    """A8.13's 3PL and packaging on one own-site order, $. The unit fee is charged on each product's own units (Table D;
+    owner, 2026-12-22, DECISIONS#u10-one-table), not on 12 oz jars."""
+    return PICK + JARS_PER_ORDER[kind][t] * FR("flat", t) * PER_UNIT + PACK_MATERIAL
+
+
+REFUND_RATE = 0.045                       # A8.14: the share of own-site orders refunded in whole or part
+REFUND_WHOLE, REFUND_PART = 0.70, 0.50    # A8.14, PRACTITIONER ESTIMATES, NO SOURCE: the share of refunds that return the
+                                          # whole order, and what the rest return on average (20 to 80%)
+CB_WIN, CB_FEE = 0.12, 15.0               # A8.04: the share of chargebacks won, and the fee on each one lost, $
+
+
+def own_site_returns(t):
+    """A9.01's own-site refunds and lost disputes in window year t, $M (owner, 2026-12-22, DECISIONS#u10-one-table): a cost
+    the order data carries and the P&L did not. Refunds are A8.14's share of what customers paid, shipping included; a lost
+    dispute costs the order and A8.04's fee. Chargebacks are group 8's, on A8.03's lag. The product is not returned and
+    not resold, so no cost of goods comes back."""
+    from group8_dtc import YEARS, chargebacks   # group 8 imports this module; read lazily, as the daily ledger does
+    o = dtc_orders(t, own_site_dollars(t))
+    paid = own_site_dollars(t) + o["one_time"] * UNDER_THRESHOLD * SHIP_CHARGE
+    refunds = REFUND_RATE * (REFUND_WHOLE + (1 - REFUND_WHOLE) * REFUND_PART) * paid
+    lost = (1 - CB_WIN) * sum(c for (y, _), c in chargebacks().items() if y == YEARS[t])
+    return dict(refunds=refunds / 1e6, disputes=lost * paid / sum(o.values()) / 1e6, fees=lost * CB_FEE / 1e6)
 
 
 def dtc_contribution():
@@ -666,7 +727,7 @@ def dtc_contribution():
 
     Until U4 these were typed as (0.19, 0.34), the row's practitioner figures, which reproduced only on the margin
     rounded to 68%; on the exact margin the construction gives 19.6% and 35.3%."""
-    current = [1 - DTC_COGS[t] - SHIPPING_NET[t] - threepl()[t] * 1e6 / own_site_dollars(t) - PAYMENT
+    current = [1 - DTC_COGS[t] - shipping_net(t) - threepl()[t] * 1e6 / own_site_dollars(t) - PAYMENT
                for t in range(3)]
     achievable = 1 - DTC_COGS[2] - SHIPPING_ACHIEVABLE - THREEPL_ACHIEVABLE - PAYMENT
     return dict(current=current, achievable=achievable)
@@ -790,9 +851,10 @@ def amazon_parcel_in_freight(t):
     dollars instead would remove 0.0536 / 0.0782 / 0.103 $M rather than this. A8.12's rate is used
     because the quantity being removed is a PARCEL cost, not an average of parcel and truckload:
     decomposing the freight line at A8.12's rate leaves wholesale freight at about 3.3% of wholesale
-    dollars, which is the shape a truckload programme has.
+    dollars, which is the shape a truckload programme has. HELD at the rate signed 2026-12-19 when A8.12 was
+    corrected to real sizes (owner, 2026-12-22): see AMAZON_PARCEL.
     """
-    return amazon_dollars(t) * SHIPPING_NET[t] / 1e6
+    return amazon_dollars(t) * AMAZON_PARCEL[t] / 1e6
 
 
 def marketplace_fees(t):
@@ -846,6 +908,7 @@ def opex():
              ("freight", [GROSS[t] * FREIGHT_PCT - amazon_parcel_in_freight(t) for t in range(3)]),
              ("warehousing", [GROSS[t] * SUPPLIES_PCT for t in range(3)]),
              ("dtc_3pl", threepl()),
+             ("dtc_returns", [sum(own_site_returns(t).values()) for t in range(3)]),
              ("marketplace", [marketplace_fees(t)["total"] for t in range(3)]),
              ("g_and_a", [GROSS[t] * GA_PCT for t in range(3)])]
     total = [sum(v[t] for _, v in lines) for t in range(3)]
@@ -1143,7 +1206,9 @@ FIRST_PAYDAY = date(2022, 1, 7)           # mirror-exempt: a calendar date, the 
 PAY_PERIOD = 14                           # mirror-exempt: biweekly in days, U18's signed cadence (DAILY_INPUTS), not
                                           # a registry row's figure
 UPSIZE_DAY = date(2024, 1, 1)             # U18 (owner, 2026-10-20): A9.14's upsize on the first day of y2
-COPACK_SHARE = 0.30                       # A5.22: the co-packer share of volume, read as its share of purchases
+COPACK_SHARE = [0.277, 0.300, 0.322]      # A5.22: the co-packers' share of the cost of what is produced, by window year (owner,
+                                          # 2026-12-22, DECISIONS#u10-one-table): 30% over the three years, on the shape
+                                          # 30 built worlds give, 24.4 / 26.5 / 28.4 of 26.5
 HOLD_MISSES = 2                           # A10.07: the credit hold at 2 missed AP runs
 LATE_FEE_MONTH = 0.015                    # A10.07: the late fee, a month, from 30 days past due
 AP_TIMING = "nearest"                     # A9.11, owner-signed 2026-10-21: each invoice at the run nearest its 32nd day
@@ -1206,8 +1271,9 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
     pay = payroll()
     # A5.22's co-packed share split by A5.30; glass is not split from materials, because no row registers its share
     # of COGS, so materials carry net 30 (U16's scope names the simplification)
-    suppliers = (("co-pack larger", COPACK_SHARE * F.COPACK_LARGER),
-                 ("co-pack smaller", COPACK_SHARE * (1 - F.COPACK_LARGER)), ("materials", 1 - COPACK_SHARE))
+    split = [(("co-pack larger", s * F.COPACK_LARGER), ("co-pack smaller", s * (1 - F.COPACK_LARGER)),
+              ("materials", 1 - s)) for s in COPACK_SHARE]
+    suppliers = split[0]                                             # the names; a day's shares are its year's, split[t]
     fee_at, priority_at, hold_at = F.SUPPLIER_DAYS
     supplier_lines = (priority_at, fee_at, hold_at)
     if any(DISTRIB * max(0.0, P["ebitda"][t] - capex) for t in range(3)):
@@ -1307,7 +1373,7 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
     queue = []                                                       # [invoice day, run, supplier, amount, misses]
     for i in range(i0):
         run = _ap_run(days[i] + timedelta(DPO), ap_timing)
-        for s, sh in suppliers:
+        for s, sh in split[0]:
             queue.append([days[i], run, s, purchase[i] * sh, 0])
     queue = [q for q in queue if q[1] > days[i0 - 1]]
     ap_pre = sum(q[3] for q in queue)
@@ -1345,7 +1411,7 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
             out["call_held"] = sum(q[3] for q in queue if q[1] < d)
             draw -= call[0]
         cia_today = []
-        for s, sh in suppliers:
+        for s, sh in split[t]:
             amt = purchase[i] * sh
             if cia_until.get(s) and d < cia_until[s]:                  # the order after a release, paid in advance
                 draw += amt; out["supplier"][s]["cia"] += amt
@@ -1353,10 +1419,10 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
             else:
                 queue.append([d, _ap_run(d + timedelta(DPO), ap_timing), s, amt, 0])
         # the day's co-pack purchases by A5.30's co-packer, what U15's seeders invoice (owner, 2026-12-10)
-        out["copack"].append(dict(day=d, larger=purchase[i] * suppliers[0][1], smaller=purchase[i] * suppliers[1][1],
+        out["copack"].append(dict(day=d, larger=purchase[i] * split[t][0][1], smaller=purchase[i] * split[t][1][1],
                                   cia=[s for s in cia_today if s.startswith("co-pack")]))
         # the day's materials purchases, ingredients and glass as one class, what U15's seeders invoice (owner, 2026-12-10)
-        out["materials"].append(dict(day=d, materials=purchase[i] * suppliers[2][1], cia="materials" in cia_today))
+        out["materials"].append(dict(day=d, materials=purchase[i] * split[t][2][1], cia="materials" in cia_today))
         if d.day in AP_RUN_DAYS:
             due = sorted((q for q in queue if q[1] <= d), key=lambda q: q[0])
             room = max(0.0, line - draw)
@@ -1561,6 +1627,14 @@ def _printed_a901_opex(V):
          L["warehousing"]),
         ('A9.01', 'A9.01 DTC 3PL, own-site orders',
          L["dtc_3pl"]),
+        ('A9.01', 'A9.01 own-site refunds, lost disputes and their fees',
+         L["dtc_returns"]),
+        ('A9.01', "A9.01's own-site refunds",
+         [own_site_returns(t)["refunds"] for t in range(3)]),
+        ('A9.01', "A9.01's own-site disputes lost",
+         [own_site_returns(t)["disputes"] for t in range(3)]),
+        ('A9.01', "A9.01's own-site dispute fees",
+         [own_site_returns(t)["fees"] for t in range(3)]),
         ('A9.01', 'A9.01 marketplace',
          L["marketplace"]),
         ('A9.01', 'A9.01 G&A',
@@ -1626,7 +1700,9 @@ def _printed_restated_21(V):
     _contribution = dtc_contribution()
     dtc = [_contribution["current"][2] * 100, _contribution["achievable"] * 100]
     op = V["opex"]
-    one_time = PICK + JARS_PER_ORDER["one_time"] * PER_UNIT + PACK_MATERIAL
+    one_time = threepl_order("one_time", 0)
+    import group10_floors as F           # F imports this module at load; imported here so load order holds
+    hold_year = F.hold_day().year
     uplift = [(sum(units_by_account(t).values()) / sum(units_by_account(t, ask=[0, 0, 0]).values()) - 1) * 100
               for t in (0, 1)]
     gp = [P["net"][t] - P["cogs"][t] for t in range(3)]
@@ -1711,8 +1787,8 @@ def _printed_restated_21(V):
         ('A11.31', "A11.31's fee a jar against A3.18's price, and its share of it, the plausibility anchor",
          [op["per_jar"], AMAZON_PRICE, op["per_jar"] / AMAZON_PRICE * 100]),
         ('A11.31', "A8.13's own-site 3PL on a one-time order and a jar, and A8.12's y1 parcel rate, in A11.31's plausibility anchor",
-         [one_time, JARS_PER_ORDER["one_time"], one_time / JARS_PER_ORDER["one_time"],
-          SHIPPING_NET[0] * 100]),
+         [one_time, JARS_PER_ORDER["one_time"][0], one_time / JARS_PER_ORDER["one_time"][0],
+          shipping_net(0) * 100]),
         ('A3.01', 'EBITDA at the 2025 base, A3.01',
          ebp),
         ('A3.02', "A3.02's fully loaded cost over gross by channel, the row and group 3's doc",
@@ -1729,9 +1805,9 @@ def _printed_restated_21(V):
         ('A8.18', "A8.18's tickets, then their cost $K",
          [service_tickets(t)[0] for t in range(3)] + [service_tickets(t)[1] / 1e3 for t in range(3)]),
         ('A10.07', "A10.07's hold-cut fit: the co-packers' share",
-         [COPACK_SHARE * 100]),
+         [COPACK_SHARE[hold_year - 2023] * 100]),
         ('A10.07', "A10.07's hold-cut fit: the materials' share",
-         [(1 - COPACK_SHARE) * 100]),
+         [(1 - COPACK_SHARE[hold_year - 2023]) * 100]),
         ('A9.12', "A9.12's cash conversion cycle, DSO + DIO - DPO, the row",
          cyc),
         ('A9.12', "A9.12's cash conversion cycle y1 -> y3, group 9's doc",

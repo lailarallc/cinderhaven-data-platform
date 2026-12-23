@@ -1,0 +1,14 @@
+{
+ "note": "A7.32 and A1.04 on the shelves the platform builds: the mean of 200 worlds worked out, not drawn (cinderhaven-data-platform tests/shelf_expectation.py, seeds 2400 to 2599, its fixture at main 8942fb1). A figure moves only by running that again and copying the means here.",
+ "worlds": 200,
+ "no_sales": [
+  0.074119,
+  0.071123,
+  0.074797
+ ],
+ "scan_revenue": [
+  45.395024,
+  56.836883,
+  61.381373
+ ]
+}
