@@ -6,7 +6,7 @@ instead of computing its own figures.
 
 Usage:
     1. Start Fly.io proxy:  flyctl proxy 5432 -a cinderhaven-db
-    2. Run:  python scripts/export_revenue_truth.py
+    2. Run:  python scripts/export_revenue_truth.py   (its own login: scripts/script_login.py)
     3. Output:  output/revenue_truth.json + output/revenue_truth.csv
 
 Requires: psycopg2-binary, python-dotenv
@@ -14,16 +14,15 @@ Requires: psycopg2-binary, python-dotenv
 from __future__ import annotations
 
 import csv
-import getpass
 import json
-import os
 import sys
 from datetime import date, datetime
 from pathlib import Path
 
 import psycopg2
 import psycopg2.extras
-from dotenv import load_dotenv
+
+from script_login import connect
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = ROOT / "output"
@@ -51,35 +50,15 @@ def _build_time_windows() -> dict[str, tuple[date, date]]:
     }
 
 
-def _load_env():
-    env_path = ROOT / ".env"
-    if not env_path.exists():
-        env_path = ROOT.parent / ".env"
-    load_dotenv(env_path)
-
-
-def get_conn():
-    _load_env()
-    return psycopg2.connect(
-        host=os.getenv("POSTGRES_PROXY_HOST", "localhost"),
-        port=int(os.getenv("POSTGRES_PROXY_PORT", "5432")),
-        dbname=os.getenv("POSTGRES_DB", "cinderhaven"),
-        user=os.getenv("POSTGRES_USER", "postgres"),
-        # Typed at the prompt for this command, never read from .env or the environment (owner, 2026-12-17).
-        password=getpass.getpass("postgres password for this run (not stored): "),
-        cursor_factory=psycopg2.extras.RealDictCursor,
-    )
-
-
 # ---------------------------------------------------------------------------
 # Query builders
 # ---------------------------------------------------------------------------
 
 def query_scan_revenue(cur, start: date, end: date) -> list[dict]:
-    """Retail sell-through from scan_data, by retailer."""
+    """Retail sell-through from scan_data, by the retailer or the distributor that serves the store."""
     cur.execute("""
         SELECT
-            st.retailer,
+            COALESCE(dr.retailer_name, dd.distributor_name) AS retailer,
             SUM(sd.dollars_sold)::float    AS revenue,
             SUM(sd.units_sold)::float      AS units,
             COUNT(*)::int                  AS row_count,
@@ -87,8 +66,10 @@ def query_scan_revenue(cur, start: date, end: date) -> list[dict]:
             MAX(sd.week_ending)::text      AS date_max
         FROM public_staging.stg_scan_data sd
         JOIN public_staging.stg_stores st ON st.store_id = sd.store_id
+        LEFT JOIN public_marts.dim_retailers dr ON dr.retailer_id = st.retailer_id
+        LEFT JOIN public_marts.dim_distributors dd ON dd.distributor_id = st.distributor_id
         WHERE sd.week_ending BETWEEN %s AND %s
-        GROUP BY st.retailer
+        GROUP BY 1
         ORDER BY revenue DESC
     """, (start, end))
     return cur.fetchall()
@@ -349,13 +330,15 @@ def query_scan_quarterly(cur) -> list[dict]:
     cur.execute("""
         SELECT
             DATE_TRUNC('quarter', sd.week_ending)::date::text AS quarter,
-            st.retailer,
+            COALESCE(dr.retailer_name, dd.distributor_name) AS retailer,
             SUM(sd.dollars_sold)::float                      AS revenue,
             SUM(sd.units_sold)::float                        AS units
         FROM public_staging.stg_scan_data sd
         JOIN public_staging.stg_stores st ON st.store_id = sd.store_id
+        LEFT JOIN public_marts.dim_retailers dr ON dr.retailer_id = st.retailer_id
+        LEFT JOIN public_marts.dim_distributors dd ON dd.distributor_id = st.distributor_id
         WHERE sd.week_ending <= %s
-        GROUP BY DATE_TRUNC('quarter', sd.week_ending), st.retailer
+        GROUP BY 1, 2
         ORDER BY quarter, revenue DESC
     """, (TODAY,))
     return cur.fetchall()
@@ -401,7 +384,7 @@ EXPORT_SCHEMAS = {"raw", "public_staging", "public_marts"}
 def export_all():
     from check_export_allowlist import assert_allowlisted
     assert_allowlisted(Path(__file__), EXPORT_SCHEMAS)
-    conn = get_conn()
+    conn = connect("export_revenue_truth", cursor_factory=psycopg2.extras.RealDictCursor)
     cur = conn.cursor()
 
     time_windows = _build_time_windows()
@@ -563,7 +546,7 @@ def export_all():
             "date_min": r.get("date_min"),
             "date_max": r.get("date_max"),
         })
-        print(f"  {window_name}: Gross ${r.get('gross', 0):,.2f}  Net ${r.get('net', 0):,.2f}")
+        print(f"  {window_name}: Gross ${r.get('gross') or 0:,.2f}  Net ${r.get('net') or 0:,.2f}")
 
     # --- Channel waterfall (mart — no date filter, pre-aggregated) ---
     print("\n=== Channel Waterfall (mart_channel_contribution) ===")

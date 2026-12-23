@@ -172,6 +172,17 @@ def test_the_leftover_list_passes_what_it_names_and_nothing_else(cur, inputs):
                    "name it in the leftover list once U19 records it)"]
 
 
+def test_a_consumer_object_the_cascade_would_take_refuses_even_with_force(cur, inputs):
+    cur.execute("CREATE SCHEMA dg_consumer; CREATE VIEW dg_consumer.v AS SELECT * FROM raw.stores")
+    cur.execute("CREATE TABLE dg_consumer.f (r text REFERENCES raw.retailers(retailer_id))")
+    cur.execute("CREATE VIEW copack.dg_theirs AS SELECT * FROM copack.co_packers")
+    cur.execute("CREATE VIEW dg_consumer.own AS SELECT * FROM dg_consumer.f")  # reads nothing of the platform's
+    assert run_guard(cur, inputs, force=True) == [
+        "depends on what the rebuild drops: copack.dg_theirs (on copack.co_packers)",
+        "depends on what the rebuild drops: dg_consumer.f (on raw.retailers)",
+        "depends on what the rebuild drops: dg_consumer.v (on raw.stores)"]
+
+
 @pytest.mark.parametrize("missing", ["expected", "raw_reference"])
 def test_a_missing_input_refuses(cur, inputs, missing):
     got = run_guard(cur, inputs, force=True, omit=(missing,))

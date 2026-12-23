@@ -9,6 +9,40 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-22 (U12: the owner's two answers applied; production read, not written)
+
+**Ruled by the owner:** copack and voidfinder go to `cinderhaven_generator` at go-live, by her CREATE; a retired figure's shared short form is not banned (DECISIONS, U12).
+
+**Did:** read production's owners, writers and dependents (run 51228069442); the login script stops on any other writer; drop guard arm 5; `export_revenue_truth.py`
+repaired; the rehearsal applies the retired-figure rule. The eight failing checks, each with what it waits on: `docs/u12-prep-2026-12-20.md`, (c3).
+
+**Next (U12, after U10 and U11):** items 2 to 4 of the entry below (the production read in item 4 is done; run it again before the dispatch). On the day, remake the list
+of pages to read in the owner's checklist, step 6. Item 3's private-repo pushes wait until 2027-01-01.
+
+---
+
+## 2026-12-22 (U12 prep finished, beside U10; nothing against production)
+
+**Started from:** the owner: items 1 to 3 of the U12 list below (item 4, the consumer repos' code, was not asked for).
+
+**Did:** worktree `-u12-prep2`, own instance on ports 55450 and 55451.
+- Owner queue: `20261222-2130-U12-six-retired-numbers.md`, `20261222-2131-U12-copack-voidfinder-owner.md`, `U12-go-live-checklist.md`.
+- `scripts/create_platform_logins.{py,ps1}`: the rebuild's login, `cinderhaven_preserve_hash`, a reader per canon script, the hand-over, `--retire`.
+- `check_canonical.py`, `export_revenue_truth.py` and `query_canonical.py` use their own logins (`scripts/script_login.py`). Nothing prompts.
+- `tests/rehearse_u12.py`: Step 2 passes as the rebuild's login. What still fails, and why: `docs/u12-prep-2026-12-20.md`, (c2).
+- **Found, not fixed:** `export_revenue_truth.py` reads `stg_stores.retailer`, which does not exist (lines 61, 331). It fails on any login.
+
+**State:** no login exists in production yet. Until the owner runs the script, the three canon scripts need the caller's `DATABASE_URL`.
+
+**Next (U12, after U10 and U11):**
+1. The owner's two answers.
+2. Wrap `check_consumer_credentials.py` for the owner: it takes the admin DSN from the shell, which she should not have to type.
+3. sku-rationalization-framework's `.env` user, the five fallbacks, EDI's `EDI_WRITER_DATABASE_URL`. Private-repo pushes wait until 2027-01-01.
+4. In the dispatch commit: `deploy-costing.yml`'s per-step logins (secrets `CINDERHAVEN_REBUILD_PASSWORD`, `CINDERHAVEN_PRESERVE_HASH_PASSWORD`),
+   the pin, the manifest, and a production catalog read for consumer views on `raw`.
+
+---
+
 ## 2026-12-22 (log: U10's close table, lines 2 to 6 signed; more is owed before U10 closes)
 
 **Signed by the owner:** every row in the close table's lines 2 to 6 (spec PR 48, c5040ef), vendored here. A7.32 is not signed.
