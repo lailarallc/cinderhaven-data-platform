@@ -28,7 +28,9 @@ WHOLE_ORDER = 0.7                                        # refunds that return t
 PART_OF_ORDER = (0.20, 0.80)                             # the rest return this much of it
 
 
-FILLED = 2                                               # `unit_weights` is net, packaging, filled (A2.20)
+def filled(product) -> float:
+    net, packaging, whole = product["unit_weights"]  # A2.20
+    return whole
 
 
 def share_of(n: int, percent: float) -> int:
@@ -57,7 +59,7 @@ def costs(b, orders) -> None:
     x = lambda v: Fraction(str(v))  # noqa: E731
     order = x(g9("CARTON")) + x(g9("PICK")) + x(g9("PACK_MATERIAL"))
     pound = x(g9("CASE_RATE")) / x(g9("CASE_LB"))
-    unit = {p["sku"]: pound * x(p["unit_weights"][FILLED]) + x(g9("PER_UNIT")) for p in ALL_SKUS + LAUNCH_SKUS}
+    unit = {p["sku"]: pound * x(filled(p)) + x(g9("PER_UNIT")) for p in ALL_SKUS + LAUNCH_SKUS}
     often, extra = map(x, g8("SURCHARGE"))
     rng, by_year = init_rng(SURCHARGE_SEED), defaultdict(list)
     for o in orders:
