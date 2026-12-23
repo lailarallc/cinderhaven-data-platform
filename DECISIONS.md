@@ -30,6 +30,22 @@ Each entry:
   `deploy-costing.yml` are GitHub's own feature on GitHub's machines and stay. The dated logs keep their history.
 - **Do not:** add a compose file, a container or a Docker fallback.
 
+### 2026-12-23 — The truth-role tests also run on a world restored from the cache (owner)
+
+- **Decision (owner):** "tests/test_truth_roles.py fails on cached worlds on main and no unit owns it. U10 owns it now: fix the one line in tests/world_cache.py, and
+  add those tests to CI so it cannot go unseen again."
+- **Cause:** a restore drops and recreates the `public` schema. A new database grants every role USAGE on it, and a dump does not carry that grant, so the reader could not
+  call `public.truth_populated()` and three tests failed. The restore now grants it. No production role or database is involved.
+- **Why CI missed it:** CI already ran these tests, on a database it had just built and never restored. The new job `roles-on-a-cached-world` builds a world with no generated
+  rows (`tests/cached_world.py`), saves and restores it through `WorldCache`, then runs the same file. Before the fix: 3 failed, 43 passed. After: 46 passed.
+- **Effect:** `tests/world_cache.py` is in the cache key, so every saved world is rebuilt once.
+
+### 2026-12-23 — What "nothing merges on a red" covers (owner)
+
+- **Decision (owner):** ""Nothing merges on a red" covers world runs and the gate. A sweep hit passes only when the reviewer has read it by hand and it is named in DECISIONS and
+  the PR."
+- **Scope:** both repositories; the sweep is the spec's `scripts/sweep_stale_prints.py`. Spec: `DECISIONS#red-merge-rule`.
+
 ### 2026-12-23 — Three six-world reds are main's, and small-sample
 
 - **Decision (owner):** Docker's removal (PR 77) merges on two reads: its table hashes against main's at the same seeds, and whether main shows the same six-world reds. "If main

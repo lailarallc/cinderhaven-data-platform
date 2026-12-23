@@ -177,7 +177,7 @@ class WorldCache:
                         (SYSTEM_SCHEMAS,))
             for (s,) in cur.fetchall():
                 cur.execute(f'drop schema "{s}" cascade')
-            cur.execute("create schema public")
+            cur.execute("create schema public; grant usage on schema public to public")  # initdb's grant, which no dump carries
         conn.close()
         cmd, env = local_db.client("pg_restore", self.vals, "--exit-on-error", "-j", "4", "-d", self.vals["HARNESS_PG_DB"],
                                    str(dump))
