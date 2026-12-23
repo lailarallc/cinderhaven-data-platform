@@ -945,7 +945,7 @@ def main():
     orders, lines = generate_orders_and_lines(rng, plan)
     orders, lines, stale = stale_price_own_file(orders, lines)
     populate_truth(conn, "injection_ledger", LEDGER_COLUMNS, stale)
-    print(f"  stale_price_own_file: {len(stale)} underbilled lines ledgered")
+    print("  stale_price_own_file: ledgered")   # never how many: an aggregate of truth is truth (DECISIONS 2026-11-09)
     copy_rows(cur, "raw.retailer_orders",
               ["order_id", "retailer_id", "po_number", "po_date",
                "requested_ship_date", "total_units", "total_value",

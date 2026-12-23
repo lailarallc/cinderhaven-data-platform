@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-23 — The guard's pin moves after the rebuild, and go-live step 3 is one command (autonomy rule, for owner review)
+
+- **Decision:** the commit that dispatches the first rebuild leaves `RAW_REFERENCE_COMMIT` at `934785e`. The pin moves once raw has been recreated. This corrects the
+  U8 entry below ("in the same change"), `docs/u12-prep-2026-12-20.md` and the handoff notes that put the move in the dispatch commit.
+- **Why:** Step 0 compares production's present columns with the pin before it drops anything. Run on a local instance: old tables pass the old pin and get 16 refusals from
+  the new one; new tables, the reverse. Moved early, the pin blocks the rebuild it was meant to allow.
+- **Also decided:** `scripts/check_consumer_credentials.ps1` wraps the credential check, so the owner types no connection string. It takes the administrator login from the
+  platform's `.env` in process, reads in a read-only session, and changes nothing. No session has run it against production.
+- **Recorded in:** `docs/runbook-regen.md`, with four gaps it found and did not fix: no `flyctl` install in `deploy-costing.yml`, nothing that writes the off-host
+  manifest, no standalone backup command, no `tests/acceptance/test_preserved_schemas.py`.
+- **Scope:** `deploy-costing.yml`'s pin, `scripts/check_consumer_credentials.{py,ps1}`, the U12 sitting.
+- **Do not:** pass a column refusal by naming tables in `LEFTOVER`, or build a rollback mechanism for the rebuild.
+
 ### 2026-12-23 — Nothing in this repository calls Docker (owner)
 
 - **Decision (owner):** "Docker Desktop is uninstalled from this PC as of today. Never start, require or suggest it. Multi-seed runs on GitHub only; local
@@ -2741,7 +2754,7 @@ This preserves the history of why something is the way it is.
   drawn among y2's and y3's on their own stream (`STALE_PRICE_SEED` 980): every retailer line for that SKU on a PO in
   the quarter invoices at last year's list. One `truth.injection_ledger` row per line (`injected_error`, actor
   `system`, keyed `order|SKU`, undetected, `price_book_governance` at A6.13's 0.85, A6.12's 0.05 caught at order).
-  Seed 0: 3,523 lines, $33.1K underbilled. Its entry leaves `price_invariants.OWED`; R7's "the ledger has injected
+  (Seed 0's count and dollars removed 2026-12-23: an aggregate of truth is truth.) Its entry leaves `price_invariants.OWED`; R7's "the ledger has injected
   rows" test passes and leaves the expected-red list (43 remain). Distributor lines carry no stale price (invariant
   10 reads retailer lines only).
 - **Not in this unit:** promo retail and its floor (no promoted shelf exists before U11), A3.06's bands as a check,
