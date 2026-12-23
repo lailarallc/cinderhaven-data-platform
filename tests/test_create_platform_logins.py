@@ -138,6 +138,11 @@ def test_makes_every_login_hands_over_the_schemas_and_prints_no_password(world):
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.count("  PASS  ") == 5 and "  FAIL  " not in r.stdout, r.stdout
     assert _made(probe) == set(cpl.LOGINS)
+    plan = r.stdout[:r.stdout.index("Type CREATE")]
+    changes = [ln.split(" OWNER:")[0].split()[-1] for ln in plan.splitlines() if ln.strip().startswith("ALTER ")]
+    assert changes == ["copack", "copack.co_packers", "copack.sku_inventory", "voidfinder", "voidfinder.store_addresses"]
+    assert plan.index("Backup:") < plan.index("ALTER "), "the plan was printed before the backup"
+    assert f"and the superusers {probe['HARNESS_PG_USER']}" in plan
     assert not _sql(probe, f"SELECT 1 FROM pg_roles WHERE rolname IN {cpl.LOGINS} AND (rolsuper OR rolcreaterole)")
     for rel in ("copack.co_packers", "copack.sku_inventory", "voidfinder.store_addresses"):
         assert _owner(probe, rel) == "cinderhaven_generator", rel
@@ -173,6 +178,7 @@ def test_each_login_reaches_its_own_data_and_no_more(world):
     ("secret", "could not set the org secret CINDERHAVEN_PRESERVE_HASH_PASSWORD"),
     ("superuser_owner", "still belongs to the superuser"),
     ("gh", "cannot manage"),
+    ("writer", "edi_reconciliation_tool can write copack.sku_inventory"),
 ])
 def test_a_stop_or_a_failure_changes_nothing(world, break_it, says):
     probe, tmp = world
@@ -180,6 +186,8 @@ def test_a_stop_or_a_failure_changes_nothing(world, break_it, says):
         _sql(probe, "GRANT USAGE ON SCHEMA truth TO cinderhaven_reader")
     elif break_it == "secret":
         (tmp / "gh_fails_on").write_text("CINDERHAVEN_PRESERVE_HASH_PASSWORD")
+    elif break_it == "writer":  # one column is enough
+        _sql(probe, "ALTER ROLE edi_reconciliation_tool LOGIN; GRANT UPDATE (x) ON copack.sku_inventory TO edi_reconciliation_tool")
     elif break_it == "gh":
         (tmp / "gh_fails_on").write_text("list")
     elif break_it == "superuser_owner":

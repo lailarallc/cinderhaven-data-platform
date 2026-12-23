@@ -61,12 +61,18 @@ HANDOVER = {"copack": ("co_packers", "production_lines", "sku_production_config"
             "voidfinder": ("store_addresses",)}
 RELATIONS = ("SELECT c.relname, c.relkind, pg_get_userbyid(c.relowner) FROM pg_class c JOIN pg_namespace n "
              "ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relkind IN ('r','p','v','m') ORDER BY 1")
+#: Every login that can write one of the six tables, but for its owner, who changes (owner, 2026-12-22).
+WRITERS = ("SELECT r.rolname, r.rolsuper, string_agg(n.nspname || '.' || c.relname, ', ' ORDER BY 1) FROM pg_roles r "
+           "CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+           "WHERE r.rolcanlogin AND n.nspname || '.' || c.relname = ANY(%s) AND (r.rolsuper OR (r.oid <> c.relowner "
+           "AND (has_any_column_privilege(r.oid, c.oid, 'INSERT,UPDATE') "
+           "OR has_table_privilege(r.oid, c.oid, 'DELETE,TRUNCATE')))) GROUP BY 1, 2 ORDER BY 1")
 TRUTH = ("SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'truth') "
          "THEN has_schema_privilege(%s, 'truth', 'USAGE') ELSE false END")
 
 
 def survey(conn, env_file: Path) -> dict:
-    s = {"problems": [], "exists": [], "handover": [], "stays": [], "preserved": {}}
+    s = {"problems": [], "exists": [], "handover": [], "stays": [], "superusers": [], "preserved": {}}
     env_keys = dotenv_values(env_file).keys()
     with conn.cursor() as cur:
         for role in (GENERATOR, READER, DBT):
@@ -95,6 +101,13 @@ def survey(conn, env_file: Path) -> dict:
                     s["stays"].append((KIND[kind], schema, name, owner))
                 elif owner != GENERATOR:
                     s["handover"].append((KIND[kind], schema, name, owner))
+        cur.execute(WRITERS, ([f"{schema}.{t}" for schema, tables in HANDOVER.items() for t in tables],))
+        for login, su, tables in cur.fetchall():
+            if su:
+                s["superusers"].append(login)
+            elif login != REBUILD:
+                s["problems"].append(f"{login} can write {tables} and would keep that after the hand-over; nothing but "
+                                     "the rebuild may (owner, 2026-12-22)")
         for schema in PRESERVED:
             cur.execute("SELECT r.rolname, r.rolsuper FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner "
                         "WHERE n.nspname = %s", (schema,))
@@ -144,6 +157,8 @@ def print_plan(s: dict, db: str, env_file: Path) -> None:
         print("    nothing: it owns them already")
     for kind, schema, name, owner in s["stays"]:
         print(f"    -- {kind} {schema}.{name}: owner stays {owner} (not a platform table)")
+    print(f"    -- who can write those tables afterwards: {REBUILD} until --retire, and the superusers "
+          f"{', '.join(s['superusers'])}, whom no grant can stop")
     for login in s["exists"]:
         print(f"\n  Skipped: {login} already exists; this script creates, it does not rotate")
 
