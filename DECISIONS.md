@@ -30,6 +30,14 @@ Each entry:
   `deploy-costing.yml` are GitHub's own feature on GitHub's machines and stay. The dated logs keep their history.
 - **Do not:** add a compose file, a container or a Docker fallback.
 
+### 2026-12-23 — A part-held AP run carries its unspent room to the next run
+
+- **Finding:** on spec f4ada94 one materials invoice of 13 September 2024 was paid 48 days past terms against the ledger's worst of 47. The ledger part-pays an
+  invoice; `seed_costing.plan` pays whole ones and dropped the room the next invoice did not fit, so its queue ran longer than the ledger's at every held run.
+- **Decision (session, reversible, for owner review):** the unspent room goes to the next run. The rows' queue then stays within one invoice of the ledger's, and an
+  invoice day the ledger has paid in full is paid in full here. Oldest first and whole invoices are unchanged. The test's limit is unchanged.
+- **Moves:** paid dates of co-pack and materials invoices in the held months, in every seed. No amount, invoice date or due date moves.
+
 ### 2026-12-23 — The truth-role tests also run on a world restored from the cache (owner)
 
 - **Decision (owner):** "tests/test_truth_roles.py fails on cached worlds on main and no unit owns it. U10 owns it now: fix the one line in tests/world_cache.py, and

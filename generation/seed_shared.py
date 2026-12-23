@@ -280,7 +280,7 @@ def seed_distribution_log(cur, rng, stores):
     for st in stores:
         by_entry.setdefault((st["banner"], st["entry"]), []).append(st)
     for (b, t), group in sorted(by_entry.items()):
-        r = ramp.get(b, [1.0, 1.0, 1.0])[t]
+        r = ramp.get(b, [1.0, 1.0, 1.0])[t]  # mirror-exempt: a banner with no ramp enters whole; A9.13's spring days print the same three ones
         span = 2 * (1 - r) * 364          # uniform over [0, span) days has mean live share r
         for j, st in enumerate(group):
             st["start"] = YEAR_STARTS[t] + timedelta(days=int(span * (j + 0.5) / len(group)))
