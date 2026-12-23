@@ -128,6 +128,7 @@ def run_seed(run_seed: int = 0) -> list:
     timings: list = []
     t0 = time.time()
     apply_roles(vals)
+    plant_preserved(vals)
     timings.append(("sql/truth_roles.sql", time.time() - t0))
     for label, cmd, cwd in SEED_STEPS:
         _run(f"{label} (run seed {run_seed})", cmd, vals, cwd, timings, run_seed)
@@ -170,6 +171,27 @@ def apply_roles(vals: dict[str, str]) -> None:
     print("\n== sql/truth_roles.sql", flush=True)
     with psycopg2.connect(dsn(vals), connect_timeout=5) as conn, conn.cursor() as cur:
         cur.execute((ROOT / "sql" / "truth_roles.sql").read_text())
+
+
+#: Stand-ins for what the rebuild must leave alone (plan U12; sql/preserved_hashes.sql): EDI's three schemas and
+#: production-demand-forecast's four snapshot tables. Every seed starts with them, so every world built here is a
+#: rebuild that had something to lose; tests/acceptance/test_preserved_schemas.py checks it lost nothing.
+PRESERVED = {"edi_raw": ("x12_850",), "edi_staging": ("stg_850",), "edi_marts": ("fct_match",),
+             "production_demand_forecast": ("forecast_snapshot", "forecast_week_snapshot", "doom_loop_snapshot",
+                                            "snapshot_meta")}
+PRESERVED_ROWS = "(1, 'a|b', DATE '2024-02-29', 1.50), (2, NULL, NULL, NULL), (2, NULL, NULL, NULL), (3, 'É z', NULL, 0)"
+
+
+def plant_preserved(vals: dict[str, str]) -> None:
+    import psycopg2
+    with psycopg2.connect(dsn(vals), connect_timeout=5) as conn, conn.cursor() as cur:
+        for schema, tables in PRESERVED.items():
+            cur.execute(f"DROP SCHEMA IF EXISTS {schema} CASCADE; CREATE SCHEMA {schema}")
+            for t in tables:
+                cur.execute(f"CREATE TABLE {schema}.{t} (k int, v text, d date, n numeric(9,2)); "
+                            f"INSERT INTO {schema}.{t} VALUES {PRESERVED_ROWS}")
+        cur.execute("CREATE VIEW edi_staging.v_850 AS SELECT * FROM edi_raw.x12_850")
+    conn.close()
 
 
 def run_build() -> list:

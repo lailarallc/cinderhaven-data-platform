@@ -162,6 +162,9 @@ jobs:
       - name: Truth-role tests on the restored world
         run: python -m pytest -m db tests/test_truth_roles.py
 
+      - name: The backup command restores, and world hashes ignore the database's language
+        run: python -m pytest -m db tests/test_backup_production.py tests/test_offhost_manifest.py
+
   python-check:
     runs-on: ubuntu-latest
     steps:
