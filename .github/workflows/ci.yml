@@ -140,6 +140,28 @@ jobs:
           HARNESS_PG_PASSWORD: ci-throwaway-${{ github.run_id }}
         run: python -m pytest -m db tests/test_truth_roles.py tests/test_apply_truth_roles.py tests/test_consumer_credentials.py
 
+  # The same role tests on a world restored from the cache: a restore can lose a grant a fresh database has.
+  roles-on-a-cached-world:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Native PostgreSQL 17
+        run: bash tests/ci_databases.sh 1
+
+      - name: Save and restore a world with no generated rows
+        run: python tests/cached_world.py
+
+      - name: Truth-role tests on the restored world
+        run: python -m pytest -m db tests/test_truth_roles.py
+
   python-check:
     runs-on: ubuntu-latest
     steps:
