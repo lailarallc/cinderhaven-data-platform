@@ -17,7 +17,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ("move_writer_tables.ps1", "rotate_and_place.ps1", "create_writer_logins.ps1", "create_consumer_logins.ps1",
-           "create_platform_logins.ps1")
+           "create_platform_logins.ps1", "check_consumer_credentials.ps1")
 POWERSHELL = shutil.which("powershell.exe")
 
 # Windows-only, selected by marker rather than skipped: a skip fails the run (tests/skip_is_failure.py).
