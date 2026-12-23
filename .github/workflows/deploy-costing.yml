@@ -8,10 +8,18 @@ name: Rebuild production from DDL (seed_all.py)
 #   every dbt model. Production is a publication: the class-A consumers in
 #   the spec's CONSUMER-READ-MAP read it live.
 #
-#   Until U12 the first step refuses. U12 removes that step in the commit that
-#   dispatches the rebuild, so opening the job is one reviewed line, not an
-#   input anyone can tick. No step connects to anything before it
+#   Until U12 the first step refuses a production run. U12 removes that step in
+#   the commit that dispatches the rebuild, so opening the job is one reviewed
+#   line, not an input anyone can tick. No step connects to anything before it
 #   (tests/test_generation_paths.py).
+#
+# TWO TARGETS, the same steps in the same order:
+#   - dry-run, the default: a throwaway PostgreSQL 17 this runner starts, made to
+#     look like production, with test logins (tests/dry_run.py). No step is given
+#     a production secret or the Fly token, the tunnel step does not run, and the
+#     port is not the tunnel's. "The connection target" reads the server and stops
+#     the job unless it is the one on this runner's disk.
+#   - production.
 #
 # DISPATCH ONLY. Never on push, never on schedule.
 #
@@ -22,14 +30,20 @@ name: Rebuild production from DDL (seed_all.py)
 #     refuses whatever force_recreate says, unless LEFTOVER names it.
 #   - Step 3: production's post-rebuild hashes must equal the off-host
 #     world's manifest (reference/offhost_world_manifest.json, committed in
-#     U12). The published world is the tested world.
+#     U12). The published world is the tested world. A dry run before then makes
+#     its own, on a second throwaway instance.
 #
-# Production's logins for this job are U12's; PGUSER below is the pre-U12
-# shape and never runs while the refusal stands.
+# Each step that connects has its own login and only that login's password
+# (docs/runbook-regen.md, "Who holds which credential").
 
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "dry-run: a throwaway database on the runner. production: the live one."
+        type: choice
+        options: [dry-run, production]
+        default: dry-run
       force_recreate:
         description: "Drop populated raw/costing/copack/truth (DESTRUCTIVE). Overrides nothing else."
         type: boolean
@@ -37,7 +51,7 @@ on:
         default: false
 
 concurrency:
-  group: deploy-costing-production
+  group: deploy-costing-${{ inputs.target }}
   cancel-in-progress: false
 
 env:
@@ -55,6 +69,7 @@ permissions:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     services:
       # A scratch instance, never production: the guard's reference columns
       # and expected relations come from the DDL applied here, not a parser.
@@ -62,23 +77,25 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_HOST_AUTH_METHOD: trust  # throwaway, empty, reachable from this runner only
-        ports: ["55432:5432"]
+        ports: ["55431:5432"]  # 55432 and 55434 are the dry run's
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
     env:
+      TARGET: ${{ inputs.target }}
       PGHOST: localhost
-      PGPORT: "5432"
-      PGUSER: postgres
+      PGPORT: ${{ inputs.target == 'production' && '5432' || '55432' }}
+      PGUSER: cinderhaven_ci_reader
       PGDATABASE: cinderhaven
-      PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      MANIFEST: reference/offhost_world_manifest.json
 
     steps:
       # ── THE PRE-RELOCK REFUSAL ────────────────────────────────────
       # First step, ahead of the proxy and everything that connects.
       # U12 deletes this step in the commit that dispatches the rebuild.
       - name: "Refuse: production is rebuilt once, in U12"
+        if: ${{ inputs.target == 'production' }}
         run: |
-          echo "::error::Production is rebuilt from DDL once, in U12, with the relock. This step refuses every dispatch until U12 removes it in a reviewed commit."
+          echo "::error::Production is rebuilt from DDL once, in U12, with the relock. This step refuses every production dispatch until U12 removes it in a reviewed commit."
           exit 1
 
       - uses: actions/checkout@v4
@@ -94,14 +111,42 @@ jobs:
           pip install -r requirements.txt
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
 
+      - name: Install flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+
+      - name: flyctl runs
+        run: flyctl version
+
+      # ── DRY RUN ONLY — the throwaway production ───────────────────
+      - name: "Dry run: two PostgreSQL 17 instances on this runner"
+        if: ${{ inputs.target != 'production' }}
+        run: bash tests/ci_databases.sh 2
+
+      - name: "Dry run: the stand-in for production, and test logins"
+        if: ${{ inputs.target != 'production' }}
+        run: python tests/dry_run.py stand-in
+
+      - name: "Dry run: the tested world's manifest, unless one is committed"
+        if: ${{ inputs.target != 'production' }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$MANIFEST" ]; then
+            HARNESS_PG_PORT=55434 python tests/offhost_manifest.py --out "$RUNNER_TEMP/manifest.json"
+            echo "MANIFEST=$RUNNER_TEMP/manifest.json" >> "$GITHUB_ENV"
+          fi
+          HARNESS_PG_PORT=55434 python tests/local_db.py stop
+
+      - name: "The manifest is this commit's (a stale one stops here, with nothing dropped)"
+        run: python tests/offhost_manifest.py --check --out "$MANIFEST"
+
       # ── STEP 0 — the drop guard ───────────────────────────────────
       - name: "Step 0a: guard inputs from the DDL and dbt's manifest (scratch instance)"
         env:
-          SCRATCH: host=localhost port=55432 user=postgres dbname=postgres
+          SCRATCH: host=localhost port=55431 user=postgres dbname=postgres
           PGPASSWORD: ""  # production's is never offered to the scratch instance
           # dbt parse reads the committed profile but connects to nothing.
           CINDERHAVEN_PG_HOST: localhost
-          CINDERHAVEN_PG_PORT: "55432"
+          CINDERHAVEN_PG_PORT: "55431"
           CINDERHAVEN_PG_USER: postgres
           CINDERHAVEN_PG_PASSWORD: unused
         run: |
@@ -128,6 +173,7 @@ jobs:
           echo "expected: $(tr ',' '\n' < /tmp/expected_raw.txt | wc -l) raw, $(tr ',' '\n' < /tmp/expected_dbt.txt | wc -l) dbt"
 
       - name: Open proxy to production
+        if: ${{ inputs.target == 'production' }}
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
@@ -138,7 +184,20 @@ jobs:
           done
           pg_isready -h localhost -p 5432
 
+      - name: "The connection target, before: each login reads the server it is on"
+        env:
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.POSTGRES_PASSWORD || env.DRY_READER }}
+          REBUILD_PASSWORD: ${{ inputs.target == 'production' && secrets.CINDERHAVEN_REBUILD_PASSWORD || env.DRY_REBUILD }}
+          PRESERVE_PASSWORD: ${{ inputs.target == 'production' && secrets.CINDERHAVEN_PRESERVE_HASH_PASSWORD || env.DRY_PRESERVE }}
+        run: |
+          set -euo pipefail
+          python tests/dry_run.py target cinderhaven_ci_reader
+          PGUSER=cinderhaven_rebuild PGPASSWORD="$REBUILD_PASSWORD" python tests/dry_run.py target cinderhaven_rebuild
+          PGUSER=cinderhaven_preserve_hash PGPASSWORD="$PRESERVE_PASSWORD" python tests/dry_run.py target cinderhaven_preserve_hash
+
       - name: "Step 0b: sql/drop_guard.sql (zero rows = pass)"
+        env:
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.POSTGRES_PASSWORD || env.DRY_READER }}
         run: |
           set -euo pipefail
           {
@@ -159,27 +218,52 @@ jobs:
 
       # ── STEP 1 — the dated record of the flat world ───────────────
       - name: "Step 1: production's world hashes before the rebuild (a record, not an invariant)"
+        env:
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.POSTGRES_PASSWORD || env.DRY_READER }}
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -tA -F'|' -f sql/world_hashes.sql > /tmp/before.txt
           echo "=== PRODUCTION BEFORE THE REBUILD ($(date -u +%F)) ==="
           cat /tmp/before.txt
 
+      - name: "Preserved tables, before (sql/preserved_hashes.sql)"
+        env:
+          PGUSER: cinderhaven_preserve_hash
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.CINDERHAVEN_PRESERVE_HASH_PASSWORD || env.DRY_PRESERVE }}
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -tA -F'|' -f sql/preserved_hashes.sql > /tmp/preserved_before.txt
+          [ -s /tmp/preserved_before.txt ] || { echo "::error::no preserved relation was read"; exit 1; }
+          cat /tmp/preserved_before.txt
+
       # ── STEP 2 — the rebuild ──────────────────────────────────────
       - name: "Step 2: generation/seed_all.py (DDL, generators, dbt build, verify_counts)"
         env:
-          DATABASE_URL: postgresql://postgres:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/cinderhaven
-          ALLOW_PROD_DB: "1"  # this step, and no other, writes production on purpose; see generation/prod_guard.py
+          DATABASE_URL: postgresql://cinderhaven_rebuild:${{ inputs.target == 'production' && secrets.CINDERHAVEN_REBUILD_PASSWORD || env.DRY_REBUILD }}@localhost:${{ inputs.target == 'production' && '5432' || '55432' }}/cinderhaven
+          # This step, and no other, writes production on purpose (scripts/prod_guard.py). Unset in a dry run: the guard stays on.
+          ALLOW_PROD_DB: ${{ inputs.target == 'production' && '1' || '' }}
         run: python generation/seed_all.py
+
+      - name: "Preserved tables, after: byte-identical, or stop"
+        env:
+          PGUSER: cinderhaven_preserve_hash
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.CINDERHAVEN_PRESERVE_HASH_PASSWORD || env.DRY_PRESERVE }}
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -tA -F'|' -f sql/preserved_hashes.sql > /tmp/preserved_after.txt
+          diff /tmp/preserved_before.txt /tmp/preserved_after.txt || { echo "::error::the rebuild changed a table it must leave alone"; exit 1; }
+          echo "All $(wc -l < /tmp/preserved_after.txt) preserved relations are byte-identical."
 
       # ── STEP 3 — the published world is the tested world ──────────
       - name: "Step 3: post-rebuild hashes against the off-host manifest"
+        env:
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.POSTGRES_PASSWORD || env.DRY_READER }}
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -tA -F'|' -f sql/world_hashes.sql > /tmp/after.txt
           python -c "
-          import json, sys
-          want = {t['table']: (t['rows'], t['hash']) for t in json.load(open('reference/offhost_world_manifest.json'))['tables']}
+          import json, os, sys
+          want = {t['table']: (t['rows'], t['hash']) for t in json.load(open(os.environ['MANIFEST']))['tables']}
           got = {l.split('|')[0]: (int(l.split('|')[1]), l.split('|')[2]) for l in open('/tmp/after.txt').read().split()}
           bad = sorted(t for t in want.keys() | got.keys() if want.get(t) != got.get(t))
           for t in bad: print(f'{t}: production {got.get(t)}, off-host {want.get(t)}')
@@ -188,6 +272,8 @@ jobs:
 
       # ── STEP 4 — integrity ────────────────────────────────────────
       - name: "Step 4: costing integrity suite (zero rows = pass)"
+        env:
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.POSTGRES_PASSWORD || env.DRY_READER }}
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -tA -f tests/test_costing_integrity.sql > /tmp/integrity.txt
@@ -195,3 +281,14 @@ jobs:
             echo "::error::Integrity failures:"; cat /tmp/integrity.txt; exit 1
           fi
           echo "Integrity suite: no failing checks."
+
+      - name: "The connection target, after: each login reads the server it is on"
+        env:
+          PGPASSWORD: ${{ inputs.target == 'production' && secrets.POSTGRES_PASSWORD || env.DRY_READER }}
+          REBUILD_PASSWORD: ${{ inputs.target == 'production' && secrets.CINDERHAVEN_REBUILD_PASSWORD || env.DRY_REBUILD }}
+          PRESERVE_PASSWORD: ${{ inputs.target == 'production' && secrets.CINDERHAVEN_PRESERVE_HASH_PASSWORD || env.DRY_PRESERVE }}
+        run: |
+          set -euo pipefail
+          python tests/dry_run.py target cinderhaven_ci_reader
+          PGUSER=cinderhaven_rebuild PGPASSWORD="$REBUILD_PASSWORD" python tests/dry_run.py target cinderhaven_rebuild
+          PGUSER=cinderhaven_preserve_hash PGPASSWORD="$PRESERVE_PASSWORD" python tests/dry_run.py target cinderhaven_preserve_hash
