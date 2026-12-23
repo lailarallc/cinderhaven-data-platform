@@ -45,7 +45,7 @@ def test_a_reworded_row_fails_before_connecting(tmp_path, monkeypatch, capsys, l
     p = tmp_path / "CINDERHAVEN_CANONICAL.md"
     p.write_text(re.sub(label, "| Reworded row |", TEXT), encoding="utf-8")
     monkeypatch.setattr(cc, "CANONICAL_PATH", p)
-    monkeypatch.setattr(cc, "get_connection", lambda: pytest.fail("connected despite a missing row"))
+    monkeypatch.setattr(cc, "connect", lambda *a, **k: pytest.fail("connected despite a missing row"))
     assert key not in cc.parse_canonical()
     assert cc.run_checks() == 1
     assert key in capsys.readouterr().out

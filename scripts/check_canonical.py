@@ -3,19 +3,17 @@
 Passes on an additive regen (new tables, new rows in non-cited tables).
 Fails when a cited figure moves beyond tolerance.
 
-Requires DATABASE_URL env var or flyctl proxy on localhost:5432.
-Set PGPORT to override the default port (e.g. PGPORT=5434).
+Connects to DATABASE_URL, or without it as its own reader login (scripts/script_login.py)
+through a flyctl proxy on localhost:5432. Set PGPORT for a proxy on another port.
 """
 from __future__ import annotations
 
-import getpass
-import os
 import re
 import sys
 from decimal import Decimal
 from pathlib import Path
 
-import psycopg2
+from script_login import connect
 
 CANONICAL_PATH = Path(__file__).resolve().parent.parent / "reference" / "CINDERHAVEN_CANONICAL.md"
 
@@ -183,20 +181,6 @@ REQUIRED = (
 )
 
 
-def get_connection():
-    dsn = os.environ.get("DATABASE_URL")
-    if dsn:
-        return psycopg2.connect(dsn)
-    # Typed at the prompt for this command, never read from a standing variable (owner, 2026-12-17; FAILURES
-    # 2026-12-17): a password set in the environment reaches every process and every environment dump.
-    password = getpass.getpass("postgres password for this run (not stored): ")
-    port = int(os.environ.get("PGPORT", "5432"))
-    return psycopg2.connect(
-        host="localhost", port=port,
-        dbname="cinderhaven", user="postgres", password=password,
-    )
-
-
 def approx(actual, expected, tolerance_pct):
     if expected == 0:
         return actual == 0
@@ -213,10 +197,10 @@ def run_checks():
     results = []
 
     try:
-        conn = get_connection()
+        conn = connect("check_canonical")
     except Exception as e:
         print(f"FAIL: Cannot connect to Postgres: {e}")
-        print("Set DATABASE_URL or PGPORT, or run flyctl proxy first.")
+        print("Set DATABASE_URL, or run flyctl proxy first (PGPORT if it is not on 5432).")
         return 1
 
     cur = conn.cursor()

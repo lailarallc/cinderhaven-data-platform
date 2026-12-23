@@ -6,7 +6,7 @@ instead of computing its own figures.
 
 Usage:
     1. Start Fly.io proxy:  flyctl proxy 5432 -a cinderhaven-db
-    2. Run:  python scripts/export_revenue_truth.py
+    2. Run:  python scripts/export_revenue_truth.py   (its own login: scripts/script_login.py)
     3. Output:  output/revenue_truth.json + output/revenue_truth.csv
 
 Requires: psycopg2-binary, python-dotenv
@@ -14,16 +14,15 @@ Requires: psycopg2-binary, python-dotenv
 from __future__ import annotations
 
 import csv
-import getpass
 import json
-import os
 import sys
 from datetime import date, datetime
 from pathlib import Path
 
 import psycopg2
 import psycopg2.extras
-from dotenv import load_dotenv
+
+from script_login import connect
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = ROOT / "output"
@@ -49,26 +48,6 @@ def _build_time_windows() -> dict[str, tuple[date, date]]:
         "cy2024": (date(2024, 1, 1),  date(2024, 12, 31)),
         "fy2025": (date(2024, 4, 1),  date(2025, 3, 31)),
     }
-
-
-def _load_env():
-    env_path = ROOT / ".env"
-    if not env_path.exists():
-        env_path = ROOT.parent / ".env"
-    load_dotenv(env_path)
-
-
-def get_conn():
-    _load_env()
-    return psycopg2.connect(
-        host=os.getenv("POSTGRES_PROXY_HOST", "localhost"),
-        port=int(os.getenv("POSTGRES_PROXY_PORT", "5432")),
-        dbname=os.getenv("POSTGRES_DB", "cinderhaven"),
-        user=os.getenv("POSTGRES_USER", "postgres"),
-        # Typed at the prompt for this command, never read from .env or the environment (owner, 2026-12-17).
-        password=getpass.getpass("postgres password for this run (not stored): "),
-        cursor_factory=psycopg2.extras.RealDictCursor,
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -401,7 +380,7 @@ EXPORT_SCHEMAS = {"raw", "public_staging", "public_marts"}
 def export_all():
     from check_export_allowlist import assert_allowlisted
     assert_allowlisted(Path(__file__), EXPORT_SCHEMAS)
-    conn = get_conn()
+    conn = connect("export_revenue_truth", cursor_factory=psycopg2.extras.RealDictCursor)
     cur = conn.cursor()
 
     time_windows = _build_time_windows()
