@@ -56,8 +56,9 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
           flyctl proxy 5432:5432 -a cinderhaven-db &
+          # flyctl listens here before the far end answers, so ask the server itself, more than once (2026-12-23).
           for i in $(seq 1 30); do
-            (echo > /dev/tcp/localhost/5432) >/dev/null 2>&1 && break
+            pg_isready -q -t 3 -h localhost -p 5432 && break
             sleep 1
           done
           pg_isready -h localhost -p 5432
