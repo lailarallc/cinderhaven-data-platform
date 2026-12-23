@@ -5,6 +5,8 @@
 -- Covers raw, costing, copack and voidfinder. Never truth: a hash of truth is
 -- an aggregate of it, and an aggregate of truth is truth (plan U4, path 7).
 -- Characterize off the shared host only: production holds other repos' writes.
+-- Rows sort by code point whatever the database's language: production and the harness
+-- must give one hash for one table (2026-12-23).
 --
 --   psql -tA -F '|' -f sql/world_hashes.sql
 SELECT n.nspname || '.' || c.relname AS table_name,
@@ -13,7 +15,7 @@ SELECT n.nspname || '.' || c.relname AS table_name,
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 CROSS JOIN LATERAL query_to_xml(
-    format('SELECT count(*) AS n, md5(coalesce(string_agg(t::text, %L ORDER BY t::text), %L)) AS h FROM %I.%I t',
+    format('SELECT count(*) AS n, md5(coalesce(string_agg(t::text, %L ORDER BY t::text COLLATE "C"), %L)) AS h FROM %I.%I t',
            '|', '', n.nspname, c.relname),
     false, true, '') AS x
 WHERE n.nspname IN ('raw', 'costing', 'copack', 'voidfinder')

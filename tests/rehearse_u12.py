@@ -2,6 +2,7 @@
 
     python tests/local_db.py start --lanes 2   # the rehearsal rebuilds lane 2's cinderhaven, never lane 1's
     python tests/rehearse_u12.py               # about 10 minutes: one seed-0 build
+    python tests/rehearse_u12.py --manifest output/harness/manifest.json   # one tests/offhost_manifest.py wrote on lane 1
     python tests/rehearse_u12.py --keep        # leave lane 2's database for inspection
     python tests/rehearse_u12.py --relock-only # the relock steps alone, on a kept database
 
@@ -17,7 +18,9 @@ as the login U12 gives it, and reports every step that would have failed:
   2   generation/seed_all.py as cinderhaven_rebuild, not the superuser
   2x  what the rebuild left of the consumer schemas: every relation, and the object that read raw; and the preserved
       tables' hashes before and after, as cinderhaven_preserve_hash
-  3   the post-rebuild hashes against reference/offhost_world_manifest.json
+  3   the post-rebuild hashes against the off-host manifest: --manifest's, and whether the committed one is there. This
+      database sorts text as US English does, not by code point as lane 1's: production's language is not on record
+  5   the owner's backup command on the rebuilt world, its file restored into a throwaway database, every table counted
   4   tests/test_costing_integrity.sql, as cinderhaven_ci_reader
   D   Dagster's daily build on the rebuilt world, before and after create_platform_logins.py --retire's changes
   R   the RAW_REFERENCE_COMMIT move: the guard on the rebuilt world at the old reference, then at the
@@ -45,9 +48,12 @@ import psycopg2
 import yaml
 
 import harness
+import local_db
+import offhost_manifest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import backup_production  # noqa: E402
 import create_platform_logins as cpl  # noqa: E402
 from script_login import SCRIPT_LOGINS  # noqa: E402
 
@@ -105,7 +111,7 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
     admin.autocommit = True
     with admin.cursor() as c:
         c.execute(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)")
-        c.execute(f"CREATE DATABASE {DB}")
+        c.execute(f"CREATE DATABASE {DB} TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en-US'")
         for role in ROLES:
             c.execute(f"DROP ROLE IF EXISTS {role}")
     admin.close()
@@ -175,16 +181,57 @@ def make_logins(vals: dict, gen_pw: str) -> None:
          + "; ".join(f"{k}: {d}" for k, (_, d) in checks.items()))
 
 
-def preserved(vals: dict, pw: str) -> dict[str, str]:
-    """Each preserved table's md5 over its sorted rows, read as cinderhaven_preserve_hash."""
-    out = {}
-    with conn_for(vals, cpl.PRESERVE, pw) as c, c.cursor() as cur:
-        for schema in cpl.PRESERVED:
-            for t in CONSUMER_SCHEMAS[schema]:
-                cur.execute(f'SELECT md5(string_agg(x::text, chr(10) ORDER BY x::text)) FROM "{schema}"."{t}" x')
-                out[f"{schema}.{t}"] = cur.fetchone()[0]
-    c.close()
+def preserved(vals: dict, pw: str) -> dict[str, tuple]:
+    """sql/preserved_hashes.sql, read as cinderhaven_preserve_hash."""
+    rows = psql_file(vals, (ROOT / "sql" / "preserved_hashes.sql").read_text(encoding="utf-8"), cpl.PRESERVE, pw)
+    return {t: (n, h) for t, n, h in rows}
+
+
+def table_counts(vals: dict, db: str) -> dict[str, int]:
+    """Every user table's row count, in every schema. Compared, never printed: truth is among them."""
+    conn = psycopg2.connect(harness.dsn(dict(vals, HARNESS_PG_DB=db)), connect_timeout=10)
+    with conn.cursor() as cur:
+        cur.execute("SELECT format('%I.%I', n.nspname, c.relname) FROM pg_class c JOIN pg_namespace n "
+                    "ON n.oid = c.relnamespace WHERE c.relkind IN ('r', 'p') AND n.nspname !~ '^pg_' "
+                    "AND n.nspname <> 'information_schema'")
+        out = {}
+        for (t,) in cur.fetchall():
+            cur.execute(f"SELECT count(*) FROM {t}")
+            out[t] = cur.fetchone()[0]
+    conn.close()
     return out
+
+
+def backup_and_restore(vals: dict) -> None:
+    """scripts/backup_production.py as the owner's wrapper runs it, then its file into an empty database."""
+    copy = "u12_rehearsal_restore"
+    with tempfile.TemporaryDirectory() as tmp:
+        env_file = Path(tmp) / ".env"
+        env_file.write_text(f"POSTGRES_USER={vals['HARNESS_PG_USER']}\nPOSTGRES_PASSWORD={vals['HARNESS_PG_PASSWORD']}\n"
+                            f"POSTGRES_DB={DB}\n", encoding="utf-8")
+        t = time.time()
+        code = backup_production.main(["--port", vals["HARNESS_PG_PORT"], "--env-file", str(env_file), "--backup-dir", tmp])
+        dumps = list(Path(tmp).glob("backup-prod-*.dump"))
+        note("5  backup_production.py", code == 0 and len(dumps) == 1, f"exit {code} in {time.time() - t:.0f}s")
+        if code or not dumps:
+            return
+        admin = psycopg2.connect(harness.dsn(vals), connect_timeout=10)
+        admin.autocommit = True
+        with admin.cursor() as c:
+            c.execute(f"DROP DATABASE IF EXISTS {copy} WITH (FORCE)")
+            c.execute(f"CREATE DATABASE {copy} TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en-US'")
+        cmd, env = local_db.client("pg_restore", vals, "-w", "-d", copy, "-j", "3", "--exit-on-error", str(dumps[0]))
+        t = time.time()
+        r = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        was, now = table_counts(vals, DB), table_counts(vals, copy)
+        bad = sorted(k for k in was.keys() | now.keys() if was.get(k) != now.get(k))
+        note("5  its file restored into a throwaway database", r.returncode == 0 and bool(was) and not bad,
+             f"pg_restore exit {r.returncode} in {time.time() - t:.0f}s; {len(was)} tables, {len(was) - len(bad)} with equal "
+             "row counts" + (f"; differ: {', '.join(bad[:6])}" if bad else "")
+             + (f"; {r.stderr.strip().splitlines()[-1][:160]}" if r.returncode and r.stderr.strip() else ""))
+        with admin.cursor() as c:
+            c.execute(f"DROP DATABASE {copy} WITH (FORCE)")
+        admin.close()
 
 
 def dagster_build(vals: dict, pw: str) -> tuple[bool, str]:
@@ -339,7 +386,11 @@ def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--keep", action="store_true")
     p.add_argument("--relock-only", action="store_true", help="the relock steps alone, on a kept u12_rehearsal")
+    p.add_argument("--manifest", type=Path, help="an off-host manifest to hold the rebuilt world to")
     args = p.parse_args(argv)
+    if args.manifest and not args.manifest.exists():
+        print(f"refusing: {args.manifest} does not exist", file=sys.stderr)
+        return 2
     vals = dict(harness.harness_values(), HARNESS_PG_PORT=LANE_PORT, HARNESS_PG_DB="postgres")
     if harness.harness_values()["HARNESS_PG_PORT"] == LANE_PORT:
         print("refusing: lane 1 is on the rehearsal's port; its world is not rebuilt here", file=sys.stderr)
@@ -422,16 +473,23 @@ def main(argv: list[str]) -> int:
          f"{len(kept)} tables, {sum(after.get(k) == v for k, v in kept.items())} unchanged")
 
     print("\n== Step 3: post-rebuild hashes against the off-host manifest", flush=True)
-    manifest = ROOT / "reference" / "offhost_world_manifest.json"
     rows = psql_file(vals, (ROOT / "sql" / "world_hashes.sql").read_text(encoding="utf-8"), READ_LOGIN, gen_pw)
-    note("3  reference/offhost_world_manifest.json", manifest.exists(),
-         f"{len(rows)} tables hashed; " + ("manifest present" if manifest.exists() else
-                                           "manifest absent: Step 3's python opens it and fails"))
+    if args.manifest:
+        bad = offhost_manifest.differences(json.loads(args.manifest.read_text(encoding="utf-8")), rows)
+        note("3  the rebuilt world against --manifest", not bad, f"{len(rows)} tables hashed, {len(bad)} differ"
+             + (f": {', '.join(bad[:12])}" if bad else ""))
+    committed = offhost_manifest.MANIFEST
+    stale = (offhost_manifest.problems(json.loads(committed.read_text(encoding="utf-8")), offhost_manifest.world_files())
+             if committed.exists() else ["absent: Step 3's python opens it and fails"])
+    note("3  reference/offhost_world_manifest.json, committed", not stale, "; ".join(stale) or "present, this commit's")
 
     print("\n== Step 4: costing integrity", flush=True)
     rows = psql_file(vals, (ROOT / "tests" / "test_costing_integrity.sql").read_text(encoding="utf-8"),
                      READ_LOGIN, gen_pw)
     note("4  test_costing_integrity.sql", not rows, f"{len(rows)} failing checks")
+
+    print("\n== The backup command", flush=True)
+    backup_and_restore(vals)
 
     print("\n== Dagster's daily build", flush=True)
     note("D  Dagster's login on the rebuilt world, before --retire", *dagster_build(vals, gen_pw))
