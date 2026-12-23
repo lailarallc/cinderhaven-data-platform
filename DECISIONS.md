@@ -19,6 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-23 — Kentucky at seed 25 is chance, and it stays red; the state check now counts A8.17's lift (ruled by the reviewer, for owner review)
+
+- **The red:** run 51442821926, `test_own_site_customers_live_where_a8_20_puts_them`, seed 25 only: "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%".
+- **Ruled (20261223-1745, Fable): chance.** The width, the stream, the seeds and the 51 places do not change. No expected-red entry is added.
+- **The tolerance:** `CHANCE`, four binomial standard errors, typed on 2026-12-19 before any 30-seed run. It is not set from the number of looks: 51 places in
+  30 worlds is 1,530. It is right for Kentucky, which expects 677 customers and ranks 23rd of 51 from the smallest: exact tail 6.7e-5 against 6.3e-5 assumed.
+- **All 30 seeds, Kentucky's customers (standard errors from its share):** 0: 668 (-0.32), 1: 737 (2.28), 2: 713 (1.38), 3: 678 (0.04), 4: 654 (-0.9), 5: 677 (0.03), 6: 727 (1.92), 7: 633 (-1.69), 8: 715 (1.46), 9: 687 (0.38), 10: 712 (1.34), 11: 611 (-2.55), 12: 641 (-1.38), 13: 654 (-0.88), 14: 685 (0.32), 15: 682 (0.17), 16: 647 (-1.14), 17: 640 (-1.4), 18: 685 (0.32), 19: 635 (-1.62), 20: 662 (-0.58), 21: 685 (0.32), 22: 618 (-2.26), 23: 653 (-0.98), 24: 656 (-0.8), 25: 783 (4.09), 26: 681 (0.17), 27: 694 (0.66), 28: 671 (-0.21), 29: 638 (-1.51). Pooled 1.044% against 1.049%.
+- **A chance red somewhere in a 30-seed run: 10.0%.** On Kentucky: 0.20%. Seed 25 is not thin: 64,574 customers, 22nd of 30, range 64,489 to 64,702.
+- **Against chance, in full:** these 30 draws are wide. Chi-square averages 57.1 a world against 50, about 1 in 10,000, and 56.0 without seed 25. 98 of 1,530
+  checks are past two standard errors (69.6 expected) and 6 past three (4.1). The width is in the random numbers: the same stream with no project code gives
+  56.6 at these run seeds and about 50 at others, 40 other streams give 50.1, and the same numbers in 51 equal bins give 50.5.
+- **Corrected:** the owner was first told "chance" on seed 0's stores for every seed, with four checks past three standard errors. On each seed's own stores it is six.
+- **A real defect, fixed here:** `state_problems` expected A8.20's plain shares and left out A8.17's extra new customers in a new retailer's states. Over 30 seeds Florida
+  averaged 0.64 standard errors high and Texas 0.49. `homes` now adds the lift, from the rows and the doors. One world's lift is under one standard error, so the
+  planted no-lift case is judged on 400 worlds' customers at the same width (Georgia, the smallest launch state there, needs 337). In one world `halo_problems` is what catches a missing lift.
+- **Written before the corrected check has read any seed:** Kentucky at seed 25 stays red under it. Kentucky is in no lifted state, so its due share falls slightly and its
+  reading rises. If it turns green, something other than the lift moved, and that is a question, not a pass.
+- **The merge:** the owner's "nothing merges on the red" stands. The red returns on every run at these seeds, so whether U10 may merge with it named is the owner's to say.
+
 ### 2026-12-23 — The guard's pin moves after the rebuild, and go-live step 3 is one command (autonomy rule, for owner review)
 
 - **Decision:** the commit that dispatches the first rebuild leaves `RAW_REFERENCE_COMMIT` at `934785e`. The pin moves once raw has been recreated. This corrects the

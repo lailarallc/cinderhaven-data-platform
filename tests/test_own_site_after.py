@@ -306,6 +306,29 @@ def test_the_halo_is_checked_to_a_whole_customer(reg, plant, says):
     assert bad == [] if says is None else any(says in b for b in bad), bad
 
 
+def test_a_states_due_share_carries_the_lift(reg):
+    """The due shares count the lift the plan allocates, and nothing else. One world's lift is under one standard error, so the
+    world with no lift is judged on 400 worlds' customers, at the same width (Georgia, the smallest, needs 337); the plain shares
+    used to pass it."""
+    new, one_time, doors = _halo_world(reg)
+    share, n = after.shares(reg, doors), len(new)
+    due = after.homes(one_time, doors, reg, n)
+    near, far = (sum(d == START + 400 * DAY and (s == "OH") == other for d, s in new) for other in (False, True))
+    part = sum(share[s] for s in ("TX", "FL", "GA"))
+    for s, p in share.items():
+        inside = near * p / part if s in ("TX", "FL", "GA") else far * p / (1 - part)
+        assert abs(n * due[s] - (n - near - far) * p - inside) < 1, s
+    assert abs(sum(due.values()) - 1) < 1e-9 and due["TX"] > share["TX"] and due["KY"] < share["KY"]
+    many = 400 * n
+    built, flat = ({s: round(many * p) for s, p in x.items()} for x in (due, share))
+    assert after.home_problems(built, many, due) == [] and after.home_problems(flat, many, share) == []
+    assert {b[:2] for b in after.home_problems(flat, many, due)} >= {"TX", "FL", "GA"}
+    twin = doors + [("NEW TOO", s, d) for r, s, d in doors if r == "NEW"]                 # the same weeks and states: one lift, not two
+    assert after.homes(one_time, twin, reg, n) == pytest.approx(due)
+    assert after.homes(one_time, [d for d in doors if d[0] == "OLD"], reg, n) == pytest.approx(
+        after.shares(reg, [d for d in doors if d[0] == "OLD"]))
+
+
 def test_a_lift_on_a_wave_of_old_retailers_doors_fails(reg):
     """Every state lifted for two months of a year with no new retailer: the year's count still holds, the months do not."""
     _new, one_time, doors = _halo_world(reg)

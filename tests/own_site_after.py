@@ -120,6 +120,28 @@ def shares(reg, doors) -> dict[str, float]:
     return {s: x / sum(w.values()) for s, x in w.items()}
 
 
+def homes(one_time: list[date], doors, reg, n: int) -> dict[str, float]:
+    """The share of `n` customers each state is due: A8.20's for everyone, but for the first buyers of a new retailer's first weeks,
+    whose states send A8.17's lift more than the year's own rate (the rule halo_problems checks to a whole customer)."""
+    share, start, span = shares(reg, doors), date(reg["years"][0], 1, 1), timedelta(weeks=reg["weeks"])
+    due, rest, lift = Counter(), float(n), 1 + float(reg["lift"])
+    for t, y in enumerate(reg["years"]):
+        days, groups = [d for d in one_time if d.year == y], []
+        for _r, first, states in new_retailers(doors, start, reg["weeks"]):       # a day in two launches' weeks counts once
+            others = [d for d in days if not first <= d < first + span]
+            groups.append((len(days) - len(others), states, sum(share[s] for s in states)))
+            days = others
+        rate = reg["new"][t] / max(len(days) + sum(k * (1 - part + part * lift) for k, _s, part in groups), 1)
+        for k, states, part in groups:
+            rest -= rate * k * (1 - part + part * lift)
+            due.update({s: rate * k * p * (lift if s in states else 1) for s, p in share.items()})
+    return {s: (rest * p + due[s]) / n for s, p in share.items()}
+
+
+def home_problems(got: dict[str, int], n: int, due: dict[str, float]) -> list[str]:
+    return [b for s, p in due.items() for b in off(s, got.get(s, 0), n, p)]
+
+
 def state_problems(world, reg) -> list[str]:
     home = defaultdict(set)
     for o in world["orders"].values():
@@ -127,9 +149,8 @@ def state_problems(world, reg) -> list[str]:
     bad = [f"a customer ships to {sorted(map(str, s))}" for s in home.values() if len(s) != 1][:5]
     got = Counter(s for x in home.values() for s in x)
     bad += [f"{s} is not a state" for s in got if s not in reg["population"]]
-    for s, p in shares(reg, world["doors"]).items():
-        bad += off(s, got[s], len(home), p)
-    return bad
+    one_time = [o["day"] for o in world["orders"].values() if not o["subscription"]]
+    return bad + home_problems(got, len(home), homes(one_time, world["doors"], reg, len(home)))
 
 
 def new_retailers(doors, start: date, weeks: int) -> list[tuple]:
