@@ -375,7 +375,7 @@ def plan(b, doors) -> dict:
     rng, code_rng = init_rng(OWN_SITE_SEED), init_rng(CODE_SEED)
     g8, g9 = (lambda n: b.constant("group8_dtc", n)), (lambda n: b.constant("group9_ledger", n))
     price = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS + LAUNCH_SKUS}
-    charge, years = cents(g8("SHIP_CHARGE")), g8("YEARS")
+    charge, years = cents(g9("SHIP_CHARGE")), g8("YEARS")
     by_month = b.series("monthly_orders")
     made, units = [], []
     for t, y in enumerate(years):

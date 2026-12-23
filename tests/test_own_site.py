@@ -199,9 +199,17 @@ def test_honest_codes_and_boxes_pass(codes_reg):
     assert site.code_problems(w, codes_reg) == [] and site.box_problems(w, codes_reg) == []
 
 
-def test_the_welcome_code_at_a8_16s_own_use_fails(codes_reg):
-    bad = site.code_problems(coded_world(codes_reg, use=codes_reg["terms"]["first_use"]), codes_reg)
-    assert any("2023" in b and "welcome codes against" in b for b in bad)
+def test_the_jars_price_leaves_the_welcome_code_a8_16s_own_use(codes_reg):
+    """A8.02's jar follows A8.16's codes (owner, 2026-12-22), so the two rows ask for one use, to the jar's print in cents."""
+    cent = Fraction(1, codes_reg["sauce"]) / codes_reg["terms"]["welcome"] / min(codes_reg["first"].values())
+    for y in site.YEARS:
+        assert abs(site.welcome_room(codes_reg, y) - codes_reg["terms"]["first_use"]) <= cent / 2
+
+
+@pytest.mark.parametrize("off", [Fraction(-1, 10), Fraction(1, 10)])
+def test_the_welcome_code_ten_points_off_its_use_fails(codes_reg, off):
+    bad = site.code_problems(coded_world(codes_reg, use=codes_reg["terms"]["first_use"] + off), codes_reg)
+    assert all(any(str(y) in b and "welcome codes against" in b for b in bad) for y in site.YEARS)
 
 
 def test_codes_given_to_small_baskets_fail(codes_reg):
