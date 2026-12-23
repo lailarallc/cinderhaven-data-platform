@@ -120,10 +120,14 @@ jobs:
       # ── DRY RUN ONLY — the throwaway production ───────────────────
       - name: "Dry run: two PostgreSQL 17 instances on this runner"
         if: ${{ inputs.target != 'production' }}
-        run: bash tests/ci_databases.sh 2
+        run: |
+          sudo locale-gen en_US.UTF-8  # production's sort order, for the stand-in
+          bash tests/ci_databases.sh 2
 
       - name: "Dry run: the stand-in for production, and test logins"
         if: ${{ inputs.target != 'production' }}
+        env:
+          STAND_IN_LOCALE: LOCALE_PROVIDER libc LOCALE 'en_US.utf8'
         run: python tests/dry_run.py stand-in
 
       - name: "Dry run: the tested world's manifest, unless one is committed"
@@ -156,6 +160,8 @@ jobs:
                   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                   JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
                   WHERE n.nspname = 'raw' AND c.relkind = 'r' GROUP BY c.relname) t"
+          # The DDL hands its tables to the platform's roles, and the scratch instance starts with none (2026-12-23).
+          psql "$SCRATCH" -q -v ON_ERROR_STOP=1 -f sql/truth_roles.sql
           git show "$RAW_REFERENCE_COMMIT:sql/raw_schema.sql" | psql "$SCRATCH" -q -v ON_ERROR_STOP=1
           psql "$SCRATCH" -tAc "$COLS" > /tmp/raw_reference.json
           psql "$SCRATCH" -q -v ON_ERROR_STOP=1 -f sql/raw_schema.sql

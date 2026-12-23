@@ -92,14 +92,15 @@ def _own_identifier(port: int) -> str:
 def read_target(conn, dry: bool) -> dict:
     with conn.cursor() as cur:
         cur.execute("SELECT session_user, current_database(), host(inet_server_addr()), inet_server_port(), "
-                    "current_setting('server_version'), EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'flypgadmin')")
-        user, db, addr, _, version, fly = cur.fetchone()
+                    "current_setting('server_version'), (SELECT coalesce(datcollate, '') FROM pg_database "
+                    "WHERE datname = current_database()), EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'flypgadmin')")
+        user, db, addr, _, version, sorts, fly = cur.fetchone()
         identifier = ""
         if dry:
             cur.execute("SELECT system_identifier::text FROM pg_control_system()")
             identifier = cur.fetchone()[0]
     port = conn.info.port
-    return {"user": user, "db": db, "addr": addr, "port": port, "version": version, "flypgadmin": fly,
+    return {"user": user, "db": db, "addr": addr, "port": port, "version": version, "sorts": sorts, "flypgadmin": fly,
             "identifier": identifier, "own_identifier": _own_identifier(port) if dry else "", "tunnel_open": _listening(TUNNEL_PORT),
             "fly_token": bool(os.environ.get("FLY_API_TOKEN") or os.environ.get("FLY_ACCESS_TOKEN"))}
 
@@ -110,7 +111,7 @@ def target(login: str) -> int:
     conn.set_session(readonly=True)
     seen = read_target(conn, want != "production")
     conn.close()
-    print(f"target: {want}\n  login {seen['user']}, database {seen['db']}, PostgreSQL {seen['version']}")
+    print(f"target: {want}\n  login {seen['user']}, database {seen['db']}, PostgreSQL {seen['version']}, sorts as {seen['sorts']}")
     print(f"  dialled {os.environ.get('PGHOST')}:{seen['port']}; the server's own address {seen['addr']}")
     print(f"  flypgadmin role: {seen['flypgadmin']}; a listener on {TUNNEL_PORT}: {seen['tunnel_open']}; Fly token here: {seen['fly_token']}")
     if want != "production":
