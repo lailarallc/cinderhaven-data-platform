@@ -546,7 +546,7 @@ def export_all():
             "date_min": r.get("date_min"),
             "date_max": r.get("date_max"),
         })
-        print(f"  {window_name}: Gross ${r.get('gross', 0):,.2f}  Net ${r.get('net', 0):,.2f}")
+        print(f"  {window_name}: Gross ${r.get('gross') or 0:,.2f}  Net ${r.get('net') or 0:,.2f}")
 
     # --- Channel waterfall (mart — no date filter, pre-aggregated) ---
     print("\n=== Channel Waterfall (mart_channel_contribution) ===")

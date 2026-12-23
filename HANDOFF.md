@@ -9,6 +9,18 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-22 (U12: the owner's two answers applied; production read, not written)
+
+**Ruled by the owner:** copack and voidfinder go to `cinderhaven_generator` at go-live, by her CREATE; a retired figure's shared short form is not banned (DECISIONS, U12).
+
+**Did:** read production's owners, writers and dependents (run 51228069442); the login script stops on any other writer; drop guard arm 5; `export_revenue_truth.py`
+repaired; the rehearsal applies the retired-figure rule. The eight failing checks, each with what it waits on: `docs/u12-prep-2026-12-20.md`, (c3).
+
+**Next (U12, after U10 and U11):** items 2 to 4 of the entry below (the production read in item 4 is done; run it again before the dispatch). On the day, remake the list
+of pages to read in the owner's checklist, step 6. Item 3's private-repo pushes wait until 2027-01-01.
+
+---
+
 ## 2026-12-22 (U12 prep finished, beside U10; nothing against production)
 
 **Started from:** the owner: items 1 to 3 of the U12 list below (item 4, the consumer repos' code, was not asked for).
