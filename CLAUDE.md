@@ -24,10 +24,10 @@ Tier: Heavy
 - Python 3.13 (CI's version): the seeders in `generation/` (`seed_all.py` runs them; step 0 is
   `scripts/check_anchor_coverage.py`), operational scripts in `scripts/`, tests under `tests/` (pytest).
   Dependencies: `requirements.txt`.
-- PostgreSQL 17: production on Fly.io (app `cinderhaven-db`). Locally, the `postgres` service in `docker-compose.yml`
-  (PostgreSQL 16, host port 5433 on 127.0.0.1; 5432 stays free for a manual flyctl proxy to production) and the test harness's
-  native PostgreSQL 17 (`python tests/local_db.py start`, 127.0.0.1:55432, credentials from
+- PostgreSQL 17: production on Fly.io (app `cinderhaven-db`). Locally, a native PostgreSQL 17 for a restored dump
+  (README, Quick start; port 5432 stays free for a manual flyctl proxy to production) and the test harness's own (`python tests/local_db.py start`, 127.0.0.1:55432, credentials from
   `tests/make_harness_env.py`). Every writer runs `prod_guard` first.
+- Docker is not installed on this PC (owner, 2026-12-23): never start, require or suggest it.
 - This PC builds seed 0 only. Six and thirty seeds run on GitHub (`seed-runs.yml`, started by hand). The repository is
   public: no truth-derived value may reach a log, a file or a commit, only pass or fail (`tests/ci_seeds.py`).
 - dbt (dbt-core, dbt-postgres): the project in `cinderhaven/`, staging, intermediate and mart layers.

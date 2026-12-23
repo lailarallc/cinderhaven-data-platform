@@ -1,12 +1,12 @@
-"""The harness's databases as ordinary Windows programs, without Docker (owner, 2026-12-19).
+"""The harness's databases as ordinary programs, on this PC and on GitHub's runners (owner, 2026-12-19 and 2026-12-23).
 
     python tests/local_db.py start # makes an instance the first time, starts what is not running
     python tests/local_db.py status
     python tests/local_db.py stop
 
 One PostgreSQL instance, on HARNESS_PG_PORT (55432; `--lanes 2` adds 55434), on 127.0.0.1
-only, with tests/harness.env's login. Production's major version (PG_MAJOR); TUNING is also the
-GitHub runners' (tests/ci_databases.sh).
+only, with tests/harness.env's login. Production's major version (PG_MAJOR). tests/ci_databases.sh installs it on a
+GitHub runner and starts it with this file.
 Never a Windows service and never port 5432: that port can be a tunnel to production. The data is rebuilt from nothing
 at every seed, so durability is off and an instance may be deleted and made again at any time.
 
@@ -35,10 +35,10 @@ FORBIDDEN_PORT = "5432"
 TUNING = {"fsync": "off", "synchronous_commit": "off", "full_page_writes": "off", "max_wal_size": "1GB",
           "wal_level": "minimal", "max_wal_senders": "0", "shared_buffers": "1GB", "work_mem": "64MB",
           "maintenance_work_mem": "512MB", "effective_cache_size": "4GB"}
-#: The container's surroundings a Windows instance would otherwise take from this PC.
+#: Surroundings an instance would otherwise take from its machine. No Unix socket: a Linux runner's default folder is root's.
 SURROUNDINGS = {"listen_addresses": "'127.0.0.1'", "timezone": "'UTC'", "log_timezone": "'UTC'",
-                "datestyle": "'iso, mdy'", "lc_messages": "'C'"}
-#: Text sorts by code point, as the container's musl does, whatever Windows' language is.
+                "datestyle": "'iso, mdy'", "lc_messages": "'C'", "unix_socket_directories": "''"}
+#: Text sorts by code point, whatever the machine's language is.
 INITDB = ["-E", "UTF8", "--locale=C", "--locale-provider=builtin", "--builtin-locale=C.UTF-8", "-A", "scram-sha-256"]
 
 
@@ -129,13 +129,9 @@ def stop(port: str) -> str:
 def main(argv: list[str]) -> int:
     import seed_runs
     p = argparse.ArgumentParser()
-    p.add_argument("do", choices=("start", "stop", "status", "flags"),
-                   help="flags: the tuning as server options, for seed-runs.yml's containers")
+    p.add_argument("do", choices=("start", "stop", "status"))
     p.add_argument("--lanes", type=int, choices=range(1, seed_runs.MAX_LANES + 1), default=1)
     a = p.parse_args(argv)
-    if a.do == "flags":
-        print(" ".join(f"-c {k}={v}" for k, v in TUNING.items()))
-        return 0
     vals = harness.harness_values()
     try:
         for i in range(a.lanes):

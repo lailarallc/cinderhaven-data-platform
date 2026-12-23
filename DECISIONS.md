@@ -19,6 +19,33 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-23 — Nothing in this repository calls Docker (owner)
+
+- **Decision (owner):** "Docker Desktop is uninstalled from this PC as of today. Never start, require or suggest it. Multi-seed runs on GitHub only; local
+  builds use native PostgreSQL on your own port. If any script, test or doc step still calls docker, list it and replace it; do not work around it."
+- **Replaced:** `docker-compose.yml` is deleted (a restored dump goes into a native PostgreSQL 17, README Quick start). `scripts/init-db.sh` no longer speaks of a
+  container, and a missing dump is now an error. `tests/ci_databases.sh` installs PostgreSQL 17 on the GitHub runner and starts it with `tests/local_db.py`, as here.
+- **Why the runners too:** one way to make a harness database, the same on both machines.
+- **Scope:** scripts, tests, workflows, README and CLAUDE.md; `tests/test_local_db.py` holds them to it. The `services:` databases in `ci.yml` and
+  `deploy-costing.yml` are GitHub's own feature on GitHub's machines and stay. The dated logs keep their history.
+- **Do not:** add a compose file, a container or a Docker fallback.
+
+### 2026-12-23 — Three six-world reds are main's, and small-sample
+
+- **Decision (owner):** Docker's removal (PR 77) merges on two reads: its table hashes against main's at the same seeds, and whether main shows the same six-world reds. "If main
+  does, record them as small-sample and say what the chance-red rate is at six seeds." No width changes.
+- **Hashes:** all 80 tables are identical at each of seeds 0 to 5, PR 77 (run 51382733227) against main 9903003 (run 51387688616, main's first six-world run). So are all 87
+  judged gates, line for line.
+- **The three:** `a719_month_index[condiments Jan]`, `a719_month_index[gifting Oct]` and `a521_stockout[y2]`. Main shows the same three at those seeds. All three pass over
+  30 worlds (run 51386626881). The month checks turned red at six seeds with the random streams (#65), the stockout check when it arrived (#72).
+- **Chance-red rate at six seeds:** an honest generator shows at least one red in about 78% of six-world runs, 2.2 on average, and three or more in about 35%. At 30 seeds: about
+  27%, 0.4 and 4%. The family rule aims at 5% for each family of checks.
+- **Why so high:** the band takes its spread from the run's own worlds and its z from the normal curve. Six worlds measure a spread badly, so one month check, meant to fail 0.07% of
+  the time, fails about 2%.
+- **How measured:** 84 gates (the three expected reds left out), 40,000 simulated runs at the observed correlation between gates. Sixes drawn from the real 30 worlds
+  agree: some red in 90%; the five consecutive sixes show 3, 5, 2, 4 and 2.
+- **Scope:** a six-world run is a check that worlds build and repeat. A red there is read against main at the same seeds; the 30-world run judges.
+
 ### 2026-12-22 — U12: copack and voidfinder go to `cinderhaven_generator`; the rule for a retired figure's short form (owner)
 
 - **Hand-over, ruled by the owner:** yes, at go-live, by her typing CREATE in checklist step 4. It reverses 2026-11-11 for these two only: the two
