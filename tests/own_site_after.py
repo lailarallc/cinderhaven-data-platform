@@ -80,19 +80,24 @@ def registry(bundle, products, packaging) -> dict:
     return {**terms(rows), "population": population(), "mix": g8("MIX"), "lag": g8("LAG"),
             "disputes_by_month": bundle.series("chargebacks_by_network"),
             "jar": {s: Fraction(v, sauce) for s, v in msrp.items()}, "glass_skus": {s for s, p in packaging.items() if p == "glass"},
-            "parcel": exact(g8("CARTON")) + exact(g9("PICK")) + exact(g9("PACK_MATERIAL")),
-            "per_jar": exact(g8("CASE_RATES")[1]) / 12 + exact(g9("PER_UNIT")), "jars": {k: exact(v) for k, v in g9("JARS_PER_ORDER").items()},
-            "rates": {"parcels": (exact(g8("CARTON")), exact(g8("CASE_RATES")[1]) / 12),
-                      "threepl": (exact(g9("PICK")) + exact(g9("PACK_MATERIAL")), exact(g9("PER_UNIT")))},
+            "parcel": exact(g9("CARTON")) + exact(g9("PICK")) + exact(g9("PACK_MATERIAL")),
+            "per_unit": {p["sku"]: exact(g9("CASE_RATE")) / exact(g9("CASE_LB")) * exact(p["unit_weights"][2]) + exact(g9("PER_UNIT"))
+                         for p in products},
             "surcharge": (exact(often), exact(cost)), "payment": exact(g9("PAYMENT")), **expected(g8, g9)}
 
 
 def expected(g8, g9) -> dict:
-    """By year: new customers, the parcel and 3PL bills at the ledger's jars, and the disputes that fall off each edge."""
+    """By year: new customers, the ledger's parcel and 3PL bills with their rates an order and a jar's worth, and the disputes that
+    fall off each edge."""
     n, out = [g8("orders")(t) for t in range(len(g8("YEARS")))], {}
-    jars, rate = g9("JARS_PER_ORDER"), g8("CASE_RATES")[1]
-    out["parcels"] = [sum(o[k] * (g8("CARTON") + rate / 12 * jars[k]) for k in o) for o in n]
-    out["threepl"] = [sum(o[k] * (g9("PICK") + g9("PER_UNIT") * jars[k] + g9("PACK_MATERIAL")) for k in o) for o in n]
+    jars, pound = g9("JARS_PER_ORDER"), g9("CASE_RATE") / g9("CASE_LB")
+    out["jars"] = jars
+    out["parcels"] = [sum(o[k] * (g9("CARTON") + pound * g9("parcel_lb")(k, t)) for k in o) for t, o in enumerate(n)]
+    out["threepl"] = [sum(o[k] * g9("threepl_order")(k, t) for k in o) for t, o in enumerate(n)]
+    fixed = {"parcels": g9("CARTON"), "threepl": g9("PICK") + g9("PACK_MATERIAL")}
+    a_jar = {"parcels": [pound * g9("parcel_lb")("one_time", t) / jars["one_time"][t] for t in range(len(n))],
+             "threepl": [(g9("threepl_order")("one_time", t) - fixed["threepl"]) / jars["one_time"][t] for t in range(len(n))]}
+    out["rates"] = {k: (fixed[k], a_jar[k]) for k in fixed}
     out["new"] = [round(g8("new_customers")(t)) for t in range(len(n))]
     out["years"] = list(g8("YEARS"))
     months, last = g8("monthly_orders")(), g8("YEARS")[-1]
@@ -264,12 +269,12 @@ def refund_problems(world, reg, last: date) -> list[str]:
 
 # ---------------------------------------------------------------- what it costs
 def cost_problems(world, reg) -> list[str]:
-    """Each order's parcel and 3PL on its sauce jars (A8.12, A8.13), with or without A8.12's surcharge, which a year's orders
+    """Each order's parcel on its own weight and 3PL on its own units (A8.12, A8.13; owner, 2026-12-22), with or without A8.12's surcharge, which a year's orders
     draw to a whole order."""
     often, extra = reg["surcharge"]
     bad, drew, n = [], Counter(), Counter()
     for i, o in world["orders"].items():
-        base = 100 * (reg["parcel"] + reg["per_jar"] * sum(q * reg["jar"][s] for s, q, _v in o["lines"]))
+        base = 100 * (reg["parcel"] + sum(q * reg["per_unit"][s] for s, q, _v in o["lines"]))
         n[o["day"].year] += 1
         over = o["shipped"] - base
         if abs(over - 100 * extra) <= Fraction(1, 2):
@@ -282,18 +287,28 @@ def cost_problems(world, reg) -> list[str]:
 
 def bill_problems(world, reg) -> list[str]:
     """A year's parcels and 3PL, worked from its orders' jars, against group 8's parcel and the ledger's 3PL: half an order and
-    half a jar of each type, the room whole orders and whole jars leave."""
+    half a jar of each type, the room whole orders and whole jars leave. A jar's worth weighs, and counts, what the ledger's
+    catalogue does: a world's own sizes differ, and `bill_gap` prints by how much."""
     bad, n, jars = [], Counter(), Counter()
     for o in world["orders"].values():
         n[o["day"].year] += 1
         jars[o["day"].year] += sum(q * reg["jar"][s] for s, q, _v in o["lines"])
     for t, y in enumerate(reg["years"]):
-        for name, (order, jar) in reg["rates"].items():
-            got, want = float(order * n[y] + jar * jars[y]), reg[name][t]
-            room = float(order + jar * (1 + max(reg["jars"].values())))
+        for name, (order, by_year) in reg["rates"].items():
+            jar = by_year[t]
+            got, want = float(order * n[y] + jar * float(jars[y])), reg[name][t]
+            room = float(order + jar * (1 + max(reg["jars"]["one_time"])))
             if abs(got - want) > room:
                 bad.append(f"{y} {name}: ${got:,.0f}, want ${want:,.0f} within ${room:,.0f}")
     return bad
+
+
+def bill_gap(world, reg) -> dict[int, float]:
+    """By year: what these orders cost to ship and pick, surcharges out, over the ledger's bill, less 1. A finding, not judged."""
+    got = Counter()
+    for o in world["orders"].values():
+        got[o["day"].year] += float(reg["parcel"] + sum(q * reg["per_unit"][s] for s, q, _v in o["lines"]))
+    return {y: got[y] / (reg["parcels"][t] + reg["threepl"][t]) - 1 for t, y in enumerate(reg["years"])}
 
 
 def tax_problems(world) -> list[str]:

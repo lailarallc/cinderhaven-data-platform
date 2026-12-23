@@ -71,14 +71,14 @@ def registry(bundle, products) -> dict:
               for days, w in zip(trial_lists.days_on_sale(bundle, products), flat)]
     sub = [Fraction(str(x)) for x in g9("SS_SHARE")]
     site = [Fraction(str(g9("own_site_dollars")(t))) * 100 for t in range(len(YEARS))]
-    jars = {"one_time": Fraction(str(g9("AOV")["one_time"])) / Fraction(str(g9("JAR_ONE_TIME"))),
-            "subscription": Fraction(str(g9("AOV")["subscription"])) / Fraction(str(g9("JAR_SS")))}
+    price = {(y, k): Fraction(str(g9("JAR_ONE_TIME")[t] if k == "one_time" else g9("JAR_SS"))) for t, y in enumerate(YEARS) for k in KINDS}
+    jars = {(y, k): Fraction(str(g9("AOV")[k])) / p for (y, k), p in price.items()}
     row = next(r for r in yaml.safe_load((bundle.vendor / "anchors.yml").read_text(encoding="utf-8")) if r["anchor_id"] == "A8.16")
     sauce, = {msrp[p["sku"]] for p in products if (p["kind"], p["size_index"]) == ("sauce", 0)}
     return {"msrp": msrp, "sauce": sauce, "shares": dict(zip(YEARS, shares)), "jars": jars,
             "dollars": {(y, k): site[t] * (sub[t] if k == "subscription" else 1 - sub[t])
                         for t, y in enumerate(YEARS) for k in KINDS},
-            "terms": code_terms(" ".join(row["value"].split())), "cut": 1 - Fraction(str(g9("JAR_ONE_TIME"))) / Fraction(sauce, 100),
+            "terms": code_terms(" ".join(row["value"].split())), "cut": {y: 1 - price[y, "one_time"] / Fraction(sauce, 100) for y in YEARS},
             "first": dict(zip(YEARS, (Fraction(str(x)) for x in g9("FIRST_ORDER_SHARE")))),
             "real": {y: g9("real_dtc")(t) for t, y in enumerate(YEARS)}}
 
@@ -87,7 +87,7 @@ def welcome_room(reg: dict, y: int) -> Fraction:
     """The share of first orders the welcome code can reach once the win-back has its use: every dollar between list and
     A8.02's realized jar is a code's (ruling 20261219-2330)."""
     f, k = reg["first"][y], reg["terms"]
-    return (reg["cut"] - (1 - f) * k["repeat_use"] * k["win_back"]) / (f * k["welcome"])
+    return (reg["cut"][y] - (1 - f) * k["repeat_use"] * k["win_back"]) / (f * k["welcome"])
 
 
 def sauce_units(reg: dict, rows) -> Fraction:
@@ -136,7 +136,7 @@ def jar_problems(w: dict, reg: dict) -> list[str]:
         n[o[:2]] += 1
     bad = []
     for key in sorted(reg["dollars"]):
-        got, want = sauce_units(reg, rows[key].items()), n[key] * reg["jars"][key[1]]
+        got, want = sauce_units(reg, rows[key].items()), n[key] * reg["jars"][key]
         if not n[key] or abs(got - want) > HALF_JAR:
             bad.append(f"{key[0]} {key[1]}: {float(got):,.1f} sauce jars on {n[key]} orders against {float(want):,.1f}")
     return bad

@@ -3,8 +3,9 @@ owner review). PYTEST_DONT_REWRITE
 
     python tests/shelf_expectation.py        # writes tests/fixtures/shelf_expectation.json; reads no database, builds no world
 
-Both rows are derived with every size as likely as any other. The trial now decides which sizes are on a shelf, and how fast
-nine of them sell. So the expected figure comes from the seeders' own shelf plan and paces on WORLDS run seeds, none of them a
+The trial decides which sizes are on a shelf, and how fast nine of them sell, so no closed form states either figure. From
+2026-12-22 both rows carry the means this file works out (owner; the spec's fixtures/built_shelves.json is a copy of them);
+until then they were derived with every size as likely as any other. The expected figure comes from the seeders' own shelf plan and paces on WORLDS run seeds, none of them a
 close run's. A world is worked out, not drawn: the door and week terms and the dark days are taken over their distributions.
 
   - A chain's level is its A7.03 pace times its whole built grid, never-stocked pairs included, over what its stocked, lit
@@ -14,7 +15,8 @@ close run's. A world is worked out, not drawn: the door and week terms and the d
 
 Left out: the went-dark pairs (A7.15), about 650 of them and only in the window's last half year.
 
-The signed rows do not move. GAPS holds each one's distance from its expected figure until the owner signs a restatement."""
+gaps() holds each row's distance from its expected figure. A gap wider than the copy's rounding is owed: these worlds moved and
+the rows did not."""
 from __future__ import annotations
 
 import json
@@ -77,10 +79,14 @@ def gaps() -> dict[str, str]:
     return out
 
 
+COPY_ROOM = 1e-5  # contract: not a registry value -- the spec keeps the means to six decimals
+
+
 def owed() -> tuple[str, ...]:
-    """What U10 still owes: both rows restated and signed by the owner. A unit that is DONE may owe nothing."""
+    """What U10 still owes: a row that no longer carries these worlds' mean. A unit that is DONE may owe nothing."""
+    rows, want = signed(), centres()
     return tuple(f"U10: {row}, {k.split('[')[1][:2]}: {words}; the owner restates and signs it" for k, words in gaps().items()
-                 for row in ["A7.32" if k.startswith(NO_SALES) else "A1.04"])
+                 if abs(rows[k] - want[k][0]) > COPY_ROOM for row in ["A7.32" if k.startswith(NO_SALES) else "A1.04"])
 
 
 def __getattr__(name: str):

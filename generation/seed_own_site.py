@@ -108,7 +108,7 @@ def year_units(b, t: int, orders: dict[str, int]) -> dict[str, dict[str, int]]:
     average = sum(share.values()) / sum(w / price[s] for s, w in share.items())
     flat = {s: n / price[s] for s, n in days_on_sale(t).items()}
     jars = jar_shares(flat, {s: (price[s],) for s in flat}, (average,))
-    jar = {"one_time": g9("JAR_ONE_TIME"), "subscription": g9("JAR_SS")}
+    jar = {"one_time": g9("JAR_ONE_TIME")[t], "subscription": g9("JAR_SS")}
     listed = {k: orders[k] * Fraction(str(g9("AOV")[k])) / Fraction(str(jar[k])) * sauce for k in KINDS}
     total = sum(listed.values())
     both = on_target({s: j * float(total) / average for s, j in jars.items()}, price, total)

@@ -25,6 +25,8 @@ Copies into vendor/realism/:
 - fixtures/u9_real_units.json: U9's real units, the static precompute groups 9
   and 10 read from beside them; the memo key covers it, as the spec gate's
   cache key does;
+- fixtures/built_shelves.json: the built shelves' means, which group 10 prints
+  A7.32 and A1.04 from; covered by the same keys;
 - outputs.json: every entry function's return, as the spec gate exported it;
 - unit_status.json: derived from the regen plan's `**Status (date):**` line per
   unit: its date and whether it reads DONE. Only that, never the plan's prose:
@@ -69,7 +71,9 @@ BUNDLE = {"anchors.yml": "reference/anchors.yml",
           "group11_compliance.py": "scripts/group11_compliance.py",
           # U9: groups 9 and 10 read their real units from this static precompute beside them, and fall back to
           # the sauce-equivalent basis without it; the spec gate's cache key covers it, so the memo key does too
-          "fixtures/u9_real_units.json": "scripts/fixtures/u9_real_units.json"}
+          "fixtures/u9_real_units.json": "scripts/fixtures/u9_real_units.json",
+          # U10: A7.32 and A1.04 on the shelves the world builds, the mean of 200 worlds; group 10 has no fallback for it
+          "fixtures/built_shelves.json": "scripts/fixtures/built_shelves.json"}
 OUTPUTS = realism_bundle.OUTPUTS
 #: the regen plan, read for unit_status.json only
 PLAN = "docs/plans/2026-09-02-001-feat-cinderhaven-realism-regen-plan.md"

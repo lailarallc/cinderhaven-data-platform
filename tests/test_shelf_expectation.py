@@ -85,7 +85,10 @@ def test_a_shelf_stocked_before_the_window_opens_dark_at_y1s_steady_share():
     assert [w[-1] > d[-1] for w, (_t, _n, d) in zip(warm[0], cold)] == [True] * len(cold)
 
 
-def test_the_signed_rows_stay_owed_with_their_gaps():
-    owed = se.OWED
+def test_the_rows_carry_these_worlds_means_and_a_row_off_them_is_owed(monkeypatch):
+    assert se.OWED == ()
+    rows = se.signed()
+    monkeypatch.setattr(se, "signed", lambda: {k: v * 1.001 for k, v in rows.items()})
+    owed = se.owed()
     assert len(owed) == 6 and all(line.startswith("U10: A") and "gap" in line for line in owed)
     assert {line.split(",")[0] for line in owed} == {"U10: A7.32", "U10: A1.04"}

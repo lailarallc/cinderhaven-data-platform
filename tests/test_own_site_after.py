@@ -49,8 +49,8 @@ def clean(reg):
             orders[i]["card"] = card
     for extra, ids in zip((reg["surcharge"][1], 0), _split(rng, names, [reg["surcharge"][0], 1 - reg["surcharge"][0]])):  # one year
         for i in ids:
-            jars = sum(q * reg["jar"][s] for s, q, _v in orders[i]["lines"])
-            orders[i]["shipped"] = round(100 * (reg["parcel"] + reg["per_jar"] * jars + extra))
+            moved = sum(q * reg["per_unit"][s] for s, q, _v in orders[i]["lines"])
+            orders[i]["shipped"] = round(100 * (reg["parcel"] + moved + extra))
     w = {"orders": orders, "refunds": [], "chargebacks": [], "doors": doors}
     reg["disputes_by_month"] = {net: {f"2023-{m:02d}": 30 * p for m in range(1, 13)} for net, p in reg["mix"].items()}
     due = [i for net, p in reg["mix"].items() for m in range(1, 12)
@@ -166,7 +166,7 @@ PLANTED = {
     "a refund before its order": ("refunds", _all("refunds", 1, date(2022, 12, 31)), "before it was placed"),
     "shipping cost by price": ("costs", _edit(5, shipped=700), "shipping it cost 700 cents"),
     "no surcharges": ("costs", lambda w, r: [o.update(shipped=o["shipped"] - 450) for o in w["orders"].values()
-                                             if o["shipped"] - 100 * (r["parcel"] + r["per_jar"] * 3 * r["jar"][o["lines"][0][0]]) > 1],
+                                             if o["shipped"] - 100 * (r["parcel"] + 3 * r["per_unit"][o["lines"][0][0]]) > 1],
                       "drew the surcharge, want"),
     "a fee on the total": ("fees", _edit(1, fee=105, kept=3395), "fee 105 on 3000"),
     "a platform fee": ("fees", _edit(1, platform=70, kept=3340), "platform fee 70"),
@@ -325,7 +325,7 @@ def test_the_bills_fail_on_the_wrong_jars(reg):
         out = {}
         for t, y in enumerate(reg["years"]):
             for k, n in g8(t).items():
-                n, jars = round(n), round(float(reg["jars"][k]) * g8(t)[k] * scale)
+                n, jars = round(n), round(float(reg["jars"][k][t]) * g8(t)[k] * scale)
                 for i in range(n):
                     out[y, k, i] = {"day": date(y, 6, 1), "lines": [(sku, jars // n + (i < jars % n), 0)]}
         return {"orders": out}

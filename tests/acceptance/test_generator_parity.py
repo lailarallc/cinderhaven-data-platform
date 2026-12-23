@@ -695,26 +695,32 @@ def price_share_problems(bundle, w: dict) -> list[str]:
 
 
 def threepl_problems(bundle, w: dict) -> list[str]:
-    """The four figures. No table holds a 3PL bill or a parcel bill (N-list has none), so the rates are the
-    generator's own constants; the jars an order are the rows'. The parcel rate is checked against its constant only.
+    """The four figures, printed for year 1. No table holds a 3PL bill or a parcel bill (N-list has none), so the rates are the
+    generator's own constants; the jars an order are the rows', by year. The parcel rate is checked against the ledger's only.
 
-    w["site"]: {year: (one-time orders, jars)}, in 12 oz sauce jars, which own-site 3PL stays on (spec Table D); jars are
-    whole, so half a jar a year is the room."""
+    w["site"]: {year: (one-time orders, jars' worth)}; the unit fee is on real units, at the ledger's units to a jar's worth
+    (owner, 2026-12-22). Jars are whole, so half a jar a year is the room."""
     order, jars, each, parcel = bundle.printed(*THREEPL)
     c = lambda n: bundle.constant(G9, n)  # noqa: E731
     bad = []
-    for y in YEARS:
+    each_year = [(c("threepl_order")("one_time", t), c("JARS_PER_ORDER")["one_time"][t]) for t in range(len(YEARS))]
+    for what, a, b in (("3PL an order", each_year[0][0], order), ("jars an order", each_year[0][1], jars)):
+        if abs(a - b) > 1e-9:
+            bad.append(f"year 1's {what} is {a}, printed {b}")
+    for t, y in enumerate(YEARS):
+        order, jars = each_year[t]
+        each = order / jars if t else each
         n, got = w["site"].get(y, (0, 0))
         if not n:
             bad.append(f"{y}: no one-time order")
             continue
         j, room = got / n, 0.5 / n + 1e-9
-        cost = c("PICK") + c("PACK_MATERIAL") + j * c("PER_UNIT")
+        cost = c("PICK") + c("PACK_MATERIAL") + j * c("FR")("flat", t) * c("PER_UNIT")
         bad += [f"{y}: {what} {a} against {b}" for what, a, b, tol in (
             ("jars an order", j, jars, room), ("3PL an order", cost, order, room * c("PER_UNIT")),
             ("3PL a jar", cost / j, each, room * cost / j)) if abs(a - b) > tol]
-    if abs(c("SHIPPING_NET")[0] * 100 - parcel) > 1e-9:
-        bad.append(f"the parcel rate {parcel} against {c('SHIPPING_NET')[0]}")
+    if abs(c("shipping_net")(0) * 100 - parcel) > 1e-9:
+        bad.append(f"the parcel rate {parcel} against {c('shipping_net')(0)}")
     return bad
 
 
@@ -744,7 +750,7 @@ def _good(bundle) -> dict:
             "jars": {y: round(v / price * _real(bundle, y)[0]) for y, v in value.items()},
             "orders": [(S12, 1, j, False, f) for j, f in enumerate(bundle.printed(*PACK_FEES), 1)]
             + [(S12, 1, 1, True, 4.52)] + [(S18, 1, j, False, f) for j, f in size_fees(bundle, SIZE_OF[S18]).items()],
-            "site": {y: (orders, round(orders * bundle.printed(*THREEPL)[1])) for y in YEARS}}
+            "site": {y: (orders, round(orders * bundle.constant(G9, "JARS_PER_ORDER")["one_time"][t])) for t, y in enumerate(YEARS)}}
 
 
 def _scaled(value, i, by):
@@ -854,8 +860,8 @@ def test_a_moved_3pl_rate_fails_the_own_site_arm(bundle, name):
 
 
 def test_a_moved_parcel_rate_fails_the_own_site_arm(bundle):
-    ship = bundle.constant(G9, "SHIPPING_NET")
-    moved = bundle.patched(("constant", G9, "SHIPPING_NET"), [ship[0] + 0.001, *ship[1:]])
+    ship = bundle.constant(G9, "shipping_net")
+    moved = bundle.patched(("constant", G9, "shipping_net"), lambda t: ship(t) + 0.001)
     assert threepl_problems(moved, _good(bundle))
 
 
@@ -901,31 +907,41 @@ def test_amazons_referral_rows_equal_a11_22(db, bundle):
     assert referral_problems(bundle, _amazon(db)) == []
 
 
-def test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre(bundle):
-    """A1.04 (owner-signed 2026-12-19): tests/scan_revenue.py adds it up banner by banner from the same rows, and the
-    a104_scan_revenue gates are centred on it. The size term is the gap between the two printed totals."""
+def test_a1_04s_printed_revenue_is_the_built_shelves_mean_and_its_even_shelves_are_its_banners_own(bundle):
+    """A1.04 (owner, 2026-12-22): the row prints the mean of tests/shelf_expectation.py's worlds, which the 30-seed gates are
+    centred on. With every size as likely as any other, tests/scan_revenue.py adds it up banner by banner from the same rows. The
+    size term is the gap between the two printed totals."""
     import scan_draws
     import scan_revenue
+    import shelf_expectation
     printed = bundle.outputs["generators"]["group10_floors"]["printed"]["A1.04"]
     got, centre = printed["A1.04 measured scan revenue by window year, $M"], scan_draws.centres(bundle)
     own = [sum(y["units"][b] * y["shelf"][b] for b in y["units"]) for y in scan_revenue.identity(bundle)]
-    assert got == pytest.approx(own) and got == pytest.approx([centre[f"a104_scan_revenue[y{t}]"] for t in (1, 2, 3)])
+    even = [r["even_shelves"] for r in bundle.constant("group10_floors", "scan_revenue")()]
+    built = shelf_expectation.centres()
+    assert even == pytest.approx(own) and got == pytest.approx([centre[f"a104_scan_revenue[y{t}]"] for t in (1, 2, 3)])
+    assert got == pytest.approx([built[f"{shelf_expectation.REVENUE}[y{t}]"][0] for t in (1, 2, 3)], abs=shelf_expectation.COPY_ROOM)
     at_12oz, size = printed["A1.04 the same units all at the 12 oz shelf, $M"], printed["A1.04 its size term by year, %"]
     assert size == pytest.approx([(a / b - 1) * 100 for a, b in zip(got, at_12oz)])
 
 
 def test_a7_32s_printed_derivation_equals_door_maths_own(bundle):
-    """A7.32 (owner-signed 2026-12-19): group 10 prints the derivation; tests/door_math.py computes it independently
-    from the same rows and is what the 30-seed band is centred on. The two must agree, year by year: the centre, the
-    stocked pairs that sell nothing, and the stocked pairs dark the whole quarter."""
+    """A7.32 (owner, 2026-12-22): the row prints the mean of tests/shelf_expectation.py's worlds, and what its stocked pairs then
+    sell nothing at. Its derivation with every size as likely as any other stays in group 10 and in tests/door_math.py,
+    computed apart from the same rows. Those two must agree, year by year, and so must the pairs dark the whole quarter."""
     import door_math
+    import shelf_expectation
     printed = bundle.outputs["generators"]["group10_floors"]["printed"]["A7.32"]
     derived = door_math.a732_derivation()
     dark = [[] for _ in range(3)]
     for t, _weeks, dist in door_math._a732_dark_days():
         dark[t].append(dist[-1])
-    ours = {"A7.32 the no-sales quarter share by year, %": [c * 100 for _v, _s, c in derived],
-            "A7.32 stocked pairs selling nothing in a quarter by year, %": [s * 100 for _v, s, _c in derived],
+    even = bundle.constant("group10_floors", "a732_no_sales")()
+    assert [(x["stocked"], x["centre"]) for x in even] == [pytest.approx((s, c), abs=5e-6) for _v, s, c in derived]
+    built, void = shelf_expectation.centres(), derived[0][0]
+    share = [built[f"{shelf_expectation.NO_SALES}[y{t}]"][0] for t in (1, 2, 3)]
+    ours = {"A7.32 the no-sales quarter share by year, %": [c * 100 for c in share],
+            "A7.32 stocked pairs selling nothing in a quarter by year, %": [(c - void) / (1 - void) * 100 for c in share],
             "A7.32 stocked pairs dark the whole quarter by year, %": [sum(d) / len(d) * 100 for d in dark]}
     for label, mine in ours.items():
         assert printed[label] == pytest.approx(mine, abs=5e-4), f"{label}: group 10 {printed[label]}, door_math {mine}"
