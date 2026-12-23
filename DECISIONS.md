@@ -30,6 +30,16 @@ Each entry:
   `deploy-costing.yml` are GitHub's own feature on GitHub's machines and stay. The dated logs keep their history.
 - **Do not:** add a compose file, a container or a Docker fallback.
 
+### 2026-12-23 — The one table's world: what moved at seed 0, and why
+
+- **Decision (session, for owner review):** seed 0's baseline and the costing fingerprints are re-recorded on spec f4ada94. 14 of the 80 tables moved; every
+  wholesale, retailer, distributor, Amazon and scan table is identical.
+- **Own site (7 tables):** A8.02's realized jar price is by year, so the same dollars on the same 216,257 orders buy slightly more jars (order lines 661,156 to
+  663,490); shipping is by weight and refunds and disputes follow.
+- **Plant (6 tables):** those jars leave the plant: one more production run (437 against 436), and lots, balances and unit costs with it.
+- **Supplier invoices (1 table):** the same 3,288 invoices at the signed ledger's daily purchases; paid dates by the entry below, which moved this table only.
+- **Gates:** every seed-0 gate passed but the costing fingerprint this entry re-records.
+
 ### 2026-12-23 — A part-held AP run carries its unspent room to the next run
 
 - **Finding:** on spec f4ada94 one materials invoice of 13 September 2024 was paid 48 days past terms against the ledger's worst of 47. The ledger part-pays an
