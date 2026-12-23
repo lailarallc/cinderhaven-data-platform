@@ -36,6 +36,10 @@ Each entry:
   planted no-lift case is judged on 400 worlds' customers at the same width (Georgia, the smallest launch state there, needs 337). In one world `halo_problems` is what catches a missing lift.
 - **Written before the corrected check has read any seed:** Kentucky at seed 25 stays red under it. Kentucky is in no lifted state, so its due share falls slightly and its
   reading rises. If it turns green, something other than the lift moved, and that is a question, not a pass.
+- **Read after that commit (b0f222f), all 30 seeds:** as predicted. Kentucky at seed 25 is the only red, now 4.18 standard errors (was 4.09). Checks past two, three and
+  four are 98, 6 and 1, as before.
+- **The lift explains Texas, not Florida:** the 30-seed mean falls from 0.49 to 0.17 in Texas and only from 0.64 to 0.52 in Florida, which is still 2.9 standard errors of a mean
+  (0.18). Among 51 places a mean that far out turns up in about one set of 30 in six by chance. It is left as read; no gate judges it.
 - **The merge:** the owner's "nothing merges on the red" stands. The red returns on every run at these seeds, so whether U10 may merge with it named is the owner's to say.
 
 ### 2026-12-23 — The guard's pin moves after the rebuild, and go-live step 3 is one command (autonomy rule, for owner review)
