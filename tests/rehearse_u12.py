@@ -206,11 +206,11 @@ def backup_and_restore(vals: dict) -> None:
     """scripts/backup_production.py as the owner's wrapper runs it, then its file into an empty database."""
     copy = "u12_rehearsal_restore"
     with tempfile.TemporaryDirectory() as tmp:
-        env_file = Path(tmp) / ".env"
-        env_file.write_text(f"POSTGRES_USER={vals['HARNESS_PG_USER']}\nPOSTGRES_PASSWORD={vals['HARNESS_PG_PASSWORD']}\n"
-                            f"POSTGRES_DB={DB}\n", encoding="utf-8")
+        # The harness's login, handed over in memory; reading it from a .env is tests/test_backup_production.py's.
+        backup_production.admin_creds = lambda _: {"user": vals["HARNESS_PG_USER"], "password": vals["HARNESS_PG_PASSWORD"],
+                                                   "db": DB}
         t = time.time()
-        code = backup_production.main(["--port", vals["HARNESS_PG_PORT"], "--env-file", str(env_file), "--backup-dir", tmp])
+        code = backup_production.main(["--port", vals["HARNESS_PG_PORT"], "--backup-dir", tmp])
         dumps = list(Path(tmp).glob("backup-prod-*.dump"))
         note("5  backup_production.py", code == 0 and len(dumps) == 1, f"exit {code} in {time.time() - t:.0f}s")
         if code or not dumps:
@@ -407,7 +407,6 @@ def main(argv: list[str]) -> int:
 
     print("\n== The platform's own logins", flush=True)
     make_logins(vals, gen_pw)
-    kept = preserved(vals, gen_pw)
 
     print("\n== Step 0: the drop guard", flush=True)
     expected, ref_old = guard_inputs(vals, REFERENCE)
@@ -418,6 +417,7 @@ def main(argv: list[str]) -> int:
     with conn_for(vals) as c, c.cursor() as cur:
         cur.execute("DROP VIEW edi_staging.stg_platform_orders")
     c.close()
+    kept = preserved(vals, gen_pw)  # after the planted view is gone: production has none
     refusals = run_guard(vals, expected, ref_old, force=True)
     note("0b drop guard, force_recreate, LEFTOVER empty", not refusals, summarize(refusals))
     for line in refusals[:12]:
@@ -470,7 +470,8 @@ def main(argv: list[str]) -> int:
 
     after = preserved(vals, gen_pw)
     note("2x preserved tables' hashes as cinderhaven_preserve_hash", after == kept,
-         f"{len(kept)} tables, {sum(after.get(k) == v for k, v in kept.items())} unchanged")
+         f"{len(kept)} relations, {sum(after.get(k) == v for k, v in kept.items())} unchanged"
+         + "".join(f"; {k} differs" for k in sorted(kept.keys() | after.keys()) if kept.get(k) != after.get(k)))
 
     print("\n== Step 3: post-rebuild hashes against the off-host manifest", flush=True)
     rows = psql_file(vals, (ROOT / "sql" / "world_hashes.sql").read_text(encoding="utf-8"), READ_LOGIN, gen_pw)
@@ -492,7 +493,8 @@ def main(argv: list[str]) -> int:
     backup_and_restore(vals)
 
     print("\n== Dagster's daily build", flush=True)
-    note("D  Dagster's login on the rebuilt world, before --retire", *dagster_build(vals, gen_pw))
+    built, said = dagster_build(vals, gen_pw)
+    note("D  Dagster's daily build is refused until --retire", not built and "permission denied for schema" in said, said)
     with conn_for(vals) as c, c.cursor() as cur:
         cpl.hand_back(cur)
     c.close()
@@ -501,8 +503,8 @@ def main(argv: list[str]) -> int:
     print("\n== The RAW_REFERENCE_COMMIT move", flush=True)
     refusals = run_guard(vals, expected, ref_old, force=True)
     cols = [x for x in refusals if x.startswith("columns differ")]
-    note(f"R  guard on the rebuilt world, reference {REFERENCE} (today's pin)", not refusals,
-         f"{summarize(refusals)} — the next deploy refuses unless the pin moves")
+    note(f"R  guard refuses the rebuilt world at the old pin {REFERENCE}, for its columns alone",
+         bool(cols) and cols == refusals, f"{summarize(refusals)}; the pin moves after the rebuild (docs/runbook-regen.md)")
     new_ref = subprocess.run(["git", "log", "-1", "--format=%h", "--", "sql/raw_schema.sql"], cwd=ROOT,
                              capture_output=True, text=True).stdout.strip()
     _, ref_new = guard_inputs(vals, new_ref)
