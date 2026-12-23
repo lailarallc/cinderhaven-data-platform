@@ -11,7 +11,7 @@ For each repo it finds the configured credential:
     `flyctl ssh console` when the repo has a fly.toml and no .env credential.
 It keeps only the LOGIN NAME. Nothing else from a credential is printed,
 stored or used: the role's attributes are read through the administrator
-connection (DATABASE_URL in this shell), so no consumer password is ever sent
+connection, so no consumer password is ever sent
 anywhere.
 
 A repo whose credential names one of the host's allowed superusers (postgres,
@@ -26,7 +26,13 @@ cinderhaven_validator has no LOGIN and no members. It reports today's state
 (every consumer on the superuser fails) and goes green at U12, when each repo
 gets its own reader login.
 
-    DATABASE_URL=<admin DSN> ALLOW_PROD_DB=1 python scripts/check_consumer_credentials.py
+The owner's one command, which opens and closes the Fly proxy and asks for nothing:
+
+    powershell -ExecutionPolicy Bypass -File scripts\\check_consumer_credentials.ps1
+
+It passes the proxy's port (MOVE_PROXY_PORT). With a port, the administrator login comes from this repo's .env,
+read inside this process only, and a DATABASE_URL left in the shell is ignored. Without one, DATABASE_URL names the
+instance (the harness, a rehearsal). The session is read-only either way.
 """
 from __future__ import annotations
 
@@ -39,6 +45,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import psycopg2
+from psycopg2.extensions import make_dsn
 
 import prod_guard
 
@@ -46,6 +53,7 @@ import prod_guard
 # (tests/test_import_ban.py), so the list is repeated here; tests/test_truth_writer.py fails if the two differ.
 PLATFORM_SUPERUSERS = frozenset({"postgres", "flypgadmin", "repmgr"})
 
+ROOT = Path(__file__).resolve().parent.parent
 FLEET_ROOT = Path.home() / "projects"
 READ_MAP = FLEET_ROOT / "active" / "cinderhaven-data-realism" / "docs" / "consumers" / "CONSUMER-READ-MAP.md"
 EXTRA = ("recall-blast-radius",)
@@ -110,8 +118,11 @@ def credential_from_fly(repo: Path) -> tuple[str | None, str | None, str]:
     m = re.search(r'^app\s*=\s*["\']([^"\']+)', toml, re.MULTILINE)
     if not m:
         return None, None, "fly.toml names no app"
-    r = subprocess.run(["flyctl", "ssh", "console", "-a", m.group(1), "-C", "printenv DATABASE_URL"],
-                       capture_output=True, text=True, timeout=120)
+    try:
+        r = subprocess.run(["flyctl", "ssh", "console", "-a", m.group(1), "-C", "printenv DATABASE_URL"],
+                           capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+    except (subprocess.TimeoutExpired, OSError) as e:  # one unreachable app is one FAIL line, not the end of the run
+        return None, None, f"Fly app {m.group(1)}: not read ({type(e).__name__})"
     dsn = r.stdout.strip()
     user = _user_from_dsn(dsn) if dsn else None
     db = _db_from_dsn(dsn) if dsn else None
@@ -122,6 +133,26 @@ def credential_from_fly(repo: Path) -> tuple[str | None, str | None, str]:
 def find_repo(name: str, fleet_root: Path) -> Path | None:
     hits = [p for p in fleet_root.glob(f"*/{name}") if (p / ".git").exists()]
     return hits[0] if hits else None
+
+
+def credential(name: str, fleet_root: Path, no_fly: bool) -> tuple[str | None, str | None, str]:
+    """(login name, database, where it was read), or (None, None, why there is none)."""
+    repo = find_repo(name, fleet_root)
+    if repo is None:
+        return None, None, "no working copy"
+    source = ""
+    if (repo / ".env").is_file():
+        source = ".env"
+        user = user_from_env_file(repo / ".env")
+        if user:
+            return user, db_from_env_file(repo / ".env"), source
+    if (repo / "fly.toml").is_file():
+        if no_fly:
+            return None, None, "Fly-secret credential not checked (--no-fly)"
+        user, db, source = credential_from_fly(repo)
+        if user:
+            return user, db, source
+    return None, None, f"no configured credential found ({source or 'no .env, no fly.toml'})"
 
 
 def role_verdict(cur, user: str, own_db: str | None = None, cred_db: str | None = None) -> tuple[bool, str]:
@@ -149,10 +180,19 @@ def main(argv: list[str]) -> int:
     p.add_argument("--read-map", type=Path, default=READ_MAP)
     p.add_argument("--fleet-root", type=Path, default=FLEET_ROOT)
     p.add_argument("--no-fly", action="store_true", help="do not read Fly secrets (report those repos as unchecked)")
+    p.add_argument("--port", type=int, default=int(os.environ.get("MOVE_PROXY_PORT") or 0),
+                   help="the Fly proxy's port; the administrator login then comes from --env-file")
+    p.add_argument("--env-file", type=Path, default=ROOT / ".env")
     args = p.parse_args(argv)
-    admin = os.environ.get("DATABASE_URL")
+    if args.port:
+        from rotate_and_place import admin_creds  # here, not at the top: the harness path needs no .env reader
+        c = admin_creds(args.env_file)
+        admin = make_dsn(host="localhost", port=args.port, dbname=c["db"], user=c["user"], password=c["password"])
+        del c
+    else:
+        admin = os.environ.get("DATABASE_URL")
     if not admin:
-        print("Set DATABASE_URL to the administrator DSN (it reads role attributes only).", file=sys.stderr)
+        print("Run scripts\\check_consumer_credentials.ps1, or set DATABASE_URL to the instance to check.", file=sys.stderr)
         return 2
     try:
         prod_guard.check(admin)
@@ -160,26 +200,23 @@ def main(argv: list[str]) -> int:
         print(f"prod_guard: {e}\nFor production, set ALLOW_PROD_DB=1 for this run.", file=sys.stderr)
         return 1
 
+    # Every credential is read before the connection opens: a Fly read can take two minutes, and the proxy drops an
+    # idle connection.
+    found = {name: credential(name, args.fleet_root, args.no_fly) for name in population(args.read_map)}
+
     results: list[tuple[str, bool, str]] = []
-    conn = psycopg2.connect(admin, connect_timeout=10)
+    try:
+        conn = psycopg2.connect(admin, connect_timeout=10)
+    except psycopg2.OperationalError as e:
+        print(f"Could not log in as the administrator, so nothing was checked: {str(e).strip().splitlines()[-1]}",
+              file=sys.stderr)
+        return 1
+    conn.set_session(readonly=True)
     try:
         with conn.cursor() as cur:
-            for name in population(args.read_map):
-                repo = find_repo(name, args.fleet_root)
-                if repo is None:
-                    results.append((name, False, "no working copy"))
-                    continue
-                user, source, cred_db = None, "", None
-                if (repo / ".env").is_file():
-                    user, source = user_from_env_file(repo / ".env"), ".env"
-                    cred_db = db_from_env_file(repo / ".env")
-                if user is None and (repo / "fly.toml").is_file():
-                    if args.no_fly:
-                        results.append((name, False, "Fly-secret credential not checked (--no-fly)"))
-                        continue
-                    user, cred_db, source = credential_from_fly(repo)
+            for name, (user, cred_db, source) in found.items():
                 if user is None:
-                    results.append((name, False, f"no configured credential found ({source or 'no .env, no fly.toml'})"))
+                    results.append((name, False, source))
                     continue
                 if user in PLATFORM_SUPERUSERS:
                     results.append((name, False, f"login {user!r} is a Fly-managed superuser the host allows; "
