@@ -40,7 +40,11 @@ Each entry:
   four are 98, 6 and 1, as before.
 - **The lift explains Texas, not Florida:** the 30-seed mean falls from 0.49 to 0.17 in Texas and only from 0.64 to 0.52 in Florida, which is still 2.9 standard errors of a mean
   (0.18). Among 51 places a mean that far out turns up by chance about one time in five. It is left as read; no gate judges it.
-- **The merge:** the owner's "nothing merges on the red" stands. The red returns on every run at these seeds, so whether U10 may merge with it named is the owner's to say.
+- **The merge (owner, 2026-12-23):** one registered confirmation run on 30 fresh seeds, beside the A5.22 run (`tests/home_states.py`). No state red there: chance, and U10 may
+  merge with this red named. Any state red: a finding, to the owner.
+- **Kentucky does not lean:** -0.03 standard errors on average, 15 of 30 seeds above. No row names it, it has no door at any seed, and its due share is plain population.
+- **Florida, set before any fresh seed is drawn (owner, 2026-12-23):** the run prints its average beside the first run's +0.52. Above +0.4 again, it goes to the reviewer as a
+  question before the merge, red or not.
 
 ### 2026-12-23 — World hashes sort by code point; every seed starts with something to lose (autonomy rule, for owner review)
 

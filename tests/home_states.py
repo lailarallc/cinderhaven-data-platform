@@ -23,6 +23,8 @@ for p in (ROOT / "generation", ROOT / "tests", ROOT / "scripts"):
         sys.path.append(str(p))
 CONFIRM = range(3030, 3060)  # contract: not a registry value -- the standing rule's ledger, registered before they are drawn
 BUILT = {0: [], 25: ["KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%"]}  # what run 51442821926 read on the built worlds
+FIRST_RUN = {"KY": -0.03, "TX": 0.17, "FL": 0.52}  # the same averages at seeds 0 to 29, in standard errors
+FL_ASKS = 0.4  # contract: not a registry value -- owner, 2026-12-23: above it again, a question to the reviewer before the merge
 AT_ONCE = 4  # contract: not a registry value -- a standard runner's cores
 
 
@@ -100,9 +102,12 @@ def confirm(read=readings) -> int:
     for seed, r in got.items():
         print(f"seed {seed}: {r['customers']:,} customers; KY {r['off']['KY']:+.2f}, TX {r['off']['TX']:+.2f}, FL {r['off']['FL']:+.2f}; "
               + ("; ".join(r["problems"]) or "every state in"), flush=True)
-    for s in ("KY", "TX", "FL"):
+    for s, first in FIRST_RUN.items():
         z = [r["off"][s] for r in got.values()]
-        print(f"{s} averages {sum(z) / len(z):+.2f} standard errors, {sum(x > 0 for x in z)} of {len(z)} seeds above")
+        print(f"{s} averages {sum(z) / len(z):+.2f} standard errors ({first:+.2f} in the first run), {sum(x > 0 for x in z)} of {len(z)} seeds above")
+    florida = sum(r["off"]["FL"] for r in got.values()) / len(got)
+    print(f"FLORIDA: {'above' if florida > FL_ASKS else 'not above'} {FL_ASKS:+.1f}" +
+          (": a question to the reviewer before the merge, red or not" if florida > FL_ASKS else ""))
     red = {s: r["problems"] for s, r in got.items() if r["problems"]}
     print(f"CONFIRMATION: {'RED, a finding for the owner: ' + json.dumps(red) if red else 'GREEN, no state is red'}")
     return 1 if red else 0
