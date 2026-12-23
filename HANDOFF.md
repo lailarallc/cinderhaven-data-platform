@@ -9,6 +9,15 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-23 (U12: the manifest writer, the backup command and the preserved-schemas test; nothing against production)
+
+**Did:** three of the four gaps the entry below lists. `docs/u12-prep-2026-12-20.md`, (c4), has the rehearsal.
+
+**Next, in the dispatch commit, after U10 and U11:** the `flyctl` install step (the runbook has its lines), the per-step logins, `sql/preserved_hashes.sql` before and after
+Step 2, `python tests/offhost_manifest.py --check` before Step 0, and the manifest itself.
+
+---
+
 ## 2026-12-23 (U12: go-live step 3 is one command; the rebuild runbook; nothing against production)
 
 **Did:** `scripts/check_consumer_credentials.ps1` (item 2 of the 2026-12-22 list below) and `docs/runbook-regen.md`.
