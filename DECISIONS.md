@@ -46,6 +46,19 @@ Each entry:
 - **Florida, set before any fresh seed is drawn (owner, 2026-12-23):** the run prints its average beside the first run's +0.52. Above +0.4 again, it goes to the reviewer as a
   question before the merge, red or not.
 
+### 2026-12-23 — The standing confirmation rule now covers per-seed families (owner)
+
+- **Decision (owner, 2026-12-23):** "Apply the standing confirmation rule to this per-seed family: one confirmation run on 30 fresh seeds, registered on main before it
+  runs. If no state is red there, seed 25 is recorded as chance and U10 may merge with it named in DECISIONS. If Kentucky or any state is red again, it is a finding and
+  comes to me." And: "Record that the rule now covers per-seed families too."
+- **What a per-seed family is (session's reading, for owner review):** one check that judges many members at every seed, each against a registered centre at a width in standard
+  errors, so that chance alone turns one red now and then. A hard gate, an identity or a count that must be exact is not one: there the failing seed is still the finding.
+- **What differs from a mean gate:** every member is judged on the confirmation, not only the one that was red. Any red there is a finding. The rest of the rule of
+  2026-12-21 stands: one run, seeds registered first, the same ruler, the original seeds stay the close seeds.
+- **The first use** is A8.20's state check: 51 places, red once in 30 seeds, Kentucky at seed 25 (run 51442821926). Its seeds are the ledger's next block, 3030 to 3059, never
+  drawn. The registration, with the commit it runs at, is a separate entry made before the run.
+- **Known before the run:** a correct generator turns some state red in 10.0% of 30-seed runs, so this run has that chance of a false finding.
+
 ### 2026-12-23 — World hashes sort by code point; every seed starts with something to lose (autonomy rule, for owner review)
 
 - **Decision:** `sql/world_hashes.sql` and the new `sql/preserved_hashes.sql` sort rows with `COLLATE "C"`.
@@ -642,7 +655,7 @@ Written before seed 0, either fixture, the bias run or the close run is spent on
 
 **Confirmation run for a red cross-seed mean gate (owner, 2026-12-21).**
 
-1. **Scope.** Every 17(a) mean gate judged across seeds, on a close run or on an offline fixture's honest set. It does not cover hard gates, draw gates, or a check that fails at one seed: there the failing seed is the finding.
+1. **Scope.** Every 17(a) mean gate judged across seeds, on a close run or on an offline fixture's honest set. It does not cover hard gates or draw gates. ~~Or a check that fails at one seed: there the failing seed is the finding.~~ *Per-seed families are covered since 2026-12-23 (owner): see the entry of that date.*
 2. **One run.** When such a gate is red, one confirmation run may be made, once, for that run's red gates together. There is never a second.
 3. **Seeds registered first.** The confirmation seeds are the next unused block in the ledger below, as many as the original run had. Before any confirmation world is drawn or built, a commit on main's DECISIONS records: the red gates by name, each one's mean, band, k and z from the first run, the confirmation seeds, and the commit the confirmation will be run at. That commit hash is the registration. Seeds anyone has already drawn or read are spent and are never registered.
 4. **Same ruler.** The confirmation is run at the registered commit: same generator, same gate code, same centre and centre se, same k and z as the first run. Only the gates that were red are judged. Every other reading is recorded and not judged.
