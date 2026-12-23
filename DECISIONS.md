@@ -2723,7 +2723,7 @@ This preserves the history of why something is the way it is.
   drawn among y2's and y3's on their own stream (`STALE_PRICE_SEED` 980): every retailer line for that SKU on a PO in
   the quarter invoices at last year's list. One `truth.injection_ledger` row per line (`injected_error`, actor
   `system`, keyed `order|SKU`, undetected, `price_book_governance` at A6.13's 0.85, A6.12's 0.05 caught at order).
-  Seed 0: 3,523 lines, $33.1K underbilled. Its entry leaves `price_invariants.OWED`; R7's "the ledger has injected
+  (Seed 0's count and dollars removed 2026-12-23: an aggregate of truth is truth.) Its entry leaves `price_invariants.OWED`; R7's "the ledger has injected
   rows" test passes and leaves the expected-red list (43 remain). Distributor lines carry no stale price (invariant
   10 reads retailer lines only).
 - **Not in this unit:** promo retail and its floor (no promoted shelf exists before U11), A3.06's bands as a check,

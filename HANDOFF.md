@@ -458,8 +458,8 @@ co-pack part on expected-red under U13), merge, then re-run 30 seeds on main for
 ## 2026-12-10 — R2's price waterfall; costing's stockout anchor and A3.29 standard; paid-date rule still off
 
 **State:** `u9-r2` merged to main. Seed 0 builds; fast 792; DB green after the fixtures (43 expected-red, A7.32's
-strict xfail). Prices from A3.04's list with the shelf in `raw.price_history.shelf_price`; 3,523 stale-price lines
-ledgered; production runs 641. DECISIONS 2026-12-09 "U9 R2" and "U9 costing loose ends, part 1".
+strict xfail). Prices from A3.04's list with the shelf in `raw.price_history.shelf_price`; stale-price lines
+ledgered (count removed 2026-12-23: an aggregate of truth is truth); production runs 641. DECISIONS 2026-12-09 "U9 R2" and "U9 costing loose ends, part 1".
 
 **Next:** the 30-seed run. Then the paid-date rule (needs the bundle's daily co-pack purchases, DECISIONS) and the
 slipped runs; promo floor (U11); `TRADE_SPEND_PCT`.
