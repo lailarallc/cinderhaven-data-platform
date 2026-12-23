@@ -19,6 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-23 — World hashes sort by code point; every seed starts with something to lose (autonomy rule, for owner review)
+
+- **Decision:** `sql/world_hashes.sql` and the new `sql/preserved_hashes.sql` sort rows with `COLLATE "C"`.
+- **Why:** they sorted in the database's own language. The harness sorts by code point; production's language is on no record. Had it been US English, Step 3 would have failed on an
+  identical world, after the rebuild. All 80 hashes in `tests/fixtures/world_hashes_u10.json` are unchanged.
+- **The generated data does not depend on it either:** a world built on a database that sorts as US English, by the rebuild's login, matched one built by code point, 80 tables of 80.
+- **Also decided:**
+  - *The manifest writer builds its own world*, from committed files, and refuses the committed path until U10 and U11 are done. It records the files by hash, not by
+    commit, because a squash merge changes the commit.
+  - *`tests/harness.py` plants stand-ins for `edi_*` and production-demand-forecast's tables before every seed.* So `test_preserved_schemas.py` needs no second seed.
+  - *The backup command deletes a file that is not whole.* `pg_restore --list`, the older check, reads only the table of contents and passes a file cut short.
+  - *The rehearsal requires two refusals it used to count as failures:* Dagster's build before `-Retire`, and the old pin on the rebuilt world.
+- **Scope:** `sql/*_hashes.sql`, `tests/offhost_manifest.py`, `scripts/backup_production.{py,ps1}`, `tests/harness.py`, `tests/rehearse_u12.py`.
+- **Do not:** write the committed manifest by hand, or from a world built earlier.
+
 ### 2026-12-23 — The guard's pin moves after the rebuild, and go-live step 3 is one command (autonomy rule, for owner review)
 
 - **Decision:** the commit that dispatches the first rebuild leaves `RAW_REFERENCE_COMMIT` at `934785e`. The pin moves once raw has been recreated. This corrects the

@@ -38,29 +38,34 @@ Every line must be true. The first dispatch is the wrong place to find out.
 - [ ] `check_read_map.py` passes.
 - [ ] `verify-production-figures.yml` has been run again, and no consumer view or foreign key depends on what the rebuild drops. The last read, run 51228069442 on 2026-12-22, was clean.
 - [ ] `tests/rehearse_u12.py` has been run on the final commit. Only the relock's own lines, Dagster before `-Retire` and the old pin on the rebuilt world may fail.
-- [ ] The four gaps below are closed.
-- [ ] A backup from the same day exists and reads back.
+- [ ] The two open items below are closed.
+- [ ] The owner has run `scripts\backup_production.ps1` the same day and it ended with "The backup is good".
 
-### Gaps found while writing this, 2026-12-23
+### Still open
 
-None is fixed yet. All four are owed before the dispatch.
-
-| Gap | What happens if it is missed | What closes it |
+| What | What happens if it is missed | What closes it |
 |---|---|---|
-| `deploy-costing.yml` calls `flyctl`, but nothing installs it since commit 2232264 | The run stops at "Open proxy to production". Nothing is changed | The pinned `setup-flyctl` step from `verify-production-figures.yml` |
-| Nothing writes `reference/offhost_world_manifest.json` | Step 3 fails after production has already been rebuilt | A script that runs `sql/world_hashes.sql` on the off-host world and writes the file |
-| There is no backup command for checklist step 5. Only the login scripts take one, just before their own change | The rebuild starts with no backup, or with one from another day | A wrapper around `rotate_and_place.backup()`, shaped like the other owner scripts |
-| `tests/acceptance/test_preserved_schemas.py`, which the plan names, does not exist | The relock has one check fewer than planned | U12 writes it |
+| `deploy-costing.yml` calls `flyctl`, but nothing installs it since commit 2232264 | The run stops at "Open proxy to production". Nothing is changed | The pinned step below, in the dispatch commit |
+| `reference/offhost_world_manifest.json` is not committed | Step 3 fails after production has already been rebuilt | `python tests/offhost_manifest.py`, once U10 and U11 are done. It refuses before that |
+
+The job runs on a GitHub runner, a new Linux machine for each run. The `flyctl` on the owner's PC is a Windows program on another computer, so the runner cannot use it. The
+owner installs nothing. The step is the one `verify-production-figures.yml` already runs:
+
+```yaml
+- name: Install flyctl
+  uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+```
 
 ## The dispatch commit
 
 One reviewed commit to `deploy-costing.yml` opens the job. It contains:
 
 1. The "Refuse" step removed, and `test_deploy_costing_refuses_before_any_step_runs` in `tests/test_generation_paths.py` changed with it. That test fails without the step.
-2. The `flyctl` install step (first gap above).
+2. The `flyctl` install step, above.
 3. A login for each Step, in place of `postgres`. See "Who holds which credential".
-4. New steps that hash the preserved tables before Step 2 and after it, and fail on a difference.
-5. `reference/offhost_world_manifest.json`, made from this commit's code, seed 0, Python 3.13.
+4. New steps that run `sql/preserved_hashes.sql` before Step 2 and after it, and fail on any difference.
+5. `reference/offhost_world_manifest.json`, from `python tests/offhost_manifest.py`: it builds seed 0 itself, from committed files, on Python 3.13. And a step before Step 0
+   that runs `python tests/offhost_manifest.py --check`, so a stale manifest stops the job while production is still whole.
 6. `LEFTOVER`, only if the production read names a relation that needs it.
 
 **It does not move `RAW_REFERENCE_COMMIT`.** See the next section.
