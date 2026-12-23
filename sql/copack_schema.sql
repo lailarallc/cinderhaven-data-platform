@@ -60,8 +60,9 @@ CREATE TABLE copack.sku_inventory (
 -- Grants travel with the DDL (plan U4; roles in sql/truth_roles.sql). Dropping
 -- a table takes its grants with it, so every rebuild restates them on the five
 -- tables it recreated: the generator owns them; dbt, the reader and the
--- validator read them. The schema's owner is not changed (writer repos keep
--- writing their own tables; owner, 2026-11-11).
+-- validator read them. The schema's owner is not changed here: in production
+-- U12 hands it to the generator, once (owner, 2026-12-22;
+-- scripts/create_platform_logins.py).
 ALTER TABLE copack.co_packers OWNER TO cinderhaven_generator;
 ALTER TABLE copack.production_lines OWNER TO cinderhaven_generator;
 ALTER TABLE copack.sku_production_config OWNER TO cinderhaven_generator;

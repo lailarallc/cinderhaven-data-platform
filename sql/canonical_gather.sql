@@ -567,8 +567,8 @@ UNION ALL SELECT 'shipments.asn_late_rate.all_time|'||
   ROUND(SUM(CASE WHEN asn_sent_late THEN 1 ELSE 0 END)::numeric / COUNT(*), 4)::text FROM public_marts.fct_retailer_shipments
 UNION ALL SELECT 'payments.retailer_mean_deduction_rate.all_time|'||
   ROUND(AVG(total_deductions / NULLIF(gross_amount, 0))::numeric, 4)::text FROM public_marts.fct_retailer_payments
-UNION ALL SELECT 'promotions_by_retailer.'||lower(replace(r.name, ' ', '_'))||'.all_time|'||COUNT(*)::text
-  FROM raw.promotions p JOIN raw.retailers r ON r.retailer_id = p.retailer_id GROUP BY r.name
+UNION ALL SELECT 'promotions_by_retailer.'||lower(replace(r.name, ' ', '_'))||'.all_time|'||COUNT(p.retailer_id)::text
+  FROM raw.retailers r LEFT JOIN raw.promotions p ON p.retailer_id = r.retailer_id GROUP BY r.name  -- none prints 0
 UNION ALL SELECT 'retailer_requirements.rows.all_time|'||COUNT(*)::text FROM raw.retailer_requirements
 UNION ALL SELECT 'retailer_requirements.required.all_time|'||COUNT(*) FILTER (WHERE required)::text FROM raw.retailer_requirements
 UNION ALL SELECT 'products.distinct_unit_weights.'||lower(replace(product_line, ' ', '_'))||'.all_time|'||

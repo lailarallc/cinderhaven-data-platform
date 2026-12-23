@@ -123,6 +123,26 @@ BEGIN
             RETURN NEXT;
         END IF;
     END LOOP;
+
+    -- Arm 5: a view elsewhere that reads a relation the rebuild drops, or a foreign key to one. DROP ... CASCADE
+    -- would take it without a word. force_recreate does not override it. voidfinder is refilled, not dropped.
+    FOR r IN SELECT DISTINCT dn.nspname AS dep_schema, dc.relname AS dep, sn.nspname, sc.relname
+               FROM (SELECT w.ev_class AS dep, d.refobjid AS src FROM pg_depend d JOIN pg_rewrite w ON w.oid = d.objid
+                      WHERE d.classid = 'pg_rewrite'::regclass AND d.refclassid = 'pg_class'::regclass
+                     UNION SELECT conrelid, confrelid FROM pg_constraint WHERE contype = 'f') x
+               JOIN pg_class dc ON dc.oid = x.dep JOIN pg_namespace dn ON dn.oid = dc.relnamespace
+               JOIN pg_class sc ON sc.oid = x.src JOIN pg_namespace sn ON sn.oid = sc.relnamespace
+              WHERE (sn.nspname IN ('raw', 'costing', 'truth', 'public_staging', 'public_intermediate', 'public_marts')
+                     OR (sn.nspname = 'copack' AND sc.relname IN ('co_packers', 'production_lines',
+                         'sku_production_config', 'production_schedule', 'sku_inventory')))
+                AND dn.nspname NOT IN ('raw', 'costing', 'truth', 'public', 'public_staging', 'public_intermediate',
+                                       'public_marts')  -- arm 3 reads raw, public and the public_* schemas
+                AND NOT (dn.nspname = 'copack' AND dc.relname IN ('co_packers', 'production_lines',
+                         'sku_production_config', 'production_schedule', 'sku_inventory'))
+              ORDER BY 1, 2, 3, 4 LOOP
+        refusal := format('depends on what the rebuild drops: %I.%I (on %I.%I)', r.dep_schema, r.dep, r.nspname, r.relname);
+        RETURN NEXT;
+    END LOOP;
 END $$;
 
 SELECT refusal FROM pg_temp.drop_guard();

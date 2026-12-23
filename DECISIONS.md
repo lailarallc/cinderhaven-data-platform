@@ -19,6 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-22 — U12: copack and voidfinder go to `cinderhaven_generator`; the rule for a retired figure's short form (owner)
+
+- **Hand-over, ruled by the owner:** yes, at go-live, by her typing CREATE in checklist step 4. It reverses 2026-11-11 for these two only: the two
+  schemas and six tables (copack's five, `voidfinder.store_addresses`), nothing else. She sees every change, after the backup, before she types.
+- **Read in production first** (`verify-production-figures.yml` as `cinderhaven_ci_reader`, run 51228069442, read-only; the workflow now carries the step):
+  - copack belongs to `flypgadmin`, voidfinder to `postgres`. copack holds its five tables and nothing else; voidfinder its one.
+  - **No ordinary login can write any of the six,** directly, through a role or by column. Three superusers can and always will:
+    `flypgadmin`, `postgres`, `repmgr`. No grant stops a superuser.
+  - Each table's rows were written by one transaction: one load, nothing since that left a row.
+  - No view or foreign key outside the platform depends on anything the rebuild drops.
+- **What the read cannot prove:** that no one ran a script as `postgres` in the past. In code, the only other writer is production-demand-forecast's
+  `db/seed_copack.py`. No workflow calls it, and its `prod_guard` refuses a tunnel to production. After step 4 it can write only as a superuser.
+- **On the day:** `create_platform_logins.py` stops, before the backup, if any ordinary login can write one of the six, and prints the superusers.
+- **Retired figures, ruled (a):** ban every printed form of an old figure but one that a staying figure still prints. Apply it to whatever
+  collides that day, and put the pages with a withheld short form on the go-live checklist for a read. `rehearse_u12.py` T applies it.
+- **Also, for owner review:** `sql/drop_guard.sql` arm 5 refuses a consumer view or foreign key the rebuild's CASCADE would take (`force_recreate` does
+  not override it); `export_revenue_truth.py` names a store's retailer, or the distributor that serves it; `promotions_by_retailer` prints 0 for a
+  retailer with no promotions. That last one moves no documented figure. Whether Costco should have none is the generators' question.
+
 ### 2026-12-22 — U12: the platform's own logins, and no canon script asks for the `postgres` password
 
 - **Decision:** `scripts/create_platform_logins.{py,ps1}`, run by the owner, makes five logins and hands copack and voidfinder to

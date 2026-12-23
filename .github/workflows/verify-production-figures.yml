@@ -106,6 +106,73 @@ jobs:
           fi
           echo "connected as a non-superuser reader with no truth access"
 
+      # Plan U12, owner's conditions of 2026-12-22 on the copack and voidfinder hand-over: who owns them, what else sits
+      # there, every login that can write the six tables, and the consumer objects a rebuild's CASCADE would take.
+      # Catalog only, except the last query: it counts the transactions that wrote the rows, where this login may read.
+      - name: "Hand-over: copack and voidfinder owners, writers, dependents (plan U12, read-only)"
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN READ ONLY;
+          \echo '=== the two schemas ==='
+          SELECT n.nspname, r.rolname AS owner, r.rolsuper AS owner_is_superuser, r.rolcanlogin AS owner_can_log_in, n.nspacl
+          FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner WHERE n.nspname IN ('copack','voidfinder') ORDER BY 1;
+          \echo '=== every relation in them: owner, grants, writes counted since the statistics were last reset ==='
+          SELECT n.nspname || '.' || c.relname AS relation, c.relkind, pg_get_userbyid(c.relowner) AS owner, c.relacl,
+                 c.reltuples::bigint AS est_rows, s.n_tup_ins AS ins, s.n_tup_upd AS upd, s.n_tup_del AS del
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          LEFT JOIN pg_stat_all_tables s ON s.relid = c.oid
+          WHERE n.nspname IN ('copack','voidfinder') AND c.relkind NOT IN ('i','I','t') ORDER BY 1;
+          SELECT datname, stats_reset FROM pg_stat_database WHERE datname = current_database();
+          \echo '=== functions and types in them ==='
+          SELECT n.nspname, p.proname, pg_get_userbyid(p.proowner) AS owner
+          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname IN ('copack','voidfinder') ORDER BY 1, 2;
+          \echo '=== every role that can write a relation there, or create in the schema (superusers listed apart) ==='
+          SELECT r.rolname, r.rolcanlogin AS can_log_in, n.nspname || '.' || c.relname AS relation,
+                 concat_ws(',', CASE WHEN has_any_column_privilege(r.oid, c.oid, 'INSERT') THEN 'INSERT' END,
+                                CASE WHEN has_any_column_privilege(r.oid, c.oid, 'UPDATE') THEN 'UPDATE' END,
+                                CASE WHEN has_table_privilege(r.oid, c.oid, 'DELETE') THEN 'DELETE' END,
+                                CASE WHEN has_table_privilege(r.oid, c.oid, 'TRUNCATE') THEN 'TRUNCATE' END) AS writes,
+                 has_schema_privilege(r.oid, n.oid, 'USAGE') AS schema_usage
+          FROM pg_roles r CROSS JOIN pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname IN ('copack','voidfinder') AND c.relkind IN ('r','p','v','m') AND NOT r.rolsuper
+            AND (has_any_column_privilege(r.oid, c.oid, 'INSERT,UPDATE') OR has_table_privilege(r.oid, c.oid, 'DELETE,TRUNCATE'))
+          ORDER BY 3, 1;
+          SELECT r.rolname, r.rolcanlogin AS can_log_in, n.nspname AS can_create_in FROM pg_roles r CROSS JOIN pg_namespace n
+          WHERE n.nspname IN ('copack','voidfinder') AND NOT r.rolsuper AND has_schema_privilege(r.oid, n.oid, 'CREATE') ORDER BY 3, 1;
+          \echo '=== superusers, and members of a superuser role, of the two owners, or of pg_write_all_data ==='
+          SELECT r.rolname, r.rolcanlogin AS can_log_in, r.rolsuper FROM pg_roles r WHERE r.rolsuper ORDER BY 1;
+          SELECT m.rolname AS member, m.rolcanlogin AS can_log_in, g.rolname AS of_role FROM pg_auth_members a
+          JOIN pg_roles m ON m.oid = a.member JOIN pg_roles g ON g.oid = a.roleid
+          WHERE g.rolsuper OR g.rolname IN ('pg_write_all_data','cinderhaven_generator')
+             OR g.oid IN (SELECT nspowner FROM pg_namespace WHERE nspname IN ('copack','voidfinder')) ORDER BY 3, 1;
+          \echo '=== default privileges and triggers there ==='
+          SELECT pg_get_userbyid(d.defaclrole) AS for_role, n.nspname, d.defaclobjtype, d.defaclacl
+          FROM pg_default_acl d LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace ORDER BY 1, 2;
+          SELECT n.nspname || '.' || c.relname AS relation, t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('copack','voidfinder') AND NOT t.tgisinternal;
+          \echo '=== what a rebuild CASCADE would take: anything outside the platform that depends on a platform relation ==='
+          WITH p AS (SELECT oid, nspname FROM pg_namespace WHERE nspname IN ('raw','costing','copack','voidfinder','truth',
+                       'public_staging','public_intermediate','public_marts'))
+          SELECT DISTINCT dn.nspname || '.' || dc.relname AS dependent, dc.relkind, pg_get_userbyid(dc.relowner) AS owner,
+                 p.nspname || '.' || sc.relname AS depends_on
+          FROM pg_depend d JOIN pg_rewrite w ON d.classid = 'pg_rewrite'::regclass AND w.oid = d.objid
+          JOIN pg_class dc ON dc.oid = w.ev_class JOIN pg_namespace dn ON dn.oid = dc.relnamespace
+          JOIN pg_class sc ON d.refclassid = 'pg_class'::regclass AND sc.oid = d.refobjid JOIN p ON p.oid = sc.relnamespace
+          WHERE dn.oid NOT IN (SELECT oid FROM p) ORDER BY 1, 4;
+          SELECT k.conname, k.conrelid::regclass AS on_table, k.confrelid::regclass AS references_table
+          FROM pg_constraint k JOIN pg_class s ON s.oid = k.confrelid JOIN pg_namespace sn ON sn.oid = s.relnamespace
+          JOIN pg_class o ON o.oid = k.conrelid JOIN pg_namespace n ON n.oid = o.relnamespace
+          WHERE k.contype = 'f' AND n.oid <> sn.oid AND sn.nspname IN ('raw','costing','copack','voidfinder');
+          ROLLBACK;
+          \echo '=== how many transactions wrote the rows now there (one means one load), where this login may read ==='
+          SELECT format('SELECT %L AS relation, count(*) AS rows, count(DISTINCT xmin::text) AS writing_transactions FROM %I.%I',
+                        n.nspname || '.' || c.relname, n.nspname, c.relname)
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname IN ('copack','voidfinder') AND c.relkind = 'r'
+            AND has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') ORDER BY 1
+          \gexec
+          SQL
+
       # Plan U19a: the five writer moves. Catalog only (pg_class, pg_attribute, pg_depend, pg_roles), no table
       # read: where each writer's relation sits today, its owner, its columns, what depends on it, and the logins.
       - name: "Writer moves: the writers' relations in production (plan U19a, read-only catalog)"

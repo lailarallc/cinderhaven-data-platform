@@ -315,19 +315,22 @@ def relock(vals: dict, pw: str | None = None) -> None:
         note(f"L  {script}.py as {login if pw else 'the superuser'}", r2.returncode == 0, f"exit {r2.returncode}"
              + (f"; {len(drift)} drift: {', '.join(drift)}" if drift else
                 f"; last: {shown[-1][:160]}" if r2.returncode and shown else ""))
-    # T: if every documented figure moved, would any old value's printed forms collide with a live one?
+    # T: the owner's rule (2026-12-22, (a)): ban every printed form of a retired figure but the ones a staying figure
+    # still prints. It fails where that leaves an exact old number unbanned; withheld short forms are named for a read.
     live = {k: v for k, v in flatten({k: v for k, v in yml.items() if k not in ("meta", "supersedes", "history",
                                                                                 "producers")})}
     retiring = {k: live[k] for k in moving if k in live}
     staying = {k: v for k, v in live.items() if k not in retiring}
     live_forms = {f for v in staying.values() for f in forms(v)}
-    collide = sorted(k for k, v in retiring.items() if forms(v) & live_forms)
+    withheld = {k: sorted(forms(v) & live_forms) for k, v in retiring.items() if forms(v) & live_forms}
+    unbanned = sorted(k for k, v in retiring.items() if str(v) in live_forms)
     sup = (ROOT / "reference" / "supersedes.txt").read_text(encoding="utf-8").split()
     already = sum(1 for k, v in retiring.items() if forms(v) & set(sup))
-    note("T  retired-token list", not collide,
+    note("T  retired-token list", not unbanned,
          f"{len(retiring)} moving keys -> {sum(len(forms(v)) for v in retiring.values())} printed forms; "
-         f"{len(collide)} keys whose old forms equal a staying value's form"
-         + (f" ({', '.join(collide[:8])})" if collide else "") + f"; {already} already partly in supersedes.txt")
+         f"{len(unbanned)} exact old numbers a staying figure still prints"
+         + (f" ({', '.join(unbanned[:8])})" if unbanned else "") + f"; short forms withheld, pages to read: "
+         + ("; ".join(f"{k} {', '.join(f)}" for k, f in withheld.items()) or "none") + f"; {already} already partly in supersedes.txt")
 
 
 # ── main ────────────────────────────────────────────────────────────
@@ -357,6 +360,13 @@ def main(argv: list[str]) -> int:
 
     print("\n== Step 0: the drop guard", flush=True)
     expected, ref_old = guard_inputs(vals, REFERENCE)
+    # Production holds no such view (read 2026-12-22, run 51228069442). The guard must refuse one; then it goes.
+    refusals = run_guard(vals, expected, ref_old, force=True)
+    want = ["depends on what the rebuild drops: edi_staging.stg_platform_orders (on raw.retailer_orders)"]
+    note("0b drop guard refuses the consumer view that reads raw, and nothing else", refusals == want, summarize(refusals))
+    with conn_for(vals) as c, c.cursor() as cur:
+        cur.execute("DROP VIEW edi_staging.stg_platform_orders")
+    c.close()
     refusals = run_guard(vals, expected, ref_old, force=True)
     note("0b drop guard, force_recreate, LEFTOVER empty", not refusals, summarize(refusals))
     for line in refusals[:12]:
@@ -401,7 +411,7 @@ def main(argv: list[str]) -> int:
                            "ON c.relnamespace = n.oid AND c.relkind IN ('r','v','m') WHERE n.nspname = ANY(%s) "
                            "GROUP BY 1" .replace("%s", "ARRAY[" + ",".join(f"'{s}'" for s in CONSUMER_SCHEMAS) + "]"))
     got = dict(rows)
-    want = {s: len(t) + (1 if s == "edi_staging" else 0) for s, t in CONSUMER_SCHEMAS.items()}
+    want = {s: len(t) for s, t in CONSUMER_SCHEMAS.items()}
     lost = {s: (want[s], got.get(s, 0)) for s in want if got.get(s, 0) != want[s]}
     note("2x consumer schemas intact after the rebuild", not lost,
          "every relation still there" if not lost else

@@ -55,10 +55,10 @@ def _build_time_windows() -> dict[str, tuple[date, date]]:
 # ---------------------------------------------------------------------------
 
 def query_scan_revenue(cur, start: date, end: date) -> list[dict]:
-    """Retail sell-through from scan_data, by retailer."""
+    """Retail sell-through from scan_data, by the retailer or the distributor that serves the store."""
     cur.execute("""
         SELECT
-            st.retailer,
+            COALESCE(dr.retailer_name, dd.distributor_name) AS retailer,
             SUM(sd.dollars_sold)::float    AS revenue,
             SUM(sd.units_sold)::float      AS units,
             COUNT(*)::int                  AS row_count,
@@ -66,8 +66,10 @@ def query_scan_revenue(cur, start: date, end: date) -> list[dict]:
             MAX(sd.week_ending)::text      AS date_max
         FROM public_staging.stg_scan_data sd
         JOIN public_staging.stg_stores st ON st.store_id = sd.store_id
+        LEFT JOIN public_marts.dim_retailers dr ON dr.retailer_id = st.retailer_id
+        LEFT JOIN public_marts.dim_distributors dd ON dd.distributor_id = st.distributor_id
         WHERE sd.week_ending BETWEEN %s AND %s
-        GROUP BY st.retailer
+        GROUP BY 1
         ORDER BY revenue DESC
     """, (start, end))
     return cur.fetchall()
@@ -328,13 +330,15 @@ def query_scan_quarterly(cur) -> list[dict]:
     cur.execute("""
         SELECT
             DATE_TRUNC('quarter', sd.week_ending)::date::text AS quarter,
-            st.retailer,
+            COALESCE(dr.retailer_name, dd.distributor_name) AS retailer,
             SUM(sd.dollars_sold)::float                      AS revenue,
             SUM(sd.units_sold)::float                        AS units
         FROM public_staging.stg_scan_data sd
         JOIN public_staging.stg_stores st ON st.store_id = sd.store_id
+        LEFT JOIN public_marts.dim_retailers dr ON dr.retailer_id = st.retailer_id
+        LEFT JOIN public_marts.dim_distributors dd ON dd.distributor_id = st.distributor_id
         WHERE sd.week_ending <= %s
-        GROUP BY DATE_TRUNC('quarter', sd.week_ending), st.retailer
+        GROUP BY 1, 2
         ORDER BY quarter, revenue DESC
     """, (TODAY,))
     return cur.fetchall()
@@ -542,7 +546,7 @@ def export_all():
             "date_min": r.get("date_min"),
             "date_max": r.get("date_max"),
         })
-        print(f"  {window_name}: Gross ${r.get('gross', 0):,.2f}  Net ${r.get('net', 0):,.2f}")
+        print(f"  {window_name}: Gross ${r.get('gross') or 0:,.2f}  Net ${r.get('net') or 0:,.2f}")
 
     # --- Channel waterfall (mart — no date filter, pre-aggregated) ---
     print("\n=== Channel Waterfall (mart_channel_contribution) ===")

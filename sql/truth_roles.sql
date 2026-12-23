@@ -46,6 +46,8 @@ END $$;
 -- copack and voidfinder are written by other repos' logins (production's copack
 -- is owned by flypgadmin, 2026-11-11), and writer repos keep writing their own
 -- tables (owner, 2026-11-11): their owners stay, and they get read grants only.
+-- U12 hands these two to the generator separately (owner, 2026-12-22, reversing
+-- 2026-11-11 for them alone): scripts/create_platform_logins.py, not this file.
 -- Elsewhere the grants travel with each schema's own DDL.
 DO $$
 DECLARE s text; t record;
