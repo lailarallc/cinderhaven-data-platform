@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-23 — Nothing in this repository calls Docker (owner)
+
+- **Decision (owner):** "Docker Desktop is uninstalled from this PC as of today. Never start, require or suggest it. Multi-seed runs on GitHub only; local
+  builds use native PostgreSQL on your own port. If any script, test or doc step still calls docker, list it and replace it; do not work around it."
+- **Replaced:** `docker-compose.yml` is deleted (a restored dump goes into a native PostgreSQL 17, README Quick start). `scripts/init-db.sh` no longer speaks of a
+  container, and a missing dump is now an error. `tests/ci_databases.sh` installs PostgreSQL 17 on the GitHub runner and starts it with `tests/local_db.py`, as here.
+- **Why the runners too:** one way to make a harness database, the same on both machines.
+- **Scope:** scripts, tests, workflows, README and CLAUDE.md; `tests/test_local_db.py` holds them to it. The `services:` databases in `ci.yml` and
+  `deploy-costing.yml` are GitHub's own feature on GitHub's machines and stay. The dated logs keep their history.
+- **Do not:** add a compose file, a container or a Docker fallback.
+
 ### 2026-12-22 — U12: copack and voidfinder go to `cinderhaven_generator`; the rule for a retired figure's short form (owner)
 
 - **Hand-over, ruled by the owner:** yes, at go-live, by her typing CREATE in checklist step 4. It reverses 2026-11-11 for these two only: the two

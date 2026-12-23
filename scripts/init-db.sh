@@ -1,18 +1,17 @@
 #!/bin/bash
-# Restore the Cinderhaven Data Platform dump into the local Postgres.
-# Runs automatically on first `docker compose up` via the entrypoint.
+# Restore the Cinderhaven Data Platform dump into a local PostgreSQL 17 (README, Quick start).
+# The server is PGHOST and PGPORT; never port 5432, which can be a tunnel to production.
 
-DUMP_FILE="${DUMP_FILE:-/data/cinderhaven_dump.sql}"
+DUMP_FILE="${DUMP_FILE:-data/cinderhaven_dump.sql}"
 
 if [ ! -f "$DUMP_FILE" ]; then
     echo "==================================================="
     echo "WARNING: $DUMP_FILE not found."
     echo ""
     echo "Run scripts/dump_flyio.sh to generate the dump file,"
-    echo "then restart the container:"
-    echo "  docker compose down && docker compose up"
+    echo "then run this again."
     echo "==================================================="
-    exit 0
+    exit 1
 fi
 
 # Refuse a dump that creates the truth schema (plan U4, egress path 1). The dump
