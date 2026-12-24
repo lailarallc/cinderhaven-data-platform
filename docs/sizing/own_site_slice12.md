@@ -1,7 +1,7 @@
 # Slice 12, sized: disaster 2's promo, its floor and the own site's card disputes
 
-`docs/sizing/own_site_slice12.py`, GitHub run 51627878697, 2026-12-24, at run seed 5000. Registry rates only: no built world, no drawn order. Nothing here is built.
-Both questions are with the owner (owner queue `20261224-1500`, after rulings 20261224-1215 and 1220).
+`docs/sizing/own_site_slice12.py`, GitHub run 51627878697, 2026-12-24, at run seed 5000. Registry rates only: no built world, no drawn order. The owner answered both questions on 2026-12-24
+(owner queue `20261224-1500`); disaster 2 is since built, switch off (DECISIONS).
 
 ## 1. A 12 oz jar in 2025, $ left after its costs
 
@@ -11,7 +11,9 @@ Both questions are with the owner (owner queue `20261224-1500`, after rulings 20
 | 22 | 1.50 | 2.34 |
 | 24 | 1.33 | 2.34 |
 
-The promo jar earns less than the wholesale jar it displaces. It never loses money. A first wholesale order of three cases lands at $6.83 / $7.00 / $7.17 a jar.
+The promo jar earns less than the wholesale jar at tier 3's list. It never loses money.
+**Corrected after the run:** the small tier also takes trade (A11.29), which this table leaves out. After it a wholesale jar leaves $1.58, so the promo jar
+earns 8 cents less at a $22 parcel and 9 cents more at $20. A first wholesale order of three cases lands at $6.83 / $7.00 / $7.17 a jar.
 
 ## 2. A site-wide promo at 25% off, jars held level
 
