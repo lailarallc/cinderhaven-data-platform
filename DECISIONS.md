@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 11a, build c: a correction to its list of what may move (ruling 20261225-0330, for owner review)
+
+Seed 0 was built with build c on GitHub (run 51674513396, commit 2d2529f) and read against run 51664173792 (commit 283f97a). The entry below, "Slice 11a, build c", stays as written. Its list was too short.
+
+- **Missed table:** `costing.fct_supplier_invoices`. A co-packed run's surcharge and credit are a share of its goods, so a resized run changes them. `test_seed_costing_moves_nothing_but_due_and_paid_dates` is red on it.
+- **Missed keys, 21 of 448:** `cogs.loaded_actual`, `cogs.manufactured_actual` and `cost.ppv`, each for 2024, 2025 and the trailing 12, 24 and 36 months; and `workingcapital.avg_inventory_value`, those five and 2023. Cost moves $0.06 to $3.85. Average inventory moves -$23.15 to +$855.77, on $4.4M to $5.2M.
+- **"No canon key should move" is replaced by: no key moves at the precision it prints.** That is the ruling's check of the two files.
+- **The cause, as the ruling traces it:** an order moved over a week's edge changes two weeks' totals and no month's. Runs are sized from weeks, so some change by a few jars, and lots then end at other points. It is not yet shown on seed 0's own runs.
+- **What has to show it:** `gh workflow run seed-runs.yml --ref u11-s11a -f tier=compare`. It builds both commits and holds the ruling's four checks (`tests/probes/costing_moves.py`), written before anyone read a result. A check that fails is a defect and comes back. No check is changed after it.
+- **Readings in those checks, by the builder:** a run is its size's nth, so one made in another week is the same run. The job prints how many were ordered on another day. `invoice_amount` differs too: the database adds it up from the surcharge and the credit. A lot's dates are not read, since the damage pass changes one.
+- **The share test's first form failed.** It asked for the build's share on the 12 oz sauces within 0.2 points of the ruling's 5.4%. The build's is 5.14%. The two are not the same quantity: 5.4% is for a size on sale for good, with no whole days, cents or listings. The band was the builder's own. The test now reproduces 5.4% and 2.6% on the ruling's terms and pins the build's own figures to one decimal, 5.1% and 2.7%. No seed was read to choose it.
+- **`costing_world_u9.json` is not recorded again yet.** It waits for the four checks and for the order of records on u11-build.
+
 ### 2026-12-24 — Slice 11a: the monitor reads the own site against its price policy in every world (ruling 20261225-0330, point c; for owner review)
 
 Before this, a `dtc_vs_map` row in `raw.map_price_monitor` meant disaster 2 was on. `seed_map_policy.everyday` now writes ordinary ones, behind no switch. No world has been built with it.
