@@ -25,7 +25,8 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
 
 - **Retired:** `RECEIVING_DISCREPANCY_RATE`, `RECEIVING_DISCREPANCY_MIX`, `RECEIVING_CB_ASSESS`, `RECEIVING_CB_FEE_MULT`, `CHARGEBACK_CLAMP`, no row behind any. With them go the `quality_rejection` receipt and its `receiving_discrepancy` fine. `docs/sizing/receiving_split.py` keeps the values, so the ruling's figures can be worked out again.
 - **Small shops:** the carrier's damage on a line of 0.8% of shipments (A6.04), miscounts on 1.0% of lines (A6.21), by the retailers' own code, on each shipment's and each line's own stream. They read Regional's typed rate and all three old reasons before.
-- **Owed at small shops:** a damaged or miscounted line draws no credit. The tier takes no deduction (owner, 2026-12-17), so the shop pays for units it did not get. `truth` has no row for one either, before this or after.
+  The 1.0% is a reading: A6.04 says "retailer", and a shop is the nearest actor it names. A line in the close table.
+- **Owed, U11's unless the close table moves it to Phase 4:** "small shops: a damaged or miscounted line draws no credit". The tier takes no deduction (owner, 2026-12-17), so the shop pays for units it did not get. `truth` has no row for one either, before this or after.
 - **For the close, a reading:** a small shop's error is sized by A10.17's means, as a retailer's is. A shop's line is worth about $110, so on made-up sales about half its miscounts and nine in ten of its damaged lines lose the whole line.
 - **The receiving stream fed nothing else.** `receipt_rng` (400 + 1), the fines' (400 + 3) and the shops' dock stream each had one reader, now gone. The shipment, order, fill and pack streams do not move.
 
@@ -43,6 +44,9 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
 
 - **Every reader of the two names, all changed here:** the two dbt tests on operational chargebacks, `stg_retailer_chargebacks`' accepted values and its text, `sources.yml`, `sql/raw_schema.sql`'s comments, `tests/rate_queries.py`, `tests/test_a401_level.py`, `tests/test_assessment.py`, `seed_remittance_residual.FINE_TYPE`, `docs/sizing/assessment_close.py`.
   `a622_feasibility.py` and `background_errors.py` keep a count of main's old seed 0. No consumer repo on this PC names either.
+- **Hold table line:** "quality rejections retired: about $4K of fines no longer taken by 2024-11-30; the signed hold never read them".
+- **Close table line:** no row gives a rate for a line refused on quality, and A6.21's split has no share for one. The typed rate wrote 8 to 11 lines a year and about $2K of fines. If the owner wants the event, its dollars are A4.05's spoilage and short-dated share, and it needs a rate of its own.
+  Beside it, A6.21's restatement: it calls 1.125% of lines the same shorts as A5.12's, which is signed at 3.5 to 5.5% of units. The build follows A5.12.
 - **Do not** add a rate for quality rejections without a row.
 
 ### 2026-12-24 — Slice 10: the remittance residual, built behind its switch, off, and not done (owner queue 20261224-1230, ruled by the reviewer, for owner review)

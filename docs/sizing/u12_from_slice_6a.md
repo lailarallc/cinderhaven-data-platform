@@ -18,6 +18,7 @@
 - **`int_invoiced_lines` must not read it**, nor anything built on that model: an invoiced dollar is `unit_price`'s.
 - **`timing_residual` changes its meaning once `seed_remittance_residual.RESIDUAL_ON` is on.** It is then a part of a payment's deduction lines and chargebacks, not an amount beside them. A reader that adds it to them, or takes it off a net, counts it twice.
   The sum in both reconciliation marts, `total_timing_residual`, is about five times larger and reads the same way. `scripts/query_canonical.py` prints a "classification rate" of shortfall less this column: on the new meaning that is not a rate of anything unexplained, so U12 drops it.
+- **`quality_rejection` leaves the receipts' reasons and `receiving_discrepancy` the chargebacks'** (A6.21, slice 10). A check or a reader that lists either expects a row that no longer comes.
 - `raw.error_events` is empty until `LEDGER_ON`. Do not relock a figure that reads it before then.
 
 ## 3. Consumers whose figures move because of 6a
