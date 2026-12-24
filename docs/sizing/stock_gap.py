@@ -1,8 +1,8 @@
 """Why the plant holds less than its stock policy plans (U10 slice 4). seed_costing.simulate on made-up demand, no database and no
 world: each row adds one thing the built worlds have. Printed as days of the year's average sales, so the policy's own is A9.12's
-goods, and the Q4 build in days: October's mean less July's, and the end of September less the end of July.
+goods, and the Q4 build in days: the end of September less the end of July, then June to December's means.
 
-    gh workflow run by-hand.yml --ref <branch> -f jobs="docs/sizing/stock_gap.py"
+    gh workflow run by-hand.yml --ref <branch> -f jobs="docs/sizing/stock_gap.py in; docs/sizing/stock_gap.py co"
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def case(season: bool, dark: bool, mode: str) -> dict:
         units = [max(7, int(shift * A_WEEK * (SOLD[min((w.year - 2023) * 12 + w.month - 1, 35)] / (sum(SOLD) / 36) if season else 1))) for w in WEEKS]
         out, last = set(), 0
         for i, w in enumerate(WEEKS):
-            if dark and i > 12 and i - last >= 4 and rng.random() < OUT[w.year - 2023] * 1.15:   # 1.15: the weeks the gap rule loses
+            if dark and i > 12 and i - last >= 4 and rng.random() < OUT[min(w.year - 2023, 2)] * 1.15:   # 1.15: the weeks the gap rule loses
                 out.add(w)
                 last = i
         opens = rng.randrange(12)            # sizes open weeks apart, so they do not all reorder together
@@ -51,19 +51,19 @@ def case(season: bool, dark: bool, mode: str) -> dict:
         a_day = sum(v for w, v in sold.items() if w.year == y) / len(h) / 7
         month = lambda m: sum(v for w, v in h.items() if w.month == m) / sum(w.month == m for w in h) / a_day  # noqa: E731,B023
         at = lambda d: h[max(w for w in h if w <= d)] / a_day  # noqa: E731,B023
-        res[y] = sum(h.values()) / len(h) / a_day, month(10) - month(7), at(date(y, 9, 30)) - at(date(y, 7, 31))
+        res[y] = [sum(h.values()) / len(h) / a_day, at(date(y, 9, 30)) - at(date(y, 7, 31)), *map(month, range(6, 13))]
     return res
 
 
 def main() -> None:
     policy = sc.stock_policy()
     print("the policy's goods, days:", policy.goods, " its build at the end of September:", [round(policy.build_share * g, 1) for g in policy.goods])
-    for mode in ("in", "co"):
+    for mode in sys.argv[1:]:
         for season in (False, True):
             for dark in (False, True):
                 got = case(season, dark, mode)
                 print(f"{mode} season={season!s:5} stockouts={dark!s:5} " + "  ".join(
-                    f"{y}: held {a:4.1f}, Oct-Jul {b:5.1f}, end Sep-Jul {c:5.1f}" for y, (a, b, c) in got.items()))
+                    f"{y}: {a:4.1f} | {b:5.1f} | " + " ".join(f"{m:3.0f}" for m in months) for y, (a, b, *months) in got.items()))
 
 
 if __name__ == "__main__":
