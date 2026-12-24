@@ -35,7 +35,7 @@ The 6-seed and 30-seed runs are GitHub's (.github/workflows/seed-runs.yml, tests
 PC builds seed 0 alone:
 
     python tests/local_db.py start
-    python tests/seed_runs.py --seeds 1
+    gh workflow run seed-runs.yml --ref <branch> -f tier=seed0
 """
 from __future__ import annotations
 
@@ -1312,9 +1312,9 @@ def main(argv: list[str]) -> int:
     if args.judge:
         return _report(_rejudged(args.judge, args.retested))
     args.seeds = TIERS[args.tier] if args.tier else (args.seeds or RULED_SEED_COUNT)
-    if not args.repeat and args.seeds != 1:
-        print("refusing: this PC builds seed 0 only (owner, 2026-12-19). Run six or thirty seeds on GitHub: "
-              "gh workflow run seed-runs.yml --ref <branch> -f tier=mid|close", file=sys.stderr)
+    if os.environ.get(ON_GITHUB) != "1" or not args.repeat and args.seeds != 1:
+        print("refusing: this PC builds no world, seed 0 included (owner, 2026-12-24). Run it on GitHub: "
+              "gh workflow run seed-runs.yml --ref <branch> -f tier=seed0|mid|close", file=sys.stderr)
         return 2
     free = disk_free()
     if free < MIN_FREE_BYTES and args.repeat:  # one seed may run below it

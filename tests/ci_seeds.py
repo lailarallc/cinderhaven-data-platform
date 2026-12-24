@@ -1,10 +1,13 @@
-"""Multi-seed runs on GitHub Actions (.github/workflows/seed-runs.yml; owner, 2026-12-19). This PC builds seed 0 only.
+"""Every world build, on GitHub Actions (.github/workflows/seed-runs.yml; owner, 2026-12-19 and 2026-12-24). This PC builds none.
 
     calibrated  refuses a close run whose store sales are not the ones `bias` was last registered on
     plan   the run's jobs, as the workflow's matrix: a few seeds each, and one more that builds seed 0 again
     lane   one job's seeds: full build, gates, measures and acceptance tests
     truth  every seed's truth-side statistic, on ONE runner, and each gate's cross-seed verdict from them
     judge  the run's verdict, from the lanes' files and the truth job's
+    seed0  seed 0 alone: its world against the baseline, the hard gates and every acceptance test. Sends its hashes and
+           the canon's keys, so a baseline can be re-recorded; probes too, if named
+    probe  a sizing question put to a few worlds: tests/probes/<name>.py's figures, read as the role that cannot read truth
     bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
            tests/door_bias.py); run alone
     plant  the rate the plant's stockouts are drawn at, solved once on run seeds 3000 to 3029 (tests/plant_rate.py).
@@ -55,6 +58,7 @@ TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
 #: the lanes' full builds by `judge`.
 SCAN_WORLD = ("raw.distribution_log", "raw.scan_data", "raw.stores")
 WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")
+PROBE = re.compile(r"[a-z][a-z0-9_]*")
 WORDS = (*seed_runs.EXPECTED, *seed_runs.HELD_BACK, "failed", "skipped")
 GUARDS = ("void_deletion", "dbt_tests")
 
@@ -167,6 +171,11 @@ def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
     return out
 
 
+def public_figures(found: dict, where: str) -> dict:
+    """A probe's or the canon's figures: a name and a number each, and nothing else."""
+    return {str(k): _number(v, where) for k, v in found.items()}
+
+
 def leaked(text: str, values) -> int:
     """How many of the truth-side `values` `text` holds, to 8 significant digits. The count says nothing of their size."""
     digits = [f"{v:.12f}".lstrip("0.").replace(".", "")[:8] for v in values]
@@ -248,6 +257,86 @@ def _build_scan_world(modules: tuple[str, ...] = ("seed_shared", "seed_scan_data
         seed_all.run_generator(module)
 
 
+def _probed(names: list[str]) -> dict:
+    """Each named probe's figures on the world in this process's database, read as the role that cannot read truth."""
+    import importlib
+    found = {}
+    for name in names:
+        if not PROBE.fullmatch(name):
+            raise NotPublic("a probe's name")
+        with seed_runs._reader_conn() as conn, conn.cursor() as cur:
+            found[name] = public_figures(importlib.import_module(f"probes.{name}").measure(cur), name)
+    return found
+
+
+def _truth_values(seed: int) -> list[float]:
+    """The truth-side statistics of the world in this process's database, kept on the runner to search what is sent for."""
+    import truth_store
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    store = truth_store.TruthStore(PRIVATE / f"truth-check-{seed}.jsonl", seed_runs._validator_conn)
+    gates = [g for g in seed_runs._platform_gates() if g.truth_side]
+    for g in gates:
+        store.write(g.name, seed, g.check(seed).statistic)
+    return [v for g in gates for v in store.read(g.name).values()]
+
+
+def _canon_keys() -> dict:
+    """sql/canonical_gather.sql's keys on seed 0, as verify_canonical reads them."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import verify_canonical
+    keys = {}
+    with seed_runs._reader_conn() as conn, conn.cursor() as cur:
+        for sql in verify_canonical.gather_statements((ROOT / "sql" / "canonical_gather.sql").read_text(encoding="utf-8")):
+            cur.execute(sql)
+            for (line,) in cur.fetchall():
+                key, _, value = line.partition("|")
+                keys[key] = value
+    return keys
+
+
+def seed0(probes: list[str]) -> int:
+    """Seed 0 on one runner. The world's hashes and the canon's keys are sent whether or not they moved."""
+    if lane(1, [REPEATED], False):
+        return 1
+    entry = json.loads((PUBLIC / "lane-1.jsonl").read_text(encoding="utf-8"))
+    problems = seed_runs.seed0_problems(entry, [g for g in seed_runs._platform_gates() if not g.truth_side])
+    if "not_built" not in entry:
+        import harness
+        os.environ["DATABASE_URL"] = harness.dsn(harness.harness_values())   # seed_config reads it when a probe imports it
+        sys.path.insert(0, str(ROOT / "generation"))
+        sent = {"commit": entry["commit"], "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes)}
+        if leaked(json.dumps([sent, entry]), _truth_values(REPEATED)):
+            raise NotPublic("a truth-side value is in seed 0's file")
+        (PUBLIC / "seed0.json").write_text(json.dumps(sent, indent=1), encoding="utf-8")
+        print(json.dumps(sent["probes"], indent=1))
+    for line in problems or ["seed 0: world as the baseline, hard gates and every acceptance test as expected"]:
+        print(f"  {line}")
+    return 1 if problems else 0
+
+
+def _probe_child(seed: int, out: Path, names: list[str]) -> int:
+    sys.path.insert(0, str(ROOT / "generation"))
+    try:
+        seed_runs._platform_rebuild_fresh(seed)
+        found = _probed(names)
+        if leaked(json.dumps(found), _truth_values(seed)):
+            raise NotPublic("a truth-side value is in a probe's figures")
+    except seed_runs.SeedNotBuilt as e:
+        found = {"not_built": public_refusal(e.detail)}
+    out.write_text(json.dumps(found), encoding="utf-8")
+    return 0
+
+
+def probe(seeds: list[int], names: list[str]) -> int:
+    """Prints each world's figures. No gate is judged and nothing is uploaded."""
+    worlds = _each_world(seeds, lambda i: ["probe-child", "--names", " ".join(names)], "world probed", workers=1)
+    if worlds is None:
+        return 1
+    for s in seeds:
+        print(f"PROBE {s} {json.dumps(worlds[s])}", flush=True)
+    return 0
+
+
 def _bias_child(seed: int, out: Path) -> int:
     """One world's redraws (tests/week_bias.py, tests/door_bias.py), read as the role that cannot read truth."""
     _build_scan_world()      # puts generation/ on the path
@@ -303,14 +392,14 @@ def built_seeds(done: dict[int, dict]) -> list[int]:
     return sorted(s for s, e in done.items() if "outcomes" in e)
 
 
-def _each_world(seeds: list[int], child, say: str = "scan world read") -> dict[int, dict] | None:
-    """Every seed's scan world built by `child(lane)`'s command on one of this runner's databases, TRUTH_WORKERS at
-    once: {seed: what it wrote}, or None once one fails. `say`: what a finished seed's line calls it, "" for no line."""
+def _each_world(seeds: list[int], child, say: str = "scan world read", workers: int = TRUTH_WORKERS) -> dict[int, dict] | None:
+    """Every seed's scan world built by `child(lane)`'s command on one of this runner's databases, `workers` at
+    once (a full build runs dbt in this one tree, so one): {seed: what it wrote}, or None once one fails. `say`: what a finished seed's line calls it, "" for no line."""
     import harness
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
-    ports = [seed_runs.lane_port(i, vals) for i in range(TRUTH_WORKERS)]
-    free, failed, worlds = list(range(TRUTH_WORKERS)), [], {}
+    ports = [seed_runs.lane_port(i, vals) for i in range(workers)]
+    free, failed, worlds = list(range(workers)), [], {}
 
     def one(seed: int) -> None:
         if failed:
@@ -331,7 +420,7 @@ def _each_world(seeds: list[int], child, say: str = "scan world read") -> dict[i
         if say:
             print(f"seed {seed}: {say} in {time.time() - t0:.0f}s", flush=True)
 
-    with ThreadPoolExecutor(TRUTH_WORKERS) as pool:
+    with ThreadPoolExecutor(workers) as pool:
         list(pool.map(one, seeds))
     return None if failed else worlds
 
@@ -455,14 +544,19 @@ def main(argv: list[str]) -> int:
     q.add_argument("--number", type=int, required=True)
     q.add_argument("--seeds", required=True)
     q.add_argument("--repeat", choices=("true", "false"), required=True)
+    sub.add_parser("seed0").add_argument("--probes", default="")
+    q = sub.add_parser("probe")
+    q.add_argument("--seeds", required=True)
+    q.add_argument("--names", required=True)
     sub.add_parser("bias")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
-    for name in ("truth-child", "bias-child", "plant-child"):
+    for name in ("truth-child", "bias-child", "plant-child", "probe-child"):
         q = sub.add_parser(name)
         q.add_argument("--seed", type=int, required=True)
         q.add_argument("--out", type=Path, required=True)
     sub.choices["truth-child"].add_argument("--store", type=Path, required=True)
     sub.choices["plant-child"].add_argument("--rates")
+    sub.choices["probe-child"].add_argument("--names", required=True)
     a = p.parse_args(argv)
     if a.do == "calibrated":
         refuse_stale(a.tier, json.loads(seed_runs.U2_BASELINE.read_text(encoding="utf-8"))["tables"])
@@ -470,6 +564,12 @@ def main(argv: list[str]) -> int:
     if a.do == "plan":
         print(json.dumps(plan(a.tier)))
         return 0
+    if a.do == "seed0":
+        return seed0(a.probes.split())
+    if a.do == "probe":
+        return probe([int(s) for s in a.seeds.split()], a.names.split())
+    if a.do == "probe-child":
+        return _probe_child(a.seed, a.out, a.names.split())
     if a.do == "judge":
         return judge(a.tier, a.folder)
     if a.do == "truth-child":
