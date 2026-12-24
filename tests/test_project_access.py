@@ -31,5 +31,5 @@ def test_each_kind_of_loss_is_named():
 
 
 def test_every_project_login_in_the_script_is_rehearsed_and_dropped_after():
-    assert len(r.PROJECTS) == len(set(r.PROJECTS)) == len(r.ccl.CONSUMERS)
+    assert len(r.PROJECTS) == len(set(r.PROJECTS)) == len(r.ccl.CONSUMERS) + len(r.ccl.MOVES)
     assert set(r.PROJECTS) <= set(r.ROLES)

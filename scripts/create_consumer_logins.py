@@ -7,14 +7,18 @@ The population is the read map's classes A and B plus recall-blast-radius (scrip
 read map and the lists disagree:
   CONSUMERS  gets a login here: a reader (member of cinderhaven_reader) or, where it writes its own schemas, a
              writer that owns them and is also a reader;
-  DONE       already connects as a login of its own (created 2026-11-30 or by fleet-ops on 2026-12-18);
+  DONE       has a login of its own already (created 2026-11-30 or by fleet-ops on 2026-12-18); where its live app
+             holds that login and this PC's .env may not (MOVES), the .env is moved onto it;
   HELD       waits on something outside this script, with the reason.
 
 In one run:
   1. reads the admin credential from the platform .env, inside this process only;
   2. surveys production and each repo: a login that already exists is skipped (this script creates, it never
-     rotates); a repo whose .env is not gitignored, or whose connection key is missing or points at another
-     database, is "not ready" and left out of the plan, named;
+     rotates); a repo whose .env is not gitignored, or whose DATABASE_URL points at another database, is "not
+     ready" and left out of the plan, named. A missing DATABASE_URL is added, and where git ignores .env but not the
+     copy kept beside it, .env.bak-* goes into that checkout's own .git/info/exclude; the plan says both;
+     for each MOVES repo whose .env holds an administrator's login, reads the app's own login from inside the live app
+     (waking it if it sleeps) and logs in with it once; the app and the database are not changed;
   3. backs the database up with pg_dump and checks the file reads back; stops if not;
   4. prints the plan, every login, grant, ownership change, .env key and Fly secret; asks for CREATE;
   5. re-surveys on a fresh connection and stops if anything changed since the plan;
@@ -22,8 +26,8 @@ In one run:
      creates the logins (NOSUPERUSER, the server receives a SCRAM verifier only), grants CONNECT and
      cinderhaven_reader, hands each writer its schemas and their relations, and checks no new login has USAGE
      on truth; if the transaction fails, every .env is put back from its copy and nothing changed;
-  7. sets each Fly secret (value on stdin), then logs in as every new login with what its repo now holds and
-     prints PASS/FAIL per repo.
+  7. sets each Fly secret (value on stdin), moves each MOVES repo's .env, then logs in with what every changed .env
+     now holds and prints PASS/FAIL per repo. A moved .env that does not log in is put back.
 
 In each repo's .env: a DATABASE_URL keeps its host, port and database and takes the new user and password; the
 POSTGRES_USER / POSTGRES_PASSWORD pair is replaced. Any other key whose whole value is the superuser's password
@@ -35,10 +39,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
@@ -50,7 +56,7 @@ from psycopg2 import sql
 
 import prod_guard
 from apply_truth_roles import scram_verifier
-from check_consumer_credentials import READ_MAP, population
+from check_consumer_credentials import PLATFORM_SUPERUSERS, READ_MAP, population
 from create_writer_logins import KIND, gitignored
 from rotate_and_place import admin_creds, backup
 
@@ -110,24 +116,46 @@ DONE = {
 
 HELD: dict[str, str] = {}
 
+#: DONE repos whose app reads DATABASE_URL and whose live app holds their login. fleet-ops moved the apps; four of the .env
+#: files on this PC still held an administrator's login on 2026-12-24.
+MOVES = [Consumer(r, DONE[r], PUB / r / ".env") for r in
+         ("production-demand-forecast", "spinrate-sales-penetration", "the-question-engine", "voidfinder")]
+KEPT = ".env.bak-*"
 
-def gitignored_pair(env_file: Path) -> bool:
-    return gitignored(env_file) and gitignored(env_file.with_name(".env.bak-check"))
+
+def keeps_a_copy(env_file: Path) -> bool:
+    return gitignored(env_file.with_name(".env.bak-check"))
+
+
+def ignore_the_copy(env_file: Path) -> None:
+    """Tell this checkout's git to ignore the copy kept beside .env. Local to the checkout: nothing to commit."""
+    if keeps_a_copy(env_file):
+        return
+    r = subprocess.run(["git", "rev-parse", "--git-path", "info/exclude"], cwd=env_file.parent, capture_output=True,
+                       text=True, check=True)
+    path = env_file.parent / r.stdout.strip()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    before = path.read_text(encoding="utf-8") if path.exists() else ""
+    path.write_text(before + ("" if before.endswith("\n") or not before else "\n") + KEPT + "\n", encoding="utf-8")
+    if not keeps_a_copy(env_file):
+        raise RuntimeError(f"git still does not ignore {KEPT} in {env_file.parent}")
+
+
+def default_url(db: str) -> str:
+    return f"postgresql://localhost:5432/{db}"  # where every repo's tunnel to production listens
 
 
 def survey_repo(c: Consumer, superpass: str, db: str) -> tuple[list[str], list[str]]:
     """(reasons it is not ready, keys holding the superuser's password that the placement removes)."""
     if not c.env_file.is_file():
         return [f"no .env at {c.env_file}"], []
-    if not gitignored_pair(c.env_file):
-        return [".env or its kept copy is not gitignored"], []
+    why, strip = [] if gitignored(c.env_file) else [".env is not gitignored"], []
     vals = dotenv_values(c.env_file)
-    why, strip = [], []
     if c.keys == "url":
-        url = vals.get("DATABASE_URL") or ""
+        url = vals.get("DATABASE_URL") or default_url(db)
         u = urlparse(url)
         if u.scheme not in ("postgres", "postgresql") or not u.hostname:
-            why.append("DATABASE_URL missing or not a postgres URL")
+            why.append("DATABASE_URL is not a postgres URL")
         elif u.path.lstrip("/") != db:
             why.append(f"DATABASE_URL names database {u.path.lstrip('/')!r}, not {db}")
         own = ("DATABASE_URL",)
@@ -151,7 +179,7 @@ def survey(conn, consumers: list[Consumer], superpass: str, fly_apps: set[str] |
         if not cur.fetchone():
             out["_problems"].append(f"read role {READER} does not exist (apply sql/truth_roles.sql)")
         for c in consumers:
-            st = {"skip": None, "not_ready": [], "strip": [], "schemas": {}}
+            st = {"skip": None, "not_ready": [], "strip": [], "schemas": {}, "adds": env_adds(c)}
             cur.execute("SELECT rolsuper FROM pg_roles WHERE rolname = %s", (c.login,))
             if cur.fetchone():
                 st["skip"] = f"login {c.login} already exists; this script creates, it does not rotate"
@@ -177,13 +205,77 @@ def survey(conn, consumers: list[Consumer], superpass: str, fly_apps: set[str] |
     return out
 
 
+def env_adds(c: Consumer) -> list[str]:
+    """What the placement adds to the repo's folder besides the login, for the plan."""
+    if not c.env_file.is_file():
+        return []
+    out = []
+    if c.keys == "url" and not dotenv_values(c.env_file).get("DATABASE_URL"):
+        out.append("DATABASE_URL is missing: added, at localhost:5432")
+    if not keeps_a_copy(c.env_file):
+        out.append(f"git does not ignore the kept copy: {KEPT} added to this checkout's .git/info/exclude")
+    return out
+
+
+def survey_moves(moves: list[Consumer], superpass: str, db: str) -> dict:
+    """Each MOVES repo's .env: already on its login ("skip"), to be moved, or not ready. Reads no Fly app."""
+    out = {}
+    for m in moves:
+        st = {"skip": None, "not_ready": [], "strip": [], "adds": env_adds(m)}
+        user = creds_from_env(m)[0] if m.env_file.is_file() else None
+        if user == m.login:
+            st["skip"] = f".env already connects as {m.login}"
+        else:
+            st["not_ready"], st["strip"] = survey_repo(m, superpass, db)
+            if user and user not in PLATFORM_SUPERUSERS:
+                st["not_ready"].append(f".env connects as {user}, which is neither {m.login} nor an administrator")
+        out[m.repo] = st
+    return out
+
+
+def app_credential(flyctl: list[str], m: Consumer, db: str) -> tuple[str | None, str]:
+    """(the password the live app connects with, "") or (None, why not). Wakes the app: Fly runs no command in one that sleeps."""
+    toml = m.env_file.with_name("fly.toml")
+    found = re.search(r'^app\s*=\s*["\']([^"\']+)', toml.read_text(encoding="utf-8"), re.MULTILINE) if toml.is_file() else None
+    if not found:
+        return None, "fly.toml names no app"
+    app = found.group(1)
+
+    def fly(*args):
+        return subprocess.run([*flyctl, *args, "-a", app], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+    try:
+        machines = json.loads(fly("machine", "list", "--json").stdout or "[]")
+        if not machines:
+            return None, f"Fly app {app} has no machine"
+        machine = next((x for x in machines if x["state"] == "started"), None) or machines[0]
+        if machine["state"] != "started" and fly("machine", "start", machine["id"]).returncode != 0:
+            return None, f"Fly app {app} did not start"
+        for _ in range(3):  # a machine reports started a moment before it takes a command
+            r = fly("ssh", "console", "--machine", machine["id"], "-C", "printenv DATABASE_URL")
+            url = next((ln.strip() for ln in r.stdout.splitlines() if ln.strip().startswith("postgres")), "")
+            if url:
+                break
+            time.sleep(3)
+    except (subprocess.TimeoutExpired, OSError, ValueError) as e:
+        return None, f"Fly app {app}: not read ({type(e).__name__})"
+    u = urlparse(url)
+    if not u.username or not u.password:
+        return None, f"Fly app {app}: no DATABASE_URL read"
+    if unquote(u.username) != m.login:
+        return None, f"Fly app {app} connects as {unquote(u.username)}, not {m.login}"
+    if u.path.lstrip("/") != db:
+        return None, f"Fly app {app} uses database {u.path.lstrip('/')!r}, not {db}"
+    return unquote(u.password), ""
+
+
 def ready(consumers: list[Consumer], s: dict) -> list[Consumer]:
     return [c for c in consumers if not s[c.repo]["skip"] and not s[c.repo]["not_ready"]]
 
 
-def print_plan(consumers: list[Consumer], s: dict, db: str) -> None:
+def print_plan(consumers: list[Consumer], s: dict, db: str, moves: list[Consumer] = ()) -> None:
     go = ready(consumers, s)
-    print(f"\nThe plan, one transaction ({len(go)} login(s)):")
+    print(f"\nThe plan: {len(go)} login(s) to create in one transaction, {len(ready(moves, s))} .env file(s) to move onto a "
+          "login that exists")
     for c in go:
         st = s[c.repo]
         print(f"\n  {c.repo}")
@@ -196,20 +288,31 @@ def print_plan(consumers: list[Consumer], s: dict, db: str) -> None:
         keys = "DATABASE_URL (user and password; host, port and database kept)" if c.keys == "url" \
             else "POSTGRES_USER, POSTGRES_PASSWORD"
         print(f"    .env: {keys} in {c.env_file} (old file kept beside it)")
-        if st["strip"]:
-            print(f"    .env: removes {', '.join(st['strip'])} (holds the superuser's password)")
+        print_env_changes(st)
         if c.fly:
             print(f"    Fly: {c.fly[1]} on {c.fly[0]} (a DATABASE_URL on {c.login}; the app restarts)")
-    skipped = [(c, s[c.repo]["skip"]) for c in consumers if s[c.repo]["skip"]]
-    waiting = [(c, "; ".join(s[c.repo]["not_ready"])) for c in consumers if s[c.repo]["not_ready"]]
+    for m in ready(moves, s):
+        print(f"\n  {m.repo}\n    {m.login} exists and its live app uses it; nothing changes in the database or on Fly")
+        print(f"    .env: DATABASE_URL (user and password, the live app's) in {m.env_file} (old file kept beside it)")
+        print_env_changes(s[m.repo])
+    skipped = [(c, s[c.repo]["skip"]) for c in (*consumers, *moves) if s[c.repo]["skip"]]
+    waiting = [(c, "; ".join(s[c.repo]["not_ready"])) for c in (*consumers, *moves) if s[c.repo]["not_ready"]]
     for title, rows in (("Skipped", skipped), ("Not ready, left out", waiting)):
         if rows:
             print(f"\n  {title}:")
             for c, why in rows:
                 print(f"    {c.repo}: {why}")
-    print("\n  Not in this script: " + ", ".join(f"{r} (done: {l})" for r, l in DONE.items()))
+    print("\n  Not in this script: " + ", ".join(f"{r} (done: {l})" for r, l in DONE.items()
+                                                 if r not in {m.repo for m in moves}))
     for r, why in HELD.items():
         print(f"  Held: {r}: {why}")
+
+
+def print_env_changes(st: dict) -> None:
+    for line in st["adds"]:
+        print(f"    {line}")
+    if st["strip"]:
+        print(f"    .env: removes {', '.join(st['strip'])} (holds the superuser's password)")
 
 
 def apply(conn, consumers: list[Consumer], s: dict, passwords: dict[str, str], db: str) -> None:
@@ -242,7 +345,7 @@ def with_login(url: str, user: str, password: str) -> str:
     return urlunparse(u._replace(netloc=netloc))
 
 
-def place(c: Consumer, password: str, strip: list[str], stamp: str) -> Path:
+def place(c: Consumer, password: str, strip: list[str], stamp: str, db: str = "cinderhaven") -> Path:
     """Rewrite the repo's .env, keeping every other line; returns the kept copy."""
     kept = c.env_file.with_name(f".env.bak-{stamp}")
     shutil.copy2(c.env_file, kept)
@@ -251,7 +354,7 @@ def place(c: Consumer, password: str, strip: list[str], stamp: str) -> Path:
     lines = [ln for ln in c.env_file.read_text().splitlines()
              if ln.split("=", 1)[0].strip().removeprefix("export ").strip() not in drop]
     if c.keys == "url":
-        lines.append(f"DATABASE_URL={with_login(vals['DATABASE_URL'], c.login, password)}")
+        lines.append(f"DATABASE_URL={with_login(vals.get('DATABASE_URL') or default_url(db), c.login, password)}")
     else:
         lines += [f"POSTGRES_USER={c.login}", f"POSTGRES_PASSWORD={password}"]
     del vals
@@ -276,9 +379,10 @@ def creds_from_env(c: Consumer) -> tuple[str | None, str | None]:
     return vals.get("POSTGRES_USER"), vals.get("POSTGRES_PASSWORD")
 
 
-def verify(host: str, port: int, c: Consumer, db: str) -> tuple[bool, str]:
-    """Log in with what the repo's .env now holds (at the proxy's host and port) and check the login's shape."""
-    user, password = creds_from_env(c)
+def verify(host: str, port: int, c: Consumer, db: str, password: str | None = None) -> tuple[bool, str]:
+    """Log in with what the repo's .env now holds (at the proxy's host and port) and check the login's shape. With a
+    password, log in as c.login with that one instead: a MOVES login, before its .env is touched."""
+    user, password = (c.login, password) if password else creds_from_env(c)
     try:
         conn = psycopg2.connect(host=host, port=port, dbname=db, user=user, password=password, connect_timeout=10)
     except psycopg2.OperationalError as e:
@@ -314,6 +418,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--read-map", type=Path, default=READ_MAP)
     p.add_argument("--only", action="append", default=[], help=argparse.SUPPRESS)      # tests: a subset
     p.add_argument("--repo-env", action="append", default=[], help=argparse.SUPPRESS)  # tests: repo=path
+    p.add_argument("--projects", type=Path, default=PROJECTS, help=argparse.SUPPRESS)  # the rehearsal's folders
     p.add_argument("--flyctl", default="flyctl", help=argparse.SUPPRESS)               # tests: "python|fake"
     p.add_argument("--fake-pg", default="", help=argparse.SUPPRESS)
     p.add_argument("--backup-dir", type=Path, default=ROOT, help=argparse.SUPPRESS)
@@ -327,10 +432,10 @@ def main(argv: list[str]) -> int:
         print(f"  in the map, not here: {sorted(pop - listed)}\n  here, not in the map: {sorted(listed - pop)}")
         return 1
 
-    consumers = [c for c in CONSUMERS if not args.only or c.repo in args.only]
-    for pair in args.repo_env:
-        repo, path = pair.split("=", 1)
-        consumers = [replace(c, env_file=Path(path)) if c.repo == repo else c for c in consumers]
+    paths = {c.repo: args.projects / c.env_file.relative_to(PROJECTS) for c in (*CONSUMERS, *MOVES)}
+    paths.update((repo, Path(path)) for repo, path in (pair.split("=", 1) for pair in args.repo_env))
+    consumers, moves = ([replace(c, env_file=paths[c.repo]) for c in group if not args.only or c.repo in args.only]
+                        for group in (CONSUMERS, MOVES))
 
     creds = admin_creds(args.env_file)
     admin = f"host={args.host} port={args.port} dbname={creds['db']} user={creds['user']} password={creds['password']}"
@@ -355,20 +460,40 @@ def main(argv: list[str]) -> int:
     if s["_problems"]:
         print("STOP: " + "; ".join(s["_problems"]) + ". Nothing changed.")
         return 1
-    go = ready(consumers, s)
-    if not go:
-        print_plan(consumers, s, creds["db"])
-        print("\nNothing to create. Nothing changed.")
-        return 0 if all(s[c.repo]["skip"] for c in consumers) else 1
+    s.update(survey_moves(moves, creds["password"], creds["db"]))
+    before = json.loads(json.dumps({m.repo: s[m.repo] for m in moves}))
+    app_passwords = {}
+    for m in ready(moves, s):
+        print(f"Reading the live app's own login for {m.repo} (up to two minutes) ...", flush=True)
+        password, why = app_credential(flyctl, m, creds["db"])
+        if password:
+            works, detail = verify(args.host, args.port, m, creds["db"], password)
+            why = "" if works else f"the live app's login does not pass: {detail}"
+        if why:
+            s[m.repo]["not_ready"].append(why)
+        else:
+            app_passwords[m.login] = password
+    go, move = ready(consumers, s), ready(moves, s)
+    if not go and not move:
+        print_plan(consumers, s, creds["db"], moves)
+        print("\nNothing to create or move. Nothing changed.")
+        return 0 if all(s[c.repo]["skip"] for c in (*consumers, *moves)) else 1
 
-    out = args.backup_dir / f"backup-prod-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.dump"
-    print(f"\nBacking up the database to {out.name} (a few minutes) ...", flush=True)
-    ok, detail = backup(creds, args.port, out, args.fake_pg)
-    if not ok:
-        print(f"STOP: backup failed: {detail}. Nothing changed.")
-        return 1
-    print(f"Backup: {detail}")
-    print_plan(consumers, s, creds["db"])
+    if go:
+        out = args.backup_dir / f"backup-prod-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.dump"
+        print(f"\nBacking up the database to {out.name} (a few minutes) ...", flush=True)
+        ok, detail = backup(creds, args.port, out, args.fake_pg)
+        if not ok:
+            print(f"STOP: backup failed: {detail}. Nothing changed.")
+            return 1
+        print(f"Backup: {detail}")
+    else:
+        print("\nNo backup: this plan changes nothing in the database.")
+    print_plan(consumers, s, creds["db"], moves)
+    left_out = [c.repo for c in (*consumers, *moves) if s[c.repo]["not_ready"]]
+    if left_out:
+        print(f"\n  WARNING: {len(left_out)} project(s) are left out of this plan: {', '.join(left_out)}. Go-live step 3 will "
+              "fail on them. Press Enter to stop here and have them fixed first.")
     if input(f"\nType {CONFIRM} to do this: ").strip() != CONFIRM:
         print("Not confirmed: nothing changed.")
         return 1
@@ -379,13 +504,15 @@ def main(argv: list[str]) -> int:
     conn = psycopg2.connect(admin, connect_timeout=10)
     kept: dict[str, Path] = {}
     try:
-        if survey(conn, consumers, creds["password"], fly_apps, creds["db"]) != s:
+        if survey(conn, consumers, creds["password"], fly_apps, creds["db"]) != {k: v for k, v in s.items() if k not in before} \
+                or survey_moves(moves, creds["password"], creds["db"]) != before:
             print("STOP: production or a repo changed between the plan above and the confirmation. Nothing "
                   "changed; run the script again for a fresh plan.")
             return 1
         try:
             for c in go:
-                kept[c.repo] = place(c, passwords[c.login], s[c.repo]["strip"], stamp)
+                ignore_the_copy(c.env_file)
+                kept[c.repo] = place(c, passwords[c.login], s[c.repo]["strip"], stamp, creds["db"])
             apply(conn, go, s, passwords, creds["db"])
         except Exception as e:  # noqa: BLE001 - any failure rolls the transaction back and restores every .env
             try:
@@ -407,14 +534,26 @@ def main(argv: list[str]) -> int:
         if c.fly:
             results.append((f"{c.repo} (Fly)", *set_fly(flyctl, c, passwords[c.login], fly_urls[c.repo])))
         results.append((c.repo, *verify(args.host, args.port, c, creds["db"])))
-    del passwords
+    for m in move:
+        try:
+            ignore_the_copy(m.env_file)
+            copy = place(m, app_passwords[m.login], s[m.repo]["strip"], stamp, creds["db"])
+        except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+            results.append((m.repo, False, f"its .env was not moved ({type(e).__name__}); the old file is as it was or beside it"))
+            continue
+        ok, detail = verify(args.host, args.port, m, creds["db"])
+        if not ok:
+            shutil.copy2(copy, m.env_file)
+            copy.unlink()
+            detail += "; its .env was put back"
+        results.append((m.repo, ok, detail))
+    del passwords, app_passwords
     print()
     for name, ok, detail in results:
         print(f"  {'PASS' if ok else 'FAIL'}  {name}: {detail}")
-    waiting = [c.repo for c in consumers if s[c.repo]["not_ready"]]
-    if waiting:
-        print(f"\n  Not done (not ready): {', '.join(waiting)}. Fix each as printed above and run again.")
-    return 0 if all(ok for _, ok, _ in results) and not waiting else 1
+    if left_out:
+        print(f"\n  Not done (not ready): {', '.join(left_out)}. Fix each as printed above and run again.")
+    return 0 if all(ok for _, ok, _ in results) and not left_out else 1
 
 
 if __name__ == "__main__":

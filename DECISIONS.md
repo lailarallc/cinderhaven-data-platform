@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Step 2 moves a stale `.env` onto the live app's login, and rehearses on stand-in folders (session, for owner review)
+
+- **Built:** `create_consumer_logins.py` also moves the `.env` of four projects whose login exists and whose live app uses it. It reads that login from inside the app and logs in with it once before the plan. The password is not changed, so the live app is not touched. One plan, one typed `CREATE`.
+- **Why not a new password:** a new one would have to go into the live app too, and a mistake there takes a public page down.
+- **A missing `DATABASE_URL` is added,** at `localhost:5432`, where the tunnel listens. One that points at another database still leaves the project out.
+- **A kept copy git does not ignore** goes into that checkout's `.git/info/exclude`. A `.env` git does not ignore still leaves the project out.
+- **Step 3 reads each project's own setting names,** from the script that writes them.
+- **Rehearsal:** both scripts run whole in the dry run. See FAILURES, same date.
+- **Owed before go-live step 8:** `check_no_postgres_login.py` cannot read an app that is asleep, and reports it as a failure. Same cause as here, not fixed here.
+
 ### 2026-12-24 — The dry run proves the projects' logins outlive the rebuild (session, for owner review)
 
 - **Built:** the stand-in makes every login in `create_consumer_logins.py` with that script's own code, before the platform's logins. The dry run logs in as each one before the rebuild, after it, and after `-Retire`'s changes and a daily build. It fails if one is refused a relation it read or one the rebuild made, or if a relation it read is gone.

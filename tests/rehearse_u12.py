@@ -8,10 +8,10 @@
 
 It builds a stand-in for production as the records describe it (the pre-regen raw, costing and copack DDL,
 populated; consumer schemas beside them; a consumer object that depends on raw), makes the projects' logins and then the
-platform's own with the survey and apply of scripts/create_consumer_logins.py and create_platform_logins.py, then runs deploy-costing.yml's steps in order, each
+platform's own with scripts/create_consumer_logins.py and create_platform_logins.py's survey and apply, then runs deploy-costing.yml's steps in order, each
 as the login U12 gives it, and reports every step that would have failed:
 
-  a   the projects' logins (the checklist's step 2); the platform's logins and the copack/voidfinder hand-over (step 4)
+  a   the projects' logins (the checklist's steps 2 and 3, the two scripts themselves, on a stand-in for the PC's folders); the platform's logins and the copack/voidfinder hand-over (step 4)
   0a  the guard's inputs: raw_schema.sql at RAW_REFERENCE_COMMIT, today's raw_schema.sql and dbt's manifest
   0b  sql/drop_guard.sql with force_recreate, LEFTOVER as committed (empty)
   1   sql/world_hashes.sql, the dated record, as cinderhaven_ci_reader
@@ -40,6 +40,7 @@ import os
 import re
 import subprocess
 import sys
+import shutil
 import tempfile
 import time
 from decimal import Decimal
@@ -52,10 +53,12 @@ from psycopg2 import sql
 import harness
 import local_db
 import offhost_manifest
+import project_folders
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import backup_production  # noqa: E402
+import check_consumer_credentials as ccc  # noqa: E402
 import create_consumer_logins as ccl  # noqa: E402
 import create_platform_logins as cpl  # noqa: E402
 from script_login import SCRIPT_LOGINS  # noqa: E402
@@ -64,12 +67,16 @@ DB = "cinderhaven"  # dbt's sources name the database; the rehearsal runs in one
 LANE_PORT = os.environ.get("HARNESS_PG_PORT_2") or "55434"  # the harness's second instance (`python tests/local_db.py start --lanes 2`), never lane 1's world
 GEN_LOGIN, READ_LOGIN = cpl.REBUILD, cpl.CI_READER
 DAGSTER = "cinderhaven_dagster"
-# The consumer schemas' owners. The EDI tool's login is made here by create_consumer_logins.py's own code; the forecast's is
-# create_writer_logins.py's, so it is only a name.
+# The consumer schemas' owners. The EDI tool's login is made here by create_consumer_logins.py; the forecast's exists, as in
+# production.
 OWNERS = {"edi_raw": "edi_reconciliation_tool", "edi_staging": "edi_reconciliation_tool",
           "edi_marts": "edi_reconciliation_tool", "production_demand_forecast": "cinderhaven_demand_forecast"}
-PROJECTS = tuple(c.login for c in ccl.CONSUMERS)
-ROLES = (*cpl.LOGINS, cpl.CI_READER, DAGSTER, *sorted({*OWNERS.values(), *PROJECTS}))
+#: The logins that read this database: step 2 makes the first group and moves the .env of the second.
+READERS = (*ccl.CONSUMERS, *ccl.MOVES)
+PROJECTS = tuple(c.login for c in READERS)
+MADE = {c.login for c in ccl.CONSUMERS}
+ROLES = (*cpl.LOGINS, cpl.CI_READER, DAGSTER, *sorted({*OWNERS.values(), *PROJECTS, *ccl.DONE.values()}))
+FOLDERS = Path(tempfile.gettempdir()) / "u12_project_folders"  # kept between the dry run's steps; made-up values
 #: Production sorts text as glibc's en_US.utf8 (read 2026-12-23, run 51465723275). Windows has no such locale, so here it is
 #: ICU's US English; the dry run on GitHub names production's own.
 LOCALE = os.environ.get("STAND_IN_LOCALE") or "LOCALE_PROVIDER icu ICU_LOCALE 'en-US'"
@@ -158,10 +165,11 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
                 cur.execute(f'INSERT INTO "{schema}"."{t}" VALUES (1)')
         # A consumer object that reads a platform table: the case a DROP ... CASCADE would remove without a word.
         cur.execute("CREATE VIEW edi_staging.stg_platform_orders AS SELECT * FROM raw.retailer_orders")
-        for owner in sorted(set(OWNERS.values()) - set(PROJECTS)):
-            cur.execute(f"CREATE ROLE {owner} NOLOGIN")
+        for repo, login in ccl.DONE.items():
+            cur.execute(f"CREATE ROLE {login} LOGIN PASSWORD %s" + ("" if repo in ccc.OWN_DATABASE else " IN ROLE cinderhaven_reader"),
+                        (gen_pw,))
         for schema, owner in OWNERS.items():
-            if owner in PROJECTS:
+            if owner in MADE:
                 continue  # the superuser's until make_project_logins, as in production today
             cur.execute(f'ALTER SCHEMA "{schema}" OWNER TO {owner}')
             for t in CONSUMER_SCHEMAS[schema]:
@@ -173,26 +181,79 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
           f"{len(CONSUMER_SCHEMAS)} consumer schemas, one consumer view on raw", flush=True)
 
 
-def make_project_logins(vals: dict, pw: str) -> None:
-    """The checklist's step 2: create_consumer_logins.py's own survey and apply. The repos' .env files are its tests' matter."""
-    ccl.survey_repo = lambda *_: ([], [])
-    with conn_for(vals) as c:
-        s = ccl.survey(c, ccl.CONSUMERS, "", None, DB)
-        assert not s["_problems"] and ccl.ready(ccl.CONSUMERS, s) == ccl.CONSUMERS, s
-        ccl.apply(c, ccl.CONSUMERS, s, dict.fromkeys(PROJECTS, pw), DB)
-    c.close()
-    note("a  create_consumer_logins.py: the projects' logins", True, f"{len(PROJECTS)} logins")
+def step(script: str, vals: dict, *args: str, typed: str = "") -> subprocess.CompletedProcess:
+    """One of the owner's two login scripts, run as its .ps1 runs it: the proxy's port, the administrator's .env, a typed word."""
+    env = harness.child_env(vals)
+    return subprocess.run([sys.executable, str(ROOT / "scripts" / script), "--port", vals["HARNESS_PG_PORT"], "--env-file",
+                           str(FOLDERS / "platform.env"), "--read-map", str(FOLDERS / "read_map.md"), *args],
+                          cwd=ROOT, env=env, input=typed, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
-def project_access(vals: dict, pw: str) -> dict[str, dict]:
+def verdicts(out: str) -> tuple[set[str], set[str]]:
+    """The projects a login script printed PASS and FAIL for."""
+    seen = re.findall(r"^  (PASS|FAIL)  ([\w-]+)", out, re.MULTILINE)
+    return tuple({name for word, name in seen if word == w} for w in ("PASS", "FAIL"))
+
+
+def make_project_logins(vals: dict, own: str) -> None:
+    """The checklist's steps 2 and 3, by the scripts themselves, in the owner's order of 2026-12-24: a step 2 that leaves
+    projects out, a step 3 that names them, step 2 again, step 3 again. Until that day this step was a copy of step 2 with
+    its .env check replaced by nothing, and nine projects it had never looked at failed in production."""
+    shutil.rmtree(FOLDERS, ignore_errors=True)
+    admin, pw = vals["HARNESS_PG_USER"], vals["HARNESS_PG_PASSWORD"]
+    fly = "|".join(project_folders.build(FOLDERS, ccl, admin, pw, DB, own))
+    (FOLDERS / "platform.env").write_text(f"POSTGRES_USER={admin}\nPOSTGRES_PASSWORD={pw}\nPOSTGRES_DB={DB}\n")
+    everyone = {c.repo for c in ccl.CONSUMERS} | set(ccl.DONE)
+    (FOLDERS / "read_map.md").write_text("### A\n\n" + "".join(f"**`{n}`** A.\n" for n in sorted(everyone)) + "\n### B\n\n### C\n")
+    step2 = ("create_consumer_logins.py", vals, "--projects", str(FOLDERS), "--flyctl", fly, "--backup-dir", str(FOLDERS))
+    step3 = ("check_consumer_credentials.py", vals, "--fleet-root", str(FOLDERS))
+    waiting = {r for group in project_folders.NINE.values() for r in group}
+    # dimension-weight-integrity had its login all along: step 3 did not know its setting names.
+    late = waiting - set(project_folders.NINE["setting names of its own"])
+    first = [a for c in ccl.CONSUMERS if c.repo not in waiting for a in ("--only", c.repo)]
+
+    runs = [step(*step2, *first, typed="CREATE\n"), step(*step3)]
+    good, bad = verdicts(runs[1].stdout)
+    note("a  step 3 names every project step 2 left out", runs[0].returncode == 0 and bad == late,
+         f"step 2 made {len(verdicts(runs[0].stdout)[0])}; step 3: {len(bad)} fail, {'the right ones' if bad == late else sorted(bad ^ late)}")
+    stopped = step(*step2, typed="\n")
+    note("a  step 2 changes nothing without the typed word", "Not confirmed: nothing changed" in stopped.stdout
+         and verdicts(step(*step3).stdout)[1] == late, "Enter alone, then step 3 as before")
+    runs += [step(*step2, typed="CREATE\n"), step(*step3)]
+    done, failed = verdicts(runs[2].stdout)
+    note("a  step 2 again: the projects left out", runs[2].returncode == 0 and done == late and not failed,
+         f"exit {runs[2].returncode}, {len(done)} pass, {len(failed)} fail" + ("" if done == late else f"; {sorted(done ^ late)}"))
+    good, bad = verdicts(runs[3].stdout)
+    note("a  step 3 again: every project on its own login", runs[3].returncode == 0 and good == everyone | {"cinderhaven_validator"},
+         f"{len(good)} pass, {len(bad)} fail" + (f": {sorted(bad)}" if bad else ""))
+    again = step(*step2)
+    note("a  step 2 a third time changes nothing", again.returncode == 0 and "Nothing to create or move" in again.stdout, "nothing to do")
+    said = "".join(r.stdout + r.stderr for r in (*runs, stopped, again))
+    held = {pw, own, *project_passwords().values()}
+    note("a  no password printed by either script", not any(p in said for p in held if p), f"{len(held)} looked for")
+    for r in runs:
+        if r.returncode and (r is not runs[1]):
+            print(*[ln for ln in (r.stdout + r.stderr).splitlines() if not any(p in ln for p in held if p)][-25:], sep="\n")
+
+
+def project_passwords() -> dict[str, str]:
+    """Each project login's password, from the stand-in .env the login script wrote."""
+    out = {}
+    for c in READERS:
+        _, password = ccl.creds_from_env(ccl.replace(c, env_file=FOLDERS / c.env_file.relative_to(ccl.PROJECTS)))
+        out[c.login] = password or ""
+    return out
+
+
+def project_access(vals: dict) -> dict[str, dict]:
     """What each project login can do now, logged in as itself. Names only, never a row.
 
     `WHERE false` reads nothing, but the server still checks the login's right to the relation, and for a view its owner's
     right to what is under it."""
-    out = {}
-    for project in ccl.CONSUMERS:
+    out, passwords = {}, project_passwords()
+    for project in READERS:
         try:
-            conn = conn_for(vals, project.login, pw)
+            conn = conn_for(vals, project.login, passwords[project.login])
         except psycopg2.OperationalError:
             out[project.login] = {"in": False, "reads": [], "refused": [], "owns": [], "over": []}
             continue
@@ -500,7 +561,7 @@ def main(argv: list[str]) -> int:
     print("\n== The projects' logins, then the platform's own", flush=True)
     make_project_logins(vals, gen_pw)
     make_logins(vals, gen_pw)
-    projects = project_access(vals, gen_pw)
+    projects = project_access(vals)
 
     print("\n== Step 0: the drop guard", flush=True)
     expected, ref_old = guard_inputs(vals, REFERENCE)
@@ -562,7 +623,7 @@ def main(argv: list[str]) -> int:
          "every relation still there" if not lost else
          "; ".join(f"{s}: {w} before, {g} after" for s, (w, g) in lost.items()))
 
-    rebuilt = project_access(vals, gen_pw)
+    rebuilt = project_access(vals)
     note_access("P  the projects' logins after the rebuild", projects, rebuilt)
 
     after = preserved(vals, gen_pw)
@@ -596,7 +657,7 @@ def main(argv: list[str]) -> int:
         cpl.hand_back(cur)
     c.close()
     note("D  Dagster's login after --retire's changes", *dagster_build(vals, gen_pw))
-    note_access("P  the projects' logins after --retire's changes and a daily build", rebuilt, project_access(vals, gen_pw))
+    note_access("P  the projects' logins after --retire's changes and a daily build", rebuilt, project_access(vals))
 
     print("\n== The RAW_REFERENCE_COMMIT move", flush=True)
     refusals = run_guard(vals, expected, ref_old, force=True)
