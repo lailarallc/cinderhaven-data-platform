@@ -19,6 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Registered before it runs: A4.07's evidence tiers, one confirmation on seeds 3164 to 3193 (owner, under the standing rule of 2026-12-21)
+
+- **Owner, 2026-12-24:** "Confirm once, under the standing rule: 30 fresh seeds registered on main before the run, the fix unchanged, one run. If no evidence level fails, record the redeal with the three small figure changes. If any fails, nothing is recorded and it comes to me with which level and by how much."
+- **What is confirmed:** branch `u11-key2`'s redeal of the dispute draws. No rate changed; every dispute got a new draw.
+
+| Gate, seeds 0 to 29 (first red in run 51670158560, read again at full size in run 51684584316) | Mean | Band | Centre | k | z | |
+|---|---|---|---|---|---|---|
+| `dispute_recovery_rate[moderate]` | 0.31912 | 0.23341 to 0.31659 | 0.275 | 13 | 2.8905 | **red, outside by 0.00253** |
+| `dispute_recovery_rate[strong]` | 0.63156 | 0.58238 to 0.66762 | 0.625 | 13 | 2.8905 | pass |
+| `dispute_recovery_rate[weak]` | 0.12576 | 0.11868 to 0.13132 | 0.125 | 13 | 2.8905 | pass |
+
+- **The run:** seeds 3164 to 3193, never drawn, at commit f63165ecd9b68205c1fc967c2def80829629ece8 (`u11-key2`): `seed-runs.yml`, tier `a407`, `probes=confirm`. Once, never again on these or other seeds. It refuses to start unless this entry is on main.
+- **How it is read:** all three evidence tiers are judged, wider than the rule, which judges the red one alone: the owner's words are "if no evidence level fails". Same gate code, centres, k and z. None red: the first red is recorded as chance and the redeal is recorded. Any red: nothing is recorded, and the tier and the size of its miss go to the owner.
+- **`dispute_recovery_blended` is printed and not judged.** It was red before the redeal and stays an open red of its own.
+- **A world that cannot be built** stops the run without a verdict, and that goes to the owner. No seed replaces it.
+- **The block (session's reading, for owner review):** the ledger's next block is 3060 to 3089. It is held for a red gate on a close run, and this was not one. The owner's note named 3164 to 3193.
+- **Known before the run:** a correct generator turns one of the three red in about 1.2% of such runs. A green does not prove there is no fault: one as large as the first reading, 4.4 points on the moderate tier, would be missed about four times in ten.
+- **Since the first run, no file of the generator changed.** The commit adds only this check, its tests and its workflow job.
+
 ### 2026-12-24 — Steps 3 and 8 wake a sleeping app before reading its login (owner-ordered; the limits are the session's, for owner review)
 
 - **Why:** Fly runs no command in an app that is asleep, so step 8 would have failed every sleeping one.
