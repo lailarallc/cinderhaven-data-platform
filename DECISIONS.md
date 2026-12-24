@@ -70,7 +70,7 @@ The owner, on 2026-12-24 (`owner\done\20261225-0100-U11-record-dispute-draws-onc
 **On GitHub, one batch, side by side.** Each check was written before any world was built. A failed one goes to the owner. It never leads to another key, and nobody compares what two keys recover.
 
 - **The fast tier and the database tests** (`by-hand.yml`).
-- **Seed 0** (`seed-runs.yml`, tier `seed0`), red on the old record alone. `scripts/headlines.py` reads its file beside run 51656866829's: every first-order row before and after at the precision it prints, and every table and key that moved against the list above.
+- **Seed 0** (`seed-runs.yml`, tier `seed0`), red on the old record alone. `docs/sizing/headlines.py` reads its file beside run 51656866829's: every first-order row before and after at the precision it prints, and every table and key that moved against the list above.
 - **Thirty worlds before and after** (tier `compare`, `tests/probes/dispute_draws.py`): every table off the list identical, row for row; inside a table on it, what is not drawn again; every first-order figure by year at its printed precision. It names what moved, with no figure.
 - **Thirty worlds in one job** (tier `draws`, `tests/draw_checks.py`), for what is judged over all of them:
   - A4.07's four gates before and after. Red if one is newly red.
@@ -78,7 +78,7 @@ The owner, on 2026-12-24 (`owner\done\20261225-0100-U11-record-dispute-draws-onc
   - The pack records' shares, before and after, on seed 0 and the thirty, against the typed rates.
   - A4.19 under ruling 20261224-1830's rule, in a second job with that switch on in the runner's copy. "For seed 0 and for the 30 worlds alike" is read the strict way: seed 0, the thirty together, and each world alone. One outside goes to the owner. An account outside is named and passes.
   - These print pass or fail. The pack records' shares are the only figures.
-- **The first hold** is the spec's daily ledger's, which reads no built world. `scripts/headlines.py` shows `vendor/realism` is the same at both commits. The built world's supplier invoices are off the list, so a hold paid in them that moved would show there.
+- **The first hold** is the spec's daily ledger's, which reads no built world. `docs/sizing/headlines.py` shows `vendor/realism` is the same at both commits. The built world's supplier invoices are off the list, so a hold paid in them that moved would show there.
 
 **Order:** this is recorded against the world before the stock policy, so the branch starts at 603b10d. It then merges into `u11-build`, and the stock policy is recorded on top.
 

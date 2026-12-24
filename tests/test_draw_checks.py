@@ -1,4 +1,4 @@
-"""The checks on the one record of the dispute draws (tests/probes/dispute_draws.py, tests/draw_checks.py, scripts/headlines.py): each must be able to
+"""The checks on the one record of the dispute draws (tests/probes/dispute_draws.py, tests/draw_checks.py, docs/sizing/headlines.py): each must be able to
 fail, and none may print a figure but the pack records' shares. No database."""
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import seed_runs
 from probes import dispute_draws as dd
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.append(str(ROOT / "scripts"))
+sys.path.append(str(ROOT / "docs" / "sizing"))
 import headlines  # noqa: E402
 
 RATE = "headline A4.01, % 2024"

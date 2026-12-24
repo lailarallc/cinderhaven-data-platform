@@ -15,6 +15,7 @@ import pc_guard
 ROOT = Path(__file__).resolve().parent.parent
 #: The scripts under tests/, generation/ and docs/sizing/ that may start here, and why. Every other one must refuse.
 LIGHT = {
+    "docs/sizing/headlines.py": "reads two files a runner sent, and git",
     "generation/prod_guard.py": "reads which program holds a port",
     "tests/ci_by_hand.py": "plans by-hand.yml's jobs; what a job starts refuses for itself",
     "tests/make_harness_env.py": "writes a gitignored login; starts nothing",

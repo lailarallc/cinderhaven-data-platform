@@ -1,6 +1,6 @@
 """Seed 0 before and after a change, off the two files seed-runs.yml's seed0 job sent. No database.
 
-    python scripts/headlines.py BEFORE/seed0.json AFTER/seed0.json
+    python docs/sizing/headlines.py BEFORE/seed0.json AFTER/seed0.json
 
 Every first-order row (the owner queue's STOP list) at the precision it prints, before and after. One that moved goes to the owner, and nothing is
 adjusted. Then every table and canon key that moved, against the list the change was allowed (tests/probes/dispute_draws.py for the tables).
