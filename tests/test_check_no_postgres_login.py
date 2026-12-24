@@ -206,10 +206,25 @@ def test_code_arm_sees_a_fallback_however_it_is_written(tmp_path, name, text, li
 @pytest.mark.parametrize("name, text", [
     ("refresh.py", 'cmd = ["flyctl", "postgres", "connect", "-a", APP]\n'),
     ("refresh.sh", "fly pg connect -a cinderhaven-db < q.sql\n"),
+    # naming the administrator is no better than naming nobody
+    ("named.sh", "flyctl postgres connect -a cinderhaven-db -u postgres\n"),
+    ("named_eq.sh", "flyctl postgres connect --user=postgres -a cinderhaven-db\n"),
+    ("named.py", 'cmd = ["flyctl", "postgres", "connect", "-a", APP, "-u", "postgres"]\n'),
+    ("named_long.py", 'cmd = ["flyctl", "postgres", "connect", "--user", "postgres", "-a", APP]\n'),
 ])
 def test_code_arm_sees_flyctl_postgres_connect(tmp_path, name, text):
     _git(tmp_path / "repo", {name: text})
     assert _code_findings(tmp_path / "repo") == [f"{name}:1"]
+
+
+@pytest.mark.parametrize("name, text", [
+    ("reader.sh", "flyctl postgres connect -a cinderhaven-db -u a_reader\n"),
+    ("reader_eq.sh", "flyctl postgres connect --user=postgres_reader -a cinderhaven-db\n"),
+    ("reader.py", 'cmd = ["flyctl", "postgres", "connect", "-a", APP, "-u", "a_reader"]\n'),
+])
+def test_code_arm_passes_flyctl_postgres_connect_as_a_login_of_its_own(tmp_path, name, text):
+    _git(tmp_path / "repo", {name: text})
+    assert _code_findings(tmp_path / "repo") == []
 
 
 def test_workflow_arm_sees_flyctl_postgres_connect_unless_it_names_a_user(tmp_path):

@@ -24,11 +24,11 @@ Three arms. Every finding is a FAIL; nothing is skipped, and a place the check c
      database app's own superuser secrets (OPERATOR_PASSWORD, SU_PASSWORD), or when a workflow, job or step
      environment, or a connection string in a step, sets user `postgres` for a connection that is not a
      service container the job declares (a scratch instance on the runner is not production). So does
-     `flyctl postgres connect` with no user named: flyctl passes `postgres`, and the database app supplies its password.
+     `flyctl postgres connect` with no user named, or with `postgres` named: with none, flyctl passes `postgres`, and the database app supplies its password.
   4. Code, in the path-4 population only (the read map's classes A and B, and recall-blast-radius): tracked source
      that hardcodes user `postgres` (`user="postgres"`), names it in a connection URL, or falls back to it when no
      user is set (`getenv("..USER..", "postgres")`, `env.PGUSER || "postgres"`, `${PGUSER:-postgres}`, dbt's
-     `env_var(...)`), on one line or across several, or that runs `flyctl postgres connect` with no user named. Test files are left out; workflows are arm 3's. A fallback is a FAIL too: a repo whose .env loses its user key would
+     `env_var(...)`), on one line or across several, or that runs `flyctl postgres connect` with no user, or `postgres`, named. Test files are left out; workflows are arm 3's. A fallback is a FAIL too: a repo whose .env loses its user key would
      connect as the superuser again, with the password the rotation hands every .env that holds it.
 
     python scripts/check_no_postgres_login.py                 # the whole portfolio
@@ -60,7 +60,8 @@ USER_KEY = re.compile(r"USER", re.I)
 URL_USER = re.compile(r"postgres(?:ql)?://([^:@/\s]+)", re.I)
 KV_USER = re.compile(r"(?:^|\s)user=([^\s'\"]+)")
 DASH_U = re.compile(r"(?:^|\s)-U\s*([^\s'\"]+)")
-FLY_CONNECT = re.compile(r"""\bfly(?:ctl)?["',\s]+(?:postgres|pg)["',\s]+connect\b(?![^\n]*(?:-u\b|--user\b))""")
+FLY_CONNECT = re.compile(r"""\bfly(?:ctl)?["',\s]+(?:postgres|pg)["',\s]+connect\b"""
+                         r"""(?![^\n]*(?:-u\b|--user\b)["',\s=]*(?!postgres\b)[^\s"',=\]])""")
 PORT = re.compile(r"(?:port=|:)(\d{4,5})\b")
 
 
