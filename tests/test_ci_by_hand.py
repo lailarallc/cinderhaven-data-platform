@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "by-hand.yml"
 CANARY = "0.7361924508"
 
-CONFIG = f'''RUN_SEED = 0
+CONFIG = f'''import os
+RUN_SEED = int(os.environ.get("CINDERHAVEN_RUN_SEED", "0"))
 def compute_defect_profile():
     return {{"planted": {CANARY}}}
 def spend():
@@ -96,6 +97,12 @@ def test_a_script_that_drew_nothing_hidden_is_sent_with_its_fixture(runner, capf
             "(ROOT / 'tests/fixtures/x.json').write_text('a fixture')")
     code, said = sent(runner, body, capfd)
     assert code == 0 and "a sizing 1" in said and "a fixture" in said
+
+
+def test_a_script_told_to_run_on_a_made_up_seed_does(runner, capfd):
+    (runner / "docs" / "sizing" / "planted.py").write_text(HEAD + "print('on', c.RUN_SEED, len(c.compute_defect_profile()))")
+    assert ci_by_hand.script("seed=2750 docs/sizing/planted.py") == 0 and "on 2750 1" in capfd.readouterr().out
+    assert ci_by_hand.script("seed=7 docs/sizing/planted.py") == 1 and "on 7" not in capfd.readouterr().out
 
 
 def test_a_script_whose_watch_did_not_start_sends_nothing(runner, capfd):
