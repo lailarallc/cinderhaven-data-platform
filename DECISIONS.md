@@ -774,6 +774,28 @@ in owner queue 20261223-1456 and is not built. Figures are 2023 / 2024 / 2025, e
     where units over would hide units short. `units_short` in the shipment-line marts goes negative on a line shipped over.
 - **Owed, owner U11:** every such load returns whole; it is found on the median day with no spread.
 - **Do not** type a wait or a freight rate in generation code, name a carrier, or print a count or a share of what was drawn. Do not re-solve the stockout rate for this before the owner answers.
+### 2026-12-24 — Nothing heavy runs on this PC; seed 0 and sizing questions run on GitHub (owner)
+
+- **Rule (owner):** "From now on, nothing heavy runs on this PC. Owner's instruction. Every world build (seed 0 included), database test, fixture and calibration runs on GitHub runners, started by hand, side by
+  side where they are independent. This PC is for editing, git and unit tests that need no database. Spec checks run through an on-demand workflow in the private spec repo; billed minutes approved inside the $10
+  budget. If a step can only run locally, say which and why first."
+- **Built:** `seed-runs.yml` gains `seed0` (seed 0 against the baseline, the hard gates, every acceptance test; it sends the hashes and the canon's keys, so a baseline can be re-recorded) and `probe` (a sizing
+  question from `tests/probes/`, put to 30 worlds). Both read as a role that cannot read truth, and what they send is searched for the seed's own truth-side values first. `seed_runs.py` refuses to build here.
+- **Only runnable on this PC, and why:** the three `pc_only` tests. Two run price-point-architecture's code, a private repository a public runner cannot read; one searches this PC's own run files. None is run until
+  the owner is told first.
+- **Supersedes** "This PC builds seed 0 only" (2026-12-19).
+
+### 2026-12-24 — U10's seven rulings, two wordings, and A10.07 signed (owner)
+
+- **Accepted as recommended: 1 (stock policy), 3 (A7.15's step), 4 (17(a)'s width), 5 (sales trends), 6 (consequence chains), 7 (the Seasonality row).** "Nothing is pre-approved: any move in fill, gross, EBITDA
+  or the hold comes to me before a merge."
+- **2, co-pack invoices, not as recommended:** "In each world, co-packer invoices are built from that world's own co-packed lots and must match them within $1K. The 30-world mean of the share is judged against A5.22 as
+  a cross-seed gate. If the ledger cannot follow a world's lots, say why and size it before building anything."
+- **3:** "the disclosure goes in the row and in the dataset's own notes, since a reader of the data will see the step."
+- **6:** "split shipments dropped, recorded as not modelled." They are not modelled.
+- **Wordings:** A8.14 "approved once the 30-world figure is in"; the co-pack demo row "approved, marked as written for the demo and not measured".
+- **A10.07 signed (owner), 2026-12-24:** 0 to 1.26% of a year's units, over the 1.05% budget. The spec's record is `DECISIONS#u10-a1007-signed`.
+- **Do not** judge a world's invoices by the 30-world mean, or widen the $1K so that a world passes.
 
 ### 2026-12-24 — Accounts pay at A9.11's days, and what is due after the window is unpaid (ruled by the reviewer, for owner review)
 
@@ -905,6 +927,27 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
 - **So** seed 25 is chance, under the owner's rule of 2026-12-23. It stays red in every close run on seeds 0 to 29, named here and in U10's pull request. Only its exact words are covered:
   "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
 - **The seeds are spent.** This check gets no second confirmation.
+
+### 2026-12-24 — Registered before it runs: does the fixed promo calendar favour a month, on seeds 2600 to 2719 (session)
+
+- **What it reads,** from the calendar and registry rates alone, by category and month: how far the lift is expected to move the month's sales, and the share of store-weeks on promotion. No world is built.
+- **Why:** seeds 1750 to 1869 found a season at the year's end. Its cause was the rule that kept every event inside its calendar year. An event may now run over it. (Owner queue 20261224-0705, ruled by the reviewer, for owner review.)
+- **The run:** seeds 2600 to 2719, never drawn, once, on GitHub (`by-hand.yml`), with `docs/sizing/promo_months.py` at commit d7442c2 (branch `u11-year-end-run`), which holds the fix.
+- **Limits, unchanged:** gifting's March up, and December down over the four categories together, are each a season past 2 standard errors. Every category-month is one past 3.5, either way.
+- **By chance alone:** each named test finds a season about once in 44 runs, and two readings make four of them. The 48 months together do so about once in 45 runs a reading.
+- **Known before the run:** on spent seeds 0 to 29 the sized rule passes no limit; the nearest is sauces' November at 3.1. January may still read short, because the window's first January has no year before it, so no event runs into it. No row gives a 2022 count.
+- **The script changed in one way:** it also prints January without the window's first year, recorded and not judged. No limit, named test or reading changed.
+- **How it is read:** past a limit, it comes back as a question. There is no second fix and no second run without a ruling. The result on 1750 to 1869 stays on record and is never merged with this one.
+
+### 2026-12-24 — Registered before it runs: the promotion lift's hold line on the fixed calendar, on seeds 2720 to 2749 (session)
+
+- **What it reads:** the date of the first supplier hold when promotions move store orders between months, both ways: goods only, and net of the cash those orders bring in. From registry rates, on the registry's own cash ledger as vendored here (spec commit d607d7e). No world is built.
+- **Why:** the table on seeds 1720 to 1749 was drawn on the calendar before the fix. It stays on record under that name. (Owner queue 20261224-0705, ruled by the reviewer, for owner review.)
+- **The run:** seeds 2720 to 2749, never drawn, once, on GitHub (`by-hand.yml`), with `docs/sizing/promo_hold_seeds.py` at commit d7442c2 (branch `u11-year-end-run`).
+- **Known before the run:** on spent seeds 0 to 29, net, the fix moved the first hold earlier on 14, left 3 and moved 13 later, all in 2024.
+- **How it is read:** every seed's date, both lines, earliest first, with the counts beside the signed 2024-11-28, never a mean. This is the table the owner sees. It is not a gate, and nothing is resized or re-dated because of it.
+- **Stop:** a first hold outside 2024 at any seed comes back as a question. The switch stays off until the owner has seen the table.
+- **Seeds:** offline sets go from 2750 upward afterwards.
 
 ### 2026-12-24 — Registered before it runs: does the promo calendar favour a month, on seeds 1750 to 1869 (session)
 
