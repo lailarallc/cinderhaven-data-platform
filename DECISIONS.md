@@ -40,6 +40,10 @@ Each entry:
 - **30 worlds (runs 51668024487, 51669837218):** finished goods $1.84M / 2.36 / 2.66 against 1.94 / 2.60 / 3.12; October's mean less July's $0.61M / 0.60 / 0.56 against a build of 0.78 / 1.04 / 1.25.
 - **Cause (docs/sizing/stock_gap.py, run 51671928437):** on made-up demand the policy holds the row's days until stockout weeks are added at the built rate; they take about 3 / 6 / 8 days. A run before one is cut so the shelf ends that week empty.
 - **The build is not read from two single weeks:** the end of September less the end of July depends on when runs land, and reads negative in 2025 with no stockouts at all. Month means were chosen after the figures were seen; the build is short on both.
+- **Ruled by the owner, 2026-12-24:** leave the stock as built and disclose the gap. The stock test stays off main until the wording is signed.
+- **Correction, the build:** the plan itself reads 84% of A9.12's build on October's mean less July's, since the build is drawn down through October. 16 points of its 22 / 43 / 55% shortfall are the measure. The sizing shows stockouts explain the goods' gap; it does not show they explain the rest of the build's.
+- **Published data (world 0):** goods $1.95M / 2.48 / 2.74, 0 / 5 / 12% short; build 0.66 / 0.38 / 0.37.
+- **Reader:** the live S&OP post leads with production's old stock ($3.47M to $6.30M, up 82%). In the new data 2024 rises 27% and days stay at 38.3, so the post needs a rewrite (U22).
 - **Do not** raise the cover to close the gap (owner, 2026-12-24: no tuning).
 - **Owner:** Shawn.
 
