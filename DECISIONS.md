@@ -19,6 +19,32 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 10: receiving errors read A6.21; nothing is refused on quality (owner queue 20261224-1235, ruled by the reviewer, for owner review)
+
+A6.21 splits every receipt that differs into miscounts, genuine shorts and over-ships. It has no share for a line refused on quality. A retirement has no switch, so this sits on its own branch, `u11-s10-a621`, and its seed 0 build is compared with `u11-s10`'s.
+
+- **Retired:** `RECEIVING_DISCREPANCY_RATE`, `RECEIVING_DISCREPANCY_MIX`, `RECEIVING_CB_ASSESS`, `RECEIVING_CB_FEE_MULT`, `CHARGEBACK_CLAMP`, no row behind any. With them go the `quality_rejection` receipt and its `receiving_discrepancy` fine. `docs/sizing/receiving_split.py` keeps the values, so the ruling's figures can be worked out again.
+- **Small shops:** the carrier's damage on a line of 0.8% of shipments (A6.04), miscounts on 1.0% of lines (A6.21), by the retailers' own code, on each shipment's and each line's own stream. They read Regional's typed rate and all three old reasons before.
+- **Owed at small shops:** a damaged or miscounted line draws no credit. The tier takes no deduction (owner, 2026-12-17), so the shop pays for units it did not get. `truth` has no row for one either, before this or after.
+- **For the close, a reading:** a small shop's error is sized by A10.17's means, as a retailer's is. A shop's line is worth about $110, so on made-up sales about half its miscounts and nine in ten of its damaged lines lose the whole line.
+- **The receiving stream fed nothing else.** `receipt_rng` (400 + 1), the fines' (400 + 3) and the shops' dock stream each had one reader, now gone. The shipment, order, fill and pack streams do not move.
+
+**Tables that move, and why** (both seeders on made-up sales, run seed 5000, this branch against `u11-s10`; 28 others the same to the byte, orders, shipments and invoiced dollars among them):
+
+- `raw.retailer_receipt_lines`: no refused line, and a line the refusal had taken can now be damaged or miscounted.
+- `raw.retailer_chargebacks`: the `receiving_discrepancy` fines go. No other reason moves by a cent.
+- `raw.retailer_deductions`, `truth.deduction_errors`: a load with a refused line counted as one where something went wrong, which kept bucket 3 and the partner's own errors off it. Two more rows in about 8,700.
+- `raw.retailer_remittances`: up by the fines, less those rows.
+- `raw.small_account_receipt_lines`: the new rates and streams.
+- `raw.placement_costs` and **`raw.retailer_post_audit_claims`**: the deduction's id alone, because ids run by date over every row. **The second was not on the question's list.**
+- Written by later steps, off the deductions and their ids: `raw.retailer_disputes`, `raw.retailer_dispute_evidence`, `raw.deduction_type_changes`. `truth.uncharged_events` can move too, and did not at this seed.
+
+**Figures.** Fill and gross do not move. The fines were about $1.9K / $2.2K / $2.3K a year expected, 0.005 to 0.006 points of gross, so A4.01 reads that much further under and built profit is that much higher. The spec's ledger charges A4.01 and never had them: the signed hold does not read it. Canon's received-complete and OTIF rates rise by the units no longer refused.
+
+- **Every reader of the two names, all changed here:** the two dbt tests on operational chargebacks, `stg_retailer_chargebacks`' accepted values and its text, `sources.yml`, `sql/raw_schema.sql`'s comments, `tests/rate_queries.py`, `tests/test_a401_level.py`, `tests/test_assessment.py`, `seed_remittance_residual.FINE_TYPE`, `docs/sizing/assessment_close.py`.
+  `a622_feasibility.py` and `background_errors.py` keep a count of main's old seed 0. No consumer repo on this PC names either.
+- **Do not** add a rate for quality rejections without a row.
+
 ### 2026-12-24 — Slice 10: the remittance residual, built behind its switch, off, and not done (owner queue 20261224-1230, ruled by the reviewer, for owner review)
 
 `generation/seed_remittance_residual.py`, `RESIDUAL_ON = False`. **Not done** until the floor's sizing has run on GitHub: outside 1.5 to 2.5% of gross it goes back as a question, and this changes with the answer.
@@ -31,7 +57,7 @@ Each entry:
 - **"Unexplained" is not the lump.** A10.13's tie-out reads the lines: `other`, and what is still untyped on the day (`tests/tie_out.py`). Its check on the built world is the survivability suite's and is still owed. Both marts' differences come out at the dollars they name.
   A plant for each, the lump read as unexplained, fails (`tests/test_remittance_residual.py`).
 - **For the close:** 52 / 44 / 38% of the pool as built, 39 / 34 / 30% of the signed pool, beside A4.21's 20% and A10.13's 12.29%. Those are before the floor, which raises them; the run says by how much. A6.04's remittance mis-application is not built.
-- `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed. A receipt refused on quality counts as damaged here, as `tests/rate_queries.py` has it, until A6.21's change takes it out.
+- `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed.
 
 ### 2026-12-24 — Slice 10: the residual's floor, sized before it is built (owner queue 20261224-1230, ruled by the reviewer, for owner review)
 

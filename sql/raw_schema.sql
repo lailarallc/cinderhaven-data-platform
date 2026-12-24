@@ -258,7 +258,7 @@ CREATE TABLE raw.retailer_shipment_lines (
 );
 
 -- What the retailer says they received (may differ from shipped).
--- discrepancy_reason is NULL when the receipt matches the shipment.
+-- discrepancy_reason is NULL when the receipt matches the shipment, and else receiving_miscount or carrier_damage (A6.21, A6.04).
 CREATE TABLE raw.retailer_receipt_lines (
     shipment_id             TEXT NOT NULL,
     sku                     TEXT NOT NULL,
@@ -278,7 +278,7 @@ CREATE TABLE raw.retailer_chargebacks (
     amount                  NUMERIC(10,2) NOT NULL,
     triggered_by_field      TEXT,
     -- N8 (03:97, plan U8): the order and shipment a chargeback answers to. Every
-    -- row carries them but receiving_discrepancy, which keeps its typed draw until a row registers quality rejections (U11 slice 6a).
+    -- row carries them.
     order_id                TEXT REFERENCES raw.retailer_orders(order_id),
     shipment_id             TEXT REFERENCES raw.retailer_shipments(shipment_id)
 );

@@ -252,7 +252,7 @@ def test_nobody_miscounts_a_load_on_the_road_a_line_over_or_one_already_explaine
 
 def test_a_receipt_shows_the_miscount_and_nothing_else_moves():
     load = made(COSTCO, 1)[0]
-    rows = [(load.shipment_id, "A", 100, None), (load.shipment_id, "B", 36, "quality_rejection"), ("other", "A", 112, None)]
+    rows = [(load.shipment_id, "A", 100, None), (load.shipment_id, "B", 36, "carrier_damage"), ("other", "A", 112, None)]
     assert sa.receipts(rows, [sa.Claim(load, "A", sa.MISCOUNT, 7, None, load.shipped, load.shipped)]) == [
         (load.shipment_id, "A", 93, "receiving_miscount"), *rows[1:]]
 
@@ -549,7 +549,8 @@ def test_a_partners_own_errors_carry_bucket_1s_dollars_on_orders_with_nothing_wr
 
 def test_what_really_happened_is_read_off_the_load():
     load = made(COSTCO, 1, late=1)[0]
-    assert sa.happened([load], (), {load.shipment_id}, {load.shipment_id}) == {
+    spoiled = [sa.Claim(load, "A", sa.DAMAGE, 1, None, load.shipped, load.arrived)]
+    assert sa.happened([load], spoiled, {load.shipment_id}) == {
         (load.order_id, k) for k in ("short_ship", "late_otif", "damaged_unsaleables", "label_pallet_asn")}
     assert sa.happened(made(COSTCO, 1, lines=(("A", 100, 112),))) == {("O-RET-COSTCO-0", "overage")}
     on_time = made(COSTCO, 1)
@@ -784,7 +785,8 @@ def test_the_built_rows_agree_with_each_other(built):
     world, _ = built
     assert world_problems(world) == set()
     assert {r["reason"] for r in world["raw.retailer_chargebacks"]} == {"late_delivery", "late_fee", "short_case_fine", "asn_fine",
-                                                                          "receiving_discrepancy", "label_fine"}
+                                                                          "label_fine"}
+    assert {r["discrepancy_reason"] for ch in ("retailer", "small_account") for r in world[f"raw.{ch}_receipt_lines"]} == {None, sa.MISCOUNT, sa.DAMAGE}
 
 
 @pytest.mark.parametrize("table, pick, change, want", (

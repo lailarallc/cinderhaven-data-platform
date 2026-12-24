@@ -30,8 +30,8 @@ RESIDUAL_ON = False
 RESIDUAL_SEED = 1110                    # each payment's own stream: this seed and its id
 A419_ROOM = -0.5                        # A4.19: points of gross, the lowest move, and as far up: the row prints "+/-0.5", read by the gate as signed
 ROOM = -A419_ROOM / PERCENT             # the draw's spread, and where it stops
-#: a fine's reason, as A4.05's type. A receipt refused on quality is the one no row registers (owner queue 20261224-1235)
-FINE_TYPE = seed_assessment.TYPE | {seed_item_setup.REASON: "label_pallet_asn", "receiving_discrepancy": "damaged_unsaleables"}
+#: a fine's reason, as A4.05's type
+FINE_TYPE = seed_assessment.TYPE | {seed_item_setup.REASON: "label_pallet_asn"}
 TRUTH_TABLE, TRUTH_COLUMNS = "remittance_residual", ["remittance_id", "deduction_type", "amount"]
 
 

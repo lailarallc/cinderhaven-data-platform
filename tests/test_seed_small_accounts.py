@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
 import po_world  # noqa: E402
 import realism_bundle  # noqa: E402
+import seed_assessment  # noqa: E402
 import seed_over_ship  # noqa: E402
 import seed_small_accounts as ss  # noqa: E402
 from seed_ladder import order_dollars  # noqa: E402
@@ -96,6 +97,39 @@ def test_nothing_ships_more_than_ordered_but_a_load_or_is_received_more_than_shi
     for r in rows["raw.small_account_receipt_lines"]:
         assert 0 <= r["units_received"] <= sent[r["shipment_id"], r["sku"]]["units_shipped"]
     assert all(s["units_shipped"] for s in rows["raw.small_account_shipments"])
+
+
+def receipt_problems(rows) -> set[str]:
+    """A6.21 at a shop's dock: a miscount on 1.0% of the lines received, the carrier's damage on a line of 0.8% of shipments (A6.04), nothing else.
+    Each rate is held to four standard errors. It names the rule, never a count."""
+    lines, bad = rows["raw.small_account_receipt_lines"], set()
+    sent = {(x["shipment_id"], x["sku"]): x["units_shipped"] for x in rows["raw.small_account_shipment_lines"]}
+    came = [r for r in lines if sent[r["shipment_id"], r["sku"]]]
+    why = Counter(r["discrepancy_reason"] for r in lines)
+    if set(why) - {None, "receiving_miscount", "carrier_damage"}:
+        bad.add("a reason A6.21 has no share for")
+    for reason, rate, n in (("receiving_miscount", .010, len(came)), ("carrier_damage", .008, len({r["shipment_id"] for r in came}))):
+        if abs(why[reason] - rate * n) > 4 * (rate * n) ** .5:
+            bad.add(f"{reason}: not the row's rate")
+    if any((r["discrepancy_reason"] is None) != (r["units_received"] == sent[r["shipment_id"], r["sku"]]) for r in lines):
+        bad.add("a reason with nothing missing, or units missing with no reason")
+    if max(Counter(r["shipment_id"] for r in lines if r["discrepancy_reason"] == "carrier_damage").values(), default=0) > 1:
+        bad.add("a load spoiled twice")
+    return bad
+
+
+def test_a_shops_receipts_follow_a6_21(rows):
+    assert receipt_problems(rows) == set()
+
+
+@pytest.mark.parametrize("name, value, said", [("A604_MISCOUNT", {"retailer": .02, "distributor": .015}, "receiving_miscount: not the row's rate"),
+                                               ("A604_DAMAGE", .02, "carrier_damage: not the row's rate"),
+                                               ("DAMAGE", "quality_rejection", "a reason A6.21 has no share for")])
+def test_a_shops_receipts_off_the_row_fail(bundle, calendar, monkeypatch, name, value, said):
+    monkeypatch.setattr(seed_assessment, name, value)
+    if name == "DAMAGE":
+        monkeypatch.setitem(seed_assessment.DEDUCTED_AS, value, "damaged_unsaleables")
+    assert said in receipt_problems({t: [dict(zip(ss.COLUMNS[t], r, strict=True)) for r in rs] for t, rs in ss.plan(bundle).items()})
 
 
 def test_payments_come_at_the_tiers_days_and_only_faire_takes_fees(bundle, rows):

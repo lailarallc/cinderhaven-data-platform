@@ -18,8 +18,8 @@ chance for is charged every time, as A10.11 computes it (owner queue 20261223-14
 arrived is not charged, and nor is a line that shipped nothing. Nothing that happened after LEDGER_END is an error or draws a charge
 (20261223-1530). Every event draws on its own stream, so one more moves no other's.
 
-Not here: quality rejections, which keep seed_retailer's typed rate until a row gives one; and label misprints, which wait for lots on
-shipment lines (slice 13).
+Not here: label misprints, which wait for lots on shipment lines (slice 13). Nothing is refused on quality: A6.21 splits every receipt that
+differs and has no share for one (owner queue 20261224-1235).
 
 `errors` names what stands behind each charge for the last ledger step (seed_error_ledger). It draws no fate and writes nothing.
 """
@@ -238,14 +238,14 @@ def units_for(dollars: float, price: float, came: int) -> int:
     return min(came, max(1, round(dollars / price)))
 
 
-def damages(loads: Iterable[Load], b, spoken_for=frozenset()) -> list[Claim]:
+def damages(loads: Iterable[Load], b) -> list[Claim]:
     """The loads a carrier spoiled, deducted or not: one line of each, picked by its share of the units."""
     if not injection.injecting():
         return []
     out = []
     for load in loads:
         rng = keyed_rng(ASSESSMENT_SEED, DAMAGE, load.shipment_id)
-        if not load.chargeable() or rng.random() >= A604_DAMAGE or not (lines := countable(load, spoken_for)):
+        if not load.chargeable() or rng.random() >= A604_DAMAGE or not (lines := countable(load, ())):
             continue
         sku, came = rng.choices(lines, weights=[units for _, units in lines])[0]
         charged = rng.random() < chance("unsaleable_at_receipt", load.account)
@@ -422,16 +422,16 @@ def receipts(rows: list[tuple], claims: Iterable[Claim]) -> list[tuple]:
             for s, sku, units, reason in rows]
 
 
-def happened(loads: Iterable[Load], claims: Iterable[Claim] = (), damaged=(), failed=(), fines=(), wrong=()) -> set[tuple[str, str]]:
+def happened(loads: Iterable[Load], claims: Iterable[Claim] = (), failed=(), fines=(), wrong=()) -> set[tuple[str, str]]:
     """{(order, type)} of what really went wrong, charged or not: the one list both bucket 3 and the partners' own errors keep off (owner queue
     20261223-2015). A row of the type there would read as the event's own charge. `claims` are every damage, miscount and stale PO drawn,
-    `wrong` wrong_tiers' lines, `damaged` and `failed` shipments. Whatever was fined is real."""
+    `wrong` wrong_tiers' lines, `failed` shipments. Whatever was fined is real."""
     out = {(f.load.order_id, TYPE[f.reason]) for f in fines} | {(c.load.order_id, DEDUCTED_AS[c.reason]) for c in claims}
     out |= {(order_id, DEDUCTED_AS[WRONG_TIER]) for order_id, _ in wrong}
     for load in loads:
         out |= {(load.order_id, kind) for kind, real in (
             ("short_ship", bool(load.short())), ("late_otif", load.late > 0),
-            ("damaged_unsaleables", load.shipment_id in damaged), ("label_pallet_asn", load.shipment_id in failed),
+            ("label_pallet_asn", load.shipment_id in failed),
             ("overage", any(units > ordered for _, ordered, units in load.lines))) if real}
     return out
 
