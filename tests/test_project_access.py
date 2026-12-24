@@ -24,7 +24,8 @@ def test_each_kind_of_loss_is_named():
     for change, said in (({"in": False}, "cannot log in"), ({"refused": ["raw.orders"]}, "refused raw.orders"),
                          ({"refused": ["public_marts.new"]}, "refused public_marts.new"),  # new, and still theirs to read
                          ({"owns": []}, "no longer writes edi_raw"), ({"over": ["truth"]}, "has truth"),
-                         ({"reads": ["raw.orders", "costing.lots"]}, "finds nothing in public_")):
+                         ({"reads": ["raw.orders", "costing.lots", "edi_raw.x"]}, "finds nothing in public_"),
+                         ({"reads": ["costing.lots", "raw.orders", "public_marts.fct"]}, "finds edi_raw.x gone")):
         lost = r.access_lost(BEFORE, after(**change))
         assert len(lost) == 1 and lost[0].startswith("edi ") and said in lost[0], (change, lost)
 

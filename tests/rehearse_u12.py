@@ -239,6 +239,7 @@ def access_lost(before: dict[str, dict], after: dict[str, dict]) -> list[str]:
             out.append(f"{login} cannot log in")
             continue
         out += [f"{login} is refused {t}" for t in now["refused"] if t in was["reads"] or t.startswith(REBUILT)]
+        out += [f"{login} finds {t} gone" for t in was["reads"] if t not in now["reads"] and t not in now["refused"]]
         out += [f"{login} no longer writes {s}" for s in was["owns"] if s not in now["owns"]]
         out += [f"{login} has {what}" for what in now["over"]]
         out += [f"{login} finds nothing in {s}" for s in REBUILT if not any(t.startswith(s) for t in now["reads"])]
@@ -249,8 +250,8 @@ def note_access(step: str, before: dict[str, dict], after: dict[str, dict]) -> N
     lost = access_lost(before, after)
     counts = sorted({len(a["reads"]) for a in after.values()})
     note(step, not lost, "; ".join(lost[:6]) + (f"; {len(lost)} in all" if len(lost) > 6 else "") if lost else
-         f"{len(after)} logins, the same passwords, {counts[0]} to {counts[-1]} relations read each, none refused that was read "
-         f"before or that the rebuild made; {', '.join(s for a in after.values() for s in a['owns'])} still written by their owner")
+         f"{len(after)} logins, the same passwords, {counts[0]} to {counts[-1]} relations read each, none gone or refused that "
+         f"was read before or that the rebuild made; {', '.join(s for a in after.values() for s in a['owns'])} still written by their owner")
 
 
 def make_logins(vals: dict, gen_pw: str) -> None:
@@ -325,12 +326,13 @@ def backup_and_restore(vals: dict) -> None:
 
 
 def dagster_build(vals: dict, pw: str) -> tuple[bool, str]:
-    """One view and one table rebuilt as Dagster's login: enough to show whether it may replace what is there."""
+    """One view, and all that is built on it, rebuilt as Dagster's login. Replacing a view drops the views on it, so a build of
+    the one alone would leave them missing; the daily build remakes every model."""
     env = harness.child_env(dict(vals, HARNESS_PG_DB=DB, HARNESS_PG_USER=DAGSTER, HARNESS_PG_PASSWORD=pw))
-    r = subprocess.run(harness.dbt_cmd("run", "--select", "stg_retailers", "dim_retailers"), cwd=ROOT / "cinderhaven",
+    r = subprocess.run(harness.dbt_cmd("run", "--select", "stg_retailers+"), cwd=ROOT / "cinderhaven",
                        env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     errs = sorted(set(re.findall(r"must be owner of \w+ \w+|permission denied for \w+ \w+", r.stdout)))
-    return r.returncode == 0, "one view and one table replaced" if r.returncode == 0 else "; ".join(errs) or "failed"
+    return r.returncode == 0, "stg_retailers and every model on it replaced" if r.returncode == 0 else "; ".join(errs) or "failed"
 
 
 # ── step 0: the guard ───────────────────────────────────────────────
@@ -560,7 +562,8 @@ def main(argv: list[str]) -> int:
          "every relation still there" if not lost else
          "; ".join(f"{s}: {w} before, {g} after" for s, (w, g) in lost.items()))
 
-    note_access("P  the projects' logins after the rebuild", projects, project_access(vals, gen_pw))
+    rebuilt = project_access(vals, gen_pw)
+    note_access("P  the projects' logins after the rebuild", projects, rebuilt)
 
     after = preserved(vals, gen_pw)
     note("2x preserved tables' hashes as cinderhaven_preserve_hash", after == kept,
@@ -593,7 +596,7 @@ def main(argv: list[str]) -> int:
         cpl.hand_back(cur)
     c.close()
     note("D  Dagster's login after --retire's changes", *dagster_build(vals, gen_pw))
-    note_access("P  the projects' logins after --retire's changes and a daily build", projects, project_access(vals, gen_pw))
+    note_access("P  the projects' logins after --retire's changes and a daily build", rebuilt, project_access(vals, gen_pw))
 
     print("\n== The RAW_REFERENCE_COMMIT move", flush=True)
     refusals = run_guard(vals, expected, ref_old, force=True)

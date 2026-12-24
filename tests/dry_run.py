@@ -76,11 +76,11 @@ def logins(when: str) -> int:
         r.cpl.hand_back(cur)
     c.close()
     r.note("Dagster's daily build after --retire's changes", *r.dagster_build(vals, pw))
-    r.note_access("the projects' logins after --retire's changes and a daily build", was, r.project_access(vals, pw))
+    r.note_access("the projects' logins after --retire's changes and a daily build", now, r.project_access(vals, pw))
     with r.conn_for(vals) as c, c.cursor() as cur:
         cur.execute(f"REVOKE cinderhaven_reader FROM {r.PROJECTS[0]}")
     c.close()
-    lost = r.access_lost(was, r.project_access(vals, pw))
+    lost = r.access_lost(now, r.project_access(vals, pw))
     r.note("one project's read right taken away shows here", bool(lost) and all(x.startswith(r.PROJECTS[0] + " ") for x in lost),
            f"{len(lost)} losses named, all its own")
     return 0 if all(ok for _, ok, _ in r.results) else 1
