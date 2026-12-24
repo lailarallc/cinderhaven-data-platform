@@ -135,6 +135,8 @@ Built once, taken as it fell. The keys were frozen at commit d122b8b before the 
   - On the list and still: `margin.contribution_commercial_pct`, the retailers', the distributors' and the wholesale `lifecycle` cents per dollar, and every key that only a moved day could reach.
 - **Deduction dollars and counts stood still:** on seed 0, each channel's dollars by year and the retailers' rows by year are canon keys, and none moved. By type, the placement check says so on made-up sales alone.
   `tests/probes/deduction_totals.py` reads the built worlds: each channel, type and year, its count and its cents, before and after. It prints what moved by name and no figure. **Not yet run.** `ci_seeds.py compare` now lends its probe to a commit that has none.
+  **Run on 30 worlds since: "the rest stood still" in every one** (GitHub run 51651280761, `u11-build` at 309dd25). So by type too, each count and each cent is what it was before the keys.
+- **Closed.** With the fate of a partner's own error keyed as well (38250fb, the entry above), the fast tier and the database tests are green (run 51653633236), and seed 0 matches `world_hashes_u11.json` exactly (run 51653637335).
 - **`world_hashes_u11.json`** is recorded from that run's file: the ten tables, and its two lines of text. No other recorded copy is made from them. `costing_world_u9.json` did not move, `spike_expectation.json` waits for its own block, and `reference/canonical_values.json` is production's until go-live.
 - The recovery keys were re-recorded once, at unchanged odds. Their before and after are in the private close table.
 
