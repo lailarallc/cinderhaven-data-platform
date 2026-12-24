@@ -6,7 +6,9 @@
 1. A4.02's three buckets by year, off and on (ruling 20261225-0100, section 0). Which bucket a deduction falls in is who was wrong, in
    truth.deduction_errors, so no public log may hold it. If a whole point of 2024 moves in run seed 0, it goes to the owner.
 2. The center the disaster takes, and each one it passed over, with why (section 2, reading 3).
-3. The ordinary Sprouts promotions that give way to the match, and what they would have cost (reading 4). None is named by its size."""
+3. The ordinary Sprouts promotions that give way to the match, and what they would have cost (reading 4). None is named by its size.
+4. The boxes never sent: how many, their sales and their margin, and 2024's subscription orders with the switch on and with those put back (ruling 20261225-0230,
+   condition 6). The public build says only that its own count agrees. These are the close table's lines."""
 from __future__ import annotations
 
 import argparse
@@ -44,6 +46,14 @@ def gave_way(cur, b) -> list[dict]:
     return out
 
 
+def unsent(cur, b) -> dict:
+    """The boxes of those who left early, planned again as the ledger's reader does, and the year's subscription orders in raw."""
+    import seed_case_pack as k
+    boxes, t = k.lost_on_the_site(cur, b)[1], int(YEAR) - k.WINDOW_START.year
+    cur.execute("SELECT count(*) FROM raw.shopify_orders WHERE subscription_id IS NOT NULL AND extract(year FROM created_at) = %s", (int(YEAR),))
+    return {"boxes": len(boxes), "sales": sum(o["subtotal"] for o in boxes) / 100, "margin": len(boxes) * k.box_margin(b, t), "sent": cur.fetchone()[0]}
+
+
 def one(on: bool, out: Path) -> None:
     """This process's run seed, built as far as the deductions, with the switch as asked."""
     import harness
@@ -62,7 +72,7 @@ def one(on: bool, out: Path) -> None:
         split = a402_split.read(cur, frozenset(b.constant("group10_floors", "A1017_MEAN")), seed_trade_claims.overbilled(b))
         found = {"split": {str(y): by for y, by in split.items()}, "came back": os.environ.get(harness.DISASTER_1_OFF)}
         if k.active():
-            found |= {**k.record()["kept"], "gave way": gave_way(cur, b)}
+            found |= {**k.record()["kept"], "gave way": gave_way(cur, b), "unsent": unsent(cur, b)}
     out.write_text(json.dumps(found), encoding="utf-8")
 
 
@@ -93,9 +103,10 @@ def said(seed: int, on: dict) -> list[str]:
         return [f"run seed {seed}: it came back ({on['came back']}), so disaster 1 is wholly off there"]
     if "center" not in on:
         return [f"run seed {seed}: no size fits, so disaster 1 does not happen there"]
-    day, center = on["center"]
+    (day, center), u = on["center"], on["unsent"]
     return [f"run seed {seed}: center {center + 1} is taken, by its order of {day}", *(f"  passed over: center {c + 1}, order of {d}: {why}" for d, c, why in on["passed"]),
-            *(f"  an ordinary Sprouts promotion gave way: {e['first']} to {e['last']}, ${e['$']:,.2f}" for e in on["gave way"])]
+            *(f"  an ordinary Sprouts promotion gave way: {e['first']} to {e['last']}, ${e['$']:,.2f}" for e in on["gave way"]),
+            f"  boxes never sent: {u['boxes']}, sales ${u['sales']:,.2f}, margin ${u['margin']:,.2f}. {YEAR}'s subscription orders: {u['sent'] + u['boxes']:,} off, {u['sent']:,} on"]
 
 
 def main(argv: list[str]) -> int:

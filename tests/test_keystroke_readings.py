@@ -81,7 +81,9 @@ def test_the_buckets_say_when_a_whole_point_moves():
 
 
 def test_a_worlds_lines_say_the_center_who_was_passed_over_and_what_gave_way():
-    on = {"came back": None, "center": ["2024-08-08", 0], "passed": [["2024-08-06", 2, "why"]], "gave way": [{"first": "2024-09-22", "last": "2024-10-05", "$": 12.5}]}
+    on = {"came back": None, "center": ["2024-08-08", 0], "passed": [["2024-08-06", 2, "why"]], "gave way": [{"first": "2024-09-22", "last": "2024-10-05", "$": 12.5}],
+          "unsent": {"boxes": 3, "sales": 84.0, "margin": 3.9, "sent": 1097}}
     assert truth.said(0, on) == ["run seed 0: center 1 is taken, by its order of 2024-08-08", "  passed over: center 3, order of 2024-08-06: why",
-                                 "  an ordinary Sprouts promotion gave way: 2024-09-22 to 2024-10-05, $12.50"]
+                                 "  an ordinary Sprouts promotion gave way: 2024-09-22 to 2024-10-05, $12.50",
+                                 "  boxes never sent: 3, sales $84.00, margin $3.90. 2024's subscription orders: 1,100 off, 1,097 on"]
     assert "came back (stores)" in truth.said(4, {"came back": "stores"})[0] and "no size fits" in truth.said(4, {"came back": None})[0]
