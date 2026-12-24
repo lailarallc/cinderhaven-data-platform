@@ -83,7 +83,8 @@ def hiding(b, extra: int, cost_each: float, found: bool, seed: int = 7) -> str:
         chances = inj.hidden_chances(batch + [error(f"d{i}", cost_each, **({"always_found": inj.LEDGER_END} if found else {})) for i in range(extra)])
     except (ValueError, ZeroDivisionError) as why:
         return f"refused: {str(why)[:90]}"
-    said = f"the rest hide {statistics.fmean(chances[:NAMED]):.0%} of the time"
+    rest = [e.cost for e in batch]
+    said = f"the rest hide {statistics.fmean(chances[:NAMED]):.0%} of the time, {sum(p * x for p, x in zip(chances, rest)) / sum(rest):.0%} of their dollars"
     return said if found or not extra else f"{said}, a dispute {statistics.fmean(chances[NAMED:]):.0%}"
 
 
