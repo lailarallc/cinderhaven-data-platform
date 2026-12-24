@@ -133,7 +133,7 @@ class _Bundle:
 def _causes(monkeypatch, runs):
     """{(size, day ordered): (surcharge, fee, credit)} for each run, billed alone."""
     monkeypatch.setattr(sc, "goods_billed", lambda prices, run: 10_000.0)
-    return {(r[1], r[3]): sc.copack_invoices(_Bundle(), [r], {})[0][8:] for r in runs}
+    return {(r[1], r[3]): sc.copack_invoices(_Bundle(), [r], {}, {(r_, 2026): 1.0 for r_ in ("larger", "smaller")})[0][8:] for r in runs}
 
 
 def _runs(units):

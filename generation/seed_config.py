@@ -1156,6 +1156,7 @@ COVERAGE_KEYS = {
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
     "seed_costing.INVOICE_CAUSE_SEED": {"exempt": "a random seed"},
     "seed_costing.LOT_STORE_SEED": {"exempt": "a random seed"},
+    "seed_costing.USD_PER_M": {"exempt": "a unit: dollars in the ledger's $M"},
     "seed_product_master_history.SEED": {"exempt": "a random seed"},
     "seed_void_patterns.VOID_SEED": {"exempt": "a random seed"},
     "seed_void_patterns.ADDRESS_SEED": {"exempt": "a random seed"},
