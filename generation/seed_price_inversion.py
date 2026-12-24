@@ -286,6 +286,9 @@ def write(conn) -> None:
         cur.execute("""SELECT o.order_id, l.sku, o.created_at::date, l.line_total * o.subtotal / (o.subtotal + o.discount_amount) / l.quantity
             FROM raw.shopify_orders o JOIN raw.shopify_order_lines l USING (order_id) WHERE o.created_at >= %s""", (seed_map_policy.STARTS,))
         readings, violations = seed_map_policy.breaches([(i, sku, day, cents(float(each))) for i, sku, day, each in cur.fetchall()], policy)
+        cur.execute(f"SELECT {', '.join(seed_map_policy.READING_COLUMNS)} FROM raw.map_price_monitor")
+        readings, violations = seed_map_policy.together(cur.fetchall(), readings, violations)      # beside the readings of other sellers' listings
+        cur.execute("DELETE FROM raw.map_price_monitor")
         cur.execute("SELECT small_account_id, po_date FROM raw.small_account_orders JOIN raw.small_accounts USING (small_account_id) WHERE origin = 'faire'")
         complaint = ("MKT-FAIRE", SCRIPTED.complaint, "channel_conflict_complaint", None, churned(cur.fetchall()), None, "declined", None)
         columns = seed_marketplace.COLUMNS["raw.marketplace_events"]

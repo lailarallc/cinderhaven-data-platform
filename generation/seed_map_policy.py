@@ -1,7 +1,8 @@
 """The advertised-price policy on the own site (plan U11, slice 12; A3.12): what it asks of each size from 2025, and which own-site lines break it.
 
 seed_price_inversion.py writes raw.map_policy in every world (ruling 20261224-2230). Disaster 2's promo orders are the only own-site lines priced under
-the policy (spec 07, invariant 5's registered exception), so raw.map_price_monitor and map_violations stay empty while its switch is off.
+the policy (spec 07, invariant 5's registered exception), so raw.map_violations stays empty while its switch is off. raw.map_price_monitor holds the readings
+of other sellers' Amazon listings in every world (seed_listings.py); the disaster's join them, all numbered together by day.
 
 A3.12 prints one price, $7.49 on the $8.99 jar, and how it was made: about 85% of MSRP, rounded down to a .49 ending. The other sizes are made the same
 way (session reading, for review). The codes and Subscribe & Save take 15%, so no ordinary order goes under it."""
@@ -27,6 +28,19 @@ def map_price(msrp: int) -> int:
 def policy(products=(*ALL_SKUS, *LAUNCH_SKUS)) -> list[tuple]:
     """raw.map_policy's rows: every size the own site sells, from the policy's first day or its own first day on sale."""
     return [(p["sku"], max(STARTS, p["available_from"]), map_price(cents(p["msrp"])) / CENTS) for p in products]
+
+
+def numbered(readings) -> list[tuple]:
+    """raw.map_price_monitor's rows from `readings` with no id yet, numbered by day. Every reading is numbered here, so an id says nothing but the day's order."""
+    return [(f"MPR-{i:05d}", *r) for i, r in enumerate(sorted(readings, key=lambda r: (str(r[1]), r[0], r[2], float(r[3]), r[5] or "")), 1)]
+
+
+def together(others, readings, violations) -> tuple[list[tuple], list[tuple]]:
+    """(raw.map_price_monitor's rows, raw.map_violations') once `readings`, which `violations` name, join the `others` already there: all numbered again."""
+    rows = numbered([r[1:] for r in (*others, *readings)])
+    now = {r[1:]: r[0] for r in rows}
+    was = {r[0]: now[r[1:]] for r in readings}
+    return rows, [(v[0], was[v[1]], *v[2:]) for v in violations]
 
 
 def breaches(lines, rows) -> tuple[list[tuple], list[tuple]]:
