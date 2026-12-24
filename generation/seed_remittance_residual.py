@@ -5,7 +5,7 @@ payment's deduction lines and fines, never an amount beside them. So with RESIDU
 nothing else, and `timing_residual` says how much of the lines and fines came with no reason on the day.
 
 **The lump** is the payment's own draw on its gross, and
-- no less than its lines in raw.deduction_type_changes (A4.21) and its `other` (A4.05), so the three stages nest: an advice cannot have explained
+- no less than its lines raw shows arriving with no type (A4.21) and its `other` (A4.05), so the three stages nest: an advice cannot have explained
   a line raw shows arriving with no type, or one never classified. The rest of the lump is lines whose reason came apart from the advice;
 - no more than its lines and fines. Where they are too few to reach the draw the payment keeps what it has, and no other makes it up.
 

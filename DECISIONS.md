@@ -34,10 +34,11 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
 
 - `raw.retailer_receipt_lines`: no refused line, and a line the refusal had taken can now be damaged or miscounted.
 - `raw.retailer_chargebacks`: the `receiving_discrepancy` fines go. No other reason moves by a cent.
-- `raw.retailer_deductions`, `truth.deduction_errors`: a load with a refused line counted as one where something went wrong, which kept bucket 3 and the partner's own errors off it. Two more rows in about 8,700.
+- `raw.retailer_deductions`, `truth.deduction_errors`: **two more rows in about 8,700, $75.79 in 2024 and $314.06 in 2025, and they are the dock's own damage or miscount claims.** A line refused on quality was closed to both, its receipt already giving a reason. Those lines are open now, and some are damaged or miscounted and charged for.
+  They are not bucket 3 or the partner's own errors, as this entry said first: those are a fixed number of rows for a fixed sum a year, or the build stops. A refused line only kept them off its order, so a few of them now sit on another order, for the same dollars. `docs/sizing/refused_rows.py` prints each row; its run is owed.
 - `raw.retailer_remittances`: up by the fines, less those rows.
 - `raw.small_account_receipt_lines`: the new rates and streams.
-- `raw.placement_costs` and **`raw.retailer_post_audit_claims`**: the deduction's id alone, because ids run by date over every row. **The second was not on the question's list.**
+- `raw.placement_costs` and **`raw.retailer_post_audit_claims`**: the deduction's id alone, because ids run by date over every row. **The second was not on the question's list; accepted** (ruling 20261224-1730), on two conditions: the two rows above are named, and the claims differ in nothing else on seed 0 and seeds 0 to 29 (next entry).
 - Written by later steps, off the deductions and their ids: `raw.retailer_disputes`, `raw.retailer_dispute_evidence`, `raw.deduction_type_changes`. `truth.uncharged_events` can move too, and did not at this seed.
 
 **Figures.** Fill and gross do not move. The fines were about $1.9K / $2.2K / $2.3K a year expected, 0.005 to 0.006 points of gross, so A4.01 reads that much further under and built profit is that much higher. The spec's ledger charges A4.01 and never had them: the signed hold does not read it. Canon's received-complete and OTIF rates rise by the units no longer refused.
@@ -47,11 +48,23 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
 - **Hold table line:** "quality rejections retired: about $4K of fines no longer taken by 2024-11-30; the signed hold never read them".
 - **Close table line:** no row gives a rate for a line refused on quality, and A6.21's split has no share for one. The typed rate wrote 8 to 11 lines a year and about $2K of fines. If the owner wants the event, its dollars are A4.05's spoilage and short-dated share, and it needs a rate of its own.
   Beside it, A6.21's restatement: it calls 1.125% of lines the same shorts as A5.12's, which is signed at 3.5 to 5.5% of units. The build follows A5.12.
+- **The fine saving is no STOP** (ruling 20261224-1730): A9.02 as printed is the spec ledger's and never read these fines. A move in fill, gross, a printed first-order figure or the first hold still is.
+- **Owed, not this commit:** the post-audit claims draw on the seeder's shared stream (principle 11). Theirs held here; a change ahead of them would redraw them.
 - **Do not** add a rate for quality rejections without a row.
 
-### 2026-12-24 — Slice 10: the remittance residual, built behind its switch, off, and not done (owner queue 20261224-1230, ruled by the reviewer, for owner review)
+### 2026-12-24 — A change with no switch is read before and after on one runner, and only what moved is sent (session, for owner review)
 
-`generation/seed_remittance_residual.py`, `RESIDUAL_ON = False`. **Not done** until the floor's sizing has run on GitHub: outside 1.5 to 2.5% of gross it goes back as a question, and this changes with the answer.
+Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21's change moves on seed 0 and seeds 0 to 29. Not yet run on GitHub.
+
+- **`seed-runs.yml -f tier=compare -f before=origin/u11-s10 -f probes=receiving_change`, started on `u11-s10-a621`.** Ten runners, three seeds each. Each world is built at the branch before by that branch's own code, then at this one, and read by the same probe as the role that cannot read truth.
+- **May move, and is sent in points:** A4.01's rate by year, `damaged_unsaleables`' share of A4.05's pool, received-complete.
+- **Must stand still, or the job is red and names it:** gross by year, units ordered and shipped on the three wholesale channels (fill), and every post-audit claim but for its `deduction_id`.
+- **Why the moves and not the readings:** `tests/rate_queries.py` keeps A4.01's drawn rate out of every message, because less its structural part it is the injected errors' own. So the levels stay on the runner. The probe tier and seed 0's job refuse this probe.
+- **Rejected:** two probe runs, one a branch, set side by side. They would have put those levels in a public log.
+
+### 2026-12-24 — Slice 10: the remittance residual, built behind its switch, off (owner queue 20261224-1230, ruled by the reviewer, for owner review)
+
+`generation/seed_remittance_residual.py`, `RESIDUAL_ON = False`. The floor's sizing passed (next entry). Still owed before the switch: the readings with it on, below.
 
 - **On:** a payment loses its lines, its fines and its trade, nothing on top. `timing_residual` names a part of the lines and fines: the payment's own draw on its gross (centre 2%, half a point of spread, stopped at 1.5 and 2.5%), no less than its lines in `raw.deduction_type_changes` and its `other`,
   no more than its lines and fines. No line is flagged; the schema's comment says the column is never added.
@@ -60,15 +73,33 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
 - **Moves when it goes on:** both remittance tables, `truth.remittance_residual`, `revenue.net_collected_retailer.*` up, `payments.retailer_mean_deduction_rate` down about a third of a point, `total_timing_residual` in both marts. No deduction, chargeback or order row moves (tested on both seeders).
 - **"Unexplained" is not the lump.** A10.13's tie-out reads the lines: `other`, and what is still untyped on the day (`tests/tie_out.py`). Its check on the built world is the survivability suite's and is still owed. Both marts' differences come out at the dollars they name.
   A plant for each, the lump read as unexplained, fails (`tests/test_remittance_residual.py`).
-- **For the close:** A4.19 is re-signed at 52 / 44 / 38% of the pool as built (39 / 34 / 30% of the signed pool), beside A4.21's 20% and A10.13's 12.29%. They are three stages: what the advice left out, what had no backup either, what was never classified. The row's half point is read as one payment's spread. Those are before the floor, which raises them; the run says by how much. A6.04's remittance mis-application is not built.
+- **For the close:** A4.19 is re-signed at 52 / 44 / 38% of the pool as built (39 / 34 / 30% of the signed pool), beside A4.21's 20% and A10.13's 12.29%. They are three stages: what the advice left out, what had no backup either, what was never classified. The row's half point is read as one payment's spread. Those are before the floor, which raises them; with it the lump is 2.09% of gross on made-up sales. A6.04's remittance mis-application is not built.
 - `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed.
+
+- **Readings with the switch on** (`dso_days`, A9.11, every first-order key; any move is a STOP): `seed-runs.yml -f tier=seed0 -f switch=seed_remittance_residual.RESIDUAL_ON`. The job turns the switch on in the runner's own copy, which goes with the runner. The file it sends names the switch. That run is red
+  by design, the world having moved; its keys are set beside those of the same commit's run without the switch.
 
 ### 2026-12-24 — Slice 10: the residual's floor, sized before it is built (owner queue 20261224-1230, ruled by the reviewer, for owner review)
 
 - **Ruled:** a payment's lump is a part of its deduction lines, never added to them, and is no less than its lines raw shows arriving with no type (A4.21) plus its `other` (A4.05). So the three stages nest on every payment.
 - **`docs/sizing/remittance_residual.py` now counts** the payments the floor binds on and gives the lump as % of remittance gross, by year and account. Outside 1.5 to 2.5% it is a question, not a tolerance to widen.
 - **The ruling's floor is what raw shows:** the lines in `raw.deduction_type_changes`, and `other`. A line under $250 (A11.11), or named after the window, also arrived untyped and raw never says so. The script prints that wider floor second, for comparison; nothing is built on it.
+- **It passes** (GitHub run 51634362406, made-up sales): the lump is 2.09% of remittance gross over all accounts, and 1.99 to 2.43% by account, all inside 1.5 to 2.5%. Regional is the near one, at 2.43%.
+- **The wider floor puts Regional at 2.68%, outside. It is comparison only, and nothing switches to it.** It counts lines raw never shows arriving untyped, so no reader could check it.
+- **Regional's floor binds on 16 of its 34 payments.** On about half its payments, the lines that came with no reason already add up to more than the 2% drawn for what the advice leaves out. There the lump is those lines and not a draw. Regional sends the least backup of the retailers
+  (A4.22), on few and small payments, so one untyped line is a large part of one. Its figure is therefore mostly A4.21's and A4.22's doing, and A4.19's 2% sets the other half.
 - `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
+
+### 2026-12-24 — Seed 0 after main came in: 26 tables moved, all expected (session, for owner review)
+
+One build on GitHub, run 51632782456, at commit be9a517, every U11 switch off. `world_hashes_u11.json` is recorded from it.
+
+- **17 from main's 9fe48fd:** seven `raw.shopify_*`, three wholesale shipment lines, seven costing tables.
+- **8 from main's 6df45e7** (accounts pay at A9.11's days): both remittances, both deduction tables, `raw.retailer_disputes`, `raw.retailer_post_audit_claims`, `raw.placement_costs`, `raw.deduction_type_changes`.
+- **1 from U11:** `raw.promotions`, the calendar over the year's end.
+- **Against main's own baseline** only U11's named tables differ, the same list as before. The seven own-site tables now equal main's.
+- `raw.retailer_dispute_evidence` was on the expected list and did not move.
+- **`costing_world_u9.json`** is recorded from the next build: seed 0's job now sends those hashes, with the recorded damage taken back.
 
 ### 2026-12-24 — The promotion calendar is accepted as built, red on promoted weeks (owner, 2026-12-24)
 

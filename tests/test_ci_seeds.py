@@ -347,6 +347,7 @@ def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_di
     monkeypatch.setattr(ci_seeds, "lane", lambda *a: (tmp_path / "lane-1.jsonl").write_text(json.dumps(entry)) * 0)
     monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [])
     monkeypatch.setattr(ci_seeds, "_canon_keys", lambda: {})
+    monkeypatch.setattr(ci_seeds, "_costing", lambda: {})
     monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
     monkeypatch.setattr("harness.harness_values", lambda: {})
     monkeypatch.setattr("harness.dsn", lambda vals: "")
