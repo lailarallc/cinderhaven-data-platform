@@ -207,7 +207,7 @@ def test_the_workflow_sends_only_the_checked_files_and_is_started_by_hand():
             used.add(step.get("uses", "").split("@")[0])
             if step.get("uses", "").startswith("actions/upload-artifact"):
                 uploads.append(step["with"]["path"])
-    assert uploads == ["output/public/lane-${{ matrix.lane }}.jsonl", "output/public/truth.json",
+    assert uploads == ["output/public/seed0.json", "output/public/lane-${{ matrix.lane }}.jsonl", "output/public/truth.json",
                        "output/public/record.json"]
     assert used == {"", "actions/checkout", "actions/setup-python", "actions/upload-artifact", "actions/download-artifact"}
     text = WORKFLOW.read_text(encoding="utf-8")
@@ -280,9 +280,10 @@ def test_the_tests_left_to_the_pc_are_the_marked_ones_and_no_other_may_be():
     assert not verdict("tests/b.py::other")["passed"]
 
 
-def test_this_pc_refuses_more_than_seed_0(monkeypatch, capsys):
+def test_this_pc_builds_no_world(monkeypatch, capsys):
+    monkeypatch.delenv(seed_runs.ON_GITHUB, raising=False)
     monkeypatch.setattr(seed_runs, "_main_run", lambda a: pytest.fail("a run started"))
-    for args in (["--tier", "mid"], ["--seeds", "30"], []):
+    for args in (["--tier", "mid"], ["--seeds", "30"], ["--seeds", "1"], ["--repeat", "2"], []):
         assert seed_runs.main(args) == 2
     assert "seed-runs.yml" in capsys.readouterr().err
 
@@ -299,6 +300,54 @@ def test_seed_0_alone_is_judged_on_what_one_seed_can_show(monkeypatch):
     entry["world"] = {**base, "raw.stores": {"rows": 1, "hash": HASH}}
     assert seed_runs.seed0_problems(entry, gates) == ["moved from the baseline: raw.stores", "gate failed: h",
                                                       "tests/a.py::t: failed"]
+
+
+def test_a_probe_sends_names_and_numbers_only_and_reads_as_the_reader(monkeypatch):
+    import inspect
+    assert ci_seeds.public_figures({"a b": 1.5, "c": None}, "p") == {"a b": 1.5, "c": None}
+    for bad in ("text", True, [1]):
+        with pytest.raises(ci_seeds.NotPublic):
+            ci_seeds.public_figures({"a": bad}, "p")
+    monkeypatch.setattr(seed_runs, "_reader_conn", lambda: pytest.fail("a database was opened"))
+    for name in ("../x", "os.path", "A", ""):
+        with pytest.raises(ci_seeds.NotPublic):
+            ci_seeds._probed([name])
+    assert "_reader_conn()" in inspect.getsource(ci_seeds._probed) and "_reader_conn()" in inspect.getsource(ci_seeds._canon_keys)
+
+
+def test_a_truth_value_in_a_probes_figures_stops_it_before_it_is_written(monkeypatch, tmp_path):
+    monkeypatch.setattr(seed_runs, "_platform_rebuild_fresh", lambda seed: None)
+    monkeypatch.setattr(ci_seeds, "_probed", lambda names: {"p": {"a": 0.123456789}})
+    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.123456789])
+    out = tmp_path / "out.json"
+    with pytest.raises(ci_seeds.NotPublic):
+        ci_seeds._probe_child(3, out, ["p"])
+    assert not out.exists()
+    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
+    assert ci_seeds._probe_child(3, out, ["p"]) == 0 and json.loads(out.read_text()) == {"p": {"a": 0.123456789}}
+
+
+def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_did_not_run(monkeypatch, tmp_path, capsys):
+    base = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    entry = {"seed": 0, "commit": "c", "world": base, "outcomes": {}, "measures": {},
+             "acceptance": {t: "PC only" for t in seed_runs.PC_ONLY}}
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path)
+    monkeypatch.setattr(ci_seeds, "lane", lambda *a: (tmp_path / "lane-1.jsonl").write_text(json.dumps(entry)) * 0)
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [])
+    monkeypatch.setattr(ci_seeds, "_canon_keys", lambda: {})
+    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
+    monkeypatch.setattr("harness.harness_values", lambda: {})
+    monkeypatch.setattr("harness.dsn", lambda vals: "")
+    monkeypatch.setenv("DATABASE_URL", "")
+    assert ci_seeds.seed0([]) == 0
+    assert capsys.readouterr().out.count("not run here, it needs the PC") == len(seed_runs.PC_ONLY)
+    entry["acceptance"]["tests/a.py::t"] = "PC only"
+    assert ci_seeds.seed0([]) == 1
+
+
+def test_the_probe_tier_covers_the_ruled_seeds_once():
+    lanes = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["probe"]["strategy"]["matrix"]["seeds"]
+    assert [int(s) for x in lanes for s in x.split()] == list(range(seed_runs.TIERS["close"]))
 
 
 def test_the_calibration_is_the_redraws_mean_miss_over_the_worlds_and_shows_both_planted_sigmas():
