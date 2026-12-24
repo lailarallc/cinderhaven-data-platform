@@ -19,6 +19,29 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 11: disaster 1's twelve cancellations leave early, with their later boxes (owner, 2026-12-24; ruling 20261225-0230)
+
+The owner: "Twelve cancellations: leave early. The same product's subscribers who would have left later in 2024 leave that week. Mark it scripted for the disaster, and show the 19 boxes the main dataset loses in the close table." Built behind `CASE_PACK_ON`, which stays off. Written before any world is built with it on.
+
+- **Who leaves.** First the ones the old method can move, nearest first. Then the size's subscribers who began before 12 August and would have left between 19 August and 31 December, nearest first, ties by subscription. Twelve in all.
+- **What stops.** Every box after the day drawn, one inside the week too. Nothing is made up in its place. The 30% of orders the site loses is taken first, on the plan as it was, so no accepted number moves.
+- **Reading, by the builder:** nobody leaves on one of their own box days, since the table's rule puts a cancellation after the last box. The day is drawn from the others.
+- **The mark.** The year's end is `leave_early_to` in `seed_case_pack.SCRIPT`, the one table under "Scripted for the disaster, not measured" that `COVERAGE_KEYS` marks "scripted for disaster 1, not measured". The twelve were there already.
+- **No raw column gives it away.** Orders and cancellations are numbered again with no gap. The reason is the ordinary "cancelled by customer".
+- **The ledger names each box.** Its own row is the subscriber's cancellation, `not_in_raw` holds the box's day and sale, and its margin is a subscription order's at A8.11's rates. `docs/sizing/keystroke_hold.py` counts each on its own day in the deciding line.
+- **The build's own count prints as pass or fail.** A fail stops it. The number, its sales and its margin print in the private repository only (`keystroke_truth.py`).
+- **It may not be 19.** The sizing counted seed 0's boxes after 18 August. The build also drops a box between the day drawn and 18 August, so it can have more. The sizing also let in subscribers who began inside the week, up to 17 August; the ruling's words are "begun before the week", and the build keeps to them. That can swap a subscriber, so it can go either way.
+- **A correction:** the cost over the seeds that reach twelve is 1 to 19 boxes and $1 to $24, seed 0 the largest. The question said 1 to 17 and $1 to $22.
+- **What may move with the switch on**, beyond the entries below: `raw.shopify_orders`, `shopify_order_lines`, `shopify_transactions`, `shopify_payouts`, `shopify_refunds`, `shopify_chargebacks` and `shopify_subscription_cancellations`. The cards, refunds and disputes are drawn on the plan in order, so other orders' can change too. Then what reads the site's orders: the plant's calendar, costing and the marts. `raw.shopify_subscriptions` does not move.
+- **Read with the disaster's link:** A8.02's subscription orders, by year and by month, and the subscription year's dollars. `tests/own_site_linked.py` puts the boxes the ledger names back and asks for the signed figures, on the finished world, pass or fail. The existing checks read the world with no errors, so they do not see the disaster and are unchanged.
+- **These come back if red, and nothing is tuned:** A8.06's monthly churn and A8.07's 30% share, by name, and any other check. A8.07's is in `tests/test_subscription_cancellations.py`. No test of A8.06's monthly rate on the built rows was found, so its reading is owed at the close.
+- **Seed 12 has too few.** It comes back, builds with disaster 1 wholly off and says so. A run that holds it is a rehearsal. `keystroke_site.py 0-29` should name seed 12 alone; it exits 1 for it.
+- **Ruling 20261225-0230 also approved three readings of ruling 20261225-0100.**
+  - The public log says only whether a center was passed over. Seed 0's private reading is read and recorded before the close.
+  - A one-case line the plant cannot fill ships none, as an ordinary short with no cut row.
+  - Sprouts' match carries the ordinary scan-down, its funding fixed to a billback. If the ordinary rule would have the brand pay the whole cut to $5.49, it comes back.
+- **For the close table:** 2024 subscription orders 33,008 off and, by the sizing's count, 32,989 on; 19 boxes, about $530 of sales, $24 of margin. The world without the disaster keeps all of them.
+
 ### 2026-12-24 — Slice 11a, build c: a correction to its list of what may move (ruling 20261225-0330, for owner review)
 
 Seed 0 was built with build c on GitHub (run 51674513396, commit 2d2529f) and read against run 51664173792 (commit 283f97a). The entry below, "Slice 11a, build c", stays as written. Its list was too short.
