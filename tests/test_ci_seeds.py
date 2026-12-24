@@ -123,6 +123,18 @@ def test_a_failed_childs_log_is_reduced_to_where_never_what():
     log = ('seed 4: 12 rows\nTraceback (most recent call last):\n  File "/w/tests/scan_draws.py", line 41, in measure\n'
            f'    raise ValueError({CANARY})\nValueError: outage at store S-1 {CANARY}\n')
     assert ci_seeds.where_it_failed(log) == ["scan_draws.py:41", "ValueError"]
+    stopped = f"RuntimeError: seed 0: the acceptance run did not finish (pytest exit 2); {CANARY}"
+    assert ci_seeds.where_it_failed(stopped) == ["RuntimeError, pytest exit 2"]
+
+
+def test_every_job_that_loads_the_whole_test_folder_installs_what_it_imports():
+    """A seed's own test run loads every test file. promo_january.py needs numpy: without it nothing ran and seed 0 stopped (2026-12-24)."""
+    root = Path(ci_seeds.__file__).resolve().parent.parent / ".github" / "workflows"
+    for name in ("seed-runs.yml", "by-hand.yml", "ci.yml"):
+        for job, body in yaml.safe_load((root / name).read_text(encoding="utf-8"))["jobs"].items():
+            runs = " ".join(s.get("run", "") for s in body.get("steps", []))
+            if "tests/ci_seeds.py" in runs and "pip install" in runs or "ci_by_hand.py run" in runs:
+                assert "numpy==2.4.6" in runs, f"{name}: {job}"
 
 
 def test_a_lane_that_fails_prints_no_message(monkeypatch, tmp_path, capsys):
