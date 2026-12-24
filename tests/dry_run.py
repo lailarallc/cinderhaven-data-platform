@@ -124,6 +124,10 @@ def target(login: str) -> int:
 
 
 if __name__ == "__main__":
+    from pathlib import Path
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    pc_guard.require("the rebuild's dry run")
     if sys.argv[1:] == ["stand-in"]:
         sys.exit(stand_in())
     if len(sys.argv) == 3 and sys.argv[1] == "target":

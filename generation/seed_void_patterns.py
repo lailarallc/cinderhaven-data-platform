@@ -306,6 +306,8 @@ def main():
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
     import sys
     from pathlib import Path
 

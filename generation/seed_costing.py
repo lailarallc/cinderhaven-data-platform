@@ -893,5 +893,7 @@ def main():
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
     sys.path.insert(0, os.path.dirname(__file__))
     main()

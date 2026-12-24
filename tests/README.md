@@ -6,9 +6,9 @@ Where the regen's pre-registered acceptance suites live and run (spec plan U3).
 
 | Tier | What | Runs where | Command |
 |---|---|---|---|
-| Fast | No database connection: prod_guard wiring, the harness's own smoke tests | CI on push (`ci.yml` `python-check`) and locally | `python tests/harness.py test` |
-| Database (`db` marker) | Needs a rebuilt world: the fixture connects, `test_costing_integrity.sql` | Locally, against the off-host instance | `python tests/harness.py test-db` |
-| Generated world | Multi-seed runs; U7's acceptance suites | Locally, against the off-host instance | `python tests/seed_runs.py --seeds N` |
+| Fast | No database connection: prod_guard wiring, the harness's own smoke tests | CI on push (`ci.yml` `python-check`) and on the PC | `python tests/harness.py test` |
+| Database (`db` marker) | Needs a rebuilt world: the fixture connects, `test_costing_integrity.sql` | GitHub, by hand | `gh workflow run by-hand.yml --ref <branch> -f jobs="database"` |
+| Generated world | Every world build; U7's acceptance suites | GitHub, by hand | `gh workflow run seed-runs.yml --ref <branch> -f tier=seed0\|mid\|close` |
 
 Tests that fail today by design are named in `tests/acceptance/expected_red.json`, each with the unit that turns it
 green. `tests/expected_red.py` (loaded by `pytest.ini`) fails the run on any other red test, on a listed test that fails
@@ -16,6 +16,12 @@ another way or passes, and on a listed test still red once its unit is DONE in `
 
 A skip anywhere fails the run (`tests/skip_is_failure.py`, loaded by `pytest.ini`). A database test fails, never
 skips, when the instance is unconfigured or unreachable.
+
+## Where it runs
+
+World builds, database tests, fixtures, sizings and calibrations run on GitHub (owner, 2026-12-24; CLAUDE.md, "Where work
+runs"). Off GitHub their scripts refuse to start unless given `--on-this-pc "the reason"`, which is logged
+(`generation/pc_guard.py`). The setup below is what the runners do; on the PC, steps 2 and 3 need that flag.
 
 ## Setup (once)
 
@@ -38,7 +44,7 @@ The Makefile wraps each command (`make harness-db`, `make rebuild`, `make test`,
 `mean` checks the across-seed mean against a band computed by rule (`poisson_band`: mean ± 1.96·√(mean/n)), never
 a typed number. A gate that reads `truth` records a boolean only. Records go to `output/seed_runs/` (gitignored).
 
-This PC builds no world (owner, 2026-12-24). Every build runs on GitHub, started by hand:
+No world is built on the PC (owner, 2026-12-24). Every build runs on GitHub, started by hand:
 
     gh workflow run seed-runs.yml --ref <branch> -f tier=seed0|mid|close
     gh workflow run seed-runs.yml --ref <branch> -f tier=probe -f probes="<name in tests/probes>"

@@ -1359,7 +1359,10 @@ def main(argv: list[str]) -> int:
     if args.judge:
         return _report(_rejudged(args.judge, args.retested))
     args.seeds = TIERS[args.tier] if args.tier else (args.seeds or RULED_SEED_COUNT)
-    if os.environ.get(ON_GITHUB) != "1" or not args.repeat and args.seeds != 1:
+    import pc_guard
+    seed_0_alone = not args.repeat and args.seeds == 1
+    if not (os.environ.get(ON_GITHUB) == "1" and (args.repeat or seed_0_alone)
+            or os.environ.get(pc_guard.CHILD) and seed_0_alone):  # a reason given and logged: seed 0, never more
         print("refusing: this PC builds no world, seed 0 included (owner, 2026-12-24). Run it on GitHub: "
               "gh workflow run seed-runs.yml --ref <branch> -f tier=seed0|mid|close", file=sys.stderr)
         return 2
@@ -1550,4 +1553,8 @@ def _report(rec: RunRecord) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    if not any(a.startswith("--judge") for a in sys.argv):
+        pc_guard.require("a world build")
     sys.exit(main(sys.argv[1:]))

@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
+import pc_guard; pc_guard.require("a sizing")
 import promo_calendar as pc
 import realism_bundle
 from seed_ladder import account_targets

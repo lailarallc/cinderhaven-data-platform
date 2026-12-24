@@ -245,6 +245,9 @@ def main(spec: str, folder: Path, words: str) -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     if sys.argv[1:2] == ["--one"]:
         print(json.dumps(one(sys.argv[2], int(sys.argv[3]), sys.argv[4])))
     elif sys.argv[1:2] == ["--table"] and len(sys.argv) == 3:

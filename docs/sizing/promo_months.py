@@ -169,6 +169,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     if sys.argv[1] == "--one":
         planted, number = "--plant" in sys.argv, int(sys.argv[2])
         sys.argv = sys.argv[:1]                                                     # promo_response reads the command line
