@@ -1,6 +1,6 @@
 """Seed 0 before and after a change, off the two files seed-runs.yml's seed0 job sent. No database.
 
-    python docs/sizing/headlines.py BEFORE/seed0.json AFTER/seed0.json
+    python docs/sizing/headlines.py docs/sizing/dispute_draws/before.json docs/sizing/dispute_draws/after.json     on a runner (by-hand.yml)
 
 Every first-order row (the owner queue's STOP list) at the precision it prints, before and after. One that moved goes to the owner, and nothing is
 adjusted. Then every table and canon key that moved, against the list the change was allowed (tests/probes/dispute_draws.py for the tables).
@@ -15,8 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tests"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "generation")]
 from probes.dispute_draws import MAY_MOVE  # noqa: E402
 
 YEARS = ("cy2023", "cy2024", "cy2025")
@@ -91,4 +91,6 @@ def main(paths: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a sizing")
     sys.exit(main(sys.argv[1:]))
