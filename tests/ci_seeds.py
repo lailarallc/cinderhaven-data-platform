@@ -217,8 +217,12 @@ FRAME = re.compile(r'^\s*File "([^"]+)", line (\d+)')
 RAISED = re.compile(r"^((?:\w+\.)*\w*(?:Error|Exception|Refused|Tripped|Failed|Mismatch|NotPublic|Interrupt|Exit))\b")
 
 
+PYTEST_STOPPED = re.compile(r"\(pytest exit (-?\d+)\)")
+
+
 def where_it_failed(log: str) -> list[str]:
-    """A child's log reduced to its last traceback's files, lines and exception type. No message, no source line."""
+    """A child's log reduced to its last traceback's files, lines and exception type. No message, no source line. Of a test run that stopped, pytest's
+    exit code too: 2 is a test file that would not load, below 0 a process that was killed."""
     frames, kind = [], "no exception"
     for line in log.splitlines():
         if line.startswith("Traceback "):
@@ -227,7 +231,8 @@ def where_it_failed(log: str) -> list[str]:
         if f:
             frames.append(f"{Path(f.group(1).replace(chr(92), '/')).name}:{f.group(2)}")
         elif r:
-            kind = r.group(1)
+            code = PYTEST_STOPPED.search(line)
+            kind = r.group(1) + (f", pytest exit {code.group(1)}" if code else "")
     return [*frames[-8:], kind]
 
 
@@ -297,7 +302,7 @@ def _truth_values(seed: int) -> list[float]:
     gates = [g for g in seed_runs._platform_gates() if g.truth_side and not g.waiting]
     for g in gates:
         store.write(g.name, seed, g.check(seed).statistic)
-    return [v for g in gates for v in store.read(g.name).values()]
+    return [v for g in gates for v in searched(g, list(store.read(g.name).values()))]
 
 
 def _canon_keys() -> dict:
