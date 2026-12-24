@@ -43,7 +43,7 @@ def build(mp) -> dict:
     mp.setattr(c, "RUN_SEED", SPENT)
     mp.setattr(k, "CASE_PACK_ON", True)
     mp.delenv(inj.WORLD_VAR, raising=False)
-    for m, names in ((k, ("_SETTLED", "_READY", "_CUTS", "_DEDUCTION")), (plant, ("_CALENDAR", "_STANDING", "_SERVED"))):
+    for m, names in ((k, ("_SETTLED", "_READY", "_CUTS", "_DEDUCTION", "_LINES")), (plant, ("_CALENDAR", "_STANDING", "_SERVED"))):
         for name in names:
             mp.setattr(m, name, getattr(m, name))
     everyone = [x["retailer_id"] for x in c.RETAILERS]
@@ -137,16 +137,21 @@ def test_the_moved_week_is_the_plants_and_the_old_one_is_not(world):
     assert {e for e, why in world["verdicts"][SKU].items() if why is None} == {S.plant_week}
 
 
-def test_walmart_is_served_and_the_two_chains_are_cut_to_none(world):
+def test_walmart_is_served_and_the_two_chains_are_cut_and_then_short(world):
     sent = {(s["shipment_id"], s["sku"]): int(s["units_shipped"]) for s in world["raw.retailer_shipment_lines"]}
     shipment = {s["order_id"]: s["shipment_id"] for s in world["raw.retailer_shipments"]}
     there = [(o, x) for o, x in lines(world) if x["sku"] == SKU and week(o) == S.plant_week and x["is_cancelled"] in ("f", "False", "false") and o["cancelled_date"] is None]
     walmart = [(o, x) for o, x in there if o["retailer_id"] == k.WALMART]
     others = [(o, x) for o, x in there if o["retailer_id"] in (k.KROGER, k.SPROUTS)]
     assert walmart and all(sent[shipment[o["order_id"]], SKU] == int(x["units_ordered"]) > 0 for o, x in walmart)
-    assert others and all(int(x["units_current"]) == 0 and int(x["units_originally_requested"]) > 0 for _, x in others)
-    cut = [v for v in world["raw.po_revisions"] if v["revision_type"] == "cut" and v["reason_code"] == "allocation_shortage" and v["units_after"] == "0"]
-    assert {(v["order_id"], v["sku"]) for v in cut} == {(o["order_id"], SKU) for o, _ in others}
+    assert others and all(int(x["units_current"]) > 0 == sent[shipment[o["order_id"]], SKU] for o, x in others)            # an ordinary plant short of the rest
+    last = {o["order_id"]: max((v for v in world["raw.po_revisions"] if (v["order_id"], v["sku"]) == (o["order_id"], SKU)), key=lambda v: int(v["revision_number"])) for o, _ in others}
+    for o, x in others:
+        v = last[o["order_id"]]
+        assert (v["revision_type"], v["reason_code"], v["initiated_by"]) == ("cut", "allocation_shortage", "cinderhaven")
+        assert int(v["units_after"]) == int(x["units_current"]) == k.cut_to(o["order_id"], int(v["units_before"])) and .1 <= 1 - int(v["units_after"]) / int(v["units_before"]) <= .5
+    assert not [v for v in world["raw.po_revisions"] if v["revision_type"] == "cut" and v["units_after"] == "0"]            # no ordinary cut takes a line to none
+    assert set(k._LINES) == {o["order_id"] for o, _ in others}
 
 
 def test_costing_will_read_the_orders_the_calendar_was_settled_on(world):

@@ -41,7 +41,7 @@ def on(monkeypatch):
     monkeypatch.setattr(k, "CASE_PACK_ON", True)
     monkeypatch.delenv(inj.WORLD_VAR, raising=False)
     monkeypatch.setattr(c, "RUN_SEED", SPENT[0])
-    for name, value in (("_SETTLED", None), ("_READY", False), ("_CUTS", None), ("_DEDUCTION", None)):
+    for name, value in (("_SETTLED", None), ("_READY", False), ("_CUTS", None), ("_DEDUCTION", None), ("_LINES", {})):
         monkeypatch.setattr(k, name, value)
     fresh()
     yield
@@ -271,7 +271,7 @@ def sale(day, order_id, channel="retailer", units=100):
 WHO = {"RO-1": k.WALMART, "RO-2": k.KROGER, "RO-3": k.SPROUTS, "RO-4": "RET-REGIONAL"}
 
 
-def moved(kept=(date(2024, 3, 2), date(2024, 11, 2), date(2025, 8, 16)), refuse=False):
+def moved(kept=(date(2024, 3, 2), date(2024, 11, 2), date(2025, 8, 16)), refuse=lambda _sales: False):
     settle()
     day = date(2024, 8, 14)
     sales = {SKU: [sale(day, i) for i in WHO] + [sale(day, "RO-9", "distributor"), sale(date(2024, 8, 20), "RO-2")], OTHER: [sale(day, "RO-2")]}
@@ -279,7 +279,7 @@ def moved(kept=(date(2024, 3, 2), date(2024, 11, 2), date(2025, 8, 16)), refuse=
 
     def again(sku, mine, drawn):
         asked.update(sales=mine, on=[w for w in (*kept, S.plant_week) if drawn(sku, w)])
-        return {w: None if w != S.plant_week or not refuse else cal.STOCK for w in {*kept, S.plant_week} - {date(2024, 11, 2)}}
+        return {w: None if w != S.plant_week or not refuse(mine) else cal.STOCK for w in {*kept, S.plant_week} - {date(2024, 11, 2)}}
     verdicts = {SKU: dict.fromkeys(kept), OTHER: {}}
     return verdicts, sales, asked, k.move_the_week(verdicts, sales, WHO, again)
 
@@ -290,16 +290,35 @@ def test_the_nearest_week_of_the_year_moves_and_the_count_holds(monkeypatch):
     assert len(after[SKU]) == len(before[SKU]) and S.plant_week in after[SKU] and date(2024, 11, 2) not in after[SKU]
     assert date(2024, 11, 2) not in asked["on"] and S.plant_week in asked["on"]
     assert served == {("RO-1", SKU)}
-    assert [x["order_id"] for x in standing[SKU]] == ["RO-1", "RO-4", "RO-9", "RO-2"]         # the week's Kroger and Sprouts lines are gone, the next week's is not
+    left = {x["order_id"]: x["units"] for x in standing[SKU][:5]}                             # the week's Kroger and Sprouts lines stand at what the cut leaves
+    assert left == {"RO-1": 100, "RO-2": k.cut_to("RO-2", 100), "RO-3": k.cut_to("RO-3", 100), "RO-4": 100, "RO-9": 100} and 0 < left["RO-2"] < 100
+    assert standing[SKU][5] == sales[SKU][5] and [x["units"] for x in walked[SKU]] == [x["units"] for x in standing[SKU]]           # the next week's does not move
     assert [x["channel"] for x in walked[SKU]][:2] == [k.SERVED, "retailer"] and standing[OTHER] == sales[OTHER]
 
 
-@pytest.mark.parametrize("plant_of_it", [dict(refuse=True), dict(kept=(date(2023, 3, 4), date(2025, 8, 16)))])
+@pytest.mark.parametrize("plant_of_it", [dict(refuse=lambda _sales: True), dict(kept=(date(2023, 3, 4), date(2025, 8, 16)))])
 def test_a_week_the_plant_refuses_or_a_year_with_none_cuts_nothing(plant_of_it, monkeypatch, capsys):
     monkeypatch.setattr(plant, "drawn", lambda s, w: True)
     before, sales, _, after = moved(**plant_of_it)
     assert after == (before, sales, sales, frozenset()) and k._CUTS is None and "no lines are cut" in capsys.readouterr().out
     assert k.cut([(k.KROGER, an_order(date(2024, 8, 14), 0, ARRIVES))]) == 0
+
+
+def test_a_week_the_plant_takes_and_then_cannot_short_comes_back(monkeypatch):
+    monkeypatch.setattr(plant, "drawn", lambda s, w: True)
+    with pytest.raises(k.ComesBack, match="cannot short what is left"):
+        moved(refuse=lambda mine: any(x["channel"] == k.SERVED for x in mine))
+    assert k._CUTS is None
+
+
+def test_a_cut_is_an_ordinary_one_in_whole_cases(seeded):
+    low, _, high = B.constant("group10_floors", "CUT_DEPTH")
+    shares = [(4800 - k.cut_to(f"RO-{i:06d}", 4800)) / 4800 for i in range(400)]
+    assert all(low <= x <= high for x in shares) and .3 < sorted(shares)[200] < .4                # A5.04's 35% for Cinderhaven's own
+    for planned in (12, 24, 36, 60, 480, 481):
+        left = k.cut_to("RO-000001", planned)
+        assert left > 0 and (planned - left) % 12 == 0 and planned - left <= high * planned and (left < planned or planned == 12)
+    assert k.cut_to("RO-000001", 480) == k.cut_to("RO-000001", 480)
 
 
 def test_the_cuts_are_the_two_chains_lines_of_the_moved_week():
@@ -308,12 +327,14 @@ def test_the_cuts_are_the_two_chains_lines_of_the_moved_week():
     plan = [(a, an_order(day, 0, ARRIVES)) for a in (k.WALMART, k.KROGER, k.SPROUTS, "RET-REGIONAL") for day in (date(2024, 8, 10), date(2024, 8, 11), date(2024, 8, 17), date(2024, 8, 18))]
     plan.append((k.KROGER, an_order(date(2024, 8, 14), 0, ARRIVES, cancelled=True)))
     assert k.cut(plan) == 4
-    cut = [(a, o.day) for a, o in plan if o.lines[0].current == 0]
+    cut = [(a, o.day) for a, o in plan if 0 < o.lines[0].current < 480]
     assert cut == [(a, d) for a in (k.KROGER, k.SPROUTS) for d in (date(2024, 8, 11), date(2024, 8, 17))]
     o = plan[5][1]
     row = o.rows[-1]
-    assert (row.who, row.kind, row.reason, row.before, row.after, row.number) == (po.CINDERHAVEN, "cut", "allocation_shortage", 480, 0, 1)
-    assert o.lines[0].revisions == 1 and o.lines[0].planned == 0 and o.lines[0].original == 0 or o.lines[0].placed == 480
+    left = k.cut_to("RO-000006", 480)
+    assert (row.who, row.kind, row.reason, row.before, row.after, row.number) == (po.CINDERHAVEN, "cut", "allocation_shortage", 480, left, 1)
+    assert o.lines[0].revisions == 1 and o.lines[0].planned == o.lines[0].current == left
+    assert k._LINES == dict.fromkeys(("RO-000006", "RO-000007", "RO-000010", "RO-000011"), 1)
 
 
 def test_a_line_served_first_is_not_out(monkeypatch):
@@ -485,7 +506,7 @@ def test_no_cancellation_crosses_a_box_and_eleven_come_back():
 # ---------------------------------------------------------------- the ledger's entry
 def entry(**changes):
     given = dict(deduction=("RD-1", 27000.0), dispute=("RDISP-1", 1000.0), moved=[("SO-1", 7.1), ("SO-2", 3.55)], promo=("PR-1", 210.0),
-                 cuts=[({"order_id": "RO-2", "sku": SKU, "revision_number": 1}, 640.0)], silent=[("raw.scan_data", {"sku": SKU, "store_id": "S1", "week_ending": k.SURGE_WEEK})])
+                 cuts=[("raw.po_revisions", {"order_id": "RO-2", "sku": SKU, "revision_number": 1}, 240.0), ("raw.retailer_shipment_lines", {"shipment_id": "RS-2", "sku": SKU}, 400.0)], silent=[("raw.scan_data", {"sku": SKU, "store_id": "S1", "week_ending": k.SURGE_WEEK})])
     return k.error(SKU, **{**given, **changes})
 
 
@@ -495,7 +516,7 @@ def test_the_entry_is_one_error_and_its_cost_is_the_sum_of_its_rows():
     assert (n.error.stream, n.error.occurred, n.error.actor, n.error.magnitude) == ("case_pack_keystroke", S.keyed, "cinderhaven_staff", 12)
     assert n.error.always_found == S.found and k.STREAM in inj.STREAMS and k.STREAM in inj.COSTS_FIRST
     assert entry(moved=[("SO-1", 7.1)]).error.cost == round(n.error.cost - 3.55, 2)
-    assert [q.table for q in n.consequences if q.not_in_raw] == ["raw.shopify_orders"] * 2 + ["raw.po_revisions"]
+    assert [q.table for q in n.consequences if q.not_in_raw] == ["raw.shopify_orders"] * 2 + ["raw.po_revisions", "raw.retailer_shipment_lines"]
 
 
 def test_the_ledger_takes_it_and_its_finder_is_a_retailer(monkeypatch):

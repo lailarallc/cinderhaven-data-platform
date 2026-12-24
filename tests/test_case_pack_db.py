@@ -98,7 +98,9 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
         kroger, units = one(cur, """SELECT order_id, units_current FROM raw.retailer_orders JOIN raw.retailer_order_lines USING (order_id) WHERE retailer_id = %s AND sku = %s
             AND po_date BETWEEN %s AND %s AND units_current > 0 ORDER BY 1 LIMIT 1""", (k.KROGER, sku, S.plant_week - timedelta(days=6), S.plant_week))
         cur.execute("""INSERT INTO raw.po_revisions (order_id, sku, revision_number, revision_date, initiated_by, revision_type, units_before, units_after, reason_code,
-            days_before_requested_ship) VALUES (%s, %s, 99, %s, 'cinderhaven', 'cut', %s, 0, %s, 1)""", (kroger, sku, S.plant_week, units, k.CUT_REASON))
+            days_before_requested_ship) VALUES (%s, %s, 99, %s, 'cinderhaven', 'cut', %s, %s, %s, 1)""", (kroger, sku, S.plant_week, 2 * units, units, k.CUT_REASON))
+        shipment = one(cur, "SELECT shipment_id FROM raw.retailer_shipments WHERE order_id = %s", (kroger,))[0]
+        cur.execute("UPDATE raw.retailer_shipment_lines SET units_shipped = 0 WHERE shipment_id = %s AND sku = %s", (shipment, sku))
         cur.execute("""SELECT o.created_at, o.subtotal, o.discount_amount, l.quantity, l.unit_price, o.order_id FROM raw.shopify_orders o JOIN raw.shopify_order_lines l
             USING (order_id) WHERE l.sku = %s AND o.created_at BETWEEN %s AND %s ORDER BY o.order_id LIMIT 2""", (sku, S.site_to, k.year_end(S.site_to)))
         site = cur.fetchall()
@@ -106,11 +108,14 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
     monkeypatch.setattr(k, "lost_on_the_site", lambda _cur, _b: lost)
     k.settle_on(k.Settled(sku, 1, (day, 0), S.site_to, (), ()))
     k._CUTS = S.plant_week
+    monkeypatch.setattr(k, "_LINES", {kroger: 99})
     k.took_as("RD-T1")
     n, = k.named(conn)
     got = {table: [q for q in n.consequences if q.table == table] for table in {q.table for q in n.consequences}}
     assert [q.key["order_id"] for q in got["raw.shopify_orders"]] == [x[-1] for x in site], "the moved orders are not found by their times"
     assert (got["raw.retailer_deductions"][0].amount, got["raw.retailer_disputes"][0].amount) == (1000, -100)
     assert got["raw.po_revisions"][0].key == {"order_id": kroger, "sku": sku, "revision_number": 99} and got["raw.po_revisions"][0].amount > 0
+    rest = [q for q in got["raw.retailer_shipment_lines"]]
+    assert [q.key for q in rest] == [{"shipment_id": shipment, "sku": sku}] and rest[0].amount == got["raw.po_revisions"][0].amount, "the short of the rest is not named once"
     assert len(got["raw.promotions"]) == 1 and got["raw.promotions"][0].amount > 0
     assert n.error.cost == pytest.approx(sum(q.amount for q in n.consequences))

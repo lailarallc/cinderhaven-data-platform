@@ -2,7 +2,7 @@
 
 Everything there is priced by the case, so the size's shelf price and its cost on file both come out twelve times too low. Online orders at that center's
 stores run at 40 times for four days, sixty of its stores sell out, and the center orders four times its usual. The plant runs dry the week after and Walmart
-is served first, so Kroger and Sprouts are cut. Buyers flip the jars at $5.49, and the own site loses three weeks of the size's orders. Walmart pays the
+is served first, so Kroger and Sprouts are cut, and what is left on their lines ships short. Buyers flip the jars at $5.49, and the own site loses three weeks of the size's orders. Walmart pays the
 big order at the wrong cost and takes the rest as a deduction.
 
 SWITCHED OFF (CASE_PACK_ON). One switch for all of it. Nothing here writes the Amazon leg (the two resellers, the lost Buy Box, Amazon's own orders): it
@@ -259,12 +259,14 @@ class Settled:
 _SETTLED: Settled | None = None
 _READY = False                           # main() has run, whether or not this world has an item
 _CUTS: date | None = None                # the moved stockout week, once the plant's calendar has taken it
+_LINES: dict[str, int | None] = {}       # {the id of each order of Kroger's or Sprouts' with the size in that week: the number of its cut's revision row}
 _DEDUCTION: str | None = None            # the deduction's id, once the retailers' step has numbered it
 
 
 def settle_on(found: Settled | None) -> None:
     global _SETTLED, _READY, _CUTS, _DEDUCTION
     _SETTLED, _READY, _CUTS, _DEDUCTION = found, True, None, None
+    _LINES.clear()
 
 
 def settled() -> Settled | None:
@@ -343,14 +345,31 @@ def po_prices(prices: Sequence[float], lines: Sequence[tuple], at: tuple[str, st
 
 
 # ---------------------------------------------------------------- the plant's week
+def cut_to(order_id: str, planned: int) -> int:
+    """What Cinderhaven's cut leaves of a line of `planned` units: an ordinary cut in whole cases, its depth drawn by A5.04's rule on the disaster's stream,
+    keyed by the order. The plant's calendar and `cut` both ask, and get one answer. A line of one case has no case to give up and is not cut."""
+    import realism_bundle
+    from seed_po_revisions import CINDERHAVEN, cut_share           # deferred: it reads seed_orders, which reads this module
+    b = realism_bundle.load()
+    if planned <= PACK:
+        return planned
+    low, _median, high = b.constant("group10_floors", "CUT_DEPTH")
+    cases = max(1, round(planned * cut_share(stream("cut", order_id), CINDERHAVEN, b) / PACK))
+    cases += cases * PACK < low * planned
+    while cases > 1 and cases * PACK > high * planned:
+        cases -= 1
+    return planned - cases * PACK
+
+
 def move_the_week(verdicts: dict, sales: dict, who: Mapping[str, str], again: Callable) -> tuple[dict, dict, dict, frozenset]:
     """(the calendar's verdicts, the orders as they stand, the same as the walk reads them, the lines served first), with the size's own nearest
     stockout week of the year moved to mid-August. `who`: {a retailer order's id: its account}; `again(sku, sales, drawn)`: the size's verdicts,
     seed_plant_calendar.resolve's.
 
-    Walmart's lines of that week ship. Kroger's and Sprouts' are cut to none by `cut`, so they leave the orders the calendar is settled on, and the walk
-    never had them. The size has as many stockout weeks as it had. If it has none that year, or the plant's own rule refuses the moved one, the ordinary
-    calendar stands and there are no cuts: that is ruled (accepted, 5), and it is said."""
+    Walmart's lines of that week ship. Kroger's and Sprouts' are cut by `cut`, so they stand at what it leaves, and that ships none: an ordinary plant
+    short. The size has as many stockout weeks as it had. If it has none that year, or the plant's own rule refuses the moved one on the orders as they are,
+    the ordinary calendar stands and there are no cuts: that is ruled (accepted, 5), and it is said. If the plant takes the week and then cannot short what is
+    left once Walmart is served first, the script cannot be carried out, and it comes back (ruling 20261225-0100)."""
     global _CUTS
     found, _CUTS = settled(), None
     if not found:
@@ -361,11 +380,15 @@ def move_the_week(verdicts: dict, sales: dict, who: Mapping[str, str], again: Ca
     if near:
         moved = min(near, key=lambda w: (abs((w - week).days), w))
         def in_it(x): return x["channel"] == "retailer" and plant.week_ending(x["sold_on"]) == week  # noqa: E704
-        first = frozenset((x["order_id"], sku) for x in sales[sku] if in_it(x) and who[x["order_id"]] == WALMART)
-        standing = [x for x in sales[sku] if not (in_it(x) and who[x["order_id"]] in (KROGER, SPROUTS))]
-        walked = [dict(x, channel=SERVED) if (x["order_id"], sku) in first else x for x in standing]
-        out = again(sku, walked, lambda s, w: w == week or (w != moved and plant.drawn(s, w)))
-        if {w for w, why in out.items() if why is None} == kept - {moved} | {week}:
+        def drawn(s, w): return w == week or (w != moved and plant.drawn(s, w))  # noqa: E704
+        def takes(out): return {w for w, why in out.items() if why is None} == kept - {moved} | {week}  # noqa: E704
+        if takes(again(sku, sales[sku], drawn)):
+            first = frozenset((x["order_id"], sku) for x in sales[sku] if in_it(x) and who[x["order_id"]] == WALMART)
+            standing = [dict(x, units=cut_to(x["order_id"], x["units"])) if in_it(x) and who[x["order_id"]] in (KROGER, SPROUTS) else x for x in sales[sku]]
+            walked = [dict(x, channel=SERVED) if (x["order_id"], sku) in first else x for x in standing]
+            out = again(sku, walked, drawn)
+            if not takes(out):
+                raise ComesBack("the plant cannot short what is left of the cut lines once Walmart is served first")
             _CUTS = week
             print("  disaster 1: the plant's week moved to mid-August, and Walmart is served first")
             return {**verdicts, sku: out}, {**sales, sku: standing}, {**sales, sku: walked}, first
@@ -374,27 +397,33 @@ def move_the_week(verdicts: dict, sales: dict, who: Mapping[str, str], again: Ca
 
 
 def cut(plan: Sequence[tuple[str, object]]) -> int:
-    """Cinderhaven cuts Kroger's and Sprouts' lines of the size to none in the moved week, on the orders as they stand. One revision row a line, the last
-    on it; the line stays on the PO at no units, as spec 07 has it: what ships follows the cut. Returns how many."""
+    """Cinderhaven cuts Kroger's and Sprouts' lines of the size in the moved week, on the orders as they stand, by `cut_to`. One revision row a line, the last
+    on it. What is left stays on the PO, and the retailers' step ships none of it, as in any week the size is out. Returns how many are cut."""
+    import seed_over_ship
     from seed_po_revisions import CINDERHAVEN, Row         # deferred: it reads seed_orders, which reads this module
     found, n = settled(), 0
     if not found or not _CUTS:
         return n
-    for account, o in plan:
+    for i, (account, o) in enumerate(plan, 1):
+        order_id = seed_over_ship.order_id("retailer", i)
         ln = next((x for x in o.lines if x.sku == found.sku), None)
         if account not in (KROGER, SPROUTS) or o.cancel or not ln or ln.cancelled or plant.week_ending(o.day) != _CUTS:
             continue
-        before = [i for i, x in enumerate(o.rows) if x.line is ln]
-        day = max([o.day] + [o.rows[i].day for i in before])
-        row = Row(day, CINDERHAVEN, "cut", CUT_REASON, ln, before=ln.planned, after=0)
-        o.rows.insert(max([i + 1 for i in before] + [sum(x.day <= day for x in o.rows)]), row)
-        ln.planned = ln.current = 0
+        _LINES[order_id], left = None, cut_to(order_id, ln.planned)
+        if left == ln.planned:
+            continue
+        before = [j for j, x in enumerate(o.rows) if x.line is ln]
+        day = max([o.day] + [o.rows[j].day for j in before])
+        row = Row(day, CINDERHAVEN, "cut", CUT_REASON, ln, before=ln.planned, after=left)
+        o.rows.insert(max([j + 1 for j in before] + [sum(x.day <= day for x in o.rows)]), row)
+        ln.planned = ln.current = left
         ln.revisions += 1
         in_force = o.asked
         for number, x in enumerate(o.rows, 1):
             x.number, x.days_before = number, (in_force - x.day).days
             if x.line is None and x.kind == "date_change":
                 in_force = x.ship_after
+        _LINES[order_id] = row.number
         n += 1
     return n
 
@@ -568,13 +597,14 @@ def wholesale_margin(b, account: str, sku: str, day: date) -> float:
 
 
 def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | None, moved: Sequence[tuple[str, float]], promo: tuple[str, float] | None,
-          cuts: Sequence[tuple[dict, float]], silent: Sequence[tuple[str, dict]] = ()) -> injection.Named:
+          cuts: Sequence[tuple[str, dict, float]], silent: Sequence[tuple[str, dict]] = ()) -> injection.Named:
     """The keystroke, with one consequence for each raw row it made or moved, and its cost their sum. None is typed.
 
     - `deduction`: what Walmart took, less what the `dispute` won back;
     - `moved`: the margin on the size's units in each order the site lost. The orders are in raw, later: the year is held;
     - `promo`: Sprouts' match at the rate its ordinary cuts are paid, inside the trade;
-    - `cuts`: the margin on each line cut to none, counted here and in no ordinary short;
+    - `cuts`: (table, key, margin) of each cut's revision row, on the units it took, and of the short that shipped none of the rest. A unit never ordered
+      again is counted once, on the row that lost it;
     - `silent`: rows that cost Cinderhaven nothing: the surge order, whose loss is the deduction, the stores' weeks and the cancellations."""
     row = injection.Consequence
     rows = [row("raw.retailer_deductions", {"deduction_id": deduction[0]}, deduction[1])]
@@ -582,7 +612,7 @@ def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | N
         rows.append(row("raw.retailer_disputes", {"dispute_id": dispute[0]}, -dispute[1]))
     rows += [row("raw.shopify_orders", {"order_id": i}, v, not_in_raw=YEAR_HELD) for i, v in moved]
     rows += [row("raw.promotions", {"promo_id": promo[0]}, promo[1])] if promo else []
-    rows += [row("raw.po_revisions", key, v, not_in_raw=NEVER_ORDERED) for key, v in cuts]
+    rows += [row(table, key, v, not_in_raw=NEVER_ORDERED) for table, key, v in cuts]
     rows += [row(table, key) for table, key in silent]
     rows = [replace(r, amount=cents(r.amount) / CENTS) for r in rows]
     cost = sum(cents(r.amount) for r in rows) / CENTS
@@ -641,13 +671,18 @@ def named(conn) -> list[injection.Named]:
             value = float(cur.fetchone()[0]) * wholesale_price(SPROUTS, sku, s.match_from)
             promo = promo_id, sum(claims.event_cost(claims.Event(promo_id, SPROUTS, sku, s.match_from, last, funding, value), b).values())
         cuts = []
-        if _CUTS:
-            cur.execute("SELECT o.order_id, r.revision_number, r.units_before, o.retailer_id, o.po_date FROM raw.po_revisions r JOIN raw.retailer_orders o"
-                        " USING (order_id) WHERE r.sku = %s AND r.revision_type = 'cut' AND r.units_after = 0 AND r.reason_code = %s"
-                        " AND o.retailer_id = ANY(%s) AND o.po_date BETWEEN %s AND %s ORDER BY 1",
-                        (sku, CUT_REASON, [KROGER, SPROUTS], _CUTS - timedelta(days=plant.WEEK_DAYS - 1), _CUTS))
-            cuts = [({"order_id": i, "sku": sku, "revision_number": n}, units * wholesale_margin(b, account, sku, day))
-                    for i, n, units, account, day in cur.fetchall()]
+        for i, number in sorted(_LINES.items()):
+            cur.execute("SELECT o.retailer_id, o.po_date, s.shipment_id, l.units_ordered - l.units_shipped FROM raw.retailer_orders o"
+                        " JOIN raw.retailer_shipments s USING (order_id) JOIN raw.retailer_shipment_lines l USING (shipment_id)"
+                        " WHERE order_id = %s AND l.sku = %s", (i, sku))
+            (account, day, shipment, short), = cur.fetchall()
+            unit = wholesale_margin(b, account, sku, day)
+            if number:
+                cur.execute("SELECT units_before - units_after FROM raw.po_revisions WHERE order_id = %s AND sku = %s AND revision_number = %s AND revision_type = 'cut'"
+                            " AND reason_code = %s", (i, sku, number, CUT_REASON))
+                (gone,), = cur.fetchall()
+                cuts.append(("raw.po_revisions", {"order_id": i, "sku": sku, "revision_number": number}, gone * unit))
+            cuts.append(("raw.retailer_shipment_lines", {"shipment_id": shipment, "sku": sku}, short * unit))
         silent = [("raw.retailer_order_lines", {"order_id": order_id, "sku": sku})]
         cur.execute("SELECT store_id, week_ending FROM raw.scan_data WHERE sku = %s AND units_sold = 0 AND store_id = ANY(%s) AND week_ending = ANY(%s)"
                     " ORDER BY 1, 2", (sku, list(found.dry), [w for w in _weeks_to(found.arrives) if not days_back(w, found.arrives)]))
