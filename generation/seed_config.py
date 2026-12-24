@@ -1214,6 +1214,8 @@ COVERAGE_KEYS = {
     "seed_own_site.LAST_MINUTE": {"exempt": "a minute of the hour"},
     "seed_own_site.ROUNDS_LOW": {"exempt": "rounding arithmetic: which line quantities round a cent low at 15% off"},
     "seed_own_site.ROUNDS_HIGH": {"exempt": "rounding arithmetic: which line quantities round a cent high at 15% off"},
+    "seed_map_policy.INTENT": {"key": "A3.12"},
+    "seed_map_policy.ENDING": {"key": "A3.12"},
     "seed_marketplace.PEAK_FROM": {"key": "A11.31"},
     "seed_marketplace.PEAK_TO": {"key": "A11.31"},
     "seed_marketplace.REFERRAL_LOW_TOP": {"key": "A11.22"},

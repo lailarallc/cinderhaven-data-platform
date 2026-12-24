@@ -34,7 +34,7 @@ CREATE TABLE truth.injection_ledger (
                                  'disputed_won', 'disputed_partial', 'disputed_lost', 'written_off', 'undetected')),
     error_event_id           INTEGER,           -- raw.error_events.error_id when detected
     -- R10's counterfactual layer (spec 01). preventable_by is A6.14's closed set;
-    -- nullable until U11 rules whether rows outside the deduction buckets carry one.
+    -- NULL is a price_integrity row's alone: an injected error always names its control, or 'none' (owner, u7-start 16(a); the CHECK below).
     preventable_by           TEXT CHECK (preventable_by IN ('item_setup_preflight', 'three_way_match',
                                  'deduction_validation', 'edi_reconciliation', 'receiving_audit',
                                  'po_acknowledgment', 'price_book_governance', 'none')),
@@ -52,6 +52,7 @@ CREATE TABLE truth.injection_ledger (
     -- error. Count errors by coalesce(error_key, injection_id::text), never rows; sum dollars over every row (owner queue 20261223-1730).
     error_key                TEXT CHECK (error_key <> ''),
     CHECK (error_type <> 'stale_price_own_file' OR error_key IS NOT NULL),
+    CONSTRAINT injected_error_names_its_control CHECK (row_class <> 'injected_error' OR preventable_by IS NOT NULL),
     CHECK (detected_date IS NULL OR detected_date >= occurred_date),
     CHECK (never_detected IS NOT TRUE OR detected_date IS NULL),
     -- A3.11's record of a retail event's price: a cut stopped at wholesale, or one the retailer took below it at its own expense.

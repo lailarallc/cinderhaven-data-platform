@@ -117,12 +117,24 @@ def test_truth_populated_is_false_where_truth_does_not_exist(cur):
 ])
 def test_injection_ledger_rejects_values_outside_its_constraints(db, bad):
     col, val = (p.strip() for p in bad.split("="))
+    if col != "preventable_by":                     # or the row is refused for having no control, not for `bad`
+        col, val = f"{col}, preventable_by", f"{val}, 'none'"
     with db.cursor() as c:
         with pytest.raises(psycopg2.errors.CheckViolation):
             c.execute(f"INSERT INTO truth.injection_ledger (row_class, occurred_date, actor, error_type, "
                       f"entity_type, entity_id, {col}) VALUES ('injected_error', '2024-01-01', 'retailer', "
                       f"'duplicate_deduction', 'deduction', 'D1', {val})")
     db.rollback()
+
+
+def test_an_injected_error_names_its_control_and_a_price_record_need_not(cur):
+    insert = ("INSERT INTO truth.injection_ledger (row_class, occurred_date, actor, error_type, entity_type, entity_id, preventable_by) "
+              "VALUES (%s, '2024-01-01', 'cinderhaven_staff', 'probe', 'probe', 'P1', %s)")
+    cur.execute(insert, ("price_integrity", None))
+    cur.execute(insert, ("injected_error", "none"))
+    with pytest.raises(psycopg2.errors.CheckViolation) as refused:
+        cur.execute(insert, ("injected_error", None))
+    assert refused.value.diag.constraint_name == "injected_error_names_its_control"
 
 
 def test_applying_the_roles_twice_leaves_one_set(cur):
@@ -153,10 +165,10 @@ def test_cost_if_caught_is_a_ratio_at_or_above_a612s_floor(cur):
     # A6.12: a ratio, floor 0.02; dollars are derived at read, so a dollar figure
     # does not fit the column.
     cur.execute("INSERT INTO truth.injection_ledger (row_class, occurred_date, actor, error_type, entity_type, "
-                "entity_id, expected_cost, cost_if_caught) VALUES ('injected_error', '2024-01-01', 'retailer', "
-                "'duplicate_deduction', 'deduction', 'D1', 400.00, 0.02) RETURNING cost_if_caught * expected_cost")
+                "entity_id, preventable_by, expected_cost, cost_if_caught) VALUES ('injected_error', '2024-01-01', 'retailer', "
+                "'duplicate_deduction', 'deduction', 'D1', 'none', 400.00, 0.02) RETURNING cost_if_caught * expected_cost")
     assert float(cur.fetchone()[0]) == 8.0
     with pytest.raises(psycopg2.errors.NumericValueOutOfRange):
         cur.execute("INSERT INTO truth.injection_ledger (row_class, occurred_date, actor, error_type, "
-                    "entity_type, entity_id, cost_if_caught) VALUES ('injected_error', '2024-01-01', 'retailer', "
-                    "'duplicate_deduction', 'deduction', 'D2', 120.00)")
+                    "entity_type, entity_id, preventable_by, cost_if_caught) VALUES ('injected_error', '2024-01-01', 'retailer', "
+                    "'duplicate_deduction', 'deduction', 'D2', 'none', 120.00)")

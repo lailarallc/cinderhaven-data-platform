@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 12, the parts no open question touches: an injected error must name its control, and the advertised-price policy by size, off (session, for owner review)
+
+- **The CHECK the owner ruled at U7's start (item 16(a)) is in the DDL.** A `truth.injection_ledger` row that is an injected error carries a `preventable_by`; `none` is a value. A `price_integrity` row may leave it empty. Every writer already does this.
+  `tests/test_truth_roles.py` plants a row without one, and its other refusals now name a control, so each is refused for its own reason.
+- **`generation/seed_map_policy.py`, `MAP_ON` off.** A3.12 prints $7.49 for the $8.99 jar and says how it was made: about 85% of MSRP, rounded down to a .49 ending. The other sizes are made the same way. That is a reading, not a row.
+  No code and no subscription order goes under it at any size. Nothing calls the module, and its three tables stay on `AWAITING_WRITER`.
+- **Waiting on the owner queue:** the own-site promo calendar, which orders the exception covers, the shops' order counts, what the floor changes, and which disputes are ledger errors. None of these is built.
+- **Sized, not run:** `docs/sizing/own_site_slice12.py`, from registry rates.
+
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
 
 456f15b merged. Every switch stays off.
