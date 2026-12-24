@@ -501,9 +501,7 @@ def main():
     # stream position), but its output is fully replaced: every written
     # deduction — kept legacy types and event-driven rows alike — gets
     # §2.5 evidence assembly and §2.4 tier-conditioned outcomes on
-    # isolated EVIDENCE_SEED streams (+10 assembly, +11 outcomes,
-    # +12 selection — the distributor parallels of the retailer
-    # +0/+1/+2).
+    # draws of its own (seed_disputes.draws).
     legacy_disputes = generate_disputes(rng, legacy_deductions)
     print(f"  legacy dispute stream preserved "
           f"({len(legacy_disputes)} candidate rows, replaced by Group D)")

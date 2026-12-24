@@ -921,7 +921,7 @@ def main():
     # but their output is fully replaced: every written deduction —
     # legacy-stream and event-driven, both populations — gets §2.5
     # weakest-link evidence assembly and §2.4 tier-conditioned outcomes
-    # on isolated EVIDENCE_SEED streams. The causal sets are written
+    # on draws of its own (seed_disputes.draws). The causal sets are written
     # after pack records exist (evidence assembly reads pack
     # verification states).
     legacy_disputes = generate_disputes(rng, legacy_deductions)
