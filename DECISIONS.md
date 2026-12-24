@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The canon prices what was invoiced, not every unit that shipped (session, for owner review)
+
+- **What was wrong:** `sql/canonical_gather.sql` priced every shipped unit, while a payment, trade and the marts stop at what the line's order asked (owner, 2026-12-23: nobody is billed for units shipped over). `workingcapital.dso_days.*` finds a
+  month's payment by equal dollars, so a retailer's month with one over-shipped line would have found none and dropped out of the mean with no message. Gross would have read high by the same units.
+- **Fixed at all seven places,** units as well as dollars, so `price.walmart_realized_wholesale` is dollars billed over units billed.
+- **Nothing moves today.** The over-ship switch is off, so no line ships above its order.
+- **Planted:** a load shipped a case over, on the gather's own text run in memory. Its month keeps its days to collect, and drops out on the old text.
+- **The gather now reads `units_current`** on all three order-line tables. It fails on a database built before that column, so U12 rebuilds first, as for the trade columns.
+- **Left alone:** `scripts/query_canonical.py`'s "Shipped $" says shipped, not invoiced. It joins a shipment's total to every line of its order, so it is not a dollar figure to rely on. It is no canon source.
+
 ### 2026-12-24 — Small shops take the over-settlement 30 to 60 days on, or never; the two sizings on A9.11's days (session, for owner review)
 
 Owner queue 20261224-0705, point 5, **ruled by the reviewer, for owner review.** The switch stays off.

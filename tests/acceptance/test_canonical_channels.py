@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -58,14 +59,46 @@ def test_no_wholesale_figure_reads_what_was_ordered():
 
 
 @pytest.mark.parametrize("ch", ("retailer", "distributor", "small_account"))
-def test_every_statement_defines_a_channels_gross_as_shipped_units_at_the_lines_price(ch):
+def test_every_statement_defines_a_channels_gross_as_units_shipped_and_asked_for_at_the_lines_price(ch):
     code = re.sub(r"--[^\n]*", "", SQL)
     using = [s for s in code.split(";") if f"inv_{ch}" in s]
     assert using
     for s in using:
         [body] = re.findall(rf"inv_{ch} AS \((.*?)GROUP BY 1, 2, 3\)", s, re.S)
-        assert "SUM(l.units_shipped * ol.unit_price) AS value" in body
+        assert "SUM(least(l.units_shipped, ol.units_current)) AS units" in body
+        assert "SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value" in body and body.count("l.units_shipped") == 2
         assert all(f"raw.{ch}_{t} AS" in body for t in ("orders", "shipments", "shipment_lines", "order_lines"))
+
+
+def days_to_collect(sql: str) -> list[tuple]:
+    """The gather's own text for a retailer's paid months, run in memory on one retailer's two PO months, each paid for what it was billed. A line of
+    the second shipped a case over what its order asked."""
+    con = sqlite3.connect(":memory:")
+    con.execute("ATTACH ':memory:' AS raw")
+    con.create_function("least", 2, min)
+    con.create_function("date_trunc", 2, lambda _, day: day[:7] + "-01")
+    con.executescript("""
+        CREATE TABLE raw.retailer_orders (order_id, retailer_id, po_date);
+        CREATE TABLE raw.retailer_order_lines (order_id, sku, units_current, unit_price);
+        CREATE TABLE raw.retailer_shipments (shipment_id, order_id);
+        CREATE TABLE raw.retailer_shipment_lines (shipment_id, sku, units_shipped);
+        CREATE TABLE raw.retailer_remittances (retailer_id, received_date, gross_amount);
+        INSERT INTO raw.retailer_orders VALUES ('O1', 'R', '2024-03-04'), ('O2', 'R', '2024-04-08');
+        INSERT INTO raw.retailer_order_lines VALUES ('O1', 'A', 24, 5), ('O2', 'A', 24, 5), ('O2', 'B', 12, 6);
+        INSERT INTO raw.retailer_shipments VALUES ('S1', 'O1'), ('S2', 'O2');
+        INSERT INTO raw.retailer_shipment_lines VALUES ('S1', 'A', 12), ('S2', 'A', 36), ('S2', 'B', 12);
+        INSERT INTO raw.retailer_remittances VALUES ('R', '2024-05-01', 60), ('R', '2024-06-01', 192)""")
+    code = re.sub(r"--[^\n]*", "", sql)
+    billed = re.search(r"inv_retailer AS \(.*?GROUP BY 1, 2, 3\)", code, re.S)[0]
+    paid = re.search(r"paid_retailer_month AS \(.*?ORDER BY 1, 2, 3\)", code, re.S)[0]
+    paid = re.sub(r"DISTINCT ON \([^)]*\)", "", paid)      # one payment a month here, so there is nothing to pick between
+    return con.execute(f"WITH {billed}, {paid} SELECT po_month, received_date FROM paid_retailer_month ORDER BY 1").fetchall()
+
+
+def test_a_month_with_a_load_shipped_over_keeps_its_days_to_collect():
+    assert days_to_collect(SQL) == [("2024-03-01", "2024-05-01"), ("2024-04-01", "2024-06-01")]
+    every_unit = SQL.replace("least(l.units_shipped, ol.units_current) * ol.unit_price", "l.units_shipped * ol.unit_price")
+    assert days_to_collect(every_unit) == [("2024-03-01", "2024-05-01")], "priced by what shipped, the month finds no payment and drops out"
 
 
 def test_the_roster_stays_the_six_retailers():
