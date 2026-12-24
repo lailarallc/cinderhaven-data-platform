@@ -150,6 +150,70 @@ def test_a_list_counts_only_from_the_chains_first_doors(monkeypatch):
     assert min(p[0][1] for p in before) < date(2024, 1, 1) == min(p[0][1] for p in after)
 
 
+# ---------------------------------------------------------------- events over the year's end (owner queue 20261224-0705)
+ALWAYS = [("S", date(2020, 1, 1), date.max)]
+ROLLBACKS, MIXED = ("rollback",) * 4, ("TPR",) * 5 + ("feature",) * 3
+
+
+def inside_the_year(rng, banner, weeks, runs):
+    """The rule before 2026-12-24: every layout of the events and the free weeks alike, and all of them inside the year."""
+    slots = sorted(rng.sample(range(len(weeks) - sum(runs) + len(runs)), len(runs)))
+    return [slot - k + sum(runs[:k]) for k, slot in enumerate(slots)]
+
+
+def uneven(banner: str, kinds: tuple[str, ...], n: int = 2000) -> float:
+    """How far apart a place's most and least promoted weeks of the year are, in standard errors of a week's count: `n` years, a size always listed."""
+    weeks, rng, on = cal.year_weeks(2024), random.Random(7), Counter()
+    for _ in range(n):
+        for _sku, first, last, _k in cal.lay_out(rng, banner, weeks, ALWAYS, kinds, {}):
+            on.update((weeks.index(first) + i) % len(weeks) for i in range(((last - first).days + 1) // 7))
+    assert len(on) == len(weeks)
+    p = sum(on.values()) / len(weeks) / n
+    return (max(on.values()) - min(on.values())) / (n * p * (1 - p)) ** 0.5
+
+
+@pytest.mark.parametrize("banner, kinds", [("Walmart", ROLLBACKS), ("Regional", MIXED)])
+def test_every_week_of_the_year_is_as_likely_to_be_promoted(banner, kinds, monkeypatch):
+    """52 even counts lie within about 4.5 standard errors of each other. The old rule kept events off the year's two ends."""
+    assert uneven(banner, kinds) < 7
+    monkeypatch.setattr(cal, "starts", inside_the_year)
+    assert uneven(banner, kinds) > 14
+
+
+def test_an_event_starts_after_its_sizes_last_one_of_the_year_before(monkeypatch):
+    weeks, last = cal.year_weeks(2024), cal.year_weeks(2024)[0] + timedelta(days=5 * 7 - 1)
+    first = lambda tails: min(cal.lay_out(random.Random(i), "Walmart", weeks, ALWAYS, ROLLBACKS, tails)[0][1] for i in range(200))  # noqa: E731
+    assert first({"S": last}) > last
+    assert first({}) < last and first({"ANOTHER": last}) < last          # so the tail is what holds them off
+
+
+def _years(monkeypatch, seeds):
+    """The events of some run seeds' calendars, without the shelf: enough for the length check."""
+    import seed_config
+    for s in seeds:
+        monkeypatch.setattr(seed_config, "RUN_SEED", s)
+        yield {"events": cal.promotions()}
+
+
+def test_events_cross_the_years_end_and_count_in_the_year_they_open_in(monkeypatch):
+    """Kroger's and Whole Foods' open with their cycle and month, and end inside the year."""
+    crossing = []
+    for w in _years(monkeypatch, range(3)):
+        assert pc.length_problems(w) == []
+        over = [e for e in pc.events(w) if e["last"].year > pc.year_of(e["first"])]
+        crossing += over
+        assert over and {e["account"] for e in over} <= {"RET-WALMART", "RET-SPROUTS", "RET-REGIONAL"}
+        assert {pc.year_of(e["first"]) for e in pc.events(w)} == set(pc.YEARS)
+    monkeypatch.setattr(cal, "starts", inside_the_year)
+    assert crossing and not [e for w in _years(monkeypatch, range(3)) for e in pc.events(w) if e["last"].year > pc.year_of(e["first"])]
+
+
+def test_a_year_that_forgets_the_last_ones_tail_runs_into_it(monkeypatch):
+    kept = cal.lay_out
+    monkeypatch.setattr(cal, "lay_out", lambda *a: kept(*a[:-1], {}))
+    assert any("runs into" in x for w in _years(monkeypatch, range(3)) for x in pc.length_problems(w))
+
+
 # ---------------------------------------------------------------- the draws
 def test_lengths_are_even_among_every_set_the_row_allows():
     kinds, low, high = ("TPR", "TPR", "TPR", "feature"), 8, 9

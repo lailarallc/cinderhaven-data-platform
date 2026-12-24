@@ -6,12 +6,14 @@ and nothing here reads a sale. seed_shared writes both tables, before every pipe
 A retailer-year is A7.26's places on the shelf times A7.18's events a place, so a size on the list all year carries the row's
 count and two sizes that share a place share it. An event starts and ends inside its size's listing, in whole scan weeks
 (Sunday to Saturday), and one size runs one event at a time at a chain. A year's events are those whose first Saturday it holds.
+An event may run over the year's end: no row says it stops there (owner queue 20261224-0705). The next year's keep off its tail.
 
 How A7.18's durations are read (DECISIONS 2026-12-22):
 - a TPR runs 2 to 4 weeks, at the natural chains too, and "feature week 1" is a feature's length: one week;
 - a place's promoted weeks add up to the row's 12 to 20 (Kroger, Regional) or 8 to 12 (Whole Foods, Sprouts). The lengths
   are drawn evenly among all that do. Walmart's rollbacks have their own length and count, and no total in the row;
-- Kroger starts an event with its 4-week ad cycle and Whole Foods with its month, one a cycle; the others start any week.
+- Kroger starts an event with its 4-week ad cycle and Whole Foods with its month, one a cycle; the others start any week, each as
+  likely as any other: the year is laid on a circle and turned by a week drawn evenly.
 Costco has none: its rotation is the event.
 
 `marks` says which events went wrong (A4.18). It is SWITCHED OFF (MARKS_ON), and seed_shared writes it to truth alone.
@@ -114,7 +116,8 @@ def lengths(rng, kinds: tuple[str, ...], low: int, high: int) -> list[int]:
 
 
 def starts(rng, banner: str, weeks: list[date], runs: list[int]) -> list[int]:
-    """The index of each event's first week, none overlapping: a cycle's first week, or any."""
+    """The index of each event's first week, in `runs`' order, none overlapping: a cycle's first week, or any. Any means any: the events and the
+    free weeks go round a circle, turned by a week drawn evenly, so one can open late in the year and end in the next."""
     if banner in AD_CYCLE:
         opens = list(range(0, len(weeks), AD_CYCLE[banner]))
     elif banner == "WF":
@@ -125,13 +128,14 @@ def starts(rng, banner: str, weeks: list[date], runs: list[int]) -> list[int]:
         out = []
         for k, slot in enumerate(sorted(rng.sample(range(spare + len(runs)), len(runs)))):
             out.append(slot - k + sum(runs[:k]))
-        return out
+        turn = rng.randrange(len(weeks))
+        return [(i + turn) % len(weeks) for i in out]
     return sorted(rng.sample(opens, len(runs)))
 
 
-def lay_out(rng, banner: str, weeks: list[date], held: list[tuple[str, date, date]], kinds: tuple[str, ...]) -> list[tuple]:
-    """One place's year: [(size, first week, last day, type, which of `kinds`)], drawn again until each event sits inside the
-    listing of the size that holds the place."""
+def lay_out(rng, banner: str, weeks: list[date], held: list[tuple[str, date, date]], kinds: tuple[str, ...], tails: dict[str, date]) -> list[tuple]:
+    """One place's year: [(size, first week, last day, which of `kinds`)], by day, drawn again until each event sits inside the listing of the
+    size that holds the place, and after `tails`, {size: the last day of its last event the year before}."""
     total = PROMOTED_WEEKS.get(banner, (0, len(weeks)))
     for _ in range(TRIES):
         runs = lengths(rng, kinds, *total)
@@ -139,11 +143,11 @@ def lay_out(rng, banner: str, weeks: list[date], held: list[tuple[str, date, dat
         for k, i in enumerate(starts(rng, banner, weeks, runs)):
             first, last = weeks[i], weeks[i] + timedelta(weeks=runs[k]) - timedelta(days=1)
             sku = next((s for s, since, until in held if since <= first and last <= until), None)
-            if sku is None:
+            if sku is None or first <= tails.get(sku, date.min):
                 break
             out.append((sku, first, last, k))
         else:
-            return out
+            return sorted(out, key=lambda e: e[1])
     raise RuntimeError(f"{banner} {weeks[0]}: no layout of {kinds} fits {held}")
 
 
@@ -153,6 +157,7 @@ def account_year(retailer_id: str, year: int) -> list[tuple]:
         return keyed_rng(PROMO_SEED, what, retailer_id, year)
     banner = RETAILER_BANNER[retailer_id]
     weeks, held = year_weeks(year), places(banner, year, date(min(account_targets(retailer_id)), 1, 1))
+    tails = {e[0]: e[3] for e in account_year(retailer_id, year - 1)} if year - 1 in account_targets(retailer_id) else {}
     rng = stream("calendar")
     counts = [rng.randint(*EVENTS[banner]) for _ in held]
     tiers = split({k: v[0] for k, v in DEPTHS.items()}, sum(counts))
@@ -169,7 +174,7 @@ def account_year(retailer_id: str, year: int) -> list[tuple]:
     stream("funding").shuffle(funding)
     out = []
     for place, hand, kind in zip(held, hands, kinds):
-        for sku, first, last, k in lay_out(rng, banner, weeks, place, kind):
+        for sku, first, last, k in lay_out(rng, banner, weeks, place, kind, tails):
             _share, low, high = DEPTHS[hand[k]]
             out.append((sku, retailer_id, first, last, depth.randrange(low * PERCENT, high * PERCENT) / BASIS, kind[k],
                         funding.pop()))

@@ -88,13 +88,31 @@ def test_a_two_percent_month_fails_its_gate_with_the_response_on():
     assert f"{GATE}[sauces Mar]" in _judged("planted", e.K_PLANT)
 
 
-@pytest.mark.parametrize("seed", [0, e.THIN_SEED])
+RECORDED = {tuple(k.split(" ", 1)) for k in EVERYDAY["one seed"]}               # (seed, fault), as the file has them
+
+
+def test_the_planted_worlds_are_never_built_ones():
+    """A job that draws a built world's marks prints nothing and sends no file (tests/ci_by_hand.py), so the fixture could not be recorded there."""
+    import answer_key
+    drawn = {*e.PLANT_SEEDS, *e.EVERYDAY, int(e.ONE_SEED[-1].split()[-1])}
+    assert not drawn & set(answer_key.BUILT) and e.PLANT_SEEDS[1] == e.THIN_SEED
+    assert max(FOUND["worlds"], key=lambda s: FOUND["worlds"][s]["width"]["gifting"]) == str(e.THIN_SEED)
+
+
+@pytest.mark.xfail(strict=True, reason="the file is still on seeds 0 and 8; strict, so the commit that records it again takes this mark off")
+def test_the_file_is_on_the_planted_worlds():
+    assert RECORDED == {(str(s), f) for s in e.PLANT_SEEDS for f in e.ONE_SEED}
+
+
+@pytest.mark.parametrize("seed", sorted({s for s, _ in RECORDED}))
 def test_each_fault_fails_the_check_that_is_there_for_it(seed):
     """Season: a month's lift, gifting without its own, another seed's calendar. Response: A7.17's lift at 1.2 times the row, no dip. A 2% month is
     inside one seed's 3% width, with promotions or without: the gate above finds it."""
-    got = {f: EVERYDAY["one seed"][f"{seed} {f}"] for f in e.ONE_SEED}
+    got = {f: EVERYDAY["one seed"][f"{seed} {f}"] for s, f in RECORDED if s == seed}
+    other = next(f for f in got if f.startswith(e.PROMO_PLANTS[2]))
+    assert set(got) - {other} == set(e.ONE_SEED[:-1])
     season = {f: [p[:11] for p in x["centred"]] for f, x in got.items()}
     response = {f: [p.split(":")[0] for p in x["response problems"]] for f, x in got.items()}
     assert season[""] == response[""] == season[e.PLANTS[0]] == []
-    assert season[e.EARLY] == ["sauces Mar:"] and "gifting Dec" in season[e.PLANTS[1]] and season[e.ONE_SEED[-1]]
+    assert season[e.EARLY] == ["sauces Mar:"] and "gifting Dec" in season[e.PLANTS[1]] and season[other]
     assert (response[e.PROMO_PLANTS[0]], response[e.PROMO_PLANTS[1]]) == (["lift"], ["dip"])

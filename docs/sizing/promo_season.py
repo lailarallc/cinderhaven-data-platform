@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def one() -> dict:
     """{"category Mon": the month's index with the calendar over the same without}, this process's run seed; and what A7.19's own two printed
-    bands read: its lowest and highest month, and pantry gifting's Q4 over Q1."""
+    bands read: its lowest and highest month, and pantry gifting's Q4 over Q1, the season as scanned. "everyday Q4/Q1" is gifting's before any
+    promotion: no calendar moves it. "tilt later" is the tilt without the window's first year."""
     sys.argv = sys.argv[:1]
     with contextlib.redirect_stdout(io.StringIO()):
         import promo_response as pr
@@ -29,7 +30,7 @@ def one() -> dict:
     import seed_config as c
     from seed_season import week_index
     reg, index = season.registry(), {}
-    out, launches = {}, {p["sku"] for p in c.LAUNCH_SKUS}
+    out, later, everyday, launches = {}, {}, None, {p["sku"] for p in c.LAUNCH_SKUS}
     total = pr.cases[pr.MAIN][0]
     for cat in ("sauces", "gifting", "condiments", "flat"):
         plain, moved = dict.fromkeys(pr.WEEKS, 0.0), dict.fromkeys(pr.WEEKS, 0.0)
@@ -49,10 +50,13 @@ def one() -> dict:
         a, b = season.by_month(moved), season.by_month(plain)
         index[cat] = {m: a[m] / b[m] * v for m, v in season.by_month({w: season.week_rate(reg, cat, w) for w in pr.WEEKS}).items()}
         out |= {f"{cat} {season.calendar.month_abbr[m]}": a[m] / b[m] for m in season.MONTHS}
+        a, b = (season.by_month({w: v for w, v in x.items() if w.year > c.WINDOW_START.year}) for x in (moved, plain))
+        later |= {f"{cat} {season.calendar.month_abbr[m]}": a[m] / b[m] for m in season.MONTHS}
+        everyday = season.q4_over_q1(season.by_month(plain)) if cat == "gifting" else everyday
     gift = index["gifting"]
     bands = {"months outside the range": sum(not reg["range"][0] <= v <= reg["range"][1] for x in index.values() for v in x.values()),
              "gifting Q4/Q1": sum(gift[m] for m in (10, 11, 12)) / sum(gift[m] for m in (1, 2, 3)) * 92 / 90.25}      # as season.scan_problems
-    return {"tilt": out, "bands": bands, "gift band": reg["gift_band"]}
+    return {"tilt": out, "tilt later": later, "bands": bands, "everyday Q4/Q1": everyday, "gift band": reg["gift_band"]}
 
 
 def main() -> None:
@@ -65,7 +69,7 @@ def main() -> None:
     got = [r["tilt"] for r in runs]
     worlds = json.loads((ROOT / "tests" / "fixtures" / "season_expectation.json").read_text(encoding="utf-8"))["worlds"].values()
     chance = statistics.NormalDist()
-    print("A category's month against A7.19's, moved by the calendar alone, %. The check's width is 3%, wider for a thin category.")
+    print("THE SEASON AS SCANNED against A7.19's, which is of everyday sales: what the calendar alone moves a category's month by, %. Not judged.")
     print(f"{'':16}{'mean':>7}{'one seed sd':>13}{'least':>8}{'most':>8}{'seed 0':>8}{'noise sd':>10}{'seeds past 3%':>15}{'red a seed':>12}")
     reds = [1.0] * SEEDS
     for k in got[0]:
@@ -75,10 +79,10 @@ def main() -> None:
         reds = [r * (1 - q) for r, q in zip(reds, p)]
         print(f"{k:16}{statistics.fmean(xs):7.2f}{statistics.stdev(xs):13.2f}{min(xs):8.2f}{max(xs):8.2f}{xs[0]:8.2f}{noise:10.2f}"
               f"{sum(abs(x) > 3 for x in xs):15d}{statistics.fmean(p):12.0%}")
-    print(f"a right world with the response on goes red somewhere: {statistics.fmean(1 - r for r in reds):.0%} of seeds, seed 0 {1 - reds[0]:.0%}")
+    print(f"a right world judged as scanned, which no check does, goes red somewhere: {statistics.fmean(1 - r for r in reds):.0%} of seeds, seed 0 {1 - reds[0]:.0%}")
     lo, hi = runs[0]["gift band"]
     q = [r["bands"]["gifting Q4/Q1"] for r in runs]
-    print(f"A7.19's printed bands, expected: gifting Q4/Q1 outside {lo}-{hi} on {sum(not lo <= x <= hi for x in q)} of {SEEDS} seeds "
+    print(f"The season as scanned against A7.19's printed bands, which are of everyday sales: gifting Q4/Q1 outside {lo}-{hi} on {sum(not lo <= x <= hi for x in q)} of {SEEDS} seeds "
           f"(mean {statistics.fmean(q):.2f}, {min(q):.2f} to {max(q):.2f}); a month outside its range on "
           f"{sum(r['bands']['months outside the range'] > 0 for r in runs)}")
     z = [statistics.fmean(x) / (statistics.stdev(x) / SEEDS ** 0.5) for x in ([g[k] - 1 for g in got] for k in got[0])]

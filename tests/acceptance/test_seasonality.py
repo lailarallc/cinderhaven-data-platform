@@ -36,7 +36,7 @@ def built(db):
 def test_scan_units_by_category_and_month_follow_the_row(built):
     """Shelves open from the window's first day to its last. A launch listed on the first day is out: its ramp is no season.
     A thin category's month is judged at its own noise (ruling 20261221-0400), every month around the outage tilt all worlds
-    share (ruling 20261221-0700). **On everyday sales** (provisional; owner queue 20261224-0145-U11-season-and-promotions). How an event was shown
+    share (ruling 20261221-0700). **On everyday sales**, which A7.19 describes (owner, 2026-12-24). How an event was shown
     is taken at A7.16's incidence, so this does not test it: tests/test_promo_response.py does."""
     units, var = built["units"], built["var"]
     _none(season.scan_problems(season.registry(), units, season.month_se(units, var), season_expectation.tilt()))

@@ -1,7 +1,8 @@
 """U11 slice 9: the lift's hold line on many seeds, both lines, each seed kept as it finishes. The method is promo_cash.py's, unchanged.
 
     python docs/sizing/promo_hold_seeds.py PATH_TO_SPEC_REPO OUT_FOLDER 0          one seed
-    python docs/sizing/promo_hold_seeds.py PATH_TO_SPEC_REPO OUT_FOLDER 1720-1749  a block, once, after its registration is on main
+    python docs/sizing/promo_hold_seeds.py PATH_TO_SPEC_REPO OUT_FOLDER 2720-2749  a block, once, after its registration is on main
+    python docs/sizing/promo_hold_seeds.py --compare OLD_FOLDER NEW_FOLDER         two kept runs of the same seeds, by seed: what a change moved
 
 A seed already in OUT_FOLDER is not run again, so a stopped run goes on from where it was. A folder holds one commit's results. Prints the table,
 earliest hold first, with the count. Registry rates only: no database, no built world. No line is a pass mark."""
@@ -56,6 +57,19 @@ def table(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def compare(old: dict, new: dict) -> str:
+    """By seed, both lines: the first hold in one run and in the other, with the counts. `old`, `new`: {seed: a kept result}."""
+    if set(old) != set(new):
+        raise SystemExit(f"not the same seeds: {sorted(set(old) ^ set(new))}")
+    out = [f"old {', '.join(sorted({r['commit'] for r in old.values()}))}; new {', '.join(sorted({r['commit'] for r in new.values()}))}"]
+    for key, name in (("net", "net of what the orders bring in"), ("goods", "goods only, receipts left out")):
+        pairs = sorted((old[s][key], new[s][key], s) for s in old)
+        n = {"earlier": sum(b < a for a, b, _ in pairs), "the same": sum(a == b for a, b, _ in pairs), "later": sum(b > a for a, b, _ in pairs)}
+        out.append(f"{name}: {len(pairs)} seeds, " + ", ".join(f"{v} {w}" for w, v in n.items()) + " than before")
+        out += [f"  seed {s:<5} {a}  ->  {b}  {'the same' if a == b else 'earlier' if b < a else 'later'}" for a, b, s in pairs]
+    return "\n".join(out)
+
+
 def main(spec: str, folder: Path, wanted: list[int]) -> int:
     commit = code()
     folder.mkdir(parents=True, exist_ok=True)
@@ -86,6 +100,9 @@ def main(spec: str, folder: Path, wanted: list[int]) -> int:
 if __name__ == "__main__":
     if sys.argv[2:3] == ["--one"]:
         print(json.dumps(one(int(sys.argv[3]))))
+        sys.exit()
+    if sys.argv[1:2] == ["--compare"] and len(sys.argv) == 4:
+        print(compare(*({r["seed"]: r for r in (json.loads(p.read_text(encoding="utf-8")) for p in Path(f).glob("seed_*.json"))} for f in sys.argv[2:])))
         sys.exit()
     if len(sys.argv) < 4:
         raise SystemExit(__doc__)

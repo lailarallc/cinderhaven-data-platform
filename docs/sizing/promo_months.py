@@ -2,7 +2,7 @@
 (owner queue 20261224-0145-U11-season-and-promotions, point 4), set before any new seed is drawn.
 
     python docs/sizing/promo_months.py OUT_FOLDER 1720-1749            seeds already spent: a check of this script, no verdict on the calendar
-    python docs/sizing/promo_months.py OUT_FOLDER 1750-1869            the registered block, once, after its registration is on main
+    python docs/sizing/promo_months.py OUT_FOLDER 2600-2719            the registered block, once, after its registration is on main
     python docs/sizing/promo_months.py OUT_FOLDER 1720-1749 --plant    the same seeds on a calendar that favours March: it must be found
 
 - **tilt**: the 48 category-months promo_season.py gives: the month index with the calendar's lift in it over the index without. Expected, no noise.
@@ -14,6 +14,8 @@ Each is 0 where the calendar favours no month. A mean over the seeds is judged o
 - gifting March, up, and December over the four categories together, down, each past NAMED standard errors that way: a season. They are what 12
   seeds showed;
 - every category-month past FAMILY standard errors either way: a season. December's four are judged here one by one as well.
+January without the window's first year is printed under the verdicts, recorded and never judged: that January has no year before it, so no event
+runs into it (owner queue 20261224-0705). Seeds 1750 to 1869 were read the same way on the calendar before events could cross the year's end.
 Nothing is computed again after the run. A seed already in OUT_FOLDER is not run again, and a folder holds one commit's results."""
 import contextlib
 import io
@@ -31,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 AT_ONCE = 4
 NAMED, FAMILY = 2.0, 3.5                  # the ruling's limits, in standard errors of the mean over the seeds
 READINGS = ("tilt", "weeks")
+LATER = " later"                          # the same without the window's first year: recorded, never judged
 CATEGORIES = ("sauces", "gifting", "condiments", "flat")
 FAVOURED = 3                              # the plant's month
 
@@ -47,8 +50,9 @@ def favour_a_month() -> None:
     calendar.starts = starts
 
 
-def promoted_weeks() -> dict[str, float]:
-    """{"category Mon": the month's promoted share of store-weeks on shelf over its year's, less one}, this run seed's calendar alone."""
+def promoted_weeks() -> tuple[dict[str, float], dict[str, float]]:
+    """({"category Mon": the month's promoted share of store-weeks on shelf over its year's, less one}, the same without the window's first year),
+    this run seed's calendar alone."""
     import season
     import seed_config as c
     import seed_shared
@@ -78,20 +82,22 @@ def promoted_weeks() -> dict[str, float]:
             if since <= w and (gone is None or w < gone):
                 shelf[kept[sku]][w] += n
                 on[kept[sku]][w] += n * (w in promoted.get((a, sku), ()))
-    out = {}
+    out, later = {}, {}
     for cat in CATEGORIES:
         whole = {y for y in {w.year for w in weeks} if all(shelf[cat][w] for w in weeks if w.year == y) and any(on[cat][w] for w in weeks if w.year == y)}
-        if not whole:
-            continue
-        index = season.by_month({w: on[cat][w] / shelf[cat][w] for w in weeks if w.year in whole})
-        out |= {f"{cat} {season.calendar.month_abbr[m]}": index[m] - 1 for m in season.MONTHS}
-    return out
+        for found, years in ((out, whole), (later, whole - {c.WINDOW_START.year})):
+            if years:
+                index = season.by_month({w: on[cat][w] / shelf[cat][w] for w in weeks if w.year in years})
+                found |= {f"{cat} {season.calendar.month_abbr[m]}": index[m] - 1 for m in season.MONTHS}
+    return out, later
 
 
 def one(seed: int, plant: bool) -> dict:
     import promo_season
-    tilt = {k: v - 1 for k, v in promo_season.one()["tilt"].items()}
-    return {"seed": seed, "plant": plant, "tilt": tilt, "weeks": promoted_weeks()}
+    got = promo_season.one()
+    tilt, later = ({k: v - 1 for k, v in got[x].items()} for x in ("tilt", "tilt" + LATER))
+    weeks, weeks_later = promoted_weeks()
+    return {"seed": seed, "plant": plant, "tilt": tilt, "weeks": weeks, "tilt" + LATER: later, "weeks" + LATER: weeks_later}
 
 
 def read(found: list[dict], reading: str, month: str) -> list[float]:
@@ -157,6 +163,9 @@ def main() -> None:
     for r in READINGS:
         bad = verdict(found, r)
         print(f"{r}: " + ("a season: " + "; ".join(bad) if bad else "chance: no month past its limit"))
+    print("January without the window's first year, recorded and not judged:")
+    for k in (f"{cat} Jan" for cat in CATEGORIES):
+        print(f"{k:16}" + "".join(f"{m:14.2%}{z:12.1f}{len(xs):7d}" for xs in (read(found, r + LATER, k) for r in READINGS) for m, z in [in_errors(xs)]))
 
 
 if __name__ == "__main__":
