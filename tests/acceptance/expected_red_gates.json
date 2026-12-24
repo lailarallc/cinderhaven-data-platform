@@ -43,5 +43,25 @@
   "unit": "U11",
   "shows": "mean 8.4170 in 9.64450..10.65550",
   "why": "The aggregate short-ship in window year 3 is 8.42% against A5.12's 10.15%, a gap of -1.73 points. It comes off only when U11's cuts and over-shipping are built and it passes (owner, 2026-12-24)"
+ },
+ "a912_finished_goods[y2]": {
+  "unit": "U10",
+  "shows": "mean 2.3637 in 2.44971..2.54596",
+  "why": "Finished goods, the year's average, in window year 2 is $2.364M against $2.498M on the cash ledger read the same way, a gap of -0.134 (-5.4%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
+ },
+ "a912_q4_build[y2]": {
+  "unit": "U10",
+  "shows": "mean 0.5986 in 0.78047..1.16911",
+  "why": "The Q4 build, October's average less July's, in window year 2 is $0.599M against $0.975M on the cash ledger read the same way, a gap of -0.376 (-38.6%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
+ },
+ "a912_finished_goods[y3]": {
+  "unit": "U10",
+  "shows": "mean 2.6557 in 3.07418..3.19674",
+  "why": "Finished goods, the year's average, in window year 3 is $2.656M against $3.135M on the cash ledger read the same way, a gap of -0.480 (-15.3%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
+ },
+ "a912_q4_build[y3]": {
+  "unit": "U10",
+  "shows": "mean 0.5645 in 0.88447..1.34943",
+  "why": "The Q4 build, October's average less July's, in window year 3 is $0.565M against $1.117M on the cash ledger read the same way, a gap of -0.552 (-49.5%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
  }
 }

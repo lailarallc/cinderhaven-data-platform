@@ -34,12 +34,15 @@ Each entry:
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
-### 2026-12-24 — The cash ledger on the built stock moves the peak, the note and the hold (measured; the disposition is the owner's)
+### 2026-12-24 — The cash ledger on the built stock moves the peak, the note and the hold (measured; direction given, nothing signed)
 
 - **Run 51683574539, docs/sizing/ledger_built_stock.py,** A9.12's finished goods at the built 30-world means, EBITDA and raw materials held: November peak 3.694 / 6.962 / 10.368 -> 3.631 / 6.705 / 9.776; first hold 2024-11-28 -> 2024-11-30; owners' note $6.00M -> $5.54M, dated 2024-12-01 in both.
 - **By month,** the built shelf and its smaller Q4 build in the ledger: hold 2024-12-30, note $5.01M on 2025-01-01.
-- **The row is a year-end level,** not an average. Against the ledger's own daily average (1.875 / 2.498 / 3.135) the built goods are 2 / 5 / 15% short, where 5 / 9 / 15% set an average beside a level.
-- **Nothing restated.** The stock wording is unsigned and the stock test stays off main.
+- **The row is a year-end level,** not an average. Against the ledger's own daily average (1.875 / 2.498 / 3.135) the built goods are 2 / 5 / 15% short. An earlier figure set an average beside a level.
+- **Direction (owner, 2026-12-24; nothing signed):** at the final close the ledger reads built stock, measured on the last 30-world run with the co-packer hold and U11's cuts in. A9.12 restates to what the plant holds, and the peak, the hold and the owners' note follow, once, in the close table. Until then the signed rows stand and print as signed.
+- **For that table:** both readings side by side, average stock and month by month, like for like against the ledger's own yearly average, and which one the ledger's method supports, with the reason.
+- **Listed by the owner's word, under U10 until the close** (`tests/stock_terms.py`, 30 worlds, run 51687834904, like for like): finished goods 2024 -$0.134M (-5.4%), 2025 -$0.480M (-15.3%); Q4 build 2024 -$0.376M (-38.6%), 2025 -$0.552M (-49.5%). 2023 passes and is not listed: goods -1.7%, and the build -16.3%, inside its band by $0.001M. U10's owed arms 36 -> 32.
+- **What a restatement feeds back into:** `seed_costing.StockPolicy` sizes the plant's cover from A9.12's DIO, and supplier bills, AP runs and the hold's slipped runs come from the ledger. Restating A9.12 in place lowers the plant's target and the next world holds less again. The planned days need a row of their own, which the plant reads, before A9.12 becomes what is held. For the owner to sign with the table; not sized.
 - **Owner:** Shawn.
 
 ### 2026-12-24 — The retailers' score and the short-ship are 30-seed gates, red until U11 (listed by the owner)
@@ -52,12 +55,12 @@ Each entry:
 ### 2026-12-24 — Why the plant holds less than A9.12: its stockouts (session; the disposition is the owner's)
 
 - **The Q4 build was built with the stock policy** (d19abb5). The merge note to the owner did not name it.
-- **30 worlds (runs 51668024487, 51669837218):** finished goods $1.84M / 2.36 / 2.66 against 1.94 / 2.60 / 3.12; October's mean less July's $0.61M / 0.60 / 0.56 against a build of 0.78 / 1.04 / 1.25.
+- **30 worlds (runs 51668024487, 51669837218):** finished goods $1.84M / 2.36 / 2.66 against the ledger's own yearly average of 1.87 / 2.50 / 3.14, 2 / 5 / 15% short; October's mean less July's $0.61M / 0.60 / 0.56 against the ledger's 0.72 / 0.97 / 1.12, 16 / 39 / 49% short.
 - **Cause (docs/sizing/stock_gap.py, run 51671928437):** on made-up demand the policy holds the row's days until stockout weeks are added at the built rate; they take about 3 / 6 / 8 days. A run before one is cut so the shelf ends that week empty.
 - **The build is not read from two single weeks:** the end of September less the end of July depends on when runs land, and reads negative in 2025 with no stockouts at all. Month means were chosen after the figures were seen; the build is short on both.
-- **Ruled by the owner, 2026-12-24:** leave the stock as built and disclose the gap. The stock test stays off main until the wording is signed.
-- **Correction, the build:** the plan itself reads 84% of A9.12's build on October's mean less July's, since the build is drawn down through October. 16 points of its 22 / 43 / 55% shortfall are the measure. The sizing shows stockouts explain the goods' gap; it does not show they explain the rest of the build's.
-- **Published data (world 0):** goods $1.95M / 2.48 / 2.74, 0 / 5 / 12% short; build 0.66 / 0.38 / 0.37.
+- **Ruled by the owner, 2026-12-24:** leave the stock as built and disclose the gap. Later the same day: the checks go on the expected-red list under U10 until the close, and the wording waits for the close (see the entry on the cash ledger).
+- **Correction, the build:** the plan itself reads 84% of A9.12's build on October's mean less July's, since the build is drawn down through October. The figures above are like for like, so that is already out of them. The sizing shows stockouts explain the goods' gap; it does not show they explain the rest of the build's.
+- **Published data (world 0):** goods $1.95M / 2.48 / 2.74 against the ledger's 1.87 / 2.50 / 3.14, 4% over, 1% and 13% short; build 0.66 / 0.38 / 0.37.
 - **Reader:** the live S&OP post leads with production's old stock ($3.47M to $6.30M, up 82%). In the new data 2024 rises 27% and days stay at 38.3, so the post needs a rewrite (U22).
 - **Do not** raise the cover to close the gap (owner, 2026-12-24: no tuning).
 - **Owner:** Shawn.
