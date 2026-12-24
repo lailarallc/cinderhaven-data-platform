@@ -237,3 +237,19 @@ def test_every_listed_repo_is_in_one_list_only():
     names = [c.repo for c in ccl.CONSUMERS] + list(ccl.DONE) + list(ccl.HELD)
     assert len(names) == len(set(names)), "a repo sits in two lists"
     assert all(len(c.login) <= 63 for c in ccl.CONSUMERS)
+
+
+def test_sku_rationalization_gets_a_reader_login_in_the_keys_its_code_reads(tmp_path):
+    """Its src/scoring/db.py reads POSTGRES_USER and POSTGRES_PASSWORD from the repo's .env, and has no default user."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import create_consumer_logins as ccl
+    c = next(c for c in ccl.CONSUMERS if c.repo == "sku-rationalization-framework")
+    assert (c.login, c.keys, c.owns, c.fly) == ("sku_rationalization_framework_reader", "pg", (), ())
+    assert c.env_file == ccl.PUB / "sku-rationalization-framework" / ".env"
+    assert c.repo not in ccl.HELD
+
+    env = tmp_path / ".env"
+    env.write_text("POSTGRES_PASSWORD=old-placeholder\nOTHER=kept\n")  # as before its PR 18: a password and no user
+    kept = ccl.place(ccl.replace(c, env_file=env), "new-placeholder", [], "test")
+    assert dotenv_values(env) == {"OTHER": "kept", "POSTGRES_USER": c.login, "POSTGRES_PASSWORD": "new-placeholder"}
+    assert dotenv_values(kept) == {"POSTGRES_PASSWORD": "old-placeholder", "OTHER": "kept"}
