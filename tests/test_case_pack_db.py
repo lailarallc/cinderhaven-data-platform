@@ -86,8 +86,11 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
         order, day, sku = one(cur, """SELECT order_id, po_date, sku FROM raw.retailer_orders o JOIN raw.retailer_order_lines l USING (order_id)
             WHERE retailer_id = %s AND po_date BETWEEN %s AND %s AND l.units_current > 0 AND sku IN (
                 SELECT l2.sku FROM raw.retailer_orders o2 JOIN raw.retailer_order_lines l2 USING (order_id) WHERE o2.retailer_id = %s
-                AND o2.po_date BETWEEN %s AND %s AND l2.units_current > 0) ORDER BY po_date, order_id, sku LIMIT 1""",
-                              (k.WALMART, S.ordered_from, S.ordered_from + timedelta(days=30), k.KROGER, S.plant_week - timedelta(days=6), S.plant_week))
+                AND o2.po_date BETWEEN %s AND %s AND l2.units_current > 0)
+            AND sku IN (SELECT d.sku FROM raw.scan_data d JOIN raw.stores USING (store_id) WHERE stores.retailer_id = %s AND d.week_ending BETWEEN %s AND %s AND d.units_sold > 0)
+            ORDER BY po_date, order_id, sku LIMIT 1""",
+                              (k.WALMART, S.ordered_from, S.ordered_from + timedelta(days=30), k.KROGER, S.plant_week - timedelta(days=6), S.plant_week,
+                               k.SPROUTS, S.match_from, S.match_from + timedelta(days=13)))      # a match nobody bought at costs nothing, so Sprouts sells the size
         cur.execute("UPDATE raw.retailer_order_lines SET po_unit_price = %s WHERE order_id = %s AND sku = %s", (k.wrong_cost(sku), order, sku))
         cur.execute("INSERT INTO raw.retailer_deductions (deduction_id, retailer_id, order_id, deduction_type, amount, deduction_date) VALUES ('RD-T1', %s, %s, %s, 1000, %s)",
                     (k.WALMART, order, k.DEDUCTED_AS, S.deducted))
