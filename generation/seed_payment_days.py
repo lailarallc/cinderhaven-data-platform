@@ -17,8 +17,8 @@ from seed_ladder import SHARE_ACCOUNT, cents
 def pay_day(invoices: list[tuple[date, int]], days: int) -> tuple[date, bool]:
     """(the day, whether the last shipment held it back). `invoices`: (ship day, cents) for one account's PO month, some of it invoiced."""
     total = sum(v for _, v in invoices)
-    twice = 2 * sum(d.toordinal() * v for d, v in invoices) + total
-    day, last = date.fromordinal(twice // (2 * total) + days), max(d for d, _ in invoices)
+    mean, rest = divmod(sum(d.toordinal() * v for d, v in invoices), total)
+    day, last = date.fromordinal(mean + (rest + rest >= total) + days), max(d for d, _ in invoices)
     return max(day, last), day < last
 
 

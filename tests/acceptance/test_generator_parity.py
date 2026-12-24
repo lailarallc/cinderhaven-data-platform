@@ -98,9 +98,9 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 0, "U10": 52, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
+OWED_CEILING = {"U7": 0, "U9": 0, "U10": 50, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
 # A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16). U10 67 -> 52: the own site's 12 and the
-# fill figures the 30-seed gates are centred on (2026-12-24)
+# fill figures the 30-seed gates are centred on (2026-12-24); -> 50, A9.11's days to pay
 
 
 def test_the_owed_arms_only_shrink():
@@ -110,7 +110,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 52  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5, U10's 15
+    assert sum(OWED_CEILING.values()) == 50  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5, U10's 17
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -1148,6 +1148,28 @@ def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     got = [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")
            + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365 for t in range(len(YEARS))]
     assert got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
+    """A9.11's mix-weighted wholesale days, their blend with direct sales, and DSO on net sales: the world's mix, at the days its
+    own payments land on. The days are the row's only while every payment is on its day (payment_days.problems)."""
+    import payment_days
+    g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    days, dtc = g9("DAYS_TO_PAY"), g9("S_DTC")
+    assert payment_days.problems(payment_days.read(lambda sql: _grouped(db, sql)), days) == []
+    shops = _grouped(db, "SELECT DISTINCT r.received_date - s.ship_date FROM raw.small_account_remittances r JOIN raw.small_account_orders o "
+                         "ON substr(o.order_id, 5) = substr(r.remittance_id, 5) JOIN raw.small_account_shipments s USING (order_id) "
+                         "WHERE o.po_date >= '2024-01-01'")    # by then Faire's old terms are behind every order (FAIRE_DAYS_BEFORE)
+    assert shops == [(days["small"],)]
+    table = account_table(_wholesale(db, bundle))
+    whole = [sum(v[t] / 100 * days[a] for a, v in table.items()) for t in range(len(YEARS))]
+    blend = [(1 - dtc) * w + dtc * g9("DAYS_DTC") for w in whole]
+    assert whole + blend == pytest.approx(
+        bundle.printed("group9_ledger", "A9.11", "A9.11's mix-weighted wholesale days, then blended at A8.01's DTC share"), abs=1e-5)
+    net = [(b + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365) * g9("GROSS")[t] / g9("pnl")()["net"][t] for t, b in enumerate(blend)]
+    assert net == pytest.approx(bundle.printed("group9_ledger", "A9.11", "A9.11's DSO on net sales, the filers' basis"), abs=1e-5)
 
 
 @pytest.mark.db
