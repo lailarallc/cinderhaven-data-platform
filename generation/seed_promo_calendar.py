@@ -24,6 +24,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from functools import cache
 
+import seed_case_pack
 import seed_error_injection as injection
 import shelf_plan
 from seed_config import RETAILER_BANNER, RETAILERS, WINDOW_START, keyed_rng
@@ -185,6 +186,7 @@ def promotions() -> list[tuple]:
     """raw.promotions' rows, by date. `promo_cost` is empty: it needs the units an event sells (slice 9)."""
     events = [e for r in RETAILERS if RETAILER_BANNER[r["retailer_id"]] in EVENTS
               for year in sorted(account_targets(r["retailer_id"])) for e in account_year(r["retailer_id"], year)]
+    events = seed_case_pack.match_event(events)              # disaster 1, off: Sprouts' price match
     events.sort(key=lambda e: (e[2], e[1], e[0]))
     return [(f"PROMO-{i:04d}", sku, account, first, last, depth, kind, None, funded)
             for i, (sku, account, first, last, depth, kind, funded) in enumerate(events, 1)]

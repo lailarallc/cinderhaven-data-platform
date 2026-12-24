@@ -23,6 +23,7 @@ import seed_error_injection as injection
 import seed_marketplace
 import seed_own_site
 import seed_own_site_after
+import seed_case_pack
 import seed_price_inversion
 from seed_config import ALL_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_END, init_rng
 from seed_ladder import CENTS
@@ -118,6 +119,10 @@ def settle_disputes(_conn, drawn):
     return [(replace(fate, detected_by="consumer", resolution="disputed_lost", recurs_on=None), n.consequences) for n, fate in drawn]
 
 
+DOORS_SQL = ("SELECT s.retailer_id, s.state, min(d.authorized_date) FROM raw.distribution_log d "
+             "JOIN raw.stores s USING (store_id) GROUP BY 1, 2 ORDER BY 1, 2")
+
+
 def main():
     print("Connecting to Postgres...")
     conn = psycopg2.connect(DATABASE_URL)
@@ -127,9 +132,8 @@ def main():
 
     print("\nGenerating Shopify orders and lines...")
     bundle = realism_bundle.load()
-    cur.execute("SELECT s.retailer_id, s.state, min(d.authorized_date) FROM raw.distribution_log d "
-                "JOIN raw.stores s USING (store_id) GROUP BY 1, 2 ORDER BY 1, 2")
-    site = seed_own_site.plan(bundle, cur.fetchall())
+    cur.execute(DOORS_SQL)
+    site = seed_case_pack.own_site(seed_own_site.plan(bundle, cur.fetchall()))        # disaster 1, off: orders that land later, before any draw on them
     planned = site["orders"]
     after = seed_own_site_after.plan(bundle, planned)
     if seed_price_inversion.active():             # disaster 2, off: nothing the plan drew moves but the order numbers after its first order
