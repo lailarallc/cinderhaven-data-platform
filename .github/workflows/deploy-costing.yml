@@ -87,6 +87,10 @@ jobs:
       PGUSER: cinderhaven_ci_reader
       PGDATABASE: cinderhaven
       MANIFEST: reference/offhost_world_manifest.json
+      # The dry run's logins, on a database that exists on this runner for this run. Not secrets, and no production login.
+      DRY_READER: dry-reader-${{ github.run_id }}
+      DRY_REBUILD: dry-rebuild-${{ github.run_id }}
+      DRY_PRESERVE: dry-preserve-${{ github.run_id }}
 
     steps:
       # ── THE PRE-RELOCK REFUSAL ────────────────────────────────────

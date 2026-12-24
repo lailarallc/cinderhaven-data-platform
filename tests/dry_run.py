@@ -4,8 +4,9 @@
     python tests/dry_run.py target LOGIN  # who and where PG* points now; fails unless it is what TARGET says
 
 `stand-in` is tests/rehearse_u12.py's: the pre-regen tables, the consumers' schemas, and the logins made by
-create_platform_logins.py's own survey and apply. Each login gets a password of its own, made here, masked, and handed
-to the later steps through GITHUB_ENV, so a step given the wrong login's password fails as it would in production.
+create_platform_logins.py's own survey and apply. Each login gets a password of its own from the job's DRY_ variables, so a
+step given the wrong login's password fails as it would in production. They open a database that lives on one runner for one
+run, so they are plain words in the workflow, as ci.yml's are, and nothing has to be stored or masked.
 
 `target` reads the server, not the settings. A dry run must be on the server this runner started: same system
 identifier as the data folder on its disk, no `flypgadmin` role (every Fly Postgres has it), nothing listening on 5432
@@ -25,7 +26,7 @@ import harness
 import local_db
 
 TUNNEL_PORT = 5432
-#: Each login the job uses, and the variable its dry-run password travels in.
+#: Each login the job uses, and the job variable that holds its dry-run password.
 PASSWORDS = {"cinderhaven_ci_reader": "DRY_READER", "cinderhaven_rebuild": "DRY_REBUILD",
              "cinderhaven_preserve_hash": "DRY_PRESERVE"}
 
@@ -39,13 +40,10 @@ def stand_in() -> int:
     r.make_logins(vals, first)
     if not all(ok for _, ok, _ in r.results):
         return 1
-    with r.conn_for(vals) as c, c.cursor() as cur, open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+    with r.conn_for(vals) as c, c.cursor() as cur:
         cur.execute("DROP VIEW edi_staging.stg_platform_orders")  # production has none (read 2026-12-22); the guard refuses one
         for login, name in PASSWORDS.items():
-            pw = secrets.token_urlsafe(24)
-            print(f"::add-mask::{pw}")
-            cur.execute(f"ALTER ROLE {login} PASSWORD %s", (pw,))
-            env.write(f"{name}={pw}\n")
+            cur.execute(f"ALTER ROLE {login} PASSWORD %s", (os.environ[name],))
     c.close()
     print(f"stand-in ready on port {vals['HARNESS_PG_PORT']}; {len(PASSWORDS)} test logins, a password each")
     return 0
