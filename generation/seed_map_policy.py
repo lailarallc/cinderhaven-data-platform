@@ -1,7 +1,7 @@
 """The advertised-price policy on the own site (plan U11, slice 12; A3.12): what it asks of each size from 2025, and which own-site lines break it.
 
-SWITCHED OFF (MAP_ON): nothing calls it yet, and raw.map_policy, map_price_monitor and map_violations stay empty. It goes on with disaster 2, whose
-promo orders are the only own-site lines priced under the policy (spec 07, invariant 5's registered exception).
+Written with disaster 2 and behind its switch, off (seed_price_inversion.INVERSION_ON): until then raw.map_policy, map_price_monitor and map_violations
+stay empty. Its promo orders are the only own-site lines priced under the policy (spec 07, invariant 5's registered exception).
 
 A3.12 prints one price, $7.49 on the $8.99 jar, and how it was made: about 85% of MSRP, rounded down to a .49 ending. The other sizes are made the same
 way (session reading, for review). The codes and Subscribe & Save take 15%, so no ordinary order goes under it."""
@@ -12,7 +12,6 @@ from datetime import date
 from seed_config import ALL_SKUS, LAUNCH_SKUS
 from seed_ladder import CENTS, PERCENT, cents
 
-MAP_ON = False
 STARTS = date(2025, 1, 1)                # A3.12: the start of window year 3
 INTENT, ENDING = 85, 49                  # A3.12: % of MSRP, and the cents every price ends in
 POLICY_COLUMNS = ("sku", "effective_date", "map_price")

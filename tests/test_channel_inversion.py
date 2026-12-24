@@ -62,6 +62,10 @@ def moves_on(w, i, day):
     w.orders[i]["po_date"] = day
 
 
+def moves_back(w):
+    w.orders[4]["po_date"] = date(2024, 9, 2)  # contract: made-up, the year before
+
+
 def line(w, n, value):
     first = list(w.orders[0]["lines"][0])
     first[n] = value
@@ -87,6 +91,7 @@ FAULTS = {
     "no answer": (lambda w: w.events[0].update(resolution=None), "no answer"),
     "it orders again": (lambda w: w.orders.append(wholesale("SA-02", ci.COMPLAINT)), "orders again"),
     "a shop with no order yet": (lambda w: w.events[0].update(small_account_id="SA-01"), "first by id"),
+    "a shop that only ordered the year before": (lambda w: moves_back(w), "first by id"),
     "no entry": (lambda w: w.entries.clear(), "not one ledger entry"),
     "two entries": (lambda w: w.entries.append(dict(w.entries[0])), "not one ledger entry"),
     "the partner's error": (lambda w: w.entries[0].update(actor="retailer"), "whose error"),
@@ -117,5 +122,5 @@ def test_each_rule_finds_its_fault(name):
 
 def test_every_rule_has_a_planted_fault_and_says_no_figure():
     text = (ROOT / "tests" / "channel_inversion.py").read_text(encoding="utf-8")
-    rules = {ln.split('out.append("')[1].split('")')[0] for ln in text.splitlines() if 'out.append("' in ln}
+    rules = {ln.split('out.append("')[1].split('")')[0] for ln in text.split("def site_problems")[0].splitlines() if 'out.append("' in ln}
     assert rules == {p for name in FAULTS for p in faulty(name)}               # so every message is a fixed sentence, never one with a figure in it

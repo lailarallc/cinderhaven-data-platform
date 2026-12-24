@@ -19,6 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disaster 2, the channel price inversion, is built and off (owner)
+
+- **Owner, 2026-12-24:** "a 25% code mailed to the business-email list. The four scripted choices are accepted and marked in the registry as scripted for the disaster, not measured. Printed figures stay "without the disaster", with the other figures beside them."
+- **Built:** `generation/seed_price_inversion.py`, behind `INVERSION_ON = False`. Every scripted value is in its `SCRIPT` table, which says it is scripted. The coverage gate reads that table and prints it as exempt, scripted. The world with no errors has none of it, switch or no switch.
+- **One switch.** It replaces `seed_map_policy.MAP_ON`. The price policy, its readings and its flags come on with the disaster.
+- **Without the disaster is exact.** Every order added carries the code, so the site less the code is the plan to the cent. The first shop's full-price orders before it moves are the plan's own orders, and only their buyer changes. `tests/own_site.py` leaves the code's orders out of its checks.
+- **The shops are the ones that order nothing else on the site from March 17,** in the list's order. The other five hold the code and do not use it.
+- **The two later shops** move on a working day drawn from April 14 to May 18, so each still has two windows to come back in.
+- **The Faire shop** is the first by id with an order in 2025 before the complaint. The checker read "any order before it"; a shop that stopped in 2024 would have passed.
+- **The error's dollars** are worked out, none typed: the wholesale margin the resale jars displace, the converted shops' lost orders, and the Faire shop's (ruling 20261224-1215). The lost orders are in no raw row and are marked `not_in_raw`.
+- **For review.** The ruling counts the shops' lost orders whole, though they buy 192 jars each on the site. That overlaps the first part.
+- `converted` reads the shops' addresses from the site's rows; `seed_small_accounts` places them in the next commit.
+
+### 2026-12-24 — List dates stay (owner, relayed by U10)
+
+- **Owner's words, as U10 relayed them:** "U11's accepted promotion calendar stays as built".
+- Retailers' lists change on the first day of a quarter, and that is disclosed. U10 restates A7.08.
+- Nothing is owed to U10. The −6.6% comparison, the month run and the hold table stand with no rerun.
+
 ### 2026-12-24 — Lost card disputes are in the ledger and outside A6.07's shares (owner)
 
 - **Owner, 2026-12-24:** "Card disputes: in the answer key, outside the 30%. A6.07 reads "errors that could go unfound"; print both shares (30% of those, about 17% of the whole key)."

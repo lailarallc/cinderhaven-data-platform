@@ -48,6 +48,5 @@ def test_nothing_is_flagged_before_the_policy_or_at_its_price(day, paid):
     assert m.breaches([("SO-1", JAR, day, paid)], ROWS) == ([], [])
 
 
-def test_it_is_off_and_its_tables_still_wait_for_their_writer():
-    assert m.MAP_ON is False
+def test_its_tables_still_wait_for_their_writer():
     assert {"raw.map_policy", "raw.map_price_monitor", "raw.map_violations"} <= set(seed_all.AWAITING_WRITER)

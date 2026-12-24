@@ -23,6 +23,7 @@ import seed_error_injection as injection
 import seed_marketplace
 import seed_own_site
 import seed_own_site_after
+import seed_price_inversion
 from seed_config import ALL_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_END, init_rng
 from seed_ladder import CENTS
 
@@ -131,6 +132,8 @@ def main():
     site = seed_own_site.plan(bundle, cur.fetchall())
     planned = site["orders"]
     after = seed_own_site_after.plan(bundle, planned)
+    if seed_price_inversion.active():             # disaster 2, off: nothing the plan drew moves but the order numbers after its first order
+        planned = seed_price_inversion.own_site(bundle, planned)
     orders, lines = orders_and_lines(planned)
     txns = transactions(planned)
     for table, columns, rows in (

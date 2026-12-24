@@ -30,6 +30,7 @@ import seed_dtc
 import seed_error_injection as injection
 import seed_item_setup
 import seed_over_ship
+import seed_price_inversion
 import seed_retailer
 from seed_config import DATABASE_URL
 from seed_error_injection import Consequence, Fate, Named
@@ -59,7 +60,8 @@ STREAMS = (Stream("item_setup", seed_item_setup.named, record=seed_item_setup.re
            Stream(seed_retailer.OWN_FILE, seed_retailer.named_stale, in_ledger=True),
            Stream(seed_over_ship.STREAM, seed_over_ship.named),
            *(Stream(name, seed_assessment.named(name)) for name in seed_assessment.STREAMS),
-           Stream(seed_dtc.DISPUTE_STREAM, seed_dtc.named_disputes, settle=seed_dtc.settle_disputes))
+           Stream(seed_dtc.DISPUTE_STREAM, seed_dtc.named_disputes, settle=seed_dtc.settle_disputes),
+           Stream(seed_price_inversion.STREAM, seed_price_inversion.named, settle=seed_price_inversion.settle))
 
 
 def run(conn, streams: Sequence[Stream] = STREAMS) -> None:

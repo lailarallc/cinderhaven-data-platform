@@ -3,8 +3,8 @@
 Three gift shops are moved from the own site to wholesale, pay more landed than they paid on the site, and stop ordering. `problems` reads rows given as
 plain dicts, named as the tables name their columns, so it runs on made-up rows today and on a built world when the writer lands. It names no table.
 
-Not read here, because the owner has not answered (owner queue 20261224-1500): the 25% code and its days, the shops' orders on the site, the price-policy
-flags they raise, and the floor. The ledger entry's dollars are the frame's to hold (`seed_error_injection.check_planted`: a cost is what its rows add up to).
+`site_problems` reads what the shops did on the site: the owner's four choices of 2026-12-24, each on the days and at the size the answer gives.
+The ledger entry's dollars are the frame's to hold (`seed_error_injection.check_planted`: a cost is what its rows add up to).
 
 A message says which rule broke and never an amount, a name or an id."""
 from __future__ import annotations
@@ -74,8 +74,8 @@ def problems(w: World, tier_3: dict[str, int], case_pack: dict[str, int], caught
             out.append("the complaint has no answer")
         if any(o["po_date"] >= e["event_date"] for o in placed[who]):
             out.append("the shop that complained orders again")
-        if who != min((i for i, kind in origin.items() if kind == "faire" and any(o["po_date"] < COMPLAINT for o in placed[i])), default=None):
-            out.append("the shop that complained is not the first by id with an order before it")     # ruling 20261224-1215, section 4
+        if who != min((i for i, kind in origin.items() if kind == "faire" and any(date(COMPLAINT.year, 1, 1) <= o["po_date"] < COMPLAINT for o in placed[i])), default=None):
+            out.append("the shop that complained is not the first by id with an order that year before it")     # ruling 20261224-1215
 
     if len(w.entries) != 1:
         out.append("not one ledger entry for the inversion")
@@ -90,4 +90,39 @@ def problems(w: World, tier_3: dict[str, int], case_pack: dict[str, int], caught
             out.append("the entry's finder is no word of A6.30's")
         if not e["expected_cost"] > 0:
             out.append("the entry costs nothing")
+    return out
+
+
+# ---------------------------------------------------------------- the own site (owner, 2026-12-24)
+CODE = "BUSINESS25"
+#: The owner's four choices, copied from the answer and not from the seeder
+WINDOWS = ((date(2025, 3, 17), date(2025, 3, 23)), (date(2025, 4, 14), date(2025, 4, 20)), (date(2025, 5, 19), date(2025, 5, 26)),
+           (date(2025, 6, 30), date(2025, 7, 6)))
+CODE_ENDS = date(2025, 7, 28)
+BEFORE, BEFORE_ON_CODE, RESALE, JARS, DOLLARS = 4, 2, 2, 96, 647  # contract: the owner's answer: orders, orders, orders a shop, jars, whole $ an order
+
+
+def site_problems(orders: list[dict], moved: dict[str, date], flagged: set[tuple]) -> list[str]:
+    """`orders`: every order of the business-email shops, and any on the code: order_id, email, day, code, subtotal (cents), lines [(sku, units)].
+    `moved`: {a converted shop's address: the day of its wholesale order}. `flagged`: {(order_id, sku)} the price policy raised."""
+    out, mine = [], defaultdict(list)
+    for o in orders:
+        mine[o["email"]].append(o)
+    on_code = [o for o in orders if o["code"] == CODE]
+    if any(not any(a <= o["day"] <= z for a, z in WINDOWS) or o["day"] >= CODE_ENDS for o in on_code):
+        out.append("the code is used on a day it does not work")
+    if {o["email"] for o in on_code} != set(moved):
+        out.append("the code is not used by the three shops alone")
+    if {(o["order_id"], sku) for o in on_code for sku, _ in o["lines"]} != flagged:
+        out.append("the flags are not the lines sold on the code")
+    first = min(moved, key=moved.get)
+    before = [o for o in mine[first] if o["day"] < moved[first]]
+    if len(before) != BEFORE or sum(o["code"] == CODE and WINDOWS[0][0] <= o["day"] <= WINDOWS[0][1] for o in before) != BEFORE_ON_CODE:
+        out.append("the first shop's orders before it moves are not the four")
+    for who, day in moved.items():
+        back = [o for o in mine[who] if o["day"] > day]
+        if len(back) != RESALE or any(o["code"] != CODE for o in back):
+            out.append("a shop does not come back for its two orders on the code alone")
+        if any(sum(n for _, n in o["lines"]) != JARS or o["subtotal"] // 100 != DOLLARS for o in back):
+            out.append("a resale order is not its jars at its dollars")
     return out
