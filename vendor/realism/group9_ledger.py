@@ -149,7 +149,7 @@ DTC_COGS = [COST_12 * ((1 - SS_SHARE[t]) / JAR_ONE_TIME[t] + SS_SHARE[t] / JAR_S
                                           # realized own-site jar, blended at A8.02's S&S share -- the blend
                                           # dtc_jars() uses. It was one 0.317 literal, y3's share applied to all three.
 PAYMENT = 0.03                            # A8.11: card payment processing, share of own-site revenue
-SHIPPING_ACHIEVABLE = 0.16                # A8.12's achievable net shipping, share of merchandise revenue
+SHIPPING_ACHIEVABLE = 0.135               # A8.12's achievable net shipping, share of merchandise revenue: shipping_levers()
 THREEPL_ACHIEVABLE = 0.14                 # A8.13's achievable 3PL and packaging, with a right-sized carton set
 # ---------------------------------------------------------- A9.01, the opex ladder
 # DERIVED 2026-09-18. It was `OPEX = [7.280, 8.452, 9.763]`, a hardcoded INPUT: about thirty
@@ -312,6 +312,22 @@ def shipping_net(t, case_rate=CASE_RATE, by_jar=False):
         moved = case_rate / 12.0 * JARS_PER_ORDER[k][t] if by_jar else case_rate / CASE_LB * parcel_lb(k, t)
         cost += o[k] * (CARTON + moved - (UNDER_THRESHOLD * SHIP_CHARGE if k == "one_time" else 0.0))
     return cost / own_site_dollars(t)
+
+
+def shipping_levers(t=2):
+    """A8.12's achievable, worked from the current parcel (owner, 2026-12-23, DECISIONS#u10-two-choices): net shipping as a
+    share of merchandise revenue with a six-jar S&S minimum alone, with the $7.95 charged on S&S orders alone, and with
+    both. The S&S dollars are held, so a larger box means fewer orders. Zone skipping has no registered rate and is left
+    out, and no row says how customers respond."""
+    o, rev = dtc_orders(t, own_site_dollars(t)), own_site_dollars(t)
+    jars = JARS_PER_ORDER["subscription"][t]
+    a_jar = CASE_RATE / CASE_LB * parcel_lb("subscription", t) / jars
+    now = shipping_net(t) * rev - o["subscription"] * (CARTON + a_jar * jars)       # the one-time orders' own cost
+    six = o["subscription"] * jars / 6.0
+    assert 6 * JAR_SS < 50.0, "a six-jar S&S order reaches A3.18's $50, so it would ship free"
+    return [(now + six * (CARTON + 6 * a_jar)) / rev,
+            (now + o["subscription"] * (CARTON + a_jar * jars - SHIP_CHARGE)) / rev,
+            (now + six * (CARTON + 6 * a_jar - SHIP_CHARGE)) / rev]
 
 
 AMAZON_PARCEL = [0.250, 0.261, 0.272]     # A9.01: the parcel rate Amazon's dollars are carved out of freight at, HELD at
@@ -722,11 +738,12 @@ def own_site_returns(t):
 def dtc_contribution():
     """A8.11's own-site contribution before marketing, by the row's own construction (owner, 2026-10-01: derive
     it exact): the product margin, 1 - DTC_COGS, less A8.12's net shipping at the $22 case rate, A8.13's 3PL and
-    packaging share of own-site revenue, and payment. CURRENT by window year; ACHIEVABLE in y3, at A8.12's 16% and
+    packaging share of own-site revenue, and payment. CURRENT by window year; ACHIEVABLE in y3, at A8.12's 13.5% and
     A8.13's 14% with the margin unmoved. A9.02's achievable reads the y3 step between the two.
 
     Until U4 these were typed as (0.19, 0.34), the row's practitioner figures, which reproduced only on the margin
-    rounded to 68%; on the exact margin the construction gives 19.6% and 35.3%."""
+    rounded to 68%; on the exact margin the construction gives 19.6% and 35.3%
+    (37.8% from 2026-12-23, on A8.12's re-derived achievable)."""
     current = [1 - DTC_COGS[t] - shipping_net(t) - threepl()[t] * 1e6 / own_site_dollars(t) - PAYMENT
                for t in range(3)]
     achievable = 1 - DTC_COGS[2] - SHIPPING_ACHIEVABLE - THREEPL_ACHIEVABLE - PAYMENT
@@ -1209,6 +1226,7 @@ UPSIZE_DAY = date(2024, 1, 1)             # U18 (owner, 2026-10-20): A9.14's ups
 COPACK_SHARE = [0.244, 0.265, 0.284]      # A5.22: the co-packers' share of the cost of what is produced, by window year, as 30
                                           # built worlds measure it (owner, 2026-12-23, DECISIONS#u10-a522-measured); 26.5%
                                           # over the three years
+COPACK_UNITS = [0.37, 0.41, 0.41]         # A5.22: the co-packers' share of real units, by window year, from the same 30 worlds
 HOLD_MISSES = 2                           # A10.07: the credit hold at 2 missed AP runs
 LATE_FEE_MONTH = 0.015                    # A10.07: the late fee, a month, from 30 days past due
 AP_TIMING = "nearest"                     # A9.11, owner-signed 2026-10-21: each invoice at the run nearest its 32nd day
@@ -1805,9 +1823,9 @@ def _printed_restated_21(V):
         ('A8.18', "A8.18's tickets, then their cost $K",
          [service_tickets(t)[0] for t in range(3)] + [service_tickets(t)[1] / 1e3 for t in range(3)]),
         ('A10.07', "A10.07's hold-cut fit: the co-packers' share",
-         [COPACK_SHARE[hold_year - 2023] * 100]),
+         [COPACK_UNITS[hold_year - 2023] * 100]),
         ('A10.07', "A10.07's hold-cut fit: the materials' share",
-         [(1 - COPACK_SHARE[hold_year - 2023]) * 100]),
+         [(1 - COPACK_UNITS[hold_year - 2023]) * 100]),
         ('A9.12', "A9.12's cash conversion cycle, DSO + DIO - DPO, the row",
          cyc),
         ('A9.12', "A9.12's cash conversion cycle y1 -> y3, group 9's doc",
@@ -1882,6 +1900,8 @@ def _printed_restated_21(V):
          [_contribution["current"][0] * 100, _contribution["current"][2] * 100]),
         ('A8.11', "A8.11's contribution before marketing y1 -> y3, group 8's opening summary",
          [_contribution["current"][0] * 100, _contribution["current"][2] * 100]),
+        ('A8.12', "A8.12's achievable: a six-jar S&S minimum alone, the charge alone, then both, %",
+         [x * 100 for x in shipping_levers()]),
         ('A8.11', "A8.11's achievable contribution, group 8's doc",
          [dtc[1]]),
     ]

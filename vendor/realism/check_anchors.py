@@ -5113,7 +5113,7 @@ def _restated_21_figures(E):
         ("A9.02's DTC COGS by year", PRINTED, ("A9.02",), 2, False,
          r"#'s\s+(?=[\d.]+ / [\d.]+ / [\d.]+% on DTC)"),
         ("A9.02's derivation of A8.11's contribution: y3 margin, shipping, fulfilment, payment, achievable, current y3",
-         PRINTED, ("A9.02",), 0, False, r"y3 margin of\s+"),
+         PRINTED, ("A9.02",), [0, 1, 0, 0, 0, 0], False, r"y3 margin of\s+"),
         # y3 is 8,092.46, near the print boundary
         ("A9.06's deduction counts", PRINTED, ("A9.06", D9), 0, False,
          r"against\s+\**(?=[\d,]+ / [\d,]+ / [\d,]+\** deductions)"),
@@ -5204,6 +5204,8 @@ def _restated_21_figures(E):
          PRINTED, ("A8.12", D8), [2, 1], False,
          r"S&S (?:contribution )?\$?\+"),
         ("A8.12's net shipping by weight, %", PRINTED, ("A8.12",), 1, False, r"per S&S order =\s+"),
+        ("A8.12's achievable: a six-jar S&S minimum alone, the charge alone, then both, %", PRINTED, ("A8.12", D8), 1, False,
+         r"net shipping at the levers is\s+"),
         ("A8.12's net shipping with every unit billed as a 12 oz jar, %", PRINTED, ("A8.12",), 1, False,
          r"from this figure up to\s+"),
         ("A8.12's unrecovered surcharges, $K", PRINTED, ("A8.12", D8), 1, False,
@@ -5333,7 +5335,7 @@ def _restated_21_figures(E):
          False, r"oldest invoice peaks at\s+"),
         ("A10.07's release: the held invoices the note pays, then the cash-in-advance orders", PRINTED,
          ("A10.07",), [2, 3], False, r"and pays the\s+\$"),
-        ("A10.07's hold-cut fit: the co-packers' share", PRINTED, ("A10.07",), 1, False,
+        ("A10.07's hold-cut fit: the co-packers' share", PRINTED, ("A10.07",), 0, False,
          r"the co-packers' "),
         ("A10.07's hold-cut fit: the co-pack lead it slips by", PRINTED,
          ("A10.07",), 0, True, r"\(#\) slips\s+"),
@@ -5346,7 +5348,7 @@ def _restated_21_figures(E):
         ("A10.07's hold-cut fit: the gross co-pack slip the cover absorbed",
          PRINTED, ("A10.07",), 2, False,
          r"gross slip of\s+"),
-        ("A10.07's hold-cut fit: the materials' share", PRINTED, ("A10.07",), 1, False,
+        ("A10.07's hold-cut fit: the materials' share", PRINTED, ("A10.07",), 0, False,
          r"The materials' "),
         ("A10.07's hold-cut fit: the in-house lead the materials slip by",
          PRINTED, ("A10.07",), 0, True, r"slips in-house\s+"),
@@ -5581,7 +5583,9 @@ def group11_figures():
         ("the launch-free solve, the window's spread at it, and what the draw gives there, doc",
          PRINTED,
          (D,), [P_FACTOR, P_FACTOR, P_SHARE, P_SHARE, P_SHARE, 2, 2, 2], False, r"factor solves to\s+"),
-        ("the factor on the window and the spread it leaves, row", PRINTED, (R21,), P_FACTOR, False,
+        ("the account spread on the shelves the generator builds, by year, row and doc", PRINTED, (R21, D), P_FACTOR, False,
+         r"generator builds spread\s+"),
+        ("the factor on the window, row", PRINTED, (R21,), [P_FACTOR, 3], False,
          r"SOLVES TO\s+"),
         ("the launch-free solve and the window's spread at it, row", PRINTED, (R21,), P_FACTOR, False,
          r"it solves to\s+"),
@@ -6659,7 +6663,7 @@ def self_test(rows, index, enums):
     # Group 11's cases doctor the COMPUTED figure, not a literal: a literal goes silent the day a ruling moves it,
     # which is the staleness the header-total case below warns about. The account factor is solved on the draw.
     g11 = dict((f[0], f[1]) for f in group11_figures())
-    acct = g11["the factor on the window and the spread it leaves, row"][0]
+    acct = g11["the factor on the window, row"][0]
 
     def doctor(text, old, new):
         """Break one published claim, and FAIL LOUDLY if the claim is no longer there.
@@ -6912,7 +6916,7 @@ def self_test(rows, index, enums):
     SCOPES["U5: a restated figure printed past two significant figures"] = (
         "A8.06's active own-site subscribers: A8.06 prints ", "%.1f" % cb[2])
     SCOPES.update((name, (label + ": ", "; %s does not carry it" % site)) for name, (label, site) in {
-        "group 11 figures, row": ("the factor on the window and the spread it leaves, row", "A11.21"),
+        "group 11 figures, row": ("the factor on the window, row", "A11.21"),
         "group 11 figures, doc": ("the factor on the window and the spread it leaves, doc", D11),
         "group 11 figures, another group's doc": ("catalogue exits a year and over the window, group 10's summary "
                                                   "table", D10s),
@@ -7206,9 +7210,9 @@ def self_test(rows, index, enums):
     # A4.15's achievable read one-sided, "within 2%" as 0 to 2% over accrual: a midpoint of 1, not 0
     cases.append(("A4.15's achievable read one-sided", check_generator_mirrors,
                   mirrored("A4.15", "value", "-> achievable within +/-2%", "-> achievable within +0-2%"), gm))
-    # A8.11's achievable back at the 34% it printed until U4 derived it: its own components give 35%
+    # A8.11's achievable back at the 34% it printed until U4 derived it: its own components give 38%
     cases.append(("A8.11's achievable at the retired 34%", check_generator_mirrors,
-                  mirrored("A8.11", "value", "-> contribution 35%", "-> contribution 34%"), gm))
+                  mirrored("A8.11", "value", "-> contribution 38%", "-> contribution 34%"), gm))
     # A4.01's y3 line read on the 6.54 bucket base, the confusion the retired achievable's deduction term made
     cases.append(("A4.01's y3 on the bucket base", check_generator_mirrors,
                   mirrored("A4.01", "value", "/ 6.0% of gross", "/ 6.54% of gross"), gm))

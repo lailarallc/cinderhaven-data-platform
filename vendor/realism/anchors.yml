@@ -208,22 +208,24 @@
   two_endpoint: false
   unit: formula
   denominator: null
-  value: 'scan_revenue is A7.03''s scan identity: gross (A1.01 curve) x (1 - A8.01''s DTC share) x A7.28''s measured
-    coverage x A7.29''s wholesale-to-retail markup by banner - the identity the door plan and velocity were derived through
-    (owner, 2026-10-05) - with every size sold at its own shelf (owner, 2026-12-19, DECISIONS#u10-store-sales), on the
-    shelves the generator builds. PROVISIONAL until the owner signs it at U10''s close (owner, 2026-12-22, DECISIONS#u10-one-table).
-    Measured scan revenue with each size at its own shelf is $45.40M / $56.84M / $61.38M y1 / y2 / y3; the same units all
-    at the 12 oz shelf they are $45.67M / $57.17M / $61.91M, and the size term is -0.59% / -0.58% / -0.86%. A 12 oz unit''s
-    worth of wholesale dollars sells as each of the 39 sizes at A3.08''s shelf on A3.30''s list. Which sizes a banner carries
-    is the trial''s draw, so the figure is the mean of 200 worlds worked out by the platform''s tests/shelf_expectation.py.
-    Printed by group 10 (scan_revenue). Pinned at relock from the generated world.'
+  value: 'STORE SALES AT EVERYDAY SHELF PRICES (owner, 2026-12-23, DECISIONS#u10-a104-name). What shoppers actually pay,
+    with promotions, is a separate row that U11 registers. scan_revenue is A7.03''s scan identity: gross (A1.01 curve)
+    x (1 - A8.01''s DTC share) x A7.28''s measured coverage x A7.29''s wholesale-to-retail markup by banner - the identity
+    the door plan and velocity were derived through (owner, 2026-10-05) - with every size sold at its own shelf (owner,
+    2026-12-19, DECISIONS#u10-store-sales), on the shelves the generator builds. Measured scan revenue with each size at its own shelf is
+    $45.40M / $56.84M / $61.38M y1 / y2 / y3; the same units all at the 12 oz shelf they are $45.67M / $57.17M / $61.91M,
+    and the size term is -0.59% / -0.58% / -0.86%. A 12 oz unit''s worth of wholesale dollars sells as each of the 39 sizes
+    at A3.08''s shelf on A3.30''s list. Which sizes a banner carries is the trial''s draw, so the figure is the mean of
+    200 worlds worked out by the platform''s tests/shelf_expectation.py. Printed by group 10 (scan_revenue). Pinned at
+    relock from the generated world.'
   history: 'scan_revenue: $46,753,366.78 retired — pre-R1 overlay output; scan_revenue is pinned at relock from the generated
     world. Until 2026-10-05 the row stated the earlier form, wholesale revenue x measured-retail share of shipments (A1.06)
     x wholesale-to-retail markup by banner (A1.05); A7.29 holds that A1.05''s markup is the retailer''s alone and not the
     one the identity needs. Restated 2026-12-22 (DECISIONS#u10-one-table): the mean on built shelves. As signed 2026-12-19
     it was $45.49M / $56.88M / $61.49M, every size as likely as any other. The signature is withdrawn with the figures
     it covered. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19
-    is withdrawn and the row awaits the owner''s.'
+    is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed). Named 2026-12-23 (DECISIONS#u10-a104-name): the row was called the post-regen
+    canonical scan revenue target. No figure moved.'
   depends_on:
   - A1.01
   - A8.01
@@ -244,7 +246,11 @@
   plausibility_anchor: the collision record in DECISIONS.md - two independently asserted revenue figures $35K apart
   rationale: Derived by rule so that scan revenue and company revenue are never two independently asserted numbers;
     the v0.6.1 overlay figure is retired because it was computed on the pre-R1 catalog.
-  sourcing_note: docs/anchors/sourcing/group-1-revenue.md#a104--post-regen-canonical-scan-revenue-target
+  sourcing_note: docs/anchors/sourcing/group-1-revenue.md#a104--store-sales-at-everyday-shelf-prices
+  owner_signed: '2026-12-23'
+  signed_figures: 16:f2dcd236284a
+  signed_value: '2026-12-23|1|45.40|56.84|61.38|12|45.67|57.17|61.91|-0.59|-0.58|-0.86|12|39|200|10'
+  signed_rest: 1:9f14025af006
 - anchor_id: A1.05
   tier: A
   drives:
@@ -826,7 +832,7 @@
   drives:
   - R1
   - R3
-  status: candidate
+  status: pinned
   owner: shawn
   two_endpoint: false
   unit: pct-mix
@@ -846,7 +852,7 @@
     the generator applied them to the 39 sellable; the ruling of 2026-09-17 settles it on the sellable population, the
     one the code already used. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-03; its figures
     moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one
-    table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
+    table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -860,6 +866,10 @@
   plausibility_anchor: 'Pareto-shaped portfolio: a minority of stars, a long moderate middle, a visible tail'
   rationale: R1 must reassign every archetype; without proportions the parity test passes with one SKU each.
   sourcing_note: docs/anchors/sourcing/group-2-catalog.md#portfolio-shape-a209--a211
+  owner_signed: '2026-12-23'
+  signed_figures: 24:64401dec5c52
+  signed_value: '2026-12-23|15|8|40|12|10|8|7|100|39|39|3|4|1|2|-1|20|35|0.03|0.08|4|3|39|0.71|0.87'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A2.10
   tier: B
   drives:
@@ -1345,7 +1355,7 @@
   drives:
   - R2
   - N15
-  status: candidate
+  status: pinned
   owner: shawn
   two_endpoint: false
   unit: formula
@@ -1370,7 +1380,7 @@
     Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), the 2025 base read -1.21 / -1.54 / -2.19% of gross on
     A9.02''s P&L. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only
     with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
-    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
+    the signature of 2026-12-19 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -1386,6 +1396,10 @@
   rationale: 'Definition decision resolving 08:81: the two raw columns map onto costing''s two generated columns;
     the uplift is freight-in + overhead by construction.'
   sourcing_note: docs/anchors/sourcing/group-3-price-waterfall.md#cost-a301--a303--tier-d-definitions-over-costing
+  owner_signed: '2026-12-23'
+  signed_figures: 37:db93a6df307a
+  signed_value: '2026-12-23|2.10|001|7|17|2.10|0.15|0.36|2.61|24|2025|2025|0.981|1.012|1.000|1|0|0|1.94|2023|3|-1.82|-2.43|-2.53|2025|11|11|1.34|1.51|1.27|2023|2.07|2.26|2.02|2024|2023|2024|2025'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A3.02
   tier: D
   drives:
@@ -2966,7 +2980,7 @@
   - TSL
   - C2C
   - A9.02
-  status: candidate
+  status: pinned
   owner: shawn
   two_endpoint: true
   unit: pct
@@ -2982,7 +2996,7 @@
     an over-settlement of -4.15%. Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), y3 EBITDA crossed zero
     at an over-settlement of -4.40%. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its
     figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with
-    U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
+    U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -2995,6 +3009,10 @@
   evidence_class: practitioner-estimate
   verified_by: null
   sourcing_note: docs/anchors/sourcing/group-4-trade-deductions.md#trade-a413--a415-a427
+  owner_signed: '2026-12-23'
+  signed_figures: 11:31be1efbc28c
+  signed_value: '2026-12-23|8|15|8|15|-2|14|11.5|1.61|-6.84|-2|0'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A4.16
   tier: B
   drives:
@@ -4435,12 +4453,14 @@
     in-house-plus-co-pack decision; a share of what production costs, DECISIONS#u10-a522-measured). MEASURED, NOT SET (owner,
     2026-12-23): the mean over 30 worlds of the co-packed lots'' cost over all lots'' cost (seed run 51442821926), 18% to 41%
     from world to world; of real units 37% / 41% / 41%, and 40%. No product moves between plants to hit a share, and the
-    ledger''s purchases follow the share by year. PROVISIONAL until the owner signs it at U10''s close; co-packed lines carry
+    ledger''s purchases follow the share by year. Co-packed lines carry
     2 pts lower yield and a 6-8 week lead (A5.29).'
   history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the share read as VOLUME, 30%, one figure for every year,
     and the ledger already spent it as a share of purchases. Restated 2026-12-23 (owner, DECISIONS#u10-a522-measured): the
     row read the owner''s 30% of cost over the three years, 27.7% / 30.0% / 32.2% by year, above what the worlds build; it
-    now prints what 30 worlds measure.'
+    now prints what 30 worlds measure.
+    Signed by the owner 2026-12-23
+    (DECISIONS#u10-one-table-signed).'
   source_url: https://refed.org/uploads/by-sector-manufacturing.pdf
   source_date: '2025-01-01'
   figure: null
@@ -4454,6 +4474,10 @@
   evidence_class: practitioner-estimate
   verified_by: null
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#supply-production-and-inventory-a521--a523-a526--a530-a534
+  owner_signed: '2026-12-23'
+  signed_figures: 19:d5f202002c98
+  signed_value: '2026-12-23|97|3|1.5|26.5|24.4|26.5|28.4|30|51442821926|18|41|37|41|41|40|2|6|8'
+  signed_rest: 1:ef2d127de37b
 - anchor_id: A5.23
   tier: B
   drives:
@@ -7391,8 +7415,7 @@
   unit: pct
   denominator: authorized door-SKU pairs with no unit sold in a calendar quarter / authorized door-SKU pairs, per
     year
-  value: 'NO-SALES QUARTER SHARE ON THE SHELVES THE GENERATOR BUILDS, PROVISIONAL until the owner signs it at U10''s
-    close (Door Math''s measure (a), owner, 2026-12-02 and 2026-12-05; built shelves, owner, 2026-12-22, DECISIONS#u10-one-table):
+  value: 'NO-SALES QUARTER SHARE ON THE SHELVES THE GENERATOR BUILDS (Door Math''s measure (a), owner, 2026-12-02 and 2026-12-05; built shelves, owner, 2026-12-22, DECISIONS#u10-one-table):
     7.4% / 7.1% / 7.5% y1 / y2 / y3. DERIVED, NO FREE FIGURE: pairs never stocked, A7.14''s void rate of 6%, plus the stocked
     pairs that sell nothing in the quarter, 1.5% / 1.2% / 1.6% of them; the share is 6% + 94% x that. WHICH SIZES A SHELF
     HOLDS IS THE TRIAL''S DRAW, so no closed form states the share: it is the mean of 200 worlds worked out by the platform''s
@@ -7438,7 +7461,7 @@
     The row signed 2026-12-19 counted dark days from the window''s start with none carried in: stocked pairs dark the whole
     quarter 0.30% / 0.71% / 1.02%, stocked pairs selling nothing 2.9% / 3.7% / 4.9%. A7.15''s count is a steady state''s,
     so outages are now under way on the first day. The 2026-12-19 signature is withdrawn with the figures it covered; the
-    row awaits the owner''s at U10''s close. Restated 2026-12-22 (DECISIONS#u10-one-table): on built shelves the share
+    row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed). Restated 2026-12-22 (DECISIONS#u10-one-table): on built shelves the share
     is lower than the 9.0% / 9.5% / 10.7% provisional since 2026-12-21, whose stocked pairs sold nothing at 3.2% / 3.7%
     / 5.0% with every size as likely as any other on a shelf. A chain carries its faster sizes, so slow pairs are fewer
     than that assumed.'
@@ -7447,7 +7470,10 @@
   rationale: Door Math reads the share from the warehouse and needs a registered target to test against; the void
     rate alone is a floor, and the episodes that span a quarter are the rest.
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#availability-a714-a715
-  owner_signed: null
+  owner_signed: '2026-12-23'
+  signed_figures: 24:fd6a2f38025d
+  signed_value: '2026-12-23|7.4|7.1|7.5|6|1.5|1.2|1.6|6|94|200|0.57|0.77|0.75|0.82|0.65|0.79|1.05|2023|12|13|14|13|650|17'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A7.33
   tier: D
   drives:
@@ -8003,7 +8029,7 @@
     the 40% ''F&B DTC struggles to reach'' ceiling everywhere in the band, and falling as the S&S mix rises because an
     S&S order contributes $+1.29 against $14.88 for a one-time order. Refunds and disputes are A9.01''s own line, 5.4%
     of own-site revenue: after them the contribution is 21% -> 18%. A paid first order: $37.25 revenue -> $-42. Achievable:
-    S&S box >= $45, shipping charged under $50, right-sized cartons -> contribution 35%, the y3 margin less A8.12''s 16%,
+    S&S box >= $45, shipping charged under $50, right-sized cartons -> contribution 38%, the y3 margin less A8.12''s 13.5%,
     A8.13''s 14% and 3% for payment. (Revision 1 held shipping and 3PL flat and counted the one-time order two ways; both
     fixed.)'
   history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A8.11 printed its blended product margin as
@@ -8012,7 +8038,8 @@
     to 68%, and a y1 band of 24% / 22% / 20% across A3.26''s case rates; a one-time order''s contribution as $13.57 and
     a paid first order''s revenue as $36.98, on the typed 4.84-jar order; and its achievable contribution as 34%, which
     its own components did not give. Restated 2026-12-22 (DECISIONS#u10-one-table): DTC COGS was 31.30 / 31.50 / 31.71%
-    and the contribution 23% -> 20%, on 4.84 jars at $8.68, a parcel billed as 12 oz jars and a 3PL fee on jars.'
+    and the contribution 23% -> 20%, on 4.84 jars at $8.68, a parcel billed as 12 oz jars and a 3PL fee on jars. The achievable
+    contribution was 35% until A8.12''s achievable shipping was re-derived on 2026-12-23 (DECISIONS#u10-two-choices).'
   source_url: null
   source_date: null
   figure: null
@@ -8064,12 +8091,19 @@
     at $22 -> share 11.8%, S&S contribution $+4.26, y1 own-site P&L $+446.5K; the S&S order still never repays a paid CAC.
     UNRECOVERED SURCHARGES, derived: 12% of own-site parcels draw a dimensional-weight or additional-handling surcharge
     averaging $4.50, none passed on = $33.6K / $39.9K / $43.2K per year (the vendor''s $15-40K is the plausibility, not
-    the source). Achievable: charge shipping on S&S under $50, six-jar S&S minimum, zone skipping -> 16%.'
+    the source). ACHIEVABLE, 2025: DERIVED, no source gives it as a
+    level a brand reaches (owner, 2026-12-23, DECISIONS#u10-two-choices). Each worked on 2025''s 22.9% with S&S dollars
+    held, net shipping at the levers is 20.4% with a six-jar S&S minimum alone, 11.5% with the $7.95 charged on S&S
+    orders alone, and 13.5% with both, since the bigger box sells the same dollars on fewer paying orders. A six-jar box
+    is $45.84, still under A3.18''s $50, so it pays. Zone skipping has no registered rate and adds nothing here; no row
+    says how customers respond. Charge shipping on S&S under $50, six-jar S&S minimum, zone skipping -> 13.5%.'
   history: 'On A8.01''s whole 10%, Amazon''s included, the surcharges were $48K / $61K / $72K and the discount''s y1
     P&L $+569K; the S&S contribution under the discount was printed $+3.55, exact $3.542. Restated onto own-site orders
     in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice). Restated 2026-12-22 (DECISIONS#u10-one-table): every unit
     had been billed as a 12 oz jar, a twelfth of A3.26''s case: $13.37 and $11.22 a parcel, net 25.0% / 26.1% / 27.2%,
-    and the discount gave 14.7%, $+3.54 and $+398.3K.'
+    and the discount gave 14.7%, $+3.54 and $+398.3K. Restated 2026-12-23 (DECISIONS#u10-two-choices): the achievable was
+    16%, set 2026-09-06 beside a current 27.2% with no source and no arithmetic; on that day''s parcel the $7.95 on S&S
+    orders alone gives 15.8%.'
   source_url: null
   source_date: null
   figure: null
@@ -8469,7 +8503,7 @@
   - N16
   - A9.02
   - channel-profitability
-  status: derived
+  status: pinned
   pinned_from: derived
   owner: shawn
   two_endpoint: false
@@ -8560,7 +8594,7 @@
     2026-12-22 (DECISIONS#u10-one-table): own-site refunds, lost disputes and fees enter as a line and the 3PL is charged
     on real units. Opex was 7.411 / 8.685 / 10.082, 22.8% / 21.4% / 21.6% of gross, and the 3PL 0.406 / 0.480 / 0.518.
     The signature is withdrawn with the figures it covered. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
-    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s. Total opex was 7.411 / 8.685 / 10.082, with
+    the signature of 2026-12-19 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed). Total opex was 7.411 / 8.685 / 10.082, with
     no line for own-site refunds and lost disputes.'
   source_url: null
   source_date: null
@@ -8603,6 +8637,10 @@
     the warehouse was counted twice. A channel given revenue must be given its cost of sale in the same identity,
     or the margin it reports is a bookkeeping artefact - that is A11.30.
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#the-pl-identity-a901--a903-a918
+  owner_signed: '2026-12-23'
+  signed_figures: 146:28002fe87a1e
+  signed_value: '2026-12-23|65|20|20|25|36|37|44|16|17|19|5|5|6|2.264|2.343|2.888|0.703|1.4225|0.704|0.821|0.884|55|52|49|5|1.0|0.680|0.763|0.784|5.5|1.544|1.863|2.061|0.244|0.371|0.508|25.0|26.1|27.2|5.5|0.0536|0.0782|0.103|3.3|0.2|0.0650|0.0813|0.0934|3|0.421|0.496|0.535|3|3|0.123|0.142|0.151|0.0951|0.1097|0.1157|4.5|85|0.0205|0.0231|0.0253|88|15|0.0077|0.0089|0.0100|0.709|1.033|1.358|2.945|0.284|0.414|0.544|3.153|92|0.00479|0.00698|0.0092|13.6|0.131|0.191|0.251|25|0.244|0.355|0.467|0.00471|0.00687|0.0090|0.0254|0.0371|0.0488|0.0195|0.0284|0.0374|0.000480|11|3|3|2023|2024|2025|25.2|3.2|1.0|60|0.4|0.4|0.5|0.3|0.2|0.4|1.040|1.300|1.495|7.549|8.843|10.250|23.2|21.8|21.9|-1.82|-2.43|-2.53|5.87|0.284|0.294|0.366|0.6|0.544|0.619|0.739|2.11|1.95|2.03|2.13|0.02|0.18|0.10'
+  signed_rest: 3:460cfda750b2
 - anchor_id: A9.02
   tier: D
   drives:
@@ -8657,14 +8695,14 @@
     1 and sit in trade, not in that line, so their well-run residual, 0.348, comes off: full tier 4.373 - 0.348 = 4.025%
     against 6.0%, +1.975 pts, $0.923M; controls-only 4.897 - 0.348 = 4.550%, +1.450 pts, $0.678M. SETTLEMENTS at accrual,
     the midpoint of A4.15''s achievable +/-2%: the over-settlement goes, +1.584 pts, $0.740M. OWN-SITE DTC at A8.11''s
-    achievable contribution, 35% against 23% in y3, on own-site dollars of $2.803M, 6.0% of gross: +0.719 pts, $0.336M;
+    achievable contribution, 38% against 23% in y3, on own-site dollars of $2.803M, 6.0% of gross: +0.869 pts, $0.406M;
     DTC''s share is held at A8.01''s 10%. The terms enter three separate lines and none reads another, so they add exactly:
-    EBITDA +$0.818M = +1.75% of gross at the full tier and +$0.573M = +1.23% at controls-only, against -$1.181M = -2.53%,
+    EBITDA +$0.888M = +1.90% of gross at the full tier and +$0.643M = +1.38% at controls-only, against -$1.181M = -2.53%,
     group 11''s costs and every other row held. NO BROKER CLAWBACK: A9.09 registers none, and no endpoint for one, so the
     term is dropped. A8.11''s achievable contribution DERIVES (owner, 2026-10-01, DECISIONS#u4-cascade): its y3 margin
-    of 68% less 16% shipping, 14% fulfilment and 3% payment gives 35%, and the current 23% in y3 is the same construction
+    of 68% less 13.5% shipping, 14% fulfilment and 3% payment gives 38%, and the current 23% in y3 is the same construction
     at the current shipping and 3PL shares. OWED: where A4.31''s dollars sit in trade is registered nowhere. In A4.15''s
-    excess, settlement at accrual clears the 0.348 residual and the full tier reads +1.40%; in A4.14''s accrual, the 0.363
+    excess, settlement at accrual clears the 0.348 residual and the full tier reads +1.55%; in A4.14''s accrual, the 0.363
     recovered on them - A4.31''s 0.711 at A6.15''s bucket-1 recovery, 0.9 x 0.568 - has no line and the block omits it.
     THE DEDUCTION RECOVERY IS THE MARGIN AND THEN SOME: it closes a loss before it makes a margin. CONSEQUENCE, carried
     by A9.13 and A9.14: at this EBITDA, (EBITDA - capex) is negative in all three years, so a 1.10x fixed-charge covenant
@@ -8706,7 +8744,11 @@
     was withdrawn with the figures it covered. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
     the signature of 2026-12-22 is withdrawn and the owner signed the restated row on 2026-12-23 (DECISIONS#u10-signed-1223).
     EBITDA was -$0.449M / -$0.826M / -$1.010M, -1.38 / -2.03 / -2.16% of gross, before the own site''s refunds and lost
-    disputes, the 3PL''s real units and A8.02''s price a jar; the well-run year 3 was +$1.092M, +2.34%.'
+    disputes, the 3PL''s real units and A8.02''s price a jar; the well-run year 3 was +$1.092M, +2.34%. 2026-12-23: the
+    signature of 2026-12-23 is withdrawn (DECISIONS#u10-two-choices). Only the well-run year 3 moved, from +$0.818M, +1.75%
+    of gross, on A8.12''s re-derived achievable shipping; EBITDA, the hold and the note did not.
+    Signed by the owner 2026-12-23
+    (DECISIONS#u10-one-table-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -8750,10 +8792,6 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-23'
-  signed_figures: 188:50416db5e5ce
-  signed_value: '2026-12-23|11|2025|32.500|40.625|46.719|14|4.550|5.688|6.541|11.5|45|0.508|0.638|0.740|4.5|5.25|6.0|1.462|2.133|2.803|0.090|0.092|0.092|0.107|0.272|0.142|25.782|31.803|36.401|18.679|23.768|27.105|7.103|8.035|9.295|21.9|19.9|7.549|8.843|10.250|0.054|0.055|0.055|11|0.092|0.126|0.171|0.044|0.078|0.115|40|60|10|0.038|0.038|0.044|0.009|0.009|0.010|2024|2025|0.000|0.000|0.001|13.6|0.592|0.988|1.181|-1.82|-2.43|-2.53|2.61|18|31.45|31.60|31.74|2025|0.981|1.012|1.000|1|0|0|1.94|0|1.75|2.65|60.36|61.40|60.82|20.1|20.8|21.6|15|1|2|50|-0.84|-1.93|-2.53|3|4|30|-2.88|-2.97|-2.53|-2.53|11|0|0.1|1|1|6.0|6.71|1|0.348|4.373|0.348|4.025|6.0|1.975|0.923|4.897|0.348|4.550|1.450|0.678|-2|1.584|0.740|35|23|2.803|6.0|0.719|0.336|10|0.818|1.75|0.573|1.23|1.181|-2.53|11|68|16|14|3|35|23|3|0.348|1.40|0.363|0.711|1|0.9|0.568|1.10|5.19|6.56|10|1|8|41|483|80|486|1'
-  signed_rest: 19:a81f9f17e266
   decision_ref: DECISIONS.md#A9.02-reads-group-11
   plausibility_anchor: 'small-cap specialty food 10-Ks, EBITDA (operating income plus D&A) over NET sales, filers with
     window statements (U14 batch 7, owner, 2026-11-06, DECISIONS#u14): Laird -30.4 / -4.4 / -6.3% on $34-50M, Stryve -74.6%
@@ -8763,6 +8801,10 @@
     no test can find it asserted. The tolerance is stated because every other reconciliation in the package has
     one.
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#the-pl-identity-a901--a903-a918
+  owner_signed: '2026-12-23'
+  signed_figures: 188:32a806a62b40
+  signed_value: '2026-12-23|11|2025|32.500|40.625|46.719|14|4.550|5.688|6.541|11.5|45|0.508|0.638|0.740|4.5|5.25|6.0|1.462|2.133|2.803|0.090|0.092|0.092|0.107|0.272|0.142|25.782|31.803|36.401|18.679|23.768|27.105|7.103|8.035|9.295|21.9|19.9|7.549|8.843|10.250|0.054|0.055|0.055|11|0.092|0.126|0.171|0.044|0.078|0.115|40|60|10|0.038|0.038|0.044|0.009|0.009|0.010|2024|2025|0.000|0.000|0.001|13.6|0.592|0.988|1.181|-1.82|-2.43|-2.53|2.61|18|31.45|31.60|31.74|2025|0.981|1.012|1.000|1|0|0|1.94|0|1.75|2.65|60.36|61.40|60.82|20.1|20.8|21.6|15|1|2|50|-0.84|-1.93|-2.53|3|4|30|-2.88|-2.97|-2.53|-2.53|11|0|0.1|1|1|6.0|6.71|1|0.348|4.373|0.348|4.025|6.0|1.975|0.923|4.897|0.348|4.550|1.450|0.678|-2|1.584|0.740|38|23|2.803|6.0|0.869|0.406|10|0.888|1.90|0.643|1.38|1.181|-2.53|11|68|13.5|14|3|38|23|3|0.348|1.55|0.363|0.711|1|0.9|0.568|1.10|5.19|6.56|10|1|8|41|483|80|486|1'
+  signed_rest: 19:a81f9f17e266
 - anchor_id: A9.03
   tier: D
   drives:
@@ -9176,7 +9218,7 @@
   - A9.13
   - A9.14
   - A7.19
-  status: derived
+  status: pinned
   pinned_from: derived
   owner: shawn
   two_endpoint: false
@@ -9206,7 +9248,7 @@
     1.943 / 2.599 and the y2 Q4 build 1.040, on A9.02''s COGS before A8.11''s DTC COGS share went per year; and, stale
     since A9.11''s DSO was restated on 2026-09-24 and read by no check, the cash cycle 68 days y1 -> 73 y3, collection
     at DSO 43 from about 17 November, and the build about 2.5 months on the line. 2026-12-22: figures moved with U10''s
-    one table (DECISIONS#u10-one-table); the signature of 2026-11-30 is withdrawn and the row awaits the owner''s.'
+    one table (DECISIONS#u10-one-table); the signature of 2026-11-30 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -9228,6 +9270,10 @@
   rationale: The build is the largest single cash outflow of the year and the reason the trough exists; a daily
     ledger without the payment cadence produces smooth outflows and no sawtooth.
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#working-capital-and-cash-a911--a915
+  owner_signed: '2026-12-23'
+  signed_figures: 47:bdaf055eb0f6
+  signed_value: '2026-12-23|67.9|70.2|71.5|58|60|62|20|20|65.5|66.7|67.7|2.968|3.907|4.604|1.638|2.084|2.376|1.945|2.605|3.119|3.731|4.696|5.311|40|0.778|1.042|1.248|40|1.10|1.35|32|1|42|10.5|12|2.4|1|16|1|16|2022|31|2022|25|25|32.5|2.283'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A9.13
   tier: D
   drives:
@@ -9235,7 +9281,7 @@
   - survivability_check
   - deductions-as-interest
   - A9.14
-  status: derived
+  status: pinned
   pinned_from: derived
   owner: shawn
   two_endpoint: false
@@ -9290,8 +9336,8 @@
     no upsize is a remedy. That is why y3 is a funding gap and y1 is not. DEDUCTIONS AS CASH: the open residuals are cash
     not collected, borrowed at the facility rate; the dilution reserve prices the base at the field exam and never binds
     because the commitment sits below the base; and the link that decides the package - unrecovered deductions are not
-    merely the working capital, they ARE the margin, since A9.02''s achievable, +1.75% of gross against -2.53% current,
-    is four-fifths deduction recovery and settlement discipline - 3.56 of its 4.28 points, the rest own-site DTC. The counterfactual
+    merely the working capital, they ARE the margin, since A9.02''s achievable, +1.90% of gross against -2.53% current,
+    is four-fifths deduction recovery and settlement discipline - 3.56 of its 4.43 points, the rest own-site DTC. The counterfactual
     does not close the funding gap on its own and this row does not claim it does. THE DAILY LEDGER (U16, owner, 2026-10-22,
     DECISIONS#u16-daily-ledger) is the source for balances: the same transactions on a calendar, its flows reconciling
     to the annual ledger''s at $1K. Its Dec 31 positions on the line alone: a draw on the line of 2.183 / 3.484 / 3.340
@@ -9327,7 +9373,7 @@
     on the annual interpolation, the first day of Q2 y3 its counterfactual. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
     signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22:
     figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row
-    awaits the owner''s. The November peaks were 3.563 / 6.644 / 9.834, the y3 gap $5.33M, the first hold December 13 y2
+    was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed). The November peaks were 3.563 / 6.644 / 9.834, the y3 gap $5.33M, the first hold December 13 y2
     and the call January 1 y3.'
   source_url: null
   source_date: null
@@ -9364,6 +9410,10 @@
     cadence. The one free input (D0) is owner-signed and its band is published because the y3 sign moves inside
     it.
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#working-capital-and-cash-a911--a915
+  owner_signed: '2026-12-23'
+  signed_figures: 157:3a13e463277b
+  signed_value: '2026-12-23|1.00|0.5|1.5|0.30|35|0.477|0.628|0.740|0.189|0.277|0.365|4.395|5.614|6.434|3.321|30|1.074|1.218|0.820|-1.116|-1.901|-2.392|3.190|6.310|9.522|31|360|0.224|0.613|0.911|0.875|3.694|6.962|10.368|-0.694|-2.462|-5.868|10|250|0.30|0.45|0.45|-3.98|-2.10|-1.62|7,500|11,250|200|0.1006|0.1656|1|1|1|26|5.87|5.19|6.56|0.15|0.30|0.45|5.36|5.87|6.38|0|35|9|10|10|1|28|1|3.694|3.0|3.834|0.140|2.700|3.000|1|0.694|13.56|89.2|0.778|7.8|1|16|57|16|32|45.6|15.6|30|15|30|45|0.140|10|13.56|37.80|79.02|32|45.6|69.8|111.0|28|1|2.407|5.484|1.90|-2.53|3.56|4.43|1|31|2.183|3.484|3.340|0.869|2.498|5.417|3.053|5.982|8.757|3.902|4.911|5.556|2.853|4.993|8.177|31|1|1|4.124|7.286|10.331|16|0.249|0.473|0.454|-3.58|-2.72|-3.26|0|0.027|0.332'
+  signed_rest: 13:394fe6f838d7
 - anchor_id: A9.14
   tier: A
   drives:
@@ -10218,13 +10268,12 @@
     part-held run holds the newest invoices across all of them: A5.30''s larger co-packer is the largest exposure, 70%
     of co-packed volume, not the first. The missed-runs line never binds: no supplier goes a run unpaid. A10.19''s note
     lands December 1 y2 and pays the $2.61M held; every supplier is released that day, and its next order, to its next
-    AP run, goes cash-in-advance, $0.897M. With the note, y3 carries no supplier consequence. THE HOLD-CUT FIT (owner,
-    2026-10-22): the co-packers'' 26.5% of what production costs (A5.22) slips 6-8 weeks, and the 44.7 days of finished goods on hand at
-    the hold absorb the rest: the cut is between 0 and 0.82% of a year''s units, in January y3, inside y3''s allocation_shortage
-    share of 1.05% (A5.10''s 30% of A5.12''s 3.5%). Beside it, what the cover absorbed: a gross slip of 3.05 to 4.07%.
-    The materials'' 73.5% slips in-house 2-3 weeks, 2.82 to 4.23% gross, all inside the cover: no cut. THE FIT READS A SHARE OF
-    COST AS A SHARE OF UNITS, open for the owner at U10''s close (DECISIONS#u10-a522-measured): at the 41% of 2024''s units the
-    co-packers make, the cut would reach about 1.26%, past the 1.05%. THE HOLD COUNT IS
+    AP run, goes cash-in-advance, $0.897M. With the note, y3 carries no supplier consequence. THE HOLD''S CUT (owner,
+    2026-10-22; on units, owner, 2026-12-23, DECISIONS#u10-a1007-units): the co-packers'' 41% of the year''s units (A5.22) slips
+    6-8 weeks, and the 44.7 days of finished goods on hand at the hold absorb the rest: the cut is between 0 and 1.26% of a
+    year''s units, in January y3. IT CAN GO OVER THE BUDGET, y3''s allocation_shortage share of 1.05% (A5.10''s 30% of A5.12''s
+    3.5%): at six weeks there is no cut, at eight it is past it. Beside it, what the cover absorbed: a gross slip of 4.72 to
+    6.29%. The materials'' 59% slips in-house 2-3 weeks, 2.26 to 3.39% gross, all inside the cover: no cut. THE HOLD COUNT IS
     NOT A TARGET: it is the daily ledger''s output, and a count fitted to a chosen date is the retraction this row has
     recorded four times. A9.13 prints the annual ladder beside it, the stretch that funds each year''s shortfall on the
     annual means. THE COUNTERFACTUAL, printed beside it: the same note on November 1 y2, the latest first of a month that
@@ -10253,7 +10302,8 @@
     signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22:
     figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row
     awaits the owner''s. The oldest invoice ran at worst 28 / 47 / 77 days past terms, y1 stopped short of the late fee,
-    and the hold landed December 13 y2, at the edge: 43 days at the run before.'
+    and the hold landed December 13 y2, at the edge: 43 days at the run before. Restated 2026-12-23 (DECISIONS#u10-a1007-units): the hold''s cut
+    read A5.22''s share of cost as a share of units, 26.5%, and gave 0 to 0.82%, said to fit the 1.05%.'
   source_url: null
   source_date: None
   figure: null
@@ -11476,7 +11526,7 @@
   tier: B
   drives:
   - N28
-  status: candidate
+  status: pinned
   owner: shawn
   two_endpoint: false
   unit: ratio
@@ -11528,7 +11578,11 @@
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1108--complaints-lots-and-recalls
   history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-04; its figures moved only with
     A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
-    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
+    the signature of 2026-12-19 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
+  owner_signed: '2026-12-23'
+  signed_figures: 39:20bd4672e3b1
+  signed_value: '2026-12-23|2,000|1|10,000|0.0001|8.05|9.92|11.03|805|992|1103|3.2|4.0|4.4|250|12|2,008|2,470|2,780|2022|2024|471|464|456|311|38,817|40,712|42,010|1.21|1.14|1.09|3.4|2022|2024|2023|2025|10'
+  signed_rest: 3:d4c707ba3771
 - anchor_id: A11.09
   tier: B
   drives:
@@ -11835,7 +11889,7 @@
     was registered and unread until then.'
   history: 'Before U4''s restatement of 2026-10-01 (DECISIONS#u4-cascade), A9.12''s inventory at COGS was $2.966M in
     y1 and $3.898M in y2, and the y2 write-off $0.0780M. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
-    the signature of 2026-11-02 is withdrawn and the row awaits the owner''s.'
+    the signature of 2026-11-02 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -11853,6 +11907,10 @@
   evidence_class: practitioner-estimate
   verified_by: null
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1112--write-offs
+  owner_signed: '2026-12-23'
+  signed_figures: 13:51b4872928f4
+  signed_value: '2026-12-23|1.5|2.5|2.0|2.968|3.907|4.604|0.0445|0.0781|0.1151|40|30|30|3'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A11.13
   tier: B
   drives:
@@ -12250,79 +12308,81 @@
   unit: ratio
   denominator: launches gone from the catalogue by 24 months / launches observed for 24 months; delisted listings
     / listings; catalogue exits per window year
-  value: 'THE LAUNCH LIFECYCLE, ON THE OWNER''S RULINGS OF 2026-09-14 (DECISIONS#A11.21) AS AMENDED THE SAME DAY
-    (#A11.21-second-rulings, #A2.09-decline, #sigma-within-set). NOTHING IS SOLVED AGAINST A SURVIVAL TARGET: the
-    one solve is the account factor''s, against A7.03''s spread less its door and week components (A11.27, A11.28).
-    Both free inputs are owner-signed: no launch decay, LAMBDA 0 - the floors, A10.18''s cuts and selection noise
-    already remove a little more than the published share, and decay beside them would count one failure twice -
-    and the launch forecast error, SIGMA_PRED 0.60 (A11.23). THE MECHANISM: a launch leaves the catalogue only through
-    registered floors - A7.13''s 90-day bars; A7.12''s floors, Kroger''s 60 on two consecutive reviews, Whole Foods''
-    50 at the 90-day check and Walmart''s bottom quintile at each reset; A10.18''s one-in-one-out cuts, after which
-    a launch is no longer carried at that account; A10.06''s DC floor once the guaranteed sale ends; A5.29''s run
-    floor on the recipe; A11.24, which discontinues a launch no national account carries; and A10.03''s breach chain
-    (owner, 2026-10-14, DECISIONS#u18-rulings Q4), at its any-pair odds a window year, delisting Walmart''s lowest-velocity
-    carried SKU at the next modular reset 0-6 months after stage 4. UNITS FOLLOW A5.38''S DOLLARS over A3.04''s
-    realized price, account by account, and a SKU''s velocity at an account is its catalogue multiplier times an
-    account factor retailers cannot forecast. THE TARGET IS NOT A7.03''S 0.941. That figure is measured over door-SKU-weeks,
+  value: 'THE LAUNCH LIFECYCLE, ON THE OWNER''S RULINGS OF 2026-09-14 (DECISIONS#A11.21) AS AMENDED THE SAME DAY (#A11.21-second-rulings,
+    #A2.09-decline, #sigma-within-set). NOTHING IS SOLVED AGAINST A SURVIVAL TARGET: the one solve is the account factor''s,
+    against A7.03''s spread less its door and week components (A11.27, A11.28). Both free inputs are owner-signed: no launch
+    decay, LAMBDA 0 - the floors, A10.18''s cuts and selection noise already remove a little more than the published share,
+    and decay beside them would count one failure twice - and the launch forecast error, SIGMA_PRED 0.60 (A11.23). THE
+    MECHANISM: a launch leaves the catalogue only through registered floors - A7.13''s 90-day bars; A7.12''s floors, Kroger''s
+    60 on two consecutive reviews, Whole Foods'' 50 at the 90-day check and Walmart''s bottom quintile at each reset; A10.18''s
+    one-in-one-out cuts, after which a launch is no longer carried at that account; A10.06''s DC floor once the guaranteed
+    sale ends; A5.29''s run floor on the recipe; A11.24, which discontinues a launch no national account carries; and A10.03''s
+    breach chain (owner, 2026-10-14, DECISIONS#u18-rulings Q4), at its any-pair odds a window year, delisting Walmart''s
+    lowest-velocity carried SKU at the next modular reset 0-6 months after stage 4. UNITS FOLLOW A5.38''S DOLLARS over
+    A3.04''s realized price, account by account, and a SKU''s velocity at an account is its catalogue multiplier times
+    an account factor retailers cannot forecast. THE TARGET IS NOT A7.03''S 0.941. That figure is measured over door-SKU-weeks,
     and an account review reads account-averaged velocity, where door and week variation average out (ruled 2026-09-15).
-    The door component (A11.27, 0.55) and the week component (A11.28, 0.30) come out first, leaving 0.702 as what
-    a carried set spreads AT THE ACCOUNT. THE ACCOUNT FACTOR''S LOG-SD SOLVES TO 0.57 ON THE WINDOW''S OWN y3 CARRIED
-    SETS - launches, cuts and decline included, the population the owner ruled on 2026-09-14 - which then spread
-    0.70; it is printed, not signed. On the window-start catalogue alone it solves to 0.44, and at that value the
-    window''s own sets spread 0.64 - the reading the ruling''s ''about 0.79'' was measured on. Group 10''s generator
-    reads the factor from this draw, so A10.04''s, A10.06''s, A10.09''s and A10.16''s figures read an A11.21 output;
-    the registry records the edge one way, into this row (#sigma-within-set). THE CATALOGUE MULTIPLIER IS A10.16''S
-    0.941, PINNED BY A5.28 READ AS A BOUND, and the pin holds on the multiplier, not on the volume it generates.
-    With runs a year scaling as the square root of volume, the multiplier at 0.941 gives an A:C cadence of 2.86
-    : 1 and C items at 3.5 runs a year, inside A5.28''s 3-4, where a sigma of 2.0 would give 11.2 : 1 and 0.89 runs;
-    A5.28''s midpoint, A 10 : C 3.5, reads as 0.941 and its widest, A 12 : C 3, as 1.223. ON GENERATED IN-HOUSE
-    RECIPE VOLUME the same rule gives 4.43 : 1 at 0.941 and C recipes at 2.3 runs a year, outside A5.28''s 3-4;
-    A5.28''s widest is met at a catalogue sigma of 0.80 and its midpoint at 0.23, the factor held. That reads A5.28
-    as a cap; the package has read cadence as censored by the minimum run, the true spread at least as wide as cadence
-    implies (DECISIONS#A10.16 and DECISIONS#A10.09-exits), and read that way A5.28 is a floor that generated volume
-    does not breach. Both readings go back to the owner. WHAT DERIVES, over 6,000 seeded trials printed by scripts/group11_compliance.py,
-    which reproduces group 10''s window start before extending it and checks seven invariants in every quarter of
-    every trial: 33% OF LAUNCHES ARE GONE FROM THE CATALOGUE BY TWO YEARS, over the 6.75 launches a seed observes,
-    32% at sigma_pred 0.50 and 35% at 0.70 with the account factor held - against A11.20''s branded 29%, and inside
-    the category''s 12-42%. A7.13 DERIVES AT 54% at the ninety-day check - Walmart 49, Kroger 66, Whole Foods 46
-    - and 60% of listings delisted or cut within two years; 2022''s launches, their 2022 quarters judged on the
-    expected environment, give 52% and 59%, and the window''s, on the draw, 54% and 60%. IN-WINDOW CATALOGUE EXITS
-    1.09 / 4.22 / 2.76 = 8.07: 2022''s launches 0.37 / 0.08 / 0.06; the window''s launches 0.61 / 1.13 / 1.39; A2.09''s
-    at-risk SKUs 0.02 / 0.01 / 0.01 and fading SKUs 0.03 / 0.03 / 0.02; other mature sizes culled with their recipe
-    0.07 / 0.02 / 0.00, 0.02 of them beside a declining recipe-mate and none of them carried by a retailer in the
-    quarter it left; A11.26''s brand-side pruning 0.00 / 2.95 / 1.27; club packs 0.00 / 0.00 / 0.00; components
-    are rounded. EVERY LAUNCH EXIT comes through A11.24, 3.65 a seed, and none through the run floor or A11.26.
-    2022''s cohort loses 0.57 before the window. R4: exits per seed have a 10th percentile of 5, a median of 8 and
-    a mean of 8.07, so a seed passes at 5 or more. A1.10 DERIVES: A7.09''s launches and Costco''s two club packs,
-    3.00 / 3.00 / 5.00, less those exits = net 1.91 / -1.22 / 2.24 SKUs a year, the catalogue shrinking in y2, the
-    year A11.26''s first cycle clears the standing tail. THE MATURE SET: its hazard in the draw is 0.3 / 8.2 / 3.9%
-    a year against IRI''s 11.9-14.1% (A11.20), and 0.31 / 0.18 / 0.19% with A11.26 off - A5.29''s floor binds the
-    recipe, and a declining size''s recipe sells many times its two minimum runs, so A2.09''s decliners leave through
-    the brand''s own rule rather than the floor. A10.18 COMPARED: its cuts in the draw are 12.88 over nine launches
-    from y1, 2.00 of them on launches, against the 14 it registers for the six after y1; in the draw a launch cuts
-    only when its account''s set is full, so one that fills a vacancy a delist left cuts nothing. READINGS the rules
-    rest on, listed in the generator: the account factor solved on the window''s own y3 carried sets; launches in
-    3 of each year''s 4 quarters, 2022 included, chosen at random; every authorized door at the three launch accounts
-    from launch, a draft, since A7.09 says 2-4 accounts and then spread; a launch taking an open slot - A7.26''s
-    growth or a vacancy a delist left - before a cut; a window launch as its own recipe, and 2022''s survivors each
-    taking a size slot of its production mode in group 2''s map; reviews counted from launch - month 3, then month
-    9 and every six months; Walmart delisting at the first strike; Whole Foods reviewing a launch only at 90 days;
-    the catalogue check quarterly from month 6, a draft; UNFI''s six-month guaranteed sale applied to KeHE, a draft;
-    account floors not applied to mature sizes inside the draw; 2022 on y1''s doors, units and velocities, with
-    no cuts, and its launches pooled with the window''s in A7.13''s shares; the window opening on 39 sizes whose
-    recipes clear the run floor, culled sizes redrawn in their slots; A2.09''s decliners drawn at random among the
-    mature sizes; an exit counted by the size that leaves, so a size culled with a declining recipe-mate is not
-    a decline; a cut ending a listing in A7.13''s two-year share; runs a year scaling with the square root of volume
-    behind A5.28''s bound; every modelled exit meeting R4''s run-and-submission criterion, RECIPE-CULLED SIZES INCLUDED
-    as a third kind of exit (owner, 2026-09-15, item 1: the criterion is a run and a submission, not the cause -
-    a size culled with its recipe had both); and ''national account'' in A11.24 read as the three launch accounts,
-    where A11.19 also counts Sprouts and Costco.'
-  history: 'Revision 6''s 0.944 closed the whole of 0.953 at the account, which attributed store and week noise
-    to accounts. The door component (A11.27, 0.55) and the week component (A11.28, 0.30) now come out first, leaving
-    0.702 at the account, and the account factor''s log-sd solves to 0.57. The window launches'' y3 exits were 1.39
-    until A10.03''s breach chain became a registered floor on 2026-10-14 (a chain delist can take a launch''s last
-    national account; DECISIONS#u18-rulings Q4). SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed
-    2026-12-03; its figures moved only with A7.04''s doors, on the owner''s signature of the one table.'
+    The door component (A11.27, 0.55) and the week component (A11.28, 0.30) come out first, leaving 0.702 as what a carried
+    set spreads AT THE ACCOUNT. THE ACCOUNT FACTOR''S LOG-SD SOLVES TO 0.57 AGAINST THE 0.702 ON THE WINDOW''S OWN y3 CARRIED SETS - launches,
+    cuts and decline included, the population the owner ruled on 2026-09-14; it is printed, not signed. At the account,
+    the shelves the generator builds spread 0.80 / 0.75 / 0.82 by year (owner, 2026-12-23, DECISIONS#u10-two-choices): this row''s own measure over 200 worlds, wider than the 0.702 the factor is
+    solved to, because a built shelf holds the pinned trial''s launches and, by y3, the sizes whose sales fade. The factor
+    is not re-solved. On the window-start catalogue alone it solves to 0.44, and at that value the window''s own sets spread
+    0.64 - the reading the ruling''s ''about 0.79'' was measured on. Group 10''s generator reads the factor from this draw,
+    so A10.04''s, A10.06''s, A10.09''s and A10.16''s figures read an A11.21 output; the registry records the edge one way,
+    into this row (#sigma-within-set). THE CATALOGUE MULTIPLIER IS A10.16''S 0.941, PINNED BY A5.28 READ AS A BOUND, and
+    the pin holds on the multiplier, not on the volume it generates. With runs a year scaling as the square root of volume,
+    the multiplier at 0.941 gives an A:C cadence of 2.86 : 1 and C items at 3.5 runs a year, inside A5.28''s 3-4, where
+    a sigma of 2.0 would give 11.2 : 1 and 0.89 runs; A5.28''s midpoint, A 10 : C 3.5, reads as 0.941 and its widest, A
+    12 : C 3, as 1.223. ON GENERATED IN-HOUSE RECIPE VOLUME the same rule gives 4.43 : 1 at 0.941 and C recipes at 2.3
+    runs a year, outside A5.28''s 3-4; A5.28''s widest is met at a catalogue sigma of 0.80 and its midpoint at 0.23, the
+    factor held. That reads A5.28 as a cap; the package has read cadence as censored by the minimum run, the true spread
+    at least as wide as cadence implies (DECISIONS#A10.16 and DECISIONS#A10.09-exits), and read that way A5.28 is a floor
+    that generated volume does not breach. Both readings go back to the owner. WHAT DERIVES, over 6,000 seeded trials printed
+    by scripts/group11_compliance.py, which reproduces group 10''s window start before extending it and checks seven invariants
+    in every quarter of every trial: 33% OF LAUNCHES ARE GONE FROM THE CATALOGUE BY TWO YEARS, over the 6.75 launches a
+    seed observes, 32% at sigma_pred 0.50 and 35% at 0.70 with the account factor held - against A11.20''s branded 29%,
+    and inside the category''s 12-42%. A7.13 DERIVES AT 54% at the ninety-day check - Walmart 49, Kroger 66, Whole Foods
+    46 - and 60% of listings delisted or cut within two years; 2022''s launches, their 2022 quarters judged on the expected
+    environment, give 52% and 59%, and the window''s, on the draw, 54% and 60%. IN-WINDOW CATALOGUE EXITS 1.09 / 4.22 /
+    2.76 = 8.07: 2022''s launches 0.37 / 0.08 / 0.06; the window''s launches 0.61 / 1.13 / 1.39; A2.09''s at-risk SKUs
+    0.02 / 0.01 / 0.01 and fading SKUs 0.03 / 0.03 / 0.02; other mature sizes culled with their recipe 0.07 / 0.02 / 0.00,
+    0.02 of them beside a declining recipe-mate and none of them carried by a retailer in the quarter it left; A11.26''s
+    brand-side pruning 0.00 / 2.95 / 1.27; club packs 0.00 / 0.00 / 0.00; components are rounded. EVERY LAUNCH EXIT comes
+    through A11.24, 3.65 a seed, and none through the run floor or A11.26. 2022''s cohort loses 0.57 before the window.
+    R4: exits per seed have a 10th percentile of 5, a median of 8 and a mean of 8.07, so a seed passes at 5 or more. A1.10
+    DERIVES: A7.09''s launches and Costco''s two club packs, 3.00 / 3.00 / 5.00, less those exits = net 1.91 / -1.22 /
+    2.24 SKUs a year, the catalogue shrinking in y2, the year A11.26''s first cycle clears the standing tail. THE MATURE
+    SET: its hazard in the draw is 0.3 / 8.2 / 3.9% a year against IRI''s 11.9-14.1% (A11.20), and 0.31 / 0.18 / 0.19%
+    with A11.26 off - A5.29''s floor binds the recipe, and a declining size''s recipe sells many times its two minimum
+    runs, so A2.09''s decliners leave through the brand''s own rule rather than the floor. A10.18 COMPARED: its cuts in
+    the draw are 12.88 over nine launches from y1, 2.00 of them on launches, against the 14 it registers for the six after
+    y1; in the draw a launch cuts only when its account''s set is full, so one that fills a vacancy a delist left cuts
+    nothing. READINGS the rules rest on, listed in the generator: the account factor solved on the window''s own y3 carried
+    sets; launches in 3 of each year''s 4 quarters, 2022 included, chosen at random; every authorized door at the three
+    launch accounts from launch, a draft, since A7.09 says 2-4 accounts and then spread; a launch taking an open slot -
+    A7.26''s growth or a vacancy a delist left - before a cut; a window launch as its own recipe, and 2022''s survivors
+    each taking a size slot of its production mode in group 2''s map; reviews counted from launch - month 3, then month
+    9 and every six months; Walmart delisting at the first strike; Whole Foods reviewing a launch only at 90 days; the
+    catalogue check quarterly from month 6, a draft; UNFI''s six-month guaranteed sale applied to KeHE, a draft; account
+    floors not applied to mature sizes inside the draw; 2022 on y1''s doors, units and velocities, with no cuts, and its
+    launches pooled with the window''s in A7.13''s shares; the window opening on 39 sizes whose recipes clear the run floor,
+    culled sizes redrawn in their slots; A2.09''s decliners drawn at random among the mature sizes; an exit counted by
+    the size that leaves, so a size culled with a declining recipe-mate is not a decline; a cut ending a listing in A7.13''s
+    two-year share; runs a year scaling with the square root of volume behind A5.28''s bound; every modelled exit meeting
+    R4''s run-and-submission criterion, RECIPE-CULLED SIZES INCLUDED as a third kind of exit (owner, 2026-09-15, item 1:
+    the criterion is a run and a submission, not the cause - a size culled with its recipe had both); and ''national account''
+    in A11.24 read as the three launch accounts, where A11.19 also counts Sprouts and Costco.'
+  history: 'Revision 6''s 0.944 closed the whole of 0.953 at the account, which attributed store and week noise to accounts.
+    The door component (A11.27, 0.55) and the week component (A11.28, 0.30) now come out first, leaving 0.702 at the account,
+    and the account factor''s log-sd solves to 0.57. The window launches'' y3 exits were 1.39 until A10.03''s breach chain
+    became a registered floor on 2026-10-14 (a chain delist can take a launch''s last national account; DECISIONS#u18-rulings
+    Q4). SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-03; its figures moved only with A7.04''s
+    doors, on the owner''s signature of the one table. 2026-12-23: the signature of 2026-12-19 is withdrawn (DECISIONS#u10-two-choices).
+    The row printed the spread of the trial draw the factor is solved on, 0.70, as what a carried set spreads; the built
+    shelves are the same quantity and spread 0.80 / 0.75 / 0.82. The factor, the exits and every other figure stand.
+    Signed by the owner 2026-12-23
+    (DECISIONS#u10-one-table-signed).'
   source_url: null
   source_date: null
   figure: null
@@ -12357,10 +12417,6 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
-  owner_signed: '2026-12-19'
-  signed_figures: 135:729d03300ad7
-  signed_value: 2026-12-19|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.70|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.43|1|0.941|2.3|3|4|0.80|0.23|6,000|10|33|6.75|32|0.50|35|0.70|29|12|42|54|49|66|46|60|2022|2022|52|59|54|60|1.09|4.22|2.76|8.07|2022|0.37|0.08|0.06|0.61|1.13|1.39|0.02|0.01|0.01|0.03|0.03|0.02|0.07|0.02|0.00|0.02|0.00|2.95|1.27|0.00|0.00|0.00|3.65|2022|0.57|10|5|8|8.07|5|3.00|3.00|5.00|1.91|-1.22|2.24|0.3|8.2|3.9|11.9|14.1|0.31|0.18|0.19|12.88|2.00|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1
-  signed_rest: 3:f388ef617c66
   decision_ref: DECISIONS.md#A11.21
   plausibility_anchor: A11.20's branded catalogue survival, 71% at two years, and its category range; the lifecycle
     is printed against them, not solved to them
@@ -12370,6 +12426,10 @@
     a carried set. On them only the account factor is solved, against A7.03''s spread: the 24-month share, A7.13''s
     shares, the exits and A1.10''s net all derive and are printed.'
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1121--the-launch-lifecycle
+  owner_signed: '2026-12-23'
+  signed_figures: 140:f8c680aa6abd
+  signed_value: '2026-12-23|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.702|0.80|0.75|0.82|200|0.702|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.43|1|0.941|2.3|3|4|0.80|0.23|6,000|10|33|6.75|32|0.50|35|0.70|29|12|42|54|49|66|46|60|2022|2022|52|59|54|60|1.09|4.22|2.76|8.07|2022|0.37|0.08|0.06|0.61|1.13|1.39|0.02|0.01|0.01|0.03|0.03|0.02|0.07|0.02|0.00|0.02|0.00|2.95|1.27|0.00|0.00|0.00|3.65|2022|0.57|10|5|8|8.07|5|3.00|3.00|5.00|1.91|-1.22|2.24|0.3|8.2|3.9|11.9|14.1|0.31|0.18|0.19|12.88|2.00|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1'
+  signed_rest: 3:f388ef617c66
 - anchor_id: A11.22
   tier: A
   drives:
@@ -12748,7 +12808,11 @@
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1126--the-brands-own-rationalization
   history: 'SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors): signed 2026-12-03; its figures moved only with
     A7.04''s doors, on the owner''s signature of the one table. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table);
-    the signature of 2026-12-19 is withdrawn and the row awaits the owner''s.'
+    the signature of 2026-12-19 is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
+  owner_signed: '2026-12-23'
+  signed_figures: 41:084e7aa66751
+  signed_value: '2026-12-23|4|25|2|14.7|1|2|6,000|4.22|0.00|2.95|1.27|2.63|0.71|0.87|0.00|0.04|0.70|24|0.31|8.23|3.90|3.89|1.09|1.28|1.52|2|4|39|39.00|40.91|42.63|44.11|39.00|40.91|39.69|39.93|0.31|0.18|0.19|5|8'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A11.29
   tier: B
   drives:
@@ -13026,7 +13090,7 @@
     returnless refunds at two figures, 0.020 / 0.028 / 0.037 $M, until the same day. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
     signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22:
     figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row
-    awaits the owner''s.'
+    was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed).'
   source_url: https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW
   source_date: '2025-01-15'
   figure: null
@@ -13050,6 +13114,10 @@
     and the mix decides which pack, so the rate card alone was never enough - A11.03's mix and this card close together
     or not at all.
   sourcing_note: docs/anchors/sourcing/group-9-cost-structure.md#a901-opex-line-by-line
+  owner_signed: '2026-12-23'
+  signed_figures: 198:336553587729
+  signed_value: '2026-12-23|2025|2025|2026|2025|2026|15|2025|14|2025|2025|1|1.25|4.22|10|4.99|10|50|2.25|2.5|6.05|3|20|6.92|0.08|4|3|12|0.26|1.08|4.22|6.05|7.16|1.08|10|8.99|4.22|2|2.40|6.05|3.03|3|3.55|6.92|3|0.08|7.16|2.39|20|30|50|2.945|12|2.97|2.96|2.96|94,148|137,406|180,656|0.279|0.407|0.535|0.284|0.414|0.544|0.05|0.00471|0.00687|0.0090|0.27|0.0254|0.0371|0.0488|2|0.0195|0.0284|0.0374|3|3|2026|15|2026|14|2027|1|1.25|4.52|10|5.34|10|50|2.25|2.5|6.49|3|20|7.51|0.08|4|2026|0.30|0.30|0.39|0.54|2025|2025|4.52|2|6.44|3|7.70|3.153|0.209|92|0.00479|0.00698|0.0092|2025|92|25.2|0.00479|0.00698|0.0092|2023|2024|2025|2025|2025|2025|10|10|50|0.25|2.91|3.68|0.5|3.13|3.90|0.75|3.38|4.15|1|3.78|4.55|1.25|4.22|4.99|1.5|4.60|5.37|1.75|4.75|5.52|2|5.00|5.77|2.25|5.10|5.87|2.5|5.28|6.05|2.75|5.44|6.21|3|5.85|6.62|3|6.15|6.92|0.08|4|10|2026|2026|3|2025|0.24|0.26|0.28|0.29|0.30|0.31|0.32|0.33|0.37|0.39|0.40|0.41|0.54'
+  signed_rest: 8:814299efdcb2
 - anchor_id: A11.32
   tier: D
   drives:

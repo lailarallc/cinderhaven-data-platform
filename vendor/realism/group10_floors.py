@@ -2031,7 +2031,7 @@ def size_shelf_ratio():
 
 
 def built_shelves():
-    """A7.32 and A1.04 on the shelves the platform builds, y1 to y3: which sizes a chain carries is the trial's draw, so
+    """A7.32, A1.04 and A11.21's account spread on the shelves the platform builds, y1 to y3: which sizes a chain carries is the trial's draw, so
     no closed form states it. The means of 200 worlds worked out by the platform's tests/shelf_expectation.py (owner,
     2026-12-22, DECISIONS#u10-one-table)."""
     import json
@@ -3032,7 +3032,7 @@ ALLOCATION_SHARE = 0.30               # A5.10: allocation_shortage's share of th
 
 def hold_cut_fit(L=None):
     """The hold's allocation_shortage cuts against the year's share of A5.12's cinderhaven_reduction (U18, owner,
-    2026-10-20; net of cover, owner, 2026-10-22). At the first hold the held co-packers' A5.22 share slips by the
+    2026-10-20; net of cover, owner, 2026-10-22; on units, owner, 2026-12-23). At the first hold the held co-packers' A5.22 share of units slips by the
     co-pack lead and the materials' share by the in-house lead; finished goods on hand that day absorb the first days
     of each slip, and what is left is cut. Shares of a year's units."""
     L = _daily() if L is None else L
@@ -3041,8 +3041,8 @@ def hold_cut_fit(L=None):
     cover = L["fg"][h] / (P["cogs"][h.year - 2023] / 365.0)
     budget = ALLOCATION_SHARE * A512_Y3["cr"] / 100.0
     rows = []
-    for name, share, weeks in (("co-packers", G.COPACK_SHARE[h.year - 2023], PROD_LEAD_WEEKS),
-                               ("materials", 1 - G.COPACK_SHARE[h.year - 2023], INHOUSE_LEAD_WEEKS)):
+    for name, share, weeks in (("co-packers", G.COPACK_UNITS[h.year - 2023], PROD_LEAD_WEEKS),
+                               ("materials", 1 - G.COPACK_UNITS[h.year - 2023], INHOUSE_LEAD_WEEKS)):
         for w in weeks:
             rows.append(dict(supplier=name, weeks=w, gross=share * w * 7 / 365.0,
                              net=share * max(0.0, w * 7 - cover) / 365.0))

@@ -2094,6 +2094,12 @@
   "suite": "pre-registered gates",
   "writer": "U7"
  },
+ "group11_compliance|printed|A11.21|the account spread on the shelves the generator builds, by year, row and doc": {
+  "assertion": "tests/test_shelf_expectation.py: the row's copy is the spread these worlds have",
+  "route": "suite",
+  "suite": "shelf expectation",
+  "writer": "U7"
+ },
  "group11_compliance|printed|A11.21|the factor and its spread, the decision": {
   "assertion": "A11.21's outcome gates on trial 0",
   "route": "suite",
@@ -2106,7 +2112,7 @@
   "suite": "pre-registered gates",
   "writer": "U7"
  },
- "group11_compliance|printed|A11.21|the factor on the window and the spread it leaves, row": {
+ "group11_compliance|printed|A11.21|the factor on the window, row": {
   "assertion": "A11.21's outcome gates on trial 0",
   "route": "suite",
   "suite": "pre-registered gates",
@@ -2912,6 +2918,10 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A8.11|A8.11's contribution before marketing y1 -> y3, group 8's opening summary": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group9_ledger|printed|A8.12|A8.12's achievable: a six-jar S&S minimum alone, the charge alone, then both, %": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },

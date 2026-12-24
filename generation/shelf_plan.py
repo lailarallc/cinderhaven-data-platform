@@ -34,7 +34,7 @@ def _bundle():
 def account_sigma(b=None) -> float:
     """The sigma each size's account factor is drawn at: A11.21's factor solved on the window's carried sets, read by name.
     SIGMA_ACCOUNT is A11.21's target for the spread a whole carried set leaves, not the factor (ruling 20261221-0030)."""
-    return (b or _bundle()).printed("group11_compliance", "A11.21", "the factor on the window and the spread it leaves, row")[0]
+    return (b or _bundle()).printed("group11_compliance", "A11.21", "the factor on the window, row")[0]
 
 
 def year_of(q: int) -> int:

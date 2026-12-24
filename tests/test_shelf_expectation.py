@@ -2,6 +2,7 @@
 The expected figures are committed before any run is judged on them, and each planted failure must fail a gate."""
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
@@ -112,3 +113,9 @@ def test_the_spread_pools_worlds_by_door_weight_and_ignores_the_level():
     assert se.account_spread({"0": even, "1": flat}) == [pytest.approx(math.sqrt(1 / 3))] * 3
     shifted = [[2.0, 6.0, 2.0 + 2 * 9.0]] * 3
     assert se.account_spread({"0": shifted}) == [pytest.approx(1.0)] * 3
+
+
+def test_the_spec_prints_the_spread_these_worlds_have(found):
+    """A11.21's 0.80 / 0.75 / 0.82 are a copy of this file's measurement; a world that moves it makes the signed row owed."""
+    printed = json.loads((se.ROOT / "vendor/realism/fixtures/built_shelves.json").read_text(encoding="utf-8"))["account_spread"]
+    assert printed == [pytest.approx(s, abs=1e-6) for s in se.account_spread(found["spread"])]
