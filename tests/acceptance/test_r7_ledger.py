@@ -18,7 +18,11 @@ import pytest
 import corruption_reversal
 import costing_world
 import gather_reads
+import own_site
+import own_site_linked
 import r7_ledger_check as r7
+import realism_bundle
+from seed_config import ALL_SKUS, LAUNCH_SKUS
 
 D = date(2024, 5, 1)
 
@@ -143,6 +147,20 @@ def test_every_line_shipped_over_is_a_row_in_the_ledger(db):
     with db.cursor() as cur:
         cur.execute(f"SELECT NOT EXISTS ({OVER_UNRECORDED})")
         assert cur.fetchone()[0], "a line shipped over and the ledger does not say so"
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_stopped_are_put_back(db):
+    """Ruling 20261225-0230, condition 4: read with the disaster's link. With it off the ledger names no such box, and the world alone must do.
+    Pass or fail only: how many it names is the answer key's."""
+    def query(sql):
+        with db.cursor() as cur:
+            cur.execute(sql)
+            return cur.fetchall()
+    b = realism_bundle.load()
+    bad = own_site_linked.linked_problems(*own_site_linked.read_linked(query), b, own_site.registry(b, ALL_SKUS + LAUNCH_SKUS)["dollars"])
+    assert not bad, f"with the boxes never sent put back, off: {', '.join(bad)}"
 
 
 # ---------------------------------------------------------------- the corruption ledger (slice 8; ruling 20261223-1300)
