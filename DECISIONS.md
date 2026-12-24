@@ -19,6 +19,28 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The plant's stock: cover reads A9.12, lead time reads A5.29, and the Q4 build is made (owner's ruling 1)
+
+- **Rule (owner):** cover reads A9.12 and lead time reads A5.29. Any move in fill, gross, EBITDA or the hold goes to the owner before a merge.
+- **Built** (`seed_costing.StockPolicy`): the finished goods held are A9.12's days less its raw and packaging. A run is drawn down evenly, so half of one is held on average: a run covers twice what the goods are over the 18 safety days. Lead time is A5.29's by where a size is made. The launch build lasts until the first run ordered after it. It replaces one 35-day lead, 28 weeks of cover and a 22-week launch build, which no row held.
+- **Q4 build:** A9.12's 40% of finished goods, made over August and September and gone by 31 December, on the daily ledger's own ramp. No row says which sizes carry it, so every size does, in proportion.
+- **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
+- **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
+
+### 2026-12-24 — Three rulings: the stock policy merges, co-packer invoices take option A, list dates stay (owner)
+
+- **Stock policy:** "Merge the stock policy, once the two recorded copies are redone and nothing else is red. Bring the safety-days row to sign. A9.12's days read 1 / 3 / 6 under the row: bring that as a line at the
+  close, no tuning."
+- **Its run (51629443489, 30 worlds):** red on the two recorded copies and on Kentucky at seed 25, in the words the owner accepted on 2026-12-23. Both copies are re-recorded from GitHub's seed 0 at 15c9885: 21 tables
+  move, all of them costing's, or orders, disputes and payments that read the plant's stock.
+- **Moved, shown to the owner before the merge:** world 0's 2024 gross margin 42.99 to 42.80%; product cost $23.58M to $23.66M. Fill, wholesale invoiced, EBITDA and the hold do not move.
+- **Co-packer invoices:** "A, and supplier invoices match the ledger within $1K a year in total. Say in the row and the dataset notes that a co-packer bill's date is a ledger purchase day, not the day a run finished."
+  The total replaces the separate rule of 2026-12-10. Built after this merge.
+- **List dates:** "decided. Leave the dates and disclose. Do not weigh it again". A7.08 restates to what the data does (lists change on the first day of a quarter), its wording reconciled with A7.10's two reviews
+  a year, and the dataset notes say so. The owner signs the wording. A1.04, A7.32 and A11.21 stay signed as they are, and U11's accepted promotion calendar stays as built.
+- **On record, nothing built from it:** growth on April 1, over 200 worlds (runs 51640678884 and 51631566496), would print A1.04 at 45.39 / 56.83 / 61.38, A7.32 unchanged, and A11.21 at 0.80 / 0.74 / 0.79.
+- **Do not** move the list dates, weigh them again, or tune the cover to close A9.12's 1 / 3 / 6 days.
+
 ### 2026-12-24 — Heavy work runs on GitHub for every unit, and the scripts refuse to start here (owner)
 
 - **Rule (owner; owner rulebook, principle 17):** 'Make "heavy work runs on GitHub" permanent for every unit.' "world builds (seed 0 included), database tests, fixtures, sizings, calibrations and multi-seed runs go to
@@ -3606,6 +3628,9 @@ Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for
   (lailara-website, retail-readiness-scorecard, decompose-sales-penetration, sku-rationalization-framework,
   doormath-sales-penetration, data-differences-tool) wait until then.
 - **Do not:** start a fleet-wide change without checking the organization's Actions usage and budget first.
+- **Amended 2026-12-24 (owner):** "The "no private-repo pushes before January 1" freeze is lifted for anything go-live needs. Still batch pushes so they do not fan out, and say the billed total before a batch. If the
+  $10 Actions budget gets in the way of go-live work, stop and tell me; I will raise it." The six older refresh scripts, Pillow and the U22 text "can still wait for the free minutes". January 1 is not a go-live
+  date: "The data goes live when U10, U11 and U12 are done and signed, not before and not on a calendar."
 
 ## 2026-12-24 — Tests and offline scripts run on GitHub by hand, and a drawn value cannot leave (owner)
 

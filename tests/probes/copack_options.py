@@ -1,8 +1,9 @@
 """Two ways to bill co-packers from a world's own lots with the ledger's yearly supplier spend unchanged (owner's ruling 2,
 2026-12-24). `by run`: one bill a completed run. `by share`: the ledger's days, split at the world's own share of that spend.
-In both, the materials suppliers bill the rest of each year. What moves is who is billed and when, never the year's total."""
+In both, the materials suppliers bill the rest of each year. What moves is who is billed and when, never the year's total.
+The hold line is reached on the day a bill turns A10.07's days past due still unpaid; `ledger` is the check on that reading."""
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 from probes.copack_bills import INVOICES, RUNS
 
@@ -53,6 +54,9 @@ def measure(cur) -> dict:
                 k = f"{name}: {who} worst days past terms {y}"
                 found[k] = max(found[k], late)
                 found[f"{name}: {who} dollars paid past the hold line"] += r[7] * (late >= HOLD_DAYS)
+            if late >= HOLD_DAYS:
+                k, day = f"{name}: {who} first at the hold line, yyyymmdd", r[4] + timedelta(days=HOLD_DAYS)
+                found[k] = min(found.get(k, float("inf")), int(day.strftime("%Y%m%d")))
     for name in ("by run", "by share"):
         gap, low, high = 0.0, 0.0, 0.0
         for day in sorted(set(paid.get(name, ())) | set(paid["ledger"])) if name in paid else ():
