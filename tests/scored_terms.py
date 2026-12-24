@@ -11,6 +11,8 @@ failed; the mean over a run's seeds sits within z sd / sqrt(n) of the row, the s
 
 Both readings move with Cinderhaven's own cuts (A5.12's cr), which run light until U11 writes A5.10's data_defect rows and U10
 builds the co-packer hold's.
+
+Over-ship is U11's too, so the short-ship's row nets off units the world does not yet ship.
 """
 from __future__ import annotations
 

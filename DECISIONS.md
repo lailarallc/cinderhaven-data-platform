@@ -34,6 +34,13 @@ Each entry:
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
+### 2026-12-24 — The retailers' score and the short-ship are 30-seed gates, red as built (session; the red listing is the owner's)
+
+- **Built, 30 worlds (run 51675880679), against the row:** scored in-full 95.15 / 94.33 / 92.96% against 94.58 / 92.97 / 91.35; aggregate short-ship 6.31 / 7.01 / 8.42% against 6.96 / 8.56 / 10.15.
+- **Why:** Cinderhaven's own cuts are light (0.87 / 0.93 / 1.07% against 2.00 / 2.75 / 3.50) and over-ship is not built; both are U11's. Adding the missing cuts and netting A5.12's over-ship (0.3 / 0.4 / 0.5) gives a short-ship of 7.1 / 8.4 / 10.3. That is arithmetic, not a build; the scored in-full was not sized the same way.
+- **Not listed yet:** a gate joins the expected-red list by the owner's word alone (2026-12-18). Asked 2026-12-24; the branch does not merge until answered. U10's owed arms 39 -> 36.
+- **Owner:** Shawn.
+
 ### 2026-12-24 — Why the plant holds less than A9.12: its stockouts (session; the disposition is the owner's)
 
 - **The Q4 build was built with the stock policy** (d19abb5). The merge note to the owner did not name it.

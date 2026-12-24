@@ -56,6 +56,8 @@ def case(season: bool, dark: bool, mode: str) -> dict:
 
 
 def main() -> None:
+    import pc_guard
+    pc_guard.require("a sizing")
     policy = sc.stock_policy()
     print("the policy's goods, days:", policy.goods, " its build at the end of September:", [round(policy.build_share * g, 1) for g in policy.goods])
     for mode in sys.argv[1:]:

@@ -1012,17 +1012,15 @@
   "writer": "U10"
  },
  "group10_floors|printed|A5.11|A5.11's retailer-scored in-full, exact": {
-  "assertion": "fills by account and quarter sit within the dispersion group 10 registers around its mean",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a518_scored_in_full gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's aggregate short-ship": {
-  "assertion": "fill failures by term sit within A5.12's registered dispersion",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a512_short_ship gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's internal fill": {
@@ -1032,10 +1030,9 @@
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's retailer-scored in-full": {
-  "assertion": "fill failures by term sit within A5.12's registered dispersion",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a518_scored_in_full gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's retailer_increase and its band": {

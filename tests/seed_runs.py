@@ -809,6 +809,12 @@ def _platform_gates() -> list[Gate]:
     ruled += [Gate(k, "mean", plant_term(k), centre=c, family=plant_terms.FAMILY)  # U10, for owner review
               for k, c in plant_terms.centres(bundle).items()]
 
+    import scored_terms
+    scored = once_a_seed(read(scored_terms.measure))
+    ruled += [Gate(k, "mean", lambda seed, k=k: Outcome(passed=True, statistic=scored(seed)[k]), centre=c,
+                   family=scored_terms.FAMILY)  # the retailers' score and the short-ship: recorded at one seed, never failed (17(a))
+              for k, c in scored_terms.centres(bundle).items()]
+
     import invoiced_terms
     invoiced = once_a_seed(read(invoiced_terms.measure))
 
