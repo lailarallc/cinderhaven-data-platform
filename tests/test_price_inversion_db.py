@@ -29,6 +29,9 @@ def planted(monkeypatch):
     cur = conn.cursor()
     for table in ("map_violations", "map_price_monitor", "map_policy", "marketplace_events"):
         cur.execute(f"DELETE FROM raw.{table}")
+    for i, day in enumerate(("2025-05-25", "2025-05-27"), 1):                # an ordinary refund on each side of the complaint
+        cur.execute("INSERT INTO raw.marketplace_events (event_id, marketplace_account_id, event_date, event_type) "
+                    "VALUES (%s, 'MKT-AMAZON', %s, 'customer_return_refund')", (f"MKE-{i:05d}", day))
     for i, slot in enumerate(p.script()):
         who = f"{i:012x}@planted-shop-{i}.example"
         cur.execute("""INSERT INTO raw.small_accounts (small_account_id, name, account_type, origin, dtc_customer_id, rep, price_tier, first_order_date,
@@ -68,8 +71,10 @@ def test_the_policy_flags_the_codes_lines_and_the_ledger_takes_one_error(planted
         cur.execute("SELECT order_id, sku FROM raw.map_violations")
         flagged = set(cur.fetchall())
         assert flagged == sold, "the flags are not the lines sold on the code"
-        cur.execute("SELECT event_date, resolution FROM raw.marketplace_events WHERE event_type = 'channel_conflict_complaint'")
-        assert cur.fetchall() == [(ci.COMPLAINT, "declined")]
+        cur.execute("SELECT event_id, event_type, event_date, resolution FROM raw.marketplace_events ORDER BY 1")
+        events = cur.fetchall()
+        assert events[1] == ("MKE-00002", "channel_conflict_complaint", ci.COMPLAINT, "declined"), "the complaint's id tells it apart"
+        assert [(i, kind) for i, kind, *_ in (events[0], events[2])] == [(i, "customer_return_refund") for i in ("MKE-00001", "MKE-00003")]
     n, = p.named(planted)
     by_table = {t: sum(q.table == t for q in n.consequences) for t in ("raw.shopify_orders", "raw.small_accounts", "raw.map_violations")}
     owed = {q.key["small_account_id"]: q for q in n.consequences if q.table == "raw.small_accounts"}

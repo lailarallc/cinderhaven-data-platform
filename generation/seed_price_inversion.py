@@ -21,6 +21,7 @@ import psycopg2
 import realism_bundle
 import seed_error_injection as injection
 import seed_map_policy
+import seed_marketplace
 import seed_own_site as site
 import seed_own_site_after as after
 from seed_config import ALL_SKUS, DATABASE_URL, DTC_SHOPS, LAUNCH_SKUS, keyed_rng, on_sale
@@ -283,10 +284,14 @@ def write(conn) -> None:
             FROM raw.shopify_orders o JOIN raw.shopify_order_lines l USING (order_id) WHERE o.created_at >= %s""", (seed_map_policy.STARTS,))
         readings, violations = seed_map_policy.breaches([(i, sku, day, cents(float(each))) for i, sku, day, each in cur.fetchall()], policy)
         cur.execute("SELECT small_account_id, po_date FROM raw.small_account_orders JOIN raw.small_accounts USING (small_account_id) WHERE origin = 'faire'")
-        complaint = ("MKE-00001", "MKT-FAIRE", SCRIPTED.complaint, "channel_conflict_complaint", churned(cur.fetchall()), "declined")
+        complaint = ("MKT-FAIRE", SCRIPTED.complaint, "channel_conflict_complaint", None, churned(cur.fetchall()), None, "declined", None)
+        columns = seed_marketplace.COLUMNS["raw.marketplace_events"]
+        cur.execute(f"SELECT {', '.join(columns[1:])} FROM raw.marketplace_events")
+        events = seed_marketplace.numbered([*cur.fetchall(), complaint])       # it takes its day's number, so later events move up one
+        cur.execute("DELETE FROM raw.marketplace_events")
         _insert(cur, "map_price_monitor", seed_map_policy.READING_COLUMNS, readings)
         _insert(cur, "map_violations", seed_map_policy.VIOLATION_COLUMNS, violations)
-        _insert(cur, "marketplace_events", ("event_id", "marketplace_account_id", "event_date", "event_type", "small_account_id", "resolution"), [complaint])
+        _insert(cur, "marketplace_events", columns, events)
 
 
 def main():

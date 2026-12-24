@@ -5,6 +5,8 @@ listed sizes and each one's share of them (A11.03, amazon_mix), the pack mix, A1
 A11.30's advertising. An order is one pack of one size at A3.18's price carried to the size by A3.30's list. Counts
 are whole, so each year's orders are the mix rounded and then moved by the fewest orders that land its dollars, jars,
 referral, fulfilment and returnless refunds exactly. seed_dtc.py writes the rows.
+
+raw.marketplace_events shows each returnless refund again, as the event behind its fee row. The two are one refund: never add them.
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ COLUMNS = {
     "raw.amazon_orders": ["order_id", "marketplace_account_id", "order_date", "total_units", "total_value"],
     "raw.amazon_order_lines": ["order_id", "sku", "quantity", "unit_price", "line_total"],
     "raw.amazon_fees": ["fee_id", "marketplace_account_id", "order_id", "fee_type", "fee_date", "amount"],
+    "raw.marketplace_events": ["event_id", "marketplace_account_id", "event_date", "event_type", "sku", "small_account_id", "amount", "resolution", "notes"],
 }
 
 
@@ -180,8 +183,20 @@ def _by_month(total: int, base: list[int]) -> list[int]:
     return out
 
 
+def numbered(events) -> list[tuple]:
+    """raw.marketplace_events' rows from `events` with no id yet, numbered by day. Every event is numbered here, so an id says nothing but the day's order."""
+    return [(f"MKE-{i:05d}", *e) for i, e in enumerate(sorted(events, key=lambda e: (str(e[1]), e[0], e[7] or "")), 1)]
+
+
+def refund_events(lines, fees) -> list[tuple]:
+    """One event, with no id yet, for each returnless refund in `fees`: its account, day and dollars, and its order's size. Nothing is drawn."""
+    size = {line[0]: line[1] for line in lines}
+    return [(account, day, "customer_return_refund", size[oid], None, amount, None, f"returnless refund on order {oid}, charged as fee {fee}")
+            for fee, account, oid, kind, day, amount in fees if kind == FEE_TYPE["returnless"]]
+
+
 def plan(b) -> dict[str, list[tuple]]:
-    """The rows of raw.marketplace_accounts, amazon_orders, amazon_order_lines and amazon_fees."""
+    """The rows of raw.marketplace_accounts, amazon_orders, amazon_order_lines, amazon_fees and marketplace_events."""
     rng, types = init_rng(AMAZON_SEED), pack_types(b)
     placed, monthly = [], []
     for t in range(len(b.constant("group9_ledger", "GROSS"))):
@@ -209,6 +224,6 @@ def plan(b) -> dict[str, list[tuple]]:
         charged = [("referral", v["referral"]), ("fulfilment", v["fee"] + (v["uplift"] if in_peak(day) else 0))]
         fees += [(oid, name, day, amount) for name, amount in charged + [("returnless", n * v["price"])] * refunded]
     fees += [(None, name, day, amount) for day, name, amount in monthly]
-    return {"raw.marketplace_accounts": ACCOUNTS, "raw.amazon_orders": orders, "raw.amazon_order_lines": lines,
-            "raw.amazon_fees": [(f"AZF-{i:07d}", ACCOUNT_ID, oid, FEE_TYPE[name], str(day), amount / CENTS)
-                                for i, (oid, name, day, amount) in enumerate(fees, 1)]}
+    charges = [(f"AZF-{i:07d}", ACCOUNT_ID, oid, FEE_TYPE[name], str(day), amount / CENTS) for i, (oid, name, day, amount) in enumerate(fees, 1)]
+    return {"raw.marketplace_accounts": ACCOUNTS, "raw.amazon_orders": orders, "raw.amazon_order_lines": lines, "raw.amazon_fees": charges,
+            "raw.marketplace_events": numbered(refund_events(lines, charges))}
