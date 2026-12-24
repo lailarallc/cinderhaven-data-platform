@@ -50,12 +50,18 @@ def _lines(world) -> list[tuple]:
             for ch in CHANNELS for d in world[f"raw.{ch}_deductions"]]
 
 
+def _shown(world) -> set[str]:
+    """The lines raw shows with no type on arrival: the types step's own rows, and every `other`."""
+    lines = _lines(world)
+    return {r[0] for r in types.plan([(i, a, k, float(v), day) for i, a, _, k, v, day in lines], B)} | {i for i, _, _, k, _, _ in lines if k == types.NEVER_NAMED}
+
+
 def _payments(world, done) -> list[rt.Payment]:
-    chance, lines, untyped = types.chances(B), defaultdict(Fraction), defaultdict(Fraction)
-    for i, account, payment, kind, amount, _ in _lines(world):
+    shown, lines, untyped = _shown(world), defaultdict(Fraction), defaultdict(Fraction)
+    for i, _, payment, kind, amount, _ in _lines(world):
         if kind in POOL:
             lines[payment] += amount
-            untyped[payment] += amount * types.arrives_untyped(i, kind, chance[account], POOL)
+            untyped[payment] += amount * (i in shown)
     return [rt.Payment(r["remittance_id"], Fraction(r["gross_amount"]), lines[r["remittance_id"]] + done[r["remittance_id"]][3],
                        done[r["remittance_id"]][4], untyped[r["remittance_id"]]) for ch in CHANNELS for r in world[f"raw.{ch}_remittances"]]
 
@@ -68,8 +74,8 @@ def test_the_switch_is_off_and_the_numbers_are_the_rows():
 
 
 def _one(monkeypatch, deductions, fines=(), gross=10_000.0, untyped=()):
-    monkeypatch.setattr(rr, "arrives_untyped", lambda i, *_: i in untyped)
-    out, truth = rr.lumps([("R1", "RET-KROGER", "2024-03-01", gross)], [(i, "RET-KROGER", "R1", kind, v) for i, kind, v in deductions],
+    monkeypatch.setattr(rr, "change_day", lambda i, *_: i in untyped)
+    out, truth = rr.lumps([("R1", "RET-KROGER", "2024-03-01", gross)], [(i, "RET-KROGER", "R1", kind, v, "2024-03-20") for i, kind, v in deductions],
                           [("RET-KROGER", "2024-03-01", reason, v) for reason, v in fines], B)
     return out["R1"], {kind: v for _, kind, v in truth}
 
@@ -99,17 +105,6 @@ def test_every_payment_holds_the_rows_rules_and_the_total_is_in_the_band(on):
     assert rt.problems(_payments(*on), rt.band()) == []
 
 
-def test_the_three_stages_nest_on_what_raw_shows(on):
-    """`other`, inside what raw shows arriving untyped, inside the lump: by a reader's own eyes."""
-    world, done = on
-    seen = [(i, a, k, float(v), day) for i, a, _, k, v, day in _lines(world)]
-    named, shown = {r[0] for r in types.plan(seen, B)}, defaultdict(Fraction)
-    for i, _, payment, kind, amount, _ in _lines(world):
-        if i in named or kind == types.NEVER_NAMED:
-            shown[payment] += amount
-    assert any(shown.values()) and all(done[p][4] >= v for p, v in shown.items() if p in done), "a payment explains a line raw calls untyped"
-
-
 def test_a_payment_loses_its_lines_its_fines_and_its_trade_and_nothing_else(on):
     world, done = on
     lines = defaultdict(Fraction)
@@ -134,12 +129,12 @@ def test_only_the_payments_move_and_only_by_the_old_residual(on, off):
 
 def test_truth_adds_up_to_the_lump_and_has_the_untyped_lines_whole(on):
     world, done = on
-    chance, split, floor = types.chances(B), defaultdict(Fraction), defaultdict(Fraction)
+    shown, split, floor = _shown(world), defaultdict(Fraction), defaultdict(Fraction)
     for r in world[f"truth.{rr.TRUTH_TABLE}"]:
         assert r["deduction_type"] in POOL and r["amount"] > 0
         split[r["remittance_id"], r["deduction_type"]] += Fraction(str(r["amount"]))
-    for i, account, payment, kind, amount, _ in _lines(world):
-        if payment and types.arrives_untyped(i, kind, chance[account], POOL):
+    for i, _, payment, kind, amount, _ in _lines(world):
+        if payment and i in shown:
             floor[payment, kind] += amount
     total = defaultdict(Fraction)
     for (p, _), v in split.items():
@@ -152,7 +147,7 @@ def test_no_row_of_raw_says_which_lines_are_in_the_lump():
     ddl = (ROOT / "sql/raw_schema.sql").read_text(encoding="utf-8")
     for table in ("retailer_deductions", "distributor_deductions", "retailer_chargebacks", "distributor_chargebacks", "deduction_type_changes"):
         assert not re.search("residual|lump|unexplained", ddl.split(f"CREATE TABLE raw.{table} (")[1].split("\n);")[0]), table
-    assert re.search(r"a part of the payment's deduction lines and chargebacks, never added to them", ddl)
+    assert " ".join(ddl.replace("--", " ").split()).count("A part of them: never add it to them. A line's type is as of latest") == 2
 
 
 # ---------------------------------------------------------------- no reader takes the lump for dollars nobody explained
