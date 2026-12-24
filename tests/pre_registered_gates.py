@@ -42,8 +42,8 @@ READINESS = external_ref.ExternalRef(PPA_CHECKOUT, PPA_COMMIT, "analysis/readine
 
 #: What the gates read that later units write, each a named red line in the world run.
 OWED = (
-    "U10: the per-seed records in tests/seed_runs.py -- Test A, launches and exits (A11.21's floor), A5.07's "
-    "cancellation floors, 05:154's revision presence, and late_cancel's mean inside poisson_band",
+    "U11: A5.07's floors on Cinderhaven's cancels and 05:154's revision presence, both short of A5.10's data_defect rows "
+    "until U11 writes them (the retailers' floors and late cancels are read across seeds: tests/cancel_terms.py)",
 )
 
 
