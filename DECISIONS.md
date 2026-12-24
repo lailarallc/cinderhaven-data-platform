@@ -33,6 +33,17 @@ GitHub run 51633770315 at 13cc12c, made-up windows and run seeds, registry rates
 - **Still owed:** the bridge and the paid row off a built world with the lift and the claims on.
 - **The same run's one red, `test_u11s_baseline_adds_four_tables...`, is older than this work.** It failed at 7de2822 too: `world_hashes_u11.json` moves seven Shopify tables `U11_MOVED` does not name. u11-build's e046ece records the baseline again, and its fixture and its list agree. It goes green when that is merged here.
 
+### 2026-12-24 — Seed 0 after main came in: 26 tables moved, all expected (session, for owner review)
+
+One build on GitHub, run 51632782456, at commit be9a517, every U11 switch off. `world_hashes_u11.json` is recorded from it.
+
+- **17 from main's 9fe48fd:** seven `raw.shopify_*`, three wholesale shipment lines, seven costing tables.
+- **8 from main's 6df45e7** (accounts pay at A9.11's days): both remittances, both deduction tables, `raw.retailer_disputes`, `raw.retailer_post_audit_claims`, `raw.placement_costs`, `raw.deduction_type_changes`.
+- **1 from U11:** `raw.promotions`, the calendar over the year's end.
+- **Against main's own baseline** only U11's named tables differ, the same list as before. The seven own-site tables now equal main's.
+- `raw.retailer_dispute_evidence` was on the expected list and did not move.
+- **`costing_world_u9.json`** is recorded from the next build: seed 0's job now sends those hashes, with the recorded damage taken back.
+
 ### 2026-12-24 — The promotion calendar is accepted as built, red on promoted weeks (owner, 2026-12-24)
 
 Owner: "Promotion calendar: accept as built. Record the run as red on promoted weeks, with the three causes, and carry it to the close table. The promo lift's switch still waits for the hold table at the close. The January list-change finding goes to U10
