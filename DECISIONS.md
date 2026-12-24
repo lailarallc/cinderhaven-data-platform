@@ -3560,3 +3560,17 @@ Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for
   (lailara-website, retail-readiness-scorecard, decompose-sales-penetration, sku-rationalization-framework,
   doormath-sales-penetration, data-differences-tool) wait until then.
 - **Do not:** start a fleet-wide change without checking the organization's Actions usage and budget first.
+
+## 2026-12-24 — Tests and offline scripts run on GitHub by hand, and a drawn value cannot leave (owner)
+
+Owner: nothing heavy runs on this PC, and before U11's first push the truth filter must cover every new test and sizing
+script, proven on a planted failure. World builds are `seed-runs.yml`'s. `by-hand.yml` runs the rest, each its own job.
+
+- **Why:** a failed test's message, or a sizing script at a built world's run seed, can print an answer-key value in a public log.
+- **What holds it:** a test run sends counts, and for a failure its name, line and exception type. A script's text and fixtures are
+  sent only if no function in `tests/answer_key.py`'s `DRAWS` ran at run seeds 0 to 29, in it or in a process it started.
+  `ci.yml`'s fast tier goes the same way.
+- **Do not:** add a generator function that draws or reads the answer key without putting it on `DRAWS`; run pytest or a script
+  straight from a workflow step.
+- **Known limit:** a script that works a hidden value out by itself, calling none of those functions, is not caught. Reading the
+  script before its run is still needed.

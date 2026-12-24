@@ -185,9 +185,10 @@ jobs:
 
       # Fast tier: no test here connects to a database (`db` marker excluded).
       # A skip fails the run (tests/skip_is_failure.py), so the Dagster guard
-      # test runs rather than skipping.
+      # test runs rather than skipping. The log names a failed test, its line and exception type, never its message: this
+      # repository is public and a message can hold an answer-key value (tests/ci_by_hand.py).
       - name: Fast test tier
-        run: python -m pytest -m "not db and not windows and not pages"
+        run: python tests/ci_by_hand.py run --job "fast"
 
   # The owner's .ps1 scripts run in Windows PowerShell 5.1; they are tested there.
   windows-ps1:

@@ -1,0 +1,61 @@
+name: by-hand
+
+# The fast tier, the database tests and offline scripts (sizings, fixtures), started by hand only (owner, 2026-12-24).
+#   gh workflow run by-hand.yml --ref <branch> -f jobs="fast; database; docs/sizing/NAME.py ARGS"
+# World builds are seed-runs.yml's. This repository is public, so these logs and files are too. What may leave a runner,
+# and how that is kept, is in tests/ci_by_hand.py; tests/test_ci_by_hand.py holds this file to it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Side by side, separated by ';': fast, database, docs/sizing/NAME.py ARGS, tests/NAME.py ARGS"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - id: plan
+        run: |
+          planned=$(python tests/ci_by_hand.py plan --jobs "$JOBS")
+          echo "jobs=$planned" >> "$GITHUB_OUTPUT"
+        env: {JOBS: "${{ inputs.jobs }}"}
+
+  job:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: ${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # the name scan reads commit messages since its base commit
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: |
+          pip install -q -r requirements.txt
+          pip install -q ./orchestration "dagster==1.13.4" "dagster-dbt==0.29.4" "dbt-core==1.11.9"
+      - if: matrix.database == 'true'
+        run: bash tests/ci_databases.sh 1
+      - run: python tests/ci_by_hand.py run --job "$JOB"
+        env: {JOB: "${{ matrix.job }}"}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: by-hand-${{ matrix.number }}
+          path: output/public/by_hand
+          if-no-files-found: ignore
+          retention-days: 14

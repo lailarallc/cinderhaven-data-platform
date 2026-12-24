@@ -50,6 +50,12 @@ The repository is public, so those logs and files are too. `tests/ci_seeds.py` s
 truth-derived value, only pass or fail. Two tests run code from a private repository and run on this PC alone; the
 GitHub record names them.
 
+The fast tier, the database tests and offline scripts run by hand too, side by side:
+
+    gh workflow run by-hand.yml --ref <branch> -f jobs="fast; database; docs/sizing/NAME.py ARGS"
+
+A failed test shows its name, line and exception type, never its message (`tests/ci_by_hand.py`).
+
 At each seed the whole acceptance suite runs on that world, `expected_red.json` applied. Live-page tests are left out,
 and a test marked `seed0` runs at seed 0 only. Any other red, at any seed, fails the run.
 
