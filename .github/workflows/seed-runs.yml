@@ -11,6 +11,8 @@ name: seed-runs
 # draws holds the one record of the dispute draws to what one job must see of all 30 worlds (tests/draw_checks.py): A4.07's gates and A4.02
 # at `before` and at this branch, the pack records' shares, and A4.19 with its switch on in the runner's copy. Pass or fail, nothing uploaded.
 #   gh workflow run seed-runs.yml --ref <after> -f tier=draws -f before=origin/<before>
+# a407 is the standing rule's one confirmation of A4.07's red evidence tier (tests/draw_checks.py). probes=first reads seeds 0 to 29 again;
+# probes=confirm draws the registered seeds once, and refuses a commit whose registration is not on main.
 # switch, with seed0: that switch on in the runner's copy alone. The file it sends names it; it is red, the world moved.
 # bias recalibrates WEEK_BIAS and DOOR_BIAS (tests/week_bias.py, tests/door_bias.py): thirty worlds' demand, no truth
 # read, nothing uploaded.
@@ -28,14 +30,14 @@ on:
       tier:
         description: "seed0, mid (6 seeds), close (30), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), draws (the dispute draws' own checks), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
         type: choice
-        options: [seed0, mid, close, probe, compare, draws, bias, plant, states]
+        options: [seed0, mid, close, probe, compare, draws, a407, bias, plant, states]
         default: mid
       spec_commit:
         description: "plant only: the spec commit the vendored bundle must be at"
         type: string
         default: ""
       probes:
-        description: "probe, or seed0: names in tests/probes, space between. compare: one name"
+        description: "probe, or seed0: names in tests/probes, space between. compare: one name. a407: first or confirm"
         type: string
         default: ""
       before:
@@ -51,7 +53,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe", "compare", "draws"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
+  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe", "compare", "draws", "a407"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
 
 jobs:
   bias:
@@ -157,6 +159,19 @@ jobs:
         run: python tests/ci_seeds.py switch --name seed_remittance_residual.RESIDUAL_ON
       - run: python tests/draw_checks.py ${{ matrix.check }} --before "$BEFORE"
         env: {BEFORE: "${{ inputs.before }}"}
+
+  a407:
+    if: inputs.tier == 'a407'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
+      - run: bash tests/ci_databases.sh 3
+      - run: python tests/draw_checks.py "$WHICH"
+        env: {WHICH: "${{ inputs.probes }}"}
 
   states:
     if: inputs.tier == 'states'

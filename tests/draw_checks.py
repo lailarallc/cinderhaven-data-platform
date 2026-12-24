@@ -7,7 +7,14 @@ seed-runs.yml, tier `draws`, two jobs side by side:
     residual                        this commit with A4.19's switch on in the runner's copy. Ruling 20261224-1830, section 4: the payments' lump is 1.5
                                     to 2.5% of their gross, whole and each year, or it goes to the owner. An account outside is named and passes.
 
-Neither can print its figures. A4.02's buckets are read from truth, the lump's floor is drawn beside the answer key, and nobody may compare what two
+Then the standing rule's one confirmation of A4.07's red evidence tier (owner, 2026-12-24), tier `a407`, on this commit alone:
+
+    first       seeds 0 to 29 read again. The rule's registration needs the red gate's mean, band, k and z, and `recovery` printed none.
+    confirm     seeds 3164 to 3193, once, and only when main's DECISIONS names this commit and those seeds. No tier red, or a finding.
+
+These two print each tier's reading at full size, by the rule. They read one key only, so nothing compares two.
+
+Neither of the first two can print its figures. A4.02's buckets are read from truth, the lump's floor is drawn beside the answer key, and nobody may compare what two
 keys recover. So each says pass or fail, and its figures stay in output/runner_only. The pack records' shares are typed rates and raw's own columns: they
 are printed. A world is built as far as its deductions' types, with no costing and no dbt.
 """
@@ -16,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -29,6 +37,8 @@ import seed_runs  # noqa: E402
 
 STEPS = (*ci_seeds.TRUTH_STEPS, "seed_disputes", "seed_deduction_types")
 SEEDS = tuple(range(seed_runs.TIERS["close"]))
+CONFIRM = range(3164, 3194)     # contract: not a registry value -- the owner's note of 2026-12-24 names them; 3060 to 3089 stay held for a close run
+RED = {"dispute_recovery_rate[moderate]"}       # run 51670158560, seeds 0 to 29
 YEARS = (2023, 2024, 2025)
 CARRIERS = ("retailer", "distributor")
 #: seed_retailer.generate_pack_records' rates, as typed there: no row holds them
@@ -106,6 +116,29 @@ def a407(before: dict, after: dict) -> tuple[list[str], bool]:
     return lines, fine
 
 
+def tiers(worlds: dict) -> tuple[list[str], set[str]]:
+    """(each gate's reading at full size, the evidence tiers that are red). The blend was red before the redeal: shown, not judged."""
+    lines, red, every = [], set(), seed_runs._platform_gates()
+    for g in gates():
+        got = seed_runs.judge(g, [{"seed": s, "passed": True, "statistic": w["recovery"][g.name]} for s, w in worlds.items()], k=seed_runs.family_size(every, g))
+        judged = g.name.startswith("dispute_recovery_rate[")
+        if judged and not got["passed"]:
+            red.add(g.name)
+        lo, hi = got["band"]
+        out = max(lo - got["mean"], got["mean"] - hi, 0)
+        lines.append(f"{g.name}: mean {got['mean']:.5f}, band {lo:.5f} to {hi:.5f}, centre {g.centre:.5f}, k {got['family_k']}, z {got['z']}: "
+                     f"{'pass' if got['passed'] else f'RED, outside by {out:.5f}'}{'' if judged else ' (shown, not judged)'}")
+    return lines, red
+
+
+def refuse_start(env, commit: str, decisions: str) -> None:
+    """`decisions` is main's DECISIONS. Its registration names this commit and these seeds, or nothing is drawn."""
+    if env.get("GITHUB_ACTIONS") != "true":
+        raise Refused("this runs on GitHub only: seed-runs.yml, tier a407")
+    if not any(commit in entry and f"{CONFIRM[0]} to {CONFIRM[-1]}" in entry for entry in decisions.split("\n### ")):
+        raise Refused(f"no registration on main names commit {commit} and seeds {CONFIRM[0]} to {CONFIRM[-1]}")
+
+
 def a402(before: dict, after: dict) -> tuple[list[str], bool]:
     """A bucket at the whole points its row prints, in every world. A year that moved is named, and which way or how far is not."""
     moved = {k[:4] for s in before for k in before[s]["buckets"].keys() | after[s]["buckets"].keys()
@@ -149,8 +182,27 @@ def a419(worlds: dict) -> tuple[list[str], bool]:
 
 
 # ---------------------------------------------------------------- the jobs
-def _worlds(what: str, say: str, root: Path = ROOT) -> dict:
-    got = ci_seeds._each_world(list(SEEDS), lambda i: ["child", "--what", what], say, root=root, script=root / "tests" / Path(__file__).name)
+class Refused(RuntimeError):
+    """The confirmation may not start. Its message is ours and is printed."""
+
+
+def one_key(what: str) -> int:
+    """`first` or `confirm`: A4.07's tiers on this commit's own worlds."""
+    if what == "confirm":
+        git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout  # noqa: E731
+        git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main")
+        refuse_start(os.environ, git("rev-parse", "HEAD").strip(), git("show", "origin/main:DECISIONS.md"))
+    lines, red = tiers(_worlds("recovery", "world read", seeds=tuple(CONFIRM) if what == "confirm" else SEEDS))
+    print("\n".join(lines), flush=True)
+    if what == "first":
+        print(f"first: {'reads as the first run did' if red == RED else 'DOES NOT READ AS THE FIRST RUN DID: stop'}", flush=True)
+        return int(red != RED)
+    print(f"CONFIRMATION: {'RED, a finding for the owner: ' + ', '.join(sorted(red)) if red else 'GREEN, no evidence tier is red'}", flush=True)
+    return int(bool(red))
+
+
+def _worlds(what: str, say: str, root: Path = ROOT, seeds: tuple = SEEDS) -> dict:
+    got = ci_seeds._each_world(list(seeds), lambda i: ["child", "--what", what], say, root=root, script=root / "tests" / Path(__file__).name)
     if got is None:
         raise SystemExit(1)
     return dict(sorted(got.items()))
@@ -177,7 +229,7 @@ def run(what: str, before: str) -> int:
 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("do", choices=("recovery", "residual", "child"))
+    p.add_argument("do", choices=("recovery", "residual", "first", "confirm", "child"))
     p.add_argument("--before", default="")
     p.add_argument("--what", choices=("recovery", "residual"))
     p.add_argument("--seed", type=int)
@@ -187,7 +239,9 @@ def main(argv: list[str]) -> int:
         child(a.what, a.seed, a.out)            # its log stays on the runner
         return 0
     try:
-        return run(a.do, a.before)
+        return one_key(a.do) if a.do in ("first", "confirm") else run(a.do, a.before)
+    except Refused as e:
+        print(f"REFUSED: {e}", flush=True)
     except ci_seeds.NotPublic as e:
         print(f"stopped: {e}", flush=True)
     except Exception:  # noqa: BLE001 - this log is public

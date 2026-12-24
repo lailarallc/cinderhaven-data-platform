@@ -70,7 +70,14 @@ def world(recovery=0.0, partner=0.2, mispicks=90) -> dict:
             "pack": {"records": 3000, **{k: round(3000 * p) for k, p in dc.PACK.items()}, "mispick": mispicks}}
 
 
+EVERY = seed_runs._platform_gates()
 GATES = dc.gates()
+
+
+@pytest.fixture(autouse=True)
+def _one_gate_list(monkeypatch):
+    """The real list, built once: it takes many seconds and no test here changes it."""
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: EVERY)
 
 
 def worlds(**kw) -> dict:
@@ -193,3 +200,51 @@ def test_every_first_order_row_has_a_line():
     lines = " ".join(headlines.compare(seed0(), seed0(), False)[0])
     stop = "A1.01 A1.02 A8.01 A5.38 A1.05 A3.04 A3.02 A4.14 A4.01 A4.02 A4.07 A9.11 A9.02 A9.14 A10.19 A5.11 A9.04".split()
     assert [r for r in stop if r not in lines] == []
+
+
+# ---------------------------------------------------------------- the one confirmation of A4.07's red tier
+def off(name: str, by: float) -> dict:
+    got = worlds()
+    for w in got.values():
+        w["recovery"][name] += by
+    return got
+
+
+@pytest.mark.parametrize("tier", ["strong", "moderate", "weak"])
+def test_any_evidence_tier_can_turn_the_confirmation_red_and_says_by_how_much(monkeypatch, capsys, tier):
+    monkeypatch.setattr(dc.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": ""}))
+    monkeypatch.setattr(dc, "refuse_start", lambda *a: None)
+    asked = []
+    monkeypatch.setattr(dc, "_worlds", lambda what, say, seeds: asked.append(seeds) or off(f"dispute_recovery_rate[{tier}]", 0.05))
+    assert dc.one_key("confirm") == 1 and asked == [tuple(range(3164, 3194))]
+    said = capsys.readouterr().out
+    assert f"finding for the owner: dispute_recovery_rate[{tier}]\n" in said and said.count("RED, outside by 0.0") == 1
+
+
+def test_a_confirmation_with_no_red_tier_is_green_and_the_blend_is_not_judged(monkeypatch, capsys):
+    monkeypatch.setattr(dc.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": ""}))
+    monkeypatch.setattr(dc, "refuse_start", lambda *a: None)
+    monkeypatch.setattr(dc, "_worlds", lambda what, say, seeds: off("dispute_recovery_blended", 0.2))
+    assert dc.one_key("confirm") == 0
+    assert "(shown, not judged)" in (said := capsys.readouterr().out) and "CONFIRMATION: GREEN" in said
+
+
+def test_the_first_reading_must_read_as_the_first_run_did(monkeypatch):
+    for got, code in ((off("dispute_recovery_rate[moderate]", 0.05), 0), (worlds(), 1), (off("dispute_recovery_rate[weak]", 0.05), 1)):
+        monkeypatch.setattr(dc, "_worlds", lambda what, say, seeds, got=got: got)
+        assert dc.one_key("first") == code
+
+
+def test_nothing_is_drawn_before_one_entry_on_main_names_the_commit_and_the_seeds():
+    here, seeds = {"GITHUB_ACTIONS": "true"}, "seeds 3164 to 3193"
+    dc.refuse_start(here, "abc123", f"### one\n### two abc123 {seeds}\n### three")
+    for env, text in ((here, f"abc123\n### other {seeds}"), (here, seeds), (here, "abc123"), ({}, f"abc123 {seeds}")):
+        with pytest.raises(dc.Refused):
+            dc.refuse_start(env, "abc123", text)
+
+
+def test_the_workflow_starts_the_confirmation_and_uploads_nothing():
+    flow = yaml.safe_load((ROOT / ".github" / "workflows" / "seed-runs.yml").read_text(encoding="utf-8"))
+    job = flow["jobs"]["a407"]
+    assert "a407" in flow[True]["workflow_dispatch"]["inputs"]["tier"]["options"] and '"a407"' in flow["concurrency"]["group"]
+    assert job["steps"][-1]["run"] == 'python tests/draw_checks.py "$WHICH"' and not any("upload" in s.get("uses", "") for s in job["steps"])
