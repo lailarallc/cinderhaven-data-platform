@@ -58,6 +58,13 @@ Each entry:
 - **Scope:** `deploy-costing.yml`, `tests/dry_run.py`, `tests/test_generation_paths.py`.
 - **Do not:** put a secret in the job's `env`, or dispatch `target: production` to see it refuse.
 
+### 2026-12-23 — The 30 worlds on A5.22's measured share: red only on Kentucky at seed 25
+
+- **Run 51498747770** at b8883dd, spec bdb5194, seeds 0 to 29. The verdict is FAIL on one test at one seed, A8.20's state check at seed 25, in the exact words the exception covers.
+  The 21 listed reds are as listed. Every other gate passes, seed 0 rebuilds the same, and it matches its baseline.
+- **The co-packed share, read from these worlds:** 24.4 / 26.5 / 28.4% of cost by year and 26.5% over three years, 18 to 41% from world to world. The same as A5.22 prints.
+- **U10 still does not merge:** the one table's rows wait for the owner's signature, and the restated spec is vendored after that.
+
 ### 2026-12-23 — Kentucky at seed 25 is recorded as chance: the confirmation is green (owner's rule)
 
 - **Result:** run 51499880847, seeds 3030 to 3059 at b8883dd, the commit registered on main before it ran. No state is red at any seed. Seeds 0 and 25 first read as their built worlds did.
