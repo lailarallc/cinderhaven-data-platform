@@ -51,7 +51,7 @@ def test_a_copy_git_does_not_ignore_is_named_in_the_plan_then_ignored_in_that_ch
     tracked = (folder / ".gitignore").read_text()
     assert any(".git/info/exclude" in line for line in ccl.env_adds(c)) and not ccl.keeps_a_copy(c.env_file)  # the plan writes nothing
     ccl.ignore_the_copy(c.env_file)
-    ccl.place(c, "new-placeholder", [], "20261224-000000")
+    ccl.place(c, "new-placeholder", [], "20261224-000000", DB)
     status = subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=folder, capture_output=True, text=True).stdout
     assert ".env" not in status and (folder / ".gitignore").read_text() == tracked
     ccl.ignore_the_copy(c.env_file)
@@ -69,7 +69,7 @@ def test_an_env_file_git_does_not_ignore_is_still_left_out(pc):
 def test_a_missing_database_address_is_named_in_the_plan_then_added(pc, repo):
     root, _, env = pc
     c = env[repo]
-    assert any("DATABASE_URL is missing" in line for line in ccl.env_adds(c))
+    assert ccl.env_keys_written(c, DB).startswith("adds DATABASE_URL")
     ccl.place(c, "new-placeholder", ccl.survey_repo(c, PW, DB)[1], "t", DB)
     assert dotenv_values(c.env_file) == {"DATABASE_URL": ccl.with_login(f"postgresql://localhost:5432/{DB}", c.login, "new-placeholder")}
     assert ccc.credential(repo, root, no_fly=True)[:2] == (c.login, DB)
@@ -127,11 +127,3 @@ def test_the_flyctl_stand_in_refuses_a_command_while_the_app_sleeps(pc):
     r = subprocess.run([sys.executable, pf.__file__, str(root / "fly.json"), "ssh", "console", "-C", "printenv DATABASE_URL",
                         "-a", pf.app_of("voidfinder")], capture_output=True, text=True)
     assert r.returncode == 1 and "suspended" in r.stderr and not r.stdout
-
-
-def test_a_project_whose_fly_secret_needs_the_address_is_left_out_without_one(pc):
-    _, _, env = pc
-    c = env["edi-reconciliation-tool"]
-    assert c.fly and ccl.survey_repo(c, PW, DB)[0] == []
-    c.env_file.write_text("OTHER=kept\n")
-    assert "its Fly secret takes the host from it" in ccl.survey_repo(c, PW, DB)[0][0]

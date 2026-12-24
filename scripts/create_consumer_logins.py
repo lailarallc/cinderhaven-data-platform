@@ -29,10 +29,12 @@ In one run:
   7. sets each Fly secret (value on stdin), moves each MOVES repo's .env, then logs in with what every changed .env
      now holds and prints PASS/FAIL per repo. A moved .env that does not log in is put back.
 
-In each repo's .env: a DATABASE_URL keeps its host, port and database and takes the new user and password; the
-POSTGRES_USER / POSTGRES_PASSWORD pair is replaced. Any other key whose whole value is the superuser's password
-is removed (it would otherwise fail scripts/check_no_postgres_login.py); a key that embeds that password inside a
-longer value makes the repo "not ready" instead, so nothing is guessed. No password or DSN is ever printed.
+In each repo's .env: a DATABASE_URL keeps its host, port and database and takes the new user and password; a repo
+with no DATABASE_URL gets one at DEFAULT_HOST (a repo with a Fly secret does not: that secret is built from it); the
+POSTGRES_USER / POSTGRES_PASSWORD pair is replaced. Any other key whose whole value is the superuser's password, and
+any other *USER* key whose value is postgres, is removed (it would otherwise fail
+scripts/check_no_postgres_login.py); a key that embeds that password or that user inside a longer value makes the
+repo "not ready" instead, so nothing is guessed. No password or DSN is ever printed.
 """
 from __future__ import annotations
 
@@ -57,6 +59,7 @@ from psycopg2 import sql
 import prod_guard
 from apply_truth_roles import scram_verifier
 from check_consumer_credentials import PLATFORM_SUPERUSERS, READ_MAP, population
+from check_no_postgres_login import ROLE, USER_KEY, users_in
 from create_writer_logins import KIND, gitignored
 from rotate_and_place import admin_creds, backup
 
@@ -65,6 +68,7 @@ PROJECTS = ROOT.parent.parent
 PUB = PROJECTS / "published"
 CONFIRM = "CREATE"
 READER = "cinderhaven_reader"
+DEFAULT_HOST = "localhost:5432"  # where a new DATABASE_URL points, as each repo's README opens its Fly proxy
 
 
 @dataclass(frozen=True)
@@ -141,21 +145,18 @@ def ignore_the_copy(env_file: Path) -> None:
         raise RuntimeError(f"git still does not ignore {KEPT} in {env_file.parent}")
 
 
-def default_url(db: str) -> str:
-    return f"postgresql://localhost:5432/{db}"  # where every repo's tunnel to production listens
-
-
 def survey_repo(c: Consumer, superpass: str, db: str) -> tuple[list[str], list[str]]:
-    """(reasons it is not ready, keys holding the superuser's password that the placement removes)."""
+    """(reasons it is not ready, keys holding the superuser's name or password that the placement removes)."""
     if not c.env_file.is_file():
         return [f"no .env at {c.env_file}"], []
     why, strip = [] if gitignored(c.env_file) else [".env is not gitignored"], []
     vals = dotenv_values(c.env_file)
     if c.keys == "url":
-        url = vals.get("DATABASE_URL") or default_url(db)
+        url = vals.get("DATABASE_URL") or ""
         u = urlparse(url)
-        if c.fly and not vals.get("DATABASE_URL"):
-            why.append("DATABASE_URL is missing, and its Fly secret takes the host from it")  # localhost would be wrong there
+        if not url:
+            if c.fly:
+                why.append("DATABASE_URL missing, and the Fly secret is built from it")
         elif u.scheme not in ("postgres", "postgresql") or not u.hostname:
             why.append("DATABASE_URL is not a postgres URL")
         elif u.path.lstrip("/") != db:
@@ -164,12 +165,14 @@ def survey_repo(c: Consumer, superpass: str, db: str) -> tuple[list[str], list[s
     else:
         own = ("POSTGRES_USER", "POSTGRES_PASSWORD")
     for k, v in vals.items():
-        if k in own or not v or not superpass or superpass not in v:
+        if k in own or not v:
             continue
-        if v.strip() == superpass:
+        if (superpass and v.strip() == superpass) or (USER_KEY.search(k) and v.strip() == ROLE):
             strip.append(k)
-        else:
+        elif superpass and superpass in v:
             why.append(f"{k} embeds the superuser's password in a longer value; move it by hand first")
+        elif ROLE in users_in(v):
+            why.append(f"{k} connects as {ROLE} in a longer value; move it by hand first")
     del vals
     return why, strip
 
@@ -212,8 +215,6 @@ def env_adds(c: Consumer) -> list[str]:
     if not c.env_file.is_file():
         return []
     out = []
-    if c.keys == "url" and not dotenv_values(c.env_file).get("DATABASE_URL"):
-        out.append("DATABASE_URL is missing: added, at localhost:5432")
     if not keeps_a_copy(c.env_file):
         out.append(f"git does not ignore the kept copy: {KEPT} added to this checkout's .git/info/exclude")
     return out
@@ -287,15 +288,13 @@ def print_plan(consumers: list[Consumer], s: dict, db: str, moves: list[Consumer
             print(f"    ALTER SCHEMA {schema} OWNER: {info['owner']} -> {c.login}; GRANT USAGE, CREATE")
             for name, kind, owner in info["relations"]:
                 print(f"    ALTER {KIND[kind]} {schema}.{name} OWNER: {owner} -> {c.login}")
-        keys = "DATABASE_URL (user and password; host, port and database kept)" if c.keys == "url" \
-            else "POSTGRES_USER, POSTGRES_PASSWORD"
-        print(f"    .env: {keys} in {c.env_file} (old file kept beside it)")
+        print(f"    .env: {env_keys_written(c, db)} in {c.env_file} (old file kept beside it)")
         print_env_changes(st)
         if c.fly:
             print(f"    Fly: {c.fly[1]} on {c.fly[0]} (a DATABASE_URL on {c.login}; the app restarts)")
     for m in ready(moves, s):
         print(f"\n  {m.repo}\n    {m.login} exists and its live app uses it; nothing changes in the database or on Fly")
-        print(f"    .env: DATABASE_URL (user and password, the live app's) in {m.env_file} (old file kept beside it)")
+        print(f"    .env: {env_keys_written(m, db)} in {m.env_file} (old file kept beside it)")
         print_env_changes(s[m.repo])
     skipped = [(c, s[c.repo]["skip"]) for c in (*consumers, *moves) if s[c.repo]["skip"]]
     waiting = [(c, "; ".join(s[c.repo]["not_ready"])) for c in (*consumers, *moves) if s[c.repo]["not_ready"]]
@@ -310,11 +309,19 @@ def print_plan(consumers: list[Consumer], s: dict, db: str, moves: list[Consumer
         print(f"  Held: {r}: {why}")
 
 
+def env_keys_written(c: Consumer, db: str) -> str:
+    if c.keys != "url":
+        return "POSTGRES_USER, POSTGRES_PASSWORD"
+    if dotenv_values(c.env_file).get("DATABASE_URL"):
+        return "DATABASE_URL (user and password; host, port and database kept)"
+    return f"adds DATABASE_URL (it has none), at {DEFAULT_HOST}/{db},"
+
+
 def print_env_changes(st: dict) -> None:
     for line in st["adds"]:
         print(f"    {line}")
     if st["strip"]:
-        print(f"    .env: removes {', '.join(st['strip'])} (holds the superuser's password)")
+        print(f"    .env: removes {', '.join(st['strip'])} (the superuser's name or password)")
 
 
 def apply(conn, consumers: list[Consumer], s: dict, passwords: dict[str, str], db: str) -> None:
@@ -347,7 +354,7 @@ def with_login(url: str, user: str, password: str) -> str:
     return urlunparse(u._replace(netloc=netloc))
 
 
-def place(c: Consumer, password: str, strip: list[str], stamp: str, db: str = "cinderhaven") -> Path:
+def place(c: Consumer, password: str, strip: list[str], stamp: str, db: str) -> Path:
     """Rewrite the repo's .env, keeping every other line; returns the kept copy."""
     kept = c.env_file.with_name(f".env.bak-{stamp}")
     shutil.copy2(c.env_file, kept)
@@ -356,7 +363,8 @@ def place(c: Consumer, password: str, strip: list[str], stamp: str, db: str = "c
     lines = [ln for ln in c.env_file.read_text().splitlines()
              if ln.split("=", 1)[0].strip().removeprefix("export ").strip() not in drop]
     if c.keys == "url":
-        lines.append(f"DATABASE_URL={with_login(vals.get('DATABASE_URL') or default_url(db), c.login, password)}")
+        url = vals.get("DATABASE_URL") or f"postgresql://{DEFAULT_HOST}/{db}"
+        lines.append(f"DATABASE_URL={with_login(url, c.login, password)}")
     else:
         lines += [f"POSTGRES_USER={c.login}", f"POSTGRES_PASSWORD={password}"]
     del vals

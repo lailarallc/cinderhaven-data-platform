@@ -49,6 +49,24 @@ failed and may have its own entry below]
 
 **Tags:** U12, rehearsal, stub, logins, .env, gitignore
 
+---
+
+### 2026-12-24 — A deduction's key held its dollars, so the "one record" of the dispute draws had to be made twice
+
+**Attempted:** each dispute drew on a key of its own (order, type, day, dollars in whole cents), so that adding a row redraws no other.
+
+**Why it didn't work:** many deductions are a share of a yearly pool. A small move in the pool changes nearly all of them by cents, so each got a new key and new luck. The test only ever added a row; none resized one. The sweep then found two more of the same class: amounts and days dealt in one run across types and years, and pack records behind the post-audit claims' run.
+
+**What we tried instead:** the key is order, type and day, with a rank among rows alike. The owner approved one more record with all three fixed (branch `u11-key2`).
+
+**Rule:** a key holds no dollars and no count. Before draws are recorded, test a row added, removed, resized and moved, and list every run of draws that types, years or channels share.
+
+**Status:** Built, its checks running.
+
+**Tags:** keyed draws, disputes, deductions, random streams, u11
+
+---
+
 ### 2026-12-22 — Two commits landed with a red test, hidden by a pipe again
 
 **Attempted:** Two chains under `set -e`, each `python -m pytest ... | tail` and then `git commit`, one on the PO branch
