@@ -99,7 +99,6 @@ def test_the_planted_worlds_are_never_built_ones():
     assert max(FOUND["worlds"], key=lambda s: FOUND["worlds"][s]["width"]["gifting"]) == str(e.THIN_SEED)
 
 
-@pytest.mark.xfail(strict=True, reason="the file is still on seeds 0 and 8; strict, so the commit that records it again takes this mark off")
 def test_the_file_is_on_the_planted_worlds():
     assert RECORDED == {(str(s), f) for s in e.PLANT_SEEDS for f in e.ONE_SEED}
 
