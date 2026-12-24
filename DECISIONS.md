@@ -28,6 +28,7 @@ The owner named two kinds, disputes and placement. Three more of the same fault 
 - **An order is named by what it is:** its account, the day it was placed, its number among that account's orders of the day (`seed_deductions.order_names`). Order ids are places in a list, and an order that joins shifts every later one. A draw is never 0, which has no logarithm.
 - **Disputes** (`seed_disputes.plan`). Each has a stream of its own for each of seven things: delay, outcome, partial share, closing day, hours, phone, evidence. The key is what the deduction is: partner, order, type, day, whole cents, and its number among rows alike in all of these (`seed_deductions.deduction_key`).
   Ties in the clerk's queue go by the key, not the id. The queue itself is still shared: a larger deduction can take another's place in a month.
+- **Type changes** (`seed_deduction_types`). Which lines arrive with no type, and the day one is named, were keyed on the deduction's id. They are keyed on what it is, by the disputes' own function. The residual's floor reads the same draw, in memory, on the same key.
 - **May move on seed 0, once. Tables:** `raw.retailer_deductions` and `raw.distributor_deductions` (order, account, payment, reason code, ids; days only after a second look), `raw.retailer_remittances`, `raw.distributor_remittances`, `raw.deduction_type_changes`, `raw.placement_costs`,
   `raw.retailer_post_audit_claims`, `raw.retailer_disputes`, `raw.distributor_disputes`, `raw.retailer_dispute_evidence`, `truth.deduction_errors`.
 - **May move on seed 0, once. Canon keys, by name:**
@@ -56,7 +57,7 @@ Owner: "Dispute and placement draws: agreed that both get their own streams, fix
   - `SMALL_SEED`: the roster, each account's orders, days and baskets. `FILL_SEED + 1`: small shops' freight, dates and carriers.
   - `OWN_SITE_SEED`: subscriptions, baskets, days, new customers, who ordered. `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`: which orders, on which day, for what reason, for how much. `AMAZON_SEED`: which orders come back, and every order's day.
   - `SCAN_SEED`: the door factors and every week's noise and count. `STREAMS` in `seed_orders`: one an account, for its schedule, order sizes and lines.
-- **One concern, but still in turn:** the fill causes, the ship notices, the residual on top of a payment, the payouts, the void and address draws, `shelf_plan`'s. **Keyed on a number that shifts:** `seed_deduction_types`, on the deduction's id.
+- **One concern, but still in turn:** the fill causes, the ship notices, the residual on top of a payment, the payouts, the void and address draws, `shelf_plan`'s.
 
 ### 2026-12-24 — A change with no switch is read before and after on one runner, and only what moved is sent (session, for owner review)
 

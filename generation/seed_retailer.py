@@ -893,6 +893,7 @@ def main():
     ranked = by_date(others + structural + own + [d for d, _ in trade_claims])
     deductions = [(f"RD-{n:06d}", *d[1:]) for n, d in enumerate(ranked, 1)]
     number = {id(d): f"RD-{n:06d}" for n, d in enumerate(ranked, 1)}
+    keys = seed_deductions.deduction_keys(names, ((d[0], d[2], d[4], d[7], d[6]) for d in deductions))
     copy_rows(cur, "raw.retailer_deductions",
               ["deduction_id", "retailer_id", "order_id", "remittance_id",
                "deduction_type", "code_id", "amount", "deduction_date",
@@ -946,7 +947,7 @@ def main():
     if seed_remittance_residual.RESIDUAL_ON:      # it moves no dollar: the lines, the fines and the net above stand
         lumps, split = seed_remittance_residual.lumps(
             [(row[0], row[1], str(date(*rem_meta[row[0]][1:], 1)), row[4]) for row in final_remittances],
-            [(d[0], d[1], d[3], d[4], d[6], d[7]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
+            [(keys[d[0]], d[1], d[3], d[4], d[6], d[7]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
         final_remittances = [(*row[:-1], lumps[row[0]]) for row in final_remittances]
         populate_truth(conn, seed_remittance_residual.TRUTH_TABLE, seed_remittance_residual.TRUTH_COLUMNS, split)
     # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.

@@ -50,11 +50,11 @@ def test_the_floors_are_the_types_steps_own_reading(monkeypatch):
     world = po_world.build(monkeypatch, updates)
     rows = [(d["deduction_id"], d[f"{ch}_id"], d["deduction_type"], d["amount"], date.fromisoformat(d["deduction_date"]), d["remittance_id"])
             for ch in ("retailer", "distributor") for d in world[f"raw.{ch}_deductions"]]
-    shown, want = {r[0] for r in sized.types.plan([r[:5] for r in rows], sized.b)}, {}
+    shown, want = {r[0] for r in sized.types.plan([r[:5] for r in rows], sized.b, po_world.keys(world))}, {}
     for i, _, kind, amount, _, of in rows:
         if i in shown or kind == "other":
             want[of] = want.get(of, 0) + float(amount)
-    read = sized.payments(world, updates)
+    read = sized.payments(world, updates, po_world.keys(world))
     assert all(abs(p["untyped in raw"] - want.get(p["id"], 0)) < .005 for p in read), "raw shows another floor than the sizing's"
     assert all(p["untyped in raw"] <= p["untyped"] + .005 and p["untyped"] <= p["operational"] + .005 for p in read), "the stages do not nest"
     assert any(p["untyped in raw"] < p["untyped"] for p in read)
@@ -64,7 +64,7 @@ def test_what_it_reads_off_the_seeders_adds_up_to_every_payment(monkeypatch):
     """Operational lines, trade and main's residual are all a payment loses, but for trade's own rows in the deduction tables."""
     updates = []
     world = po_world.build(monkeypatch, updates)
-    read = {p["id"]: p for p in sized.payments(world, updates)}
+    read = {p["id"]: p for p in sized.payments(world, updates, po_world.keys(world))}
     outside = {}
     for ch in ("retailer", "distributor"):
         for d in world[f"raw.{ch}_deductions"]:

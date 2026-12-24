@@ -143,12 +143,18 @@ def deduction_key(order: str, kind: str, day, dollars, seen: Counter) -> str:
     return f"{what}:{seen[what]}"
 
 
+def deduction_keys(names: dict[str, str], rows: Iterable[tuple]) -> dict[str, str]:
+    """{deduction id: its deduction_key} for a channel's deductions as (id, order id, type, day, dollars), in id order."""
+    seen = Counter()
+    return {i: deduction_key(names[order], kind, day, dollars, seen) for i, order, kind, day, dollars in rows}
+
+
 def read_keys(cur, channel: str) -> dict[str, str]:
     """{deduction id: its deduction_key}, off raw's own rows in id order."""
     cur.execute(f"SELECT order_id, {channel}_id, po_date FROM raw.{channel}_orders ORDER BY order_id")
-    names, seen = order_names(cur.fetchall()), Counter()
+    names = order_names(cur.fetchall())
     cur.execute(f"SELECT deduction_id, order_id, deduction_type, deduction_date, amount FROM raw.{channel}_deductions ORDER BY deduction_id")
-    return {i: deduction_key(names[order], kind, day, dollars, seen) for i, order, kind, day, dollars in cur.fetchall()}
+    return deduction_keys(names, cur.fetchall())
 
 
 def _day_weight(d: date, spike: float) -> float:

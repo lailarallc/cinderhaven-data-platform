@@ -53,7 +53,7 @@ def _lines(world) -> list[tuple]:
 def _shown(world) -> set[str]:
     """The lines raw shows with no type on arrival: the types step's own rows, and every `other`."""
     lines = _lines(world)
-    return {r[0] for r in types.plan([(i, a, k, float(v), day) for i, a, _, k, v, day in lines], B)} | {i for i, _, _, k, _, _ in lines if k == types.NEVER_NAMED}
+    return {r[0] for r in types.plan([(i, a, k, float(v), day) for i, a, _, k, v, day in lines], B, po_world.keys(world))} | {i for i, _, _, k, _, _ in lines if k == types.NEVER_NAMED}
 
 
 def _payments(world, done) -> list[rt.Payment]:
