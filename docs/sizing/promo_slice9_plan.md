@@ -449,16 +449,24 @@ Read this and DECISIONS before proposing a block. A block is registered in DECIS
 | 1000 to 1659 | offline sets | spent |
 | 1660 to 1689 | the season fixture's honest set (`HONEST`, `tests/season_expectation.py`) | in use |
 | **1690 to 1719** | **the season fixture's one confirmation block (`CONFIRM`, `tests/season_expectation.py`), if one of its gates is red** | **reserved: never propose it** |
-| 1720 to 1749 | the lift's hold line, 30 seeds (`docs/sizing/promo_hold_seeds.py`) | **spent** 2026-12-24 (section 2) |
-| 1750 to 1869 | the calendar's own months (`docs/sizing/promo_months.py`), 120 seeds | **spent** 2026-12-24 (section 13) |
-| 1870 upward | the next offline set | free |
+| 1720 to 1749 | the lift's hold line, 30 seeds, the calendar before the fix (`docs/sizing/promo_hold_seeds.py`) | **spent** 2026-12-24 (section 2) |
+| 1750 to 1869 | the calendar's own months, 120 seeds, the calendar before the fix (`docs/sizing/promo_months.py`) | **spent** 2026-12-24 (section 13) |
+| **1870 to 1933** | **the spike gates' centres, 64 worlds (`tests/spike_expectation.py`, slice 6a)** | **reserved, not drawn** |
+| 1934 to 1999 | | free |
 | 2000 to 2029, 2100 to 2111 | drawn for a ruling; the season sizing | spent |
 | 2200 to 2399, 2400 to 2599 | the season fixture's and the shelf expectation's 200 worlds each | in use |
+| **2600 to 2719** | **the calendar's own months on the fixed calendar, 120 seeds (`docs/sizing/promo_months.py`)** | **to be registered, then run once** |
+| **2720 to 2749** | **the lift's hold line on the fixed calendar, 30 seeds (`docs/sizing/promo_hold_seeds.py`)** | **to be registered, then run once** |
+| 2750 to 2999 | the next offline set | free |
 | 3000 to 3029 | the plant's calibration (`tests/plant_rate.py`) | spent |
-| 3030 to 3059 | A8.20's confirmation | registered 2026-12-23 |
-| 3060 to 3099 | | free |
-| 3100 to 3163 | the spike gates' centres, offline (slice 6a) | **spent** 2026-12-24 |
-| 3164 upward | the next close run | free |
+| 3030 to 3059 | A8.20's confirmation | spent 2026-12-24 (main's DECISIONS) |
+| **3060 to 3089** | **the next close-run block** | held for it |
+| 3090 to 3099 | | free |
+| 3100 to 3163 | the spike gates' first centres, offline (slice 6a) | **spent** 2026-12-24 |
+| 3164 upward, but for the two lines below | the next close runs | free |
+| 4000, 4100 to 4115 | slice 6a's model runs | spent |
+
+This is the one table. DECISIONS entries that name a next free seed were right on their day; read this for today's.
 
 ## 11. What each switch re-records when it goes on
 
@@ -492,7 +500,9 @@ The 36 / 37 / 36% written before counts phantom events, which never sold: withou
 
 ## 12. The season check with the response on
 
-Ruled 2026-12-24 (`20261224-0145-U11-season-and-promotions`): A7.19 is read on everyday sales, before Cinderhaven's own promotions move them. **Provisional until the owner signs.** `tests/everyday_sales.py`
+**Measured on the calendar before events could cross the year's end.** `tests/fixtures/season_everyday.json` is made again on the new one (section 16).
+
+Ruled 2026-12-24 (`20261224-0145-U11-season-and-promotions`): A7.19 is read on everyday sales, before Cinderhaven's own promotions move them. The owner confirmed it the same day. `tests/everyday_sales.py`
 takes the promotions out. It uses raw and the rows' text, no seeder function and no draw.
 
 **How close it comes.** The scan seeder replayed offline with the response on, 30 spent run seeds (1000 to 1029), none of them used to build the reading:
@@ -560,9 +570,9 @@ Against the year's mean, standard errors in brackets. Bold is past its limit.
 
 December, the four together: sales **-1.81% (-8.0)**, promoted weeks **-14.34% (-11.2)**. Gifting's March, the other named test, is chance: 1.7 and 1.0 against 2.
 
-## 14. The year's end, sized. Nothing is built
+## 14. The year's end, sized, then built
 
-Asked in the owner queue, `20261224-0705-U11-calendar-year-end`. `docs/sizing/promo_year_edge.py`, spent seeds 0 to 29.
+Asked and ruled in the owner queue, `20261224-0705-U11-calendar-year-end`: events may run over it. Built 2026-12-24; on seeds 0, 1 and 8 the built calendar is the sized one, event for event. `docs/sizing/promo_year_edge.py`, spent seeds 0 to 29.
 
 **The cause.** `lay_out` keeps every event inside its calendar year and takes every layout as equally likely. An eight-week event can cover the year's first week in one position and a middle week in eight. Walmart has 9% of its
 places on promotion in the year's first week, 43% in the middle and 11% in the last. Regional: 18, 37, 21. Sprouts: 6, 22, 10. Kroger and Whole Foods follow their cycle and month inside the year.
@@ -582,3 +592,57 @@ places on promotion in the year's first week, 43% in the middle and 11% in the l
 - The window's first January has no tail before it, and about 14 promoted size-weeks fall after the window.
 - `raw.promotions` has no switch: the change would show in the published calendar before `RESPONSE_ON`.
 - 30 seeds see less than 120. If it is built, the month script runs once more on a new registered block.
+
+**The lift's first hold by seed, seeds 0 to 29,** net of what the orders bring in, all in 2024: 14 earlier, 3 the same, 13 later. The signed first hold is the registry's, 28 November. Nothing is resized for this.
+
+| Seed | Before | After | | Seed | Before | After | | Seed | Before | After | |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 14 | 31 Oct | 12 Nov | later | 25 | 15 Nov | 15 Nov | the same | 22 | 29 Nov | 29 Nov | the same |
+| 10 | 31 Oct | 13 Nov | later | 27 | 15 Nov | 15 Nov | the same | 0 | 29 Nov | 30 Nov | later |
+| 11 | 12 Nov | 27 Nov | later | 29 | 15 Nov | 12 Dec | later | 19 | 29 Nov | 30 Nov | later |
+| 3 | 13 Nov | 15 Nov | later | 16 | 15 Nov | 14 Dec | later | 23 | 29 Nov | 30 Nov | later |
+| 28 | 13 Nov | 15 Nov | later | 2 | 28 Nov | 12 Nov | earlier | 13 | 29 Nov | 13 Dec | later |
+| 5 | 13 Nov | 29 Nov | later | 7 | 28 Nov | 13 Nov | earlier | 4 | 30 Nov | 10 Nov | earlier |
+| 6 | 14 Nov | 31 Oct | earlier | 20 | 28 Nov | 13 Dec | later | 21 | 30 Nov | 13 Nov | earlier |
+| 18 | 14 Nov | 13 Nov | earlier | 12 | 29 Nov | 31 Oct | earlier | 15 | 12 Dec | 27 Nov | earlier |
+| 24 | 15 Nov | 9 Nov | earlier | 1 | 29 Nov | 15 Nov | earlier | 17 | 13 Dec | 14 Nov | earlier |
+| 26 | 15 Nov | 13 Nov | earlier | 8 | 29 Nov | 15 Nov | earlier | 9 | 13 Dec | 15 Nov | earlier |
+
+- Earlier and later are about as many, so on these seeds the middle's 13 days read as a new draw. The registered block is the reading that counts.
+- **The goods-only line is not here:** it was not kept for both calendars. Section 16's third job prints both lines.
+
+## 15. When a category is promoted: an unregistered choice, to be priced
+
+**No row and no sourcing note says.** Searched: every anchor, and the notes of groups 3, 4, 5, 7 and 9. A7.18 has counts, lengths, Kroger's cycle and Whole Foods' month. A3.10 has depths, A7.16 shares, A7.23 how far ahead a chain commits.
+A9.12's finished-goods build follows A7.19's gifting band, and says nothing of promotions.
+
+`docs/sizing/promo_timing.py`, spent seeds 0 to 29, on the calendar of section 14. **Written and not run.** Nothing is in the generator.
+
+| Option | What it does | A number no row carries |
+|---|---|---|
+| Chance | as built | none |
+| Season | each category's events in proportion to its own A7.19 months | none, but no row says promotions follow the season: it is a rule to rule on |
+| Ahead, one | every gifting place opens at least one event in the last quarter | how many events, and how far ahead |
+| Ahead, most | as many of gifting's events as fit between 1 October and the year's end | the same two. This is the other end |
+
+It prints, by option: gifting's Q4 over Q1 as scanned and on everyday sales, each by name, and stops if an option moves everyday sales; units at a promoted price; the allowances against 14%; orders and wholesale dollars by year; and the
+first hold on both lines, by seed. A4.16 is slotting, paid when a size is authorized, so no option moves it. Invoiced dollars are the ordered ones less what the plant leaves unshipped, which no row gives a month.
+
+## 16. The runs, for GitHub
+
+Nothing here runs on the owner's PC. None needs a database, or prints anything of truth or of a built world. `SPEC` is the spec repo at dcf81f3. `vendor/realism` works in its place, with no private checkout, once it holds that commit:
+today's copy is older, and its own-site price is another. Give one job's runs the same `SPEC`. Each script keeps one file a seed, so blocks run side by side, and the same command over the whole block with the files in one folder prints the table.
+A folder takes one commit's results. Four processes a job.
+
+| | Job | Command |
+|---|---|---|
+| 1 | first, on spent seeds: does each script run | `python docs/sizing/promo_months.py out/try 0-3`; `python docs/sizing/promo_hold_seeds.py SPEC out/tryhold 0-1`; `python docs/sizing/promo_timing.py SPEC out/trytime 0-0` |
+| 2 | the hold by seed, before (check out 456f15b) | `python docs/sizing/promo_hold_seeds.py SPEC out/before 0-29` |
+| 3 | the hold by seed, after (the fix's commit), then both | `python docs/sizing/promo_hold_seeds.py SPEC out/after 0-29`; `python docs/sizing/promo_hold_seeds.py --compare out/before out/after` |
+| 4 | **registered, once** | `python docs/sizing/promo_months.py out/months 2600-2719` |
+| 5 | **registered, once** | `python docs/sizing/promo_hold_seeds.py SPEC out/hold 2720-2749` |
+| 6 | the timing options | `python docs/sizing/promo_timing.py SPEC out/timing 0-29`, in blocks such as `0-9`; then `python docs/sizing/promo_timing.py --table out/timing` |
+| 7 | the season check's fixture on the new calendar | `python tests/season_expectation.py --everyday` |
+| 8 | the fast tier | `python scripts/fast_tier.py` |
+
+Job 1 comes before the registrations, so a crash is mended before a commit is named. Job 2 at 456f15b runs only with a spec checkout: its script does not read `vendor/realism`.

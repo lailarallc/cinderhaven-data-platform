@@ -257,6 +257,33 @@ Owed under owner queue 20261223-2015. It is judged as `judge_truth_side` judges,
   The job took 14 minutes for 30 seeds on 2026-12-23 and its limit is 120. **Not measured:** how much longer it takes now, and its memory with three of these builds at once. Read both on the next six-seed run.
 - **Planted:** a flat 25% rate, every error on the worst-kept sizes, no error at all, and shares averaged by seed. Each fails.
 
+### 2026-12-24 — Slice 9: a promotion may run over the year's end
+
+Owner queue 20261224-0705-U11-calendar-year-end, **ruled by the reviewer, for owner review.** `seed_promo_calendar.starts` and `lay_out`. No switch: a switch would keep a calendar known to be wrong.
+
+- **The rule:** a place's year is laid on a circle and turned by a week drawn evenly, so every week is as likely to be promoted as any other. An event can open late in the year and end in the next. It belongs to the year it
+  opens in. The next year's events of that size start after it ends. No weight, and no new number: A7.18 names no month and does not say an event ends by 31 December.
+- **Refused:** keeping the old rule and saying so, and weighting the positions.
+- **Kroger and Whole Foods are as they were:** their events open with the ad cycle and the month.
+- **What is left, and is said:** the window's first January has no year before it, so no event runs into it and it may read short. No row gives a 2022 count. About 14 promoted size-weeks a calendar, on made-up run seeds, fall after the window and are never sold.
+- **What moves with every switch off, read off the code:**
+  - `raw.promotions`: dates, and `promo_id`, which numbers the events by day. Counts, types, depths and funding by account and year do not move. An event can now end after the window's last day.
+  - Its two dbt copies, `stg_promotions` and `fct_promotions`.
+  - The canon's `window.promotions`, a pair of dates and a count. The count does not move.
+  - **Nothing with dollars.** `promo_cost` is empty until the claims are on, so `int_shelf_space_cost_by_sku`, `int_loaded_contribution_by_sku`, `mart_channel_contribution` and `trade.promotional_spend.*` add up the same nothing.
+  - Nothing in truth: `truth.promo_marks` and `truth.promo_events` are empty until their switches. `raw.distributor_mcb_windows` is another draw.
+  - Every other reader of `raw.promotions` is behind `RESPONSE_ON` or `CLAIMS_ON`, or is a test. A seed 0 build must confirm the list.
+- **Planted:** the old rule, which leaves the two ends short; a year that forgets the last one's tail, which the length check finds.
+- **It merges only after the registered runs,** seeds 2600 to 2719 and 2720 to 2749. If either says stop, it comes back as a question.
+- **To make again:** `tests/fixtures/world_hashes_u11.json` (`raw.promotions`) and `tests/fixtures/season_everyday.json`, whose replays ran on the calendar before this.
+
+### 2026-12-24 — A7.19 describes everyday sales (owner)
+
+- **The owner's answer:** A7.19 describes everyday sales, before our own promotions. The row is no longer provisional on this. The entry below said it was.
+- **The season as scanned is a second figure, with its own name,** for the close. It is recorded and never judged. No output prints one beside the other without both names.
+- **When a category is promoted is in no row.** The anchors and the sourcing notes were searched: A7.18 gives counts and lengths, A3.10 depths, A7.16 shares. Only Kroger's cycle and Whole Foods' month are timing. So it is an
+  unregistered choice, left to chance as built. `docs/sizing/promo_timing.py` prices it beside two others. None is built, and no option is recommended before it has run.
+
 ### 2026-12-24 — Slice 9: A7.19 is read on everyday sales, and the promotions come out by raw and the row's text
 
 Owner queue 20261224-0145-U11-season-and-promotions, **ruled by the reviewer, for owner review.** `RESPONSE_ON` is still off. The queries have not run on a database.

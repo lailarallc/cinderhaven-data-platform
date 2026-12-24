@@ -54,7 +54,7 @@ def goods(seed):
 
 
 def setup():
-    sys.path.insert(0, SPEC + "/scripts" if Path(SPEC, "scripts").is_dir() else SPEC)      # the spec's checkout, or vendor/realism
+    sys.path.insert(0, str(Path(SPEC, "scripts") if Path(SPEC, "scripts").is_dir() else Path(SPEC).resolve()))      # the spec repo, or vendor/realism
     with contextlib.redirect_stdout(io.StringIO()):
         import group9_ledger as G
         import group10_floors as F

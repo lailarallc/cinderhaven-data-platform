@@ -1,7 +1,7 @@
 """What the stores would have sold with no promotion, worked out from raw and the row's text (plan U11 slice 9). PYTEST_DONT_REWRITE
 
-Owner queue 20261224-0145-U11-season-and-promotions, ruled by the reviewer, for owner review: A7.19's index, lifts and bands are read on everyday
-sales, before Cinderhaven's own promotions move them. A7.19 is provisional on this until the owner signs.
+A7.19's index, lifts and bands describe everyday sales, before Cinderhaven's own promotions move them (owner, 2026-12-24; owner queue
+20261224-0145-U11-season-and-promotions). The season as scanned is another figure, recorded under its own name and never judged.
 
 **The route is the check's own. It calls no seeder function and none of its draws, so a wrong lift, a missing dip or another calendar is not
 divided out by construction.**
