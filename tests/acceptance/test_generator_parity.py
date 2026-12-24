@@ -506,11 +506,14 @@ def order_month_problems(bundle, got: dict) -> list[str]:
 
 
 def test_a_month_an_order_off_missing_or_outside_the_window_fails(bundle):
-    good = {(k, ym): round(n) for k, months in bundle.series("monthly_orders").items() for ym, n in months.items() if int(ym[:4]) in YEARS}
-    assert len(good) == 72 and order_month_problems(bundle, good) == []  # contract: not a registry value -- 36 months, two kinds
-    key = ("one_time", "2024-11")
-    for bad in ({**good, key: good[key] + 1.5}, {k: n for k, n in good.items() if k != key}, {**good, ("one_time", "2022-12"): 1}):
-        assert len(order_month_problems(bundle, bad)) == 1
+    months = {(k, f"{y}-{m:02d}") for k in ("one_time", "subscription") for y in YEARS for m in range(1, 13)}
+    series = bundle.series("monthly_orders")
+    good = {(k, ym): round(series[k][ym]) for k, ym in months}
+    assert order_month_problems(bundle, good) == []
+    key, before = ("one_time", "2024-11"), ("one_time", "2022-12")
+    for at, bad in ((key, {**good, key: good[key] + 1.5}), (key, {k: v for k, v in good.items() if k != key}), (before, {**good, before: 1})):
+        [says] = order_month_problems(bundle, bad)
+        assert says.startswith(f"{at}: ")
 
 
 def _grouped(db, sql):
