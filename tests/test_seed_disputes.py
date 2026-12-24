@@ -329,9 +329,10 @@ def redrawn(rows, extra, bundle, keyed=True) -> tuple[int, int, int]:
     return sum(was[s][1] != now[s][1] or abs(was[s][2] - now[s][2]) > 0.02 + 0.05 * was[s][2] for s in same), len(same), len(was)
 
 
-def _extra(amount):
-    """A retailer deduction early in the window. At a cent it is never filed, the queue being full; at the top it is filed first."""
-    return dict(_deductions(2)[1], day=date(2023, 1, 1), shipment="S-extra", amount=amount)
+def _extra(amount, channel="retailer"):
+    """A deduction of `channel`'s early in the window. At a cent it is never filed, the queue being full; at the top it is filed first."""
+    one = next(d for d in _deductions(2) if ("asn_sent" in d) == (channel == "retailer"))
+    return dict(one, day=date(2023, 1, 1), shipment="S-extra", amount=amount)
 
 
 def _claims():
@@ -346,15 +347,17 @@ def redraw_problems(moved: int, n: int, filed: int, amount: float) -> list[str]:
         ["too few disputes kept their day to compare"] if n < 0.9 * filed else [])
 
 
+@pytest.mark.parametrize("channel", sorted(sd.READ))
 @pytest.mark.parametrize("amount", [0.01, 9000.0])
-def test_one_more_deduction_redraws_no_other_dispute(bundle, amount):
-    """Owner, 2026-12-24; ruling 20261224-1745."""
-    assert redraw_problems(*redrawn(_claims(), _extra(amount), bundle), amount) == []
+def test_one_more_deduction_redraws_no_other_dispute(bundle, amount, channel):
+    """Owner, 2026-12-24; ruling 20261224-1745. Of either channel: the clerk's queue is one, so a distributor's could redraw a retailer's."""
+    assert redraw_problems(*redrawn(_claims(), _extra(amount, channel), bundle), amount) == []
 
 
+@pytest.mark.parametrize("channel", sorted(sd.READ))
 @pytest.mark.parametrize("amount", [0.01, 9000.0])
-def test_a_key_that_holds_the_id_is_seen(bundle, amount):
-    assert redraw_problems(*redrawn(_claims(), _extra(amount), bundle, keyed=False), amount)
+def test_a_key_that_holds_the_id_is_seen(bundle, amount, channel):
+    assert redraw_problems(*redrawn(_claims(), _extra(amount, channel), bundle, keyed=False), amount)
 
 
 STREAMS = ("delay", "outcome", "share", "close", "hours", "phone", "evidence")
