@@ -16,23 +16,55 @@ import seed_config as c  # noqa: E402
 import shelf_plan  # noqa: E402
 
 
+BOXES = [date(2024, 8, 18), date(2024, 9, 10), date(2024, 9, 10), date(2024, 11, 20)]       # made up: no site is planned here
+
+
 @pytest.fixture
 def parts(monkeypatch):
     monkeypatch.setattr(c, "RUN_SEED", 2600)                       # already used up, and with an item Kroger lists
     drawn = shelf_plan.chain_shelf, shelf_plan.velocity
     for f in drawn:
         f.cache_clear()
-    yield h.expected(realism_bundle.load())
+    yield h.expected(realism_bundle.load(), BOXES)
     for f in drawn:
         f.cache_clear()
 
 
 def test_the_cost_is_whole_on_its_days(parts):
-    cost = parts["untimed"]
-    b, listed = realism_bundle.load(), next(p["msrp"] for p in c.ALL_SKUS if p["sku"] == k.item()[1])
+    b, cost = realism_bundle.load(), dict(parts["untimed"])
+    for day in BOXES:
+        cost[day] -= k.box_margin(b, 1)
+    cost = {d: v for d, v in cost.items() if abs(v) > 1e-6}
+    listed = next(p["msrp"] for p in c.ALL_SKUS if p["sku"] == k.item()[1])
     assert (min(cost), max(cost), len(cost)) == (date(2024, 8, 12), date(2024, 9, 1), 21) and all(v > 0 for v in cost.values())
     site = 2000 * listed * k.site_margin(b, 1)
     assert sum(cost.values()) > site and cost[date(2024, 8, 12)] - cost[date(2024, 8, 13)] == pytest.approx(sum(cost.values()) - site)
+
+
+def test_every_box_never_sent_is_in_the_deciding_line_whole_on_its_own_day(parts, monkeypatch):
+    b, none = realism_bundle.load(), h.expected(realism_bundle.load(), [])
+    box = k.box_margin(b, 1)
+    assert 0 < box < k.site_margin(b, 1) * 28                                # a subscription order's: less than a one-time order keeps of as many dollars
+    for part in parts:
+        more = {d: v - none[part].get(d, 0) for d, v in parts[part].items() if abs(v - none[part].get(d, 0)) > 1e-6}
+        assert more == pytest.approx({date(2024, 8, 18): box, date(2024, 9, 10): 2 * box, date(2024, 11, 20): box}), part
+
+
+def test_the_days_are_the_builds_own_and_none_at_all_stops_the_run(monkeypatch):
+    import price_inversion_shops
+    import seed_own_site
+    from test_case_pack import SKU, subscribers
+    rows, subs, boxes = subscribers()
+    monkeypatch.setattr(price_inversion_shops, "doors", lambda: None)
+    monkeypatch.setattr(seed_own_site, "plan", lambda _b, _d: {"orders": boxes, "subscriptions": subs, "cancellations": rows})
+    monkeypatch.setattr(k, "item", lambda: (1, SKU))
+    assert h.unsent(None) == [o["at"].date() for o in k.leave(rows, subs, boxes, SKU)[2]] != []
+    monkeypatch.setattr(c, "RUN_SEED", 0)
+    monkeypatch.setattr(h, "basis", lambda _f: None)
+    monkeypatch.setattr(h.promo_cash, "setup", lambda: None)
+    monkeypatch.setattr(h, "unsent", lambda _b: [])
+    with pytest.raises(SystemExit, match="no box stops at run seed 0"):
+        h.main()
 
 
 def test_the_deductions_timing_is_in_the_deciding_line_and_adds_nothing_to_the_year(parts):
@@ -46,7 +78,8 @@ def test_the_deductions_timing_is_in_the_deciding_line_and_adds_nothing_to_the_y
 
 
 def test_what_is_beside_it_never_decides(parts):
-    assert sum(parts["landing"].values()) == pytest.approx(parts["untimed"][date(2024, 8, 12)] - parts["untimed"][date(2024, 8, 13)])     # the year is held: the cut lines alone are left
+    assert sum(parts["landing"].values()) == pytest.approx(parts["untimed"][date(2024, 8, 12)] - parts["untimed"][date(2024, 8, 13)]
+                                                           + len(BOXES) * k.box_margin(realism_bundle.load(), 1))     # the year is held: the cut lines and the boxes are left
     assert max(parts["landing"]) == date(2024, 12, 31)
     extra = {d: v - parts["untimed"].get(d, 0) for d, v in parts["deduction"].items() if v != parts["untimed"].get(d)}
     assert list(extra) == [date(2024, 9, 9)] and extra[date(2024, 9, 9)] > 0

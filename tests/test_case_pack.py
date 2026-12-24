@@ -109,6 +109,7 @@ def test_a_reader_before_the_step_stops_the_run():
 # ---------------------------------------------------------------- the script, the prices
 def test_the_script_is_the_answers_and_the_rulings():
     assert (S.surge_days, S.online, S.surge, S.order_times, S.dry, S.site_share, S.most_jars, S.match, S.cancels) == (4, .08, 40, 4, 60, .3, 2000, 5.49, 12)
+    assert (S.cancel_from, S.cancel_to, S.leave_early_to) == (date(2024, 8, 12), date(2024, 8, 18), date(2024, 12, 31))
     assert (S.keyed, S.found, S.ordered_from) == (date(2024, 8, 5), date(2024, 8, 8), date(2024, 8, 6))
     assert (S.site_from, S.site_to, S.plant_week) == (date(2024, 8, 12), date(2024, 9, 1), date(2024, 8, 17)) and S.plant_week.isoweekday() == 6
     assert (S.deducted, S.filed) == (date(2024, 9, 9), date(2024, 10, 7)) and (S.filed - S.deducted).days < 60
@@ -520,7 +521,8 @@ def cancels(n=30):
 
 def test_twelve_of_the_years_cancellations_move_into_the_week(seeded):
     rows, subs = cancels()
-    after = k.move_cancels(rows, subs, [], SKU)
+    _, after, gone = k.leave(rows, subs, [], SKU)
+    assert gone == []
     in_week = [r for r in after if S.cancel_from <= date.fromisoformat(r[2]) <= S.cancel_to]
     was = {r[1]: r for r in rows}
     changed = [r for r in after if was[r[1]][2:] != r[2:]]
@@ -537,7 +539,140 @@ def test_no_cancellation_crosses_a_box_and_eleven_come_back():
     boxed = k.movable(rows, subs, [order(1, datetime(2024, 8, 18, 9), subscription=sub)], SKU)
     assert sub not in [x[1] for x in boxed]
     with pytest.raises(k.ComesBack, match="can be cancelled in the week"):
-        k.move_cancels(rows, subs, [], SKU, k.replace(S, cancels=len(can) + 1))
+        k.leave(rows, subs, [], SKU, k.replace(S, cancels=len(can) + 1))
+
+
+def subscribers(leavers=20, movable=2):
+    """(cancellations, subscriptions, their boxes). `movable` can move and cross no box; `leavers` leave on days from 1 September on, a box on the 5th or the 15th
+    of each month until then. One was begun in the week, one is another size's, one leaves in 2025, and one still runs."""
+    subs, rows, boxes = [], [], []
+
+    def add(size, began, box, on, months):
+        sub = f"SUB-{len(subs):06d}"
+        subs.append((sub, f"{len(subs):012x}@mail.example", size, 30, began, "cancelled" if on else "active"))
+        if on:
+            rows.append((on, sub, site.REASONS[len(subs) % 2]))
+        for month in months:
+            boxes.append(dict(at=datetime(2024, month, box, 9, len(subs)), subscription=sub, email=subs[-1][1], subtotal=2700 + len(boxes)))
+    for i in range(leavers):
+        month = 9 + i % 4
+        add(SKU, f"2024-0{1 + i % 6}-{(5, 15)[i % 2]:02d}", (5, 15)[i % 2], str(date(2024, month, 1 + i % 4)), range(1 + i % 6, month))
+    for i in range(movable):
+        add(SKU, "2024-03-20", 20, f"2024-08-{8 + i:02d}", range(3, 8))
+    add(SKU, "2024-08-13", 13, "2024-09-20", [8, 9])
+    add(OTHER, "2024-02-05", 5, "2024-09-02", range(2, 9))
+    add(SKU, "2024-02-05", 5, "2025-01-03", range(2, 13))
+    add(SKU, "2024-02-05", 5, None, range(2, 13))
+    rows = [(f"SCN-{i:06d}", sub, on, why) for i, (on, sub, why) in enumerate(sorted(rows), 1)]
+    ones = [{x: v for x, v in order(i, datetime(2024, 1 + i % 12, 3, 8, i)).items() if x not in ("order_id", "number")} for i in range(24)]
+    made = sorted([*ones, *({**order(0, o["at"]), **o} for o in boxes)], key=lambda o: o["at"])
+    return rows, subs, [{**o, "order_id": f"SO-{n:07d}", "number": n} for n, o in enumerate(made, site.FIRST_NUMBER)]
+
+
+def leave_faults(rows, subs, before, orders, after, gone) -> set[str]:
+    """What the owner asked for and the ruling's conditions 1 to 3, read off the rows alone."""
+    out, was = set(), {r[1]: r for r in rows}
+    now = {r[1]: r for r in after}
+    began, size = {s[0]: date.fromisoformat(s[4]) for s in subs}, {s[0]: s[2] for s in subs}
+    day = lambda r: date.fromisoformat(r[2])  # noqa: E731
+    changed = [s for s in was if now.get(s, was[s])[2:] != was[s][2:]]
+    if set(now) != set(was) or len(after) != len(rows):
+        out.add("a cancellation added or lost")
+    if len([s for s in now if size[s] == SKU and S.cancel_from <= day(now[s]) <= S.cancel_to]) != 12:
+        out.add("not twelve in the week")
+    if any(size[s] != SKU or began[s] >= S.cancel_from or day(was[s]).year != 2024 or now[s][3] != site.REASONS[1] for s in changed):
+        out.add("someone the ruling does not take")
+    late = sorted((day(was[s]), s) for s in was if size[s] == SKU and began[s] < S.cancel_from and S.cancel_to < day(was[s]) <= date(2024, 12, 31))
+    took = [s for _, s in late if s in changed]
+    if took != [s for _, s in late][:len(took)]:
+        out.add("not the nearest first")
+    key = lambda o: (o["at"], o["email"], o["subtotal"])  # noqa: E731
+    due = Counter(key(o) for o in before if o["subscription"] in now and o["at"].date() > day(now[o["subscription"]]))
+    if due != Counter(map(key, gone)):
+        out.add("the boxes named are not the ones that stop")
+    if Counter(map(key, before)) - Counter(map(key, orders)) != due or Counter(map(key, orders)) - Counter(map(key, before)):
+        out.add("the plan is not short of exactly those")
+    if any(o["at"].date() == day(now[o["subscription"]]) for o in orders if o["subscription"] in changed):
+        out.add("left on a box day")
+    if [o["number"] for o in orders] != list(range(site.FIRST_NUMBER, site.FIRST_NUMBER + len(orders))) or [o["order_id"] for o in orders] != [f"SO-{o['number']:07d}" for o in orders]:
+        out.add("a gap in the numbers")
+    if [r[0] for r in after] != [f"SCN-{i:06d}" for i in range(1, len(after) + 1)] or [r[2] for r in after] != sorted(r[2] for r in after):
+        out.add("cancellations not numbered by day")
+    return out
+
+
+def left(**kw):
+    rows, subs, before = subscribers(**kw)
+    return (rows, subs, copy.deepcopy(before), *k.leave(rows, subs, before, SKU))
+
+
+def test_the_subscribers_who_would_have_left_later_leave_that_week_and_their_boxes_stop(seeded):
+    got = left()
+    assert leave_faults(*got) == set() and got[5]
+    assert k.boxes_agree(got[2], got[3], got[4], got[5])
+    assert not {s for _i, s, on, _w in got[4] if S.cancel_from <= date.fromisoformat(on) <= S.cancel_to} & {f"SUB-{i:06d}" for i in range(22, 26)}
+    assert any(S.cancel_from <= o["at"].date() <= S.cancel_to for c_ in (2600, 2601, 2602, 2603, 2604) for o in with_seed(c_)[5]), "no box inside the week ever stops"
+
+
+def with_seed(seed):
+    was, c.RUN_SEED = c.RUN_SEED, seed
+    try:
+        return left()
+    finally:
+        c.RUN_SEED = was
+
+
+def test_the_ones_who_can_move_come_first_and_no_box_of_theirs_stops():
+    rows, subs, before, orders, after, gone = left(movable=14)
+    assert gone == [] and len(orders) == len(before) and leave_faults(rows, subs, before, orders, after, gone) == set()
+    nearest = [sub for _away, sub, *_ in k.movable(rows, subs, before, SKU)][:12]
+    assert {s for s in nearest} == {r[1] for r in after if S.cancel_from <= date.fromisoformat(r[2]) <= S.cancel_to and r[1] in nearest}
+
+
+@pytest.mark.parametrize("said, harm", [
+    ("the plan is not short of exactly those", lambda g: g[3].append(dict(g[5][0], number=0))),
+    ("the plan is not short of exactly those", lambda g: g[3].pop(3)),
+    ("the boxes named are not the ones that stop", lambda g: g[5].pop()),
+    ("a gap in the numbers", lambda g: g[3][5].update(number=g[3][5]["number"] + 1)),
+    ("not twelve in the week", lambda g: g[4].__setitem__(slice(None), [(i, s, "2024-08-19" if on[:7] == "2024-08" and on > "2024-08-11" else on, w) for i, s, on, w in g[4]])),
+    ("a cancellation added or lost", lambda g: g[4].pop()),
+    ("cancellations not numbered by day", lambda g: g[4].reverse())])
+def test_each_fault_in_who_leaves_is_found(said, harm):
+    got = left()
+    harm(got)
+    assert said in leave_faults(*got)
+
+
+def test_an_order_or_a_choice_the_ruling_does_not_give_is_found(monkeypatch):
+    real = k.early
+    monkeypatch.setattr(k, "early", lambda *a: real(*a)[::-1])
+    assert "not the nearest first" in leave_faults(*left())
+    monkeypatch.setattr(k, "early", lambda *a: ["SUB-000022", *real(*a)])                  # begun in the week
+    assert "someone the ruling does not take" in leave_faults(*left())
+
+
+def test_too_few_to_leave_comes_back():
+    left(leavers=10)
+    with pytest.raises(k.ComesBack, match="can be cancelled in the week"):
+        left(leavers=9)
+
+
+def test_the_builds_own_count_is_pass_or_fail_and_a_wrong_one_stops_it(monkeypatch, capsys):
+    monkeypatch.setattr(k, "item", lambda: (1, SKU))
+    monkeypatch.setattr(k, "move_orders", lambda orders, _sku: orders)
+    plan = lambda: dict(zip(("cancellations", "subscriptions", "orders"), subscribers()))  # noqa: E731
+    before = plan()
+    after = k.own_site(plan())
+    assert capsys.readouterr().out == "  disaster 1's own count of the boxes never sent: pass\n"
+    assert len(after["orders"]) < len(before["orders"]) and after["subscriptions"] == before["subscriptions"]
+    assert {tuple(o) for o in after["orders"]} == {tuple(o) for o in before["orders"]}, "a column an ordinary order does not have"
+    real = k.leave
+    for harm in (lambda o, r, g: (o, r, g[1:]), lambda o, r, g: (o[1:], r, g), lambda o, r, g: ([*o, g[0]], r, g), lambda o, r, g: ([*o, g[0]], r, g[1:])):
+        monkeypatch.setattr(k, "leave", lambda *a, harm=harm: harm(*real(*a)))
+        with pytest.raises(RuntimeError, match="own count of the boxes never sent: fail$"):
+            k.own_site(plan())
+    monkeypatch.setattr(k, "CASE_PACK_ON", False)
+    assert k.own_site(same := plan()) is same and same == before
 
 
 # ---------------------------------------------------------------- the ledger's entry
@@ -552,6 +687,11 @@ def test_the_entry_is_one_error_and_its_cost_is_the_sum_of_its_rows():
     assert n.error.cost == 26860.65 == round(sum(q.amount for q in n.consequences), 2)
     assert (n.error.stream, n.error.occurred, n.error.actor, n.error.magnitude) == ("case_pack_keystroke", S.keyed, "cinderhaven_staff", 12)
     assert n.error.always_found == S.found and k.STREAM in inj.STREAMS and k.STREAM in inj.COSTS_FIRST
+    more = entry(boxes=[("SCN-000009", date(2024, 9, 5), 2712, 1.3), ("SCN-000009", date(2024, 10, 5), 2713, 1.3)])
+    assert more.error.cost == round(n.error.cost + 2.6, 2) == round(sum(q.amount for q in more.consequences), 2)
+    named = [q for q in more.consequences if q.table == "raw.shopify_subscription_cancellations"]
+    assert [q.key for q in named] == [{"cancellation_id": "SCN-000009"}] * 2 and [q.amount for q in named] == [1.3, 1.3]
+    assert [q.not_in_raw.split(": ")[1] for q in named] == ["2024-09-05, 2712 cents", "2024-10-05, 2713 cents"]
     assert entry(moved=[("SO-1", 7.1)]).error.cost == round(n.error.cost - 3.55, 2)
     assert [q.table for q in n.consequences if q.not_in_raw] == ["raw.shopify_orders"] * 2 + ["raw.po_revisions", "raw.retailer_shipment_lines"]
 

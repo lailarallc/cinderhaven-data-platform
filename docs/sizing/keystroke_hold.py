@@ -2,13 +2,14 @@
 
     python docs/sizing/keystroke_hold.py vendor/realism          on a runner, about two minutes
 
-Expected dollars at the registry's rates: no database, no built world. The one draw is run seed 0's shelf plan, which picks the item and says how fast it sells, so the cost is seed
-0's item's and no other world's. The basis is the spec's ledger on the rows signed at the time, at BASIS (ruling 20261224-2330, section 3): the run checks
+Expected dollars at the registry's rates: no database, no built world. Two things are drawn, both run seed 0's: its shelf plan, which picks the item and says how fast it sells, and the
+own site's plan, which says whose boxes stop and when. So the cost is seed 0's item's and no other world's. The basis is the spec's ledger on the rows signed at the time, at BASIS (ruling 20261224-2330, section 3): the run checks
 that the ledger it was given is that commit's, prints the commit, and gives the signed line again first, or stops.
 
 - **What decides:** the ledger's cost, counted whole on its days. The margin on the 2,000 jars the site and Amazon may lose together, spread over the three
-  weeks of the listings, all at what a one-time order on the site keeps; and the margin on Kroger's and Sprouts' cut lines on the first day of their week. It is run
-  alone and after section 1a's costs. If either run moves the first hold, it is the owner's.
+  weeks of the listings, all at what a one-time order on the site keeps; and the margin on Kroger's and Sprouts' cut lines on the first day of their week. The
+  boxes the twelve who leave early never get are in it too, each at what a subscription order leaves, whole on the box's own day (owner, 2026-12-24; ruling
+  20261225-0230, condition 3). It is run alone and after section 1a's costs. If either run moves the first hold, it is the owner's.
 - **The deduction's timing is in it too** (ruling 20261225-0100, section 3). The dollars are inside A4.01's pool, which the ledger charges in full, so over 2024 it adds
   nothing. But Walmart takes them all on one day in September, and the other rows that give way to it fall across the year. So the whole deduction goes on its day, and
   comes off the year at an even share a day. Even days are the ruling's own arithmetic. The rows that really give way are drawn, and are not even.
@@ -51,8 +52,18 @@ def is_signed(row) -> bool:
             and all(abs(float(x) - y) < 0.0006 for x, y in zip(ebitda.split(" / "), years, strict=True)))
 
 
-def expected(b) -> dict:
-    """{part: {day: $}}, a positive sum a cost. `cost` decides; `untimed`, `landing` and `deduction` are printed beside it."""
+def unsent(b) -> list[date]:
+    """The days of the boxes never sent, as the build drops them."""
+    import seed_case_pack as k
+    import seed_own_site
+    from price_inversion_shops import doors
+    site = seed_own_site.plan(b, doors())
+    *_, gone = k.leave(site["cancellations"], site["subscriptions"], site["orders"], k.item()[1])
+    return [o["at"].date() for o in gone]
+
+
+def expected(b, boxes: list[date]) -> dict:
+    """{part: {day: $}}, a positive sum a cost. `boxes`: unsent()'s. `cost` decides; `untimed`, `landing` and `deduction` are printed beside it."""
     import seed_case_pack as k
     import shelf_plan
     from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, wholesale_price
@@ -77,6 +88,8 @@ def expected(b) -> dict:
         if k.legs(step)[account]:
             kept = k.wholesale_margin(b, account, sku, monday) / wholesale_price(account, sku, monday)
             cost[monday] = cost.get(monday, 0.0) + a_year(account, chain) / WEEKS * kept
+    for day in boxes:
+        cost[day] = cost.get(day, 0.0) + k.box_margin(b, t)
     untimed = dict(cost)
     back = [s.site_to + timedelta(days=i + 1) for i in range((k.year_end(s.site_to) - s.site_to).days)]
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
@@ -108,7 +121,7 @@ def verdict(rows) -> str:
 def said(parts) -> str:
     total = {n: round(sum(d.values()) / HUNDRED) * HUNDRED for n, d in parts.items()}
     return (f"{NAME}, expected, to the nearest $100, seed 0's item's: ${total['cost']:,} counted whole on its days from {min(parts['untimed'])}; the deduction, "
-            f"${total['deduction'] - total['untimed']:,}, all on its day and taken off the rest of its year, which adds nothing to the year")
+            f"${total['deduction'] - total['untimed']:,}, all on its day and taken off the rest of its year, which adds nothing to the year. The boxes never sent are in it, each on its day")
 
 
 def main() -> None:
@@ -118,7 +131,11 @@ def main() -> None:
     basis(promo_cash.SPEC)
     import realism_bundle
     promo_cash.setup()
-    parts = expected(realism_bundle.load())
+    b = realism_bundle.load()
+    boxes = unsent(b)
+    if not boxes:
+        raise SystemExit("no box stops at run seed 0, where the sizing counted some: nothing is run")
+    parts = expected(b, boxes)
     print(f"spec commit {BASIS}\n{said(parts)}\n\n{'after adding':86}{'first hold':14}{'note, $M':24}EBITDA, $M")
     line = lambda row: print(f"{row[0]:86}{str(row[1]):14}{row[2]:24}{row[3]}", flush=True)  # noqa: E731
     with ProcessPoolExecutor(4, max_tasks_per_child=1) as pool:                  # a job changes the ledger's inputs, so none shares a process

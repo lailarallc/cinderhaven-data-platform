@@ -583,6 +583,8 @@ def came_back(monkeypatch, seed):
 
 def test_a_world_disaster_1_comes_back_from_is_built_again_without_it_and_run_seed_0_stops(monkeypatch):
     assert came_back(monkeypatch, 7) == ([None, "cancels"], {7: {"legs": {"why": "cancels"}}})
+    # seed 12 has too few of the size to leave (ruling 20261225-0230, condition 5; the owner's yes of 2026-12-24)
+    assert came_back(monkeypatch, 12) == ([None, "cancels"], {12: {"legs": {"why": "cancels"}}})
     assert came_back(monkeypatch, 0) == ([None], CAME_BACK)
 
 

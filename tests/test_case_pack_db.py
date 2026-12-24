@@ -108,7 +108,9 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
             USING (order_id) WHERE l.sku = %s AND o.created_at BETWEEN %s AND %s ORDER BY o.order_id LIMIT 2""", (sku, S.site_to, k.year_end(S.site_to)))
         site = cur.fetchall()
         lost = [dict(at=at, subtotal=round(sub * 100), discount=round(off * 100), lines=[(sku, q, round(price * 100))]) for at, sub, off, q, price, _ in site]
-    monkeypatch.setattr(k, "lost_on_the_site", lambda _cur, _b: lost)
+        stopped = one(cur, "SELECT cancellation_id, subscription_id FROM raw.shopify_subscription_cancellations ORDER BY 1 LIMIT 1")
+        unsent = [dict(at=lost[0]["at"], subtotal=2712, subscription=stopped[1])] * 2                 # made up: two boxes of one subscriber
+    monkeypatch.setattr(k, "lost_on_the_site", lambda _cur, _b: (lost, unsent))
     k.settle_on(k.Settled(sku, 1, (day, 0), S.site_to, (), ()))
     k._CUTS = S.plant_week
     monkeypatch.setattr(k, "_LINES", {kroger: 99})
@@ -120,5 +122,7 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
     assert got["raw.po_revisions"][0].key == {"order_id": kroger, "sku": sku, "revision_number": 99} and got["raw.po_revisions"][0].amount > 0
     rest = [q for q in got["raw.retailer_shipment_lines"]]
     assert [q.key for q in rest] == [{"shipment_id": shipment, "sku": sku}] and rest[0].amount == got["raw.po_revisions"][0].amount, "the short of the rest is not named once"
+    boxes = [q for q in got["raw.shopify_subscription_cancellations"] if q.not_in_raw]
+    assert [q.key for q in boxes] == [{"cancellation_id": stopped[0]}] * 2 and all(q.amount > 0 and "2712 cents" in q.not_in_raw for q in boxes)
     assert len(got["raw.promotions"]) == 1 and got["raw.promotions"][0].amount > 0
     assert n.error.cost == pytest.approx(sum(q.amount for q in n.consequences))

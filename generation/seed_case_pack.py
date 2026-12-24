@@ -51,6 +51,7 @@ class Script:
     cancels: int
     cancel_from: date
     cancel_to: date
+    leave_early_to: date
     plant_week: date
     deducted: date
     filed: date
@@ -77,6 +78,7 @@ SCRIPT = {
     "site_to": date(2024, 9, 1),          # accepted, 3: the listings end, and the Buy Box loss with them
     "cancels": 12,                        # accepted, 4: Subscribe & Save, out of the year's own
     "cancel_from": date(2024, 8, 12), "cancel_to": date(2024, 8, 18),      # ruled, 6
+    "leave_early_to": date(2024, 12, 31),  # owner, 2026-12-24: the size's subscribers who would have left up to then leave that week, their later boxes with them
     "plant_week": date(2024, 8, 17),      # accepted, 5: the scan week the size's own nearest stockout week moves to. Walmart is served first (ruled, 7)
     "deducted": date(2024, 9, 9), "filed": date(2024, 10, 7),              # start-ruling 19
     "match_from": date(2024, 9, 22),      # ruled, 8: the scan week that holds spec 07's 09-23
@@ -96,6 +98,7 @@ DEDUCTED_AS, CUT_REASON = "pricing_error", "allocation_shortage"
 MATCH_FUNDED = "billback"
 SERVED = "served"                         # Walmart's sales of the moved week as the plant's walk reads them: they leave a shelf that ends empty
 NEVER_ORDERED = "the units were never ordered again"
+BOX_NEVER_SENT = "its subscriber had left, so this box was never sent"        # its day and its cents follow
 YEAR_HELD = "the orders landed later in the year, whose print is held: the loss is what the year would have been above it"
 DEPTH_PLACES = 4                         # a cut is kept to a hundredth of a point
 A_MONTH_ON = timedelta(days=32)          # from a month's first day, always in the next month
@@ -577,7 +580,12 @@ def move_orders(orders: list[dict], sku: str, s: Script = SCRIPTED) -> list[dict
             raise ComesBack("landing")
         day = rng.choices(open_, [by[d] for d in open_])[0]
         o["at"] = o["at"].replace(year=day.year, month=day.month, day=day.day)
-    first = min(o["number"] for o in orders)
+    return numbered(orders)
+
+
+def numbered(orders: Sequence[dict]) -> list[dict]:
+    """The orders in time order, numbered again from their first number with no gap, so that no number says one moved or is missing."""
+    first = min((o["number"] for o in orders), default=0)
     out = sorted(orders, key=lambda o: o["at"])
     for number, o in enumerate(out, first):
         o["order_id"], o["number"] = f"SO-{number:07d}", number
@@ -607,29 +615,65 @@ def movable(cancels: Sequence[tuple], subscriptions: Sequence[tuple], orders: Se
     return sorted(out)
 
 
-def move_cancels(cancels: Sequence[tuple], subscriptions: Sequence[tuple], orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[tuple]:
-    """raw.shopify_subscription_cancellations with twelve of the year's own in the week: the nearest in date first (ruled, 6). None is added, no box is,
-    and which day of the week each falls on is drawn. A customer left, so the reason is that one."""
+def early(cancels: Sequence[tuple], subscriptions: Sequence[tuple], orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[str]:
+    """The size's subscriptions begun before the week and cancelled after it that year, that `movable` cannot move: the nearest in date first, ties by
+    subscription (owner, 2026-12-24; ruling 20261225-0230, condition 1)."""
+    started = {i: date.fromisoformat(day) for i, _who, size, _every, day, _status in subscriptions if size == sku}
+    can = {sub for _away, sub, *_ in movable(cancels, subscriptions, orders, sku, s)}
+    return [sub for _on, sub in sorted((date.fromisoformat(on), sub) for _i, sub, on, _why in cancels if sub in started and sub not in can
+                                       and started[sub] < s.cancel_from and s.cancel_to < date.fromisoformat(on) <= s.leave_early_to)]
+
+
+def leave(cancels: Sequence[tuple], subscriptions: Sequence[tuple], orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> tuple[list[dict], list[tuple], list[dict]]:
+    """(the orders, raw.shopify_subscription_cancellations, the boxes never sent) with twelve of the year's own cancellations in the week.
+
+    First the ones that can move and cross no box of their own, the nearest in date first (ruled, 6). Then `early`'s, to make twelve: every box after the
+    day one leaves goes, one inside the week too, and nothing is made up in its place. Which day each leaves is drawn, never one of its own box days,
+    since a cancellation falls after the last box. A customer left, so the reason is that one."""
     from seed_own_site import REASONS
-    can = movable(cancels, subscriptions, orders, sku, s)
-    if len(can) < s.cancels:
+    can = movable(cancels, subscriptions, orders, sku, s)[:s.cancels]
+    cut = early(cancels, subscriptions, orders, sku, s)[:s.cancels - len(can)]
+    if len(can) + len(cut) < s.cancels:
         raise ComesBack("cancels")
-    rng, moved = stream("cancels"), {}
-    for _away, sub, low, high in can[:s.cancels]:
+    rng, moved, boxes = stream("cancels"), {}, defaultdict(set)
+    for _away, sub, low, high in can:
         moved[sub] = low + timedelta(days=rng.randint(0, (high - low).days))
+    for o in orders:
+        boxes[o["subscription"]].add(o["at"].date())
+    week = [s.cancel_from + timedelta(days=i) for i in range((s.cancel_to - s.cancel_from).days + 1)]
+    for sub in cut:
+        moved[sub] = rng.choice([day for day in week if day not in boxes[sub]])
+    gone = [o for o in orders if o["subscription"] in cut and o["at"].date() > moved[o["subscription"]]]
+    lost = {o["order_id"] for o in gone}
+    gone, kept = [dict(o) for o in gone], [o for o in orders if o["order_id"] not in lost]
     rows = sorted((moved.get(sub, date.fromisoformat(on)), sub, REASONS[1] if sub in moved else why) for _i, sub, on, why in cancels)
-    return [(f"SCN-{i:06d}", sub, str(day), why) for i, (day, sub, why) in enumerate(rows, 1)]
+    return numbered(kept), [(f"SCN-{i:06d}", sub, str(day), why) for i, (day, sub, why) in enumerate(rows, 1)], gone
+
+
+def boxes_agree(before: Sequence[dict], after: Sequence[dict], cancels: Sequence[tuple], gone: Sequence[dict]) -> bool:
+    """The build's own count: the plan is short of exactly the boxes never sent, each once and each after its subscriber left, and nobody who left has a
+    box after that day."""
+    left = {sub: date.fromisoformat(day) for _i, sub, day, _why in cancels}
+    key = lambda o: (o["at"], o["email"], o["subscription"], o["subtotal"])  # noqa: E731
+    return (sorted(map(key, before), key=str) == sorted(map(key, [*after, *gone]), key=str)
+            and all(o["subscription"] in left and o["at"].date() > left[o["subscription"]] for o in gone)
+            and not any(o["subscription"] in left and o["at"].date() > left[o["subscription"]] for o in after))
 
 
 def own_site(site: dict) -> dict:
-    """seed_own_site.plan's site with the disaster in it: the orders that land later and the twelve cancellations."""
+    """seed_own_site.plan's site with the disaster in it: the orders that land later, and the twelve who leave with the
+    boxes they never got. The public log has its own count of those as pass or fail, never the count."""
     if not active():
         return site
     _step, sku = item()
     if not sku:
         return site
-    orders = move_orders(site["orders"], sku)
-    return {**site, "orders": orders, "cancellations": move_cancels(site["cancellations"], site["subscriptions"], orders, sku)}
+    moved = move_orders(site["orders"], sku)
+    orders, cancels, gone = leave(site["cancellations"], site["subscriptions"], moved, sku)
+    if not boxes_agree(moved, orders, cancels, gone):
+        raise RuntimeError("disaster 1's own count of the boxes never sent: fail")
+    print("  disaster 1's own count of the boxes never sent: pass")
+    return {**site, "orders": orders, "cancellations": cancels}
 
 
 # ---------------------------------------------------------------- the ledger's one error
@@ -637,6 +681,11 @@ def site_margin(b, t: int) -> float:
     """What a dollar of a one-time own-site order leaves after goods, parcel, handling and the card, before marketing (A8.10, A8.11), in window year t."""
     aov = b.constant("group9_ledger", "AOV")["one_time"]
     return b.constant("group8_dtc", "contribution_per_order")("one_time", b.constant("group9_ledger", "CASE_RATE"), 0.0, t) / aov
+
+
+def box_margin(b, t: int) -> float:
+    """What one subscription order leaves on the same terms, in window year t."""
+    return b.constant("group8_dtc", "contribution_per_order")("subscription", b.constant("group9_ledger", "CASE_RATE"), 0.0, t)
 
 
 def wholesale_margin(b, account: str, sku: str, day: date) -> float:
@@ -648,7 +697,8 @@ def wholesale_margin(b, account: str, sku: str, day: date) -> float:
 
 
 def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | None, moved: Sequence[tuple[str, float]], promo: tuple[str, float] | None,
-          cuts: Sequence[tuple[str, dict, float]], silent: Sequence[tuple[str, dict]] = ()) -> injection.Named:
+          cuts: Sequence[tuple[str, dict, float]], silent: Sequence[tuple[str, dict]] = (),
+          boxes: Sequence[tuple[str, date, int, float]] = ()) -> injection.Named:
     """The keystroke, with one consequence for each raw row it made or moved, and its cost their sum. None is typed.
 
     - `deduction`: what Walmart took, less what the `dispute` won back;
@@ -656,7 +706,9 @@ def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | N
     - `promo`: Sprouts' match at the rate its ordinary cuts are paid, inside the trade;
     - `cuts`: (table, key, margin) of each cut's revision row, on the units it took, and of the short that shipped none of the rest. A unit never ordered
       again is counted once, on the row that lost it;
-    - `silent`: rows that cost Cinderhaven nothing: the surge order, whose loss is the deduction, the stores' weeks and the cancellations."""
+    - `silent`: rows that cost Cinderhaven nothing: the surge order, whose loss is the deduction, the stores' weeks and the cancellations;
+    - `boxes`: (cancellation, the box's day, its cents, its margin) of each box never sent. No raw row holds it, so its subscriber's cancellation is
+      named, and the box's own day and sale are in the reason."""
     row = injection.Consequence
     rows = [row("raw.retailer_deductions", {"deduction_id": deduction[0]}, deduction[1])]
     if dispute:
@@ -664,6 +716,7 @@ def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | N
     rows += [row("raw.shopify_orders", {"order_id": i}, v, not_in_raw=YEAR_HELD) for i, v in moved]
     rows += [row("raw.promotions", {"promo_id": promo[0]}, promo[1])] if promo else []
     rows += [row(table, key, v, not_in_raw=NEVER_ORDERED) for table, key, v in cuts]
+    rows += [row("raw.shopify_subscription_cancellations", {"cancellation_id": i}, v, not_in_raw=f"{BOX_NEVER_SENT}: {day}, {sold} cents") for i, day, sold, v in boxes]
     rows += [row(table, key) for table, key in silent]
     rows = [replace(r, amount=cents(r.amount) / CENTS) for r in rows]
     cost = sum(cents(r.amount) for r in rows) / CENTS
@@ -677,16 +730,16 @@ def settle(_conn, drawn):
     return [(replace(fate, detected_by="retailer", recurs_on=None), n.consequences) for n, fate in drawn]
 
 
-def lost_on_the_site(cur, b) -> list[dict]:
-    """The orders the site lost, as this run's plan had them moved: the plan is made again, since no raw row may say which they are."""
+def lost_on_the_site(cur, b) -> tuple[list[dict], list[dict]]:
+    """(the orders the site lost, as this run's plan had them moved; the boxes never sent). The plan is made again, since no raw row may say which."""
     import seed_dtc
     import seed_own_site
     cur.execute(seed_dtc.DOORS_SQL)
-    orders = seed_own_site.plan(b, cur.fetchall())["orders"]
+    site = seed_own_site.plan(b, cur.fetchall())
     _step, sku = item()
-    lost = lost_orders(orders, sku)
-    move_orders(orders, sku)                         # it moves the same orders it lost, in place
-    return lost
+    lost = lost_orders(site["orders"], sku)
+    moved = move_orders(site["orders"], sku)         # it moves the same orders it lost, in place
+    return lost, leave(site["cancellations"], site["subscriptions"], moved, sku)[2]
 
 
 def named(conn) -> list[injection.Named]:
@@ -706,12 +759,16 @@ def named(conn) -> list[injection.Named]:
         (deduction, took), = cur.fetchall()
         cur.execute("SELECT dispute_id, coalesce(recovered_amount, 0) FROM raw.retailer_disputes WHERE deduction_id = %s", (deduction,))
         dispute = cur.fetchone()
-        moved = []
-        for o in lost_on_the_site(cur, b):
+        moved, (lost, unsent) = [], lost_on_the_site(cur, b)
+        for o in lost:
             # by its time and its dollars, never by its number: disaster 2 numbers the site's orders again
             cur.execute("SELECT min(order_id) FROM raw.shopify_orders WHERE created_at = %s AND subtotal = %s", (o["at"], o["subtotal"] / CENTS))
             paid = sum(q * price for x, q, price in o["lines"] if x == sku) / CENTS * o["subtotal"] / (o["subtotal"] + o["discount"])
             moved.append((cur.fetchone()[0], paid * site_margin(b, t)))
+        cur.execute("SELECT subscription_id, cancellation_id FROM raw.shopify_subscription_cancellations WHERE subscription_id = ANY(%s)",
+                    ([o["subscription"] for o in unsent],))
+        left = dict(cur.fetchall())
+        boxes = [(left[o["subscription"]], o["at"].date(), o["subtotal"], box_margin(b, t)) for o in unsent]
         promo = None
         if legs(found.step)[SPROUTS]:
             cur.execute("SELECT promo_id, end_week, funding_mechanism FROM raw.promotions WHERE retailer_id = %s AND sku = %s AND start_week = %s",
@@ -742,7 +799,7 @@ def named(conn) -> list[injection.Named]:
         cur.execute("SELECT cancellation_id FROM raw.shopify_subscription_cancellations JOIN raw.shopify_subscriptions USING (subscription_id)"
                     " WHERE sku = %s AND cancelled_date BETWEEN %s AND %s ORDER BY 1", (sku, s.cancel_from, s.cancel_to))
         silent += [("raw.shopify_subscription_cancellations", {"cancellation_id": i}) for i, in cur.fetchall()]
-    return [error(sku, (deduction, float(took)), (dispute[0], float(dispute[1])) if dispute else None, moved, promo, cuts, silent)]
+    return [error(sku, (deduction, float(took)), (dispute[0], float(dispute[1])) if dispute else None, moved, promo, cuts, silent, boxes)]
 
 
 # ---------------------------------------------------------------- the step

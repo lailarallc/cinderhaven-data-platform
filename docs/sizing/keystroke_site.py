@@ -6,7 +6,9 @@ section 4, point 2: they are counted, and their worlds ruled, before any world i
 Seeds 0 to 29 are the worlds the close builds and signs. The site's plan, the stores and the shelves are drawn by run seed from their own streams: no world
 is built and no database read. Six questions a seed, each one a check a world comes back on:
 
-1. Are there 12 subscriptions of the size whose 2024 cancellation can move into 12 to 18 August without crossing one of their own box days?
+1. Are there 12 subscriptions of the size to leave in the week of 12 to 18 August: the ones whose 2024 cancellation can move into it without crossing one of
+   their own box days, and the ones begun before it that would have left later in 2024 (owner, 2026-12-24)? Ruling 20261225-0230 expects run seed 12 alone
+   to have too few. It then builds with disaster 1 off and says so, and its "1" here is no surprise. Any other seed is one, and comes back.
 2. Does the three weeks' window hold enough one-time orders of the size to make the 30%?
 3. Does the site alone lose no more than the 2,000 jars it shares with Amazon? Amazon's part waits for build c, so this is half the question.
 4. Does each moved order have a later day in the year on which its sizes are still sold?
@@ -51,8 +53,10 @@ def failed(site: dict, sku: str) -> list[str]:
             k.move_orders(site["orders"], sku)
         except k.ComesBack as e:
             out.append(e.why)
-    if len(k.movable(site["cancellations"], site["subscriptions"], site["orders"], sku)) < k.SCRIPTED.cancels:
-        out.append("cancels")
+    try:
+        k.leave(site["cancellations"], site["subscriptions"], site["orders"], sku)
+    except k.ComesBack as e:
+        out.append(e.why)
     return out
 
 
