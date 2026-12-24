@@ -3217,17 +3217,15 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A9.11|A9.11's DSO on net sales, the filers' basis": {
-  "assertion": "remittance dates land at A9.11's days to pay, by account",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "route": "arm",
+  "test": "test_the_days_payments_land_on_blend_to_a9_11s",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.11|A9.11's mix-weighted wholesale days, then blended at A8.01's DTC share": {
-  "assertion": "remittance dates land at A9.11's days to pay, by account",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "route": "arm",
+  "test": "test_the_days_payments_land_on_blend_to_a9_11s",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.11|the AP-run schedule, A10.19's note in it, $M": {

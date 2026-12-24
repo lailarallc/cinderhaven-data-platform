@@ -27,6 +27,8 @@ from datetime import date, timedelta
 import realism_bundle
 import seed_plant_stockouts
 import seed_deductions
+import seed_over_settlement
+import seed_payment_days
 import seed_po_revisions as po
 from seed_ladder import CENTS, SHARE_ACCOUNT, account_targets, cents
 from seed_orders import wholesale_orders
@@ -137,9 +139,10 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     return shipments, shipment_lines
 
 
-def generate_remittances(rng, orders, billed):
+def generate_remittances(rng, orders, billed, shipped):
     """Each remittance pays what its month's orders shipped and were invoiced (`billed`, order -> $; A1.01 is shipped
-    and invoiced gross, owner 2026-12-21). Legacy rng draws preserved verbatim (stream preservation). The
+    and invoiced gross, owner 2026-12-21), on A9.11's day (seed_payment_days; `shipped`, order -> ship day). A month not paid
+    inside the window keeps its number and its draws, and has no row. Legacy rng draws preserved verbatim (stream preservation). The
     deduction_rate draw is a dummy — Group E replaces the amounts with
     causal reconstruction in finalize_remittances. Returns rem_meta
     mapping rem_id -> (distributor_id, year, month)."""
@@ -162,9 +165,10 @@ def generate_remittances(rng, orders, billed):
         deduction_rate = rng.uniform(0.05, 0.12)
         total_ded = round(gross * deduction_rate, 2)
         net = round(gross - total_ded, 2)
-        received = date(year, month, 1) + timedelta(days=rng.randint(28, 60))
-        if received > WINDOW_END:
-            received = WINDOW_END
+        rng.randint(28, 60)   # the old payment day's draw, kept so the stream holds
+        received = seed_payment_days.received(did, month_orders, billed, shipped)
+        if received is None:
+            continue
 
         remittances.append((
             rem_id, did, str(received),
@@ -195,6 +199,7 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
     final = []
     agg_known = 0.0
     agg_shortfall = 0.0
+    drawn = 0
 
     for row in legacy_rows:
         rem_id, dist_id = row[0], row[1]
@@ -210,7 +215,9 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
         cb = round(max(0.0, cb_by_pm.get((dist_id, month_str), 0.0)), 2)
         known = itemized + trade + cb
 
-        r_raw = rem_rng.gauss(REMITTANCE_RESIDUAL_TARGET, 0.005)
+        while drawn < int(rem_id.split("-")[1]):   # a payment not written still has its draw, so no other payment's moves
+            drawn += 1
+            r_raw = rem_rng.gauss(REMITTANCE_RESIDUAL_TARGET, 0.005)
         r = max(0.01, min(0.03, r_raw))
         timing_residual = round(known * r / (1.0 - r), 2) if known > 0 else 0.0
         timing_residual = max(0.0, timing_residual)
@@ -571,8 +578,14 @@ def main():
         for sku, _uo, us, _r in lines_by_shipment[s[0]]:
             billed_value[s[1]] += cents(us * price_by_order_sku[(s[1], sku)]) / CENTS
 
+    # A11.29's card on what each order invoiced: accrued, not taken (owner queue 20261223-2140, ruled by the reviewer). The orders were written
+    # before anything shipped, so their trade follows here
+    accrued = seed_over_settlement.accrued(orders, billed_value, lambda a, y: trade_rate(DISTRIBUTOR_KEY[a], y - WINDOW_START.year))
+    psycopg2.extras.execute_values(cur, """UPDATE raw.distributor_orders AS o SET trade_allowance = v.trade::numeric
+           FROM (VALUES %s) AS v (trade, id) WHERE o.order_id = v.id""", [(t, o) for o, t in accrued.items()])
+
     print("Generating remittance skeletons...")
-    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders, billed_value)
+    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders, billed_value, {s[1]: s[2] for s in shipments})
     skeleton_rows = [
         (r[0], r[1], r[2], r[3], r[4], r[5], 0, 0, 0)
         for r in legacy_remittances

@@ -51,7 +51,14 @@ inv_small_account AS (
   SELECT o.order_id, o.small_account_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
   FROM raw.small_account_orders AS o JOIN raw.small_account_shipments AS s ON s.order_id = o.order_id
   JOIN raw.small_account_shipment_lines AS l ON l.shipment_id = s.shipment_id
-  JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3)
+  JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
+-- the payment that covers a retailer's orders of one PO month: the one for exactly what they invoiced. A month not paid by the
+-- window's end has no row, so its orders are in no days-to-collect figure: they are open receivables
+paid_retailer_month AS (
+  SELECT DISTINCT ON (m.retailer_id, m.po_month) m.retailer_id, m.po_month, r.received_date
+  FROM (SELECT retailer_id, date_trunc('month', po_date) AS po_month, SUM(value) AS value FROM inv_retailer GROUP BY 1, 2) AS m
+  JOIN raw.retailer_remittances AS r ON r.retailer_id = m.retailer_id AND r.gross_amount = m.value AND r.received_date >= m.po_month
+  ORDER BY 1, 2, 3)
 
 -- ── REVENUE ────────────────────────────────────────────────────────
 SELECT 'revenue.retail_scan.'||p.period||'|'||COALESCE(SUM(s.dollars_sold),0)::numeric(16,2)
@@ -226,12 +233,12 @@ SELECT 'workingcapital.dpo_days.'||p.period||'|'||COALESCE((
   WHERE invoice_date BETWEEN p.d0 AND p.d1),0)::text
 FROM p
 UNION ALL
+-- Printed as "retailer days from order to payment, paid orders": retailers only, PO date to payment. It is not A9.11's DSO, which is
+-- everyone's, from shipping. U12 renames the key at the relock (owner queue 20261224-0720, ruled by the reviewer).
 SELECT 'workingcapital.dso_days.'||p.period||'|'||COALESCE((
   SELECT ROUND(SUM(o.value*(r.received_date-o.po_date))/NULLIF(SUM(o.value),0),2)
   FROM inv_retailer o
-  JOIN raw.retailer_remittances r ON r.retailer_id=o.retailer_id
-   AND r.received_date BETWEEN (make_date(EXTRACT(YEAR FROM o.po_date)::int, EXTRACT(MONTH FROM o.po_date)::int,1)+25)
-                           AND (make_date(EXTRACT(YEAR FROM o.po_date)::int, EXTRACT(MONTH FROM o.po_date)::int,1)+55)
+  JOIN paid_retailer_month r ON r.retailer_id=o.retailer_id AND r.po_month=date_trunc('month', o.po_date)
   WHERE o.po_date BETWEEN p.d0 AND p.d1),0)::text
 FROM p
 
@@ -252,8 +259,8 @@ UNION ALL
 SELECT 'deductions.operational_waste_ex_billback.'||p.period||'|'||COALESCE(SUM(d.amount) FILTER (WHERE d.deduction_type<>'promo_billback'),0)::numeric(16,2)
 FROM p LEFT JOIN raw.retailer_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
-SELECT 'trade.structural_allowance.'||p.period||'|'||COALESCE(SUM(r.trade_allowance),0)::numeric(16,2)
-FROM p LEFT JOIN raw.retailer_remittances r ON r.received_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+SELECT 'trade.structural_allowance.'||p.period||'|'||COALESCE(SUM(o.trade_allowance),0)::numeric(16,2)
+FROM p LEFT JOIN raw.retailer_orders o ON o.po_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
 SELECT 'trade.promotional_spend.'||p.period||'|'||COALESCE(SUM(pr.promo_cost),0)::numeric(16,2)
 FROM p LEFT JOIN raw.promotions pr ON pr.start_week BETWEEN p.d0 AND p.d1 GROUP BY p.period
@@ -573,7 +580,9 @@ UNION ALL SELECT 'retailer_requirements.rows.all_time|'||COUNT(*)::text FROM raw
 UNION ALL SELECT 'retailer_requirements.required.all_time|'||COUNT(*) FILTER (WHERE required)::text FROM raw.retailer_requirements
 UNION ALL SELECT 'products.distinct_unit_weights.'||lower(replace(product_line, ' ', '_'))||'.all_time|'||
   COUNT(DISTINCT ROUND(unit_weight_lbs, 4))::text FROM raw.product_master GROUP BY product_line
-UNION ALL SELECT 'revenue_invoiced.gross_invoiced_retailer.all_time|'||SUM(gross_amount)::numeric(16,2)::text FROM public_marts.fct_retailer_payments;
+-- invoiced, paid or not: the payments alone would leave out what is still open at the window's end (owner queue 20261224-0545)
+UNION ALL SELECT 'revenue_invoiced.gross_invoiced_retailer.all_time|'||SUM(invoiced_value)::numeric(16,2)::text
+  FROM public_intermediate.int_invoiced_lines WHERE channel_type = 'retailer';
 
 -- ── KEYS BATCH 3: THE TWO TERMS OF THE WASTE BRIDGE (U19, 2026-11-17) ─
 -- trade.op_waste_annual (all partners, the 36-month corpus / 3) split by

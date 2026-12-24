@@ -19,6 +19,30 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Accounts pay at A9.11's days, and what is due after the window is unpaid (ruled by the reviewer, for owner review)
+
+Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a second value for A9.11 and retire. They are still drawn and thrown away, so nothing after them moves.
+
+- **The day:** an account's PO month is paid its A9.11 days after the month's mean ship day, weighted by what each shipment invoiced, to the nearest whole day (a half goes up), and never before the
+  month's last shipment (`generation/seed_payment_days.py`).
+- **Unpaid:** a payment due after 2026-01-02 is not written. On seed 0 that is 12 of 261 account-months: 233 orders, $4,907,247 of open receivables ($4,091,844 retailer, $815,403 distributor). A month that
+  invoiced nothing has no payment. An unwritten payment keeps its number and its residual draw.
+- **Trade is on the order.** `raw.retailer_orders` and `raw.distributor_orders` carry `trade_allowance`: A11.29's card on what the order invoiced, paid or not. A4.14's check and A11.29's read it there. Column,
+  names and formulas are U11's own, copied by hand. What was taken stays on the payment: never add the two.
+- **Deductions:** slotting is dated the day its payment lands, so its 56 rows move with it; none changed year and none was lost. No other deduction changes its day. 111 deductions ($37,209) belong to unpaid months and
+  name no payment. Deductions dated before their payment go from 926 to 4,812 (retailers) and 566 to 914 (distributors): U11 decides, as its own question, whether any should move.
+- **Checked** (`tests/payment_days.py`, shown red on the old world first): every payment on its exact day for its own orders, and every unpaid month due after the window. Built days: Walmart 61.97 of 62, Kroger 38.06 of
+  38, Whole Foods 34.98 of 35, Regional 44.99 of 45, Sprouts 35.01 of 35, Costco 30.09 of 30, UNFI 24.95 of 25 (one payment held to its last shipment, set aside), KeHE 33.00 of 33, DPI 32.07 of 32.
+- **Figures that moved on seed 0** (no first-order one): retailer payments received $20.57M / $27.51M / $31.36M -> $18.87M / $27.03M / $31.14M; `trade.structural_allowance`, now by PO date, $3.23M / $4.31M / $4.91M ->
+  $3.52M / $4.37M / $4.88M; cents per dollar 79.43 -> 79.35 wholesale, over paid months only.
+- **`workingcapital.dso_days`** found each order's payment by the old draw's 25-to-55-day window. It now reads the payment that covers the order's own month: 24.69 / 26.76 / 24.97 -> 57.30 / 57.63 / 57.03. It is retailers only, from
+  the PO date, so it is not A9.11's DSO. It is printed as "retailer days from order to payment, paid orders", and U12 renames it at the relock (owner queue 20261224-0720, ruled by the reviewer, for owner
+  review; the steps are in `docs/runbook-regen.md`). Left out as unpaid: 189 retailer orders, $4,091,844, all from 2025; none from 2023 or 2024.
+- **`revenue_invoiced.gross_invoiced_retailer`** summed payments. It now sums invoices and stays $81,461,115.31 (session, for owner review).
+- **Tables that moved:** both order tables (the new column); both payment tables; both deduction tables (slotting's day, no payment named, and ids numbered by date); and disputes, post-audit claims and placement costs, which hold those ids.
+- **Two owed parity checks paid** (A9.11's blend and its DSO on net sales): U10 52 -> 50.
+- **Do not:** write a payment dated after the window, or move one back to the window's end. Do not read accrued trade off the payments.
+
 ### 2026-12-24 — A5.07's retailer cancels are read across seeds; the rule is set before any world is read (session, for owner review)
 
 - **Two gates** (`tests/cancel_terms.py`), each a count at one seed, recorded and never failed. `a507_retailer_floors_missed` counts the retailer-cancel floors a seed leaves empty: 32 floors,

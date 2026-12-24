@@ -32,7 +32,7 @@ def reg():
 def honest(reg):
     """A5.38's mix, the card on every row, small accounts' trade written and direct-to-consumer at A8.01's share."""
     share = realism_bundle.load().constant("group9_ledger", "SHARE")
-    orders, rems, small, shops = {}, [], {}, []
+    orders, rems, small, shops, accrued = {}, [], {}, [], []
     for t, y in enumerate(ts.YEARS):
         for k, v in share.items():
             part = Fraction(str(v[t])) / 100 * WHOLESALE[y]
@@ -45,8 +45,11 @@ def honest(reg):
                     m = date(y, mo, 1)
                     orders[IDS[k], m] = g = cents(part / 12 + mo)
                     trade = cents(ts.rate(reg, k, y) * g)
+                    part_trade = cents(ts.rate(reg, k, y) * 5000)
+                    accrued += [(f"O{len(accrued)}", IDS[k], m, g - 5000, trade - part_trade),
+                                (f"O{len(accrued) + 1}", IDS[k], m, Fraction(5000), part_trade)]
                     rems.append((f"R{len(rems)}", IDS[k], m + timedelta(days=40), g, trade, g - trade, Fraction(0), Fraction(0)))
-    w = {"orders": orders, "small": small, "direct": {}, "chargebacks": {}, "remittances": rems}
+    w = {"orders": orders, "small": small, "direct": {}, "chargebacks": {}, "remittances": rems, "order_trade": accrued, "open": set()}
     w["small_orders"] = shops        # the last ten are unpaid at the window's end
     w["small_payments"] = [(i.replace("SAO", "SAR"), a, t) for i, a, _y, _v, t in shops[:-10]]
     return on_the_mix(w, reg)
@@ -60,7 +63,7 @@ def on_the_mix(w, reg, share=None):
 
 
 def arms(w, reg) -> set[str]:
-    return {n for n, bad in (("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w)),
+    return {n for n, bad in (("order", ts.order_problems(w, reg)), ("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w)),
                              ("share", not verdict(trade_terms.share(w))["passed"])) if bad}
 
 
@@ -74,7 +77,7 @@ def test_an_honest_world_passes_every_arm_and_its_direct_share_is_a8_01s(honest,
     assert arms(honest, reg) == set() and ts.remittance_problems(honest, reg)[1] == []
     assert sum(honest["direct"].values()) / ts.gross(honest) == pytest.approx(float(reg["direct"]), abs=1e-4)
     t = ts.terms(honest, reg)
-    assert t["card on all wholesale"] + t["less small accounts"] + t["less floored rows"] == pytest.approx(t["recorded trade"], abs=1e-8)
+    assert t["card on all wholesale"] + t["less small accounts"] == pytest.approx(t["recorded trade"], abs=1e-8)
 
 
 def test_one_account_a_tenth_of_a_point_off_its_card_fails(honest, reg):
@@ -107,6 +110,40 @@ def test_a_missing_and_a_left_over_remittance_fail(honest, reg):
     assert len(bad) == 1 and "no remittance" in bad[0]
     bad = ts.remittance_problems({**honest, "remittances": rems + [("X", *rems[0][1:])]}, reg)[0]
     assert len(bad) == 1 and "pays no month" in bad[0]
+
+
+def test_an_unpaid_month_passes_only_when_its_payment_is_due_after_the_window(honest, reg):
+    rid, a, _d, g, *_ = honest["remittances"][5]
+    month = next(m for (b, m), v in honest["orders"].items() if b == a and v == g)
+    w = {**honest, "remittances": [r for r in honest["remittances"] if r[0] != rid]}
+    assert arms(w, reg) == {"remittance"} and arms({**w, "open": {(a, month)}}, reg) == set()
+    assert arms({**honest, "open": {(a, month)}}, reg) == {"remittance"}
+
+
+def accrue(w, new: dict):
+    """`new`: {position: trade} on the retailers' and distributors' orders."""
+    return {**w, "order_trade": [(*o[:4], new.get(i, o[4])) for i, o in enumerate(w["order_trade"])]}
+
+
+def test_a_wholesale_order_off_its_card_fails_its_own_arm(honest, reg):
+    rows = honest["order_trade"]
+    assert arms(accrue(honest, {1: Fraction(0)}), reg) == {"order"}
+    assert arms(accrue(honest, {0: rows[0][4] + 50, 1: rows[1][4] - 50}), reg) == {"order"}        # the month still adds up
+    assert arms(accrue(honest, {0: rows[0][4] + ts.CENT}), reg) == {"order"}                       # a cent on an order is a cent on its month
+    assert "order" in arms({**honest, "order_trade": rows[1:]}, reg)
+
+
+def test_an_unpaid_order_with_no_accrued_trade_fails(honest, reg):
+    rid, a, _d, g, *_ = honest["remittances"][5]
+    month = next(m for (b, m), v in honest["orders"].items() if b == a and v == g)
+    w = {**honest, "remittances": [r for r in honest["remittances"] if r[0] != rid], "open": {(a, month)}}
+    small = next(i for i, o in enumerate(w["order_trade"]) if o[1:4] == (a, month, 5000))
+    assert arms(accrue(w, {small: Fraction(0)}), reg) == {"order"}
+
+
+def test_a4_14_reads_what_the_orders_accrued_and_not_what_the_payments_took(honest, reg):
+    more = retrade(honest, lambda r: True, lambda r: r[4] * Fraction(1115, 1000))
+    assert ts.recorded(more) == ts.recorded(honest) and arms(more, reg) == {"remittance"}
 
 
 def test_trade_zeroed_on_a_row_with_positive_net_fails(honest, reg):

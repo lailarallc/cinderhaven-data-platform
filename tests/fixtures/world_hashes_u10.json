@@ -1,7 +1,7 @@
 {
  "entry_point": "generation/seed_all.py",
- "platform": "U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade; the own site sells A8.01's dollars on group 8's orders, with subscriptions and A8.16's codes, each customer in a state, and group 8's disputes, refunds, shipping cost and card fee; A7.19's season; wholesale orders follow each account's sales, Costco buys its club packs, and bucket 3's deductions carry A10.17's amounts; each size's account factor drawn at A11.21's solved factor; outages open the window already under way, on streams of their own; every production run at A5.29's minimum or more; purchase orders revised, cancelled and late at the registry's rates (R6); a size out at the plant at A5.21's share ships none of its lines, in a week its shelf ends empty; orders derived from A1.01's shipped dollars and A5.11's fill; the plant's stockouts at the calibrated rate, orders placed over A5.11's signed fill; the signed one table of 2026-12-23: a jar's price by year, refunds, shipping and disputes at their rows, a held run's room carried; supplier invoices follow A5.22's measured co-packed share by year",
- "proof": "DECISIONS 2026-12-24 (U10, a short's reason by A5.10): seed 0 built by tests/seed_runs.py --seeds 1",
+ "platform": "U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade; the own site sells A8.01's dollars on group 8's orders, with subscriptions and A8.16's codes, each customer in a state, and group 8's disputes, refunds, shipping cost and card fee; A7.19's season; wholesale orders follow each account's sales, Costco buys its club packs, and bucket 3's deductions carry A10.17's amounts; each size's account factor drawn at A11.21's solved factor; outages open the window already under way, on streams of their own; every production run at A5.29's minimum or more; purchase orders revised, cancelled and late at the registry's rates (R6); a size out at the plant at A5.21's share ships none of its lines, in a week its shelf ends empty; orders derived from A1.01's shipped dollars and A5.11's fill; the plant's stockouts at the calibrated rate, orders placed over A5.11's signed fill; the signed one table of 2026-12-23: a jar's price by year, refunds, shipping and disputes at their rows, a held run's room carried; supplier invoices follow A5.22's measured co-packed share by year; accounts pay at A9.11's days, what is due after the window is unpaid, and an order carries the trade it accrued",
+ "proof": "DECISIONS 2026-12-24 (U10, accounts pay at A9.11's days): seed 0 built by tests/seed_runs.py --seeds 1",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -86,7 +86,7 @@
   },
   "raw.distributor_deductions": {
    "rows": 2522,
-   "hash": "78a85391cda02cac2ead1559cf505d09"
+   "hash": "bbbfad6e0efc63114e61436b03ff54cb"
   },
   "raw.distributor_disputes": {
    "rows": 284,
@@ -98,11 +98,11 @@
   },
   "raw.distributor_orders": {
    "rows": 1534,
-   "hash": "1b92cc76a718aeb4801fa49bf1c543ab"
+   "hash": "106e27790823b06cb11eab9300a10fe3"
   },
   "raw.distributor_remittances": {
-   "rows": 84,
-   "hash": "1386219d77bae41796c0987f5c9e795e"
+   "rows": 82,
+   "hash": "5619203187ea9aede4db7a866be20192"
   },
   "raw.distributor_shipment_lines": {
    "rows": 22532,
@@ -150,7 +150,7 @@
   },
   "raw.placement_costs": {
    "rows": 117,
-   "hash": "03f3b1af7dd219c46da94d67bc3b089e"
+   "hash": "61dd6a67c6039d13b05a2353400ce27e"
   },
   "raw.po_revisions": {
    "rows": 2581,
@@ -182,7 +182,7 @@
   },
   "raw.retailer_deductions": {
    "rows": 6795,
-   "hash": "47286d9c9d74702da0a3bbcb71a7302e"
+   "hash": "396d3b68235967e8131d4e8bb5b1f416"
   },
   "raw.retailer_dispute_evidence": {
    "rows": 3970,
@@ -190,7 +190,7 @@
   },
   "raw.retailer_disputes": {
    "rows": 905,
-   "hash": "f9b216229a135ecf0bd59ade1fb10dd8"
+   "hash": "adc479f93f03139030fd5f7622c9d17a"
   },
   "raw.retailer_edi_requirements": {
    "rows": 45,
@@ -202,7 +202,7 @@
   },
   "raw.retailer_orders": {
    "rows": 2974,
-   "hash": "2126df734ff35853a93f1d283f96595e"
+   "hash": "7f4d052b84937c4addee7e42742e0ba3"
   },
   "raw.retailer_pack_records": {
    "rows": 2927,
@@ -210,15 +210,15 @@
   },
   "raw.retailer_post_audit_claims": {
    "rows": 44,
-   "hash": "10599d24956d2dff8800c09241b4be6b"
+   "hash": "2137cb4f0a93332a706d42ba6e6dc67b"
   },
   "raw.retailer_receipt_lines": {
    "rows": 19398,
    "hash": "ed41ff478a74fda9be4e4aacfc99fe41"
   },
   "raw.retailer_remittances": {
-   "rows": 177,
-   "hash": "e039cf03671934bf64367105633f00d4"
+   "rows": 167,
+   "hash": "337aaaa9637499f82de75cc722ea3f05"
   },
   "raw.retailer_requirements": {
    "rows": 66,

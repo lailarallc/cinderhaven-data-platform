@@ -12,5 +12,6 @@ select
     total_value,
     order_status,
     cancelled_date,
-    cancelled_by
+    cancelled_by,
+    trade_allowance  -- accrued on what it invoiced; the payment holds what was taken
 from source

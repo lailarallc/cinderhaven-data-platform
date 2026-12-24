@@ -29,6 +29,8 @@ from datetime import date, timedelta
 import realism_bundle
 import seed_plant_stockouts
 import seed_deductions
+import seed_over_settlement
+import seed_payment_days
 import seed_po_revisions as po
 import seed_small_accounts
 import seed_submissions
@@ -278,10 +280,10 @@ def generate_receipt_lines(receipt_rng, shipment_lines, key_by_shipment):
     return rows
 
 
-def generate_remittances(rng, orders, billed):
+def generate_remittances(rng, orders, billed, shipped):
     """Group orders into monthly remittances per retailer, paying what each month's orders shipped and were invoiced
-    (`billed`, order -> $; A1.01 is shipped and invoiced gross, owner 2026-12-21). An order that shipped nothing pays
-    nothing, and its month still has its remittance.
+    (`billed`, order -> $; A1.01 is shipped and invoiced gross, owner 2026-12-21), on A9.11's day (seed_payment_days; `shipped`,
+    order -> ship day). A month not paid inside the window keeps its number and its draws, and has no row.
 
     Legacy rng draws preserved verbatim (stream preservation). The
     deduction_rate draw is a dummy — Group E replaces the amounts with
@@ -308,11 +310,12 @@ def generate_remittances(rng, orders, billed):
         deduction_rate = rng.uniform(0.08, 0.18)
         total_ded = round(gross * deduction_rate, 2)
         net = round(gross - total_ded, 2)
-        received = date(year, month, 1) + timedelta(days=rng.randint(25, 55))
-        if received > WINDOW_END:
-            received = WINDOW_END
+        rng.randint(25, 55)   # the old payment day's draw, kept so the stream holds
+        received = seed_payment_days.received(rid, month_orders, billed, shipped)
         fmt = rng.choice(["EDI 820", "PDF", "CSV", "portal_export"])
         clarity = rng.choice(["clear", "clear", "moderate", "vague"])
+        if received is None:
+            continue
 
         remittances.append((
             rem_id, rid, str(received), fmt,
@@ -352,6 +355,7 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
     final = []
     agg_known = 0.0
     agg_shortfall = 0.0
+    drawn = 0
 
     for row in legacy_rows:
         rem_id, retailer_id = row[0], row[1]
@@ -368,7 +372,9 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
         cb = round(max(0.0, cb_by_pm.get((retailer_id, month_str), 0.0)), 2)
         known = itemized + trade + cb
 
-        r_raw = rem_rng.gauss(REMITTANCE_RESIDUAL_TARGET, 0.005)
+        while drawn < int(rem_id.split("-")[1]):   # a payment not written still has its draw, so no other payment's moves
+            drawn += 1
+            r_raw = rem_rng.gauss(REMITTANCE_RESIDUAL_TARGET, 0.005)
         r = max(0.01, min(0.03, r_raw))
         timing_residual = round(known * r / (1.0 - r), 2) if known > 0 else 0.0
         timing_residual = max(0.0, timing_residual)
@@ -988,8 +994,14 @@ def main():
         for sku, _uo, us, _r in lines_by_shipment[s[0]]:
             billed_value[s[1]] += cents(us * price_by_order_sku[(s[1], sku)]) / CENTS
 
+    # A11.29's card on what each order invoiced: accrued, not taken (owner queue 20261223-2140, ruled by the reviewer). The orders were written
+    # before anything shipped, so their trade follows here
+    accrued = seed_over_settlement.accrued(orders, billed_value, lambda a, y: trade_rate(RETAILER_KEY[a], y - WINDOW_START.year))
+    psycopg2.extras.execute_values(cur, """UPDATE raw.retailer_orders AS o SET trade_allowance = v.trade::numeric
+           FROM (VALUES %s) AS v (trade, id) WHERE o.order_id = v.id""", [(t, o) for o, t in accrued.items()])
+
     print("Generating remittance skeletons...")
-    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders, billed_value)
+    legacy_remittances, rem_map, rem_meta = generate_remittances(rng, orders, billed_value, {s[1]: s[2] for s in shipments})
     skeleton_rows = [
         (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], 0, 0, 0)
         for r in legacy_remittances
@@ -1054,6 +1066,8 @@ def main():
     for order_id, sku, _day, amount, i in seed_submissions.deductions(
             placed, sorted((date.fromisoformat(o[3]), o[0], o[1], cents(float(o[6])), {s for s, _ in lines_by_order[o[0]]})
                            for o in orders if o[0] in ship_day), used):
+        if order_id not in rem_map:
+            continue                       # not paid inside the window, so nothing has been deducted from a payment yet
         rid, rem = order_of[order_id][1], rem_map[order_id][0]
         code = next((c[0] for c in codes_by_retailer.get(rid, []) if c[4] == "slotting"), None)
         slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
@@ -1067,7 +1081,7 @@ def main():
             [(d[2], d[4], float(d[6])) for d in others], realism_bundle.load()):
         rid = order_of[order_id][1]
         codes = [c[0] for c in codes_by_retailer.get(rid, []) if c[4] == kind]
-        structural.append((None, rid, order_id, rem_map[order_id][0], kind, flag_rng.choice(codes) if codes else None,
+        structural.append((None, rid, order_id, rem_map.get(order_id, (None,))[0], kind, flag_rng.choice(codes) if codes else None,
                            amount, str(day), dispute_deadline(rid, day), kind == "post_audit"))
     # numbered by date across every source, so an id says nothing about which draw wrote the row
     ranked = sorted(others + structural, key=lambda d: (d[7], d[2], d[4], d[6]))

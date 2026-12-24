@@ -24,6 +24,13 @@ def _read(db) -> dict:
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
+def test_every_order_accrues_a11_29s_card_on_what_it_invoiced(db, reg):
+    bad = ts.order_problems(_read(db), reg)
+    assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:3])
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
 def test_every_remittance_carries_a11_29s_card_on_its_months_orders(db, reg):
     bad, floored = ts.remittance_problems(_read(db), reg)
     for a, m, dollars in floored:
