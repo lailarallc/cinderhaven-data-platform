@@ -579,6 +579,22 @@ def test_no_message_of_the_script_names_the_item_or_a_value():
     assert raised and not any("{sku" in line or "found.sku" in line for line in raised)
 
 
+def test_the_five_ways_to_count_the_cancellations():
+    sys.path.insert(0, str(ROOT / "docs" / "sizing"))
+    import keystroke_cancels as sizing
+    subs = [(f"SUB-{i}", "x", SKU if i < 30 else OTHER, 30, "2024-03-10", "cancelled") for i in range(40)]
+    # by day: 5 on 15 August, 20 on 1 October, 5 in 2025, and 10 of another size on 14 August
+    on = ["2024-08-15"] * 5 + ["2024-10-01"] * 20 + ["2025-02-01"] * 5 + ["2024-08-14"] * 10
+    rows = [(f"SCN-{i}", sub[0], day, "cancelled by customer") for i, (sub, day) in enumerate(zip(subs, on))]
+    boxes = [order(i, datetime(2024, month, 10, 12), subscription=f"SUB-{i}") for i in range(5, 25) for month in (8, 9)]
+    got = sizing.counts({"orders": boxes, "subscriptions": subs, "cancellations": rows}, SKU, 10.0)
+    assert (got["a"], got["b"], got["c"], got["d"]) == (25, 5, 25, 15)
+    assert (got["boxes"], got["margin"]) == (7, 70)                      # seven more are cut short, and each loses its September box
+    assert got["on"] == 30 == got["either"]                              # 11 September, the day after October's last box: the first day the twenty can move to
+    lines = sizing.said({0: got, 1: None, 2: {}})
+    assert "could not be read" in lines[2] and "no item" in lines[3] and "CHP-" not in "".join(lines) and len(lines) == 4
+
+
 # ---------------------------------------------------------------- docs/sizing/keystroke_site.py: which run seeds' own sites can carry it
 def test_the_site_check_names_the_seeds_and_what_each_fails(monkeypatch, capsys):
     sys.path.insert(0, str(ROOT / "docs" / "sizing"))
@@ -591,6 +607,15 @@ def test_the_site_check_names_the_seeds_and_what_each_fails(monkeypatch, capsys)
     monkeypatch.setattr(k, "SCRIPTED", k.replace(S, most_jars=1))
     monkeypatch.setattr(k.move_orders, "__defaults__", (k.SCRIPTED,))
     assert check.failed(whole(), SKU) == ["jars"]
+    stores = [dict(store_id=f"S{i:03d}", retailer_id=k.WALMART, region="S", state="TX" if i < 100 else "OH") for i in range(200)]
+    listed = [(SKU, s["store_id"], date(2023, 1, 1), None) for s in stores]
+    from seed_void_patterns import never_stocked
+    void = {store for _, store in never_stocked(listed, {s["store_id"]: (s["retailer_id"], s["region"], s["state"]) for s in stores})}
+    ohio = {s["store_id"] for s in stores if s["state"] == "OH"}
+    served = [len(set(run) - void) for run in k.runs([(s["region"], s["state"], s["store_id"]) for s in stores], 2)]
+    assert check.fewest(SKU, stores, listed, 2) == min(served) and 0 < min(served) <= 100
+    late = [(a, b_, date(2024, 8, 20) if b_ in sorted(ohio)[:60] else c_, d) for a, b_, c_, d in listed] + [(OTHER, s["store_id"], date(2023, 1, 1), None) for s in stores]
+    assert check.fewest(SKU, stores, late, 2) <= 40                       # open, and without the size
     monkeypatch.setattr(check, "read", {0: [], 1: ["cancels"], 2: None}.get)
     assert (check.main(["0"]), check.main(["0-2"])) == (0, 1)
     out = capsys.readouterr().out
