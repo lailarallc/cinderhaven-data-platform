@@ -19,6 +19,23 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — What becomes of a partner's own error is drawn on what its deduction is, not on its id (session, for owner review)
+
+- **What was wrong:** `seed_error_injection.draw` keyed each error's fate on its entity's id. For a partner's own error that is the deduction's id, its place in the list. One more deduction would have redrawn what becomes of every later one: the fault the five keyed kinds had.
+- **Fixed:** `Error.drawn_on` holds `seed_deductions.deduction_key`, the same key the disputes use, read by the same function. The ledger row still names the deduction by its id. The frame refuses an error on a deduction that carries no key.
+- **Nothing on seed 0 moves.** `draw` has one caller, the last ledger step, and that step returns before it opens a connection while `LEDGER_ON` is False. No seeder that runs reads the new field. The five keyed kinds are untouched.
+- **What still moves when a deduction is added:** the chance of never being found. A6.07 is solved over the whole ledger, so one error more moves every chance a little. That is the row, not a redraw.
+- **Lost card disputes (slice 12's change to the solve) hold.** They are left out of the solve and take a chance of zero; the key is not read there. Their order numbers move when disaster 2 is on, and no draw reaches their row: found on the notice's day, lost, by the consumer.
+- **Planted:** the id put back in the key, the id handed over in place of the key, and a chance of hiding given to a dispute. Each goes red.
+- **Other entities whose id moves, when an order is added and not when a deduction is.** Listed, not keyed:
+  - a shipment: `late_load`, `ship_notice`;
+  - an order's line: `wrong_tier`, `over_ship`;
+  - an order: `stale_price_retailer_file`;
+  - an own-site order: `card_dispute`, where nothing drawn is used.
+- **Why not keyed:** the first five are drawn on that same id when they happen, in the tables the build already holds. Add an order and another load is late, so there is no same error for its fate to follow. Keying the fate alone would keep nothing. They are owed together with their events, as the sweep lists them.
+- **Ids that do not move:** an item setup (account and size), Cinderhaven's own stale price entry (its cell, always hidden), and disaster 2's shop (one error, always found, its control named).
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — Slice 12 merged into the build branch, its switch off (session, for owner review)
 
 - **Merged:** `u11-s12` at 05619b0. DECISIONS, the seed table and the seeder count keep both sides; the generator holds 40 seeders. No test was dropped.
@@ -83,7 +100,7 @@ Every `init_rng` and every `keyed_rng` in `generation/` was read once. What a sw
 - **On a stream of its own, but keyed on a number that shifts when an order or a deduction is added.** Not in turn, and the same harm: redealt when a row is added.
   - on a shipment or order id: `seed_assessment`'s nine kinds of error and `late_by`; `seed_disputes.proof_of`; `seed_item_setup`'s label charge; `seed_over_ship`; `seed_costing`'s lot store; `seed_po_revisions`, on an account's nth order.
   - on a payment id: `seed_remittance_residual`.
-  - on the error's entity, which for a partner's own error is the deduction id: `seed_error_injection.draw`, what becomes of each error in the ledger. `LEDGER_ON` is False, so seed 0 draws none of it. **It should be keyed before that switch goes on**, by `deduction_key`; a unit's own commit and its own reading, not this build.
+  - on the error's entity, which for a partner's own error is the deduction id: `seed_error_injection.draw`, what becomes of each error in the ledger. `LEDGER_ON` is False, so seed 0 draws none of it. **Keyed since, by `deduction_key`** ("What becomes of a partner's own error", above).
 - **Which switches are touched:** a switch that adds deductions alone now redeals none of the five kinds. One that adds an order (the promo lift, the disasters) still redeals the lists above, so its before and after must say so.
 
 ### 2026-12-24 — Disputes and structural deductions each get their own draws, keyed and recorded once (owner, 2026-12-24)

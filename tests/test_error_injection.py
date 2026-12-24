@@ -315,6 +315,15 @@ def test_two_errors_that_would_share_a_fate_are_refused():
         inj.draw([error(1, cost=1), error(1, cost=900)])
 
 
+def test_an_error_on_a_deduction_is_drawn_on_what_the_deduction_is_and_never_on_its_id():
+    on = lambda i, **k: error(i, entity_type="deduction", actor="retailer", lag="duplicate_deduction", **k)  # noqa: E731
+    assert inj.draw(many(50) + [on(1, drawn_on="what it is")])[-1] == inj.draw(many(50) + [on(2, drawn_on="what it is")])[-1]
+    with pytest.raises(ValueError, match="never on its id"):
+        inj.draw(many(50) + [on(1)])
+    with pytest.raises(ValueError, match="same fate"):
+        inj.draw(many(50) + [on(1, drawn_on="what it is"), on(2, drawn_on="what it is")])
+
+
 # ---------------------------------------------------------------- the counterfactual columns
 def test_every_fate_carries_the_three_columns_from_their_rows(drawn):
     rates = realism_bundle.load().constant("group10_floors", "A613_RATE")

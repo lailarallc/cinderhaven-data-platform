@@ -122,6 +122,7 @@ class Error:
     always_hidden: bool = False          # nobody ever finds it, and that is no draw
     recurrence_of: int | None = None     # the ledger id of the defect this one repeats (A6.17)
     announced: bool = False              # it could not go unfound: a notice arrives. In the ledger, outside A6.07's shares (owner, 2026-12-24)
+    drawn_on: str | None = None          # what the entity is, where its id is only its place among the others: the draws are keyed on this
 
 
 @dataclass(frozen=True)
@@ -328,10 +329,11 @@ def undetected(errors: Sequence[Error], fates: Sequence[Fate]) -> tuple[float, f
 
 def draw(errors: Sequence[Error]) -> list[Fate]:
     """What becomes of each error, in order. Writes nothing. An error keeps its own draws whatever else is in the batch;
-    only its chance of staying hidden depends on the others (hidden_chances)."""
+    only its chance of staying hidden depends on the others (hidden_chances). A partner's own error is drawn on what its deduction is
+    (seed_deductions.deduction_key): on its id, one more deduction would redraw what becomes of every later one."""
     for e in errors:
         check_error(e)
-    keys = [(e.stream, e.error_type, e.entity_type, e.entity_id, e.occurred) for e in errors]
+    keys = [(e.stream, e.error_type, e.entity_type, e.drawn_on or e.entity_id, e.occurred) for e in errors]
     if len(set(keys)) < len(keys):
         raise ValueError("two errors of one stream share a type, an entity and a day: they would draw the same fate")
     return [fate(e, chance, keyed_rng(INJECTION_SEED, *key)) for e, chance, key in zip(errors, hidden_chances(errors), keys)]
@@ -357,6 +359,8 @@ def check_error(e: Error) -> None:
         raise ValueError(f"{e.stream}: an error cannot be always found and always hidden")
     if e.announced and not e.always_found:
         raise ValueError(f"{e.stream}: an announced error is found on the day of its notice")
+    if e.entity_type == "deduction" and not e.drawn_on:
+        raise ValueError(f"{e.stream}: an error on a deduction is drawn on its deduction_key, never on its id")
     if cents(e.cost) <= 0:
         raise ValueError(f"{e.stream}: an error that costs nothing has no consequence to record")
 

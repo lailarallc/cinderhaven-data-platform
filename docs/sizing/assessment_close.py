@@ -171,7 +171,8 @@ def try_the_solve(n: int, zero: int, b) -> None:
     rng = random.Random(MADE_UP)
     kinds = [("receiving_miscount", 5), ("label_pallet_asn", 2), ("late_otif", 3)]
     error = lambda i, cost, **k: inj.Error("partner_deduction", date(2023, 1, 1) + timedelta(days=rng.randrange(1000)), "retailer",  # noqa: E731
-                                           "receiving_miscount", "deduction", f"X{i}", cost, "receiving_miscount", "duplicate_deduction", "cinderhaven", **k)
+                                           "receiving_miscount", "deduction", f"X{i}", cost, "receiving_miscount", "duplicate_deduction",
+                                           "cinderhaven", drawn_on=f"X{i}", **k)
     batch = [error(i, sa.size(rng, rng.choices([k for k, _ in kinds], [w for _, w in kinds])[0], b)) for i in range(n)]
 
     def told(what, errors):

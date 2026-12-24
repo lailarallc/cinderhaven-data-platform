@@ -432,6 +432,20 @@ def test_a_lost_dispute_is_found_by_its_notice_costs_its_order_and_hides_nobody_
         assert [(c.table, c.key, c.amount) for c in rows] == [("raw.shopify_chargebacks", {"chargeback_id": number}, amount)]
 
 
+def test_a_lost_dispute_is_found_whatever_its_orders_number(monkeypatch):
+    """Disaster 2 numbers the site's later orders again. A dispute's draws are keyed on its order's number, and none of them reaches its row."""
+    monkeypatch.setattr(inj, "STREAMS", ("mixed", seed_dtc.DISPUTE_STREAM))
+
+    def settled(shift, **changes):
+        named = [replace(n, error=replace(n.error, **changes)) for n in seed_dtc.lost_disputes(
+            [(f"CB-{i:05d}", f"SO-{i + shift:07d}", "fraudulent", date(2024, 5, 1), date(2024, 6, 1), 30.0) for i in range(60)])]
+        fates = inj.draw(MIXED + [n.error for n in named])[len(MIXED):]
+        return [f for f, _ in seed_dtc.settle_disputes(None, list(zip(named, fates, strict=True)))]
+    assert settled(0) == settled(7) and not any(f.never_detected for f in settled(7))
+    loose = dict(announced=False, always_found=None)
+    assert settled(0, **loose) != settled(7, **loose)                 # drawn like the others, the number would show
+
+
 def test_the_share_never_found_is_read_over_both_ledgers():
     """The same hidden errors over those that could go unfound, and over every error: the second is smaller, by the disputes."""
     errors = MIXED + [replace(e, announced=True, always_found=e.occurred) for e in MIXED]

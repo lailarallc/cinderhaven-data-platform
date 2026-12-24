@@ -1077,6 +1077,11 @@ class Rows:
             self.got = [(stale[r["order_id"]], r["sku"], *po[r["order_id"]], r["po_unit_price"]) for r in w["raw.retailer_order_lines"]
                         if r["order_id"] in stale]
             return
+        if query.endswith(("_orders ORDER BY order_id", "_deductions ORDER BY deduction_id")):         # seed_deductions.read_keys' two
+            ch, rows = query.split("raw.")[1].split()[0].split("_")
+            named = {"orders": ("order_id", f"{ch}_id", "po_date"), "deductions": ("deduction_id", "order_id", "deduction_type", "deduction_date", "amount")}[rows]
+            self.got = [tuple(r[c] for c in named) for r in sorted(w[f"raw.{ch}_{rows}"], key=lambda r: r[named[0]])]
+            return
         if "truth.deduction_errors" in query:
             ded = {r["deduction_id"]: (ch, r) for ch in ("retailer", "distributor") for r in w[f"raw.{ch}_deductions"]}
             self.got = [(r["deduction_id"], ded[r["deduction_id"]][0], r["actor"], r["error_type"], day(str(r["occurred_date"])), r["shipment_id"],
@@ -1139,6 +1144,47 @@ def test_the_last_step_reads_each_stream_once(built):
     apart = [n for s in sa.STREAMS for n in sa.named(s)(Conn(built[0]))]
     whole = sa.errors(Rows(built[0]))
     assert sorted(apart, key=repr) == sorted(whole, key=repr)
+
+
+def _one_more(world: dict) -> dict:
+    """The world with one more deduction and one more partner's error at the head of each channel's list, so every later deduction's id moves."""
+    out, moved = dict(world), {}
+    for ch in ("retailer", "distributor"):
+        rows = sorted(world[f"raw.{ch}_deductions"], key=lambda r: r["deduction_id"])
+        ids = [r["deduction_id"] for r in rows]
+        last = f"{ids[-1][:-6]}{int(ids[-1][-6:]) + 1:06d}"
+        own = next(e["deduction_id"] for e in world["truth.deduction_errors"] if e["deduction_id"] in ids and e["error_type"] == sa.MISCOUNT)
+        extra = {**next(r for r in rows if r["deduction_id"] == own), "amount": "1.23"}
+        moved.update(zip(ids, [*ids[1:], last], strict=True))
+        out[f"raw.{ch}_deductions"] = [{**extra, "deduction_id": ids[0]}] + [{**r, "deduction_id": moved[r["deduction_id"]]} for r in rows]
+        moved[ch] = {**next(e for e in world["truth.deduction_errors"] if e["deduction_id"] == own), "deduction_id": ids[0]}
+    out["truth.deduction_errors"] = [moved[ch] for ch in ("retailer", "distributor")] + [
+        {**e, "deduction_id": moved[e["deduction_id"]]} for e in world["truth.deduction_errors"]]
+    return out
+
+
+def _redrawn(world: dict, keyed=lambda e: e) -> set[str]:
+    """The kinds of error whose fate moves when a deduction is added. The chance of hiding is held: A6.07's solve is over the whole ledger, so
+    one error more moves every chance a little, and that is the row's and no redraw. It names a kind and prints no figure."""
+    was, now = ([replace(n.error) for n in sa.errors(Rows(w))] for w in (world, _one_more(world)))
+    drew = lambda errors: Counter((e.stream, e.actor, e.error_type, e.occurred, e.cost, f) for e, f in zip(errors, inj.draw([keyed(e) for e in errors]), strict=True))  # noqa: E731
+    before, after = drew(was), drew(now)
+    assert len(now) == len(was) + 2
+    return {f"{what[0]} {what[2]}" for what in before - after}
+
+
+def test_a_deduction_added_redraws_what_becomes_of_no_other_error(built, monkeypatch):
+    monkeypatch.setattr(inj, "hidden_chances", lambda errors: [inj.HALF] * len(errors))
+    assert _redrawn(built[0]) == set()
+    on_the_id = _redrawn(built[0], lambda e: replace(e, drawn_on=e.entity_id))
+    assert on_the_id and all(kind.startswith(sa.PARTNER) for kind in on_the_id)                  # and the plant touches no other stream
+
+
+def test_a_partners_own_error_carries_its_deductions_key_and_its_id(built):
+    keys, own = po_world.keys(built[0]), [n for n in sa.errors(Rows(built[0])) if n.error.stream == sa.PARTNER]
+    wrong = lambda named: sum((n.error.entity_id, n.error.drawn_on) != (i := n.consequences[0].key["deduction_id"], keys[i]) for n in named)  # noqa: E731
+    assert own and not wrong(own)
+    assert wrong([inj.Named(replace(n.error, drawn_on=n.error.entity_id), n.consequences) for n in own])
 
 
 def test_a_charge_for_a_january_event_stops_the_run():

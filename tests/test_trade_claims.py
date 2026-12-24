@@ -199,16 +199,16 @@ def test_the_ledger_costs_each_error_on_a_claim_at_its_own_part():
     rows = [row("D1", tc.PHANTOM, whole), row("D1", tc.WRONG, whole), row("D2", tc.WRONG, whole), row("D3", "short_ship", 40.0)]
     costs = [r[-1] for r in seed_assessment.by_error(rows, B)]
     assert costs == pytest.approx([100.0, whole - 100, whole - 100, 40.0])
-    named = [seed_assessment.deduction_error(*r) for r in seed_assessment.by_error(rows, B)]
+    named = [seed_assessment.deduction_error(*r, key=r[0]) for r in seed_assessment.by_error(rows, B)]
     seed_assessment.injection.draw([n.error for n in named])           # two errors on one deduction draw two fates
     assert all(sum(c.amount for c in n.consequences) == pytest.approx(n.error.cost) for n in named)
 
 
 def test_the_ledger_names_a_trade_claim_by_what_went_wrong_and_types_it_as_trade():
     for reason in tc.REASONS:
-        e = seed_assessment.deduction_error("DD-1", "distributor", "distributor", reason, LAST, None, None, "O1", 5.0).error
+        e = seed_assessment.deduction_error("DD-1", "distributor", "distributor", reason, LAST, None, None, "O1", 5.0, key="DD-1").error
         assert (e.error_type, e.deduction_type, e.cost) == (reason, tc.KIND, 5.0) and tc.KIND in seed_config.DEDUCTION_TYPES
-    assert seed_assessment.deduction_error("DD-1", "distributor", "distributor", "overage", LAST, None, None, "O1", 5.0).error.deduction_type == "overage"
+    assert seed_assessment.deduction_error("DD-1", "distributor", "distributor", "overage", LAST, None, None, "O1", 5.0, key="DD-1").error.deduction_type == "overage"
 
 
 def test_what_an_account_paid_for_its_sales_is_its_invoices_over_its_sales_at_wholesale():
