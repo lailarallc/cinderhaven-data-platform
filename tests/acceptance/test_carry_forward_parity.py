@@ -24,6 +24,7 @@ import own_site_after  # noqa: E402
 import pre_registered_gates as gates  # noqa: E402
 import r7_ledger_check  # noqa: E402
 import realism_bundle  # noqa: E402
+import season  # noqa: E402
 from seed_config import ALL_SKUS, LAUNCH_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
 from seed_void_patterns import WENT_DARK_MIN_WEEKS  # noqa: E402
 
@@ -137,6 +138,14 @@ def dtc_returns(conn) -> list[str]:
     return own_site_after.register_row(own_site_after.read(query), own_site_after.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS, SKU_PACKAGING))
 
 
+def seasonality(conn) -> list[str]:
+    def query(sql, args=()):
+        with conn.cursor() as cur:
+            cur.execute(sql, args)
+            return cur.fetchall()
+    return season.register_row(query)
+
+
 def new_product_problems(launches, exits, unmade, floors) -> list[str]:
     """The register row's parity. `launches` are read off accepted submissions, so each has one; `unmade` are the window's
     launches and exits with no production run."""
@@ -156,8 +165,8 @@ REGISTER = [
      "retailer-year in A7.18's band", None),
     ("Promo response", "U11", "the overlay's calendar, response, price movement and assortment churn present in the "
      "seeders; share of measured units on promotion at A7.16", None),
-    ("Seasonality", "U10", "monthly index per category in A7.19's band; Q4/Q1 per A7.19; the Q4 fill dip on A5.11's "
-     "internal fill", None),
+    ("Seasonality", "U10", "monthly index per category in A7.19's band; Q4/Q1 per A7.19 (its Q4 fill dip was dropped, "
+     "owner, 2026-12-21)", seasonality),
     ("Peaks and valleys", "U9, U10", "every A2.09 archetype at its share; at-risk and fading decline; delist-risk "
      "and borderline at A2.09's per-retailer counts", None),
     ("New products", "U10", "launches at or above A1.10's floor; catalogue exits at or above A11.21's 10th "
