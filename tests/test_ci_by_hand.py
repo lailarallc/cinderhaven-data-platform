@@ -188,6 +188,22 @@ def test_the_list_of_tests_that_read_no_world_is_made_again_on_a_built_seed_0_an
     assert CANARY not in capfd.readouterr().out
 
 
+def test_the_check_first_rehearsal_says_pass_or_where_it_failed_and_nothing_it_read(tmp_path, monkeypatch, capfd):
+    assert ci_by_hand.plan("rehearse")["include"] == [{"job": "rehearse", "database": "true", "number": 1}]
+    monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
+    monkeypatch.setattr(ci_by_hand, "PRIVATE", tmp_path / "runner_only")
+    monkeypatch.setattr(ci_by_hand, "PUBLIC", tmp_path / "public")
+    (tmp_path / "docs" / "sizing").mkdir(parents=True)
+    script = tmp_path / "docs" / "sizing" / "check_first.py"
+    for body, code, said in ((f"print({CANARY})", 0, "rehearse: pass"),
+                             (f"print('seed 3090 failed: check_first.py:9 > KeyError (messages stay on the runner)', {CANARY}); raise SystemExit(1)", 1,
+                              "rehearse: fail: seed 3090 failed: check_first.py:9 > KeyError"),
+                             (f"raise ValueError({CANARY})", 1, "rehearse: fail: check_first.py:1 > ValueError")):
+        script.write_text(body)
+        assert ci_by_hand.main(["run", "--job", "rehearse"]) == code
+        assert capfd.readouterr().out.strip() == said and not (tmp_path / "public").exists()
+
+
 def test_the_workflow_is_started_by_hand_and_sends_only_the_checked_folder():
     flow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     assert list(flow[True]) == ["workflow_dispatch"] and flow["permissions"] == {"contents": "read"}

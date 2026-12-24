@@ -502,10 +502,11 @@ def built_seeds(done: dict[int, dict]) -> list[int]:
     return sorted(s for s, e in done.items() if "outcomes" in e)
 
 
-def _each_world(seeds: list[int], child, say: str = "scan world read", workers: int = TRUTH_WORKERS, root: Path = ROOT) -> dict[int, dict] | None:
+def _each_world(seeds: list[int], child, say: str = "scan world read", workers: int = TRUTH_WORKERS, root: Path = ROOT,
+                script: Path | None = None) -> dict[int, dict] | None:
     """Every seed's scan world built by `child(lane)`'s command on one of this runner's databases, `workers` at
     once (a full build runs dbt in this one tree, so one): {seed: what it wrote}, or None once one fails. `say`: what a finished seed's line calls it, "" for no line.
-    `root`: the checkout whose code builds it."""
+    `root`: the checkout whose code builds it. `script`: whose command it is, when not this file's."""
     import harness
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
@@ -519,7 +520,7 @@ def _each_world(seeds: list[int], child, say: str = "scan world read", workers: 
         out, log = PRIVATE / f"world-{seed}.json", PRIVATE / f"truth-{seed}.log"
         t0 = time.time()
         with log.open("w", encoding="utf-8") as f:
-            r = subprocess.run([sys.executable, str(root / "tests" / "ci_seeds.py"), *child(i), "--seed", str(seed), "--out", str(out)], cwd=root, stdout=f, stderr=subprocess.STDOUT,
+            r = subprocess.run([sys.executable, str(script or root / "tests" / "ci_seeds.py"), *child(i), "--seed", str(seed), "--out", str(out)], cwd=root, stdout=f, stderr=subprocess.STDOUT,
                                env={**os.environ, **harness.child_env({**vals, "HARNESS_PG_PORT": ports[i]}, seed)})
         free.append(i)
         if r.returncode != 0:
