@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — U10's one table is vendored, signed: spec d607d7e
+
+- **The owner signed 15 rows, dated 2026-12-23** (spec DECISIONS#u10-one-table-signed). A10.07 is not signed: it is vendored restated on units, 0 to 1.26%, and awaits the owner.
+- **No built figure moved.** Seed 0 rebuilds as its baseline, with every gate and acceptance test as expected. The generator's only edits are one renamed output and a comment: A11.21's
+  factor is read as "the factor on the window, row", the same 0.57. So runs 51498747770 and 51499880847, both at b8883dd, stand for this commit.
+- **A11.21's spread, 0.80 / 0.75 / 0.82, is tied to its measurement** in `tests/test_shelf_expectation.py`. A world that moves it makes the signed row owed.
+- **Kentucky at seed 25 is the one red this merges with,** recorded as chance under the owner's rule (below): "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%".
+- **This does not close U10.** The rest is one list, with owners and sizes, in the owner queue (20261223-2320).
+
 ### 2026-12-23 — Kentucky at seed 25 is chance, and it stays red; the state check now counts A8.17's lift (ruled by the reviewer, for owner review)
 
 - **The red:** run 51442821926, `test_own_site_customers_live_where_a8_20_puts_them`, seed 25 only: "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%".
