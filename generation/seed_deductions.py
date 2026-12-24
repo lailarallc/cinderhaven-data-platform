@@ -7,6 +7,10 @@ and February at 1.4 times the monthly average, on an order invoiced (shipped) A4
 after it, by its dollars, among those that can carry it: the calendar is the day's, so an order that is refused moves no deduction to
 another month (owner queue 20261224-0155). An order may carry several, and never more than its value.
 
+Each deduction picks its order on draws of its own, a race (land; owner, 2026-12-24; ruling 20261224-1830): one order more or fewer that can
+carry it moves only the deductions that order wins or gives up. A deduction or an order is keyed on what it is, never on an id: ids are
+places in a list, and one row more shifts them (order_names, deduction_key).
+
 2022's orders are not in the data, so a type's first-year dollars fall on the days an order can stand behind; the
 first-year spike, which follows Q4 2022's shipments, is not shown. No order takes a bucket-3 row of a type that really went wrong
 on it, charged or not (seed_assessment.happened), so A6.22's chance of a charge is the only one an event has.
@@ -22,15 +26,19 @@ from __future__ import annotations
 import math
 from bisect import bisect_left, bisect_right
 from calendar import monthrange
-from collections import defaultdict
+from collections import Counter, defaultdict
+from collections.abc import Iterable
 from datetime import date, timedelta
+from hashlib import blake2b
 
 from seed_config import WINDOW_END, WINDOW_START, keyed_rng
 from seed_ladder import CENTS, PERCENT, cents
 
-DEDUCTION_SEED = 1020                   # retailers' rows, distributors' rows, then the retailers' reason codes
+DEDUCTION_SEED = 1020                   # retailers' rows, distributors' rows, then what a retailer's row says of itself
 DISTRIBUTOR_SEED = 1021
 CODE_SEED = 1022
+WAIT_BYTES = 8                          # of a hash, for one order's draw in the race
+WAITS = 256 ** WAIT_BYTES               # how many draws those bytes can give
 #: A4.24: days from the order to the deduction, by family
 SHORTAGE, COMPLIANCE, POST_AUDIT = (20, 45), (30, 90), (180, 540)
 LAG = {"late_otif": COMPLIANCE, "label_pallet_asn": COMPLIANCE, "pricing_error": COMPLIANCE, "post_audit": POST_AUDIT}
@@ -116,6 +124,44 @@ def structural(rng, orders, others, real, base, b) -> list[tuple]:
     return rows
 
 
+def order_names(orders: Iterable[tuple]) -> dict[str, str]:
+    """{order id: what the order is}: its account, the day it was placed and its number among that account's orders of the day. `orders`: every
+    order of a channel as (id, account, day placed), in id order. An order that joins renames none but that account's later ones of its day."""
+    seen, out = Counter(), {}
+    for order_id, account, day in orders:
+        seen[account, str(day)] += 1
+        out[order_id] = f"{account}:{day}:{seen[account, str(day)]}"
+    return out
+
+
+def deduction_key(order: str, kind: str, day, dollars, seen: Counter) -> str:
+    """What every draw about a written deduction is keyed on: its order's name, which starts with the partner, its type, day and whole cents, and
+    its number among the rows alike in all of these, which `seen` counts. Never its id: that is its place among the channel's deductions, so one
+    more shifts every later one."""
+    what = f"{order}:{kind}:{day}:{cents(dollars)}"
+    seen[what] += 1
+    return f"{what}:{seen[what]}"
+
+
+def reason_code(key: str, codes: list):
+    """One of the retailer's codes for the type, on the deduction's own draw (ruling 20261224-1830); None where it has none."""
+    return keyed_rng(CODE_SEED, key).choice(codes) if codes else None
+
+
+def deduction_keys(names: dict[str, str], rows: Iterable[tuple]) -> dict[str, str]:
+    """{deduction id: its deduction_key} for a channel's deductions as (id, order id, type, day, dollars), in id order."""
+    seen = Counter()
+    return {i: deduction_key(names[order], kind, day, dollars, seen) for i, order, kind, day, dollars in rows}
+
+
+def read_keys(cur, channel: str) -> dict[str, str]:
+    """{deduction id: its deduction_key}, off raw's own rows in id order."""
+    cur.execute(f"SELECT order_id, {channel}_id, po_date FROM raw.{channel}_orders ORDER BY order_id")
+    names = order_names(cur.fetchall())
+    cur.execute(f"SELECT deduction_id, order_id, deduction_type, deduction_date, amount FROM raw.{channel}_deductions ORDER BY deduction_id")
+    return deduction_keys(names, cur.fetchall())
+
+
 def _day_weight(d: date, spike: float) -> float:
     """A day's part of the year: the spike months at `spike` times the average month, the others sharing the rest."""
     rest = (len(MONTHS) - spike * len(SPIKE_MONTHS)) / (len(MONTHS) - len(SPIKE_MONTHS))
@@ -133,33 +179,50 @@ def amounts(rng, dollars: int, mean: float, band, z: float) -> list[int]:
 
 
 def bucket3(rng, orders, taken, used, base, b) -> list[tuple]:
-    """[(order id, type, dollars, day)]. `orders` is [(order id, placed, shipped, dollars)] for one channel; `taken` the
+    """[(order id, type, dollars, day)]. `orders` is [(order id, placed, shipped, dollars, its order_names name)] for one channel; `taken` the
     (order id, type) pairs where that really went wrong; `used` {order id: dollars its other rows already deduct};
     `base` pool_base()'s dollars by year."""
     return bucket_rows(rng, orders, taken, used, base, b, "b3")
 
 
-def land(rng, weight, span, value, fits) -> tuple[int, int] | None:
-    """(day, order) for one deduction, as indexes: a day by `weight`, then one of the orders in its `span` that `fits`, by `value`. Another
-    day only when no order in the first can carry it; None when none on any day can."""
-    left = list(weight)
-    while any(left):
-        n = rng.choices(range(len(left)), weights=left)[0]
+def wait(row: tuple, order: str, dollars: float) -> float:
+    """How long the order `order` waits for the deduction `row`: exponential, at a rate of its dollars, on the two's own draw. The draw is never
+    0, which has no logarithm."""
+    drawn = int.from_bytes(blake2b(":".join(map(str, (*row, order))).encode(), digest_size=WAIT_BYTES).digest(), "big") + 1
+    return -math.log(drawn / WAITS) / dollars
+
+
+def land(rng, weight, span, value, fits, row: tuple, names) -> tuple[int, int] | None:
+    """(day, order) for the deduction `row`, as indexes: a day by `weight`, then of the orders in its `span` that `fits` the one with the shortest
+    wait, which each wins as often as its share of their `value`. Another day only when no order in the first can carry it; None when none on any
+    day can. `rng` gives every deduction two draws, whatever is free: the day, and one that is thrown away, the order's until 2026-12-24.
+    Another day is drawn on the deduction's own stream, so it moves no other's."""
+    left, again = list(weight), None
+    if not any(left):
+        return None
+    n = rng.choices(range(len(left)), weights=left)[0]
+    rng.random()
+    while True:
         if free := [k for k in range(*span[n]) if fits(k)]:
-            return n, rng.choices(free, weights=[value[k] for k in free])[0]
+            return n, min(free, key=lambda k: wait(row, names[k], value[k]))
         left[n] = 0.0
-    return None
+        if not any(left):
+            return None
+        again = again or keyed_rng(*row, "day")
+        n = again.choices(range(len(left)), weights=left)[0]
 
 
 def bucket_rows(rng, orders, taken, used, base, b, bucket: str, skip=()) -> list[tuple]:
     """bucket3's rows for either bucket whose dollars come from the pool and not from events: "b3", or "b1", a partner's own errors
-    (seed_assessment.own_errors), less the types in `skip`."""
+    (seed_assessment.own_errors), less the types in `skip`. A row is told by its stream (`rng`'s first draw), type, year and number among the
+    year's rows of the type, the largest first: no switch adds a row to that list."""
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
     mix, share = g10("within_bucket_mix")()["mix"][bucket], g10("bucket_split")()["operational"][("b1", "b2", "b3").index(bucket)]
     orders = sorted(orders, key=lambda o: (o[2], o[0]))
     shipped, value = [o[2] for o in orders], [cents(o[3]) for o in orders]
     room = [v - cents(used.get(o[0], 0)) for o, v in zip(orders, value)]
-    sized = keyed_rng(rng.random(), "amounts")      # a stream of their own: where a deduction lands changes no amount
+    names, stream = [o[4] for o in orders], rng.random()
+    sized = keyed_rng(stream, "amounts")            # a stream of their own: where a deduction lands changes no amount
     out = []
     for t, rate in enumerate(g10("OPDED")):
         y = WINDOW_START.year + t
@@ -173,9 +236,9 @@ def bucket_rows(rng, orders, taken, used, base, b, bucket: str, skip=()) -> list
             span = [(bisect_left(shipped, d - timedelta(days=hi)), bisect_right(shipped, d - timedelta(days=lo)))
                     for d in days]
             weight = [_day_weight(d, g10("A719_SPIKE")) if j > i else 0.0 for d, (i, j) in zip(days, span)]
-            for amount in amounts(sized, round(pool * part / PERCENT), g10("A1017_MEAN")[kind], g10("A1017_BAND")[kind],
-                                  g10("P10_P90_Z")):
-                at = land(rng, weight, span, value, lambda k: room[k] >= amount and (orders[k][0], kind) not in taken)
+            for number, amount in enumerate(amounts(sized, round(pool * part / PERCENT), g10("A1017_MEAN")[kind], g10("A1017_BAND")[kind],
+                                                    g10("P10_P90_Z"))):
+                at = land(rng, weight, span, value, lambda k: room[k] >= amount and (orders[k][0], kind) not in taken, (stream, kind, y, number), names)
                 if at is None:
                     raise RuntimeError(f"{y} {kind}: no order can carry a ${amount / CENTS:,.2f} deduction")
                 n, k = at

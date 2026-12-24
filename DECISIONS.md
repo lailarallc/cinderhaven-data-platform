@@ -19,6 +19,115 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The keyed draws, built once and taken as they fell (session, for owner review; owner, 2026-12-24, and ruling 20261224-1830)
+
+Built once, taken as it fell. The keys were frozen at commit d122b8b before the build, and there is no second keying.
+
+- **Tests and the placement check** (GitHub run 51646284406): green. In both channels and both buckets, every type's rows and cents by year are the same as under the old pick, on made-up sales.
+- **The residual's floor, A4.19, sized once** (run 51647476352, made-up sales): 2.10% of remittance gross; 2.19, 2.07 and 2.08% by year; every account inside 1.5 to 2.5%, Regional the highest at 2.47%. It passes the ruling's rule and the stricter one, every account.
+- **Seed 0, once** (run 51647920457, against run 51637271009, whose tables were the recorded baseline's; it built `u11-build` at fde5675, which differs from 3c08710 by one test fixture): **10 tables moved, all on the list written before the build**, which also named `truth.deduction_errors`, whose hash no run sends. **25 canon keys moved, all on the list.** None of the 8 costing hashes moved. The job was red on the old baseline alone.
+  - Moved: both deduction tables, both remittances, both dispute tables, `raw.retailer_dispute_evidence`, `raw.deduction_type_changes`, `raw.placement_costs`, `raw.retailer_post_audit_claims`.
+  - On the list and still: `margin.contribution_commercial_pct`, the retailers', the distributors' and the wholesale `lifecycle` cents per dollar, and every key that only a moved day could reach.
+- **Deduction dollars and counts stood still:** on seed 0, each channel's dollars by year and the retailers' rows by year are canon keys, and none moved. By type, the placement check says so on made-up sales alone.
+  `tests/probes/deduction_totals.py` reads the built worlds: each channel, type and year, its count and its cents, before and after. It prints what moved by name and no figure. **Not yet run.** `ci_seeds.py compare` now lends its probe to a commit that has none.
+- **`world_hashes_u11.json`** is recorded from that run's file: the ten tables, and its two lines of text. No other recorded copy is made from them. `costing_world_u9.json` did not move, `spike_expectation.json` waits for its own block, and `reference/canonical_values.json` is production's until go-live.
+- The recovery keys were re-recorded once, at unchanged odds. Their before and after are in the private close table.
+
+### 2026-12-24 — The keyed draws, built: five kinds, frozen before seed 0 (owner, 2026-12-24; rulings 20261224-1745 and 20261224-1830)
+
+The owner named two kinds, disputes and placement. Three more of the same fault go in the same build, for owner review: "Five kinds of draw were given their own streams, not two." One seed 0 build, taken as it falls. No second keying after seeing any result.
+
+- **Placement** (`seed_deductions.land`). A deduction's day keeps its draw. Its order is won by a race: each order that can carry it waits on a draw of their own, minus the log of a uniform over its dollars, and the shortest wait takes it. The chances are the old ones, dollars over dollars.
+  The deduction is told by its stream, type, year and number, the largest first. The old order's draw is made and thrown away, and a second look at another day is on the deduction's own stream. So a day moves only after a deduction that found no order on its first day.
+- **An order is named by what it is:** its account, the day it was placed, its number among that account's orders of the day (`seed_deductions.order_names`). Order ids are places in a list, and an order that joins shifts every later one. A draw is never 0, which has no logarithm.
+- **Disputes** (`seed_disputes.plan`). Each has a stream of its own for each of seven things: delay, outcome, partial share, closing day, hours, phone, evidence. The key is what the deduction is: partner, order, type, day, whole cents, and its number among rows alike in all of these (`seed_deductions.deduction_key`).
+  Ties in the clerk's queue go by the key, not the id. The queue itself is still shared: a larger deduction can take another's place in a month.
+- **Type changes** (`seed_deduction_types`). Which lines arrive with no type, and the day one is named, were keyed on the deduction's id. They are keyed on what it is, by the disputes' own function. The residual's floor reads the same draw, in memory, on the same key.
+- **Reason codes** (`seed_deductions.reason_code`). A retailer's structural and partner-error rows took their codes in turn from one stream. Each now draws its own, on what it is.
+- **Post-audit claims** (`seed_retailer.generate_post_audit_claims`). Look-back, auditor and claim type were drawn in turn on the retailer's main stream. Each claim now draws its own, on what its deduction is. The old draws are still made and thrown away, so the pack records behind them do not move.
+  Why seeds 8, 12, 14 and eight more showed moved claims under A6.21's change: the change redealt structural rows, a post-audit row that landed on another order changed places in the list by day and order, and the claims between the two places took each other's draws. Both halves are cured: the row moves only if the freed order wins it, and its neighbours keep theirs.
+  What the comparison would still show, and should, is a post-audit row that itself sits on another order.
+- **May move on seed 0, once. Tables:** `raw.retailer_deductions` and `raw.distributor_deductions` (order, account, payment, reason code, ids; days only after a second look), `raw.retailer_remittances`, `raw.distributor_remittances`, `raw.deduction_type_changes`, `raw.placement_costs`,
+  `raw.retailer_post_audit_claims`, `raw.retailer_disputes`, `raw.distributor_disputes`, `raw.retailer_dispute_evidence`, `truth.deduction_errors`.
+- **May move on seed 0, once. Canon keys, by name:**
+  - recoveries and disputes: `recoveries.retailer_amount` (all six periods); `deductions_recovery.retailer_recovery_rate`, `.cross_channel_recovered_per_disputed_pct`, `.cross_channel_recovered_per_deduction_pct`, `.cross_channel_dispute_rate_pct`; `disputes.cross_channel_filed`, `.cross_channel_recovered`;
+    `deductions.cross_channel_uncontested_total`, `.cross_channel_uncontested_rows`; `window.retailer_disputes` and its `rows.` key.
+  - what the payments net, which account and payment a deduction falls on: `revenue.net_collected_retailer` (six periods); `lifecycle.retailer_cents_per_dollar`, `.distributor_cents_per_dollar`, `.wholesale_cents_per_dollar`, `.retailer_dtc_net`, `.retailer_dtc_cents_per_dollar`;
+    `payments.retailer_mean_deduction_rate`; `margin.contribution_commercial_pct`; `sku_scoring.loaded_margin_pct_p25`.
+  - only by a day after a second look: `trade.op_waste_retailer`, `.op_waste_retailer_events`, `.op_waste_retailer_rate_pct`, `.all_in_retailer_annual`, `.all_in_retailer_rate_pct` (all cut at 365 days before the last scan week); the first and last day in `window.retailer_deductions` and `window.distributor_deductions`, never their counts.
+- **Must not move; any of these is a STOP** (ruling 20261224-1830, section 5): gross, orders, shipments, receipts, fill, `dso_days`; chargebacks and fines; the pack records; deduction dollars and counts by channel, type and year, to the cent; A4.01's printed reading, A4.02's split, trade, A9.02, the first hold; small shops, the own site,
+  and anything a wholesale deduction does not touch. `trade.allowance_taken_retailer` is held with them: it could move only on a payment cut back to nothing. A key that moves and is not named above comes back.
+- **For the close table, for the owner's signature:** "Recovered dollars on seed 0 change once, by luck and not by any rate." The recovery keys before and after go in that table alone, in the private spec repo. Before is `u11-build` at 3c08710. Here: recovery keys are re-recorded once, at unchanged odds.
+- **The residual's floor (A4.19) is sized once on the frozen code**, and ruling 20261224-1830, section 4, already says what each result does: the whole and every year in 1.5 to 2.5% passes, an account outside is named at the close, the whole or a year outside is a STOP.
+
+#### The sweep before the freeze: every other draw made in turn, and what it is owed (ruling 20261224-1830, section 3)
+
+Every `init_rng` and every `keyed_rng` in `generation/` was read once. What a switch can add a row to: `UNDERBILL_ON`, `OVERAGE_FEE_ON`, `SLIP_HELD_RUNS`, `LEDGER_ON`, `OVERSETTLE_ON`, `seed_over_ship.ON`, `MARKS_ON`, `RESPONSE_ON`, `RESIDUAL_ON`, `CLAIMS_ON`, and the scripted disasters.
+**Keyed now: the five kinds above, and nothing else.** The rest is owed, by name. None is keyed in this build, because fines, receipts and orders are on the must-not-move list.
+
+- **Deductions, disputes and claims, still in turn:**
+  - `seed_deductions.bucket_rows`: a structural or partner-error row's day and its dollars. Its rows are counted from the pool, so only a change in gross adds one, as the promo lift does. Redealt when a row is added.
+  - `cb_rng` (`FULFILLMENT_SEED + 3`) in `seed_retailer`: the quality-rejection fines, in receipt-line order. Redealt when a row is added.
+  - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, and the pack records behind the post-audit claims. The pack records hold while the number of post-audit rows holds. Redealt when a row is added.
+  - `seed_distributor`'s main stream (200): carriers and the old billbacks. Redealt when a row is added.
+  - `rem_rng` (`REMITTANCE_SEED`) and `dist_rem_rng` (`+ 10`): the residual on top of each payment. Redealt when a row is added.
+- **Orders, loads and their lines, in turn:** `STREAMS` in `seed_orders` (one an account), the fill causes (`FULFILLMENT_SEED` and `+ 10`), the receipts (`+ 1`), the ship notices (`ASN_SEED`), the late loads of an account's month in `seed_po_revisions` (`LATE_SEED`). Redealt when a row is added.
+- **Small shops and the own site, in turn:** `SMALL_SEED`, `FILL_SEED` and its two neighbours; `OWN_SITE_SEED`, `CODE_SEED`, `STATE_SEED` and `REDRAW_SEED` in `seed_own_site`; `CARD_SEED`, `SURCHARGE_SEED`, `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`; `AMAZON_SEED`; `PAYOUT_SEED`. Redealt when a row is added.
+- **Stores and the catalogue, in turn, and no U11 switch adds a row there but a promoted week's sales:** `SCAN_SEED`, `shelf_plan`'s streams, the void and address draws, the roster, `STALE_PRICE_SEED`, `seed_config`'s and `seed_shared`'s.
+- **On a stream of its own, but keyed on a number that shifts when an order or a deduction is added.** Not in turn, and the same harm: redealt when a row is added.
+  - on a shipment or order id: `seed_assessment`'s nine kinds of error and `late_by`; `seed_disputes.proof_of`; `seed_item_setup`'s label charge; `seed_over_ship`; `seed_costing`'s lot store; `seed_po_revisions`, on an account's nth order.
+  - on a payment id: `seed_remittance_residual`.
+  - on the error's entity, which for a partner's own error is the deduction id: `seed_error_injection.draw`, what becomes of each error in the ledger. `LEDGER_ON` is False, so seed 0 draws none of it. **It should be keyed before that switch goes on**, by `deduction_key`; a unit's own commit and its own reading, not this build.
+- **Which switches are touched:** a switch that adds deductions alone now redeals none of the five kinds. One that adds an order (the promo lift, the disasters) still redeals the lists above, so its before and after must say so.
+
+### 2026-12-24 — Disputes and structural deductions each get their own draws, keyed and recorded once (owner, 2026-12-24)
+
+Owner: "Dispute and placement draws: agreed that both get their own streams, fixed and recorded once. Seed 0's recovered dollars before and after go in the close table."
+
+- **Built** in the entry above. What follows is the fault as it was.
+- **The fault in `seed_disputes.plan`:** it draws in turn, so one more deduction gives every later dispute a new outcome. **The fault in `seed_deductions.land`:** it points one number into a list of the orders that can carry the row, so one more order on the list moves every pick past it. Both wholesale seeders place through it; the small accounts take no deduction.
+- **Shown, no database:** `tests/test_seed_disputes.py` adds one deduction and compares every other dispute. It asserted that the old code failed, and now asserts that none is redrawn. `docs/sizing/placement_keys.py` sets the keyed pick beside the old one. No seeder reads it.
+- **The promo lift's hold table holds no redealt luck.** On seeds 2720 to 2749 the lift moves no deduction: `promo_response.py --net` takes A4.01 off each order's receipts as a rate, and no deduction row, dispute or recovery is drawn. Its note needs no sentence. On a built world the lift does redraw them all, since it changes gross and renumbers the orders.
+- **The sweep and its owed list** are in the entry above.
+
+### 2026-12-24 — A change with no switch is read before and after on one runner, and only what moved is sent (session, for owner review)
+
+Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21's change moves on seed 0 and seeds 0 to 29. Not yet run on GitHub.
+
+- **`seed-runs.yml -f tier=compare -f before=origin/u11-s10 -f probes=receiving_change`, started on `u11-s10-a621`.** Ten runners, three seeds each. Each world is built at the branch before by that branch's own code, then at this one, and read by the same probe as the role that cannot read truth.
+- **May move, and is sent in points:** A4.01's rate by year, `damaged_unsaleables`' share of A4.05's pool, received-complete.
+- **Must stand still, or the job is red and names it:** gross by year, units ordered and shipped on the three wholesale channels (fill), and every post-audit claim but for its `deduction_id`.
+- **Why the moves and not the readings:** `tests/rate_queries.py` keeps A4.01's drawn rate out of every message, because less its structural part it is the injected errors' own. So the levels stay on the runner. The probe tier and seed 0's job refuse this probe.
+- **Rejected:** two probe runs, one a branch, set side by side. They would have put those levels in a public log.
+
+### 2026-12-24 — Slice 10: the remittance residual, built behind its switch, off (owner queue 20261224-1230, ruled by the reviewer, for owner review)
+
+`generation/seed_remittance_residual.py`, `RESIDUAL_ON = False`. The floor's sizing passed (next entry). Still owed before the switch: the readings with it on, below.
+
+- **On:** a payment loses its lines, its fines and its trade, nothing on top. `timing_residual` names a part of the lines and fines: the payment's own draw on its gross (centre 2%, half a point of spread, stopped at 1.5 and 2.5%), no less than its lines in `raw.deduction_type_changes` and its `other`,
+  no more than its lines and fines. No line is flagged; the schema's comment says the column is never added.
+- **Truth:** `truth.remittance_residual`, the lump by true type. The untyped lines' dollars first, the rest pro rata over the payment's other lines and fines. The twelfth truth table.
+- **Hold line: "remittance residual: inside A9.02, adds nothing; built cash up $243,206 by 2024-11-30 on made-up sales, the signed hold never read it".** That corrects the built world and is never set against a cost. `dso_days` and A9.11 do not move.
+- **Moves when it goes on:** both remittance tables, `truth.remittance_residual`, `revenue.net_collected_retailer.*` up, `payments.retailer_mean_deduction_rate` down about a third of a point, `total_timing_residual` in both marts. No deduction, chargeback or order row moves (tested on both seeders).
+- **"Unexplained" is not the lump.** A10.13's tie-out reads the lines: `other`, and what is still untyped on the day (`tests/tie_out.py`). Its check on the built world is the survivability suite's and is still owed. Both marts' differences come out at the dollars they name.
+  A plant for each, the lump read as unexplained, fails (`tests/test_remittance_residual.py`).
+- **For the close:** A4.19 is re-signed at 52 / 44 / 38% of the pool as built (39 / 34 / 30% of the signed pool), beside A4.21's 20% and A10.13's 12.29%. They are three stages: what the advice left out, what had no backup either, what was never classified. The row's half point is read as one payment's spread. Those are before the floor, which raises them; with it the lump is 2.09% of gross on made-up sales. A6.04's remittance mis-application is not built.
+- `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed. A receipt refused on quality counts as damaged here, as `tests/rate_queries.py` has it, until A6.21's change takes it out.
+
+- **Readings with the switch on** (`dso_days`, A9.11, every first-order key; any move is a STOP): `seed-runs.yml -f tier=seed0 -f switch=seed_remittance_residual.RESIDUAL_ON`. The job turns the switch on in the runner's own copy, which goes with the runner. The file it sends names the switch. That run is red
+  by design, the world having moved; its keys are set beside those of the same commit's run without the switch.
+
+### 2026-12-24 — Slice 10: the residual's floor, sized before it is built (owner queue 20261224-1230, ruled by the reviewer, for owner review)
+
+- **Ruled:** a payment's lump is a part of its deduction lines, never added to them, and is no less than its lines raw shows arriving with no type (A4.21) plus its `other` (A4.05). So the three stages nest on every payment.
+- **`docs/sizing/remittance_residual.py` now counts** the payments the floor binds on and gives the lump as % of remittance gross, by year and account. Outside 1.5 to 2.5% it is a question, not a tolerance to widen.
+- **The ruling's floor is what raw shows:** the lines in `raw.deduction_type_changes`, and `other`. A line under $250 (A11.11), or named after the window, also arrived untyped and raw never says so. The script prints that wider floor second, for comparison; nothing is built on it.
+- **It passes** (GitHub run 51634362406, made-up sales): the lump is 2.09% of remittance gross over all accounts, and 1.99 to 2.43% by account, all inside 1.5 to 2.5%. Regional is the near one, at 2.43%.
+- **The wider floor puts Regional at 2.68%, outside. It is comparison only, and nothing switches to it.** It counts lines raw never shows arriving untyped, so no reader could check it.
+- **Regional's floor binds on 16 of its 34 payments.** On about half its payments, the lines that came with no reason already add up to more than the 2% drawn for what the advice leaves out. There the lump is those lines and not a draw. Regional sends the least backup of the retailers
+  (A4.22), on few and small payments, so one untyped line is a large part of one. Its figure is therefore mostly A4.21's and A4.22's doing, and A4.19's 2% sets the other half.
+- `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
+
 ### 2026-12-24 — Heavy work runs on GitHub for every unit, and the scripts refuse to start here (owner)
 
 - **Rule (owner; owner rulebook, principle 17):** 'Make "heavy work runs on GitHub" permanent for every unit.' "world builds (seed 0 included), database tests, fixtures, sizings, calibrations and multi-seed runs go to
@@ -73,6 +182,50 @@ Both ran once, at d7442c2, GitHub run 51622603424. Both blocks are spent. Tables
   Flat is accounted for to about two thirds, 6.6 of 10.0; the rest is 1.2 standard errors, compared after the run, not tested.
 - **When a category is promoted is in no row.** Four options are priced on seeds 0 to 29. None moves the allowances by more than about 0.1 point of gross, on average, or takes a first hold out of 2024. The choice goes to the owner; the calendar stays as built.
 
+### 2026-12-24 — Slice 10: the remittance residual and the receiving split, sized; both wait for a ruling (session, for owner review)
+
+Nothing is built and no table moves. Expected dollars, from the registry.
+
+- **A4.19's base is remittance gross,** in the row's own words: "2% of REMITTANCE GROSS AMOUNT (denominator named), tolerance +/-0.5 pts". The owner ruled on 2026-11-30 that it sits inside A4.01's pool, carved from the known lines pro rata by type. The code adds
+  2% of the known lines on top of them.
+- **Old against new, 2023 / 2024 / 2025:** $104K / $137K / $162K on top, 0.32 to 0.35% of all gross, against $573K / $720K / $828K inside the pool, 1.76 to 1.77%. The new one adds nothing to A9.02; the old one was never in it. Net cash rises by the old one.
+- **What the ruling does not settle, and the later slices raised:** whether raw loses dollars, rows or neither. The residual is 39 / 34 / 30% of the signed pool. A10.13 (signed) lets 12.29% go unexplained and A4.21 has 20% arriving with no detail. Owner queue 20261224-1230.
+- **`dso_days` and A9.11 do not move:** the key reads gross and dates, and A9.11's "open deduction residual" is A9.15's balance.
+- **Remittance mis-application (A6.04's 2% of remittances) is not built.** Its base is N17's invoices, and cash application is Phase 4's (ruling 20261220-2300, item 10).
+- **A6.21's three parts are all written elsewhere** (miscounts on A6.04, shorts on A5.12, over-ship on A5.13). The typed receiving rate and mix still write only quality rejections at retailers, which A6.21 has no share for, and three old reasons at small shops.
+  Ruling 20261223-1456 kept rejections until the row was read. Owner queue 20261224-1235.
+- **Run on GitHub (run 51626794999), on made-up sales and run seeds 5000 to 5005,** where no world is built:
+  - *The residual on the row's base* comes to 1.99% of gross over six worlds, 1.75 to 2.05% by account. Of 249 payments a world, 9.3 have too few operational dollars to hold it, $7,437 missing over three years. It is 42.5% of the operational dollars.
+    So the 2% can be met with nothing moved between payments.
+  - *The on-top residual main draws* takes $243,206 from payments to 2024-11-30. That is what the correction gives back to the built world by the hold's month. The signed hold never read it.
+  - *Quality rejections at retailers:* 7.8 / 9.2 / 11.2 lines a year and $1,858 / $2,209 / $2,320 of fines, 0.005 to 0.006 points of gross, against the eighth of a point A4.01's check allows.
+- **Written ahead of the ruling:** `tests/residual_terms.py`, the checks that do not depend on the form raw takes. No seeder is held to them yet.
+
+### 2026-12-24 — The canon prices what was invoiced, not every unit that shipped (session, for owner review)
+
+- **What was wrong:** `sql/canonical_gather.sql` priced every shipped unit, while a payment, trade and the marts stop at what the line's order asked (owner, 2026-12-23: nobody is billed for units shipped over). `workingcapital.dso_days.*` finds a
+  month's payment by equal dollars, so a retailer's month with one over-shipped line would have found none and dropped out of the mean with no message. Gross would have read high by the same units.
+- **Fixed at all seven places,** units as well as dollars, so `price.walmart_realized_wholesale` is dollars billed over units billed.
+- **Nothing moves today.** The over-ship switch is off, so no line ships above its order.
+- **Planted:** a load shipped a case over, on the gather's own text run in memory. Its month keeps its days to collect, and drops out on the old text.
+- **The gather now reads `units_current`** on all three order-line tables. It fails on a database built before that column, so U12 rebuilds first, as for the trade columns.
+- **Left alone:** `scripts/query_canonical.py`'s "Shipped $" says shipped, not invoiced. It joins a shipment's total to every line of its order, so it is not a dollar figure to rely on. It is no canon source.
+
+### 2026-12-24 — Small shops take the over-settlement 30 to 60 days on, or never; the two sizings on A9.11's days (session, for owner review)
+
+Owner queue 20261224-0705, point 5, **ruled by the reviewer, for owner review.** The switch stays off.
+
+- **The rule.** A small account pays order by order, a few times a year. Its excess goes on a payment 30 to 60 days after the month's own, both ends A4.30's, or on none. Retailers and distributors keep theirs: the first payment from day 30.
+- **The check reads how a channel pays from raw:** two payments for one shop's one month, and it is order by order. **My reading, for review:** the ruling says "an account with more than one payment for a month's orders". Many shops never have
+  two orders in a month, so read shop by shop they would look like monthly payers and take the excess a year late. The check reads the small channel as one.
+- **Never taken is counted for small shops apart, with what they accrued** (`trade_share.excess`).
+- **Planted:** a small payment that takes a month's excess before day 30, and one after day 60. Both go red. So does the seeder run whole on the monthly rule.
+- **The sizings, run on GitHub, expected and from registry rates:** the excess $387,026 / $619,542 / $727,346 against the signed $508,363 / $637,935 / $740,076, on small shops' old rule. 2023 is lowest because the built world has no 2022
+  orders, so its first takings wait for January's payment and 30 days more, while the signed year carries the end of 2022. Claims that go to a later payment: 7.4 a world, was 19.0. A4.07's blend: 17.7%, unchanged. Both are in
+  `docs/sizing/promo_slice9_plan.md`, sections 5 and 9.
+- **Run again on this rule (GitHub run 51626794999):** the excess $383,636 / $612,572 / $720,004, with $8,100 after the window. Small shops take $1,625 / $2,322 / $2,741, where the old rule gave $5,015 / $9,291 / $10,083. Never taken there: $2,018 whose own payment
+  does not come, $5,648 with none after it, $17,750 with none 30 to 60 days on. Their longest lag is 60 days. Retailers and distributors do not change.
+
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
 
 456f15b merged. Every switch stays off.
@@ -81,8 +234,7 @@ Both ran once, at d7442c2, GitHub run 51622603424. Both blocks are spent. Tables
   and one dated 2026-01-02 is a real one. The rule is out of the seeder and out of the check together. Planted the other way round: a last-day payment that is passed over goes red.
 - **A month with no payment is never taken, and is counted, with what it accrued.** The seeder and the check had built their months from the payments, so an unpaid month was in no count.
 - **Closed by PR 92 (6df45e7):** slice 9's line on the last-day dating, about $2.65M, and the 0.7 days it took off cy2025's `workingcapital.dso_days.*`, left there for U12.
-- **Two sizings read A9.11 through the bundle** (`docs/sizing/pay_days.py`): `over_settlement.py` and `all_claims.py` print the old days and the new side by side, on made-up payment days and wrong claims. **Not run yet.** Slice 9's
-  figures for both (the excess expected and never taken, the months taken late, the claims that wait or are not written, A4.07's blend) are on the old days until they are.
+- **Two sizings read A9.11 through the bundle** (`docs/sizing/pay_days.py`): `over_settlement.py` and `all_claims.py` print the old days and the new side by side, on made-up payment days and wrong claims. ~~Not run yet.~~ Run the same day; the entry above has the figures.
 
 ### 2026-12-24 — U10's days to pay merged into U11: an unpaid order names no payment, and its slotting waits (session, for owner review)
 
@@ -224,7 +376,7 @@ Owner queue 20261224-0150, **ruled by the reviewer, for owner review.** The buil
 - **The small shops, said plainly.** The entry below left them out without saying so; its 44.7% is without them. This round's first run had them in and read 26.8%. The builder then left them out, saw 44.2%, and put them back: the ruling says over-shipped lines are in, and a scope cut made after seeing the reading is tuning. Whether the row means them is the owner's, at the close.
 - **Setup errors read 50.4% beside 45%, not far.** 40% have their file right by the day they are found. Of the rest, 84% are charged again. If the hidden 30% are the cheapest ones, it reads 62.3%.
 - **Paired run,** 1,000 made-up worlds, same first draws before and after. Errors a year do not move: over-shipped lines 48.9 / 70.5 / 99.0, wrong tiers 0.9 / 1.6 / 1.5. **A4.01 does not move:** only wrong tiers are inside it, $202 / $279 / $291 before and $204 / $287 / $294 after, under 0.0001 points of gross.
-- **Close table, hold line.** "A6.17's repeats: $30.3K dated by 2024-11-30 before, $30.5K after. Expected change: at most $405 ever out. Hold 2024-11-28 unchanged." **One world is not the average:** in 4 of 30 paired worlds the hold moved to 2024-11-15, because the draw put different errors on earlier days. Test seed 0's own hold when the plant is built, before it is kept.
+- **Close table, hold line.** "A6.17's repeats: $30.3K dated by 2024-11-30 before, $30.5K after. Expected change: at most $405 ever out. Hold 2024-11-28 unchanged." **One world is not the average:** in 4 of 30 paired worlds the hold moved to 2024-11-15, because the draw put different errors on earlier days. Test seed 0's own hold when the plant is built, before it is kept. **On the merged ledger (GitHub run 51626794999):** the first hold is 2024-11-28 in 29 of 30 paired worlds and 2024-11-15 in 1.
 - **Followed by the same kind within 90 days, % of errors found, before / after:** over-shipped lines 45 / 51 at the same partner, 3 / 28 on the same size. Wrong tiers 18 / 54 and 1 / 44.
 - **"Passed once" is** `python tests/seed_runs.py --seeds 1` with `LEDGER_ON` true: seed 0 built once, with every ledger check in the acceptance suite. No 30-seed run is spent before the plant.
 - **Do not** set the 45% chance higher, or change the kinds or these readings, after a ledger world is read.

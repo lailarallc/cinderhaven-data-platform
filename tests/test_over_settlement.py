@@ -67,6 +67,13 @@ def test_a_payment_dated_the_windows_last_day_is_a_payment_like_any_other():
     assert list(got) == ["R2"] and left == []
 
 
+def test_order_by_order_the_excess_is_taken_inside_the_lag_or_never():
+    own, (first, last) = date(2024, 2, 10), so.A430_LAG_DAYS
+    on = lambda n: so.taken([month(1, own)], [pay(1, own), pay(2, own + timedelta(n))], last)  # noqa: E731
+    assert [bool(on(n)[0]) for n in (first - 1, first, last, last + 1)] == [False, True, True, False]
+    assert [len(on(n)[1]) for n in (first - 1, first, last, last + 1)] == [1, 0, 0, 1]
+
+
 def test_a_month_past_the_last_payment_or_never_paid_is_left_and_never_written():
     own = date(2025, 12, 20)
     got, left = so.taken([month(11, own, year=2025), month(12, None, year=2025), month(10, own, due=0, year=2025)], [pay(1, own)])
@@ -238,13 +245,41 @@ def test_a_small_payment_out_of_its_band_fails(built):
     assert ts.small_payment_problems({**w, "small_payments": wrong}, REG, True)
 
 
+def test_a_small_payment_early_or_late_takes_nothing(built):
+    """Planted: a tenth of a month's trade on the shop's payment before the 30th day, then on one after the 60th. The late one is what the
+    rule for monthly payers would do."""
+    w, (first, last) = built[True], REG["lag"]
+    took, left = ts.small_takes(w, REG)
+    assert left and all(first <= x[3] <= last for xs in took.values() for x in xs)
+    num = {i: (a, m) for i, a, _, _, _, m in w["small_orders"]}
+    own, shops = {}, {}
+    for i, a, _, d, n in w["small_payments"]:
+        k = num[i.replace("SAR", "SAO")]
+        own[k] = max(own.get(k, d), d)
+        shops.setdefault(a, []).append((d, i, n))
+    for low, high in ((1, first - 1), (last + 1, 10_000)):
+        on, due = next((i, due) for a, m, due in left if (a, m) in own for d, i, n in sorted(shops[a])
+                       if low <= (d - own[a, m]).days <= high and i not in took and n > due)
+        extra = Fraction(round(due * 10), 100)
+        wrong = [(i, a, t + extra, d, n - extra) if i == on else (i, a, t, d, n) for i, a, t, d, n in w["small_payments"]]
+        assert any(b.startswith(on) for b in ts.small_payment_problems({**w, "small_payments": wrong}, REG, True))
+
+
+def test_small_shops_months_never_taken_are_counted_with_their_dollars(built):
+    x, left = ts.excess(built[True], REG), ts.small_takes(built[True], REG)[1]
+    assert x["never, small"] == len(left) > 0 and x["never $, small"] == sum(due for *_, due in left)
+
+
 def test_a_months_last_unpaid_order_leaves_the_month_untaken():
     order = lambda n, day: (f"SAO-{n}", "SA1", "direct", day, *[None] * 8, 100.0)  # noqa: E731
     paid = lambda n, day: (f"SAR-{n}", "SA1", "direct", day, 900.0, 0.0, 100.0, 800.0)  # noqa: E731
-    rows = [paid(1, "2024-02-10"), paid(3, "2024-05-10")]
-    seed_small_accounts._over_settle([order(1, "2024-01-05"), order(2, "2024-01-20"), order(3, "2024-04-05")], rows)
+    rows = [paid(1, "2024-02-10"), paid(3, "2024-04-10")]
+    seed_small_accounts._over_settle([order(1, "2024-01-05"), order(2, "2024-01-20"), order(3, "2024-03-05")], rows)
     assert [r[6] for r in rows] == [100.0, 100.0]
-    seed_small_accounts._over_settle([order(1, "2024-01-05"), order(3, "2024-04-05")], rows)
+    late = [paid(1, "2024-02-10"), paid(3, "2024-04-11")]      # day 61
+    seed_small_accounts._over_settle([order(1, "2024-01-05"), order(3, "2024-03-05")], late)
+    assert [r[6] for r in late] == [100.0, 100.0]
+    seed_small_accounts._over_settle([order(1, "2024-01-05"), order(3, "2024-03-05")], rows)
     assert rows[0][6] == 100.0 and 108 <= rows[1][6] <= 115 and rows[1][6] + rows[1][7] == 900
 
 

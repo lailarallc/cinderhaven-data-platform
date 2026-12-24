@@ -26,6 +26,7 @@ DRAWS = {
     "seed_corruption_pass": ("mutations",),
     "seed_trade_claims": ("claims",),
     "seed_promo_calendar": ("mark",),
+    "seed_remittance_residual": ("by_type",),
     "seed_assessment": ("claim", "size", "late_fines", "notice_fines", "short_pays", "damages", "miscounts", "overage_fees",
                         "wrong_tiers", "overbills", "stale_files", "own_errors", "uncharged"),
 }
@@ -46,6 +47,7 @@ REVIEWED = {
 HANDS_ON = {
     "seed_over_ship": ("walk", "slips", "named", "returned"),
     "seed_item_setup": ("by_pair", "trace", "read", "drawn", "named"),
+    "seed_remittance_residual": ("lumps",),
     "seed_trade_claims": ("drawn_marks", "plan", "taken"),
     "seed_retailer": ("stale_price_own_file", "named_stale"),
 }

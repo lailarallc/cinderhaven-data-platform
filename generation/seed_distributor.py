@@ -30,6 +30,7 @@ import seed_plant_stockouts
 import seed_deductions
 import seed_item_setup
 import seed_over_settlement
+import seed_remittance_residual
 import seed_over_ship
 import seed_payment_days
 import seed_po_revisions as po
@@ -220,7 +221,8 @@ def finalize_remittances(rem_rng, legacy_rows, rem_meta, deductions, chargebacks
             drawn += 1
             r_raw = rem_rng.gauss(REMITTANCE_RESIDUAL_TARGET, 0.005)
         r = max(0.01, min(0.03, r_raw))
-        timing_residual = round(known * r / (1.0 - r), 2) if known > 0 else 0.0
+        # once A4.19's is on, the residual is a part of the lines and is named after they are numbered: nothing goes on top of them
+        timing_residual = round(known * r / (1.0 - r), 2) if known > 0 and not seed_remittance_residual.RESIDUAL_ON else 0.0
         timing_residual = max(0.0, timing_residual)
 
         total_deductions = round(itemized + trade + cb + timing_residual, 2)
@@ -449,7 +451,8 @@ def main():
     seed_assessment.check_days(fines, shorted + [c for _, c in behind])
     others = kept_deductions + [claimed(c, v) for c, v in zip(shorted, pooled) if v] + [d for d, _ in behind]
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
-    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day]
+    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
+    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
 
     def drawn(rows):
         return [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day)) for order_id, kind, amount, day in rows]
@@ -498,9 +501,7 @@ def main():
     # stream position), but its output is fully replaced: every written
     # deduction — kept legacy types and event-driven rows alike — gets
     # §2.5 evidence assembly and §2.4 tier-conditioned outcomes on
-    # isolated EVIDENCE_SEED streams (+10 assembly, +11 outcomes,
-    # +12 selection — the distributor parallels of the retailer
-    # +0/+1/+2).
+    # draws of its own (seed_disputes.draws).
     legacy_disputes = generate_disputes(rng, legacy_deductions)
     print(f"  legacy dispute stream preserved "
           f"({len(legacy_disputes)} candidate rows, replaced by Group D)")
@@ -517,6 +518,13 @@ def main():
         final_remittances, over = seed_over_settlement.on_payments(final_remittances, rem_meta, seed_over_settlement.by_month(orders, accrued),
             ("remittance", "account", "day", "gross", "net", "deductions", "trade"))
         dist_known, dist_shortfall = dist_known + over, dist_shortfall + over
+    if seed_remittance_residual.RESIDUAL_ON:      # it moves no dollar: the lines, the fines and the net above stand
+        keys = seed_deductions.deduction_keys(names, ((d[0], d[2], d[4], d[6], d[5]) for d in deductions))
+        lumps, split = seed_remittance_residual.lumps(
+            [(row[0], row[1], str(date(*rem_meta[row[0]][1:], 1)), row[3]) for row in final_remittances],
+            [(keys[d[0]], d[1], d[3], d[4], d[5], d[6]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
+        final_remittances = [(*row[:-1], lumps[row[0]]) for row in final_remittances]
+        populate_truth(conn, seed_remittance_residual.TRUTH_TABLE, seed_remittance_residual.TRUTH_COLUMNS, split)
     # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.
     psycopg2.extras.execute_values(cur, """UPDATE raw.distributor_remittances AS r
            SET net_amount = v.net::numeric, total_deductions = v.ded::numeric,
@@ -528,8 +536,12 @@ def main():
     dist_classif = dist_known / dist_shortfall * 100 if dist_shortfall > 0 else 100
     dist_residual_pct = (dist_shortfall - dist_known) / dist_shortfall * 100 if dist_shortfall > 0 else 0
     print(f"  distributor_remittances: {len(final_remittances)} rows")
-    print(f"\n  === Classification rate: {dist_classif:.2f}% (target >=97%) ===")
-    print(f"  === Residual: {dist_residual_pct:.2f}% of shortfall (target 1-3%) ===\n")
+    if seed_remittance_residual.RESIDUAL_ON:
+        gross = sum(row[3] for row in final_remittances)
+        print(f"\n  === Residual: {sum(lumps.values()) / gross:.2%} of remittance gross (A4.19: 1.5 to 2.5%), inside the lines ===\n")
+    else:
+        print(f"\n  === Classification rate: {dist_classif:.2f}% (target >=97%) ===")
+        print(f"  === Residual: {dist_residual_pct:.2f}% of shortfall (target 1-3%) ===\n")
 
     conn.commit()
     print("\nDistributor pipeline committed.")

@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import replace
 from functools import cache
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +21,7 @@ from seed_config import init_rng  # noqa: E402
 B = realism_bundle.load()
 #: a made-up channel. BASE is a quarter of what its orders came to, so that the dearest deduction of thirty seeds fits one
 ORDERS = [(f"O{i:05d}", date(2023, 1, 2) + timedelta(days=i * 1090 // 3000), date(2023, 1, 5) + timedelta(
-    days=i * 1090 // 3000), 36000.0 + i % 7 * 4000) for i in range(3000)]
+    days=i * 1090 // 3000), 36000.0 + i % 7 * 4000, f"N{i:05d}") for i in range(3000)]
 USED = {o[0]: 4000.0 for o in ORDERS[::3]}
 TAKEN = {(o[0], "short_ship") for o in ORDERS[::5]}
 
@@ -30,7 +31,7 @@ ONLINE = {2023: 1_100_000.0, 2024: 1_200_000.0, 2025: 1_300_000.0}   # made up: 
 
 def _invoiced():
     out = defaultdict(float)
-    for _, d, _, v in ORDERS:
+    for _, d, _, v, _ in ORDERS:
         out[d.year] += v / 4
     return out
 
@@ -118,7 +119,18 @@ def test_the_same_seed_gives_the_same_rows(drawn):
     assert sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, BASE, B) == drawn
 
 
-def redrawn(rng, weight, span, value, fits):
+def in_turn(rng, weight, span, value, fits, _row, _names):
+    """The plant: the order picked off the list of those that fit by one shared number, as land did until ruling 20261224-1830."""
+    left = list(weight)
+    while any(left):
+        n = rng.choices(range(len(left)), weights=left)[0]
+        if free := [k for k in range(*span[n]) if fits(k)]:
+            return n, rng.choices(free, weights=[value[k] for k in free])[0]
+        left[n] = 0.0
+    return None
+
+
+def redrawn(rng, weight, span, value, fits, _row, _names):
     """The plant: the day drawn again with the order whenever the order is refused, as bucket_rows did until 2026-12-24."""
     for _ in range(10_000):
         n = rng.choices(range(len(weight)), weights=weight)[0]
@@ -130,7 +142,7 @@ def redrawn(rng, weight, span, value, fits):
 
 
 #: a bad autumn: nine in ten of the orders behind January's and February's short-pays and fines really went wrong
-BAD = {(o, k) for i, (o, _, shipped, _) in enumerate(ORDERS) if i % 10 and shipped.month in (10, 11, 12, 1) for k in ("short_ship", "late_otif", "receiving_miscount")}
+BAD = {(o, k) for i, (o, _, shipped, *_) in enumerate(ORDERS) if i % 10 and shipped.month in (10, 11, 12, 1) for k in ("short_ship", "late_otif", "receiving_miscount")}
 
 
 def _sizes(rows):
@@ -149,12 +161,139 @@ def test_where_a_deduction_lands_changes_no_amount(drawn, monkeypatch):
 def test_a_refused_order_moves_no_deduction_to_another_day(monkeypatch):
     """2024 and 2025, where every day has orders behind it: the days are the same whatever orders are refused. The plant's are not."""
     days = lambda taken: [r[1:] for r in sd.bucket3(init_rng(7), late, taken, {}, base, B)]  # noqa: E731
-    late, base = [(o, p - timedelta(days=700), s - timedelta(days=700), v) for o, p, s, v in ORDERS] + [
-        (f"N{o}", p, s, v) for o, p, s, v in ORDERS], BASE
+    late, base = [(o, p - timedelta(days=700), s - timedelta(days=700), v, name) for o, p, s, v, name in ORDERS] + [
+        (f"N{o}", p, s, v, f"N{name}") for o, p, s, v, name in ORDERS], BASE
     same = lambda: sorted(days(set())) == sorted(days(BAD | {(f"N{o}", k) for o, k in BAD}))  # noqa: E731
     assert same()
     monkeypatch.setattr(sd, "land", redrawn)
     assert not same()
+
+
+# ---------------------------------------------------------------- each deduction's own draws (ruling 20261224-1830)
+#: ORDERS as three accounts place them, named as the seeders name them
+PLACED = [(i, f"A{n % 3}", day) for n, (i, day, *_) in enumerate(ORDERS)]
+
+
+def named(placed=PLACED, orders=ORDERS):
+    names = sd.order_names(placed)
+    return [(*o[:4], names[o[0]]) for o in orders]
+
+
+def _on(rows, name=lambda order: order):
+    """{(type, year, its number, the largest first): (order, day)}."""
+    out, seen = {}, defaultdict(int)
+    for o, k, a, d in sorted(rows, key=lambda r: (r[1], r[3].year, -r[2], r[3], name(r[0]))):
+        out[k, d.year, seen[k, d.year]] = name(o), d, a
+        seen[k, d.year] += 1
+    return out
+
+
+def moved(a: dict, b: dict) -> int:
+    assert a.keys() == b.keys()
+    return sum(a[k] != b[k] for k in a)
+
+
+def freed() -> int:
+    """How many deductions sit elsewhere, over five loads freed one after another."""
+    was = _on(sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, BASE, B))
+    return sum(moved(was, _on(sd.bucket3(init_rng(7), ORDERS, TAKEN - {t}, USED, BASE, B))) for t in sorted(TAKEN)[::120][:5])
+
+
+def test_a_load_that_is_freed_moves_only_the_deductions_it_wins(monkeypatch):
+    assert freed() <= 5
+    monkeypatch.setattr(sd, "land", in_turn)
+    assert freed() > 5
+
+
+def one_order_more(rename) -> int:
+    """How many of the 2,721 deductions sit elsewhere once an order of ten times the dollars joins early in the list and every later id shifts by one.
+    `rename` names the orders."""
+    n = next(i for i, o in enumerate(ORDERS) if o[1] == date(2023, 3, 1))
+    joined = [*ORDERS[:n], ("new", *ORDERS[n][1:3], 10 * ORDERS[n][3]), *ORDERS[n:]]
+    ids = [f"O{i:05d}" for i in range(len(joined))]
+    after, placed = [(i, *o[1:4]) for i, o in zip(ids, joined)], [*PLACED[:n], ("new", "A9", ORDERS[n][1]), *PLACED[n:]]
+    placed = [(i, *p[1:]) for i, p in zip(ids, placed)]
+    back = {i: o[0] for i, o in zip(ids, joined)}
+    taken, used = ({(i, "short_ship") for i in ids if (back[i], "short_ship") in TAKEN}, {i: USED[back[i]] for i in ids if back[i] in USED})
+    a = sd.bucket3(init_rng(7), rename(PLACED, ORDERS), TAKEN, USED, BASE, B)
+    b = sd.bucket3(init_rng(7), rename(placed, after), taken, used, BASE, B)
+    return moved(_on(a), _on(b, back.get))
+
+
+def test_one_order_more_moves_only_what_it_wins():
+    """Keyed on the id, a place in the list, it moves nearly every deduction after it."""
+    assert 0 < one_order_more(named) <= 40
+    assert one_order_more(lambda _placed, orders: [(*o[:4], o[0]) for o in orders]) > 1000
+
+
+def test_an_orders_name_shifts_for_its_own_account_and_day_alone():
+    day = date(2024, 5, 1)
+    was = sd.order_names([("1", "A", day), ("2", "A", day), ("3", "B", day), ("4", "A", date(2024, 5, 2))])
+    now = sd.order_names([("1", "A", str(day)), ("2", "C", str(day)), ("3", "A", day), ("4", "B", day), ("5", "A", date(2024, 5, 2))])
+    assert list(was.values()) == [n for i, n in now.items() if i != "2"] and len(set(now.values())) == 5
+
+
+def test_an_order_wins_as_often_as_its_dollars_say():
+    dollars = {"A": 1000.0, "B": 3000.0, "C": 6000.0}
+    won = Counter(min(dollars, key=lambda o: sd.wait((0.5, "other", 2024, n), o, dollars[o])) for n in range(20_000))
+    assert {o: won[o] / 20_000 for o in dollars} == pytest.approx({"A": 0.1, "B": 0.3, "C": 0.6}, abs=0.012)     # over 3 standard errors
+
+
+def test_a_draw_of_nothing_still_has_a_wait(monkeypatch):
+    for byte in (b"\x00", b"\xff"):
+        monkeypatch.setattr(sd, "blake2b", lambda *_a, digest_size, byte=byte: SimpleNamespace(digest=lambda: byte * digest_size))
+        assert 0 <= sd.wait((0.5, "other", 2024, 0), "A", 1.0) < 100
+
+
+def test_a_deduction_that_finds_no_order_on_its_day_moves_no_other_day(monkeypatch):
+    """Every order behind the days of one fortnight is taken for one type. The rows that must look again move; no other's day does. The old order's draw
+    left out, or the second look taken off the shared stream, and the rest move with them."""
+    shut = {(o[0], "short_ship") for o in ORDERS if date(2024, 2, 1) <= o[2] <= date(2024, 3, 31)}
+
+    def later():
+        a, b = (_on(sd.bucket3(init_rng(7), ORDERS, taken, {}, BASE, B)) for taken in (set(), shut))
+        assert sum(a[k][1] != b[k][1] for k in a if k[0] == "short_ship"), "nothing had to look again"
+        return sum(a[k][1] != b[k][1] for k in a if k[0] != "short_ship")
+    assert later() == 0
+    monkeypatch.setattr(sd, "land", in_turn)
+    assert later() > 100
+
+
+def test_the_days_first_looked_at_are_the_ones_drawn_before_the_race(monkeypatch):
+    """Ruling 20261224-1830: with an order free on every day, the race changes which order carries a deduction and nothing else."""
+    def rows():
+        return sd.bucket3(init_rng(7), ORDERS, set(), {}, BASE, B)
+    now = rows()
+    monkeypatch.setattr(sd, "land", in_turn)
+    was = rows()
+    late = lambda rs: Counter(r[1:] for r in rs if r[3].year > 2023)  # noqa: E731
+    assert late(now) == late(was) and _sizes(now) == _sizes(was) and Counter(now) != Counter(was)
+
+
+def recoded(code) -> int:
+    """How many of 500 deductions change their reason code when one more is drawn before them. `code(key, codes)` gives one."""
+    keys, codes = [f"RET-A:2024-01-02:{n}" for n in range(500)], [f"C{i}" for i in range(4)]
+    was = [code(k, codes) for k in keys]
+    now = [code(k, codes) for k in ["one more", *keys]][1:]
+    return sum(a != b for a, b in zip(was, now, strict=True))
+
+
+def test_one_deduction_more_changes_no_others_reason_code():
+    """Ruling 20261224-1830, section 3. The old draw, in turn on one stream, is the plant."""
+    assert recoded(sd.reason_code) == 0 and sd.reason_code("any", []) is None
+
+    class InTurn:
+        def __init__(self):
+            self.rng, self.n = init_rng(sd.CODE_SEED), 0
+
+        def __call__(self, _key, codes):
+            if self.n == 500:                            # the second build starts the stream again
+                self.rng = init_rng(sd.CODE_SEED)
+            self.n += 1
+            return self.rng.choice(codes)
+    assert recoded(InTurn()) > 100
+    got = Counter(sd.reason_code(f"k{n}", ["A", "B", "C", "D"]) for n in range(8000))
+    assert all(abs(n / 8000 - 1 / 4) < 0.02 for n in got.values()) and len(got) == 4
 
 
 def test_the_plants_short_ships_are_a405s_short_ship_share_of_a401s_pool_at_a432s_bucket_2():

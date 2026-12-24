@@ -3,6 +3,7 @@ import inspect
 import re
 from collections import Counter
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ import yaml
 import realism_bundle
 import seed_config as sc
 import seed_disputes as sd
+from seed_deductions import deduction_key, read_keys
 
 ROWS = {r["anchor_id"]: " ".join(str(r["value"]).split()) for r in yaml.safe_load(
     (Path(__file__).resolve().parents[1] / "vendor/realism/anchors.yml").read_text(encoding="utf-8"))}
@@ -28,7 +30,7 @@ def _deductions(per_month=200):
         for m in range(1, 13):
             for i in range(per_month):
                 n = len(out)
-                d = dict(id=f"D-{n:06d}", account="RET-WALMART" if i % 2 else "DIST-UNFI", type="damaged",
+                d = dict(id=f"D-{n:06d}", key=f"K-{n:06d}", account="RET-WALMART" if i % 2 else "DIST-UNFI", type="damaged",
                          amount=10.0 + (n * 7919) % 5000, day=date(y, m, 1 + i % 28), delivered=True, carrier="UPS",
                          shipment=f"S-{n:06d}", invalid=False, sku=sc.ALL_SKUS[n % len(sc.ALL_SKUS)]["sku"])
                 if i % 2:
@@ -67,13 +69,13 @@ def test_filings_never_pass_the_months_capacity_over_the_two_channels_together(w
 
 def test_the_largest_ready_deduction_is_filed_first():
     day = date(2024, 5, 1)
-    ds = [dict(id=str(i), day=day, ready=day + timedelta(days=2), amount=a) for i, a in enumerate((5, 50, 500, 40))]
+    ds = [dict(id=str(i), key=str(i), day=day, ready=day + timedelta(days=2), amount=a) for i, a in enumerate((5, 50, 500, 40))]
     assert [d["amount"] for d, _ in sd.file_queue(ds, {(2024, 5): 2})] == [500, 50]
 
 
 def test_what_q4_leaves_is_filed_by_the_end_of_march_or_never():
     day = date(2023, 12, 1)
-    ds = [dict(id=str(i), day=day, ready=day, amount=100 - i) for i in range(4)]
+    ds = [dict(id=str(i), key=str(i), day=day, ready=day, amount=100 - i) for i in range(4)]
     filed = sd.file_queue(ds, {(2023, 12): 1, (2024, 1): 1, (2024, 3): 1, (2024, 4): 5})
     assert [f.month for _, f in filed] == [12, 1, 3]
 
@@ -84,7 +86,7 @@ def test_a_distributors_proof_of_delivery_is_drawn_at_its_carriers_rates(bundle,
     sku = sc.ALL_SKUS[0]["sku"]
     monkeypatch.setattr(sd, "data_tier", lambda score: "strong")
     monkeypatch.setattr(sd, "filing_tier", lambda days: "strong")
-    rows = [dict(id=f"D-{i:06d}", account="DIST-UNFI", type="damaged", amount=100.0, day=date(2024, 5, 1), delivered=True,
+    rows = [dict(id=f"D-{i:06d}", key=f"K-{i:06d}", account="DIST-UNFI", type="damaged", amount=100.0, day=date(2024, 5, 1), delivered=True,
                  shipment=f"S-{i:06d}", carrier=carrier, invalid=True, sku=sku) for i in range(8000)]
     monkeypatch.setattr(sd, "month_capacity", lambda b: {(2024, m): len(rows) for m in range(5, 13)})
     got = Counter(r[3] for r in sd.plan([], rows, bundle)["raw.distributor_disputes"])
@@ -119,10 +121,11 @@ def one_dispute(bundle, monkeypatch):
     def run(kind, invalid, retail=True, data="strong", u=0.0, delivered=True, **papers):
         class Fixed:
             random = staticmethod(lambda: u)
-        monkeypatch.setattr(sd, "keyed_rng", lambda seed, *key: Fixed)
+        real = sc.keyed_rng
+        monkeypatch.setattr(sd, "keyed_rng", lambda seed, *key: Fixed if seed == sd.PROOF_SEED else real(seed, *key))
         monkeypatch.setattr(sd, "data_tier", lambda score: data)
         monkeypatch.setattr(sd, "filing_tier", lambda days: "strong")
-        d = dict(id="D-1", account="RET-WALMART" if retail else "DIST-UNFI", type=kind, amount=100.0, day=date(2024, 5, 1),
+        d = dict(id="D-1", key="K-1", account="RET-WALMART" if retail else "DIST-UNFI", type=kind, amount=100.0, day=date(2024, 5, 1),
                  shipment="S-1", delivered=delivered, carrier="UPS", sku=sc.ALL_SKUS[0]["sku"], invalid=invalid)
         if retail:
             d.update({"asn_sent": True, "asn_late": False, "pack_ver": "scan_verified", **papers})
@@ -214,7 +217,7 @@ def test_every_dispute_about_one_load_shows_its_one_proof(bundle, monkeypatch):
         return sum(len(p) > 1 for p in proofs.values())
     assert torn() == 0
     real, calls = sd.keyed_rng, []
-    monkeypatch.setattr(sd, "keyed_rng", lambda *key: calls.append(1) or real(*key, len(calls)))
+    monkeypatch.setattr(sd, "keyed_rng", lambda seed, *key: real(seed, *key, *([len(calls)] if seed == sd.PROOF_SEED and not calls.append(1) else [])))
     assert torn() > 0
 
 
@@ -254,7 +257,7 @@ def test_a_partners_mistake_recovers_more_and_the_check_sees_the_rule_go(bundle)
 
 
 @pytest.mark.parametrize("channel", sorted(sd.READ))
-def test_only_a_partners_own_mistake_is_read_as_invalid(channel):
+def test_only_a_partners_own_mistake_is_read_as_invalid(channel, monkeypatch):
     """The one classifier is A4.02's map: truth's actor. A deduction Cinderhaven or a carrier is behind, or nothing is, is valid."""
     asked = []
 
@@ -269,7 +272,8 @@ def test_only_a_partners_own_mistake_is_read_as_invalid(channel):
 
         def fetchone(self):
             return (1,)
-    assert sd.read(Cur(), channel) == [{"id": "D-1", "invalid": True}]
+    monkeypatch.setattr(sd.seed_deductions, "read_keys", lambda _cur, ch: {"D-1": f"{ch} key"})
+    assert sd.read(Cur(), channel) == [{"id": "D-1", "invalid": True, "key": f"{channel} key"}]
     sql, args = asked[0]
     assert args == {"partners": ["retailer", "distributor"]}
     assert "left join (select e.deduction_id" in sql and "from truth.deduction_errors e" in sql and "e.actor = any(%(partners)s)" in sql
@@ -299,3 +303,119 @@ def test_a_filing_delay_lands_in_its_bucket():
 def test_the_character_growth_is_the_ladders_to_a_point(bundle):
     import company_character
     assert [round(r, 2) for r in company_character.ladder_rates(bundle)] == list(sc.ANNUAL_GROWTH_RATE)
+
+
+# ---------------------------------------------------------------- one more deduction may redraw no other dispute (ruling 20261224-1745)
+def redrawn(rows, extra, bundle, keyed=True) -> tuple[int, int, int]:
+    """(disputes whose draws moved when `extra` joined `rows`, disputes compared, disputes filed before). Ids are given by day, as the seeders give them, so the extra
+    row renumbers the ones after it; `keyed=False` keys each on that id, the plant. A dispute is compared when the queue files it on the same day in both:
+    a larger deduction may push one out of a month, or a day along it, and that is the clerk's capacity. A year's hours are scaled together to A4.12's
+    mean, so they count as moved past a twentieth and two
+    hundredths of an hour, the rounding."""
+    def filed(deductions):
+        named, back, seen = [], {}, Counter()
+        for i, d in enumerate(sorted(deductions, key=lambda d: (d["day"], d["shipment"]))):
+            what = deduction_key(d["shipment"], d["type"], d["day"], d["amount"], seen) if keyed else f"D-{i:06d}"
+            named.append(dict(d, id=f"D-{i:06d}", key=what))
+            back[f"D-{i:06d}"] = d["shipment"]
+        out = _plan(named, bundle)
+        papers = {}
+        for dispute, *paper in out["raw.retailer_dispute_evidence"]:
+            papers.setdefault(dispute, []).append(tuple(paper))
+        return ({back[r[1]]: (r[2], (*r[3:8], papers[r[0]]), r[8]) for r in out["raw.retailer_disputes"]}
+                | {back[r[1]]: (r[2], r[3:7], r[7]) for r in out["raw.distributor_disputes"]})
+    was, now = filed(rows), filed([*rows, extra])
+    same = [s for s in was if s in now and was[s][0] == now[s][0]]
+    return sum(was[s][1] != now[s][1] or abs(was[s][2] - now[s][2]) > 0.02 + 0.05 * was[s][2] for s in same), len(same), len(was)
+
+
+def _extra(amount):
+    """A retailer deduction early in the window. At a cent it is never filed, the queue being full; at the top it is filed first."""
+    return dict(_deductions(2)[1], day=date(2023, 1, 1), shipment="S-extra", amount=amount)
+
+
+def _claims():
+    """_deductions with two thirds the partner's own mistake, so that some disputes end in part."""
+    return [dict(d, invalid=n % 3 > 0) for n, d in enumerate(_deductions())]
+
+
+def redraw_problems(moved: int, n: int, filed: int, amount: float) -> list[str]:
+    """What one more deduction may not do. At a cent it takes no place in the queue, so every dispute keeps its day too."""
+    return ([f"{moved} of {n} disputes filed on the same day drew again"] if moved else []) + (
+        ["the queue moved for a deduction it never files"] if amount < 1 and n < filed else []) + (
+        ["too few disputes kept their day to compare"] if n < 0.9 * filed else [])
+
+
+@pytest.mark.parametrize("amount", [0.01, 9000.0])
+def test_one_more_deduction_redraws_no_other_dispute(bundle, amount):
+    """Owner, 2026-12-24; ruling 20261224-1745."""
+    assert redraw_problems(*redrawn(_claims(), _extra(amount), bundle), amount) == []
+
+
+@pytest.mark.parametrize("amount", [0.01, 9000.0])
+def test_a_key_that_holds_the_id_is_seen(bundle, amount):
+    assert redraw_problems(*redrawn(_claims(), _extra(amount), bundle, keyed=False), amount)
+
+
+STREAMS = ("delay", "outcome", "share", "close", "hours", "phone", "evidence")
+
+
+@pytest.mark.parametrize("left", STREAMS)
+def test_the_redraw_check_sees_any_one_stream_left_in_turn(bundle, monkeypatch, left):
+    """The other six keyed are not enough."""
+    real = sd.draws
+
+    def torn():
+        turn = sc.init_rng(sd.EVIDENCE_SEED)
+        monkeypatch.setattr(sd, "draws", lambda d, what: turn if what == left else real(d, what))
+        return turn
+    whole = sd.plan
+    monkeypatch.setattr(sd, "plan", lambda *a: (torn(), whole(*a))[1])         # one stream a build, in turn
+    assert redraw_problems(*redrawn(_claims(), _extra(9000.0), bundle), 9000.0)
+
+
+def test_a_dispute_draws_each_thing_on_a_stream_of_its_own(bundle, monkeypatch):
+    real, asked = sd.draws, Counter()
+    monkeypatch.setattr(sd, "draws", lambda d, what: asked.update([(d["key"], what)]) or real(d, what))
+    rows = _deductions(10)
+    _plan(rows, bundle)
+    assert {what for _, what in asked} == set(STREAMS) and set(asked.values()) == {1}
+    assert {k for k, what in asked if what == "delay"} == {d["key"] for d in rows}
+
+
+def test_a_tie_in_the_queue_is_not_settled_by_the_id():
+    """Two alike in day and dollars, and one place. The ids change hands when a deduction joins; the keys do not."""
+    day = date(2024, 5, 1)
+    ds = lambda ids: [dict(id=i, key=k, day=day, ready=day, amount=50.0) for i, k in zip(ids, ("Ka", "Kb"))]  # noqa: E731
+    first = [sd.file_queue(ds(ids), {(2024, 5): 1})[0][0]["key"] for ids in (("1", "2"), ("2", "1"))]
+    assert first[0] == first[1]
+
+
+ORDER_ROWS = [("O1", "RET-A", date(2024, 1, 1)), ("O2", "RET-B", date(2024, 1, 1)), ("O3", "RET-A", date(2024, 1, 2)), ("O4", "RET-A", date(2024, 1, 2))]
+DEDUCTION_ROWS = [("D1", "O1", "other", date(2024, 2, 1), Decimal("5.10")), ("D2", "O4", "other", date(2024, 2, 1), Decimal("5.10")),
+                  ("D3", "O4", "other", date(2024, 2, 1), Decimal("5.10")), ("D4", "O4", "short_ship", date(2024, 2, 1), Decimal("5.10"))]
+
+
+class Raw:
+    """Answers read_keys' two reads."""
+
+    def __init__(self, orders, deductions):
+        self.rows = {"_orders": orders, "_deductions": deductions}
+
+    def execute(self, sql):
+        self.answer = next(rows for name, rows in self.rows.items() if f"raw.retailer{name} ORDER BY" in sql)
+
+    def fetchall(self):
+        return self.answer
+
+
+def test_a_deductions_key_is_what_it_is_and_holds_when_an_order_joins():
+    """Ruling 20261224-1830, first addition: the order's part is no number that shifts. The order that joins is first, and every id moves up by one."""
+    was = read_keys(Raw(ORDER_ROWS, DEDUCTION_ROWS), "retailer")
+    assert was == {"D1": "RET-A:2024-01-01:1:other:2024-02-01:510:1", "D2": "RET-A:2024-01-02:2:other:2024-02-01:510:1",
+                   "D3": "RET-A:2024-01-02:2:other:2024-02-01:510:2", "D4": "RET-A:2024-01-02:2:short_ship:2024-02-01:510:1"}
+    up = lambda i: f"{i[0]}{int(i[1:]) + 1}"  # noqa: E731
+    orders = [("O1", "RET-C", date(2024, 1, 1)), *((up(i), *rest) for i, *rest in ORDER_ROWS)]
+    rows = [("D1", "O1", "other", date(2024, 2, 1), Decimal("7")), *((up(i), up(o), *rest) for i, o, *rest in DEDUCTION_ROWS)]
+    now = read_keys(Raw(orders, rows), "retailer")
+    assert {i: now[up(i)] for i in was} == was and len(set(now.values())) == 5

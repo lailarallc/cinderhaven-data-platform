@@ -36,19 +36,20 @@ scanned AS (
   FROM p JOIN raw.scan_data s ON s.week_ending BETWEEN p.d0 AND p.d1
   GROUP BY 1,2,3
 ),
--- each wholesale order's invoiced units and dollars; an order that shipped nothing has no row
+-- each wholesale order's invoiced units and dollars, a line never above what its order asked: nobody is billed for units shipped
+-- over (int_invoiced_lines). An order that shipped nothing has no row
 inv_retailer AS (
-  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
   JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_distributor AS (
-  SELECT o.order_id, o.distributor_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.distributor_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.distributor_orders AS o JOIN raw.distributor_shipments AS s ON s.order_id = o.order_id
   JOIN raw.distributor_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.distributor_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_small_account AS (
-  SELECT o.order_id, o.small_account_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.small_account_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.small_account_orders AS o JOIN raw.small_account_shipments AS s ON s.order_id = o.order_id
   JOIN raw.small_account_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
@@ -575,7 +576,7 @@ UNION ALL SELECT 'trade.op_waste_retailer_rate_pct.trailing_52w|'||ROUND(100 * a
 -- of fct_retailer_payments.gross_amount; CINDERHAVEN_CANONICAL.md documents
 -- it, the yml had no key), which contract-to-cash restates to.
 WITH inv_retailer AS (
-  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
   JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
@@ -723,17 +724,17 @@ UNION ALL SELECT 'deductions.retailer_types.all_time|'||COUNT(DISTINCT deduction
 -- where-the-money-comes-from: Walmart's realized wholesale price per unit,
 -- all invoiced. decompose-sales-penetration: doors per scan retailer.
 WITH inv_retailer AS (
-  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
   JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_distributor AS (
-  SELECT o.order_id, o.distributor_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.distributor_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.distributor_orders AS o JOIN raw.distributor_shipments AS s ON s.order_id = o.order_id
   JOIN raw.distributor_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.distributor_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_small_account AS (
-  SELECT o.order_id, o.small_account_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.small_account_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.small_account_orders AS o JOIN raw.small_account_shipments AS s ON s.order_id = o.order_id
   JOIN raw.small_account_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),

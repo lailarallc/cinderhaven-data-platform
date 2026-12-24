@@ -302,7 +302,7 @@ never set against a cost (owner queue 20261223-2245, point 4).
 
 ### Every claim as a row, right and wrong alike
 
-**2026-12-24: on the old payment days.** Accounts now pay on A9.11's (PR 92). `all_claims.py` prints both and is still to be run.
+**2026-12-24: the tables below are on the old payment days.** Accounts now pay on A9.11's (PR 92). `all_claims.py`, run on GitHub on both: claims that go to a later payment, 7.4 a world where it was 19.0. A4.07's blend 17.7%, and it does not move.
 
 Owner queue 20261223-2245, point 3, and 20261223-2316 (**ruled by the reviewer, for owner review**). `docs/sizing/all_claims.py`: six run seeds, 40 made-up
 sets of payment days and wrong claims each. Expected, from rates; no world is read.
@@ -396,7 +396,23 @@ through the drift gate, with the label "accrued, by PO date". Any page that prin
 ## 9. Canonical figures and mart columns the over-settlement changes
 
 **2026-12-24: the excess's sizes here are on the old payment days, and the last-day rule is gone.** Accounts now pay on A9.11's (PR 92), and a payment due after the window is not written.
-`over_settlement.py` prints both and is still to be run.
+`over_settlement.py`, run on GitHub on A9.11's days, expected and not built:
+
+| The excess, $ | 2023 | 2024 | 2025 |
+|---|---|---|---|
+| Signed (A9.02) | 508,363 | 637,935 | 740,076 |
+| Expected in the built world | 383,636 | 612,572 | 720,004 |
+| Under the signed | 124,727 | 25,363 | 20,072 |
+| Of it, small shops | 1,625 | 2,322 | 2,741 |
+| Small shops on the rule they had, any later payment | 5,015 | 9,291 | 10,083 |
+
+- **2023 is the lowest because its first takings come late.** January 2023's orders are paid in February or March and their excess is taken at least 30 days after that, and there are no 2022 orders whose excess would fill the months before. The
+  signed year carries the end of 2022. A9.11's days are longer than the old ones for the largest accounts, so the gap is wider than it was.
+- **After the window's last calendar year,** on 1 and 2 January 2026: $8,100.
+- **Never taken, retailers and distributors:** $96,293 whose own payment does not come inside the window, and $84,710 with no payment after their own.
+- **Never taken, small shops:** $2,018 whose own payment does not come inside the window, $5,648 with no payment after their own, and $17,750 with none 30 to 60 days on. They take it inside those days or never (owner queue 20261224-0705), so their
+  longest lag is 60 days.
+- **Close table, in words:** small shops rarely pay inside the window, so they rarely take the excess.
 
 For the close table, old against new. The first line moves with every switch off. The rest move when `OVERSETTLE_ON` goes on. Sizes: `over_settlement.py`, registry rates.
 
@@ -435,7 +451,7 @@ The bridge: the old basis is today's `trade.allowance_taken_retailer.*` while th
 - **Never taken: about $153K.** The last months' excess falls after the ledger.
 - **Taken late, retailers and distributors:** about 16% of the account-months, the longest 83 days after the month's own payment in a mean world (92 in any of 400). A4.30's line in words: an account that pays monthly takes about one
   month in six on its next payment.
-- **Taken late, small shops:** about 72% of theirs, the longest over 500 days. A shop orders a few times a year, so its next payment is far off. It is about $5K / $9K / $10K of the excess.
+- **Taken late, small shops, on the rule they had until 2026-12-24:** about 72% of theirs, the longest over 500 days. A shop orders a few times a year, so its next payment is far off. It is about $5K / $9K / $10K of the excess.
 - **In words:** nobody at Cinderhaven questions the excess, $0.4M to $0.8M a year. Every account is over-taken every month and never under.
 - The gather needs the new order column. It fails on a database built before it, so U12 rebuilds first, as section 7 says of the claims.
 
@@ -465,6 +481,7 @@ Read this and DECISIONS before proposing a block. A block is registered in DECIS
 | 3100 to 3163 | the spike gates' first centres, offline (slice 6a) | **spent** 2026-12-24 |
 | 3164 upward, but for the two lines below | the next close runs | free |
 | 4000, 4100 to 4115 | slice 6a's model runs | spent |
+| 5000 to 5005 | made-up orders for sizings that draw errors (`seed=5000` in by-hand.yml; `docs/sizing/remittance_residual.py`) | in use |
 
 This is the one table. DECISIONS entries that name a next free seed were right on their day; read this for today's.
 
