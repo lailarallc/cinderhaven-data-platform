@@ -71,8 +71,8 @@ def clean(reg):
             w["refunds"].append((i, orders[i]["day"] + timedelta(days=5), 3500, "breakage_in_transit"))
     free = sorted(set(free) - {r[0] for r in w["refunds"]})
     others = rng.sample(free, round(N * reg["refunded"]) - len(w["refunds"]))
-    left = sum(reg["refund_mix"][1:])
-    for reason, ids in zip(after.REFUND_REASONS[1:], _split(rng, others, [p / left for p in reg["refund_mix"][1:]])):
+    left = sum(reg["other_reasons"])
+    for reason, ids in zip(after.REFUND_REASONS[1:], _split(rng, others, [p / left for p in reg["other_reasons"]])):
         w["refunds"] += [(i, orders[i]["day"] + timedelta(days=9), 1200, reason) for i in ids]
     for i, _d, v, _r in w["refunds"]:
         orders[i]["status"] = "refunded" if v == 3500 else "partially_refunded"
@@ -204,12 +204,12 @@ def test_a_new_retailer_is_one_whose_first_doors_open_inside_the_window():
     assert after.new_retailers(doors, start, 8) == [("NEW", start + 52 * week, {"TX", "FL"})]
 
 
-def test_the_rows_own_45_holds_where_55_7_percent_of_orders_are_glass(reg):
-    """Where A8.14's printed 45 holds, from the row alone. It is no evidence for the reading of "glass order"."""
+def test_the_rows_own_47_6_holds_where_61_percent_of_orders_are_glass(reg):
+    """Where A8.14's printed 47.6 holds, from the row alone. It is no evidence for the reading of "glass order"."""
     g, dry = reg["glass"]
-    need = (reg["refund_mix"][0] * reg["refunded"] - dry) / (g - dry)
-    assert Fraction(55, 100) < need < Fraction(57, 100)
-    assert [round(100 * p, 1) for p in after.reason_mix(reg, 557, 443)] == [45.0, 25.0, 15.0, 15.0]
+    need = (reg["breakage"] * reg["refunded"] - dry) / (g - dry)
+    assert Fraction(60, 100) < need < Fraction(62, 100)
+    assert [round(100 * p, 1) for p in after.reason_mix(reg, 610, 390)] == [47.6, 23.8, 14.3, 14.3]
 
 
 GLASS_NOW = 0.63   # contract: not a registry value -- about the share of glass orders once the launches sell
@@ -227,7 +227,7 @@ def refunded_world(reg, mix=None, rates=None, n=MANY, glass=GLASS_NOW):
     broke = {g: r * counts[g] for g, r in zip((True, False), rates)}
     if mix:
         broke = {g: v * mix[0] * total / sum(broke.values()) for g, v in broke.items()}
-    others = mix[1:] if mix else [float(p) for p in reg["refund_mix"][1:]]
+    others = mix[1:] if mix else [float(p) for p in reg["other_reasons"]]
     left = total - sum(map(round, broke.values()))
     why = [r for r, p in zip(after.REFUND_REASONS[1:], others) for _ in range(round(left * p / sum(others)))]
     why += [after.REFUND_REASONS[1]] * (left - len(why))

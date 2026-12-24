@@ -2000,7 +2000,15 @@
   decision_ref: DECISIONS.md#A3.18
   plausibility_anchor: DTC at MSRP is standard for wholesale-led brands; the missing floor is the N37/invariant-11
     story
-  rationale: The inversion must be possible before the policy exists and impossible after - that is the counterfactual.
+  rationale: 'The inversion must be possible before the policy exists and impossible after - that is the counterfactual.
+    DISASTER 2''S PROMO IS SCRIPTED FOR THE DISASTER, NOT MEASURED (owner, 2026-12-24): a 25% code mailed to the business-email
+    list, and only A11.04''s three converted shops use it. No source gives the four choices: (1) the code works March
+    17 to 23, April 14 to 20, May 19 to 26 and June 30 to July 6, 2025, and ends on July 28, 2025, when the floor starts;
+    (2) the first shop places four orders before it moves to wholesale on March 31, 2025, two of them in the March window;
+    (3) each of the three shops places two resale orders of 96 jars, $647 each, six in all; (4) printed figures stay
+    "without the disaster", with the other figures beside them. The two later shops move to wholesale on a working day drawn
+    from April 14 to May 18, 2025, between the second window and the third; that is scripted too (reviewer, ruling 20261224-1930,
+    for owner review).'
   sourcing_note: docs/anchors/sourcing/group-3-price-waterfall.md#disaster-2-re-derived-a317--a320-a326
 - anchor_id: A3.19
   tier: B
@@ -4088,7 +4096,8 @@
     distributors, natural and Regional ship in two shipments (shorted lines complete in a second 856). Stated per
     PO, not per line: at 15% of LINES a 12-line PO would split 86% of the time. Over-ship: 0.3% -> 0.5% of lines
     (R7: +1 case keying 60%, cases-as-eaches x12 30%, other 10%); lands in A4.05''s `overage`. over_ship = max(0,
-    shipped - current) by definition.'
+    shipped - current) by definition. SPLIT SHIPMENTS ARE NOT MODELLED (owner, 2026-12-24, DECISIONS#u10-seven-rulings): the
+    generated orders ship once. A split would add rows and no units.'
   source_url: null
   source_date: null
   figure: null
@@ -4453,7 +4462,8 @@
     in-house-plus-co-pack decision; a share of what production costs, DECISIONS#u10-a522-measured). MEASURED, NOT SET (owner,
     2026-12-23): the mean over 30 worlds of the co-packed lots'' cost over all lots'' cost (seed run 51442821926), 18% to 41%
     from world to world; of real units 37% / 41% / 41%, and 40%. No product moves between plants to hit a share, and the
-    ledger''s purchases follow the share by year. Co-packed lines carry
+    ledger''s purchases follow the share by year. A co-packer bill''s date is a ledger purchase day, not the day a run
+    finished (owner, 2026-12-24). Co-packed lines carry
     2 pts lower yield and a 6-8 week lead (A5.29).'
   history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the share read as VOLUME, 30%, one figure for every year,
     and the ledger already spent it as a share of purchases. Restated 2026-12-23 (owner, DECISIONS#u10-a522-measured): the
@@ -5022,6 +5032,67 @@
   decision_ref: DECISIONS.md#u9-closeout
   rationale: A SKU's freight share follows its density class; the classes are a published scale, so the row cites it rather than choosing them.
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a539-freight-class-by-density-tier-b-u9
+- anchor_id: A5.42
+  tier: B
+  drives:
+  - costing
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: count
+  denominator: days of the size's own sales, at the rate the plant plans on, on hand when the next run lands
+  value: 'Safety stock at the plant: 18 days of a size''s own sales, every size, every year. ESTIMATE, NOT SOURCED: typed
+    in the generator on 2026-07-29 with no reason given; no published figure in days was found for a shelf-stable
+    food maker (searched 2026-12-24). It is part of A9.12''s finished goods, not on top of them. Read by the
+    plant''s stock policy only.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A9.12
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u10-a542-signed
+  sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a542-safety-stock-at-the-plant-tier-b-u10
+  owner_signed: '2026-12-24'
+  signed_figures: 1:4ec9599fc203
+  signed_value: '2026-12-24|18'
+  signed_rest: 0:e3b0c44298fc
+- anchor_id: A5.43
+  tier: B
+  drives:
+  - copack.production_schedule
+  - copack.sku_inventory
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: count
+  denominator: weeks of a recipe's own demand on hand, 1 November 2025
+  value: 'THE CO-PACK DEMO''S OPENING POSITION, 1 November 2025, WRITTEN FOR THE DEMO AND NOT MEASURED (owner, 2026-12-24,
+    DECISIONS#u10-seven-rulings). Weeks of stock by recipe: 5 AS-001; 6 PS-004; 7 AS-004; 8 PS-009 and SC-001; 9 SB-002 and
+    SC-005; 10 AS-006, DG-002, PS-002, SB-003 and SC-002; 11 AS-003; 12 AS-005 and DG-004; every other recipe 16, healthy.
+    Booked runs, each at A5.29''s minimum: AS-002 on 15 November; DG-001 and SC-006 on 29 November; PS-007 on 3 January; AS-001,
+    SC-001 and PS-004 on 7 February 2026, after all three have sold out. No other row reads these figures and nothing is
+    tested against them.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A5.29
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u10-seven-rulings
+  rationale: The production-demand-forecast demo needs products that run out and a run that lands too late. The story was typed
+    in the generator with no row to say so.
+  sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a543-the-co-pack-demos-opening-position-tier-b-u10
 - anchor_id: A6.01
   tier: B
   drives:
@@ -6498,8 +6569,12 @@
   value: 'Launch dispersion and build curve: a newly authorized item reaches 50% of its authorized doors in 4 weeks,
     85% in 8, 95%+ by week 12 (concave, ramp not step); velocity ramps 60% -> 100% of steady state over the first
     8 weeks on shelf. Ramp share of the year new doors are live (A7.26 x this): Walmart 0.85 y2 / 0.80 y3, Sprouts
-    0.60 y2 / 0.90 y3, Costco 0.75 y3, independents 0.90 y2 / 0.90 y3. Assortment epochs: anchor dates = each retailer''s reset
-    windows (A7.10); fork probability 0.15 per SKU per review (added / dropped / facing change); observed-layer
+    0.60 y2 / 0.90 y3, Costco 0.75 y3, independents 0.90 y2 / 0.90 y3. Assortment epochs: LISTS CHANGE ON THE FIRST DAY OF A QUARTER (owner, 2026-12-24). The year''s added sizes go on
+    on 1 January; launches, refilled slots and removals fall on the first day of a quarter. A store that opens later
+    takes its list the day it opens. A7.10''s reviews, twice a year at the grocery chains, describe how these
+    retailers work; the data does not date changes to them. In the data Walmart, Kroger and Whole Foods change in up
+    to four quarters a year, and Sprouts and Regional once, on 1 January;
+    fork probability 0.15 per SKU per review (added / dropped / facing change); observed-layer
     EXIT LAG = 3-6 weeks between the last authorized week and the last scanned week (sell-through of shelf stock)
     - the difference between a delist and an out-of-stock.'
   source_url: null
@@ -6514,6 +6589,11 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
+  owner_signed: '2026-12-24'
+  signed_figures: 21:a302dba20b2b
+  signed_value: '2026-12-24|50|4|85|8|95|12|60|100|8|0.85|0.80|0.60|0.90|0.75|0.90|0.90|1|1|0.15|3|6'
+  signed_rest: 0:e3b0c44298fc
+  decision_ref: DECISIONS.md#u10-a708-signed
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#distribution-dynamics-a708--a710-a713-a724-a725
   rationale: ' THE GENERATOR FOLLOWS THE ROW from 2026-09-24 (owner): until then it applied the ramp to every door
     of the banner, so a door live since the prior year counted as dark for part of the next; now only each year''s
@@ -6575,7 +6655,7 @@
     no delist rule; Whole Foods 2x/yr regional; Sprouts 2x/yr new-item windows; Regional 2x/yr; Costco rotation
     buys ad hoc (4-6/yr); distributors monthly new-item forms. Submissions 12/yr; acceptance 40%; rejection reasons:
     velocity below floor 40, no slot 25, pricing 15, incomplete paperwork 20 (the poorly-managed tell); MISSED-WINDOW
-    rate 15% of intended submissions (late forms, missing item data - A6.01).'
+    rate 15% of intended submissions (late forms, missing item data - A6.01). The data does not date list changes to these reviews: see A7.08.'
   source_url: null
   source_date: null
   figure: null
@@ -6587,6 +6667,11 @@
   independence: none
   evidence_class: practitioner-estimate
   verified_by: null
+  owner_signed: '2026-12-24'
+  signed_figures: 14:3fda47e48d27
+  signed_value: '2026-12-24|2|60|2|2|2|4|6|12|40|40|25|15|20|15'
+  signed_rest: 0:e3b0c44298fc
+  decision_ref: DECISIONS.md#u10-a708-signed
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#distribution-dynamics-a708--a710-a713-a724-a725
 - anchor_id: A7.11
   tier: D
@@ -6789,7 +6874,10 @@
     rest, episodes of about a day, stays in the weekly not-on-shelf rate as days, because a weekly grid cannot hold
     them as events. RESTATED 2026-09-24 on the re-solved door plan, by group10_floors.void_episodes(): the grid
     is doors x authorized SKUs x 52 at A7.14''s 9 / 10.5 / 12%, and the per-door-SKU rate does not depend on the
-    doors, so only the counts moved.'
+    doors, so only the counts moved. THE RATE STEPS UP ON 1 JANUARY (owner, 2026-12-24, DECISIONS#u10-seven-rulings): A7.14 sets one
+    rate a year and nothing ramps between them, so new supplier-caused episodes start 45% more often from 1 January 2024
+    than the day before, and 31% more often from 1 January 2025. The step is the registry''s, not an event at the company.
+    Accepted and disclosed here and in the dataset''s own notes.'
   history: The first draft of A7.15 wrote the planted episode count as '25-35K' without computing it - an order
     of magnitude low. A7.15 gap-weeks and episodes per year on the 2026-09-05 door plan read 145K / 241K / 357K
     and 63K / 105K / 156K; RESTATED 2026-09-24 on the re-solved door plan to 155K / 257K / 381K and 68K / 112K /
@@ -8167,12 +8255,15 @@
     return the whole order, shipping included, and the rest return 50% of it on average (20 to 80%), so a refund returns
     85% of an order; A9.01''s own-site refund line reads them. A refund is paid 3 to 30
     days after the order, any day as likely as another, on the same footing; glass orders 3.0% breakage-driven refund vs 0.8% non-glass
-    (the parity test now has magnitudes, not a direction). Reason mix: breakage 45, late/never arrived 25, wrong item 15,
-    taste/quality 15. NRF''s 16.9% total-retail and 19.3% online return rates are the ceiling for GENERAL merchandise;
+    (the parity test now has magnitudes, not a direction). REASON MIX (owner, 2026-12-24,
+    DECISIONS#u10-seven-rulings): breakage follows from the two glass rates and the glass orders placed, 45.4 / 48.8 / 48.2% of refunds
+    by year, 47.6% over the window, as 30 built worlds measure it. The other reasons share the rest 25 : 15 : 15, late or never
+    arrived, wrong item, taste or quality. NRF''s 16.9% total-retail and 19.3% online return rates are the ceiling for GENERAL merchandise;
     food DTC sits an order of magnitude below because product is not returned, it is refunded. Achievable: 2.5% / glass
     1.2%.'
   history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the row states how much of an order a refund returns, which
-    the generator already drew and no row carried.'
+    the generator already drew and no row carried. Restated 2026-12-24 (DECISIONS#u10-seven-rulings): breakage read 45% of refunds, which
+    held only while 55.7% of orders were glass; the launches sell glass.'
   source_url: https://nrf.com/media-center/press-releases/nrf-and-happy-returns-report-2024-retail-returns-total-890-billion
   source_date: '2024-12-01'
   figure: 'NRF / Happy Returns 2024: returns 16.9% of annual sales ($890B); online 19.3% (2025 estimate)'
@@ -10301,7 +10392,7 @@
     coarser precision to the figure owner-signed 2026-11-02. SIGNATURE CARRIED 2026-12-19 (DECISIONS#u10-regional-doors):
     signed 2026-12-04; its figures moved only with A7.04''s doors, on the owner''s signature of the one table. 2026-12-22:
     figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19 is withdrawn and the row
-    awaits the owner''s. The oldest invoice ran at worst 28 / 47 / 77 days past terms, y1 stopped short of the late fee,
+    was signed again by the owner on 2026-12-24 (DECISIONS#u10-a1007-signed). The oldest invoice ran at worst 28 / 47 / 77 days past terms, y1 stopped short of the late fee,
     and the hold landed December 13 y2, at the edge: 43 days at the run before. Restated 2026-12-23 (DECISIONS#u10-a1007-units): the hold''s cut
     read A5.22''s share of cost as a share of units, 26.5%, and gave 0 to 0.82%, said to fit the 1.05%.'
   source_url: null
@@ -10329,6 +10420,10 @@
     runs on registered rows end to end - A9.13's ladder into A9.11's terms into A5.29's lead time into A5.26's priority
     - and the one thing the annual ledger cannot produce, the hold count, is flagged rather than placed.
   sourcing_note: docs/anchors/sourcing/group-10-survivability.md#a1007--the-supplier-side
+  owner_signed: '2026-12-24'
+  signed_figures: 45:c129d6b1da66
+  signed_value: '2026-12-24|30|45|30|1|16|1.5|30|15|45|2|32|31|50|82|29|29|14|15|28|32|47|55|46|49|70|1|2.61|0.897|41|6|8|44.7|0|1.26|1.05|30|3.5|4.72|6.29|59|2|3|2.26|3.39|1'
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A10.08
   tier: D
   drives:
