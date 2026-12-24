@@ -1339,10 +1339,10 @@ COVERAGE_KEYS = {
     "seed_config.SHORTFALL_REASONS": {"key": "A5.10"},
     "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "on-time windows replaced by registry reads"},
     "seed_config.REMITTANCE_RESIDUAL_TARGET": {"key": "A4.19"},
-    "seed_costing.LEAD_TIME_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
-    "seed_costing.SAFETY_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
-    "seed_costing.COVERAGE_WEEKS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
-    "seed_costing.LAUNCH_BUILD_WEEKS": {"owed": "U10", "why": "launch builds at the launch"},
+    "seed_costing.YEAR_WEEKS": {"exempt": "weeks in a year"},
+    "seed_costing.RUNS_AROUND_THE_MEAN": {"exempt": "arithmetic: stock drawn evenly from a run to nothing averages half of it"},
+    "seed_costing.BUILD_MONTHS": {"exempt": "A9.12's August-September build, which the row prints as month names"},
+    "seed_costing.SAFETY_DAYS": {"owed": "U10", "why": "the safety days get a row for the owner to sign (2026-12-24)"},
 
     # ---- owed: U11, promo migration, error injection (origin-R8, R7) ----
 

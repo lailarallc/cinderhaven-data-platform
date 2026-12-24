@@ -68,9 +68,8 @@
   "plan:0.005": 1,
   "simulate:2.4": 1,
   "simulate:2024": 2,
-  "simulate:30": 3,
+  "simulate:30": 2,
   "simulate:6": 1,
-  "simulate:7": 3,
   "simulate:7.0": 1,
   "week_ends:7": 2
  },
