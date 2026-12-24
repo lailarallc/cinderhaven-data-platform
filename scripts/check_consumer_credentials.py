@@ -131,8 +131,18 @@ def credential_from_fly(repo: Path) -> tuple[str | None, str | None, str]:
 
 
 def find_repo(name: str, fleet_root: Path) -> Path | None:
+    """The repo's working copy: for a login create_consumer_logins.py places, the folder it writes the .env to.
+
+    Some repos have an old second checkout under active/, and its .env is not the one the login script moves.
+    Every other repo keeps its live checkout in published/, so that one wins.
+    """
+    import create_consumer_logins as ccl  # here, not at the top: that script imports this one
+    placed = {c.repo: c.env_file.parent.relative_to(ccl.PROJECTS) for c in ccl.CONSUMERS}
+    if name in placed:
+        repo = fleet_root / placed[name]
+        return repo if (repo / ".git").exists() else None
     hits = [p for p in fleet_root.glob(f"*/{name}") if (p / ".git").exists()]
-    return hits[0] if hits else None
+    return min(hits, key=lambda p: (p.parent.name != "published", p.parent.name), default=None)
 
 
 def credential(name: str, fleet_root: Path, no_fly: bool) -> tuple[str | None, str | None, str]:
