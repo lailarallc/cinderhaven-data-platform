@@ -537,4 +537,7 @@ def report(args, vals: dict, t0: float) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    pc_guard.require("a world build")
     sys.exit(main(sys.argv[1:]))

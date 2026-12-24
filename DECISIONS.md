@@ -25,12 +25,31 @@ Each entry:
 - **Built** (`seed_costing.StockPolicy`): the finished goods held are A9.12's days less its raw and packaging. A run is drawn down evenly, so half of one is held on average: a run covers twice what the goods are over the 18 safety days. Lead time is A5.29's by where a size is made. The launch build lasts until the first run ordered after it. It replaces one 35-day lead, 28 weeks of cover and a 22-week launch build, which no row held.
 - **Q4 build:** A9.12's 40% of finished goods, made over August and September and gone by 31 December, on the daily ledger's own ramp. No row says which sizes carry it, so every size does, in proportion.
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
-- **Owed:** the 18 safety days have no row. One is drafted for the owner to sign.
+- **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
-### 2026-12-24 — Co-packer invoices: no answer yet (owner)
+### 2026-12-24 — Three rulings: the stock policy merges, co-packer invoices take option A, list changes stay (owner)
 
-- **Rule (owner):** "Co-packer invoices: no answer yet. Build the stock policy first, as you planned, then bring options A and B again on the corrected world, on 30 worlds, with for each: whether co-packers and materials reach the 45-day hold line, in world 0 and in how many of 30, and the first hold date."
-- **Until then:** the rule of 2026-12-10 stands. "supplier invoices match the ledger within $1K a year in total" replaces it only when the owner answers. Neither option is built before that.
+- **Stock policy:** "Merge the stock policy, once the two recorded copies are redone and nothing else is red. Bring the safety-days row to sign. A9.12's days read 1 / 3 / 6 under the row: bring that as a line at the
+  close, no tuning."
+- **Its run (51629443489, 30 worlds):** red on the two recorded copies and on Kentucky at seed 25, in the words the owner accepted on 2026-12-23. Both copies are re-recorded from GitHub's seed 0 at 15c9885: 21 tables
+  move, all of them costing's, or orders, disputes and payments that read the plant's stock.
+- **Moved, shown to the owner before the merge:** world 0's 2024 gross margin 42.99 to 42.80%; product cost $23.58M to $23.66M. Fill, wholesale invoiced, EBITDA and the hold do not move.
+- **Co-packer invoices:** "A, and supplier invoices match the ledger within $1K a year in total. Say in the row and the dataset notes that a co-packer bill's date is a ledger purchase day, not the day a run finished."
+  The total replaces the separate rule of 2026-12-10. Built after this merge.
+- **List changes:** "leave it. Restate A7.08 to say what the data does (lists change on the first day of a quarter), reconcile its wording with A7.10's two reviews a year, and disclose it in the dataset notes. A1.04,
+  A7.32 and A11.21 stay signed as they are. One line at the close."
+- **Do not** move the list dates, or tune the cover to close A9.12's 1 / 3 / 6 days.
+
+### 2026-12-24 — Heavy work runs on GitHub for every unit, and the scripts refuse to start here (owner)
+
+- **Rule (owner; owner rulebook, principle 17):** 'Make "heavy work runs on GitHub" permanent for every unit.' "world builds (seed 0 included), database tests, fixtures, sizings, calibrations and multi-seed runs go to
+  GitHub, by hand, side by side. The PC is for editing, git and unit tests with no database."
+- **Guard (owner):** "the local world-build and local-database scripts refuse to start unless given an explicit flag with a written reason, and they log that reason." Built as `generation/pc_guard.py`: off GitHub
+  every such script, and any pytest run holding a `db` test, stops before it does anything. `--on-this-pc "the reason"` lets one through and logs it to `~/.cinderhaven/on-this-pc.log`, outside the worktrees.
+- **Decided while building, for owner review:** fixtures, sizings and calibrations refuse too, not only world and database scripts, because the rule names them. `seed_runs.py` still refuses more than one seed, reason or
+  not, as before ("Multi-seed runs on GitHub only", 2026-12-23). `tests/outage_world.py` may start here: the fast tier's own test runs it, with no database.
+- **What stays on the PC** is one table in CLAUDE.md, "What stays on this PC". A step not in it runs on GitHub.
+- **Do not** add a script to `LIGHT` in `tests/test_pc_guard.py` to get past a refusal.
 
 ### 2026-12-24 — Nothing heavy runs on this PC; seed 0 and sizing questions run on GitHub (owner)
 
@@ -187,6 +206,18 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
 - **So** seed 25 is chance, under the owner's rule of 2026-12-23. It stays red in every close run on seeds 0 to 29, named here and in U10's pull request. Only its exact words are covered:
   "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
 - **The seeds are spent.** This check gets no second confirmation.
+
+### 2026-12-24 — Registered before it is drawn: flat's January on the close run's block, seeds 3060 to 3089 (ruled by the reviewer, for owner review)
+
+Owner queue 20261224-1200, item 5. The promotion calendar is accepted as built and red on promoted weeks (owner, 2026-12-24). This is a watch on one figure. It is not a gate and not a third run.
+
+- **What is read:** flat's promoted weeks in January without 2023: January's promoted share of flat's store-weeks over its year's, less one, the mean over the seeds. It is the "January without the window's first year, recorded and not judged" line of `docs/sizing/promo_months.py` (branch `u11-build`), unchanged since it ran on 2600 to 2719.
+- **On:** seeds 3060 to 3089, the close run's own block, at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 3060-3089`, once, on GitHub. No other block is drawn for it.
+- **Against:** -6.6%, what the calendar's own rules give by arithmetic (`docs/sizing/promo_january.py`). That figure is the blend's, not flat's own: gifting's is the same.
+- **The rule:** the reading less -6.6, over the reading's own standard error. Below -2 comes back as a question. Anything else is recorded and nothing follows. One side only: a reading above -6.6 is not news.
+- **Its power, said now:** on 30 seeds the standard error is about 5.6 points, so it goes off at about -17.8% or lower. It catches only a large flat effect. Not going off is no proof that flat is explained: "accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested".
+- **The script's other lines on this block are not judged.** It prints verdicts for all 48 months; they were settled on 2600 to 2719.
+- **If the calendar or the shelf plan changes before the close run,** -6.6 is worked out again from the new code and registered again before the block is drawn.
 
 ### 2026-12-24 — Registered before it runs: does the fixed promo calendar favour a month, on seeds 2600 to 2719 (session)
 

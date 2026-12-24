@@ -5,6 +5,7 @@ Prints scan-side figures and figures worked out from registered values only; no 
 import inspect, json, math, os, statistics, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path[:0] = ["generation", "tests"]
+import pc_guard; pc_guard.require("a sizing")
 SEEDS = range(2100, 2112)
 PRE = 104   # weeks of history drawn; the tail past it is printed below
 

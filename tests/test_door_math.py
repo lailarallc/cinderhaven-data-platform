@@ -1,7 +1,7 @@
 """U9 R5 part 2: Door Math's measures (a) and (b), and the void re-plant they rest on (database tier, run seed 0).
 
-A7.32 is tested as a cross-seed mean per year under 17(a) in the 30-seed run (tests/seed_runs.py); at one seed the
-database tier holds the void rate exactly and the share within a seed's own spread. A7.33 is a count, tested hard
+A7.32 is tested as a cross-seed mean per year under 17(a) in the 30-seed run (tests/seed_runs.py), which
+records each seed's share; at one seed the database tier holds the void rate exactly. A7.33 is a count, tested hard
 at every seed. The measures are tests/door_math.py's.
 """
 from __future__ import annotations
@@ -21,10 +21,6 @@ import door_math  # noqa: E402
 import seed_config as c  # noqa: E402
 import seed_void_patterns as v  # noqa: E402
 from seed_scan_data import get_week_endings  # noqa: E402
-
-#: one seed's A7.32 share against the row's centre: the episode part's binomial spread over a year's quarters is
-#: under 0.0005 a year at seed 0; a seed further off than 0.003 is a mechanism off the row, not a draw
-SEED_TOLERANCE = 0.003
 
 
 @pytest.fixture
@@ -92,15 +88,6 @@ def test_no_void_falls_on_a_size_its_retailers_risk_lists_curate(cur, never):
     rid = dict(cur.fetchall())
     bad = [(k, s) for k, s in never if k in c.VOID_CURATED_SKUS.get(rid[s], ())]
     assert not bad, f"{len(bad)} voids on curated sizes, e.g. {bad[:5]}"
-
-
-@pytest.mark.xfail(strict=True, reason="A7.32 restated with its chance and partial-quarter terms (owner, 2026-12-10, 12-11); one seed's "
-                   "spread across seeds is wider than this seed tolerance, and the row is judged at 30 seeds")
-def test_a732s_no_sales_quarter_share_at_this_seed(cur):
-    got, want = door_math.no_sales_share(cur), door_math.a732_centre()
-    off = [(t + 1, round(g, 5), round(w, 5)) for t, (g, w) in enumerate(zip(got, want))
-           if abs(g - w) > SEED_TOLERANCE]
-    assert len(got) == 3 and not off, f"A7.32 off its row (year, measured, centre): {off or got}"
 
 
 def test_a733s_longest_gap_free_run_is_zero(cur):

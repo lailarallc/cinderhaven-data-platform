@@ -117,4 +117,7 @@ def main(redraws: int) -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     main(int(sys.argv[1]) if len(sys.argv) > 1 else 24)

@@ -103,11 +103,21 @@ def world(tmp_path):
     admin.close()
 
 
+def _read_map(tmp: Path) -> Path:
+    """A read map that agrees with the script's lists: the real one is in the private spec repo, out of a runner's reach."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import create_consumer_logins as ccl
+    names = [c.repo for c in ccl.CONSUMERS] + list(ccl.DONE) + list(ccl.HELD)
+    path = tmp / "read_map.md"
+    path.write_text("### A\n\n" + "".join(f"**`{n}`** A.\n" for n in names) + "\n### B\n\n### C\n", encoding="utf-8")
+    return path
+
+
 def _run(probe, tmp, envs, stdin, only=ONLY):
     cmd = [sys.executable, str(ROOT / "scripts" / "create_consumer_logins.py"), "--port", probe["HARNESS_PG_PORT"],
            "--host", probe["HARNESS_PG_HOST"], "--env-file", str(tmp / ".env"),
            "--fake-pg", f"{sys.executable}|{tmp / 'fake_pg.py'}", "--flyctl", f"{sys.executable}|{tmp / 'fake_fly.py'}",
-           "--backup-dir", str(tmp)]
+           "--backup-dir", str(tmp), "--read-map", str(_read_map(tmp))]
     for repo in only:
         cmd += ["--only", repo, "--repo-env", f"{repo}={envs[repo]}"]
     return subprocess.run(cmd, input=stdin, capture_output=True, text=True, cwd=ROOT, env=harness.child_env(probe))
