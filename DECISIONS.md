@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The dry run proves the projects' logins outlive the rebuild (session, for owner review)
+
+- **Built:** the stand-in makes every login in `create_consumer_logins.py` with that script's own code, before the platform's logins. The dry run logs in as each one before the rebuild, after it, and after `-Retire`'s changes and a daily build. It fails if one is refused a relation it read, or one the rebuild made.
+- **Why:** the owner asked whether step 2 can run early. The access comes from the group role `cinderhaven_reader`, which no rebuild drops, but no rehearsal step had tested it.
+- **A check that sees nothing cannot pass:** last, one login loses its read right, and the step fails unless that shows.
+- **Also:** `tests/test_consumer_claims_filter.py` runs on Postgres the filter the projects use for billbacks inside the trade allowance (ruling 20261223-2316).
+
 ### 2026-12-24 — The plant's stock: cover reads A9.12, lead time reads A5.29, and the Q4 build is made (owner's ruling 1)
 
 - **Rule (owner):** cover reads A9.12 and lead time reads A5.29. Any move in fill, gross, EBITDA or the hold goes to the owner before a merge.

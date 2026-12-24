@@ -7,11 +7,11 @@
     python tests/rehearse_u12.py --relock-only # the relock steps alone, on a kept database
 
 It builds a stand-in for production as the records describe it (the pre-regen raw, costing and copack DDL,
-populated; consumer schemas beside them; a consumer object that depends on raw), makes the platform's own
-logins with scripts/create_platform_logins.py's survey and apply, then runs deploy-costing.yml's steps in order, each
+populated; consumer schemas beside them; a consumer object that depends on raw), makes the projects' logins and then the
+platform's own with the survey and apply of scripts/create_consumer_logins.py and create_platform_logins.py, then runs deploy-costing.yml's steps in order, each
 as the login U12 gives it, and reports every step that would have failed:
 
-  a   the logins and the copack/voidfinder hand-over
+  a   the projects' logins (the checklist's step 2); the platform's logins and the copack/voidfinder hand-over (step 4)
   0a  the guard's inputs: raw_schema.sql at RAW_REFERENCE_COMMIT, today's raw_schema.sql and dbt's manifest
   0b  sql/drop_guard.sql with force_recreate, LEFTOVER as committed (empty)
   1   sql/world_hashes.sql, the dated record, as cinderhaven_ci_reader
@@ -23,6 +23,7 @@ as the login U12 gives it, and reports every step that would have failed:
   5   the owner's backup command on the rebuilt world, its file restored into a throwaway database, every table counted
   4   tests/test_costing_integrity.sql, as cinderhaven_ci_reader
   D   Dagster's daily build on the rebuilt world, before and after create_platform_logins.py --retire's changes
+  P   every project login, made before the rebuild, still reads what it read: after step 2, and after step D
   R   the RAW_REFERENCE_COMMIT move: the guard on the rebuilt world at the old reference, then at the
       commit of today's raw_schema.sql
   L   the relock: scripts/verify_canonical.py on the rebuilt world, and the three canon scripts, each as its own login
@@ -46,6 +47,7 @@ from pathlib import Path
 
 import psycopg2
 import yaml
+from psycopg2 import sql
 
 import harness
 import local_db
@@ -54,6 +56,7 @@ import offhost_manifest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import backup_production  # noqa: E402
+import create_consumer_logins as ccl  # noqa: E402
 import create_platform_logins as cpl  # noqa: E402
 from script_login import SCRIPT_LOGINS  # noqa: E402
 
@@ -61,10 +64,12 @@ DB = "cinderhaven"  # dbt's sources name the database; the rehearsal runs in one
 LANE_PORT = os.environ.get("HARNESS_PG_PORT_2") or "55434"  # the harness's second instance (`python tests/local_db.py start --lanes 2`), never lane 1's world
 GEN_LOGIN, READ_LOGIN = cpl.REBUILD, cpl.CI_READER
 DAGSTER = "cinderhaven_dagster"
-# The consumer schemas' owners once create_consumer_logins.py has run; no login here, only the names.
+# The consumer schemas' owners. The EDI tool's login is made here by create_consumer_logins.py's own code; the forecast's is
+# create_writer_logins.py's, so it is only a name.
 OWNERS = {"edi_raw": "edi_reconciliation_tool", "edi_staging": "edi_reconciliation_tool",
           "edi_marts": "edi_reconciliation_tool", "production_demand_forecast": "cinderhaven_demand_forecast"}
-ROLES = (*cpl.LOGINS, cpl.CI_READER, DAGSTER, *sorted(set(OWNERS.values())))
+PROJECTS = tuple(c.login for c in ccl.CONSUMERS)
+ROLES = (*cpl.LOGINS, cpl.CI_READER, DAGSTER, *sorted({*OWNERS.values(), *PROJECTS}))
 #: Production sorts text as glibc's en_US.utf8 (read 2026-12-23, run 51465723275). Windows has no such locale, so here it is
 #: ICU's US English; the dry run on GitHub names production's own.
 LOCALE = os.environ.get("STAND_IN_LOCALE") or "LOCALE_PROVIDER icu ICU_LOCALE 'en-US'"
@@ -153,9 +158,11 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
                 cur.execute(f'INSERT INTO "{schema}"."{t}" VALUES (1)')
         # A consumer object that reads a platform table: the case a DROP ... CASCADE would remove without a word.
         cur.execute("CREATE VIEW edi_staging.stg_platform_orders AS SELECT * FROM raw.retailer_orders")
-        for owner in sorted(set(OWNERS.values())):
+        for owner in sorted(set(OWNERS.values()) - set(PROJECTS)):
             cur.execute(f"CREATE ROLE {owner} NOLOGIN")
         for schema, owner in OWNERS.items():
+            if owner in PROJECTS:
+                continue  # the superuser's until make_project_logins, as in production today
             cur.execute(f'ALTER SCHEMA "{schema}" OWNER TO {owner}')
             for t in CONSUMER_SCHEMAS[schema]:
                 cur.execute(f'ALTER TABLE "{schema}"."{t}" OWNER TO {owner}')
@@ -164,6 +171,84 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
     c.close()
     print(f"  stand-in: raw/costing at {REFERENCE} ({populated} raw tables populated), copack's five, "
           f"{len(CONSUMER_SCHEMAS)} consumer schemas, one consumer view on raw", flush=True)
+
+
+def make_project_logins(vals: dict, pw: str) -> None:
+    """The checklist's step 2: create_consumer_logins.py's own survey and apply. The repos' .env files are its tests' matter."""
+    ccl.survey_repo = lambda *_: ([], [])
+    with conn_for(vals) as c:
+        s = ccl.survey(c, ccl.CONSUMERS, "", None, DB)
+        assert not s["_problems"] and ccl.ready(ccl.CONSUMERS, s) == ccl.CONSUMERS, s
+        ccl.apply(c, ccl.CONSUMERS, s, dict.fromkeys(PROJECTS, pw), DB)
+    c.close()
+    note("a  create_consumer_logins.py: the projects' logins", True, f"{len(PROJECTS)} logins")
+
+
+def project_access(vals: dict, pw: str) -> dict[str, dict]:
+    """What each project login can do now, logged in as itself. Names only, never a row.
+
+    `WHERE false` reads nothing, but the server still checks the login's right to the relation, and for a view its owner's
+    right to what is under it."""
+    out = {}
+    for project in ccl.CONSUMERS:
+        try:
+            conn = conn_for(vals, project.login, pw)
+        except psycopg2.OperationalError:
+            out[project.login] = {"in": False, "reads": [], "refused": [], "owns": [], "over": []}
+            continue
+        reads, refused, owns, over = [], [], [], []
+        with conn.cursor() as cur:
+            cur.execute("SELECT rolsuper, has_schema_privilege('truth', 'USAGE') FROM pg_roles WHERE rolname = current_user")
+            over = [what for what, has in zip(("superuser", "truth"), cur.fetchone()) if has]
+            cur.execute("SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                        "WHERE c.relkind IN ('r', 'p', 'v', 'm') AND (n.nspname IN ('raw', 'costing', 'copack', 'voidfinder') "
+                        "OR n.nspname ~ '^public_' OR n.nspname = ANY(%s)) ORDER BY 1, 2", (list(project.owns),))
+            for schema, name in cur.fetchall():
+                cur.execute("SAVEPOINT p")
+                try:
+                    cur.execute(sql.SQL("SELECT FROM {} WHERE false").format(sql.Identifier(schema, name)))
+                    reads.append(f"{schema}.{name}")
+                except psycopg2.errors.InsufficientPrivilege:
+                    refused.append(f"{schema}.{name}")
+                    cur.execute("ROLLBACK TO SAVEPOINT p")
+            for schema in project.owns:
+                cur.execute("SAVEPOINT p")
+                try:
+                    cur.execute(sql.SQL("CREATE TABLE {} (x int)").format(sql.Identifier(schema, "u12_probe")))
+                    owns.append(schema)
+                except psycopg2.errors.InsufficientPrivilege:
+                    cur.execute("ROLLBACK TO SAVEPOINT p")
+        conn.rollback()  # the probe tables never land
+        conn.close()
+        out[project.login] = {"in": True, "reads": reads, "refused": refused, "owns": owns, "over": over}
+    return out
+
+
+#: What a project reads and the rebuild drops and makes again. copack and voidfinder hold tables of others too.
+REBUILT = ("raw.", "costing.", "public_")
+
+
+def access_lost(before: dict[str, dict], after: dict[str, dict]) -> list[str]:
+    """Why a project would notice the rebuild; empty when none would."""
+    out = []
+    for login, was in before.items():
+        now = after[login]
+        if not now["in"]:
+            out.append(f"{login} cannot log in")
+            continue
+        out += [f"{login} is refused {t}" for t in now["refused"] if t in was["reads"] or t.startswith(REBUILT)]
+        out += [f"{login} no longer writes {s}" for s in was["owns"] if s not in now["owns"]]
+        out += [f"{login} has {what}" for what in now["over"]]
+        out += [f"{login} finds nothing in {s}" for s in REBUILT if not any(t.startswith(s) for t in now["reads"])]
+    return out
+
+
+def note_access(step: str, before: dict[str, dict], after: dict[str, dict]) -> None:
+    lost = access_lost(before, after)
+    counts = sorted({len(a["reads"]) for a in after.values()})
+    note(step, not lost, "; ".join(lost[:6]) + (f"; {len(lost)} in all" if len(lost) > 6 else "") if lost else
+         f"{len(after)} logins, the same passwords, {counts[0]} to {counts[-1]} relations read each, none refused that was read "
+         f"before or that the rebuild made; {', '.join(s for a in after.values() for s in a['owns'])} still written by their owner")
 
 
 def make_logins(vals: dict, gen_pw: str) -> None:
@@ -408,8 +493,10 @@ def main(argv: list[str]) -> int:
     print("\n== stand-in for production (pre-regen)", flush=True)
     build_stand_in(vals, gen_pw)
 
-    print("\n== The platform's own logins", flush=True)
+    print("\n== The projects' logins, then the platform's own", flush=True)
+    make_project_logins(vals, gen_pw)
     make_logins(vals, gen_pw)
+    projects = project_access(vals, gen_pw)
 
     print("\n== Step 0: the drop guard", flush=True)
     expected, ref_old = guard_inputs(vals, REFERENCE)
@@ -471,6 +558,8 @@ def main(argv: list[str]) -> int:
          "every relation still there" if not lost else
          "; ".join(f"{s}: {w} before, {g} after" for s, (w, g) in lost.items()))
 
+    note_access("P  the projects' logins after the rebuild", projects, project_access(vals, gen_pw))
+
     after = preserved(vals, gen_pw)
     note("2x preserved tables' hashes as cinderhaven_preserve_hash", after == kept,
          f"{len(kept)} relations, {sum(after.get(k) == v for k, v in kept.items())} unchanged"
@@ -502,6 +591,7 @@ def main(argv: list[str]) -> int:
         cpl.hand_back(cur)
     c.close()
     note("D  Dagster's login after --retire's changes", *dagster_build(vals, gen_pw))
+    note_access("P  the projects' logins after --retire's changes and a daily build", projects, project_access(vals, gen_pw))
 
     print("\n== The RAW_REFERENCE_COMMIT move", flush=True)
     refusals = run_guard(vals, expected, ref_old, force=True)

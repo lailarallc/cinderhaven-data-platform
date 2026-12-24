@@ -1,12 +1,17 @@
 """The rebuild job's dry run (deploy-costing.yml, target: dry-run), and the read of what the job is connected to.
 
     python tests/dry_run.py stand-in      # the runner's own PostgreSQL made to look like production, with test logins
+    python tests/dry_run.py logins before # what each project's login reads, written down; then `logins after` the rebuild
     python tests/dry_run.py target LOGIN  # who and where PG* points now; fails unless it is what TARGET says
 
 `stand-in` is tests/rehearse_u12.py's: the pre-regen tables, the consumers' schemas, and the logins made by
-create_platform_logins.py's own survey and apply. Each login gets a password of its own from the job's DRY_ variables, so a
+create_consumer_logins.py's and create_platform_logins.py's own survey and apply, in the go-live checklist's order. Each login gets a password of its own from the job's DRY_ variables, so a
 step given the wrong login's password fails as it would in production. They open a database that lives on one runner for one
 run, so they are plain words in the workflow, as ci.yml's are, and nothing has to be stored or masked.
+
+`logins after` logs in as every project with the password it had before the rebuild and fails if one lost anything: after the
+rebuild, then after --retire's changes and one of Dagster's daily builds. Last it takes one project's read right away and
+fails unless that shows, so a check that sees nothing cannot pass.
 
 `target` reads the server, not the settings. A dry run must be on the server this runner started: same system
 identifier as the data folder on its disk, no `flypgadmin` role (every Fly Postgres has it), nothing listening on 5432
@@ -14,11 +19,14 @@ where the tunnel would be, and no Fly token in reach. A production run must find
 """
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import socket
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import psycopg2
 
@@ -29,6 +37,8 @@ TUNNEL_PORT = 5432
 #: Each login the job uses, and the job variable that holds its dry-run password.
 PASSWORDS = {"cinderhaven_ci_reader": "DRY_READER", "cinderhaven_rebuild": "DRY_REBUILD",
              "cinderhaven_preserve_hash": "DRY_PRESERVE"}
+PROJECT = "DRY_PROJECT"  # the projects' logins, and Dagster's
+BEFORE = Path(tempfile.gettempdir()) / "project_logins_before.json"  # relation names, no value
 
 
 def stand_in() -> int:
@@ -37,6 +47,7 @@ def stand_in() -> int:
     harness.guard(vals)
     first = secrets.token_hex(16)
     r.build_stand_in(vals, first)
+    r.make_project_logins(vals, os.environ[PROJECT])
     r.make_logins(vals, first)
     if not all(ok for _, ok, _ in r.results):
         return 1
@@ -44,9 +55,35 @@ def stand_in() -> int:
         cur.execute("DROP VIEW edi_staging.stg_platform_orders")  # production has none (read 2026-12-22); the guard refuses one
         for login, name in PASSWORDS.items():
             cur.execute(f"ALTER ROLE {login} PASSWORD %s", (os.environ[name],))
+        cur.execute(f"ALTER ROLE {r.DAGSTER} PASSWORD %s", (os.environ[PROJECT],))
     c.close()
     print(f"stand-in ready on port {vals['HARNESS_PG_PORT']}; {len(PASSWORDS)} test logins, a password each")
     return 0
+
+
+def logins(when: str) -> int:
+    import rehearse_u12 as r
+    vals, pw = dict(harness.harness_values(), HARNESS_PG_DB="postgres"), os.environ[PROJECT]
+    harness.guard(vals)
+    now = r.project_access(vals, pw)
+    if when == "before":
+        BEFORE.write_text(json.dumps(now))
+        print(f"{len(now)} project logins, made before the rebuild; reads each: {sorted({len(a['reads']) for a in now.values()})}")
+        return 0 if all(a["in"] and a["reads"] for a in now.values()) else 1
+    was = json.loads(BEFORE.read_text())
+    r.note_access("the projects' logins after the rebuild", was, now)
+    with r.conn_for(vals) as c, c.cursor() as cur:
+        r.cpl.hand_back(cur)
+    c.close()
+    r.note("Dagster's daily build after --retire's changes", *r.dagster_build(vals, pw))
+    r.note_access("the projects' logins after --retire's changes and a daily build", was, r.project_access(vals, pw))
+    with r.conn_for(vals) as c, c.cursor() as cur:
+        cur.execute(f"REVOKE cinderhaven_reader FROM {r.PROJECTS[0]}")
+    c.close()
+    lost = r.access_lost(was, r.project_access(vals, pw))
+    r.note("one project's read right taken away shows here", bool(lost) and all(x.startswith(r.PROJECTS[0] + " ") for x in lost),
+           f"{len(lost)} losses named, all its own")
+    return 0 if all(ok for _, ok, _ in r.results) else 1
 
 
 def problems(target: str, seen: dict) -> list[str]:
@@ -124,12 +161,13 @@ def target(login: str) -> int:
 
 
 if __name__ == "__main__":
-    from pathlib import Path
     sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
     import pc_guard
     pc_guard.require("the rebuild's dry run")
     if sys.argv[1:] == ["stand-in"]:
         sys.exit(stand_in())
+    if sys.argv[1:] in (['logins', 'before'], ['logins', 'after']):
+        sys.exit(logins(sys.argv[2]))
     if len(sys.argv) == 3 and sys.argv[1] == "target":
         sys.exit(target(sys.argv[2]))
     print(__doc__)
