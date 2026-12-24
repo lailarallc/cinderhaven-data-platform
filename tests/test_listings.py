@@ -37,6 +37,12 @@ DAY = timedelta(days=1)
 B = realism_bundle.load()
 SIZES = sm.listed_sizes(B, sm.pack_types(B))
 MINIMUM = {sku: round(100 * price) for sku, _, price in seed_map_policy.policy()}
+SINCE = {sku: since for sku, since, _ in seed_map_policy.policy()}
+SOLD = {p["sku"]: p for p in c.ALL_SKUS + c.LAUNCH_SKUS}
+MSRP = {sku: round(100 * p["msrp"]) for sku, p in SOLD.items()}
+#: Every size the own site sells, each Saturday of 2025 it is in the catalogue: the last before the window ends is 27 December
+OWN_SITE = {(sku, d) for sku, p in SOLD.items() for d in (date(2025, 1, 4) + 7 * k * DAY for k in range(52))
+            if p["available_from"] <= d < c.DISCONTINUED.get(sku, date.max)}
 QUARTERS = [(date(2025, a, 1), date(2025, a + 2, 31 if a in (1, 10) else 30)) for a in (1, 4, 7, 10)]
 
 
@@ -218,6 +224,13 @@ def problems(rows) -> set[str]:
     read = [r for r in rows["raw.map_price_monitor"] if r[3] == "3p_vs_dtc"]
     if sorted(want) != sorted((r[6], _day(r[2])) for r in read):
         out.add("not one reading a listing a week")
+    own = [r for r in rows["raw.map_price_monitor"] if r[3] == "dtc_vs_map"]
+    if sorted((r[1], _day(r[2])) for r in own) != sorted(OWN_SITE):
+        out.add("not one own-site reading a size a week from 2025")
+    if any(round(100 * float(r[4])) != MSRP[r[1]] or round(100 * float(r[5])) != MINIMUM[r[1]] or r[6] is not None or _day(r[7]) != SINCE[r[1]] for r in own):
+        out.add("an own-site reading that is not the size's price against its policy")
+    if any(r[8] for r in own):
+        out.add("an ordinary own-site price in breach")
     if [r[0] for r in rows["raw.map_price_monitor"]] != [f"MPR-{i:05d}" for i in range(1, len(rows["raw.map_price_monitor"]) + 1)]:
         out.add("readings not numbered")
     found = {}
@@ -265,6 +278,10 @@ def _cheap(r) -> bool:
     return round(100 * r["listed_price"]) < SIZES[r["sku"]].amazon and r["listed_date"] > "2023-02"
 
 
+def _own(r) -> bool:
+    return r["basis"] == "dtc_vs_map"
+
+
 LISTINGS, BOX, MONITOR, EVENTS = "raw.amazon_3p_listings", "raw.amazon_buy_box", "raw.map_price_monitor", "raw.marketplace_events"
 
 
@@ -279,7 +296,12 @@ LISTINGS, BOX, MONITOR, EVENTS = "raw.amazon_3p_listings", "raw.amazon_buy_box",
     ("a reading of no listing", lambda r: {**r, LISTINGS: r[LISTINGS][1:]}),
     ("listings not numbered by day", lambda r: _with(r, LISTINGS, 0, listed_date="2025-06-01")),
     ("units no row gives", lambda r: _with(r, LISTINGS, 0, units_listed=40)),
-    ("not one reading a listing a week", lambda r: {**r, MONITOR: r[MONITOR][:-1]}),
+    ("not one reading a listing a week", lambda r: {**r, MONITOR: r[MONITOR][1:]}),
+    ("not one own-site reading a size a week from 2025", lambda r: {**r, MONITOR: [x for x in r[MONITOR] if x[3] == "3p_vs_dtc"]}),
+    ("not one own-site reading a size a week from 2025", lambda r: _with(r, MONITOR, _one(r, MONITOR, _own), reading_date="2025-01-06")),
+    ("an own-site reading that is not the size's price against its policy", lambda r: _with(r, MONITOR, _one(r, MONITOR, _own), observed_price=6.74)),
+    ("an own-site reading that is not the size's price against its policy", lambda r: _with(r, MONITOR, _one(r, MONITOR, _own), map_effective_date="2024-01-01")),
+    ("an ordinary own-site price in breach", lambda r: _with(r, MONITOR, _one(r, MONITOR, _own), fired=True)),
     ("readings not numbered", lambda r: _with(r, MONITOR, 0, reading_id="MPR-X")),
     ("a reading that is not its listing's", lambda r: _with(r, MONITOR, 0, observed_price=1.0)),
     ("it fires on another rule", lambda r: _with(r, MONITOR, 0, fired=not r[MONITOR][0][8])),

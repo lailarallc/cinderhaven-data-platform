@@ -9,7 +9,8 @@ seed_marketplace.py writes the rows, in every world: these are ordinary ones, be
 
 The monitor reads every listing up on a Saturday, the day each week of raw.amazon_buy_box ends, against the own site's everyday price (A3.12, from 2023). From
 2025 a listing under the size's advertised-price policy has a notice on the first reading that finds it (A3.13's ladder). Before that there is no policy, so
-there is no violation: only the price gap.
+there is no violation: only the price gap. On the same Saturdays from 2025 it reads the own site's everyday prices against that policy
+(seed_map_policy.everyday).
 
 Nothing is known of a listing before the window opens, so one already up is listed from the day it is first seen. How many units it holds is in no row: empty."""
 from __future__ import annotations
@@ -216,5 +217,5 @@ def rows(listings: Sequence[Listing], sizes: dict[str, Size], account: str) -> t
     read = readings(listed, sizes)
     return ({"raw.amazon_3p_listings": [(i, x.sku, seller(i), str(x.first), x.gone and str(x.gone), x.cents / CENTS, x.units) for i, x in listed.items()],
              "raw.amazon_buy_box": buy_box(listings, sizes),
-             "raw.map_price_monitor": seed_map_policy.numbered(read)},
+             "raw.map_price_monitor": seed_map_policy.numbered([*read, *seed_map_policy.everyday()])},
             losses(listed, sizes, read, seed_map_policy.policy(), account))
