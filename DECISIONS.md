@@ -36,7 +36,7 @@ Seed 0 was built with build c on GitHub (run 51674513396, commit 2d2529f) and re
 
 Before this, a `dtc_vs_map` row in `raw.map_price_monitor` meant disaster 2 was on. `seed_map_policy.everyday` now writes ordinary ones, behind no switch. No world has been built with it.
 
-- **No new number.** Each size, each Saturday it is on sale from the policy's first day (A3.12). Saturday is the day the monitor already reads other sellers' listings. The price is the everyday one, MSRP (A3.18). 1,937 readings on 39 sizes, none in breach. The policy's other 9 sizes left the catalogue before 2025.
+- **No new number.** Each size, each Saturday it is on sale from the policy's first day (A3.12). Saturday is the day the monitor already reads other sellers' listings. The price is the everyday one, MSRP (A3.18). 1,937 readings on 39 sizes, none in breach. The policy's other 9 sizes had left the catalogue by 1 January 2025.
 - **What may move on seed 0, written before any build:** `raw.map_price_monitor` alone, from 6,424 rows to 8,361. Its ids are numbered again from January 2025. No other table and no canon key. Anything else that moves is a defect.
 - **What still sets disaster 2's readings apart:** they fire, and they fall on the day of an order, not on a Saturday. A reading that fires is what the monitor is for. The weekday is for the reviewer.
 - **`raw.map_violations` is unchanged and stays empty with the switch off.** Ruling 20261224-2230, section 5, leaves it to the disaster: no ordinary order goes under the policy. Ruling 20261225-0330 asks for it to be checked against 20261224-2130's test, that a disaster's rows are not picked out by being alone. It fails that test. The two rulings do not agree, so it goes back to the reviewer.
