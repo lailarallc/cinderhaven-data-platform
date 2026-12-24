@@ -16,6 +16,7 @@ Usage: python generation/seed_all.py (it applies the costing DDL this reads).
 """
 from __future__ import annotations
 
+import functools
 import math
 import os
 import sys
@@ -92,11 +93,12 @@ MATERIALS_ID = "SUP-ING-01"
 MODE = {p["sku"]: p["mode"] for p in ALL_PRODUCTS}
 FROM = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}   # a club pack or a launch is made and costed from its first month
 
-# Inventory policy
-LEAD_TIME_DAYS = 35
+# Inventory policy (owner, 2026-12-24: cover reads A9.12, lead time reads A5.29). See StockPolicy.
 SAFETY_DAYS = 18
-COVERAGE_WEEKS = 28
-LAUNCH_BUILD_WEEKS = 22
+YEAR_WEEKS = 52
+WEEK_DAYS = seed_plant_stockouts.WEEK_DAYS
+RUNS_AROUND_THE_MEAN = 2       # a run is drawn down to nothing, so half of one is held on average
+BUILD_MONTHS = (8, 10)         # the Q4 build is made from August and drawn down from October (A9.12, group 9's ramp)
 
 # Actual cost against the frozen standard: A3.01's cost at A9.16's index relative to 2025 and A9.17's tariff, by
 # window year (owner, 2026-12-16; the linear DRIFT_START / DRIFT_END ramp it replaces was calibrated to a PPV no row
@@ -414,6 +416,49 @@ def week_ends(scan_weeks, last_sale):
     return weeks
 
 
+class StockPolicy:
+    """What the plant means to hold, in A9.12's days: days of a year's cost of goods.
+
+    Finished goods are A9.12's days of inventory less its raw and packaging: by year, `goods`. A shelf refilled a run at a
+    time holds its safety stock and half a run on average, so a run covers twice what the goods are over the safety days.
+    The Q4 build adds A9.12's share of the goods over August and September and is drawn down to nothing by 31 December, the
+    daily ledger's own ramp (group 9). No row says which sizes carry it, so every size does, in proportion."""
+
+    def __init__(self, bundle):
+        g9 = lambda name: bundle.constant("group9_ledger", name)  # noqa: E731
+        self.goods = [d - g9("DAYS_RAW_PACK") for d in g9("DIO")]
+        self.build_share = g9("BUILD_PCT")
+        self.cover = [RUNS_AROUND_THE_MEAN * (d - SAFETY_DAYS) for d in self.goods]
+
+    def _year(self, day):
+        """The window year a day is planned on; a run due past the last one is planned on the last."""
+        return min(max(day.year - WINDOW_START.year, 0), len(self.goods) - 1)
+
+    def safety(self, day):
+        """Days of stock a run arriving by `day` should find: the safety days and what the build holds by then."""
+        aug, octo = (date(day.year, m, 1) for m in BUILD_MONTHS)
+        if day < aug:
+            ramp = 0.0
+        elif day < octo:
+            ramp = ((day - aug).days + 1) / (octo - aug).days
+        else:
+            ramp = 1 - ((day - octo).days + 1) / (date(day.year + 1, 1, 1) - octo).days
+        return SAFETY_DAYS + self.build_share * self.goods[self._year(day)] * ramp
+
+    def run_cover(self, day):
+        return self.cover[self._year(day)]
+
+
+@functools.lru_cache(maxsize=1)
+def stock_policy():
+    return StockPolicy(realism_bundle.load())
+
+
+def lead_weeks_of(sku):
+    """A5.29's weeks from the decision to stock on the shelf, by where the size is made."""
+    return A529_LEAD_WEEKS[MODE.get(sku, "in")]
+
+
 def slip_windows(bundle, products):
     """{sku: (hold, until)} for each co-packed size: a run at its co-packer completing on or after the co-packer's
     A10.07 hold and before its release plus A5.29's co-pack lead completes at that day (U16's slipped runs)."""
@@ -429,9 +474,10 @@ def slip_windows(bundle, products):
 
 
 def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=None, weeks=None):
-    """Walk weekly inventory per SKU. Runs fire on reorder-point crossing; run size is forward-looking coverage, so
-    build-ahead emerges from whatever the sales say. Every unit sold is made and leaves the oldest lot (owner,
-    2026-12-02): where a held-back reorder would leave a sale with no stock, the run is the shortfall, raised to the
+    """Walk weekly inventory per SKU by stock_policy(). A run is ordered when the stock and the runs on the way fall under
+    what sells by the time a run ordered next week would be in, plus the safety stock, and is sized to bring them up to the
+    lead time's sales, the safety stock and one run's cover. The sales are read off the demand ahead, so build-ahead emerges from
+    whatever the sales say. Every unit sold is made and leaves the oldest lot (owner, 2026-12-02): where a held-back reorder would leave a sale with no stock, the run is the shortfall, raised to the
     size's minimum run, so stock still runs low around the stockout weeks the scans show. A run completes at a week's end and is received
     for the next week: at that week's end it is in transit.
 
@@ -451,9 +497,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
     weeks = weeks or week_ends({w for d in demand.values() for w in d},
                                max(x["sold_on"] for v in sales.values() for x in v))
     widx = {w: i for i, w in enumerate(weeks)}
-    lead_weeks = LEAD_TIME_DAYS // 7
-    if LEAD_TIME_DAYS % 7:
-        raise RuntimeError("the lead time is not whole weeks")
+    policy = stock_policy()
     runs, lots, balances, snaps, issues = [], [], [], [], []
 
     for sku, p in sorted(products.items()):
@@ -470,6 +514,25 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
         ends = DISCONTINUED.get(sku)
         stop = next((i for i, w in enumerate(weeks) if ends and w >= ends), len(weeks))   # no run once the size has gone
         avg_daily = (sum(need) / (stop - start)) / 7.0
+        lead_weeks = lead_weeks_of(sku)
+        lead = timedelta(weeks=lead_weeks)
+        # Demand does not stop where the window does: a size still made is planned on the same week a year before.
+        plan = list(need)
+        horizon = len(weeks) + YEAR_WEEKS + 1
+        while len(plan) < horizon:
+            back = len(plan) - YEAR_WEEKS
+            plan.append(0 if ends else plan[back] if back >= start else round(avg_daily * WEEK_DAYS))
+
+        def ahead(wi, days, safety=0.0):
+            """Units planned to sell in the `days` after week `wi`'s end, and `safety` days more at the average of the year
+            ahead: a size sold in rare large orders needs its safety stock in the weeks between them too. For a size that
+            leaves the catalogue, never more than it still sells."""
+            whole, part = divmod(days, WEEK_DAYS)
+            whole = wi + 1 + int(whole)
+            units = sum(plan[wi + 1:whole]) + plan[whole] * part / WEEK_DAYS
+            left = max(1, min(YEAR_WEEKS, stop - wi - 1)) if ends else YEAR_WEEKS
+            units += safety * sum(plan[wi + 1:wi + 1 + left]) / (WEEK_DAYS * left)
+            return math.ceil(min(units, sum(plan[wi + 1:])) if ends else units)
 
         # The plant's stockout weeks while the size is made (U10, A5.21): the shelf is empty at each one's end. A run
         # stocked on or before one is cut to what is sold up to its end, and never leaves less than a minimum run
@@ -509,17 +572,18 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             shelf.append([lc, units])
 
         # Launch build: the stocking run before the window opens, or before a later size's first order.
-        launch = sized(start - 1, start, 0, [], max(min_run[sku], sum(need[start:start + LAUNCH_BUILD_WEEKS]))) or min_run[sku]
-        make(opens - timedelta(days=LEAD_TIME_DAYS), opens, launch, "launch_build", True)
+        # It lasts until the first run ordered from the loop is on the shelf, with the safety days over.
+        launch = sized(start - 1, start, 0, [], max(min_run[sku], ahead(start - 1, WEEK_DAYS * (lead_weeks + 1), policy.safety(weeks[start])))
+                       ) or min_run[sku]
+        make(opens - lead, opens, launch, "launch_build", True)
         # a stockout week too early for the run after it to be ordered in the loop: that run is ordered now, net of what
         # the shelf will hold at that week's end (a launch build or an earlier run raised to the minimum leaves stock)
         for s in [d for d in dark if d - lead_weeks < start and d + 1 < stop]:
             left = max(0, launch + sum(u for k, u, _ in pipeline if k < s) - sum(need[start:s + 1]))
-            size = sized(s, s + 1, left, [x for x in pipeline if x[0] >= s], sum(need[s + 1:s + 1 + COVERAGE_WEEKS]),
-                         restock=True)
+            size = sized(s, s + 1, left, [x for x in pipeline if x[0] >= s],
+                         ahead(s, policy.run_cover(weeks[s]), policy.safety(weeks[s])), restock=True)
             if size:
-                pipeline.append((s, size, make(weeks[s] - timedelta(days=LEAD_TIME_DAYS), weeks[s], size, "reorder_point",
-                                                False)))
+                pipeline.append((s, size, make(weeks[s] - lead, weeks[s], size, "reorder_point", False)))
 
         for wi, w in list(enumerate(weeks))[start:]:
             for k, u, rid in [x for x in pipeline if x[0] == wi - 1]:
@@ -540,28 +604,31 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
 
             on_hand = sum(u for _, u in shelf)
             incoming = sum(x[1] for x in pipeline)
-            fwd = sum(need[wi + 1:wi + 1 + COVERAGE_WEEKS])
+            due = w + lead
+            # the reorder point: what sells until a run ordered next week would be in, and the safety stock
+            point = ahead(wi, WEEK_DAYS * (lead_weeks + 1), policy.safety(due))
+            fill = ahead(wi, WEEK_DAYS * lead_weeks + policy.run_cover(due), policy.safety(due)) - on_hand - incoming
             # what has to be here by the week a run ordered now first serves: at nothing over, that week would end empty
             short = sum(need[wi + 1:wi + lead_weeks + 2]) - on_hand - incoming
             size = 0
             release = wi + lead_weeks in dark and wi + lead_weeks + 1 < stop   # it serves the week after a stockout week
             if wi >= stop:
                 pass
-            elif release or on_hand + incoming < avg_daily * (LEAD_TIME_DAYS + SAFETY_DAYS) or short >= 0:
-                size = max(fwd, int(avg_daily * 30), short)
+            elif release or on_hand + incoming < point or short >= 0:
+                size = max(fill, short)
                 if sku in slug_skus and date(2024, 1, 1) <= w <= date(2024, 6, 30):
                     size = int(size * 2.4)      # over-production ahead of a retailer launch that underperformed
                 d = wi + lead_weeks          # the shelf ends that stockout week empty, unless a raised run left stock
                 empty = sum(need[wi + 1:d + 1]) >= on_hand + sum(u for k, u, _ in pipeline if k < d)
                 size = sized(wi, d + 1, on_hand, pipeline, size, restock=release and empty)
             if size:
-                done, arrive = w + timedelta(days=LEAD_TIME_DAYS), wi + lead_weeks
+                done, arrive = due, wi + lead_weeks
                 if sku in slip and slip[sku][0] <= done < slip[sku][1]:
                     # completes at the week's end on or after the release plus the lead, as every run completes
                     arrive = next((k for k, x in enumerate(weeks) if x >= slip[sku][1]), len(weeks))
                     done = weeks[arrive] if arrive < len(weeks) else slip[sku][1]
                 rid = make(w, done, size,
-                           "build_ahead" if fwd > avg_daily * 7 * COVERAGE_WEEKS else "reorder_point", False)
+                           "build_ahead" if policy.safety(due) > SAFETY_DAYS and due.month < BUILD_MONTHS[1] else "reorder_point", False)
                 pipeline.append((arrive, size, rid))
                 incoming += size
 

@@ -1,0 +1,74 @@
+"""The plant's stock policy (owner's ruling 1, 2026-12-24): what it holds reads A9.12, how long a run takes reads A5.29. Fast
+tier, no database: seed_costing.simulate on a flat made-up demand."""
+from __future__ import annotations
+
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "generation")]
+
+import realism_bundle  # noqa: E402
+import seed_costing as sc  # noqa: E402
+from seed_config import A529_LEAD_WEEKS  # noqa: E402
+
+WEEKS = [date(2023, 1, 7) + timedelta(days=7 * i) for i in range(157)]
+A_DAY = 1000
+
+
+def _made(monkeypatch, mode, stop=None):
+    """(runs, {week: units on hand}) of one size selling A_DAY units every day, up to `stop`."""
+    monkeypatch.setitem(sc.MODE, "s", mode)
+    if stop:
+        monkeypatch.setitem(sc.DISCONTINUED, "s", stop)
+    sales = {"s": [dict(sold_on=w - timedelta(days=k), channel="dtc", order_id=f"{w}{k}", units=A_DAY)
+                   for w in WEEKS for k in range(7) if not stop or w - timedelta(days=k) < stop]}
+    runs, _l, _b, snaps, _i = sc.simulate({"s": {"product_line": "Artisan Sauces"}}, {}, sales, {}, [], {"s": 2000}, weeks=WEEKS)
+    return runs, {w: on_hand for w, _s, on_hand, *_ in snaps}
+
+
+def test_the_goods_held_are_a912s_days_less_its_raw_and_packaging():
+    b, policy = realism_bundle.load(), sc.stock_policy()
+    raw = b.constant("group9_ledger", "DAYS_RAW_PACK")
+    assert [g + raw for g in policy.goods] == b.constant("group9_ledger", "DIO")
+    assert [sc.SAFETY_DAYS + c / 2 for c in policy.cover] == policy.goods
+
+
+def test_the_q4_build_is_the_ledgers_ramp():
+    """Nothing before August, all of it at the end of September, none left on 31 December."""
+    policy, share = sc.stock_policy(), realism_bundle.load().constant("group9_ledger", "BUILD_PCT")
+    for t, year in enumerate((2023, 2024, 2025)):
+        held = lambda m, d: policy.safety(date(year, m, d)) - sc.SAFETY_DAYS  # noqa: E731
+        assert held(7, 31) == 0 < held(8, 1) < held(9, 1) < held(9, 30)
+        assert held(9, 30) == pytest.approx(share * policy.goods[t])
+        assert held(12, 31) == pytest.approx(0)
+
+
+@pytest.mark.parametrize("mode", ["in", "co"])
+def test_a_run_takes_its_plants_lead_time(monkeypatch, mode):
+    runs, _ = _made(monkeypatch, mode)
+    assert {(done - ordered).days for _r, _s, _x, ordered, done, *_ in runs} == {7 * A529_LEAD_WEEKS[mode]}
+
+
+@pytest.mark.parametrize("mode", ["in", "co"])
+def test_a_flat_demand_is_held_at_about_the_rows_days(monkeypatch, mode):
+    """Within a week's sales a year: a shelf looked at once a week cannot be nearer than that. The build is in the average."""
+    policy, (_, held) = sc.stock_policy(), _made(monkeypatch, mode)
+    for t, year in enumerate((2023, 2024, 2025)):
+        days = [n / A_DAY for w, n in held.items() if w.year == year]
+        built = [policy.safety(w) - sc.SAFETY_DAYS for w in held if w.year == year]
+        assert abs(sum(days) / len(days) - policy.goods[t] - sum(built) / len(built)) < 7, year
+
+
+def test_a_planned_shelf_never_ends_a_week_empty(monkeypatch):
+    for mode in A529_LEAD_WEEKS:
+        assert all(_made(monkeypatch, mode)[1].values())
+
+
+def test_a_size_that_leaves_the_catalogue_is_not_made_for_sales_it_will_not_have(monkeypatch):
+    gone = date(2024, 9, 1)
+    runs, held = _made(monkeypatch, "in", stop=gone)
+    assert held[max(held)] <= 2000, "more than a minimum run is left on the shelf"

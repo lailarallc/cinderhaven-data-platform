@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The plant's stock: cover reads A9.12, lead time reads A5.29, and the Q4 build is made (owner's ruling 1)
+
+- **Rule (owner):** cover reads A9.12 and lead time reads A5.29. Any move in fill, gross, EBITDA or the hold goes to the owner before a merge.
+- **Built** (`seed_costing.StockPolicy`): the finished goods held are A9.12's days less its raw and packaging. A run is drawn down evenly, so half of one is held on average: a run covers twice what the goods are over the 18 safety days. Lead time is A5.29's by where a size is made. The launch build lasts until the first run ordered after it. It replaces one 35-day lead, 28 weeks of cover and a 22-week launch build, which no row held.
+- **Q4 build:** A9.12's 40% of finished goods, made over August and September and gone by 31 December, on the daily ledger's own ramp. No row says which sizes carry it, so every size does, in proportion.
+- **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
+- **Owed:** the 18 safety days have no row. One is drafted for the owner to sign.
+
+### 2026-12-24 — Co-packer invoices: no answer yet (owner)
+
+- **Rule (owner):** "Co-packer invoices: no answer yet. Build the stock policy first, as you planned, then bring options A and B again on the corrected world, on 30 worlds, with for each: whether co-packers and materials reach the 45-day hold line, in world 0 and in how many of 30, and the first hold date."
+- **Until then:** the rule of 2026-12-10 stands. "supplier invoices match the ledger within $1K a year in total" replaces it only when the owner answers. Neither option is built before that.
+
 ### 2026-12-24 — Nothing heavy runs on this PC; seed 0 and sizing questions run on GitHub (owner)
 
 - **Rule (owner):** "From now on, nothing heavy runs on this PC. Owner's instruction. Every world build (seed 0 included), database test, fixture and calibration runs on GitHub runners, started by hand, side by
