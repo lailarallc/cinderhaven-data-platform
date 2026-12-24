@@ -37,36 +37,57 @@ Every line must be true. The first dispatch is the wrong place to find out.
 - [ ] Only `postgres`, `flypgadmin` and `repmgr` are superusers on the host. The truth writer refuses otherwise, and it does so after the old tables are dropped.
 - [ ] `check_read_map.py` passes.
 - [ ] `verify-production-figures.yml` has been run again, and no consumer view or foreign key depends on what the rebuild drops. The last read, run 51228069442 on 2026-12-22, was clean.
-- [ ] `tests/rehearse_u12.py` has been run on the final commit. Only the relock's own lines, Dagster before `-Retire` and the old pin on the rebuilt world may fail.
-- [ ] The two open items below are closed.
+- [ ] `tests/rehearse_u12.py` has been run on the final commit. Only the relock's own lines may fail.
+- [ ] The manifest is committed: `python tests/offhost_manifest.py`, which refuses until U10 and U11 are done.
+- [ ] The dry run is green on the dispatch commit (next section).
 - [ ] The owner has run `scripts\backup_production.ps1` the same day and it ended with "The backup is good".
 
-### Still open
+## The dry run
 
-| What | What happens if it is missed | What closes it |
-|---|---|---|
-| `deploy-costing.yml` calls `flyctl`, but nothing installs it since commit 2232264 | The run stops at "Open proxy to production". Nothing is changed | The pinned step below, in the dispatch commit |
-| `reference/offhost_world_manifest.json` is not committed | Step 3 fails after production has already been rebuilt | `python tests/offhost_manifest.py`, once U10 and U11 are done. It refuses before that |
+"Rebuild production from DDL" has two targets. `dry-run` is the default. It runs the same Steps in the same order against a PostgreSQL 17 that the runner starts for itself,
+dressed as production is now, with test logins and production's sort order.
 
-The job runs on a GitHub runner, a new Linux machine for each run. The `flyctl` on the owner's PC is a Windows program on another computer, so the runner cannot use it. The
-owner installs nothing. The step is the one `verify-production-figures.yml` already runs:
-
-```yaml
-- name: Install flyctl
-  uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+```powershell
+gh workflow run deploy-costing.yml --ref BRANCH -f target=dry-run -f force_recreate=true
 ```
+
+It cannot reach production:
+- every production password sits behind `inputs.target == 'production'`, so a dry run is given none, and `tests/test_generation_paths.py` holds each one to that;
+- the tunnel step, the only one with the Fly token, does not run;
+- its port is 55432, not the tunnel's 5432, and `ALLOW_PROD_DB` is unset, so `prod_guard` stays on;
+- "The connection target" reads the server as each of the three logins, before the guard and after the last Step. It stops the job unless the server's system identifier is the one
+  in the data folder on the runner's own disk, there is no `flypgadmin` role, and nothing listens on 5432.
+
+Result on 2026-12-23, run 51466273392: every Step passed. The guard had no refusals, 6 preserved relations were byte-identical, 80 generated tables of 80 equalled the manifest, and the
+integrity suite found nothing. The rebuild took 214 s on the runner, with no tunnel in between. Skipped, as they must be: the refusal, and the tunnel.
+
+**What a dry run does not test:** the three production secrets, which the owner's step 4 creates; the rebuild's speed and its connection through the tunnel; the pages that read the
+result; `-Retire`, which `tests/rehearse_u12.py` covers. The tunnel step itself is the one `verify-production-figures.yml` runs, and that passed on 2026-12-23.
+
+## Production's sort order
+
+Read on 2026-12-23 by `verify-production-figures.yml` as `cinderhaven_ci_reader`, run 51465723275:
+
+| Setting | Production | The harness on the PC |
+|---|---|---|
+| Text sorts as | `en_US.utf8`, from the system library (glibc 2.39) | code point (`C.UTF-8`) |
+| Encoding | UTF8 | UTF8 |
+| Time zone, date style | UTC; ISO, MDY | the same |
+| Version | PostgreSQL 17.7 | 17 |
+
+So the same rows come back in a different order there: `a B _c d-1 D2`, against `B D2 _c a d-1` by code point. The two hash files sort with `COLLATE "C"` and give one answer on both.
+**Any new check that compares production with the harness must do the same.** Before 2026-12-23 the world hashes did not, and Step 3 could have failed on an identical world.
 
 ## The dispatch commit
 
-One reviewed commit to `deploy-costing.yml` opens the job. It contains:
+One reviewed commit opens the job. It contains:
 
-1. The "Refuse" step removed, and `test_deploy_costing_refuses_before_any_step_runs` in `tests/test_generation_paths.py` changed with it. That test fails without the step.
-2. The `flyctl` install step, above.
-3. A login for each Step, in place of `postgres`. See "Who holds which credential".
-4. New steps that run `sql/preserved_hashes.sql` before Step 2 and after it, and fail on any difference.
-5. `reference/offhost_world_manifest.json`, from `python tests/offhost_manifest.py`: it builds seed 0 itself, from committed files, on Python 3.13. And a step before Step 0
-   that runs `python tests/offhost_manifest.py --check`, so a stale manifest stops the job while production is still whole.
-6. `LEFTOVER`, only if the production read names a relation that needs it.
+1. The "Refuse" step removed from `deploy-costing.yml`, and `test_deploy_costing_refuses_before_any_step_runs` in `tests/test_generation_paths.py` changed with it. That test fails
+   without the step.
+2. `reference/offhost_world_manifest.json`, from `python tests/offhost_manifest.py`.
+3. `LEFTOVER`, only if the production read names a relation that needs it.
+
+The `flyctl` install, a login for each Step, the preserved-table hashes and the stale-manifest check are already in the job.
 
 **It does not move `RAW_REFERENCE_COMMIT`.** See the next section.
 
@@ -96,7 +117,7 @@ These are the plan's steps 2 to 4. They run back to back, because the live pages
 
 ### 2. Rebuild, once
 
-1. The owner dispatches "Rebuild production from DDL (seed_all.py)" on `main` with `force_recreate` ticked.
+1. The owner dispatches "Rebuild production from DDL (seed_all.py)" on `main`: target `production`, `force_recreate` ticked.
 2. Watch it. On this PC the rebuild took 269 s alone and 807 s beside other work. On a runner through the proxy it has not been measured.
 3. All Steps must be green, Step 3 above all, and the preserved-table hashes unchanged.
 4. Move `RAW_REFERENCE_COMMIT`, and put the "Refuse" step and its test back in the same commit, so nobody can start a second rebuild by a click.
@@ -124,7 +145,7 @@ Afterwards: the consumer refresh, repo by repo, then checklist steps 7 and 8.
 
 | Where | Is production changed? | Do this |
 |---|---|---|
-| Before Step 2 | No | Read the refusal, fix the cause, dispatch again |
+| Before Step 2, the connection target included | No | Read the refusal, fix the cause, dispatch again |
 | Step 0, "columns differ" on a first run | No | Stop. Someone changed production's tables. Find out who before anything else |
 | Step 0, "columns differ" on a rerun | Yes, by the failed run | Expected: raw is already the new shape. Move the pin, dispatch again |
 | Step 2 | Assume yes, and mixed | Fix the cause, dispatch again. Leave `-Retire` alone |

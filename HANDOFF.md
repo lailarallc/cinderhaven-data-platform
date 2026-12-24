@@ -9,6 +9,23 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-23 19:30 (wrap: the rebuild job's dry run is green on GitHub; go-live waits on U10 and U11)
+
+**Started from:** the rebuild job itself had never run; production's sort order was unknown.
+
+**Did:** `deploy-costing.yml` installs `flyctl`, gives each Step its own login, hashes the preserved tables, checks the manifest first, and takes a target, `dry-run` by default. The
+dry run found two faults no rehearsal had: the scratch instance had no roles (Step 0a), and the tunnel step asked the server once, too early. Both fixed. Siblings: the tunnel step
+exists in two workflows, both fixed; the `.ps1` wrappers wait for the port only, not changed (FAILURES).
+
+**State:** dry run 51466273392, every Step green. Production sorts as `en_US.utf8` (run 51465723275). Nothing was written to production. A production dispatch is still refused.
+
+**Next:**
+1. After U10 and U11: `python tests/offhost_manifest.py`, then the dispatch commit (runbook, three items), then a dry run on that commit.
+2. `verify-production-figures.yml` once more just before the dispatch.
+3. sku-rationalization-framework's `.env` user and EDI's refresh login: after 2027-01-01.
+
+---
+
 ## 2026-12-23 (U12: the manifest writer, the backup command and the preserved-schemas test; nothing against production)
 
 **Did:** three of the four gaps the entry below lists. `docs/u12-prep-2026-12-20.md`, (c4), has the rehearsal.

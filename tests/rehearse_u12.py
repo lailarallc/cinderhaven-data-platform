@@ -19,7 +19,7 @@ as the login U12 gives it, and reports every step that would have failed:
   2x  what the rebuild left of the consumer schemas: every relation, and the object that read raw; and the preserved
       tables' hashes before and after, as cinderhaven_preserve_hash
   3   the post-rebuild hashes against the off-host manifest: --manifest's, and whether the committed one is there. This
-      database sorts text as US English does, not by code point as lane 1's: production's language is not on record
+      database sorts text as US English does, as production does, not by code point as lane 1's
   5   the owner's backup command on the rebuilt world, its file restored into a throwaway database, every table counted
   4   tests/test_costing_integrity.sql, as cinderhaven_ci_reader
   D   Dagster's daily build on the rebuilt world, before and after create_platform_logins.py --retire's changes
@@ -65,6 +65,9 @@ DAGSTER = "cinderhaven_dagster"
 OWNERS = {"edi_raw": "edi_reconciliation_tool", "edi_staging": "edi_reconciliation_tool",
           "edi_marts": "edi_reconciliation_tool", "production_demand_forecast": "cinderhaven_demand_forecast"}
 ROLES = (*cpl.LOGINS, cpl.CI_READER, DAGSTER, *sorted(set(OWNERS.values())))
+#: Production sorts text as glibc's en_US.utf8 (read 2026-12-23, run 51465723275). Windows has no such locale, so here it is
+#: ICU's US English; the dry run on GitHub names production's own.
+LOCALE = os.environ.get("STAND_IN_LOCALE") or "LOCALE_PROVIDER icu ICU_LOCALE 'en-US'"
 REFERENCE = "934785e"  # deploy-costing.yml's RAW_REFERENCE_COMMIT
 COPACK_FIVE = ("co_packers", "production_lines", "sku_production_config", "production_schedule", "sku_inventory")
 # What production holds outside the platform's DDL, per the records (spec DECISIONS 2026-11-17 catalog read,
@@ -111,7 +114,7 @@ def build_stand_in(vals: dict, gen_pw: str) -> None:
     admin.autocommit = True
     with admin.cursor() as c:
         c.execute(f"DROP DATABASE IF EXISTS {DB} WITH (FORCE)")
-        c.execute(f"CREATE DATABASE {DB} TEMPLATE template0 LOCALE_PROVIDER icu ICU_LOCALE 'en-US'")
+        c.execute(f"CREATE DATABASE {DB} TEMPLATE template0 {LOCALE}")
         for role in ROLES:
             c.execute(f"DROP ROLE IF EXISTS {role}")
     admin.close()

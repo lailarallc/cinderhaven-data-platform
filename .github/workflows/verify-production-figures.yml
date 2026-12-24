@@ -56,8 +56,9 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
           flyctl proxy 5432:5432 -a cinderhaven-db &
+          # flyctl listens here before the far end answers, so ask the server itself, more than once (2026-12-23).
           for i in $(seq 1 30); do
-            (echo > /dev/tcp/localhost/5432) >/dev/null 2>&1 && break
+            pg_isready -q -t 3 -h localhost -p 5432 && break
             sleep 1
           done
           pg_isready -h localhost -p 5432
@@ -105,6 +106,17 @@ jobs:
             echo "::error::connected login is not a scoped reader (superuser=$su reader=$reader truth=$truth)"; exit 1
           fi
           echo "connected as a non-superuser reader with no truth access"
+
+      # Plan U12: the sort order the world hashes and any ORDER BY on text run under (docs/runbook-regen.md). Catalog only.
+      - name: "Sort order, encoding and time zone (plan U12, read-only catalog)"
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT datname, datlocprovider AS provider, datcollate, datctype, datlocale, pg_encoding_to_char(encoding) AS encoding,
+                 datcollversion FROM pg_database WHERE datname = current_database();
+          SELECT name, setting FROM pg_settings WHERE name IN ('server_version', 'TimeZone', 'DateStyle', 'extra_float_digits') ORDER BY 1;
+          SELECT string_agg(v, ' ' ORDER BY v) AS as_production_sorts, string_agg(v, ' ' ORDER BY v COLLATE "C") AS by_code_point
+          FROM (VALUES ('a'), ('B'), ('_c'), ('d-1'), ('D2')) t(v);
+          SQL
 
       # Plan U12, owner's conditions of 2026-12-22 on the copack and voidfinder hand-over: who owns them, what else sits
       # there, every login that can write the six tables, and the consumer objects a rebuild's CASCADE would take.

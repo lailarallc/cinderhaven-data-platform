@@ -65,6 +65,58 @@ def test_deploy_costing_refuses_before_any_step_runs():
     first = _steps()[0]
     assert "uses" not in first and first["run"].strip().endswith("exit 1"), first
     assert "U12" in first["name"], first["name"]
+    assert first["if"] == PRODUCTION  # a dry run may pass; nothing else may
+
+
+PRODUCTION = "${{ inputs.target == 'production' }}"
+
+
+def test_deploy_costing_is_a_dry_run_unless_production_is_chosen():
+    import yaml
+    doc = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    target = doc[True]["workflow_dispatch"]["inputs"]["target"]  # YAML reads the key `on` as true
+    assert target["default"] == "dry-run" and target["options"] == ["dry-run", "production"]
+    env = doc["jobs"]["rebuild"]["env"]
+    assert env["PGPORT"] == "${{ inputs.target == 'production' && '5432' || '55432' }}"
+    assert not any("secrets." in str(v) for v in env.values()), "a secret in the job's env reaches every step of a dry run"
+
+
+def test_a_dry_run_is_given_no_production_secret_no_tunnel_and_no_override():
+    """Every way to production: a secret, the Fly token, the tunnel, its port, and the guard's override."""
+    import re
+    seen = []
+    for s in _steps():
+        if s.get("if") == PRODUCTION:
+            continue
+        name, text = s.get("name", s.get("uses", "")), s.get("run", "")
+        assert "flyctl proxy" not in text and "secrets." not in text and "5432/" not in text, name
+        for k, v in (s.get("env") or {}).items():
+            assert "FLY" not in k, name
+            for secret in re.findall(r"secrets\.\w+", str(v)):
+                assert re.search(r"\$\{\{ inputs\.target == 'production' && " + re.escape(secret) + r" \|\| env\.DRY_\w+ \}\}", v), (name, k)
+                seen.append(secret)
+            if k == "ALLOW_PROD_DB":
+                assert v == "${{ inputs.target == 'production' && '1' || '' }}"
+    assert set(seen) == {"secrets.POSTGRES_PASSWORD", "secrets.CINDERHAVEN_REBUILD_PASSWORD",
+                         "secrets.CINDERHAVEN_PRESERVE_HASH_PASSWORD"}
+
+
+def test_the_target_is_read_before_anything_is_dropped_and_after_the_tunnel_opens():
+    runs = [s.get("run", "") for s in _steps()]
+    at = lambda text: next(i for i, r in enumerate(runs) if text in r)  # noqa: E731
+    assert at("flyctl proxy") < at("dry_run.py target") < at("sql/drop_guard.sql") < at("generation/seed_all.py")
+    assert at("offhost_manifest.py --check") < at("flyctl proxy")
+
+
+def test_every_way_a_dry_run_could_be_on_production_is_refused():
+    import dry_run
+    good = {"flypgadmin": False, "port": 55432, "tunnel_open": False, "fly_token": False, "identifier": "7", "own_identifier": "7"}
+    assert dry_run.problems("dry-run", good) == []
+    for wrong in ({"flypgadmin": True}, {"port": 5432}, {"tunnel_open": True}, {"fly_token": True},
+                  {"own_identifier": "8"}, {"own_identifier": ""}, {"identifier": "", "own_identifier": ""}):
+        assert dry_run.problems("dry-run", {**good, **wrong}), wrong
+    assert dry_run.problems("", good) and dry_run.problems("production", good)
+    assert dry_run.problems("production", {**good, "flypgadmin": True}) == []
 
 
 def test_deploy_costing_writes_production_only_through_seed_all_with_the_override_on_that_step():
