@@ -34,6 +34,15 @@ Each entry:
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
+### 2026-12-24 — Why the plant holds less than A9.12: its stockouts (session; the disposition is the owner's)
+
+- **The Q4 build was built with the stock policy** (d19abb5). The merge note to the owner did not name it.
+- **30 worlds (runs 51668024487, 51669837218):** finished goods $1.84M / 2.36 / 2.66 against 1.94 / 2.60 / 3.12; October's mean less July's $0.61M / 0.60 / 0.56 against a build of 0.78 / 1.04 / 1.25.
+- **Cause (docs/sizing/stock_gap.py, run 51671928437):** on made-up demand the policy holds the row's days until stockout weeks are added at the built rate; they take about 3 / 6 / 8 days. A run before one is cut so the shelf ends that week empty.
+- **The build is not read from two single weeks:** the end of September less the end of July depends on when runs land, and reads negative in 2025 with no stockouts at all. Month means were chosen after the figures were seen; the build is short on both.
+- **Do not** raise the cover to close the gap (owner, 2026-12-24: no tuning).
+- **Owner:** Shawn.
+
 ### 2026-12-24 — A5.42 and A5.43 vendored; the list dates are disclosed (session, on the owner's signatures)
 
 - **`SAFETY_DAYS` reads A5.42** (18 days, an estimate with no source, signed by the owner 2026-12-24).
