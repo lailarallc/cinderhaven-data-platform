@@ -44,6 +44,10 @@ import shelf_plan
 from seed_ladder import SHARE_ACCOUNT, account_dollars
 from seed_season import week_index
 
+if os.environ.get("PROMO_TIMING"):                                   # promo_timing.py's options, in this process alone
+    import promo_timing
+    promo_timing.place(os.environ["PROMO_TIMING"])
+
 SEEDS, AT_ONCE = 12, 6                                               # run seeds the headline is averaged on, and side by side
 if sys.argv[1:] == ["seeds"]:
     def one(seed):
@@ -301,13 +305,14 @@ def by_account():
     return out
 
 
-if sys.argv[1:] == ["--headline"]:
+def headline():
+    """{line: [year]}, what `seeds` averages."""
     got, _ = trade(MAIN)
     flow = [got["billback"][t] * MID(RATES["billback"]) + got["mcb"][t] * MID(RATES["mcb"]) for t in range(3)]
     whole = [flow[t] + got["off_invoice"][t] * MID(RATES["off_invoice"]) + (got["billback"][t] + got["off_invoice"][t]) * MID(RATES["scan_down"])
              + EDLP * account_dollars("Walmart", t, b) + MID(COOP) * GROSS[t] for t in range(3)]
     shelf = [shelf_dollars(MAIN, t) for t in range(3)]
-    print(json.dumps({"measured units at a promoted price, %": [share(MAIN, t) for t in range(3)],
+    return {"measured units at a promoted price, %": [share(MAIN, t) for t in range(3)],
                       "the same, no lift and every store executing, %": [share(next(iter(cases)), t) for t in range(3)],
                       "all six allowances at the middle rates, % of gross": [100 * x / g for x, g in zip(whole, GROSS)],
                       "billback and MCB, % of gross": [100 * x / g for x, g in zip(flow, GROSS)],
@@ -318,7 +323,11 @@ if sys.argv[1:] == ["--headline"]:
                       "of them KeHE's": [sum(str(x[3])[:4] == str(y) and x[2] == "DIST-KEHE" for x in windows) for y in YEARS],
                       "KeHE's dollars on deal, $000": [KEHE_ON_DEAL[t] / 1e3 for t in range(3)],
                       "promoted prices take off A1.04, $M": [x[1] for x in shelf],
-                      "the same, % of A1.04": [100 * x[1] / x[0] for x in shelf]}))
+                      "the same, % of A1.04": [100 * x[1] / x[0] for x in shelf]}
+
+
+if sys.argv[1:] == ["--headline"]:
+    print(json.dumps(headline()))
     sys.exit()
 if sys.argv[1:] == ["--bridge"]:
     trade(MAIN)

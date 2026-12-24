@@ -1,14 +1,14 @@
-"""U11 slice 9: why the promo calendar has fewer events at the year's end, and what letting one cross it would do. Nothing here is built.
+"""U11 slice 9: why the promo calendar had fewer events at the year's end, and what letting one cross it did (owner queue 20261224-0705).
 
     python docs/sizing/promo_year_edge.py                spent run seeds 0 to 29, both rules, about five minutes
     python docs/sizing/promo_year_edge.py --one RULE     one run seed (the environment's), as json
 
-The calendar alone: no sale, no database. `seed_promo_calendar.lay_out` keeps every event inside its calendar year and takes every layout as equally
-likely. An event of eight weeks can cover the year's first week in one position and a week in the middle in eight.
+The calendar alone: no sale, no database. Before 2026-12-24 every event stayed inside its calendar year, every such layout as likely as any other. An
+event of eight weeks could cover the year's first week in one position and a week in the middle in eight.
 
 Two rules are read:
-- **inside**: as built;
-- **across**: a place's year is laid out on a circle, so an event can open in late December and end in January. It belongs to the year it opens in, as
+- **inside**: as it was. This script puts it back;
+- **across**: as built. A place's year is laid out on a circle, so an event can open in late December and end in January. It belongs to the year it opens in, as
   A7.18's counts are read today. The next year's events keep off its tail. Kroger's and Whole Foods' events still open with their cycle and month.
   The window's first January has no tail before it, and a tail past the window's end is not sold."""
 import json
@@ -26,36 +26,17 @@ SEEDS, AT_ONCE, EDGE = 30, 4, 4                                        # EDGE: w
 RULES = ("inside", "across")
 
 
-def across() -> None:
-    """Replace the seeder's layout, in this process alone."""
+def inside() -> None:
+    """Put the old rule back, in this process alone."""
     import seed_promo_calendar as cal
-    tails = {}                                                         # {(banner, size, the year it opened in): the last day of the event that ran over}
+    built = cal.starts
 
-    def lay_out(rng, banner, weeks, held, kinds):
-        total, n = cal.PROMOTED_WEEKS.get(banner, (0, len(weeks))), len(weeks)
-        mine = {sku for sku, _since, _until in held}
-        busy = max((t for (b, sku, year), t in tails.items() if b == banner and sku in mine and year < weeks[0]), default=weeks[0])      # last year's tail
-        for _ in range(cal.TRIES):
-            runs = cal.lengths(rng, kinds, *total)
-            at = cal.starts(rng, banner, weeks, runs) if sum(runs) <= n else None
-            order = range(len(runs))
-            if banner not in cal.AD_CYCLE and banner != "WF":
-                turn = rng.randrange(n)
-                at = [(i + turn) % n for i in at]
-                order = sorted(order, key=at.__getitem__)
-            out = []
-            for k in order:
-                first, last = weeks[at[k]], weeks[at[k]] + timedelta(weeks=runs[k]) - timedelta(days=1)
-                sku = next((s for s, since, until in held if since <= first and last <= until), None)
-                if sku is None or first <= busy != weeks[0] or (out and first <= out[-1][2]):
-                    break
-                out.append((sku, first, last, k))
-            else:
-                if out and out[-1][2] > weeks[-1] + timedelta(days=6):
-                    tails[banner, out[-1][0], weeks[0]] = out[-1][2]
-                return out
-        raise RuntimeError(f"{banner} {weeks[0]}: no layout of {kinds} fits {held}")
-    cal.lay_out = lay_out
+    def starts(rng, banner, weeks, runs):
+        if banner in cal.AD_CYCLE or banner == "WF":
+            return built(rng, banner, weeks, runs)
+        slots = sorted(rng.sample(range(len(weeks) - sum(runs) + len(runs)), len(runs)))
+        return [slot - k + sum(runs[:k]) for k, slot in enumerate(slots)]
+    cal.starts = starts
 
 
 def one(rule: str) -> dict:
@@ -63,8 +44,8 @@ def one(rule: str) -> dict:
     import promo_calendar as pc
     import realism_bundle
     import seed_promo_calendar as cal
-    if rule == "across":
-        across()
+    if rule == "inside":
+        inside()
     world = pc.offline(realism_bundle.load())
     events = pc.events(world)
     on, places = defaultdict(int), defaultdict(int)
