@@ -1131,6 +1131,7 @@ COVERAGE_KEYS = {
     "seed_deductions.DEDUCTION_SEED": {"exempt": "a random seed"},
     "seed_deductions.DISTRIBUTOR_SEED": {"exempt": "a random seed"},
     "seed_deductions.CODE_SEED": {"exempt": "a random seed"},
+    "seed_deductions.WAIT_BYTES": {"exempt": "how long a hash is"},
     "seed_deduction_types.TYPE_CHANGE_SEED": {"exempt": "a random seed"},
     "seed_deduction_types.A422_BACKUP": {"key": "A4.22"},
     "seed_deduction_types.A1111_LAG_DAYS": {"key": "A11.11"},

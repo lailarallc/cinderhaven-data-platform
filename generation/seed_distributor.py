@@ -451,7 +451,8 @@ def main():
     seed_assessment.check_days(fines, shorted + [c for _, c in behind])
     others = kept_deductions + [claimed(c, v) for c, v in zip(shorted, pooled) if v] + [d for d, _ in behind]
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
-    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day]
+    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
+    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
 
     def drawn(rows):
         return [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day)) for order_id, kind, amount, day in rows]

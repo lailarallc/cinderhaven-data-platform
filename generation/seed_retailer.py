@@ -859,7 +859,8 @@ def main():
             codes = codes_of(order_id, kind)
             out.append(deduction(order_id, kind, flag_rng.choice(codes) if codes else None, amount, day))
         return out
-    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day]
+    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
+    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
     charged = ([(d[2], d[4], float(d[6])) for d in others]
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
     bad = {r[0] for r in receipt_lines if r[3] and r[3] != seed_assessment.MISCOUNT}      # damaged, or refused on quality

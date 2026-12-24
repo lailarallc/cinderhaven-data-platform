@@ -19,11 +19,31 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The keyed draws, built: five kinds, frozen before seed 0 (owner, 2026-12-24; rulings 20261224-1745 and 20261224-1830)
+
+The owner named two kinds, disputes and placement. Three more of the same fault go in the same build, for owner review: "Five kinds of draw were given their own streams, not two." One seed 0 build, taken as it falls. No second keying after seeing any result.
+
+- **Placement** (`seed_deductions.land`). A deduction's day keeps its draw. Its order is won by a race: each order that can carry it waits on a draw of their own, minus the log of a uniform over its dollars, and the shortest wait takes it. The chances are the old ones, dollars over dollars.
+  The deduction is told by its stream, type, year and number, the largest first. The old order's draw is made and thrown away, and a second look at another day is on the deduction's own stream. So a day moves only after a deduction that found no order on its first day.
+- **An order is named by what it is:** its account, the day it was placed, its number among that account's orders of the day (`seed_deductions.order_names`). Order ids are places in a list, and an order that joins shifts every later one. A draw is never 0, which has no logarithm.
+- **May move on seed 0, once. Tables:** `raw.retailer_deductions` and `raw.distributor_deductions` (order, account, payment, reason code, ids; days only after a second look), `raw.retailer_remittances`, `raw.distributor_remittances`, `raw.deduction_type_changes`, `raw.placement_costs`,
+  `raw.retailer_post_audit_claims`, `raw.retailer_disputes`, `raw.distributor_disputes`, `raw.retailer_dispute_evidence`, `truth.deduction_errors`.
+- **May move on seed 0, once. Canon keys, by name:**
+  - recoveries and disputes: `recoveries.retailer_amount` (all six periods); `deductions_recovery.retailer_recovery_rate`, `.cross_channel_recovered_per_disputed_pct`, `.cross_channel_recovered_per_deduction_pct`, `.cross_channel_dispute_rate_pct`; `disputes.cross_channel_filed`, `.cross_channel_recovered`;
+    `deductions.cross_channel_uncontested_total`, `.cross_channel_uncontested_rows`; `window.retailer_disputes` and its `rows.` key.
+  - what the payments net, which account and payment a deduction falls on: `revenue.net_collected_retailer` (six periods); `lifecycle.retailer_cents_per_dollar`, `.distributor_cents_per_dollar`, `.wholesale_cents_per_dollar`, `.retailer_dtc_net`, `.retailer_dtc_cents_per_dollar`;
+    `payments.retailer_mean_deduction_rate`; `margin.contribution_commercial_pct`; `sku_scoring.loaded_margin_pct_p25`.
+  - only by a day after a second look: `trade.op_waste_retailer`, `.op_waste_retailer_events`, `.op_waste_retailer_rate_pct`, `.all_in_retailer_annual`, `.all_in_retailer_rate_pct` (all cut at 365 days before the last scan week); the first and last day in `window.retailer_deductions` and `window.distributor_deductions`, never their counts.
+- **Must not move; any of these is a STOP** (ruling 20261224-1830, section 5): gross, orders, shipments, receipts, fill, `dso_days`; chargebacks and fines; the pack records; deduction dollars and counts by channel, type and year, to the cent; A4.01's printed reading, A4.02's split, trade, A9.02, the first hold; small shops, the own site,
+  and anything a wholesale deduction does not touch. `trade.allowance_taken_retailer` is held with them: it could move only on a payment cut back to nothing. A key that moves and is not named above comes back.
+- **For the close table, for the owner's signature:** "Recovered dollars on seed 0 change once, by luck and not by any rate." The recovery keys before and after go in that table alone, in the private spec repo. Before is `u11-build` at 3c08710. Here: recovery keys are re-recorded once, at unchanged odds.
+- **The residual's floor (A4.19) is sized once on the frozen code**, and ruling 20261224-1830, section 4, already says what each result does: the whole and every year in 1.5 to 2.5% passes, an account outside is named at the close, the whole or a year outside is a STOP.
+
 ### 2026-12-24 — Disputes and structural deductions each get their own draws, keyed and recorded once (owner, 2026-12-24)
 
 Owner: "Dispute and placement draws: agreed that both get their own streams, fixed and recorded once. Seed 0's recovered dollars before and after go in the close table."
 
-- **Not built.** The dispute key is ruled (20261224-1745). The placement key is a question (20261224-1830). Both go in together, frozen before seed 0 is built on them: one build, taken as it falls, no second keying.
+- **Built** in the entry above. What follows is the fault as it was.
 - **The fault in `seed_disputes.plan`:** it draws in turn, so one more deduction gives every later dispute a new outcome. **The fault in `seed_deductions.land`:** it points one number into a list of the orders that can carry the row, so one more order on the list moves every pick past it. Both wholesale seeders place through it; the small accounts take no deduction.
 - **Shown, no database:** `tests/test_seed_disputes.py` adds one deduction and compares every other dispute. It asserts that today's code fails; the keying commit turns that round. `docs/sizing/placement_keys.py` sets a keyed pick beside today's. No seeder reads it.
 - **The promo lift's hold table holds no redealt luck.** On seeds 2720 to 2749 the lift moves no deduction: `promo_response.py --net` takes A4.01 off each order's receipts as a rate, and no deduction row, dispute or recovery is drawn. Its note needs no sentence. On a built world the lift does redraw them all, since it changes gross and renumbers the orders.
