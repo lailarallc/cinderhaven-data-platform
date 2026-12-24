@@ -428,26 +428,26 @@ def cut(plan: Sequence[tuple[str, object]]) -> int:
     return n
 
 
-# ---------------------------------------------------------------- the deduction, inside its month's pool
+# ---------------------------------------------------------------- the deduction, inside its year's pool
 def shortfall(sku: str, invoiced: float, received: int) -> float:
     """What Walmart takes back: the invoice's price less the wrong cost, on the units it RECEIVED on that one order."""
     return (cents(invoiced) - cents(wrong_cost(sku))) * received / CENTS
 
 
 def net(pools: Sequence[list[tuple]], amount: float, s: Script = SCRIPTED) -> list[list[tuple]]:
-    """The pool's drawn rows with `amount` taken out of Walmart's of the deduction's month, so the month deducts what it did. `pools`: rows of
-    seed_retailer's `deduction`, the lists no event stands behind (buckets 1 and 3). They go whole, in a drawn order, and the last is cut to the cent.
-    A month too small stops the build: the deduction is never capped (slice 11, section 6)."""
-    month = [(i, k) for i, rows in enumerate(pools) for k, d in enumerate(rows)
-             if d[ACCOUNT] == WALMART and date.fromisoformat(d[DAY]).replace(day=1) == s.deducted.replace(day=1)]
+    """The pool's drawn rows with `amount` taken out of Walmart's of the deduction's year, so the year deducts what it did and no month is emptied (ruling
+    20261225-0100, section 3). `pools`: rows of seed_retailer's `deduction`, the lists no event stands behind (buckets 1 and 3). They go whole, in a drawn
+    order, and the last is cut to the cent. A year too small stops the build: the deduction is never capped (slice 11, section 6)."""
+    year = [(i, k) for i, rows in enumerate(pools) for k, d in enumerate(rows)
+            if d[ACCOUNT] == WALMART and date.fromisoformat(d[DAY]).year == s.deducted.year]
     left = cents(amount)
-    if left > sum(cents(pools[i][k][AMOUNT]) for i, k in month):
-        raise ComesBack("the deduction is larger than what its month's pool can give up")
+    if left > sum(cents(pools[i][k][AMOUNT]) for i, k in year):
+        raise ComesBack("the deduction is larger than what its year's pool can give up")
     # the order is drawn on what each row says, so the lists' own order moves nothing
-    month.sort(key=lambda at: tuple(map(str, pools[at[0]][at[1]][1:])))
-    stream("net").shuffle(month)
+    year.sort(key=lambda at: tuple(map(str, pools[at[0]][at[1]][1:])))
+    stream("net").shuffle(year)
     out = [list(rows) for rows in pools]
-    for i, k in month:
+    for i, k in year:
         had = cents(pools[i][k][AMOUNT])
         took = min(had, left)
         left -= took

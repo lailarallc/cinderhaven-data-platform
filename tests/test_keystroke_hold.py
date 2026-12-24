@@ -28,21 +28,32 @@ def parts(monkeypatch):
 
 
 def test_the_cost_is_whole_on_its_days(parts):
-    cost = parts["cost"]
+    cost = parts["untimed"]
     b, listed = realism_bundle.load(), next(p["msrp"] for p in c.ALL_SKUS if p["sku"] == k.item()[1])
     assert (min(cost), max(cost), len(cost)) == (date(2024, 8, 12), date(2024, 9, 1), 21) and all(v > 0 for v in cost.values())
     site = 2000 * listed * k.site_margin(b, 1)
     assert sum(cost.values()) > site and cost[date(2024, 8, 12)] - cost[date(2024, 8, 13)] == pytest.approx(sum(cost.values()) - site)
 
 
+def test_the_deductions_timing_is_in_the_deciding_line_and_adds_nothing_to_the_year(parts):
+    cost, untimed = parts["cost"], parts["untimed"]
+    assert sum(cost.values()) == pytest.approx(sum(untimed.values())) and (min(cost), max(cost), len(cost)) == (date(2024, 1, 1), date(2024, 12, 31), 366)
+    took = sum(parts["deduction"].values()) - sum(untimed.values())
+    extra = {d: v - untimed.get(d, 0) for d, v in cost.items()}
+    assert took > 0 and extra.pop(date(2024, 9, 9)) == pytest.approx(took * 365 / 366) and all(v == pytest.approx(-took / 366) for v in extra.values())
+    short = lambda day: sum(v - untimed.get(d, 0) for d, v in cost.items() if d <= day)  # noqa: E731
+    assert short(date(2024, 9, 9)) > short(date(2024, 11, 28)) > 0 > short(date(2024, 9, 8))              # late money: most of it short just after its day
+
+
 def test_what_is_beside_it_never_decides(parts):
-    assert sum(parts["landing"].values()) == pytest.approx(parts["cost"][date(2024, 8, 12)] - parts["cost"][date(2024, 8, 13)])     # the year is held: the cut lines alone are left
+    assert sum(parts["landing"].values()) == pytest.approx(parts["untimed"][date(2024, 8, 12)] - parts["untimed"][date(2024, 8, 13)])     # the year is held: the cut lines alone are left
     assert max(parts["landing"]) == date(2024, 12, 31)
-    extra = {d: v - parts["cost"].get(d, 0) for d, v in parts["deduction"].items() if v != parts["cost"].get(d)}
+    extra = {d: v - parts["untimed"].get(d, 0) for d, v in parts["deduction"].items() if v != parts["untimed"].get(d)}
     assert list(extra) == [date(2024, 9, 9)] and extra[date(2024, 9, 9)] > 0
     rows = h.jobs(parts)
-    assert [n.endswith("DECIDES") for n, *_ in rows] == [True, False, True, False, False, False, False]
-    assert [len(e) for _, e, _ in rows] == [0, len(h.EARLIER), len(h.EARLIER), 0, 0, len(h.EARLIER), len(h.EARLIER)]
+    assert [n.endswith("DECIDES") for n, *_ in rows] == [True, False, True] + [False] * 6
+    assert [len(e) for _, e, _ in rows] == [0, len(h.EARLIER), len(h.EARLIER), 0, 0, 0] + [len(h.EARLIER)] * 3
+    assert all(dated is parts["cost"] for n, _, dated in rows if n.endswith("DECIDES"))
 
 
 def test_the_ledger_is_the_basis_or_nothing_runs(tmp_path):

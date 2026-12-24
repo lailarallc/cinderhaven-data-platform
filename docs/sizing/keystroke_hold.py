@@ -9,8 +9,11 @@ that the ledger it was given is that commit's, prints the commit, and gives the 
 - **What decides:** the ledger's cost, counted whole on its days. The margin on the 2,000 jars the site and Amazon may lose together, spread over the three
   weeks of the listings, all at what a one-time order on the site keeps; and the margin on Kroger's and Sprouts' cut lines on the first day of their week. It is run
   alone and after section 1a's costs. If either run moves the first hold, it is the owner's.
-- **What adds nothing:** Walmart's deduction, inside A4.01's pool, and Sprouts' match, inside the trade. The ledger charges both in full already.
-- **Printed beside it, and not deciding:** the site's orders landing later in the year, and the deduction on top of the pool.
+- **The deduction's timing is in it too** (ruling 20261225-0100, section 3). The dollars are inside A4.01's pool, which the ledger charges in full, so over 2024 it adds
+  nothing. But Walmart takes them all on one day in September, and the other rows that give way to it fall across the year. So the whole deduction goes on its day, and
+  comes off the year at an even share a day. Even days are the ruling's own arithmetic. The rows that really give way are drawn, and are not even.
+- **What adds nothing:** Sprouts' match, inside the trade. The ledger charges it in full already.
+- **Printed beside it, and not deciding:** the deduction's timing left out, the site's orders landing later in the year, and the deduction on top of the pool.
 
 No figure here is a limit to be met, and no scripted value or landing rule changes after it runs."""
 from __future__ import annotations
@@ -49,7 +52,7 @@ def is_signed(row) -> bool:
 
 
 def expected(b) -> dict:
-    """{part: {day: $}}, a positive sum a cost. `cost` decides; `landing` and `deduction` are printed beside it."""
+    """{part: {day: $}}, a positive sum a cost. `cost` decides; `untimed`, `landing` and `deduction` are printed beside it."""
     import seed_case_pack as k
     import shelf_plan
     from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, wholesale_price
@@ -74,18 +77,23 @@ def expected(b) -> dict:
         if k.legs(step)[account]:
             kept = k.wholesale_margin(b, account, sku, monday) / wholesale_price(account, sku, monday)
             cost[monday] = cost.get(monday, 0.0) + a_year(account, chain) / WEEKS * kept
+    untimed = dict(cost)
     back = [s.site_to + timedelta(days=i + 1) for i in range((k.year_end(s.site_to) - s.site_to).days)]
-    landing = {**cost, **{d: -margin / len(back) for d in back}}
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
     name, price = SHARE_ACCOUNT[k.WALMART], wholesale_price(k.WALMART, sku, s.keyed)
     line = a_year(k.WALMART, name) / g10("POS")[name][t]                      # each order covers one center for one turn
     took = s.order_times * line / price * (price - k.wrong_cost(sku))
-    return {"cost": cost, "landing": landing, "deduction": {**cost, s.deducted: cost.get(s.deducted, 0.0) + took}}
+    end = k.year_end(s.deducted)
+    days = [end - timedelta(days=i) for i in range((end - date(end.year, 1, 1)).days + 1)]
+    for d in days:
+        cost[d] = cost.get(d, 0.0) - took / len(days) + (took if d == s.deducted else 0.0)
+    return {"cost": cost, "untimed": untimed, "landing": {**cost, **{d: cost[d] - margin / len(back) for d in back}},
+            "deduction": {**untimed, s.deducted: untimed.get(s.deducted, 0.0) + took}}
 
 
 def jobs(parts) -> list[tuple]:
     earlier, cost = tuple(c for _, c in EARLIER), parts["cost"]
-    beside = (("the site's orders landing later", parts["landing"]), ("the deduction on top of the pool", parts["deduction"]))
+    beside = (("the deduction's timing left out", parts["untimed"]), ("the site's orders landing later", parts["landing"]), ("the deduction on top of the pool", parts["deduction"]))
     return [(f"{NAME}, alone  DECIDES", (), cost), (f"section 1a's {len(earlier)} costs before it", earlier, {}), (f"+ {NAME}  DECIDES", earlier, cost),
             *((f"beside it, alone: {what}", (), dated) for what, dated in beside), *((f"beside it, after 1a's: {what}", earlier, dated) for what, dated in beside)]
 
@@ -98,9 +106,9 @@ def verdict(rows) -> str:
 
 
 def said(parts) -> str:
-    total = {n: round(sum(v for v in d.values()) / HUNDRED) * HUNDRED for n, d in parts.items()}
-    return (f"{NAME}, expected, to the nearest $100, seed 0's item's: ${total['cost']:,} counted whole on its days from {min(parts['cost'])}; the deduction, "
-            f"which adds nothing, ${total['deduction'] - total['cost']:,}")
+    total = {n: round(sum(d.values()) / HUNDRED) * HUNDRED for n, d in parts.items()}
+    return (f"{NAME}, expected, to the nearest $100, seed 0's item's: ${total['cost']:,} counted whole on its days from {min(parts['untimed'])}; the deduction, "
+            f"${total['deduction'] - total['untimed']:,}, all on its day and taken off the rest of its year, which adds nothing to the year")
 
 
 def main() -> None:

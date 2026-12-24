@@ -350,12 +350,12 @@ def took(account, amount, day, i=0):
     return (None, account, f"RO-{i}", None, "shortage", "22", amount, day, "2024-12-01", False)
 
 
-def pools(n=40):
-    structural = [took(k.WALMART, 700.25 + i, "2024-09-12", i) for i in range(n)] + [took(k.WALMART, 900.0, "2024-10-02"), took(k.KROGER, 900.0, "2024-09-02")]
-    return structural, [took(k.WALMART, 55.5, "2024-09-28", i) for i in range(6)]
+def pools(n=360):
+    structural = [took(k.WALMART, 700.25 + i, f"2024-{i % 12 + 1:02d}-12", i) for i in range(n)] + [took(k.WALMART, 900.0, "2023-09-12"), took(k.WALMART, 900.0, "2025-01-02"), took(k.KROGER, 900.0, "2024-09-02")]
+    return structural, [took(k.WALMART, 55.5, f"2024-{i % 12 + 1:02d}-28", i) for i in range(36)]
 
 
-def month(rows, account=k.WALMART, at="2024-09"):
+def total(rows, account=k.WALMART, at="2024"):
     return round(sum(d[6] for d in rows if d[1] == account and d[7].startswith(at)), 2)
 
 
@@ -365,19 +365,23 @@ def test_the_deduction_is_the_received_units_on_the_one_line():
     assert k.shortfall(SKU, full, 0) == 0
 
 
-def test_the_month_deducts_what_it_did(seeded):
+def test_the_year_deducts_what_it_did_and_no_month_is_emptied(seeded):
     before = pools()
     after = k.net(before, 20_000.17)
-    assert round(month(sum(before, [])) - month(sum(after, [])), 2) == 20_000.17
-    outside = lambda ls: [d for rows in ls for d in rows if (d[1], d[7][:7]) != (k.WALMART, "2024-09")]  # noqa: E731
+    assert round(total(sum(before, [])) - total(sum(after, [])), 2) == 20_000.17
+    outside = lambda ls: [d for rows in ls for d in rows if (d[1], d[7][:4]) != (k.WALMART, "2024")]  # noqa: E731
+    left = [total(sum(after, []), at=f"2024-{m:02d}") / total(sum(before, []), at=f"2024-{m:02d}") for m in range(1, 13)]
+    assert min(left) > .6 and sum(x < 1 for x in left) > 6
+    gone, cut = [d for rows in before for d in rows if d not in sum(after, [])], [d for rows in after for d in rows if d not in sum(before, [])]
+    assert len(cut) <= 1 and 20 < len(gone) < 80                                 # whole rows, and the last cut to the cent
     assert outside(after) == outside(before) and all(d[6] > 0 for rows in after for d in rows)
     assert before == pools()                                                     # the lists handed in are left alone
 
 
-def test_a_month_too_small_stops_the_build_and_is_never_capped():
-    all_of_it = month(sum(pools(), []))
-    assert month(sum(k.net(pools(), all_of_it), [])) == 0
-    with pytest.raises(k.ComesBack, match="its month's pool"):
+def test_a_year_too_small_stops_the_build_and_is_never_capped():
+    all_of_it = total(sum(pools(), []))
+    assert total(sum(k.net(pools(), all_of_it), [])) == 0
+    with pytest.raises(k.ComesBack, match="its year's pool"):
         k.net(pools(), all_of_it + .01)
 
 

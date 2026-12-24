@@ -885,7 +885,7 @@ def main():
     for order_id, _, amount in charged:
         spent[order_id] += amount
     own = drawn(seed_assessment.own_errors(init_rng(seed_assessment.OWN_RETAILER_SEED), placed_on, real, spent, pool_base, bundle))
-    if keystroke:                # inside its month's pool, not on top of it
+    if keystroke:                # inside its year's pool, not on top of it
         structural, own = seed_case_pack.net((structural, own), keyed_due[6])
     trade_claims = []            # [(deduction, claim)]: parts of the trade allowance of the payment each is taken from
     chargebacks = ([(c.month, c.account, seed_item_setup.REASON, c.sku, c.amount, c.field, c.order_id, c.shipment_id) for c in label_cb]
