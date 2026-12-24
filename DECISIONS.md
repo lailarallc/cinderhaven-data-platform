@@ -27,7 +27,7 @@ Each entry:
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
-### 2026-12-24 — Three rulings: the stock policy merges, co-packer invoices take option A, list changes stay (owner)
+### 2026-12-24 — Two rulings: the stock policy merges, and co-packer invoices take option A; list dates still open (owner)
 
 - **Stock policy:** "Merge the stock policy, once the two recorded copies are redone and nothing else is red. Bring the safety-days row to sign. A9.12's days read 1 / 3 / 6 under the row: bring that as a line at the
   close, no tuning."
@@ -36,9 +36,9 @@ Each entry:
 - **Moved, shown to the owner before the merge:** world 0's 2024 gross margin 42.99 to 42.80%; product cost $23.58M to $23.66M. Fill, wholesale invoiced, EBITDA and the hold do not move.
 - **Co-packer invoices:** "A, and supplier invoices match the ledger within $1K a year in total. Say in the row and the dataset notes that a co-packer bill's date is a ledger purchase day, not the day a run finished."
   The total replaces the separate rule of 2026-12-10. Built after this merge.
-- **List changes:** "leave it. Restate A7.08 to say what the data does (lists change on the first day of a quarter), reconcile its wording with A7.10's two reviews a year, and disclose it in the dataset notes. A1.04,
-  A7.32 and A11.21 stay signed as they are. One line at the close."
-- **Do not** move the list dates, or tune the cover to close A9.12's 1 / 3 / 6 days.
+- **List changes: not decided.** The owner first typed "leave it" here, then, in another session the same day, "Shelf lists: not decided yet." The later message stands. Nothing is built and no row changes until the
+  owner rules.
+- **Do not** move the list dates or restate A7.08 before the ruling, or tune the cover to close A9.12's 1 / 3 / 6 days.
 
 ### 2026-12-24 — Heavy work runs on GitHub for every unit, and the scripts refuse to start here (owner)
 
