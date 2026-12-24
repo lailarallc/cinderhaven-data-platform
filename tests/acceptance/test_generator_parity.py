@@ -98,8 +98,9 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 0, "U10": 67, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
-# A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16)
+OWED_CEILING = {"U7": 0, "U9": 0, "U10": 52, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
+# A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16). U10 67 -> 52: the own site's 12 and the
+# fill figures the 30-seed gates are centred on (2026-12-24)
 
 
 def test_the_owed_arms_only_shrink():
@@ -109,7 +110,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 67  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5
+    assert sum(OWED_CEILING.values()) == 52  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5, U10's 15
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -494,6 +495,22 @@ def order_type_problems(bundle, got: dict) -> list[str]:
     want = {(y, kind): round(v[3 * k + t]) for k, kind in enumerate(("one_time", "subscription"))
             for t, y in enumerate(YEARS)}
     return sorted(f"{k}: {got.get(k)} against {want.get(k)}" for k in set(want) | set(got) if want.get(k) != got.get(k))
+
+
+def order_month_problems(bundle, got: dict) -> list[str]:
+    """got: {(kind, 'YYYY-MM'): orders}. Each window month is group 8's count split into whole orders, so it is off by less than
+    one; December 2022 is group 8's own, for the disputes that follow it, and is not in the data."""
+    want = {(k, ym): n for k, months in bundle.series("monthly_orders").items() for ym, n in months.items() if int(ym[:4]) in YEARS}
+    return [f"{k}: {got.get(k)} against {want.get(k)}" for k in sorted(set(want) | set(got))
+            if k not in want or k not in got or abs(got[k] - want[k]) >= 1]
+
+
+def test_a_month_an_order_off_missing_or_outside_the_window_fails(bundle):
+    good = {(k, ym): round(n) for k, months in bundle.series("monthly_orders").items() for ym, n in months.items() if int(ym[:4]) in YEARS}
+    assert len(good) == 72 and order_month_problems(bundle, good) == []  # contract: not a registry value -- 36 months, two kinds
+    key = ("one_time", "2024-11")
+    for bad in ({**good, key: good[key] + 1.5}, {k: n for k, n in good.items() if k != key}, {**good, ("one_time", "2022-12"): 1}):
+        assert len(order_month_problems(bundle, bad)) == 1
 
 
 def _grouped(db, sql):
@@ -1138,6 +1155,14 @@ def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
                         "WHERE created_at::date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
     assert any(k == "subscription" for _, k, _ in rows), "not yet generated: subscription orders (U10)"
     assert order_type_problems(bundle, {(y, k): n for y, k, n in rows}) == []
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_own_site_orders_by_month_and_type_follow_group_8s(db, bundle):
+    rows = _grouped(db, "SELECT CASE WHEN subscription_id IS NULL THEN 'one_time' ELSE 'subscription' END, "
+                        "to_char(created_at, 'YYYY-MM'), count(*) FROM raw.shopify_orders GROUP BY 1, 2")
+    assert order_month_problems(bundle, {(k, ym): n for k, ym, n in rows}) == []
 
 
 # ---------------------------------------------------------------- U9's owed arms as SQL (U9 close-out, owner 2026-12-15)

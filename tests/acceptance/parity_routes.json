@@ -1013,10 +1013,9 @@
   "writer": "U10"
  },
  "group10_floors|printed|A5.11|A5.11's internal fill, exact": {
-  "assertion": "fills by account and quarter sit within the dispersion group 10 registers around its mean",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a511_internal_fill gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.11|A5.11's retailer-scored in-full, exact": {
@@ -1034,10 +1033,9 @@
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's internal fill": {
-  "assertion": "fill failures by term sit within A5.12's registered dispersion",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a511_internal_fill gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's retailer-scored in-full": {
@@ -1048,10 +1046,9 @@
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's retailer_increase and its band": {
-  "assertion": "fill failures by term sit within A5.12's registered dispersion",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a512_retailer_increase gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's scored in-full readings, A5.18 account by account, the row": {
@@ -2614,73 +2611,62 @@
   "writer": "U10"
  },
  "group8_dtc|printed|A8.02|A8.02's new customers, the row and group 8's doc": {
-  "assertion": "own-site orders by month and order type equal group 8's counts through the generator's integer rule (the order-type arm, on G4's column, is U7's)",
+  "assertion": "new customers by year equal A8.02's, read from the rows. Nothing in raw.shopify_orders marks a first order, and a customer from before the window looks new; until something does, only the seeder's plan is checked (tests/test_own_site_after.py)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.02|A8.02's own-site orders: one-time, S&S, then total, the row and group 8's doc": {
-  "assertion": "own-site orders by month and order type equal group 8's counts through the generator's integer rule (the order-type arm, on G4's column, is U7's)",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "by year and type, exactly",
+  "route": "arm",
+  "test": "test_own_site_orders_by_type_equal_group_8s_counts",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.03|A8.03's Mastercard ratio at most": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "test_own_site_disputes_are_group_8s_by_month_and_network: each month's count by network to a whole dispute, which fixes this figure",
+  "route": "suite",
+  "suite": "own site after the order",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.03|A8.03's Visa ratio in its worst month": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "test_own_site_disputes_are_group_8s_by_month_and_network: each month's count by network to a whole dispute, which fixes this figure",
+  "route": "suite",
+  "suite": "own site after the order",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.03|A8.03's chargebacks a month at A8.04's rate": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "test_own_site_disputes_are_group_8s_by_month_and_network: each month's count by network to a whole dispute, which fixes this figure",
+  "route": "suite",
+  "suite": "own site after the order",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.03|A8.03's most Visa disputes VAMP sees": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U10"
+  "route": "unread",
+  "why": "a what-if at the edge of A8.21's network band; the world is built at the signed mix only"
  },
  "group8_dtc|printed|A8.03|A8.03's most Visa disputes VDMP sees at the band's worst corner, the watched near-miss": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
-  "writer": "U10"
+  "route": "unread",
+  "why": "a what-if at the edge of A8.21's network band; the world is built at the signed mix only"
  },
  "group8_dtc|printed|A8.03|A8.03's most Visa disputes VDMP sees at the signed mix": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "test_own_site_disputes_are_group_8s_by_month_and_network: each month's count by network to a whole dispute, which fixes this figure",
+  "route": "suite",
+  "suite": "own site after the order",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.03|A8.03's own-site orders a month": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "a twelfth of the year the months sum to",
+  "route": "arm",
+  "test": "test_own_site_orders_by_month_and_type_follow_group_8s",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.03|A8.03's peak-month chargebacks on the drift": {
-  "assertion": "chargebacks by month and network equal group 8's, at the one-month lag",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "test_own_site_disputes_are_group_8s_by_month_and_network: each month's count by network to a whole dispute, which fixes this figure",
+  "route": "suite",
+  "suite": "own site after the order",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.06|A8.06's active own-site subscribers": {
@@ -2716,24 +2702,23 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group8_dtc|printed|A8.17|A8.17's flat month, then Q4's share of the year": {
-  "assertion": "own-site orders by month follow A8.17's month shape",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "group 8 works both out from the months this reads",
+  "route": "arm",
+  "test": "test_own_site_orders_by_month_and_type_follow_group_8s",
   "writer": "U10"
  },
  "group8_dtc|series|chargebacks_by_network": {
-  "assertion": "chargebacks by month and network equal group 8's series",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "test_own_site_disputes_are_group_8s_by_month_and_network: each month's count by network to a whole dispute, which fixes this figure",
+  "route": "suite",
+  "suite": "own site after the order",
   "writer": "U10"
  },
  "group8_dtc|series|monthly_orders": {
-  "assertion": "own-site orders by month and order type equal group 8's series through the generator's integer rule",
   "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "note": "each month to within one order",
+  "route": "arm",
+  "test": "test_own_site_orders_by_month_and_type_follow_group_8s",
   "writer": "U10"
  },
  "group9_ledger|printed|A10.07|A10.07's hold-cut fit: the co-packers' share": {
