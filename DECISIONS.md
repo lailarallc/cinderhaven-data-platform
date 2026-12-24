@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The keyed draws, built once and taken as they fell (session, for owner review; owner, 2026-12-24, and ruling 20261224-1830)
+
+Built once, taken as it fell. The keys were frozen at commit d122b8b before the build, and there is no second keying.
+
+- **Tests and the placement check** (GitHub run 51646284406): green. In both channels and both buckets, every type's rows and cents by year are the same as under the old pick, on made-up sales.
+- **The residual's floor, A4.19, sized once** (run 51647476352, made-up sales): 2.10% of remittance gross; 2.19, 2.07 and 2.08% by year; every account inside 1.5 to 2.5%, Regional the highest at 2.47%. It passes the ruling's rule and the stricter one, every account.
+- **Seed 0, once** (run 51647920457, against run 51637271009, whose tables were the recorded baseline's; it built `u11-build` at fde5675, which differs from 3c08710 by one test fixture): **10 tables moved, all on the list written before the build**, which also named `truth.deduction_errors`, whose hash no run sends. **25 canon keys moved, all on the list.** None of the 8 costing hashes moved. The job was red on the old baseline alone.
+  - Moved: both deduction tables, both remittances, both dispute tables, `raw.retailer_dispute_evidence`, `raw.deduction_type_changes`, `raw.placement_costs`, `raw.retailer_post_audit_claims`.
+  - On the list and still: `margin.contribution_commercial_pct`, the retailers', the distributors' and the wholesale `lifecycle` cents per dollar, and every key that only a moved day could reach.
+- **Deduction dollars and counts stood still:** on seed 0, each channel's dollars by year and the retailers' rows by year are canon keys, and none moved. By type, the placement check says so on made-up sales alone.
+  `tests/probes/deduction_totals.py` reads the built worlds: each channel, type and year, its count and its cents, before and after. It prints what moved by name and no figure. **Not yet run.** `ci_seeds.py compare` now lends its probe to a commit that has none.
+- **`world_hashes_u11.json`** is recorded from that run's file: the ten tables, and its two lines of text. No other recorded copy is made from them. `costing_world_u9.json` did not move, `spike_expectation.json` waits for its own block, and `reference/canonical_values.json` is production's until go-live.
+- The recovery keys were re-recorded once, at unchanged odds. Their before and after are in the private close table.
+
 ### 2026-12-24 — The keyed draws, built: five kinds, frozen before seed 0 (owner, 2026-12-24; rulings 20261224-1745 and 20261224-1830)
 
 The owner named two kinds, disputes and placement. Three more of the same fault go in the same build, for owner review: "Five kinds of draw were given their own streams, not two." One seed 0 build, taken as it falls. No second keying after seeing any result.
