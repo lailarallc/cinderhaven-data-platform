@@ -455,8 +455,8 @@ Read this and DECISIONS before proposing a block. A block is registered in DECIS
 | 1934 to 1999 | | free |
 | 2000 to 2029, 2100 to 2111 | drawn for a ruling; the season sizing | spent |
 | 2200 to 2399, 2400 to 2599 | the season fixture's and the shelf expectation's 200 worlds each | in use |
-| **2600 to 2719** | **the calendar's own months on the fixed calendar, 120 seeds (`docs/sizing/promo_months.py`)** | **to be registered, then run once** |
-| **2720 to 2749** | **the lift's hold line on the fixed calendar, 30 seeds (`docs/sizing/promo_hold_seeds.py`)** | **to be registered, then run once** |
+| **2600 to 2719** | **the calendar's own months on the fixed calendar, 120 seeds (`docs/sizing/promo_months.py`)** | **spent** 2026-12-24 (section 14) |
+| **2720 to 2749** | **the lift's hold line on the fixed calendar, 30 seeds (`docs/sizing/promo_hold_seeds.py`)** | **spent** 2026-12-24 (section 14) |
 | 2750 to 2999 | the next offline set | free |
 | 3000 to 3029 | the plant's calibration (`tests/plant_rate.py`) | spent |
 | 3030 to 3059 | A8.20's confirmation | spent 2026-12-24 (main's DECISIONS) |
@@ -609,14 +609,34 @@ places on promotion in the year's first week, 43% in the middle and 11% in the l
 | 26 | 15 Nov | 13 Nov | earlier | 8 | 29 Nov | 15 Nov | earlier | 9 | 13 Dec | 15 Nov | earlier |
 
 - Earlier and later are about as many, so on these seeds the middle's 13 days read as a new draw. The registered block is the reading that counts.
-- **The goods-only line is not here:** it was not kept for both calendars. Section 16's third job prints both lines.
+- **Goods only, receipts left out, the same seeds:** 5 earlier, 3 the same, 22 later. All in 2024.
+
+**The registered hold run, seeds 2720 to 2749, the fixed calendar.** Registered on main (PR 96), run once at d7442c2 (GitHub run 51622603424), spent. This is the table the owner sees. Against the signed 28 November 2024, and none leaves 2024, so no stop:
+
+| Line | Earlier | The same | Later | Earliest | Latest |
+|---|---|---|---|---|---|
+| Net of what the orders bring in | 17 | 1 | 12 | 30 Oct 2024 | 15 Dec 2024 |
+| Goods only | 20 | 3 | 7 | 14 Nov 2024 | 11 Dec 2024 |
+
+By seed, net, earliest first: 30 Oct (2728); 31 Oct (2723, 2748); 12 Nov (2749); 13 Nov (2720, 2738); 14 Nov (2734, 2739); 15 Nov (2721, 2722, 2733, 2735, 2736, 2737, 2743, 2746); 27 Nov (2740); 28 Nov (2745);
+29 Nov (2726, 2729, 2730, 2731, 2732, 2742, 2744, 2747); 30 Nov (2724, 2741); 12 Dec (2727); 15 Dec (2725). The table on 1720 to 1749 stays on record as the calendar before the fix.
+
+**The registered month run, seeds 2600 to 2719.** Same commit, same GitHub run, once, spent. **It passes on sales and is red on promoted weeks.**
+
+| Reading | Result, % (standard errors) |
+|---|---|
+| Expected sales | no month past its limit. Gifting March +0.77 (1.4), December -0.04 (-0.1), the largest flat January -1.50 (-3.2) |
+| Promoted weeks | **past a limit:** gifting March +9.44 (2.5); January sauces -8.22 (-3.9), condiments -11.11 (-4.8), flat -13.11 (-5.3). December +0.82 (0.5) |
+| Promoted weeks, January without 2023, recorded and not judged | sauces -5.29 (-2.2), gifting -5.90 (-1.2), condiments -4.07 (-1.5), flat -9.96 (-3.5) |
+
+The registration says red comes back as a question, with no second fix and no second run: owner queue `20261224-1100-U11-calendar-months-second-run`. Until it is ruled the fix does not join the U11 line.
 
 ## 15. When a category is promoted: an unregistered choice, to be priced
 
 **No row and no sourcing note says.** Searched: every anchor, and the notes of groups 3, 4, 5, 7 and 9. A7.18 has counts, lengths, Kroger's cycle and Whole Foods' month. A3.10 has depths, A7.16 shares, A7.23 how far ahead a chain commits.
 A9.12's finished-goods build follows A7.19's gifting band, and says nothing of promotions.
 
-`docs/sizing/promo_timing.py`, spent seeds 0 to 29, on the calendar of section 14. **Written and not run.** Nothing is in the generator.
+`docs/sizing/promo_timing.py`, spent seeds 0 to 29, on the calendar of section 14. Run 2026-12-24 at d7442c2 (GitHub run 51621134371). Nothing is in the generator.
 
 | Option | What it does | A number no row carries |
 |---|---|---|
@@ -626,12 +646,30 @@ A9.12's finished-goods build follows A7.19's gifting band, and says nothing of p
 | Ahead, most | as many of gifting's events as fit between 1 October and the year's end | the same two. This is the other end |
 
 It prints, by option: gifting's Q4 over Q1 as scanned and on everyday sales, each by name, and stops if an option moves everyday sales; units at a promoted price; the allowances against 14%; orders and wholesale dollars by year; and the
-first hold on both lines, by seed. A4.16 is slotting, paid when a size is authorized, so no option moves it. Invoiced dollars are the ordered ones less what the plant leaves unshipped, which no row gives a month.
+first hold on both lines, by seed.
+
+Mean of the 30 seeds (least to most). Expected, from registry rates:
+
+| | Chance | Season | Ahead, one | Ahead, most |
+|---|---|---|---|---|
+| Gifting Q4 over Q1, as scanned (no pass mark) | 1.21 (1.00 to 1.48) | 1.24 (1.03 to 1.43) | 1.26 (1.15 to 1.48) | 1.53 (1.22 to 2.01) |
+| Gifting Q4 over Q1, everyday sales (A7.19: 1.10 to 1.35) | 1.23 | 1.23 | 1.23 | 1.23 |
+| Gifting's promoted weeks in the last quarter, % of its year's | 26 | 28 | 29 | 62 |
+| Units at a promoted price, %, 2023 / 24 / 25 | 36.1 / 36.5 / 36.5 | 36.5 / 36.8 / 37.0 | 36.0 / 36.6 / 36.4 | 36.2 / 36.6 / 36.9 |
+| All six allowances, % of gross, 2023 / 24 / 25 | 8.0 / 8.2 / 7.8 | 8.1 / 8.2 / 7.8 | 8.0 / 8.2 / 7.8 | 8.1 / 8.2 / 7.9 |
+| Billback and MCB, % of gross, 2023 / 24 / 25 | 4.3 / 4.4 / 4.1 | 4.3 / 4.4 / 4.2 | 4.3 / 4.4 / 4.1 | 4.3 / 4.4 / 4.2 |
+| First hold, net: earliest, latest | 31 Oct, 14 Dec | 31 Oct, 14 Dec | 31 Oct, 14 Dec | 30 Oct, 13 Dec |
+| Net, against chance by seed: earlier / same / later | | 10 / 1 / 19 | 4 / 18 / 8 | 18 / 7 / 5 |
+| Goods only, against chance by seed | | 15 / 7 / 8 | 5 / 22 / 3 | 1 / 13 / 16 |
+
+Orders and wholesale dollars by year are the same under every option. Every first hold is in 2024. Under both "ahead" options up to 10 gifting place-years a seed, 3 on average, have no room and stay as built.
+
+A4.16 is slotting, paid when a size is authorized, so no option moves it. Invoiced dollars are the ordered ones less what the plant leaves unshipped, which no row gives a month.
 
 ## 16. The runs, for GitHub
 
-Nothing here runs on the owner's PC. None needs a database, or prints anything of truth or of a built world. `SPEC` is the spec repo at dcf81f3. `vendor/realism` works in its place, with no private checkout, once it holds that commit:
-today's copy is older, and its own-site price is another. Give one job's runs the same `SPEC`. Each script keeps one file a seed, so blocks run side by side, and the same command over the whole block with the files in one folder prints the table.
+Nothing here runs on the owner's PC. None needs a database, or prints anything of truth or of a built world. `SPEC` is `vendor/realism`: the merged bundle (spec d607d7e) reads the signed hold, 2024-11-28,
+so no private checkout is needed. Jobs 1 to 6 are done; 4 and 5 are spent and never run again. Each script keeps one file a seed, so blocks run side by side, and the same command over the whole block with the files in one folder prints the table.
 A folder takes one commit's results. Four processes a job.
 
 | | Job | Command |
@@ -645,4 +683,4 @@ A folder takes one commit's results. Four processes a job.
 | 7 | the season check's fixture on the new calendar | `python tests/season_expectation.py --everyday` |
 | 8 | the fast tier | `python scripts/fast_tier.py` |
 
-Job 1 comes before the registrations, so a crash is mended before a commit is named. Job 2 at 456f15b runs only with a spec checkout: its script does not read `vendor/realism`.
+Job 1 came before the registrations, so a crash was mended before a commit was named.

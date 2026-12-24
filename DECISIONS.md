@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The two registered runs on the fixed promo calendar: every first hold stays in 2024; the months are red on promoted weeks (session, for owner review)
+
+Both ran once, at d7442c2, GitHub run 51622603424. Both blocks are spent. Tables: `docs/sizing/promo_slice9_plan.md`, sections 14 and 15.
+
+- **Seeds 2720 to 2749, the lift's first hold against 2024-11-28.** Net: 17 earlier, 1 the same, 12 later, 2024-10-30 to 2024-12-15. Goods only: 20, 3 and 7, 2024-11-14 to 2024-12-11. None leaves 2024, so the registered stop does not fire.
+- **Seeds 2600 to 2719, the calendar's months.** Expected sales pass every limit. Promoted weeks do not: gifting's March, and January in sauces, condiments and flat. It is recorded as red on weeks, never as a pass.
+  It is in the owner queue (20261224-1100). No second fix and no second run without a ruling, and the fix stays off the U11 line until then.
+- **When a category is promoted is in no row.** Four options are priced on seeds 0 to 29. None moves the allowances by more than about 0.1 point of gross, on average, or takes a first hold out of 2024. The choice goes to the owner; the calendar stays as built.
+
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
 
 456f15b merged. Every switch stays off.
