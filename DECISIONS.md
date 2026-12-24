@@ -19,6 +19,23 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disputes and structural deductions each get their own draws, keyed and recorded once (owner, 2026-12-24)
+
+Owner: "Dispute and placement draws: agreed that both get their own streams, fixed and recorded once. Seed 0's recovered dollars before and after go in the close table."
+
+- **Not built.** The dispute key is ruled (20261224-1745). The placement key is a question (20261224-1830). Both go in together, frozen before seed 0 is built on them: one build, taken as it falls, no second keying.
+- **The fault in `seed_disputes.plan`:** it draws in turn, so one more deduction gives every later dispute a new outcome. **The fault in `seed_deductions.land`:** it points one number into a list of the orders that can carry the row, so one more order on the list moves every pick past it. Both wholesale seeders place through it; the small accounts take no deduction.
+- **Shown, no database:** `tests/test_seed_disputes.py` adds one deduction and compares every other dispute. It asserts that today's code fails; the keying commit turns that round. `docs/sizing/placement_keys.py` sets a keyed pick beside today's. No seeder reads it.
+- **The promo lift's hold table holds no redealt luck.** On seeds 2720 to 2749 the lift moves no deduction: `promo_response.py --net` takes A4.01 off each order's receipts as a rate, and no deduction row, dispute or recovery is drawn. Its note needs no sentence. On a built world the lift does redraw them all, since it changes gross and renumbers the orders.
+- **Owed list: streams several concerns share, drawn in turn** (a sweep of every `init_rng` in `generation/`). A change to one concern's count redeals those after it.
+  - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, the post-audit claims, the pack records. `seed_distributor`'s (200): carriers and the old billbacks.
+  - `seed_disputes`' two streams, and the three that place structural rows and partners' errors: fixed by the keying above.
+  - `CODE_SEED` in `seed_deductions`: the reason codes of both buckets.
+  - `SMALL_SEED`: the roster, each account's orders, days and baskets. `FILL_SEED + 1`: small shops' freight, dates and carriers.
+  - `OWN_SITE_SEED`: subscriptions, baskets, days, new customers, who ordered. `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`: which orders, on which day, for what reason, for how much. `AMAZON_SEED`: which orders come back, and every order's day.
+  - `SCAN_SEED`: the door factors and every week's noise and count. `STREAMS` in `seed_orders`: one an account, for its schedule, order sizes and lines.
+- **One concern, but still in turn:** the fill causes, the ship notices, the residual on top of a payment, the payouts, the void and address draws, `shelf_plan`'s. **Keyed on a number that shifts:** `seed_deduction_types`, on the deduction's id.
+
 ### 2026-12-24 — A change with no switch is read before and after on one runner, and only what moved is sent (session, for owner review)
 
 Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21's change moves on seed 0 and seeds 0 to 29. Not yet run on GitHub.
