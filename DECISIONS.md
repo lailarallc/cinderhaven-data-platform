@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 11: disaster 1 as built, changed by ruling 20261225-0100 (by the reviewer, for owner review)
+
+It changes the entry below where the two differ. The switch stays off, and no world has been built with it on.
+
+- **Cuts are ordinary ones.** Cinderhaven's cut of a Kroger or Sprouts line takes A5.04's drawn share, 10 to 50% either side of 35%, on the disaster's own stream, reason `allocation_shortage`. What is left ships none in the moved week, as any line of a size that is out. The ledger names the revision's row and the shipment's row, and each unit's margin counts once. A line of one case has no case to give up: it is not cut, and it ships none.
+- **When there are no cuts, and when it comes back.** No plant week that year, or a week the plant refuses on the orders as they are: no cuts, as accepted. A week the plant takes, and then cannot short once Walmart is served first: it comes back. It never falls back to a cut to none.
+- **The deduction is netted across Walmart's 2024, not its September.** No month is emptied. The late money is in the hold test's deciding line: all of it on 9 September, taken off the year evenly.
+- **Walmart's shelf is in the $5.49 check.** The match's funding is fixed to a billback. It was drawn by A3.24, so about 3 in 10 would have been off-invoice.
+- **A world that comes back.** Run seed 0 stops. Any other is built again with disaster 1 wholly off, says so in its first lines and in the run's table of legs, and makes the run a rehearsal that cannot pass. The reasons are a closed list in `generation/case_pack_why.py`, with no figure in it. The truth job does the same. This was fixed before any switch-on run.
+- **Which center was taken, and which were passed over, is not in a public log.** The ruling has the run print it, but it is the answer key and these logs are public. The public table says only whether the script's own rule passed a center over. `docs/sizing/keystroke_truth.py` prints the rest in the private repository.
+- **Counted without a build, seeds 0 to 29:** `docs/sizing/keystroke_site.py`, now with the 60 stores and the $5.49. **In every one of the 30, fewer than 12 subscriptions can be cancelled in the week** (run 51664169890). The other three checks of that run fail in none. With the switch on, as the script stands, seed 0 would stop and the other 29 would be built without disaster 1. `docs/sizing/keystroke_cancels.py` sizes five ways to read the 12. No number, week or method is changed.
+- **The reading for seed 0's first switch-on build:** `docs/sizing/keystroke_canon.py` compares two seed 0 runs, off and on: every printed canon figure whose digits differ, the dollars-a-door table, and A4.05's 2024 mix. A4.02's split reads `truth.deduction_errors`, so it is the answer key: `keystroke_truth.py`, private only.
+
 ### 2026-12-24 — Slice 11: disaster 1 is built behind its own switch, off, without its Amazon leg (rulings 20261224-2130 and 20261224-2330, for owner review)
 
 `generation/seed_case_pack.py` holds all of it, behind `CASE_PACK_ON = False`. Every scripted value is in its one `SCRIPT` table, beside its source: "scripted for the disaster, not measured". The resellers, the Buy Box and Amazon's lost orders wait for the owner's two listing estimates.
