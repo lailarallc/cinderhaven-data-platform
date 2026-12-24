@@ -59,11 +59,18 @@ def month_ends(first: date, last: date) -> list[date]:
     return [d for d in days if d.day == monthrange(d.year, d.month)[1]]
 
 
+def arrives_untyped(deduction_id: str, kind: str, chance: float, pool) -> bool:
+    """Whether the deduction came with no type on its day: drawn at its account's chance, and always for `other`. It is so whether or not raw
+    ever shows the change (under the floor, or due after the window, it does not). `pool`: A4.01's types; no other type arrives untyped."""
+    return kind in pool and (kind == NEVER_NAMED or keyed_rng(TYPE_CHANGE_SEED, deduction_id).random() < chance)
+
+
 def change_day(deduction_id: str, kind: str, amount: float, day: date, chance: float, pool) -> date | None:
     """The day the deduction's type was named, or None when raw shows no change. `pool`: A4.01's types."""
-    rng = keyed_rng(TYPE_CHANGE_SEED, deduction_id)
-    if rng.random() >= chance or kind not in pool or kind == NEVER_NAMED or amount < A1111_FLOOR:
+    if not arrives_untyped(deduction_id, kind, chance, pool) or kind == NEVER_NAMED or amount < A1111_FLOOR:
         return None
+    rng = keyed_rng(TYPE_CHANGE_SEED, deduction_id)
+    rng.random()                        # the draw arrives_untyped read
     shortest, longest = (day + timedelta(days=n) for n in A1111_LAG_DAYS)
     changed = rng.choice(month_ends(shortest, longest))
     return changed if changed <= WINDOW_END else None

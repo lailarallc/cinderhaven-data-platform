@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 10: the residual's floor, sized before it is built (owner queue 20261224-1230, ruled by the reviewer, for owner review)
+
+- **Ruled:** a payment's lump is a part of its deduction lines, never added to them, and is no less than its lines that arrived with no type (A4.21) plus its `other` (A4.05). So A4.05 sits inside A4.21, and A4.21 inside A4.19, on every payment.
+- **`docs/sizing/remittance_residual.py` now counts** the payments the floor binds on and gives the lump as % of remittance gross, by year and account. Outside 1.5 to 2.5% it is a question, not a tolerance to widen.
+- **Sized twice, because "arrived with no type" has two readings.** The ruling's words cover every line drawn untyped. `raw.deduction_type_changes` shows fewer: not a change under $250 (A11.11), nor one due after the window. The build takes the first, which holds the second.
+- `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
+
 ### 2026-12-24 — Slice 10: the remittance residual and the receiving split, sized; both wait for a ruling (session, for owner review)
 
 Nothing is built and no table moves. Expected dollars, from the registry.

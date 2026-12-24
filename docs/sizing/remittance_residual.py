@@ -7,6 +7,10 @@ included), r near 2%, on top of them.
 Two parts. `expected`: the registry's dollars alone. `world`: both seeders run in memory on made-up sales (tests/po_world.py), a run seed each, which
 shows what no average can: the payments whose operational lines come to less than 2% of their gross. Small shops have no residual and are left out.
 
+The floor (owner queue 20261224-1230): a payment's lump is no less than its lines that arrived with no type (A4.21) and its `other` (A4.05), or a
+reader would find a line untyped on a day its payment called it explained. Sized twice: on every line that arrived untyped, and on those raw can
+show alone (raw.deduction_type_changes leaves out a change under $250 or due after the window). The first is the ruling's words.
+
     seed=5000 docs/sizing/remittance_residual.py        by hand on GitHub (tests/ci_by_hand.py): it draws errors, so never on a built run seed
 """
 import contextlib
@@ -17,11 +21,13 @@ import random
 import subprocess
 import sys
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
 import realism_bundle
+import seed_deduction_types as types
 
 WORLDS, YEARS, HOLD = 6, (2023, 2024, 2025), "2024-11-30"
 ROW, ROOM = .02, .005                       # A4.19: 2% of remittance gross, +/-0.5 pts
@@ -31,6 +37,7 @@ b = realism_bundle.load()
 g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
 g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
 TYPES = tuple(g10("A405_SHARE"))
+FLOORS = ("untyped", "untyped in raw")
 
 
 def line(name, xs, f="14,.0f"):
@@ -76,31 +83,41 @@ def print_expected() -> None:
 
 def carve(payments: list[dict], seed: int) -> dict:
     """`payments`: account, day, gross, operational and residual $ each, as main writes them. What each year would hold under the row: a payment's
-    residual is its own draw in the row's band on its gross, and no more than the operational lines it has."""
+    residual is its own draw in the row's band on its gross, and no more than the operational lines it has. Then the same with each floor under it."""
     out = defaultdict(lambda: defaultdict(float))
     for p in payments:
         want = p["gross"] * min(ROW + ROOM, max(ROW - ROOM, random.Random(f"{seed}-{p['id']}").gauss(ROW, ROOM)))
         got = min(want, p["operational"])
+        floored = {k: max(got, p[k]) for k in FLOORS}
         for key in (p["day"][:4], p["account"], "all", *(["to hold"] if p["day"] <= HOLD else [])):
-            for what, v in (("payments", 1), ("gross", p["gross"]), ("operational", p["operational"]), ("old", p["old"]), ("new", got),
-                            ("too small", got < want), ("missing", want - got)):
+            for what, v in (("payments", 1), ("gross", p["gross"]), ("operational", p["operational"]), ("old", p["old"]), ("new", got), *((k, p[k]) for k in FLOORS),
+                            ("too small", got < want), ("missing", want - got), *((f"with {k}", v) for k, v in floored.items()),
+                            *((f"{k} binds", v > got) for k, v in floored.items()),
+                            *((f"{k} over the band", v > (ROW + ROOM) * p["gross"]) for k, v in floored.items())):
                 out[key][what] += v
     return {k: dict(v) for k, v in out.items()}
 
 
 def payments(world: dict, updates: list) -> list[dict]:
     """Every retailer and distributor payment, off the rows the seeders wrote with this unit's switches off."""
-    out = []
+    out, chance = [], types.chances(b)
     for ch in ("retailer", "distributor"):
         done, = [{r[-1]: r[:-1] for r in rows} for sql, rows in updates if f"UPDATE raw.{ch}_remittances " in sql]
-        taken = defaultdict(float)
+        taken, floors = defaultdict(float), {k: defaultdict(float) for k in FLOORS}
         for d in world[f"raw.{ch}_deductions"]:
-            if d["deduction_type"] in TYPES:
-                taken[d["remittance_id"]] += float(d["amount"])
+            kind, amount, of = d["deduction_type"], float(d["amount"]), d["remittance_id"]
+            if kind in TYPES:
+                taken[of] += amount
+                row = d["deduction_id"], kind
+                if types.arrives_untyped(*row, chance[d[f"{ch}_id"]], TYPES):
+                    floors["untyped"][of] += amount
+                if kind == types.NEVER_NAMED or types.change_day(*row, amount, date.fromisoformat(d["deduction_date"]), chance[d[f"{ch}_id"]], TYPES):
+                    floors["untyped in raw"][of] += amount
         for r in world[f"raw.{ch}_remittances"]:
             _, _, _, chargebacks, residual = map(float, done[r["remittance_id"]])
             out.append({"id": r["remittance_id"], "account": r[f"{ch}_id"], "day": r["received_date"], "gross": float(r["gross_amount"]),
-                        "operational": taken[r["remittance_id"]] + chargebacks, "old": residual})
+                        "operational": taken[r["remittance_id"]] + chargebacks, "old": residual,
+                        **{k: v[r["remittance_id"]] for k, v in floors.items()}})
     return out
 
 
@@ -127,6 +144,16 @@ def print_worlds(worlds: list[dict]) -> None:
         if m["gross"]:
             print(f"{key:20}{m['payments']:10.0f}{m['gross']:14,.0f}{m['old']:12,.0f}{m['new']:12,.0f}{100 * m['new'] / m['gross']:11.2f}"
                   f"{100 * m['new'] / m['operational']:10.1f}{m['too small']:10.1f}{m['missing']:11,.0f}")
+    for floor in FLOORS:
+        print(f"\nWITH THE FLOOR: {'every line that arrived untyped' if floor == 'untyped' else 'the untyped lines raw can show'}, and `other`")
+        print(f"{'':20}{'payments':>10}{'it binds on':>12}{'over 2.5%':>11}{'the floor, $':>14}{'the lump, $':>13}{'% of gross':>11}{'% of pool':>10}")
+        for key in keys:
+            m = {what: sum(w.get(key, {}).get(what, 0) for w in worlds) / len(worlds) for what in
+                 ("payments", "gross", "operational", floor, f"with {floor}", f"{floor} binds", f"{floor} over the band")}
+            if m["gross"]:
+                share = 100 * m[f"with {floor}"] / m["gross"]
+                print(f"{key:20}{m['payments']:10.0f}{m[f'{floor} binds']:12.1f}{m[f'{floor} over the band']:11.1f}{m[floor]:14,.0f}{m[f'with {floor}']:13,.0f}"
+                      f"{share:11.2f}{100 * m[f'with {floor}'] / m['operational']:10.1f}{'' if 100 * (ROW - ROOM) <= share <= 100 * (ROW + ROOM) else '  outside 1.5 to 2.5%'}")
     old = sum(w["to hold"]["old"] for w in worlds) / len(worlds)
     print(f"\nHOLD LINE: main's residual takes ${old:,.0f} from payments to {HOLD}, over and above A4.01's pool. Inside the pool the row's takes nothing more,"
           f"\nso the built world has that much more cash. The spec's ledger charges A4.01 alone and never had either: the signed hold does not read it.")
