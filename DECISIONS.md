@@ -19,6 +19,27 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 11a, build c: other sellers' listings on Amazon, the Buy Box and the price monitor (owner; ruling 20261225-0200, for owner review)
+
+`generation/seed_listings.py`, in every world, behind no switch. No world has been built with it.
+
+- **Owner's numbers, waiting for vendoring:** 14 days, 7 to 21 (A11.33); 15% under, 10 to 20% (A11.34); and A11.35's 2.2 sellers. They are typed in the module and marked `owed` to U11 in `COVERAGE_KEYS`, because the vendored registry has none of the three rows. When it does, they become keys. The vendored A3.13 still says 10 to 20%. No code reads that share.
+- **Listings under the brand's price** take the Buy Box while they are up. A11.02's 95% sets how many there are, about 1.3 a size a year. One on a size at a time. Length and depth are both read as a peak at the usual value.
+- **Orders move.** A size has no Amazon order in a week its Buy Box is lost from Sunday to Saturday. Those orders go to other days of the same month, on the same side of the peak dates. At run seed 2600 (spent) 6,162 of 213,071 orders change day, and every month's dollars by size and pack, fees by type and refunds are the same to the cent.
+- **The plant's calendar is a stop.** `seed_plant_calendar` works the calendar out again with the orders on the days drawn. If one stockout week is decided differently, the run stops. It needs the store sales, so it has not run: seed 0's build on GitHub is the first look.
+- **The two shares, worked out from the inputs before any draw was read:** 5.1% of listings on the 12 oz sauces under $7.49, and 2.7% on all 38 sizes under their own minimums. The ruling's 5.4% and 2.6% reproduce on its own terms. The build differs because it counts whole days, whole cents and whole listings, and sizes come and go. Pooled draws on seeds 2600 to 2719 (spent) agree inside their own error.
+- **Readings, by the builder:**
+  - Standing listings: 44 on the 38 sizes, on 18 of them, two or three each. 18 is the most that leaves more than half with none. Which 18 is drawn.
+  - A standing listing asks the higher of the brand's Amazon price and its own-site price. On some sizes Amazon's price is the lower, and a listing at that price would set the monitor off every week for nothing.
+  - One reseller a listing, named by its number: "Reseller 0042". No row says how many resellers there are. Disaster 1's two will be named by the same function.
+  - A listing already up when the window opens is listed on the day it is first seen, 2023-01-01. One still up at the end has no end date. Units are empty.
+  - The monitor reads each Saturday, against the own site's everyday price. The Buy Box has a row only for weeks the size is on sale all seven days.
+  - From 2025 a listing under its minimum gets its notice on the first reading that finds it. The notice is in the loss event's `resolution`. None lasts to a delisting request: the longest is 21 days and the cure is 30.
+- **Refused listings.** 1 to 14 January and 1 to 14 October 2023 are each two whole weeks on one side of the peak dates. A listing that covers either leaves its orders no day to go to. It is refused, never made up, and the log counts it. 34 of the 120 spent seeds have one or more, seed 0 has one.
+- **Disaster 2's readings** join these and all are numbered again by day, so its ids say nothing.
+- **Seed 0 moves with no switch.** Filled: the three tables, and more rows in `raw.marketplace_events`. Moved: `raw.amazon_orders`, `amazon_order_lines` and `amazon_fees`, by day, id and row order; and costing's `fct_production_runs`, `dim_inventory_lots`, `fct_lot_balances`, `fct_inventory_snapshot`, `fct_lot_shipments` and `fct_product_costs`. No canon key should move. The margin keys are at risk, since they read costing. Anything else that moves is a defect.
+- **Do not** tune a length, a depth or a seed to pass the calendar's stop. If it stops, it comes back.
+
 ### 2026-12-24 — Slice 11: disaster 1 as built, changed by ruling 20261225-0100 (by the reviewer, for owner review)
 
 It changes the entry below where the two differ. The switch stays off, and no world has been built with it on.
