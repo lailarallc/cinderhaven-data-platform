@@ -58,6 +58,14 @@ Each entry:
 - **Scope:** `deploy-costing.yml`, `tests/dry_run.py`, `tests/test_generation_paths.py`.
 - **Do not:** put a secret in the job's `env`, or dispatch `target: production` to see it refuse.
 
+### 2026-12-23 — The co-packer hold's cuts are measured against fill on 30 worlds before they merge (owner)
+
+- **Decision (owner):** "When the co-packer hold's cuts are built, measure them against A5.11's fill on 30 worlds; if fill moves, it comes to me before anything merges."
+- **Why:** A10.07 now states the cut on units, 0 to 1.26% of a year's units, over the 1.05% shortage budget. The cuts are not built yet.
+- **How:** the 30-world run is compared with the last one before the cuts, on A5.11's internal fill and scored in-full, by year, seed by seed. A pass inside the gate's bounds is not
+  the test: any move goes to the owner.
+- **Do not** merge the cuts on a green gate alone, or trim the slip or the cover to hold fill still.
+
 ### 2026-12-23 — The 30 worlds on A5.22's measured share: red only on Kentucky at seed 25
 
 - **Run 51498747770** at b8883dd, spec bdb5194, seeds 0 to 29. The verdict is FAIL on one test at one seed, A8.20's state check at seed 25, in the exact words the exception covers.
