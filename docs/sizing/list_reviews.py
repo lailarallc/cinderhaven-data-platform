@@ -2,7 +2,7 @@
 A sizing for the owner, 2026-12-24: nothing here is built. PYTEST_DONT_REWRITE
 
     python docs/sizing/list_reviews.py plan                 # the changes by date, from the shelf plan alone
-    python docs/sizing/list_reviews.py run VARIANT WORLDS   # on GitHub, by-hand.yml; "spread" for A11.21's reading
+    python docs/sizing/list_reviews.py run VARIANT WORLDS [SKIP]   # on GitHub, by-hand.yml; "spread" for A11.21's reading
 
 No row gives a month. Spring is read as 1 April and fall as 1 October, the shelf plan's own quarter firsts. The variants:
   growth    A7.26's yearly growth at Walmart, Kroger, Whole Foods and Regional arrives on 1 April, not 1 January
@@ -177,9 +177,9 @@ def dates(variant) -> dict:
     return {"listed after the first day": dict(sorted(on.items())), "off": dict(sorted(off.items()))}
 
 
-def run(variant: str, worlds: int) -> None:
+def run(variant: str, worlds: int, skip: int = 0) -> None:
     import shelf_expectation as sx
-    seeds = range(FIRST_SEED, FIRST_SEED + worlds)
+    seeds = range(FIRST_SEED + skip, FIRST_SEED + skip + worlds)
     today = sx.load()["worlds"]
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(os.cpu_count()) as pool:
         dark = Path(folder) / "dark.json"
@@ -213,4 +213,4 @@ if __name__ == "__main__":
     elif what == "plan":
         show_plan()
     else:
-        run(rest[0], int(rest[1]))
+        run(rest[0], *map(int, rest[1:]))
