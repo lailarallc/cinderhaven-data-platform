@@ -86,6 +86,9 @@ EDLP, COOP = .03, (.01, .02)                                         # A4.13: of
 ON_PROMOTION = (25, None, 32)                                        # A7.16; it prints no y2
 FLOW = .09                                                           # A4.31's billback + MCB, of gross
 YEARS = (2023, 2024, 2025)
+#: A1.04 as signed (2026-12-23), $M: the mean of the 200 worlds its row names. Its shelves carry the outages this sizing leaves out
+SIGNED = [statistics.fmean(w[f"scan_revenue_on_built_shelves[y{t + 1}]"] for w in json.loads(
+    (ROOT / "tests" / "fixtures" / "shelf_expectation.json").read_text(encoding="utf-8"))["worlds"].values()) for t in range(3)]
 
 b = realism_bundle.load()
 F = lambda n: b.constant("group10_floors", n)  # noqa: E731
@@ -323,7 +326,11 @@ def headline():
                       "of them KeHE's": [sum(str(x[3])[:4] == str(y) and x[2] == "DIST-KEHE" for x in windows) for y in YEARS],
                       "KeHE's dollars on deal, $000": [KEHE_ON_DEAL[t] / 1e3 for t in range(3)],
                       "promoted prices take off A1.04, $M": [x[1] for x in shelf],
-                      "the same, % of A1.04": [100 * x[1] / x[0] for x in shelf]}
+                      "the same, % of A1.04": [100 * x[1] / x[0] for x in shelf],
+                      "this sizing's own everyday sales, $M": [x[0] for x in shelf],
+                      "A1.04 as signed, $M": SIGNED,
+                      "on it, the price cuts, $M": [v * x[1] / x[0] for v, x in zip(SIGNED, shelf)],
+                      "on it, store sales at the prices paid, $M": [v * (1 - x[1] / x[0]) for v, x in zip(SIGNED, shelf)]}
 
 
 if sys.argv[1:] == ["--headline"]:
