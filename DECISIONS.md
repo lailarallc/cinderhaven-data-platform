@@ -150,6 +150,27 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
   "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
 - **The seeds are spent.** This check gets no second confirmation.
 
+### 2026-12-24 — Registered before it runs: does the fixed promo calendar favour a month, on seeds 2600 to 2719 (session)
+
+- **What it reads,** from the calendar and registry rates alone, by category and month: how far the lift is expected to move the month's sales, and the share of store-weeks on promotion. No world is built.
+- **Why:** seeds 1750 to 1869 found a season at the year's end. Its cause was the rule that kept every event inside its calendar year. An event may now run over it. (Owner queue 20261224-0705, ruled by the reviewer, for owner review.)
+- **The run:** seeds 2600 to 2719, never drawn, once, on GitHub (`by-hand.yml`), with `docs/sizing/promo_months.py` at commit d7442c2 (branch `u11-year-end-run`), which holds the fix.
+- **Limits, unchanged:** gifting's March up, and December down over the four categories together, are each a season past 2 standard errors. Every category-month is one past 3.5, either way.
+- **By chance alone:** each named test finds a season about once in 44 runs, and two readings make four of them. The 48 months together do so about once in 45 runs a reading.
+- **Known before the run:** on spent seeds 0 to 29 the sized rule passes no limit; the nearest is sauces' November at 3.1. January may still read short, because the window's first January has no year before it, so no event runs into it. No row gives a 2022 count.
+- **The script changed in one way:** it also prints January without the window's first year, recorded and not judged. No limit, named test or reading changed.
+- **How it is read:** past a limit, it comes back as a question. There is no second fix and no second run without a ruling. The result on 1750 to 1869 stays on record and is never merged with this one.
+
+### 2026-12-24 — Registered before it runs: the promotion lift's hold line on the fixed calendar, on seeds 2720 to 2749 (session)
+
+- **What it reads:** the date of the first supplier hold when promotions move store orders between months, both ways: goods only, and net of the cash those orders bring in. From registry rates, on the registry's own cash ledger as vendored here (spec commit d607d7e). No world is built.
+- **Why:** the table on seeds 1720 to 1749 was drawn on the calendar before the fix. It stays on record under that name. (Owner queue 20261224-0705, ruled by the reviewer, for owner review.)
+- **The run:** seeds 2720 to 2749, never drawn, once, on GitHub (`by-hand.yml`), with `docs/sizing/promo_hold_seeds.py` at commit d7442c2 (branch `u11-year-end-run`).
+- **Known before the run:** on spent seeds 0 to 29, net, the fix moved the first hold earlier on 14, left 3 and moved 13 later, all in 2024.
+- **How it is read:** every seed's date, both lines, earliest first, with the counts beside the signed 2024-11-28, never a mean. This is the table the owner sees. It is not a gate, and nothing is resized or re-dated because of it.
+- **Stop:** a first hold outside 2024 at any seed comes back as a question. The switch stays off until the owner has seen the table.
+- **Seeds:** offline sets go from 2750 upward afterwards.
+
 ### 2026-12-24 — Registered before it runs: does the promo calendar favour a month, on seeds 1750 to 1869 (session)
 
 - **What it reads,** from the calendar and registry rates alone, by category and month: how far the lift is expected to move the month's sales, and the share of store-weeks on promotion. No world is built.
