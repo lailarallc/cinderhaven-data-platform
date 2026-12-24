@@ -19,6 +19,57 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — A deduction's draws hold no dollars, and a year's pool deals only its own type (ruling 20261225-0030; WAITS FOR THE OWNER, nothing built)
+
+The owner said on 2026-12-24 that these draws are "fixed and recorded once". A second record is theirs to allow: `owner\20261225-0100-U11-record-dispute-draws-once-more.md` in the owner queue. Until they answer, no world is built on this branch.
+
+**Two faults, both shown on `tests/test_bucket3.py`'s made-up channel, no database:**
+
+- **The key held whole cents.** A pool's rows are resized when the year's gross moves. At 0.015% more pool, 82 of 2,721 rows kept their key, so nearly every dispute, reason code and type change was drawn again.
+- **Amounts and days were dealt in one run over every type and year.** The number of rows is the pool over the mean, rounded. One row more in one type and year moved up to 2,565 of 2,741 rows of the others, 1,309 on average over 29 such tips. The nearest tip was 0.018% more pool away.
+
+**One version, fixed before any build:**
+
+- **The key** (`seed_deductions.deduction_keys`): the order's name (account, day placed, number that day), the type, the day, and a rank among rows alike in those three, the largest first. Rows equal to the cent keep the order of their ids. No dollars, no id, no place in a year's list. `deduction_key`, which held the cents, is gone.
+- **The streams:** a type and year's amounts on `(the channel's stream, type, year, "amounts")`; a row's day, and any second look, on `(the channel's stream, type, year, its number, "day")`.
+- **A row's number is its place in the draw of its type and year.** Ruling 20261224-1830 numbered by size, so a row that joined renamed every smaller one. Rows are still placed largest first.
+- **The retailers' reason codes** are drawn once every row is in hand, so that the seeder ranks a row as raw does. The other readers read the key as before.
+- No rate, mix, mean, band or count is touched.
+
+**May move on seed 0, against run 51656866829 (a621), the last recorded world. Written before the build; anything else is a defect and comes back:**
+
+- `raw.retailer_deductions`, `raw.distributor_deductions`; `raw.retailer_disputes`, `raw.distributor_disputes`, `raw.retailer_dispute_evidence`; `raw.deduction_type_changes`; `raw.retailer_post_audit_claims`; `raw.retailer_remittances`, `raw.distributor_remittances` (a deduction on another order can sit on another payment); `raw.placement_costs`, which names a deduction by its id and nothing else.
+- The answer key: `truth.deduction_errors`, the partners' own errors in the error ledger and `raw.error_events`, and `truth.remittance_residual`. The last three hold nothing while their switches are off.
+- Canon keys: all of `disputes`, `recoveries`, `deductions_recovery`; `deductions.cross_channel_uncontested_*`; `revenue.net_collected_retailer`; `payments.retailer_mean_deduction_rate`; all of `lifecycle`; `margin.contribution_commercial_pct`, through what disputes recover; `sku_scoring.loaded_margin_pct_p25`, which spreads a deduction over its order's sizes; `window.` both deductions tables' and the retailers' disputes' first and last day.
+- `deductions.cross_channel_annualized` only if the first deduction falls in another month.
+
+**Must not move:**
+
+- **A4.01's yearly rate, not by a cent.** A type's rows are closed to its share of the year's pool, and every day drawn falls in that year. The rate reads dollars by the deduction's day. So each type's dollars and rows, by year and channel, stand still, and with them A4.05's split, A4.02's buckets, every `deductions` total and row count, and `trade.op_waste_*`. A test holds a type and year's dollars to the pool on two different draws.
+- **The other first-order rows read nothing that moves.** Gross, account shares and the own site's share, fill, prices and unit costs are settled before a deduction is drawn. A4.14's rate card is on gross. A9.02's EBITDA, A9.11, the credit line, the equity call and the first hold are the registry's own ledger, which reads no built deduction. `dso_days` reads payment days, which do not move.
+- **A4.07 is the one with a built reading that moves.** The row is its rates and its evidence mix, and neither is touched. The recovery measured on a built world does move, and is recorded, never passed or failed. Its own checks may not go newly red.
+- Fines, orders, shipments, receipts, costing, small shops, own site: every table not listed.
+
+**On GitHub, later, one batch:** the ruling's section 3. A failed check goes to the owner. It never leads to another key, and nobody compares what two keys recover.
+
+**Order:** this is recorded against the world before the stock policy, so the branch starts at 603b10d. It then merges into `u11-build`, and the stock policy is recorded on top.
+
+**Limits:**
+
+- One row more can fill an order that another row would have taken: up to 2 of some 2,650 rows of other types moved in each of the 29 tips. That is room, not a shared draw.
+- A row's amount still shifts by cents when its year's pool does.
+- The clerk's queue takes the largest first, from both channels. A changed amount can still push another dispute out of a month.
+- An order that joins an account's day renames that account's later orders of that day.
+
+**Owed, from the sweep of every key in `generation/`** (it adds to "The sweep before the freeze", below, which had none of these):
+
+- **Which plant lots get a damaged date** (`seed_corruption_pass`) is keyed on the lot code, a count of runs, so the stock policy deals it again. A key on size and run day would not. It can wait: the pass runs last and writes only `costing.dim_inventory_lots.produced_date` and its own record of the damage, which no table listed here reads.
+- `order_names`' number within an account's day, as in the limits.
+
+**Tests:** `tests/test_deduction_key.py` (the ruling's 1 to 8) and `tests/test_bucket3.py` (its 9, and section 9's row number), each with a planted break. `docs/sizing/placement_keys.py` and its test are removed: they set the keyed pick beside the old one on a shared run of draws that no longer exists, and their result is in ruling 20261224-1830's entry.
+
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — One more distributor deduction redraws no other dispute; a resized one is still redrawn (session, for owner review)
 
 U10 traced the stock policy's move in retailer recoveries on main to the old shared stream: four more distributor deductions, and the retailers' disputes were dealt again.

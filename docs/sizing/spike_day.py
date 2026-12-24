@@ -50,7 +50,7 @@ def placed(rule: str, seed: str, orders, taken, used, base, b) -> tuple[list[tup
             lo, hi = sd.LAG.get(kind, sd.SHORTAGE)
             span = [(bisect_left(shipped, d - timedelta(days=hi)), bisect_right(shipped, d - timedelta(days=lo))) for d in days]
             weight = [sd._day_weight(d, g10("A719_SPIKE")) if j > i else 0.0 for d, (i, j) in zip(days, span)]
-            for amount in sd.amounts(sized, round(base[y] * CENTS * rate * share / PERCENT * part / PERCENT), g10("A1017_MEAN")[kind], g10("A1017_BAND")[kind],
+            for _, amount in sd.amounts(sized, round(base[y] * CENTS * rate * share / PERCENT * part / PERCENT), g10("A1017_MEAN")[kind], g10("A1017_BAND")[kind],
                                      g10("P10_P90_Z")):
                 fits = lambda k: room[k] >= amount and (orders[k][0], kind) not in taken  # noqa: E731, B023
                 still, orders_tried, days_tried = list(weight), 0, 0

@@ -516,7 +516,7 @@ def generate_chargebacks(rng) -> None:
 
 
 def generate_post_audit_claims(rng, deductions, keys):
-    """Each post-audit deduction's claim, on the deduction's own draws (`keys`: its seed_deductions.deduction_key; ruling 20261224-1830). The draws it took
+    """Each post-audit deduction's claim, on the deduction's own draws (`keys`: its key in seed_deductions.deduction_keys; ruling 20261224-1830). The draws it took
     in turn on `rng` are still made, and thrown away: the pack records follow them on that stream."""
     claims = []
     claim_num = 0
@@ -775,12 +775,10 @@ def main():
         slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
         slotted[i] = slotting[-1]
     others = kept_deductions + event_deductions + slotting
-    names, alike = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders), Counter()
+    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
 
-    def drawn(rows):
-        return [deduction(order_id, kind, seed_deductions.reason_code(seed_deductions.deduction_key(names[order_id], kind, day, amount, alike),
-                                                                      codes_of(order_id, kind)), amount, day)
-                for order_id, kind, amount, day in rows]
+    def drawn(rows):                 # their reason codes are drawn once every row is in hand: a key ranks a row among all that are alike
+        return [deduction(order_id, kind, None, amount, day) for order_id, kind, amount, day in rows]
     placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
     charged = ([(d[2], d[4], float(d[6])) for d in others]
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
@@ -814,6 +812,8 @@ def main():
     deductions = [(f"RD-{n:06d}", *d[1:]) for n, d in enumerate(ranked, 1)]
     number = {id(d): f"RD-{n:06d}" for n, d in enumerate(ranked, 1)}
     keys = seed_deductions.deduction_keys(names, ((d[0], d[2], d[4], d[7], d[6]) for d in deductions))
+    drew = {number[id(d)] for d in structural + own}
+    deductions = [(*d[:5], seed_deductions.reason_code(keys[d[0]], codes_of(d[2], d[4])), *d[6:]) if d[0] in drew else d for d in deductions]
     copy_rows(cur, "raw.retailer_deductions",
               ["deduction_id", "retailer_id", "order_id", "remittance_id",
                "deduction_type", "code_id", "amount", "deduction_date",

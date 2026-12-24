@@ -12,7 +12,7 @@ import yaml
 import realism_bundle
 import seed_config as sc
 import seed_disputes as sd
-from seed_deductions import deduction_key, read_keys
+from seed_deductions import deduction_keys, read_keys
 
 ROWS = {r["anchor_id"]: " ".join(str(r["value"]).split()) for r in yaml.safe_load(
     (Path(__file__).resolve().parents[1] / "vendor/realism/anchors.yml").read_text(encoding="utf-8"))}
@@ -313,11 +313,10 @@ def redrawn(rows, extra, bundle, keyed=True) -> tuple[int, int, int]:
     mean, so they count as moved past a twentieth and two
     hundredths of an hour, the rounding."""
     def filed(deductions):
-        named, back, seen = [], {}, Counter()
-        for i, d in enumerate(sorted(deductions, key=lambda d: (d["day"], d["shipment"]))):
-            what = deduction_key(d["shipment"], d["type"], d["day"], d["amount"], seen) if keyed else f"D-{i:06d}"
-            named.append(dict(d, id=f"D-{i:06d}", key=what))
-            back[f"D-{i:06d}"] = d["shipment"]
+        named = [dict(d, id=f"D-{i:06d}") for i, d in enumerate(sorted(deductions, key=lambda d: (d["day"], d["shipment"])))]
+        back = {d["id"]: d["shipment"] for d in named}
+        keys = deduction_keys({s: s for s in back.values()}, ((d["id"], d["shipment"], d["type"], d["day"], d["amount"]) for d in named))
+        named = [dict(d, key=keys[d["id"]] if keyed else d["id"]) for d in named]
         out = _plan(named, bundle)
         papers = {}
         for dispute, *paper in out["raw.retailer_dispute_evidence"]:
@@ -415,8 +414,8 @@ class Raw:
 def test_a_deductions_key_is_what_it_is_and_holds_when_an_order_joins():
     """Ruling 20261224-1830, first addition: the order's part is no number that shifts. The order that joins is first, and every id moves up by one."""
     was = read_keys(Raw(ORDER_ROWS, DEDUCTION_ROWS), "retailer")
-    assert was == {"D1": "RET-A:2024-01-01:1:other:2024-02-01:510:1", "D2": "RET-A:2024-01-02:2:other:2024-02-01:510:1",
-                   "D3": "RET-A:2024-01-02:2:other:2024-02-01:510:2", "D4": "RET-A:2024-01-02:2:short_ship:2024-02-01:510:1"}
+    assert was == {"D1": "RET-A:2024-01-01:1:other:2024-02-01:1", "D2": "RET-A:2024-01-02:2:other:2024-02-01:1",
+                   "D3": "RET-A:2024-01-02:2:other:2024-02-01:2", "D4": "RET-A:2024-01-02:2:short_ship:2024-02-01:1"}
     up = lambda i: f"{i[0]}{int(i[1:]) + 1}"  # noqa: E731
     orders = [("O1", "RET-C", date(2024, 1, 1)), *((up(i), *rest) for i, *rest in ORDER_ROWS)]
     rows = [("D1", "O1", "other", date(2024, 2, 1), Decimal("7")), *((up(i), up(o), *rest) for i, o, *rest in DEDUCTION_ROWS)]

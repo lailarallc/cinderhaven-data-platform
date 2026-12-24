@@ -11,8 +11,8 @@ what stays unclassified (A4.05), so it arrives unitemized and never changes: no 
 By account, the chance follows A4.22's backup rates: the fewer backup documents a partner sends, the more arrives unitemized. The rates are
 scaled so that A4.21's 20% is the whole pool's, on A5.38's shares. A4.22 names no rate for Costco, which takes A4.21's 20% as it is.
 
-Whether a deduction changes depends on what it is alone: its order's name, type, day, dollars and account (seed_deductions.deduction_key; ruling
-20261224-1830). Until then it was keyed on its id, which shifts when a deduction joins. It never reads truth, the ledger or a dispute. A
+Whether a deduction changes depends on what it is alone: its order's name, type, day, rank among rows alike and account (seed_deductions.deduction_keys;
+rulings 20261224-1830 and 20261225-0030). Until then it was keyed on its id, which shifts when a deduction joins. It never reads truth, the ledger or a dispute. A
 partner's mistake has the same chance as any other deduction of its account and type.
 """
 from __future__ import annotations
@@ -79,7 +79,7 @@ def change_day(key: str, kind: str, amount: float, day: date, chance: float, poo
 
 
 def plan(deductions, b, keys: dict[str, str]) -> list[tuple]:
-    """The table's rows. Each deduction is READ's: id, account, type, amount, day; `keys` {its id: its deduction_key}."""
+    """The table's rows. Each deduction is READ's: id, account, type, amount, day; `keys` {its id: its key}."""
     chance, pool = chances(b), b.constant("group10_floors", "A405_SHARE")
     days = ((i, kind, change_day(keys[i], kind, float(amount), day, chance[account], pool)) for i, account, kind, amount, day in deductions)
     return [(i, changed, UNITEMIZED, kind) for i, kind, changed in days if changed]

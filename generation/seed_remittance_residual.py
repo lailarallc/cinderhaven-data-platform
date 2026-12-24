@@ -60,7 +60,7 @@ def by_type(lump: int, lines: dict[str, int], untyped: dict[str, int]) -> dict[s
 
 
 def lumps(payments: Iterable[tuple], deductions: Iterable[tuple], fines: Iterable[tuple], b) -> tuple[dict[str, float], list[tuple]]:
-    """({payment: its lump, $}, truth's rows). `payments`: (id, account, its orders' month, gross); `deductions`: (its seed_deductions.deduction_key, account, payment, type, $, day);
+    """({payment: its lump, $}, truth's rows). `payments`: (id, account, its orders' month, gross); `deductions`: (its key in seed_deductions.deduction_keys, account, payment, type, $, day);
     `fines`: (account, month, reason, $), each on the payment of its account and month."""
     chance, pool = chances(b), b.constant("group10_floors", "A405_SHARE")
     lines, untyped = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int))
