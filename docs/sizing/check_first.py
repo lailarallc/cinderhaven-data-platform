@@ -62,7 +62,7 @@ SENTENCE = (
     "owed, and a 30-minute check has to stop more than a third of what it opens to pay for itself. Arithmetic on the registered rates pointed to "
     "\"fails\" before the run. Third, it is not evidence about a real company's desk, where a clerk also holds the contract, the price list and the "
     "promotion agreement. The result takes the claim out of the post. It does not support the opposite claim.")
-TITLES = "If the word is \"fails\" or \"not settled\", locked titles 9 and 10 go back to the owner."
+TITLES = "If the word is \"fails\" or \"not settled\", or there is no word because the queue could not be replayed, locked titles 9 and 10 go back to the owner."
 HOLDS = "The word is \"holds\", against the arithmetic: it goes back to the reviewer before it goes anywhere."
 BESIDE = (
     "Hours: A9.06's disputes a year at A4.12's 1.5 hours, by A4.11's months. The request names A4.06, which is the filing rate that comes out of them.",

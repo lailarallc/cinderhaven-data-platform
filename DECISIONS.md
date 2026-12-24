@@ -70,7 +70,8 @@ Built in `docs/sizing/check_first.py`. **Nothing has been run on seeds 0 to 29**
 
 - Every figure is truth's. It runs in the private spec repository alone, by that repository's `check-first.yml`: by hand, a hard stop at 120 minutes. The script refuses any other repository, and a PC. The figures go to the private close table; the word alone goes to the queue folder.
 - The ruling's sentence is printed beside the word and goes wherever the word goes: the result takes the claim out of the post, and does not support the opposite claim. "Holds" goes back to the reviewer first.
-- "Fails" or "not settled": locked titles 9 and 10 go back to the owner.
+- "Fails" or "not settled": locked titles 9 and 10 go back to the owner. **So they do with no word, when the queue could not be replayed** (added before the run): a question with no answer does not support them.
+- The close run's hash files are committed to the private repository before the run. GitHub's documentation limits a job's own token to its own repository, so the job cannot fetch them, and no new secret is made.
 - If the trade claims' switch is on at the close, the output says so.
 
 **The rehearsal** (`by-hand.yml`, job `rehearse`) takes the whole path, but the close run's hashes, on world seeds 3090 and 3091, entered in the seed table. It says pass, or where it failed. It tells neither check B nor the word, so it is no trial of the test. **Not yet run.** The SQL has met no database until then.

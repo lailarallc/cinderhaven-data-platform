@@ -341,6 +341,10 @@ def test_a_desk_outside_a_limit_stops_the_run_before_any_plan(driven, capsys, li
     assert "plans" in dict(driven(_firsts({line: side * (limit - 0.001)}))[1])
 
 
+def test_the_titles_go_back_on_every_end_but_holds():
+    assert all(end in cf.TITLES for end in ('"fails"', '"not settled"', "no word because the queue could not be replayed")) and "holds" not in cf.TITLES
+
+
 def test_one_world_that_fails_check_a_stops_it_too(driven, capsys):
     firsts = _firsts()
     firsts[17]["check_a"] = False
