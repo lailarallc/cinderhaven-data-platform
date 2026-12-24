@@ -5,15 +5,19 @@
 
 ## 1. A 12 oz jar in 2025, $ left after its costs
 
-| Parcel, $ a case | On the 25% promo, $6.74 | At tier 3, $5.00 |
+| Parcel, $ a case | On the 25% promo, $6.74 | At tier 3, $5.00, after the tier's trade |
 |---|---|---|
-| 20 | 1.67 | 2.34 |
-| 22 | 1.50 | 2.34 |
-| 24 | 1.33 | 2.34 |
+| 20 | 1.67 | 1.58 |
+| 22 | 1.50 | 1.58 |
+| 24 | 1.33 | 1.58 |
 
-The promo jar earns less than the wholesale jar at tier 3's list. It never loses money.
-**Corrected after the run:** the small tier also takes trade (A11.29), which this table leaves out. After it a wholesale jar leaves $1.58, so the promo jar
-earns 8 cents less at a $22 parcel and 9 cents more at $20. A first wholesale order of three cases lands at $6.83 / $7.00 / $7.17 a jar.
+Across the parcel band a jar sold on the code earns about what a wholesale jar earns: from 9 cents more to 25 cents less. The disaster is not money lost on
+the jars. It is the shops' wholesale orders that stop, and the Faire shop that leaves.
+$20 to $24 is A3.26's registered band; $22 is its middle, not a centre.
+
+**Corrected 2026-12-24 (ruling 20261224-1930).** The run printed 2.34 at tier 3, without the small tier's trade (A11.29), and this note then said which jar earned
+less. That claim is withdrawn: its sign crosses inside the parcel band. The last column is worked out from the same rows, not from that run.
+A first wholesale order of three cases lands at $6.83 / $7.00 / $7.17 a jar.
 
 ## 2. A site-wide promo at 25% off, jars held level
 

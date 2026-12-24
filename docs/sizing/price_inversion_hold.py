@@ -3,9 +3,10 @@
     python docs/sizing/price_inversion_hold.py vendor/realism          on a runner, about two minutes
 
 Expected dollars at the registry's rates: no database, no built world, no drawn order. The cost is the ledger's own entry (seed_price_inversion.error) on
-the script's days: each resale order's displaced margin on the first day of its window, and each shop's lost orders evenly from the day they stop. The two
-later shops move on the first day they can, which costs most. What the code's orders bring in is left out, so the cash is the worst case. No figure here
-is a limit to be met: the hold is printed after each cost, whatever it is (owner, 2026-12-23)."""
+the script's days (ruling 20261224-1930): for each shop, the margin on the wholesale orders it never places less what its orders on the site left, spread
+evenly from the day it stops to the year's end. The two later shops move on the first day they can, which costs most, and the parcel is the middle of
+A3.26's band. The books lose almost none of it, since the small tier's year is held to its signed figure: the test counts all of it, as the worst case.
+No figure here is a limit to be met: the hold is printed after each cost, whatever it is (owner, 2026-12-23)."""
 from __future__ import annotations
 
 import sys
@@ -25,23 +26,18 @@ NAME = "disaster 2, the price inversion"
 
 
 def expected(b, G) -> dict[date, float]:
-    """{day: $ the disaster costs that day}, its three parts together."""
+    """{day: $ the disaster costs that day}, one sum a shop, spread from the day it stops."""
     import own_site_slice12 as sizing
     import seed_error_injection as injection
     import seed_price_inversion as p
-    s, jar = p.SCRIPTED, sizing.per_jar(G, sizing.PARCEL[1])
-    jars, trade = s.resale_cases * sizing.CASE, float(G.trade_rate_card(2)["small"])
-    goods = sizing.cost(G, 2)
+    s, jars = p.SCRIPTED, p.SCRIPTED.resale_cases * sizing.CASE
+    kept = jars * (sizing.per_jar(G, sizing.PARCEL[1])["on the promo"] + sizing.cost(G, 2))
     moved = [s.moved] + [s.windows[1][0] + timedelta(days=i) for i in range(p.SHOPS - 1)]
-    days = [w[0] for m in moved for w in [w for w in s.windows if w[0] > m][:s.resale_orders]]
-    resale = [p.Resale(f"order {i}", jars * sizing.TIER_3 * (1 - trade), jars * (jar["on the promo"] + goods)) for i in range(len(days))]
+    resale = [p.Resale(f"order {i}{k}", f"shop {i}", jars, kept) for i in range(len(moved)) for k in range(s.resale_orders)]
     n = p.error(b, [(f"shop {i}", m) for i, m in enumerate(moved)], "the Faire shop", resale, [])
     out: dict[date, float] = {}
     stops = [max(m, s.called) for m in moved] + [s.complaint]
-    lost = [q for q in n.consequences if q.not_in_raw]
-    for day, q in zip(days, [q for q in n.consequences if not q.not_in_raw], strict=True):
-        out[day] = out.get(day, 0.0) + q.amount
-    for since, q in zip(stops, lost, strict=True):
+    for since, q in zip(stops, [q for q in n.consequences if q.not_in_raw], strict=True):
         span = (injection.LEDGER_END - since).days + 1
         for i in range(span):
             day = since + timedelta(days=i)

@@ -71,6 +71,7 @@ KIND, CONTROL = "channel_price_inversion", "price_book_governance"
 PRICES = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS + LAUNCH_SKUS}
 CASE = {p["sku"]: p["case_pack_qty"] for p in ALL_SKUS + LAUNCH_SKUS}
 NEVER_PLACED = "the orders were never placed"
+NET_OF_SITE = "the wholesale orders it never placed, less what its orders on the site left"
 
 
 def active() -> bool:
@@ -138,7 +139,8 @@ def _order(b, shop: list[dict], at: datetime, basket: dict[str, int]) -> dict:
 
 def own_site(b, orders: list[dict], s: Script = SCRIPTED) -> list[dict]:
     """The plan's orders with the shops' beside them, numbered again in time order. Call it once the plan's cards, costs, disputes and refunds are
-    drawn: none of those moves. Every order added is on the code, so the site without the code is the site without the disaster. The first shop's
+    drawn: none of those moves. Every order added is on the code, so the site without the code is the site without the disaster:
+    compare the two by the code, never by order id, since every later order gets another number. The first shop's
     orders at full price are the plan's own, a repeat buyer's that quarter, and only the buyer changes. On the code it buys a basket like theirs."""
     rng, shops, slots = keyed_rng(INVERSION_SEED, "own site"), choose(orders, s), script(s)
     opens, closes = s.windows[0]
@@ -176,7 +178,8 @@ def converted(cur) -> list[tuple[str, str, Shop]]:
 
 
 def churned(orders, s: Script = SCRIPTED) -> str:
-    """The Faire shop that complains and never orders again: the first by id that ordered in the year before the complaint (ruling 20261224-1215).
+    """The Faire shop that complains and never orders again: the first by id with an order from 1 January of that year up to the complaint
+    (rulings 20261224-1215 and -1930).
     `orders`: (account, day) of the Faire accounts."""
     return min(who for who, day in orders if date(s.complaint.year, 1, 1) <= day < s.complaint)
 
@@ -185,33 +188,52 @@ def churned(orders, s: Script = SCRIPTED) -> str:
 @dataclass(frozen=True)
 class Resale:
     order_id: str
-    wholesale: float                     # the same jars at tier 3, less the trade the tier takes
-    kept: float                          # what the site's order left: its total less the card's fee and the parcel
+    account: str                         # the shop's wholesale account
+    jars: int                            # 12 oz sauces, all of them
+    kept: float                          # what the site took in: its total less the card's fee and the parcel. The site pays no trade
 
 
-def error(b, accounts: Sequence[tuple[str, date]], complainer: str, resale: Sequence[Resale], flags: Sequence[str]) -> injection.Named:
-    """The inversion, in A6.12's and A6.13's terms for the price book. `accounts`: (id, the day of its one order), the first shop first. Its dollars are three
-    (start-ruling item 3, ruling 20261224-1215), each worked out and none typed:
-
-    1. the wholesale margin the resale jars displace, less what the site's order left. The jars cost the same either way, so their cost drops out;
-    2. the orders the three shops never place, A11.04's orders a year at its order size, from the call, or the shop's own move if later, to the year's end;
-    3. the same for the Faire shop, from its complaint.
-
-    2 and 3 are at tier 3's margin after trade, and are in no raw row. Every flag the price policy raised is a consequence at no dollars of its own."""
+def _jar(b) -> tuple[float, float]:
+    """(what a 12 oz jar costs landed that year, what it leaves at tier 3 after the tier's own trade and that cost)."""
     import seed_small_accounts as small            # it reads this module for the shops
     g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
     t = SCRIPTED.moved.year - site.WINDOW_START.year
-    trade = float(g9("trade_rate_card")(t)["small"])
-    goods = g9("COST_12") * g9("_cost_index")()[t] * (1 + g9("TARIFF")[t]) / small.TIERS[0][1]
+    goods, price = g9("COST_12") * g9("_cost_index")()[t] * (1 + g9("TARIFF")[t]), small.TIERS[0][1]
+    return goods, price * (1 - float(g9("trade_rate_card")(t)["small"])) - goods
+
+
+def never_placed(b, since: date) -> float:
+    """The margin on the wholesale orders a shop would have placed from `since` to the year's end: A11.04's orders a year at its order size, at tier 3,
+    after trade and goods."""
+    import seed_small_accounts as small
     year = (date(SCRIPTED.moved.year + 1, 1, 1) - date(SCRIPTED.moved.year, 1, 1)).days
+    dollars = small.ORDERS_A_YEAR * b.constant("group9_ledger", "FAIRE_ORDER") * ((injection.LEDGER_END - since).days + 1) / year
+    return dollars * _jar(b)[1] / small.TIERS[0][1]
 
-    def lost(since: date) -> float:
-        left = (injection.LEDGER_END - since).days + 1
-        return cents(small.ORDERS_A_YEAR * g9("FAIRE_ORDER") * left / year * (1 - trade - goods)) / CENTS
 
-    rows = [injection.Consequence("raw.shopify_orders", {"order_id": r.order_id}, cents(r.wholesale - r.kept) / CENTS) for r in resale]
-    rows += [injection.Consequence("raw.small_accounts", {"small_account_id": who}, lost(since), not_in_raw=NEVER_PLACED)
-             for who, since in (*((a, max(day, SCRIPTED.called)) for a, day in accounts), (complainer, SCRIPTED.complaint))]
+def left_on_the_site(b, resale: Sequence[Resale]) -> float:
+    """What those orders left on the site, after goods."""
+    return sum(r.kept - r.jars * _jar(b)[0] for r in resale)
+
+
+def error(b, accounts: Sequence[tuple[str, date]], complainer: str, resale: Sequence[Resale], flags: Sequence[str]) -> injection.Named:
+    """The inversion, in A6.12's and A6.13's terms for the price book. `accounts`: (id, the day of its one order), the first shop first. Its dollars are
+    one sum a shop, worked out and none typed (ruling 20261224-1930):
+
+    - each of the three: the margin on the wholesale orders it would have placed, from the call, or its own move if later, less what its orders on the
+      site left. Both are after trade and goods. No floor and no cap: a shop that left more on the site than it would have at wholesale takes from the sum;
+    - the Faire shop: the orders it never places, from its complaint. It buys nothing on the site.
+
+    No raw row holds any of it: the small tier's year is held to its signed figure, so raw shows four shops that stop ordering and not a lower total. The
+    resale orders and every flag the price policy raised are consequences at no dollars of their own."""
+    if {r.account for r in resale} != {a for a, _ in accounts}:
+        raise ValueError("an order on the code belongs to none of the shops, or a shop has none")
+    rows = [injection.Consequence("raw.small_accounts", {"small_account_id": who},
+                                  cents(never_placed(b, max(day, SCRIPTED.called)) - left_on_the_site(b, [r for r in resale if r.account == who])) / CENTS,
+                                  not_in_raw=NET_OF_SITE) for who, day in accounts]
+    rows.append(injection.Consequence("raw.small_accounts", {"small_account_id": complainer}, cents(never_placed(b, SCRIPTED.complaint)) / CENTS,
+                                      not_in_raw=NEVER_PLACED))
+    rows += [injection.Consequence("raw.shopify_orders", {"order_id": r.order_id}) for r in resale]
     rows += [injection.Consequence("raw.map_violations", {"violation_id": v}) for v in flags]
     cost = sum(cents(r.amount) for r in rows) / CENTS
     return injection.Named(injection.Error(
@@ -223,19 +245,17 @@ def named(conn) -> list[injection.Named]:
     if not active():
         return []
     b = realism_bundle.load()
-    trade = float(b.constant("group9_ledger", "trade_rate_card")(SCRIPTED.moved.year - site.WINDOW_START.year)["small"])
     with conn.cursor() as cur:
         cur.execute("SELECT small_account_id, first_order_date FROM raw.small_accounts WHERE origin = 'converted_from_dtc' ORDER BY 2, 1")
         accounts = cur.fetchall()
         cur.execute("SELECT small_account_id FROM raw.marketplace_events WHERE event_type = 'channel_conflict_complaint'")
         (complainer,), = cur.fetchall()
-        # the shop's own wholesale price for the jar, on the order it placed: tier 3
-        cur.execute("""SELECT o.order_id, sum(l.quantity * w.unit_price), min(o.total - t.processing_fee - o.fulfillment_cost)
+        # by the code, never by an order's number: the site's orders are numbered again when the disaster is on
+        cur.execute("""SELECT o.order_id, a.small_account_id, sum(l.quantity), min(o.total - t.processing_fee - o.fulfillment_cost)
             FROM raw.shopify_orders o JOIN raw.shopify_order_lines l USING (order_id) JOIN raw.shopify_transactions t USING (order_id)
-            JOIN raw.small_accounts a ON a.dtc_customer_id = o.email JOIN raw.small_account_orders p USING (small_account_id)
-            JOIN raw.small_account_order_lines w ON w.order_id = p.order_id AND w.sku = l.sku
-            WHERE o.discount_code = %s AND o.created_at::date > p.po_date GROUP BY 1 ORDER BY 1""", (CODE,))
-        resale = [Resale(i, float(dollars) * (1 - trade), float(kept)) for i, dollars, kept in cur.fetchall()]
+            JOIN raw.small_accounts a ON a.dtc_customer_id = o.email
+            WHERE o.discount_code = %s AND o.created_at::date > a.first_order_date GROUP BY 1, 2 ORDER BY 1""", (CODE,))
+        resale = [Resale(i, who, int(jars), float(kept)) for i, who, jars, kept in cur.fetchall()]
         cur.execute("SELECT violation_id FROM raw.map_violations ORDER BY 1")
         flags = [v for (v,) in cur.fetchall()]
     return [error(b, accounts, complainer, resale, flags)]

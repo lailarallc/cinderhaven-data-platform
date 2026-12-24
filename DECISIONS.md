@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disaster 2's cost is one sum a shop, and nothing is said about which jar earns more (ruled by the reviewer, for owner review)
+
+- **Ruling 20261224-1930.** It corrects ruling 1215, section 4. Nothing the owner accepted changes.
+- **The jar claim is withdrawn.** "Across the parcel band a jar sold on the code earns about what a wholesale jar earns: from 9 cents more to 25 cents less. The disaster is not money lost on the jars. It is the shops' wholesale orders that stop, and the Faire shop that leaves." $20 to $24 is A3.26's band; $22 is its middle, not a centre.
+- **The cost, each shop:** the margin on the wholesale orders it would have placed, less what its orders on the site left. Both are after trade and goods. No floor and no cap. The Faire shop's term is its lost orders alone.
+- **Expected:** about $520 to $810 over the parcel band and the days the later shops may move; $711 with both moving on the first day they can, at a $22 parcel. It was about $1,620.
+- **One row a shop holds its sum,** marked `not_in_raw`. The resale orders are named at no dollars. Two rows, one above zero and one below, would put a gain in `raw.error_events` as what the error cost so far. The frame does take a row below zero; a planted test shows it.
+- **The small tier's year is held to A5.38.** Raw shows four shops that stop ordering, not a lower total.
+- **With and without the disaster are compared by the code `BUSINESS25`, never by order id.** The site's orders are numbered again when it is on.
+- **Four orders, on every seed.** `docs/sizing/price_inversion_shops.py` draws the site's plan by run seed and names any seed whose first shop placed more than the owner's four orders, or where a shop also orders without the code later. No shop is picked again. A seed over four stops the switch.
+- **`own_site_slice12.py` runs at `seed=5000`.** Without it the by-hand job withheld the output. No printed figure matched anything: the watch names the function it saw run, and at a built world's seed that function draws the answer key.
+- **Do not** add a floor, a sentence that says which jar earns more or less, or a second row for the resale jars' margin.
+
 ### 2026-12-24 — Disaster 2's shops in the small accounts: every year still holds to the cent
 
 - The three converted shops take the places of the last three accounts the direct channel opened in 2025. Each places one order, three cases at tier 3, and its dollars and its order come out of the channel's own before the rest is drawn.
@@ -35,8 +48,7 @@ Each entry:
 - **The shops are the ones that order nothing else on the site from March 17,** in the list's order. The other five hold the code and do not use it.
 - **The two later shops** move on a working day drawn from April 14 to May 18, so each still has two windows to come back in.
 - **The Faire shop** is the first by id with an order in 2025 before the complaint. The checker read "any order before it"; a shop that stopped in 2024 would have passed.
-- **The error's dollars** are worked out, none typed: the wholesale margin the resale jars displace, the converted shops' lost orders, and the Faire shop's (ruling 20261224-1215). The lost orders are in no raw row and are marked `not_in_raw`.
-- **For review.** The ruling counts the shops' lost orders whole, though they buy 192 jars each on the site. That overlaps the first part.
+- **The error's dollars** were three parts here, with the resale jars counted twice. Corrected the same day: see ruling 20261224-1930, above.
 - `converted` reads the shops' addresses from the site's rows; `seed_small_accounts` places them in the next commit.
 
 ### 2026-12-24 — List dates stay (owner, relayed by U10)

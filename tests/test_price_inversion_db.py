@@ -72,5 +72,11 @@ def test_the_policy_flags_the_codes_lines_and_the_ledger_takes_one_error(planted
         assert cur.fetchall() == [(ci.COMPLAINT, "declined")]
     n, = p.named(planted)
     by_table = {t: sum(q.table == t for q in n.consequences) for t in ("raw.shopify_orders", "raw.small_accounts", "raw.map_violations")}
+    owed = {q.key["small_account_id"]: q for q in n.consequences if q.table == "raw.small_accounts"}
+    goods, _ = p._jar(p.realism_bundle.load())
+    for i, slot in enumerate(p.script()):                      # each shop's own orders alone come off its sum: the planted ones left the same
+        gone, listed = p.never_placed(p.realism_bundle.load(), max(slot.moved, ci.CALLED)), UNITS * sum(p.PRICES[sku] for sku in slot.sizes) / 100
+        left = ci.RESALE * (round(listed * (100 - p.OFF) / 100, 2) - 25 - UNITS * len(slot.sizes) * goods)
+        assert abs(owed[f"SA-T{i}"].amount - (gone - left)) < 0.02, "a shop's sum is not its own orders'"
     assert by_table == {"raw.shopify_orders": ci.SHOPS * ci.RESALE, "raw.small_accounts": ci.SHOPS + 1, "raw.map_violations": len(sold)}
     assert n.error.occurred == ci.MOVED and (n.error.cost > 0), "the error costs nothing"

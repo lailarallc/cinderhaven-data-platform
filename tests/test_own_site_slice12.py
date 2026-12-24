@@ -21,10 +21,11 @@ def test_the_shops_first_order_lands_on_the_rows_band():
     assert s.PROMO == pytest.approx(G.DTC_PRICE * (1 - s.DEPTH), abs=CENT)
 
 
-def test_a_promo_jar_leaves_less_than_the_wholesale_jar_it_displaces():
-    for p in s.PARCEL:                                                 # start ruling 3's condition, over the whole band
-        x = s.per_jar(G, p)
-        assert 0 < x["on the promo"] < x["at tier 3"]
+def test_a_promo_jar_leaves_about_what_a_wholesale_jar_leaves_and_the_sign_crosses_in_the_parcel_band():
+    """No text may say it earns less, or more (ruling 20261224-1930)."""
+    more = [x["on the promo"] - x["at tier 3"] for x in (s.per_jar(G, p) for p in s.PARCEL)]
+    assert [round(100 * m) for m in more] == [9, -8, -25]              # contract: the sentence's cents, at A3.26's parcel band
+    assert all(s.per_jar(G, p)["on the promo"] > 0 for p in s.PARCEL)
 
 
 def test_the_floor_never_binds_under_the_advertised_minimum():

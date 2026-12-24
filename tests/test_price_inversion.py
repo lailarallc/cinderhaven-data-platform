@@ -10,7 +10,7 @@ from random import Random
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "generation"))
+sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "docs" / "sizing")]
 import channel_inversion as ci  # noqa: E402
 import seed_all  # noqa: E402
 import seed_config as c  # noqa: E402
@@ -139,11 +139,12 @@ def test_too_few_shops_is_refused():
 
 
 # ---------------------------------------------------------------- the ledger's entry
-RESALE = [p.Resale(f"SO-{i}", 406.91, 400.15) for i in range(6)]
+MOVES = (("SA-9", ci.MOVED), ("SA-10", date(2025, 4, 22)), ("SA-11", date(2025, 5, 6)))
+RESALE = [p.Resale(f"SO-{i}{k}", who, 96, 400.15) for i, (who, _) in enumerate(MOVES) for k in range(ci.RESALE)]
 
 
-def entry(accounts=(("SA-9", ci.MOVED), ("SA-10", date(2025, 4, 22)), ("SA-11", date(2025, 5, 6)))):
-    return p.error(B, accounts, "SA-1", RESALE, ["MPV-00001", "MPV-00002"])
+def entry(resale=RESALE):
+    return p.error(B, MOVES, "SA-1", resale, ["MPV-00001", "MPV-00002"])
 
 
 def test_the_entry_is_one_error_the_frame_takes_and_the_checker_passes(monkeypatch):
@@ -163,18 +164,72 @@ def test_the_entry_is_one_error_the_frame_takes_and_the_checker_passes(monkeypat
     assert not [x for x in said if "entry" in x]
 
 
-def test_its_dollars_are_the_three_parts_and_none_is_typed():
+def test_each_shops_dollars_are_one_sum_and_none_is_typed():
+    """What it would have left at wholesale, less what it left on the site: the jars it bought there are never counted twice."""
     n = entry()
     by = {(q.table, *q.key.values()): q for q in n.consequences}
     assert sum(round(100 * q.amount) for q in n.consequences) == round(100 * n.error.cost)
-    assert all(by["raw.shopify_orders", r.order_id].amount == pytest.approx(r.wholesale - r.kept) for r in RESALE)
-    lost = {who: by["raw.small_accounts", who] for who in ("SA-9", "SA-10", "SA-11", "SA-1")}
-    assert all(q.not_in_raw == p.NEVER_PLACED for q in lost.values())
-    days = {who: (inj.LEDGER_END - since).days + 1 for who, since in (("SA-9", ci.CALLED), ("SA-10", date(2025, 4, 22)), ("SA-11", date(2025, 5, 6)), ("SA-1", ci.COMPLAINT))}
-    rate = {who: lost[who].amount / days[who] for who in lost}
-    assert max(rate.values()) == pytest.approx(min(rate.values()), rel=1e-3)                       # A11.04's year, by the day
-    assert rate["SA-9"] * 365 < 4 * 450                                                            # contract: A11.04, a year's orders at its size
-    assert by["raw.map_violations", "MPV-00001"].amount == 0
+    goods, wholesale = p._jar(B)
+    a_year = 4 * 450 / 5.00 * wholesale                                                            # contract: A11.04's orders at its size, A3.17's tier 3
+    for who, since in (("SA-9", ci.CALLED), ("SA-10", date(2025, 4, 22)), ("SA-11", date(2025, 5, 6))):
+        left = 2 * (400.15 - 96 * goods)
+        assert by["raw.small_accounts", who].amount == pytest.approx(a_year * ((inj.LEDGER_END - since).days + 1) / 365 - left, abs=0.01)
+        assert by["raw.small_accounts", who].not_in_raw == p.NET_OF_SITE
+    faire = by["raw.small_accounts", "SA-1"]
+    assert faire.amount == pytest.approx(a_year * ((inj.LEDGER_END - ci.COMPLAINT).days + 1) / 365, abs=0.01) and faire.not_in_raw == p.NEVER_PLACED
+    assert not any(q.amount for q in n.consequences if q.table != "raw.small_accounts")
+
+
+def _dear(kept):
+    return [p.Resale(r.order_id, r.account, r.jars, kept if r.account == "SA-9" else r.kept) for r in RESALE]
+
+
+def test_a_shop_that_left_more_on_the_site_takes_from_the_sum(monkeypatch):
+    """No floor: the frame takes a consequence under zero, and the rows still add up to the cost."""
+    monkeypatch.setattr(inj, "STREAMS", ("mixed", p.STREAM))
+    from test_error_injection import many
+    n = entry(_dear(600.0))
+    row = next(q for q in n.consequences if q.key.get("small_account_id") == "SA-9")
+    assert row.amount < 0 < n.error.cost
+    assert n.error.cost - entry().error.cost == pytest.approx(-2 * (600.0 - 400.15), abs=0.02)
+    (fate, rows), = p.settle(None, [(n, inj.draw([*many(400, stream="mixed"), n.error])[-1])])
+    inj.check_planted(n.error, fate, rows)
+    schema = (ROOT / "sql" / "truth_schema.sql").read_text(encoding="utf-8").split("CREATE TABLE truth.injection_consequences")[1].split(");")[0]
+    assert "amount          NUMERIC(12,2) NOT NULL,\n" in schema.replace("\r\n", "\n")               # and its column has no floor
+
+
+def test_an_order_of_no_shop_and_a_shop_with_no_order_are_refused():
+    for resale in ([*RESALE, p.Resale("SO-X", "SA-99", 96, 400.15)], [r for r in RESALE if r.account != "SA-10"]):
+        with pytest.raises(ValueError, match="none of the shops"):
+            entry(resale)
+
+
+# ---------------------------------------------------------------- docs/sizing/price_inversion_shops.py: which run seeds have the script's shops
+def _verdict(orders):
+    import price_inversion_shops as check
+    return check.verdict(p.own_site(B, orders), p.script(), p.SCRIPTED)
+
+
+def test_a_site_with_the_scripts_shops_passes(seeded):
+    assert _verdict(plan()) == {"over": False, "under": False, "later": False}
+
+
+def test_a_first_shop_over_four_orders_is_said():
+    """Every shop that is free of later orders already has three of its own, or more: nothing is taken away, and nothing is picked again."""
+    orders = [o for o in plan() if "@mail." in o["email"] or o["email"] in (shop(1), shop(2), shop(6))]
+    assert _verdict(orders) == {"over": True, "under": False, "later": False}
+
+
+def test_a_shop_with_a_later_order_of_its_own_is_said():
+    orders = [o for o in plan() if "@mail." in o["email"] or o["email"] in (shop(3), shop(2), shop(0))]
+    assert _verdict(orders) == {"over": False, "under": False, "later": True}
+
+
+def test_the_check_names_seeds_and_no_count_of_theirs():
+    import price_inversion_shops as check
+    fine = {"over": False, "under": False, "later": False}
+    out = check.said({0: fine, 7: fine | {"over": True}, 8: fine | {"later": True}, 9: None})
+    assert [line.rsplit(": ", 1)[-1] for line in out[1:]] == ["7", "none", "1 seeds (8)", "9"]
 
 
 # ---------------------------------------------------------------- the switch
@@ -192,3 +247,13 @@ def test_it_ships_off_and_its_tables_still_wait_for_their_writer(capsys, monkeyp
 def test_the_world_with_no_errors_has_no_disaster(monkeypatch):
     monkeypatch.setenv(inj.WORLD_VAR, "pre_injection")
     assert (p.active(), p.converted(None), p.named(None)) == (False, [], [])
+
+
+def test_the_checks_doors_are_rows_as_the_sites_step_reads_them(monkeypatch):
+    import price_inversion_shops as check
+    import seed_shared
+    monkeypatch.setattr(c, "RUN_SEED", SPENT[0])
+    monkeypatch.setattr(seed_shared, "copy_rows", seed_shared.copy_rows)        # put back afterwards
+    got = check.doors()
+    assert len({(r, s) for r, s, _ in got}) == len(got) and all(isinstance(d, date) for *_, d in got)
+    assert None in {r for r, *_ in got} and got[-1][0] is None and len({r for r, *_ in got}) > 1

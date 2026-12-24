@@ -1,6 +1,10 @@
 """U11 slice 12, sized before anything is built: disaster 2's own-site promo, its floor, and the own site's customer errors.
 
     python docs/sizing/own_site_slice12.py SPEC          SPEC: the spec's checkout or vendor/realism. About two minutes, on a runner
+    on GitHub: seed=5000 docs/sizing/own_site_slice12.py vendor/realism
+
+The run seed matters. Section 5 prices a made-up ledger with the seeder's own deduction sizes (seed_assessment.size). At a built world's run seed that is
+the answer key's own function, and the by-hand job rightly sends nothing.
 
 Registry rates only: no database, no built world, no drawn order. No row says how many own-site promos ran, when, or on which sizes, and none says how
 many orders the shops place, so nothing here picks a number: each table runs over several. What an ordinary shopper does at 25% off is in no row either;
@@ -40,10 +44,10 @@ def cost(G, t: int) -> float:
 
 def per_jar(G, parcel: float) -> dict[str, float]:
     """What a jar leaves in 2025: sold to a shop on the site's promo, eight cases a parcel, and sold to it at tier 3. The shop pays wholesale freight and
-    handling, so neither is Cinderhaven's. A8.13's pick, carton and packing fall on the whole order."""
+    handling, so neither is Cinderhaven's; the small tier's own trade is (A11.29). A8.13's pick, carton and packing fall on the whole order."""
     jars, pound = RESALE_CASES * CASE, parcel / G.CASE_LB
     site = PROMO * (1 - G.PAYMENT) - cost(G, 2) - G.PER_UNIT - pound * G.CASE_LB / CASE - (G.CARTON + G.PICK + G.PACK_MATERIAL) / jars
-    return {"on the promo": site, "at tier 3": TIER_3 - cost(G, 2)}
+    return {"on the promo": site, "at tier 3": TIER_3 * (1 - float(G.trade_rate_card(2)["small"])) - cost(G, 2)}
 
 
 def site_wide(G, t: int, weeks: float) -> dict[str, float]:
@@ -95,10 +99,10 @@ def main() -> None:
     import realism_bundle
     G, _F = promo_cash.setup()
     b, base = realism_bundle.load(), G.pnl()["ebitda"]
-    print("1. ONE 12 oz JAR IN 2025, $ left after its costs\n" + f"{'parcel a case':>16}{'on the promo':>16}{'at tier 3':>12}")
+    print("1. ONE 12 oz JAR IN 2025, $ left after its costs\n" + f"{'parcel a case':>16}{'on the promo':>16}{'at tier 3, after trade':>24}")
     for p in PARCEL:
         x = per_jar(G, p)
-        print(f"{p:16}{x['on the promo']:16.2f}{x['at tier 3']:12.2f}")
+        print(f"{p:16}{x['on the promo']:16.2f}{x['at tier 3']:24.2f}")
     print(f"a first wholesale order of {SHOP_CASES} cases lands at " + " / ".join(f"{(SHOP_CASES * (CASE * TIER_3 + p) + HANDLING) / (SHOP_CASES * CASE):.2f}" for p in PARCEL))
     print("\n2. A SITE-WIDE PROMO at 25% off, jars held level, by weeks a year: revenue, A8.02's one-time jar, A9.02's EBITDA")
     for t, y in enumerate(YEARS):
