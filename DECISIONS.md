@@ -34,11 +34,19 @@ Each entry:
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
-### 2026-12-24 — The retailers' score and the short-ship are 30-seed gates, red as built (session; the red listing is the owner's)
+### 2026-12-24 — The cash ledger on the built stock moves the peak, the note and the hold (measured; the disposition is the owner's)
+
+- **Run 51683574539, docs/sizing/ledger_built_stock.py,** A9.12's finished goods at the built 30-world means, EBITDA and raw materials held: November peak 3.694 / 6.962 / 10.368 -> 3.631 / 6.705 / 9.776; first hold 2024-11-28 -> 2024-11-30; owners' note $6.00M -> $5.54M, dated 2024-12-01 in both.
+- **By month,** the built shelf and its smaller Q4 build in the ledger: hold 2024-12-30, note $5.01M on 2025-01-01.
+- **The row is a year-end level,** not an average. Against the ledger's own daily average (1.875 / 2.498 / 3.135) the built goods are 2 / 5 / 15% short, where 5 / 9 / 15% set an average beside a level.
+- **Nothing restated.** The stock wording is unsigned and the stock test stays off main.
+- **Owner:** Shawn.
+
+### 2026-12-24 — The retailers' score and the short-ship are 30-seed gates, red until U11 (listed by the owner)
 
 - **Built, 30 worlds (run 51675880679), against the row:** scored in-full 95.15 / 94.33 / 92.96% against 94.58 / 92.97 / 91.35; aggregate short-ship 6.31 / 7.01 / 8.42% against 6.96 / 8.56 / 10.15.
 - **Why:** Cinderhaven's own cuts are light (0.87 / 0.93 / 1.07% against 2.00 / 2.75 / 3.50) and over-ship is not built; both are U11's. Adding the missing cuts and netting A5.12's over-ship (0.3 / 0.4 / 0.5) gives a short-ship of 7.1 / 8.4 / 10.3. That is arithmetic, not a build; the scored in-full was not sized the same way.
-- **Not listed yet:** a gate joins the expected-red list by the owner's word alone (2026-12-18). Asked 2026-12-24; the branch does not merge until answered. U10's owed arms 39 -> 36.
+- **Listed by the owner's word, 2026-12-24,** under U11 in expected_red_gates.json, with the exact gaps: scored in-full +0.57 / +1.37 / +1.61 points, short-ship -0.65 / -1.55 / -1.73. They come off only when U11's cuts and over-shipping are built and they pass. U10's owed arms 39 -> 36.
 - **Owner:** Shawn.
 
 ### 2026-12-24 — Why the plant holds less than A9.12: its stockouts (session; the disposition is the owner's)
