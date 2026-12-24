@@ -62,7 +62,8 @@ Result on 2026-12-23, run 51466273392: every Step passed. The guard had no refus
 integrity suite found nothing. The rebuild took 214 s on the runner, with no tunnel in between. Skipped, as they must be: the refusal, and the tunnel.
 
 **What a dry run does not test:** the three production secrets, which the owner's step 4 creates; the rebuild's speed and its connection through the tunnel; the pages that read the
-result; `-Retire`, which `tests/rehearse_u12.py` covers. The tunnel step itself is the one `verify-production-figures.yml` runs, and that passed on 2026-12-23.
+result; removing the rebuild's own login at `-Retire`, which `tests/rehearse_u12.py` covers. It does test that every project login made before
+the rebuild keeps its access after it, and after `-Retire`'s ownership changes and one of Dagster's daily builds (`tests/dry_run.py logins`). The tunnel step itself is the one `verify-production-figures.yml` runs, and that passed on 2026-12-23.
 
 ## Production's sort order
 
