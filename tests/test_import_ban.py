@@ -29,9 +29,9 @@ SCAN_ROOTS = ("scripts", "orchestration")
 #: each with a platform DECISIONS entry (2026-11-15).
 IMPORT_BAN_EXEMPT: tuple = ("scripts/vendor_realism.py", "scripts/check_anchor_coverage.py")
 
-#: generation/ holds the seeders, the vendored guard, U15's loader and the truth writer, each named.
+#: generation/ holds the seeders, the vendored guard, U15's loader, the truth writer and the PC guard, each named.
 GENERATION_NON_SEEDERS = ("prod_guard.py", "realism_bundle.py", "truth_writer.py", "catalogue_pace.py", "channel_mix.py",
-                          "shelf_plan.py")
+                          "shelf_plan.py", "pc_guard.py")
 
 
 def test_the_scan_roots_do_not_import_the_generators():

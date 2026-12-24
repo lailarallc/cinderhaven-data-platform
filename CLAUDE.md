@@ -25,12 +25,12 @@ Tier: Heavy
   `scripts/check_anchor_coverage.py`), operational scripts in `scripts/`, tests under `tests/` (pytest).
   Dependencies: `requirements.txt`.
 - PostgreSQL 17: production on Fly.io (app `cinderhaven-db`). Locally, a native PostgreSQL 17 for a restored dump
-  (README, Quick start; port 5432 stays free for a manual flyctl proxy to production) and the test harness's own (`python tests/local_db.py start`, 127.0.0.1:55432, credentials from
-  `tests/make_harness_env.py`). Every writer runs `prod_guard` first.
+  (README, Quick start; port 5432 stays free for a manual flyctl proxy to production). The test harness's own (`tests/local_db.py`,
+  127.0.0.1:55432) starts on GitHub's runners, and here only with a logged reason. Every writer runs `prod_guard` first.
 - Docker is not installed on this PC (owner, 2026-12-23): never start, require or suggest it.
-- Nothing heavy runs on this PC (owner, 2026-12-24): every world build (seed 0 too), database test, fixture and calibration
-  runs on GitHub (`seed-runs.yml`, started by hand). Here: editing, git, unit tests with no database. The repository is
-  public: no truth-derived value may reach a log, a file or a commit, only pass or fail (`tests/ci_seeds.py`).
+- Heavy work runs on GitHub, for every unit, current and future (owner rulebook, principle 17; owner, 2026-12-24): see
+  "Where work runs". The repository is public: no truth-derived value may reach a log, a file or a commit, only pass or fail
+  (`tests/ci_seeds.py`).
 - dbt (dbt-core, dbt-postgres): the project in `cinderhaven/`, staging, intermediate and mart layers.
 - Dagster: `orchestration/` (`cinderhaven_orchestration`), wrapping the dbt models as assets; its dependencies
   are in `orchestration/pyproject.toml`, not `requirements.txt`.
@@ -39,6 +39,44 @@ Tier: Heavy
   its export on GitHub), `seed-runs.yml`, `verify-production-figures.yml`.
 - Canon: `reference/canonical_values.yml` is the source of truth (human view
   `reference/CINDERHAVEN_CANONICAL.md`, which `scripts/check_canonical.py` parses). Vendored: the realism spec bundle in `vendor/realism/`; do not edit it here.
+
+## Where work runs
+
+Owner, 2026-12-24, for every unit: U10, U11, U12, U22 and any later one.
+
+**On GitHub, started by hand, side by side where independent:** world builds (seed 0 included), database tests, fixtures,
+sizings, calibrations and multi-seed runs.
+
+- A world: `gh workflow run seed-runs.yml --ref <branch> -f tier=seed0|mid|close|probe|bias|plant|states`
+- Database tests, a fixture, a sizing, a calibration:
+  `gh workflow run by-hand.yml --ref <branch> -f jobs="database; docs/sizing/NAME.py ARGS; tests/NAME.py ARGS"`
+
+**On this PC:** editing, git, and unit tests that need no database (`python scripts/fast_tier.py`).
+
+**The guard:** `generation/pc_guard.py`. Off GitHub, every script that builds a world, starts the local database, or works out a
+fixture, sizing or calibration refuses to start, and so does a pytest run that holds a `db` test. `--on-this-pc "the reason"` lets
+one through and logs the reason to `~/.cinderhaven/on-this-pc.log`. Use it only for a step on the list below, after telling the
+owner which step and why. `seed_runs.py` refuses more than one seed even with a reason. A new heavy script calls `pc_guard.require()` first;
+`tests/test_pc_guard.py` fails until it does.
+
+### What stays on this PC
+
+This is the whole list. A step that is not here runs on GitHub. Add a step only with the owner's word.
+
+| What | Who runs it | Why not GitHub |
+|---|---|---|
+| `scripts/backup_production.ps1` | Owner | The backup holds all the live data and is kept here; it uses the administrator login in `.env` |
+| `scripts/create_consumer_logins.ps1`, `create_writer_logins.ps1`, `create_platform_logins.ps1`, `rotate_and_place.ps1` | Owner | They make or change logins and write them to the `.env` files here |
+| `scripts/move_writer_tables.ps1`, `scripts/apply_truth_roles.py` | Owner | They change production with the administrator login in `.env` |
+| `scripts/check_consumer_credentials.ps1`, `scripts/check_no_postgres_login.py` | Owner | They read every project's `.env` and Fly secrets |
+| `rotation/rotate_db_superuser.py`, in `fleet-ops` | Owner, or a session when the owner asks | It changes the `postgres` password in the `.env` files here |
+| `scripts/export_revenue_truth.py`, `scripts/query_canonical.py` | Owner | They read production with their own logins from `.env` |
+| The two Test A tests marked `pc_only` in `tests/acceptance/test_pre_registered_gates.py` | A session, after telling the owner | They run code from `price-point-architecture`, a private repository a public runner can't read. They need the local database, so the flag; the first needs seed 0 built too |
+| `test_no_public_seed_run_file_carries_a_truth_side_value` | A session, after telling the owner | It searches this PC's own run files, and needs the local database, so the flag. GitHub's runs are searched there, by `tests/ci_seeds.py` |
+| `scripts/vendor_realism.py`, `check_read_map.py`, `check_gate_presence.py`, `check_export_allowlist.py`, `build_competitor_blocklist.py` | A session | They read the private spec repo or the other projects' folders. No database. Vendoring runs the spec's gate, up to 15 minutes when its cache is cold |
+
+`check_read_map.py --warehouse` also needs a built world in the local database, which starts only with the flag.
+The production rebuild is not here: it is `deploy-costing.yml`, on GitHub, and the owner starts it.
 
 ## Project files
 
