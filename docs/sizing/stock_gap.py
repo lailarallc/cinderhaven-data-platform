@@ -29,13 +29,16 @@ def case(season: bool, dark: bool, mode: str) -> dict:
     held, sold = {}, {}
     for _ in range(SIZES):
         shift = rng.randrange(7) / 7 + 0.5
-        units = [max(7, int(shift * A_WEEK * (SOLD[(w.year - 2023) * 12 + w.month - 1] / (sum(SOLD) / 36) if season else 1))) for w in WEEKS]
+        units = [max(7, int(shift * A_WEEK * (SOLD[min((w.year - 2023) * 12 + w.month - 1, 35)] / (sum(SOLD) / 36) if season else 1))) for w in WEEKS]
         out, last = set(), 0
         for i, w in enumerate(WEEKS):
             if dark and i > 12 and i - last >= 4 and rng.random() < OUT[w.year - 2023] * 1.15:   # 1.15: the weeks the gap rule loses
                 out.add(w)
                 last = i
-        sales = {"s": [dict(sold_on=w, channel="dtc", order_id=str(w), units=u) for w, u in zip(WEEKS, units)]}
+        opens = rng.randrange(12)            # sizes open weeks apart, so they do not all reorder together
+        units = [0] * opens + [max(1, int(u * rng.uniform(0.7, 1.3))) for u in units[opens:]]
+        out = {w for w in out if w >= WEEKS[opens + 8]}
+        sales = {"s": [dict(sold_on=w, channel="dtc", order_id=str(w), units=u) for w, u in zip(WEEKS, units) if u]}
         _r, _l, _b, snaps, _i = sc.simulate({"s": {"product_line": "Artisan Sauces"}}, {}, sales, {"s": out}, [],
                                             {"s": A529_MIN_RUN_UNITS[mode]}, weeks=WEEKS)
         for w, _s, on_hand, *_ in snaps:
