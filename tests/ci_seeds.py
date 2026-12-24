@@ -297,7 +297,7 @@ def _truth_values(seed: int) -> list[float]:
     gates = [g for g in seed_runs._platform_gates() if g.truth_side and not g.waiting]
     for g in gates:
         store.write(g.name, seed, g.check(seed).statistic)
-    return [v for g in gates for v in store.read(g.name).values()]
+    return [v for g in gates for v in searched(g, list(store.read(g.name).values()))]
 
 
 def _canon_keys() -> dict:
