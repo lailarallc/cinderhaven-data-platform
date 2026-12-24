@@ -19,6 +19,66 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The check-first test, registered before it runs (owner, 2026-12-24; owner queue 20261224-2000, ruled by the reviewer)
+
+The question, from the blog drafts session: one clerk has fixed hours. Does more money come back if the clerk first checks which deductions are owed, or if the clerk disputes more of them? Owner: "run it, once, at U11's close, in the private repo, stating the billed total first. Whatever it finds, the post follows the result."
+
+Built in `docs/sizing/check_first.py`. **Nothing has been run on seeds 0 to 29**, and no plan has been tried on them. Everything below is fixed from this entry.
+
+- **The worlds:** seeds 0 to 29, at the close run's commit. Every raw table the replay reads, and the dispute tables, are held to the public close run's hashes. One difference, or one world missing, stops the run before any plan. Seed 0 is compared first, alone.
+- **One run.** A run that stops before a plan is computed (a build that fails, hashes that differ) may be started again. One that reached the plans may not, whatever it says.
+- **The clerk,** the same for both plans:
+  - A9.06's disputes a month, with A4.11's November-December cut, at A4.12's 1.5 hours, times 1, 1.25, 1.5 or 2, spread over the month's weekdays. A day with nothing open loses its hours.
+  - It sees only what is open that day, and takes the largest first; a tie goes by the key. Work carries over to the next weekday, and a filing is dated the day it ends.
+  - It does not look at the deadline: a late filing is denied and keeps its hours. What was not started by the end of March after its year is dropped. What is not finished by the end of 2025 is not filed.
+- **Dispute more:** 1.5 hours each, no check. **Check first:** 15, 30 or 60 minutes, then stop if the papers show it is owed, else file it. Those three times are **assumed by the request, no source**.
+- **The papers,** all in raw. Owed means:
+
+| Type | Owed if |
+|---|---|
+| `short_ship`, `receiving_miscount` | a line not cancelled shipped fewer units than ordered |
+| `overage` | a line shipped more than ordered |
+| `pricing_error` | the order's price on a line is under the invoiced one. Both are on the order's own line; retailers only |
+| `late_otif` | it shipped after the requested ship date in force |
+| `label_pallet_asn` | the ship notice was not sent, or sent late; retailers only |
+| `damaged_unsaleables` | the receipt says the carrier damaged a line; retailers only |
+| every other type, trade claims included | never |
+
+- **It never reads who was wrong.** The papers are read by the login the database refuses truth to. The clerk gets a deduction's id, key, day, dollars and ready day. Everything else about a dispute is the seeder's own `seed_disputes.plan`, with this clerk in place of its queue and nothing edited.
+- **The same luck:** every draw about a dispute is on the deduction's own key, frozen at d122b8b. Neither the plan nor the filing day is in it. A later filing can fall to a weaker tier, and never pays more.
+- **Two checks come first. If either fails, no plan is computed, and the answer is "the queue could not be replayed", with no word:**
+  - A: given the written filing days, the seeder's code gives back every written dispute's evidence, outcome and dollars to the cent, in all 30 worlds;
+  - B: at today's hours with no check, against the disputes written, on the mean of the 30 worlds, both ways: disputes filed within 2% in each of 2023, 2024 and 2025; dollars disputed within 5%; dollars recovered within 10%. The limits are the builder's judgment, approved by the ruling, and they do not move.
+  - Known now: the seeder's clerk ranks a whole month at once and this one sees no day ahead, so it may dispute fewer dollars. If that alone fails check B, the answer is still "could not be replayed", with the gap and its cause.
+- **The main reading:** dollars recovered at 50% more hours and a 30-minute check, check first less dispute more, a world each.
+  - **Holds:** check first recovers more in at least 24 of the 30 worlds, and the 95% range of the average difference is above zero.
+  - **Fails:** dispute more meets the same standard. **Not settled:** anything else.
+  - The range is the mean plus or minus Student's t (29 degrees of freedom, 2.045) times the standard error of the 30 differences. The other hours and times are printed in full and cannot rescue the main reading.
+- **Break-even:** the average difference at 50% more hours at every 5 minutes from 0 to 90, and the tie read on a straight line between the two nearest. Every tie is printed. With none it says "none up to 90 minutes", and which plan is ahead.
+- **Dollars an hour** are on the hours worked. A pending dispute has recovered nothing.
+- **Also printed:** how often the check was wrong each way; one line for a perfect check, a ceiling only, which alone reads the answer; and the post's four rows on the disputes as written: as filed, not owed, of those inside the window, of those strong or moderate evidence.
+- **Hours come from A9.06, not A4.06.** The request names A4.06. That row is the filing rate, which comes out of A9.06's hours and has none of its own.
+
+**Known before the run: arithmetic on the registered rates points to "fails".** It is not a run and not a finding.
+
+- By the registry's weights the papers can show at most about 20% of the dollars as owed: short ships 11.7, pricing 4.4, damage 3.3, overage 0.6. An owed structural row carries the same papers as a false one, so both are filed.
+- A 30-minute check pays for itself in hours only if it stops more than a third of what it opens.
+- Strong evidence pays $0.625 a dollar and weak $0.125 (A4.07, A6.20). On equal deductions, recovered an hour per dollar opened: dispute more 0.127; a 30-minute check 0.097, a tie at about 6 minutes; a perfect 30-minute check 0.117, a tie at about 27.
+- It leaves out delay, evidence weaker than strong, the clerk's order and the size of what is left. The replay has all four.
+
+**What it may say, and where:**
+
+- Every figure is truth's. It runs in the private spec repository alone, by that repository's `check-first.yml`: by hand, a hard stop at 120 minutes. The script refuses any other repository, and a PC. The figures go to the private close table; the word alone goes to the queue folder.
+- The ruling's sentence is printed beside the word and goes wherever the word goes: the result takes the claim out of the post, and does not support the opposite claim. "Holds" goes back to the reviewer first.
+- "Fails" or "not settled": locked titles 9 and 10 go back to the owner.
+- If the trade claims' switch is on at the close, the output says so.
+
+**The rehearsal** (`by-hand.yml`, job `rehearse`) takes the whole path, but the close run's hashes, on world seeds 3090 and 3091, entered in the seed table. It says pass, or where it failed. It tells neither check B nor the word, so it is no trial of the test. **Not yet run.** The SQL has met no database until then.
+
+- **Tests,** no database: each of the clerk's rules, the check, the same luck, both desk checks, the word, the hashes and the guard. Planted, and red: a check that reads the answer, one that reads the evidence tier, a clerk that sees ahead; the filing day in the key, the plan in the key, outcomes drawn in turn.
+- `ci_seeds._each_world` can now run another script's command. Nothing else of it changed.
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — A6.21's change joins the build branch; what seed 0 may move, written before the build (session, for owner review)
 
 It has no switch, so seed 0 moves once. Written before that build. A table or key that moves and is not named here comes back.

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: "Side by side, separated by ';': fast, database, classify, docs/sizing/NAME.py ARGS, tests/NAME.py ARGS"
+        description: "Side by side, separated by ';': fast, database, classify, rehearse, docs/sizing/NAME.py ARGS, tests/NAME.py ARGS"
         type: string
         required: true
 

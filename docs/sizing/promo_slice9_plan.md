@@ -480,7 +480,8 @@ Read this and DECISIONS before proposing a block. A block is registered in DECIS
 | 3000 to 3029 | the plant's calibration (`tests/plant_rate.py`) | spent |
 | 3030 to 3059 | A8.20's confirmation | spent 2026-12-24 (main's DECISIONS) |
 | **3060 to 3089** | **the next confirmation block** | held: drawn only if a close gate is red, and registered first |
-| 3090 to 3099 | | free |
+| **3090, 3091** | **the check-first test's rehearsal, two built worlds (`docs/sizing/check_first.py`)** | held: it says pass or fail and no figure |
+| 3092 to 3099 | | free |
 | 3100 to 3163 | the spike gates' first centres, offline (slice 6a) | **spent** 2026-12-24 |
 | 3164 upward, but for the two lines below | the confirmation blocks after it | free |
 | 4000, 4100 to 4115 | slice 6a's model runs | spent |
