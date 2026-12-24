@@ -1206,9 +1206,9 @@ FIRST_PAYDAY = date(2022, 1, 7)           # mirror-exempt: a calendar date, the 
 PAY_PERIOD = 14                           # mirror-exempt: biweekly in days, U18's signed cadence (DAILY_INPUTS), not
                                           # a registry row's figure
 UPSIZE_DAY = date(2024, 1, 1)             # U18 (owner, 2026-10-20): A9.14's upsize on the first day of y2
-COPACK_SHARE = [0.277, 0.300, 0.322]      # A5.22: the co-packers' share of the cost of what is produced, by window year (owner,
-                                          # 2026-12-22, DECISIONS#u10-one-table): 30% over the three years, on the shape
-                                          # 30 built worlds give, 24.4 / 26.5 / 28.4 of 26.5
+COPACK_SHARE = [0.244, 0.265, 0.284]      # A5.22: the co-packers' share of the cost of what is produced, by window year, as 30
+                                          # built worlds measure it (owner, 2026-12-23, DECISIONS#u10-a522-measured); 26.5%
+                                          # over the three years
 HOLD_MISSES = 2                           # A10.07: the credit hold at 2 missed AP runs
 LATE_FEE_MONTH = 0.015                    # A10.07: the late fee, a month, from 30 days past due
 AP_TIMING = "nearest"                     # A9.11, owner-signed 2026-10-21: each invoice at the run nearest its 32nd day

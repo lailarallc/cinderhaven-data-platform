@@ -3534,7 +3534,7 @@ def check_materials_purchases(index, printed=None):
     release inside the window. `printed` is the self-test's doctored print."""
     v = _pv(MATERIALS_PRINT) if printed is None else printed
     cp, ledger = _pv(COPACK_PRINT), _pv("the daily ledger, A10.19's note in it")
-    m = re.search(r"CO-PACKER SHARE OF COST \d+% over the three years, ([\d.]+)% / ([\d.]+)% / ([\d.]+)% by year",
+    m = re.search(r"CO-PACKER SHARE OF COST [\d.]+% over the three years, ([\d.]+)% / ([\d.]+)% / ([\d.]+)% by year",
                   re.sub(r"\s+", " ", index["A5.22"]["value"]))
     bad = []
     if v is None or cp is None or ledger is None:
@@ -4979,8 +4979,8 @@ def _restated_21_figures(E):
         ("A5.02's y3 PO value, Costco: share, POs, $K a PO, pallets",
          PRINTED,
          ("A5.02:plausibility_anchor", D5), [1, 0, 0, 1], False, r"Costco at\s+"),
-        ("A8.15's unfiled carrier-claim dollars, $K", PRINTED, ("A8.15",), 0,
-         False, r"orders x \$\d+ = \$"),
+        ("A8.15's unfiled carrier-claim dollars, $K", PRINTED, ("A8.15", D8), 0,
+         False, r"orders [x×] \$\d+ = \**\$"),
         ("A8.18's tickets, then their cost $K",
          PRINTED,
          ("A8.18",), 0, False, r"loaded rate\) ->\s+"),
@@ -5333,7 +5333,7 @@ def _restated_21_figures(E):
          False, r"oldest invoice peaks at\s+"),
         ("A10.07's release: the held invoices the note pays, then the cash-in-advance orders", PRINTED,
          ("A10.07",), [2, 3], False, r"and pays the\s+\$"),
-        ("A10.07's hold-cut fit: the co-packers' share", PRINTED, ("A10.07",), 0, False,
+        ("A10.07's hold-cut fit: the co-packers' share", PRINTED, ("A10.07",), 1, False,
          r"the co-packers' "),
         ("A10.07's hold-cut fit: the co-pack lead it slips by", PRINTED,
          ("A10.07",), 0, True, r"\(#\) slips\s+"),
@@ -5346,7 +5346,7 @@ def _restated_21_figures(E):
         ("A10.07's hold-cut fit: the gross co-pack slip the cover absorbed",
          PRINTED, ("A10.07",), 2, False,
          r"gross slip of\s+"),
-        ("A10.07's hold-cut fit: the materials' share", PRINTED, ("A10.07",), 0, False,
+        ("A10.07's hold-cut fit: the materials' share", PRINTED, ("A10.07",), 1, False,
          r"The materials' "),
         ("A10.07's hold-cut fit: the in-house lead the materials slip by",
          PRINTED, ("A10.07",), 0, True, r"slips in-house\s+"),

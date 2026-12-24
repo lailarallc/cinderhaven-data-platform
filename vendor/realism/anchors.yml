@@ -4431,15 +4431,16 @@
   denominator: 'good units / expected units (yield); scrapped material $ / material $ (scrap); cost of co-packed lots
     / cost of all lots produced, by window year (co-pack share)'
   value: 'Production yield 97% (3% loss: kettle heel, changeover purge, rejected fills); scrap rate 1.5% of materials;
-    CO-PACKER SHARE OF COST 30% over the three years, 27.7% / 30.0% / 32.2% by year (dry and snack lines, per the owner''s
-    in-house-plus-co-pack decision; a share of what production costs, owner, 2026-12-22, DECISIONS#u10-one-table). The
-    by-year shape is derived: the co-packed products grow faster than the in-house ones, and the ledger''s purchases follow
-    it. MEASURED OVER 30 WORLDS (seed run 51207361377), the co-packed lots'' cost over all lots'' cost: 24.4% / 26.5% /
-    28.4%, and 26.5% over the three years, 18% to 41% from world to world; of real units 37% / 41% / 41%, and 40%. The three-year 30% is the owner''s figure (ruled 2026-12-22, kept 2026-12-23) and is above what is built. THE BY-YEAR FIGURES ARE PROVISIONAL, derived, until the 30 worlds run on the changed ledger. The row then prints what those worlds measure, by year
-    and over three years, and the 30% goes to its history (owner, 2026-12-23); the owner signs it after that run; co-packed lines carry
+    CO-PACKER SHARE OF COST 26.5% over the three years, 24.4% / 26.5% / 28.4% by year (dry and snack lines, per the owner''s
+    in-house-plus-co-pack decision; a share of what production costs, DECISIONS#u10-a522-measured). MEASURED, NOT SET (owner,
+    2026-12-23): the mean over 30 worlds of the co-packed lots'' cost over all lots'' cost (seed run 51442821926), 18% to 41%
+    from world to world; of real units 37% / 41% / 41%, and 40%. No product moves between plants to hit a share, and the
+    ledger''s purchases follow the share by year. PROVISIONAL until the owner signs it at U10''s close; co-packed lines carry
     2 pts lower yield and a 6-8 week lead (A5.29).'
   history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the share read as VOLUME, 30%, one figure for every year,
-    and the ledger already spent it as a share of purchases.'
+    and the ledger already spent it as a share of purchases. Restated 2026-12-23 (owner, DECISIONS#u10-a522-measured): the
+    row read the owner''s 30% of cost over the three years, 27.7% / 30.0% / 32.2% by year, above what the worlds build; it
+    now prints what 30 worlds measure.'
   source_url: https://refed.org/uploads/by-sector-manufacturing.pdf
   source_date: '2025-01-01'
   figure: null
@@ -10218,10 +10219,12 @@
     of co-packed volume, not the first. The missed-runs line never binds: no supplier goes a run unpaid. A10.19''s note
     lands December 1 y2 and pays the $2.61M held; every supplier is released that day, and its next order, to its next
     AP run, goes cash-in-advance, $0.897M. With the note, y3 carries no supplier consequence. THE HOLD-CUT FIT (owner,
-    2026-10-22): the co-packers'' 30% of volume (A5.22) slips 6-8 weeks, and the 44.7 days of finished goods on hand at
-    the hold absorb the rest: the cut is between 0 and 0.93% of a year''s units, in January y3, inside y3''s allocation_shortage
-    share of 1.05% (A5.10''s 30% of A5.12''s 3.5%). Beside it, what the cover absorbed: a gross slip of 3.45 to 4.60%.
-    The materials'' 70% slips in-house 2-3 weeks, 2.68 to 4.03% gross, all inside the cover: no cut. THE HOLD COUNT IS
+    2026-10-22): the co-packers'' 26.5% of what production costs (A5.22) slips 6-8 weeks, and the 44.7 days of finished goods on hand at
+    the hold absorb the rest: the cut is between 0 and 0.82% of a year''s units, in January y3, inside y3''s allocation_shortage
+    share of 1.05% (A5.10''s 30% of A5.12''s 3.5%). Beside it, what the cover absorbed: a gross slip of 3.05 to 4.07%.
+    The materials'' 73.5% slips in-house 2-3 weeks, 2.82 to 4.23% gross, all inside the cover: no cut. THE FIT READS A SHARE OF
+    COST AS A SHARE OF UNITS, open for the owner at U10''s close (DECISIONS#u10-a522-measured): at the 41% of 2024''s units the
+    co-packers make, the cut would reach about 1.26%, past the 1.05%. THE HOLD COUNT IS
     NOT A TARGET: it is the daily ledger''s output, and a count fitted to a chosen date is the retraction this row has
     recorded four times. A9.13 prints the annual ladder beside it, the stretch that funds each year''s shortfall on the
     annual means. THE COUNTERFACTUAL, printed beside it: the same note on November 1 y2, the latest first of a month that
