@@ -473,6 +473,7 @@ Read this and DECISIONS before proposing a block. A block is registered in DECIS
 | 3060 to 3099 | | free |
 | 3100 to 3163 | the spike gates' centres, offline (slice 6a) | **spent** 2026-12-24 |
 | 3164 upward | the next close run | free |
+| 5000 to 5005 | made-up orders for sizings that draw errors (`seed=5000` in by-hand.yml; `docs/sizing/remittance_residual.py`) | in use |
 
 ## 11. What each switch re-records when it goes on
 

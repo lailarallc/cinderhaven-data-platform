@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 10: the remittance residual and the receiving split, sized; both wait for a ruling (session, for owner review)
+
+Nothing is built and no table moves. Expected dollars, from the registry.
+
+- **A4.19's base is remittance gross,** in the row's own words: "2% of REMITTANCE GROSS AMOUNT (denominator named), tolerance +/-0.5 pts". The owner ruled on 2026-11-30 that it sits inside A4.01's pool, carved from the known lines pro rata by type. The code adds
+  2% of the known lines on top of them.
+- **Old against new, 2023 / 2024 / 2025:** $104K / $137K / $162K on top, 0.32 to 0.35% of all gross, against $573K / $720K / $828K inside the pool, 1.76 to 1.77%. The new one adds nothing to A9.02; the old one was never in it. Net cash rises by the old one.
+- **What the ruling does not settle, and the later slices raised:** whether raw loses dollars, rows or neither. The residual is 39 / 34 / 30% of the signed pool. A10.13 (signed) lets 12.29% go unexplained and A4.21 has 20% arriving with no detail. Owner queue 20261224-1230.
+- **`dso_days` and A9.11 do not move:** the key reads gross and dates, and A9.11's "open deduction residual" is A9.15's balance.
+- **Remittance mis-application (A6.04's 2% of remittances) is not built.** Its base is N17's invoices, and cash application is Phase 4's (ruling 20261220-2300, item 10).
+- **A6.21's three parts are all written elsewhere** (miscounts on A6.04, shorts on A5.12, over-ship on A5.13). The typed receiving rate and mix still write only quality rejections at retailers, which A6.21 has no share for, and three old reasons at small shops.
+  Ruling 20261223-1456 kept rejections until the row was read. Owner queue 20261224-1235.
+- **To run on GitHub, on a run seed no world is built on:** `seed=5000 docs/sizing/remittance_residual.py` (the payments too small to hold 2%, and each account's share) and `seed=5000 docs/sizing/receiving_split.py`. Run seeds 5000 to 5005 are used by the first.
+
 ### 2026-12-24 — The canon prices what was invoiced, not every unit that shipped (session, for owner review)
 
 - **What was wrong:** `sql/canonical_gather.sql` priced every shipped unit, while a payment, trade and the marts stop at what the line's order asked (owner, 2026-12-23: nobody is billed for units shipped over). `workingcapital.dso_days.*` finds a
