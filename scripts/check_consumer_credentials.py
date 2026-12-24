@@ -48,6 +48,7 @@ import psycopg2
 from psycopg2.extensions import make_dsn
 
 import prod_guard
+from check_no_postgres_login import awake_machine, printenv
 
 # The host's allowed superusers, written out (owner, 2026-11-30). This file may not import generation/
 # (tests/test_import_ban.py), so the list is repeated here; tests/test_truth_writer.py fails if the two differ.
@@ -136,11 +137,12 @@ def credential_from_fly(repo: Path) -> tuple[str | None, str | None, str]:
     if not m:
         return None, None, "fly.toml names no app"
     try:
-        r = subprocess.run(["flyctl", "ssh", "console", "-a", m.group(1), "-C", "printenv DATABASE_URL"],
-                           capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-    except (subprocess.TimeoutExpired, OSError) as e:  # one unreachable app is one FAIL line, not the end of the run
+        machine, asleep = awake_machine(["flyctl"], m.group(1))
+        if machine is None:
+            return None, None, f"Fly app {m.group(1)}: not read: {asleep}"
+        dsn = printenv(["flyctl"], m.group(1), machine, "DATABASE_URL")
+    except (subprocess.TimeoutExpired, OSError, ValueError) as e:  # one unreachable app is one FAIL line, not the end of the run
         return None, None, f"Fly app {m.group(1)}: not read ({type(e).__name__})"
-    dsn = r.stdout.strip()
     user = _user_from_dsn(dsn) if dsn else None
     db = _db_from_dsn(dsn) if dsn else None
     del dsn

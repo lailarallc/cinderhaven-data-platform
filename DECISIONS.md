@@ -19,12 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Steps 3 and 8 wake a sleeping app before reading its login (owner-ordered; the limits are the session's, for owner review)
+
+- **Why:** Fly runs no command in an app that is asleep, so step 8 would have failed every sleeping one.
+- **Only an app that goes back to sleep by itself is woken.** One switched off by hand stays off, and a scheduled job is never started, because starting it runs it. Both are a FAIL that says why.
+- **`flyctl postgres connect` with no user is now a FAIL,** in code and in workflows. flyctl passes user `postgres`, and the database app's `connect` command supplies the administrator password (read in both projects' source, not run). It would keep working after the password changes, so nothing else would show it.
+- **Blocks step 8 until fixed:** channel-profitability-analysis `scripts/refresh_data.py`, where-the-money-comes-from `scripts/00_export_snapshot.py`.
+
 ### 2026-12-24 — Step 8's code check sees a connection URL that names the administrator (owner-ordered; the reach is the session's, for owner review)
 
 - **Why:** four scripts connected as `postgres` when `DATABASE_URL` was missing. The check looked for a user name on one line, not a URL, so it passed them.
 - **Now caught:** a URL naming `postgres`, and a user-name fallback in any of the fleet's languages, on one line or several, dbt profiles included. On GitHub, only edi-reconciliation-tool still has one; its PR 37 is held.
 - **Test files stay out.** Workflows are the check's own third arm.
-- **Not caught, on purpose:** `flyctl postgres connect`, in channel-profitability-analysis `scripts/refresh_data.py` and where-the-money-comes-from `scripts/00_export_snapshot.py`. It is how both read production by design, so it needs the owner's ruling, not a pattern.
+- **`flyctl postgres connect`** was left out here, and is caught since the entry above.
 - **It reads this PC's copies,** so pull each project before step 8.
 
 ### 2026-12-24 — Step 2 moves a stale `.env` onto the live app's login, and rehearses on stand-in folders (session, for owner review)

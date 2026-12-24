@@ -16,18 +16,31 @@ ROOT = Path(__file__).resolve().parent.parent
 
 SUPER = "fixture-superuser-pw-0001"
 FAKE_FLY = """import json, sys
+from pathlib import Path
 args = sys.argv[1:]
+# state, and whether the app sleeps by itself; "started" is remembered in a file beside this one
+NAPS, OFF = {"services": [{"autostop": "suspend"}]}, {"services": [{"autostop": False}]}
+APPS = {"on-postgres": ("started", OFF), "own-login": ("started", OFF), "asleep": ("suspended", NAPS),
+        "asleep-on-postgres": ("stopped", NAPS), "switched-off": ("stopped", OFF),
+        "nightly-job": ("stopped", {**NAPS, "schedule": "daily"}), "no-machine": None}
+WOKEN = Path(__file__).with_name("woken.json")
+woken = json.loads(WOKEN.read_text()) if WOKEN.exists() else []
 if args[:2] == ["apps", "list"]:
-    print(json.dumps([{"Name": n} for n in ("cinderhaven-db", "on-postgres", "own-login", "asleep", "static")]))
+    print(json.dumps([{"Name": n} for n in ("cinderhaven-db", "static", *APPS)]))
 elif args[:2] == ["secrets", "list"]:
     app = args[3]
     names = {"cinderhaven-db": ["OPERATOR_PASSWORD"], "static": ["SENTRY_DSN"]}.get(app, ["DATABASE_URL"])
     print(json.dumps([{"Name": n} for n in names]))
+elif args[:2] == ["machine", "list"]:
+    a = APPS[args[3]]
+    print(json.dumps([] if a is None else [{"id": "m-" + args[3], "state": a[0], "config": a[1]}]))
+elif args[:2] == ["machine", "start"]:
+    WOKEN.write_text(json.dumps(woken + [args[2]]))
 elif args[:2] == ["ssh", "console"]:
-    app = args[3]
-    if app == "asleep":
-        sys.exit(1)
-    user = {"on-postgres": "postgres", "own-login": "own_reader"}[app]
+    app, machine = args[3], args[5]
+    if machine != "m-" + app or (APPS[app][0] != "started" and machine not in woken):
+        sys.exit("Error: machine is suspended")  # as flyctl refused on 2026-12-24
+    user = "postgres" if app.endswith("on-postgres") else "own_reader"
     print("postgresql://" + user + ":" + "pw" + "@cinderhaven-db.flycast:5432/cinderhaven")
 """
 SCRATCH_OK = """
@@ -123,13 +136,20 @@ def _run(tmp: Path, *extra: str) -> subprocess.CompletedProcess:
                            *extra], capture_output=True, text=True, cwd=ROOT)
 
 
+@pytest.fixture(scope="module")
+def whole_run(tmp_path_factory):
+    """One run over the fixture fleet, read by every test that adds no option: (its folder, the result)."""
+    tmp = tmp_path_factory.mktemp("run")
+    return tmp, _run(tmp)
+
+
 def _line(out: str, name: str) -> str:
     hits = [ln for ln in out.splitlines() if name in ln]
     return hits[0] if hits else ""
 
 
-def test_env_arm_fails_a_postgres_url_and_a_bare_superuser_password_and_passes_an_own_login(tmp_path):
-    out = _run(tmp_path).stdout
+def test_env_arm_fails_a_postgres_url_and_a_bare_superuser_password_and_passes_an_own_login(whole_run):
+    out = whole_run[1].stdout
     assert "FAIL" in _line(out, "url-postgres") and "connects as postgres" in _line(out, "url-postgres")
     bare = [ln for ln in out.splitlines() if "bare-password" in ln and ".env:" in ln.replace("\\", "/") + ":"]
     assert any("PGPASSWORD holds the superuser's password" in ln for ln in bare), out
@@ -137,21 +157,21 @@ def test_env_arm_fails_a_postgres_url_and_a_bare_superuser_password_and_passes_a
     assert "active/platform" not in out.replace("\\", "/"), "the administrator's source .env is exempt by name"
 
 
-def test_env_arm_fails_a_kept_copy_and_never_reads_the_example(tmp_path):
-    out = _run(tmp_path).stdout
+def test_env_arm_fails_a_kept_copy_and_never_reads_the_example(whole_run):
+    out = whole_run[1].stdout
     assert "a kept copy" in out
     assert ".env.example" not in out
 
 
-def test_workflow_arm_passes_a_scratch_service_and_a_reader_and_fails_prod_postgres_and_operator(tmp_path):
-    out = _run(tmp_path).stdout
+def test_workflow_arm_passes_a_scratch_service_and_a_reader_and_fails_prod_postgres_and_operator(whole_run):
+    out = whole_run[1].stdout
     assert "scratch.yml" not in out and "reader.yml" not in out, out
     assert "PGUSER connects as postgres" in _line(out, "prod.yml")
     assert "OPERATOR_PASSWORD" in _line(out, "operator.yml")
 
 
-def test_code_arm_fails_hardcoded_and_fallback_users_but_not_tests(tmp_path):
-    out = _run(tmp_path).stdout
+def test_code_arm_fails_hardcoded_and_fallback_users_but_not_tests(whole_run):
+    out = whole_run[1].stdout
     assert "src/db.py:1" in _line(out, "code:hardcoded") and "test_db" not in _line(out, "code:hardcoded")
     assert "load.py:1" in _line(out, "code:fallback")
     assert "no working copy" in _line(out, "code:recall-blast-radius")
@@ -183,6 +203,25 @@ def test_code_arm_sees_a_fallback_however_it_is_written(tmp_path, name, text, li
     assert _code_findings(tmp_path / "repo") == [f"{name}:{line}"]
 
 
+@pytest.mark.parametrize("name, text", [
+    ("refresh.py", 'cmd = ["flyctl", "postgres", "connect", "-a", APP]\n'),
+    ("refresh.sh", "fly pg connect -a cinderhaven-db < q.sql\n"),
+])
+def test_code_arm_sees_flyctl_postgres_connect(tmp_path, name, text):
+    _git(tmp_path / "repo", {name: text})
+    assert _code_findings(tmp_path / "repo") == [f"{name}:1"]
+
+
+def test_workflow_arm_sees_flyctl_postgres_connect_unless_it_names_a_user(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from check_no_postgres_login import workflow_verdict
+    wf = tmp_path / "w.yml"
+    wf.write_text("jobs:\n  j:\n    steps:\n      - run: flyctl postgres connect -a cinderhaven-db\n")
+    assert len(workflow_verdict(wf)) == 1
+    wf.write_text("jobs:\n  j:\n    steps:\n      - run: flyctl postgres connect -a cinderhaven-db -u a_reader\n")
+    assert workflow_verdict(wf) == []
+
+
 def test_code_arm_passes_a_login_that_is_not_the_administrator(tmp_path):
     _git(tmp_path / "repo", {
         "ok.py": 'url = os.environ["DATABASE_URL"]\nu = "postgresql://postgres_reader@h/c"\n'
@@ -192,17 +231,30 @@ def test_code_arm_passes_a_login_that_is_not_the_administrator(tmp_path):
     assert _code_findings(tmp_path / "repo") == []
 
 
-def test_fly_arm_skips_the_database_app_and_fails_postgres_and_unreadable_apps(tmp_path):
-    out = _run(tmp_path).stdout
+def test_fly_arm_skips_the_database_app_and_fails_postgres_and_unreadable_apps(whole_run):
+    out = whole_run[1].stdout
     assert "fly:cinderhaven-db" not in out
     assert "FAIL" in _line(out, "fly:on-postgres") and "connects as postgres" in _line(out, "fly:on-postgres")
     assert "PASS" in _line(out, "fly:own-login")
-    assert "not read from a machine" in _line(out, "fly:asleep")
     assert "PASS" in _line(out, "fly:static")
 
 
-def test_exit_code_is_failure_and_no_password_is_printed(tmp_path):
-    r = _run(tmp_path)
+def test_fly_arm_wakes_a_sleeping_app_and_reads_it(whole_run):
+    out = whole_run[1].stdout
+    assert "PASS  fly:asleep: DATABASE_URL: own login" in out, out
+    assert "FAIL  fly:asleep-on-postgres: DATABASE_URL connects as postgres" in out, out
+
+
+def test_fly_arm_never_starts_an_app_switched_off_by_hand_or_a_scheduled_job(whole_run):
+    out = whole_run[1].stdout
+    for app in ("switched-off", "nightly-job"):
+        assert "FAIL" in _line(out, f"fly:{app}") and "so it was not started" in _line(out, f"fly:{app}"), out
+    assert "it has no machine" in _line(out, "fly:no-machine")
+    assert json.loads((whole_run[0] / "woken.json").read_text()) == ["m-asleep", "m-asleep-on-postgres"]
+
+
+def test_exit_code_is_failure_and_no_password_is_printed(whole_run):
+    r = whole_run[1]
     assert r.returncode == 1
     assert SUPER not in r.stdout + r.stderr
 
@@ -229,3 +281,16 @@ def test_a_clean_fleet_passes(tmp_path):
                         "--read-map", str(fleet / "map.md"), "--flyctl", f"{sys.executable}|{tmp_path / 'fly.py'}"],
                        capture_output=True, text=True, cwd=ROOT)
     assert r.returncode == 0 and "nothing logs in as postgres" in r.stdout, r.stdout
+
+
+def test_step_3_wakes_the_app_it_reads_too(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_consumer_credentials as ccc
+    import check_no_postgres_login as cnp
+    (tmp_path / "fake_fly.py").write_text(FAKE_FLY)
+    real = cnp.fly
+    monkeypatch.setattr(cnp, "fly", lambda flyctl, *a, **kw: real([sys.executable, str(tmp_path / "fake_fly.py")], *a, **kw))
+    (tmp_path / "fly.toml").write_text('app = "asleep"\n')
+    assert ccc.credential_from_fly(tmp_path) == ("own_reader", "cinderhaven", "Fly secret of asleep")
+    (tmp_path / "fly.toml").write_text('app = "switched-off"\n')
+    assert "so it was not started" in ccc.credential_from_fly(tmp_path)[2]
