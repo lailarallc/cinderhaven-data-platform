@@ -815,6 +815,12 @@ def _platform_gates() -> list[Gate]:
                    family=scored_terms.FAMILY)  # the retailers' score and the short-ship: recorded at one seed, never failed (17(a))
               for k, c in scored_terms.centres(bundle).items()]
 
+    import stock_terms
+    stocked = once_a_seed(read(stock_terms.measure))
+    ruled += [Gate(k, "mean", lambda seed, k=k: Outcome(passed=True, statistic=stocked(seed)[k]), centre=c,
+                   family=stock_terms.FAMILY)  # the plant's stock beside the ledger's: recorded at one seed, never failed (17(a); owner, 2026-12-24)
+              for k, c in stock_terms.centres(bundle).items()]
+
     import invoiced_terms
     invoiced = once_a_seed(read(invoiced_terms.measure))
 

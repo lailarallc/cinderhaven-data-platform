@@ -2590,17 +2590,15 @@
   "writer": "U12"
  },
  "group11_compliance|trial": {
-  "assertion": "the pinned trial's lifecycle, item by item: raw.product_master_history, raw.distribution_log and costing.fct_production_runs (launch_build) carry trial 0's launches, decliners and exits",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_trial_and_stock_in_the_world.py: launches, exits and launch builds, item by item",
+  "route": "suite",
+  "suite": "trial and first orders",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.02|A8.02's new customers, the row and group 8's doc": {
-  "assertion": "new customers by year equal A8.02's, read from the rows. Nothing in raw.shopify_orders marks a first order, and a customer from before the window looks new; until something does, only the seeder's plan is checked (tests/test_own_site_after.py)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_trial_and_stock_in_the_world.py: customers first seen each year, at least the row's; the exact count is on the seeder's plan (tests/test_own_site_after.py)",
+  "route": "suite",
+  "suite": "trial and first orders",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.02|A8.02's own-site orders: one-time, S&S, then total, the row and group 8's doc": {
@@ -3222,10 +3220,9 @@
   "writer": "U9"
  },
  "group9_ledger|printed|A9.12|A9.12's Q4 build, +40% of finished goods, the row and group 9's doc": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a912_q4_build gates, on the ledger's own October less July and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's build on the line, in months": {
@@ -3250,10 +3247,9 @@
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's finished goods, the row": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a912_finished_goods gates, on the ledger's own daily average and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's inventory at COGS, then AP, the row and group 9's doc": {

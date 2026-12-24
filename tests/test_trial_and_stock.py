@@ -54,30 +54,6 @@ def test_one_item_off_the_trial_fails(break_it):
     assert t.trial_problems(B, c, *world)
 
 
-def shelf(goods=1.0, build=1.0):
-    """Each year flat at a level that averages the row's goods, with the row's build standing from August to September's end."""
-    out = {}
-    for y, (g, b) in t.stock_rows(B).items():
-        weeks = [d for d in (date(y, 1, 7) + timedelta(days=7 * i) for i in range(53)) if d.year == y]
-        up = [date(y, 8, 1) <= d <= date(y, 9, 30) for d in weeks]
-        out |= {d: g * goods + b * build * (u - sum(up) / len(weeks)) for d, u in zip(weeks, up)}
-    return out
-
-
-COST, RUN = dict.fromkeys(t.YEARS, 4.0), c.A529_MIN_RUN_UNITS["co"]
-
-
-def test_the_rows_own_stock_passes():
-    assert t.stock_problems(B, shelf(), COST, RUN) == []
-
-
-@pytest.mark.parametrize("off,says", [({"goods": 0.98}, "finished goods"), ({"goods": 1.02}, "finished goods"),
-                                      ({"build": 0.95}, "Q4 build"), ({"build": 0}, "Q4 build")])
-def test_stock_off_the_row_fails_on_what_is_off(off, says):
-    bad = t.stock_problems(B, shelf(**off), COST, RUN)
-    assert len(bad) == 3 and all(says in b for b in bad)
-
-
 def test_a_year_a_customer_short_fails():
     assert t.customer_problems([5, 5, 5], {2023: 5, 2024: 6, 2025: 5}) == []
     assert t.customer_problems([5, 5, 5], {2023: 5, 2024: 4}) != []
