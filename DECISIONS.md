@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Fifteen of U10's 67 owed parity checks are paid; 52 are left (session, for owner review)
+
+- **New on the built world:** own-site orders by month and type sit within one order of group 8's in all 36 months. It covers four figures: the monthly series, A8.17's month shape, A8.03's
+  orders a month, and, with the by-year check that was already there, A8.02's orders.
+- **Already proven, now said so:** six are fixed by the dispute check, month by month and network by network; three, A5.11's and A5.12's internal fill and A5.12's retailer increase, are what
+  the 30-seed gates are centred on.
+- **Two are no fact about the world:** A8.03's worst corner of the network band and its VAMP maximum are what-ifs, so they are marked unread.
+- **Still owed, though the seeder's plan has it right:** A8.02's new customers. Nothing in `raw.shopify_orders` marks a first order, and a customer from before the window looks new. The lift
+  in a new retailer's states (A8.17) is likewise checked on the plan only.
+- **Do not** count a check on the seeder's own plan as a check of the built world.
+
 ### 2026-12-24 — Eleven of U10's 22 typed settings are settled, and the new-products check is written (session, for owner review)
 
 - **Three read a row:** the retailers' and distributors' shortfall reasons are one split, A5.10's allocation_shortage 30 to production_shortfall 20, at every account; the dispute win rate
