@@ -27,6 +27,15 @@ Each entry:
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
+### 2026-12-24 — A5.42 and A5.43 vendored; the list dates are disclosed (session, on the owner's signatures)
+
+- **`SAFETY_DAYS` reads A5.42** (18 days, an estimate with no source, signed by the owner 2026-12-24).
+- **The co-pack demo's stock and booked runs read A5.43.** The row was A5.40 for a few hours; U11 holds that number.
+- **The README's data notes** say shelf lists change on the first day of a quarter (A7.08, signed). The sentence on January promotions goes in with U11, whose data it describes.
+- **The booked runs' typed quantities are gone.** Nothing read them: each size runs its minimum (A5.29). The schedule built is the same, 11 runs.
+- **No figure in the data moves.**
+- **Owner:** Shawn.
+
 ### 2026-12-24 — Co-packer invoices are built from each world's own lots (option A, built; session, on the owner's ruling)
 
 - **Built:** `bill_shares()` in `seed_costing.py`. Each co-packer's year of bills is what its own lots completed that year cost, on the ledger's purchase days. The materials supplier bills the rest of the year's ledger spend.
@@ -42,7 +51,16 @@ Each entry:
   close, no tuning."
 - **Its run (51629443489, 30 worlds):** red on the two recorded copies and on Kentucky at seed 25, in the words the owner accepted on 2026-12-23. Both copies are re-recorded from GitHub's seed 0 at 15c9885: 21 tables
   move, all of them costing's, or orders, disputes and payments that read the plant's stock.
-- **Moved, shown to the owner before the merge:** world 0's 2024 gross margin 42.99 to 42.80%; product cost $23.58M to $23.66M. Fill, wholesale invoiced, EBITDA and the hold do not move.
+- **Moved, shown to the owner before the merge:** world 0's 2024 gross margin 42.99 to 42.80%; product cost $23.58M to $23.66M. Fill and wholesale invoiced move in the third decimal over 30 worlds; EBITDA and the hold do not move.
+- **Corrected the same day (found by U11):** the line above first said fill and wholesale invoiced "do not move". In world 0 wholesale invoiced rises $1,289 over three years, $108,858,006 to $108,859,295, all of it
+  distributors ($400) and small shops ($889). **Also moved in world 0 and not shown to the owner before the merge:** dollars recovered from retailers, $407,583 to $424,779; the retailer recovery rate, 13.6 to 14.2%;
+  distributor deductions, $875,698 to $882,630. Every 30-world gate still passes.
+- **World 0's recovery move is a redraw, not an effect of the stock policy** (owner's test, 2026-12-24; no new build). Runs 51572569300 (before) and 51639668420 (after), 30 worlds: recovered dollars over disputed
+  dollars 33.35% (SE 0.64) to 33.36% (SE 0.65), paired move +0.01 points (SE 0.26). Weak, moderate and strong evidence each agree within 0.8 of an SE. World 0 moved +1.5 points; 11 of the 30 moved at least that far, 15 up and 14 down.
+- **Why it moves:** disputes are drawn in sequence, in filing order, from one stream both channels share. The stock policy changed distributor deductions (2,522 to 2,526 rows), so every outcome after the first changed
+  filing is redrawn. World 0's retailer deductions are identical, 6,787 rows and $2,997,841, yet their recoveries moved.
+- **Not measured:** the runs record the rate for retailers and distributors together. They hold no retailer-only rate and no recovered dollars, so those have no 30-world mean. U10's last 30-world run records both.
+- **Merge notes list every published world 0 figure that moves** (owner, 2026-12-24).
 - **Co-packer invoices:** "A, and supplier invoices match the ledger within $1K a year in total. Say in the row and the dataset notes that a co-packer bill's date is a ledger purchase day, not the day a run finished."
   The total replaces the separate rule of 2026-12-10. Built after this merge.
 - **List dates:** "decided. Leave the dates and disclose. Do not weigh it again". A7.08 restates to what the data does (lists change on the first day of a quarter), its wording reconciled with A7.10's two reviews
