@@ -95,8 +95,8 @@ def test_every_populated_generated_table_refuses_by_name_without_force_recreate(
         if cur.fetchone()[0]:
             tables.append(t)
     tables.sort()
-    # an empty table is not refused; only a table whose writer has not run yet may be empty
-    assert set(every) - set(tables) == set(seed_all.AWAITING_WRITER)
+    # an empty table is not refused; only a table whose writer has not run yet, or whose every U11 switch is off, may be empty
+    assert set(every) - set(tables) == set(seed_all.AWAITING_WRITER) | {t for t in every if seed_all.world_leaves_empty(t)}
     want = sorted([f"populated: {t} (re-dispatch with force_recreate to drop it)" for t in tables]
                   # U9 R1 step 3 writes truth.defect_ledger, so a built world's truth is populated too
                   + ["truth: populated (re-dispatch with force_recreate to drop it)"])
