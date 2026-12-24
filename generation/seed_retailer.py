@@ -42,7 +42,7 @@ import seed_trade_claims
 from seed_config import (
     ALL_PRODUCTS, ALL_SKUS, DATABASE_URL, LAUNCH_SKUS, on_sale, RETAILERS, CARRIERS,
     DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, QUARTERS_PER_YEAR, quarter_start,
-    WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
+    WINDOW_START, WINDOW_END, init_rng, keyed_rng, compute_defect_profile,
     FULFILLMENT_SEED,
     RECEIVING_DISCREPANCY_RATE,
     RECEIVING_DISCREPANCY_MIX,
@@ -589,8 +589,9 @@ def generate_chargebacks(rng) -> None:
             current = date(current.year, current.month + 1, 1)
 
 
-def generate_post_audit_claims(rng, deductions):
-    """Each post-audit deduction's claim."""
+def generate_post_audit_claims(rng, deductions, keys):
+    """Each post-audit deduction's claim, on the deduction's own draws (`keys`: its seed_deductions.deduction_key; ruling 20261224-1830). The draws it took
+    in turn on `rng` are still made, and thrown away: the pack records follow them on that stream."""
     claims = []
     claim_num = 0
     auditors = ["Naviga", "PRGX", "Retail Solutions Inc", "CoStar Group"]
@@ -601,15 +602,19 @@ def generate_post_audit_claims(rng, deductions):
             continue
         claim_num += 1
         ded_date = date.fromisoformat(ded[7])
-        lookback = rng.choice([6, 12, 18, 24])
+        lookbacks = [6, 12, 18, 24]
+        for old in (lookbacks, auditors, claim_types):
+            rng.choice(old)
+        own = keyed_rng(seed_deductions.CODE_SEED, keys[ded[0]], "claim")
+        lookback = own.choice(lookbacks)
         period_start = ded_date - timedelta(days=lookback * 30)
         period_end = ded_date
 
         claims.append((
             f"PAC-{claim_num:04d}", ded[0],
-            rng.choice(auditors),
+            own.choice(auditors),
             str(period_start), str(period_end),
-            rng.choice(claim_types), lookback,
+            own.choice(claim_types), lookback,
         ))
     return claims
 
@@ -967,7 +972,7 @@ def main():
         print(f"  === Residual: {ret_residual_pct:.2f}% of shortfall (target 1-3%) ===\n")
 
     print("Generating post-audit claims...")
-    pac = generate_post_audit_claims(rng, deductions)
+    pac = generate_post_audit_claims(rng, deductions, keys)
     copy_rows(cur, "raw.retailer_post_audit_claims",
               ["claim_id", "deduction_id", "auditor_name",
                "audit_period_start", "audit_period_end",

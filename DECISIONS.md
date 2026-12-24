@@ -30,6 +30,9 @@ The owner named two kinds, disputes and placement. Three more of the same fault 
   Ties in the clerk's queue go by the key, not the id. The queue itself is still shared: a larger deduction can take another's place in a month.
 - **Type changes** (`seed_deduction_types`). Which lines arrive with no type, and the day one is named, were keyed on the deduction's id. They are keyed on what it is, by the disputes' own function. The residual's floor reads the same draw, in memory, on the same key.
 - **Reason codes** (`seed_deductions.reason_code`). A retailer's structural and partner-error rows took their codes in turn from one stream. Each now draws its own, on what it is.
+- **Post-audit claims** (`seed_retailer.generate_post_audit_claims`). Look-back, auditor and claim type were drawn in turn on the retailer's main stream. Each claim now draws its own, on what its deduction is. The old draws are still made and thrown away, so the pack records behind them do not move.
+  Why seeds 8, 12, 14 and eight more showed moved claims under A6.21's change: the change redealt structural rows, a post-audit row that landed on another order changed places in the list by day and order, and the claims between the two places took each other's draws. Both halves are cured: the row moves only if the freed order wins it, and its neighbours keep theirs.
+  What the comparison would still show, and should, is a post-audit row that itself sits on another order.
 - **May move on seed 0, once. Tables:** `raw.retailer_deductions` and `raw.distributor_deductions` (order, account, payment, reason code, ids; days only after a second look), `raw.retailer_remittances`, `raw.distributor_remittances`, `raw.deduction_type_changes`, `raw.placement_costs`,
   `raw.retailer_post_audit_claims`, `raw.retailer_disputes`, `raw.distributor_disputes`, `raw.retailer_dispute_evidence`, `truth.deduction_errors`.
 - **May move on seed 0, once. Canon keys, by name:**
@@ -52,7 +55,7 @@ Owner: "Dispute and placement draws: agreed that both get their own streams, fix
 - **Shown, no database:** `tests/test_seed_disputes.py` adds one deduction and compares every other dispute. It asserted that the old code failed, and now asserts that none is redrawn. `docs/sizing/placement_keys.py` sets the keyed pick beside the old one. No seeder reads it.
 - **The promo lift's hold table holds no redealt luck.** On seeds 2720 to 2749 the lift moves no deduction: `promo_response.py --net` takes A4.01 off each order's receipts as a rate, and no deduction row, dispute or recovery is drawn. Its note needs no sentence. On a built world the lift does redraw them all, since it changes gross and renumbers the orders.
 - **Owed list: streams several concerns share, drawn in turn** (a sweep of every `init_rng` in `generation/`). A change to one concern's count redeals those after it.
-  - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, the post-audit claims, the pack records. `seed_distributor`'s (200): carriers and the old billbacks.
+  - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, the pack records. `seed_distributor`'s (200): carriers and the old billbacks.
   - `seed_disputes`' two streams, and the three that place structural rows and partners' errors: fixed by the keying above.
   - `SMALL_SEED`: the roster, each account's orders, days and baskets. `FILL_SEED + 1`: small shops' freight, dates and carriers.
   - `OWN_SITE_SEED`: subscriptions, baskets, days, new customers, who ordered. `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`: which orders, on which day, for what reason, for how much. `AMAZON_SEED`: which orders come back, and every order's day.
