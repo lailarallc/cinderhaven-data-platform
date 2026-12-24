@@ -4,7 +4,9 @@
 
     fast       the fast tier, in FAST_PARTS jobs
     database   seed 0 built, then every database test that is no acceptance test (those run in seed-runs.yml's seed0)
-    a script   one offline script: a sizing, or one that writes a fixture. It has no database
+    a script   one offline script: a sizing, or one that writes a fixture. It has no database. `seed=5000 docs/sizing/NAME.py`
+               runs it on that run seed: a script that prices made-up orders draws setup errors too, and at run seed 0 those are
+               the published world's
 
 Each is its own job, side by side. World builds are seed-runs.yml's.
 
@@ -33,7 +35,7 @@ PUBLIC = ROOT / "output" / "public" / "by_hand"
 PRIVATE = ROOT / "output" / "runner_only"
 FAST = "not db and not windows and not pages"
 FAST_PARTS = 4
-SCRIPT = re.compile(r"(docs/sizing|tests)/\w+\.py( [\w./:=,+-]+)*")
+SCRIPT = re.compile(r"(?:seed=(\d+) )?((?:docs/sizing|tests)/\w+\.py)((?: [\w./:=,+-]+)*)")
 FIXTURES = "tests/fixtures"
 KEPT = "output/by_hand"         # where a script puts files it wants sent; the folder it is told to write to
 
@@ -46,7 +48,7 @@ def plan(jobs: str) -> dict:
             out += [{"job": f"fast {i + 1}", "database": "false"} for i in range(FAST_PARTS)]
         elif job == "database":
             out.append({"job": job, "database": "true"})
-        elif SCRIPT.fullmatch(job) and ".." not in job and (ROOT / job.split()[0]).is_file():
+        elif (m := SCRIPT.fullmatch(job)) and ".." not in job and (ROOT / m[2]).is_file():
             out.append({"job": job, "database": "false"})
         else:
             raise SystemExit(f"no such job: {job!r}")
@@ -105,8 +107,9 @@ def script(job: str) -> int:
     drew, log, t0 = PRIVATE / "answer_key.log", PRIVATE / "script.log", time.time()
     drew.unlink(missing_ok=True)
     at_start = os.pathsep.join([str(ROOT / "tests" / "at_start"), str(ROOT / "tests")])
-    code = _run([sys.executable, *job.split()], log,
-                {"PYTHONPATH": at_start, "CINDERHAVEN_ANSWER_KEY_LOG": str(drew), "PYTHONIOENCODING": "utf-8"})
+    seed, name, args = SCRIPT.fullmatch(job).groups()
+    code = _run([sys.executable, name, *args.split()], log,
+                {**({"CINDERHAVEN_RUN_SEED": seed} if seed else {}), "PYTHONPATH": at_start, "CINDERHAVEN_ANSWER_KEY_LOG": str(drew), "PYTHONIOENCODING": "utf-8"})
     seen = drew.read_text(encoding="utf-8").split("\n") if drew.exists() else []
     drawn = sorted({line[5:] for line in seen if line.startswith("drew ")})
     print(f"{job}: exit {code}, {time.time() - t0:.0f} s", flush=True)
