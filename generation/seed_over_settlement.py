@@ -5,10 +5,10 @@ reviewer, for owner review.
 `trade_allowance`, as a small account's order has always carried it. A month's orders add up to the card on that month's payment to the cent.
 
 **Taken** (`taken`, behind OVERSETTLE_ON): one even draw in A4.15's 8 to 15% an account and order month, on what the month accrued, on a stream of
-its own. It is taken once, whole, on the account's first payment at least 30 days after the month's own payment (A4.30). An account pays once a
-month or less, so in some months no payment falls inside the row's 30 to 60 days, and the next one takes it. A payment too small to carry the
-top of the band is passed over. A month not paid inside the window, or whose turn comes after the account's last payment, is never taken: nothing is
-written.
+its own. It is taken once, whole, on the account's first payment at least 30 days after the month's own payment (A4.30). A retailer or a distributor
+pays once a month or less, so in some months no payment falls inside the row's 30 to 60 days, and the next one takes it. A small account pays order
+by order, a few times a year: it takes the excess on a payment 30 to 60 days on, or never (owner queue 20261224-0705). A payment too small to carry
+the top of the band is passed over. A month not paid inside the window, or whose turn never comes, is never taken: nothing is written.
 
 It lands in the payment's own `trade_allowance`, up, and its net, down by the same cents. No raw column names it: a reader compares the two. It is
 trade and not an error, so it is in no truth table and no sum of `financial_impact`. A small account pays order by order, so its month is paid when
@@ -73,8 +73,9 @@ def share(m: Month) -> float:
     return keyed_rng(OVERSETTLE_SEED, m.account, m.year, m.month).uniform(*A415_EXCESS)
 
 
-def taken(months: Iterable[Month], payments: Iterable[Payment]) -> tuple[dict[str, int], list[Month]]:
-    """({payment: cents it takes over the card}, the months no payment takes)."""
+def taken(months: Iterable[Month], payments: Iterable[Payment], latest: int | None = None) -> tuple[dict[str, int], list[Month]]:
+    """({payment: cents it takes over the card}, the months no payment takes). `latest`: the last day after a month's own payment its excess can
+    be taken; None, any later payment will do."""
     room, by_account, out, left = {}, defaultdict(list), defaultdict(int), []
     for p in sorted(payments, key=lambda p: (p.day, p.remittance)):
         room[p.remittance] = p.net
@@ -84,7 +85,8 @@ def taken(months: Iterable[Month], payments: Iterable[Payment]) -> tuple[dict[st
             continue
         top = round(m.accrued * A415_EXCESS[1] / PERCENT)
         on = next((p.remittance for p in by_account[m.account]
-                   if m.paid and p.day >= m.paid + timedelta(days=A430_LAG_DAYS[0]) and room[p.remittance] >= top), None)
+                   if m.paid and p.day >= m.paid + timedelta(days=A430_LAG_DAYS[0]) and room[p.remittance] >= top
+                   and (latest is None or p.day <= m.paid + timedelta(days=latest))), None)
         if on is None:
             left.append(m)
             continue

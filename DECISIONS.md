@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Small shops take the over-settlement 30 to 60 days on, or never; the two sizings on A9.11's days (session, for owner review)
+
+Owner queue 20261224-0705, point 5, **ruled by the reviewer, for owner review.** The switch stays off.
+
+- **The rule.** A small account pays order by order, a few times a year. Its excess goes on a payment 30 to 60 days after the month's own, both ends A4.30's, or on none. Retailers and distributors keep theirs: the first payment from day 30.
+- **The check reads how a channel pays from raw:** two payments for one shop's one month, and it is order by order. **My reading, for review:** the ruling says "an account with more than one payment for a month's orders". Many shops never have
+  two orders in a month, so read shop by shop they would look like monthly payers and take the excess a year late. The check reads the small channel as one.
+- **Never taken is counted for small shops apart, with what they accrued** (`trade_share.excess`).
+- **Planted:** a small payment that takes a month's excess before day 30, and one after day 60. Both go red. So does the seeder run whole on the monthly rule.
+- **The sizings, run on GitHub, expected and from registry rates:** the excess $387,026 / $619,542 / $727,346 against the signed $508,363 / $637,935 / $740,076, on small shops' old rule. 2023 is lowest because the built world has no 2022
+  orders, so its first takings wait for January's payment and 30 days more, while the signed year carries the end of 2022. Claims that go to a later payment: 7.4 a world, was 19.0. A4.07's blend: 17.7%, unchanged. Both are in
+  `docs/sizing/promo_slice9_plan.md`, sections 5 and 9.
+- **To run again:** `docs/sizing/over_settlement.py`, which now prints both rules for small shops.
+
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
 
 456f15b merged. Every switch stays off.
@@ -27,8 +41,7 @@ Each entry:
   and one dated 2026-01-02 is a real one. The rule is out of the seeder and out of the check together. Planted the other way round: a last-day payment that is passed over goes red.
 - **A month with no payment is never taken, and is counted, with what it accrued.** The seeder and the check had built their months from the payments, so an unpaid month was in no count.
 - **Closed by PR 92 (6df45e7):** slice 9's line on the last-day dating, about $2.65M, and the 0.7 days it took off cy2025's `workingcapital.dso_days.*`, left there for U12.
-- **Two sizings read A9.11 through the bundle** (`docs/sizing/pay_days.py`): `over_settlement.py` and `all_claims.py` print the old days and the new side by side, on made-up payment days and wrong claims. **Not run yet.** Slice 9's
-  figures for both (the excess expected and never taken, the months taken late, the claims that wait or are not written, A4.07's blend) are on the old days until they are.
+- **Two sizings read A9.11 through the bundle** (`docs/sizing/pay_days.py`): `over_settlement.py` and `all_claims.py` print the old days and the new side by side, on made-up payment days and wrong claims. ~~Not run yet.~~ Run the same day; the entry above has the figures.
 
 ### 2026-12-24 — U10's days to pay merged into U11: an unpaid order names no payment, and its slotting waits (session, for owner review)
 

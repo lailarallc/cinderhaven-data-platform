@@ -44,6 +44,13 @@ def test_a_month_with_no_payment_and_one_with_none_after_it_are_counted_apart():
     assert 16 <= got[sized.UNPAID][1] <= 30 and 32 <= got[sized.NONE_AFTER][1] <= 60 and 8 <= got["late $"] <= 15
 
 
+def test_an_account_that_pays_order_by_order_takes_it_by_day_sixty_or_never():
+    own = date(2025, 3, 1)
+    at = lambda n, by_order: sized.settle(random.Random(1), [(100.0, own)], [own, own + n * DAY], by_order)  # noqa: E731
+    assert at(60, True)["months"] == 1 and at(61, False)["late"] == 1
+    assert at(61, True)["months"] == 0 and at(61, True)[sized.MISSED][0] == 1 and at(29, True)[sized.NONE_AFTER][0] == 1
+
+
 def test_one_window_leaves_no_month_out_on_either_clock():
     months = sum(12 for a in sized.g9("SHARE") if a != "small" for t in range(3) if sized.trade(a, t))
     seen = {clock: sized.wholesale(0, clock) for clock in pay_days.CLOCKS}

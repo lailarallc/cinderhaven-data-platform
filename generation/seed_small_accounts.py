@@ -189,7 +189,7 @@ def standing_pos(b) -> tuple[list, list, list]:
 
 def _over_settle(orders: list[tuple], payments: list[tuple]) -> None:
     """A4.15's excess on the payments, in place. A month is paid when the last of its orders that owe trade is; one the window leaves open is
-    never taken."""
+    never taken, nor is one with no payment 30 to 60 days on."""
     day_of = {r[0].removeprefix("SAR-"): date.fromisoformat(r[3]) for r in payments}
     owed, paid = defaultdict(int), defaultdict(list)
     for r in orders:
@@ -199,7 +199,7 @@ def _over_settle(orders: list[tuple], payments: list[tuple]) -> None:
             paid[key].append(day_of.get(r[0].removeprefix("SAO-")))
     more, _ = seed_over_settlement.taken(
         [seed_over_settlement.Month(*k, v, None if None in paid[k] else max(paid[k])) for k, v in owed.items()],
-        [seed_over_settlement.Payment(r[0], r[1], date.fromisoformat(r[3]), cents(r[-1])) for r in payments])
+        [seed_over_settlement.Payment(r[0], r[1], date.fromisoformat(r[3]), cents(r[-1])) for r in payments], seed_over_settlement.A430_LAG_DAYS[1])
     for i, (*row, trade, net) in enumerate(payments):
         extra = more.get(row[0], 0)
         payments[i] = (*row, (cents(trade) + extra) / CENTS, (cents(net) - extra) / CENTS)
