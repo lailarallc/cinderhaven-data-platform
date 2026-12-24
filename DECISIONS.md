@@ -58,6 +58,15 @@ Each entry:
 - **Scope:** `deploy-costing.yml`, `tests/dry_run.py`, `tests/test_generation_paths.py`.
 - **Do not:** put a secret in the job's `env`, or dispatch `target: production` to see it refuse.
 
+### 2026-12-23 — Kentucky at seed 25 is recorded as chance: the confirmation is green (owner's rule)
+
+- **Result:** run 51499880847, seeds 3030 to 3059 at b8883dd, the commit registered on main before it ran. No state is red at any seed. Seeds 0 and 25 first read as their built worlds did.
+- **Averages, in standard errors, beside the first run's:** Kentucky -0.22 (-0.03), Texas +0.21 (+0.17), Florida +0.18 (+0.52), with 13, 17 and 14 of 30 seeds above.
+- **Florida is not above +0.4,** so no question goes to the reviewer.
+- **So** seed 25 is chance, under the owner's rule of 2026-12-23. It stays red in every close run on seeds 0 to 29, named here and in U10's pull request. Only its exact words are covered:
+  "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
+- **The seeds are spent.** This check gets no second confirmation.
+
 ### 2026-12-23 — Registered before it runs: A8.20's state check, one confirmation on seeds 3030 to 3059 (session, on the owner's rule below)
 
 - **The red:** Kentucky at seed 25, run 51442821926: 783 of 64,574 own-site customers, 1.21%, where 1.05% is due within 0.16 points. The other 29 seeds and 50 places passed.
