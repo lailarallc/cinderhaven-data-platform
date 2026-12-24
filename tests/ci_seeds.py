@@ -8,6 +8,9 @@
     seed0  seed 0 alone: its world against the baseline, the hard gates and every acceptance test. Sends its hashes and
            the canon's keys, so a baseline can be re-recorded; probes too, if named
     probe  a sizing question put to a few worlds: tests/probes/<name>.py's figures, read as the role that cannot read truth
+    compare  a change with no switch: each world built at another commit and at this one, on one runner. Sends what moved
+           (the probe's `moves`), never a level
+    switch  turns one switch on in the runner's own copy, before seed0; the file seed0 sends says so
     bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
            tests/door_bias.py); run alone
     plant  the rate the plant's stockouts are drawn at, solved once on run seeds 3000 to 3029 (tests/plant_rate.py).
@@ -63,6 +66,7 @@ TRUTH_STEPS = ("seed_shared", "seed_scan_data", "seed_dtc", "seed_plant_calendar
 TRUTH_WORLD = (*SCAN_WORLD, "raw.distributor_deductions", "raw.retailer_deductions")
 WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")
 PROBE = re.compile(r"[a-z][a-z0-9_]*")
+BRANCH = re.compile(r"origin/[a-z0-9][a-z0-9-]*|[0-9a-f]{40}")
 WORDS = (*seed_runs.EXPECTED, *seed_runs.HELD_BACK, "failed", "skipped")
 GUARDS = ("void_deletion", "dbt_tests")
 
@@ -332,8 +336,31 @@ def _costing() -> dict:
         conn.close()
 
 
+def switch(name: str) -> int:
+    """Turns `seed_module.SOME_ON` on in this checkout. For a runner, whose copy goes with it: no commit holds the switch on."""
+    module, _, flag = name.partition(".")
+    path = ROOT / "generation" / f"{module}.py"
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise RuntimeError("a switch is turned on in a runner's copy only")
+    if not re.fullmatch(r"seed_\w+\.[A-Z_]+_ON", name) or not path.exists():
+        raise RuntimeError("no such switch")
+    text, n = re.subn(rf"(?m)^{flag} = False\b", f"{flag} = True", path.read_bytes().decode("utf-8"))
+    if n != 1:
+        raise RuntimeError("no such switch, or it is on")
+    path.write_bytes(text.encode("utf-8"))
+    print(f"on in this run only: {name}", flush=True)
+    return 0
+
+
+def switched_on() -> list[str]:
+    """The switches this checkout turns on and its commit does not, so a run's file cannot pass for the commit's."""
+    r = subprocess.run(["git", "diff", "-U0", "--", "generation"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True)
+    return re.findall(r"(?m)^\+([A-Z_]+_ON) = True\b", r.stdout)
+
+
 def seed0(probes: list[str]) -> int:
     """Seed 0 on one runner. The world's hashes and the canon's keys are sent whether or not they moved."""
+    _refuse_levels(probes)
     if lane(1, [REPEATED], False):
         return 1
     entry = json.loads((PUBLIC / "lane-1.jsonl").read_text(encoding="utf-8"))
@@ -344,7 +371,7 @@ def seed0(probes: list[str]) -> int:
         import harness
         os.environ["DATABASE_URL"] = harness.dsn(harness.harness_values())   # seed_config reads it when a probe imports it
         sys.path.insert(0, str(ROOT / "generation"))
-        sent = {"commit": entry["commit"], "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes), "costing": _costing()}
+        sent = {"commit": entry["commit"], "switched_on": switched_on(), "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes), "costing": _costing()}
         if leaked(json.dumps([sent, entry]), _truth_values(REPEATED)):
             raise NotPublic("a truth-side value is in seed 0's file")
         (PUBLIC / "seed0.json").write_text(json.dumps(sent, indent=1), encoding="utf-8")
@@ -371,12 +398,52 @@ def _probe_child(seed: int, out: Path, names: list[str]) -> int:
 
 def probe(seeds: list[int], names: list[str]) -> int:
     """Prints each world's figures. No gate is judged and nothing is uploaded."""
+    _refuse_levels(names)
     worlds = _each_world(seeds, lambda i: ["probe-child", "--names", " ".join(names)], "world probed", workers=1)
     if worlds is None:
         return 1
     for s in seeds:
         print(f"PROBE {s} {json.dumps(worlds[s])}", flush=True)
     return 0
+
+
+def _module(name: str):
+    import importlib
+    if not PROBE.fullmatch(name):
+        raise NotPublic("a probe's name")
+    return importlib.import_module(f"probes.{name}")
+
+
+def _refuse_levels(names: list[str]) -> None:
+    """A probe with `moves` reads levels that may not be sent: `compare` alone runs it."""
+    if any(hasattr(_module(n), "moves") for n in names):
+        raise NotPublic("the levels of a probe that sends only what moved")
+
+
+def compare(before: str, seeds: list[int], name: str) -> int:
+    """Each world built at the commit `before` and here, by each one's own code, read by the same probe. The levels stay in PRIVATE; what
+    moved is printed. Red when something the probe says must stand still has moved."""
+    probe_, there = _module(name), PRIVATE / "before"
+    if not BRANCH.fullmatch(before):
+        raise NotPublic("a branch's name")
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "worktree", "add", "--detach", str(there), before], cwd=ROOT, check=True, capture_output=True)
+    if not (there / "tests" / "probes" / f"{name}.py").exists():
+        raise RuntimeError("the commit before does not have the probe")
+    sides = [_each_world(seeds, lambda i: ["probe-child", "--names", name], say, workers=1, root=root)
+             for root, say in ((there, "world before"), (ROOT, "world after"))]
+    if None in sides:
+        return 1
+    bad = False
+    for s in seeds:
+        if refused := [w[s]["not_built"] for w in sides if "not_built" in w[s]]:
+            print(f"COMPARE {s} not built: {json.dumps(refused)}", flush=True)
+            bad = True
+            continue
+        found, problems = probe_.moves(*(w[s][name] for w in sides))
+        print(f"COMPARE {s} {json.dumps(public_figures(found, name))} {'; '.join(problems) or 'the rest stood still'}", flush=True)
+        bad |= bool(problems)
+    return 1 if bad else 0
 
 
 def _bias_child(seed: int, out: Path) -> int:
@@ -434,9 +501,10 @@ def built_seeds(done: dict[int, dict]) -> list[int]:
     return sorted(s for s, e in done.items() if "outcomes" in e)
 
 
-def _each_world(seeds: list[int], child, say: str = "scan world read", workers: int = TRUTH_WORKERS) -> dict[int, dict] | None:
+def _each_world(seeds: list[int], child, say: str = "scan world read", workers: int = TRUTH_WORKERS, root: Path = ROOT) -> dict[int, dict] | None:
     """Every seed's scan world built by `child(lane)`'s command on one of this runner's databases, `workers` at
-    once (a full build runs dbt in this one tree, so one): {seed: what it wrote}, or None once one fails. `say`: what a finished seed's line calls it, "" for no line."""
+    once (a full build runs dbt in this one tree, so one): {seed: what it wrote}, or None once one fails. `say`: what a finished seed's line calls it, "" for no line.
+    `root`: the checkout whose code builds it."""
     import harness
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
@@ -450,7 +518,7 @@ def _each_world(seeds: list[int], child, say: str = "scan world read", workers: 
         out, log = PRIVATE / f"world-{seed}.json", PRIVATE / f"truth-{seed}.log"
         t0 = time.time()
         with log.open("w", encoding="utf-8") as f:
-            r = subprocess.run([sys.executable, __file__, *child(i), "--seed", str(seed), "--out", str(out)], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
+            r = subprocess.run([sys.executable, str(root / "tests" / "ci_seeds.py"), *child(i), "--seed", str(seed), "--out", str(out)], cwd=root, stdout=f, stderr=subprocess.STDOUT,
                                env={**os.environ, **harness.child_env({**vals, "HARNESS_PG_PORT": ports[i]}, seed)})
         free.append(i)
         if r.returncode != 0:
@@ -589,6 +657,11 @@ def main(argv: list[str]) -> int:
     q = sub.add_parser("probe")
     q.add_argument("--seeds", required=True)
     q.add_argument("--names", required=True)
+    q = sub.add_parser("compare")
+    q.add_argument("--before", required=True)
+    q.add_argument("--seeds", required=True)
+    q.add_argument("--name", required=True)
+    sub.add_parser("switch").add_argument("--name", required=True)
     sub.add_parser("bias")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
     for name in ("truth-child", "bias-child", "plant-child", "probe-child"):
@@ -623,6 +696,10 @@ def main(argv: list[str]) -> int:
     try:
         if a.do == "bias":
             return bias()
+        if a.do == "compare":
+            return compare(a.before, [int(s) for s in a.seeds.split()], a.name)
+        if a.do == "switch":
+            return switch(a.name)
         if a.do == "plant":
             return plant(a.spec_commit)
         return truth(a.tier, a.folder) if a.do == "truth" else lane(a.number, [int(s) for s in a.seeds.split()], a.repeat == "true")

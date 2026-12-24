@@ -5,6 +5,10 @@ name: seed-runs
 #   gh workflow run seed-runs.yml --ref <branch> -f tier=seed0
 # seed0 sends seed 0's hashes and the canon's keys, so a baseline can be re-recorded.
 # probe puts a sizing question (tests/probes/<name>.py) to 30 worlds, read as a role that cannot read truth. Nothing uploaded.
+# compare puts a change that has no switch to 30 worlds: each built at `before` and at this branch on one runner, and only
+# what moved is printed. Nothing uploaded.
+#   gh workflow run seed-runs.yml --ref <after> -f tier=compare -f before=origin/<before> -f probes=receiving_change
+# switch, with seed0: that switch on in the runner's copy alone. The file it sends names it; it is red, the world moved.
 # bias recalibrates WEEK_BIAS and DOOR_BIAS (tests/week_bias.py, tests/door_bias.py): thirty worlds' demand, no truth
 # read, nothing uploaded.
 # plant solves the rate the plant's stockouts are drawn at (tests/plant_rate.py), once, on run seeds 3000 to 3029: no truth
@@ -19,16 +23,24 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "seed0, mid (6 seeds), close (30), probe (a sizing question, 30 worlds), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
+        description: "seed0, mid (6 seeds), close (30), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
         type: choice
-        options: [seed0, mid, close, probe, bias, plant, states]
+        options: [seed0, mid, close, probe, compare, bias, plant, states]
         default: mid
       spec_commit:
         description: "plant only: the spec commit the vendored bundle must be at"
         type: string
         default: ""
       probes:
-        description: "probe, or seed0: names in tests/probes, space between"
+        description: "probe, or seed0: names in tests/probes, space between. compare: one name"
+        type: string
+        default: ""
+      before:
+        description: "compare only: the branch before the change, as origin/NAME"
+        type: string
+        default: ""
+      switch:
+        description: "seed0 only: a switch to turn on for this run, as seed_module.NAME_ON"
         type: string
         default: ""
 
@@ -36,7 +48,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
+  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe", "compare"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
 
 jobs:
   bias:
@@ -75,6 +87,9 @@ jobs:
         with: {python-version: "3.13", cache: pip}
       - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
       - run: bash tests/ci_databases.sh 1
+      - if: inputs.switch != ''
+        run: python tests/ci_seeds.py switch --name "$SWITCH"
+        env: {SWITCH: "${{ inputs.switch }}"}
       - run: python tests/ci_seeds.py seed0 --probes "$PROBES"
         env: {PROBES: "${{ inputs.probes }}"}
       - if: always()
@@ -101,6 +116,24 @@ jobs:
       - run: bash tests/ci_databases.sh 1
       - run: python tests/ci_seeds.py probe --seeds "${{ matrix.seeds }}" --names "$PROBES"
         env: {PROBES: "${{ inputs.probes }}"}
+
+  compare:
+    if: inputs.tier == 'compare'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        seeds: ["0 1 2", "3 4 5", "6 7 8", "9 10 11", "12 13 14", "15 16 17", "18 19 20", "21 22 23", "24 25 26", "27 28 29"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # the branch before is checked out beside this one
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
+      - run: bash tests/ci_databases.sh 1
+      - run: python tests/ci_seeds.py compare --before "$BEFORE" --seeds "${{ matrix.seeds }}" --name "$PROBES"
+        env: {BEFORE: "${{ inputs.before }}", PROBES: "${{ inputs.probes }}"}
 
   states:
     if: inputs.tier == 'states'
