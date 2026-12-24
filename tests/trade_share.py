@@ -27,6 +27,7 @@ import yaml
 
 import realism_bundle
 import seed_over_settlement
+import seed_remittance_residual
 import seed_trade_claims
 
 ACCOUNTS = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": "WF", "RET-REGIONAL": "Regional",
@@ -52,13 +53,15 @@ DIRECT_SQL = """SELECT y, sum(v) FROM (SELECT extract(year FROM created_at)::int
         UNION ALL SELECT extract(year FROM order_date)::int, total_value FROM raw.amazon_orders) d GROUP BY 1"""
 #: a trade claim is part of its payment's trade allowance (seed_trade_claims), so it is not taken a second time beside it
 BESIDE = f" AND d.deduction_type <> '{seed_trade_claims.KIND}'" if seed_trade_claims.CLAIMS_ON else ""
+#: the residual is an amount on top of the lines until A4.19's is written, and a part of them from then on: nothing more to take from a net
+ON_TOP = "0" if seed_remittance_residual.RESIDUAL_ON else "r.timing_residual"
 REMITTANCES_SQL = f"""
     SELECT r.remittance_id, r.retailer_id, r.received_date, r.gross_amount, r.trade_allowance, r.net_amount,
-           r.timing_residual, coalesce((SELECT sum(amount) FROM raw.retailer_deductions d
+           {ON_TOP}, coalesce((SELECT sum(amount) FROM raw.retailer_deductions d
                                         WHERE d.remittance_id = r.remittance_id{BESIDE}), 0) FROM raw.retailer_remittances r
     UNION ALL
     SELECT r.remittance_id, r.distributor_id, r.received_date, r.gross_amount, r.trade_allowance, r.net_amount,
-           r.timing_residual, coalesce((SELECT sum(amount) FROM raw.distributor_deductions d
+           {ON_TOP}, coalesce((SELECT sum(amount) FROM raw.distributor_deductions d
                                         WHERE d.remittance_id = r.remittance_id{BESIDE}), 0) FROM raw.distributor_remittances r"""
 CHARGEBACKS_SQL = """SELECT retailer_id, date_trunc('month', month)::date, sum(amount) FROM raw.retailer_chargebacks GROUP BY 1, 2
     UNION ALL SELECT distributor_id, date_trunc('month', month)::date, sum(amount) FROM raw.distributor_chargebacks GROUP BY 1, 2"""

@@ -169,6 +169,9 @@ CREATE TABLE raw.retailer_order_lines (
     CHECK (units_ordered = units_current)
 );
 
+-- timing_residual, here and in raw.distributor_remittances: what the payment's advice gave no reason for on the day. Once A4.19's is written
+-- (seed_remittance_residual.RESIDUAL_ON) it is a part of the payment's deduction lines and chargebacks, never added to them; a line's type is as of
+-- latest, so a line inside it may show one. Until then it is an amount on top of them.
 CREATE TABLE raw.retailer_remittances (
     remittance_id           TEXT PRIMARY KEY,
     retailer_id             TEXT NOT NULL REFERENCES raw.retailers(retailer_id),

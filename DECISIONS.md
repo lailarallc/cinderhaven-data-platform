@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 10: the remittance residual, built behind its switch, off, and not done (owner queue 20261224-1230, ruled by the reviewer, for owner review)
+
+`generation/seed_remittance_residual.py`, `RESIDUAL_ON = False`. **Not done** until the floor's sizing has run on GitHub: outside 1.5 to 2.5% of gross it goes back as a question, and this changes with the answer.
+
+- **On:** a payment loses its lines, its fines and its trade, nothing on top. `timing_residual` names a part of the lines and fines: the payment's own draw on its gross (centre 2%, half a point of spread, stopped at 1.5 and 2.5%), no less than its lines that arrived with no type and its `other`,
+  no more than its lines and fines. No line is flagged; the schema's comment says the column is never added.
+- **Truth:** `truth.remittance_residual`, the lump by true type. The untyped lines' dollars first, the rest pro rata over the payment's other lines and fines. The twelfth truth table.
+- **Hold line: inside A9.02, adds nothing.** Built cash rises by what main put on top. That corrects the built world and is never set against a cost. `dso_days` and A9.11 do not move.
+- **Moves when it goes on:** both remittance tables, `truth.remittance_residual`, `revenue.net_collected_retailer.*` up, `payments.retailer_mean_deduction_rate` down about a third of a point, `total_timing_residual` in both marts. No deduction, chargeback or order row moves (tested on both seeders).
+- **"Unexplained" is not the lump.** A10.13's tie-out reads the lines: `other`, and what is still untyped on the day (`tests/tie_out.py`). Its check on the built world is the survivability suite's and is still owed. Both marts' differences come out at the dollars they name.
+  A plant for each, the lump read as unexplained, fails (`tests/test_remittance_residual.py`).
+- **For the close:** 52 / 44 / 38% of the pool as built, 39 / 34 / 30% of the signed pool, beside A4.21's 20% and A10.13's 12.29%. Those are before the floor, which raises them; the run says by how much. A6.04's remittance mis-application is not built.
+- `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed. A receipt refused on quality counts as damaged here, as `tests/rate_queries.py` has it, until A6.21's change takes it out.
+
 ### 2026-12-24 — Slice 10: the residual's floor, sized before it is built (owner queue 20261224-1230, ruled by the reviewer, for owner review)
 
 - **Ruled:** a payment's lump is a part of its deduction lines, never added to them, and is no less than its lines that arrived with no type (A4.21) plus its `other` (A4.05). So A4.05 sits inside A4.21, and A4.21 inside A4.19, on every payment.

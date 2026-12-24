@@ -1,13 +1,13 @@
-"""A4.19's remittance residual on payments in hand (plan U11 slice 10): what holds whatever form raw gives it. PYTEST_DONT_REWRITE
+"""A4.19's remittance residual on payments in hand (plan U11 slice 10). PYTEST_DONT_REWRITE
 
 The row: 2% of remittance gross, +/-0.5 points; the owner put it inside A4.01's pool (spec DECISIONS, 2026-11-30). So, each payment on its own:
 - its residual is no less than nothing and never more than its own operational dollars, the lines it is a part of;
-- it is no more than the top of the band on the payment's gross, and no less than the bottom, unless the payment has too few operational dollars to
-  reach the bottom. Nothing is owed by another payment for it.
+- it is no less than its lines that arrived with no type, `other` among them (owner queue 20261224-1230): the three stages nest;
+- it is no more than the top of the band on the payment's gross, unless those lines alone come to more, and then it is they; and no less than the
+  bottom, unless the payment has too few operational dollars to reach it. Nothing is owed by another payment for it.
 And all payments together sit inside the band. An allowance is the half cent a stored figure rounds to, and no more.
 
-How raw shows it, whose types it carries and what a payment's total then is are owner queue 20261224-1230's: nothing here reads them, and no
-test holds a seeder to this yet. A message names the payment and the fault, never dollars.
+tests/test_remittance_residual.py holds the seeders to it. A message names the payment and the fault, never dollars.
 """
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ class Payment:
     gross: Fraction
     operational: Fraction
     residual: Fraction
+    untyped: Fraction = Fraction(0)     # of `operational`: the lines that arrived with no type
 
 
 def band() -> tuple[Fraction, Fraction]:
@@ -50,7 +51,9 @@ def problems(payments: Iterable[Payment], ends: tuple[Fraction, Fraction]) -> li
             bad.append(f"{p.id}: a residual under nothing")
         if p.residual > p.operational:
             bad.append(f"{p.id}: more residual than its operational dollars")
-        if p.residual > high * p.gross + HALF_CENT:
+        if 0 <= p.residual < p.untyped:
+            bad.append(f"{p.id}: less than its lines that arrived with no type")
+        if p.residual > high * p.gross + HALF_CENT and p.residual > p.untyped:
             bad.append(f"{p.id}: over the band")
         if p.residual < low * p.gross - HALF_CENT and p.operational >= low * p.gross:
             bad.append(f"{p.id}: under the band, with the dollars to reach it")

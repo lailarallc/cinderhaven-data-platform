@@ -15,6 +15,10 @@ def pay(i, residual, operational=4000, gross=100_000) -> rt.Payment:
     return rt.Payment(f"R-{i}", *(Fraction(str(x)) for x in (gross, operational, residual)))
 
 
+def floored(i, residual, untyped, **k) -> rt.Payment:
+    return replace(pay(i, residual, **k), untyped=Fraction(str(untyped)))
+
+
 GOOD = [pay(1, 1500), pay(2, 2400), pay(3, 2500), pay(4, 2100, 2100), pay(5, 900, 900), pay(6, 0, 0), pay(7, 2400)]
 
 
@@ -40,6 +44,13 @@ def test_both_ends_and_a_payment_with_too_few_dollars_pass():
 ])
 def test_a_payment_with_one_fault_fails_for_it_alone(at, change, said):
     assert faults([replace(p, **change) if i == at else p for i, p in enumerate(GOOD)]) == {said}
+
+
+def test_the_untyped_lines_are_a_floor_and_the_only_way_over_the_band():
+    others = [pay(i, 1600) for i in range(4, 9)]
+    assert faults([floored(1, 3000, 3000), floored(2, 2000, 1999), *others]) == set()
+    assert faults([floored(1, 2999, 3000), *others]) == {"R-1: less than its lines that arrived with no type"}
+    assert faults([floored(1, 3001, 3000), *others]) == {"R-1: over the band"}
 
 
 def test_a_stored_cent_is_no_fault_at_either_end():

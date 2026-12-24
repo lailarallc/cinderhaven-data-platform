@@ -187,6 +187,15 @@ CREATE TABLE truth.uncharged_events (
     CHECK (cardinality(key_columns) = cardinality(row_key))
 );
 
+-- U11 slice 10: a payment's timing_residual by the true type of the dollars in it (A4.19; owner queue 20261224-1230). A payment's rows add up to it.
+-- The lines that arrived with no type are in it first, under the type they turned out to have; the rest is pro rata over the payment's other lines.
+CREATE TABLE truth.remittance_residual (
+    remittance_id   TEXT NOT NULL,              -- raw.retailer_remittances' or raw.distributor_remittances'
+    deduction_type  TEXT NOT NULL,              -- A4.05's
+    amount          NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+    PRIMARY KEY (remittance_id, deduction_type)
+);
+
 -- U18 Q3: one row per chain stage, keyed to the breach.
 CREATE TABLE truth.consequence_chains (
     chain_id            INTEGER NOT NULL,
