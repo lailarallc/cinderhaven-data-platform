@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — One more distributor deduction redraws no other dispute; a resized one is still redrawn (session, for owner review)
+
+U10 traced the stock policy's move in retailer recoveries on main to the old shared stream: four more distributor deductions, and the retailers' disputes were dealt again.
+
+- **Shown on the keyed draws, no database:** `tests/test_seed_disputes.py` adds one deduction of either channel, at a cent and at $9,000. Every dispute in both channels that keeps its filing day keeps its evidence, outcome and dollars. Keyed on the id, all four cases are red. It had added a retailer's only.
+- **What the keys do not stop, found while writing it: a deduction whose own dollars change is a new deduction.** The key holds whole cents. A structural deduction's or a partner error's dollars are its share of the year's pool, and the pool follows what the channel was invoiced that year.
+  So a small move in a year's invoiced dollars changes the cents of most of that channel's rows, and their disputes and type changes are drawn again. On `tests/test_bucket3.py`'s made-up channel, 0.015% more pool leaves every row on its order, type and day, and only 82 of 2,721 keep their key.
+- **So on seed 0, after the stock policy:** the distributors' disputes may be redealt in any year their invoiced dollars moved. On main those were 2023 and 2025. The retailers' keep their draws unless a retailer's invoiced dollars move, and change places in the clerk's queue. This is one more cause for tables and keys already on the list below. It names no new one.
+- **Not changed.** The keys are frozen (owner, 2026-12-24: "fixed and recorded once"). Keying these rows on their number in the year's list, as placement does, would be a second keying, so it goes to the owner or stays as it is.
+- **Seed 0's two files cannot show it.** They hold a row count and a hash for each table. It needs both worlds' rows, which are read on the runner: a probe with `moves`, run by `seed-runs.yml`'s `compare` tier, 603b10d before and this branch after. **Not written, not run.**
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — Main's stock policy joins the build branch; what seed 0 may move, written before the build (session, for owner review)
 
 Main at 14fd065: the stock policy (#101) and the DECISIONS-only #102. The co-packer invoices (#103) are not in it. They come in a merge of their own, after this one is recorded. A table or key that moves and is not named here comes back.
