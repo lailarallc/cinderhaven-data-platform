@@ -338,4 +338,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    if not {"--world", "--spread-world"} & set(sys.argv):  # one offline world: the fast tier's own test works one out
+        pc_guard.require("a fixture over 200 worlds")
     main()

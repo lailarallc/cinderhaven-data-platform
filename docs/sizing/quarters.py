@@ -2,6 +2,7 @@
 by measured quarter, cold and warm. A Monte Carlo on A7.15's rates and A7.14's durations; no world, no truth."""
 import sys, math, random, statistics
 sys.path[:0]=["generation","tests"]
+import pc_guard; pc_guard.require("a sizing")
 import realism_bundle
 by=realism_bundle.load().constant("group10_floors","void_episodes")(); s=by[0]["sigma"]; med=5
 Q=[12,13,14,13]*3; edges=[0]

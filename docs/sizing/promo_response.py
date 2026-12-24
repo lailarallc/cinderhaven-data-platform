@@ -33,6 +33,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
+if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a sizing")
 import promo_calendar as pc
 import realism_bundle
 import seed_config as c

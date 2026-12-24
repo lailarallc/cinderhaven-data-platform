@@ -175,6 +175,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a sizing")
     if sys.argv[1:] == ["--world"]:
         print(json.dumps(world()))
     else:

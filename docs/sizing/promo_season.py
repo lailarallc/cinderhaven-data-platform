@@ -90,4 +90,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     print(json.dumps(one())) if sys.argv[1:] == ["--one"] else main()

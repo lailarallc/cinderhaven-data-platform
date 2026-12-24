@@ -8,6 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 sys.path[:0] = ["tests", "generation"]
+import pc_guard; pc_guard.require("a sizing")
 import harness
 import psycopg2
 import psycopg2.extras

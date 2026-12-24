@@ -376,6 +376,8 @@ def seed_wholesale_and_the_rest():
 GUARD_TRIP_EXIT = 3
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
     # Ensure generation/ is on the path for imports
     sys.path.insert(0, str(Path(__file__).parent))
     from seed_void_patterns import DeletionGuardTripped

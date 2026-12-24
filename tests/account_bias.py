@@ -111,4 +111,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    pc_guard.require("a calibration over 30 seeds")
     main()

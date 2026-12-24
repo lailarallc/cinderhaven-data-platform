@@ -458,7 +458,8 @@ def test_skipping_r7a_alone_is_refused_and_says_what_to_do(capsys):
 def test_the_refusal_comes_before_anything_runs():
     import subprocess
     r = subprocess.run([sys.executable, "generation/seed_all.py", "--skip-r7a"], cwd=ROOT, capture_output=True, text=True,
-                       env={**__import__("os").environ, "DATABASE_URL": "host=127.0.0.1 port=1 dbname=none user=none"})
+                       env={**__import__("os").environ, "GITHUB_ACTIONS": "true",      # past pc_guard, to the switches' own refusal; no database there
+                            "DATABASE_URL": "host=127.0.0.1 port=1 dbname=none user=none"})
     assert r.returncode == 2 and "Add --skip-r7b" in r.stderr and "Step" not in r.stdout
 
 

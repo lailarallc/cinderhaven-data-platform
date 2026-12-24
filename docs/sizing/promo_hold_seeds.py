@@ -98,6 +98,9 @@ def main(spec: str, folder: Path, wanted: list[int]) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     if sys.argv[2:3] == ["--one"]:
         print(json.dumps(one(int(sys.argv[3]))))
         sys.exit()
