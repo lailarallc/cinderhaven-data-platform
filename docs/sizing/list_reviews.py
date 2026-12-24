@@ -2,7 +2,7 @@
 A sizing for the owner, 2026-12-24: nothing here is built. PYTEST_DONT_REWRITE
 
     python docs/sizing/list_reviews.py plan                 # the changes by date, from the shelf plan alone
-    python docs/sizing/list_reviews.py run VARIANT WORLDS   # on GitHub, by-hand.yml
+    python docs/sizing/list_reviews.py run VARIANT WORLDS   # on GitHub, by-hand.yml; "spread" for A11.21's reading
 
 No row gives a month. Spring is read as 1 April and fall as 1 October, the shelf plan's own quarter firsts. The variants:
   growth    A7.26's yearly growth at Walmart, Kroger, Whole Foods and Regional arrives on 1 April, not 1 January
@@ -126,6 +126,9 @@ def one(variant: str, seed: int, dark: str, was: str) -> dict:
     apply(variant)
     if not dark:
         return grid()
+    if dark == "spread":
+        import shelf_expectation as sx
+        return sx.spread_sums()
     import realism_bundle
     import shelf_expectation as sx
     if was:
@@ -135,6 +138,17 @@ def one(variant: str, seed: int, dark: str, was: str) -> dict:
                 for t in range(3)]
         b._overrides["constant", "group10_floors", "banner_velocity"] = lambda: held
     return sx.world(seed, "", json.loads(Path(dark).read_text(encoding="utf-8")))
+
+
+def spread(variant: str, worlds: int) -> None:
+    """A11.21's reading at the account, on the same worlds today and under the variant."""
+    import shelf_expectation as sx
+    seeds = [str(s) for s in range(FIRST_SEED, FIRST_SEED + worlds)]
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        got = dict(zip(seeds, pool.map(lambda s: ask(variant, s, "spread"), seeds)))
+    was = {s: sx.load()["spread"][s] for s in seeds}
+    print(f"{variant}: A11.21's spread at the account, {worlds} worlds:", " / ".join(f"{v:.4f}" for v in sx.account_spread(was)),
+          "->", " / ".join(f"{v:.4f}" for v in sx.account_spread(got)))
 
 
 def ask(variant, seed, dark="", was="") -> dict:
@@ -194,6 +208,8 @@ if __name__ == "__main__":
         print(json.dumps(one(rest[0], int(rest[1]), rest[2], rest[3])))
     elif what == "dates":
         print(json.dumps(dates(rest[0])))
+    elif what == "spread":
+        spread(rest[0], int(rest[1]))
     elif what == "plan":
         show_plan()
     else:
