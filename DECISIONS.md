@@ -31,6 +31,7 @@ Each entry:
 ### 2026-12-24 — A test that loads the seeders again puts the first copy back (session, for owner review)
 
 - **What was wrong:** four test files dropped `seed_config` from `sys.modules` to load it again, and left their copy, or none, behind. The generator was then in two copies: a later test patched one while the seeders called the other. `test_prod_guard_wiring.py` before `test_price_inversion.py` failed; in the alphabet's order it did not show.
+- **It was real on GitHub.** Run 51653774154 on `u11-s11a`, fast 1, failed that same test. A part is every fourth file, so one more file changes who runs with whom: there `test_harness_smoke.py` ran before `test_price_inversion.py`. On `u11-build` (run 51653633236) no file that reloads ran before it. The two files alone do not show it: another file of that part, `test_promo_calendar.py`, has to have loaded `seed_shared` before them, as it does. Those three, run here on the old files, fail the same way, and pass on the fix.
 - **Fixed at all four:** `test_prod_guard_wiring.py`, `test_generation_paths.py`, `test_harness_smoke.py`, `test_u2_world.py`. They load through one fixture, `fresh` in `tests/conftest.py`, which puts every module back and forgets a seeder first loaded meanwhile.
 - **Held:** after every test, a seeder that is not the copy loaded before it fails that test, in any order. No test file may drop a module by hand.
 - **Planted:** the order that failed, once through `fresh` and once by hand. By hand, the test that did it and the one after it both go red.
