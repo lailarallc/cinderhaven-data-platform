@@ -62,7 +62,8 @@ def terms(rows: dict[str, str]) -> dict:
             "won": f("A8.04", r"win rate on representment (\d+)%")[0],
             "refunded": f("A8.14", r"Refunds: ([\d.]+)% of DTC orders")[0],
             "glass": f("A8.14", r"glass orders ([\d.]+)% breakage-driven refund vs ([\d.]+)% non-glass"),
-            "refund_mix": f("A8.14", r"breakage (\d+), late/never arrived (\d+), wrong item (\d+), taste/quality (\d+)"),
+            "breakage": f("A8.14", r"of refunds by year, ([\d.]+)% over the window")[0],
+            "other_reasons": f("A8.14", r"The other reasons share the rest (\d+) : (\d+) : (\d+), late or never arrived, wrong item, taste or quality"),
             "lift": Fraction(int(lift), 100), "weeks": int(weeks),
             "halo": Fraction(re.search(r"halo multiplier \(([\d.]+) in states with authorized doors", rows["A8.20"])[1]),
             "top": {s: float(v) for s, v in re.findall(r"\b([A-Z]{2}) (\d+\.\d)\b", rows["A8.20"])}}
@@ -246,8 +247,8 @@ def mostly_glass(order, reg) -> bool:
 
 def reason_mix(reg, glass: int, rest: int) -> list[float]:
     """Each reason's share of refunds, in REFUND_REASONS' order, for that many glass orders and others: breakage is A8.14's two
-    rates over its 4.5%, and the other three split what is left as the row does. The row's own 45 holds at 55.7% glass."""
-    (g, dry), (_b, *others) = reg["glass"], reg["refund_mix"]
+    rates over its 4.5%, and the other three split what is left as the row does."""
+    (g, dry), others = reg["glass"], reg["other_reasons"]
     broke = float((g * glass + dry * rest) / (reg["refunded"] * (glass + rest)))
     return [broke, *(float(p / sum(others)) * (1 - broke) for p in others)]
 
