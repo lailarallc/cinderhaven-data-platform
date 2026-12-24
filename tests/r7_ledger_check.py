@@ -33,6 +33,8 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 SCORED = "injected_error"
+#: Errors that arrive with a notice and could not go unfound: in the ledger, outside A6.07 and what A6.09 divides (owner, 2026-12-24)
+ANNOUNCED = ("card_dispute",)
 
 
 @dataclass(frozen=True)
@@ -106,9 +108,10 @@ def r10_columns(rows) -> list[str]:
             for c in ("preventable_by", "cost_if_caught", "benchmark_detection_rate") if getattr(r, c) is None]
 
 
-def undetected_share(rows, censored) -> tuple[float, float]:
-    """(by count, by dollars). `censored(row)` is 15(c)'s rule: such a row leaves both sides."""
-    kept = [r for r in scored(rows) if not censored(r)]
+def undetected_share(rows, censored, whole=False) -> tuple[float, float]:
+    """(by count, by dollars), of the errors that could go unfound: A6.07's 30% and 20%. `whole`: over every error, the announced ones too. Whatever
+    prints one prints the other beside it (owner, 2026-12-24). `censored(row)` is 15(c)'s rule: such a row leaves both sides."""
+    kept = [r for r in scored(rows) if not censored(r) and (whole or r.error_type not in ANNOUNCED)]
     if not kept:
         raise ValueError("no uncensored injected rows: the share is undefined")
     hid = [r for r in kept if r.detected_date is None]
@@ -152,8 +155,8 @@ def favor_ratio(rows) -> tuple[float, float]:
 
 
 def resolution_mix(rows) -> dict[str, float]:
-    """A6.09: each resolution's share of the errors that have one. An error unresolved at window end is in neither side."""
-    got = Counter(r.resolution for r in scored(rows) if r.resolution is not None)
+    """A6.09: each resolution's share of the errors that have one, the announced ones aside. An error unresolved at window end is in neither side."""
+    got = Counter(r.resolution for r in scored(rows) if r.resolution is not None and r.error_type not in ANNOUNCED)
     return {k: n / got.total() for k, n in got.items()}
 
 
@@ -257,8 +260,10 @@ OWED_BY_U11 = ("A6.08: whom each error costs (no ledger column carries it)",
                "on the code the 30-seed run will use, before that run is read",
                "A2.14's wrong case pack (5%) and wrong net content (4%) are not planted: no row gives the size of the error, and the "
                "readers of `case_pack_qty` are not all sized",
+               "A8.04's $15 fee on a lost card dispute is in no raw row (raw.shopify_chargebacks has no fee column), about $26,680 over the window at the "
+               "registry's rates; A9.01 prints it. For U10 or Phase 4 to place",
                "the last ledger step is off (seed_error_injection.LEDGER_ON): no setup error, over-shipped line, late load, ship "
-               "notice, partner's deduction, wrong price tier or retailer's stale price file has a ledger row, and "
+               "notice, lost card dispute, partner's deduction, wrong price tier or retailer's stale price file has a ledger row, and "
                "raw.error_events is empty, until A6.07 is solved over the whole ledger with U11's last stream in")
 
 

@@ -55,13 +55,14 @@ from truth_writer import populate_truth
 
 #: The streams that plant errors, by name. A later slice adds its stream's name here in the commit that plants it.
 STREAMS: tuple[str, ...] = ("item_setup", "stale_price_own_file", "over_ship", "late_load", "ship_notice", "partner_deduction", "wrong_tier",
-                            "stale_price_retailer_file")
+                            "stale_price_retailer_file", "card_dispute", "price_inversion")
 #: The one stream whose errors may date from before the window: a setup made in 2022 can still be wrong inside it.
 PRE_WINDOW_STREAM = "item_setup"
 #: Streams whose every error has already cost what raw shows: a wrong setup is first seen by its charge, and A5.13 counts lines that
 #: shipped over (slice 5's stream, kept cases and returned loads alike). seed_assessment names a late load, a ship notice and a wrong tier
-#: only where the partner already charged for it; one caught in time has no charge, and those are owed as `corrected` rows
-COSTS_FIRST = (PRE_WINDOW_STREAM, "over_ship", "late_load", "ship_notice", "wrong_tier")
+#: only where the partner already charged for it; one caught in time has no charge, and those are owed as `corrected` rows. Disaster 2 is found when
+#: the shop calls, after its order
+COSTS_FIRST = (PRE_WINDOW_STREAM, "over_ship", "late_load", "ship_notice", "wrong_tier", "price_inversion")
 #: The last ledger step. Off until every U11 stream names its errors: A6.07 is solved over the whole ledger or not at all (DECISIONS 2026-12-23)
 LEDGER_ON = False
 
@@ -120,6 +121,7 @@ class Error:
     always_found: date | None = None     # the day it is found, when that is no draw: it is never hidden
     always_hidden: bool = False          # nobody ever finds it, and that is no draw
     recurrence_of: int | None = None     # the ledger id of the defect this one repeats (A6.17)
+    announced: bool = False              # it could not go unfound: a notice arrives. In the ledger, outside A6.07's shares (owner, 2026-12-24)
 
 
 @dataclass(frozen=True)
@@ -193,7 +195,7 @@ def caught_ratio(control: str, deduction_type: str, lag: str) -> float:
 def can_be_caught_first(error: Error) -> bool:
     """A6.09's `corrected` needs an error found before it costs anything. A partner's own error, an item setup and goods that
     shipped over cannot be (ruled 2026-12-23)."""
-    return error.actor not in PARTNER_ERRORS and error.stream not in COSTS_FIRST
+    return error.actor not in PARTNER_ERRORS and error.stream not in COSTS_FIRST and not error.announced
 
 
 def benchmark(control: str) -> float:
@@ -249,7 +251,13 @@ def hidden_chances(errors: Sequence[Error]) -> list[float]:
     that expects both. An error not found yet at the window's end is in neither share, so it is left out at its own
     chance of that. Two kinds take no chance from the solve, and count in both shares: an error always hidden (`always_hidden`)
     at one, an error always found on its day (`always_found`) at zero. a and b are solved on the rest, which make room for them.
-    A batch whose costs are too alike cannot expect both, and is refused: draw it with others."""
+    A batch whose costs are too alike cannot expect both, and is refused: draw it with others.
+
+    An announced error is in neither share and is never hidden: a lost card dispute arrives as the bank's notice, so it could not
+    go unfound (owner, 2026-12-24). The solve is the same with it or without it."""
+    if any(e.announced for e in errors):
+        could = iter(hidden_chances([e for e in errors if not e.announced]))
+        return [0.0 if e.announced else next(could) for e in errors]
     if not errors:
         return []
     count_share, dollar_share = (s / PERCENT for s in A607_NEVER_DETECTED)
@@ -311,6 +319,13 @@ def hidden_chances(errors: Sequence[Error]) -> list[float]:
     return [fixed[i] if i in fixed else chances[i] for i in range(len(errors))]
 
 
+def undetected(errors: Sequence[Error], fates: Sequence[Fate]) -> tuple[float, float]:
+    """(the share never found of the errors that could go unfound, which is A6.07's; the same count over the whole ledger). A print of
+    one shows the other (owner, 2026-12-24)."""
+    hidden = sum(f.never_detected for f in fates)
+    return hidden / sum(not e.announced for e in errors), hidden / len(errors)
+
+
 def draw(errors: Sequence[Error]) -> list[Fate]:
     """What becomes of each error, in order. Writes nothing. An error keeps its own draws whatever else is in the batch;
     only its chance of staying hidden depends on the others (hidden_chances)."""
@@ -340,6 +355,8 @@ def check_error(e: Error) -> None:
         raise ValueError(f"{e.stream}: an error on {e.occurred} cannot be found on {e.always_found}")
     if e.always_found and e.always_hidden:
         raise ValueError(f"{e.stream}: an error cannot be always found and always hidden")
+    if e.announced and not e.always_found:
+        raise ValueError(f"{e.stream}: an announced error is found on the day of its notice")
     if cents(e.cost) <= 0:
         raise ValueError(f"{e.stream}: an error that costs nothing has no consequence to record")
 

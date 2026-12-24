@@ -359,6 +359,9 @@ def seed_wholesale_and_the_rest():
     print("\nStep 4.6: Recording the deductions typed after they arrived...")
     run_generator("seed_deduction_types")
 
+    print("\nStep 4.7: The own site's price policy and disaster 2...")
+    run_generator("seed_price_inversion")
+
     print("\nStep 6.5: Seeding void patterns (Void Finder)...")
     run_generator("seed_void_patterns")
 

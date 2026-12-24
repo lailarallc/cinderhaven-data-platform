@@ -14,16 +14,17 @@ Why a row of its own: owner, 2026-12-23, spec DECISIONS#u10-a104-name; owner que
 
 ## Figures, derived
 
-Twelve run seeds, registry rates, offline (`docs/sizing/promo_response.py seeds`). No built world is behind them.
+Twelve run seeds, registry rates, offline, on A1.04's signed centre and the accepted calendar (`docs/sizing/promo_response.py seeds`, GitHub run 51633770315). No built world is behind them.
 
 | $M | 2023 | 2024 | 2025 |
 |---|---|---|---|
-| Store sales at everyday shelf prices (A1.04) | 45.49 | 56.88 | 61.49 |
-| Less the price cuts on promotion | 3.33 | 4.16 | 4.45 |
-| **Store sales at the prices paid** | **42.16** | **52.72** | **57.04** |
-| Paid under everyday, % | 7.34 | 7.31 | 7.25 |
+| Store sales at everyday shelf prices (A1.04, signed) | 45.40 | 56.84 | 61.38 |
+| Less the price cuts on promotion | 3.27 | 4.12 | 4.50 |
+| **Store sales at the prices paid** | **42.13** | **52.71** | **56.88** |
+| Lowest and highest seed | 41.70 to 42.70 | 52.21 to 53.29 | 56.33 to 57.23 |
+| Paid under everyday, % | 7.20 | 7.25 | 7.33 |
 
-A1.04's own printed centre is U10's ($45.40M / $56.84M / $61.38M, not merged here). Register the paid row after that merge, on its centre, and print the bridge again.
+These replace $42.16M / $52.72M / $57.04M, which stood on the sizing's older centre ($45.49M / $56.88M / $61.49M) and on the calendar before it was accepted. The signed centre is lower every year. The cut is a smaller share in 2023 and 2024 and a larger one in 2025. The row is read once more off a built world.
 
 ## The bridge to A1.04
 

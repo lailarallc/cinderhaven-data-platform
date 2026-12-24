@@ -36,6 +36,7 @@ import seed_remittance_residual
 import seed_over_ship
 import seed_payment_days
 import seed_po_revisions as po
+import seed_price_inversion
 import seed_small_accounts
 import seed_submissions
 import seed_trade_claims
@@ -991,7 +992,7 @@ def main():
     print(f"  retailer_pack_records: {len(pack)} rows")
 
     print("Generating the small-account channel...")
-    for table, rows in seed_small_accounts.plan(realism_bundle.load()).items():
+    for table, rows in seed_small_accounts.plan(realism_bundle.load(), seed_price_inversion.converted(cur)).items():
         copy_rows(cur, table, seed_small_accounts.COLUMNS[table], rows)
         print(f"  {table}: {len(rows)} rows")
 

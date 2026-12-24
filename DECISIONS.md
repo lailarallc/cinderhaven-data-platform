@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 12 merged into the build branch, its switch off (session, for owner review)
+
+- **Merged:** `u11-s12` at 05619b0. DECISIONS, the seed table and the seeder count keep both sides; the generator holds 40 seeders. No test was dropped.
+- **Off:** `INVERSION_ON`, which also holds the advertised-price policy, and every other U11 switch. `world_hashes_u11.json` is the file recorded with the keyed draws: slice 12 moves nothing while it is off, and a seed-0 run must say so.
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — The keyed draws, built once and taken as they fell (session, for owner review; owner, 2026-12-24, and ruling 20261224-1830)
 
 Built once, taken as it fell. The keys were frozen at commit d122b8b before the build, and there is no second keying.
@@ -62,7 +68,7 @@ The owner named two kinds, disputes and placement. Three more of the same fault 
 
 #### The sweep before the freeze: every other draw made in turn, and what it is owed (ruling 20261224-1830, section 3)
 
-Every `init_rng` and every `keyed_rng` in `generation/` was read once. What a switch can add a row to: `UNDERBILL_ON`, `OVERAGE_FEE_ON`, `SLIP_HELD_RUNS`, `LEDGER_ON`, `OVERSETTLE_ON`, `seed_over_ship.ON`, `MARKS_ON`, `RESPONSE_ON`, `RESIDUAL_ON`, `CLAIMS_ON`, and the scripted disasters.
+Every `init_rng` and every `keyed_rng` in `generation/` was read once. What a switch can add a row to: `UNDERBILL_ON`, `OVERAGE_FEE_ON`, `SLIP_HELD_RUNS`, `LEDGER_ON`, `OVERSETTLE_ON`, `seed_over_ship.ON`, `MARKS_ON`, `RESPONSE_ON`, `RESIDUAL_ON`, `CLAIMS_ON`, and the scripted disasters. Read again with slice 12 merged: disaster 2's switch is `INVERSION_ON`, off. It draws on its own keyed stream, adds orders on the own site and at small shops, and numbers the site's later orders again. It adds no deduction.
 **Keyed now: the five kinds above, and nothing else.** The rest is owed, by name. None is keyed in this build, because fines, receipts and orders are on the must-not-move list.
 
 - **Deductions, disputes and claims, still in turn:**
@@ -128,6 +134,67 @@ Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21
   (A4.22), on few and small payments, so one untyped line is a large part of one. Its figure is therefore mostly A4.21's and A4.22's doing, and A4.19's 2% sets the other half.
 - `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
 
+### 2026-12-24 — Correction, registered before it is drawn: flat's January is read on seeds 2750 to 2779, not on 3060 to 3089 (ruled by the reviewer, for owner review)
+
+Owner queue 20261224-2000, section 5. It replaces "flat's January on the close run's block, seeds 3060 to 3089" of the same day. Nothing was drawn on either block.
+
+- **What was wrong:** 3060 to 3089 is not the close run's block. The close run builds seeds 0 to 29 (owner, 2026-12-22). 3060 to 3089 is the next confirmation block: it is registered, then drawn, only if a close gate is red.
+- **What is read, unchanged:** flat's promoted weeks in January without 2023: January's promoted share of flat's store-weeks over its year's, less one, the mean over the seeds. It is the "January without the window's first year, recorded and not judged" line of `docs/sizing/promo_months.py` (branch `u11-build`), unchanged since it ran on 2600 to 2719.
+- **On:** seeds 2750 to 2779, the first free offline seeds in the seed table (section 10 of slice 9's plan), at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 2750-2779`, once, on GitHub. It draws promotion calendars and builds no world. No other block is drawn for it.
+- **Against, unchanged:** -6.6%, what the calendar's own rules give by arithmetic (`docs/sizing/promo_january.py`). That figure is the blend's, not flat's own: gifting's is the same.
+- **The rule, unchanged:** the reading less -6.6, over the reading's own standard error. Below -2 comes back as a question. Anything else is recorded and nothing follows. One side only: a reading above -6.6 is not news.
+- **Its power, unchanged:** on 30 seeds the standard error is about 5.6 points, so it goes off at about -17.8% or lower. It catches only a large flat effect. Not going off is no proof that flat is explained: "accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested".
+- **The script's other lines on this block are not judged.** It prints verdicts for all 48 months; they were settled on 2600 to 2719.
+- **If the calendar or the shelf plan changes before it runs,** -6.6 is worked out again from the new code and registered again before the block is drawn.
+- **Seeds:** 2750 to 2779 are held for this. Offline sets go from 2780 upward afterwards.
+
+### 2026-12-24 — Disaster 2's cost is one sum a shop, and nothing is said about which jar earns more (ruled by the reviewer, for owner review)
+
+- **Ruling 20261224-1930.** It corrects ruling 1215, section 4. Nothing the owner accepted changes.
+- **The jar claim is withdrawn.** "Across the parcel band a jar sold on the code earns about what a wholesale jar earns: from 9 cents more to 25 cents less. The disaster is not money lost on the jars. It is the shops' wholesale orders that stop, and the Faire shop that leaves." $20 to $24 is A3.26's band; $22 is its middle, not a centre.
+- **The cost, each shop:** the margin on the wholesale orders it would have placed, less what its orders on the site left. Both are after trade and goods. No floor and no cap. The Faire shop's term is its lost orders alone.
+- **Expected:** about $520 to $810 over the parcel band and the days the later shops may move; $711 with both moving on the first day they can, at a $22 parcel. It was about $1,620.
+- **One row a shop holds its sum,** marked `not_in_raw`. The resale orders are named at no dollars. Two rows, one above zero and one below, would put a gain in `raw.error_events` as what the error cost so far. The frame does take a row below zero; a planted test shows it.
+- **The small tier's year is held to A5.38.** Raw shows four shops that stop ordering, not a lower total.
+- **With and without the disaster are compared by the code `BUSINESS25`, never by order id.** The site's orders are numbered again when it is on.
+- **Four orders, on seeds 0 to 29,** the worlds the close signs. `docs/sizing/price_inversion_shops.py` draws the site's plan by run seed and names any seed whose first shop placed more than the owner's four orders, or where a shop also orders without the code later. No shop is picked again. A seed over four stops the switch.
+- **`own_site_slice12.py` runs at `seed=5000`.** Without it the by-hand job withheld the output. No printed figure matched anything: the watch names the function it saw run, and at a built world's seed that function draws the answer key.
+- **Do not** add a floor, a sentence that says which jar earns more or less, or a second row for the resale jars' margin.
+
+### 2026-12-24 — Disaster 2's shops in the small accounts: every year still holds to the cent
+
+- The three converted shops take the places of the last three accounts the direct channel opened in 2025. Each places one order, three cases at tier 3, and its dollars and its order come out of the channel's own before the rest is drawn.
+- The Faire shop's orders after its complaint go to shops on its own channel, each to the one with the fewest orders that year. No draw is made for it, and the band of three to five holds.
+- The converted shops' orders ship as placed: no revision, never late.
+- With the switch off nothing moves: the tier's accounts, orders and lines come out the same, checked against the commit before.
+
+### 2026-12-24 — Disaster 2, the channel price inversion, is built and off (owner)
+
+- **Owner, 2026-12-24:** "a 25% code mailed to the business-email list. The four scripted choices are accepted and marked in the registry as scripted for the disaster, not measured. Printed figures stay "without the disaster", with the other figures beside them."
+- **Built:** `generation/seed_price_inversion.py`, behind `INVERSION_ON = False`. Every scripted value is in its `SCRIPT` table, which says it is scripted. The coverage gate reads that table and prints it as exempt, scripted. The world with no errors has none of it, switch or no switch.
+- **One switch.** It replaces `seed_map_policy.MAP_ON`. The price policy, its readings and its flags come on with the disaster.
+- **Without the disaster is exact.** Every order added carries the code, so the site less the code is the plan to the cent. The first shop's full-price orders before it moves are the plan's own orders, and only their buyer changes. `tests/own_site.py` leaves the code's orders out of its checks.
+- **The shops are the ones that order nothing else on the site from March 17,** in the list's order. The other five hold the code and do not use it.
+- **The two later shops** move on a working day drawn from April 14 to May 18, so each still has two windows to come back in.
+- **The Faire shop** is the first by id with an order in 2025 before the complaint. The checker read "any order before it"; a shop that stopped in 2024 would have passed.
+- **The error's dollars** were three parts here, with the resale jars counted twice. Corrected the same day: see ruling 20261224-1930, above.
+- `converted` reads the shops' addresses from the site's rows; `seed_small_accounts` places them in the next commit.
+
+### 2026-12-24 — List dates stay (owner, relayed by U10)
+
+- **Owner's words, as U10 relayed them:** "U11's accepted promotion calendar stays as built".
+- Retailers' lists change on the first day of a quarter, and that is disclosed. U10 restates A7.08.
+- Nothing is owed to U10. The −6.6% comparison, the month run and the hold table stand with no rerun.
+
+### 2026-12-24 — Lost card disputes are in the ledger and outside A6.07's shares (owner)
+
+- **Owner, 2026-12-24:** "Card disputes: in the answer key, outside the 30%. A6.07 reads "errors that could go unfound"; print both shares (30% of those, about 17% of the whole key)."
+- **Why outside:** the bank sends a notice, so a lost dispute could not go unfound. A6.07 is about errors somebody has to notice.
+- **Built:** `Error.announced` in `seed_error_injection.py`. The solve leaves announced errors out, so every other error's fate is the same with them or without. `seed_dtc.lost_disputes` names one error a lost dispute, all four reasons, at the order's total, found on the notice's day by the `consumer` (A6.30's own word), resolved `disputed_lost`.
+- **Both shares:** `undetected` and `r7_ledger_check.undetected_share` give the share over the errors that could go unfound and over the whole ledger. A print of one shows the other. A6.09's mix leaves the disputes out too.
+- **Not in it:** won disputes, which cost nothing, and the $15 fee, which no raw row holds (owed).
+- `LEDGER_ON` stays off, so no table moves. A6.07's words are not changed here: the owner reads them at U11's close.
+
 ### 2026-12-24 — Heavy work runs on GitHub for every unit, and the scripts refuse to start here (owner)
 
 - **Rule (owner; owner rulebook, principle 17):** 'Make "heavy work runs on GitHub" permanent for every unit.' "world builds (seed 0 included), database tests, fixtures, sizings, calibrations and multi-seed runs go to
@@ -138,6 +205,35 @@ Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21
   not, as before ("Multi-seed runs on GitHub only", 2026-12-23). `tests/outage_world.py` may start here: the fast tier's own test runs it, with no database.
 - **What stays on the PC** is one table in CLAUDE.md, "What stays on this PC". A step not in it runs on GitHub.
 - **Do not** add a script to `LIGHT` in `tests/test_pc_guard.py` to get past a refusal.
+
+### 2026-12-24 — What a structural deduction recovers: two readings, sized side by side, neither chosen (session, for the owner at U11's close)
+
+The owner's sentence of 2026-12-23 asks for weak evidence on every deserved deduction and cites A4.08's 15%, which is bucket 2's. As built, structural deductions recover 11.72% too. `docs/sizing/recovery_together.py` now prints both readings.
+
+- **Weak, as built:** every deserved deduction on A4.07's weak weights. **Settled:** bucket 2 at A4.08's signed 15%, structural ones at nothing.
+- **A4.08:** settled reads $.0443 / .0368 / .0339 a pool dollar and a 2025 gain of $725K / $970K. Weak reads .0404 / .0335 / .0309 on the row's two buckets.
+- **A4.09, A9.02's well-run brand and A9.08 are the same in both.** They read only the partners' errors.
+- **A4.07's blend, by reading** (GitHub run 51636511944 at aed8779, 48 made-up windows, expected). The owner was told "about 17%" on 2026-12-20, then 16.3% and 17.6% on 2026-12-23. No reading gives 17% now.
+  - Weak: 18.40% (17.75 / 18.82 / 18.49 by year).
+  - Settled, structural ones filed and lost: 14.24% (13.27 / 14.80 / 14.43).
+  - Settled, structural ones never filed: 24.41% (24.32 / 24.66 / 24.25). The partners' share of what is disputed rises from 24.6% to 38.9%.
+- **The first hold and the owners' note are the same in all three:** 2024-11-28, $6.00M on 2024-12-01.
+- **In raw:** A4.06 files the largest first whatever its validity, so "never filed" goes against a row. "Always lost", and a flat 15%, each need odds A4.07 does not have. The weak reading needs nothing new.
+- **Nothing is built on the settled reading,** and `seed_disputes.py` does not move. **Do not** pick between them by where the blend lands.
+
+### 2026-12-24 — U11's close: disputes with all three pieces, and store sales at the prices paid on the signed centre (session, for owner review)
+
+GitHub run 51633770315 at 13cc12c, made-up windows and run seeds, registry rates. Every figure is expected; no built world is behind any. No switch, row or signature moved.
+
+- **A4.07's blend is 18.40%** (standard error 0.05) with validity, A4.34's higher score and A4.31's claims together. The 17.6 to 17.7% carried before had the old score; that setup gives 17.61% here.
+- **A4.08 rises only through a term the row does not have.** The validity rule pays 11.72% on structural deductions too. With them $.0583 / .0484 / .0446 a pool dollar; on the row's own two buckets .0404 / .0335 / .0309, under the signed .0527 / .0437 / .0403. **Which one the row means is the owner's** (the entry above).
+- **A4.08's 2025 gain is read with that term off:** $734K and $979K, against $721K and $966K signed. The row's formula has two buckets at both ends.
+- **A9.08:** 1.265x today's process, 1.365x a hired analyst, 1.752x with well-run papers. The owner was told 1.18x, 1.31x and 1.75x. The headline is the owner's to choose again.
+- **The hold and the note do not move:** 2024-11-28, $6.00M on 2024-12-01.
+- **Store sales at the prices paid: $42.13M / $52.71M / $56.88M** on A1.04's signed centre (`docs/sizing/store_sales_paid_row.md`).
+- **The 14%'s shortfall, accepted calendar: $1,893K / $2,285K / $2,781K,** 6.47 / 6.25 / 6.62% of wholesale. Kroger, Whole Foods, Walmart and UNFI hold 71% of it. Costco and small shops have the highest rate, 13.7%, and little of the money.
+- **Still owed:** the bridge and the paid row off a built world with the lift and the claims on.
+- **The same run's one red, `test_u11s_baseline_adds_four_tables...`, is older than this work.** It failed at 7de2822 too: `world_hashes_u11.json` moves seven Shopify tables `U11_MOVED` does not name. u11-build's e046ece records the baseline again, and its fixture and its list agree. It goes green when that is merged here.
 
 ### 2026-12-24 — Seed 0 after main came in: 26 tables moved, all expected (session, for owner review)
 
@@ -225,6 +321,21 @@ Owner queue 20261224-0705, point 5, **ruled by the reviewer, for owner review.**
   `docs/sizing/promo_slice9_plan.md`, sections 5 and 9.
 - **Run again on this rule (GitHub run 51626794999):** the excess $383,636 / $612,572 / $720,004, with $8,100 after the window. Small shops take $1,625 / $2,322 / $2,741, where the old rule gave $5,015 / $9,291 / $10,083. Never taken there: $2,018 whose own payment
   does not come, $5,648 with none after it, $17,750 with none 30 to 60 days on. Their longest lag is 60 days. Retailers and distributors do not change.
+
+### 2026-12-24 — Slice 12, the parts no open question touches: an injected error must name its control, and the advertised-price policy by size, off (session, for owner review)
+
+- **The CHECK the owner ruled at U7's start (item 16(a)) is in the DDL.** A `truth.injection_ledger` row that is an injected error carries a `preventable_by`; `none` is a value. A `price_integrity` row may leave it empty. Every writer already does this.
+  `tests/test_truth_roles.py` plants a row without one, and its other refusals now name a control, so each is refused for its own reason.
+- **`generation/seed_map_policy.py`, `MAP_ON` off.** A3.12 prints $7.49 for the $8.99 jar and says how it was made: about 85% of MSRP, rounded down to a .49 ending. The other sizes are made the same way. That is a reading, not a row.
+  No code and no subscription order goes under it at any size. Nothing calls the module, and its three tables stay on `AWAITING_WRITER`.
+- **Waiting on the owner** (20261224-1500, after rulings 20261224-1215 and 1220): the 25% code and its days, the shops' orders on the site, the violation rows, the floor, and the disputes' ledger rows. None of these is built.
+- **Sized:** `docs/sizing/own_site_slice12.md`, GitHub run 51627878697, registry rates. Corrected: even one resale order a shop moves 2025's EBITDA print, -$1.181M to -$1.180M. Only A8.02's jar stays, up to nine orders. A site-wide promo in 2023 and 2024
+  would take the first hold to 2024-11-15; disaster 2 itself does not move it.
+- **A6.07 is pinned, not signed.** Disputes go to the owner because of the ruling of 2026-12-23: the 30% covers the whole ledger, no stream exempt. Always found and counted, they would hide 52% of the others by count and 21% of their dollars, against 29% and 19%.
+- **A9.01 carries the disputes' cost,** on its own-site line: disputes lost, and the $15 fee on each. A9.02 has it only through A9.01. The fee, $26,680 over the window, is in no raw row: owed, U10 or Phase 4.
+- **The Faire shop that churns** loses about $1,085 of 2025 orders. A5.38's print holds, but its check holds the tier's year to the cent, so those dollars are placed at other shops when the year is drawn, never removed after.
+- **`tests/channel_inversion.py`** checks what no open question touches: the three converted accounts, their one wholesale order each, the Faire complaint and the ledger entry's words and days. On made-up rows, a planted fault for every rule. It is wired to no
+  built world yet. The script's `detected_by = customer` is refused by the ledger, whose words are A6.30's; `consumer` is the one for it.
 
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
 
@@ -332,7 +443,7 @@ The coordinator's call, **for owner review.** Owner queues 20261224-0155 and -05
 - **Planted:** a run that checks a waiting gate, a gate that reads a world on the 3100 to 3163 centres, one judged pass or fail, and one printed as either, all fail.
 - **Deductions other than slotting keep their day.** Re-dating them onto their payments is not ruled, and U11 does not ask for it.
 - **The script was tried on two spent seeds,** 3100 and 3101 (`--try FILE`). The fixture was not touched.
-- **Seeds spent:** 3100 to 3163 (the first centres, drawn from the close run's range without being registered). Also 4000 and 4100 to 4115, the builder's own model runs. Next close-run block 3060 to 3089, then 3164 upward, leaving those out. Offline sets start at 1934. The one seed table is section 10 of slice 9's plan.
+- **Seeds spent:** 3100 to 3163 (the first centres, drawn from the close run's range without being registered). Also 4000 and 4100 to 4115, the builder's own model runs. Next confirmation block 3060 to 3089, then 3164 upward, leaving those out. Offline sets start at 1934. The one seed table is section 10 of slice 9's plan.
 - **Do not** draw the block before then, or judge a world on the old centres.
 
 ### 2026-12-24 — Slice 6a: a deduction's day is drawn once; an order that refuses it moves it to no other month
@@ -1164,12 +1275,14 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
   "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
 - **The seeds are spent.** This check gets no second confirmation.
 
-### 2026-12-24 — Registered before it is drawn: flat's January on the close run's block, seeds 3060 to 3089 (ruled by the reviewer, for owner review)
+### 2026-12-24 — Replaced the same day, never drawn: flat's January on the next confirmation block, seeds 3060 to 3089 (ruled by the reviewer, for owner review)
+
+**Replaced by "flat's January is read on seeds 2750 to 2779" above. Do not draw 3060 to 3089 for it.**
 
 Owner queue 20261224-1200, item 5. The promotion calendar is accepted as built and red on promoted weeks (owner, 2026-12-24). This is a watch on one figure. It is not a gate and not a third run.
 
 - **What is read:** flat's promoted weeks in January without 2023: January's promoted share of flat's store-weeks over its year's, less one, the mean over the seeds. It is the "January without the window's first year, recorded and not judged" line of `docs/sizing/promo_months.py` (branch `u11-build`), unchanged since it ran on 2600 to 2719.
-- **On:** seeds 3060 to 3089, the close run's own block, at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 3060-3089`, once, on GitHub. No other block is drawn for it.
+- **On:** seeds 3060 to 3089, the next confirmation block, at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 3060-3089`, once, on GitHub. No other block is drawn for it.
 - **Against:** -6.6%, what the calendar's own rules give by arithmetic (`docs/sizing/promo_january.py`). That figure is the blend's, not flat's own: gifting's is the same.
 - **The rule:** the reading less -6.6, over the reading's own standard error. Below -2 comes back as a question. Anything else is recorded and nothing follows. One side only: a reading above -6.6 is not news.
 - **Its power, said now:** on 30 seeds the standard error is about 5.6 points, so it goes off at about -17.8% or lower. It catches only a large flat effect. Not going off is no proof that flat is explained: "accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested".
@@ -1207,7 +1320,7 @@ Owner queue 20261224-1200, item 5. The promotion calendar is accepted as built a
 - **Known before the run, on spent seeds 0 to 29, which include the 12 that raised the question:** December reads as a season in both readings (promoted weeks 13% under the year's mean, 7.2 standard errors), and so does condiments' January. Gifting's March does not. A season is expected here.
 - **The script changed after its method was written, for two crashes found on spent seeds:** the promoted-weeks reading now counts only years in which the category is on a promoted chain's shelf every week and is promoted at all, and a tie in a printed line no longer stops it. No limit, named test or seed changed.
 - **How it is read:** past a limit, the cause is found and sized before anything changes. Within them, it is recorded as chance. Either way it is settled before the promotion lift's switch goes on.
-- **Seeds:** offline sets go from 1870 upward afterwards. 3100 to 3163 are spent: they were drawn offline on 2026-12-24 without being registered, and no gate had read a built world with them. The next close-run block is 3060 to 3089, then 3164 upward.
+- **Seeds:** offline sets go from 1870 upward afterwards. 3100 to 3163 are spent: they were drawn offline on 2026-12-24 without being registered, and no gate had read a built world with them. The next confirmation block is 3060 to 3089, then 3164 upward.
 
 ### 2026-12-24 — Registered before it runs: the promotion lift's net hold line, on seeds 1720 to 1749 (session)
 

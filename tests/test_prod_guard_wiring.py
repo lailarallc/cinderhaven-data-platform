@@ -51,7 +51,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # the trade claims that should not have been made, off) and seed_over_settlement.py (what an order accrues in trade, and what is taken
     # over it, off).
     # slice 10 added seed_remittance_residual.py (the part of a payment's lines its advice gave no reason for, off).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 38
+    # slice 12 added seed_map_policy.py (the own site's advertised-price policy, off) and seed_price_inversion.py (disaster 2, off).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 40
 
 
 @pytest.fixture
