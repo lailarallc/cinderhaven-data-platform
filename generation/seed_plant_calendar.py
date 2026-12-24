@@ -38,6 +38,7 @@ import psycopg2
 import psycopg2.extras
 
 import realism_bundle
+import seed_case_pack
 import seed_costing
 import seed_distributor
 import seed_over_ship
@@ -49,6 +50,7 @@ from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTI
 from seed_ladder import SHARE_ACCOUNT
 
 WEEK = timedelta(days=plant.WEEK_DAYS)
+ACCOUNT = {name: account for account, name in SHARE_ACCOUNT.items()}
 #: why a drawn week is refused
 STOCK, LOOSE, NO_RUN = REFUSALS = ("stock left at its end", "another week ends empty with it that is no part of its outage",
                                    "no run completes in it: the size is leaving the catalogue, or sells nothing later that needs one")
@@ -162,17 +164,20 @@ def honoured(verdicts: dict) -> dict[str, set]:
     return {sku: {w for w, why in v.items() if why is None} for sku, v in verdicts.items()}
 
 
-def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None) -> dict[str, dict]:
+def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None, who: dict | None = None) -> dict[str, dict]:
     """Work the calendar out on `sales` and fix it for the run (seed_plant_stockouts.settle); returns resolve()'s verdicts.
-    `loads`: what ships over (over_shipped()), needed while seed_over_ship is on."""
+    `loads`: what ships over (over_shipped()), needed while seed_over_ship is on. `who`: {a retailer order's id: its account}, needed while disaster 1 is
+    (seed_case_pack.move_the_week)."""
     if seed_over_ship.active() and loads is None:
         raise RuntimeError("loads ship over in this run, and the calendar was given none: settle it through settled()")
     weeks = seed_costing.week_ends(scan_weeks, max(x["sold_on"] for v in sales.values() for x in v))
     line = {p["sku"]: p["product_line"] for p in ALL_PRODUCTS}
     least = {p["sku"]: A529_MIN_RUN_UNITS[p["mode"]] for p in ALL_PRODUCTS}
     verdicts = resolve(sales, weeks, slug, line, least, loads=loads or ())
+    verdicts, standing_, sales, served = seed_case_pack.move_the_week(
+        verdicts, sales, who or {}, lambda sku, mine, out: resolve({sku: mine}, weeks, slug, line, least, out, loads or ())[sku])
     dark = honoured(verdicts)
-    plant.settle(dark, sales)
+    plant.settle(dark, standing_, served)
     if loads is not None:
         over = seed_over_ship.Walk(loads)
         for sku in sorted({x.sku for x in loads}):
@@ -213,15 +218,19 @@ def read(conn, orders=None) -> tuple[dict, set, list]:
 
 def settled(conn, say=lambda _line: None) -> dict[str, dict]:
     """Settle the run's calendar, and with seed_over_ship on the loads that ship over; returns resolve()'s verdicts."""
-    if not seed_over_ship.active():
+    if not seed_over_ship.active() and not seed_case_pack.active():
         return settle(*read(conn))
     orders, b = placed(conn), realism_bundle.load()
-    world, lines = read(conn, tuple([o for _, o in some] for some in orders)), over_shipped(orders)
+    world = read(conn, tuple([o for _, o in some] for some in orders))
+    who = {seed_over_ship.order_id("retailer", i): ACCOUNT[name] for i, (name, _) in enumerate(orders[0], 1)}
+    if not seed_over_ship.active():
+        return settle(*world, who=who)
+    lines = over_shipped(orders)
     seed_over_ship.return_rate(b)       # refused here, before any order is written, while no row gives it
     loads = seed_over_ship.draw(lines, b)
     for line in expected(lines, *world):
         say(line)
-    return settle(*world, loads)
+    return settle(*world, loads, who)
 
 
 def expected(lines: list, sales: dict, scan_weeks, slug: list) -> list[str]:

@@ -206,7 +206,7 @@ def load_inputs(cur):
     for sku in list(sales):
         kept = []
         for x in sales[sku]:
-            if x["channel"] in seed_plant_stockouts.WHOLESALE and seed_plant_stockouts.out(sku, x["sold_on"]):
+            if x["channel"] in seed_plant_stockouts.WHOLESALE and seed_plant_stockouts.out(sku, x["sold_on"], x["order_id"]):
                 shipped[sku] -= int(x["units"])
                 units_by_month[sku][month_start(x["sold_on"])] -= int(x["units"])
             else:
