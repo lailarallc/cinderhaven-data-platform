@@ -587,19 +587,9 @@ EVIDENCE_SEED = 500      # evidence assembly, outcome conditioning
 # The typed fill targets and Q4 dip are retired (U10): fill fails only where a size is out at the plant
 # (generation/seed_plant_stockouts.py, A5.21), and A5.12's fill_failure and A5.11's internal fill are what follows.
 
-# Design §1.4 — shortfall-reason mix per retailer (shares of shortage units)
-SHORTFALL_REASON_MIX = {
-    "walmart":     {"allocation": 0.65, "production": 0.18, "carrier": 0.10, "data_defect": 0.07},
-    "kroger":      {"allocation": 0.60, "production": 0.20, "carrier": 0.12, "data_defect": 0.08},
-    "costco":      {"allocation": 0.55, "production": 0.22, "carrier": 0.13, "data_defect": 0.10},
-    "whole_foods": {"allocation": 0.35, "production": 0.20, "carrier": 0.20, "data_defect": 0.25},
-    "sprouts":     {"allocation": 0.35, "production": 0.30, "carrier": 0.20, "data_defect": 0.15},
-    "regional":    {"allocation": 0.35, "production": 0.20, "carrier": 0.25, "data_defect": 0.20},
-}
-# Design §1.6 — distributor shortfalls skew toward allocation
-DISTRIBUTOR_SHORTFALL_MIX = {
-    "allocation": 0.68, "production": 0.17, "carrier": 0.10, "data_defect": 0.05,
-}
+# A5.10: a plant stockout's reason at every account, its two codes for a plant that has too little to ship. No row splits
+# them by account, and what nothing left the dock for is never a carrier's or a data defect's.
+SHORTFALL_REASONS = {"allocation": 30, "production": 20}
 
 # Design §1.5 — receiving-discrepancy rate per retailer (share of shipment lines).
 # Tuned to realistic CPG ranges (0.6-1.0%) so the shipment-level received-complete rate
@@ -1241,17 +1231,17 @@ COVERAGE_KEYS = {
     "seed_own_site_after.REFUNDED": {"key": "A8.14"},
     "seed_own_site_after.BREAKAGE": {"key": "A8.14"},
     "seed_own_site_after.REFUND_REASONS": {"key": "A8.14"},
-    "seed_own_site_after.WON": {"owed": "U10", "why": "unregistered: A8.04's 12% is of contested cases and no row says how many are; read as if all are"},
-    "seed_own_site_after.OTHER_CARDS": {"owed": "U10", "why": "unregistered: A8.21 gives Amex and Discover 15 points together; split evenly"},
+    "seed_own_site_after.WON": {"key": "A8.04"},
+    "seed_own_site_after.OTHER_CARDS": {"exempt": "a card label only: A8.21 gives Amex and Discover 15 points together, and no figure reads them apart"},
     "seed_own_site_after.REFUND_WAIT": {"key": "A8.14"},
     "seed_own_site_after.WHOLE_ORDER": {"key": "A8.14"},
     "seed_own_site_after.PART_OF_ORDER": {"key": "A8.14"},
-    "seed_own_site.BASKET_SPREAD": {"owed": "U10", "why": "unregistered: how far one basket's size sits from the next"},
-    "seed_own_site.BOXES": {"owed": "U10", "why": "unregistered: a subscriber's box size; the year's units close it"},
-    "seed_own_site.CHUNKS": {"owed": "U10", "why": "unregistered: how many of one size go into a basket together"},
-    "seed_own_site.HELD": {"owed": "U10", "why": "unregistered: units of its own size in a subscriber's box"},
-    "seed_own_site.INTERVAL_DAYS": {"owed": "U10", "why": "unregistered: a subscription's interval, a month"},
-    "seed_own_site.OLDEST_CYCLE": {"owed": "U10", "why": "unregistered: the longest a box has run when the window opens"},
+    "seed_own_site.BASKET_SPREAD": {"exempt": "how far one basket sits from the next; the year's registered orders, units and dollars close it"},
+    "seed_own_site.BOXES": {"exempt": "a subscriber's box size; the year's registered orders, units and dollars close it"},
+    "seed_own_site.CHUNKS": {"exempt": "how many of one size go into a basket together; the year's registered orders, units and dollars close it"},
+    "seed_own_site.HELD": {"exempt": "units of its own size in a subscriber's box; the year's registered orders, units and dollars close it"},
+    "seed_own_site.INTERVAL_DAYS": {"exempt": "a month in days: A8.06's churn is by monthly cycle"},
+    "seed_own_site.OLDEST_CYCLE": {"exempt": "how far back a box already running can have started; how many are running is A8.06's"},
     "seed_own_site.FIRST_NUMBER": {"exempt": "an order number"},
     "seed_own_site.LAST_DAY": {"exempt": "a calendar day every month has"},
     "seed_own_site.OPEN_FROM": {"exempt": "an hour of the day"},
@@ -1327,8 +1317,7 @@ COVERAGE_KEYS = {
                                                          "(owner, 2026-12-16; tests/test_costing_freight.py)"},
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
-    "seed_config.SHORTFALL_REASON_MIX": {"owed": "U10", "why": "shortfall causes in the PO lifecycle"},
-    "seed_config.DISTRIBUTOR_SHORTFALL_MIX": {"owed": "U10", "why": "shortfall causes in the PO lifecycle"},
+    "seed_config.SHORTFALL_REASONS": {"key": "A5.10"},
     "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U10", "why": "receipts in the PO lifecycle"},
     "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U10", "why": "receipts in the PO lifecycle"},
     "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "on-time windows replaced by registry reads"},
@@ -1407,8 +1396,7 @@ COVERAGE_KEYS = {
                                                               "ruling at U10's start)"},
     "seed_config.HEALTHY_COVER_WEEKS": {"owed": "U10", "why": "copack's stock: a healthy SKU's cover, with "
                                                              "_COVER_WEEKS_BY_BASE"},
-    "seed_copack.DEMAND_WEEKS": {"owed": "U10", "why": "copack's stock: the trailing demand window, with "
-                                                      "_COVER_WEEKS_BY_BASE"},
+    "seed_copack.DEMAND_WEEKS": {"exempt": "a calendar quarter in weeks, the trailing window demand is read over"},
     "seed_config.DELIST_RISK_COUNT": {"key": "A2.09"},
     "seed_config.ARCHETYPE_SEED": {"exempt": "a random seed"},
     "seed_config.RISK_SEED": {"exempt": "a random seed"},

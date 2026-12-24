@@ -191,14 +191,14 @@ def test_test_as_verdict_is_the_same_at_every_one_of_the_30_run_seeds():
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_launches_meet_the_registered_floor(db):
-    got = g.launches(g.read_first_authorized(db))
+    got = g.launches(g.read_first_listed(db))
     assert len(got) >= g.launch_floor(), f"launches: {got}"
 
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_exits_meet_r4s_pass_mark(db, bundle):
-    got = g.exits(g.read_last_open(db))
+    got = g.exits(g.read_catalogue_exits(db))
     assert len(got) >= g.exit_floor(bundle), f"exits: {got}"
 
 

@@ -38,7 +38,7 @@ from seed_config import (
     WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
     DEFECT_SEED,
     FULFILLMENT_SEED,
-    SHORTFALL_REASON_MIX, RECEIVING_DISCREPANCY_RATE,
+    RECEIVING_DISCREPANCY_RATE,
     RECEIVING_DISCREPANCY_MIX,
     RETAILER_OTIF_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
     SHORT_SHIP_CB_ASSESS_BASE, CB_AUTO_DEDUCT_LIFT, SHORT_SHIP_CB_RATE,
@@ -179,41 +179,8 @@ def generate_orders_and_lines(rng, plan):
     return orders, lines
 
 
-# LTL carriers see more pickup-delay and pre-load damage shortfalls (§1.4)
+# the carriers whose proof of delivery is an LTL one (seed_disputes)
 LTL_CARRIERS = ("LTL Freight", "R+L Carriers")
-
-
-def _shortfall_reason(fill_rng, mix, sku, carrier, defect, eligible_share):
-    """Weighted §1.4 reason draw with two causal couplings: LTL carriers
-    skew toward carrier shortfalls, and data_defect can only fire for SKUs
-    whose data quality score is below the strong threshold (a SKU with
-    clean data cannot be rejected for bad data).
-
-    Because only `eligible_share` of SKUs can carry a data_defect short,
-    eligible SKUs get the data weight scaled by (1-w)/(e-w) so the
-    realized portfolio share still lands on the §1.4 mix; ineligible SKUs
-    redistribute the data weight proportionally across the other reasons.
-    Exactly one fill_rng draw either way — fill outcomes are unaffected.
-
-    When eligible_share is at or below the mix's data weight (a run seed
-    whose defect profile leaves few SKUs below the strong threshold, as
-    run seed 20's 17.95% against Whole Foods' 25%), the mix cannot be
-    reached: every eligible SKU's short is a data_defect, the nearest the
-    realized share can come, and the rescale above is not used (it turns
-    negative there, and the draw fails).
-    """
-    w = dict(mix)
-    if carrier in LTL_CARRIERS:
-        w["carrier"] = w["carrier"] * 1.5
-    w_d = mix["data_defect"]
-    if defect[sku]["quality_score"] >= EVIDENCE_DQ_STRONG_MIN:
-        w["data_defect"] = 0.0
-    elif eligible_share > w_d:
-        w["data_defect"] = w_d * (1.0 - w_d) / (eligible_share - w_d)
-    else:
-        w = {r: float(r == "data_defect") for r in w}
-    reasons = list(w.keys())
-    return fill_rng.choices(reasons, weights=[w[r] for r in reasons])[0]
 
 
 def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
@@ -255,13 +222,12 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         asn_late = asn_sent and notice < never + late
 
         # -- fulfillment (U10, A5.21): a line ships none of a size that is out at the plant in its PO date's week, and
-        # all of it otherwise. That is the only fill failure written here; its reason is the account's mix over the
-        # plant's causes (owed: SHORTFALL_REASON_MIX), one fill_rng draw a line, short or not, so a week the calendar
+        # all of it otherwise. That is the only fill failure written here; its reason is A5.10's split of
+        # the plant's causes, one fill_rng draw a line, short or not, so a week the calendar
         # honours or refuses moves no other line's reason, and no other line's receipt.
-        mix = SHORTFALL_REASON_MIX[retailer_key]
         order_line_rows = []
         for ln in o.lines:
-            sku, units, cause = ln.sku, ln.planned, seed_plant_stockouts.reason(fill_rng, mix)
+            sku, units, cause = ln.sku, ln.planned, seed_plant_stockouts.reason(fill_rng)
             out = seed_plant_stockouts.out(sku, o.day)
             order_line_rows.append([sku, units, 0 if out else units, cause if out else None, ln.cancelled, ln.placed])
         live = [l for l in order_line_rows if not l[4]]

@@ -4,16 +4,20 @@ the two wholesale seeders end to end on tests/po_world.py's made-up sales."""
 from __future__ import annotations
 
 import random
+import re
 from collections import Counter
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
+import yaml
 
 import seed_plant_calendar as cal
 import seed_plant_stockouts as ps
 import realism_bundle
 import seed_costing as sc
 
+ROOT = Path(__file__).resolve().parents[1]
 RATE = ps.STOCKOUT_RATE or realism_bundle.load().constant("group10_floors", "STOCKOUT")
 WEEKS = [date(2023, 1, 7) + timedelta(days=7 * i) for i in range(156)]
 
@@ -116,14 +120,15 @@ def test_no_shipment_carries_nothing(world, channel):
     assert all(int(s["units_shipped"]) > 0 for s in world[f"raw.{channel}_shipments"]), "a shipment of nothing"
 
 
-def test_a_plant_reason_is_one_draw_on_the_accounts_mix_over_the_plants_causes():
-    mix = {"allocation": 0.6, "production": 0.2, "carrier": 0.15, "data_defect": 0.05}
+def test_a_plant_reason_is_one_draw_by_a5_10s_split():
+    [row] = [r["value"] for r in yaml.safe_load((ROOT / "vendor/realism/anchors.yml").read_text(encoding="utf-8")) if r["anchor_id"] == "A5.10"]
+    short, made = (int(re.search(rf"{code} (\d+)", row).group(1)) for code in ("allocation_shortage", "production_shortfall"))
     rng, twin = random.Random(5), random.Random(5)
-    got = Counter(ps.reason(rng, mix) for _ in range(20000))
+    got = Counter(ps.reason(rng) for _ in range(20000))
     [twin.random() for _ in range(20000)]
     assert rng.random() == twin.random(), "one draw a short"
     assert set(got) == set(ps.PLANT_CAUSES)
-    assert abs(got["allocation"] / 20000 - 0.75) < 0.01
+    assert abs(got["allocation"] / 20000 - short / (short + made)) < 0.01
 
 
 def test_a_stretch_selling_at_least_a_minimum_run_ends_its_stockout_week_empty():

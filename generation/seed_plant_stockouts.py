@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from seed_config import ALL_PRODUCTS, DISCONTINUED, WINDOW_START, keyed_rng
+from seed_config import ALL_PRODUCTS, DISCONTINUED, SHORTFALL_REASONS, WINDOW_START, keyed_rng
 
 PLANT_STOCKOUT_SEED = 1040   # A5.21's size-weeks: a stream of their own (principle 11)
 WEEK_ENDS_ON = 5             # Saturday, date.weekday()'s number: raw.scan_data's week_ending
@@ -31,7 +31,7 @@ WEEK_DAYS = 7
 
 #: the shortfall reasons a plant stockout can carry. Never `carrier` (nothing left the dock) or `data_defect` (A5.21: a
 #: fill miss with no stockout week is a data defect, U11's)
-PLANT_CAUSES = ("allocation", "production")
+PLANT_CAUSES = tuple(SHORTFALL_REASONS)
 #: the channels whose lines a plant stockout shorts: every other sale is made as it was sold
 WHOLESALE = ("retailer", "distributor", "small_account")
 
@@ -112,7 +112,6 @@ def out(sku: str, day: date) -> bool:
     return week_ending(day) in _CALENDAR.get(sku, ())
 
 
-def reason(rng, mix: dict) -> str:
-    """A plant short's reason: one draw on `rng`, the account's own mix over the plant's causes alone."""
-    causes = [c for c in PLANT_CAUSES if mix.get(c)]
-    return rng.choices(causes, weights=[mix[c] for c in causes])[0]
+def reason(rng) -> str:
+    """A plant short's reason, by A5.10's split: one draw on `rng`."""
+    return rng.choices(PLANT_CAUSES, weights=list(SHORTFALL_REASONS.values()))[0]

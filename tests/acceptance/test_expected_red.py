@@ -94,7 +94,6 @@ CEILING = {
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Causal fulfillment]": "U11",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Evidence-tiered disputes]": "U11",
-    "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[New products]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Operational chargebacks]": "U11",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Out of stocks -- manufacturer]": "U10",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Peaks and valleys]": "U10",

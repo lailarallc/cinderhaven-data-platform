@@ -42,10 +42,8 @@ READINESS = external_ref.ExternalRef(PPA_CHECKOUT, PPA_COMMIT, "analysis/readine
 
 #: What the gates read that later units write, each a named red line in the world run.
 OWED = (
-    "U10: launches from N21's accepted submissions and exits as catalogue exits, not deauthorizations alone",
     "U10: the per-seed records in tests/seed_runs.py -- Test A, launches and exits (A11.21's floor), A5.07's "
     "cancellation floors, 05:154's revision presence, and late_cancel's mean inside poisson_band",
-    "U10: own-site card disputes on the order's month at A8.03's lag",
 )
 
 
@@ -84,11 +82,12 @@ def exit_floor(bundle) -> float:
 
 # ---------------------------------------------------------------- the checks, pure
 def launches(first_seen: dict, start=WINDOW[0], end=WINDOW[1]) -> list:
+    """Sizes whose first accepted listing falls inside the window. `first_seen` is {sku: that listing's day}."""
     return sorted(s for s, d in first_seen.items() if start <= d <= end)
 
 
 def exits(last_open: dict, start=WINDOW[0], end=WINDOW[1]) -> list:
-    """SKUs whose every authorization closed inside the window. `last_open` is {sku: last close date, None if open}."""
+    """Sizes that left the catalogue inside the window. `last_open` is {sku: its first day out, None while on sale}."""
     return sorted(s for s, d in last_open.items() if d is not None and start <= d <= end)
 
 
@@ -169,13 +168,23 @@ def _rows(conn, sql, args=()):
         return cur.fetchall()
 
 
-def read_first_authorized(conn) -> dict:
-    return dict(_rows(conn, "select sku, min(authorized_date) from raw.distribution_log group by 1"))
+def read_first_listed(conn) -> dict:
+    """N21: a size's first listing on an accepted submission line, for the sizes the catalogue first sells inside the window.
+    A size sold before it is no launch, whatever chain took it later."""
+    return dict(_rows(conn, "select s.sku, min(l.listed_date) from raw.item_submissions s join raw.item_submission_lines l "
+                            "using (submission_id) join raw.product_master p on p.sku = s.sku where l.outcome = 'accepted' "
+                            "and p.available_from >= %s group by 1", (WINDOW[0],)))
 
 
-def read_last_open(conn) -> dict:
-    return dict(_rows(conn, "select sku, case when bool_or(deauthorized_date is null) then null "
-                            "else max(deauthorized_date) end from raw.distribution_log group by 1"))
+def read_catalogue_exits(conn) -> dict:
+    return dict(_rows(conn, "select sku, discontinued_date from raw.product_master where pack_format = 'each'"))
+
+
+def read_without_a_run(conn) -> list:
+    """The window's launches and exits that costing never made."""
+    return [s for s, in _rows(conn, "select sku from raw.product_master p where (available_from >= %s or discontinued_date "
+                                    "between %s and %s) and not exists (select 1 from costing.fct_production_runs r "
+                                    "where r.sku = p.sku) order by 1", (WINDOW[0], *WINDOW))]
 
 
 def read_y1_sizes(conn) -> list:

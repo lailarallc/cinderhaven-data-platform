@@ -36,7 +36,7 @@ from seed_config import (
     WINDOW_START, WINDOW_END, init_rng, wholesale_price,
     compute_defect_profile, DEFECT_SEED,
     FULFILLMENT_SEED,
-    DISTRIBUTOR_SHORTFALL_MIX, EVIDENCE_DQ_STRONG_MIN,
+    EVIDENCE_DQ_STRONG_MIN,
     DIST_SHORT_SHIP_CB_ASSESS, DIST_SHORT_SHIP_CB_RATE,
     DIST_LATE_CB_ASSESS, DIST_LATE_CB_RATE, DIST_CHARGEBACK_CLAMP,
     DIST_SHORT_SHIP_DED_ASSESS, DIST_SHORT_SHIP_DED_RATE,
@@ -84,26 +84,6 @@ def generate_orders_and_lines(plan):
     return orders, lines
 
 
-LTL_CARRIERS = ("LTL Freight", "R+L Carriers")
-
-
-def _shortfall_reason(fill_rng, sku, carrier, defect, eligible_share):
-    """Weighted §1.6 reason draw (allocation-heavy distributor mix) with
-    the same causal couplings and eligibility compensation as the
-    retailer pipeline — see seed_retailer.py._shortfall_reason."""
-    mix = DISTRIBUTOR_SHORTFALL_MIX
-    w = dict(mix)
-    if carrier in LTL_CARRIERS:
-        w["carrier"] = w["carrier"] * 1.5
-    w_d = mix["data_defect"]
-    if defect[sku]["quality_score"] < EVIDENCE_DQ_STRONG_MIN:
-        w["data_defect"] = w_d * (1.0 - w_d) / (eligible_share - w_d)
-    else:
-        w["data_defect"] = 0.0
-    reasons = list(w.keys())
-    return fill_rng.choices(reasons, weights=[w[r] for r in reasons])[0]
-
-
 def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     """One shipment per order, shorted per-line by the causal model.
 
@@ -132,7 +112,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         order_line_rows = []
         for ln in o.lines:
             sku, units = ln.sku, ln.planned
-            cause = seed_plant_stockouts.reason(fill_rng, DISTRIBUTOR_SHORTFALL_MIX)
+            cause = seed_plant_stockouts.reason(fill_rng)
             out = seed_plant_stockouts.out(sku, po_date)
             order_line_rows.append([sku, units, 0 if out else units, cause if out else None, ln.original, ln.cancelled])
         if o.cancel:

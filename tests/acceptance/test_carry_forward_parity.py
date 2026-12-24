@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generation"))
 sys.path.insert(0, str(ROOT / "tests"))
 import own_site_after  # noqa: E402
+import pre_registered_gates as gates  # noqa: E402
 import r7_ledger_check  # noqa: E402
 import realism_bundle  # noqa: E402
 from seed_config import ALL_SKUS, LAUNCH_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
@@ -136,6 +137,19 @@ def dtc_returns(conn) -> list[str]:
     return own_site_after.register_row(own_site_after.read(query), own_site_after.registry(realism_bundle.load(), ALL_SKUS + LAUNCH_SKUS, SKU_PACKAGING))
 
 
+def new_product_problems(launches, exits, unmade, floors) -> list[str]:
+    """The register row's parity. `launches` are read off accepted submissions, so each has one; `unmade` are the window's
+    launches and exits with no production run."""
+    bad = [f"{len(got)} {what}, under the floor of {floor:g}" for what, got, floor in
+           (("launches", launches, floors[0]), ("catalogue exits", exits, floors[1])) if len(got) < floor]
+    return bad + [f"{sku}: no production run" for sku in unmade]
+
+
+def new_products(conn) -> list[str]:
+    return new_product_problems(gates.launches(gates.read_first_listed(conn)), gates.exits(gates.read_catalogue_exits(conn)),
+                                gates.read_without_a_run(conn), (gates.launch_floor(), gates.exit_floor(realism_bundle.load())))
+
+
 #: (register row, writer unit(s), the row's parity assertion, its check or None while its writer owes it)
 REGISTER = [
     ("Trade promotions", "U11", "every promo type A7.18 registers for each account, at that account; count per "
@@ -147,7 +161,7 @@ REGISTER = [
     ("Peaks and valleys", "U9, U10", "every A2.09 archetype at its share; at-risk and fading decline; delist-risk "
      "and borderline at A2.09's per-retailer counts", None),
     ("New products", "U10", "launches at or above A1.10's floor; catalogue exits at or above A11.21's 10th "
-     "percentile; each with a run and a submission", None),
+     "percentile; each with a run and a submission", new_products),
     ("Out of stocks -- manufacturer", "U9, U10", "stockout weeks reconcile to production timing", None),
     ("Out of stocks -- shelf / voids", "U9", "all three void patterns present; cluster dominant",
      shelf_voids),
@@ -193,6 +207,14 @@ def test_three_void_patterns_with_the_cluster_largest_pass():
 def test_a_missing_void_pattern_fails(drop, shows):
     got = shelf_void_problems(void_counts([p for p in _VOIDS if not drop(p)]))
     assert shows in got
+
+
+@pytest.mark.parametrize("launches,exits,unmade,shows", [
+    (5, 5, [], "5 launches, under the floor of 6"), (6, 4, [], "4 catalogue exits, under the floor of 5"),
+    (6, 5, ["S1"], "S1: no production run")])
+def test_new_products_fail_one_short_of_a_floor_or_without_a_run(launches, exits, unmade, shows):
+    assert new_product_problems(range(6), range(5), [], (6, 5)) == []
+    assert new_product_problems(range(launches), range(exits), unmade, (6, 5)) == [shows]
 
 
 def test_a_scatter_as_large_as_the_cluster_fails():
