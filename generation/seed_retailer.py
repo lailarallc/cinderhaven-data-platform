@@ -60,6 +60,7 @@ COPY_CHUNK_SIZE = 50_000
 OLD_TYPES = ("short_ship", "promo_billback", "slotting", "late_delivery", "label_fine", "pallet_fine", "spoilage",
              "damaged", "pricing_error")
 ASN_SEED = 995                  # U10: ship notices' own stream
+PACK_SEED = 1111                # each thing about an order's pack record on its own stream: this seed, the order's name, what is drawn
 STALE_PRICE_SEED = 980          # U9 R2: the own-file stale price's own stream
 OWN_FILE = "stale_price_own_file"
 A604_PRICE_FILE_DRIFT = 0.02    # A6.04: the system's price-file drift, per SKU-quarter
@@ -205,7 +206,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     Main-rng draw count and order are preserved EXACTLY — the legacy
     delivery offset is still drawn (then discarded) — so every generator
     after this one (remittances, deductions, disputes, evidence,
-    chargebacks, post-audit claims, pack records) sees an unchanged
+    chargebacks) sees an unchanged
     stream and reproduces byte-identically. All fulfillment randomness
     rides isolated streams: fill_rng = Random(FULFILLMENT_SEED) for
     shortfall allocation, seed_po_revisions' for the dates.
@@ -498,7 +499,7 @@ def generate_dispute_evidence(rng, disputes):
 
 def generate_chargebacks(rng) -> None:
     """The old random chargebacks' draws on the main stream. Nothing is written from them (U11 slice 6a: seed_item_setup charges the
-    lines shipped under a setup error), but post-audit claims and pack records follow them on this stream."""
+    lines shipped under a setup error), and since ruling 20261225-0030 nothing written follows them on this stream."""
     reasons_all = ["short_ship", "late_delivery", "label_fine", "damaged", "pricing_error"]
     current = WINDOW_START
     while current <= WINDOW_END:
@@ -515,9 +516,8 @@ def generate_chargebacks(rng) -> None:
             current = date(current.year, current.month + 1, 1)
 
 
-def generate_post_audit_claims(rng, deductions, keys):
-    """Each post-audit deduction's claim, on the deduction's own draws (`keys`: its key in seed_deductions.deduction_keys; ruling 20261224-1830). The draws it took
-    in turn on `rng` are still made, and thrown away: the pack records follow them on that stream."""
+def generate_post_audit_claims(deductions, keys):
+    """Each post-audit deduction's claim, on the deduction's own draws (`keys`: its key in seed_deductions.deduction_keys; ruling 20261224-1830)."""
     claims = []
     claim_num = 0
     auditors = ["Naviga", "PRGX", "Retail Solutions Inc", "CoStar Group"]
@@ -528,11 +528,8 @@ def generate_post_audit_claims(rng, deductions, keys):
             continue
         claim_num += 1
         ded_date = date.fromisoformat(ded[7])
-        lookbacks = [6, 12, 18, 24]
-        for old in (lookbacks, auditors, claim_types):
-            rng.choice(old)
         own = keyed_rng(seed_deductions.CODE_SEED, keys[ded[0]], "claim")
-        lookback = own.choice(lookbacks)
+        lookback = own.choice([6, 12, 18, 24])
         period_start = ded_date - timedelta(days=lookback * 30)
         period_end = ded_date
 
@@ -545,9 +542,10 @@ def generate_post_audit_claims(rng, deductions, keys):
     return claims
 
 
-def generate_pack_records(rng, orders, shipments, placed):
-    """One pack record per order/shipment pair. `placed` holds the units each order was planned at, {order: units}, which
-    size the mispick's draw: neither a cancel nor the units it hands on moves a later order's record."""
+def generate_pack_records(names, orders, shipments, placed):
+    """One pack record per order/shipment pair. Each thing drawn about it has a stream of its own, keyed on the order's name (`names`:
+    seed_deductions.order_names; ruling 20261225-0030, section 9), so no claim, no order that joins or is cancelled and no mispick moves another
+    draw: a pack record is evidence in a dispute. `placed` holds the units each order was planned at, {order: units}, which size the mispick."""
     rows = []
     ship_map = {s[1]: s for s in shipments}
     for order in orders:
@@ -558,11 +556,12 @@ def generate_pack_records(rng, orders, shipments, placed):
         ship_id = ship[0]
         ship_date = ship[2]
         units = order[5]
-        pick_error = rng.random() < 0.03
-        packed = units if not pick_error else max(0, units - rng.randint(1, max(1, placed[order_id] // 10)))
-        verification = rng.choice(["scan_verified", "manual_count", "weight_check"])
-        scannable = rng.random() < 0.95
-        fmt = rng.choice(["photo", "scan_log", "checklist"])
+        own = {what: keyed_rng(PACK_SEED, names[order_id], what) for what in ("mispick", "units short", "check", "scans", "format")}
+        pick_error = own["mispick"].random() < 0.03
+        packed = units if not pick_error else max(0, units - own["units short"].randint(1, max(1, placed[order_id] // 10)))
+        verification = own["check"].choice(["scan_verified", "manual_count", "weight_check"])
+        scannable = own["scans"].random() < 0.95
+        fmt = own["format"].choice(["photo", "scan_log", "checklist"])
 
         rows.append((
             order_id, ship_id, ship_date,
@@ -716,8 +715,8 @@ def main():
 
     # ── Group C: causal money tables ─────────────────────────────────
     # Every legacy generator below still runs on the main rng with its
-    # ORIGINAL input list, so the seed=100 stream stays byte-stable all
-    # the way through pack records. The causal replacement happens in
+    # ORIGINAL input list, so the seed=100 stream stays byte-stable.
+    # The causal replacement happens in
     # what gets WRITTEN: legacy short_ship/late_delivery rows (and their
     # dependent disputes/evidence/claims) are filtered out and the
     # event-driven rows ride seed_assessment's streams.
@@ -834,8 +833,8 @@ def main():
 
     print("Generating disputes...")
     # ── Group D: the legacy dispute and evidence generators still run
-    # verbatim on the main rng (the chargeback, post-audit-claim, and
-    # pack-record draws that follow depend on their stream position),
+    # verbatim on the main rng (nothing written depends on their stream
+    # position since ruling 20261225-0030, so they may go),
     # but their output is fully replaced: every written deduction —
     # legacy-stream and event-driven, both populations — gets §2.5
     # weakest-link evidence assembly and §2.4 tier-conditioned outcomes
@@ -890,7 +889,7 @@ def main():
         print(f"  === Residual: {ret_residual_pct:.2f}% of shortfall (target 1-3%) ===\n")
 
     print("Generating post-audit claims...")
-    pac = generate_post_audit_claims(rng, deductions, keys)
+    pac = generate_post_audit_claims(deductions, keys)
     copy_rows(cur, "raw.retailer_post_audit_claims",
               ["claim_id", "deduction_id", "auditor_name",
                "audit_period_start", "audit_period_end",
@@ -899,7 +898,7 @@ def main():
     print(f"  retailer_post_audit_claims: {len(pac)} rows")
 
     print("Generating pack records...")
-    pack = [r for r in generate_pack_records(rng, orders, all_shipments, {
+    pack = [r for r in generate_pack_records(names, orders, all_shipments, {
         row[0]: sum(ln.placed for ln in o.lines) for row, o in zip(orders, lives)}) if r[0] in billed]
     copy_rows(cur, "raw.retailer_pack_records",
               ["order_id", "shipment_id", "pack_date",

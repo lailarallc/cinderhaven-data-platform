@@ -19,9 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
-### 2026-12-24 — A deduction's draws hold no dollars, and a year's pool deals only its own type (ruling 20261225-0030; WAITS FOR THE OWNER, nothing built)
+### 2026-12-24 — An order's pack record is drawn on the order (ruling 20261225-0030, section 9; the same one record as the entry below)
 
-The owner said on 2026-12-24 that these draws are "fixed and recorded once". A second record is theirs to allow: `owner\20261225-0100-U11-record-dispute-draws-once-more.md` in the owner queue. Until they answer, no world is built on this branch.
+Found by the sweep, ruled into the same record, and allowed by the owner with the other two (2026-12-24: "all three flaws fixed together in one record").
+
+- **The fault:** `generate_post_audit_claims` made three draws for each claim on the retailers' main run and threw them away, and the pack records were drawn after them, one order after another. The number of post-audit claims comes from the year's pool. So one claim more dealt every pack record again: 2,039 of 3,000 made-up orders got another check. The check is evidence in a dispute, so outcomes and recoveries moved with it. An order added, one cancelled, or a mispick did the same to every order after it.
+- **Now:** each thing drawn about a record (mispick, units short, check, scans, format) has a stream of its own, `(PACK_SEED, the order's name, what is drawn)`. The three thrown-away draws are gone. Ruling 20261224-1830 had kept them so that nothing after them would move at that time.
+- **No rate is touched.** The mispick's 3%, the scan's 95% and the even mixes stay as typed.
+- **Added to the may-move list below, and nothing else:** `raw.retailer_pack_records` and `fct_retailer_shipments`, in its `total_units_packed` and `all_labels_scannable` alone.
+- **No printed figure reads a pack record.** The canon keys that read `fct_retailer_shipments` are the fulfillment keys and `shipments.asn_late_rate`, from its dates, its on-time mark and its ship notice. They stay still. What prints is reached only through a dispute's evidence tier: the dispute, recovery and collection keys already listed.
+- **On GitHub, in the same batch:** the shares the records are drawn at, before and after, on seed 0 and the 30 worlds, inside the draw's own error; the evidence tiers and A4.07's checks, no new red.
+- **Owed:**
+  - The mispick share, the scannable share and the two mixes are typed in the code with no registry row beside them.
+  - `generate_disputes`, `generate_dispute_evidence` and `generate_chargebacks` in `seed_retailer` still draw on the main run and write nothing. They were there to hold the stream for what followed, and now nothing does. They may go in a cleanup.
+- **Tests:** `tests/test_post_audit_claims.py`, the ruling's four and the rates, each of the four with its planted break.
+- Not yet run through the fast tier.
+
+### 2026-12-24 — A deduction's draws hold no dollars, and a year's pool deals only its own type (ruling 20261225-0030; owner, 2026-12-24)
+
+The owner, on 2026-12-24 (`owner\done\20261225-0100-U11-record-dispute-draws-once-more.md` in the owner queue): "yes, once more, all three flaws fixed together in one record, under the limits in your note. Gross, fill and the first hold must not move; if a headline figure moves at the precision it prints, it comes to me. The close table shows recovered dollars three times." There is no third record. This entry was committed before any world was built on this branch.
 
 **Two faults, both shown on `tests/test_bucket3.py`'s made-up channel, no database:**
 

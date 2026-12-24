@@ -186,7 +186,7 @@ def asked(rows, monkeypatch, keys=sd.deduction_keys) -> Counter:
         types.plan([(i, account, k, a, d) for i, _, k, d, a in written], bundle, key)
         for i, *_ in written:
             sd.reason_code(key[i], ["A", "B"])
-        sr.generate_post_audit_claims(sc.init_rng(100), [(i, account, o, None, k, None, a, str(d)) for i, o, k, d, a in written], key)
+        sr.generate_post_audit_claims([(i, account, o, None, k, None, a, str(d)) for i, o, k, d, a in written], key)
         inj.draw([sa.deduction_error(i, "retailer", "retailer", k, d, None, None, o, a, key=key[i]).error for i, o, k, d, a in written if k != "slotting"][:300])
     return got
 
