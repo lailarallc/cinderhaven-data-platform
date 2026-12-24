@@ -89,6 +89,7 @@ KROGERS, SPROUTS_ = (0, 1, 2), (0, 1, 3)   # the steps in STEPS whose item the c
 WALMART, KROGER, SPROUTS = "RET-WALMART", "RET-KROGER", "RET-SPROUTS"
 STREAM, KIND, CONTROL = "case_pack_keystroke", "uom_confusion", "item_setup_preflight"
 DEDUCTED_AS, CUT_REASON = "pricing_error", "allocation_shortage"
+MATCH_FUNDED = "billback"
 SERVED = "served"                         # Walmart's sales of the moved week as the plant's walk reads them: they leave a shelf that ends empty
 NEVER_ORDERED = "the units were never ordered again"
 YEAR_HELD = "the orders landed later in the year, whose print is held: the loss is what the year would have been above it"
@@ -159,10 +160,10 @@ def wrong_cost(sku: str) -> float:
 
 
 def under_the_shelf(sku: str, step: int, price: float = SCRIPTED.match) -> bool:
-    """A3.16: $5.49 is below every grocery shelf the size is on, but Walmart's."""
+    """A3.16: $5.49 is below every grocery shelf the size is on. Walmart lists it in every step (pick)."""
     t = SCRIPTED.keyed.year - WINDOW_START.year
-    names = {KROGER: "Kroger", SPROUTS: "Sprouts"}
-    return all(price < shelf_price(names[a], sku, t) for a, there in legs(step).items() if there)
+    names = {WALMART: "Walmart", KROGER: "Kroger", SPROUTS: "Sprouts"}
+    return all(price < shelf_price(names[a], sku, t) for a, there in {WALMART: True, **legs(step)}.items() if there)
 
 
 # ---------------------------------------------------------------- the center and its stores
@@ -472,9 +473,9 @@ def filed_on_its_day(d: dict) -> dict:
 
 # ---------------------------------------------------------------- Sprouts' match
 def match_event(events: Sequence[tuple]) -> list[tuple]:
-    """seed_promo_calendar's events with Sprouts' price match among them, where Sprouts lists the size: a TPR of A7.18's length, funded as A3.24 splits
-    them, both on the disaster's own stream, at the depth that makes $5.49. A size has one price at a time, so an ordinary event of the size there that the
-    match overlaps gives way to it."""
+    """seed_promo_calendar's events with Sprouts' price match among them, where Sprouts lists the size: a TPR of A7.18's length, drawn on the
+    disaster's own stream, at the depth that makes $5.49. The brand pays a billback and the chain carries the rest of the cut (start-ruling 2; owner,
+    2026-12-23): it is never an off-invoice allowance, which A3.24's split would draw for some. An ordinary event the match overlaps gives way (gives_way)."""
     import seed_promo_calendar as calendar
     import seed_promo_response
     if not active():
@@ -486,10 +487,14 @@ def match_event(events: Sequence[tuple]) -> list[tuple]:
         raise ComesBack("the promo lift is on, and Sprouts' match is deeper than any ordinary cut it was sized on")
     s, rng = SCRIPTED, stream("match")
     last = s.match_from + timedelta(weeks=rng.randint(*calendar.WEEKS["TPR"])) - timedelta(days=1)
-    kind = rng.choices(list(calendar.FUNDING), list(calendar.FUNDING.values()))[0]
     depth = round(1 - s.match / shelf_price("Sprouts", sku, s.match_from.year - WINDOW_START.year), DEPTH_PLACES)
-    kept = [e for e in events if not (e[0] == sku and e[1] == SPROUTS and e[2] <= last and e[3] >= s.match_from)]
-    return [*kept, (sku, SPROUTS, s.match_from, last, depth, "TPR", kind)]
+    gone = gives_way(events, sku, last)
+    return [*(e for e in events if e not in gone), (sku, SPROUTS, s.match_from, last, depth, "TPR", MATCH_FUNDED)]
+
+
+def gives_way(events: Sequence[tuple], sku: str, last: date, s: Script = SCRIPTED) -> list[tuple]:
+    """The ordinary Sprouts events of the size that a match running to `last` overlaps. A size has one price at a time."""
+    return [e for e in events if e[0] == sku and e[1] == SPROUTS and e[2] <= last and e[3] >= s.match_from]
 
 
 # ---------------------------------------------------------------- the own site

@@ -21,7 +21,6 @@ import seed_own_site as site  # noqa: E402
 import seed_plant_calendar as cal  # noqa: E402
 import seed_plant_stockouts as plant  # noqa: E402
 import seed_po_revisions as po  # noqa: E402
-import seed_promo_calendar as promo  # noqa: E402
 import shelf_plan  # noqa: E402
 
 B = realism_bundle.load()
@@ -109,6 +108,8 @@ def test_the_resellers_price_is_under_every_grocery_shelf(monkeypatch):
     real = k.shelf_price
     monkeypatch.setattr(k, "shelf_price", lambda b, s, t: 5.29 if b == "Sprouts" else real(b, s, t))
     assert not k.under_the_shelf(SKU, 1) and k.under_the_shelf(SKU, 2)    # step 2 has no Sprouts
+    monkeypatch.setattr(k, "shelf_price", lambda b, s, t: 5.49 if b == "Walmart" else real(b, s, t))
+    assert not any(k.under_the_shelf(SKU, step) for step in range(5))     # Walmart lists it in every step
 
 
 def test_the_legs_follow_the_items_own_step(seeded):
@@ -404,7 +405,7 @@ def test_the_match_is_one_tpr_at_the_resellers_price(monkeypatch, seeded):
                 (OTHER, k.SPROUTS, date(2024, 9, 25), date(2024, 10, 8), .2, "TPR", "billback"), (SKU, k.SPROUTS, date(2024, 11, 24), date(2024, 12, 7), .2, "TPR", "billback")]
     got = k.match_event(ordinary)
     new = got[-1]
-    assert new[:3] == (SKU, k.SPROUTS, date(2024, 9, 22)) and new[5] == "TPR" and new[6] in promo.FUNDING
+    assert new[:3] == (SKU, k.SPROUTS, date(2024, 9, 22)) and new[5:] == ("TPR", "billback")           # never off-invoice
     assert round(shelf * (1 - new[4]), 2) == 5.49 and new[3].isoweekday() == 6 and 14 <= (new[3] - new[2]).days + 1 <= 28
     assert ordinary[1:] == got[:-1] if new[3] >= date(2024, 10, 1) else ordinary == got[:-1]
 
