@@ -3627,6 +3627,9 @@ Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for
   (lailara-website, retail-readiness-scorecard, decompose-sales-penetration, sku-rationalization-framework,
   doormath-sales-penetration, data-differences-tool) wait until then.
 - **Do not:** start a fleet-wide change without checking the organization's Actions usage and budget first.
+- **Amended 2026-12-24 (owner):** "The "no private-repo pushes before January 1" freeze is lifted for anything go-live needs. Still batch pushes so they do not fan out, and say the billed total before a batch. If the
+  $10 Actions budget gets in the way of go-live work, stop and tell me; I will raise it." The six older refresh scripts, Pillow and the U22 text "can still wait for the free minutes". January 1 is not a go-live
+  date: "The data goes live when U10, U11 and U12 are done and signed, not before and not on a calendar."
 
 ## 2026-12-24 — Tests and offline scripts run on GitHub by hand, and a drawn value cannot leave (owner)
 
