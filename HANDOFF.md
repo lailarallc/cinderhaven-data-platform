@@ -9,6 +9,21 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-24 (log: U10, accounts pay at A9.11's days; what is left waits on the owner)
+
+**Merged:** PRs 89 to 92. Eleven typed settings settled, 17 of the 67 owed parity checks paid (50 left), retailer cancel gates over 30 worlds, and payment days with trade on the order.
+
+**State:** main at 6df45e7. 30-world run 51572569300 is red only on Kentucky seed 25's accepted line. Seed 0's baseline is `tests/fixtures/world_hashes_u10.json`.
+
+**Waits on the owner** (owner queue, `owner/`): A10.07's signature, two wordings (A8.14's breakage share, the co-pack demo row), and seven rulings in `20261223-2320-U10-everything-still-open.md`.
+
+**Next, after the seven rulings:** stock policy, the Q4 build and lot expiry together; then the co-packer hold alone, before and after on 30 worlds against A5.11's fill, and any move goes to the owner before a merge;
+then retailer cuts and delistings. With the next 30-world run: Kroger's on-time window (1 to 2 days) and A8.14's breakage share read in every world.
+
+**This replaces the "Next" lists in the older entries below:** days to pay, launch builds, slotting and free fill are built.
+
+---
+
 ## 2026-12-23 19:30 (wrap: the rebuild job's dry run is green on GitHub; go-live waits on U10 and U11)
 
 **Started from:** the rebuild job itself had never run; production's sort order was unknown.
