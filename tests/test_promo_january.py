@@ -93,3 +93,45 @@ def test_a_year_on_its_own_circle_misses_its_first_weeks():
 def test_every_place_of_a_chain_has_a_history():
     for banner in pj.BANNERS:
         assert sum(pj.lists(banner).values()) == pytest.approx(max(pj.c.ASSORTMENT_COUNTS[banner]))
+
+
+def kroger(spells, weeks) -> list[float]:
+    """The cover of one Kroger place's small year by the seeder's own code: every count, every deal, every set of lengths and every pick of cycles once."""
+    held, cover = [(f"S{i}", since, until) for i, (since, until) in enumerate(spells)], [0.0] * len(weeks)
+    low, high = cal.EVENTS["Kroger"]
+    for n in range(low, high + 1):
+        tiers = cal.split({k: v[0] for k, v in cal.DEPTHS.items()}, n)
+        deals = [tuple(cal.event_type("Kroger", t) for t in d) for d in itertools.permutations(tiers)]
+        deals = [d for d in deals if cal.ways(d, *cal.PROMOTED_WEEKS["Kroger"])]
+        for kinds in deals:                                    # the hand is dealt before the first layout is tried, and stays
+            good, ways = [], 0
+            for lengths in itertools.product(*(range(a, b + 1) for a, b in (cal.WEEKS[k] for k in kinds))):
+                if not cal.PROMOTED_WEEKS["Kroger"][0] <= sum(lengths) <= cal.PROMOTED_WEEKS["Kroger"][1]:
+                    continue
+                for slots in itertools.combinations(range(0, len(weeks), cal.AD_CYCLE["Kroger"]), n):
+                    try:
+                        good.append(cal.lay_out(Told(lengths, slots, 0), "Kroger", weeks, held, kinds, {}))
+                    except (RuntimeError, StopIteration):      # refused: the seeder asks for another
+                        continue
+            for out in good:
+                for _s, first, last, _k in out:
+                    for i, w in enumerate(weeks):
+                        cover[i] += (first <= w <= last) / len(good) / len(deals) / (high + 1 - low)
+    return cover
+
+
+@pytest.mark.parametrize("since", [date.min, date(2024, 1, 1)])
+def test_kroger_is_counted_as_the_seeder_lays_it_out(monkeypatch, since):
+    """Ruling 20261224-1200, item 6. The year's first scan week opens on Sunday 31 December 2023: a size listed on 1 January misses that cycle whole.
+    A size that leaves inside the year is the docstring's third stand-in, and is not held here."""
+    weeks = cal.year_weeks(2024)[:20]
+    monkeypatch.setattr(cal, "year_weeks", lambda y: weeks)
+    monkeypatch.setattr(cal, "EVENTS", {**cal.EVENTS, "Kroger": (1, 3)})
+    monkeypatch.setattr(cal, "PROMOTED_WEEKS", {**cal.PROMOTED_WEEKS, "Kroger": (2, 8)})
+    pj.hands.cache_clear()
+    try:
+        got = list(pj.Year("Kroger", 2024, 1, ((since, date.max),)).cover[0])
+    finally:
+        pj.hands.cache_clear()
+    assert got == pytest.approx(kroger(((since, date.max),), weeks))
+    assert weeks[0] < date(2024, 1, 1) and (got[0] == 0) == (since > date.min) and (got[4] > 0)

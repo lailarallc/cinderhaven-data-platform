@@ -6,7 +6,10 @@
 chain's dated list (`shelf_plan.chain_shelf`: the pinned trial's launches and exits, A7.26's counts). A read of `seed_config` holds run seed 0's own shelf;
 none of it is used. What the shelf draws is an expectation here:
 - a size's place in a chain's order: A7.35's weights, each size's archetype at its share of what is left to deal;
-- the mature size a launch displaces: any on the shelf alike. The seeder takes the slowest, so this is the one stand-in for a rule.
+- the mature size a launch displaces: any on the shelf alike. The seeder takes the slowest, so this is a stand-in for a rule;
+- the order of a hand's features and TPRs: weighed by the layouts each order leaves, where the seeder deals it evenly first. It is the same at
+  Kroger and Whole Foods for a size there to the year's end. For one that leaves or swaps inside the year, or at a chain with no cycle, it is not. Counted order by order (Kroger, Whole Foods, Sprouts; run once, not
+  kept), January moves by at most 0.1 point and any month by at most 0.3.
 A category's month is the ratio of expected promoted store-weeks to expected store-weeks; the run has the mean over seeds of each seed's own ratio."""
 import math
 import sys
