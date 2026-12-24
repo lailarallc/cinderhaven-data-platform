@@ -265,6 +265,19 @@ def test_classify_keeps_only_tests_that_passed_both_ways_and_never_read_the_seed
     assert c.classify(with_db, without, lambda mod: mod == "s.py") == ["m.py::a"]
 
 
+def _not_tests(listed: list[str]) -> list[str]:
+    """The listed names no collected test has, but for their parameters: GitHub's pytest is newer than this PC's and names a long one another way."""
+    have = {t.partition("[")[0] for t in seed_runs.acceptance_suite()}
+    return sorted(t for t in set(listed) if t.partition("[")[0] not in have)
+
+
+def test_every_name_on_the_proven_list_is_a_test():
+    """A renamed test falls off the list unseen, and a later test could take its old name. Red: start by-hand.yml's `classify` job and commit
+    what it sends."""
+    listed = json.loads((seed_runs.ROOT / "tests" / "acceptance" / "seed_independent.json").read_text(encoding="utf-8"))["tests"]
+    assert _not_tests([*listed, "tests/acceptance/test_canonical_channels.py::test_renamed"]) == ["tests/acceptance/test_canonical_channels.py::test_renamed"]
+
+
 def test_seed_independent_tests_run_at_seed_0_only_and_there_with_no_database(monkeypatch):
     import harness
     monkeypatch.setattr(harness, "harness_values", lambda: {"HARNESS_PG_PORT": "55432"})
