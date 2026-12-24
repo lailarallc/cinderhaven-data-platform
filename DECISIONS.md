@@ -19,11 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 11a: ordinary rows before a disaster's, three tables (ruling 20261224-2230, for owner review)
+
+A table that only a disaster fills prints the answer. A mark only the generator makes is refused; a rare event that life would show once is allowed.
+
+- **`raw.shopify_subscription_cancellations`:** one row for each subscription that ends. 30% are a failed payment (A8.07), dated when the next box would be charged. The rest are "cancelled by customer", on any day in the month before it (a reading: no row says which day). No row says why customers leave, so nothing more is written. Its own stream, `CANCEL_SEED`, for each subscription.
+- **`raw.marketplace_events`:** one refund event for each returnless refund in `raw.amazon_fees`, naming the fee. They are one refund: never add them. All events are numbered by day, disaster 2's complaint among them. That complaint stays.
+- **`raw.map_policy`** is written in every world. Disaster 2's $7.17 floor is not in it, and `raw.map_violations` stays the disaster's alone.
+- **Seed 0 changes with no switch,** in these three tables only. No canon key moves. `tests/fixtures/world_hashes_u11.json` is recorded again once, from GitHub's run, with all three in. Until then the seed 0 hash test is red on them.
+- **Not built:** `raw.store_week_oos` (a flag filled from the planted episodes is the answer key), `raw.invoices` (the owner's line at the close), and the Amazon listings, which wait for the owner.
+- **Disaster 2's finder:** the shop that called on 2025-04-07 is the first converted shop, not the Faire shop. `detected_by = consumer` agrees with A6.30 as read; the row does not define its words.
+
 ### 2026-12-24 — Slice 11: the order that picks the case-pack disaster's item, written before the count (ruling 20261224-2130)
 
 - **The order:** AS-001 in 12 oz at Walmart, Kroger and Sprouts; another size at all three; Walmart and Kroger; Walmart and Sprouts; Walmart alone; none. The lowest code inside a step. The size packs 12, is made in-house and stays on each list for weeks 32 to 39 of 2024.
 - **Read as:** "AS-001 first wherever it fits" means at all three chains. Where another size is at all three and AS-001 is at fewer, the other size is the item. AS-001 has the lowest code, so it is first inside every later step.
 - **`docs/sizing/keystroke_item.py`** draws the shelf plan alone for seeds 0 to 29 and prints counts and seeds, never the item. It informs the owner's choice. The order is not changed after it runs, and nothing of the disaster is built.
+- **The count** (run 51653774154): AS-001 at all three chains on seed 11; another size at all three on 0, 3, 8, 10, 12, 21 and 22; Walmart and Kroger on the other 22. No other step was used and none could not be read. So every world has the disaster, 8 with a Sprouts leg.
+- **The owner's answer, same day:** the rule stands. One distribution center's record is wrong, and the own site loses this item's orders. Five scripted numbers are accepted, marked "scripted for the disaster, not measured". Still not built.
+- **Tests expect a missing Sprouts leg from the item's own step,** never from a typed list of seeds. The 30-world run prints which legs each world has.
 
 ### 2026-12-24 — Correction, registered before it is drawn: flat's January is read on seeds 2750 to 2779, not on 3060 to 3089 (ruled by the reviewer, for owner review)
 
