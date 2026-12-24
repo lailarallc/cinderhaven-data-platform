@@ -21,6 +21,7 @@ import seed_config as c  # noqa: E402
 import seed_listings as s  # noqa: E402
 import seed_map_policy  # noqa: E402
 import seed_marketplace as sm  # noqa: E402
+import seed_plant_calendar as cal  # noqa: E402
 
 # contract: A11.02; A11.33 and A11.34 (owner, 2026-12-24); A11.35; A3.12's minimum on the $8.99 jar; A3.13's ladder
 HELD, SHORT, USUAL, LONG = 0.95, 7, 14, 21
@@ -355,6 +356,30 @@ def test_a_listing_that_leaves_a_span_no_day_is_refused(monkeypatch):
     monkeypatch.setattr(s, "offers_under", lambda *_a: starts)
     found = s.undercutting(SAUCES[0], SIZES[SAUCES[0]], sm.span)
     assert found.refused == 1 and [x.first for x in found.listings] == [date(2023, 3, 5)]
+
+
+# ---------------------------------------------------------------- the plant's calendar
+SALES = {"A": [dict(sold_on=date(2024, 5, 7), channel="retailer", units=9, order_id="1"), dict(sold_on=date(2024, 5, 20), channel="amazon", units=3, order_id="")]}
+
+
+def test_the_calendar_is_worked_out_again_on_the_days_drawn():
+    got = cal.as_drawn(SALES, [("A", date(2024, 5, 8), date(2024, 5, 20), 2)])
+    assert [(x["sold_on"].day, x["channel"], x["units"]) for x in got["A"]] == [(7, "retailer", 9), (8, "amazon", 2), (20, "amazon", 1)]
+    with pytest.raises(RuntimeError, match="not the ones"):
+        cal.as_drawn(SALES, [("A", date(2024, 5, 8), date(2024, 5, 20), 4)])
+
+
+@pytest.mark.parametrize("differs", [False, True])
+def test_a_stockout_week_decided_differently_stops_the_run(monkeypatch, differs):
+    week, before = date(2024, 5, 11), {"A": [dict(SALES["A"][0])]}
+    monkeypatch.setattr(cal, "resolve", lambda sales, *_a, **_k: {"A": {week: cal.STOCK if differs and sales is before else None}})
+    monkeypatch.setattr(cal.seed_case_pack, "move_the_week", lambda verdicts, sales, *_a: (verdicts, sales, sales, frozenset()))
+    monkeypatch.setattr(cal.plant, "settle", lambda *_a: None)
+    if differs:
+        with pytest.raises(RuntimeError, match="changes 1 of the plant's stockout weeks"):
+            cal.settle(SALES, {week}, [], drawn=before)
+    else:
+        assert cal.settle(SALES, {week}, [], drawn=before) == {"A": {week: None}}
 
 
 @pytest.mark.db
