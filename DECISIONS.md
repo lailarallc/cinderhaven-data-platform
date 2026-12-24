@@ -31,6 +31,18 @@ Each entry:
 - **Scope:** `deploy-costing.yml`, `tests/dry_run.py`, `tests/test_generation_paths.py`.
 - **Do not:** put a secret in the job's `env`, or dispatch `target: production` to see it refuse.
 
+### 2026-12-24 — Registered before it runs: does the promo calendar favour a month, on seeds 1750 to 1869 (session)
+
+- **What it reads,** from the calendar and registry rates alone, by category and month: how far the lift is expected to move the month's sales, and the share of store-weeks on promotion. No world is built.
+- **Why:** on 12 run seeds, gifting's March sat above zero and December sat below it in all four categories. Twelve cannot say whether that is chance. (Owner queue 20261224-0145, ruled by the reviewer, for owner review.)
+- **The run:** seeds 1750 to 1869, never drawn, once, with `docs/sizing/promo_months.py` at commit 755bbf8 (branch `u11-s9`).
+- **Limits, set by the reviewer before any seed is drawn:** gifting's March up, and December down over the four categories together, are each a season past 2 standard errors. Every category-month is one past 3.5, either way.
+- **By chance alone:** each named test finds a season about once in 44 runs, and two readings make four of them. The 48 months together do so about once in 45 runs a reading.
+- **Known before the run, on spent seeds 0 to 29, which include the 12 that raised the question:** December reads as a season in both readings (promoted weeks 13% under the year's mean, 7.2 standard errors), and so does condiments' January. Gifting's March does not. A season is expected here.
+- **The script changed after its method was written, for two crashes found on spent seeds:** the promoted-weeks reading now counts only years in which the category is on a promoted chain's shelf every week and is promoted at all, and a tie in a printed line no longer stops it. No limit, named test or seed changed.
+- **How it is read:** past a limit, the cause is found and sized before anything changes. Within them, it is recorded as chance. Either way it is settled before the promotion lift's switch goes on.
+- **Seeds:** offline sets go from 1870 upward afterwards. 3100 to 3163 are spent: they were drawn offline on 2026-12-24 without being registered, and no gate had read a built world with them. The next close-run block is 3060 to 3089, then 3164 upward.
+
 ### 2026-12-24 — Registered before it runs: the promotion lift's net hold line, on seeds 1720 to 1749 (session)
 
 - **What it reads:** the date of the first supplier hold when promotions move store orders between months, worked out both ways: the goods bought earlier alone, and net of the cash those orders bring in. Offline, from registry
