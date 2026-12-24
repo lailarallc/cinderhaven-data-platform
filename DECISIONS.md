@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — A test that loads the seeders again puts the first copy back (session, for owner review)
+
+- **What was wrong:** four test files dropped `seed_config` from `sys.modules` to load it again, and left their copy, or none, behind. The generator was then in two copies: a later test patched one while the seeders called the other. `test_prod_guard_wiring.py` before `test_price_inversion.py` failed; in the alphabet's order it did not show.
+- **Fixed at all four:** `test_prod_guard_wiring.py`, `test_generation_paths.py`, `test_harness_smoke.py`, `test_u2_world.py`. They load through one fixture, `fresh` in `tests/conftest.py`, which puts every module back and forgets a seeder first loaded meanwhile.
+- **Held:** after every test, a seeder that is not the copy loaded before it fails that test, in any order. No test file may drop a module by hand.
+- **Planted:** the order that failed, once through `fresh` and once by hand. By hand, the test that did it and the one after it both go red.
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — What becomes of a partner's own error is drawn on what its deduction is, not on its id (session, for owner review)
 
 - **What was wrong:** `seed_error_injection.draw` keyed each error's fate on its entity's id. For a partner's own error that is the deduction's id, its place in the list. One more deduction would have redrawn what becomes of every later one: the fault the five keyed kinds had.
