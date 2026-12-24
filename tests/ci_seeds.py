@@ -8,6 +8,8 @@
     seed0  seed 0 alone: its world against the baseline, the hard gates and every acceptance test. Sends its hashes and
            the canon's keys, so a baseline can be re-recorded; probes too, if named
     probe  a sizing question put to a few worlds: tests/probes/<name>.py's figures, read as the role that cannot read truth
+    compare  seed 0 built at two fixed commits, and whether build c moved costing only by moving Amazon orders (tests/probes/costing_moves.py).
+           Prints four checks and its counts; nothing uploaded.
     bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
            tests/door_bias.py); run alone
     plant  the rate the plant's stockouts are drawn at, solved once on run seeds 3000 to 3029 (tests/plant_rate.py).
@@ -430,6 +432,44 @@ def probe(seeds: list[int], names: list[str]) -> int:
     return 0
 
 
+def _built_at(commit: str, vals: dict) -> dict:
+    """What the comparison reads of seed 0 as `commit` builds it, in that commit's own checkout beside this one, on this runner's one database."""
+    import harness
+    from probes import costing_moves
+    tree, log = ROOT.parent / f"{ROOT.name}-{commit[:7]}", PRIVATE / f"compare-{commit[:7]}.log"
+    seed_runs._git("worktree", "add", "--detach", str(tree), commit)
+    t0 = time.time()
+    with log.open("w", encoding="utf-8") as f:
+        r = subprocess.run([sys.executable, "tests/harness.py", "rebuild"], cwd=tree, stdout=f, stderr=subprocess.STDOUT,
+                           env=harness.child_env(vals, REPEATED))
+    if r.returncode != 0:
+        print(f"{commit[:7]} failed: {' > '.join(where_it_failed(log.read_text(encoding='utf-8', errors='replace')))} (messages stay on the runner)", flush=True)
+        raise RuntimeError("a build failed")
+    with seed_runs._reader_conn() as conn, conn.cursor() as cur:
+        world = costing_moves.read(cur)
+    print(f"{commit[:7]}: seed {REPEATED} built and read in {time.time() - t0:.0f}s", flush=True)
+    return world
+
+
+def compare() -> int:
+    """Seed 0 before and at build c (ruling 20261225-0330, condition 1). Red unless all four checks hold. No gate is judged and nothing is uploaded."""
+    import harness
+    from probes import costing_moves
+    vals = harness.harness_values()
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    was, now = (_built_at(commit, vals) for commit in (costing_moves.BEFORE, costing_moves.AFTER))
+    found = public_figures(costing_moves.figures(was, now), "compare")
+    os.environ["DATABASE_URL"] = harness.dsn(vals)      # seed_config reads it when a gate imports it
+    sys.path.insert(0, str(ROOT / "generation"))
+    if leaked(json.dumps(found), _truth_values(REPEATED)):
+        raise NotPublic("a truth-side value is in the comparison's figures")
+    failed = [name for name in costing_moves.CHECKS if not found[name]]
+    for name, n in found.items():
+        print(f"  {('FAIL' if name in failed else 'pass') if name in costing_moves.CHECKS else n}: {name}")
+    print(f"VERDICT: {'FAIL' if failed else 'PASS'}")
+    return 1 if failed else 0
+
+
 def _bias_child(seed: int, out: Path) -> int:
     """One world's redraws (tests/week_bias.py, tests/door_bias.py), read as the role that cannot read truth."""
     _build_scan_world()      # puts generation/ on the path
@@ -641,6 +681,7 @@ def main(argv: list[str]) -> int:
     q.add_argument("--seeds", required=True)
     q.add_argument("--names", required=True)
     sub.add_parser("bias")
+    sub.add_parser("compare")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
     for name in ("truth-child", "bias-child", "plant-child", "probe-child"):
         q = sub.add_parser(name)
@@ -674,6 +715,8 @@ def main(argv: list[str]) -> int:
     try:
         if a.do == "bias":
             return bias()
+        if a.do == "compare":
+            return compare()
         if a.do == "plant":
             return plant(a.spec_commit)
         return truth(a.tier, a.folder) if a.do == "truth" else lane(a.number, [int(s) for s in a.seeds.split()], a.repeat == "true")
