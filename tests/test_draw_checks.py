@@ -1,0 +1,195 @@
+"""The checks on the one record of the dispute draws (tests/probes/dispute_draws.py, tests/draw_checks.py, scripts/headlines.py): each must be able to
+fail, and none may print a figure but the pack records' shares. No database."""
+from __future__ import annotations
+
+import inspect
+import re
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+import ci_seeds
+import draw_checks as dc
+import seed_retailer
+import seed_runs
+from probes import dispute_draws as dd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(ROOT / "scripts"))
+import headlines  # noqa: E402
+
+RATE = "headline A4.01, % 2024"
+WORLD = {**{f"table {t}": 1 for t in dd.MAY_MOVE}, "table raw.scan_data": 2, "deductions retailer spoilage 2024": 3, "part the placements": 4, RATE: 5.2512345}
+
+
+# ---------------------------------------------------------------- the compare run's probe
+def test_only_what_is_on_the_list_may_move():
+    now = {**WORLD, "table raw.retailer_disputes": 9}
+    assert dd.moves(WORLD, now) == ({}, [])
+    for k in ("table raw.scan_data", "deductions retailer spoilage 2024", "part the placements"):
+        assert dd.moves(WORLD, now | {k: 99}) == ({}, [f"MOVED: {k}"])
+
+
+def test_a_headline_is_read_at_the_precision_it_prints_and_never_said():
+    now = {**WORLD, "table raw.retailer_disputes": 9}
+    assert dd.moves(WORLD, now | {RATE: 5.2499999}) == ({}, [])
+    said = dd.moves(WORLD, now | {RATE: 5.2612345})[1]
+    assert said == [f"MOVED, TO THE OWNER: {RATE}"] and "5.2" not in said[0]
+
+
+def test_one_world_twice_or_a_side_not_read_is_no_pass():
+    assert dd.moves(WORLD, WORLD)[1]
+    assert dd.moves(WORLD, {k: v for k, v in WORLD.items() if k != RATE})[1]
+    bare = {k: v for k, v in WORLD.items() if k != RATE}
+    assert dd.moves(bare, bare | {"table raw.retailer_disputes": 9})[1]
+
+
+def test_what_a_part_leaves_out_is_what_its_deductions_draw():
+    """Every column of the four raw tables is held still or is named here as drawn again."""
+    schema = (ROOT / "sql" / "raw_schema.sql").read_text(encoding="utf-8")
+    drawn = {"retailer_remittances": {"net_amount", "total_deductions", "timing_residual"}, "distributor_remittances": {"net_amount", "total_deductions", "timing_residual"},
+             "placement_costs": set(), "retailer_pack_records": {"pack_record_id", "units_packed", "pack_verification", "label_scannable", "evidence_format"}}
+    for table, left_out in drawn.items():
+        columns = set(re.findall(r"(?m)^    (\w+) +(?:[A-Z]{4,})", re.search(rf"CREATE TABLE raw\.{table} \((.*?)\n\);", schema, re.S)[1])) - {"CHECK"}
+        sql, = (s for s in dd.PARTS.values() if s.endswith(f"raw.{table}"))
+        held = set(re.findall(r"\w+", sql.split("FROM")[0])) & columns
+        assert columns - held == left_out, table
+
+
+def test_the_list_is_the_one_in_decisions():
+    entry = (ROOT / "DECISIONS.md").read_text(encoding="utf-8").split("### 2026-12-24 — A deduction's draws hold no dollars")[1].split("\n### ")[0]
+    assert {t for t in dd.MAY_MOVE if f"`{t}`" not in entry} == {"raw.retailer_pack_records"}      # the entry above it adds this one
+
+
+# ---------------------------------------------------------------- the thirty worlds
+def world(recovery=0.0, partner=0.2, mispicks=90) -> dict:
+    """A made-up world: each gate off its centre by `recovery`, and its pack records as typed but for the mispicks."""
+    return {"recovery": {g.name: g.centre + recovery for g in GATES}, "buckets": {f"{y} partner": partner for y in dc.YEARS},
+            "pack": {"records": 3000, **{k: round(3000 * p) for k, p in dc.PACK.items()}, "mispick": mispicks}}
+
+
+GATES = dc.gates()
+
+
+def worlds(**kw) -> dict:
+    """Thirty that scatter a little about the centre, as worlds do."""
+    return {s: world(**{**kw, "recovery": kw.get("recovery", 0.0) + (0.01 if s % 2 else -0.01)}) for s in dc.SEEDS}
+
+
+def test_a407_has_four_gates_and_a_new_red_alone_turns_it_red():
+    assert len(GATES) == 4
+    good, off = worlds(), worlds(recovery=0.2)
+    assert [dc.a407(*sides)[1] for sides in ((good, good), (good, off), (off, off), (off, good))] == [True, False, True, True]
+    lines = dc.a407(good, off)[0]
+    assert all(line.endswith("before pass, after fail, NEWLY RED") for line in lines)
+    assert not re.search(r"0\.\d\d", " ".join(lines))
+
+
+def test_a402_is_read_at_whole_points_and_names_no_more_than_the_year():
+    assert dc.a402(worlds(), worlds(partner=0.2049))[1]
+    lines, fine = dc.a402(worlds(), worlds(partner=0.21))
+    assert not fine and lines == [f"A4.02 {y}: MOVED, TO THE OWNER" for y in dc.YEARS]
+
+
+def test_the_pack_shares_are_held_to_the_rates_the_seeder_draws_at():
+    source = inspect.getsource(seed_retailer.generate_pack_records)
+    assert f'own["mispick"].random() < {dc.PACK["mispick"]}' in source and f'own["scans"].random() < {dc.PACK["label scans"]}' in source
+    kinds = [k for what in ("check", "format") for k in re.findall(r'"(\w+)"', re.search(rf'own\["{what}"\]\.choice\((.*?)\)', source)[1])]
+    assert [f"{k}" for k in dc.PACK][2:] == [f"{'check' if i < 3 else 'format'}: {k}" for i, k in enumerate(kinds)]
+    assert dc.pack_shares(worlds(), worlds())[1]
+    lines, fine = dc.pack_shares(worlds(), worlds(mispicks=110))        # inside one world's error, and outside thirty's
+    assert not fine and [line for line in lines if "OUTSIDE" in line] == [next(x for x in lines if x.startswith("pack records, 30 worlds, mispick"))]
+
+
+def lumps(y2024=2.0, small=2.0) -> list:
+    """One world's payments, the lump as a % of $1,000 of gross at the large account and $10 at the small."""
+    return [[a, y, gross * p / 100, gross] for y in dc.YEARS for a, gross, p in (("RET-LARGE", 1000.0, y2024 if y == 2024 else 2.0), ("RET-SMALL", 10.0, small))]
+
+
+def test_a419_goes_to_the_owner_on_a_year_or_the_whole_and_not_on_an_account():
+    lines, fine = dc.a419({s: lumps() for s in dc.SEEDS})
+    assert fine and not any("OUTSIDE" in x or "outside" in x for x in lines)
+    lines, fine = dc.a419({s: lumps(small=4.0) for s in dc.SEEDS})
+    assert fine and lines[4] == "A4.19 seed 0, accounts outside, named and passed: RET-SMALL"
+    lines, fine = dc.a419({s: lumps(y2024=2.7) for s in dc.SEEDS})
+    assert not fine and "A4.19 seed 0, 2024: OUTSIDE, TO THE OWNER" in lines and "A4.19 seed 0, whole: pass" in lines
+    lines, fine = dc.a419({s: lumps(y2024=2.7 if s == 7 else 2.0) for s in dc.SEEDS})
+    assert not fine and "A4.19 30 worlds together, 2024: pass" in lines and "A4.19 each world alone, 2024: OUTSIDE, TO THE OWNER: seeds [7]" in lines
+    assert not re.search(r"2\.[07]", " ".join(lines))
+
+
+def test_a_world_is_built_by_seed_alls_steps_down_to_the_deductions_types():
+    steps = re.findall(r'(?:run|start)_generator\("(\w+)"\)', (ROOT / "generation" / "seed_all.py").read_text(encoding="utf-8").split("def seed_wholesale_and_the_rest(")[1])
+    tail = steps[:steps.index("seed_deduction_types") + 1]
+    assert [s for s in dc.STEPS if s in tail] == tail and set(ci_seeds.TRUTH_STEPS) <= set(dc.STEPS)
+
+
+def test_staging_takes_the_disputes_from_raw_as_they_are():
+    """The tiers are read off raw here, where no dbt ran."""
+    for c in dc.CARRIERS:
+        sql = (ROOT / "cinderhaven" / "models" / "staging" / f"stg_{c}_disputes.sql").read_text(encoding="utf-8")
+        picked = {line.strip(" ,") for line in sql.rsplit("select", 1)[1].split("from")[0].splitlines()}
+        assert {"evidence_quality", "recovered_amount", "disputed_amount", "filed_late"} <= picked and "where" not in sql
+
+
+def test_each_side_is_built_by_its_own_checkout_and_a_failed_world_stops_the_job(monkeypatch, tmp_path, capsys):
+    asked = []
+    monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
+    monkeypatch.setattr(dc.subprocess, "run", lambda cmd, **_k: (tmp_path / "before" / "tests").mkdir(parents=True))
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda seeds, child, say, root, script: asked.append((root, script)) or (worlds() if len(asked) < 4 else None))
+    assert dc.run("recovery", "origin/u11-s10-a621") == 0
+    assert asked == [(r, r / "tests" / "draw_checks.py") for r in (tmp_path / "before", dc.ROOT)] and asked[0][1].exists()
+    assert capsys.readouterr().out.endswith("recovery: PASS\n")
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda *a, **k: None)
+    with pytest.raises(SystemExit):
+        dc.run("residual", "")
+    with pytest.raises(ci_seeds.NotPublic):
+        dc.run("recovery", "--force")
+
+
+def test_the_workflow_runs_both_checks_and_turns_the_switch_on_for_one():
+    flow = yaml.safe_load((ROOT / ".github" / "workflows" / "seed-runs.yml").read_text(encoding="utf-8"))
+    job = flow["jobs"]["draws"]
+    assert job["strategy"]["matrix"] == {"check": ["recovery", "residual"]} and '"draws"' in flow["concurrency"]["group"]
+    switch, = (s for s in job["steps"] if "switch" in s.get("run", ""))
+    assert switch["if"] == "matrix.check == 'residual'" and switch["run"].endswith("seed_remittance_residual.RESIDUAL_ON")
+    assert not any("upload" in s.get("uses", "") for s in job["steps"])
+
+
+# ---------------------------------------------------------------- seed 0's two files
+class Keys(dict):
+    def __missing__(self, key):
+        return "1.0"
+
+
+def seed0(**moved) -> dict:
+    keys = Keys({"trade.op_waste_rate_pct.trailing_52w": "2.96", "fulfillment.fill_rate_internal_pct.cy2023": "96.75", "disputes.cross_channel_filed.all_time": "10"})
+    return {"keys": Keys(keys | moved.get("keys", {})), "tables": {"raw.scan_data": 1, "raw.retailer_disputes": 1} | moved.get("tables", {}),
+            "costing": {"costing.fct_supplier_invoices": 1} | moved.get("costing", {}), "switched_on": moved.get("on", [])}
+
+
+@pytest.mark.parametrize("moved,said", [
+    ({"tables": {"raw.retailer_disputes": 2}, "keys": {"disputes.cross_channel_filed.all_time": "11"}}, []),
+    ({"tables": {"raw.scan_data": 2}}, ["table moved, and is not on the list: raw.scan_data"]),
+    ({"costing": {"costing.fct_supplier_invoices": 2}}, ["costing hash moved, and is not on the list: costing.fct_supplier_invoices"]),
+    ({"keys": {"trade.op_waste_rate_pct.trailing_52w": "2.97"}},
+     ["a first-order figure moved, to the owner: A4.01 deductions and fines a year, % of sales, last 52 weeks",
+      "canon key moved, and is not on the list: trade.op_waste_rate_pct.trailing_52w"]),
+    ({"on": ["RESIDUAL_ON"]}, ["one side was built with a switch on"]),
+])
+def test_seed_0s_files_are_read_against_the_list(moved, said):
+    assert headlines.compare(seed0(), seed0(**moved), False)[1] == said
+
+
+def test_the_ledgers_rows_stand_on_its_files():
+    assert headlines.compare(seed0(), seed0(), False)[1] == []
+    lines, bad = headlines.compare(seed0(), seed0(), True)
+    assert bad == ["vendor/realism is not the same at the two commits"] and sum("ITS FILES MOVED" in x for x in lines) == 4
+
+
+def test_every_first_order_row_has_a_line():
+    lines = " ".join(headlines.compare(seed0(), seed0(), False)[0])
+    stop = "A1.01 A1.02 A8.01 A5.38 A1.05 A3.04 A3.02 A4.14 A4.01 A4.02 A4.07 A9.11 A9.02 A9.14 A10.19 A5.11 A9.04".split()
+    assert [r for r in stop if r not in lines] == []

@@ -57,16 +57,28 @@ The owner, on 2026-12-24 (`owner\done\20261225-0100-U11-record-dispute-draws-onc
 - `raw.retailer_deductions`, `raw.distributor_deductions`; `raw.retailer_disputes`, `raw.distributor_disputes`, `raw.retailer_dispute_evidence`; `raw.deduction_type_changes`; `raw.retailer_post_audit_claims`; `raw.retailer_remittances`, `raw.distributor_remittances` (a deduction on another order can sit on another payment); `raw.placement_costs`, which names a deduction by its id and nothing else.
 - The answer key: `truth.deduction_errors`, the partners' own errors in the error ledger and `raw.error_events`, and `truth.remittance_residual`. The last three hold nothing while their switches are off.
 - Canon keys: all of `disputes`, `recoveries`, `deductions_recovery`; `deductions.cross_channel_uncontested_*`; `revenue.net_collected_retailer`; `payments.retailer_mean_deduction_rate`; all of `lifecycle`; `margin.contribution_commercial_pct`, through what disputes recover; `sku_scoring.loaded_margin_pct_p25`, which spreads a deduction over its order's sizes; `window.` both deductions tables' and the retailers' disputes' first and last day.
+- **The 52-week retailer keys:** `trade.op_waste_retailer`, `_events` and `_rate_pct`, `trade.all_in_retailer_annual` and `_rate_pct`. Their weeks end at the last scan, 2025-12-27, not at the year's end. A deduction dealt another day of 2025 can fall on the other side of that day. Two are printed rates at two decimals: one that moves goes to the owner.
 - `deductions.cross_channel_annualized` only if the first deduction falls in another month.
 
 **Must not move:**
 
-- **A4.01's yearly rate, not by a cent.** A type's rows are closed to its share of the year's pool, and every day drawn falls in that year. The rate reads dollars by the deduction's day. So each type's dollars and rows, by year and channel, stand still, and with them A4.05's split, A4.02's buckets, every `deductions` total and row count, and `trade.op_waste_*`. A test holds a type and year's dollars to the pool on two different draws.
+- **A4.01's yearly rate, not by a cent.** A type's rows are closed to its share of the year's pool, and every day drawn falls in that year. The rate reads dollars by the deduction's day. So each type's dollars and rows, by year and channel, stand still, and with them A4.05's split, A4.02's buckets, every `deductions` total and row count, and the all-partner `trade.op_waste_*` and `trade.all_in_*` keys, which are three-year averages. A test holds a type and year's dollars to the pool on two different draws.
 - **The other first-order rows read nothing that moves.** Gross, account shares and the own site's share, fill, prices and unit costs are settled before a deduction is drawn. A4.14's rate card is on gross. A9.02's EBITDA, A9.11, the credit line, the equity call and the first hold are the registry's own ledger, which reads no built deduction. `dso_days` reads payment days, which do not move.
 - **A4.07 is the one with a built reading that moves.** The row is its rates and its evidence mix, and neither is touched. The recovery measured on a built world does move, and is recorded, never passed or failed. Its own checks may not go newly red.
 - Fines, orders, shipments, receipts, costing, small shops, own site: every table not listed.
 
-**On GitHub, later, one batch:** the ruling's section 3. A failed check goes to the owner. It never leads to another key, and nobody compares what two keys recover.
+**On GitHub, one batch, side by side.** Each check was written before any world was built. A failed one goes to the owner. It never leads to another key, and nobody compares what two keys recover.
+
+- **The fast tier and the database tests** (`by-hand.yml`).
+- **Seed 0** (`seed-runs.yml`, tier `seed0`), red on the old record alone. `scripts/headlines.py` reads its file beside run 51656866829's: every first-order row before and after at the precision it prints, and every table and key that moved against the list above.
+- **Thirty worlds before and after** (tier `compare`, `tests/probes/dispute_draws.py`): every table off the list identical, row for row; inside a table on it, what is not drawn again; every first-order figure by year at its printed precision. It names what moved, with no figure.
+- **Thirty worlds in one job** (tier `draws`, `tests/draw_checks.py`), for what is judged over all of them:
+  - A4.07's four gates before and after. Red if one is newly red.
+  - A4.02's buckets by year at whole points. They are the answer key's.
+  - The pack records' shares, before and after, on seed 0 and the thirty, against the typed rates.
+  - A4.19 under ruling 20261224-1830's rule, in a second job with that switch on in the runner's copy. "For seed 0 and for the 30 worlds alike" is read the strict way: seed 0, the thirty together, and each world alone. One outside goes to the owner. An account outside is named and passes.
+  - These print pass or fail. The pack records' shares are the only figures.
+- **The first hold** is the spec's daily ledger's, which reads no built world. `scripts/headlines.py` shows `vendor/realism` is the same at both commits. The built world's supplier invoices are off the list, so a hold paid in them that moved would show there.
 
 **Order:** this is recorded against the world before the stock policy, so the branch starts at 603b10d. It then merges into `u11-build`, and the stock policy is recorded on top.
 
