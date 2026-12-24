@@ -19,6 +19,29 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Nothing heavy runs on this PC; seed 0 and sizing questions run on GitHub (owner)
+
+- **Rule (owner):** "From now on, nothing heavy runs on this PC. Owner's instruction. Every world build (seed 0 included), database test, fixture and calibration runs on GitHub runners, started by hand, side by
+  side where they are independent. This PC is for editing, git and unit tests that need no database. Spec checks run through an on-demand workflow in the private spec repo; billed minutes approved inside the $10
+  budget. If a step can only run locally, say which and why first."
+- **Built:** `seed-runs.yml` gains `seed0` (seed 0 against the baseline, the hard gates, every acceptance test; it sends the hashes and the canon's keys, so a baseline can be re-recorded) and `probe` (a sizing
+  question from `tests/probes/`, put to 30 worlds). Both read as a role that cannot read truth, and what they send is searched for the seed's own truth-side values first. `seed_runs.py` refuses to build here.
+- **Only runnable on this PC, and why:** the three `pc_only` tests. Two run price-point-architecture's code, a private repository a public runner cannot read; one searches this PC's own run files. None is run until
+  the owner is told first.
+- **Supersedes** "This PC builds seed 0 only" (2026-12-19).
+
+### 2026-12-24 — U10's seven rulings, two wordings, and A10.07 signed (owner)
+
+- **Accepted as recommended: 1 (stock policy), 3 (A7.15's step), 4 (17(a)'s width), 5 (sales trends), 6 (consequence chains), 7 (the Seasonality row).** "Nothing is pre-approved: any move in fill, gross, EBITDA
+  or the hold comes to me before a merge."
+- **2, co-pack invoices, not as recommended:** "In each world, co-packer invoices are built from that world's own co-packed lots and must match them within $1K. The 30-world mean of the share is judged against A5.22 as
+  a cross-seed gate. If the ledger cannot follow a world's lots, say why and size it before building anything."
+- **3:** "the disclosure goes in the row and in the dataset's own notes, since a reader of the data will see the step."
+- **6:** "split shipments dropped, recorded as not modelled." They are not modelled.
+- **Wordings:** A8.14 "approved once the 30-world figure is in"; the co-pack demo row "approved, marked as written for the demo and not measured".
+- **A10.07 signed (owner), 2026-12-24:** 0 to 1.26% of a year's units, over the 1.05% budget. The spec's record is `DECISIONS#u10-a1007-signed`.
+- **Do not** judge a world's invoices by the 30-world mean, or widen the $1K so that a world passes.
+
 ### 2026-12-24 — Accounts pay at A9.11's days, and what is due after the window is unpaid (ruled by the reviewer, for owner review)
 
 Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a second value for A9.11 and retire. They are still drawn and thrown away, so nothing after them moves.

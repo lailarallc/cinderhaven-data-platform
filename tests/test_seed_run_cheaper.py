@@ -330,6 +330,7 @@ def test_the_tiers_are_six_mid_unit_and_the_ruled_thirty_at_close():
 
 
 def test_a_repeat_run_stops_before_it_starts_under_forty_gigabytes_and_seed_0_does_not(monkeypatch, capsys):
+    monkeypatch.setenv(seed_runs.ON_GITHUB, "1")     # off GitHub no build starts at all (test_ci_seeds.py)
     monkeypatch.setattr(seed_runs, "disk_free", lambda: 39 * 1024 ** 3)
     started = []
     monkeypatch.setattr(seed_runs, "_main_run", lambda args: started.append(args) or 0)

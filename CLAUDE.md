@@ -28,7 +28,8 @@ Tier: Heavy
   (README, Quick start; port 5432 stays free for a manual flyctl proxy to production) and the test harness's own (`python tests/local_db.py start`, 127.0.0.1:55432, credentials from
   `tests/make_harness_env.py`). Every writer runs `prod_guard` first.
 - Docker is not installed on this PC (owner, 2026-12-23): never start, require or suggest it.
-- This PC builds seed 0 only. Six and thirty seeds run on GitHub (`seed-runs.yml`, started by hand). The repository is
+- Nothing heavy runs on this PC (owner, 2026-12-24): every world build (seed 0 too), database test, fixture and calibration
+  runs on GitHub (`seed-runs.yml`, started by hand). Here: editing, git, unit tests with no database. The repository is
   public: no truth-derived value may reach a log, a file or a commit, only pass or fail (`tests/ci_seeds.py`).
 - dbt (dbt-core, dbt-postgres): the project in `cinderhaven/`, staging, intermediate and mart layers.
 - Dagster: `orchestration/` (`cinderhaven_orchestration`), wrapping the dbt models as assets; its dependencies
