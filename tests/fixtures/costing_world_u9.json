@@ -1,5 +1,5 @@
 {
- "recorded_at": "U11 on main's days to pay and co-packer bills: GitHub run 51634705068, commit e046ece; seed_costing.py is main's",
+ "recorded_at": "U11 on main's days to pay and co-packer bills: GitHub run 51634705068, commit e046ece; seed_costing.py is main's with U11's returned goods, whose switch is off",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
