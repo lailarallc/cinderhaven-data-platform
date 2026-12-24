@@ -19,6 +19,24 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 11: disaster 1 is built behind its own switch, off, without its Amazon leg (rulings 20261224-2130 and 20261224-2330, for owner review)
+
+`generation/seed_case_pack.py` holds all of it, behind `CASE_PACK_ON = False`. Every scripted value is in its one `SCRIPT` table, beside its source: "scripted for the disaster, not measured". The resellers, the Buy Box and Amazon's lost orders wait for the owner's two listing estimates.
+
+- **It runs where the others already do.** A new step 2.4 writes the stores' weeks after the scans and before any order is planned. After that the ordinary planners, the plant's calendar, the deductions, the disputes, the promotions and the ledger each call one function of the module.
+- **Which order, and when the stores fill again:** the center is the first whose order of the size, on or after 2024-08-06, stands. Its stores are empty until that order arrives. The empty weeks are in the sales the order is planned on, so Walmart's plan is made again until it gives the arrival it was made with. Six tries, then the build stops.
+- **It stops the build and names the run seed, never a silent fallback** (`ComesBack`): fewer than 60 stores with the size; no order that stands, or one that never settles; a deduction larger than its month's pool; too few one-time orders for the 30%; more than 2,000 jars; fewer than 12 subscriptions that can move; a reseller price that is not under every grocery shelf; the promo lift on. No plant week to move, or one the plant's rule refuses, means no cuts, and the log says so. That was ruled.
+- **Readings, by the builder:**
+  - The wrong cost is kept to the cent, since `po_unit_price` holds cents.
+  - A center's stores are the ones with a door open on 2024-08-05.
+  - The cut takes a line to none. That is deeper than A5.04's 10 to 50%. The shipped quantity follows the cut, and the lost margin counts once, on the revision's row.
+  - An ordinary Sprouts promotion of the size that overlaps the match gives way to it, since a size has one price at a time.
+  - The deduction's room in its month comes from Walmart's rows with no event behind them (buckets 1 and 3).
+  - What the surge adds to the chain's units, less what the empty shelves lack, is taken from the size's other rows of the year.
+- **The margin lost on the site is a one-time order's.** `contribution_per_order("one_time")` keeps 35.6% of a 2024 dollar. The 26% in the plan is every own-site order's in 2023, boxes among them, and no box moves. So 2,000 jars at $9.99 is about $7,100, not $5,200.
+- **`docs/sizing/keystroke_hold.py` is written and has not run.** What decides is the ledger's cost, whole on its days. `docs/sizing/keystroke_site.py` says which of seeds 0 to 29 have too few subscriptions or orders. Both run on GitHub.
+- **A scripted outage is not counted** with A7.14's and A7.15's (`truth.outage_episodes.scripted`).
+
 ### 2026-12-24 — Slice 11a: ordinary rows before a disaster's, three tables (ruling 20261224-2230, for owner review)
 
 A table that only a disaster fills prints the answer. A mark only the generator makes is refused; a rare event that life would show once is allowed.
