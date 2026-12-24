@@ -63,9 +63,6 @@ COPACK_TABLES = ("co_packers", "production_lines", "sku_production_config", "pro
 # The list only shrinks (owner, 2026-11-15): tests/test_awaiting_writer.py fails on
 # a table added or a writer changed, and on a DONE writer's table still empty.
 AWAITING_WRITER = {
-    "raw.amazon_buy_box": "U11",
-    "raw.amazon_3p_listings": "U11",
-    "raw.map_price_monitor": "U11",
     "raw.map_violations": "U11",
     "raw.invoices": "U11",
     "raw.store_week_oos": "U11",

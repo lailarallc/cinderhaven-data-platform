@@ -100,11 +100,13 @@ def test_the_same_seed_writes_the_same_rows(bundle, rows):
 
 
 def event_problems(rows) -> set[str]:
-    """raw.marketplace_events against the fee rows: one refund event a returnless fee, and the same refund."""
+    """raw.marketplace_events against the fee rows: one refund event a returnless fee, and the same refund. The Buy Box losses are test_listings'."""
     fees = {f[0]: f for f in rows["raw.amazon_fees"] if f[3] == "returnless_refund"}
     size = {line[0]: line[1] for line in rows["raw.amazon_order_lines"]}
     out, seen = set(), Counter()
     for _, account, day, kind, sku, shop, amount, _, notes in rows["raw.marketplace_events"]:
+        if kind == "buy_box_loss" and notes.rpartition(" ")[2].startswith("LST-"):
+            continue
         fee = fees.get(notes.rpartition(" ")[2])
         if fee is None:
             out.add("an event with no fee")
@@ -137,21 +139,23 @@ COL = {name: i for i, name in enumerate(sm.COLUMNS["raw.marketplace_events"])}
     ("event_type", lambda v: "buy_box_loss", "not a refund"),
     ("event_id", lambda v: "EV-1", "not numbered by day")])
 def test_an_event_that_is_not_its_fee_is_found(rows, column, change, said):
-    first, *rest = rows["raw.marketplace_events"]
-    changed = tuple(change(v) if i == COL[column] else v for i, v in enumerate(first))
-    assert said in event_problems({**rows, "raw.marketplace_events": [changed, *rest]})
+    events = rows["raw.marketplace_events"]
+    at = next(i for i, e in enumerate(events) if e[COL["event_type"]] == "customer_return_refund")
+    changed = tuple(change(v) if i == COL[column] else v for i, v in enumerate(events[at]))
+    assert said in event_problems({**rows, "raw.marketplace_events": [*events[:at], changed, *events[at + 1:]]})
 
 
 def test_a_refund_with_no_event_and_one_with_two_are_found(rows):
     events = rows["raw.marketplace_events"]
-    assert "not one event a fee" in event_problems({**rows, "raw.marketplace_events": events[:-1]})
-    assert "not one event a fee" in event_problems({**rows, "raw.marketplace_events": [*events, events[-1]]})
+    last = max(i for i, e in enumerate(events) if e[COL["event_type"]] == "customer_return_refund")
+    assert "not one event a fee" in event_problems({**rows, "raw.marketplace_events": [*events[:last], *events[last + 1:]]})
+    assert "not one event a fee" in event_problems({**rows, "raw.marketplace_events": [*events, events[last]]})
 
 
 def test_the_complaint_takes_its_days_number_among_the_refunds(rows):
     """Disaster 2's one event: read back from the database its fields are dates and Decimals, and its id is like any other."""
     from decimal import Decimal
-    plain = [(e[1], date.fromisoformat(e[2]), *e[3:6], Decimal(str(e[6])), *e[7:]) for e in rows["raw.marketplace_events"]]
+    plain = [(e[1], date.fromisoformat(e[2]), *e[3:6], e[6] and Decimal(str(e[6])), *e[7:]) for e in rows["raw.marketplace_events"]]
     complaint = ("MKT-FAIRE", date(2025, 5, 26), "channel_conflict_complaint", None, "SA-1", None, "declined", None)
     got = sm.numbered([*plain, complaint])
     at = next(i for i, e in enumerate(got) if e[3] == "channel_conflict_complaint")

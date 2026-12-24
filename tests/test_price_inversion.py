@@ -274,7 +274,7 @@ def test_it_ships_off_and_its_flags_still_wait_for_their_writer(monkeypatch):
     assert "\nINVERSION_ON = False\n" in text
     monkeypatch.setattr(p, "INVERSION_ON", False)
     assert (p.active(), p.converted(None), p.named(None)) == (False, [], [])
-    assert {"raw.map_price_monitor", "raw.map_violations"} <= set(seed_all.AWAITING_WRITER)
+    assert "raw.map_violations" in seed_all.AWAITING_WRITER
 
 
 def test_the_world_with_no_errors_has_no_disaster(monkeypatch):

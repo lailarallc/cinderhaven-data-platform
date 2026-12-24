@@ -22,9 +22,6 @@ import seed_all  # noqa: E402
 
 #: The list as U8 merged it (platform main, 2026-11-15), less U13's eleven, U10's own-site subscriptions and what U11 writes. Only ever remove a line.
 CEILING = {
-    "raw.amazon_buy_box": "U11",
-    "raw.amazon_3p_listings": "U11",
-    "raw.map_price_monitor": "U11",
     "raw.map_violations": "U11",
     "raw.invoices": "U11",
     "raw.store_week_oos": "U11",
