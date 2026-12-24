@@ -201,7 +201,8 @@ def make_project_logins(vals: dict, own: str) -> None:
     its .env check replaced by nothing, and nine projects it had never looked at failed in production."""
     shutil.rmtree(FOLDERS, ignore_errors=True)
     admin, pw = vals["HARNESS_PG_USER"], vals["HARNESS_PG_PASSWORD"]
-    fly = "|".join(project_folders.build(FOLDERS, ccl, admin, pw, DB, own))
+    # The folders name the administrator as production does; the harness's own has a name of its own.
+    fly = "|".join(project_folders.build(FOLDERS, ccl, "postgres", pw, DB, own))
     (FOLDERS / "platform.env").write_text(f"POSTGRES_USER={admin}\nPOSTGRES_PASSWORD={pw}\nPOSTGRES_DB={DB}\n")
     everyone = {c.repo for c in ccl.CONSUMERS} | set(ccl.DONE)
     (FOLDERS / "read_map.md").write_text("### A\n\n" + "".join(f"**`{n}`** A.\n" for n in sorted(everyone)) + "\n### B\n\n### C\n")

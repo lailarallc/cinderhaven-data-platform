@@ -154,7 +154,9 @@ def survey_repo(c: Consumer, superpass: str, db: str) -> tuple[list[str], list[s
     if c.keys == "url":
         url = vals.get("DATABASE_URL") or default_url(db)
         u = urlparse(url)
-        if u.scheme not in ("postgres", "postgresql") or not u.hostname:
+        if c.fly and not vals.get("DATABASE_URL"):
+            why.append("DATABASE_URL is missing, and its Fly secret takes the host from it")  # localhost would be wrong there
+        elif u.scheme not in ("postgres", "postgresql") or not u.hostname:
             why.append("DATABASE_URL is not a postgres URL")
         elif u.path.lstrip("/") != db:
             why.append(f"DATABASE_URL names database {u.path.lstrip('/')!r}, not {db}")

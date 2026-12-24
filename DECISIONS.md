@@ -27,6 +27,7 @@ Each entry:
 - **A kept copy git does not ignore** goes into that checkout's `.git/info/exclude`. A `.env` git does not ignore still leaves the project out.
 - **Step 3 reads each project's own setting names,** from the script that writes them.
 - **Rehearsal:** both scripts run whole in the dry run. See FAILURES, same date.
+- **Two CodeQL alerts, left open for the owner:** the rehearsal writes the throwaway test server's password into its stand-in folders (`tests/project_folders.py`, `tests/rehearse_u12.py`). No real password. CodeQL is not in the merge gate.
 - **Owed before go-live step 8:** `check_no_postgres_login.py` cannot read an app that is asleep, and reports it as a failure. Same cause as here, not fixed here.
 
 ### 2026-12-24 — The dry run proves the projects' logins outlive the rebuild (session, for owner review)
