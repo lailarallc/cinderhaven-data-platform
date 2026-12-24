@@ -17,7 +17,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from channel_mix import days_on_sale, jar_shares
-from seed_config import ALL_SKUS, DTC_SHOPS, LAUNCH_SKUS, MONTHS_PER_QUARTER, WINDOW_END, WINDOW_START, init_rng, on_sale
+from seed_config import ALL_SKUS, DTC_SHOPS, LAUNCH_SKUS, MONTHS_PER_QUARTER, WINDOW_END, WINDOW_START, init_rng, keyed_rng, on_sale
 from seed_ladder import CENTS, cents
 
 OWN_SITE_SEED = 982
@@ -52,8 +52,12 @@ BOXES = ((3, 4, 5, 6), (25, 45, 25, 5))  # mirror-exempt: three to six units in 
 HELD = 2                                 # units of its own size in a subscriber's box; the rest of the box varies
 BASKET_SPREAD = 0.45
 REDRAW_SEED = 978                        # a subscription to a size not on sale all its life picks another: its own stream
+CANCEL_SEED = 977                        # when and why a subscription ends: a stream for each, by who holds it and since when
+PAYMENT_FAILED = 0.30                    # A8.07: cancellations that are a failed payment
+REASONS = ("payment failed", "cancelled by customer")      # no row says why customers leave, so nothing more is said (ruling 20261224-2230)
 QUARTERS = range(4)                      # mirror-exempt: a year's; a size joins or leaves on a quarter's first day
 SUBSCRIPTION_COLUMNS = ["subscription_id", "email", "sku", "interval_days", "started_date", "status"]
+CANCELLATION_COLUMNS = ["cancellation_id", "subscription_id", "cancelled_date", "reason"]
 
 
 PRODUCT = {p["sku"]: p for p in ALL_SKUS + LAUNCH_SKUS}
@@ -356,6 +360,25 @@ def shipped(rng, subs: list[dict], m: int, count: int) -> list[tuple[dict, int]]
     return out
 
 
+def cancellations(subs: list[dict], made: list[dict]) -> list[tuple]:
+    """raw.shopify_subscription_cancellations' rows: one for each subscription that ends. Who ends and in which month is A8.06's, drawn with the
+    subscriptions. It ends in the month up to the day its next box was due, after the last one it got. A payment fails on the day that box would be
+    charged. No row says when in between a customer leaves, so any day is as likely as another."""
+    last, out = {}, []
+    for o in made:
+        if o["sub"]:
+            last[o["sub"]["id"]] = max(o["day"], last.get(o["sub"]["id"], o["day"]))
+    for s in subs:
+        if s["end"] is None:
+            continue
+        before, due = (date(y, m + 1, s["day"]) for y, m in (divmod(WINDOW_START.year * YEAR + s["end"] - back, YEAR) for back in (1, 0)))
+        after = max(before, last.get(s["id"], before))        # a gifting month sends a second box, later than the first
+        rng = keyed_rng(CANCEL_SEED, address(s["customer"], s["shop"]), s["started"])
+        failed = rng.random() < PAYMENT_FAILED
+        out.append((due if failed else after + timedelta(days=rng.randint(1, (due - after).days)), s["id"], REASONS[0] if failed else REASONS[1]))
+    return [(f"SCN-{i:06d}", sub, str(day), reason) for i, (day, sub, reason) in enumerate(sorted(out), 1)]
+
+
 def one_time_year(b, rng, t: int, months: list[int], units: dict[str, int]) -> list[Counter]:
     """The year's one-time baskets, in `months` order. A gift month's basket averages A8.02's gift set."""
     aov = b.constant("group9_ledger", "AOV")["one_time"]
@@ -369,7 +392,7 @@ def one_time_year(b, rng, t: int, months: list[int], units: dict[str, int]) -> l
 
 
 def plan(b, doors) -> dict:
-    """orders: dicts in time order, with their lines; subscriptions: rows for raw.shopify_subscriptions. `doors`: (retailer or
+    """orders: dicts in time order, with their lines; subscriptions and cancellations: rows for their raw tables. `doors`: (retailer or
     None, state, first authorized day)."""
     share, lifts = state_shares(doors), events(doors)
     rng, code_rng = init_rng(OWN_SITE_SEED), init_rng(CODE_SEED)
@@ -432,7 +455,7 @@ def plan(b, doors) -> dict:
                            discount=listed(o["basket"], price) - o["net"], first=o["first"],
                            subscription=o["sub"]["id"] if o["sub"] else None,
                            lines=[(s, q, price[s]) for s, q in sorted(o["basket"].items()) if q]))
-    return {"orders": orders, "subscriptions": started}
+    return {"orders": orders, "subscriptions": started, "cancellations": cancellations(subs, made)}
 
 
 def customers(b, rng, made: list[dict], subs: list[dict], share, lifts) -> None:

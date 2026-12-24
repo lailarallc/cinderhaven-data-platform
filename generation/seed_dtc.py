@@ -1,7 +1,7 @@
 """Seed generator for the DTC (Shopify) pipeline.
 
 Tables generated:
-  - shopify_subscriptions, shopify_orders and shopify_order_lines (planned in seed_own_site.py)
+  - shopify_subscriptions, shopify_subscription_cancellations, shopify_orders and shopify_order_lines (planned in seed_own_site.py)
   - shopify_transactions, shopify_payouts, shopify_refunds and shopify_chargebacks (planned in seed_own_site_after.py)
 
 Requires seed_shared.py to have been run first: it reads the products and the doors.
@@ -138,6 +138,7 @@ def main():
     txns = transactions(planned)
     for table, columns, rows in (
             ("subscriptions", seed_own_site.SUBSCRIPTION_COLUMNS, site["subscriptions"]),
+            ("subscription_cancellations", seed_own_site.CANCELLATION_COLUMNS, site["cancellations"]),
             ("orders", ["order_id", "order_number", "created_at", "email", "ship_to_state", "financial_status",
                         "fulfillment_status", "subtotal", "shipping_cost", "total_tax", "total", "discount_code",
                         "discount_amount", "subscription_id", "fulfillment_cost"], orders),
