@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Lost card disputes are in the ledger and outside A6.07's shares (owner)
+
+- **Owner, 2026-12-24:** "Card disputes: in the answer key, outside the 30%. A6.07 reads "errors that could go unfound"; print both shares (30% of those, about 17% of the whole key)."
+- **Why outside:** the bank sends a notice, so a lost dispute could not go unfound. A6.07 is about errors somebody has to notice.
+- **Built:** `Error.announced` in `seed_error_injection.py`. The solve leaves announced errors out, so every other error's fate is the same with them or without. `seed_dtc.lost_disputes` names one error a lost dispute, all four reasons, at the order's total, found on the notice's day by the `consumer` (A6.30's own word), resolved `disputed_lost`.
+- **Both shares:** `undetected` and `r7_ledger_check.undetected_share` give the share over the errors that could go unfound and over the whole ledger. A print of one shows the other. A6.09's mix leaves the disputes out too.
+- **Not in it:** won disputes, which cost nothing, and the $15 fee, which no raw row holds (owed).
+- `LEDGER_ON` stays off, so no table moves. A6.07's words are not changed here: the owner reads them at U11's close.
+
 ### 2026-12-24 — Heavy work runs on GitHub for every unit, and the scripts refuse to start here (owner)
 
 - **Rule (owner; owner rulebook, principle 17):** 'Make "heavy work runs on GitHub" permanent for every unit.' "world builds (seed 0 included), database tests, fixtures, sizings, calibrations and multi-seed runs go to

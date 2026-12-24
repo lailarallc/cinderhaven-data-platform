@@ -70,8 +70,9 @@ def disputes(G) -> list[tuple[float, float, float]]:
     return out
 
 
-def hiding(b, extra: int, cost_each: float, found: bool, seed: int = 7) -> str:
-    """A6.07's solve on a made-up ledger of today's size with `extra` own-site errors: what the others' chance of hiding becomes."""
+def hiding(b, extra: int, cost_each: float, found: bool, seed: int = 7, outside: bool = False) -> str:
+    """A6.07's solve on a made-up ledger of today's size with `extra` own-site errors: what the others' chance of hiding becomes. `outside`: as built,
+    in the ledger and in neither share (owner, 2026-12-24)."""
     import seed_assessment as sa
     import seed_error_injection as inj
     rng = random.Random(seed)
@@ -80,11 +81,13 @@ def hiding(b, extra: int, cost_each: float, found: bool, seed: int = 7) -> str:
                                               "receiving_miscount", "duplicate_deduction", "cinderhaven", **k)
     batch = [error(i, sa.size(rng, rng.choices(kinds, weight)[0], b)) for i in range(NAMED)]
     try:
-        chances = inj.hidden_chances(batch + [error(f"d{i}", cost_each, **({"always_found": inj.LEDGER_END} if found else {})) for i in range(extra)])
+        chances = inj.hidden_chances(batch + [error(f"d{i}", cost_each, **({"always_found": inj.LEDGER_END, "announced": outside} if found else {})) for i in range(extra)])
     except (ValueError, ZeroDivisionError) as why:
         return f"refused: {str(why)[:90]}"
     rest = [e.cost for e in batch]
     said = f"the rest hide {statistics.fmean(chances[:NAMED]):.0%} of the time, {sum(p * x for p, x in zip(chances, rest)) / sum(rest):.0%} of their dollars"
+    if outside:
+        return f"{said}: never found, {statistics.fmean(chances[:NAMED]):.0%} of the errors that could go unfound and {statistics.fmean(chances):.0%} of the whole ledger"
     return said if found or not extra else f"{said}, a dispute {statistics.fmean(chances[NAMED:]):.0%}"
 
 
@@ -123,6 +126,7 @@ def main() -> None:
     for name, extra, found in (("none of them in the ledger", 0, True), ("the lost ones, always found", n, True), ("the lost ones, drawn like the rest", n, False),
                                ("the lost fraud and cancel disputes, always found", round(n * 0.55), True)):
         print(f"   {name:52}{hiding(b, extra, dollars, found)}")
+    print(f"   {'the lost ones, in it and outside the shares (as built)':52}{hiding(b, n, dollars, True, outside=True)}")
     print(f"\n6. THE FIRST SUPPLIER HOLD, signed {SIGNED}")
     hold = lambda dated: promo_cash.run(("goods", dated))[1]  # noqa: E731
     print(f"   nothing added: {hold({})}")

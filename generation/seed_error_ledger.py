@@ -13,6 +13,9 @@ its errors and what each would cost. In one transaction:
 U9's stale price-file entries are in the ledger already, a row for each line (owner, 2026-12-02). They take part in the solve, one
 error an entry and always hidden, and nothing is written for them (`Stream.in_ledger`; owner queue 20261223-1730).
 
+The own site's lost card disputes are in the ledger and outside A6.07's shares: the bank sends a notice, so none could go unfound (owner,
+2026-12-24; Error.announced). Any print of the share never found shows both: over the errors that could go unfound, and over the whole ledger.
+
 SWITCHED OFF (seed_error_injection.LEDGER_ON) until U11's last stream is here. It prints no count: an aggregate of truth is truth.
 """
 from __future__ import annotations
@@ -23,6 +26,7 @@ from dataclasses import dataclass
 import psycopg2
 
 import seed_assessment
+import seed_dtc
 import seed_error_injection as injection
 import seed_item_setup
 import seed_over_ship
@@ -54,7 +58,8 @@ class Stream:
 STREAMS = (Stream("item_setup", seed_item_setup.named, record=seed_item_setup.record),
            Stream(seed_retailer.OWN_FILE, seed_retailer.named_stale, in_ledger=True),
            Stream(seed_over_ship.STREAM, seed_over_ship.named),
-           *(Stream(name, seed_assessment.named(name)) for name in seed_assessment.STREAMS))
+           *(Stream(name, seed_assessment.named(name)) for name in seed_assessment.STREAMS),
+           Stream(seed_dtc.DISPUTE_STREAM, seed_dtc.named_disputes, settle=seed_dtc.settle_disputes))
 
 
 def run(conn, streams: Sequence[Stream] = STREAMS) -> None:
