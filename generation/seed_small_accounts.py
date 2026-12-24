@@ -14,10 +14,11 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 from seed_config import (
-    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS,
+    ALL_SKUS, CARRIERS, FULFILLMENT_SEED, LAUNCH_SKUS,
     WINDOW_END, WINDOW_START, init_rng,
 )
 from seed_ladder import CENTS, cents, close_exactly, order_dollars, order_days
+import seed_assessment
 import seed_over_settlement
 import seed_over_ship
 import seed_plant_stockouts
@@ -26,7 +27,7 @@ import seed_price_inversion
 from seed_season import pick
 
 SMALL_SEED = 990
-FILL_SEED = FULFILLMENT_SEED + SMALL_SEED   # the fill draw's stream; the days' and the dock's sit either side
+FILL_SEED = FULFILLMENT_SEED + SMALL_SEED   # the fill draw's stream; the days' is the one after it
 #: orders an account places a year, and the share of a year's accounts that place none the next (owner, 2026-12-17,
 #: Tier B, provisional until U13's signature table; bands 3-5 and 20-30%)
 ORDERS_A_YEAR = 4
@@ -58,7 +59,6 @@ COLUMNS = {
                                       "gross_amount", "fees_amount", "trade_allowance", "net_amount"],
     "raw.po_revisions": po.COLUMNS,
 }
-LIKE = "regional"    # fill, its reasons and receiving read Regional's rates until U10 and U11 register the tier's
 SHAPES = ("gift shop", "specialty grocer", "cheese shop", "farm store", "cafe market")
 FIRST = ("Alder", "Bluestem", "Copper Kettle", "Dogwood", "Elm Street", "Foxglove", "Gristmill", "Harbor Lane",
          "Ironwood", "Juniper", "Kestrel", "Larkspur", "Mill Pond", "Nutmeg", "Orchard Row", "Pine Hollow",
@@ -249,9 +249,20 @@ def _over_settle(orders: list[tuple], payments: list[tuple]) -> None:
         payments[i] = (*row, (cents(trade) + extra) / CENTS, (cents(net) - extra) / CENTS)
 
 
+def _received(shipment: str, order: str, ship: date, door: date, shipped: list[tuple], b) -> list[tuple]:
+    """What the shop's dock counted, by A6.21 as at a retailer: the carrier spoils a line of 0.8% of shipments and 1.0% of lines are miscounted, each on
+    its own stream and sized as the retailers' are (seed_assessment). No line is refused on quality. The tier takes no deduction, so what would have
+    been one is dropped and the shop is out of pocket (DECISIONS, 2026-12-24: owed)."""
+    load = seed_assessment.Load("small", order, shipment, ship, door, 0, tuple((ln.sku, ln.planned, sent) for ln, sent, _ in shipped),
+                                {ln.sku: ln.price / CENTS for ln, *_ in shipped})
+    spoiled = seed_assessment.damages([load], b)
+    counted = seed_assessment.miscounts([load], "retailer", b, {(shipment, c.sku) for c in spoiled})
+    return seed_assessment.receipts([(shipment, ln.sku, sent, None) for ln, sent, _ in shipped], spoiled + counted)
+
+
 def plan(b, shops=()) -> dict[str, list[tuple]]:
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
-    fill_rng, dock_rng = init_rng(FILL_SEED), init_rng(FILL_SEED - 1)
+    fill_rng = init_rng(FILL_SEED)
     accounts, drafts, lives = standing_pos(b, shops)
     out = defaultdict(list)
     first, last = {}, {}
@@ -270,10 +281,10 @@ def plan(b, shops=()) -> dict[str, list[tuple]]:
         gone = ship > WINDOW_END                      # placed in the window's last days, not shipped inside it
         row = len(out["raw.small_account_orders"])
         out["raw.small_account_orders"].append(None)   # its trade is owed on what it invoiced, known once it ships
-        # the fill's and the dock's draws are made for every line, on the units the plan placed, and dropped where the line
+        # the fill's draw is made for every line, on the units the plan placed, and dropped where the line
         # or its order is cancelled, ships past the window or is out at the plant: neither a revision nor a stockout moves
-        # another order's shipment or receipt
-        shipped, receipts = [], []
+        # another order's shipment
+        shipped = []
         for ln in o.lines:
             out["raw.small_account_order_lines"].append((oid, ln.sku, *ln.columns, ln.price / CENTS,
                                                          ln.current * ln.price / CENTS))
@@ -282,11 +293,6 @@ def plan(b, shops=()) -> dict[str, list[tuple]]:
             sent = 0 if cut else seed_over_ship.shipped(oid, ln.sku, ln.planned)   # U11: over, or short while a load is out
             shipped.append((ln, sent, why if sent < ln.planned else None))
         nothing = not any(sent for ln, sent, _ in shipped if not ln.cancelled)   # every size out: nothing leaves the dock
-        for ln, sent, _ in shipped:
-            lost = dock_rng.random() < RECEIVING_DISCREPANCY_RATE[LIKE]
-            mix = RECEIVING_DISCREPANCY_MIX["default"]
-            why = dock_rng.choices(list(mix), weights=mix.values())[0] if lost else None
-            receipts.append((sid, ln.sku, max(0, sent - (dock_rng.randint(1, ln.placed) if lost else 0)), why if sent else None))
         goods = 0 if gone or nothing or o.cancel else sum(seed_over_ship.invoiced(sent, ln.planned) * ln.price for ln, sent, _ in shipped if not ln.cancelled)
         # A11.29's card on what the order shipped and was invoiced (owner, 2026-12-21: A1.01 is shipped and invoiced
         # gross); an order that ships nothing inside the window invoices nothing and owes none. The payment copies it
@@ -301,7 +307,8 @@ def plan(b, shops=()) -> dict[str, list[tuple]]:
         kept = {ln.sku for ln in o.lines if not ln.cancelled}
         out["raw.small_account_shipment_lines"] += [(sid, ln.sku, ln.original, sent, reason)
                                                     for ln, sent, reason in shipped if ln.sku in kept]
-        out["raw.small_account_receipt_lines"] += [x for x in receipts if x[1] in kept and door <= WINDOW_END]
+        if door <= WINDOW_END:
+            out["raw.small_account_receipt_lines"] += _received(sid, oid, ship, door, [x for x in shipped if x[0].sku in kept], b)
         on_faire = channel != "direct"
         wait = g9("FAIRE_DAYS_BEFORE") if on_faire and ship < faire_from else g9("DAYS_TO_PAY")["small"]
         paid = ship + timedelta(days=wait)

@@ -53,26 +53,18 @@ def test_a_type_outside_a4_05_is_not_counted():
 # ---------------------------------------------------------------- what the check reads
 GENERATION = Path(__file__).resolve().parents[1] / "generation"
 #: the reasons each seeder names, read off its chargeback writers by hand on 2026-12-23, so the scan below is held to them
-WRITTEN = {"seed_retailer": {"receiving_discrepancy"},
+WRITTEN = {"seed_retailer": set(),
            "seed_distributor": set(),
            "seed_item_setup": {"label_fine"}, "seed_assessment": {"late_delivery", "late_fee", "short_case_fine", "asn_fine"}}
 
 
 def reasons(source: str) -> set[str]:
-    """Every chargeback reason a seeder's source can write: the third cell of a row its event writer appends, and the module's REASON,
-    or the assessment's four.
-    seed_retailer's old loop only spends its draws. A third cell that is no literal is a reason nobody can read here."""
-    found = set()
-    for f in [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)]:
-        for n in ast.walk(f):
-            if f.name == "generate_operational_chargebacks" and isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "append":
-                cell = n.args[0].elts[2]
-                assert isinstance(cell, ast.Constant), f"line {cell.lineno}: a chargeback reason that is not a literal"
-                found.add(cell.value)
+    """Every chargeback reason a seeder's source can write: the module's REASON, or the assessment's four. The channel seeders write none of
+    their own: seed_retailer's last, a line refused on quality, went with A6.21's split, and its old loop only spends its draws."""
     named = {t.id: v for n in ast.parse(source).body if isinstance(n, ast.Assign)
              for t, v in (zip(n.targets[0].elts, n.value.elts) if isinstance(n.targets[0], ast.Tuple) and isinstance(n.value, ast.Tuple)
                           else [(n.targets[0], n.value)]) if isinstance(t, ast.Name)}
-    return found | {ast.literal_eval(named[k]) for k in ("REASON", "LATE", "LATE_FEE", "SHORT_FINE", "NOTICE") if k in named}
+    return {ast.literal_eval(named[k]) for k in ("REASON", "LATE", "LATE_FEE", "SHORT_FINE", "NOTICE") if k in named}
 
 
 @pytest.mark.parametrize("module", sorted(WRITTEN))

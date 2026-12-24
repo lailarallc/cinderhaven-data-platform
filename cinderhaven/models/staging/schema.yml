@@ -325,8 +325,7 @@ models:
       short_case_fine a published rate on what a load left out, and
       asn_fine a ship notice that never came or came late; all name their
       order and shipment. A short line is short-paid as a deduction, never
-      a second time here. receiving_discrepancy is a line refused on
-      quality, a category of its own by decision.
+      a second time here. Nothing is refused on quality (A6.21).
     columns:
       - name: chargeback_id
         tests: [unique, not_null]
@@ -336,7 +335,7 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: ['late_delivery', 'late_fee', 'short_case_fine', 'receiving_discrepancy', 'label_fine', 'asn_fine']
+              values: ['late_delivery', 'late_fee', 'short_case_fine', 'label_fine', 'asn_fine']
       - name: chargeback_amount
         tests: [not_null]
 
@@ -494,8 +493,7 @@ models:
       published rate on what a load left out; no registered schedule fines
       a late load here, so there is no late_delivery; label_fine is a
       line shipped while the size was set up wrong at the distributor
-      (U11 slice 6a). No receiving_discrepancy
-      category on this channel — distributors have no receipt lines.
+      (U11 slice 6a). Distributors have no receipt lines.
     columns:
       - name: chargeback_id
         tests: [unique, not_null]

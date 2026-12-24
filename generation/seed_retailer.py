@@ -45,11 +45,7 @@ from seed_config import (
     DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, QUARTERS_PER_YEAR, quarter_start,
     WINDOW_START, WINDOW_END, init_rng, keyed_rng, compute_defect_profile,
     FULFILLMENT_SEED,
-    RECEIVING_DISCREPANCY_RATE,
-    RECEIVING_DISCREPANCY_MIX,
     RETAILER_OTIF_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
-    RECEIVING_CB_ASSESS,
-    RECEIVING_CB_FEE_MULT, CHARGEBACK_CLAMP,
                     trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
     wholesale_price, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, A612_CAUGHT,
 )
@@ -216,7 +212,6 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
     """
     shipments = []
     shipment_lines = []
-    key_by_shipment = {}
     late, never = (p / PERCENT for p in realism_bundle.load().constant("group10_floors", "A434_ASN"))
     asn_rng = init_rng(ASN_SEED)
 
@@ -245,13 +240,12 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
             sku, units, cause = ln.sku, ln.planned, seed_plant_stockouts.reason(fill_rng)
             out = seed_plant_stockouts.out(sku, o.day)
             sent = 0 if out else seed_over_ship.shipped(order_id, sku, units)      # U11: over, or short while a load is out
-            order_line_rows.append([sku, units, sent, cause if sent < units else None, ln.cancelled, ln.placed])
+            order_line_rows.append([sku, units, sent, cause if sent < units else None, ln.cancelled])
         live = [l for l in order_line_rows if not l[4]]
 
         units_shipped = sum(l[2] for l in live)
 
         shipment_id = f"RS-{i+1:06d}"
-        key_by_shipment[shipment_id] = retailer_key
         pallets = pallets_for(retailer_key, [l[:4] for l in live])
 
         shipments.append((
@@ -260,41 +254,10 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
             carrier, f"BOL-{i+1:06d}",
             units_shipped, pallets, asn_sent, asn_late,
         ))
-        for sku, units, shipped, reason, cancelled, drawn in order_line_rows:
-            shipment_lines.append((shipment_id, sku, units, shipped, reason, cancelled, drawn))
+        for sku, units, shipped, reason, cancelled in order_line_rows:
+            shipment_lines.append((shipment_id, sku, units, shipped, reason, cancelled))
 
-    return shipments, shipment_lines, key_by_shipment
-
-
-def generate_receipt_lines(receipt_rng, shipment_lines, key_by_shipment):
-    """What the retailer reports receiving, per shipment line (§1.5). The draws follow each line's `drawn` units, so
-    neither a cancel, the units it hands on nor a stockout moves a later line's receipt.
-
-    Rides its own stream (Random(FULFILLMENT_SEED+1)) so later changes to
-    shipment generation cannot shift receiving outcomes. A line that
-    shipped nothing receives zero with no discrepancy, whatever was
-    drawn: nothing arrived at the dock to miscount.
-    """
-    rows = []
-    for shipment_id, sku, _units_ordered, units_shipped, _reason, _cancelled, drawn in shipment_lines:
-        key = key_by_shipment[shipment_id]
-        if receipt_rng.random() >= RECEIVING_DISCREPANCY_RATE[key]:
-            rows.append((shipment_id, sku, units_shipped, None))
-            continue
-        mix = RECEIVING_DISCREPANCY_MIX.get(key, RECEIVING_DISCREPANCY_MIX["default"])
-        reasons = list(mix.keys())
-        reason = receipt_rng.choices(reasons, weights=[mix[r] for r in reasons])[0]
-        # damage and miscounts are seed_assessment's, at A6.04's rates (U11). The draws stay, so no other line moves
-        if reason == "carrier_damage":
-            receipt_rng.uniform(0.05, 0.25)
-            missing, reason = 0, None
-        elif reason == "receiving_miscount":
-            receipt_rng.randint(1, max(1, drawn // 10))
-            missing, reason = 0, None
-        else:  # quality_rejection
-            missing = max(1, math.ceil(units_shipped * receipt_rng.uniform(0.10, 0.40)))
-        rows.append((shipment_id, sku, max(0, units_shipped - missing), reason if units_shipped else None))
-    return rows
+    return shipments, shipment_lines
 
 
 def generate_remittances(rng, orders, billed, shipped):
@@ -533,44 +496,6 @@ def generate_dispute_evidence(rng, disputes):
     return evidence
 
 
-def _month_floor(d: date) -> str:
-    """First-of-month string, the chargeback table's month grain."""
-    return str(date(d.year, d.month, 1))
-
-
-def generate_operational_chargebacks(cb_rng, orders, shipments, lines_by_shipment, receipt_lines, key_by_shipment,
-                                     price_by_order_sku):
-    """The receiving_discrepancy chargebacks: a line refused on quality is fined its value x a handling multiplier, at the
-    retailer's typed p(assess), filed under its size and its delivery month. Decision #2: a category of its own, never
-    folded into shortages. No row registers a quality rejection, so its rate stays typed until one does (owner queue
-    20261223-1456). Every other charge is seed_assessment's (U11).
-
-    Draw discipline: cb_rng = Random(FULFILLMENT_SEED+3) draws only for these lines, in receipt-line order. A shipment
-    delivered after the data window (delivery_date NULL) draws none.
-    """
-    order_by_id = {o[0]: o for o in orders}
-    shipment_by_id = {s[0]: s for s in shipments}
-    rows = []
-    for shipment_id, sku, units_received, reason in receipt_lines:
-        if reason != "quality_rejection":
-            continue
-        s = shipment_by_id[shipment_id]
-        if s[3] is None:
-            continue
-        key = key_by_shipment[shipment_id]
-        if cb_rng.random() < RECEIVING_CB_ASSESS[key]:
-            order_id = s[1]
-            units_shipped = next(
-                us for l_sku, _uo, us, _r in lines_by_shipment[shipment_id]
-                if l_sku == sku)
-            value = (units_shipped - units_received) * price_by_order_sku[(order_id, sku)]
-            lo, hi = CHARGEBACK_CLAMP["receiving_discrepancy"]
-            amount = round(min(hi, max(lo, RECEIVING_CB_FEE_MULT * value)), 2)
-            rows.append((_month_floor(date.fromisoformat(s[3])), order_by_id[order_id][1],
-                         "receiving_discrepancy", sku, amount, None))
-    return rows
-
-
 def generate_chargebacks(rng) -> None:
     """The old random chargebacks' draws on the main stream. Nothing is written from them (U11 slice 6a: seed_item_setup charges the
     lines shipped under a setup error), but post-audit claims and pack records follow them on this stream."""
@@ -693,7 +618,6 @@ def main():
     # main seed=100 stream, and each concern gets its own sub-stream so
     # later groups cannot shift earlier outputs.
     fill_rng = init_rng(FULFILLMENT_SEED)         # shortfall allocation
-    receipt_rng = init_rng(FULFILLMENT_SEED + 1)  # receiving discrepancies
     defect = compute_defect_profile()
     # Share of the order lines whose SKU can carry a data_defect short (DQ below strong)
     eligible_share = sum(defect[l[1]]["quality_score"] < EVIDENCE_DQ_STRONG_MIN for l in lines) / len(lines)
@@ -703,9 +627,8 @@ def main():
         if units:
             lines_by_order[order_id].append((sku, units))
 
-    all_shipments, all_lines, key_by_shipment = generate_shipments(
+    all_shipments, all_lines = generate_shipments(
         rng, orders, lives, fill_rng, defect, eligible_share)
-    all_receipts = generate_receipt_lines(receipt_rng, all_lines, key_by_shipment)
     # every draw on a cancelled PO or line is made; now they go, for they shipped nothing. So does a PO whose every
     # size was out at the plant (U10): nothing left the dock, and its lines stand as fill failures
     empty = {s[0] for s, o in zip(all_shipments, lives) if not o.cancel and not s[6]}
@@ -713,7 +636,6 @@ def main():
     original = {(s[0], ln.sku): ln.original for s, o in zip(all_shipments, lives) for ln in o.lines}
     shipments = [s for s, o in zip(all_shipments, lives) if not o.cancel and s[0] not in empty]
     shipment_lines = [l[:5] for l in all_lines if l[:2] not in void]
-    receipt_lines = [l for l in all_receipts if l[:2] not in void]
     print(f"  POs with every size out at the plant, so no shipment: {len(empty)}")
     copy_rows(cur, "raw.retailer_shipments",
               ["shipment_id", "order_id", "ship_date", "delivery_date",
@@ -746,13 +668,13 @@ def main():
                                                                     [ln for o in lives for ln in o.lines])])
     print(f"  retailer_order_lines: {len(lines)} rows")
     no_notice = {s[0] for s in shipments if not s[8] or s[9]}
-    spoken_for = {l[:2] for l in receipt_lines if l[3]}
-    spoiled = seed_assessment.damages(loads, bundle, spoken_for)
-    counted = seed_assessment.miscounts(loads, "retailer", bundle, spoken_for | {(c.load.shipment_id, c.sku) for c in spoiled})
+    spoiled = seed_assessment.damages(loads, bundle)
+    counted = seed_assessment.miscounts(loads, "retailer", bundle, {(c.load.shipment_id, c.sku) for c in spoiled})
     fines = (seed_assessment.late_fines(loads, bundle) + seed_assessment.short_fines(loads, bundle)
              + seed_assessment.notice_fines(loads, no_notice, bundle))
     print("Generating receipt lines...")
-    receipt_lines = seed_assessment.receipts(receipt_lines, spoiled + counted)
+    # a receipt is what shipped, but for what the carrier spoiled and what the dock counted wrong: A6.21 has no share for a line refused on quality
+    receipt_lines = seed_assessment.receipts([(l[0], l[1], l[3], None) for l in shipment_lines], spoiled + counted)
     copy_rows(cur, "raw.retailer_receipt_lines",
               ["shipment_id", "sku", "units_received", "discrepancy_reason"],
               receipt_lines)
@@ -798,17 +720,13 @@ def main():
     # the way through pack records. The causal replacement happens in
     # what gets WRITTEN: legacy short_ship/late_delivery rows (and their
     # dependent disputes/evidence/claims) are filtered out and the
-    # event-driven rows ride isolated streams (FULFILLMENT_SEED+3 and
-    # seed_assessment's).
-    cb_rng = init_rng(FULFILLMENT_SEED + 3)   # quality-rejection chargebacks
+    # event-driven rows ride seed_assessment's streams.
 
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map, codes_by_retailer)
     billed = {s[1] for s in shipments}   # a cancelled PO is drawn on, and deducts nothing
     # the old random billbacks stop when the trade claims start (seed_trade_claims, off)
     kept_deductions = [] if seed_trade_claims.CLAIMS_ON else [d for d in legacy_deductions if d[4] in seed_deductions.KEPT and d[2] in billed]
-    event_cb = generate_operational_chargebacks(
-        cb_rng, orders, shipments, lines_by_shipment, receipt_lines, key_by_shipment, price_by_order_sku)
     po_year = {o[0]: int(o[3][:4]) for o in orders}
     invoiced = defaultdict(float)
     for order_id, v in billed_value.items():
@@ -866,8 +784,7 @@ def main():
     placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
     charged = ([(d[2], d[4], float(d[6])) for d in others]
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
-    bad = {r[0] for r in receipt_lines if r[3] and r[3] != seed_assessment.MISCOUNT}      # damaged, or refused on quality
-    real = seed_assessment.happened(loads, spoiled + counted + stale_file, bad, no_notice, fines, wrong_tier)
+    real = seed_assessment.happened(loads, spoiled + counted + stale_file, no_notice, fines, wrong_tier)
     structural = drawn(seed_deductions.structural(init_rng(seed_deductions.DEDUCTION_SEED), placed_on, charged, real, pool_base, bundle))
     for d in structural:
         charged.append((d[2], d[4], d[6]))
@@ -877,7 +794,7 @@ def main():
     own = drawn(seed_assessment.own_errors(init_rng(seed_assessment.OWN_RETAILER_SEED), placed_on, real, spent, pool_base, bundle))
     trade_claims = []            # [(deduction, claim)]: parts of the trade allowance of the payment each is taken from
     chargebacks = ([(c.month, c.account, seed_item_setup.REASON, c.sku, c.amount, c.field, c.order_id, c.shipment_id) for c in label_cb]
-                   + [(*f.row[:5], None, *f.row[5:]) for f in fines] + [(*r, None, None) for r in event_cb])
+                   + [(*f.row[:5], None, *f.row[5:]) for f in fines])
 
     def by_date(rows):
         return sorted(rows, key=lambda d: (d[7], d[2], d[4], d[6]))

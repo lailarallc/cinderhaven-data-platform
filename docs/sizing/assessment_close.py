@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import assessment as s  # noqa: E402  (it puts tests/ and generation/ on the path)
 import realism_bundle  # noqa: E402
+import receiving_split as was  # noqa: E402
 import seed_assessment as sa  # noqa: E402
 import seed_config as c  # noqa: E402
 import seed_deductions  # noqa: E402
@@ -38,13 +39,13 @@ MADE_UP = 7                                        # the seed of the made-up led
 
 def retired_receipts(ln, key: str) -> tuple[float, float]:
     """(the 1.2x chargeback on carrier damage, the short-pay of a miscount) this line was expected to draw before slice 6a: the typed rates
-    seed_config still holds for quality rejections, and the unit draws of the old receipt writer."""
-    price, units, rate = ln.price / CENTS, ln.planned, c.RECEIVING_DISCREPANCY_RATE[key]
-    mix = c.RECEIVING_DISCREPANCY_MIX.get(key, c.RECEIVING_DISCREPANCY_MIX["default"])
-    low, high = c.CHARGEBACK_CLAMP["receiving_discrepancy"]
+    receiving_split.py keeps, and the unit draws of the old receipt writer."""
+    price, units, rate = ln.price / CENTS, ln.planned, was.RATE[key]
+    mix = was.MIX.get(key, was.MIX["default"])
+    low, high = was.CLAMP
     lost = [max(1, math.ceil(units * (0.05 + 0.20 * (i + 0.5) / 25))) for i in range(25)]
-    fine = s.average(min(high, max(low, c.RECEIVING_CB_FEE_MULT * x * price)) for x in lost)
-    return rate * mix["carrier_damage"] * c.RECEIVING_CB_ASSESS[key] * fine, rate * mix["receiving_miscount"] * price * (1 + max(1, units // 10)) / 2
+    fine = s.average(min(high, max(low, was.FEE_MULT * x * price)) for x in lost)
+    return rate * mix["carrier_damage"] * was.ASSESS[key] * fine, rate * mix["receiving_miscount"] * price * (1 + max(1, units // 10)) / 2
 
 
 def main() -> None:

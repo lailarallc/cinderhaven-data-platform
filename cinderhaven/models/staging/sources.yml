@@ -89,8 +89,8 @@ sources:
       - name: retailer_chargebacks
         description: >
           Compliance chargebacks by month/retailer/reason/SKU. Operational
-          reasons (late_delivery, late_fee, short_case_fine,
-          receiving_discrepancy) are triggered by actual shipment/receipt events;
+          reasons (late_delivery, late_fee, short_case_fine)
+          are triggered by actual shipments;
           label_fine is a line shipped under a setup error and asn_fine a
           missing or late ship notice (U11 slice 6a).
 

@@ -32,7 +32,7 @@ TABLES = (("raw.retailer_deductions", "deduction_type", "deduction_date"),
           ("raw.distributor_deductions", "deduction_type", "deduction_date"),
           ("raw.retailer_chargebacks", "reason", "month"), ("raw.distributor_chargebacks", "reason", "month"))
 #: a chargeback's reason as one of A4.05's ten types (ruling 20261223-0015): every reason the seeders can write, and no other
-CHARGEBACK_TYPE = {"late_delivery": "late_otif", "late_fee": "late_otif", "short_case_fine": "late_otif", "receiving_discrepancy": "damaged_unsaleables",
+CHARGEBACK_TYPE = {"late_delivery": "late_otif", "late_fee": "late_otif", "short_case_fine": "late_otif",
                    "label_fine": "label_pallet_asn", "asn_fine": "label_pallet_asn"}
 
 

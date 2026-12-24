@@ -5,9 +5,9 @@
 -- Join rule mirrors the generator (generation/seed_assessment.py):
 --   short_case_fine -> its own shipment at UNFI or KeHE, SKU on a shorted
 --                      line, chargeback month = delivery month
--- No registered schedule fines a late load here, and there is no
--- receiving_discrepancy category on this channel (design §1.6: no
--- receipt lines — distributor discrepancies arrive via deductions), so
+-- No registered schedule fines a late load here, and
+-- there are no receipt lines on this channel (design §1.6: distributor
+-- discrepancies arrive via deductions), so
 -- any other reason fails. label_fine is out of scope: it names its own
 -- order and shipment, and tests/test_item_setup_db.py reads it against
 -- them.

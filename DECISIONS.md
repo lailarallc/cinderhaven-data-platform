@@ -19,6 +19,70 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — A6.21's change joins the build branch; what seed 0 may move, written before the build (session, for owner review)
+
+It has no switch, so seed 0 moves once. Written before that build. A table or key that moves and is not named here comes back.
+
+- **Two causes, and nothing else:** no line is refused on quality, so the `quality_rejection` receipts and their fines go. And a line the refusal had closed can now be damaged or miscounted, and charged for. At run seed 5000 that is two more deductions, both dock miscounts. Another seed may have more, fewer or none.
+- **The keyed draws keep the rest.** A freed load still joins the list a structural or partner-error row can land on. Such a row moves only if the freed load wins it, and its neighbours stay. The row that moves has another order, so its key, its reason code, its day untyped and its dispute are drawn again.
+- **May move. Tables:**
+  - `raw.retailer_receipt_lines`, `raw.retailer_chargebacks`, `raw.small_account_receipt_lines`: the change itself;
+  - `raw.retailer_deductions`, `raw.retailer_remittances`, `truth.deduction_errors`, `truth.uncharged_events`: the added rows, a row a freed load wins, and the fines no longer taken;
+  - `raw.placement_costs`, `raw.retailer_post_audit_claims`: the deduction's id alone;
+  - `raw.retailer_disputes`, `raw.retailer_dispute_evidence`, `raw.deduction_type_changes`: those rows, and ids;
+  - `raw.distributor_disputes`: through the clerk's queue alone. Both channels share its places in a month.
+- **May move. Canon keys, by name, every period:**
+  - the fines: `chargebacks.retailer_amount`, `.retailer_count`, `.all_count`, `.retailer_data_defect_annualized`, `.retailer_non_data_annualized`; `window.retailer_chargebacks`;
+  - what was received: `fulfillment.in_full_walmart_pct`, `.otif_walmart_pct`, `.otif_portfolio_pct`, `.gap_walmart_pts`;
+  - what the payments net: `revenue.net_collected_retailer`; `lifecycle.retailer_cents_per_dollar`, `.wholesale_cents_per_dollar`, `.retailer_dtc_net`, `.retailer_dtc_cents_per_dollar`; `payments.retailer_mean_deduction_rate`; `margin.contribution_commercial_pct`; `sku_scoring.loaded_margin_pct_p25`;
+  - only by an added row's dollars: `deductions.retailer_total`, `.retailer_rows`, `.operational_waste_ex_billback`, `.cross_channel_total`, `.cross_channel_rows`, `.cross_channel_annualized`; `window.retailer_deductions`; `trade.op_waste_retailer`, `.op_waste_retailer_events`, `.op_waste_retailer_rate_pct`, `.op_waste_retailer_3yr_avg`, `.op_waste_annual`, `.op_waste_rate_pct`,
+    `.all_in_annual`, `.all_in_rate_pct`, `.all_in_total`, `.all_in_retailer_annual`, `.all_in_retailer_rate_pct`. None of these moved in the first seed 0 comparison (run 51634371066);
+  - disputes: `disputes.cross_channel_filed`, `.cross_channel_recovered`; `recoveries.retailer_amount`; `deductions_recovery.retailer_recovery_rate`, `.cross_channel_recovered_per_disputed_pct`, `.cross_channel_recovered_per_deduction_pct`, `.cross_channel_dispute_rate_pct`; `deductions.cross_channel_uncontested_total`, `.cross_channel_uncontested_rows`; `window.retailer_disputes`.
+- **Recovery is held to a cause.** It may move by a dispute on an added row, by one on a row a freed load won, and by the queue: a new row can take a place in a month, or shift a filing day in it. No other dispute is redrawn.
+- **Must not move; any of these is a STOP** (rulings 20261224-1235 and -1730): gross, orders, shipments and fill (`fulfillment.fill_rate_internal_pct`), `workingcapital.dso_days`, trade allowances, every other `margin` key, the distributors' deductions and remittances, their fines, small shops' orders and payments, the own site, the costing hashes, A9.02, the first hold.
+- **The recorded hashes** are taken from GitHub's file alone, after its run is read. Until then seed 0 is red on them.
+- One conflict in the generator, in `seed_small_accounts.py`: it keeps disaster 2's shops, and the dock as A6.21 has it. Their one order each is received by the same code.
+- Not yet run through the fast tier.
+
+### 2026-12-24 — Slice 10: receiving errors read A6.21; nothing is refused on quality (owner queue 20261224-1235, ruled by the reviewer, for owner review)
+
+A6.21 splits every receipt that differs into miscounts, genuine shorts and over-ships. It has no share for a line refused on quality. A retirement has no switch, so this sits on its own branch, `u11-s10-a621`, and its seed 0 build is compared with `u11-s10`'s.
+
+- **Retired:** `RECEIVING_DISCREPANCY_RATE`, `RECEIVING_DISCREPANCY_MIX`, `RECEIVING_CB_ASSESS`, `RECEIVING_CB_FEE_MULT`, `CHARGEBACK_CLAMP`, no row behind any. With them go the `quality_rejection` receipt and its `receiving_discrepancy` fine. `docs/sizing/receiving_split.py` keeps the values, so the ruling's figures can be worked out again.
+- **Small shops:** the carrier's damage on a line of 0.8% of shipments (A6.04), miscounts on 1.0% of lines (A6.21), by the retailers' own code, on each shipment's and each line's own stream. They read Regional's typed rate and all three old reasons before.
+  The 1.0% is a reading: A6.04 says "retailer", and a shop is the nearest actor it names. A line in the close table.
+- **Owed, U11's unless the close table moves it to Phase 4:** "small shops: a damaged or miscounted line draws no credit". The tier takes no deduction (owner, 2026-12-17), so the shop pays for units it did not get. `truth` has no row for one either, before this or after.
+- **For the close, a reading:** a small shop's error is sized by A10.17's means, as a retailer's is. A shop's line is worth about $110, so on made-up sales about half its miscounts and nine in ten of its damaged lines lose the whole line.
+- **The receiving stream fed nothing else.** `receipt_rng` (400 + 1), the fines' (400 + 3) and the shops' dock stream each had one reader, now gone. The shipment, order, fill and pack streams do not move. The structural rows' places do, off another stream (below).
+
+**Tables that move, and why** (both seeders on made-up sales, run seed 5000, this branch against `u11-s10`; 28 others the same to the byte, orders, shipments and invoiced dollars among them):
+
+- `raw.retailer_receipt_lines`: no refused line, and a line the refusal had taken can now be damaged or miscounted.
+- `raw.retailer_chargebacks`: the `receiving_discrepancy` fines go. No other reason moves by a cent.
+- `raw.retailer_deductions`, `truth.deduction_errors`: **two more rows in about 8,700, $75.79 in 2024 and $314.06 in 2025, and they are two dock miscounts, each on a line refused on quality before** (GitHub run 51637215586). A line refused on quality was closed to both, its receipt already giving a reason. Those lines are open now, and some are damaged or miscounted and charged for.
+  They are not bucket 3 or the partner's own errors, as this entry said first: those are a fixed number of rows for a fixed sum a year, or the build stops. **But 321 of those rows sit on another order,** each for the same type, day and dollars: 291 `damaged_unsaleables`, 30 `receiving_miscount`, nearly all on loads that never had a refused line. A freed load joins the list the pick points into, and every pick past it moves (`seed_deductions.land`; owner queue 20261224-1830).
+- `raw.retailer_remittances`: up by the fines, less those rows.
+- `raw.small_account_receipt_lines`: the new rates and streams.
+- `raw.placement_costs` and **`raw.retailer_post_audit_claims`**: the deduction's id alone, because ids run by date over every row. **The second was not on the question's list; accepted** (ruling 20261224-1730), on two conditions: the two rows above are named, and the claims differ in nothing else on seed 0 and seeds 0 to 29 (next entry).
+- Written by later steps, off the deductions and their ids: `raw.retailer_disputes`, `raw.retailer_dispute_evidence`, `raw.deduction_type_changes`. `truth.uncharged_events` can move too, and did not at this seed.
+
+**Seed 0 on GitHub** (run 51634371066, against `u11-s10-seed0`'s 51632786613) moves those tables and one that was on no list: **`raw.distributor_disputes`. The recovery keys move with it, so this branch waits for the keyed draws of disputes and placement** (rulings 20261224-1745 and the one asked in 20261224-1830), and is read again against the world recorded with them. `seed_disputes.plan` draws its outcomes in turn for both channels, so one changed deduction deals every later dispute's luck again. Gross, fill and `dso_days` stood still, and so did the post-audit claims.
+
+**Figures.** Fill and gross do not move. The fines were about $1.9K / $2.2K / $2.3K a year expected, 0.005 to 0.006 points of gross, so A4.01 reads that much further under and built profit is that much higher. The spec's ledger charges A4.01 and never had them: the signed hold does not read it. Canon's received-complete and OTIF rates rise by the units no longer refused.
+
+- **Every reader of the two names, all changed here:** the two dbt tests on operational chargebacks, `stg_retailer_chargebacks`' accepted values and its text, `sources.yml`, `sql/raw_schema.sql`'s comments, `tests/rate_queries.py`, `tests/test_a401_level.py`, `tests/test_assessment.py`, `seed_remittance_residual.FINE_TYPE`, `docs/sizing/assessment_close.py`.
+  `a622_feasibility.py` and `background_errors.py` keep a count of main's old seed 0. No consumer repo on this PC names either.
+- **Hold table line:** "quality rejections retired: about $4K of fines no longer taken by 2024-11-30; the signed hold never read them".
+- **Close table line:** no row gives a rate for a line refused on quality, and A6.21's split has no share for one. The typed rate wrote 8 to 11 lines a year and about $2K of fines. If the owner wants the event, its dollars are A4.05's spoilage and short-dated share, and it needs a rate of its own.
+  Beside it, A6.21's restatement: it calls 1.125% of lines the same shorts as A5.12's, which is signed at 3.5 to 5.5% of units. The build follows A5.12.
+- **The fine saving is no STOP** (ruling 20261224-1730): A9.02 as printed is the spec ledger's and never read these fines. A move in fill, gross, a printed first-order figure or the first hold still is.
+- **Run on 30 worlds** (GitHub run 51637275426, before the keyed draws of the entry below): A4.01's reading falls 0.004, 0.005 and 0.005 points a year on average, 0.015 at most; `damaged_unsaleables`' share falls 0.10 points (0.00 to 0.18); received complete rises 0.49 points (0.21 to 0.72). Gross and units ordered and shipped stand still in all 30.
+  **Red: the post-audit claims moved in 11 worlds** (seeds 8, 12, 14, 15, 17, 19, 20, 23, 24, 25, 28), by the shared draws. They are keyed now. The comparison runs again, and this branch does not merge before it reads clean in all 30.
+  **Run again on the keyed draws: clean in all 30** (run 51650617031, `u11-s10-a621` at 98ccc97 against `u11-s10` at d122b8b). In every one of seeds 0 to 29, the 11 above included, the claims and the rest stood still. Ruling 20261224-1730's second condition is met. The red above stays on record.
+  The readings that may move, on average: A4.01 0.004 / 0.005 / 0.005 points down, 0.015 at most; `damaged_unsaleables`' share 0.10 points down; received complete 0.49 points up.
+- **Of the sweep below, three are gone on this branch:** the quality-rejection fines (`cb_rng`), the receipts' stream (`FULFILLMENT_SEED + 1`) and the shops' dock stream (`FILL_SEED - 1`).
+- **Do not** add a rate for quality rejections without a row.
+
 ### 2026-12-24 — The list of tests that read no world has four names no test carries; who reads it, and how it is made again (session, for owner review)
 
 - **Found:** `tests/acceptance/seed_independent.json` names a renamed test of `test_canonical_channels.py` (three parameters) and one of `test_generator_parity.py`.
@@ -133,7 +197,7 @@ Owner: "Dispute and placement draws: agreed that both get their own streams, fix
 
 ### 2026-12-24 — A change with no switch is read before and after on one runner, and only what moved is sent (session, for owner review)
 
-Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21's change moves on seed 0 and seeds 0 to 29. Not yet run on GitHub.
+Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21's change moves on seed 0 and seeds 0 to 29. Run since, twice (the A6.21 entry).
 
 - **`seed-runs.yml -f tier=compare -f before=origin/u11-s10 -f probes=receiving_change`, started on `u11-s10-a621`.** Ten runners, three seeds each. Each world is built at the branch before by that branch's own code, then at this one, and read by the same probe as the role that cannot read truth.
 - **May move, and is sent in points:** A4.01's rate by year, `damaged_unsaleables`' share of A4.05's pool, received-complete.
@@ -153,7 +217,7 @@ Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21
 - **"Unexplained" is not the lump.** A10.13's tie-out reads the lines: `other`, and what is still untyped on the day (`tests/tie_out.py`). Its check on the built world is the survivability suite's and is still owed. Both marts' differences come out at the dollars they name.
   A plant for each, the lump read as unexplained, fails (`tests/test_remittance_residual.py`).
 - **For the close:** A4.19 is re-signed at 52 / 44 / 38% of the pool as built (39 / 34 / 30% of the signed pool), beside A4.21's 20% and A10.13's 12.29%. They are three stages: what the advice left out, what had no backup either, what was never classified. The row's half point is read as one payment's spread. Those are before the floor, which raises them; with it the lump is 2.09% of gross on made-up sales. A6.04's remittance mis-application is not built.
-- `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed. A receipt refused on quality counts as damaged here, as `tests/rate_queries.py` has it, until A6.21's change takes it out.
+- `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed.
 
 - **Readings with the switch on** (`dso_days`, A9.11, every first-order key; any move is a STOP): `seed-runs.yml -f tier=seed0 -f switch=seed_remittance_residual.RESIDUAL_ON`. The job turns the switch on in the runner's own copy, which goes with the runner. The file it sends names the switch. That run is red
   by design, the world having moved; its keys are set beside those of the same commit's run without the switch.

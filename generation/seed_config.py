@@ -581,7 +581,7 @@ def _trade_card(t: int) -> dict:
 # Phase 3 seeder groups B-E; isolated RNG streams so they cannot
 # disturb the SEED=42 / DEFECT_SEED=300 generation paths.
 
-FULFILLMENT_SEED = 400   # shortfall allocation, receiving discrepancies
+FULFILLMENT_SEED = 400   # shortfall allocation
 EVIDENCE_SEED = 500      # evidence assembly, outcome conditioning
 PROOF_SEED = 1108        # the one proof of delivery a load has, by shipment (seed_disputes)
 
@@ -591,23 +591,6 @@ PROOF_SEED = 1108        # the one proof of delivery a load has, by shipment (se
 # A5.10: a plant stockout's reason at every account, its two codes for a plant that has too little to ship. No row splits
 # them by account, and what nothing left the dock for is never a carrier's or a data defect's.
 SHORTFALL_REASONS = {"allocation": 30, "production": 20}
-
-# Design §1.5 — receiving-discrepancy rate per retailer (share of shipment lines).
-# Tuned to realistic CPG ranges (0.6-1.0%) so the shipment-level received-complete rate
-# (receipt lines, used by the OTIF pipeline) lands in the 85-93% target band.
-RECEIVING_DISCREPANCY_RATE = {
-    "walmart": 0.006,
-    "whole_foods": 0.006,
-    "kroger": 0.005,
-    "sprouts": 0.005,
-    "costco": 0.004,
-    "regional": 0.004,
-}
-# Design §1.5 — discrepancy-reason mix; Whole Foods skews to quality rejection
-RECEIVING_DISCREPANCY_MIX = {
-    "default":     {"carrier_damage": 0.50, "receiving_miscount": 0.30, "quality_rejection": 0.20},
-    "whole_foods": {"carrier_damage": 0.40, "receiving_miscount": 0.25, "quality_rejection": 0.35},
-}
 
 # Design §2.2 — OTIF timing: retailer on-time window (days past the due date)
 RETAILER_OTIF_WINDOW_DAYS = {
@@ -642,18 +625,6 @@ EVIDENCE_FILING_MODERATE_DAYS = 60
 # The canonical figure states the ACHIEVED classification rate, not this target.
 REMITTANCE_RESIDUAL_TARGET = 0.02
 REMITTANCE_SEED = 600   # Group E: isolated stream for residual fraction draws
-
-# Design §2.3 (Group C): what a retailer fines a line it refuses on quality, the one charge no row registers yet (owner queue
-# 20261223-1456, point 3). p(assess) = the share of those lines fined; fine = the line's value x the multiplier, clamped. Every other
-# charge is seed_assessment's (U11): A10.11's schedules, A6.22 and A10.17.
-RECEIVING_CB_ASSESS = {
-    "walmart": 0.26, "kroger": 0.22, "costco": 0.16,
-    "whole_foods": 0.28, "sprouts": 0.20, "regional": 0.12,
-}
-RECEIVING_CB_FEE_MULT = 1.2  # discrepant value + 20% dock-handling fee
-CHARGEBACK_CLAMP = {
-    "receiving_discrepancy": (25.0, 2000.0),
-}
 
 # A6.22: P(deduction | trigger event) before the solve, by trigger, and how far a solved one may sit from it (plan U11).
 # generation/deduction_solve.py reads both. No vendored constant carries them, so they are typed here, once. The assessment
@@ -1366,8 +1337,6 @@ COVERAGE_KEYS = {
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
     "seed_config.SHORTFALL_REASONS": {"key": "A5.10"},
-    "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U11", "why": "only its quality rejections are written, and no row registers one"},
-    "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U11", "why": "only its quality rejections are written, and no row registers one"},
     "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "on-time windows replaced by registry reads"},
     "seed_config.REMITTANCE_RESIDUAL_TARGET": {"key": "A4.19"},
     "seed_costing.LEAD_TIME_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
@@ -1376,9 +1345,6 @@ COVERAGE_KEYS = {
     "seed_costing.LAUNCH_BUILD_WEEKS": {"owed": "U10", "why": "launch builds at the launch"},
 
     # ---- owed: U11, promo migration, error injection (origin-R8, R7) ----
-    "seed_config.RECEIVING_CB_ASSESS": {"owed": "U11", "why": "quality rejections have no row (the close table)"},
-    "seed_config.RECEIVING_CB_FEE_MULT": {"owed": "U11", "why": "quality rejections have no row (the close table)"},
-    "seed_config.CHARGEBACK_CLAMP": {"owed": "U11", "why": "quality rejections have no row (the close table)"},
 
     # ---- owed: U13, the company-character block ----
     "seed_config.RET_POD_STATE_P": {"key": "A4.34"},

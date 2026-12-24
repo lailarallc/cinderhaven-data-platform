@@ -1,16 +1,13 @@
 -- Operational chargebacks with no triggering fulfillment event behind
--- them. Every one is generated FROM a shipment or receipt event; a row
+-- them. Every one is generated FROM a shipment; a row
 -- with no matching event means the causal chain broke.
 --
--- Join rules mirror the generator (generation/seed_assessment.py; the
--- last, generation/seed_retailer.py):
+-- Join rules mirror the generator (generation/seed_assessment.py):
 --   late_delivery         -> its own shipment, delivered past the
 --   late_fee                 retailer's window (requested ship + max
 --                            transit + OTIF window), SKU on its shipped
 --                            lines
 --   short_case_fine       -> its own shipment, SKU on a shorted line
---   receiving_discrepancy -> a quality_rejection receipt line, same
---                            retailer + SKU
 -- Each in the month its load was delivered.
 --
 -- The MABD values mirror TRANSIT (upper bound, A5.06) in
@@ -22,7 +19,7 @@
 with operational as (
     select chargeback_id, chargeback_month, retailer_id, reason, sku, order_id, shipment_id
     from {{ ref('stg_retailer_chargebacks') }}
-    where reason in ('late_delivery', 'late_fee', 'short_case_fine', 'receiving_discrepancy')
+    where reason in ('late_delivery', 'late_fee', 'short_case_fine')
 ),
 
 mabd as (
@@ -55,18 +52,6 @@ loads as (
     inner join {{ ref('stg_retailer_shipment_lines') }} sl
         on sl.shipment_id = s.shipment_id
     where s.delivery_date is not null
-),
-
-refused as (
-    select distinct
-        l.retailer_id,
-        l.sku,
-        l.event_month
-    from {{ ref('stg_retailer_receipt_lines') }} rl
-    inner join loads l
-        on l.shipment_id = rl.shipment_id
-       and l.sku = rl.sku
-    where rl.discrepancy_reason = 'quality_rejection'
 )
 
 select op.chargeback_id, op.chargeback_month, op.retailer_id, op.reason, op.sku
@@ -82,11 +67,4 @@ where not exists (
               (op.reason in ('late_delivery', 'late_fee') and l.was_late and l.units_shipped > 0)
               or (op.reason = 'short_case_fine' and l.shortfall_reason is not null)
           )
-    )
-  and not exists (
-        select 1 from refused e
-        where op.reason = 'receiving_discrepancy'
-          and e.retailer_id = op.retailer_id
-          and e.sku = op.sku
-          and e.event_month = op.chargeback_month
     )
