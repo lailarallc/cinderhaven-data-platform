@@ -59,9 +59,10 @@ def test_it_draws_nothing_of_the_answer_key(monkeypatch):
     for m, functions in answer_key.DRAWS.items():
         module = importlib.import_module(m)
         for f in functions:
-            was = getattr(module, f)
-            for holder in [x for x in list(sys.modules.values()) if getattr(x, f, None) is was]:
-                monkeypatch.setattr(holder, f, lambda *a, _w=was, _n=f"{m}.{f}", **kw: (called.append(_n), _w(*a, **kw))[1])
+            getattr(module, f)
+            # by the module it was written in, not by identity: a test that loads seed_config again leaves two copies about
+            for holder in [x for x in list(sys.modules.values()) if getattr(getattr(x, f, None), "__module__", None) == m]:
+                monkeypatch.setattr(holder, f, lambda *a, _w=getattr(holder, f), _n=f"{m}.{f}", **kw: (called.append(_n), _w(*a, **kw))[1])
     import seed_config
     seed_config.compute_defect_profile()
     assert "seed_config.compute_defect_profile" in called                        # the watch works
