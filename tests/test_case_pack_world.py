@@ -1,0 +1,163 @@
+"""Disaster 1 through the retailers' own seeder and the plant's own calendar, on po_world's made-up sales. No database, no world of any seed.
+
+One build with the switch on, read as rows: what each part of seed_case_pack.py does once the writers have run."""
+from __future__ import annotations
+
+import sys
+from collections import defaultdict
+from dataclasses import replace
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
+import po_world as w  # noqa: E402
+import seed_case_pack as k  # noqa: E402
+import seed_config as c  # noqa: E402
+import seed_error_injection as inj  # noqa: E402
+import seed_orders  # noqa: E402
+import seed_plant_calendar as cal  # noqa: E402
+import seed_plant_stockouts as plant  # noqa: E402
+import seed_retailer as r  # noqa: E402
+import seed_shared  # noqa: E402
+
+S, SPENT = k.SCRIPTED, 2600                       # a run seed already used up
+SKU = "CHP-SC-006-S"
+A_WEEK, STORES = 900, 1100                        # made up: every size's units a week at an account, and Walmart's stores
+MOVED_FROM = date(2024, 6, 15)                    # the plant's own week of the size that year, by hand
+
+
+def made_up(accounts) -> dict:
+    out = {}
+    for a in accounts:
+        skus = [p for p in c.ALL_SKUS + c.CLUB_SKUS if w._plan.__globals__["takes"](a, p)]
+        out[a] = seed_orders.Sales(a, {p["sku"]: {e: A_WEEK - 20 * j for e in seed_orders.week_ends() if p["available_from"] < e < c.DISCONTINUED.get(p["sku"], date.max)}
+                                       for j, p in enumerate(skus)}, {p["sku"]: p["available_from"] for p in skus},
+                                   {p["sku"]: c.DISCONTINUED[p["sku"]] for p in skus if p["sku"] in c.DISCONTINUED})
+    return out
+
+
+def build(mp) -> dict:
+    mp.setattr(c, "RUN_SEED", SPENT)
+    mp.setattr(k, "CASE_PACK_ON", True)
+    mp.delenv(inj.WORLD_VAR, raising=False)
+    for m, names in ((k, ("_SETTLED", "_READY", "_CUTS", "_DEDUCTION")), (plant, ("_CALENDAR", "_STANDING", "_SERVED"))):
+        for name in names:
+            mp.setattr(m, name, getattr(m, name))
+    everyone = [x["retailer_id"] for x in c.RETAILERS]
+    sales, plans = made_up(everyone), {}
+
+    def ordered(_cur, accounts, price, sales_=None, surge=k.surge, **given):
+        own, surge, out = given.get("sales") or sales, given.get("surge") or surge, []
+        for a in accounts:
+            key = a, id(own[a]), surge(a)
+            if key not in plans:
+                plans[key] = own[a], seed_orders.plan_account(c.init_rng(100 + everyone.index(a)), a, own[a], lambda s, d, a=a: price(a, s, d), surge=surge(a))
+            out += [(a, o) for o in plans[key][1]]
+        return sorted(out, key=lambda x: (x[1].day, x[0], x[1].ship_to))
+    mp.setattr(r, "wholesale_orders", ordered)
+
+    # step 2.4, with the reads in hand
+    stores = [("S", "TX", f"S{i:04d}") for i in range(STORES)]
+    weeks = [e for e in seed_orders.week_ends() if e.year == 2024]
+    total = sales[k.WALMART].units[SKU]
+    rows = {(s, e): (n := int(total[e] * (i + 1) // STORES) - int(total[e] * i // STORES), n * 700) for e in weeks for i, (*_, s) in enumerate(stores)}
+    drift = r.stale_cells()
+
+    def life(now, surge):
+        units = defaultdict(int)
+        for (_, e), (n, _) in now.items():
+            units[e] += n
+        mine = replace(sales[k.WALMART], units={**sales[k.WALMART].units, SKU: {**total, **units}})
+        life.sales = mine
+        return [o for _, o in r.standing_pos(None, drift, [k.WALMART], sales={k.WALMART: mine}, surge=lambda _a: surge)]
+    found, changed = k.choose(SKU, 1, life, stores, seed_orders.ship_tos("Walmart", 1, r.realism_bundle.load()), rows)
+    k.settle_on(found)
+    sales[k.WALMART] = life.sales
+
+    # the plant's calendar, the size out by its own draw in one week of the year
+    def drawn(s, day):
+        return s == SKU and plant.week_ending(day) == MOVED_FROM
+    mp.setattr(plant, "drawn", drawn)
+    mp.setattr(cal.resolve, "__defaults__", (drawn, ()))            # it holds the plant's own draw as its default
+    retailers = r.standing_pos(None, drift)
+    who = {cal.seed_over_ship.order_id("retailer", i): a for i, (a, _) in enumerate(retailers, 1)}
+    standing = cal.standing([o for _, o in retailers], [], [], w.online_sales())
+    verdicts = cal.settle(standing, set(seed_orders.week_ends()), [], who=who)
+
+    cur = w.Cursor()
+    seed_shared.seed_retailer_deduction_codes(cur, c.init_rng(1))
+    seed_shared.seed_retailer_rules(cur, c.init_rng(2))
+    mp.setattr(r.psycopg2, "connect", lambda *_a, **_k: w.Connection(cur))
+    mp.setattr(r.psycopg2.extras, "execute_values", lambda *_a, **_k: None)
+    mp.setattr(r, "populate_truth", lambda _conn, table, columns, rows_: cur.tables[f"truth.{table}"].extend(dict(zip(columns, x)) for x in rows_))
+    r.main()
+    return dict(cur.tables, found=found, verdicts=verdicts, cuts=k._CUTS, took=k._DEDUCTION, standing=standing)
+
+
+@pytest.fixture(scope="module")
+def world():
+    mp = pytest.MonkeyPatch()
+    yield build(mp)
+    mp.undo()
+
+
+def lines(world):
+    order = {o["order_id"]: o for o in world["raw.retailer_orders"]}
+    return [(order[x["order_id"]], x) for x in world["raw.retailer_order_lines"]]
+
+
+def week(o):
+    return plant.week_ending(date.fromisoformat(o["po_date"]))
+
+
+def test_one_line_carries_the_wrong_cost_and_it_is_the_centers(world):
+    low = [(o, x) for o, x in lines(world) if x["sku"] == SKU and float(x["po_unit_price"]) == k.wrong_cost(SKU)]
+    (o, x), = low
+    assert (o["retailer_id"], date.fromisoformat(o["po_date"])) == (k.WALMART, world["found"].order[0])
+    assert float(x["unit_price"]) > 5 * float(x["po_unit_price"])                              # the invoice keeps the list
+
+
+def test_the_deduction_is_its_received_units_and_truth_names_it_once(world):
+    (o, x), = [(o, x) for o, x in lines(world) if x["sku"] == SKU and float(x["po_unit_price"]) == k.wrong_cost(SKU)]
+    shipment = next(s["shipment_id"] for s in world["raw.retailer_shipments"] if s["order_id"] == o["order_id"])
+    received = next(int(x["units_received"]) for x in world["raw.retailer_receipt_lines"] if (x["shipment_id"], x["sku"]) == (shipment, SKU))
+    d = next(d for d in world["raw.retailer_deductions"] if d["deduction_id"] == world["took"])
+    assert received and d["order_id"] == o["order_id"] and (d["deduction_type"], d["deduction_date"]) == ("pricing_error", "2024-09-09")
+    assert float(d["amount"]) == k.shortfall(SKU, float(x["unit_price"]), received)
+    truth = [t for t in world["truth.deduction_errors"] if t["error_type"] == k.STREAM]
+    assert [(t["deduction_id"], t["actor"], t["sku"]) for t in truth] == [(world["took"], "cinderhaven_staff", SKU)]
+    assert len({d["deduction_id"] for d in world["raw.retailer_deductions"]}) == len(world["raw.retailer_deductions"])
+
+
+def test_the_moved_week_is_the_plants_and_the_old_one_is_not(world):
+    assert world["cuts"] == S.plant_week
+    assert {e for e, why in world["verdicts"][SKU].items() if why is None} == {S.plant_week}
+
+
+def test_walmart_is_served_and_the_two_chains_are_cut_to_none(world):
+    sent = {(s["shipment_id"], s["sku"]): int(s["units_shipped"]) for s in world["raw.retailer_shipment_lines"]}
+    shipment = {s["order_id"]: s["shipment_id"] for s in world["raw.retailer_shipments"]}
+    there = [(o, x) for o, x in lines(world) if x["sku"] == SKU and week(o) == S.plant_week and x["is_cancelled"] in ("f", "False", "false") and o["cancelled_date"] is None]
+    walmart = [(o, x) for o, x in there if o["retailer_id"] == k.WALMART]
+    others = [(o, x) for o, x in there if o["retailer_id"] in (k.KROGER, k.SPROUTS)]
+    assert walmart and all(sent[shipment[o["order_id"]], SKU] == int(x["units_ordered"]) > 0 for o, x in walmart)
+    assert others and all(int(x["units_current"]) == 0 and int(x["units_originally_requested"]) > 0 for _, x in others)
+    cut = [v for v in world["raw.po_revisions"] if v["revision_type"] == "cut" and v["reason_code"] == "allocation_shortage" and v["units_after"] == "0"]
+    assert {(v["order_id"], v["sku"]) for v in cut} == {(o["order_id"], SKU) for o, _ in others}
+
+
+def test_costing_will_read_the_orders_the_calendar_was_settled_on(world):
+    sales = defaultdict(list)
+    for o, x in lines(world):
+        if int(x["units_current"]) > 0:
+            sales[x["sku"]].append(dict(sold_on=date.fromisoformat(o["po_date"]), channel="retailer", units=int(x["units_current"])))
+    for x in w.online_sales():
+        sales[x["sku"]].append(x)
+    plant.check(sales)
+    (o, x) = next((o, x) for o, x in lines(world) if o["retailer_id"] == k.WALMART and int(x["units_current"]) > 0)
+    sales[x["sku"]].append(dict(sold_on=date.fromisoformat(o["po_date"]), channel="retailer", units=12))
+    with pytest.raises(RuntimeError, match="settled on other orders"):
+        plant.check(sales)

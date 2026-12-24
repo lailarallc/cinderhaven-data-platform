@@ -1,0 +1,539 @@
+"""generation/seed_case_pack.py on made-up rows: disaster 1's prices, stores, order, cuts, deduction, match, own site, ledger entry and switch. No database."""
+from __future__ import annotations
+
+import copy
+import sys
+from collections import Counter
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from random import Random
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
+import realism_bundle  # noqa: E402
+import seed_case_pack as k  # noqa: E402
+import seed_config as c  # noqa: E402
+import seed_error_injection as inj  # noqa: E402
+import seed_over_ship  # noqa: E402
+import seed_own_site as site  # noqa: E402
+import seed_plant_calendar as cal  # noqa: E402
+import seed_plant_stockouts as plant  # noqa: E402
+import seed_po_revisions as po  # noqa: E402
+import seed_promo_calendar as promo  # noqa: E402
+import shelf_plan  # noqa: E402
+
+B = realism_bundle.load()
+SPENT = (2600, 2607, 2613, 2619)         # run seeds already used up; a script has no world behind it
+S, SKU, OTHER = k.SCRIPTED, "CHP-SC-006-S", "CHP-SC-005-S"
+WEEKS_2024 = [d for d in (date(2024, 1, 6) + timedelta(weeks=i) for i in range(52))]
+ARRIVES = date(2024, 9, 4)
+
+
+def fresh():
+    shelf_plan.chain_shelf.cache_clear()
+    shelf_plan.velocity.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def on(monkeypatch):
+    monkeypatch.setattr(k, "CASE_PACK_ON", True)
+    monkeypatch.delenv(inj.WORLD_VAR, raising=False)
+    monkeypatch.setattr(c, "RUN_SEED", SPENT[0])
+    for name, value in (("_SETTLED", None), ("_READY", False), ("_CUTS", None), ("_DEDUCTION", None)):
+        monkeypatch.setattr(k, name, value)
+    fresh()
+    yield
+    fresh()
+
+
+@pytest.fixture(params=SPENT)
+def seeded(request, monkeypatch):
+    monkeypatch.setattr(c, "RUN_SEED", request.param)
+    fresh()
+
+
+def settle(step=1, sku=SKU, day=date(2024, 8, 7), ship_to=0):
+    k.settle_on(k.Settled(sku, step, (day, ship_to), ARRIVES, ("S1", "S2"), ("S1",)))
+
+
+# ---------------------------------------------------------------- the switch
+def test_it_ships_off_and_off_moves_nothing(monkeypatch):
+    from importlib import util
+    spec = util.spec_from_file_location("case_pack_as_shipped", k.__file__)
+    shipped = util.module_from_spec(spec)
+    sys.modules[spec.name] = shipped
+    spec.loader.exec_module(shipped)
+    assert shipped.CASE_PACK_ON is False
+    monkeypatch.setattr(k, "CASE_PACK_ON", False)
+    settle()                                                             # even a settled world is not read
+    plan, events, orders = [("RET-KROGER", object())], [("x",)], {"orders": [], "cancellations": []}
+    assert k.settled() is None and k.surge(k.WALMART) is None and k.surge_order([], []) is None and k.cut(plan) == 0
+    assert k.match_event(events) == events and k.own_site(orders) is orders and k.named(None) == []
+    v, sales = {SKU: {S.plant_week: None}}, {SKU: []}
+    assert k.move_the_week(v, sales, {}, None) == (v, sales, sales, frozenset())
+    assert k.po_prices([1.0], [("RO-1", SKU)], None) == [1.0]
+
+
+def test_the_world_with_no_errors_has_none_of_it(monkeypatch):
+    settle()
+    assert k.surge(k.WALMART)
+    monkeypatch.setattr(inj, "injecting", lambda: False)
+    assert k.surge(k.WALMART) is None and k.settled() is None
+
+
+def test_a_reader_before_the_step_stops_the_run():
+    with pytest.raises(RuntimeError, match="not settled"):
+        k.settled()
+
+
+# ---------------------------------------------------------------- the script, the prices
+def test_the_script_is_the_answers_and_the_rulings():
+    assert (S.surge_days, S.online, S.surge, S.order_times, S.dry, S.site_share, S.most_jars, S.match, S.cancels) == (4, .08, 40, 4, 60, .3, 2000, 5.49, 12)
+    assert (S.keyed, S.found, S.ordered_from) == (date(2024, 8, 5), date(2024, 8, 8), date(2024, 8, 6))
+    assert (S.site_from, S.site_to, S.plant_week) == (date(2024, 8, 12), date(2024, 9, 1), date(2024, 8, 17)) and S.plant_week.isoweekday() == 6
+    assert (S.deducted, S.filed) == (date(2024, 9, 9), date(2024, 10, 7)) and (S.filed - S.deducted).days < 60
+    assert S.match_from == date(2024, 9, 22) and S.match_from.isoweekday() == 7
+    assert all(d.year == 2024 for d in vars(S).values() if isinstance(d, date))
+
+
+def test_the_wrong_prices_are_a_twelfth_of_that_years():
+    assert k.KEYED_PACK == 144
+    assert abs(k.wrong_shelf(SKU) - c.shelf_price("Walmart", SKU, 1) / 12) <= .005
+    assert abs(k.wrong_cost(SKU) - c.wholesale_price(k.WALMART, SKU, S.keyed) / 12) <= .005
+
+
+def test_the_resellers_price_is_under_every_grocery_shelf(monkeypatch):
+    assert k.under_the_shelf(SKU, 1)
+    real = k.shelf_price
+    monkeypatch.setattr(k, "shelf_price", lambda b, s, t: 5.29 if b == "Sprouts" else real(b, s, t))
+    assert not k.under_the_shelf(SKU, 1) and k.under_the_shelf(SKU, 2)    # step 2 has no Sprouts
+
+
+def test_the_legs_follow_the_items_own_step(seeded):
+    step, sku = k.item()
+    on_list = {ch: sku in k.on_all_through(shelf_plan.chain_shelf(ch)) for ch in k.CHAINS}
+    assert on_list["Walmart"] and k.legs(step) == {k.KROGER: on_list["Kroger"], k.SPROUTS: on_list["Sprouts"]}
+
+
+# ---------------------------------------------------------------- the stores
+def world(units=6):
+    stores = [("S", "TX", f"S{i:03d}") for i in range(200)]
+    rng = Random(5)
+    return stores, {(s, w): (n := rng.randint(0, units), n * 700) for *_, s in stores for w in WEEKS_2024}
+
+
+def test_the_centers_are_equal_runs_and_every_store_has_one():
+    got = k.runs([("W", "CA", "9"), ("N", "OH", "3"), ("N", "OH", "2"), ("N", "MI", "8"), ("S", "TX", "1")], 2)
+    assert got == [["8", "2"], ["3", "1", "9"]]
+
+
+def _scans(arrives=ARRIVES):
+    stores, rows = world()
+    center = k.runs(stores, 2)[0]
+    dry = k.dry_stores(center)
+    return rows, center, dry, k.scans(rows, center, dry, arrives, 700, 58)
+
+
+def scan_faults(rows, center, dry, changed, arrives=ARRIVES):
+    now = {**rows, **changed}
+    first, back = k.SURGE_WEEK, plant.week_ending(arrives)
+    out = []
+    if len(dry) != 60 or not set(dry) <= set(center):
+        out.append("not sixty of the center's stores")
+    if any(now[s, w][0] for s in dry for w in WEEKS_2024 if first < w < back):
+        out.append("a sale from an empty shelf")
+    elsewhere = {(now[at][0] > rows[at][0]) - (now[at][0] < rows[at][0]) for at in rows if at[0] not in center or (at[1] != first and at[0] not in dry)}
+    if {1, -1} <= elsewhere:                                                    # what the two add is taken there, or what they lack is put there
+        out.append("units both added and taken elsewhere")
+    if sum(n for n, _ in now.values()) != sum(n for n, _ in rows.values()):
+        out.append("the chain's year of units moved")
+    if any(n < 0 or d < 0 or (n == 0) != (d == 0) for n, d in now.values()):
+        out.append("dollars without units")
+    return out
+
+
+def test_the_surge_the_empty_shelves_and_the_year(seeded):
+    rows, center, dry, changed = _scans()
+    assert scan_faults(rows, center, dry, changed) == []
+    grew = sum(changed[s, k.SURGE_WEEK][0] - rows[s, k.SURGE_WEEK][0] for s in center)
+    ordinary = sum(n for (s, _), (n, _) in rows.items() if s in center) / len(WEEKS_2024)
+    assert abs(grew / (ordinary * 39 * .08 * 4 / 7) - 1) < .15
+    paid = sum(changed[s, k.SURGE_WEEK][1] - rows[s, k.SURGE_WEEK][1] for s in center)
+    assert paid < grew * 58                                             # each at the wrong price, the ordinary online units among them
+
+
+SCAN_FAULTS = {
+    "a sale from an empty shelf": lambda rows, center, dry, ch: ch.update({(dry[0], date(2024, 8, 24)): (1, 700)}),
+    "added and taken elsewhere": lambda rows, center, dry, ch: ch.update({(s, k.SURGE_WEEK): (n, n * 700) for s, n in (("S198", 99), ("S199", 0))}),
+    "the chain's year of units moved": lambda rows, center, dry, ch: ch.pop(next(at for at in ch if at[0] not in center)),
+    "not sixty": lambda rows, center, dry, ch: dry.pop(),
+}
+
+
+@pytest.mark.parametrize("name", SCAN_FAULTS)
+def test_each_scan_rule_finds_its_fault(name):
+    got = _scans()
+    SCAN_FAULTS[name](*got)
+    assert any(name in x for x in scan_faults(*got))
+
+
+def test_the_week_the_order_arrives_sells_on_the_days_left():
+    assert [k.days_back(date(2024, 9, 7), d) for d in (date(2024, 9, 1), date(2024, 9, 4), date(2024, 9, 7), date(2024, 9, 9))] == [7, 4, 1, 0]
+
+
+def test_a_store_of_another_center_cannot_be_dry_and_too_few_stores_come_back():
+    stores, rows = world()
+    first, second = k.runs(stores, 2)
+    with pytest.raises(ValueError, match="another center"):
+        k.scans(rows, first, [second[0]], ARRIVES, 700, 58)
+    with pytest.raises(k.ComesBack, match="run seed 2600 comes back: fewer than 60"):
+        k.dry_stores(first[:59])
+
+
+# ---------------------------------------------------------------- which center, and when its order arrives
+def an_order(day, ship_to, arrives, sku=SKU, cancelled=False):
+    ln = po.Line(sku, 480, 480)
+    ln.current = 480
+    o = po.Order(day, ship_to, [ln], arrives=arrives, asked=day + timedelta(days=7))
+    o.cancel = po.Row(day, "retailer", "cancel_order", "x") if cancelled else None
+    return o
+
+
+def test_the_first_center_whose_order_stands_and_the_arrival_the_plan_gives_back():
+    stores, rows = world()
+    seen = []
+
+    def life(now, ordered):
+        seen.append(ordered)
+        late = 0 if ordered is None else 2                              # the surge in the plan moves its arrival, once
+        return [an_order(date(2024, 8, 5), 1, ARRIVES), an_order(date(2024, 8, 6), 0, ARRIVES, OTHER), an_order(date(2024, 8, 6), 1, ARRIVES, cancelled=True),
+                an_order(date(2024, 8, 8), 0, ARRIVES + timedelta(days=late))]
+    found, changed = k.choose(SKU, 1, life, stores, 2, rows)
+    center = k.runs(stores, 2)[0]
+    assert found.order == (date(2024, 8, 8), 0) and found.arrives == ARRIVES + timedelta(days=2) and len(seen) == 3
+    assert scan_faults(rows, center, list(found.dry), changed, found.arrives) == [] and list(found.surged) == center
+
+
+def test_an_order_that_never_settles_or_never_comes_is_said():
+    stores, rows = world()
+    days = iter(range(100))
+    with pytest.raises(k.ComesBack, match="never settles"):
+        k.choose(SKU, 1, lambda *_: [an_order(date(2024, 8, 8), 0, ARRIVES + timedelta(days=next(days)))], stores, 2, rows)
+    with pytest.raises(k.ComesBack, match="no center"):
+        k.choose(SKU, 1, lambda *_: [an_order(date(2024, 8, 8), 0, ARRIVES, cancelled=True)], stores, 2, rows)
+    with pytest.raises(k.ComesBack, match="before a store"):
+        k.choose(SKU, 1, lambda *_: [an_order(date(2024, 8, 8), 0, date(2024, 8, 10))], stores, 2, rows)
+
+
+# ---------------------------------------------------------------- the order, on the retailers' own planner
+def test_the_surge_line_is_four_times_and_the_year_holds_to_the_cent():
+    import seed_ladder as lv
+    import seed_orders
+    skus = [p for p in c.ALL_SKUS if p["available_from"] < date(2023, 6, 1)][:12]
+    units = {p["sku"]: {w: 900 - 20 * j for w in seed_orders.week_ends() if p["available_from"] < w} for j, p in enumerate(skus)}
+    sales = seed_orders.Sales(k.WALMART, units, {p["sku"]: p["available_from"] for p in skus}, {})
+
+    def plan(surge=None):
+        return seed_orders.plan_account(c.init_rng(3), k.WALMART, sales, lambda s, d: c.wholesale_price(k.WALMART, s, d), surge=surge)
+    before = plan()
+    first = next(p for p in before if p.day >= S.ordered_from and any(s == skus[0]["sku"] for s, _ in p.lines))
+    at, sku = (first.day, first.ship_to), skus[0]["sku"]
+    after = plan((at, sku))
+    line = lambda pos: dict(next(p for p in pos if (p.day, p.ship_to) == at).lines)[sku]  # noqa: E731
+    assert [(p.day, p.ship_to) for p in after] == [(p.day, p.ship_to) for p in before]        # no order is added
+    pack = seed_orders.PRODUCT[sku]["case_pack_qty"]
+    assert line(after) % (4 * pack) == 0 and 3.5 < line(after) / line(before) < 4.5
+    worth = Counter()
+    for p in after:
+        worth[p.day.year] += sum(u * lv.cents(c.wholesale_price(k.WALMART, s, p.day)) for s, u in p.lines)
+    targets = seed_orders.account_targets(k.WALMART, B)
+    assert all(worth[y] == targets[y] for y in worth)
+
+
+def test_the_wrong_cost_is_on_the_centers_line_alone():
+    settle()
+    plan = [("RET-KROGER", an_order(date(2024, 8, 7), 0, ARRIVES)), (k.WALMART, an_order(date(2024, 8, 7), 0, ARRIVES)), (k.WALMART, an_order(date(2024, 8, 7), 1, ARRIVES))]
+    at = k.surge_order(plan, [("RO-1",), ("RO-2",), ("RO-3",)])
+    assert at == ("RO-2", SKU)
+    with pytest.raises(RuntimeError, match="as the stores' weeks were settled"):
+        k.surge_order([(k.WALMART, an_order(date(2024, 8, 7), 0, ARRIVES + timedelta(days=1)))], [("RO-2",)])
+    lines = [("RO-1", SKU, 1), ("RO-2", OTHER, 1), ("RO-2", SKU, 1), ("RO-3", SKU, 1)]
+    assert k.po_prices([4.8] * 4, lines, at) == [4.8, 4.8, k.wrong_cost(SKU), 4.8]
+
+
+# ---------------------------------------------------------------- the plant's week and the cuts
+def sale(day, order_id, channel="retailer", units=100):
+    return dict(sold_on=day, channel=channel, units=units, order_id=order_id)
+
+
+WHO = {"RO-1": k.WALMART, "RO-2": k.KROGER, "RO-3": k.SPROUTS, "RO-4": "RET-REGIONAL"}
+
+
+def moved(kept=(date(2024, 3, 2), date(2024, 11, 2), date(2025, 8, 16)), refuse=False):
+    settle()
+    day = date(2024, 8, 14)
+    sales = {SKU: [sale(day, i) for i in WHO] + [sale(day, "RO-9", "distributor"), sale(date(2024, 8, 20), "RO-2")], OTHER: [sale(day, "RO-2")]}
+    asked = {}
+
+    def again(sku, mine, drawn):
+        asked.update(sales=mine, on=[w for w in (*kept, S.plant_week) if drawn(sku, w)])
+        return {w: None if w != S.plant_week or not refuse else cal.STOCK for w in {*kept, S.plant_week} - {date(2024, 11, 2)}}
+    verdicts = {SKU: dict.fromkeys(kept), OTHER: {}}
+    return verdicts, sales, asked, k.move_the_week(verdicts, sales, WHO, again)
+
+
+def test_the_nearest_week_of_the_year_moves_and_the_count_holds(monkeypatch):
+    monkeypatch.setattr(plant, "drawn", lambda s, w: True)
+    before, sales, asked, (after, standing, walked, served) = moved()
+    assert len(after[SKU]) == len(before[SKU]) and S.plant_week in after[SKU] and date(2024, 11, 2) not in after[SKU]
+    assert date(2024, 11, 2) not in asked["on"] and S.plant_week in asked["on"]
+    assert served == {("RO-1", SKU)}
+    assert [x["order_id"] for x in standing[SKU]] == ["RO-1", "RO-4", "RO-9", "RO-2"]         # the week's Kroger and Sprouts lines are gone, the next week's is not
+    assert [x["channel"] for x in walked[SKU]][:2] == [k.SERVED, "retailer"] and standing[OTHER] == sales[OTHER]
+
+
+@pytest.mark.parametrize("plant_of_it", [dict(refuse=True), dict(kept=(date(2023, 3, 4), date(2025, 8, 16)))])
+def test_a_week_the_plant_refuses_or_a_year_with_none_cuts_nothing(plant_of_it, monkeypatch, capsys):
+    monkeypatch.setattr(plant, "drawn", lambda s, w: True)
+    before, sales, _, after = moved(**plant_of_it)
+    assert after == (before, sales, sales, frozenset()) and k._CUTS is None and "no lines are cut" in capsys.readouterr().out
+    assert k.cut([(k.KROGER, an_order(date(2024, 8, 14), 0, ARRIVES))]) == 0
+
+
+def test_the_cuts_are_the_two_chains_lines_of_the_moved_week():
+    settle()
+    k._CUTS = S.plant_week
+    plan = [(a, an_order(day, 0, ARRIVES)) for a in (k.WALMART, k.KROGER, k.SPROUTS, "RET-REGIONAL") for day in (date(2024, 8, 10), date(2024, 8, 11), date(2024, 8, 17), date(2024, 8, 18))]
+    plan.append((k.KROGER, an_order(date(2024, 8, 14), 0, ARRIVES, cancelled=True)))
+    assert k.cut(plan) == 4
+    cut = [(a, o.day) for a, o in plan if o.lines[0].current == 0]
+    assert cut == [(a, d) for a in (k.KROGER, k.SPROUTS) for d in (date(2024, 8, 11), date(2024, 8, 17))]
+    o = plan[5][1]
+    row = o.rows[-1]
+    assert (row.who, row.kind, row.reason, row.before, row.after, row.number) == (po.CINDERHAVEN, "cut", "allocation_shortage", 480, 0, 1)
+    assert o.lines[0].revisions == 1 and o.lines[0].planned == 0 and o.lines[0].original == 0 or o.lines[0].placed == 480
+
+
+def test_a_line_served_first_is_not_out(monkeypatch):
+    for name in ("_CALENDAR", "_STANDING", "_SERVED"):
+        monkeypatch.setattr(plant, name, getattr(plant, name))
+    plant.settle({SKU: {S.plant_week}}, {}, frozenset({("RO-1", SKU)}))
+    day = date(2024, 8, 14)
+    assert not plant.out(SKU, day, "RO-1") and plant.out(SKU, day, "RO-2") and plant.out(SKU, day)
+
+
+# ---------------------------------------------------------------- the deduction
+def took(account, amount, day, i=0):
+    return (None, account, f"RO-{i}", None, "shortage", "22", amount, day, "2024-12-01", False)
+
+
+def pools(n=40):
+    structural = [took(k.WALMART, 700.25 + i, "2024-09-12", i) for i in range(n)] + [took(k.WALMART, 900.0, "2024-10-02"), took(k.KROGER, 900.0, "2024-09-02")]
+    return structural, [took(k.WALMART, 55.5, "2024-09-28", i) for i in range(6)]
+
+
+def month(rows, account=k.WALMART, at="2024-09"):
+    return round(sum(d[6] for d in rows if d[1] == account and d[7].startswith(at)), 2)
+
+
+def test_the_deduction_is_the_received_units_on_the_one_line():
+    full = c.wholesale_price(k.WALMART, SKU, S.keyed)
+    assert k.shortfall(SKU, full, 1000) == round((full - k.wrong_cost(SKU)) * 1000, 2)
+    assert k.shortfall(SKU, full, 0) == 0
+
+
+def test_the_month_deducts_what_it_did(seeded):
+    before = pools()
+    after = k.net(before, 20_000.17)
+    assert round(month(sum(before, [])) - month(sum(after, [])), 2) == 20_000.17
+    outside = lambda ls: [d for rows in ls for d in rows if (d[1], d[7][:7]) != (k.WALMART, "2024-09")]  # noqa: E731
+    assert outside(after) == outside(before) and all(d[6] > 0 for rows in after for d in rows)
+    assert before == pools()                                                     # the lists handed in are left alone
+
+
+def test_a_month_too_small_stops_the_build_and_is_never_capped():
+    all_of_it = month(sum(pools(), []))
+    assert month(sum(k.net(pools(), all_of_it), [])) == 0
+    with pytest.raises(k.ComesBack, match="its month's pool"):
+        k.net(pools(), all_of_it + .01)
+
+
+def test_the_dispute_is_filed_on_its_day_and_no_other_moves():
+    settle()
+    k.took_as("RD-000007")
+    mine, other = (dict(id=i, ready=date(2024, 9, 30), amount=5.0) for i in ("RD-000007", "RD-000008"))
+    assert k.filed_on_its_day(mine) == dict(mine, ready=date(2024, 10, 7)) and k.filed_on_its_day(other) is other
+
+
+# ---------------------------------------------------------------- Sprouts' match
+def sprouts(monkeypatch, step=1):
+    monkeypatch.setattr(k, "item", lambda: (step, SKU))
+
+
+def test_the_match_is_one_tpr_at_the_resellers_price(monkeypatch, seeded):
+    sprouts(monkeypatch)
+    shelf = c.shelf_price("Sprouts", SKU, 1)
+    ordinary = [(SKU, k.SPROUTS, date(2024, 10, 1), date(2024, 10, 14), .2, "TPR", "billback"), (SKU, k.KROGER, date(2024, 9, 25), date(2024, 10, 8), .2, "TPR", "billback"),
+                (OTHER, k.SPROUTS, date(2024, 9, 25), date(2024, 10, 8), .2, "TPR", "billback"), (SKU, k.SPROUTS, date(2024, 11, 24), date(2024, 12, 7), .2, "TPR", "billback")]
+    got = k.match_event(ordinary)
+    new = got[-1]
+    assert new[:3] == (SKU, k.SPROUTS, date(2024, 9, 22)) and new[5] == "TPR" and new[6] in promo.FUNDING
+    assert round(shelf * (1 - new[4]), 2) == 5.49 and new[3].isoweekday() == 6 and 14 <= (new[3] - new[2]).days + 1 <= 28
+    assert ordinary[1:] == got[:-1] if new[3] >= date(2024, 10, 1) else ordinary == got[:-1]
+
+
+def test_no_match_where_sprouts_does_not_list_it_and_none_beside_the_promo_lift(monkeypatch):
+    sprouts(monkeypatch, step=2)
+    assert k.match_event([]) == []
+    sprouts(monkeypatch)
+    import seed_promo_response
+    monkeypatch.setattr(seed_promo_response, "RESPONSE_ON", True)
+    with pytest.raises(k.ComesBack, match="lift is on"):
+        k.match_event([])
+
+
+# ---------------------------------------------------------------- the own site
+def order(i, at, **changes):
+    lines = [(SKU, 2, 999)] if i % 2 else [(OTHER, 1, 999)]
+    return {**dict(order_id=f"SO-{i:07d}", number=i, at=at, email=f"{i:012x}@mail.example", state="OH", subtotal=999 * lines[0][1], discount=0, first=False,
+                   subscription=None, lines=lines), **changes}
+
+
+def site_plan(n=600):
+    rng = Random(3)
+    ats = sorted(datetime(2024, 7, 1, 12) + timedelta(minutes=rng.randrange(60 * 24 * 183)) for _ in range(n))
+    return [order(i, at, subscription="SUB-1" if i % 11 == 0 else None, first=i % 5 == 0) for i, at in enumerate(ats, site.FIRST_NUMBER)]
+
+
+def site_faults(before, after, most=2000):
+    key = lambda o: (o["email"], o["subtotal"], tuple(o["lines"]))  # noqa: E731
+    was, out = {key(o): o["at"] for o in before}, []
+    held = [o for o in before if S.site_from <= o["at"].date() <= S.site_to and any(s == SKU for s, *_ in o["lines"])]
+    gone = [o for o in after if was.get(key(o)) != o["at"]]
+    if len(gone) != round(.3 * len(held)):
+        out.append("not 30% of the size's orders")
+    if any(not S.site_from <= was[key(o)].date() <= S.site_to or all(s != SKU for s, *_ in o["lines"]) or o["subscription"] for o in gone if key(o) in was):
+        out.append("an order that is not the size's, or a subscription's")
+    if any(not S.site_to < o["at"].date() <= date(2024, 12, 31) for o in gone):
+        out.append("landed outside the rest of the year")
+    if Counter(map(key, before)) != Counter(map(key, after)):
+        out.append("an order added or lost")
+    if [o["order_id"] for o in after] != [o["order_id"] for o in before] or [o["at"] for o in after] != sorted(o["at"] for o in after):
+        out.append("numbers out of order")
+    return out
+
+
+def test_thirty_percent_of_the_sizes_orders_land_later_and_the_year_holds(seeded):
+    assert site_faults(site_plan(), k.move_orders(site_plan(), SKU)) == []
+
+
+SITE_FAULTS = {
+    "not 30%": lambda a: a[-1].update(at=a[-1]["at"] + timedelta(minutes=1)),
+    "landed outside": lambda a: next(o for o in a if o["at"].date() > S.site_to).update(at=datetime(2025, 1, 2)),
+    "added or lost": lambda a: a.pop(),
+    "out of order": lambda a: a.reverse(),
+}
+
+
+@pytest.mark.parametrize("name", SITE_FAULTS)
+def test_each_site_rule_finds_its_fault(name):
+    after = k.move_orders(site_plan(), SKU)
+    SITE_FAULTS[name](after)
+    assert any(name in x for x in site_faults(site_plan(), after))
+
+
+def test_the_sites_limits_come_back(monkeypatch):
+    lost = sum(q for o in k.lost_orders(site_plan(), SKU) for s, q, _ in o["lines"] if s == SKU)
+    at = lambda n: k.replace(S, most_jars=n)  # noqa: E731
+    k.move_orders(site_plan(), SKU, at(lost))
+    with pytest.raises(k.ComesBack, match="loses more"):
+        k.move_orders(site_plan(), SKU, at(lost - 1))
+    with pytest.raises(k.ComesBack, match="too few one-time"):
+        k.move_orders([dict(o, subscription="SUB-1") for o in site_plan()], SKU)
+
+
+def cancels(n=30):
+    subs = [(f"SUB-{i:06d}", "x", SKU if i % 3 else OTHER, 30, f"2024-0{1 + i % 5}-{1 + i % 28:02d}", "cancelled") for i in range(n)]
+    rows = [(f"SCN-{i:06d}", s[0], str(date(2024, 7, 20) + timedelta(days=i)), site.REASONS[i % 2]) for i, s in enumerate(subs, 1)]
+    return rows, subs
+
+
+def test_twelve_of_the_years_cancellations_move_into_the_week(seeded):
+    rows, subs = cancels()
+    after = k.move_cancels(rows, subs, [], SKU)
+    in_week = [r for r in after if S.cancel_from <= date.fromisoformat(r[2]) <= S.cancel_to]
+    was = {r[1]: r for r in rows}
+    changed = [r for r in after if was[r[1]][2:] != r[2:]]
+    assert len(after) == len(rows) and {r[1] for r in after} == set(was) and [r[0] for r in after] == [f"SCN-{i:06d}" for i in range(1, len(rows) + 1)]
+    size = {s[0]: s[2] for s in subs}
+    assert sum(size[r[1]] == SKU and r[3] == site.REASONS[1] for r in in_week) >= 12 and len(changed) <= 12 and all(size[r[1]] == SKU for r in changed)
+
+
+def test_no_cancellation_crosses_a_box_and_eleven_come_back():
+    rows, subs = cancels()
+    can = k.movable(rows, subs, [], SKU)
+    assert can == sorted(can) and all(S.cancel_from <= low <= high <= S.cancel_to for *_, low, high in can)
+    sub = can[0][1]
+    boxed = k.movable(rows, subs, [order(1, datetime(2024, 8, 18, 9), subscription=sub)], SKU)
+    assert sub not in [x[1] for x in boxed]
+    with pytest.raises(k.ComesBack, match="fewer than .* can be cancelled in the week"):
+        k.move_cancels(rows, subs, [], SKU, k.replace(S, cancels=len(can) + 1))
+
+
+# ---------------------------------------------------------------- the ledger's entry
+def entry(**changes):
+    given = dict(deduction=("RD-1", 27000.0), dispute=("RDISP-1", 1000.0), moved=[("SO-1", 7.1), ("SO-2", 3.55)], promo=("PR-1", 210.0),
+                 cuts=[({"order_id": "RO-2", "sku": SKU, "revision_number": 1}, 640.0)], silent=[("raw.scan_data", {"sku": SKU, "store_id": "S1", "week_ending": k.SURGE_WEEK})])
+    return k.error(SKU, **{**given, **changes})
+
+
+def test_the_entry_is_one_error_and_its_cost_is_the_sum_of_its_rows():
+    n = entry()
+    assert n.error.cost == 26860.65 == round(sum(q.amount for q in n.consequences), 2)
+    assert (n.error.stream, n.error.occurred, n.error.actor, n.error.magnitude) == ("case_pack_keystroke", S.keyed, "cinderhaven_staff", 12)
+    assert n.error.always_found == S.found and k.STREAM in inj.STREAMS and k.STREAM in inj.COSTS_FIRST
+    assert entry(moved=[("SO-1", 7.1)]).error.cost == round(n.error.cost - 3.55, 2)
+    assert [q.table for q in n.consequences if q.not_in_raw] == ["raw.shopify_orders"] * 2 + ["raw.po_revisions"]
+
+
+def test_the_ledger_takes_it_and_its_finder_is_a_retailer(monkeypatch):
+    monkeypatch.setattr(inj, "STREAMS", ("mixed", k.STREAM))
+    from test_error_injection import many
+    n = entry()
+    (fate, rows), = k.settle(None, [(n, inj.draw([*many(400, stream="mixed"), n.error])[-1])])
+    inj.check_planted(n.error, fate, rows)
+    assert (fate.detected, fate.detected_by, fate.resolution, fate.never_detected) == (S.found, "retailer", "corrected_after_consequence", False)
+    assert fate.preventable_by == k.CONTROL and fate.recurs_on is None and "retailer" in c.A630_DETECTED_BY
+
+
+def test_the_margins_are_the_registrys():
+    assert .3 < k.site_margin(B, 1) < .4                                  # a one-time order's, before marketing
+    for account in (k.KROGER, k.SPROUTS):
+        price = c.wholesale_price(account, SKU, S.plant_week)
+        assert 0 < k.wholesale_margin(B, account, SKU, S.plant_week) < price * .7
+
+
+def test_no_message_of_the_script_names_the_item_or_a_value():
+    text = Path(k.__file__).read_text(encoding="utf-8")
+    raised = [line for line in text.splitlines() if "ComesBack(" in line or "print(" in line]
+    assert raised and not any("{sku" in line or "found.sku" in line for line in raised)
+
+
+# ---------------------------------------------------------------- docs/sizing/keystroke_site.py: which run seeds' own sites can carry it
+def test_the_site_check_names_the_seeds_and_what_each_fails(monkeypatch, capsys):
+    sys.path.insert(0, str(ROOT / "docs" / "sizing"))
+    import keystroke_site as check
+    rows, subs = cancels()
+    whole = lambda **changes: {"orders": site_plan(), "cancellations": rows, "subscriptions": subs, **changes}  # noqa: E731
+    assert check.failed(whole(), SKU) == []
+    assert check.failed(whole(cancellations=rows[:5]), SKU) == ["cancels"]
+    assert check.failed(whole(orders=[dict(o, subscription="SUB-1") for o in site_plan()]), SKU) == ["orders"]
+    monkeypatch.setattr(k, "SCRIPTED", k.replace(S, most_jars=1))
+    monkeypatch.setattr(k.move_orders, "__defaults__", (k.SCRIPTED,))
+    assert check.failed(whole(), SKU) == ["jars"]
+    monkeypatch.setattr(check, "read", {0: [], 1: ["cancels"], 2: None}.get)
+    assert (check.main(["0"]), check.main(["0-2"])) == (0, 1)
+    out = capsys.readouterr().out
+    assert "cancelled in the week: 1\n" in out and "could not be read: 2\n" in out and "CHP-" not in out
