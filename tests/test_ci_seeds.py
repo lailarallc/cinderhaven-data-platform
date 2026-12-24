@@ -313,6 +313,24 @@ def test_a_truth_value_in_a_probes_figures_stops_it_before_it_is_written(monkeyp
     assert ci_seeds._probe_child(3, out, ["p"]) == 0 and json.loads(out.read_text()) == {"p": {"a": 0.123456789}}
 
 
+def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_did_not_run(monkeypatch, tmp_path, capsys):
+    base = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    entry = {"seed": 0, "commit": "c", "world": base, "outcomes": {}, "measures": {},
+             "acceptance": {t: "PC only" for t in seed_runs.PC_ONLY}}
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path)
+    monkeypatch.setattr(ci_seeds, "lane", lambda *a: (tmp_path / "lane-1.jsonl").write_text(json.dumps(entry)) * 0)
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [])
+    monkeypatch.setattr(ci_seeds, "_canon_keys", lambda: {})
+    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
+    monkeypatch.setattr("harness.harness_values", lambda: {})
+    monkeypatch.setattr("harness.dsn", lambda vals: "")
+    monkeypatch.setenv("DATABASE_URL", "")
+    assert ci_seeds.seed0([]) == 0
+    assert capsys.readouterr().out.count("not run here, it needs the PC") == len(seed_runs.PC_ONLY)
+    entry["acceptance"]["tests/a.py::t"] = "PC only"
+    assert ci_seeds.seed0([]) == 1
+
+
 def test_the_probe_tier_covers_the_ruled_seeds_once():
     lanes = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["probe"]["strategy"]["matrix"]["seeds"]
     assert [int(s) for x in lanes for s in x.split()] == list(range(seed_runs.TIERS["close"]))

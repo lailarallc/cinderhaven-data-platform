@@ -299,7 +299,9 @@ def seed0(probes: list[str]) -> int:
     if lane(1, [REPEATED], False):
         return 1
     entry = json.loads((PUBLIC / "lane-1.jsonl").read_text(encoding="utf-8"))
-    problems = seed_runs.seed0_problems(entry, [g for g in seed_runs._platform_gates() if not g.truth_side])
+    not_here = [t for t in seed_runs.PC_ONLY if entry.get("acceptance", {}).get(t) == "PC only"]     # named, as in a close run
+    judged = {**entry, "acceptance": {t: o for t, o in entry.get("acceptance", {}).items() if t not in not_here}}
+    problems = seed_runs.seed0_problems(judged, [g for g in seed_runs._platform_gates() if not g.truth_side])
     if "not_built" not in entry:
         import harness
         os.environ["DATABASE_URL"] = harness.dsn(harness.harness_values())   # seed_config reads it when a probe imports it
@@ -311,6 +313,8 @@ def seed0(probes: list[str]) -> int:
         print(json.dumps(sent["probes"], indent=1))
     for line in problems or ["seed 0: world as the baseline, hard gates and every acceptance test as expected"]:
         print(f"  {line}")
+    for t in not_here:
+        print(f"  not run here, it needs the PC: {t}")
     return 1 if problems else 0
 
 
