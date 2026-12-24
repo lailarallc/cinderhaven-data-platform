@@ -578,7 +578,9 @@ UNION ALL SELECT 'retailer_requirements.rows.all_time|'||COUNT(*)::text FROM raw
 UNION ALL SELECT 'retailer_requirements.required.all_time|'||COUNT(*) FILTER (WHERE required)::text FROM raw.retailer_requirements
 UNION ALL SELECT 'products.distinct_unit_weights.'||lower(replace(product_line, ' ', '_'))||'.all_time|'||
   COUNT(DISTINCT ROUND(unit_weight_lbs, 4))::text FROM raw.product_master GROUP BY product_line
-UNION ALL SELECT 'revenue_invoiced.gross_invoiced_retailer.all_time|'||SUM(gross_amount)::numeric(16,2)::text FROM public_marts.fct_retailer_payments;
+-- invoiced, paid or not: the payments alone would leave out what is still open at the window's end (owner queue 20261224-0545)
+UNION ALL SELECT 'revenue_invoiced.gross_invoiced_retailer.all_time|'||SUM(invoiced_value)::numeric(16,2)::text
+  FROM public_intermediate.int_invoiced_lines WHERE channel_type = 'retailer';
 
 -- ── KEYS BATCH 3: THE TWO TERMS OF THE WASTE BRIDGE (U19, 2026-11-17) ─
 -- trade.op_waste_annual (all partners, the 36-month corpus / 3) split by
