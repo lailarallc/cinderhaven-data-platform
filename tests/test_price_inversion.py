@@ -257,3 +257,24 @@ def test_the_checks_doors_are_rows_as_the_sites_step_reads_them(monkeypatch):
     got = check.doors()
     assert len({(r, s) for r, s, _ in got}) == len(got) and all(isinstance(d, date) for *_, d in got)
     assert None in {r for r, *_ in got} and got[-1][0] is None and len({r for r, *_ in got}) > 1
+
+
+def test_the_check_draws_nothing_of_the_answer_key(monkeypatch):
+    """It runs at built worlds' run seeds: a call to one of these and the by-hand job would send nothing."""
+    import answer_key
+    import importlib
+    import price_inversion_shops as check
+    import seed_shared
+    monkeypatch.setattr(c, "RUN_SEED", SPENT[0])
+    monkeypatch.setattr(seed_shared, "copy_rows", seed_shared.copy_rows)
+    called = []
+    for m, functions in answer_key.DRAWS.items():
+        module = importlib.import_module(m)
+        for f in functions:
+            was = getattr(module, f)
+            for holder in [x for x in list(sys.modules.values()) if getattr(x, f, None) is was]:
+                monkeypatch.setattr(holder, f, lambda *a, _w=was, _n=f"{m}.{f}", **k: (called.append(_n), _w(*a, **k))[1])
+    seed_shared.compute_defect_profile()
+    assert "seed_config.compute_defect_profile" in called                        # the watch works
+    called.clear()
+    assert set(check.one()) == {"over", "under", "later"} and called == []

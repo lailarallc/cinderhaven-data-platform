@@ -1,7 +1,8 @@
 """U11 slice 12: does every run seed's own site have the shops disaster 2's script asks for? (Ruling 20261224-1930, sections 3 and 7.)
 
-    python docs/sizing/price_inversion_shops.py 0                 on a runner, under a minute a seed
-    python docs/sizing/price_inversion_shops.py 0 3060-3089
+    python docs/sizing/price_inversion_shops.py 0-29              on a runner, under a minute a seed
+
+Seeds 0 to 29 are the worlds the close builds and signs, so that is where the four orders must hold.
 
 The site's plan is drawn by run seed from its own streams, with the disaster's orders in it: no world is built and no database read. Two questions a seed:
 
