@@ -23,8 +23,9 @@ Three arms. Every finding is a FAIL; nothing is skipped, and a place the check c
      environment, or a connection string in a step, sets user `postgres` for a connection that is not a
      service container the job declares (a scratch instance on the runner is not production).
   4. Code, in the path-4 population only (the read map's classes A and B, and recall-blast-radius): tracked source
-     that hardcodes user `postgres` (`user="postgres"`) or falls back to it when no user is set
-     (`getenv("..USER..", "postgres")`). A fallback is a FAIL too: a repo whose .env loses its user key would
+     that hardcodes user `postgres` (`user="postgres"`), names it in a connection URL, or falls back to it when no
+     user is set (`getenv("..USER..", "postgres")`, `env.PGUSER || "postgres"`, `${PGUSER:-postgres}`, dbt's
+     `env_var(...)`), on one line or across several. Test files are left out; workflows are arm 3's. A fallback is a FAIL too: a repo whose .env loses its user key would
      connect as the superuser again, with the password the rotation hands every .env that holds it.
 
     python scripts/check_no_postgres_login.py                 # the whole portfolio
@@ -223,9 +224,12 @@ def workflow_files(roots: list[Path]):
 # ── arm 4: code in the path-4 population ────────────────────────
 
 CODE_HARD = re.compile(r"""\buser\s*=\s*["']postgres["']""")
-CODE_DEFAULT = re.compile(r"""(?:getenv|environ\.get|Sys\.getenv|get)\(\s*["'][A-Z_]*USER[A-Z_]*["']\s*,\s*"""
+CODE_DEFAULT = re.compile(r"""(?:getenv|environ\.get|Sys\.getenv|get|env_var)\(\s*["'][A-Z_]*USER[A-Z_]*["']\s*,\s*"""
                           r"""(?:unset\s*=\s*)?["']postgres["']""")
-CODE_SUFFIXES = {".py", ".R", ".r", ".js", ".ts", ".sh", ".toml"}
+CODE_OR = re.compile(r"""\b[A-Z_]*USER[A-Z_]*["'\])]*\s*(?:\|\||\?\?|\bor\b|:-)\s*["']?postgres\b""")
+CODE_URL = re.compile(r"""\bpostgres(?:ql)?(?:\+\w+)?://postgres[:@]""", re.I)
+CODE_SUFFIXES = {".py", ".R", ".r", ".Rmd", ".qmd", ".ipynb", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".sh",
+                 ".ps1", ".toml", ".yml", ".yaml"}
 
 
 def code_findings(repo: Path) -> list[str]:
@@ -233,15 +237,15 @@ def code_findings(repo: Path) -> list[str]:
     hits = []
     for rel in r.stdout.splitlines():
         f = repo / rel
-        if f.suffix not in CODE_SUFFIXES or "test" in f.name.lower():
+        if f.suffix not in CODE_SUFFIXES or "test" in f.name.lower() or rel.startswith(".github/"):
             continue
         try:
-            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+            text = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        for n, line in enumerate(lines, 1):
-            if CODE_HARD.search(line) or CODE_DEFAULT.search(line):
-                hits.append(f"{rel}:{n}")
+        found = {text.count("\n", 0, m.start()) + 1
+                 for rx in (CODE_HARD, CODE_DEFAULT, CODE_OR, CODE_URL) for m in rx.finditer(text)}
+        hits += [f"{rel}:{n}" for n in sorted(found)]
     return hits
 
 

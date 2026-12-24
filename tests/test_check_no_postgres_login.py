@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 SUPER = "fixture-superuser-pw-0001"
@@ -153,6 +155,41 @@ def test_code_arm_fails_hardcoded_and_fallback_users_but_not_tests(tmp_path):
     assert "src/db.py:1" in _line(out, "code:hardcoded") and "test_db" not in _line(out, "code:hardcoded")
     assert "load.py:1" in _line(out, "code:fallback")
     assert "no working copy" in _line(out, "code:recall-blast-radius")
+
+
+def _code_findings(repo: Path) -> list[str]:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from check_no_postgres_login import code_findings
+    return code_findings(repo)
+
+
+@pytest.mark.parametrize("name, text, line", [
+    # the four found in the fleet on 2026-12-24, in their own shapes
+    ("generate_json.py", 'if not dsn:\n    dsn = "postgresql://postgres@localhost:5432/cinderhaven"\n', 2),
+    ("export_from_postgres.py", 'URL = os.environ.get(\n    "DATABASE_URL",\n    f"postgresql://postgres@127.0.0.1:{PORT}/c",\n)\n', 3),
+    ("snapshot.py", 'dsn = args.dsn or os.environ.get(\n    "DATABASE_URL",\n    "' + _url("postgres") + '",\n)\n', 3),
+    ("alchemy.py", 'create_engine("postgresql+psycopg2://postgres@h/c")\n', 1),
+    # the same fallback on the user's name, in the fleet's other languages
+    ("split.py", 'user = os.environ.get(\n    "POSTGRES_USER",\n    "postgres",\n)\n', 1),
+    ("either.py", 'user = os.environ.get("PGUSER") or "postgres"\n', 1),
+    ("db.mjs", 'const user = process.env.PGUSER || "postgres";\n', 1),
+    ("db.ts", 'const user = process.env.POSTGRES_USER ?? "postgres";\n', 1),
+    ("run.sh", 'psql -U "${PGUSER:-postgres}"\n', 1),
+    ("load.R", 'user <- Sys.getenv("PGUSER", unset = "postgres")\n', 1),
+    ("profiles.yml", "user: \"{{ env_var('POSTGRES_USER', 'postgres') }}\"\n", 1),
+])
+def test_code_arm_sees_a_fallback_however_it_is_written(tmp_path, name, text, line):
+    _git(tmp_path / "repo", {name: text})
+    assert _code_findings(tmp_path / "repo") == [f"{name}:{line}"]
+
+
+def test_code_arm_passes_a_login_that_is_not_the_administrator(tmp_path):
+    _git(tmp_path / "repo", {
+        "ok.py": 'url = os.environ["DATABASE_URL"]\nu = "postgresql://postgres_reader@h/c"\n'
+                 'v = f"postgresql://127.0.0.1:{PORT}/c"\nimage = "postgres:16"\nuser = env.get("PGUSER") or "a_reader"\n',
+        ".github/workflows/ci.yml": "env:\n  U: postgresql://postgres@localhost:55432/scratch\n",  # arm 3 judges it
+        "tests/test_db.py": 'U = "postgresql://postgres@localhost/x"\n'})
+    assert _code_findings(tmp_path / "repo") == []
 
 
 def test_fly_arm_skips_the_database_app_and_fails_postgres_and_unreadable_apps(tmp_path):

@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Step 8's code check sees a connection URL that names the administrator (owner-ordered; the reach is the session's, for owner review)
+
+- **Why:** four scripts connected as `postgres` when `DATABASE_URL` was missing. The check looked for a user name on one line, not a URL, so it passed them.
+- **Now caught:** a URL naming `postgres`, and a user-name fallback in any of the fleet's languages, on one line or several, dbt profiles included. On GitHub, only edi-reconciliation-tool still has one; its PR 37 is held.
+- **Test files stay out.** Workflows are the check's own third arm.
+- **Not caught, on purpose:** `flyctl postgres connect`, in channel-profitability-analysis `scripts/refresh_data.py` and where-the-money-comes-from `scripts/00_export_snapshot.py`. It is how both read production by design, so it needs the owner's ruling, not a pattern.
+- **It reads this PC's copies,** so pull each project before step 8.
+
 ### 2026-12-24 — Step 2 moves a stale `.env` onto the live app's login, and rehearses on stand-in folders (session, for owner review)
 
 - **Built:** `create_consumer_logins.py` also moves the `.env` of four projects whose login exists and whose live app uses it. It reads that login from inside the app and logs in with it once before the plan. The password is not changed, so the live app is not touched. One plan, one typed `CREATE`.
