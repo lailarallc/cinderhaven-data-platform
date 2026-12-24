@@ -252,4 +252,8 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    if {"seed", "build", "rebuild", "characterize", "test-db"} & set(sys.argv):
+        pc_guard.require("a world build or a database test")
     sys.exit(main(sys.argv[1:]))

@@ -33,3 +33,9 @@ def now(rng, name, pos, b):
 
 def paid(clock, rng, name, year, month, pos, b):
     return before(rng, name, year, month) if clock == BEFORE else now(rng, name, pos, b)
+
+
+if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")

@@ -5,7 +5,8 @@ check-canonical:
 
 # ── Test harness (U3). Each target that connects runs scripts/prod_guard.py
 # first, via tests/harness.py, against the harness instance. On a machine with
-# no make, run the python line directly.
+# no make, run the python line directly. Off GitHub, all but `test`, `check-canonical` and
+# `harness-env` refuse to start without a logged reason (generation/pc_guard.py).
 
 harness-env:
 	python tests/make_harness_env.py

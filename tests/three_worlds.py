@@ -140,4 +140,8 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    from pathlib import Path
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    pc_guard.require("a comparison of built worlds")
     sys.exit(main(sys.argv[1:]))

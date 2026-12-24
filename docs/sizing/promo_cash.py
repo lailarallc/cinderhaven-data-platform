@@ -138,6 +138,9 @@ def net_line(seed):
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     if sys.argv[2:3] == ["net"]:
         for s in map(int, sys.argv[3:] or range(SEEDS)):
             net_line(s)

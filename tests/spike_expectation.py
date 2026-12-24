@@ -123,6 +123,9 @@ def main(first: int, worlds: int, out: Path) -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "generation"))
+    import pc_guard
+    pc_guard.require("a fixture over made-up worlds")
     if sys.argv[1:] == ["--world"]:
         print(json.dumps(_replay()))
     elif sys.argv[1:2] == ["--try"]:             # the script itself, on two spent seeds: writes where it is told, never the fixture
