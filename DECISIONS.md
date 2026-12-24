@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — U11's close: disputes with all three pieces, and store sales at the prices paid on the signed centre (session, for owner review)
+
+GitHub run 51633770315 at 13cc12c, made-up windows and run seeds, registry rates. Every figure is expected; no built world is behind any. No switch, row or signature moved.
+
+- **A4.07's blend is 18.40%** (standard error 0.05) with validity, A4.34's higher score and A4.31's claims together. The 17.6 to 17.7% carried before had the old score; that setup gives 17.61% here.
+- **A4.08 rises only through a term the row does not have.** The validity rule pays 11.72% on structural deductions too. With them $.0583 / .0484 / .0446 a pool dollar; on the row's own two buckets .0404 / .0335 / .0309, under the signed .0527 / .0437 / .0403. **Which one the row means is the owner's.**
+- **A4.08's 2025 gain is read with that term off:** $734K and $979K, against $721K and $966K signed. The row's formula has two buckets at both ends.
+- **A9.08:** 1.265x today's process, 1.365x a hired analyst, 1.752x with well-run papers. The owner was told 1.18x, 1.31x and 1.75x. The headline is the owner's to choose again.
+- **The hold and the note do not move:** 2024-11-28, $6.00M on 2024-12-01.
+- **Store sales at the prices paid: $42.13M / $52.71M / $56.88M** on A1.04's signed centre (`docs/sizing/store_sales_paid_row.md`).
+- **The 14%'s shortfall, accepted calendar: $1,893K / $2,285K / $2,781K,** 6.47 / 6.25 / 6.62% of wholesale. Kroger, Whole Foods, Walmart and UNFI hold 71% of it. Costco and small shops have the highest rate, 13.7%, and little of the money.
+- **Still owed:** the bridge and the paid row off a built world with the lift and the claims on.
+- **The same run's one red, `test_u11s_baseline_adds_four_tables...`, is older than this work.** It failed at 7de2822 too: `world_hashes_u11.json` moves seven Shopify tables `U11_MOVED` does not name. u11-build's e046ece records the baseline again, and its fixture and its list agree. It goes green when that is merged here.
+
 ### 2026-12-24 — The promotion calendar is accepted as built, red on promoted weeks (owner, 2026-12-24)
 
 Owner: "Promotion calendar: accept as built. Record the run as red on promoted weeks, with the three causes, and carry it to the close table. The promo lift's switch still waits for the hold table at the close. The January list-change finding goes to U10

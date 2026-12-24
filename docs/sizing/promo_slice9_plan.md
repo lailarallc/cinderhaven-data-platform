@@ -206,6 +206,8 @@ and A10.16's spread.
 
 ## 4. The 14% as named lines, and the shortfall
 
+**2026-12-24: the figures below are from before the calendar was accepted.** On the accepted one the shortfall is $1,893K / $2,285K / $2,781K, 5.82 / 5.62 / 5.95% of gross (GitHub run 51633770315; DECISIONS, 2026-12-24).
+
 Owner, 2026-12-23: named lines, each on its own row, nothing typed to fill the gap, and what is left shown. `promo_response.py bridge`, the mean of 12 run
 seeds, registry rates, offline. $000, 2023 / 2024 / 2025, against A11.29's card.
 
