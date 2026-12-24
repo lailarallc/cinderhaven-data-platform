@@ -41,6 +41,7 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
 - **`revenue_invoiced.gross_invoiced_retailer`** summed payments. It now sums invoices and stays $81,461,115.31 (session, for owner review).
 - **Tables that moved:** both order tables (the new column); both payment tables; both deduction tables (slotting's day, no payment named, and ids numbered by date); and disputes, post-audit claims and placement costs, which hold those ids.
 - **Two owed parity checks paid** (A9.11's blend and its DSO on net sales): U10 52 -> 50.
+- **Merged on run 51572569300,** 30 worlds, red on one line only, the one the owner ruled chance: "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%", seed 25. PR 91 merged the same way on run 51560048338.
 - **Do not:** write a payment dated after the window, or move one back to the window's end. Do not read accrued trade off the payments.
 
 ### 2026-12-24 — A5.07's retailer cancels are read across seeds; the rule is set before any world is read (session, for owner review)
