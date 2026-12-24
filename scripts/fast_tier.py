@@ -4,7 +4,8 @@
 
 `pytest | tail` exits 0 on a red. That let a red through on 2026-11-11 and 2026-12-22 (FAILURES), so this prints little
 enough that nobody pipes it, exits 1 unless every part exits 0, and says RED or GREEN on its last line, which `tail` keeps.
-A part that selected no test is red: a run that tested nothing is no pass.
+A part that selected no test is red: a run that tested nothing is no pass. Each part has a temp folder of its own: pytest clears
+old folders out of the one every session shares, and took one another part was about to read (2026-12-24, twice).
 """
 from __future__ import annotations
 
@@ -28,7 +29,8 @@ def main(argv: list[str]) -> int:
         log = logs / f"part{i + 1}.txt"
         with log.open("w", encoding="utf-8") as f:
             running.append((log, subprocess.Popen(
-                [sys.executable, "-m", "pytest", "-q", "-c", str(ROOT / "pytest.ini"), "-p", "no:cacheprovider", "-m", FAST, *part],
+                [sys.executable, "-m", "pytest", "-q", "-c", str(ROOT / "pytest.ini"), "-p", "no:cacheprovider",
+                 "--basetemp", str(logs / f"tmp{i + 1}"), "-o", "tmp_path_retention_policy=failed", "-m", FAST, *part],
                 cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)))
     codes = []
     for log, p in running:

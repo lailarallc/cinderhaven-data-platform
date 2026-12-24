@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — A5.07's retailer cancels are read across seeds; the rule is set before any world is read (session, for owner review)
+
+- **Two gates** (`tests/cancel_terms.py`), each a count at one seed, recorded and never failed. `a507_retailer_floors_missed` counts the retailer-cancel floors a seed leaves empty: 32 floors,
+  and A5.07's own odds give 3.38 missed in a correct world. `a507_late_cancels` counts the POs cancelled for lateness: the registry gives 7.84 over the window.
+- **The rule:** the mean of a run's seeds sits within 1.96 standard errors of those figures, two-sided. The width comes from the registry's odds, not from the seeds: at 30 seeds 2.94 to 3.81
+  floors, and 6.84 to 8.84 late cancels (U18's `poisson_band`). A red is brought as a finding. It is not a reason to widen the rule.
+- **Paid without a gate:** Test A, launches and exits come from the pinned trial and are the same at every seed, which existing tests prove.
+- **Moved to U11, not paid:** A5.07's floors on Cinderhaven's cancels and 05:154's revision presence. Both count rows with A5.10's data_defect reason, which U11 writes. So the red
+  `test_what_the_gates_read_is_named_until_it_lands` stays red, and its owner is now U11.
+
 ### 2026-12-24 — Fifteen of U10's 67 owed parity checks are paid; 52 are left (session, for owner review)
 
 - **New on the built world:** own-site orders by month and type sit within one order of group 8's in all 36 months. It covers four figures: the monthly series, A8.17's month shape, A8.03's

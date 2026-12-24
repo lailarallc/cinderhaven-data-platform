@@ -70,9 +70,9 @@
   "why": "inputs owed by U10 and U12; U12 lands last"
  },
  "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": {
-  "shows": "awaiting: U10:",
-  "unit": "U10",
-  "why": "inputs owed by U10 (U9's paid in R1 steps 2 and 3b)"
+  "shows": "awaiting: U11:",
+  "unit": "U11",
+  "why": "Cinderhaven's cancel floors and revision presence need U11's data_defect rows"
  },
  "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": {
   "shows": "unledgered, by invariant: 10:",

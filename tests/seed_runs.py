@@ -823,6 +823,13 @@ def _platform_gates() -> list[Gate]:
                    family=trade_terms.FAMILY)  # A4.14's share: recorded at one seed, never failed (17(a); owner, 2026-12-21)
               for k, c in trade_terms.centres(bundle).items()]
 
+    import cancel_terms
+    from seed_ladder import SHARE_ACCOUNT
+    cancels = once_a_seed(read(lambda cur: cancel_terms.measure(cur, bundle, SHARE_ACCOUNT)))
+    ruled += [Gate(name, "mean", lambda seed, k=name: Outcome(passed=True, statistic=cancels(seed)[k]), band=band)
+              for name, band in ((cancel_terms.FLOORS, lambda n: cancel_terms.floor_band(bundle, n)),  # U10, for owner review
+                                 (cancel_terms.LATE, lambda n: poisson_band(cancel_terms.late_mean(bundle), n)))]
+
     centres = band_measures.registry_centre("dispute_recovery_rate")
     return [Gate("costing_integrity", "hard", costing_integrity)] + [
         Gate(f"dispute_recovery_rate[{t}]", "mean", recovery(t), centre=c) for t, c in sorted(centres.items())] + [
