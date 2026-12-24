@@ -88,7 +88,7 @@ def test_the_rulings_arithmetic_holds_and_the_builds_own_share_is_about_5_in_100
     seen = (1 - HELD) * (91.25 + USUAL) / USUAL
     ruled = {which: seen / (seen + OTHERS) * sum(below(SIZES[x].amazon, MINIMUM[x] + 0.5) for x in skus) / len(skus) for which, skus in SHARES.items()}
     assert [round(100 * x, 1) for x in ruled.values()] == [5.4, 2.6]
-    assert round(100 * expected_share(SAUCES)) == 5
+    assert [round(100 * expected_share(skus), 1) for skus in SHARES.values()] == [5.1, 2.7]       # ruling 20261225-0330, point a: both, to one decimal
 
 
 @pytest.fixture(scope="module")
