@@ -3,6 +3,7 @@ harness DB's world. Options: as is; A every run (launch builds too) raised to it
 held-back stretch, covering it, at the minimum or more (and A's raise elsewhere). Reads costing inputs; prints costing
 figures only (the anchors' own counts are truth-derived and are not printed). From a worktree."""
 import sys, json, inspect, collections as C; sys.path[:0]=["tests","generation"]
+import pc_guard; pc_guard.require("a sizing")
 from datetime import timedelta
 from decimal import Decimal
 import harness, psycopg2, psycopg2.extras

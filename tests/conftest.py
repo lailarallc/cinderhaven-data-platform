@@ -12,6 +12,20 @@ from pathlib import Path
 import pytest
 
 import harness
+import pc_guard
+
+
+def pytest_addoption(parser):
+    parser.addoption(pc_guard.FLAG, metavar="REASON", help="run database tests on this PC, for the logged reason (CLAUDE.md)")
+
+
+def pytest_collection_finish(session):
+    """No database test starts off GitHub without a written reason (owner, 2026-12-24). Read after -m has deselected."""
+    if not session.config.option.collectonly and any(i.get_closest_marker("db") for i in session.items):
+        try:
+            pc_guard.require("a database test", session.config.getoption(pc_guard.FLAG))
+        except pc_guard.RunsOnGitHub as e:
+            raise pytest.UsageError(str(e)) from None
 
 
 @pytest.fixture(scope="session")

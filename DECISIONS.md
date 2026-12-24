@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Heavy work runs on GitHub for every unit, and the scripts refuse to start here (owner)
+
+- **Rule (owner; owner rulebook, principle 17):** 'Make "heavy work runs on GitHub" permanent for every unit.' "world builds (seed 0 included), database tests, fixtures, sizings, calibrations and multi-seed runs go to
+  GitHub, by hand, side by side. The PC is for editing, git and unit tests with no database."
+- **Guard (owner):** "the local world-build and local-database scripts refuse to start unless given an explicit flag with a written reason, and they log that reason." Built as `generation/pc_guard.py`: off GitHub
+  every such script, and any pytest run holding a `db` test, stops before it does anything. `--on-this-pc "the reason"` lets one through and logs it to `~/.cinderhaven/on-this-pc.log`, outside the worktrees.
+- **Decided while building, for owner review:** fixtures, sizings and calibrations refuse too, not only world and database scripts, because the rule names them. `seed_runs.py` still refuses more than one seed, reason or
+  not, as before ("Multi-seed runs on GitHub only", 2026-12-23). `tests/outage_world.py` may start here: the fast tier's own test runs it, with no database.
+- **What stays on the PC** is one table in CLAUDE.md, "What stays on this PC". A step not in it runs on GitHub.
+- **Do not** add a script to `LIGHT` in `tests/test_pc_guard.py` to get past a refusal.
+
 ### 2026-12-24 — Nothing heavy runs on this PC; seed 0 and sizing questions run on GitHub (owner)
 
 - **Rule (owner):** "From now on, nothing heavy runs on this PC. Owner's instruction. Every world build (seed 0 included), database test, fixture and calibration runs on GitHub runners, started by hand, side by
