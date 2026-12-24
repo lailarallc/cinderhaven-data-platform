@@ -1,7 +1,7 @@
 """U9 R5 part 2: Door Math's measures (a) and (b), and the void re-plant they rest on (database tier, run seed 0).
 
-A7.32 is tested as a cross-seed mean per year under 17(a) in the 30-seed run (tests/seed_runs.py); at one seed the
-database tier holds the void rate exactly and the share within a seed's own spread. A7.33 is a count, tested hard
+A7.32 is tested as a cross-seed mean per year under 17(a) in the 30-seed run (tests/seed_runs.py), which
+records each seed's share; at one seed the database tier holds the void rate exactly. A7.33 is a count, tested hard
 at every seed. The measures are tests/door_math.py's.
 """
 from __future__ import annotations
@@ -21,9 +21,6 @@ import door_math  # noqa: E402
 import seed_config as c  # noqa: E402
 import seed_void_patterns as v  # noqa: E402
 from seed_scan_data import get_week_endings  # noqa: E402
-
-#: one seed's A7.32 share against the row's centre: the episode part's binomial spread over a year's quarters is
-#: under 0.0005 a year at seed 0; a seed further off than 0.003 is a mechanism off the row, not a draw
 
 
 @pytest.fixture
