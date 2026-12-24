@@ -15,7 +15,7 @@ from datetime import date, timedelta
 
 from seed_config import (
     ALL_SKUS, CARRIERS, FULFILLMENT_SEED, RECEIVING_DISCREPANCY_MIX, RECEIVING_DISCREPANCY_RATE, LAUNCH_SKUS,
-    SHORTFALL_REASON_MIX, WINDOW_END, WINDOW_START, init_rng,
+    WINDOW_END, WINDOW_START, init_rng,
 )
 from seed_ladder import CENTS, cents, close_exactly, order_dollars, order_days
 import seed_plant_stockouts
@@ -214,7 +214,7 @@ def plan(b) -> dict[str, list[tuple]]:
             out["raw.small_account_order_lines"].append((oid, ln.sku, *ln.columns, ln.price / CENTS,
                                                          ln.current * ln.price / CENTS))
             cut = seed_plant_stockouts.out(ln.sku, day)    # U10, A5.21: none of a size out at the plant in the PO's week
-            why = seed_plant_stockouts.reason(fill_rng, SHORTFALL_REASON_MIX[LIKE])
+            why = seed_plant_stockouts.reason(fill_rng)
             shipped.append((ln, 0 if cut else ln.planned, why if cut else None))
         nothing = not any(sent for ln, sent, _ in shipped if not ln.cancelled)   # every size out: nothing leaves the dock
         for ln, sent, _ in shipped:
