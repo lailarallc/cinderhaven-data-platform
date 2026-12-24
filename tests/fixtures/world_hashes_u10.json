@@ -1,7 +1,7 @@
 {
  "entry_point": "generation/seed_all.py",
- "platform": "U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade; the own site sells A8.01's dollars on group 8's orders, with subscriptions and A8.16's codes, each customer in a state, and group 8's disputes, refunds, shipping cost and card fee; A7.19's season; wholesale orders follow each account's sales, Costco buys its club packs, and bucket 3's deductions carry A10.17's amounts; each size's account factor drawn at A11.21's solved factor; outages open the window already under way, on streams of their own; every production run at A5.29's minimum or more; purchase orders revised, cancelled and late at the registry's rates (R6); a size out at the plant at A5.21's share ships none of its lines, in a week its shelf ends empty; orders derived from A1.01's shipped dollars and A5.11's fill; the plant's stockouts at the calibrated rate, orders placed over A5.11's signed fill; the signed one table of 2026-12-23: a jar's price by year, refunds, shipping and disputes at their rows, a held run's room carried; supplier invoices follow A5.22's measured co-packed share by year; accounts pay at A9.11's days, what is due after the window is unpaid, and an order carries the trade it accrued; the plant's stock covers A9.12's days at A5.29's lead time, with the Q4 build made in August and September",
- "proof": "DECISIONS 2026-12-24 (The plant's stock): seed 0 built on GitHub at 15c9885, seed-runs tier=seed0",
+ "platform": "U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade; the own site sells A8.01's dollars on group 8's orders, with subscriptions and A8.16's codes, each customer in a state, and group 8's disputes, refunds, shipping cost and card fee; A7.19's season; wholesale orders follow each account's sales, Costco buys its club packs, and bucket 3's deductions carry A10.17's amounts; each size's account factor drawn at A11.21's solved factor; outages open the window already under way, on streams of their own; every production run at A5.29's minimum or more; purchase orders revised, cancelled and late at the registry's rates (R6); a size out at the plant at A5.21's share ships none of its lines, in a week its shelf ends empty; orders derived from A1.01's shipped dollars and A5.11's fill; the plant's stockouts at the calibrated rate, orders placed over A5.11's signed fill; the signed one table of 2026-12-23: a jar's price by year, refunds, shipping and disputes at their rows, a held run's room carried; co-packer invoices are the world's own co-packed lots by year, on the ledger's purchase days, and materials bill the rest; accounts pay at A9.11's days, what is due after the window is unpaid, and an order carries the trade it accrued; the plant's stock covers A9.12's days at A5.29's lead time, with the Q4 build made in August and September",
+ "proof": "DECISIONS 2026-12-24 (Co-packer invoices are built from each world's own lots): seed 0 built on GitHub at bed63f5, seed-runs tier=seed0",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -54,7 +54,7 @@
   },
   "costing.fct_supplier_invoices": {
    "rows": 3288,
-   "hash": "331c01bd5a739ac2822d6e45fe634a87"
+   "hash": "b3646fe8dcfdea78764ff9f0d38a779b"
   },
   "raw.amazon_3p_listings": {
    "rows": 0,
