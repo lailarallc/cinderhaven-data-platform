@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip}
       - run: |
-          pip install -q -r requirements.txt
+          pip install -q -r requirements.txt "numpy==2.4.6"  # the promotion sizings use it; nothing that is deployed does
           pip install -q ./orchestration "dagster==1.13.4" "dagster-dbt==0.29.4" "dbt-core==1.11.9"
       - if: matrix.database == 'true'
         run: bash tests/ci_databases.sh 1
