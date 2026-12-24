@@ -19,16 +19,36 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The promotion calendar is accepted as built, red on promoted weeks (owner, 2026-12-24)
+
+Owner: "Promotion calendar: accept as built. Record the run as red on promoted weeks, with the three causes, and carry it to the close table. The promo lift's switch still waits for the hold table at the close. The January list-change finding goes to U10
+today as a question, in your words, with your figures. Do not fix it in U11."
+
+- **The run on seeds 2600 to 2719 is recorded RED on promoted weeks. It is never a pass.** No third run, no new seeds, no limit changed. The table, the causes and A7.18's line are in the plan, section 14, for the close table.
+- **The three causes,** the four categories together, 2024 and 2025: the years do not join, about 3.5 points off January; lists change on 1 January, about 3.7 off; Kroger's and Whole Foods' cycles give about 1 back. By arithmetic -6.2%, the run -6.3% (1.8).
+  2023 is lower still: no year stands before the window.
+- **Flat is accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested.** It was the worst of four. The arithmetic has no figure of its own for flat: -6.6% is the blend's, and gifting's too. A size that a launch
+  displaces is any alike there and the slowest in the seeder, so a flat effect could hide in it. Never write "explained". The close run watches it.
+- **March reads about 5% high in every category:** how Kroger's four-week cycle falls into the month.
+- **`RESPONSE_ON` stays False.** Its condition is now the hold table at the close, every cost in order.
+- **List dates are a question to U10, not a U11 task** (`20261224-1400-U10-list-change-dates`). `shelf_plan.chain_shelf` dates every list change on a quarter's first day, the year's growth on 1 January. A7.08 and A7.10 date them to reset windows. A7.26 counts
+  scan rows as doors x sizes x 52 weeks, which supports 1 January. Nothing changes in `shelf_plan`, or in how the calendar treats a size listed that day.
+- **U11's own debt, recorded and not fixed:** a size listed inside a scan week cannot open in that week's cycle, so at Kroger one day costs four weeks. It matters because of the dates above.
+- **The counting is held to the seeder's code at Kroger too** (ruling 20261224-1200, item 6), with a size listed inside the first scan week. That case is exact. Writing it showed a small slip for a size that leaves or swaps inside the year: at most
+  0.1 point on January and 0.3 on any month. It is stated in the script, and no figure above moves by more than 0.1.
+- **The season fixture's one-seed plants leave seeds 0 and 8** for 1000 and 2317. A job that draws a built world's marks sends nothing, so it could not be recorded on GitHub. 2317 has the widest gifting of the fixture's own 200 worlds.
+- **Scope:** the calendar may join the U11 line.
+
 ### 2026-12-24 — The two registered runs on the fixed promo calendar: every first hold stays in 2024; the months are red on promoted weeks (session, for owner review)
 
 Both ran once, at d7442c2, GitHub run 51622603424. Both blocks are spent. Tables: `docs/sizing/promo_slice9_plan.md`, sections 14 and 15.
 
 - **Seeds 2720 to 2749, the lift's first hold against 2024-11-28.** Net: 17 earlier, 1 the same, 12 later, 2024-10-30 to 2024-12-15. Goods only: 20, 3 and 7, 2024-11-14 to 2024-12-11. None leaves 2024, so the registered stop does not fire.
 - **Seeds 2600 to 2719, the calendar's months.** Expected sales pass every limit. Promoted weeks do not: gifting's March, and January in sauces, condiments and flat. It is recorded as red on weeks, never as a pass.
-  Ruled by the reviewer, for owner review (20261224-1100): the owner accepts it or asks for a fix. No third run, no new seeds, no change to the limits. The calendar stays off the U11 line until then.
+  Ruled by the reviewer, for owner review (20261224-1100): the owner accepts it or asks for a fix. No third run, no new seeds, no change to the limits. Accepted the same day (above).
 - **Its causes, by arithmetic and with nothing drawn** (`docs/sizing/promo_january.py`). In the two later years January is 6.2% short over the four categories together; the run has 6.3%. Two causes take about 3.6 points each: the join of the years, which the ruling
   named, and sizes that change on 1 January, which it did not. Kroger's and Whole Foods' cycles and the new doors give 0.9 back. March is up because its five Saturdays hold two Kroger cycle openings, in every category.
-  Flat is given 6.6 of its 10.0; the rest is 1.2 standard errors.
+  Flat is accounted for to about two thirds, 6.6 of 10.0; the rest is 1.2 standard errors, compared after the run, not tested.
 - **When a category is promoted is in no row.** Four options are priced on seeds 0 to 29. None moves the allowances by more than about 0.1 point of gross, on average, or takes a first hold out of 2024. The choice goes to the owner; the calendar stays as built.
 
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)

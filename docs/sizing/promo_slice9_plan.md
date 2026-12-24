@@ -476,7 +476,7 @@ Change none of these before its switch. The seed run's own "moved from the basel
 |---|---|---|
 | All four | `tests/fixtures/world_hashes_u11.json`, once per switch or once for all | the tables below hash differently |
 | `MARKS_ON` | nothing in raw. `truth.promo_marks` fills | the marks are truth's alone |
-| `RESPONSE_ON` | `raw.scan_data`, then the wholesale orders and all that follows them: revisions, shipments, receipts, returns, remittances, deductions, chargebacks, disputes, the plant's weeks, costing | store sales move between weeks, and orders follow sales |
+| `RESPONSE_ON`, **after the hold table at the close, every cost in order (owner, 2026-12-24)** | `raw.scan_data`, then the wholesale orders and all that follows them: revisions, shipments, receipts, returns, remittances, deductions, chargebacks, disputes, the plant's weeks, costing | store sales move between weeks, and orders follow sales |
 | | **`tests/fixtures/costing_world_u9.json`** | it holds costing's rows on one raw input. Orders move, so lots, runs, lot shipments and supplier invoices follow. The test is right to be red until then; it is re-recorded with this switch only |
 | | `DOOR_BIAS`, `WEEK_BIAS` (`tests/scan_draws.py`), and A10.16's spread is read again | measured on worlds with no promotion in them |
 | | nothing of the season check: it reads everyday sales with the switch on, and today's figures with it off (section 12) | ruled 2026-12-24, `20261224-0145-U11-season-and-promotions` |
@@ -501,6 +501,8 @@ The 36 / 37 / 36% written before counts phantom events, which never sold: withou
 ## 12. The season check with the response on
 
 **Measured on the calendar before events could cross the year's end.** `tests/fixtures/season_everyday.json` is made again on the new one (section 16).
+The table's one-seed faults were read at seeds 0 and 8. They are now planted at **1000** and **2317**, never a built world: a job that draws a built world's marks prints nothing and sends no file. 2317 has the widest gifting of
+`season_expectation.json`'s own 200 worlds, 5.5%, read off the file and not off how any fault does there.
 
 Ruled 2026-12-24 (`20261224-0145-U11-season-and-promotions`): A7.19 is read on everyday sales, before Cinderhaven's own promotions move them. The owner confirmed it the same day. `tests/everyday_sales.py`
 takes the promotions out. It uses raw and the rows' text, no seeder function and no draw.
@@ -531,7 +533,7 @@ on it by 5%. The 30 seeds above are a second set, read after the fix.
 | Planted | Fails at | Seen |
 |---|---|---|
 | A 2% month (sauces March), 30 seeds | its cross-seed gate | yes |
-| **A 2% month at one seed, 0 or 8** | **nothing. The ruling's table asks the season check for it; its width is 3% there, with promotions or without** | not red |
+| **A 2% month at one seed** | **nothing. The ruling's table asks the season check for it; its width is 3% there, with promotions or without** | not red |
 | A 5% month at one seed | the season check | seeds 0 and 8 |
 | Gifting without its lift | the season check | seeds 0 and 8 |
 | Another seed's calendar taken out | the season check | seeds 0 and 8 |
@@ -641,7 +643,8 @@ Expected sales are past no limit. Against the year's mean, standard errors in br
 
 December, the four together: sales -0.04% (-0.1), promoted weeks +0.82% (0.5). January's promoted weeks without 2023, recorded and not judged: sauces -5.3% (-2.2), gifting -5.9% (-1.2), condiments -4.1% (-1.5), flat -10.0% (-3.5).
 
-Ruled 2026-12-24 (owner queue `20261224-1100-U11-calendar-months-second-run`): a small season with a known cause, the owner's to accept or fix. No third run, no new seeds, no change to the limits. The calendar stays off the U11 line until the owner answers.
+Ruled 2026-12-24 (owner queue `20261224-1100-U11-calendar-months-second-run`): a small season with a known cause, the owner's to accept or fix. No third run, no new seeds, no change to the limits.
+**The owner accepted it as built the same day.** The calendar may join the U11 line.
 
 **Where January goes, by arithmetic.** `docs/sizing/promo_january.py`: the seeder's own rules, every layout counted, nothing drawn. `tests/test_promo_january.py` holds the counting to the seeder's code.
 
@@ -680,17 +683,35 @@ By category, the month against its year, %. Each column adds one cause to the on
 - **A third cause, read in the code: sizes that change on 1 January.** They take off as much again, 3.7 points. A size listed on 1 January cannot open a promotion in the scan week already running, and has no year behind it.
   At Kroger and Whole Foods that loses the whole first cycle or month. A size that leaves on 31 December cannot run over. A chain's yearly growth and most of the catalogue's exits fall on that day, and some of the trial's launches.
 - **March is a fourth thing: how weeks fall into months.** March has five Saturdays in 2024 and 2025, and two of them open a Kroger cycle, where a promotion always is. That is 3.4 of the 4.7 points. It is in every category, and it is not gifting's.
-- **Flat's -10.0% is not all accounted for by category.** The arithmetic gives flat -6.6%, the same as gifting: about two thirds. Its accounts are gifting's too: Kroger 36% of its store-weeks, Walmart 28, Whole Foods 16, Sprouts 12, Regional 8.
-  The other 3.3 points are 1.2 standard errors. That is what chance leaves, and I found nothing in the code that is flat's alone.
+- **Flat's -10.0%: accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested.** Never read it as explained:
+  - Flat was picked because it was the worst of four. A gap of 1.2 in the worst of four is what chance gives about two times in three, so it is weak evidence either way.
+  - The arithmetic has no figure of its own for flat. The -6.6 is gifting's too, at every step: neither category has a named size, so both read the blend. It cannot see anything that is flat's alone.
+  - One stand-in could hide a flat effect: a launch displaces the slowest mature size in the seeder, and any alike here. Not shown, not ruled out.
+  - The close run watches it on 3060 to 3089, at no cost in seeds (DECISIONS).
 - **All 48 months:** none is more than 1.8 standard errors from the arithmetic. Squared and added up, the distances come to 43 over 48 months, against 137 when the calendar is taken as level. Read after the run, on the run's kept files, so it is a comparison and not a registered test.
 - **Sprouts' 2024 is a first January.** It is why Sprouts reads -22% there. It is in "the join of the years" above.
-- **Two stand-ins, both stated in the script.** Which size sits where is an expectation from A7.35's weights. The size a launch displaces is any on the shelf alike, where the seeder takes the slowest.
+- **Three stand-ins, all stated in the script.** Which size sits where is an expectation from A7.35's weights. The size a launch displaces is any on the shelf alike, where the seeder takes the slowest. The order of features and TPRs in a place's year is
+  weighed by the layouts it leaves, where the seeder deals it evenly: at most 0.1 point on January and 0.3 on any month.
+- **The counting is held to the seeder's code** at Walmart and, for a size listed on 1 January inside the year's first scan week, at Kroger (`tests/test_promo_january.py`).
 
-**A7.18's line for the close table,** the ruling's words with this figure:
+**Accepted as built (owner, 2026-12-24), and carried to the close table.** The run stays red on promoted weeks. It is not a pass.
 
-> A promotion may run over the year's end. The year after is laid out apart from it, so January has about one promoted week in sixteen fewer than a level calendar, in every year. The window's first January has more missing: no year stands before it. Expected sales move by under 2% in any month.
+| January's promoted weeks, 2024 and 2025, the four together | Points |
+|---|---|
+| 1. The years do not join: each year's promotions are laid out on their own | about -3.5 |
+| 2. Lists change on 1 January: a size new that day has nothing running, and at Kroger and Whole Foods misses the ad cycle already open | about -3.7 |
+| 3. Kroger's and Whole Foods' cycles | about +1 |
+| Together, by arithmetic; the run read -6.3 (1.8) | -6.2 |
 
-**The line needs one more sentence, since the join is only part of it:** "Part of it is chains changing their lists on 1 January: a size new that day misses the week already running, and at Kroger and Whole Foods the first ad cycle." For the coordinator and the reviewer; not a ruling.
+- **2023 is apart, and lower:** no year stands before the window, so nothing runs into its first January.
+- **Cause 2 is a question to U10** (`20261224-1400-U10-list-change-dates`), not a U11 task. A7.08 and A7.10 date list changes to reset windows. A7.26 counts scan rows as doors x sizes x 52 weeks, which supports 1 January. The rows pull two ways.
+- **The size of it:** expected sales move by under 2% in any month, and the first hold stays in 2024 on every seed of 2720 to 2749.
+
+**A7.18's line for the close table,** provisional until then, ruling 20261224-1200's words:
+
+> A promotion may run over the year's end. January still has about one promoted week in sixteen fewer than a level calendar in 2024 and 2025, and more in 2023, where no year stands before it. Half is the join: each year is laid out apart from the last. Half is dating: this world changes every chain's list on quarter firsts, most on 1 January, and a size new that day has nothing running and misses the Kroger and Whole Foods cycle already open. The registry dates list changes to reset windows (A7.08, A7.10); that is owed to U10. March reads about 5% over in every category, from how Kroger's cycle falls into the month. Expected sales move by under 2% in any month.
+
+The line was written before A7.26's 52 weeks were weighed. If U10 keeps the dates, its "that is owed to U10" is worded again at the close.
 
 ## 15. When a category is promoted: an unregistered choice, to be priced
 
@@ -741,7 +762,7 @@ A folder takes one commit's results. Four processes a job.
 | 4 | **registered, once** | `python docs/sizing/promo_months.py out/months 2600-2719` |
 | 5 | **registered, once** | `python docs/sizing/promo_hold_seeds.py SPEC out/hold 2720-2749` |
 | 6 | the timing options | `python docs/sizing/promo_timing.py SPEC out/timing 0-29`, in blocks such as `0-9`; then `python docs/sizing/promo_timing.py --table out/timing` |
-| 7 | the season check's fixture on the new calendar | `python tests/season_expectation.py --everyday` |
+| 7 | the season check's fixture on the new calendar; the commit that brings the file takes the xfail mark off `test_the_file_is_on_the_planted_worlds` | `python tests/season_expectation.py --everyday` |
 | 8 | the fast tier | `python scripts/fast_tier.py` |
 
 Job 1 came before the registrations, so a crash was mended before a commit was named.

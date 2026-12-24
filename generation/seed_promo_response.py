@@ -31,7 +31,7 @@ import truth_writer
 from seed_config import RETAILER_BANNER, keyed_rng, shelf_price, wholesale_price
 from seed_ladder import CENTS, PERCENT, cents
 
-RESPONSE_ON = False
+RESPONSE_ON = False                                      # on only after the hold table at the close, every cost in order (owner, 2026-12-24)
 EXECUTION_SEED, MERCHANDISING_SEED = 1201, 1202          # each event's own stream: a draw a store, and a draw a store-week, in store order
 A418_EXECUTION = (60, 95)                                # A4.18: % of a chain's stores that run an event
 #: A7.16: % of promoted store-weeks shown each way
