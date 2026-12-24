@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, the signed one table's world (spec f4ada94), 2026-12-23",
+ "recorded_at": "U10, A5.22's measured share (spec bdb5194), 2026-12-23",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "32369d6d01237d1d9443adc8beae51e2",
+ "hash": "2705c1862196593802c7eefe4a26ecf8",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,

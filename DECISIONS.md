@@ -110,6 +110,15 @@ Each entry:
   `deploy-costing.yml` are GitHub's own feature on GitHub's machines and stay. The dated logs keep their history.
 - **Do not:** add a compose file, a container or a Docker fallback.
 
+### 2026-12-23 — A5.22's measured share: what moved at seed 0, and why
+
+- **Decision (session, for owner review):** seed 0's baseline and the costing fingerprints are re-recorded on spec bdb5194. One of the 80 tables moved, `costing.fct_supplier_invoices`: the
+  same 3,288 invoices. The ledger's purchases follow A5.22's co-packed share by year, now the measured one, so what each kind of supplier is billed changes.
+- **Nothing else moved:** production runs, lots, unit costs, orders and store sales are identical, so no product changed plants to reach the share.
+- **Gates:** every seed-0 gate passed but the costing fingerprint this entry re-records.
+- **A11.21's account spread** is worked out by `tests/shelf_expectation.py --spread` on the 200 worlds behind A7.32 and A1.04 (spec DECISIONS#u10-two-choices). It reads no database and gates
+  nothing yet. When the spec with the restated row is vendored, a test ties the row to it.
+
 ### 2026-12-23 — The one table's world: what moved at seed 0, and why
 
 - **Decision (session, for owner review):** seed 0's baseline and the costing fingerprints are re-recorded on spec f4ada94. 14 of the 80 tables moved; every
