@@ -253,3 +253,43 @@ def test_sku_rationalization_gets_a_reader_login_in_the_keys_its_code_reads(tmp_
     kept = ccl.place(ccl.replace(c, env_file=env), "new-placeholder", [], "test")
     assert dotenv_values(env) == {"OTHER": "kept", "POSTGRES_USER": c.login, "POSTGRES_PASSWORD": "new-placeholder"}
     assert dotenv_values(kept) == {"POSTGRES_PASSWORD": "old-placeholder", "OTHER": "kept"}
+
+
+def _login_modules():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_consumer_credentials as ccc
+    import create_consumer_logins as ccl
+    return ccl, ccc
+
+
+def _checkout(folder: Path, user: str) -> None:
+    (folder / ".git").mkdir(parents=True)
+    (folder / ".env").write_text(f"POSTGRES_USER={user}\n")
+
+
+def test_the_login_check_reads_the_env_file_this_script_writes(tmp_path):
+    """Go-live step 3 (check_consumer_credentials.py) and step 2 (this script) must open the same .env for every repo.
+
+    Each repo gets a second checkout beside the right one, as slotmath-fair-share had in active/ on 2026-12-24.
+    """
+    ccl, ccc = _login_modules()
+    for c in ccl.CONSUMERS:
+        written = tmp_path / c.env_file.relative_to(ccl.PROJECTS)
+        for shelf in ("active", "published", "reference"):
+            _checkout(tmp_path / shelf / c.repo, "right" if shelf == written.parent.parent.name else "old_copy")
+        assert ccc.find_repo(c.repo, tmp_path) == written.parent, c.repo
+        assert ccc.credential(c.repo, tmp_path, no_fly=True)[0] == "right", c.repo
+
+
+def test_the_login_check_never_falls_back_to_another_checkout(tmp_path):
+    ccl, ccc = _login_modules()
+    _checkout(tmp_path / "active" / "slotmath-fair-share", "old_copy")
+    assert ccc.credential("slotmath-fair-share", tmp_path, no_fly=True) == (None, None, "no working copy")
+
+
+def test_a_repo_already_on_its_login_is_read_from_published(tmp_path):
+    ccl, ccc = _login_modules()
+    for name in ccl.DONE:
+        for shelf in ("active", "published"):
+            _checkout(tmp_path / shelf / name, "right" if shelf == "published" else "old_copy")
+        assert ccc.credential(name, tmp_path, no_fly=True)[0] == "right", name
