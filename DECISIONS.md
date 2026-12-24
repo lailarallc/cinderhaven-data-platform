@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The list of tests that read no world has four names no test carries; who reads it, and how it is made again (session, for owner review)
+
+- **Found:** `tests/acceptance/seed_independent.json` names a renamed test of `test_canonical_channels.py` (three parameters) and one of `test_generator_parity.py`.
+- **Who reads it:** `tests/conftest.py`, which marks the tests on it `seed_independent`. A seed run then holds a marked test back at every seed but 0, and runs it at seed 0 with no database. `seed_runs.new_without_a_world` reads it for a retest.
+- **A renamed test is not skipped.** It falls off the list, so it is taken to read the world: it runs at every seed, with the database. That costs time and loses no check. The old name does nothing, unless a new test takes it. That test would run at seed 0 alone with no world, and fail there if it reads one.
+- **Not edited by hand.** The list is a proof, made by running every acceptance test with a built seed 0 and without one. No workflow could do that, so `by-hand.yml` has a new job: `gh workflow run by-hand.yml --ref u11-build -f jobs="classify"`. It sends the list alone, and none if the run fails.
+- **To come with the new list:** a check that every name on it is a test that exists. It would be red today.
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — A test that loads the seeders again puts the first copy back (session, for owner review)
 
 - **What was wrong:** four test files dropped `seed_config` from `sys.modules` to load it again, and left their copy, or none, behind. The generator was then in two copies: a later test patched one while the seeders called the other. `test_prod_guard_wiring.py` before `test_price_inversion.py` failed; in the alphabet's order it did not show.
