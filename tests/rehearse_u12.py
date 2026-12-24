@@ -198,7 +198,9 @@ def project_access(vals: dict, pw: str) -> dict[str, dict]:
             continue
         reads, refused, owns, over = [], [], [], []
         with conn.cursor() as cur:
-            cur.execute("SELECT rolsuper, has_schema_privilege('truth', 'USAGE') FROM pg_roles WHERE rolname = current_user")
+            # Before the rebuild there is no truth schema, as in production today.
+            cur.execute("SELECT rolsuper, CASE WHEN EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'truth') "
+                        "THEN has_schema_privilege('truth', 'USAGE') ELSE false END FROM pg_roles WHERE rolname = current_user")
             over = [what for what, has in zip(("superuser", "truth"), cur.fetchone()) if has]
             cur.execute("SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
                         "WHERE c.relkind IN ('r', 'p', 'v', 'm') AND (n.nspname IN ('raw', 'costing', 'copack', 'voidfinder') "
