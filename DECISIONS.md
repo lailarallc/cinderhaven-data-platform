@@ -46,6 +46,26 @@ The owner named two kinds, disputes and placement. Three more of the same fault 
 - **For the close table, for the owner's signature:** "Recovered dollars on seed 0 change once, by luck and not by any rate." The recovery keys before and after go in that table alone, in the private spec repo. Before is `u11-build` at 3c08710. Here: recovery keys are re-recorded once, at unchanged odds.
 - **The residual's floor (A4.19) is sized once on the frozen code**, and ruling 20261224-1830, section 4, already says what each result does: the whole and every year in 1.5 to 2.5% passes, an account outside is named at the close, the whole or a year outside is a STOP.
 
+#### The sweep before the freeze: every other draw made in turn, and what it is owed (ruling 20261224-1830, section 3)
+
+Every `init_rng` and every `keyed_rng` in `generation/` was read once. What a switch can add a row to: `UNDERBILL_ON`, `OVERAGE_FEE_ON`, `SLIP_HELD_RUNS`, `LEDGER_ON`, `OVERSETTLE_ON`, `seed_over_ship.ON`, `MARKS_ON`, `RESPONSE_ON`, `RESIDUAL_ON`, `CLAIMS_ON`, and the scripted disasters.
+**Keyed now: the five kinds above, and nothing else.** The rest is owed, by name. None is keyed in this build, because fines, receipts and orders are on the must-not-move list.
+
+- **Deductions, disputes and claims, still in turn:**
+  - `seed_deductions.bucket_rows`: a structural or partner-error row's day and its dollars. Its rows are counted from the pool, so only a change in gross adds one, as the promo lift does. Redealt when a row is added.
+  - `cb_rng` (`FULFILLMENT_SEED + 3`) in `seed_retailer`: the quality-rejection fines, in receipt-line order. Redealt when a row is added.
+  - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, and the pack records behind the post-audit claims. The pack records hold while the number of post-audit rows holds. Redealt when a row is added.
+  - `seed_distributor`'s main stream (200): carriers and the old billbacks. Redealt when a row is added.
+  - `rem_rng` (`REMITTANCE_SEED`) and `dist_rem_rng` (`+ 10`): the residual on top of each payment. Redealt when a row is added.
+- **Orders, loads and their lines, in turn:** `STREAMS` in `seed_orders` (one an account), the fill causes (`FULFILLMENT_SEED` and `+ 10`), the receipts (`+ 1`), the ship notices (`ASN_SEED`), the late loads of an account's month in `seed_po_revisions` (`LATE_SEED`). Redealt when a row is added.
+- **Small shops and the own site, in turn:** `SMALL_SEED`, `FILL_SEED` and its two neighbours; `OWN_SITE_SEED`, `CODE_SEED`, `STATE_SEED` and `REDRAW_SEED` in `seed_own_site`; `CARD_SEED`, `SURCHARGE_SEED`, `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`; `AMAZON_SEED`; `PAYOUT_SEED`. Redealt when a row is added.
+- **Stores and the catalogue, in turn, and no U11 switch adds a row there but a promoted week's sales:** `SCAN_SEED`, `shelf_plan`'s streams, the void and address draws, the roster, `STALE_PRICE_SEED`, `seed_config`'s and `seed_shared`'s.
+- **On a stream of its own, but keyed on a number that shifts when an order or a deduction is added.** Not in turn, and the same harm: redealt when a row is added.
+  - on a shipment or order id: `seed_assessment`'s nine kinds of error and `late_by`; `seed_disputes.proof_of`; `seed_item_setup`'s label charge; `seed_over_ship`; `seed_costing`'s lot store; `seed_po_revisions`, on an account's nth order.
+  - on a payment id: `seed_remittance_residual`.
+  - on the error's entity, which for a partner's own error is the deduction id: `seed_error_injection.draw`, what becomes of each error in the ledger. `LEDGER_ON` is False, so seed 0 draws none of it. **It should be keyed before that switch goes on**, by `deduction_key`; a unit's own commit and its own reading, not this build.
+- **Which switches are touched:** a switch that adds deductions alone now redeals none of the five kinds. One that adds an order (the promo lift, the disasters) still redeals the lists above, so its before and after must say so.
+
 ### 2026-12-24 — Disputes and structural deductions each get their own draws, keyed and recorded once (owner, 2026-12-24)
 
 Owner: "Dispute and placement draws: agreed that both get their own streams, fixed and recorded once. Seed 0's recovered dollars before and after go in the close table."
@@ -54,13 +74,7 @@ Owner: "Dispute and placement draws: agreed that both get their own streams, fix
 - **The fault in `seed_disputes.plan`:** it draws in turn, so one more deduction gives every later dispute a new outcome. **The fault in `seed_deductions.land`:** it points one number into a list of the orders that can carry the row, so one more order on the list moves every pick past it. Both wholesale seeders place through it; the small accounts take no deduction.
 - **Shown, no database:** `tests/test_seed_disputes.py` adds one deduction and compares every other dispute. It asserted that the old code failed, and now asserts that none is redrawn. `docs/sizing/placement_keys.py` sets the keyed pick beside the old one. No seeder reads it.
 - **The promo lift's hold table holds no redealt luck.** On seeds 2720 to 2749 the lift moves no deduction: `promo_response.py --net` takes A4.01 off each order's receipts as a rate, and no deduction row, dispute or recovery is drawn. Its note needs no sentence. On a built world the lift does redraw them all, since it changes gross and renumbers the orders.
-- **Owed list: streams several concerns share, drawn in turn** (a sweep of every `init_rng` in `generation/`). A change to one concern's count redeals those after it.
-  - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, the pack records. `seed_distributor`'s (200): carriers and the old billbacks.
-  - `seed_disputes`' two streams, and the three that place structural rows and partners' errors: fixed by the keying above.
-  - `SMALL_SEED`: the roster, each account's orders, days and baskets. `FILL_SEED + 1`: small shops' freight, dates and carriers.
-  - `OWN_SITE_SEED`: subscriptions, baskets, days, new customers, who ordered. `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`: which orders, on which day, for what reason, for how much. `AMAZON_SEED`: which orders come back, and every order's day.
-  - `SCAN_SEED`: the door factors and every week's noise and count. `STREAMS` in `seed_orders`: one an account, for its schedule, order sizes and lines.
-- **One concern, but still in turn:** the fill causes, the ship notices, the residual on top of a payment, the payouts, the void and address draws, `shelf_plan`'s.
+- **The sweep and its owed list** are in the entry above.
 
 ### 2026-12-24 — A change with no switch is read before and after on one runner, and only what moved is sent (session, for owner review)
 
