@@ -13,11 +13,14 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+import answer_key
+
 #: The suites that read `truth` by design, named by file, never by pattern: the R7 ledger suite (plan U7), and the
 #: survivability check with its wrapper, which read the truth schema's consequence chains (platform DECISIONS 2026-11-30).
 TRUTH_READING = ("test_r7_ledger.py", "r7_ledger_check.py", "survivability_check.py", "test_survivability.py")
 #: `defect_profile`: the seeders' own answer key, which truth's defect ledger holds (tests/test_import_ban.py).
-SECRET = re.compile(r"truth|defect_profile", re.I)
+#: So are the functions and modules that draw it (tests/answer_key.py).
+SECRET = re.compile("|".join(["truth", "defect_profile", *(rf"\b{n}\b" for n in sorted(answer_key.NAMES))]), re.I)
 LONGEST = 600
 
 
