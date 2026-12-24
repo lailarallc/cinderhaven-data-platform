@@ -57,8 +57,8 @@ TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
 #: The store sales, which the two calibrations are measured on.
 SCAN_WORLD = ("raw.distribution_log", "raw.scan_data", "raw.stores")
 #: seed_all's steps down to the setup errors, in its order: all the truth-side gates need (no dbt, no costing).
-TRUTH_STEPS = ("seed_shared", "seed_scan_data", "seed_dtc", "seed_plant_calendar", "seed_retailer", "seed_distributor",
-               "seed_over_ship", "seed_item_setup")
+TRUTH_STEPS = ("seed_shared", "seed_scan_data", "seed_dtc", "seed_case_pack", "seed_plant_calendar", "seed_retailer",
+               "seed_distributor", "seed_over_ship", "seed_item_setup")
 #: What those gates read of a world, beside truth. `judge` holds its hashes to the lanes' full builds; no later step changes it.
 TRUTH_WORLD = (*SCAN_WORLD, "raw.distributor_deductions", "raw.retailer_deductions")
 WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")
@@ -261,8 +261,8 @@ def lane(number: int, seeds: list[int], repeat: bool) -> int:
     return 0
 
 
-def _build_scan_world(modules: tuple[str, ...] = ("seed_shared", "seed_scan_data"), keys: bool = True) -> None:
-    """The run seed's stores, authorizations and scan rows, on this process's database. `modules`: more of seed_all's steps,
+def _build_scan_world(modules: tuple[str, ...] = ("seed_shared", "seed_scan_data", "seed_case_pack"), keys: bool = True) -> None:
+    """The run seed's stores, authorizations and scan rows, on this process's database, disaster 1's weeks in them when it is on. `modules`: more of seed_all's steps,
     in its order; `keys` False drops the foreign keys first, as seed_all does before it loads."""
     import harness
     vals = harness.harness_values()

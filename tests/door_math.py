@@ -251,7 +251,7 @@ EPISODE_QUARTERS_SQL = """
     with q as (select q0::date, (q0 + interval '3 months' - interval '1 day')::date as q1
                from generate_series(%(start)s::date, %(last)s::date, interval '3 months') q0)
     select q.q0, count(e.*) from q
-    left join truth.outage_episodes e on e.start_date <= q.q1 and e.end_date >= q.q0
+    left join truth.outage_episodes e on e.start_date <= q.q1 and e.end_date >= q.q0 and not e.scripted
     group by 1 order by 1"""
 
 

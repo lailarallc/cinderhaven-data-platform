@@ -298,6 +298,8 @@ def main(world: str = "final"):
         print("\nStep 6: Seeding scan data (this is the big one)...")
         run_generator("seed_scan_data")
         online()                      # the plant's calendar reads the online orders
+        print("\nStep 2.4: Disaster 1's week in the stores...")
+        run_generator("seed_case_pack")
         seed_wholesale_and_the_rest()
     finally:
         online()
