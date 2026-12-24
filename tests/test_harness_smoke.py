@@ -565,13 +565,10 @@ def test_the_void_guard_message_prints_the_limit_it_enforces():
     assert "(limit 1.5%)" in msg and "1.63%" in msg, msg
 
 
-def _seed_all_with_build_results(monkeypatch, tmp_path, statuses):
-    import importlib
+def _seed_all_with_build_results(monkeypatch, fresh, tmp_path, statuses):
     monkeypatch.setenv("DATABASE_URL", "host=localhost port=5999 dbname=w user=g password=x")
     sys.path.insert(0, str(ROOT / "generation"))
-    for m in ("seed_config", "seed_all"):
-        sys.modules.pop(m, None)
-    seed_all = importlib.import_module("seed_all")
+    seed_all = fresh("seed_config", "seed_all")
     monkeypatch.setattr(seed_all, "DBT_PROJECT", tmp_path)
     (tmp_path / "target").mkdir()
 
@@ -583,15 +580,15 @@ def _seed_all_with_build_results(monkeypatch, tmp_path, statuses):
     return seed_all
 
 
-def test_a_dbt_build_whose_tests_fail_is_a_recorded_refusal(monkeypatch, tmp_path):
-    seed_all = _seed_all_with_build_results(monkeypatch, tmp_path, ["pass", "fail", "skipped"])
+def test_a_dbt_build_whose_tests_fail_is_a_recorded_refusal(monkeypatch, fresh, tmp_path):
+    seed_all = _seed_all_with_build_results(monkeypatch, fresh, tmp_path, ["pass", "fail", "skipped"])
     with pytest.raises(seed_all.DbtTestsFailed) as e:
         seed_all.full_build()
     assert e.value.tests == ["node.1"]
 
 
-def test_a_dbt_build_with_an_error_fails_loudly(monkeypatch, tmp_path):
-    seed_all = _seed_all_with_build_results(monkeypatch, tmp_path, ["fail", "error"])
+def test_a_dbt_build_with_an_error_fails_loudly(monkeypatch, fresh, tmp_path):
+    seed_all = _seed_all_with_build_results(monkeypatch, fresh, tmp_path, ["fail", "error"])
     with pytest.raises(seed_all.SeedError) as e:
         seed_all.full_build()
     assert not isinstance(e.value, seed_all.DbtTestsFailed)

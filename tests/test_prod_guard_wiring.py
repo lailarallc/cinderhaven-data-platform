@@ -7,8 +7,9 @@ when one is open. These tests fake a flyctl listener and assert nothing connects
 Run: python -m pytest -q tests/
 """
 
-import importlib
 import json
+import os
+import subprocess
 import sys
 import types
 import pathlib
@@ -51,7 +52,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # the trade claims that should not have been made, off) and seed_over_settlement.py (what an order accrues in trade, and what is taken
     # over it, off).
     # slice 10 added seed_remittance_residual.py (the part of a payment's lines its advice gave no reason for, off).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 38
+    # slice 12 added seed_map_policy.py (the own site's advertised-price policy, off) and seed_price_inversion.py (disaster 2, off).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 40
 
 
 @pytest.fixture
@@ -64,28 +66,57 @@ def fly_tunnel(monkeypatch):
     monkeypatch.setattr(psycopg2, "connect", lambda *a, **kw: pytest.fail("connected"))
 
 
-def _fresh_import(name):
-    sys.modules.pop(name, None)
-    return importlib.import_module(name)
-
-
-def test_seed_scripts_refuse_fly_tunnel_when_seed_config_loads(fly_tunnel):
+def test_seed_scripts_refuse_fly_tunnel_when_seed_config_loads(fly_tunnel, fresh):
     # All 8 seed scripts get DATABASE_URL from seed_config; importing it is the guard.
     with pytest.raises(prod_guard.ProdDatabaseError):
-        _fresh_import("seed_config")
+        fresh("seed_config")
 
 
-def test_seed_all_refuses_fly_tunnel_before_connecting(fly_tunnel):
-    sys.modules.pop("seed_config", None)
+def test_seed_all_refuses_fly_tunnel_before_connecting(fly_tunnel, fresh):
     with pytest.raises(prod_guard.ProdDatabaseError):
-        _fresh_import("seed_all")
+        fresh("seed_config", "seed_all")
 
 
-def test_seed_costing_refuses_fly_tunnel_before_connecting(fly_tunnel):
+def test_seed_costing_refuses_fly_tunnel_before_connecting(fly_tunnel, fresh):
     # Since U2 it imports seed_config (init_rng), whose import is the guard.
-    sys.modules.pop("seed_config", None)
     with pytest.raises(prod_guard.ProdDatabaseError):
-        _fresh_import("seed_costing").main()
+        fresh("seed_config", "seed_costing").main()
+
+
+#: The order that failed on 2026-12-24: a refused reload, then a test that watches what the seeders loaded before it call.
+AFTER_A_RELOAD = """import sys
+import pytest
+import prod_guard, seed_config, seed_shared
+
+def test_reload(FIXTURES):
+    monkeypatch.delenv("ALLOW_PROD_DB", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(prod_guard, "_listener", lambda port: "flyctl")
+    with pytest.raises(prod_guard.ProdDatabaseError):
+        RELOAD
+
+def test_after():
+    import seed_config as now
+    assert now is seed_config and now.compute_defect_profile is seed_shared.compute_defect_profile
+"""
+
+
+@pytest.mark.parametrize("reload,ended", [('fresh("seed_config")', "2 passed"),      # and by hand, both tests say so
+                                          ('sys.modules.pop("seed_config"); import seed_config', "1 failed, 1 passed, 1 error")])
+def test_a_reload_leaves_every_later_test_the_copy_the_seeders_hold(tmp_path, reload, ended):
+    (tmp_path / "test_order.py").write_text(AFTER_A_RELOAD.replace("RELOAD", reload).replace("FIXTURES", "monkeypatch, fresh" if "fresh" in reload else "monkeypatch"))
+    (tmp_path / "pytest.ini").write_text("[pytest]\nmarkers =\n    db: a\n")
+    paths = os.pathsep.join([str(ROOT / "tests"), str(ROOT / "generation")])
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "conftest", "-p", "no:cacheprovider", "test_order.py"], cwd=tmp_path,
+                       env={**os.environ, "PYTHONPATH": paths, "DATABASE_URL": "host=localhost port=5999 dbname=w user=g password=x"},
+                       capture_output=True, text=True, timeout=120)
+    assert ended in r.stdout.splitlines()[-1]
+
+
+def test_no_test_forgets_a_module_by_hand():
+    by_hand = [p.name for p in sorted((ROOT / "tests").rglob("*.py")) if p.name not in ("conftest.py", pathlib.Path(__file__).name)
+               and any(w in p.read_text(encoding="utf-8") for w in ("sys.modules.pop(", "del sys.modules[", "importlib.reload("))]
+    assert by_hand == [], "load it through the fixture `fresh` (tests/conftest.py)"
 
 
 def test_the_two_retired_write_paths_stay_deleted():
@@ -106,7 +137,7 @@ def test_the_local_restore_writes_no_raw_table_of_its_own():
         'psql -U postgres -d cinderhaven -f "$DUMP_FILE"']
 
 
-def _load_assets(monkeypatch, tmp_path):
+def _load_assets(monkeypatch, tmp_path, fresh):
     """Import assets.py with a one-model manifest and a faked dbt CLI: no dbt, no database."""
     dagster_dbt = pytest.importorskip("dagster_dbt")
     # assets.py runs `dbt parse` at import; hand it a one-model manifest instead
@@ -135,16 +166,15 @@ def _load_assets(monkeypatch, tmp_path):
     # credential lives there, owner 2026-11-09); the resource only checks a profiles.yml is there.
     (tmp_path / "profiles.yml").write_text("cinderhaven: {}\n")
     monkeypatch.setattr(project, "DBT_PROFILES_DIR", tmp_path)
-    assets = _fresh_import("cinderhaven_orchestration.assets")
-    return assets
+    return fresh("cinderhaven_orchestration.assets")
 
 
-def test_dagster_dbt_build_refuses_fly_tunnel_before_running_dbt(fly_tunnel, monkeypatch, tmp_path):
+def test_dagster_dbt_build_refuses_fly_tunnel_before_running_dbt(fly_tunnel, monkeypatch, tmp_path, fresh):
     dagster = pytest.importorskip("dagster")
     from cinderhaven_orchestration import prod_guard as orch_guard
 
     monkeypatch.setattr(orch_guard, "_listener", lambda port: "flyctl")
-    assets = _load_assets(monkeypatch, tmp_path)
+    assets = _load_assets(monkeypatch, tmp_path, fresh)
 
     ran = []
     fake_dbt = types.SimpleNamespace(cli=lambda *a, **kw: ran.append(a) or pytest.fail("dbt ran"))
@@ -154,14 +184,14 @@ def test_dagster_dbt_build_refuses_fly_tunnel_before_running_dbt(fly_tunnel, mon
     assert ran == [], "dbt build ran despite the fly tunnel"
 
 
-def test_dagster_checks_the_login_before_it_builds(monkeypatch, tmp_path):
+def test_dagster_checks_the_login_before_it_builds(monkeypatch, tmp_path, fresh):
     # Path 5 (plan U4): run-operation assert_scoped_login runs, and finishes,
     # before `dbt build` starts. A local, non-fly listener lets the guard pass.
     dagster = pytest.importorskip("dagster")
     from cinderhaven_orchestration import prod_guard as orch_guard
     monkeypatch.delenv("ALLOW_PROD_DB", raising=False)
     monkeypatch.setattr(orch_guard, "_listener", lambda port: "postgres")
-    assets = _load_assets(monkeypatch, tmp_path)
+    assets = _load_assets(monkeypatch, tmp_path, fresh)
 
     calls = []
 

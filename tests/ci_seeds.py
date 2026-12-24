@@ -40,6 +40,7 @@ import inspect
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -428,8 +429,8 @@ def compare(before: str, seeds: list[int], name: str) -> int:
         raise NotPublic("a branch's name")
     PRIVATE.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "worktree", "add", "--detach", str(there), before], cwd=ROOT, check=True, capture_output=True)
-    if not (there / "tests" / "probes" / f"{name}.py").exists():
-        raise RuntimeError("the commit before does not have the probe")
+    if not (theirs := there / "tests" / "probes" / f"{name}.py").exists():       # written after that commit: it is lent this one's
+        shutil.copy(ROOT / "tests" / "probes" / f"{name}.py", theirs)
     sides = [_each_world(seeds, lambda i: ["probe-child", "--names", name], say, workers=1, root=root)
              for root, say in ((there, "world before"), (ROOT, "world after"))]
     if None in sides:

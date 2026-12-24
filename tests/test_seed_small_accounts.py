@@ -190,3 +190,74 @@ def test_every_account_is_a_distinct_shop_that_ordered_on_the_channel_it_opened_
 
 def test_the_same_seed_writes_the_same_rows(bundle):
     assert ss.plan(bundle) == ss.plan(bundle)
+
+
+# ---------------------------------------------------------------- disaster 2's shops (seed_price_inversion, off): the same year with them in it
+SHOPS = [(f"{i:012x}@planted-shop-{i}.example", f"Planted Shop {i}", slot) for i, slot in enumerate(ss.seed_price_inversion.script())]
+
+
+@pytest.fixture(scope="module")
+def with_shops(bundle, calendar):
+    got = ss.plan(bundle, SHOPS)
+    return {t: [dict(zip(ss.COLUMNS[t], r, strict=True)) for r in rs] for t, rs in got.items()}
+
+
+def test_with_the_shops_each_channels_year_holds_to_the_cent_and_the_order(rows, with_shops):
+    def by(world):
+        out = Counter()
+        for o in world["raw.small_account_orders"]:
+            out["orders", _year(o), o["ordering_channel"]] += 1
+            out["cents", _year(o), o["ordering_channel"]] += _cents(o["total_value"])
+        return out
+    assert by(with_shops) == by(rows)
+    assert len(with_shops["raw.small_accounts"]) == len(rows["raw.small_accounts"])
+
+
+def test_the_shops_place_one_order_each_as_the_script_has_it(with_shops):
+    shops = {a["small_account_id"]: a for a in with_shops["raw.small_accounts"] if a["origin"] == "converted_from_dtc"}
+    assert [(a["dtc_customer_id"], a["name"]) for a in shops.values()] == [(who, name) for who, name, _ in SHOPS] and all(a["rep"] for a in shops.values())
+    placed = {i: [o for o in with_shops["raw.small_account_orders"] if o["small_account_id"] == i] for i in shops}
+    lines = defaultdict(list)
+    for ln in with_shops["raw.small_account_order_lines"]:
+        lines[ln["order_id"]].append(ln)
+    for (i, (order,)), (_, _, slot) in zip(placed.items(), SHOPS, strict=True):
+        assert (order["po_date"], order["ordering_channel"], order["order_status"]) == (str(slot.moved), "direct", "shipped")
+        assert [(ln["sku"], ln["units_current"], ln["revision_count"], ln["unit_price"]) for ln in lines[order["order_id"]]] == [
+            (sku, ss.PACK[sku], 0, ss.TIERS[0][1]) for sku in slot.sizes]
+
+
+def test_the_shop_that_complains_orders_no_more_and_the_others_stay_in_the_band(with_shops):
+    complaint = ss.seed_price_inversion.SCRIPTED.complaint
+    faire = {a["small_account_id"] for a in with_shops["raw.small_accounts"] if a["origin"] == "faire"}
+    days = [(o["small_account_id"], date.fromisoformat(o["po_date"])) for o in with_shops["raw.small_account_orders"] if o["small_account_id"] in faire]
+    gone = ss.seed_price_inversion.churned(days)
+    assert max(d for who, d in days if who == gone) < complaint
+    n = Counter(who for who, d in days if d.year == complaint.year and who != gone)
+    assert ss.ORDERS_A_YEAR_BAND[0] <= min(n.values()) and max(n.values()) <= ss.ORDERS_A_YEAR_BAND[1]
+
+
+def test_no_other_shop_has_a_customer_on_the_site(rows, with_shops):
+    assert not any(a["dtc_customer_id"] or a["rep"] for a in rows["raw.small_accounts"])
+    assert sum(a["dtc_customer_id"] is not None for a in with_shops["raw.small_accounts"]) == len(SHOPS)
+
+
+def test_shops_that_moved_in_a_year_too_few_accounts_opened_are_refused():
+    accounts = [{"channel": "direct", "years": [1, 2]}] * len(SHOPS)
+    with pytest.raises(ValueError, match="fewer direct accounts"):
+        ss.convert(accounts, SHOPS)
+
+
+def test_the_disasters_checker_passes_the_channel_as_built(with_shops):
+    """tests/channel_inversion.py on the writer's own rows. The ledger's entry is tests/test_price_inversion.py's."""
+    import channel_inversion as ci
+    lines = defaultdict(list)
+    for ln in with_shops["raw.small_account_order_lines"]:
+        lines[ln["order_id"]].append((ln["sku"], ln["units_current"], _cents(ln["unit_price"])))
+    w = ci.World(accounts=[a | {k: date.fromisoformat(a[k]) for k in ("first_order_date", "last_order_date")} for a in with_shops["raw.small_accounts"]],
+                 orders=[{"small_account_id": o["small_account_id"], "po_date": date.fromisoformat(o["po_date"]), "freight": _cents(o["freight_amount"]),
+                          "handling": _cents(o["handling_amount"]), "lines": lines[o["order_id"]]} for o in with_shops["raw.small_account_orders"]])
+    faire = {a["small_account_id"] for a in w.accounts if a["origin"] == "faire"}
+    gone = ss.seed_price_inversion.churned([(o["small_account_id"], o["po_date"]) for o in w.orders if o["small_account_id"] in faire])
+    w.events.append({"event_type": "channel_conflict_complaint", "event_date": ci.COMPLAINT, "small_account_id": gone, "resolution": "declined"})
+    said = ci.problems(w, dict.fromkeys(ss.PACK, _cents(ss.TIERS[0][1])), ss.PACK, 0, 0, ())
+    assert said == ["not one ledger entry for the inversion"]

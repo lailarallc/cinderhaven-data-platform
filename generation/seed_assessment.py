@@ -515,7 +515,8 @@ def fine_error(reason: str, shipment_id: str, amount: float, shipped: date, arri
 
 
 def deduction_error(deduction_id: str, channel: str, actor: str, reason: str, occurred: date, shipment_id, sku, order_id: str,
-                    amount: float, old: Iterable[str] = ()) -> Named:
+                    amount: float, old: Iterable[str] = (), *, key: str) -> Named:
+    """The error behind one deduction. `key` is its seed_deductions.deduction_key, which a partner's own error is drawn on."""
     rows = [Consequence(f"raw.{channel}_deductions", {"deduction_id": deduction_id}, amount)]
     if reason == WRONG_TIER:
         rows.append(Consequence(f"raw.{channel}_order_lines", {"order_id": order_id, "sku": sku}))
@@ -529,7 +530,7 @@ def deduction_error(deduction_id: str, channel: str, actor: str, reason: str, oc
         rows.append(Consequence("raw.retailer_receipt_lines", {"shipment_id": shipment_id, "sku": sku}))
     kind = seed_trade_claims.KIND if reason in seed_trade_claims.REASONS else reason       # a trade claim says what went wrong, not its type
     return Named(Error(PARTNER, occurred, actor, reason, "deduction", deduction_id, amount, kind, "duplicate_deduction",
-                 "cinderhaven"), tuple(rows))
+                 "cinderhaven", drawn_on=key), tuple(rows))
 
 
 def by_error(rows: Iterable[tuple], bundle) -> list[tuple]:
@@ -561,7 +562,8 @@ def errors(cur) -> list[Named]:
     for i, sku, account, day, price in cur.fetchall():
         if float(price) < wholesale_price(account, sku, day):
             old[i].append(sku)
-    return out + [deduction_error(*row[:-1], float(row[-1]), old[row[0]]) for row in deductions if row[3] not in (DAMAGE, SLIP)]
+    keys = seed_deductions.read_keys(cur, "retailer") | seed_deductions.read_keys(cur, "distributor")
+    return out + [deduction_error(*row[:-1], float(row[-1]), old[row[0]], key=keys[row[0]]) for row in deductions if row[3] not in (DAMAGE, SLIP)]
 
 
 def named(stream: str):

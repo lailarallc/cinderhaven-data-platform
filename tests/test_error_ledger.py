@@ -13,10 +13,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "generation"))
 import r7_ledger_check  # noqa: E402
 import seed_assessment  # noqa: E402
+import seed_dtc  # noqa: E402
 import seed_error_injection as inj  # noqa: E402
 import seed_error_ledger as last  # noqa: E402
 import seed_item_setup  # noqa: E402
 import seed_over_ship  # noqa: E402
+import seed_price_inversion  # noqa: E402
 import seed_retailer  # noqa: E402
 from test_error_injection import FULL, error, fate, many  # noqa: E402
 
@@ -304,12 +306,18 @@ def _stale_file(day):
     return found, [c for c in found if c.amount]
 
 
+def _card_dispute(day):
+    """Told on `day`, on an order of the month before."""
+    found = seed_dtc.lost_disputes([(f"CB-{i}", f"SO-{i}", "fraudulent", day - timedelta(days=30), day, 40.0) for i in range(5)])
+    return found, found
+
+
 #: {stream: (day) -> (its errors, its charges or underbilled lines) with everything it can plant falling on `day`}. A new stream adds its own
-ON_A_DAY = {"over_ship": _over_ship, "item_setup": _item_setup, "stale_price_own_file": _stale, "late_load": _late_load, "ship_notice": _ship_notice,
+ON_A_DAY = {"card_dispute": _card_dispute, "over_ship": _over_ship, "item_setup": _item_setup, "stale_price_own_file": _stale, "late_load": _late_load, "ship_notice": _ship_notice,
             "partner_deduction": _partner_deduction, "wrong_tier": _wrong_tier, "stale_price_retailer_file": _stale_file}
 
 
-@pytest.mark.parametrize("stream", inj.STREAMS)
+@pytest.mark.parametrize("stream", [s for s in inj.STREAMS if s != seed_price_inversion.STREAM])        # its one error is scripted, on its day
 def test_no_stream_plants_an_error_or_a_charge_after_the_ledgers_last_day(stream, monkeypatch):
     monkeypatch.delenv(inj.WORLD_VAR, raising=False)
     monkeypatch.setattr(seed_retailer, "stale_cells", lambda: {(p["sku"], y, q) for p in seed_retailer.ALL_SKUS for y in (2024, 2025) for q in range(1, 5)})
@@ -402,3 +410,56 @@ def test_a_dollar_not_yet_in_raw_is_marked_on_its_row(monkeypatch):
         with pytest.raises(ValueError, match="its reason and its dollars"):
             inj.check_planted(late, open_, [inj.Consequence("raw.t", {"id": 1}, first, not_in_raw=reason),
                                             inj.Consequence("raw.t", {"id": 2}, second)])
+
+
+# ---------------------------------------------------------------- the own site's lost card disputes (owner, 2026-12-24)
+LOST = [(f"CB-{i:05d}", f"SO-{i:07d}", reason, date(2024, 5, 1), date(2024, 6, 1 + i), 30.0 + i)
+        for i, reason in enumerate(("fraudulent", "product_not_received", "not_as_described", "subscription_canceled"))]
+
+
+def test_a_lost_dispute_is_found_by_its_notice_costs_its_order_and_hides_nobody_else(monkeypatch):
+    monkeypatch.delenv(inj.WORLD_VAR, raising=False)
+    monkeypatch.setattr(inj, "STREAMS", ("mixed", seed_dtc.DISPUTE_STREAM))
+    disputes = seed_dtc.lost_disputes(LOST)
+    errors = MIXED + [n.error for n in disputes]
+    fates = inj.draw(errors)
+    assert fates[:len(MIXED)] == inj.draw(MIXED)                                     # A6.07's solve does not see them
+    settled = seed_dtc.settle_disputes(None, list(zip(disputes, fates[len(MIXED):], strict=True)))
+    for (number, order, reason, _, told, amount), n, (f, rows) in zip(LOST, disputes, settled, strict=True):
+        inj.check_planted(n.error, f, rows)
+        assert (f.detected, f.detected_by, f.resolution, f.never_detected, f.preventable_by, f.recurs_on) == (told, "consumer", "disputed_lost", False, "none", None)
+        assert (n.error.entity_id, n.error.actor_detail, n.error.cost, n.error.cost_borne_by) == (order, reason, amount, "cinderhaven")
+        assert [(c.table, c.key, c.amount) for c in rows] == [("raw.shopify_chargebacks", {"chargeback_id": number}, amount)]
+
+
+def test_a_lost_dispute_is_found_whatever_its_orders_number(monkeypatch):
+    """Disaster 2 numbers the site's later orders again. A dispute's draws are keyed on its order's number, and none of them reaches its row."""
+    monkeypatch.setattr(inj, "STREAMS", ("mixed", seed_dtc.DISPUTE_STREAM))
+
+    def settled(shift, **changes):
+        named = [replace(n, error=replace(n.error, **changes)) for n in seed_dtc.lost_disputes(
+            [(f"CB-{i:05d}", f"SO-{i + shift:07d}", "fraudulent", date(2024, 5, 1), date(2024, 6, 1), 30.0) for i in range(60)])]
+        fates = inj.draw(MIXED + [n.error for n in named])[len(MIXED):]
+        return [f for f, _ in seed_dtc.settle_disputes(None, list(zip(named, fates, strict=True)))]
+    assert settled(0) == settled(7) and not any(f.never_detected for f in settled(7))
+    loose = dict(announced=False, always_found=None)
+    assert settled(0, **loose) != settled(7, **loose)                 # drawn like the others, the number would show
+
+
+def test_the_share_never_found_is_read_over_both_ledgers():
+    """The same hidden errors over those that could go unfound, and over every error: the second is smaller, by the disputes."""
+    errors = MIXED + [replace(e, announced=True, always_found=e.occurred) for e in MIXED]
+    fates = [fate(never_detected=i < 120) for i in range(len(errors))]
+    assert inj.undetected(errors, fates) == (120 / 400, 120 / 800)
+    rows = [r7_ledger_check.Row(f"L{i}", r7_ledger_check.SCORED, date(2024, 1, 1), None if i < 120 else date(2024, 2, 1), 10.0, "",
+                                resolution="disputed_lost" if i >= 400 else "corrected", error_type="card_dispute" if i >= 400 else "short_ship")
+            for i in range(800)]
+    assert r7_ledger_check.undetected_share(rows, lambda _r: False) == (0.3, 0.3)
+    assert r7_ledger_check.undetected_share(rows, lambda _r: False, whole=True) == (0.15, 0.15)
+    assert r7_ledger_check.resolution_mix(rows) == {"corrected": 1.0}
+
+
+def test_an_announced_error_without_its_day_is_refused(monkeypatch):
+    monkeypatch.setattr(inj, "STREAMS", ("test",))
+    with pytest.raises(ValueError, match="day of its notice"):
+        inj.check_error(error(announced=True))

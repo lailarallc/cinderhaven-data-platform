@@ -64,7 +64,7 @@ def test_the_streams_planted_are_these():
     sys.modules[spec.name] = shipped
     spec.loader.exec_module(shipped)
     assert shipped.STREAMS == ("item_setup", "stale_price_own_file", "over_ship", "late_load", "ship_notice", "partner_deduction",
-                               "wrong_tier", "stale_price_retailer_file")
+                               "wrong_tier", "stale_price_retailer_file", "card_dispute", "price_inversion")
 
 
 def test_the_never_found_are_a6_07s_two_shares_in_expectation():
@@ -313,6 +313,15 @@ def test_the_draw_leaves_the_shared_random_stream_alone():
 def test_two_errors_that_would_share_a_fate_are_refused():
     with pytest.raises(ValueError, match="same fate"):
         inj.draw([error(1, cost=1), error(1, cost=900)])
+
+
+def test_an_error_on_a_deduction_is_drawn_on_what_the_deduction_is_and_never_on_its_id():
+    on = lambda i, **k: error(i, entity_type="deduction", actor="retailer", lag="duplicate_deduction", **k)  # noqa: E731
+    assert inj.draw(many(50) + [on(1, drawn_on="what it is")])[-1] == inj.draw(many(50) + [on(2, drawn_on="what it is")])[-1]
+    with pytest.raises(ValueError, match="never on its id"):
+        inj.draw(many(50) + [on(1)])
+    with pytest.raises(ValueError, match="same fate"):
+        inj.draw(many(50) + [on(1, drawn_on="what it is"), on(2, drawn_on="what it is")])
 
 
 # ---------------------------------------------------------------- the counterfactual columns

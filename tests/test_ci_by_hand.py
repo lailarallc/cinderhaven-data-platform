@@ -171,6 +171,23 @@ def test_the_plan_takes_the_named_jobs_and_no_shell():
             ci_by_hand.plan(bad)
 
 
+def test_the_list_of_tests_that_read_no_world_is_made_again_on_a_built_seed_0_and_sent_alone(tmp_path, monkeypatch, capfd):
+    assert ci_by_hand.plan("classify")["include"] == [{"job": "classify", "database": "true", "number": 1}]
+    monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
+    monkeypatch.setattr(ci_by_hand, "PRIVATE", tmp_path / "runner_only")
+    monkeypatch.setattr(ci_by_hand, "PUBLIC", tmp_path / "public")
+    (tmp_path / "tests" / "acceptance").mkdir(parents=True)
+    (tmp_path / "tests" / "acceptance" / "seed_independent.json").write_text("the old list")
+    (tmp_path / "tests" / "harness.py").write_text("")
+    script = tmp_path / "tests" / "classify_seed_dependence.py"
+    script.write_text(f"print({CANARY}); raise SystemExit(1)")
+    assert ci_by_hand.main(["run", "--job", "classify"]) == 1 and not (tmp_path / "public").exists()      # a run that failed sends no old list
+    script.write_text(f"print({CANARY}); open('tests/acceptance/seed_independent.json', 'w').write('the new list')")
+    assert ci_by_hand.main(["run", "--job", "classify"]) == 0
+    assert [p.read_text() for p in (tmp_path / "public").iterdir()] == ["the new list"]
+    assert CANARY not in capfd.readouterr().out
+
+
 def test_the_workflow_is_started_by_hand_and_sends_only_the_checked_folder():
     flow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     assert list(flow[True]) == ["workflow_dispatch"] and flow["permissions"] == {"contents": "read"}

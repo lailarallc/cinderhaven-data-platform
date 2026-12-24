@@ -7,6 +7,8 @@ marker, which CI's fast tier excludes.
 """
 from __future__ import annotations
 
+import importlib
+import sys
 from pathlib import Path
 
 import pytest
@@ -55,6 +57,41 @@ def _rollback_after_db_test(request):
     yield
     if "db" in request.fixturenames:
         request.getfixturevalue("db").rollback()
+
+
+#: The generator's modules, by name.
+SEEDERS = sorted(p.stem for p in (Path(__file__).resolve().parent.parent / "generation").glob("*.py"))
+
+
+def _loaded_seeders() -> dict:
+    return {n: sys.modules[n] for n in SEEDERS if n in sys.modules}
+
+
+@pytest.fixture(autouse=True)
+def _the_seeders_stay_one_copy():
+    """A test that loads a seeder again and leaves its copy behind splits the generator in two for every later test: one patches a module the
+    others no longer read (2026-12-24). It fails here, on the test that did it, whatever the order. `fresh` is the way to load one again."""
+    was = _loaded_seeders()
+    yield
+    swapped = sorted(n for n, m in was.items() if sys.modules.get(n) is not m)
+    assert not swapped, f"this test left another copy of {swapped} loaded: load it through the fixture `fresh`"
+
+
+@pytest.fixture
+def fresh():
+    """fresh(*names): forgets those modules and imports the last again, for this test alone. Afterwards every module loaded before is back, and
+    a seeder first loaded meanwhile is forgotten, since it holds the test's copy of seed_config."""
+    was = dict(sys.modules)
+
+    def load(*names):
+        for n in names:
+            sys.modules.pop(n, None)
+        return importlib.import_module(names[-1])
+    yield load
+    for n in _loaded_seeders():
+        if n not in was:
+            del sys.modules[n]
+    sys.modules.update(was)
 
 
 ACCEPTANCE_DIR = Path(__file__).resolve().parent / "acceptance"

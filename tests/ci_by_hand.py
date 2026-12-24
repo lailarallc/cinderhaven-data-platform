@@ -4,6 +4,7 @@
 
     fast       the fast tier, in FAST_PARTS jobs
     database   seed 0 built, then every database test that is no acceptance test (those run in seed-runs.yml's seed0)
+    classify   seed 0 built, then tests/classify_seed_dependence.py. Sends the list it writes, tests/acceptance/seed_independent.json: names and two counts of tests
     a script   one offline script: a sizing, or one that writes a fixture. It has no database. `seed=5000 docs/sizing/NAME.py`
                runs it on that run seed: a script that prices made-up orders draws setup errors too, and at run seed 0 those are
                the published world's
@@ -41,12 +42,12 @@ KEPT = "output/by_hand"         # where a script puts files it wants sent; the f
 
 
 def plan(jobs: str) -> dict:
-    """The workflow's matrix. A job that is none of the three kinds is refused."""
+    """The workflow's matrix. A job that is none of the four kinds is refused."""
     out = []
     for job in filter(None, (" ".join(j.split()) for j in re.split(r"[;\n]", jobs))):
         if job == "fast":
             out += [{"job": f"fast {i + 1}", "database": "false"} for i in range(FAST_PARTS)]
-        elif job == "database":
+        elif job in ("database", "classify"):
             out.append({"job": job, "database": "true"})
         elif (m := SCRIPT.fullmatch(job)) and ".." not in job and (ROOT / m[2]).is_file():
             out.append({"job": job, "database": "false"})
@@ -85,14 +86,29 @@ def fast(part: int | None) -> int:
     return tests(FAST, files if part is None else files[part - 1::FAST_PARTS])
 
 
-def database() -> int:
+def _seed_0_is_built() -> bool:
     code = _run([sys.executable, "tests/harness.py", "rebuild"], PRIVATE / "rebuild.log")
     if code:
         import ci_seeds
         where = ci_seeds.where_it_failed((PRIVATE / "rebuild.log").read_text(encoding="utf-8", errors="replace"))
         print(f"seed 0 was not built: {' > '.join(where)} (messages stay on the runner)", flush=True)
+    return not code
+
+
+def database() -> int:
+    return tests("db and not acceptance and not pages", ["tests"]) if _seed_0_is_built() else 1
+
+
+def classify() -> int:
+    """Which acceptance tests read no world, worked out again. The list alone is sent, to be committed as it is."""
+    if not _seed_0_is_built():
         return 1
-    return tests("db and not acceptance and not pages", ["tests"])
+    code = _run([sys.executable, "tests/classify_seed_dependence.py"], PRIVATE / "classify.log")
+    print(f"classify: exit {code}", flush=True)
+    if not code:
+        PUBLIC.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / "tests" / "acceptance" / "seed_independent.json", PUBLIC)
+    return 1 if code else 0
 
 
 def _written() -> list[Path]:
@@ -136,7 +152,7 @@ def main(argv: list[str]) -> int:
         return 0
     if a.job.split()[0] == "fast":
         return fast(int(a.job.split()[1]) if " " in a.job else None)
-    return database() if a.job == "database" else script(a.job)
+    return {"database": database, "classify": classify}.get(a.job, lambda: script(a.job))()
 
 
 if __name__ == "__main__":

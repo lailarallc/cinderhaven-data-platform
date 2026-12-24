@@ -13,18 +13,25 @@ from __future__ import annotations
 
 import io
 import psycopg2
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 
 from collections import defaultdict
 
 import realism_bundle
+import seed_error_injection as injection
 import seed_marketplace
 import seed_own_site
 import seed_own_site_after
+import seed_price_inversion
 from seed_config import ALL_SKUS, DATABASE_URL, LAUNCH_SKUS, WINDOW_END, init_rng
 from seed_ladder import CENTS
 
 PAYOUT_SEED = 988                        # when each payout lands: its own stream
+DISPUTE_STREAM = "card_dispute"
+#: A lost dispute costs its order's total, as the row says. The bank's $15 fee is in no raw row and is owed, so it is not here
+LOST_SQL = """SELECT c.chargeback_id, c.order_id, c.reason, o.created_at::date, c.chargeback_date::date, c.chargeback_amount
+    FROM raw.shopify_chargebacks c JOIN raw.shopify_orders o USING (order_id) WHERE c.outcome = 'lost' ORDER BY 1"""
 
 
 def copy_rows(cur, table: str, columns: list[str], rows: list[tuple]):
@@ -90,6 +97,27 @@ def generate_payouts(rng, transactions):
     return payouts
 
 
+def lost_disputes(rows) -> list[injection.Named]:
+    """The ledger's errors behind LOST_SQL's rows, all four reasons (owner, 2026-12-24). The bank's notice is the finding, so A6.07, A6.09, A6.10 and
+    A6.30 divide none of them; `lag` is a word the frame asks for and nothing here reads. One disputed after the ledger's last day is not in it."""
+    return [injection.Named(injection.Error(
+                DISPUTE_STREAM, ordered, "dtc_customer", DISPUTE_STREAM, "shopify_order", order, float(amount), DISPUTE_STREAM, "pricing",
+                "cinderhaven", actor_detail=reason, always_found=told, announced=True),
+                (injection.Consequence("raw.shopify_chargebacks", {"chargeback_id": number}, float(amount)),))
+            for number, order, reason, ordered, told, amount in rows if told <= injection.LEDGER_END]
+
+
+def named_disputes(conn) -> list[injection.Named]:
+    with conn.cursor() as cur:
+        cur.execute(LOST_SQL)
+        return lost_disputes(cur.fetchall())
+
+
+def settle_disputes(_conn, drawn):
+    """Lost, and told by the bank for the customer: A6.30's word for them is `consumer`. A customer is no defect that strikes again."""
+    return [(replace(fate, detected_by="consumer", resolution="disputed_lost", recurs_on=None), n.consequences) for n, fate in drawn]
+
+
 def main():
     print("Connecting to Postgres...")
     conn = psycopg2.connect(DATABASE_URL)
@@ -104,6 +132,8 @@ def main():
     site = seed_own_site.plan(bundle, cur.fetchall())
     planned = site["orders"]
     after = seed_own_site_after.plan(bundle, planned)
+    if seed_price_inversion.active():             # disaster 2, off: nothing the plan drew moves but the order numbers after its first order
+        planned = seed_price_inversion.own_site(bundle, planned)
     orders, lines = orders_and_lines(planned)
     txns = transactions(planned)
     for table, columns, rows in (
