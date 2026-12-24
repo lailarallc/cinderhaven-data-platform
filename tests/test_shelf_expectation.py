@@ -92,3 +92,23 @@ def test_the_rows_carry_these_worlds_means_and_a_row_off_them_is_owed(monkeypatc
     owed = se.owed()
     assert len(owed) == 6 and all(line.startswith("U10: A") and "gap" in line for line in owed)
     assert {line.split(",")[0] for line in owed} == {"U10: A7.32", "U10: A1.04"}
+
+
+# ---------------------------------------------------------------- A11.21's spread at the account (owner, 2026-12-23)
+def test_the_spread_is_read_on_the_same_worlds_as_the_two_rows(found):
+    assert list(found["spread"]) == list(found["worlds"])
+
+
+def test_a_committed_world_works_out_again(found):
+    seed = se.FIRST_SEED
+    assert se.spread_readings([seed])[str(seed)] == [pytest.approx(y, rel=1e-6) for y in found["spread"][str(seed)]]
+
+
+def test_the_spread_pools_worlds_by_door_weight_and_ignores_the_level():
+    """Two sizes a factor e apart either side of their mean read 1, whatever the weights, and a world twice as heavy counts twice."""
+    even = [[2.0, 0.0, 2.0]] * 3
+    assert se.account_spread({"0": even}) == [1.0] * 3
+    flat = [[4.0, 0.0, 0.0]] * 3
+    assert se.account_spread({"0": even, "1": flat}) == [pytest.approx(math.sqrt(1 / 3))] * 3
+    shifted = [[2.0, 6.0, 2.0 + 2 * 9.0]] * 3
+    assert se.account_spread({"0": shifted}) == [pytest.approx(1.0)] * 3
