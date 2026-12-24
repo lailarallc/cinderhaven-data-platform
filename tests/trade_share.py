@@ -5,12 +5,15 @@ Gross is A1.01's: on wholesale, what shipped and was invoiced, each shipped unit
 PO (owner, 2026-12-21; tests/company_character.py reads A1.01 the same way). An order that shipped nothing has no gross.
 
 Judged in parts, the card's each exact; nothing here is an allowance but the half cent a stored figure rounds to:
+- every retailer and distributor order, paid or not, records the card for its year on what it invoiced, to the cent, and its
+  month's orders add up to the month's card (owner queue 20261224-0545, ruled by the reviewer, for owner review);
 - every retailer and distributor remittance pays one account's orders of one month, and its trade is the card's rate for
-  the ORDER year on what those orders invoiced. A floored row must prove its floor;
+  the ORDER year on what those orders invoiced. A floored row must prove its floor, and a month with no remittance must be
+  due after the window (tests/payment_days.py);
 - every small-account order, paid or not, records the card for its year on what it invoiced, and every payment takes exactly
   its order's trade (ruled by the reviewer, 2026-12-19, for owner review). The order holds what is owed, the payment what
   was taken: one fact in two places, never added together;
-- A4.14's own arm, recorded trade as 14% of all gross, is judged across seeds (tests/trade_terms.py; owner, 2026-12-21).
+- A4.14's own arm, the orders' accrued trade as 14% of all gross, is judged across seeds (tests/trade_terms.py; owner, 2026-12-21).
 The card is the vendored `trade_rate_card`, never `seed_config.trade_rate`: the seeder does not grade itself.
 """
 from __future__ import annotations
@@ -32,6 +35,8 @@ INVOICED = """(SELECT o.order_id, o.{acct} acct, o.po_date, coalesce(sum(l.units
 RETAILER, DISTRIBUTOR, SMALL = (INVOICED.format(ch=ch, acct=f"{ch}_id") for ch in ("retailer", "distributor", "small_account"))
 ORDERS_SQL = f"""SELECT acct, date_trunc('month', po_date)::date, sum(v) FROM (
         SELECT acct, po_date, v FROM {RETAILER} r UNION ALL SELECT acct, po_date, v FROM {DISTRIBUTOR} d) o GROUP BY 1, 2"""
+ACCRUED_SQL = " UNION ALL ".join(f"""SELECT i.order_id, i.acct, date_trunc('month', i.po_date)::date, i.v, o.trade_allowance
+        FROM raw.{ch}_orders o JOIN {part} i USING (order_id)""" for ch, part in (("retailer", RETAILER), ("distributor", DISTRIBUTOR)))
 SMALL_SQL = f"SELECT extract(year FROM po_date)::int, sum(v) FROM {SMALL} o GROUP BY 1"
 #: A8.01's dollars: `subtotal` is merchandise after the code; `total` adds shipping and sales tax, which are not sales
 #: (ruled by the reviewer, 2026-12-19, for owner review).
@@ -57,12 +62,16 @@ SMALL_PAYMENTS_SQL = "SELECT remittance_id, small_account_id, trade_allowance FR
 
 def read(query) -> dict:
     """The world's side. `query` runs one SELECT and returns its rows."""
+    import payment_days
+    import realism_bundle
     has = query(SMALL_COLUMN_SQL)[0][0]
     return {"orders": {(a, m): Fraction(v) for a, m, v in query(ORDERS_SQL)},
             "small": {y: Fraction(v) for y, v in query(SMALL_SQL)},
             "direct": {y: Fraction(v) for y, v in query(DIRECT_SQL)},
             "chargebacks": {(a, m): Fraction(v) for a, m, v in query(CHARGEBACKS_SQL)},
             "remittances": [(i, a, d, *map(Fraction, rest)) for i, a, d, *rest in query(REMITTANCES_SQL)],
+            "order_trade": [(i, a, m, Fraction(v), Fraction(t)) for i, a, m, v, t in query(ACCRUED_SQL)],
+            "open": payment_days.unpaid(payment_days.read(query), payment_days.terms(realism_bundle.load())),
             "small_orders": [(i, a, y, Fraction(v), Fraction(t)) for i, a, y, v, t
                              in query(SMALL_ORDERS_SQL % ("trade_allowance" if has else "0"))],
             "small_payments": [(i, a, Fraction(t)) for i, a, t in query(SMALL_PAYMENTS_SQL)]}
@@ -82,7 +91,8 @@ def rate(reg: dict, account: str, year: int) -> Fraction:
 
 
 def pair(w: dict) -> tuple[dict, list[str]]:
-    """{(account, order month): remittance}: one to one, on equal dollars to the cent, received after the month opens."""
+    """{(account, order month): remittance}: one to one, on equal dollars to the cent, received after the month opens. A month in
+    `open`, its payment due after the window (tests/payment_days.py), has none; nor has one that invoiced nothing."""
     months, out, bad = defaultdict(list), {}, []
     for (a, m), v in w["orders"].items():
         months[a, v].append(m)
@@ -93,8 +103,24 @@ def pair(w: dict) -> tuple[dict, list[str]]:
         else:
             bad.append(f"{r[0]}: ${float(r[3]):,.2f} at {r[1]} pays no month's orders")
     bad += [f"{a} {m:%Y-%m}: ${float(v):,.2f} of orders with no remittance" for (a, m), v in sorted(w["orders"].items())
-            if (a, m) not in out]
+            if v and (a, m) not in out and (a, m) not in w["open"]]
+    bad += [f"{a} {m:%Y-%m}: paid, though its payment is due after the window" for a, m in sorted(w["open"] & set(out))]
     return out, bad
+
+
+def order_problems(w: dict, reg: dict) -> list[str]:
+    """Each order to the cent on what it invoiced, and each account-month's orders to the half cent on what the month invoiced."""
+    bad, months, seen = [], defaultdict(Fraction), defaultdict(Fraction)
+    for i, a, m, v, t in w["order_trade"]:
+        want = rate(reg, ACCOUNTS[a], m.year) * v
+        months[a, m] += t
+        seen[a, m] += v
+        if abs(t - want) > (CENT if v else 0):
+            bad.append(f"{i} ({a}): accrued ${float(t):,.2f} against the card's ${float(want):,.2f}")
+    if seen != w["orders"]:
+        bad.append("the orders that accrue trade are not the orders that were invoiced")
+    return bad + [f"{a} {m:%Y-%m}: its orders accrued ${float(t):,.2f} against the card's ${float(rate(reg, ACCOUNTS[a], m.year) * seen[a, m]):,.2f}"
+                  for (a, m), t in sorted(months.items()) if abs(t - rate(reg, ACCOUNTS[a], m.year) * seen[a, m]) > HALF_CENT]
 
 
 def remittance_problems(w: dict, reg: dict) -> tuple[list[str], list[tuple]]:
@@ -150,7 +176,8 @@ def gross(w: dict) -> Fraction:
 
 
 def recorded(w: dict) -> Fraction:
-    return sum((r[4] for r in w["remittances"]), Fraction(0)) + small_trade(w)
+    """Accrued, on the orders: A4.14's 14% is booked at the event (DECISIONS#A4.15, owner-signed 2026-09-11)."""
+    return sum((o[4] for o in w["order_trade"]), Fraction(0)) + small_trade(w)
 
 
 def terms(w: dict, reg: dict) -> dict[str, float]:
@@ -158,9 +185,8 @@ def terms(w: dict, reg: dict) -> dict[str, float]:
     direct share, so it never judges A4.14."""
     g, (_, floored) = gross(w), remittance_problems(w, reg)
     card = sum((rate(reg, ACCOUNTS[a], m.year) * v for (a, m), v in w["orders"].items()), Fraction(0)) + small_due(w, reg)
-    floors = sum((d for *_, d in floored), Fraction(0))
     explained = reg["trade"] * (1 - sum(w["direct"].values()) / g) / (1 - reg["direct"])
     out = {"card on all wholesale": card / g, "less small accounts": (small_trade(w) - small_due(w, reg)) / g,
-           "less floored rows": -floors / g, "recorded trade": recorded(w) / g,
+           "recorded trade": recorded(w) / g,
            "floored rows": len(floored), "explained by the direct share": explained}
     return {k: float(v) for k, v in out.items()}

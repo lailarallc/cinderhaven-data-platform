@@ -1,5 +1,7 @@
 -- A remittance pays what shipped and was invoiced, so both gaps are struck on invoiced value (owner, 2026-12-21). On
 -- ordered value they would carry every short unit as money owed.
+-- An order not yet paid at the window's end is an open receivable: it is in orders_vs_remittance_diff and net_reconciliation_gap
+-- until it is paid (owner queue 20261224-0545).
 with order_totals as (
     select
         retailer_id,

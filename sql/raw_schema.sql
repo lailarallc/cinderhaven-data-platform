@@ -143,7 +143,9 @@ CREATE TABLE raw.retailer_orders (
     order_status            TEXT NOT NULL CHECK (order_status IN
                                 ('open', 'revised', 'partially_cancelled', 'cancelled', 'shipped')),
     cancelled_date          DATE,
-    cancelled_by            TEXT CHECK (cancelled_by IN ('retailer', 'cinderhaven'))
+    cancelled_by            TEXT CHECK (cancelled_by IN ('retailer', 'cinderhaven')),
+    -- the card on what this order invoiced: accrued, not taken. What was taken is on the payment: never add the two
+    trade_allowance         NUMERIC(12,2) NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_retailer_orders_retailer ON raw.retailer_orders(retailer_id);
 CREATE INDEX idx_retailer_orders_po_date ON raw.retailer_orders(po_date);
@@ -324,7 +326,9 @@ CREATE TABLE raw.distributor_orders (
     order_status            TEXT NOT NULL CHECK (order_status IN
                                 ('open', 'revised', 'partially_cancelled', 'cancelled', 'shipped')),
     cancelled_date          DATE,
-    cancelled_by            TEXT CHECK (cancelled_by IN ('retailer', 'cinderhaven'))
+    cancelled_by            TEXT CHECK (cancelled_by IN ('retailer', 'cinderhaven')),
+    -- the card on what this order invoiced: accrued, not taken. What was taken is on the payment: never add the two
+    trade_allowance         NUMERIC(12,2) NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_distributor_orders_distributor ON raw.distributor_orders(distributor_id);
 CREATE INDEX idx_distributor_orders_po_date ON raw.distributor_orders(po_date);

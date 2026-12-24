@@ -40,8 +40,9 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # seed_season.py (A7.19), which the scan and order seeders share, seed_orders.py (the wholesale POs), seed_deductions.py (bucket 3)
     # seed_submissions.py (item submissions and what placements cost) and seed_po_revisions.py (a PO's dates, revisions and cancels),
     # and seed_plant_stockouts.py with seed_plant_calendar.py (A5.21's plant stockout weeks: the draw and the one calendar the
-    # order seeders and costing share, and the step that settles it).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 25
+    # order seeders and costing share, and the step that settles it), seed_payment_days.py (the day an account pays) and
+    # seed_over_settlement.py (what an order accrues in trade).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 27
 
 
 @pytest.fixture
