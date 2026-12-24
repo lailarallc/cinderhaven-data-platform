@@ -50,6 +50,7 @@ sizings, calibrations and multi-seed runs.
 - A world: `gh workflow run seed-runs.yml --ref <branch> -f tier=seed0|mid|close|probe|bias|plant|states`
 - Database tests, a fixture, a sizing, a calibration:
   `gh workflow run by-hand.yml --ref <branch> -f jobs="database; docs/sizing/NAME.py ARGS; tests/NAME.py ARGS"`
+- The spec's gate and vendoring (`scripts/vendor_realism.py`): the private spec repo's `spec-checks.yml`; its CLAUDE.md has the commands.
 
 **On this PC:** editing, git, and unit tests that need no database (`python scripts/fast_tier.py`).
 
@@ -73,7 +74,7 @@ This is the whole list. A step that is not here runs on GitHub. Add a step only 
 | `scripts/export_revenue_truth.py`, `scripts/query_canonical.py` | Owner | They read production with their own logins from `.env` |
 | The two Test A tests marked `pc_only` in `tests/acceptance/test_pre_registered_gates.py` | A session, after telling the owner | They run code from `price-point-architecture`, a private repository a public runner can't read. They need the local database, so the flag; the first needs seed 0 built too |
 | `test_no_public_seed_run_file_carries_a_truth_side_value` | A session, after telling the owner | It searches this PC's own run files, and needs the local database, so the flag. GitHub's runs are searched there, by `tests/ci_seeds.py` |
-| `scripts/vendor_realism.py`, `check_read_map.py`, `check_gate_presence.py`, `check_export_allowlist.py`, `build_competitor_blocklist.py` | A session | They read the private spec repo or the other projects' folders. No database. Vendoring runs the spec's gate, up to 15 minutes when its cache is cold |
+| `scripts/check_read_map.py`, `check_gate_presence.py`, `check_export_allowlist.py`, `build_competitor_blocklist.py` | A session | They read the other projects' folders. Light, and no database |
 
 `check_read_map.py --warehouse` also needs a built world in the local database, which starts only with the flag.
 The production rebuild is not here: it is `deploy-costing.yml`, on GitHub, and the owner starts it.
