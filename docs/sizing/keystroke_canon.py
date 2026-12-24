@@ -3,7 +3,8 @@
     gh workflow run seed-runs.yml --ref <branch> -f tier=seed0 -f probes="dollars_a_door deduction_types"       the switch off, then on
     python docs/sizing/keystroke_canon.py OFF/seed0.json ON/seed0.json
 
-It compares two files that seed-runs' seed0 job already publishes, so it builds nothing and reads no database. Every figure comes from public raw rows.
+It compares two files that seed-runs' seed0 job already publishes, so it builds nothing and reads no database. Every figure comes from public raw rows. It
+starts on a runner like every sizing here: the private keystroke-truth.yml runs it, on the two files committed there in keystroke-seed0/.
 
 1. Each figure the canon prints whose digits differ, at the places the canon prints it.
 2. The dollars-a-door table, line by line.
@@ -18,7 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "scripts")]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "generation")]
 PROBES = "dollars_a_door", "deduction_types"
 YEAR = "2024"
 
@@ -63,6 +64,8 @@ def main(args: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a sizing")
     if len(sys.argv) != 3:
         sys.exit("name the two files: the switch off, then on")
     sys.exit(main(sys.argv[1:]))
