@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,8 @@ import pytest
 pytestmark = pytest.mark.db
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "generation"))
+import seed_all  # noqa: E402
 GUARD = (ROOT / "sql" / "drop_guard.sql").read_text(encoding="utf-8")
 RAW_DDL = (ROOT / "sql" / "raw_schema.sql").read_text(encoding="utf-8")
 MANIFEST = ROOT / "cinderhaven" / "target" / "manifest.json"
@@ -86,15 +89,14 @@ def test_every_populated_generated_table_refuses_by_name_without_force_recreate(
     cur.execute("SELECT n.nspname || '.' || c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
                 "WHERE c.relkind = 'r' AND (n.nspname IN ('raw', 'costing') "
                 "OR (n.nspname = 'copack' AND c.relname = ANY (%s)))", (list(COPACK_FIVE),))
-    tables = []
-    for (t,) in cur.fetchall():
+    every, tables = [t for (t,) in cur.fetchall()], []
+    for t in every:
         cur.execute(f"SELECT EXISTS (SELECT 1 FROM {t})")
         if cur.fetchone()[0]:
             tables.append(t)
     tables.sort()
-    # U8's write targets are empty until their writers run (seed_all.AWAITING_WRITER): an empty table
-    # is not refused, so the populated set is still the pre-U8 41 raw tables.
-    assert len(tables) == 54, f"expected populated raw 41 + costing 8 + copack 5, found {len(tables)}"
+    # an empty table is not refused; only a table whose writer has not run yet may be empty
+    assert set(every) - set(tables) == set(seed_all.AWAITING_WRITER)
     want = sorted([f"populated: {t} (re-dispatch with force_recreate to drop it)" for t in tables]
                   # U9 R1 step 3 writes truth.defect_ledger, so a built world's truth is populated too
                   + ["truth: populated (re-dispatch with force_recreate to drop it)"])
