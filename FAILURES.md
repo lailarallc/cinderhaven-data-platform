@@ -980,3 +980,22 @@ POSTGRES_PASSWORD -u PGPASSWORD`.
 - **Next time:** when adding a gate, print every existing gate's k before and after.
 - **Status:** Resolved on `u10-account-factor`.
 - **Tags:** gates, family-wise, 17(a), U10
+
+## 2026-12-23 — A rehearsal on a server that already had the roles hid a failure in the rebuild job
+
+- **Attempted:** `tests/rehearse_u12.py` as the proof that `deploy-costing.yml`'s Steps work. It runs their SQL, not the workflow file.
+- **Why it didn't work:** Step 0a loads the DDL into an empty scratch instance, and the DDL hands its tables to `cinderhaven_generator`, which is not there. The rehearsal's scratch
+  database shares a server with the stand-in, so the roles existed. The first dry run on GitHub failed there.
+- **Instead:** the job applies `sql/truth_roles.sql` to the scratch instance first. The dry run runs the workflow file itself.
+- **Next time:** a script that imitates a job proves the script. Run the job.
+- **Status:** Resolved.
+- **Tags:** U12, deploy-costing, roles, rehearsal
+
+## 2026-12-23 — The tunnel step asked the server once, three seconds after the tunnel opened
+
+- **Attempted:** wait until something listens on port 5432, then one `pg_isready`.
+- **Why it didn't work:** `flyctl proxy` listens on this side before the far end answers. Run 51465316967 stopped with "no response"; the next run needed six seconds.
+- **Instead:** both workflows that open the tunnel ask the server itself, up to 30 times.
+- **Not changed:** the owner's `.ps1` wrappers wait for the port too, then connect with a 10-second limit. A slow answer there is a refused start, and nothing is changed.
+- **Status:** Resolved in `deploy-costing.yml` and `verify-production-figures.yml`.
+- **Tags:** flyctl, proxy, race, github-actions

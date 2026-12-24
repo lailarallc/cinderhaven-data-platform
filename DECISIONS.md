@@ -46,6 +46,18 @@ Each entry:
 - **Florida, set before any fresh seed is drawn (owner, 2026-12-23):** the run prints its average beside the first run's +0.52. Above +0.4 again, it goes to the reviewer as a
   question before the merge, red or not.
 
+### 2026-12-23 — The rebuild job runs dry by default, and a dry run cannot reach production (owner asked; the shape is mine, for owner review)
+
+- **Decision (owner):** "give the job a dry-run mode that runs every step against a throwaway PostgreSQL on the GitHub runner, with test logins created there. It must never be able
+  to reach production in that mode; prove that with a read of the job's connection target."
+- **Shape:** one job, one list of Steps, a `target` input that is `dry-run` unless `production` is chosen. Not a second workflow: a copy would drift from the job it stands for.
+  Production is a word to choose, so a dispatch by mistake is a dry run.
+- **The refusal stays** for `target: production` until U12's dispatch commit. A dry run passes it.
+- **Accepted by the owner:** the rehearsal counts two expected refusals as passes, Dagster's build before `-Retire` and the old pin on the rebuilt world.
+- **Production's sort order is `en_US.utf8`** (run 51465723275). A check that compares production with the harness sorts with `COLLATE "C"`.
+- **Scope:** `deploy-costing.yml`, `tests/dry_run.py`, `tests/test_generation_paths.py`.
+- **Do not:** put a secret in the job's `env`, or dispatch `target: production` to see it refuse.
+
 ### 2026-12-23 — The standing confirmation rule now covers per-seed families (owner)
 
 - **Decision (owner, 2026-12-23):** "Apply the standing confirmation rule to this per-seed family: one confirmation run on 30 fresh seeds, registered on main before it
