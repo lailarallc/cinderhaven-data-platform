@@ -141,6 +141,19 @@ the other producers the read map lists. The relock reads their output, so an old
 
 Afterwards: the consumer refresh, repo by repo, then checklist steps 7 and 8.
 
+#### The relock depends on this: the "DSO" key is renamed
+
+Owner queue 20261224-0720, ruled by the reviewer, for owner review. `workingcapital.dso_days` runs from the PO date to the payment, retailers only, paid orders only. It is not A9.11's DSO.
+
+- [ ] In one commit, rename it to `workingcapital.retailer_order_to_cash_days` in the query, both value files and the canon. No alias. Printed name: "retailer days from order to payment, paid orders".
+- [ ] The canon drops "DSO 25.6", "CCC 119.7" and "collects fast". DSO is A9.11 and the cash cycle is A9.12. Old against new goes on U12's close table.
+- [ ] The canon's "accounts receivable: absent, structural" is corrected: orders unpaid at the window's end are open receivables.
+- [ ] `verify-production-figures.yml` pairs each order with its own month's payment, not the old 25-to-55-day window, and drops the label "DSO".
+- [ ] `the-question-engine` q15: the same pairing and a new label. Its 45-day warning was set for a DSO and will fire. Do not move it to keep the old verdict; size the choice first.
+- [ ] `the-ten-decisions` line 341 and `contract-to-cash` findings line 58 are restated from the new key.
+- [ ] `CONSUMER-READ-MAP.md` gets a line for the key.
+- [ ] Done when a search finds `dso_days` only in dated records.
+
 ## If something fails
 
 | Where | Is production changed? | Do this |

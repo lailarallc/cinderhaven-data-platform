@@ -233,6 +233,8 @@ SELECT 'workingcapital.dpo_days.'||p.period||'|'||COALESCE((
   WHERE invoice_date BETWEEN p.d0 AND p.d1),0)::text
 FROM p
 UNION ALL
+-- Printed as "retailer days from order to payment, paid orders": retailers only, PO date to payment. It is not A9.11's DSO, which is
+-- everyone's, from shipping. U12 renames the key at the relock (owner queue 20261224-0720, ruled by the reviewer).
 SELECT 'workingcapital.dso_days.'||p.period||'|'||COALESCE((
   SELECT ROUND(SUM(o.value*(r.received_date-o.po_date))/NULLIF(SUM(o.value),0),2)
   FROM inv_retailer o

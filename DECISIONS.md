@@ -36,11 +36,13 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
 - **Figures that moved on seed 0** (no first-order one): retailer payments received $20.57M / $27.51M / $31.36M -> $18.87M / $27.03M / $31.14M; `trade.structural_allowance`, now by PO date, $3.23M / $4.31M / $4.91M ->
   $3.52M / $4.37M / $4.88M; cents per dollar 79.43 -> 79.35 wholesale, over paid months only.
 - **`workingcapital.dso_days`** found each order's payment by the old draw's 25-to-55-day window. It now reads the payment that covers the order's own month: 24.69 / 26.76 / 24.97 -> 57.30 / 57.63 / 57.03. It is retailers only, from
-  the PO date, so it is not A9.11's DSO; its name is a question of its own.
+  the PO date, so it is not A9.11's DSO. It is printed as "retailer days from order to payment, paid orders", and U12 renames it at the relock (owner queue 20261224-0720, ruled by the reviewer, for owner
+  review; the steps are in `docs/runbook-regen.md`). Left out as unpaid: 189 retailer orders, $4,091,844, all from 2025; none from 2023 or 2024.
 - **`revenue_invoiced.gross_invoiced_retailer`** summed payments. It now sums invoices and stays $81,461,115.31 (session, for owner review).
 - **Tables that moved:** both order tables (the new column); both payment tables; both deduction tables (slotting's day, no payment named, and ids numbered by date); and disputes, post-audit claims and placement costs, which hold those ids.
 - **Two owed parity checks paid** (A9.11's blend and its DSO on net sales): U10 52 -> 50.
 - **Do not:** write a payment dated after the window, or move one back to the window's end. Do not read accrued trade off the payments.
+
 ### 2026-12-24 — A5.07's retailer cancels are read across seeds; the rule is set before any world is read (session, for owner review)
 
 - **Two gates** (`tests/cancel_terms.py`), each a count at one seed, recorded and never failed. `a507_retailer_floors_missed` counts the retailer-cancel floors a seed leaves empty: 32 floors,

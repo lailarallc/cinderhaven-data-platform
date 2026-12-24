@@ -27,6 +27,11 @@ def test_every_payment_lands_on_its_accounts_day_and_none_is_written_past_the_wi
     late = pd.unpaid(world, days)
     print(f"open at the window's end: {len(late)} of {len(world['months'])} account-months, "
           f"${sum(float(v) for k in late for _, v in world['months'][k]):,.0f}")
+    for channel in ("RET", "DIST"):       # what a days-to-collect figure leaves out, by the PO's year
+        for year in sorted({m.year for _, m in world["months"]}):
+            mine = [k for k in late if k[0].startswith(channel) and k[1].year == year]
+            print(f"  {channel} orders of {year} still unpaid: {sum(world['orders'][k] for k in mine)}, "
+                  f"${sum(float(v) for k in mine for _, v in world['months'][k]):,.0f}")
     bad = pd.problems(world, days)
     assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:4])
 

@@ -21,7 +21,8 @@ ACCOUNTS = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": 
             "RET-SPROUTS": "Sprouts", "RET-COSTCO": "Costco", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE", "DIST-DPI": "DPI"}
 HALF = Fraction(1, 2)
 
-INVOICES_SQL = " UNION ALL ".join(f"""SELECT o.{ch}_id, date_trunc('month', o.po_date)::date, s.ship_date, sum(l.units_shipped * ol.unit_price)
+INVOICES_SQL = " UNION ALL ".join(f"""SELECT o.{ch}_id, date_trunc('month', o.po_date)::date, s.ship_date, sum(l.units_shipped * ol.unit_price),
+        count(DISTINCT o.order_id)
         FROM raw.{ch}_orders o JOIN raw.{ch}_shipments s USING (order_id) JOIN raw.{ch}_shipment_lines l USING (shipment_id)
         JOIN raw.{ch}_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3""" for ch in ("retailer", "distributor"))
 PAYMENTS_SQL = """SELECT retailer_id, received_date, gross_amount FROM raw.retailer_remittances
@@ -29,12 +30,14 @@ PAYMENTS_SQL = """SELECT retailer_id, received_date, gross_amount FROM raw.retai
 
 
 def read(query) -> dict:
-    """`query` runs one SELECT and returns its rows. {"months": {(account, PO month): [(ship day, $)]}, "payments": [(account, day, $)]}."""
-    months = defaultdict(list)
-    for a, m, day, v in query(INVOICES_SQL):
+    """`query` runs one SELECT and returns its rows. {"months": {(account, PO month): [(ship day, $)]}, "payments": [(account, day, $)],
+    "orders": {(account, PO month): how many invoiced}}."""
+    months, orders = defaultdict(list), Counter()
+    for a, m, day, v, n in query(INVOICES_SQL):
         if v:
             months[a, m].append((day, Fraction(v)))
-    return {"months": dict(months), "payments": [(a, d, Fraction(v)) for a, d, v in query(PAYMENTS_SQL)]}
+            orders[a, m] += n
+    return {"months": dict(months), "orders": orders, "payments": [(a, d, Fraction(v)) for a, d, v in query(PAYMENTS_SQL)]}
 
 
 def terms(bundle) -> dict[str, int]:
