@@ -82,6 +82,17 @@ Each entry:
   "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
 - **The seeds are spent.** This check gets no second confirmation.
 
+### 2026-12-24 — Registered before it runs: the promotion lift's net hold line, on seeds 1720 to 1749 (session)
+
+- **What it reads:** the date of the first supplier hold when promotions move store orders between months, worked out both ways: the goods bought earlier alone, and net of the cash those orders bring in. Offline, from registry
+  rates, on the registry's own cash ledger. No world is built.
+- **Why 30 seeds:** six run seeds gave three later dates, one unchanged and two earlier, 2024-11-13 against the signed 2024-11-28. Six cannot say how often. (Owner queue 20261223-2316, ruled by the reviewer, for owner review.)
+- **The run:** seeds 1720 to 1749, never drawn. 1690 to 1719 stay reserved for `tests/season_expectation.py`'s one confirmation. The code is branch `u11` at 4011da7; its net line is the method committed at df0cade, before
+  that method's first run. Once.
+- **How it is read:** every seed's date goes in U11's close table, both lines, earliest first, with the count. It is not a gate: no date passes or fails, and nothing is resized, re-dated or dropped because of it.
+- **The switch stays off** until the owner has seen the table.
+- **Spent when run:** offline sets go from 1750 upward afterwards.
+
 ### 2026-12-23 — Registered before it runs: A8.20's state check, one confirmation on seeds 3030 to 3059 (session, on the owner's rule below)
 
 - **The red:** Kentucky at seed 25, run 51442821926: 783 of 64,574 own-site customers, 1.21%, where 1.05% is due within 0.16 points. The other 29 seeds and 50 places passed.
