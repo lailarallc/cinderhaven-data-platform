@@ -401,15 +401,17 @@ through the drift gate, with the label "accrued, by PO date". Any page that prin
 | The excess, $ | 2023 | 2024 | 2025 |
 |---|---|---|---|
 | Signed (A9.02) | 508,363 | 637,935 | 740,076 |
-| Expected in the built world | 387,026 | 619,542 | 727,346 |
-| Under the signed | 121,337 | 18,393 | 12,730 |
+| Expected in the built world | 383,636 | 612,572 | 720,004 |
+| Under the signed | 124,727 | 25,363 | 20,072 |
+| Of it, small shops | 1,625 | 2,322 | 2,741 |
+| Small shops on the rule they had, any later payment | 5,015 | 9,291 | 10,083 |
 
 - **2023 is the lowest because its first takings come late.** January 2023's orders are paid in February or March and their excess is taken at least 30 days after that, and there are no 2022 orders whose excess would fill the months before. The
   signed year carries the end of 2022. A9.11's days are longer than the old ones for the largest accounts, so the gap is wider than it was.
-- **2 January 2026** takes $8,148, in no calendar year.
+- **After the window's last calendar year,** on 1 and 2 January 2026: $8,100.
 - **Never taken, retailers and distributors:** $96,293 whose own payment does not come inside the window, and $84,710 with no payment after their own.
-- **Small shops are in these figures on the rule they had,** any later payment. They now take it 30 to 60 days on or never (owner queue 20261224-0705), so the expected line falls by most of about $5K / $9K / $10K a year, which joins "never
-  taken". `over_settlement.py` prints both rules and is to be run again.
+- **Never taken, small shops:** $2,018 whose own payment does not come inside the window, $5,648 with no payment after their own, and $17,750 with none 30 to 60 days on. They take it inside those days or never (owner queue 20261224-0705), so their
+  longest lag is 60 days.
 - **Close table, in words:** small shops rarely pay inside the window, so they rarely take the excess.
 
 For the close table, old against new. The first line moves with every switch off. The rest move when `OVERSETTLE_ON` goes on. Sizes: `over_settlement.py`, registry rates.

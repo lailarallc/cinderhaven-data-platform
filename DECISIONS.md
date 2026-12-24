@@ -31,7 +31,12 @@ Nothing is built and no table moves. Expected dollars, from the registry.
 - **Remittance mis-application (A6.04's 2% of remittances) is not built.** Its base is N17's invoices, and cash application is Phase 4's (ruling 20261220-2300, item 10).
 - **A6.21's three parts are all written elsewhere** (miscounts on A6.04, shorts on A5.12, over-ship on A5.13). The typed receiving rate and mix still write only quality rejections at retailers, which A6.21 has no share for, and three old reasons at small shops.
   Ruling 20261223-1456 kept rejections until the row was read. Owner queue 20261224-1235.
-- **To run on GitHub, on a run seed no world is built on:** `seed=5000 docs/sizing/remittance_residual.py` (the payments too small to hold 2%, and each account's share) and `seed=5000 docs/sizing/receiving_split.py`. Run seeds 5000 to 5005 are used by the first.
+- **Run on GitHub (run 51626794999), on made-up sales and run seeds 5000 to 5005,** where no world is built:
+  - *The residual on the row's base* comes to 1.99% of gross over six worlds, 1.75 to 2.05% by account. Of 249 payments a world, 9.3 have too few operational dollars to hold it, $7,437 missing over three years. It is 42.5% of the operational dollars.
+    So the 2% can be met with nothing moved between payments.
+  - *The on-top residual main draws* takes $243,206 from payments to 2024-11-30. That is what the correction gives back to the built world by the hold's month. The signed hold never read it.
+  - *Quality rejections at retailers:* 7.8 / 9.2 / 11.2 lines a year and $1,858 / $2,209 / $2,320 of fines, 0.005 to 0.006 points of gross, against the eighth of a point A4.01's check allows.
+- **Written ahead of the ruling:** `tests/residual_terms.py`, the checks that do not depend on the form raw takes. No seeder is held to them yet.
 
 ### 2026-12-24 — The canon prices what was invoiced, not every unit that shipped (session, for owner review)
 
@@ -55,7 +60,8 @@ Owner queue 20261224-0705, point 5, **ruled by the reviewer, for owner review.**
 - **The sizings, run on GitHub, expected and from registry rates:** the excess $387,026 / $619,542 / $727,346 against the signed $508,363 / $637,935 / $740,076, on small shops' old rule. 2023 is lowest because the built world has no 2022
   orders, so its first takings wait for January's payment and 30 days more, while the signed year carries the end of 2022. Claims that go to a later payment: 7.4 a world, was 19.0. A4.07's blend: 17.7%, unchanged. Both are in
   `docs/sizing/promo_slice9_plan.md`, sections 5 and 9.
-- **To run again:** `docs/sizing/over_settlement.py`, which now prints both rules for small shops.
+- **Run again on this rule (GitHub run 51626794999):** the excess $383,636 / $612,572 / $720,004, with $8,100 after the window. Small shops take $1,625 / $2,322 / $2,741, where the old rule gave $5,015 / $9,291 / $10,083. Never taken there: $2,018 whose own payment
+  does not come, $5,648 with none after it, $17,750 with none 30 to 60 days on. Their longest lag is 60 days. Retailers and distributors do not change.
 
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
 
@@ -207,7 +213,7 @@ Owner queue 20261224-0150, **ruled by the reviewer, for owner review.** The buil
 - **The small shops, said plainly.** The entry below left them out without saying so; its 44.7% is without them. This round's first run had them in and read 26.8%. The builder then left them out, saw 44.2%, and put them back: the ruling says over-shipped lines are in, and a scope cut made after seeing the reading is tuning. Whether the row means them is the owner's, at the close.
 - **Setup errors read 50.4% beside 45%, not far.** 40% have their file right by the day they are found. Of the rest, 84% are charged again. If the hidden 30% are the cheapest ones, it reads 62.3%.
 - **Paired run,** 1,000 made-up worlds, same first draws before and after. Errors a year do not move: over-shipped lines 48.9 / 70.5 / 99.0, wrong tiers 0.9 / 1.6 / 1.5. **A4.01 does not move:** only wrong tiers are inside it, $202 / $279 / $291 before and $204 / $287 / $294 after, under 0.0001 points of gross.
-- **Close table, hold line.** "A6.17's repeats: $30.3K dated by 2024-11-30 before, $30.5K after. Expected change: at most $405 ever out. Hold 2024-11-28 unchanged." **One world is not the average:** in 4 of 30 paired worlds the hold moved to 2024-11-15, because the draw put different errors on earlier days. Test seed 0's own hold when the plant is built, before it is kept.
+- **Close table, hold line.** "A6.17's repeats: $30.3K dated by 2024-11-30 before, $30.5K after. Expected change: at most $405 ever out. Hold 2024-11-28 unchanged." **One world is not the average:** in 4 of 30 paired worlds the hold moved to 2024-11-15, because the draw put different errors on earlier days. Test seed 0's own hold when the plant is built, before it is kept. **On the merged ledger (GitHub run 51626794999):** the first hold is 2024-11-28 in 29 of 30 paired worlds and 2024-11-15 in 1.
 - **Followed by the same kind within 90 days, % of errors found, before / after:** over-shipped lines 45 / 51 at the same partner, 3 / 28 on the same size. Wrong tiers 18 / 54 and 1 / 44.
 - **"Passed once" is** `python tests/seed_runs.py --seeds 1` with `LEDGER_ON` true: seed 0 built once, with every ledger check in the acceptance suite. No 30-seed run is spent before the plant.
 - **Do not** set the 45% chance higher, or change the kinds or these readings, after a ledger world is read.
