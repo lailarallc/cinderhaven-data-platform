@@ -19,6 +19,23 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — A6.21's change on seed 0, once: 6 tables and 39 canon keys, all named before the build (session, for owner review)
+
+GitHub run 51656866829, `u11-build` at 123c90c, against run 51653637335 (38250fb), whose tables were the recorded ones. The job was red on the old record alone. The fast tier and the database tests are green (run 51656870543).
+
+- **Moved, 6 tables, all on the list below:** `raw.retailer_chargebacks`, `raw.retailer_deductions`, `raw.retailer_disputes`, `raw.retailer_receipt_lines`, `raw.retailer_remittances`, `raw.small_account_receipt_lines`. `world_hashes_u11.json` takes them from that run's file, with its two lines of text. None of the 8 costing hashes moved.
+- **Moved, 39 canon keys, all on the list:** the `chargebacks` amounts, counts and two annualized splits, received-complete and OTIF, `revenue.net_collected_retailer`, `lifecycle.retailer_dtc_net`, `window.retailer_chargebacks`.
+- **On the list and still:** the distributors' disputes, the dispute evidence, `raw.deduction_type_changes`, `raw.placement_costs`, `raw.retailer_post_audit_claims`; every recovery, dispute-rate, deduction-total and trade key. So seed 0 gained no deduction: it has 8,360 before and after.
+- **One retailer fine went, $206.24 in 2023** (1,350 to 1,349). It is a `receiving_discrepancy` fine, for a line refused on quality: the only charge the change takes away, and nothing else in it can take one. The run's file holds counts and hashes, so it does not say whose fine it was.
+- **One is few, and it is seed 0's luck.** The typed rate was worth about $1.9K to $2.3K a year on made-up sales. In the 30-world comparison (run 51650617031) seed 0 has the smallest rise in units received complete of the 30, 0.21 points against 0.49 on average, and its fall in A4.01 is among the smallest. It had few refused lines.
+- **Net collected moves by more than the fine:** $209.11 in 2023, -$1.85 in 2024, $6.42 in 2025. No deduction total moved. Each payment's timing residual is its own 1 to 3% on top of what that payment takes. So the fine takes its residual with it, and a deduction that lands on another order can sit on another payment, at that one's percentage.
+
+### 2026-12-24 — The list of tests that read no world is made again, and every name on it must be a test (session, for owner review)
+
+- `tests/acceptance/seed_independent.json` is the file the `classify` job sent (run 51656870543, at 123c90c), as it came: 565 tests of 743 pass with a built seed 0 and without one. It was 531 of 678. The four stale names are gone.
+- **Held from now on:** `tests/test_seed_run_cheaper.py` collects the acceptance tests and fails on a listed name that is none of them. On the old list it is red. It compares names without their parameters: `requirements.txt` takes any pytest from 8.0, so GitHub installs the newest and this PC has 8.4, and the two name a long parameter differently. So a changed parameter is not caught. When it is red after a rename, start the `classify` job and commit what it sends.
+- Not yet run through the fast tier.
+
 ### 2026-12-24 — A6.21's change joins the build branch; what seed 0 may move, written before the build (session, for owner review)
 
 It has no switch, so seed 0 moves once. Written before that build. A table or key that moves and is not named here comes back.
@@ -40,7 +57,7 @@ It has no switch, so seed 0 moves once. Written before that build. A table or ke
   - disputes: `disputes.cross_channel_filed`, `.cross_channel_recovered`; `recoveries.retailer_amount`; `deductions_recovery.retailer_recovery_rate`, `.cross_channel_recovered_per_disputed_pct`, `.cross_channel_recovered_per_deduction_pct`, `.cross_channel_dispute_rate_pct`; `deductions.cross_channel_uncontested_total`, `.cross_channel_uncontested_rows`; `window.retailer_disputes`.
 - **Recovery is held to a cause.** It may move by a dispute on an added row, by one on a row a freed load won, and by the queue: a new row can take a place in a month, or shift a filing day in it. No other dispute is redrawn.
 - **Must not move; any of these is a STOP** (rulings 20261224-1235 and -1730): gross, orders, shipments and fill (`fulfillment.fill_rate_internal_pct`), `workingcapital.dso_days`, trade allowances, every other `margin` key, the distributors' deductions and remittances, their fines, small shops' orders and payments, the own site, the costing hashes, A9.02, the first hold.
-- **The recorded hashes** are taken from GitHub's file alone, after its run is read. Until then seed 0 is red on them.
+- **The recorded hashes** are taken from GitHub's file alone, after its run is read. Until then seed 0 is red on them. **Recorded since: "A6.21's change on seed 0, once", above.**
 - One conflict in the generator, in `seed_small_accounts.py`: it keeps disaster 2's shops, and the dock as A6.21 has it. Their one order each is received by the same code.
 - Not yet run through the fast tier.
 
