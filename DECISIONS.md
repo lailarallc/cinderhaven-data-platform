@@ -819,6 +819,8 @@ in owner queue 20261223-1456 and is not built. Figures are 2023 / 2024 / 2025, e
 - **2, co-pack invoices, not as recommended:** "In each world, co-packer invoices are built from that world's own co-packed lots and must match them within $1K. The 30-world mean of the share is judged against A5.22 as
   a cross-seed gate. If the ledger cannot follow a world's lots, say why and size it before building anything."
 - **3:** "the disclosure goes in the row and in the dataset's own notes, since a reader of the data will see the step."
+- **3, done:** the README's "Notes on the data" says when the rate steps up, by how much, and that no event caused it. The row says the same.
+- **7, done:** the Seasonality row runs A7.19's own check on the finished world and leaves the expected reds. 30 worlds hold the same months as mean gates.
 - **6:** "split shipments dropped, recorded as not modelled." They are not modelled.
 - **Wordings:** A8.14 "approved once the 30-world figure is in"; the co-pack demo row "approved, marked as written for the demo and not measured".
 - **A10.07 signed (owner), 2026-12-24:** 0 to 1.26% of a year's units, over the 1.05% budget. The spec's record is `DECISIONS#u10-a1007-signed`.
