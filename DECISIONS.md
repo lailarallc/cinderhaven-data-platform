@@ -19,12 +19,23 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — What a structural deduction recovers: two readings, sized side by side, neither chosen (session, for the owner at U11's close)
+
+The owner's sentence of 2026-12-23 asks for weak evidence on every deserved deduction and cites A4.08's 15%, which is bucket 2's. As built, structural deductions recover 11.72% too. `docs/sizing/recovery_together.py` now prints both readings.
+
+- **Weak, as built:** every deserved deduction on A4.07's weak weights. **Settled:** bucket 2 at A4.08's signed 15%, structural ones at nothing.
+- **A4.08:** settled reads $.0443 / .0368 / .0339 a pool dollar and a 2025 gain of $725K / $970K. Weak reads .0404 / .0335 / .0309 on the row's two buckets.
+- **A4.09, A9.02's well-run brand and A9.08 are the same in both.** They read only the partners' errors.
+- **A4.07's blend in the settled reading waits on a GitHub run.** It prints twice: structural ones filed and lost, and never filed.
+- **In raw:** A4.06 files the largest first whatever its validity, so "never filed" goes against a row. "Always lost", and a flat 15%, each need odds A4.07 does not have. The weak reading needs nothing new.
+- **Nothing is built on the settled reading,** and `seed_disputes.py` does not move. **Do not** pick between them by where the blend lands.
+
 ### 2026-12-24 — U11's close: disputes with all three pieces, and store sales at the prices paid on the signed centre (session, for owner review)
 
 GitHub run 51633770315 at 13cc12c, made-up windows and run seeds, registry rates. Every figure is expected; no built world is behind any. No switch, row or signature moved.
 
 - **A4.07's blend is 18.40%** (standard error 0.05) with validity, A4.34's higher score and A4.31's claims together. The 17.6 to 17.7% carried before had the old score; that setup gives 17.61% here.
-- **A4.08 rises only through a term the row does not have.** The validity rule pays 11.72% on structural deductions too. With them $.0583 / .0484 / .0446 a pool dollar; on the row's own two buckets .0404 / .0335 / .0309, under the signed .0527 / .0437 / .0403. **Which one the row means is the owner's.**
+- **A4.08 rises only through a term the row does not have.** The validity rule pays 11.72% on structural deductions too. With them $.0583 / .0484 / .0446 a pool dollar; on the row's own two buckets .0404 / .0335 / .0309, under the signed .0527 / .0437 / .0403. **Which one the row means is the owner's** (the entry above).
 - **A4.08's 2025 gain is read with that term off:** $734K and $979K, against $721K and $966K signed. The row's formula has two buckets at both ends.
 - **A9.08:** 1.265x today's process, 1.365x a hired analyst, 1.752x with well-run papers. The owner was told 1.18x, 1.31x and 1.75x. The headline is the owner's to choose again.
 - **The hold and the note do not move:** 2024-11-28, $6.00M on 2024-12-01.
