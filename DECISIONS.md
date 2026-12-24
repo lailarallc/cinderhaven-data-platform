@@ -27,6 +27,15 @@ Each entry:
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
 
+### 2026-12-24 — Co-packer invoices are built from each world's own lots (option A, built; session, on the owner's ruling)
+
+- **Built:** `bill_shares()` in `seed_costing.py`. Each co-packer's year of bills is what its own lots completed that year cost, on the ledger's purchase days. The materials supplier bills the rest of the year's ledger spend.
+- **The rule it is held to (owner):** "supplier invoices match the ledger within $1K a year in total". It replaces the 2026-12-10 rule that held co-packers and materials apart.
+- **Check 3 leaves the expected-red list.** Co-packer bills equal the co-packed lots' cost within $1K a year, in every world.
+- **A5.22's share is a cross-seed gate:** the 30-world mean by year against 24.4 / 26.5 / 28.4%, at 17(a)'s width, a family of its own (`tests/copack_terms.py`). Its worlds had been read before the gate was written; the rule and the centre were not chosen from them.
+- **Disclosed:** a bill's date is a ledger purchase day, in the README's data notes and the mart's description. A5.22's row says it in the spec's next batch.
+- **Owner:** Shawn.
+
 ### 2026-12-24 — Three rulings: the stock policy merges, co-packer invoices take option A, list dates stay (owner)
 
 - **Stock policy:** "Merge the stock policy, once the two recorded copies are redone and nothing else is red. Bring the safety-days row to sign. A9.12's days read 1 / 3 / 6 under the row: bring that as a line at the

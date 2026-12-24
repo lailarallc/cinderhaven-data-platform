@@ -41,9 +41,10 @@ Seven published projects read from these marts — none generates its own sample
 
 ## Notes on the data
 
-Three things you may notice in the data, and what they are:
+Four things you may notice in the data, and what they are:
 
 - **Shelf outages step up on 1 January.** New outages caused by the supplier start 45% more often from 1 January 2024 than the day before, and 31% more often from 1 January 2025. The rate is set once a year with no ramp between years, so the step is how the data is made. Nothing happened at the company that day.
+- **A co-packer's bill is not dated the day a run finished.** Its date is a day the cash plan buys from that co-packer. Over a year, a co-packer's bills add up to what its own runs cost. The materials supplier bills the rest of that year's supplier spend.
 - **Orders ship once.** Split shipments are not modelled.
 - **The co-pack demo's stock and booked runs** (schema `copack`, 1 November 2025) were written for the production-demand-forecast demo. They are not measured from the rest of the data.
 

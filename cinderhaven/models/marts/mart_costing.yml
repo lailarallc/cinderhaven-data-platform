@@ -42,7 +42,7 @@ models:
           column_name: "sku || '|' || snapshot_date::text"
 
   - name: mart_supplier_invoices
-    description: Supplier invoices with supplier terms, invoice, due and paid dates.
+    description: Supplier invoices with supplier terms, invoice, due and paid dates. A co-packer bill's date is a day the cash plan buys, not the day a run finished.
     config:
       tags: [costing]
     columns:

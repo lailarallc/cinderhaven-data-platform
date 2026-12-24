@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, the plant's stock at A9.12's days and A5.29's lead time, 2026-12-24",
+ "recorded_at": "U10, the plant's stock, and co-packer invoices from each world's own lots, 2026-12-24",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "bef686b9d8f064962fdf9718d52f9612",
+ "hash": "f1ba3976c5fbc9fd109a378f1ba0cb6f",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,

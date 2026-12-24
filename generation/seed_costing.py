@@ -33,6 +33,7 @@ import realism_bundle  # the one import of the spec generators' outputs (plan U1
 from seed_config import A529_LEAD_WEEKS, A529_MIN_RUN_UNITS, ALL_PRODUCTS, DISCONTINUED, keyed_rng
 
 # One stream a mechanism (principle 11, U10; was one, SEED = 800, for both). The run seed shifts each (plan U2).
+USD_PER_M = 1e6            # the ledger prints $M
 INVOICE_CAUSE_SEED = 800   # cause_rng: a co-packed run's surcharge and credit
 LOT_STORE_SEED = 801       # store_rng: the store a shipment's size went to
 
@@ -693,16 +694,41 @@ def plan(bundle, invoices):
     return [r[:4] + (r[3] + terms[r[1]], paid[r[0]]) + r[6:] for r in invoices]
 
 
-def materials_invoices(bundle, runs, first):
+def bill_shares(bundle, runs, prices):
+    """{(co-packer role or "materials", window year): what its bills are, times the ledger's purchases that year} (owner,
+    2026-12-24, option A). A co-packer bills what this world's own lots completed that year cost. The materials supplier
+    bills the rest of the year's spend, so the year's total stays the ledger's."""
+    role = {v: k for k, v in COPACKER_ID.items()}
+    lots, spend = defaultdict(float), defaultdict(float)
+    for run in runs:
+        if run[2] in role:
+            lots[role[run[2]], run[4].year] += goods_billed(prices, run)
+    for d in bundle.copack_purchases()["days"]:
+        for r in role.values():
+            spend[r, d["day"].year] += d[r] * USD_PER_M
+    for d in bundle.materials_purchases()["days"]:
+        spend["materials", d["day"].year] += d["materials"] * USD_PER_M
+    out = {}
+    for y in sorted({y for _, y in spend}):
+        for r in role.values():
+            out[r, y] = lots[r, y] / spend[r, y]
+        moved = sum(lots[r, y] - spend[r, y] for r in role.values())
+        out["materials", y] = 1 - moved / spend["materials", y]
+        if out["materials", y] < 0:
+            raise RuntimeError(f"{y}: the co-packed lots cost more than the ledger's whole supplier spend")
+    return out
+
+
+def materials_invoices(bundle, runs, first, share):
     """The materials invoices (U9, owner 2026-12-10): one per day of the noted daily ledger, its goods the ledger's
-    materials purchase that day (ingredients and glass, A5.22's in-house share), to the cent, from the ingredient
-    supplier. Each carries the latest in-house run completed by then. A materials bill is not an in-house lot's
+    materials purchase that day (ingredients and glass) times the year's `share` (bill_shares), to the cent, from the
+    ingredient supplier. Each carries the latest in-house run completed by then. A materials bill is not an in-house lot's
     cost: the kitchen's conversion (labour, overhead) is never invoiced. Numbered on from `first`."""
     terms = timedelta(days=bundle.supplier_terms("ingredients"))
     done = sorted((r[4], r[0]) for r in runs if r[2] == MATERIALS_ID)
     inv, n = [], first
     for d in bundle.materials_purchases()["days"]:
-        goods = Decimal(str(d["materials"] * 1e6)).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        goods = Decimal(str(d["materials"] * USD_PER_M * share["materials", d["day"].year])).quantize(Decimal("0.01"), ROUND_HALF_UP)
         if goods <= 0:
             continue
         prior = [rid for comp, rid in done if comp <= d["day"]]
@@ -724,9 +750,10 @@ def store_rng(shipment_id, sku):
     return keyed_rng(LOT_STORE_SEED, shipment_id, sku)
 
 
-def copack_invoices(bundle, runs, prices):
+def copack_invoices(bundle, runs, prices, share):
     """The copack invoices (U9, owner 2026-12-10): one per co-packer per day of the noted daily ledger, its goods the
-    ledger's co-pack purchase that day, to the cent. Each carries the co-packer's latest run completed by then, and
+    ledger's co-pack purchase that day times the year's `share` (bill_shares), to the cent, so a year's bills are its own
+    lots' cost and a bill's date is a ledger purchase day, not the day a run finished (owner, 2026-12-24). Each carries the co-packer's latest run completed by then, and
     the run-level causes (a freight surcharge, a short-ship credit) of its runs completed since its
     previous invoice; a run completing after the ledger's last day bills outside the window, and is not written.
     Each run's causes are cause_rng's own. No run is under A5.29's minimum, so no small-run fee is billed: `moq_fee`
@@ -748,7 +775,7 @@ def copack_invoices(bundle, runs, prices):
     inv, n = [], 0
     for d in bundle.copack_purchases()["days"]:
         for role in ("larger", "smaller"):
-            goods = Decimal(str(d[role] * 1e6)).quantize(Decimal("0.01"), ROUND_HALF_UP)
+            goods = Decimal(str(d[role] * USD_PER_M * share[role, d["day"].year])).quantize(Decimal("0.01"), ROUND_HALF_UP)
             if goods <= 0:
                 continue
             sid = COPACKER_ID[role]
@@ -841,8 +868,9 @@ def main():
         VALUES %s ON CONFLICT DO NOTHING""", balances, page_size=5000)
 
     print("Building supplier invoices ...")
-    inv = copack_invoices(bundle, runs, prices)
-    inv += materials_invoices(bundle, runs, len(inv))
+    share = bill_shares(bundle, runs, prices)
+    inv = copack_invoices(bundle, runs, prices, share)
+    inv += materials_invoices(bundle, runs, len(inv), share)
     if PAID_DATES_FROM_LEDGER:
         inv = plan(bundle, inv)
     psycopg2.extras.execute_values(cur, """
