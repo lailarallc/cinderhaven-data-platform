@@ -1,0 +1,723 @@
+"""Disaster 1, the case-pack keystroke (plan U11, slice 11; spec 07 and scripted-disasters.md): a 12 is typed as 144 for one size at one Walmart center.
+
+Everything there is priced by the case, so the size's shelf price and its cost on file both come out twelve times too low. Online orders at that center's
+stores run at 40 times for four days, sixty of its stores sell out, and the center orders four times its usual. The plant runs dry the week after and Walmart
+is served first, so Kroger and Sprouts are cut. Buyers flip the jars at $5.49, and the own site loses three weeks of the size's orders. Walmart pays the
+big order at the wrong cost and takes the rest as a deduction.
+
+SWITCHED OFF (CASE_PACK_ON). One switch for all of it. Nothing here writes the Amazon leg (the two resellers, the lost Buy Box, Amazon's own orders): it
+waits for the two listing estimates the owner has been asked for.
+
+SCRIPTED below is the one place a scripted value lives, each beside its source. "Accepted" is the owner's word of 2026-12-24: "scripted for the disaster,
+not measured". "Ruled" is ruling 20261224-2330, by the reviewer, for owner review.
+
+What the script cannot do in a world stops that world's build and names its run seed (ComesBack). Nothing falls back in silence."""
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+
+import seed_config
+import seed_error_injection as injection
+import seed_plant_stockouts as plant
+import shelf_plan
+from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, keyed_rng, on_sale, shelf_price, wholesale_price
+from seed_ladder import CENTS, PERCENT, cents
+
+CASE_PACK_ON = False
+CASE_PACK_SEED = 1210
+
+
+@dataclass(frozen=True)
+class Script:
+    keyed: date
+    found: date
+    surge_days: int
+    online: float
+    surge: int
+    ordered_from: date
+    order_times: int
+    dry: int
+    site_from: date
+    site_to: date
+    site_share: float
+    most_jars: int
+    cancels: int
+    cancel_from: date
+    cancel_to: date
+    plant_week: date
+    deducted: date
+    filed: date
+    match_from: date
+    match: float
+
+
+#: Scripted for the disaster, not measured. No row outside A3.14 to A3.16 gives any of these
+SCRIPT = {
+    # A3.16's own cascade
+    "surge_days": 4,                      # days 0 to 3
+    "online": 0.08,                       # the online share of the size's Walmart units on an ordinary day
+    "surge": 40,                          # times that
+    "order_times": 4,                     # the center's order, against the line the same order would carry
+    "dry": 60,                            # stores that sell out
+    "site_share": 0.30,                   # of the own site's orders that hold the size
+    "most_jars": 2000,                    # A3.16's 3P sellers: the site and Amazon together lose no more (accepted, 3A)
+    "match": 5.49,                        # what they list at, and what Sprouts matches
+    # its days
+    "keyed": date(2024, 8, 5),            # start-ruling 21
+    "found": date(2024, 8, 8),            # A3.16's three days, by a retailer's buyer
+    "ordered_from": date(2024, 8, 6),     # accepted, 1: the center is the first to order the size on or after it
+    "site_from": date(2024, 8, 12),       # ruled, 8
+    "site_to": date(2024, 9, 1),          # accepted, 3: the listings end, and the Buy Box loss with them
+    "cancels": 12,                        # accepted, 4: Subscribe & Save, out of the year's own
+    "cancel_from": date(2024, 8, 12), "cancel_to": date(2024, 8, 18),      # ruled, 6
+    "plant_week": date(2024, 8, 17),      # accepted, 5: the scan week the size's own nearest stockout week moves to. Walmart is served first (ruled, 7)
+    "deducted": date(2024, 9, 9), "filed": date(2024, 10, 7),              # start-ruling 19
+    "match_from": date(2024, 9, 22),      # ruled, 8: the scan week that holds spec 07's 09-23
+}
+SCRIPTED = Script(**SCRIPT)
+
+ORIGINAL = "CHP-AS-001-S"                 # A3.14's item
+PACK = 12                                 # A3.14: 144 is a dozen cases of a dozen
+KEYED_PACK = PACK * PACK
+FIRST, LAST = date(2024, 8, 5), date(2024, 9, 28)      # week 32's Monday, the Saturday that ends week 39
+CHAINS = ("Walmart", "Kroger", "Sprouts")
+STEPS = ("AS-001 at all three chains", "another size at all three", "Walmart and Kroger", "Walmart and Sprouts", "Walmart alone", "none")
+KROGERS, SPROUTS_ = (0, 1, 2), (0, 1, 3)   # the steps in STEPS whose item the chain lists
+WALMART, KROGER, SPROUTS = "RET-WALMART", "RET-KROGER", "RET-SPROUTS"
+STREAM, KIND, CONTROL = "case_pack_keystroke", "uom_confusion", "item_setup_preflight"
+DEDUCTED_AS, CUT_REASON = "pricing_error", "allocation_shortage"
+SERVED = "served"                         # Walmart's sales of the moved week as the plant's walk reads them: they leave a shelf that ends empty
+NEVER_ORDERED = "the units were never ordered again"
+YEAR_HELD = "the orders landed later in the year, whose print is held: the loss is what the year would have been above it"
+DEPTH_PLACES = 4                         # a cut is kept to a hundredth of a point
+A_MONTH_ON = timedelta(days=32)          # from a month's first day, always in the next month
+ACCOUNT, AMOUNT, DAY = 1, 6, 7           # where a row of seed_retailer's `deduction` has them
+TRIES = 6                                 # plans made before a center's order is said not to settle
+
+
+class ComesBack(RuntimeError):
+    """The script cannot be carried out in this world as it was ruled. It goes back to the owner queue; no value here is moved to fit."""
+
+    def __init__(self, why: str):
+        super().__init__(f"disaster 1 at run seed {seed_config.RUN_SEED} comes back: {why}")
+
+
+def active() -> bool:
+    """The disaster is an injected error: the world with no errors has none of it, switch or no switch."""
+    return CASE_PACK_ON and injection.injecting()
+
+
+def year_end(day: date) -> date:
+    return date(day.year + 1, 1, 1) - timedelta(days=1)
+
+
+def stream(*key):
+    return keyed_rng(CASE_PACK_SEED, *key)
+
+
+# ---------------------------------------------------------------- the item and its prices
+def on_all_through(shelf) -> set[str]:
+    """The sizes of one chain's list, [(size, first day, first day off it or None, ...)], that are on it from FIRST to LAST."""
+    return {size for size, since, gone, *_ in shelf if since <= FIRST and (gone is None or gone > LAST)}
+
+
+def pick(on: dict[str, set[str]], fits: set[str]) -> tuple[int, str | None]:
+    """(the step in STEPS, the item). `on`: each chain's sizes; `fits`: the sizes that pack 12 and are made in-house. The order was ruled before the
+    count was run (ruling 20261224-2130, S1) and is not changed after."""
+    walmart, kroger, sprouts = (on[c] & fits for c in CHAINS)
+    everywhere = walmart & kroger & sprouts
+    if ORIGINAL in everywhere:
+        return 0, ORIGINAL
+    for step, sizes in enumerate((everywhere, walmart & kroger, walmart & sprouts, walmart), 1):
+        if sizes:
+            return step, min(sizes)
+    return len(STEPS) - 1, None
+
+
+def item() -> tuple[int, str | None]:
+    """This run seed's step and size, off the shelf plan alone. The size is a built world's own, so it is never printed."""
+    fits = {p["sku"] for p in ALL_SKUS + LAUNCH_SKUS if p["case_pack_qty"] == PACK and p["mode"] == "in"}
+    return pick({c: on_all_through(shelf_plan.chain_shelf(c)) for c in CHAINS}, fits)
+
+
+def legs(step: int) -> dict[str, bool]:
+    """Which chains the disaster reaches, from the item's own step. No test reads a typed list of seeds."""
+    return {KROGER: step in KROGERS, SPROUTS: step in SPROUTS_}
+
+
+def wrong_shelf(sku: str) -> float:
+    """The shelf price the wrong pack makes: a case's price over 144, to the cent."""
+    return cents(shelf_price("Walmart", sku, SCRIPTED.keyed.year - WINDOW_START.year) * PACK / KEYED_PACK) / CENTS
+
+
+def wrong_cost(sku: str) -> float:
+    """The cost the wrong pack puts on Walmart's file, to the cent: raw.retailer_order_lines holds cents."""
+    return cents(wholesale_price(WALMART, sku, SCRIPTED.keyed) * PACK / KEYED_PACK) / CENTS
+
+
+def under_the_shelf(sku: str, step: int, price: float = SCRIPTED.match) -> bool:
+    """A3.16: $5.49 is below every grocery shelf the size is on, but Walmart's."""
+    t = SCRIPTED.keyed.year - WINDOW_START.year
+    names = {KROGER: "Kroger", SPROUTS: "Sprouts"}
+    return all(price < shelf_price(names[a], sku, t) for a, there in legs(step).items() if there)
+
+
+# ---------------------------------------------------------------- the center and its stores
+def runs(stores: Iterable[tuple[str, str, str]], centers: int) -> list[list[str]]:
+    """Each center's stores, the centers in the order their ship-to points have (seed_orders). `stores`: (region, state, store id) of Walmart's. In that
+    order they are cut into as many equal runs as there are centers (ruled, 2): a rule, with nothing drawn and no number typed."""
+    order = [s for *_, s in sorted(stores)]
+    return [order[k * len(order) // centers:(k + 1) * len(order) // centers] for k in range(centers)]
+
+
+def dry_stores(carry: Iterable[str]) -> list[str]:
+    """The stores that sell out, drawn from those of the center that carry the size."""
+    carry = sorted(carry)
+    if len(carry) < SCRIPTED.dry:
+        raise ComesBack(f"fewer than {SCRIPTED.dry} of the center's stores carry the size")
+    return sorted(stream("dry").sample(carry, SCRIPTED.dry))
+
+
+# ---------------------------------------------------------------- the stores' week, the empty shelves and the chain's year
+SURGE_WEEK = plant.week_ending(SCRIPTED.keyed)       # the four days are all in it
+
+
+def _poisson(rng, mean: float) -> int:
+    from seed_scan_data import poisson               # deferred: the scan seeder loads a good deal
+    return poisson(rng, mean)
+
+
+def _some(rng, n: int, share: float) -> int:
+    return sum(rng.random() < share for _ in range(n))
+
+
+def days_back(week: date, arrives: date) -> int:
+    """How many of the scan week's seven days have the center's order behind them."""
+    return min(plant.WEEK_DAYS, max(0, (week - arrives).days + 1))
+
+
+def scans(rows: Mapping[tuple[str, date], tuple[int, int]], center: Sequence[str], dry: Sequence[str], arrives: date, shelf: int,
+          wrong: int, s: Script = SCRIPTED) -> dict[tuple[str, date], tuple[int, int]]:
+    """{(store, week): (units, cents)} of each row that changes. `rows`: the size's Walmart rows of the year, every one; `shelf` and `wrong` in cents.
+
+    - The surge: the online part of a store's own ordinary week, on the surge's days, times the surge. Every online unit of those days is paid for at the
+      wrong price (ruled, 10). Units taken at the shelf that week keep theirs.
+    - The empty shelf: a dry store sells nothing from the next week until the center's order arrives, and that week's units in the share of its days left.
+    - The chain's year of units holds: what the two add is taken from the size's other rows of the year, each unit as likely as another; what they
+      lack is put there."""
+    rng, center, dry, out = stream("scans"), sorted(center), set(dry), {}
+    if not dry <= set(center):
+        raise ValueError("a store that sells out is another center's")
+    ordinary, part = defaultdict(list), s.surge_days / plant.WEEK_DAYS
+    for (store, _week), (units, _dollars) in rows.items():
+        ordinary[store].append(units)
+    for store in center:
+        at = store, SURGE_WEEK
+        if at not in rows:
+            continue
+        units, dollars = rows[at]
+        online = _some(rng, units, s.online * part)
+        extra = _poisson(rng, (s.surge - 1) * s.online * part * sum(ordinary[store]) / len(ordinary[store]))
+        out[at] = units + extra, dollars - round(online * (dollars / units if units else shelf)) + (online + extra) * wrong
+    for store in sorted(dry):
+        for week in sorted(w for at, w in rows if at == store and w > SURGE_WEEK and days_back(w, arrives) < plant.WEEK_DAYS):
+            units, dollars = rows[store, week]
+            left = _some(rng, units, days_back(week, arrives) / plant.WEEK_DAYS)
+            out[store, week] = left, round(dollars * left / units) if units else 0
+    others = sorted(k for k in rows if k not in out)
+    added = sum(units - rows[k][0] for k, (units, _) in out.items())
+    if added > 0:
+        pool = [k for k in others for _ in range(rows[k][0])]
+        if added > len(pool):
+            raise ComesBack("the chain sells too little of the size in the year to hold its units")
+        moved, sign = rng.sample(pool, added), -1
+    else:
+        moved, sign = rng.choices(others, weights=[rows[k][0] for k in others], k=-added) if added else [], 1
+    count = defaultdict(int)
+    for k in moved:
+        count[k] += sign
+    for k, n in count.items():
+        units, dollars = rows[k]
+        out[k] = units + n, round(dollars * (units + n) / units)
+    return out
+
+
+# ---------------------------------------------------------------- what the run settled on
+@dataclass(frozen=True)
+class Settled:
+    sku: str
+    step: int
+    order: tuple[date, int]              # the center's order: its day and its ship-to point
+    arrives: date
+    surged: tuple[str, ...]              # the center's stores that carry the size
+    dry: tuple[str, ...]                 # of those, the ones that sell out
+
+
+_SETTLED: Settled | None = None
+_READY = False                           # main() has run, whether or not this world has an item
+_CUTS: date | None = None                # the moved stockout week, once the plant's calendar has taken it
+_DEDUCTION: str | None = None            # the deduction's id, once the retailers' step has numbered it
+
+
+def settle_on(found: Settled | None) -> None:
+    global _SETTLED, _READY, _CUTS, _DEDUCTION
+    _SETTLED, _READY, _CUTS, _DEDUCTION = found, True, None, None
+
+
+def settled() -> Settled | None:
+    """The run's disaster; None while it is off, or in a world no size fits."""
+    if not active():
+        return None
+    if not _READY:
+        raise RuntimeError("disaster 1 is not settled: seed_all.py runs seed_case_pack after the scans and before any order")
+    return _SETTLED
+
+
+def surge(account: str) -> tuple[tuple[date, int], str] | None:
+    """What seed_orders.plan_account is to order four times of: ((the PO's day, its ship-to), the size). None at every other account."""
+    found = settled() if account == WALMART else None
+    return (found.order, found.sku) if found else None
+
+
+def _stands(o, sku: str) -> bool:
+    """Does this order still carry the size after every revision?"""
+    return not o.cancel and any(ln.sku == sku and not ln.cancelled for ln in o.lines)
+
+
+def choose(sku: str, step: int, life: Callable, stores: Sequence[tuple[str, str, str]], centers: int, rows: Mapping) -> tuple[Settled, dict]:
+    """(what the run settles on, the scan rows that change). `life(rows, surge)`: Walmart's POs, seed_po_revisions.Orders in date order, once the stores
+    sell `rows` and `surge` is ordered four times over.
+
+    The center is the first with an order of the size placed on or after the day the wrong pack went live that stands: a cancelled one ships nothing.
+    Its stores are empty until that order arrives, and what they do not sell is in the sales the order is planned on, so the plan is made again
+    until the arrival it gives is the one it was made with."""
+    shelf, wrong = (cents(v) for v in (shelf_price("Walmart", sku, SCRIPTED.keyed.year - WINDOW_START.year), wrong_shelf(sku)))
+    centre = runs(stores, centers)
+    for o in life(rows, None):
+        if o.day < SCRIPTED.ordered_from or not _stands(o, sku):
+            continue
+        at, arrives = (o.day, o.ship_to), o.arrives
+        for _ in range(TRIES):
+            if arrives <= SURGE_WEEK + timedelta(days=1):
+                raise ComesBack("the center's order arrives before a store could be found empty")
+            mine = [s for s in centre[o.ship_to] if (s, SURGE_WEEK) in rows]
+            dry = dry_stores(s for s in mine if all((s, w) in rows for w in _weeks_to(arrives)))
+            changed = scans(rows, mine, dry, arrives, shelf, wrong)
+            again = next(x for x in life({**rows, **changed}, (at, sku)) if (x.day, x.ship_to) == at)
+            if not _stands(again, sku):
+                break                    # the plan with the surge in it cancels the order: the next center's stands
+            if again.arrives == arrives:
+                return Settled(sku, step, at, arrives, tuple(mine), tuple(dry)), changed
+            arrives = again.arrives
+        else:
+            raise ComesBack("the center's order never settles on the day it arrives")
+    raise ComesBack("no center has an order of the size that stands")
+
+
+def _weeks_to(arrives: date) -> list[date]:
+    weeks, w = [], SURGE_WEEK
+    while w < plant.week_ending(arrives):
+        w += timedelta(days=plant.WEEK_DAYS)
+        weeks.append(w)
+    return weeks
+
+
+# ---------------------------------------------------------------- the center's order at the wrong cost
+def surge_order(plan: Sequence[tuple[str, object]], orders: Sequence[tuple]) -> tuple[str, str] | None:
+    """(the center's order id, the size) in the retailers' plan; None while the disaster is off. The order must be the one the stores' weeks were settled on."""
+    found = settled()
+    if not found:
+        return None
+    for (account, o), row in zip(plan, orders, strict=True):
+        if account == WALMART and (o.day, o.ship_to) == found.order and _stands(o, found.sku) and o.arrives == found.arrives:
+            return row[0], found.sku
+    raise RuntimeError("the retailers' plan does not hold the center's order as the stores' weeks were settled on it")
+
+
+def po_prices(prices: Sequence[float], lines: Sequence[tuple], at: tuple[str, str] | None) -> list[float]:
+    """seed_assessment.po_prices' list with the wrong cost on the center's line. What was invoiced stays the list."""
+    return [wrong_cost(at[1]) if at and (order_id, sku) == at else price for price, (order_id, sku, *_) in zip(prices, lines, strict=True)]
+
+
+# ---------------------------------------------------------------- the plant's week
+def move_the_week(verdicts: dict, sales: dict, who: Mapping[str, str], again: Callable) -> tuple[dict, dict, dict, frozenset]:
+    """(the calendar's verdicts, the orders as they stand, the same as the walk reads them, the lines served first), with the size's own nearest
+    stockout week of the year moved to mid-August. `who`: {a retailer order's id: its account}; `again(sku, sales, drawn)`: the size's verdicts,
+    seed_plant_calendar.resolve's.
+
+    Walmart's lines of that week ship. Kroger's and Sprouts' are cut to none by `cut`, so they leave the orders the calendar is settled on, and the walk
+    never had them. The size has as many stockout weeks as it had. If it has none that year, or the plant's own rule refuses the moved one, the ordinary
+    calendar stands and there are no cuts: that is ruled (accepted, 5), and it is said."""
+    global _CUTS
+    found, _CUTS = settled(), None
+    if not found:
+        return verdicts, sales, sales, frozenset()
+    sku, week = found.sku, SCRIPTED.plant_week
+    kept = {w for w, why in verdicts.get(sku, {}).items() if why is None}
+    near = [w for w in kept if w.year == week.year]
+    if near:
+        moved = min(near, key=lambda w: (abs((w - week).days), w))
+        def in_it(x): return x["channel"] == "retailer" and plant.week_ending(x["sold_on"]) == week  # noqa: E704
+        first = frozenset((x["order_id"], sku) for x in sales[sku] if in_it(x) and who[x["order_id"]] == WALMART)
+        standing = [x for x in sales[sku] if not (in_it(x) and who[x["order_id"]] in (KROGER, SPROUTS))]
+        walked = [dict(x, channel=SERVED) if (x["order_id"], sku) in first else x for x in standing]
+        out = again(sku, walked, lambda s, w: w == week or (w != moved and plant.drawn(s, w)))
+        if {w for w, why in out.items() if why is None} == kept - {moved} | {week}:
+            _CUTS = week
+            print("  disaster 1: the plant's week moved to mid-August, and Walmart is served first")
+            return {**verdicts, sku: out}, {**sales, sku: standing}, {**sales, sku: walked}, first
+    print("  disaster 1: no plant week to move, or the plant's own rule refuses it: no lines are cut")
+    return verdicts, sales, sales, frozenset()
+
+
+def cut(plan: Sequence[tuple[str, object]]) -> int:
+    """Cinderhaven cuts Kroger's and Sprouts' lines of the size to none in the moved week, on the orders as they stand. One revision row a line, the last
+    on it; the line stays on the PO at no units, as spec 07 has it: what ships follows the cut. Returns how many."""
+    from seed_po_revisions import CINDERHAVEN, Row         # deferred: it reads seed_orders, which reads this module
+    found, n = settled(), 0
+    if not found or not _CUTS:
+        return n
+    for account, o in plan:
+        ln = next((x for x in o.lines if x.sku == found.sku), None)
+        if account not in (KROGER, SPROUTS) or o.cancel or not ln or ln.cancelled or plant.week_ending(o.day) != _CUTS:
+            continue
+        before = [i for i, x in enumerate(o.rows) if x.line is ln]
+        day = max([o.day] + [o.rows[i].day for i in before])
+        row = Row(day, CINDERHAVEN, "cut", CUT_REASON, ln, before=ln.planned, after=0)
+        o.rows.insert(max([i + 1 for i in before] + [sum(x.day <= day for x in o.rows)]), row)
+        ln.planned = ln.current = 0
+        ln.revisions += 1
+        in_force = o.asked
+        for number, x in enumerate(o.rows, 1):
+            x.number, x.days_before = number, (in_force - x.day).days
+            if x.line is None and x.kind == "date_change":
+                in_force = x.ship_after
+        n += 1
+    return n
+
+
+# ---------------------------------------------------------------- the deduction, inside its month's pool
+def shortfall(sku: str, invoiced: float, received: int) -> float:
+    """What Walmart takes back: the invoice's price less the wrong cost, on the units it RECEIVED on that one order."""
+    return (cents(invoiced) - cents(wrong_cost(sku))) * received / CENTS
+
+
+def net(pools: Sequence[list[tuple]], amount: float, s: Script = SCRIPTED) -> list[list[tuple]]:
+    """The pool's drawn rows with `amount` taken out of Walmart's of the deduction's month, so the month deducts what it did. `pools`: rows of
+    seed_retailer's `deduction`, the lists no event stands behind (buckets 1 and 3). They go whole, in a drawn order, and the last is cut to the cent.
+    A month too small stops the build: the deduction is never capped (slice 11, section 6)."""
+    month = [(i, k) for i, rows in enumerate(pools) for k, d in enumerate(rows)
+             if d[ACCOUNT] == WALMART and date.fromisoformat(d[DAY]).replace(day=1) == s.deducted.replace(day=1)]
+    left = cents(amount)
+    if left > sum(cents(pools[i][k][AMOUNT]) for i, k in month):
+        raise ComesBack("the deduction is larger than what its month's pool can give up")
+    # the order is drawn on what each row says, so the lists' own order moves nothing
+    month.sort(key=lambda at: tuple(map(str, pools[at[0]][at[1]][1:])))
+    stream("net").shuffle(month)
+    out = [list(rows) for rows in pools]
+    for i, k in month:
+        had = cents(pools[i][k][AMOUNT])
+        took = min(had, left)
+        left -= took
+        row = list(pools[i][k])
+        row[AMOUNT] = (had - took) / CENTS
+        out[i][k] = tuple(row) if had > took else None
+        if not left:
+            break
+    return [[d for d in rows if d] for rows in out]
+
+
+def took_as(deduction_id: str) -> None:
+    """Keep the deduction's id for the disputes and the ledger. In memory only: no log may name it."""
+    global _DEDUCTION
+    _DEDUCTION = deduction_id
+
+
+def filed_on_its_day(d: dict) -> dict:
+    """seed_disputes' deduction, with this one ready on the script's day whatever its draw said. The rest of its dispute is drawn like any other's."""
+    return dict(d, ready=SCRIPTED.filed) if _DEDUCTION and d["id"] == _DEDUCTION else d
+
+
+# ---------------------------------------------------------------- Sprouts' match
+def match_event(events: Sequence[tuple]) -> list[tuple]:
+    """seed_promo_calendar's events with Sprouts' price match among them, where Sprouts lists the size: a TPR of A7.18's length, funded as A3.24 splits
+    them, both on the disaster's own stream, at the depth that makes $5.49. A size has one price at a time, so an ordinary event of the size there that the
+    match overlaps gives way to it."""
+    import seed_promo_calendar as calendar
+    import seed_promo_response
+    if not active():
+        return list(events)
+    step, sku = item()
+    if not sku or not legs(step)[SPROUTS]:
+        return list(events)
+    if seed_promo_response.RESPONSE_ON:
+        raise ComesBack("the promo lift is on, and Sprouts' match is deeper than any ordinary cut it was sized on")
+    s, rng = SCRIPTED, stream("match")
+    last = s.match_from + timedelta(weeks=rng.randint(*calendar.WEEKS["TPR"])) - timedelta(days=1)
+    kind = rng.choices(list(calendar.FUNDING), list(calendar.FUNDING.values()))[0]
+    depth = round(1 - s.match / shelf_price("Sprouts", sku, s.match_from.year - WINDOW_START.year), DEPTH_PLACES)
+    kept = [e for e in events if not (e[0] == sku and e[1] == SPROUTS and e[2] <= last and e[3] >= s.match_from)]
+    return [*kept, (sku, SPROUTS, s.match_from, last, depth, "TPR", kind)]
+
+
+# ---------------------------------------------------------------- the own site
+def lost_orders(orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[dict]:
+    """The orders the site loses: 30% of those that hold the size, subscriptions counted, taken from the one-time ones, since a subscription ships on its
+    day. A buyer's first order stays where a later one of theirs would come before it."""
+    def holds(o): return any(x == sku for x, *_ in o["lines"])  # noqa: E704
+    hit = [o for o in orders if s.site_from <= o["at"].date() <= s.site_to and holds(o)]
+    seen = defaultdict(list)
+    for o in orders:
+        seen[o["email"]].append(o["at"])
+    free = [o for o in hit if not o["subscription"] and not (o["first"] and len(seen[o["email"]]) > 1)]
+    n = round(s.site_share * len(hit))
+    if n > len(free):
+        raise ComesBack("the window has too few one-time orders of the size to make the site's 30%")
+    return stream("site").sample(sorted(free, key=lambda o: o["at"]), n)
+
+
+def move_orders(orders: list[dict], sku: str, s: Script = SCRIPTED) -> list[dict]:
+    """The site's plan with the lost orders placed later in the year, each whole, on days after the window in proportion to each day's own orders, and
+    numbered again in time order. None is added or lost. Call it before anything is drawn on the plan: cards, parcels, refunds and disputes follow
+    the day an order was placed."""
+    lost, rng = lost_orders(orders, sku, s), stream("landing")
+    if sum(q for o in lost for x, q, *_ in o["lines"] if x == sku) > s.most_jars:
+        raise ComesBack(f"the site alone loses more than {s.most_jars:,} jars")
+    by = defaultdict(int)
+    for o in orders:
+        by[o["at"].date()] += s.site_to < o["at"].date() <= year_end(s.site_to)
+    days = sorted(d for d, n in by.items() if n)
+    catalogue = {p["sku"]: p for p in ALL_SKUS + LAUNCH_SKUS}
+    for o in lost:
+        open_ = [d for d in days if all(on_sale(catalogue[x], d) for x, *_ in o["lines"])]
+        if not open_:
+            raise ComesBack("a moved order holds a size that is gone from the catalogue on every later day")
+        day = rng.choices(open_, [by[d] for d in open_])[0]
+        o["at"] = o["at"].replace(year=day.year, month=day.month, day=day.day)
+    first = min(o["number"] for o in orders)
+    out = sorted(orders, key=lambda o: o["at"])
+    for number, o in enumerate(out, first):
+        o["order_id"], o["number"] = f"SO-{number:07d}", number
+    return out
+
+
+def movable(cancels: Sequence[tuple], subscriptions: Sequence[tuple], orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[tuple[int, str, date, date]]:
+    """[(days away, subscription, first day, last day)] of the size's subscriptions cancelled that year whose cancellation can fall in the week without
+    crossing one of their own box days: after the last box they got, and up to the day the next was due. Nearest first."""
+    started = {i: date.fromisoformat(day) for i, _who, size, _every, day, _status in subscriptions if size == sku}
+    last: dict[str, date] = {}
+    for o in orders:
+        if o["subscription"] in started:
+            last[o["subscription"]] = max(o["at"].date(), last.get(o["subscription"], date.min))
+    out = []
+    for _i, sub, on, _why in cancels:
+        day = date.fromisoformat(on)
+        if sub not in started or day.year != s.cancel_from.year:
+            continue
+        box = started[sub].day
+        due = day.replace(day=box) if day.day <= box else (day.replace(day=1) + A_MONTH_ON).replace(day=box)
+        before = (due.replace(day=1) - timedelta(days=1)).replace(day=box)
+        low = max(s.cancel_from, max(before, last.get(sub, before)) + timedelta(days=1))
+        high = min(s.cancel_to, due)
+        if low <= high:
+            out.append((max(0, (low - day).days, (day - high).days), sub, low, high))
+    return sorted(out)
+
+
+def move_cancels(cancels: Sequence[tuple], subscriptions: Sequence[tuple], orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[tuple]:
+    """raw.shopify_subscription_cancellations with twelve of the year's own in the week: the nearest in date first (ruled, 6). None is added, no box is,
+    and which day of the week each falls on is drawn. A customer left, so the reason is that one."""
+    from seed_own_site import REASONS
+    can = movable(cancels, subscriptions, orders, sku, s)
+    if len(can) < s.cancels:
+        raise ComesBack(f"fewer than {s.cancels} subscriptions of the size can be cancelled in the week")
+    rng, moved = stream("cancels"), {}
+    for _away, sub, low, high in can[:s.cancels]:
+        moved[sub] = low + timedelta(days=rng.randint(0, (high - low).days))
+    rows = sorted((moved.get(sub, date.fromisoformat(on)), sub, REASONS[1] if sub in moved else why) for _i, sub, on, why in cancels)
+    return [(f"SCN-{i:06d}", sub, str(day), why) for i, (day, sub, why) in enumerate(rows, 1)]
+
+
+def own_site(site: dict) -> dict:
+    """seed_own_site.plan's site with the disaster in it: the orders that land later and the twelve cancellations."""
+    if not active():
+        return site
+    _step, sku = item()
+    if not sku:
+        return site
+    orders = move_orders(site["orders"], sku)
+    return {**site, "orders": orders, "cancellations": move_cancels(site["cancellations"], site["subscriptions"], orders, sku)}
+
+
+# ---------------------------------------------------------------- the ledger's one error
+def site_margin(b, t: int) -> float:
+    """What a dollar of a one-time own-site order leaves after goods, parcel, handling and the card, before marketing (A8.10, A8.11), in window year t."""
+    aov = b.constant("group9_ledger", "AOV")["one_time"]
+    return b.constant("group8_dtc", "contribution_per_order")("one_time", b.constant("group9_ledger", "CASE_RATE"), 0.0, t) / aov
+
+
+def wholesale_margin(b, account: str, sku: str, day: date) -> float:
+    """What a unit leaves at an account's list after its rate-card trade and its landed cost that year."""
+    from seed_ladder import SHARE_ACCOUNT
+    g9, t = (lambda n: b.constant("group9_ledger", n)), day.year - WINDOW_START.year
+    goods = next(p["cogs_per_unit"] for p in ALL_SKUS + LAUNCH_SKUS if p["sku"] == sku) * g9("_cost_index")()[t] * (1 + g9("TARIFF")[t])
+    return wholesale_price(account, sku, day) * (1 - float(g9("trade_rate_card")(t)[SHARE_ACCOUNT[account]])) - goods
+
+
+def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | None, moved: Sequence[tuple[str, float]], promo: tuple[str, float] | None,
+          cuts: Sequence[tuple[dict, float]], silent: Sequence[tuple[str, dict]] = ()) -> injection.Named:
+    """The keystroke, with one consequence for each raw row it made or moved, and its cost their sum. None is typed.
+
+    - `deduction`: what Walmart took, less what the `dispute` won back;
+    - `moved`: the margin on the size's units in each order the site lost. The orders are in raw, later: the year is held;
+    - `promo`: Sprouts' match at the rate its ordinary cuts are paid, inside the trade;
+    - `cuts`: the margin on each line cut to none, counted here and in no ordinary short;
+    - `silent`: rows that cost Cinderhaven nothing: the surge order, whose loss is the deduction, the stores' weeks and the cancellations."""
+    row = injection.Consequence
+    rows = [row("raw.retailer_deductions", {"deduction_id": deduction[0]}, deduction[1])]
+    if dispute:
+        rows.append(row("raw.retailer_disputes", {"dispute_id": dispute[0]}, -dispute[1]))
+    rows += [row("raw.shopify_orders", {"order_id": i}, v, not_in_raw=YEAR_HELD) for i, v in moved]
+    rows += [row("raw.promotions", {"promo_id": promo[0]}, promo[1])] if promo else []
+    rows += [row("raw.po_revisions", key, v, not_in_raw=NEVER_ORDERED) for key, v in cuts]
+    rows += [row(table, key) for table, key in silent]
+    rows = [replace(r, amount=cents(r.amount) / CENTS) for r in rows]
+    cost = sum(cents(r.amount) for r in rows) / CENTS
+    return injection.Named(injection.Error(
+        STREAM, SCRIPTED.keyed, "cinderhaven_staff", KIND, "retailer_item", f"{WALMART}|{sku}", cost, DEDUCTED_AS, "uom_keying", "cinderhaven",
+        magnitude=float(KEYED_PACK // PACK), control=CONTROL, always_found=SCRIPTED.found), tuple(rows))
+
+
+def settle(_conn, drawn):
+    """A Kroger buyer saw it, so its finder is A6.30's `retailer`. A wrong pack put right does not come back."""
+    return [(replace(fate, detected_by="retailer", recurs_on=None), n.consequences) for n, fate in drawn]
+
+
+def lost_on_the_site(cur, b) -> list[dict]:
+    """The orders the site lost, as this run's plan had them moved: the plan is made again, since no raw row may say which they are."""
+    import seed_dtc
+    import seed_own_site
+    cur.execute(seed_dtc.DOORS_SQL)
+    orders = seed_own_site.plan(b, cur.fetchall())["orders"]
+    _step, sku = item()
+    lost = lost_orders(orders, sku)
+    move_orders(orders, sku)                         # it moves the same orders it lost, in place
+    return lost
+
+
+def named(conn) -> list[injection.Named]:
+    """The last ledger step's reader. Hold the result; never print it."""
+    found = settled()
+    if not found:
+        return []
+    import realism_bundle
+    import seed_trade_claims as claims
+    b, s, sku = realism_bundle.load(), SCRIPTED, found.sku
+    t = s.keyed.year - WINDOW_START.year
+    with conn.cursor() as cur:
+        cur.execute("SELECT order_id FROM raw.retailer_orders o JOIN raw.retailer_order_lines l USING (order_id) WHERE retailer_id = %s AND po_date = %s"
+                    " AND sku = %s AND po_unit_price = %s", (WALMART, found.order[0], sku, wrong_cost(sku)))
+        (order_id,), = cur.fetchall()
+        cur.execute("SELECT deduction_id, amount FROM raw.retailer_deductions WHERE deduction_id = %s AND order_id = %s", (_DEDUCTION, order_id))
+        (deduction, took), = cur.fetchall()
+        cur.execute("SELECT dispute_id, coalesce(recovered_amount, 0) FROM raw.retailer_disputes WHERE deduction_id = %s", (deduction,))
+        dispute = cur.fetchone()
+        moved = []
+        for o in lost_on_the_site(cur, b):
+            # by its time and its dollars, never by its number: disaster 2 numbers the site's orders again
+            cur.execute("SELECT min(order_id) FROM raw.shopify_orders WHERE created_at = %s AND subtotal = %s", (o["at"], o["subtotal"] / CENTS))
+            paid = sum(q * price for x, q, price in o["lines"] if x == sku) / CENTS * o["subtotal"] / (o["subtotal"] + o["discount"])
+            moved.append((cur.fetchone()[0], paid * site_margin(b, t)))
+        promo = None
+        if legs(found.step)[SPROUTS]:
+            cur.execute("SELECT promo_id, end_week, funding_mechanism FROM raw.promotions WHERE retailer_id = %s AND sku = %s AND start_week = %s",
+                        (SPROUTS, sku, s.match_from))
+            (promo_id, last, funding), = cur.fetchall()
+            cur.execute("SELECT coalesce(sum(units_sold), 0) FROM raw.scan_data JOIN raw.stores USING (store_id) WHERE retailer_id = %s AND sku = %s"
+                        " AND week_ending BETWEEN %s AND %s", (SPROUTS, sku, s.match_from, last))
+            value = float(cur.fetchone()[0]) * wholesale_price(SPROUTS, sku, s.match_from)
+            promo = promo_id, sum(claims.event_cost(claims.Event(promo_id, SPROUTS, sku, s.match_from, last, funding, value), b).values())
+        cuts = []
+        if _CUTS:
+            cur.execute("SELECT o.order_id, r.revision_number, r.units_before, o.retailer_id, o.po_date FROM raw.po_revisions r JOIN raw.retailer_orders o"
+                        " USING (order_id) WHERE r.sku = %s AND r.revision_type = 'cut' AND r.units_after = 0 AND r.reason_code = %s"
+                        " AND o.retailer_id = ANY(%s) AND o.po_date BETWEEN %s AND %s ORDER BY 1",
+                        (sku, CUT_REASON, [KROGER, SPROUTS], _CUTS - timedelta(days=plant.WEEK_DAYS - 1), _CUTS))
+            cuts = [({"order_id": i, "sku": sku, "revision_number": n}, units * wholesale_margin(b, account, sku, day))
+                    for i, n, units, account, day in cur.fetchall()]
+        silent = [("raw.retailer_order_lines", {"order_id": order_id, "sku": sku})]
+        cur.execute("SELECT store_id, week_ending FROM raw.scan_data WHERE sku = %s AND units_sold = 0 AND store_id = ANY(%s) AND week_ending = ANY(%s)"
+                    " ORDER BY 1, 2", (sku, list(found.dry), [w for w in _weeks_to(found.arrives) if not days_back(w, found.arrives)]))
+        silent += [("raw.scan_data", {"sku": sku, "store_id": store, "week_ending": week}) for store, week in cur.fetchall()]
+        silent += [("raw.scan_data", {"sku": sku, "store_id": store, "week_ending": SURGE_WEEK}) for store in found.surged]
+        cur.execute("SELECT cancellation_id FROM raw.shopify_subscription_cancellations JOIN raw.shopify_subscriptions USING (subscription_id)"
+                    " WHERE sku = %s AND cancelled_date BETWEEN %s AND %s ORDER BY 1", (sku, s.cancel_from, s.cancel_to))
+        silent += [("raw.shopify_subscription_cancellations", {"cancellation_id": i}) for i, in cur.fetchall()]
+    return [error(sku, (deduction, float(took)), (dispute[0], float(dispute[1])) if dispute else None, moved, promo, cuts, silent)]
+
+
+# ---------------------------------------------------------------- the step
+def main():
+    """The stores' weeks, once the scans are in and before any order is planned: it settles which center, and when its order arrives."""
+    if not active():
+        settle_on(None)
+        print("Disaster 1, the case-pack keystroke, is off: nothing is written.")
+        return
+    import contextlib
+    import io
+
+    import psycopg2
+    from psycopg2.extras import execute_values
+
+    import realism_bundle
+    import seed_orders
+    import seed_retailer
+    import truth_writer
+    from seed_config import DATABASE_URL
+    b, (step, sku) = realism_bundle.load(), item()
+    if not sku:
+        settle_on(None)
+        print("Disaster 1: no size fits in this world, so it does not happen here")
+        return
+    if not under_the_shelf(sku, step):
+        raise ComesBack("the resellers' price is not under every grocery shelf the size is on")
+    year = SCRIPTED.keyed.year
+    conn = psycopg2.connect(DATABASE_URL)
+    with conn, conn.cursor() as cur:
+        cur.execute("""SELECT s.region, s.state, s.store_id FROM raw.stores s WHERE s.retailer_id = %s AND EXISTS (SELECT 1 FROM raw.distribution_log d
+            WHERE d.store_id = s.store_id AND d.authorized_date <= %s AND (d.deauthorized_date IS NULL OR d.deauthorized_date > %s))""",
+                    (WALMART, SCRIPTED.keyed, SCRIPTED.keyed))
+        stores = cur.fetchall()                      # a store that opens later is no center's yet
+        cur.execute("SELECT store_id, week_ending, units_sold, dollars_sold FROM raw.scan_data JOIN raw.stores USING (store_id) WHERE retailer_id = %s"
+                    " AND sku = %s AND week_ending BETWEEN %s AND %s", (WALMART, sku, date(year, 1, 1), year_end(SCRIPTED.keyed)))
+        rows = {(store, week): (units, cents(float(dollars))) for store, week, units, dollars in cur.fetchall()}
+        sales, drift = seed_orders.load_sales(cur)[WALMART], seed_retailer.stale_cells()
+
+        def life(now, ordered):
+            weeks = dict(sales.units[sku])
+            for w in {w for _, w in now}:
+                weeks[w] = 0
+            for (_, w), (units, _) in now.items():
+                weeks[w] += units
+            with contextlib.redirect_stdout(io.StringIO()):      # the retailers' step prints the plan it writes
+                return seed_retailer.standing_pos(cur, drift, [WALMART], surge=lambda _a: ordered,
+                                                  sales={WALMART: replace(sales, units={**sales.units, sku: weeks})})
+        found, changed = choose(sku, step, lambda now, ordered: [o for _, o in life(now, ordered)], stores,
+                                seed_orders.ship_tos("Walmart", year - WINDOW_START.year, b), rows)
+        execute_values(cur, """UPDATE raw.scan_data AS s SET units_sold = v.units, dollars_sold = v.cents::numeric / 100
+            FROM (VALUES %s) AS v (sku, store, week, units, cents) WHERE s.sku = v.sku AND s.store_id = v.store AND s.week_ending = v.week::date""",
+                       [(sku, store, str(week), units, c) for (store, week), (units, c) in sorted(changed.items())])
+        truth_writer.populate_truth(conn, "outage_episodes", ("store_id", "sku", "start_date", "end_date", "cause", "scripted"),
+                                    [(store, sku, SURGE_WEEK + timedelta(days=1), found.arrives - timedelta(days=1), STREAM, True) for store in found.dry])
+    conn.close()
+    settle_on(found)
+    print("  disaster 1: the stores' weeks are written")
+
+
+if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
+    main()

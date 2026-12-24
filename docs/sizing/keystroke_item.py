@@ -24,42 +24,18 @@ import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / d) for d in ("generation", "vendor/realism")]
+from seed_case_pack import CHAINS, ORIGINAL, STEPS, item, on_all_through, pick  # noqa: E402, F401  the rule itself lives with the disaster
+
 AT_ONCE = 4
-ORIGINAL = "CHP-AS-001-S"                # A3.14's item
-PACK = 12                                # A3.14: 144 is a dozen cases of a dozen
-FIRST, LAST = date(2024, 8, 5), date(2024, 9, 28)      # week 32's Monday, the Saturday that ends week 39
-CHAINS = ("Walmart", "Kroger", "Sprouts")
-STEPS = ("AS-001 at all three chains", "another size at all three", "Walmart and Kroger", "Walmart and Sprouts", "Walmart alone", "none")
-
-
-def on_all_through(shelf) -> set[str]:
-    """The sizes of one chain's list, [(size, first day, first day off it or None, ...)], that are on it from FIRST to LAST."""
-    return {size for size, since, gone, *_ in shelf if since <= FIRST and (gone is None or gone > LAST)}
-
-
-def pick(on: dict[str, set[str]], fits: set[str]) -> tuple[int, str | None]:
-    """(the step in STEPS, the item). `on`: each chain's sizes; `fits`: the sizes that pack 12 and are made in-house."""
-    walmart, kroger, sprouts = (on[c] & fits for c in CHAINS)
-    everywhere = walmart & kroger & sprouts
-    if ORIGINAL in everywhere:
-        return 0, ORIGINAL
-    for step, sizes in enumerate((everywhere, walmart & kroger, walmart & sprouts, walmart), 1):
-        if sizes:
-            return step, min(sizes)
-    return len(STEPS) - 1, None
 
 
 def one() -> int:
     """This process's run seed: its step."""
-    import shelf_plan
-    from seed_config import ALL_SKUS, LAUNCH_SKUS
-    fits = {p["sku"] for p in ALL_SKUS + LAUNCH_SKUS if p["case_pack_qty"] == PACK and p["mode"] == "in"}
-    return pick({c: on_all_through(shelf_plan.chain_shelf(c)) for c in CHAINS}, fits)[0]
+    return item()[0]
 
 
 def read(seed: int) -> int | None:
