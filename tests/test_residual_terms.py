@@ -15,7 +15,7 @@ def pay(i, residual, operational=4000, gross=100_000) -> rt.Payment:
     return rt.Payment(f"R-{i}", *(Fraction(str(x)) for x in (gross, operational, residual)))
 
 
-GOOD = [pay(1, 1500), pay(2, 2400), pay(3, 2500), pay(4, 2100, 2100), pay(5, 900, 900), pay(6, 0, 0)]
+GOOD = [pay(1, 1500), pay(2, 2400), pay(3, 2500), pay(4, 2100, 2100), pay(5, 900, 900), pay(6, 0, 0), pay(7, 2400)]
 
 
 def faults(payments) -> set[str]:
