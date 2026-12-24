@@ -30,6 +30,27 @@ failed and may have its own entry below]
 
 ## Entries
 
+### 2026-12-24 — The login rehearsal passed for 15 projects and production failed 9
+
+**Attempted:** the dry run as proof that go-live step 2 was ready. It passed for all 15 logins. The owner then ran steps 2 and 3: 11 logins made, and step 3 failed 9 of 22 projects.
+
+**Why it didn't work:** the rehearsal used step 2's database half and replaced its `.env` half with a stub that said "ready". It never ran step 3. One line each:
+
+- **price-point-architecture, slotmath-fair-share** (git did not ignore the kept copy): the stub skipped the git check. The scripts' own tests used a `.gitignore` that covered the copy.
+- **product-data-health-audit, trade-spend-data-diagnostic** (no `DATABASE_URL`): the stub skipped the settings check, and every test file had an address.
+- **dimension-weight-integrity** (its own setting names; it was on its login all along): step 3 was never rehearsed, and its tests gave this project names it does not use.
+- **production-demand-forecast, spinrate-sales-penetration, the-question-engine, voidfinder** (an administrator's login left in `.env`): the script's list said "done", which was true of the live apps. Nothing compared the list with the files.
+
+**What we tried instead:** the dry run runs both scripts whole, on a stand-in for all 22 project folders in the shapes production had (`tests/project_folders.py`), in the owner's order: a partial step 2, a step 3 that must name the projects left out, both again. Step 2 now handles all nine, and warns beside the prompt when it leaves a project out.
+
+**Next time:** a stub in a rehearsal is a part nobody rehearsed. Name it in the result, or do not stub it.
+
+**Status:** Resolved in the scripts; the owner's second run of steps 2 and 3 is still to come.
+
+**Tags:** U12, rehearsal, stub, logins, .env, gitignore
+
+---
+
 ### 2026-12-24 — A deduction's key held its dollars, so the "one record" of the dispute draws had to be made twice
 
 **Attempted:** each dispute drew on a key of its own (order, type, day, dollars in whole cents), so that adding a row redraws no other.

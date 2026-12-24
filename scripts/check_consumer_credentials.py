@@ -86,23 +86,40 @@ def _db_from_dsn(dsn: str) -> str | None:
     return m.group(1) if m else None
 
 
-def db_from_env_file(path: Path) -> str | None:
+def env_keys(name: str) -> tuple[str, str] | None:
+    """(user key, database key) for a repo whose code reads its login from keys of its own, from the script that writes them.
+
+    dimension-weight-integrity's are its own names; price-point-architecture's DATABASE_URL is another project's database.
+    """
+    import create_consumer_logins as ccl  # here, not at the top: that script imports this one
+    from create_writer_logins import WRITERS
+    keys = {c.repo: ("POSTGRES_USER", "POSTGRES_DB") for c in ccl.CONSUMERS if c.keys == "pg"}
+    keys |= {w.repo: (w.user_key, w.user_key.replace("USER", "NAME")) for w in WRITERS}
+    return keys.get(name)
+
+
+def _env_vals(path: Path) -> dict[str, str]:
     vals = {}
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         m = re.match(r"\s*(?:export\s+)?([A-Z_]+)\s*=\s*['\"]?([^'\"\n]*)", line)
         if m:
             vals[m.group(1)] = m.group(2).strip()
+    return vals
+
+
+def db_from_env_file(path: Path, keys: tuple[str, str] | None = None) -> str | None:
+    vals = _env_vals(path)
+    if keys:
+        return vals.get(keys[1])
     if vals.get("DATABASE_URL"):
         return _db_from_dsn(vals["DATABASE_URL"])
     return vals.get("POSTGRES_DB") or vals.get("PGDATABASE")
 
 
-def user_from_env_file(path: Path) -> str | None:
-    vals = {}
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        m = re.match(r"\s*(?:export\s+)?([A-Z_]+)\s*=\s*['\"]?([^'\"\n]*)", line)
-        if m:
-            vals[m.group(1)] = m.group(2).strip()
+def user_from_env_file(path: Path, keys: tuple[str, str] | None = None) -> str | None:
+    vals = _env_vals(path)
+    if keys:
+        return vals.get(keys[0])
     if vals.get("DATABASE_URL"):
         return _user_from_dsn(vals["DATABASE_URL"])
     return vals.get("POSTGRES_USER") or vals.get("PGUSER")
@@ -153,9 +170,12 @@ def credential(name: str, fleet_root: Path, no_fly: bool) -> tuple[str | None, s
     source = ""
     if (repo / ".env").is_file():
         source = ".env"
-        user = user_from_env_file(repo / ".env")
+        keys = env_keys(name)
+        user = user_from_env_file(repo / ".env", keys)
         if user:
-            return user, db_from_env_file(repo / ".env"), source
+            return user, db_from_env_file(repo / ".env", keys), source
+        if keys:
+            return None, None, f".env has no {keys[0]}"
     if (repo / "fly.toml").is_file():
         if no_fly:
             return None, None, "Fly-secret credential not checked (--no-fly)"

@@ -5,7 +5,8 @@
     python tests/dry_run.py target LOGIN  # who and where PG* points now; fails unless it is what TARGET says
 
 `stand-in` is tests/rehearse_u12.py's: the pre-regen tables, the consumers' schemas, and the logins made by
-create_consumer_logins.py's and create_platform_logins.py's own survey and apply, in the go-live checklist's order. Each login gets a password of its own from the job's DRY_ variables, so a
+create_consumer_logins.py itself, checked by check_consumer_credentials.py, and create_platform_logins.py's own survey and
+apply, in the go-live checklist's order. Each login gets a password of its own from the job's DRY_ variables, so a
 step given the wrong login's password fails as it would in production. They open a database that lives on one runner for one
 run, so they are plain words in the workflow, as ci.yml's are, and nothing has to be stored or masked.
 
@@ -37,7 +38,7 @@ TUNNEL_PORT = 5432
 #: Each login the job uses, and the job variable that holds its dry-run password.
 PASSWORDS = {"cinderhaven_ci_reader": "DRY_READER", "cinderhaven_rebuild": "DRY_REBUILD",
              "cinderhaven_preserve_hash": "DRY_PRESERVE"}
-PROJECT = "DRY_PROJECT"  # the projects' logins, and Dagster's
+PROJECT = "DRY_PROJECT"  # Dagster's; each project's own is in the stand-in .env step 2 wrote
 BEFORE = Path(tempfile.gettempdir()) / "project_logins_before.json"  # relation names, no value
 
 
@@ -47,7 +48,7 @@ def stand_in() -> int:
     harness.guard(vals)
     first = secrets.token_hex(16)
     r.build_stand_in(vals, first)
-    r.make_project_logins(vals, os.environ[PROJECT])
+    r.make_project_logins(vals, first)
     r.make_logins(vals, first)
     if not all(ok for _, ok, _ in r.results):
         return 1
@@ -65,7 +66,7 @@ def logins(when: str) -> int:
     import rehearse_u12 as r
     vals, pw = dict(harness.harness_values(), HARNESS_PG_DB="postgres"), os.environ[PROJECT]
     harness.guard(vals)
-    now = r.project_access(vals, pw)
+    now = r.project_access(vals)
     if when == "before":
         BEFORE.write_text(json.dumps(now))
         print(f"{len(now)} project logins, made before the rebuild; reads each: {sorted({len(a['reads']) for a in now.values()})}")
@@ -76,11 +77,11 @@ def logins(when: str) -> int:
         r.cpl.hand_back(cur)
     c.close()
     r.note("Dagster's daily build after --retire's changes", *r.dagster_build(vals, pw))
-    r.note_access("the projects' logins after --retire's changes and a daily build", now, r.project_access(vals, pw))
+    r.note_access("the projects' logins after --retire's changes and a daily build", now, r.project_access(vals))
     with r.conn_for(vals) as c, c.cursor() as cur:
         cur.execute(f"REVOKE cinderhaven_reader FROM {r.PROJECTS[0]}")
     c.close()
-    lost = r.access_lost(now, r.project_access(vals, pw))
+    lost = r.access_lost(now, r.project_access(vals))
     r.note("one project's read right taken away shows here", bool(lost) and all(x.startswith(r.PROJECTS[0] + " ") for x in lost),
            f"{len(lost)} losses named, all its own")
     return 0 if all(ok for _, ok, _ in r.results) else 1
