@@ -156,6 +156,14 @@ def scan_problems(reg, units, se: dict | None = None, centre: dict | None = None
     return bad
 
 
+def register_row(cur) -> list[str]:
+    """The Seasonality row of 03's register: each category's months on A7.19's index, and gifting's Q4/Q1 in its band, on everyday sales
+    (owner, DECISIONS#u11-everyday-season): Cinderhaven's own promotions are taken out first."""
+    import season_expectation
+    built = season_expectation.built(cur)
+    return scan_problems(registry(), built["units"], month_se(built["units"], built["var"]), season_expectation.tilt())
+
+
 def mean_lift(reg, products, month: int) -> float:
     """The catalogue's lift in a month: the drawn lines name every size equally often."""
     at = [reg["lift"][category(p)] for p in products]
