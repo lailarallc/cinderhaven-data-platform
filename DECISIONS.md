@@ -19,6 +19,51 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Registered before it runs: A4.07's evidence tiers, one confirmation on seeds 3164 to 3193 (owner, under the standing rule of 2026-12-21)
+
+- **Owner, 2026-12-24:** "Confirm once, under the standing rule: 30 fresh seeds registered on main before the run, the fix unchanged, one run. If no evidence level fails, record the redeal with the three small figure changes. If any fails, nothing is recorded and it comes to me with which level and by how much."
+- **What is confirmed:** branch `u11-key2`'s redeal of the dispute draws. No rate changed; every dispute got a new draw.
+
+| Gate, seeds 0 to 29 (first red in run 51670158560, read again at full size in run 51684584316) | Mean | Band | Centre | k | z | |
+|---|---|---|---|---|---|---|
+| `dispute_recovery_rate[moderate]` | 0.31912 | 0.23341 to 0.31659 | 0.275 | 13 | 2.8905 | **red, outside by 0.00253** |
+| `dispute_recovery_rate[strong]` | 0.63156 | 0.58238 to 0.66762 | 0.625 | 13 | 2.8905 | pass |
+| `dispute_recovery_rate[weak]` | 0.12576 | 0.11868 to 0.13132 | 0.125 | 13 | 2.8905 | pass |
+
+- **The run:** seeds 3164 to 3193, never drawn, at commit f63165ecd9b68205c1fc967c2def80829629ece8 (`u11-key2`): `seed-runs.yml`, tier `a407`, `probes=confirm`. Once, never again on these or other seeds. It refuses to start unless this entry is on main.
+- **How it is read:** all three evidence tiers are judged, wider than the rule, which judges the red one alone: the owner's words are "if no evidence level fails". Same gate code, centres, k and z. None red: the first red is recorded as chance and the redeal is recorded. Any red: nothing is recorded, and the tier and the size of its miss go to the owner.
+- **`dispute_recovery_blended` is printed and not judged.** It was red before the redeal and stays an open red of its own.
+- **A world that cannot be built** stops the run without a verdict, and that goes to the owner. No seed replaces it.
+- **The block (session's reading, for owner review):** the ledger's next block is 3060 to 3089. It is held for a red gate on a close run, and this was not one. The owner's note named 3164 to 3193.
+- **Known before the run:** a correct generator turns one of the three red in about 1.2% of such runs. A green does not prove there is no fault: one as large as the first reading, 4.4 points on the moderate tier, would be missed about four times in ten.
+- **Since the first run, no file of the generator changed.** What changed is this check, its tests and workflow job, and the before-and-after comparison (`docs/sizing/headlines.py` and its two files).
+
+### 2026-12-24 — Steps 3 and 8 wake a sleeping app before reading its login (owner-ordered; the limits are the session's, for owner review)
+
+- **Why:** Fly runs no command in an app that is asleep, so step 8 would have failed every sleeping one.
+- **Only an app that goes back to sleep by itself is woken.** One switched off by hand stays off, and a scheduled job is never started, because starting it runs it. Both are a FAIL that says why.
+- **`flyctl postgres connect` with no user is now a FAIL,** in code and in workflows. flyctl passes user `postgres`, and the database app's `connect` command supplies the administrator password (read in both projects' source, not run). It would keep working after the password changes, so nothing else would show it.
+- **Blocks step 8 until fixed:** channel-profitability-analysis `scripts/refresh_data.py`, where-the-money-comes-from `scripts/00_export_snapshot.py`.
+
+### 2026-12-24 — Step 8's code check sees a connection URL that names the administrator (owner-ordered; the reach is the session's, for owner review)
+
+- **Why:** four scripts connected as `postgres` when `DATABASE_URL` was missing. The check looked for a user name on one line, not a URL, so it passed them.
+- **Now caught:** a URL naming `postgres`, and a user-name fallback in any of the fleet's languages, on one line or several, dbt profiles included. On GitHub, only edi-reconciliation-tool still has one; its PR 37 is held.
+- **Test files stay out.** Workflows are the check's own third arm.
+- **`flyctl postgres connect`** was left out here, and is caught since the entry above.
+- **It reads this PC's copies,** so pull each project before step 8.
+
+### 2026-12-24 — Step 2 moves a stale `.env` onto the live app's login, and rehearses on stand-in folders (session, for owner review)
+
+- **Built:** `create_consumer_logins.py` also moves the `.env` of four projects whose login exists and whose live app uses it. It reads that login from inside the app and logs in with it once before the plan. The password is not changed, so the live app is not touched. One plan, one typed `CREATE`.
+- **Why not a new password:** a new one would have to go into the live app too, and a mistake there takes a public page down.
+- **A missing `DATABASE_URL` is added,** at `localhost:5432`, where the tunnel listens. One that points at another database still leaves the project out.
+- **A kept copy git does not ignore** goes into that checkout's `.git/info/exclude`. A `.env` git does not ignore still leaves the project out.
+- **Step 3 reads each project's own setting names,** from the script that writes them.
+- **Rehearsal:** both scripts run whole in the dry run. See FAILURES, same date.
+- **Two CodeQL alerts, left open for the owner:** the rehearsal writes the throwaway test server's password into its stand-in folders (`tests/project_folders.py`, `tests/rehearse_u12.py`). No real password. CodeQL is not in the merge gate.
+- **Owed before go-live step 8:** `check_no_postgres_login.py` cannot read an app that is asleep, and reports it as a failure. Same cause as here, not fixed here.
+
 ### 2026-12-24 — The dry run proves the projects' logins outlive the rebuild (session, for owner review)
 
 - **Built:** the stand-in makes every login in `create_consumer_logins.py` with that script's own code, before the platform's logins. The dry run logs in as each one before the rebuild, after it, and after `-Retire`'s changes and a daily build. It fails if one is refused a relation it read or one the rebuild made, or if a relation it read is gone.
