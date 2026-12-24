@@ -13,8 +13,11 @@ longest transit and the account's window past that. A month's on-time share is d
 spread; a late PO arrives A10.11's days past due, having left that much later. One more than A5.07's cap late is the
 retailer's late_cancel: it ships nothing and earns no fine.
 
-Not written here, by rule: a Cinderhaven revision that draws A5.10's data_defect (U11 traces each to its ledger row), so
-Cinderhaven's side runs that share light until then; 2% keying on the 855, over-ship and disaster 1's cuts (U11).
+A5.10's 20 for data_defect is the weight a Cinderhaven row draws. The row keeps it only where its PO carries a size under an
+item-setup error that day; any other takes another of Cinderhaven's reasons (ruled 2026-12-22). The rows that keep it are
+held, not written, until U11's slice 6a plants them with their ledger rows.
+
+Not written here, by rule: those held rows; 2% keying on the 855, over-ship and disaster 1's cuts (U11).
 """
 from __future__ import annotations
 
@@ -24,12 +27,14 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_error_injection
 from seed_config import ALL_PRODUCTS, WINDOW_END, WINDOW_START, keyed_rng
 from seed_ladder import PERCENT, SHARE_ACCOUNT, cents
 from seed_orders import LEAD, TRANSIT
 
 #: one stream a mechanism, each keyed by the PO (or the account's month), so no draw here moves another's
 TIMING_SEED, REVISION_SEED, LATE_SEED = 1030, 1031, 1032
+REASON_SEED = 1033                      # a row's second reason, keyed by the PO and the row
 CINDERHAVEN_CUT = 35                    # A5.04: the median Cinderhaven cut, % of the line; the ends are the retailer's
 PUSH_OUT, PULL_IN = (3, 14), (-5, -1)   # A5.09: days a date change moves the ship date, out or in
 PUSH_SHARE = 80                         # A5.09: % of date changes that push out
@@ -39,6 +44,7 @@ RETAILER_REASONS = {"forecast_change": 37, "overstock_at_dc": 22, "seasonal_rese
 CINDERHAVEN_REASONS = {"allocation_shortage": 30, "production_shortfall": 20, "data_defect": 20,
                        "ingredient_shortage": 10, "capacity_constraint": 8, "minimum_order_not_met": 7,
                        "credit_risk": 5}                                                                 # A5.10
+NEEDS_ERROR = "data_defect"             # the one reason a row may not carry without the error that caused it
 WHOLE_SHARE = 20                        # A5.08: whole-order rows, % of all
 RETAILER, CINDERHAVEN = "retailer", "cinderhaven"      # a distributor's or a shop's own change is 'retailer'
 PACK = {p["sku"]: p["case_pack_qty"] for p in ALL_PRODUCTS}
@@ -103,6 +109,9 @@ class Order:
     rows: list = field(default_factory=list)
     cancel: Row | None = None
     lost: list = field(default_factory=list)     # (who, kind) of each row drawn that could not be kept as drawn
+    # the next two come from the drawn errors, so they are truth's: in memory only, never in a log or a file
+    wrong: dict = field(default_factory=dict)    # {size: its account's SetupError}, shared by all its POs
+    held: list = field(default_factory=list)     # (row, the sizes in error it may answer to, its stream's key) of each data_defect row
 
     @property
     def columns(self) -> tuple:
@@ -240,8 +249,45 @@ def _draw(rng, o: Order, r: dict, b) -> list[Row]:
     for row in out:
         row.on_855 = _on_855(rng, row, b)
     # the whole order's row is the day's last: it acts on what its lines' own rows leave
-    return sorted((x for x in out if x.day <= WINDOW_END and x.reason != "data_defect"),
-                  key=lambda x: (x.day, x.line is None))
+    return sorted((x for x in out if x.day <= WINDOW_END), key=lambda x: (x.day, x.line is None))
+
+
+def _rename(row: Row, key: tuple) -> None:
+    """Another of A5.10's Cinderhaven reasons, at their weights. Only the reason changes: no quantity and no date does."""
+    row.reason = _pick(keyed_rng(REASON_SEED, *key), {k: n for k, n in CINDERHAVEN_REASONS.items() if k != NEEDS_ERROR})
+
+
+def _can_move(o: Order, row: Row, line: Line) -> bool:
+    """Nothing may follow a line's cancel, and a line is cancelled once."""
+    mine = [x for x in o.rows if x is row or x.line is line]
+    return all(x.kind != "cancel_line" for x in mine[:-1])
+
+
+def _need_a_cause(o: Order, *key) -> None:
+    """Each data_defect row whose PO carries a size under an uncorrected setup error that day goes on that size's line, its own if it is
+    one of them. Any other takes another reason. A row with a cause keeps its reason only if the error ends in the ledger,
+    which needs a charge: name_the_causes() settles that once the shipments are drawn."""
+    for i, row in enumerate(o.rows):
+        if row.reason != NEEDS_ERROR:
+            continue
+        causes = sorted(ln.sku for ln in o.lines if ln.sku in o.wrong and o.wrong[ln.sku].uncorrected(row.day))
+        if row.line:
+            line = row.line if row.line.sku in causes else next(
+                (ln for s in causes for ln in o.lines if ln.sku == s and _can_move(o, row, ln)), None)
+            row.line, causes = line or row.line, [line.sku] if line else []
+        if causes:
+            o.held.append((row, causes, (*key, i)))
+        else:
+            _rename(row, (*key, i))
+
+
+def name_the_causes(plan, charged: set[tuple[str, str]]) -> None:
+    """Keep `data_defect` on a row whose setup error was charged, so that it traces to a ledger row (A5.10); rename the rest.
+    `plan` is [(account, Order)], `charged` the (account, size) pairs with a label charge."""
+    for account, o in plan:
+        for row, causes, key in o.held:
+            if not any((account, s) in charged for s in causes):
+                _rename(row, key)
 
 
 def _set_dates(rng, o: Order, reach: int) -> None:
@@ -415,6 +461,7 @@ def live(name: str, orders: list[Order], b, lead=None, transit=None, window: int
         if o.asked is None:
             o.asked, o.transit = o.day + timedelta(days=clock.randint(*lead)), clock.randint(*transit)
         o.rows = _draw(rng, o, r[o.day.year - WINDOW_START.year], b)
+        _need_a_cause(o, key, n)
         _set_dates(rng, o, (transit[1] if transit else reach) + window)
     _lateness(name, key, orders, b)
     _settle_cancels(orders, fits, b.constant("group10_floors", "LATE_CANCEL_DAYS"))
@@ -428,8 +475,11 @@ def wholesale(plan, price, b=None, window=None) -> list[tuple[str, Order]]:
     b = b or realism_bundle.load()
     by_account = defaultdict(list)
     out = []
+    first, wrong = {account: po.first for account, po in plan}, defaultdict(dict)
+    for e in seed_error_injection.setup_errors(seed_error_injection.setups(first)):
+        wrong[e.account][e.sku] = e
     for account, po in plan:
-        o = Order(po.day, po.ship_to, [Line(s, u, cents(price(account, s, po.day))) for s, u in po.lines])
+        o = Order(po.day, po.ship_to, [Line(s, u, cents(price(account, s, po.day))) for s, u in po.lines], wrong=wrong[account])
         by_account[account].append(o)
         out.append((account, o))
     for account, orders in by_account.items():
@@ -441,7 +491,8 @@ def wholesale(plan, price, b=None, window=None) -> list[tuple[str, Order]]:
 def report(lives, b) -> list[str]:
     """What was drawn beside what the registry's rates give, for the seeder's log: rows by year, initiator and type, then the
     cancels A5.07 registers, and every row not kept as drawn. `lives` [(seed_ladder's account name, Order)]. Late cancels
-    are the retailer's cancel_order rows, inside its 1.0%."""
+    are the retailer's cancel_order rows, inside its 1.0%. It reads the rows as written and never a reason, Order.wrong or held: a
+    count of those is truth's, and this log is public."""
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
     by_rate = g10("A507_RATE")
     want, got, lost, one = Counter(), Counter(), Counter(), Counter()
@@ -455,21 +506,17 @@ def report(lives, b) -> list[str]:
         got.update((name, x.who, x.kind) for x in o.rows)
         lost.update((name, *k, o.day.year) for k in o.lost)
         one.update((name, o.day.year) for x in o.rows if x.one_case)
-    ours = 1 - CINDERHAVEN_REASONS["data_defect"] / sum(CINDERHAVEN_REASONS.values())     # U11 writes the rest
-    out = ["PO revisions, year: initiator type drawn / expected (Cinderhaven's less its data_defect share)"]
+    out = ["PO revisions, year: initiator type drawn / expected"]
     for t, who, kind in sorted(k for k, n in want.items() if n):
-        n = want[t, who, kind] * (ours if who == CINDERHAVEN else 1)
-        out.append(f"  y{t + 1} {who} {kind}: {got[t, who, kind]} / {n:.1f}")
+        out.append(f"  y{t + 1} {who} {kind}: {got[t, who, kind]} / {want[t, who, kind]:.1f}")
     out.append("cancels kept / A5.07's count, by account: order retailer, order cinderhaven, line retailer, line cinderhaven")
     for name in sorted(pos):
         cells = []
         for who in (RETAILER, CINDERHAVEN):
-            n, part = pos[name] * by_rate[f"order_{who}"], ours if who == CINDERHAVEN else 1
-            cells.append(f"{got[name, who, 'cancel_order']} / {n * part:.1f}")
+            cells.append(f"{got[name, who, 'cancel_order']} / {pos[name] * by_rate[f'order_{who}']:.1f}")
         line = sum(by_rate.values()) * g10("A508_MIX")["cancel_line"] / g10("A508_MIX")["cancel_order"]
         for who in (RETAILER, CINDERHAVEN):
-            n, part = pos[name] * line * g10("A507_LINE_SPLIT")[f"line_{who}"] / PERCENT, ours if who == CINDERHAVEN else 1
-            cells.append(f"{got[name, who, 'cancel_line']} / {n * part:.1f}")
+            cells.append(f"{got[name, who, 'cancel_line']} / {pos[name] * line * g10('A507_LINE_SPLIT')[f'line_{who}'] / PERCENT:.1f}")
         out.append(f"  {name} ({pos[name]} POs, {lines[name]} lines): " + ", ".join(cells))
     out += [f"  not kept as drawn: {name} {who} {kind} {y}: {n}" for (name, who, kind, y), n in sorted(lost.items())]
     out += [f"  increases of one case, outside A5.04's range: {name} {y}: {n}" for (name, y), n in sorted(one.items())]

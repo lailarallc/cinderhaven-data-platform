@@ -30,6 +30,7 @@ select
     disp.filed_date as dispute_filed_date,
     disp.outcome as dispute_outcome,
     disp.recovered_amount,
+    disp.disputed_amount,
     disp.closed_date as dispute_closed_date,
     disp.labor_hours as dispute_labor_hours,
 

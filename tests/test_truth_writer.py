@@ -14,7 +14,7 @@ import psycopg2
 import pytest
 
 import harness
-from truth_writer import SHARED_HOST_ALLOWED, TruthWriteRefused, foreign_superusers, populate_truth
+from truth_writer import link_truth, SHARED_HOST_ALLOWED, TruthWriteRefused, foreign_superusers, populate_truth
 
 ROOT = Path(__file__).resolve().parent.parent
 WRITER = "generation/truth_writer.py"
@@ -174,3 +174,19 @@ def test_the_writer_leaves_the_commit_to_its_caller(probe):
     populate_truth(conn, "defect_ledger", ["sku", "defect_type"], [("a", "x")])
     conn.rollback()
     assert _rows(conn) == 0
+
+
+@pytest.mark.db
+def test_a_link_fills_one_empty_row_each_or_is_refused(probe):
+    conn, _ = probe
+    populate_truth(conn, "defect_ledger", ["sku", "defect_type"], [("a", None), ("b", None), ("twice", None), ("twice", None), ("full", "x")])
+    conn.commit()
+    link_truth(conn, "defect_ledger", ("sku",), "defect_type", [("a", "one"), ("b", "two")])
+    with conn.cursor() as c:
+        c.execute("SELECT sku, defect_type FROM truth.defect_ledger WHERE sku IN ('a', 'b') ORDER BY 1")
+        assert c.fetchall() == [("a", "one"), ("b", "two")]
+    conn.rollback()
+    for sku in ("nobody", "twice", "full"):
+        with pytest.raises(TruthWriteRefused, match="exactly one empty row"):
+            link_truth(conn, "defect_ledger", ("sku",), "defect_type", [(sku, "y")])
+        conn.rollback()

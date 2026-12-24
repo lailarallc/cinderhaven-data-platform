@@ -75,7 +75,8 @@ def test_a_slotting_row_planted_in_the_table_moves_neither_rate(db, a405, table)
 @pytest.mark.db
 @pytest.mark.world("final")
 def test_the_operational_deduction_rate_is_a4_01s_in_every_window_year(db, a405):
-    """A4.01 is first-order: each window year's rate on retailer and distributor gross, within rate_queries.ROOM."""
+    """A4.01 is first-order: each window year's deductions and chargebacks over every channel's gross invoiced, within
+    rate_queries.ROOM (ruling 20261223-0015)."""
     import realism_bundle
     import seed_config
     rows, gross = rq.read_by_year(db)

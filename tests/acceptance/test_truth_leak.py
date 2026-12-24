@@ -157,6 +157,17 @@ def test_the_same_module_without_the_pattern_leaks(tmp_path):
 
 
 # ---------------------------------------------------------------- the real run's public files, against the real store
+def as_printed(stats) -> list[float]:
+    """A pooled gate stores (part, whole) a seed: its share is what a file could carry (tests/ci_seeds.py `searched`)."""
+    return [v[0] / v[1] if isinstance(v, (list, tuple)) else v for v in stats if not isinstance(v, (list, tuple)) or v[1]]
+
+
+def test_a_pooled_gates_share_is_searched_for():
+    got = as_printed([0.48213796, [7, 12], [0, 0]])
+    assert got == [0.48213796, 7 / 12]
+    assert carried(json.dumps({"k": 7 / 12}), got) == [repr(7 / 12)] and carried(json.dumps({"k": [7, 12]}), got) == []
+
+
 def _store_values(db) -> list[float]:
     import truth_store
     with db.cursor() as cur:
@@ -165,7 +176,7 @@ def _store_values(db) -> list[float]:
     for f in sorted(truth_store.TRUTH_DIR.glob("*.jsonl")):
         store = truth_store.TruthStore(f, lambda: _Borrowed(db))
         for gate in {json.loads(ln)["gate"] for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip()}:
-            vals += list(store.read(gate).values())
+            vals += as_printed(store.read(gate).values())
     return vals
 
 

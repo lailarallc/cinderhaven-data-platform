@@ -35,6 +35,7 @@ FAST = "not db and not windows and not pages"
 FAST_PARTS = 4
 SCRIPT = re.compile(r"(docs/sizing|tests)/\w+\.py( [\w./:=,+-]+)*")
 FIXTURES = "tests/fixtures"
+KEPT = "output/by_hand"         # where a script puts files it wants sent; the folder it is told to write to
 
 
 def plan(jobs: str) -> dict:
@@ -93,9 +94,10 @@ def database() -> int:
 
 
 def _written() -> list[Path]:
-    """The fixtures the script wrote."""
+    """The fixtures the script wrote, and its files in KEPT."""
     r = subprocess.run(["git", "status", "--porcelain", "-uall", "--", FIXTURES], cwd=ROOT, capture_output=True, text=True, check=True)
-    return [ROOT / line[3:].strip('"') for line in r.stdout.splitlines() if (ROOT / line[3:].strip('"')).is_file()]
+    fixtures = [ROOT / line[3:].strip('"') for line in r.stdout.splitlines()]
+    return [p for p in [*fixtures, *(ROOT / KEPT).rglob("*")] if p.is_file()]
 
 
 def script(job: str) -> int:

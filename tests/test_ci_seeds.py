@@ -60,7 +60,7 @@ def test_a_truth_value_planted_in_a_lanes_line_stops_it_and_is_not_quoted(plante
     assert str(CANARY) not in str(e.value)
 
 
-PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder"
+PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_wholesale_list_prices_by_sku_and_year_are_a3_04s"
 
 
 def test_a_failed_public_tests_message_leaves_and_no_other():
@@ -159,6 +159,8 @@ def test_every_recorded_statistic_is_read_by_a_role_that_cannot_read_truth(monke
         raise Stop
     monkeypatch.setattr(seed_runs, "_harness_conn", conn)
     monkeypatch.setattr(seed_runs, "own_trends", lambda seed: None)
+    import spike_expectation
+    monkeypatch.setattr(spike_expectation, "waiting", lambda: "")     # a waiting gate connects to nothing: its role is read as it will be
     for g in seed_runs._platform_gates():
         roles.clear()
         with pytest.raises(Stop):
@@ -222,7 +224,7 @@ def test_the_plan_gives_every_seed_one_lane_and_seed_0_a_second_machine(tier, se
 
 
 def _run(tmp_path, scan_hash=HASH, seeds=range(6), refused=(), truths=range(6)):
-    world = {t: {"rows": 1, "hash": HASH} for t in ci_seeds.SCAN_WORLD}
+    world = {t: {"rows": 1, "hash": HASH} for t in ci_seeds.TRUTH_WORLD}
     (tmp_path / "lane-1.jsonl").write_text("".join(json.dumps({"seed": s, "world": world, **({"not_built": {}} if s in refused else {"outcomes": {}})}) + "\n" for s in seeds)
                                            + json.dumps({"repeat_of": 0, "world": world}) + "\n")
     side = {str(s): {t: {"rows": 1, "hash": scan_hash} for t in world} for s in truths}
@@ -238,6 +240,18 @@ def test_the_judge_refuses_a_truth_job_that_read_other_worlds_or_a_missing_seed(
         ci_seeds.gather("mid", _run(tmp_path, seeds=range(5)))
     with pytest.raises(RuntimeError, match="there twice"):
         ci_seeds.gather("mid", _run(tmp_path, seeds=[0, 1, 2, 3, 4, 5, 5]))
+
+
+def test_the_truth_job_runs_seed_alls_steps_down_to_the_last_its_gates_read():
+    """Every step in seed_all's order, none left out: a gate on a world short of one would read another world than the lanes built."""
+    source = (ROOT / "generation" / "seed_all.py").read_text(encoding="utf-8")
+    steps = lambda text: re.findall(r'(?:run|start)_generator\("(\w+)"\)', text)  # noqa: E731
+    main, rest = source.split("def main(")[1].split("def seed_wholesale_and_the_rest(")
+    first, wholesale = steps(main.split("seed_wholesale_and_the_rest()")[0]), steps(rest)
+    want = first + wholesale[:wholesale.index(ci_seeds.TRUTH_STEPS[-1]) + 1]
+    assert sorted(want) == sorted(ci_seeds.TRUTH_STEPS)
+    # the online stores' step runs beside the scans, so only its place among those two is free
+    assert [s for s in ci_seeds.TRUTH_STEPS if s != "seed_dtc"] == [s for s in want if s != "seed_dtc"]
 
 
 def test_a_refused_seed_counts_in_no_cross_seed_truth_mean(tmp_path):

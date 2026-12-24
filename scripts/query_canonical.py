@@ -104,11 +104,14 @@ print(f"  All-in rate: {all_in/total_rev*100:.1f}%")
 print(f"  Op waste rate: {op_waste_annual/total_rev*100:.1f}%")
 
 print(f"\n=== DEDUCTION TOTALS ===")
-cur.execute("SELECT COUNT(*), SUM(amount) FROM raw.retailer_deductions")
+# trade claims, once written, are part of the trade allowance and are left out here
+cur.execute("SELECT COUNT(*), SUM(deduction_amount) FROM public_intermediate.int_all_deductions "
+            "WHERE channel_type = 'retailer' AND NOT inside_trade_allowance")
 r = cur.fetchone()
 ret_ded_count, ret_ded_amt = r[0], f(r[1])
 print(f"  Retailer: {ret_ded_count:,} rows, ${ret_ded_amt:,.2f}")
-cur.execute("SELECT COUNT(*), SUM(amount) FROM raw.distributor_deductions")
+cur.execute("SELECT COUNT(*), SUM(deduction_amount) FROM public_intermediate.int_all_deductions "
+            "WHERE channel_type = 'distributor' AND NOT inside_trade_allowance")
 r = cur.fetchone()
 dist_ded_count, dist_ded_amt = r[0], f(r[1])
 print(f"  Distributor: {dist_ded_count:,} rows, ${dist_ded_amt:,.2f}")
@@ -126,9 +129,8 @@ for table, label in [("retailer_deductions", "Retailer"),
         print(f"  {row[0]}: {row[1]:,} / ${f(row[2]):,.2f}")
 
 print(f"\n=== DISPUTE TOTALS ===")
-cur.execute("SELECT COUNT(d.dispute_id), SUM(d.recovered_amount), SUM(ded.amount) "
-            "FROM raw.retailer_disputes d "
-            "JOIN raw.retailer_deductions ded ON d.deduction_id = ded.deduction_id")
+cur.execute("SELECT COUNT(d.dispute_id), SUM(d.recovered_amount), SUM(d.disputed_amount) "
+            "FROM raw.retailer_disputes d")
 r = cur.fetchone()
 ret_recov, ret_disp_amt = f(r[1]), f(r[2])
 print(f"  Retailer: {r[0]:,} disputes, recovered ${ret_recov:,.2f}, "
@@ -136,9 +138,8 @@ print(f"  Retailer: {r[0]:,} disputes, recovered ${ret_recov:,.2f}, "
 if r[0] > 0:
     print(f"    Recovery per disputed $: {ret_recov/ret_disp_amt*100:.1f}%")
 
-cur.execute("SELECT COUNT(d.dispute_id), SUM(d.recovered_amount), SUM(ded.amount) "
-            "FROM raw.distributor_disputes d "
-            "JOIN raw.distributor_deductions ded ON d.deduction_id = ded.deduction_id")
+cur.execute("SELECT COUNT(d.dispute_id), SUM(d.recovered_amount), SUM(d.disputed_amount) "
+            "FROM raw.distributor_disputes d")
 r = cur.fetchone()
 dist_recov, dist_disp_amt = f(r[1]), f(r[2])
 print(f"  Distributor: {r[0]:,} disputes, recovered ${dist_recov:,.2f}, "
@@ -148,18 +149,19 @@ if r[0] > 0:
 
 total_recov = ret_recov + dist_recov
 total_disp = ret_disp_amt + dist_disp_amt
-print(f"  Combined recovery per all deduction $: {total_recov/total_ded*100:.2f}%")
+cur.execute("SELECT SUM(p.recovered_amount) FROM public_intermediate.int_all_disputes p "
+            "JOIN public_intermediate.int_all_deductions d ON d.deduction_id = p.deduction_id WHERE NOT d.inside_trade_allowance")
+print(f"  Combined recovery per all deduction $: {f(cur.fetchone()[0])/total_ded*100:.2f}%")
 print(f"  Combined recovery per disputed $: {total_recov/total_disp*100:.2f}%")
 
 # Dispute tier breakdown
 print(f"\n=== DISPUTE TIER BREAKDOWN ===")
-for dtable, dedtable, label in [
-    ("retailer_disputes", "retailer_deductions", "Retailer"),
-    ("distributor_disputes", "distributor_deductions", "Distributor"),
+for dtable, label in [
+    ("retailer_disputes", "Retailer"),
+    ("distributor_disputes", "Distributor"),
 ]:
     cur.execute(f"SELECT d.evidence_quality, COUNT(*), SUM(d.recovered_amount), "
-                f"SUM(ded.amount) FROM raw.{dtable} d "
-                f"JOIN raw.{dedtable} ded ON d.deduction_id = ded.deduction_id "
+                f"SUM(d.disputed_amount) FROM raw.{dtable} d "
                 f"GROUP BY d.evidence_quality ORDER BY d.evidence_quality")
     print(f"{label}:")
     for row in cur.fetchall():
@@ -182,7 +184,7 @@ print(f"  Retailer remittances: {r[0]} rows")
 print(f"    Gross: ${ret_gross:,.2f}")
 print(f"    Net: ${ret_net:,.2f}")
 print(f"    Deductions: ${ret_ded_rem:,.2f}")
-print(f"    Trade allowance: ${ret_trade_rem:,.2f}")
+print(f"    Trade allowance, as taken: ${ret_trade_rem:,.2f}")
 print(f"    Chargebacks applied: ${ret_cb_applied:,.2f}")
 print(f"    Timing residual: ${ret_residual:,.2f}")
 shortfall_ret = ret_gross - ret_net
@@ -205,7 +207,7 @@ print(f"  Distributor remittances: {r[0]} rows")
 print(f"    Gross: ${dist_gross:,.2f}")
 print(f"    Net: ${dist_net:,.2f}")
 print(f"    Deductions: ${dist_ded_rem:,.2f}")
-print(f"    Trade allowance: ${dist_trade_rem:,.2f}")
+print(f"    Trade allowance, as taken: ${dist_trade_rem:,.2f}")
 print(f"    Chargebacks applied: ${dist_cb_applied:,.2f}")
 print(f"    Timing residual: ${dist_residual:,.2f}")
 shortfall_dist = dist_gross - dist_net
@@ -234,7 +236,7 @@ print(f"  Combined residual: {total_residual/total_shortfall*100:.1f}%")
 print(f"  Wholesale cents per dollar: {combined_net/combined_gross*100:.2f}c")
 
 print(f"\n=== LIFECYCLE WATERFALL (wholesale) ===")
-print(f"  Trade allowance: ${total_trade:,.2f} "
+print(f"  Trade allowance, as taken: ${total_trade:,.2f} "
       f"({total_trade/combined_gross*100:.2f}% of gross)")
 print(f"  Deductions applied: ${total_ded_applied:,.2f} "
       f"({total_ded_applied/combined_gross*100:.2f}% of gross)")

@@ -8,7 +8,7 @@ a521_stockout gates): one world's share scatters by about half a point, so no si
 from __future__ import annotations
 
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -87,10 +87,31 @@ SHORTED = f"""
           UNION ALL SELECT order_id, po_date FROM raw.small_account_orders) o USING (order_id)
     WHERE l.shortfall_reason IS NOT NULL"""
 
+#: The day a unit left the plant's shelf: its order's, and for an online order that waited for stock the day it left (the only
+#: online rows with a ship_date).
+LEFT_ON = "CASE WHEN s.channel IN ('dtc', 'amazon') THEN coalesce(s.ship_date, s.sold_on) ELSE s.sold_on END"
 #: Every (size, week) a unit left the plant's shelf in, on any channel.
-SOLD = """
-    SELECT DISTINCT l.sku, s.sold_on + ((13 - extract(isodow FROM s.sold_on)::int) % 7) AS week
+SOLD = f"""
+    SELECT DISTINCT l.sku, {LEFT_ON} + ((13 - extract(isodow FROM {LEFT_ON})::int) % 7) AS week
     FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code)"""
+
+
+#: Every line that shipped more than its PO's current quantity: (size, PO date, ship date, the day the goods were back at the
+#: plant if they were, units over).
+OVER_SHIPPED = " UNION ALL ".join(f"""
+    SELECT l.sku, o.po_date, s.ship_date, r.received_date, l.units_shipped - ol.units_current
+    FROM raw.{c}_shipment_lines l JOIN raw.{c}_shipments s USING (shipment_id) JOIN raw.{c}_orders o USING (order_id)
+    JOIN raw.{c}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku
+    LEFT JOIN raw.wholesale_returns r ON r.{c}_shipment_id = l.shipment_id AND r.sku = l.sku
+    WHERE l.units_shipped > ol.units_current""" for c in ("retailer", "distributor", "small_account"))
+#: Every run: (size, the first week end its units are on the shelf, units). The launch build is there as it completes.
+MADE = """
+    SELECT sku, completed_date + CASE WHEN run_reason = 'launch_build' THEN (13 - extract(isodow FROM completed_date)::int) % 7
+                                      ELSE 7 END, units_produced FROM costing.fct_production_runs"""
+#: Units off the plant's shelf by size and week, on any channel.
+TAKEN = f"""
+    SELECT l.sku, {LEFT_ON} + ((13 - extract(isodow FROM {LEFT_ON})::int) % 7), sum(s.units)
+    FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code) GROUP BY 1, 2"""
 
 
 def unstocked_misses(shorted, empty) -> list[str]:
@@ -98,7 +119,7 @@ def unstocked_misses(shorted, empty) -> list[str]:
     return [f"{s} {w}" for s, w in sorted(set(shorted) - set(empty))]
 
 
-def unrefilled(empty, received, last_week, gone, sold, shorted, waiting=()) -> list[str]:
+def unrefilled(empty, received, last_week, gone, sold, shorted, waiting=(), loaded=()) -> list[str]:
     """Empty (size, week)s, while the size is made and the window runs, that no run and no outage accounts for.
 
     An empty week is accounted for when a run of the size completes in it: a run completes at a week's end and is
@@ -109,6 +130,9 @@ def unrefilled(empty, received, last_week, gone, sold, shorted, waiting=()) -> l
     An outage's last week may instead hold an order still waiting at the window's end (`waiting`, WAITING): an order the
     size was short on there cannot be told from one not yet due, and leaving it out hid a real outage (owner, 2026-12-22,
     DECISIONS "a test defect"). The rest of the rule holds for it: every week empty, nothing sold, the run at the end.
+
+    `loaded` are the weeks an over-shipped load emptied (`emptied_by_a_load`): they pass, and count for nothing else (owner,
+    2026-12-23).
 
     `sold` and `shorted` are the (size, week)s with a unit off the shelf and with a line shorted at the plant. Ruled by
     the owner (DECISIONS, 2026-12-22); before, every empty week needed a run in it."""
@@ -123,8 +147,60 @@ def unrefilled(empty, received, last_week, gone, sold, shorted, waiting=()) -> l
         while (s, w) in empty and (s, w) not in sold and (s, w) not in wanted and w < last_week:
             w += timedelta(days=7)
         return (s, w) in empty and (s, w) in wanted and (s, w) not in sold and (run_in(s, w) or w == last_week)
-    return [f"{s} {w}" for s, w in sorted(empty) if w < last_week and (s not in gone or w < gone[s])
+    return [f"{s} {w}" for s, w in sorted(empty - set(loaded)) if w < last_week and (s not in gone or w < gone[s])
             and not run_in(s, w) and not starts_an_outage(s, w, shorted) and not starts_an_outage(s, w, asked)]
+
+
+def emptied_by_a_load(empty, made, taken, loads) -> set:
+    """The empty (size, week)s whose shipments show the cause: what should be on the shelf is what a load took off it.
+
+    Owner, 2026-12-23: "a week emptied by an over-shipped load passes only when the shipment shows the cause". So a week
+    passes when goods of the size are out on loads at its end, and they are exactly the units missing: made and on the shelf by
+    then, less sold by then. A load of another size, one out at another time, and one too small to have emptied the shelf leave
+    the two unequal.
+
+    `made` is (size, first week end on the shelf, units), `taken` (size, week end, units sold), `loads` (size, PO's week end, week
+    end it left in, first week end it is back on the shelf or None, units over). None: a case the partner kept. Costing counts it
+    sold with its order, and it is missing from the week it leaves until a run is received."""
+    out = set()
+    for s, w in set(empty):
+        runs = [(at, n) for size, at, n in made if size == s and at <= w]
+        missing = sum(n for _, n in runs) - sum(n for size, at, n in taken if size == s and at <= w)
+        away = 0
+        for size, ordered, left, back, n in loads:
+            if size != s:
+                continue
+            is_out = left <= w and (w < back if back else not any(left < at for at, _ in runs))
+            away += n if is_out else 0
+            if back is None and ordered <= w and (is_out or w < left):
+                missing += n                 # sold in costing's books, and not before it left
+        if 0 < missing == away:
+            out.add((s, w))
+    return out
+
+
+def read_loads(cur) -> tuple[list, list, list]:
+    """(made, taken, loads) of the world `cur` reads, for emptied_by_a_load. The shipment says what left; raw.wholesale_returns
+    says only when it was back. Goods over that never came back are a case the partner kept (A5.13's one case, or as much of it
+    as the shelf held), or, over a case, a load still out at the window's end."""
+    cur.execute(OVER_SHIPPED)
+    over = cur.fetchall()
+    if not over:
+        return [], [], []
+    from seed_over_ship import PRODUCT
+    from seed_plant_stockouts import week_ending
+    loads = []
+    for sku, ordered, left, received, n in over:
+        back = None
+        if received:                     # received as a run is, for the week after it is back
+            back = week_ending(received) + timedelta(days=7)
+        elif n > PRODUCT[sku]["case_pack_qty"]:
+            back = date.max
+        loads.append((sku, week_ending(ordered), week_ending(left), back, n))
+    cur.execute(MADE)
+    made = cur.fetchall()
+    cur.execute(TAKEN)
+    return made, cur.fetchall(), loads
 
 
 def excused_by_waiting(*rule, waiting) -> list[str]:
@@ -206,6 +282,42 @@ def test_an_order_waiting_at_the_windows_end_ends_an_outage_and_nothing_less_doe
     assert excused_by_waiting(*rule, [("x", end)], waiting=[("x", end)]) == [], "the short already accounts for them"
 
 
+def test_a_week_an_over_shipped_load_emptied_passes_only_when_the_shipment_shows_it():
+    """Owner, 2026-12-23. 5,000 made; 1,000 sold a week; a load of 2,000 leaves in the second week and is back on the shelf
+    in the fifth. The third week ends empty, and the 2,000 on the load are what should be there."""
+    w = [date(2024, 3, 2) + timedelta(days=7 * i) for i in range(8)]
+    last = w[-1]
+
+    def left(week=w[2], size="a", out=w[1], back=w[4], units=2000, made=((w[0], 5000),), loads=None):
+        taken = [("a", x, 1000) for x in w[:3]]
+        load = [(size, out, out, back, units)] if loads is None else loads
+        ok = emptied_by_a_load([("a", week)], [("a", *x) for x in made], taken, load)
+        return unrefilled([("a", week)], {}, last, {}, [("a", x) for x in w[:3]], (), loaded=ok)
+    bad = [f"a {w[2]}"]
+    assert left() == []
+    assert left(loads=[]) == bad, "a planted empty week with no stockout and no over-shipment"
+    assert left(size="b") == bad, "another size's load"
+    assert left(units=1999) == bad, "a load too small to have emptied the shelf"
+    assert left(units=12) == bad, "one case over, with 2,000 units missing"
+    assert left(out=w[3]) == bad, "it left after the week"
+    assert left(out=w[0], back=w[2]) == bad, "it was back on the shelf by the week"
+    assert left(made=((w[0], 3000),)) == bad, "the shelf sold out: nothing is missing, load or no load"
+    assert left(units=1000, loads=[("a", w[1], w[1], w[4], 1000), ("a", w[0], w[0], w[3], 1000)]) == [], "two loads together"
+
+
+def test_a_case_the_partner_kept_shows_as_the_cause_until_a_run_is_received():
+    """Costing counts it sold with its order: 12 of the 3,012 made went over on the second week's order."""
+    w = [date(2024, 3, 2) + timedelta(days=7 * i) for i in range(6)]
+    taken = [("a", w[0], 1000), ("a", w[1], 1012), ("a", w[2], 1000)]
+    case = [("a", w[1], w[2], None, 12)]
+    ok = lambda week, made=((w[0], 3012),), loads=case: emptied_by_a_load(  # noqa: E731
+        [("a", week)], [("a", *x) for x in made], taken, loads)
+    assert ok(w[2]) and ok(w[3]), "it left in the week, and nothing has been made since"
+    assert not ok(w[1]), "it had not left"
+    assert not ok(w[2], loads=[])
+    assert not ok(w[4], made=((w[0], 3012), (w[3], 500))), "a run has been received since"
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_every_plant_short_falls_in_a_week_the_shelf_ends_empty(db):
@@ -225,9 +337,66 @@ def test_every_plant_short_falls_in_a_week_the_shelf_ends_empty(db):
 @pytest.mark.world("pre_injection")
 def test_stockout_weeks_reconcile_to_production_timing(db):
     """Carry-forward row "Out of stocks -- manufacturer": every week the shelf ends empty while the size is made, a run of
-    the size completes in it, received the week after, or the week starts an outage that ends so (`unrefilled`)."""
+    the size completes in it, received the week after, or the week starts an outage that ends so (`unrefilled`), or an over-shipped load
+    emptied it (`emptied_by_a_load`)."""
     with db.cursor() as cur:
         rule, waiting = read_rule(cur)
+        loaded = emptied_by_a_load(rule[0], *read_loads(cur))
     assert rule[2] and rule[4], "not yet generated: costing"
-    left = unrefilled(*rule, waiting=waiting)
+    left = unrefilled(*rule, waiting=waiting, loaded=loaded)
     assert not left, f"{len(left)} empty size-weeks with no run completing in them and no outage they start: {left[:5]}"
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_empty_and_short_weeks_reconcile_in_a_world_with_loads(db):
+    """The two tests above on the world as it is shipped. Every plant short falls in a week the shelf ends empty; every empty week
+    has its run, its outage or a shipment that shows the load; and with the shipments out of the reading, the weeks they
+    explain are not explained (owner, 2026-12-23), so the pass is not the rule letting everything through."""
+    with db.cursor() as cur:
+        rule, waiting = read_rule(cur)
+        made, taken, loads = read_loads(cur)
+    assert rule[2] and rule[4], "not yet generated: costing"
+    assert not unstocked_misses(rule[5], rule[0]), "a line shorted at the plant in a week with stock on the shelf"
+    loaded = emptied_by_a_load(rule[0], made, taken, loads)
+    assert not unrefilled(*rule, waiting=waiting, loaded=loaded), "an empty week no run, no outage and no load explains"
+    assert not emptied_by_a_load(rule[0], made, taken, []), "a week passes as emptied by a load no shipment shows"
+
+
+#: Units that left before the lot they came from was made, by the lot's own run: never the lot's produced_date, which slice 8 may
+#: have damaged on its way in. Only an online order that waited for stock may be one, and it left once the run was in.
+SOLD_BEFORE_MADE = """
+    SELECT 1 FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code) JOIN costing.fct_production_runs r USING (run_id)
+    WHERE s.sold_on < r.completed_date AND r.run_reason <> 'launch_build'
+      AND NOT (s.channel IN ('dtc', 'amazon') AND s.ship_date IS NOT NULL AND s.ship_date > r.completed_date)"""
+#: An online order waits only where a load of its size had left.
+WAITED_WITHOUT_A_LOAD = f"""
+    SELECT 1 FROM costing.fct_lot_shipments s
+    WHERE s.channel IN ('dtc', 'amazon') AND s.ship_date IS NOT NULL
+      AND (s.ship_date <= s.sold_on OR NOT EXISTS (SELECT 1 FROM ({OVER_SHIPPED}) o WHERE o.sku = s.sku AND o.ship_date < s.ship_date))"""
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_a_unit_sold_before_its_lot_was_made_is_an_online_order_that_waited(db):
+    with db.cursor() as cur:
+        for sql, what in ((SOLD_BEFORE_MADE, "a unit left before its lot's run was in"),
+                          (WAITED_WITHOUT_A_LOAD, "an online order waited and no shipment shows why")):
+            cur.execute(f"SELECT NOT EXISTS ({sql})")
+            assert cur.fetchone()[0], what
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_goods_sent_back_are_the_units_shipped_over_at_the_registered_freight(db):
+    """raw.wholesale_returns against the shipment that sent the goods and A5.40's rate on the weight. Says pass or fail only."""
+    import realism_bundle
+    import seed_over_ship
+    with db.cursor() as cur:
+        cur.execute("""SELECT NOT EXISTS (SELECT sku, received_date, units_returned FROM raw.wholesale_returns EXCEPT ALL
+            SELECT sku, received_date, units_over FROM (""" + OVER_SHIPPED.replace("l.units_shipped - ol.units_current", "l.units_shipped - ol.units_current AS units_over", 1)
+                    + ") o WHERE received_date IS NOT NULL)")
+        assert cur.fetchone()[0], "goods came back that no shipment sent over"
+        cur.execute("SELECT sku, units_returned, received_date, weight_lbs, return_freight FROM raw.wholesale_returns")
+        rows = cur.fetchall()
+    assert seed_over_ship.freight_problems(rows, realism_bundle.load) == []

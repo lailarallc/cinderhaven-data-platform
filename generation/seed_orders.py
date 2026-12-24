@@ -59,6 +59,7 @@ class PO:
     share: float                         # the ship-to's part of the account's sales
     asked: int                           # A5.37's lines, before the cap at the sizes owed
     lines: list = field(default_factory=list)
+    first: dict = field(default_factory=dict)       # its account's Sales.first, shared by all its POs
 
 
 @lru_cache(maxsize=None)
@@ -242,7 +243,7 @@ def plan_account(rng, account_id: str, sales: Sales, price, b=None) -> list[PO]:
         lines, spent, owed = best
         _close(lines, cost, target - _top_up(lines, cost, target - spent, spent))
         for po, got in zip(pos, lines):
-            po.lines = got
+            po.lines, po.first = got, sales.first
         print(f"    {name} {year}: {len(pos)} POs, {sum(map(len, lines)) / len(pos):.1f} lines, "
               f"{at_best * sold / target:.2f} of the need a dollar bought, {at_best:.3f} units ordered a unit sold")
         out += pos
@@ -284,19 +285,24 @@ def _close(lines, cost, gap: int) -> None:
     raise RuntimeError("no order can close the year")
 
 
+def dpi_doors(kehe: list[str], opened: set, b) -> set[str]:
+    """The doors tagged KeHE that DPI served in the window's first year: its part of the two's dollars. `kehe` in store order;
+    `opened` holds every door open that year."""
+    share = b.constant("group9_ledger", "SHARE")
+    part = share["DPI"][0] / (share["DPI"][0] + share["KeHE"][0])
+    return {s for i, s in enumerate(s for s in kehe if s in opened) if int((i + 1) * part) > int(i * part)}
+
+
 def load_sales(cur) -> dict[str, Sales]:
     """{account: Sales} from the scans and the shelf log."""
     b = _bundle()
-    share = b.constant("group9_ledger", "SHARE")
     cur.execute("SELECT store_id, coalesce(retailer_id, distributor_id) FROM raw.stores ORDER BY store_id")
     seller = dict(cur.fetchall())
     kehe = [s for s, a in seller.items() if a == "DIST-KEHE"]
-    part = share["DPI"][0] / (share["DPI"][0] + share["KeHE"][0])
     cur.execute("SELECT store_id FROM raw.distribution_log GROUP BY 1 HAVING min(authorized_date) < %s",
                 (_year_days(1)[0],))
     opened = {r[0] for r in cur.fetchall()}
-    early = [s for s in kehe if s in opened]
-    dpi = {s for i, s in enumerate(early) if int((i + 1) * part) > int(i * part)}
+    dpi = dpi_doors(kehe, opened, b)
 
     units = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
     leg = leg_units(b)

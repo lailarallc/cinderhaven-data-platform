@@ -6,12 +6,15 @@ dollars are A5.02's and A5.38's, while which size sits on which order is not the
 """
 from __future__ import annotations
 
+import re
+import sqlite3
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
+import seed_deductions  # noqa: E402
 import seed_distributor  # noqa: E402
 import seed_orders  # noqa: E402
 import seed_plant_calendar  # noqa: E402
@@ -33,6 +36,10 @@ def plans(accounts, price) -> list:
     return _PLANS[key]
 
 
+#: made up, near A8.01's: what the own site and Amazon sold by year, built before the two seeders run
+ONLINE_GROSS = {2023: 3_250_000.0, 2024: 4_060_000.0, 2025: 4_670_000.0}
+
+
 class Cursor:
     """Keeps each COPY's rows by table and answers the reads the two seeders make."""
 
@@ -49,6 +56,9 @@ class Cursor:
     def execute(self, sql, args=()):
         reads = {"raw.retailer_deduction_codes": ("code_id", "retailer_id", "code", "name", "deduction_type"),
                  "raw.retailer_rules": ("retailer_id", "deduction_type", "auto_deduct")}
+        if sql == seed_deductions.ONLINE_SQL:
+            self.answer = sorted(ONLINE_GROSS.items())
+            return
         self.answer = [tuple(r[c] for c in cols) for t, cols in reads.items() if t in sql for r in self.tables[t]]
 
     def fetchall(self):
@@ -89,20 +99,41 @@ def settle(monkeypatch) -> dict[str, dict]:
                                       set(seed_orders.week_ends()), [])
 
 
-def build(monkeypatch) -> dict[str, list[dict]]:
-    """{table: rows} as the two seeders write them, cells as COPY's text."""
+def build(monkeypatch, updates: list | None = None) -> dict[str, list[dict]]:
+    """{table: rows} as the two seeders write them, cells as COPY's text. `updates` gets each UPDATE they run: (its SQL, its rows)."""
     cur = Cursor()
     seed_shared.seed_retailer_deduction_codes(cur, init_rng(1))
     seed_shared.seed_retailer_rules(cur, init_rng(2))
     for module in (seed_retailer, seed_distributor):
         monkeypatch.setattr(module.psycopg2, "connect", lambda *_a, **_k: Connection(cur))
-        monkeypatch.setattr(module.psycopg2.extras, "execute_values", lambda *_a, **_k: None)
+        monkeypatch.setattr(module.psycopg2.extras, "execute_values", lambda _cur, sql, rows, **_k: None if updates is None else updates.append((sql, rows)))
         monkeypatch.setattr(module, "wholesale_orders", lambda _cur, accounts, price: plans(accounts, price))
-    monkeypatch.setattr(seed_retailer, "populate_truth", lambda *_a, **_k: None)
+        monkeypatch.setattr(module, "populate_truth", lambda _conn, table, columns, rows: cur.tables[f"truth.{table}"].extend(
+            dict(zip(columns, r)) for r in rows))
     settle(monkeypatch)
     seed_retailer.main()
     seed_distributor.main()
     return dict(cur.tables)
+
+
+class Sql:
+    """A cursor over tables in hand, so a query that reads `raw` or `truth` runs as it is written. Cells are text, as COPY's: a day comes back a date."""
+
+    def __init__(self, tables: dict):
+        self.cur = sqlite3.connect(":memory:").cursor()
+        for schema in sorted({t.split(".")[0] for t in tables}):
+            self.cur.execute(f"attach ':memory:' as {schema}")
+        for table, rows in tables.items():
+            cols = list(rows[0])
+            typed = ", ".join(f"{c} {'real' if c.startswith('units_') else 'text'}" for c in cols)
+            self.cur.execute(f"create table {table} ({typed})")
+            self.cur.executemany(f"insert into {table} values ({', '.join('?' * len(cols))})", [[None if r[c] is None else str(r[c]) for c in cols] for r in rows])
+
+    def execute(self, sql):
+        self.cur.execute(re.sub(r"(\w+)::float", r"cast(\1 as real)", sql))
+
+    def fetchall(self):
+        return [tuple(date.fromisoformat(x) if isinstance(x, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", x) else x for x in r) for r in self.cur.fetchall()]
 
 
 def channel_lines(world: dict, channel: str, key: str) -> tuple[list[Line], dict]:

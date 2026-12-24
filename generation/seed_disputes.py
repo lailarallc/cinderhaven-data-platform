@@ -6,6 +6,13 @@ already nets A4.11's November-December cut. What Q4 leaves waits for the new yea
 March, and a prior-year deduction still unfiled then is never filed. A filing past its account's window (A4.10) is
 denied automatically and still takes labor. The filing rate is what comes out: nothing here sets it (A4.06).
 
+The outcome does depend on validity (the owner's Option 1, 2026-12-20 and 2026-12-23; plan U11 slice 7), through the evidence alone. Every
+deduction Cinderhaven deserved is fought on weak evidence, the types where no paper matters included. A partner's mistake is fought on the
+paper its claim turns on (CLAIM_FACTOR): strong when that paper exists, because the record contradicts the claim. A lost paper stays lost: a
+mistake Cinderhaven cannot show is weak. The tier is still the weakest factor. A partner's own mistake is invalid; everything else has a Cinderhaven event or a structural term behind
+it and is valid. raw never says which: no column, note or missing document names it. A load has one proof of delivery, so every dispute
+about it shows the same one.
+
 It runs after seed_retailer.py and seed_distributor.py and reads their rows back, because the two channels share the
 capacity.
 """
@@ -19,13 +26,15 @@ from statistics import NormalDist
 import psycopg2
 
 import realism_bundle
+import seed_trade_claims
 from seed_config import (
     DATABASE_URL, DISPUTE_CLOSE_DAYS, DISPUTE_METHOD_PHONE_P, DISPUTE_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
     EVIDENCE_DQ_WEAK_MAX, EVIDENCE_FILING_MODERATE_DAYS, EVIDENCE_FILING_STRONG_DAYS, EVIDENCE_OUTCOME_WEIGHTS,
     EVIDENCE_SEED, FILING_BACKLOG_CLEARS, FILING_DELAY_BUCKET_DAYS, FILING_DELAY_P, LABOR_HOURS_BY_TIER,
-    PACK_VERIFICATION_TIER, PARTIAL_RECOVERY_RANGE, Q4_FILING_BACKLOG_MULT, Q4_FILING_MONTHS, RET_POD_STATE_P,
-    RETAILERS, WINDOW_END, WINDOW_START, compute_defect_profile, init_rng,
+    PACK_VERIFICATION_TIER, PARTIAL_RECOVERY_RANGE, PROOF_SEED, Q4_FILING_BACKLOG_MULT, Q4_FILING_MONTHS,
+    RET_POD_STATE_P, RETAILERS, WINDOW_END, WINDOW_START, compute_defect_profile, init_rng, keyed_rng,
 )
+from seed_error_injection import PARTNER_ERRORS
 from seed_ladder import PERCENT
 from seed_retailer import LTL_CARRIERS, copy_rows
 
@@ -33,13 +42,23 @@ TIERS = ("strong", "moderate", "weak")
 MONTHS = range(1, 13)
 CENT_PLACES = 2
 P90 = 0.9                # a band is read as a log-normal's p10-p90 (A10.17's width rule)
+#: PROVISIONAL, owed to A4.34 as a new key and signed at U11's close: deduction type -> the factor its own claim turns on, from the
+#: spec's docs/plans/u11-working/validity-in-dispute-outcomes.md. A type that is not here (`other`, and the old promo billbacks until
+#: slice 9 writes trade claims) has no factor, and neither has a distributor's claim on one a distributor's dispute does not have
+#: (`asn`, `pack`): a partner's mistake there keeps the tier its papers give it, and a deserved deduction is weak like any other.
+CLAIM_FACTOR = {
+    "pricing_error": "data", "post_audit": "data",
+    "receiving_miscount": "pack", "overage": "pack",
+    "short_ship": "pod", "late_otif": "pod", "damaged_unsaleables": "pod", "spoilage_shortdated": "pod",
+    "label_pallet_asn": "asn",
+}
 COLUMNS = {
     "raw.retailer_disputes": ["dispute_id", "deduction_id", "filed_date", "filing_method", "evidence_quality",
-                              "outcome", "recovered_amount", "closed_date", "labor_hours", "filed_late"],
+                              "outcome", "recovered_amount", "closed_date", "labor_hours", "filed_late", "disputed_amount"],
     "raw.retailer_dispute_evidence": ["dispute_id", "evidence_type", "was_submitted", "was_required", "format",
                                       "notes"],
     "raw.distributor_disputes": ["dispute_id", "deduction_id", "filed_date", "evidence_quality", "outcome",
-                                 "recovered_amount", "closed_date", "labor_hours", "filed_late"],
+                                 "recovered_amount", "closed_date", "labor_hours", "filed_late", "disputed_amount"],
 }
 
 
@@ -131,8 +150,25 @@ def labor_by_year(filings, hours_each: float) -> dict[str, float]:
     return out
 
 
+def proof_of(shipment_id: str, carrier: str, delivered: bool) -> str:
+    """A load's proof of delivery at its carrier's rates (A4.34): clean is strong, partial moderate, missing weak. One a shipment, whoever
+    disputes it. A load that has not arrived has none."""
+    if not delivered:
+        return "weak"
+    clean, partial, _ = RET_POD_STATE_P["ltl" if carrier in LTL_CARRIERS else "parcel"]
+    u = keyed_rng(PROOF_SEED, shipment_id).random()
+    return "strong" if u < clean else "moderate" if u < clean + partial else "weak"
+
+
+def claim_tier(factor: str, natural: str, invalid: bool) -> str:
+    """The factor a claim turns on. A false claim is beaten by any paper that exists, a partial proof, a late ship notice or a count by hand
+    included. A weak proof, notice or pack check is one that is not there. The product data always exists, however poor its score."""
+    return "strong" if invalid and (factor == "data" or natural != "weak") else "weak"
+
+
 def evidence_rows(rng, dispute_id: str, d: dict) -> list[tuple]:
-    """A retailer dispute's evidence, its POD and ASN states as assembled, so dbt can recompute the factors."""
+    """A retailer dispute's evidence, its POD and ASN states as assembled, so dbt can recompute the factors. The papers are
+    the ones on file whether the claim is true or not: a clean POD can be what proves the claim."""
     kind, timed = d["type"], ("short_ship", "late_otif")
     rows = [(dispute_id, "invoice", True, True, rng.choice(["PDF", "EDI"]), None),
             (dispute_id, "POD", d["pod"] != "weak", kind in timed + ("damaged_unsaleables", "spoilage_shortdated"), "PDF",
@@ -149,24 +185,27 @@ def evidence_rows(rng, dispute_id: str, d: dict) -> list[tuple]:
 
 
 def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
-    """Every row of COLUMNS' tables. Each input deduction is a dict: id, account, type, amount, day, delivered, score,
-    carrier, and for a retailer asn_sent, asn_late and pack_ver. Proof of delivery is drawn in both channels at its
-    carrier's rates (A4.34)."""
+    """Every row of COLUMNS' tables. Each input deduction is a dict: id, account, type, amount (what is disputed of it), day, shipment, delivered,
+    sku, carrier, invalid (the partner's own mistake), and for a retailer asn_sent, asn_late and pack_ver. Proof of delivery is
+    its shipment's, in both channels (A4.34)."""
     quality = compute_defect_profile()
     ready_rng, work_rng = init_rng(EVIDENCE_SEED), init_rng(EVIDENCE_SEED + 1)
     queue = []
     for d in sorted(retailer, key=lambda d: d["id"]) + sorted(distributor, key=lambda d: d["id"]):
-        u_pod, u_delay = ready_rng.random(), ready_rng.random()
+        ready_rng.random()                 # the proof's old draw, one a deduction: kept so no filing moves
+        u_delay = ready_rng.random()
         d = dict(d, ready=d["day"] + timedelta(days=filing_delay(u_delay)))
-        factors = [data_tier(quality[d["sku"]]["quality_score"])]
-        clean, partial, _ = RET_POD_STATE_P["ltl" if d["carrier"] in LTL_CARRIERS else "parcel"]
-        d["pod"] = ("weak" if not d["delivered"] else "strong" if u_pod < clean
-                    else "moderate" if u_pod < clean + partial else "weak")
-        factors.append(d["pod"])
+        factors = {"data": data_tier(quality[d["sku"]]["quality_score"])}
+        factors["pod"] = d["pod"] = proof_of(d["shipment"], d["carrier"], d["delivered"])
         if "asn_sent" in d:
-            factors += ["weak" if not d["asn_sent"] else "moderate" if d["asn_late"] else "strong",
-                        PACK_VERIFICATION_TIER.get(d["pack_ver"], "weak")]
-        queue.append(dict(d, evidence=weakest(*factors)))
+            factors["asn"] = "weak" if not d["asn_sent"] else "moderate" if d["asn_late"] else "strong"
+            factors["pack"] = PACK_VERIFICATION_TIER.get(d["pack_ver"], "weak")
+        claim = CLAIM_FACTOR.get(d["type"])
+        if claim in factors:
+            factors[claim] = claim_tier(claim, factors[claim], d["invalid"])
+        elif not d["invalid"]:
+            factors["claim"] = "weak"      # no paper matters, and a deserved deduction is still one nobody wins (owner, 2026-12-23)
+        queue.append(dict(d, evidence=weakest(*factors.values())))
 
     filings = []
     for d, filed in file_queue(queue, month_capacity(bundle)):
@@ -182,7 +221,7 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
     method = {r["retailer_id"]: r["dispute_method"] for r in RETAILERS}
     out = {table: [] for table in COLUMNS}
     for f in filings:
-        tail = (f["outcome"], f["recovered"], f["closed"], hours[f["id"]], f["late"])
+        tail = (f["outcome"], f["recovered"], f["closed"], hours[f["id"]], f["late"], f["amount"])
         if "asn_sent" in f:
             dispute_id = f"RDISP-{len(out['raw.retailer_disputes']) + 1:05d}"
             how = "phone" if f["phone"] < DISPUTE_METHOD_PHONE_P else method[f["account"]]
@@ -194,13 +233,17 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
     return out
 
 
-#: one row a deduction: its order's shipment and its largest line's SKU. Slotting is agreed spend, never disputed.
+#: one row a deduction: its order's shipment and its largest line's SKU. Slotting is agreed spend, never disputed. `invalid` is read from
+#: truth and stays here: a deduction with no error behind it, or one that is not the partner's own, is valid.
 READ = {
     "retailer": """
         select d.deduction_id as id, d.retailer_id as account, d.deduction_type as type, d.amount::float as amount,
-               d.deduction_date as day, s.delivery_date is not null as delivered, s.carrier, s.asn_sent,
-               coalesce(s.asn_sent_late, false) as asn_late, p.pack_verification as pack_ver, l.sku
+               d.deduction_date as day, s.shipment_id as shipment, s.delivery_date is not null as delivered, s.carrier, s.asn_sent,
+               coalesce(s.asn_sent_late, false) as asn_late, p.pack_verification as pack_ver, l.sku,
+               m.errors is not null as invalid, m.errors
         from raw.retailer_deductions d
+        left join (select e.deduction_id, array_agg(e.error_type) as errors from truth.deduction_errors e
+                   where e.actor = any(%(partners)s) group by 1) m on m.deduction_id = d.deduction_id
         join raw.retailer_shipments s using (order_id)
         left join raw.retailer_pack_records p using (order_id)
         join (select distinct on (order_id) order_id, sku from raw.retailer_order_lines
@@ -208,8 +251,11 @@ READ = {
         where d.deduction_type <> 'slotting'""",
     "distributor": """
         select d.deduction_id as id, d.distributor_id as account, d.deduction_type as type, d.amount::float as amount,
-               d.deduction_date as day, s.delivery_date is not null as delivered, s.carrier, l.sku
+               d.deduction_date as day, s.shipment_id as shipment, s.delivery_date is not null as delivered, s.carrier, l.sku,
+               m.errors is not null as invalid, m.errors
         from raw.distributor_deductions d
+        left join (select e.deduction_id, array_agg(e.error_type) as errors from truth.deduction_errors e
+                   where e.actor = any(%(partners)s) group by 1) m on m.deduction_id = d.deduction_id
         join raw.distributor_shipments s using (order_id)
         join (select distinct on (order_id) order_id, sku from raw.distributor_order_lines
               order by order_id, line_total desc, sku) l using (order_id)
@@ -217,15 +263,17 @@ READ = {
 }
 
 
-def read(cur, channel: str) -> list[dict]:
-    cur.execute(READ[channel])
+def read(cur, channel: str, bundle=None) -> list[dict]:
+    """The channel's deductions Cinderhaven can dispute. Once trade claims are written, a right one is not among them and a wrong one comes at
+    the dollars that were wrong (seed_trade_claims.argued)."""
+    cur.execute(READ[channel], {"partners": list(PARTNER_ERRORS)})
     names = [c[0] for c in cur.description]
     rows = [dict(zip(names, r)) for r in cur.fetchall()]
     cur.execute(f"select count(*) from raw.{channel}_deductions where deduction_type <> 'slotting'")
     want = cur.fetchone()[0]
     if len(rows) != want or len({r["id"] for r in rows}) != want:
         raise RuntimeError(f"{channel}: {want} deductions, {len(rows)} read with their order's shipment")
-    return rows
+    return seed_trade_claims.argued(rows, bundle) if seed_trade_claims.CLAIMS_ON else rows
 
 
 def main():
@@ -233,7 +281,8 @@ def main():
     conn = psycopg2.connect(DATABASE_URL)
     conn.autocommit = False
     cur = conn.cursor()
-    tables = plan(read(cur, "retailer"), read(cur, "distributor"), realism_bundle.load())
+    bundle = realism_bundle.load()
+    tables = plan(read(cur, "retailer", bundle), read(cur, "distributor", bundle), bundle)
     for table, rows in tables.items():
         copy_rows(cur, table, COLUMNS[table], rows)
         print(f"  {table}: {len(rows)} rows")

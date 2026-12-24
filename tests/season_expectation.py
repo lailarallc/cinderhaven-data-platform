@@ -4,6 +4,8 @@
     python tests/season_expectation.py --keep-worlds   # the same, on the fixture's own 200 worlds: the centres stay
     python tests/season_expectation.py --confirm  # the one confirmation run of the registered red gates (DECISIONS)
     python tests/season_expectation.py --went-dark     # what A7.15's went-dark pairs move, printed, not kept
+    python tests/season_expectation.py --everyday  # the same with the promotions' response on, read as everyday sales: spent seeds, 74 worlds
+    python tests/season_expectation.py --promoted  # one such world, the environment's run seed; a planted fault may follow
     python tests/season_expectation.py 8          # one world's readings and its thin-category width, printed, not kept
 
 The seasonality check judges each category's three-year month index over A7.19's (tests/season.py). At one seed it is
@@ -21,7 +23,9 @@ narrower than the run's, must pass. A centre with no outage tilt (the bare A7.19
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
 import math
 import os
@@ -46,14 +50,28 @@ REGISTERED = ()  # what is red on HONEST; its one confirmation is registered in 
 CONFIRM = range(1690, 1720)  # contract: not a registry value -- the standing rule's ledger, registered before they are drawn
 K_HONEST = 48  # contract: not a registry value -- narrower than the run's (the 48 alone): an honest run must pass even there
 PLANTS = ("sauces Mar lifted 2%", "gifting without its lift", "the retired December", "no outage tilt in the centre")
+EARLY = "sauces Mar lifted 5%"  # one seed's check: a 2% month is inside its 3% width, and is the cross-seed gate's to find
+PROMO_PLANTS = ("A7.17's lift at 1.2 times", "no dip", "the calendar of run seed")  # with the response on
 THIN = "gifting Feb lifted 10%"  # one seed's check on the thinnest layout found (seed 8: gifting at the independents alone)
 NO_DARK = "no went-dark pairs"  # a sizing, not a planted failure: every other draw stands
 THIN_SEED = 8  # contract: not a registry value -- ruling 20261221-0400, condition 2
 GATE = "a719_month_index"
+EVERYDAY = range(1000, 1030)  # contract: not a registry value -- spent seeds, not one of those the reading was built on (0, 1, 8, 1720 to 1749)
+EVERYDAY_PATH = ROOT / "tests" / "fixtures" / "season_everyday.json"
+ONE_SEED = ("", PLANTS[0], EARLY, PLANTS[1], *PROMO_PLANTS[:2], f"{PROMO_PLANTS[2]} 1")
+SCANNED = "season_as_scanned"  # recorded, never judged
 
 
-def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
-    """One world's readings at CINDERHAVEN_RUN_SEED, in this process. `truth` takes what the seeder writes to truth."""
+def _calendar(seed: int) -> list[tuple]:
+    """Another run seed's raw.promotions, in a process of its own."""
+    r = subprocess.run([sys.executable, __file__, "--calendar"], capture_output=True, text=True, check=True,
+                       env=os.environ | {"CINDERHAVEN_RUN_SEED": str(seed)})
+    return [(*e[:3], date.fromisoformat(e[3]), date.fromisoformat(e[4])) for e in json.loads(r.stdout.splitlines()[-1])]
+
+
+def _replay(fault: str = "", truth=lambda *a, **k: None, promoted: bool = False) -> dict:
+    """One world's readings at CINDERHAVEN_RUN_SEED, in this process. `truth` takes what the seeder writes to truth. `promoted`: with the
+    calendar's response on (seed_promo_response), read as everyday sales (tests/everyday_sales.py), and as scanned beside it."""
     from datetime import date as _date
 
     import realism_bundle
@@ -65,7 +83,19 @@ def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
     rows = {}
     seed_shared.copy_rows = lambda cur, table, cols, data: rows.__setitem__(table, data)
     stores = seed_shared.seed_stores(None, c.init_rng(c.SHARED_STREAMS["stores"]))
-    seed_shared.seed_distribution_log(None, c.init_rng(c.SHARED_STREAMS["distribution_log"]), stores)
+    dl_rows = seed_shared.seed_distribution_log(None, c.init_rng(c.SHARED_STREAMS["distribution_log"]), stores)
+    if promoted:
+        import everyday_sales
+        import seed_promo_calendar
+        import seed_promo_response as response
+        with contextlib.redirect_stdout(io.StringIO()):
+            seed_shared.seed_promo_tables(None, stores, dl_rows)
+        seed_promo_calendar.MARKS_ON = response.RESPONSE_ON = True
+        if fault == PROMO_PLANTS[0]:
+            honest_lift = response.price_lift
+            response.price_lift = lambda everyday, paid: 1.2 * honest_lift(everyday, paid)
+        elif fault == PROMO_PLANTS[1]:
+            response.A717_DIP = 0
     day = lambda x: x if x is None or isinstance(x, _date) else _date.fromisoformat(x)  # noqa: E731
     srows = [(s["store_id"], s["retailer_id"], float(f"{s['acv']:.2f}"), s["region"], s["state"]) for s in stores]
     first, gone = {}, {}
@@ -83,17 +113,23 @@ def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
     weeks = g.get_week_endings(c.WINDOW_START, c.WINDOW_END)
     end = c.WINDOW_START.replace(year=c.WINDOW_START.year + 3)
     cells: dict = {}
+    if promoted:
+        chains = {s: r for s, r in rid.items() if r and r != "RET-COSTCO"}
+        sales = everyday_sales.Sales([w for w in weeks if w < end], chains)
 
     class Cur:
         def execute(self, sql, *a):
-            self.res = srows if "raw.stores" in sql else dl if "distribution_log" in sql else None
+            self.res = (rows["raw.promotions"] if "raw.promotions" in sql else srows if "raw.stores" in sql
+                        else dl if "distribution_log" in sql else None)
 
         def fetchall(self):
             return self.res
 
         def copy_expert(self, sql, f):
             for line in f.getvalue().splitlines():
-                sku, store, w, u, _d = line.split("\t")
+                sku, store, w, u, d = line.split("\t")
+                if promoted and store in chains and (wk := _date.fromisoformat(w)) < end:
+                    sales.add(sku, store, wk, int(u), round(float(d) * 100))
                 if (sku, store) in judged:
                     wk = _date.fromisoformat(w)
                     if wk < end:
@@ -125,6 +161,8 @@ def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
     honest = g.week_index
     if fault == PLANTS[0]:
         g.week_index = lambda sku, w: honest(sku, w) * (1.02 if category[sku] == "sauces" and w.month == 3 else 1.0)
+    elif fault == EARLY:
+        g.week_index = lambda sku, w: honest(sku, w) * (1.05 if category[sku] == "sauces" and w.month == 3 else 1.0)
     elif fault == PLANTS[1]:
         g.week_index = lambda sku, w: (honest(sku, w) if category[sku] != "gifting"
                                        else statistics.fmean(seed_season.baseline(w - __import__("datetime").timedelta(days=i))
@@ -138,8 +176,19 @@ def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
     def trend(sku, r, week):
         return g.story_trend(sku, r, (week - weeks[0]).days // 7 / len(weeks))
     reg = season.registry()
-    units, var = season.scan_cells(((s, r, w, n, n2) for (s, r, w), (n, n2) in cells.items()), category, trend,
-                                   realism_bundle.load().constant("group10_floors", "SIGMA_WEEK"))
+    sigma = realism_bundle.load().constant("group10_floors", "SIGMA_WEEK")
+    found, more = [(s, r, w, n, n2) for (s, r, w), (n, n2) in cells.items()], {}
+    if promoted:
+        whose = _calendar(int(fault.split()[-1])) if fault.startswith(PROMO_PLANTS[2]) else rows["raw.promotions"]
+        fair = everyday_sales.Everyday(sales, [(e[1], e[2], e[3], e[4]) for e in whose], judged, category, sigma)
+        scanned = season.scan_cells(found, category, trend, sigma)[0]
+        found = fair.cells(found)
+        said = fair.response(trend)
+        more = {"scanned": {k: round(v, 6) for k, v in season.ratios(reg, scanned).items()},
+                "scanned gifting Q4/Q1": season.q4_over_q1(season.by_month(scanned["gifting"])),
+                "bare": season.scan_problems(reg, scanned, season.month_se(*season.scan_cells(cells_rows(cells), category, trend, sigma)), tilt()),
+                "response": said, "response problems": everyday_sales.response_problems(said)}
+    units, var = season.scan_cells(found, category, trend, sigma)
     se = season.month_se(units, var)
     want = {cat: season.by_month({w: season.week_rate(reg, cat, w) for w in units[cat]}) for cat in units}
     return {"ratios": {k: round(v, 6) for k, v in season.ratios(reg, units).items()},
@@ -147,7 +196,11 @@ def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
                                      for m in se[cat]), 6) for cat in se},
             "se": {cat: round(max(se[cat][m] / want[cat][m] for m in se[cat]), 6) for cat in se},
             "problems": season.scan_problems(reg, units, se),            # around bare A7.19, as the worlds were first read
-            "centred": season.scan_problems(reg, units, se, tilt()) if PATH.exists() else None}
+            "centred": season.scan_problems(reg, units, se, tilt()) if PATH.exists() else None, **more}
+
+
+def cells_rows(cells: dict) -> list[tuple]:
+    return [(s, r, w, n, n2) for (s, r, w), (n, n2) in cells.items()]
 
 
 def _world(job) -> dict:
@@ -162,6 +215,26 @@ def _world(job) -> dict:
 def readings(seeds, fault: str = "") -> dict[int, dict]:
     with ThreadPoolExecutor(AT_ONCE) as pool:
         return dict(zip(seeds, pool.map(_world, [(s, fault) for s in seeds])))
+
+
+def _promoted(job) -> dict:
+    seed, fault = job
+    r = subprocess.run([sys.executable, __file__, "--promoted", fault], capture_output=True, text=True, env=os.environ | {"CINDERHAVEN_RUN_SEED": str(seed)})
+    if r.returncode:
+        raise RuntimeError(f"seed {seed} {fault!r}: {r.stderr[-800:]}")
+    return json.loads(r.stdout.splitlines()[-1])
+
+
+def keep_everyday(world) -> None:
+    """The fixture of the check with the response on. `world(seed, fault)`: one replay's readings. EVERYDAY's seeds, honest and with a 2% month;
+    seeds 0 and THIN_SEED with each fault at one seed."""
+    sets = {fault: {str(s): world(s, fault)["ratios"] for s in EVERYDAY} for fault in ("", PLANTS[0])}
+    one = {f"{s} {fault}": {k: world(s, fault)[k] for k in ("centred", "response problems", "response", "width")}
+           for s in (0, THIN_SEED) for fault in ONE_SEED}
+    honest = [world(s, "") for s in EVERYDAY]
+    EVERYDAY_PATH.write_text(json.dumps({"honest": sets[""], "planted": sets[PLANTS[0]], "one seed": one, "red": sum(bool(w["centred"]) for w in honest),
+                                         "response red": sum(bool(w["response problems"]) for w in honest),
+                                         "red as scanned": sum(bool(w["bare"]) for w in honest)}, indent=1) + "\n", encoding="utf-8")
 
 
 def load() -> dict:
@@ -233,24 +306,52 @@ def judge(runs: dict[int, dict], centre: dict[str, tuple[float, float]], k: int)
     return out
 
 
-def measure(cur) -> dict[str, float]:
-    """One built world's 48 ratios, from the public scan tables (season.SCAN_SQL), for the close run's mean gates."""
+def built(cur) -> dict:
+    """One built world off the public scan tables: {"units", "var": season.scan_cells' two, of everyday sales (tests/everyday_sales.py), "scanned":
+    the units as the tills rang them, "response": A7.17's lift and dip over the row's}. With no price cut, the units are the scanned ones."""
+    import everyday_sales
     import realism_bundle
     import season
     import seed_config as c
     import seed_scan_data as g
     weeks = g.get_week_endings(c.WINDOW_START, c.WINDOW_END)
-    cur.execute(season.SCAN_SQL, ([p["sku"] for p in c.LAUNCH_SKUS], c.WINDOW_START,
-                                  c.WINDOW_START.replace(year=c.WINDOW_START.year + 3)))
-    units, _ = season.scan_cells(cur.fetchall(), {p["sku"]: season.category(p) for p in c.ALL_PRODUCTS},
-                                 lambda sku, r, w: g.story_trend(sku, r, (w - weeks[0]).days // 7 / len(weeks)),
-                                 realism_bundle.load().constant("group10_floors", "SIGMA_WEEK"))
-    return {f"{GATE}[{k}]": v for k, v in season.ratios(season.registry(), units).items()}
+    launches, end = [p["sku"] for p in c.LAUNCH_SKUS], c.WINDOW_START.replace(year=c.WINDOW_START.year + 3)
+    category, sigma = {p["sku"]: season.category(p) for p in c.ALL_PRODUCTS}, realism_bundle.load().constant("group10_floors", "SIGMA_WEEK")
+
+    def trend(sku, r, w):
+        return g.story_trend(sku, r, (w - weeks[0]).days // 7 / len(weeks))
+    cur.execute(season.SCAN_SQL, (launches, c.WINDOW_START, end))
+    rows = cur.fetchall()
+    fair = everyday_sales.read(cur, [w for w in weeks if w < end], launches, c.WINDOW_START, category, sigma)
+    units, var = season.scan_cells(fair.cells(rows), category, trend, sigma)
+    return {"units": units, "var": var, "scanned": season.scan_cells(rows, category, trend, sigma)[0], "response": fair.response(trend)}
+
+
+def measure(cur) -> dict[str, float]:
+    """One built world's 48 ratios on everyday sales, for the close run's mean gates; and what the seed run records beside them with no pass mark:
+    the same months as scanned, and gifting's Q4 over Q1 (owner queue 20261224-0145-U11-season-and-promotions, condition 6)."""
+    import season
+    found, reg = built(cur), season.registry()
+    return {f"{GATE}[{k}]": v for k, v in season.ratios(reg, found["units"]).items()} | {
+        f"{SCANNED}[{k}]": v for k, v in season.ratios(reg, found["scanned"]).items()} | {
+        f"{SCANNED}[gifting Q4/Q1]": season.q4_over_q1(season.by_month(found["scanned"]["gifting"]))}
 
 
 def main() -> None:
     if sys.argv[1:2] == ["--world"]:
         print(json.dumps(_replay(sys.argv[3] if len(sys.argv) > 3 else "")))
+        return
+    if sys.argv[1:2] == ["--promoted"]:
+        print(json.dumps(_replay(sys.argv[2] if len(sys.argv) > 2 else "", promoted=True)))
+        return
+    if sys.argv[1:] == ["--everyday"]:
+        jobs = [(s, f) for s in EVERYDAY for f in ("", PLANTS[0])] + [(s, f) for s in (0, THIN_SEED) for f in ONE_SEED]
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            got = dict(zip(jobs, pool.map(_promoted, jobs)))
+        return keep_everyday(lambda s, fault: got[s, fault])
+    if sys.argv[1:] == ["--calendar"]:
+        import seed_promo_calendar
+        print(json.dumps([[str(x) for x in e[:5]] for e in seed_promo_calendar.promotions()]))
         return
     if sys.argv[1:] == ["--confirm"]:
         return confirm()

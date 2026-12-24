@@ -511,9 +511,37 @@ U10_MOVED = {
 def test_u10s_baseline_moves_only_the_tables_it_names():
     fx = seed_runs.ROOT / "tests" / "fixtures"
     old = json.loads((fx / "world_hashes_u13.json").read_text())["tables"]
-    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    new = json.loads((fx / "world_hashes_u10.json").read_text())["tables"]
     assert set(new) - set(old) == U10_ADDED and not set(old) - set(new)
     assert {t for t in old if new[t] != old[t]} == U10_MOVED
+
+
+#: The tables U11 moves on seed 0, against U10's baseline. Slice 2 planted nothing and moved none. A4.01's pool on every
+#: channel's gross (DECISIONS 2026-12-22, "A4.01's base on seed 0", which says why each one follows) moves twelve; slice 4's promo calendar
+#: moves raw.promotions; slice 3's written revisions move the orders, what follows them and costing; slice 6a corrects
+#: the product file and its history and plants the setup errors (DECISIONS 2026-12-23).
+U11_MOVED = {
+    "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "costing.fct_lot_balances",
+    "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
+    "costing.fct_supplier_invoices", "raw.distributor_chargebacks", "raw.distributor_deductions",
+    "raw.distributor_disputes", "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",
+    "raw.distributor_shipment_lines", "raw.distributor_shipments", "raw.placement_costs", "raw.po_revisions", "raw.product_master", "raw.product_master_history",
+    "raw.promotions", "raw.retailer_chargebacks", "raw.retailer_deductions", "raw.retailer_dispute_evidence",
+    "raw.retailer_disputes", "raw.retailer_order_lines", "raw.retailer_orders", "raw.retailer_pack_records",
+    "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances",
+    "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.small_account_order_lines", "raw.small_account_orders",
+    "raw.small_account_receipt_lines", "raw.small_account_remittances", "raw.small_account_shipment_lines",
+    "raw.small_account_shipments"}
+
+
+def test_u11s_baseline_adds_four_tables_and_moves_only_the_tables_it_names():
+    fx = seed_runs.ROOT / "tests" / "fixtures"
+    old = json.loads((fx / "world_hashes_u10.json").read_text())["tables"]
+    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    assert set(new) - set(old) == {"raw.error_events", "raw.distributor_mcb_windows", "raw.wholesale_returns", "raw.deduction_type_changes"} and not set(old) - set(new)
+    assert new["raw.error_events"]["rows"] == 0  # no stream is planted yet
+    assert new["raw.wholesale_returns"]["rows"] == 0  # nothing ships over yet
+    assert {t for t in old if new[t] != old[t]} == U11_MOVED
 
 
 def test_seed_all_exit_3_with_a_report_becomes_guard_tripped(monkeypatch):

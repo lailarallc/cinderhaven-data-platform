@@ -89,9 +89,10 @@ sources:
       - name: retailer_chargebacks
         description: >
           Compliance chargebacks by month/retailer/reason/SKU. Operational
-          reasons (short_ship, late_delivery, receiving_discrepancy) are
-          triggered by actual shipment/receipt events (Phase 3 Group C);
-          data-defect reasons keep the Path A triggered_by_field pattern.
+          reasons (late_delivery, late_fee, short_case_fine,
+          receiving_discrepancy) are triggered by actual shipment/receipt events;
+          label_fine is a line shipped under a setup error and asn_fine a
+          missing or late ship notice (U11 slice 6a).
 
       - name: retailer_post_audit_claims
         description: ~42 retroactive post-audit claims from third-party auditors.
@@ -172,7 +173,7 @@ sources:
       - name: small_account_orders
         description: >
           N37. Small-account order headers with their ordering channel and 05's order-level R6 columns.
-          trade_allowance is the allowance owed on the order, paid or not.
+          trade_allowance is what the order accrued on what it invoiced, paid or not.
 
       - name: small_account_order_lines
         description: N37. Small-account order lines with 05's R6 line columns.
@@ -192,4 +193,4 @@ sources:
       - name: small_account_remittances
         description: >
           N37. Small-account payments with Faire's fees; direct accounts pay in full.
-          trade_allowance is the order's own, as taken. Never add it to the order's.
+          trade_allowance is what was taken, beside what the order accrued. Never add the two.

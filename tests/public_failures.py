@@ -19,8 +19,8 @@ import answer_key
 #: survivability check with its wrapper, which read the truth schema's consequence chains (platform DECISIONS 2026-11-30).
 TRUTH_READING = ("test_r7_ledger.py", "r7_ledger_check.py", "survivability_check.py", "test_survivability.py")
 #: `defect_profile`: the seeders' own answer key, which truth's defect ledger holds (tests/test_import_ban.py).
-#: So are the functions and modules that draw it (tests/answer_key.py).
-SECRET = re.compile("|".join(["truth", "defect_profile", *(rf"\b{n}\b" for n in sorted(answer_key.NAMES))]), re.I)
+#: The functions that draw it are found by name beside their module's (tests/answer_key.py `reads`).
+SECRET = re.compile(r"truth|defect_profile", re.I)
 LONGEST = 600
 
 
@@ -65,7 +65,8 @@ def _module_reads_truth(root: Path, module: str, above: tuple[str, ...] = ()) ->
     if path.name in TRUTH_READING:
         return True
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    return (any(SECRET.search(w) for w in _words(tree, _docstrings(tree)))
+    words = _words(tree, _docstrings(tree))
+    return (any(SECRET.search(w) for w in words) or bool(answer_key.reads(words))
             or any(_module_reads_truth(root, m, (*above, module)) for m in sorted(_imports(tree))))
 
 
@@ -74,11 +75,12 @@ def _truth_side_names(path: Path, root: Path) -> frozenset | None:
     """The file's top-level names that can reach truth, or None when the whole file can."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     docs, uses, bad = _docstrings(tree), {}, set()
+    drawn = answer_key.reads(_words(tree, docs))
     for node in tree.body:
         if id(getattr(node, "value", None)) in docs:
             continue
         words = _words(node, docs)
-        reads = any(SECRET.search(w) for w in words) or any(_module_reads_truth(root, m) for m in _imports(node))
+        reads = any(SECRET.search(w) for w in words) or bool(words & drawn) or any(_module_reads_truth(root, m) for m in _imports(node))
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             names = {node.name}
             if "autouse" in words:

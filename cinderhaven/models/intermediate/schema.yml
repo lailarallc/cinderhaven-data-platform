@@ -97,11 +97,14 @@ models:
         tests: [not_null]
       - name: deduction_amount
         tests: [not_null]
+      - name: inside_trade_allowance
+        description: A trade claim, which is a part of its payment's trade_allowance. Never add the two. False on every row until trade claims are written.
+        tests: [not_null]
 
   - name: int_invoiced_lines
     description: >
       What each wholesale order line shipped and was invoiced: shipped units at
-      the line's price, dated by its PO. The one meaning of gross on wholesale
+      the line's price, never more than the PO's current quantity, dated by its PO. The one meaning of gross on wholesale
       (A1.01; owner, 2026-12-21). Grain is one row per channel, order and SKU;
       a line with no shipment has none.
     columns:

@@ -11,10 +11,14 @@ total dollars. This file names the gap and closes the count:
   sauce units (wholesale dollars over the 12 oz list), so each size's real units are first put back into them, and units
   are priced at the banner's average over A1.04's equally likely sizes until the size-mix term, which is then what this
   world's own sizes add. Findings: they carry no pass mark.
-- **Dollars are units at each size's shelf, to the cent.** Integrity of the rows only; no evidence for the identity.
+- **Dollars are what was paid, to the cent:** units at the size's everyday shelf, or at the promoted price on an event's own weeks. The
+  terms above price units at the everyday shelf, A1.04's own formula (owner queue 20261223-2023, for owner review). The bridge between
+  the two is the promoted price cut (`bridge_problems`). Integrity of the rows only; no evidence for the identity.
+- **A7.16's share of measured units on promotion** (`on_promotion`): units that sold under the everyday shelf.
 """
 from __future__ import annotations
 
+import re
 import sys
 from bisect import bisect_left
 from pathlib import Path
@@ -89,10 +93,73 @@ def week_classes(pairs: dict, never, weight: dict, year_of: list[int], closed: d
     return out
 
 
-def price_problems(rows, shelf) -> list[str]:
-    """`rows`: (sku, banner, year, units, dollars) summed; `shelf(banner, sku, year)`: the size's price."""
-    return [f"{sku} at {b}, year {t + 1}: ${float(d):,.2f} for {u} units at ${shelf(b, sku, t):.2f}"
-            for sku, b, t, u, d in rows if round(float(d) * 100) != int(u) * round(shelf(b, sku, t) * 100)]
+def _cents(dollars) -> int:
+    return round(float(dollars) * 100)
+
+
+def price_problems(rows, shelf, deals=None) -> list[str]:
+    """`rows`: (sku, banner, year, week, units, dollars), summed by what a unit went for; `shelf(banner, sku, year)`: the size's price;
+    `deals`: {(sku, banner, week): the promoted price}."""
+    bad = []
+    for sku, b, t, w, u, d in rows:
+        at = {_cents(shelf(b, sku, t)), _cents((deals or {}).get((sku, b, w), shelf(b, sku, t)))}
+        if _cents(d) not in {int(u) * c for c in at}:
+            bad.append(f"{sku} at {b}, {w or f'year {t + 1}'}: ${float(d):,.2f} for {u} units at ${shelf(b, sku, t):.2f}")
+    return bad
+
+
+def bridge_problems(rows, shelf, deals) -> list[str]:
+    """Units at the everyday shelf less what was paid is the promoted price cut, a year, to the cent. The cut is counted on its own: the
+    units that went for less, by their event's own cut."""
+    out = []
+    for t in YEARS:
+        mine = [r for r in rows if r[2] == t]
+        gap = sum(int(u) * _cents(shelf(b, sku, t)) - _cents(d) for sku, b, _t, _w, u, d in mine)
+        cut = sum(int(u) * (_cents(shelf(b, sku, t)) - _cents(deals.get((sku, b, w), shelf(b, sku, t))))
+                  for sku, b, _t, w, u, d in mine if _cents(d) < int(u) * _cents(shelf(b, sku, t)))
+        if gap != cut:
+            out.append(f"year {t + 1}: ${gap / 100:,.2f} between the everyday shelf and what was paid, ${cut / 100:,.2f} of price cuts")
+    return out
+
+
+def promoted_prices(events, shelf, wholesale, weeks, banner_of, year_of) -> dict:
+    """{(sku, banner, week): the price of an event that week}, off raw.promotions' (sku, account, first day, last day, depth): the everyday
+    shelf less the depth, to the cent, and never under the account's wholesale price (A3.10, A3.11)."""
+    out = {}
+    for sku, account, first, last, depth in events:
+        for i, w in enumerate(weeks):
+            if first <= w <= last:
+                b = banner_of[account]
+                out[sku, b, w] = max(_cents(shelf(b, sku, year_of[i]) * (1 - float(depth))), _cents(wholesale(account, sku, w))) / 100
+    return out
+
+
+def at_shelf(rows, shelf) -> list[tuple]:
+    """`rows` as A1.04 prices them: (sku, banner, year, units, their dollars at the everyday shelf)."""
+    return [(sku, b, t, u, float(u) * shelf(b, sku, t)) for sku, b, t, _w, u, _d in rows]
+
+
+def on_promotion(rows, shelf, report: float) -> list[float]:
+    """A7.16's share by year: measured units that went for less than the everyday shelf, over all of them. Costco out."""
+    out = []
+    for t in YEARS:
+        mine = [(float(u) * (report if b == "independents" else 1.0), _cents(d) < int(u) * _cents(shelf(b, sku, t)))
+                for sku, b, y, _w, u, d in rows if y == t and b != "Costco"]
+        out.append(sum(u for u, less in mine if less) / sum(u for u, _less in mine))
+    return out
+
+
+def a716_printed(text: str) -> dict[int, str]:
+    """A7.16's own shares, off the row's text: {window year: whole percent}. It prints y1 and y3."""
+    return {int(y) - 1: p for p, y in re.findall(r"(\d+)% y([123])", text)}
+
+
+def share_problems(shares: list[float], text: str) -> list[str]:
+    """A year reads A7.16's when it rounds to the whole percent the row prints."""
+    want = a716_printed(text)
+    if set(want) != {0, 2}:
+        raise ValueError("A7.16 no longer prints y1 and y3")
+    return [f"y{t + 1} {100 * shares[t]:.1f}% against {p}%" for t, p in want.items() if f"{100 * shares[t]:.0f}" != p]
 
 
 def terms(rows, ident: list[dict], report: float, real: dict[str, float]) -> list[dict]:
@@ -136,21 +203,24 @@ def read(cur, bundle) -> dict:
         first = next((i for i, w in enumerate(weeks) if w >= day), None)
         if first is not None and first <= closed.get((sku, store), first):
             pairs[sku, store] = (first, *rows.pop((sku, store), (0, None, None)))
-    cur.execute("SELECT d.sku, s.retailer_id, extract(year FROM d.week_ending)::int - %s, sum(d.units_sold), "
-                "sum(d.dollars_sold) FROM raw.scan_data d JOIN raw.stores s USING (store_id) GROUP BY 1, 2, 3",
-                (c.WINDOW_START.year,))
-    sold = [(k, c.RETAILER_BANNER[r] if r else "independents", t, u, d) for k, r, t, u, d in cur.fetchall()]
+    cur.execute("SELECT d.sku, s.retailer_id, extract(year FROM d.week_ending)::int - %s, d.week_ending, sum(d.units_sold), "
+                "sum(d.dollars_sold) FROM raw.scan_data d JOIN raw.stores s USING (store_id) "
+                "GROUP BY 1, 2, 3, 4, d.dollars_sold / nullif(d.units_sold, 0)", (c.WINDOW_START.year,))
+    sold = [(k, c.RETAILER_BANNER[r] if r else "independents", t, w, u, d) for k, r, t, w, u, d in cur.fetchall()]
+    cur.execute("SELECT sku, retailer_id, start_week, end_week, discount_depth_pct FROM raw.promotions")
+    year_of = [min(w.year - c.WINDOW_START.year, YEARS[-1]) for w in weeks]
+    deals = promoted_prices(cur.fetchall(), c.shelf_price, c.wholesale_price, weeks, c.RETAILER_BANNER, year_of)
     weight = {k: 0.0 if b == "Costco" else report if b == "independents" else 1.0 for k, b in banner.items()}
-    return dict(pairs=pairs, closed=closed, stray=sorted(rows), never=v.never_stocked(auth, stores), weight=weight, sold=sold,
+    return dict(deals=deals, pairs=pairs, closed=closed, stray=sorted(rows), never=v.never_stocked(auth, stores), weight=weight, sold=sold,
                 year_of=[w.year - c.WINDOW_START.year for w in weeks], report=report, shelf=c.shelf_price, real=s.real_per_sauce_unit(bundle),
                 dark_range=(v.WENT_DARK_MIN_WEEKS, v.WENT_DARK_MAX_WEEKS))
 
 
 def world_problems(w: dict) -> list[str]:
-    """The two exact checks: the count closes, and every dollar is a unit at its size's shelf."""
+    """The exact checks: the count closes, every dollar is a unit at its size's shelf or its event's price, and the bridge."""
     return ([f"{p}: scanned, never authorized" for p in w["stray"]]
             + count_problems(w["pairs"], w["never"], len(w["year_of"]) - 1, w["dark_range"], w["closed"])
-            + price_problems(w["sold"], w["shelf"]))
+            + price_problems(w["sold"], w["shelf"], w["deals"]) + bridge_problems(w["sold"], w["shelf"], w["deals"]))
 
 
 def measure(w: dict, ident: list[dict]) -> dict[str, float]:
@@ -159,11 +229,16 @@ def measure(w: dict, ident: list[dict]) -> dict[str, float]:
     acceptance test holds that set to the generator's draw at every seed (count_problems)."""
     out = {}
     unscanned = {p for p, (_first, rows, _lo, _hi) in w["pairs"].items() if not rows}
+    share = on_promotion(w["sold"], w["shelf"], w["report"])
     classes = week_classes(w["pairs"], unscanned, w["weight"], w["year_of"], w["closed"])
-    for t, (term, got) in enumerate(zip(terms(w["sold"], ident, w["report"], w["real"]), classes)):
+    for t, (term, got) in enumerate(zip(terms(at_shelf(w["sold"], w["shelf"]), ident, w["report"], w["real"]), classes)):
         y, grid = f"y{t + 1}", ident[t]["weeks"]
         out.update({f"{y} {k}": term[k] - 1 for k in ("units", "banner_mix", "size_mix", "total")})
         out.update({f"{y} banner {b}": v for b, v in term["by_banner"].items()})
         out.update({f"{y} weeks {k}": got[k] / grid for k in ("scanned", "never_stocked", "went_dark")})
         out[f"{y} weeks calendar"] = 1 - got["authorized"] / grid
+        out[f"{y} on promotion"] = share[t]
+        paid, shelf = (sum(w["report"] * v if r[1] == "independents" else v for r, v in zip(w["sold"], each) if r[2] == t and r[1] != "Costco")
+                       for each in ([float(r[5]) for r in w["sold"]], [r[4] for r in at_shelf(w["sold"], w["shelf"])]))
+        out[f"{y} paid over everyday"] = paid / shelf - 1
     return out

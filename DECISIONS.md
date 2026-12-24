@@ -19,6 +19,762 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
+
+456f15b merged. Every switch stays off.
+
+- **A payment dated the window's last day takes the excess like any other.** Slice 9 passed it over because both seeders moved every later payment back to that day. Ruling 20261224-0545 ended that: a payment due later is not written,
+  and one dated 2026-01-02 is a real one. The rule is out of the seeder and out of the check together. Planted the other way round: a last-day payment that is passed over goes red.
+- **A month with no payment is never taken, and is counted, with what it accrued.** The seeder and the check had built their months from the payments, so an unpaid month was in no count.
+- **Closed by PR 92 (6df45e7):** slice 9's line on the last-day dating, about $2.65M, and the 0.7 days it took off cy2025's `workingcapital.dso_days.*`, left there for U12.
+- **Two sizings read A9.11 through the bundle** (`docs/sizing/pay_days.py`): `over_settlement.py` and `all_claims.py` print the old days and the new side by side, on made-up payment days and wrong claims. **Not run yet.** Slice 9's
+  figures for both (the excess expected and never taken, the months taken late, the claims that wait or are not written, A4.07's blend) are on the old days until they are.
+
+### 2026-12-24 — U10's days to pay merged into U11: an unpaid order names no payment, and its slotting waits (session, for owner review)
+
+main's 6df45e7 merged (it brings 598d1bc, the cancel floors). No U11 switch is on and no baseline was recorded.
+
+- **An account-month due after the window has no payment** (ruling 20261224-0545), so every U11 lookup from an order to its payment can now miss. A deduction on such an order keeps its own day and names no payment. A slotting deduction
+  is not written, and its placement cost names none. A trade claim goes on a payment that exists, or is not written.
+- **`seed_over_settlement`:** U11's whole module stays. `stored()` and `accrued()` are main's to the character.
+- **The payment checks read what was invoiced**, a line never above its order: `tests/payment_days.py` priced every shipped unit, the same figure only while no load ships over.
+- **Planted:** both seeders whole with the claims and the excess on, a deduction and a fine on unpaid orders, a claim due after every payment, and slotting off an unpaid order. It goes red with any of the four guards taken out.
+
+### 2026-12-24 — U10's one table and typed settings merged into U11: the first hold reads 2024-11-28 from the bundle (session, for owner review)
+
+main's 9fe48fd merged. No U11 switch is on, nothing was tuned, and `vendor/realism` is main's to the byte (spec d607d7e).
+
+- **Conflicts:** U10's `SHORTFALL_REASONS` (A5.10, 30 to 20) and its one-argument `reason()` replace the two typed mixes at all three wholesale seeders. The line that ships over or short while a load is out stays ours. The receiving
+  rates stay owed by U11. The old one-time chargeback settings stay out: U11 had removed them.
+- **The costing fingerprint** `costing_world_u9.json` is left as U11's. Neither side's is right for the merged world; it goes red on seed 0 until it is recorded again from a build.
+- **`docs/sizing/data_defect_count.py`** now holds the typed data_defect shares it was sized on, as history: U10 deleted them.
+- **Registry values U11 reads that changed, old / new:**
+
+  | | old | new | what it moves in U11 |
+  |---|---|---|---|
+  | first supplier hold (A10.07, A10.19) | 2024-12-13 | 2024-11-28 | no code: the hold tests ran on the spec and already used 2024-11-28 |
+  | the note (A10.19) | $5.58M on 2025-01-01 | $6.0M on 2024-12-01 | `plant_fill.py`'s print |
+  | EBITDA, $M (A9.02) | -0.449 / -0.826 / -1.010 | -0.592 / -0.988 / -1.181 | the prints of `over_ship_return.py`, `plant_fill.py`, `po_lifecycle.py` |
+  | achievable EBITDA, $M: controls, full | 0.846, 1.092 | 0.643, 0.888 | `notices_and_caught_cost.py`'s print |
+  | scan revenue, $M (A1.04) | 45.487 / 56.881 / 61.485 | 45.395 / 56.837 / 61.381 | the centre of `tests/scan_draws.py`; `scan_revenue_names.py`; `promo_response.py`'s share |
+
+- **Read by U11 and unchanged:** the deduction pool, mixes, means and weights of groups 4, 5 and 6, trade, the over-settlement, days to pay, dispute hours, cost a jar, doors and velocity. A11.21's factor changed its label, not its 0.57. No fixture of U11 rests on a changed value.
+- **Three tests of the key table** name one owed setting as their example, and now say U11 owes it.
+- **Expected to move on seed 0, the same 17 tables that moved for U10:** the three wholesale `shipment_lines` (the reason only), seven `raw.shopify_*` tables, and in costing the lots, balances, snapshot, lot shipments, product costs,
+  production runs and supplier invoices. If a wholesale order, deduction or shipment count moves with them, the cause to look for is the plant's calendar: it walks the own site's jars, which are slightly more.
+
+### 2026-12-24 — Slice 6a on seed 0, the day drawn once: ten tables re-recorded (session)
+
+- **Built at ced1287,** every switch off. Both deduction tables moved, and the eight that read them: remittances and disputes in both channels, `raw.retailer_dispute_evidence`, `raw.retailer_post_audit_claims`, `raw.placement_costs`, `raw.deduction_type_changes`. They are the ten the builder named before the build. No other table moved.
+- **Deductions keep their number**, at retailers and at distributors.
+- **Every acceptance test came out as expected.** The eight `bucket3_alone_spike` gates said "waiting for centres" and read nothing.
+
+### 2026-12-24 — Slice 6a: one order in four carries the same deduction type twice; nothing limits it
+
+Owner queue 20261224-0540, **ruled by the reviewer, for owner review.** Recorded, nothing built: (a) approved, (b) at most one of a type on an order refused. Counts are `docs/sizing/spike_day.py`'s, 16 made-up worlds, 40 draws each, bucket 3 only, the day drawn once.
+
+- **For the close table:** "Bucket 3 places each deduction apart, by the order's dollars. About one order in four carries the same type twice. About 13 retailer and 5 distributor orders in three years lose over half their value. Nothing limits either."
+- **Over all orders, three years:**
+
+  | | retailer | distributor |
+  |---|---|---|
+  | all orders | 2,925 | 1,511 |
+  | bucket 3's deductions | 6,377 | 2,039 |
+  | orders with two or more | 1,420 (48.5%) | 535 (35.4%) |
+  | **orders with one type twice or more** | **805 (27.5%)** | **244 (16.1%)** |
+  | orders that lose over half | 13 | 5 |
+  | - to several deductions, none over half alone | 7.7 | 1.9 |
+  | - deductions on one of those, average | 7.8 | 4.5 |
+
+- **Orders with it twice or more, by type** (an order with two such types is in both rows):
+
+  | | retailer | distributor |
+  |---|---|---|
+  | `short_ship` | 333 | 99 |
+  | `damaged_unsaleables` | 317 | 74 |
+  | `receiving_miscount` | 199 | 48 |
+  | `other` | 135 | 28 |
+  | `label_pallet_asn` | 82 | 15 |
+  | `pricing_error` | 70 | 11 |
+  | `spoilage_shortdated` | 40 | 7 |
+  | `late_otif` | 2.4 | 0.6 |
+  | `post_audit` | 1.3 | 0.1 |
+  | `overage` | 1.2 | 0.1 |
+
+- **It is chance.** Each deduction picks its order apart from the others. A retailer order gets about two and a few get eight; eight from ten types must repeat one. So "most stacks repeat a type" says how large a stack is and nothing more.
+- **Read `short_ship` with this in mind:** bucket 3 keeps it off every order that really shipped short. So the 333 retailer orders with two of its `short_ship` deductions shipped complete, and so did the 99 at distributors. That is bucket 3 by design: a deduction with nothing behind it. The reviewer named it and did not rule on it.
+- **Why not one of a type an order:** it would move deductions on about 1,050 orders to stop what matters on about 10, and push them to smaller orders, which lose a larger share. A type seen twice in raw would then never be two of bucket 3's, which tells a reader where the partners' own errors are. No row carries such a rule.
+- **Owned by** bucket 3's placing. The draw of the spike gates' centres is not held by this.
+- **Do not** add a one-per-type rule, a cap or a floor here, or quote "10 orders in 4,400" as how rare a repeat is: that is the stacks.
+
+### 2026-12-24 — Slice 9 on seed 0, switches off: four tables re-recorded, and the leak check reads a pooled gate (session)
+
+- **Built at f8ac863:** `raw.retailer_orders`, `raw.distributor_orders` (`trade_allowance`), `raw.retailer_disputes` and `raw.distributor_disputes` (`disputed_amount`) moved. Each gained that column and kept its row count. No other table moved.
+- **The leak check on this PC's files stopped with a TypeError, not a leak.** A pooled gate (35c94c1) stores a pair a seed. `tests/ci_seeds.py` `searched` already looked for its share; this PC's copy of the check now does too.
+- **A build with slice 9's three switches on** finished at 4011da7 (a trial commit, never merged). `check_the_card` held. Red and waiting on the builder: the calendar's owed costs, the scan season by category and month. Red as expected: the
+  costing record, which moves with orders and is re-recorded when the switch goes on, and A4.31's dollars.
+
+### 2026-12-24 — Slice 6a: the spike gates wait for their centres, which are drawn once and last
+
+The coordinator's call, **for owner review.** Owner queues 20261224-0155 and -0545. `tests/spike_expectation.py` is committed with this entry and **not run.**
+
+- **When:** once, after U10 closes, on the code the 30-seed run will use, and before that run is read.
+- **Why last:** bucket 3 keeps off orders that carry a real event, and an order's room counts the slotting taken from it. U10's slotting rows, Kroger's on-time window, the stock policy and U11's own switches each still change that. A block is used once.
+- **Seeds:** 1870 to 1933, 64 worlds, 30 draws of bucket 3 in each. **Not registered by this entry.** The registration names whichever commit of the script is final then, and lands on main before the draw.
+- **Until then the eight `bucket3_alone_spike` gates say "waiting for centres".** They read no built world and neither pass nor fail, in a seed-0 run and a 30-seed run alike. A close run refuses to start while they wait. They stop waiting by themselves when the fixture holds those seeds.
+- **Owed:** a line in `r7_ledger_check.OWED_BY_U11`. A test holds the line and the wait together.
+- **Planted:** a run that checks a waiting gate, a gate that reads a world on the 3100 to 3163 centres, one judged pass or fail, and one printed as either, all fail.
+- **Deductions other than slotting keep their day.** Re-dating them onto their payments is not ruled, and U11 does not ask for it.
+- **The script was tried on two spent seeds,** 3100 and 3101 (`--try FILE`). The fixture was not touched.
+- **Seeds spent:** 3100 to 3163 (the first centres, drawn from the close run's range without being registered). Also 4000 and 4100 to 4115, the builder's own model runs. Next close-run block 3060 to 3089, then 3164 upward, leaving those out. Offline sets start at 1934. The one seed table is section 10 of slice 9's plan.
+- **Do not** draw the block before then, or judge a world on the old centres.
+
+### 2026-12-24 — Slice 6a: a deduction's day is drawn once; an order that refuses it moves it to no other month
+
+Owner queues 20261224-0155, -0400 and -0445, **ruled by the reviewer, for owner review.** `seed_deductions.land`, sized first in `docs/sizing/spike_day.py`. Bucket 3 and the partners' own errors (bucket 1) are placed by the same code, so both move.
+
+- **What changed:** the day is drawn by A7.19's weight, then an order by its dollars among those in that day's window that can carry it. Another day only when none can. Before, a refused order drew the day again, so a type leaned to the months where fewer orders are refused.
+- **Amounts are on a stream of their own.** Where a deduction lands changes no amount. Against the commit before, single amounts are drawn afresh this once, because they shared the placing's stream; each type's dollars and count a year are the same.
+- **January and February over the average month,** 16 made-up worlds, before / after: every type 1.41 to 1.44 / 1.398 to 1.403. `short_ship` 1.42 to 1.54 / 1.398 to 1.414 (standard error 0.004 to 0.009).
+- **The 1.39 to 1.43 that seemed left over was the sizing, not the generator:** every world had been given the same 20 draws, so their luck did not average out. On shared draws `short_ship` again reads 1.36 to 1.48.
+- **2023, January / February,** every type: retailers 0.14 / 1.53 before, 0.15 / 1.49 after; distributors 0.12 / 1.66 and 0.11 / 1.48. January's orders are 2022's, which are not in the data.
+- **A second day** is drawn for no type in 2024 or 2025, and for 2.3% at most in 2023 (`post_audit`). Before, every refusal drew one. The largest share of refusals is `late_otif` at distributors in 2025, 64.5 / 65.8%. No type's dollars move by more than 0.7 points at any account.
+- **A known property, not capped, and not from this change: a few orders lose most of their value.** Largest share 98.6 / 98.7% at retailers, 86.2 / 83.7% at distributors. Over half: 12 / 13 of 2,925 retailer orders and 5 / 5 of 1,511 distributor orders in three years, middle ones worth about $3,100 and $5,200. One deduction does it on 41 / 42% and 57 / 59% of them.
+- **What those orders carry** is near bucket 3's ordinary mix with more `post_audit`: 25% of the dollars at retailers and 46% at distributors, then `short_ship` 25 and 20%. `pricing_error` is 3 and 1%; its mean here is $264, not the $900 ruling 0400 quoted. Of the 7.7 and 1.9 orders that take a stack, 6.3 and 1.2 hold a type twice. That is the ordinary case, not a mark of a stack: owner queue 20261224-0540 ruled it chance, nothing built. The entry above on one order in four has the count over all orders and the close table's line.
+- **Tables that move, every switch off:** `raw.retailer_deductions`, `raw.distributor_deductions`, and what reads them: `raw.retailer_remittances` and `raw.distributor_remittances` (what each payment lost), `raw.retailer_disputes`, `raw.retailer_dispute_evidence`, `raw.distributor_disputes`, `raw.retailer_post_audit_claims`, `raw.placement_costs` (the deduction's id alone), `raw.deduction_type_changes`. In truth, `truth.deduction_errors`. Orders, shipments, chargebacks and small accounts do not move. The deduction, post-audit, placement and truth rows are from a made-up world built before and after; the rest are read in the code.
+- **Planted:** the day drawn again fails the event types' gate in both channels and both years over 30 made-up seeds after a bad autumn; drawn once, all eight pass. No gate reads `short_ship` alone. The day drawn again also fails a direct check: in 2024 and 2025 the days are the same whatever orders are refused.
+- **The spike gates' first centres are spent** (seeds 3100 to 3163): their worlds drew the day again. The entry above says when they are drawn anew.
+- **Do not** add a cap or a floor on an order here. That would be a number no row carries, and the owner's.
+
+### 2026-12-24 — Slice 6a: A6.17 is two kinds planted, one read, one out; its readings are committed before any ledger world
+
+Owner queue 20261224-0150, **ruled by the reviewer, for owner review.** The builder accepts it. **Replaces the entry below on kinds, sizes and the 44.7%.** No generator changed: the plant is built after `LEDGER_ON` has passed once, in its own commit.
+
+- **Planted:** over-shipped lines and wrong price tiers. A repeat is one of the errors the other rows give, so first errors are drawn fewer.
+- **Read, not planted:** setup errors. One wrong record is already charged on every load until it is fixed, so a planted repeat would count the fault twice. A6.01 stays 25% of go-lives.
+- **Out:** ship notices (no record finer than the partner), late loads, the partners' and carriers' own errors.
+- **Definition:** a planted error struck again if another names it, inside 90 days of the day it was found. A setup error did if a later load was charged for it inside those 90 days, its file still wrong.
+- **The ruler:** `r7_ledger_check.repeat_share` now divides by the planted kinds only. `charged_again` reads setup errors.
+- **What each should read** (`docs/sizing/repeats_in_the_rates.py`, made-up worlds; `tests/fixtures/repeat_expectation.json`):
+
+  | | found, three years | struck again | nothing left to strike |
+  |---|---|---|---|
+  | over-shipped lines | 172.3 | 26.5% | 41% |
+  | - at retailers and distributors | 98.2 | 44.2% | 2% |
+  | - at small shops | 74.0 | 3.1% | 93% |
+  | wrong tiers | 2.6 | 43.0% | 5% |
+  | **both planted** | **174.9** | **26.8%** | 41% |
+  | setup errors, read | 8.8 | 50.4% | |
+
+- **Close table: the planted kinds read 26.8%, not 45%.** A small shop seldom takes a size again inside 90 days. The chance of a repeat is 45% wherever there is a line to strike, and it is not raised to make up for the shops.
+- **The small shops, said plainly.** The entry below left them out without saying so; its 44.7% is without them. This round's first run had them in and read 26.8%. The builder then left them out, saw 44.2%, and put them back: the ruling says over-shipped lines are in, and a scope cut made after seeing the reading is tuning. Whether the row means them is the owner's, at the close.
+- **Setup errors read 50.4% beside 45%, not far.** 40% have their file right by the day they are found. Of the rest, 84% are charged again. If the hidden 30% are the cheapest ones, it reads 62.3%.
+- **Paired run,** 1,000 made-up worlds, same first draws before and after. Errors a year do not move: over-shipped lines 48.9 / 70.5 / 99.0, wrong tiers 0.9 / 1.6 / 1.5. **A4.01 does not move:** only wrong tiers are inside it, $202 / $279 / $291 before and $204 / $287 / $294 after, under 0.0001 points of gross.
+- **Close table, hold line.** "A6.17's repeats: $30.3K dated by 2024-11-30 before, $30.5K after. Expected change: at most $405 ever out. Hold 2024-11-28 unchanged." **One world is not the average:** in 4 of 30 paired worlds the hold moved to 2024-11-15, because the draw put different errors on earlier days. Test seed 0's own hold when the plant is built, before it is kept.
+- **Followed by the same kind within 90 days, % of errors found, before / after:** over-shipped lines 45 / 51 at the same partner, 3 / 28 on the same size. Wrong tiers 18 / 54 and 1 / 44.
+- **"Passed once" is** `python tests/seed_runs.py --seeds 1` with `LEDGER_ON` true: seed 0 built once, with every ledger check in the acceptance suite. No 30-seed run is spent before the plant.
+- **Do not** set the 45% chance higher, or change the kinds or these readings, after a ledger world is read.
+
+### 2026-12-24 — Slice 6a: A6.17's repeats inside the other rows' rates, sized and not built
+
+Asked for by owner queue 20261223-2358. `docs/sizing/repeats_in_the_rates.py`: registry rates on made-up sales, 400 made-up worlds before and after. Question `20261224-0150-U11-a617-replant-sizes`. **No generator changed.**
+
+- **What was sized:** a found error strikes again at 45% on one of the lines (a ship notice: loads) the partner takes of that size in the next 90 days, and first errors are drawn fewer so that each kind's total a year stays.
+- **In:** setup errors, ship notices, over-shipped lines, wrong tiers. Cinderhaven's own stale price-file entries are never found (U9), so they never repeat. **Out:** late loads, miscounts, the partners' own errors and files, carrier damage. Cinderhaven has no record to fix there.
+- **Totals and A4.01 do not move:** $52.9K / $54.2K / $58.5K of these kinds inside the pool before, $53.0K / $53.2K / $57.5K after, standard error about $1K. The shares are solved for that.
+- **Close table, hold line.** "A6.17's repeats inside the other rows' rates: **none.** $141.1K dated by 2024-11-30 before, $139.9K after, a gap inside its own error. Hold 2024-11-28 unchanged." Read from the spec's ledger in a process of its own: the vendored copy is older and answers 2024-12-13.
+- **Followed by the same kind within 90 days, % of errors found, before / after, made-up worlds:**
+
+  | | same partner | same partner and size |
+  |---|---|---|
+  | setup error | 15 / 53 | 0 / 45 |
+  | ship notice | 85 / 91 | no size |
+  | over-shipped line | 85 / 90 | 9 / 49 |
+  | wrong tier | 16 / 53 | 0 / 46 |
+
+  Ship notices have no size, so a repeat there shows a reader little.
+- **`repeat_share` should read 44.7%,** written before any world is read. It is 45% times the 99% of found errors with a line left to strike. Nearly all of the rest are cut by the window's end. The ruler must first be held to the kinds that are in: today it divides by every error found.
+- **A side effect:** with setup errors' total held, go-lives that go wrong would read about 22 / 18 / 17%, under A6.01's 25%.
+- **Corrected:** `docs/sizing/repeats.py` counted an error found on the day it happened as its own repeat. On the same size, over-shipped lines are followed 9% of the time, not the 22% first printed and quoted in the ruling. Every other kind moved by 2 points or less, all kinds together 90% to 89%, and no dollar moved. It makes the ruling's case stronger.
+
+### 2026-12-24 — Slice 6a: the spike gates' centres are drawn offline and committed before any built world is read
+
+Owner queue 20261223-2358, point 7, **ruled by the reviewer, for owner review.** `tests/spike_expectation.py`, `tests/fixtures/spike_expectation.json`.
+
+- **Spent, and judging nothing since the day is drawn once:** the centres below. See the entry on the spike gates waiting.
+- **Each gate's centre** is the mean reading of 64 made-up worlds (seeds 3100 to 3163, bucket 3 drawn 30 times in each), with its standard error:
+
+  | | retailer 2024 | retailer 2025 | distributor 2024 | distributor 2025 |
+  |---|---|---|---|---|
+  | every type | 1.433 (0.004) | 1.393 (0.004) | 1.424 (0.008) | 1.405 (0.007) |
+  | the event types | 1.441 (0.006) | 1.391 (0.005) | 1.430 (0.011) | 1.407 (0.009) |
+
+- **The width is 17(a)'s**, from the seeds' own scatter and the centre's error, in a family of eight (`bucket3_alone`). About 0.03 to 0.04 for retailers and 0.06 to 0.08 for distributors at 30 seeds, on made-up worlds. A right world fails one of the eight about 5 times in 100. They widen no other gate.
+- **The rule for `short_ship`, set before the model was read:** it goes in if the choice of made-up sales, flat or following the season, moves no centre by more than the width. The most it moved one was 0.011.
+- **What the centres cannot see:** the built world's own sales. Which sizes run out, and when, differ there, and no standard error covers it. If a gate fails, that is the first thing to look at.
+- **Do not** draw the fixture again, or change a seed count in it, after one of these gates has read a built world.
+- **Planted:** a mean 5% past the width fails at every gate, either side, and one 5% inside it passes. Also a flat channel year, the event types flat, `short_ship` flat, and half of A7.19's rise.
+- **Found, not changed:** `bucket_rows` draws the day again when it refuses an order. So a type's calendar leans to the months where fewer orders are refused. On made-up worlds `short_ship` alone reads 1.36 to 1.48 on average, and one world's strays from that by 0.12 (retailer 2024) to 0.34 (distributor 2025). Drawing the day once and only the order again gives 1.39 to 1.43, straying 0.03 to 0.04. It moves both deduction tables' rows and no pool dollars. Question 20261224-0155-U11-spike-day. **Changed since: the entry above.**
+
+### 2026-12-24 — Slice 6a: no repeat is planted in U11's world yet, and none is named (A6.17)
+
+Owner queue 20261223-2358, **ruled by the reviewer, for owner review.** The builder accepts it and drops its own recommendation below: a label picked by a draw has no cause behind it, and the check that reads it could not fail.
+
+- **`recurrence_of` stays empty.** No existing error is called a repeat, and none is added on top of the other rows' rates.
+- **A6.17 stays U11's debt** (`OWED_BY_U11`): `repeat_share` reads 0 against 45%. `LEDGER_ON` does not wait for it.
+- **The true reading:** a repeat is a later error made because the first was found and not fixed at source, at the same partner and the same size where the kind has one, with the first errors drawn fewer. It is sized offline before it is built.
+- **The cost clause:** a repeat takes the first error's control and its `cost_if_caught` ratio, never zero, and keeps its own dollars. A reading, for the close table.
+- **Do not** write `recurrence_of` by a draw over errors that are already there.
+
+### 2026-12-24 — Slice 6a: A6.17's repeats are sized and not built
+
+- **The row does not settle how.** It gives 45% within 90 days. It does not say whether a repeat is one more error or one of those the other rows already give, nor what makes two errors the same one. Question `20261223-2358-U11-a617-repeats`, with the owner queue.
+- **Sizes** (`docs/sizing/repeats.py`, registry rates and made-up worlds): added on top, about 720 repeats on 2,360 errors, $36K / $95K / $138K, about $122K of it by 2024-11-30. That moves A4.01 and the supplier hold. Named among the errors already there, it moves nothing.
+- ~~**Recommended:** name them.~~ Refused, above. About 90% of the errors found are already followed within 90 days by another of the same kind at the same partner.
+- No switch was added: nothing is built to switch. It stays on `OWED_BY_U11`.
+
+### 2026-12-24 — Slice 6a: staging carries the price on the retailer's own PO
+
+- **`stg_retailer_order_lines.po_unit_price`** is raw's column, with a not-null test. It was owed since 2026-12-23. dbt has not been run on it.
+- **One mart should read it: `fct_retailer_shipment_lines`**, beside `unit_price`. Where a retailer took a price deduction, it is the units times the difference, over the order's lines. **No mart is changed.** `fct_retailer_deductions` reaches those lines by `order_id`.
+- **Never `int_invoiced_lines`,** nor what is built on it: an invoiced dollar is read at `unit_price`. A test says so.
+
+### 2026-12-24 — Slice 6a: the January and February spike is read on bucket 3 alone, across the seeds
+
+Owed under owner queue 20261223-2015. It is judged as `judge_truth_side` judges, under the login that already reads truth. The reader login gets nothing.
+
+- **Eight gates**, a channel and a year each: `bucket3_alone_spike` on every type of bucket 3, and `bucket3_alone_spike_event_types` on the types the public gates must leave out. The partners' own errors and the plant's short-pays are taken out first (`bucket3.structural_rows`).
+- **`short_ship` is read** (2026-12-24, queue 20261223-2358, point 7). Bucket 3 puts none on an order with a line shipped short, so the order tells its rows from the plant's. `tests/test_assessment.py` holds the split to the seeders' own rows, every one, both channels, and two planted breaks fail it.
+- **The centre and the width** are the entry above. The 10% either side of 1.4 first written here is gone from these gates.
+- **Planted:** one flat channel year (its own two gates fail, no other), the dropped types flat (the public gates' rows do not change), and half of A7.19's rise.
+
+### 2026-12-23 — Slice 6a: the setup errors' 30-seed bar is wired, and the truth job builds the wholesale steps
+
+- **The gate** is `setup_errors_on_the_worst_kept_sizes` (`tests/setup_error_share.py`): the bar written on 2026-12-23 below, 60% give or take 10 points, unchanged. It follows `judge_truth_side`: two counts a seed go to the truth-side store, and one pass or fail leaves.
+- **Pooled, as written:** every seed's errors together, not the mean of the seeds' shares. A gate can now say `pooled`. A run with no error, or a seed not read, fails.
+- **At six seeds** a right world fails it about 3 times in 100, on counting alone. At 30 it is under once in 10,000.
+- **GitHub's truth job** built the store sales alone, so no gate there could read an order. It now runs `seed_all.py`'s steps down to `seed_item_setup` (`ci_seeds.TRUTH_STEPS`; a test holds them to `seed_all.py`), without dbt or costing. `judge` also holds both deduction tables' hashes to the lanes'.
+  The job took 14 minutes for 30 seeds on 2026-12-23 and its limit is 120. **Not measured:** how much longer it takes now, and its memory with three of these builds at once. Read both on the next six-seed run.
+- **Planted:** a flat 25% rate, every error on the worst-kept sizes, no error at all, and shares averaged by seed. Each fails.
+
+### 2026-12-24 — Slice 9: A7.19 is read on everyday sales, and the promotions come out by raw and the row's text
+
+Owner queue 20261224-0145-U11-season-and-promotions, **ruled by the reviewer, for owner review.** `RESPONSE_ON` is still off. The queries have not run on a database.
+
+- **A7.19 is provisional:** its index, its lifts and both bands are of everyday sales, what a week sells before Cinderhaven's own promotions move it. The owner's word comes before `RESPONSE_ON`, the signature at the close.
+- **The route is the check's own** (`tests/everyday_sales.py`). A store-week sold under the year's everyday price shows who ran an event and how deep. The lift, the dip and what the sisters lose come from A7.17's text. No seeder function, no keyed draw.
+- **How an event was shown** is in no raw column. It is taken at A7.16's incidence, and its spread widens the month by a standard error from the counts and the rates. So this check does not test it; `tests/test_promo_response.py` does. The fallback the ruling allowed, the keyed draws for display, was not needed.
+- **It fits.** On 30 spent seeds it was not built on (1000 to 1029), no honest seed is red and all 48 cross-seed gates pass. The 3% did not move.
+- **Corrected once, on an honest seed that was red** (1734): a small size beside a dominant one on promotion was divided by too little. The average is now over the ways an event can be shown, floored one by one, as the row implies. The 30 seeds above were read after that.
+- **A second check reads the response itself,** `test_promotions_lift_and_dip_sales_as_the_row_says`: the lift and the dip, off raw. The month check cannot see them once they are out.
+- **One plant in the ruling's table cannot fail where it asks.** A 2% month at one seed is inside the season check's 3% width, with promotions or without. Its cross-seed gate finds it. At one seed the plant is 5%.
+- **Recorded with no pass mark:** each seed's months as scanned, and gifting's Q4 over Q1.
+- Every fault and the check that fails it: the plan, section 12.
+
+### 2026-12-24 — Slice 9: the promo calendar has a season of its own, at the year's end
+
+Registered on main before it ran (platform PR 88). Run once, seeds 1750 to 1869, at 755bbf8, in a clean checkout. The whole table is in the plan, section 13. **Nothing in the calendar is changed.**
+
+- **A season, in both readings.** December, the four categories together: promoted weeks 14.3% under the year's mean, 11.2 standard errors. Its expected sales: 1.8% under, 8.0 standard errors.
+- **January is part of it.** Promoted weeks are 9 to 22% under in all four categories, each past 3.5 standard errors. Condiments' expected sales are 4.0% under. February and March carry some of what the ends lose: up to 10% over.
+- **Gifting's March is chance:** 1.7 and 1.0 standard errors against a limit of 2.
+- **The seeds are spent.** No row registers a season for promotions, so the cause is sized and brought as a question before `RESPONSE_ON`.
+
+### 2026-12-24 — Slice 9: does the promo calendar have months of its own? The method, written before the run
+
+Owner queue 20261224-0145-U11-season-and-promotions, point 4, **ruled by the reviewer, for owner review.** `docs/sizing/promo_months.py`. Written before any new seed was drawn; the result is the entry above.
+
+- **Seeds 1750 to 1869,** 120 of them, once, after their registration is on main. Offline sets start at 1870 from then on.
+- **Two readings a seed.** The 48 expected tilts `promo_season.py` gives. And from the calendar alone, the share of a category's store-weeks on shelf that are on promotion, each month's over its year's. No sales are in the second, so it is the stronger. Launches, exits and Costco are out of both, as in the season check.
+- **A year counts in the second reading** if the category is on a promoted chain's shelf every week of it and is promoted at all. At seed 8, gifting misses a year that way. A seed with no such year is left out of that category's months. In the first reading it stays, with a tilt of nil.
+- **Limits, set by the reviewer.** Gifting March up, and December down over the four categories together, are each a season past 2 standard errors. Any other category-month is one past 3.5, either way. The two readings are judged alike.
+- **What a chance calendar does:** each named test reads a season about once in 44 runs by luck, and there are four of them. The 48 together do so about once in 45 a reading.
+- **Nothing is computed again after the run.** If it finds a season, the cause is found and sized before anything is changed. Either way it is settled before `RESPONSE_ON`.
+- **Session, for review:** the ruling counts the rest as 46. The script judges all 48 at 3.5, so December's four are also read one by one, and gifting March is read downwards as well.
+- **Planted:** a calendar that favours March (`--plant`: each place's year laid out twice, the one with more weeks in March kept) must be found.
+
+### 2026-12-24 — Slice 9: the window's last day takes no excess, and three corrections
+
+Owner queue 20261224-0145-U11-over-settlement-as-built, **ruled by the reviewer, for owner review.** `OVERSETTLE_ON` is still off.
+
+- **A payment dated the window's last day takes no excess.** Its turn has not come. The seeder and the check (`tests/trade_share.py`) each apply it, the check from raw alone. The check also reads the share taken late and the longest lag.
+- **Correction, the sizes.** Expected $416,492 / $626,759 / $732,056 against the signed $508,363 / $637,935 / $740,076. Never taken: about $153K. 2023's gap stays named: no 2022 orders. The entry below said 2025 came $27K over because of last-day payments. It does not: the window ends on 2026-01-02, and the sizing had 2025-12-31.
+- **2026-12-24, later the same day:** the sizes here are on the old payment days, and the last-day rule and the last-day dating are gone (PR 92; the entry above on U10's days to pay).
+- **Named, not fixed here: the last-day dating.** `seed_retailer.py` and `seed_distributor.py` date a payment due after the window on 2026-01-02. Expected from registry rates: about $2.65M gross, $2.24M less the card, before deductions, nearly all of December 2025's orders.
+  - **No dated canon key holds it.** Every period ends 2025-12-31, so `revenue.net_collected_*` and `trade.allowance_taken_retailer.*` leave it out, as they should.
+  - **What does:** `workingcapital.dso_days.*`, for every period with 2025 in it. A retailer's December reads about 9 days short, so cy2025 reads about 0.7 days short. The `window.*` lines print the date. The payment facts and marts with no date filter hold the rows.
+  - No first-order row reads them. U12 rules on it.
+- **`trade.structural_allowance.*` is labelled "accrued, by PO date".** Dollars old against new are in the plan, section 9.
+- **Correction, A7.16's share.** The 2026-12-23 entry's 36 / 37 / 36% counted phantom events. They never sold. Without them it is about 35 / 36 / 35% over the same 12 run seeds. `expected_red.json` says so now.
+
+### 2026-12-24 — Slice 9: the lift's 30 seeds are spent, and an event's cost is checked by the claims' switch
+
+- **Seeds 1720 to 1749 ran once,** as registered, at 891c0af. Net of what the orders bring in, the first hold is earlier than 2024-11-28 on 12 seeds, on it on 2 and later on 16: 2024-10-31 to 2024-12-15. Goods alone: 21, 6 and 3. Every seed's date is in the plan, section 2, for the close table. Nothing was changed because of it, and `RESPONSE_ON` stays off until the owner has seen it. Offline sets go from 1750 upward.
+- **`promo_cost`:** the calendar's check follows `CLAIMS_ON`. Off, every cost is empty. On, every event carries its own `event_cost`, to the cent, a phantom's included. The check uses the seeder's own `event_cost` and its own reading of what each account paid. It proves the cost was stored on the right event, not that the rate is right; `tests/test_trade_claims.py` holds the rates. It prints no dollar.
+- **The season check is not changed.** With the response on it fails a right world, and A7.19 does not say whether its months have promotions in them. Question `20261224-0145-U11-season-and-promotions`.
+
+### 2026-12-24 — Slice 9: A4.15's over-settlement, the order keeps the card and the payment takes more
+
+Owner queue 20261223-2140, **ruled by the reviewer, for owner review.** Written before any world is built with it. `generation/seed_over_settlement.py`, behind `OVERSETTLE_ON`, off. dbt and the database have not been run on it.
+
+- **Accrued, always written:** `trade_allowance`, the last column of `raw.retailer_orders` and `raw.distributor_orders`: A11.29's card on what the order invoiced, "accrued, not taken". A month's orders add up to the card on that month's payment, to the cent. So these two tables hash differently with every switch off, and no other table does.
+- **Correction:** ruling 20261223-2024 said the order "already carries the accrual". Only a small account's order did. The reviewer corrected it in 2140.
+- **Taken, behind the switch:** one even draw in A4.15's 8 to 15% an account and order month, on what the month accrued, on stream 1206. It raises the payment's `trade_allowance` and lowers its net by the same cents. Nothing in raw names it. No 11.5% is typed.
+- **When (session, for owner review):** once, whole, on the account's first payment at least 30 days after the month's own payment. The ruling says 30 to 60 days. Accounts pay once a month, on a day that moves, so for about 14% of account-months no payment falls inside the 30 days between. The next payment takes those. No payment is moved or added to fit. A payment too small to carry the top of the band is passed over.
+- **Small accounts, the plain reading (session):** they pay order by order, so a month's own payment is the last of its orders' that owe trade. A month with one still unpaid at the window's end is never taken.
+- **What reads what:** A4.14's 14% and A11.29's exact card read the orders. The payments have their own check, 8 to 15% of what each month accrued. `tests/trade_share.py` works out which payment owes which month from raw alone, and prints the built rate beside 11.5%, the late months, and the months never taken in dollars.
+- **A claim's room** is what the payment's orders accrued, never the excess. On a floored payment it stays the smaller amount really taken. `check_the_card` runs before the excess is added.
+- **Canon and marts:** `trade.structural_allowance.*` stays the card and now reads the orders, by PO date and no longer by the day paid. So it moves with the switch off too: each December's trade is in its own year. New: `trade.allowance_taken_retailer.*`, which is the old key's own reading. In both reconciliation marts `total_trade_allowance` is the card, `total_trade_taken` is new, and the gap reads what was taken. Profit and cash figures read what was taken.
+- **Not an error:** the excess is in no truth table and no sum of `financial_impact`.
+- **Hold line: "inside A9.02, adds nothing".**
+- **Close table:** 2023 is built about $88K under the signed figure, because the world has no 2022 orders (a named gap, not typed in). 2025 is built about $27K over it: both seeders date a payment due after the window on its last day, so December 31 takes about $33K that belongs to 2026. About $114K is never taken. In words: nobody at Cinderhaven questions the excess, $0.4M to $0.8M a year. Every moved key, old against new: `docs/sizing/promo_slice9_plan.md`, section 9.
+- **Do not** edit A4.15, A9.02 or the spec's ledger, add the excess to a deduction, or add what was accrued to what was taken.
+
+### 2026-12-24 — Slice 9: every claim is a row, placed by one rule that never reads right or wrong
+
+Owner queue 20261223-2316, **ruled by the reviewer, for owner review.** Written before any world is built with it.
+
+- **Placing:** in the order of the claims' days, each on its account's first payment from its day on that has room for it, else the next. None before the ledger or the account ends: no row, and it is counted by kind in the close table, from rates. The rule never reads whether a claim is right. `check_the_card` stays as it was, as a check that can fail.
+- **One row a claim.** A wrong rate is one whole row at the wrong rate. A double-funded event is two rows. A claim that never should have been made and is at the wrong rate too is one row and two errors in truth, whose dollars add up to the row (`seed_trade_claims.parts`).
+- **Sized** (`docs/sizing/promo_slice9_plan.md`, section 5): 8 to 25 claims a world wait, about 25 days in the middle. A4.07's blend stays at 17.6%.
+- **To bring:** a few claims fail to place with payments left. Most are on the ledger's last payments, all full. One, on run seed 1, is larger than any payment its account has left. The rule leaves both unwritten.
+- **Corrected:** ruling 20261223-2245 gave the net hold line's cost as "catalogue x index x tariff". The basis built is the right one: A3.30's cost at A3.01's prices, times A9.16 and A9.17, as the ledger costs a unit.
+- **Close table, the lift's hold line:** all six seeds and both lines, earliest hold first, with the count. Seed 0 and the earliest are carried forward, never a mean. A 30-seed run of the net line follows, its seeds listed here first. No line is a pass mark.
+- **Close table, A4.02:** seed 0's private reading and the split expected from rates, each labelled: "one world, plus expectation". No login changes.
+- **Built, switched off.** `placed` and `claims` in `generation/seed_trade_claims.py`. Its room is the allowance the payment will carry, so the remittances are worked out before the claims are placed, on the same stream as before.
+- **`disputed_amount`** is on both dispute tables, always filled: the whole deduction, or a trade claim's wrong part. A right claim never reaches the clerk. The per-tier gate, the blend gate, the canon and the marts read it. So both dispute tables hash differently with every switch off.
+- **`truth.deduction_errors`** is keyed by deduction and error type. The ledger costs each error at its own part.
+- **Canon:** every deduction total, count and rate leaves claims out, and `deductions.promo_billback.*` gives way to `trade.claims_inside_allowance_*`. Old and new meanings: the plan, section 7. Consumers: section 8, U12's.
+- **Do not** place a claim by what is wrong with it, soften `check_the_card`, or add claim rows to the trade allowance.
+
+### 2026-12-23 — Slice 9: A4.02 is read on a world, privately; the old billbacks' retirement; three models that counted a claim twice
+
+- **A4.02's three buckets** (owner queue 20261223-2245, point 2, **ruled by the reviewer, for owner review**): `tests/a402_split.py` reads them by year, both carriers, claims in. No pass mark, because the row prints no tolerance. On the owed list: U11's close.
+- **It stays private.** Whose error is behind a deduction is truth. The shares go to the truth-side store under `output/` on this PC, which git ignores. Nothing prints them, no gate or run record carries them, and a GitHub lane does not read them. So only this PC's seed 0 has a built split today. The close's 30 seeds need a private way out of GitHub, or another ruling.
+- **How a deduction is sorted:** the partner's own error in truth is the partner's. Any other named error, a fine, and a short-ship deduction on an order that really shipped short are Cinderhaven's. The rest is structural.
+- **The old random billbacks' retirement** (point 4) is a correction to the built world, about $88K / $111K / $129K a year. Hold line: "none: the spec's ledger never had them". Never set against a cost.
+- **Corrected:** `fct_retailer_payments`, `fct_distributor_payments` and `int_loaded_contribution_by_sku` also add up deductions, and the entry below left them out. With `trade_claims_on` they leave trade claims out too. dbt has not been run on it.
+- **Every claim as a row** (point 3) is sized and **not built**: on every run seed some payments' claims come to more than their card. `docs/sizing/promo_slice9_plan.md`, section 5. It waits for a ruling.
+
+### 2026-12-23 — Slice 9: the promo lift's hold line is worked out net (ruled by the reviewer, for owner review)
+
+- **Decided:** the lift moves whole orders between months, so its hold line reads both sides of them. Owner queue 20261223-2245, point 1. Written and committed before its first run; nothing below changes after it.
+- **Which orders:** every order the lift moves, earlier or later, over the whole ledger, on run seeds 0 to 5. The direct chains', and UNFI's for its leg of Whole Foods (A7.30). The goods-only line first printed left UNFI out, and is run again with it.
+- **Goods out:** units at the ledger's cost: A3.30's cost of the size at A3.01's 2025 prices, times A9.16's index and (1 + A9.17's tariff) for the order's year, as `pnl()` costs a unit. Not the catalogue's `cogs_per_unit`, which is A3.29's manufactured standard at 2023's level: the ledger does not cost on it, and it is lower. Paid on the order day, less A9.12's days for that year, plus A9.11's 32.
+- **Cash in:** invoiced dollars less the account's card (A11.29) and A4.01's rate for the year, on the order day plus the account's days to pay (A9.11).
+- **Left out:** a larger borrowing base from the earlier receivables.
+- **At the edges:** what is paid before the ledger opens is paid on its first day. What falls after its last day is printed, not used.
+- **Printed for each seed:** the first hold, and the largest net shortfall with its date, wherever it falls.
+- **No hold line is a pass mark.** The goods-only line stays beside it as "goods only, receipts left out". The net method is for items that only move timing, never for a cost.
+
+### 2026-12-23 — Slice 9: the marts take trade from the card; the 14% is named lines and a shortfall
+
+Owner, 2026-12-23: "The rest of the 14% trade is not "unexplained": bring it at the close as named lines (everyday allowances, ad and display fees, slotting, distributor programs), each tied to a registered row or sized against the signed A11.29 rates by retailer. Nothing typed to fill the gap. If the rows cannot carry it, show the shortfall." And on the 9%: "bring it in the close table with the owners' note at each value."
+
+- **Marts, behind the dbt variable `trade_claims_on`** (false; a test holds it equal to `CLAIMS_ON`): `mart_channel_contribution` reads both wholesale channels' trade off the remittances and leaves trade claims out of deductions. Both reconciliation marts leave them out too. Counted beside the card, a claim is counted twice. With the variable false the compiled SQL is today's. dbt has not been run on it.
+- **The bridge** is `seed_trade_claims.bridge`: named lines, each with its row, then `shortfall`. Slotting and free-fill (A4.16, A4.17) are beside the 14%, not in it, by A4.14's own words.
+- **Expected, by registry rates:** the lines carry about 59 / 60 / 57% of the card. The shortfall is $1.88M / $2.26M / $2.80M. Only Kroger's rests on a signed rate. By account: `docs/sizing/promo_slice9_plan.md`, section 4.
+- **`trade.promotional_spend` and `trade.structural_allowance` overlap** once events have costs. Never add them.
+- **Owed before the claims' switch:** the bridge read off a built world.
+
+### 2026-12-23 — Slice 9: what a promotion costs, and the wrong trade claims, built, switched off
+
+Owner, 2026-12-23, on what a promotion costs: "A, about $0.76 of the $1.30, the registered allowance rates. A billback is a percentage of wholesale, and the chain carries the rest of the shelf cut. Trade stays 14%." The rest: owner queue 20261223-2020, 2021 and 2022, **ruled by the reviewer, for owner review.** `generation/seed_trade_claims.py`, behind `CLAIMS_ON`. Tested offline. **The seeders' own calls to it have not been run with the switch on.**
+
+- **Cost.** `event_cost` is the one place a rate meets an event: A4.13's middle rates on what the account paid for the units on deal. An MCB window uses its own rate, which raw prints. `raw.promotions.promo_cost` holds each event's own cost.
+- **Claims.** One a wrong event, worth its own billback or MCB (A4.18), and A4.33's wrong-rate claims. MCB claims fall on distributors only. Type `promo_billback`. No raw column says a claim is wrong; `truth.deduction_errors` does. The evidence is the five factors.
+- **Inside the card.** The remittance's allowance, residual and net are worked out without the claims and do not move by a cent. A payment whose claims come to more than its allowance stops the build.
+- **The old random billbacks** stop when the claims start. They sat on top of the card.
+- **Monthly for every distributor** (A4.30). **Owed source:** KeHE's cycle. SPS Commerce's page (updated 2026-05-15) says two weeks. KeHE's own document is not read; it is behind a supplier login.
+- **This session's readings, for owner review:**
+  1. No row gives a retailer's claim lag. The claim comes off the first payment received on or after the event's last day.
+  2. Scan-down is in an event's cost and in no claim: it settles on units scanned.
+  3. A claim that no payment by 2025-12-31 could carry is not written.
+- **A4.31's dollars** are on the expected-red list: $109K / $141K / $152K expected, against $231K / $289K / $332K on the 9% flow. No rate, base or second claim closes it.
+- **Do not** put a claim on top of the card, edit A4.31, or re-centre the blend gate.
+
+### 2026-12-23 — Slice 9: what a promotion does to store sales, built, switched off
+
+Owner queue 20261223-2023 and 2022, **ruled by the reviewer, for owner review.** `generation/seed_promo_response.py`, behind `RESPONSE_ON`. Tests and replays offline. No database has been built from it, and with the switch off the scan rows are byte for byte today's.
+
+- **`dollars_sold` holds what was paid.** A1.04 stays store sales at everyday shelf prices (owner, 2026-12-23, spec DECISIONS#u10-a104-name).
+- **Ruler change, written before any run uses it:** `a104_scan_revenue` is units at the everyday shelf, no longer `dollars_sold`. A second key, `scan_dollars_paid`, is what was paid. `bridge_problems` closes one to the other to the cent, by store, size and week. While nothing is promoted the two are equal.
+- **A7.16's share** has a test and sits on the expected-red list at 36 / 37 / 36% against 25% and 32% (registry rates, 12 run seeds). It closes on the row with no tuning, or the owner restates it.
+- **A phantom promotion** shows no promoted price and no lift in raw at any store. Only truth has the mark. Its cost is what it would have cost had it run.
+- **Four readings, this session's, for owner review:**
+  1. A store that does not run the event sells at the everyday price with no lift. That takes about 8 points off the share on promotion.
+  2. The dip is 15% of the last promoted week's lift, over two weeks: the smallest reading of "the promotion-week lift".
+  3. The 20% a size takes from the chain's own other sizes comes off each by what it sells.
+  4. A4.18's 60-95% is one even draw an event. The built mean prints beside 77.5%.
+- **No page prints the two store-sales figures without both names:** `tests/scan_revenue_names.py`, in the fast tier. The spec's sweep and the consumers' canon gate need the same check. The paid row's text is drafted in `docs/sizing/store_sales_paid_row.md`.
+- **Do not** turn it on before U10's merge, its own hold line and the 30-seed readings ruling 2023 lists. No hold line is a pass mark. Its two hold lines are in `docs/sizing/promo_slice9_plan.md`, section 2.
+
+### 2026-12-23 — Every deserved deduction is fought on weak evidence (U11 slice 7)
+
+**Owner, 2026-12-23** (owner queue 20261223-2000): "Deserved deductions: option 1, weak evidence on every one, including the types where no paper matters. It is what I answered on December 20, and A4.08 has Cinderhaven winning nothing on deductions it deserved beyond the 15% it settles."
+
+- **Decision.** A valid deduction with no claim factor is now weak, like every other valid one: `other`, the old promo billbacks, and a distributor's miscounts, overage and labels. One clause in `seed_disputes.plan`. The first build left these their papers' tier. That reading is refused.
+- **A partner's own mistake is as it was.** With no claim factor it keeps its papers' tier.
+- **Close table, A4.07** (ruling 20261223-2022, from registry rates, `promo_claims.py` on slice 9's branch: one claim a wrong promotion, at that promotion's own cost). Final after slice 9, one figure to sign at the close:
+
+| | The owner was told | Expected |
+|---|---|---|
+| Valid deductions recover | 12% (11.7) | 11.7% |
+| Invalid deductions recover | about 36% | 35.6% |
+| The partners' own errors, share of disputed dollars | 20% | about 25% |
+| Blend | about 17% (16.6) | 17.6% |
+
+- **Until slice 9 a world reads lower:** about 14% blended (`docs/sizing/dispute_validity.py`), because the old promo billbacks are valid and the invalid trade claims are not written yet.
+- **Close table, this slice's hold line stays "none", with a new reason.** The build no longer recovers at least what the rows assume. Before slice 9 it recovers less:
+
+| Recovered on disputes, from rates | 2023 | 2024 | In hand by 2024-11-30 |
+|---|---|---|---|
+| A4.08's current recovery on A4.01's pool, signed | $77K | $93K | $151K to $152K |
+| This build, on what is built so far | $66K | $80K | $129K |
+| The same with the old promo billbacks | $72K | $88K | $142K |
+| With slice 9's claims (ruling 2022) | $98K | $128K | not sized |
+
+  The hold is computed on A4.08's rate, not on built disputes, and it did not move at any recovery from nothing to twice the signed rate (ruling 2022). Hold 2024-11-28 unchanged. The signed years are timed as this build's disputes are, so their figure in hand differs by a line.
+- **What moves:** `raw.retailer_disputes` and `raw.distributor_disputes`, in the tier, outcome, dollars, closing day and hours. **Not `raw.retailer_dispute_evidence`:** the papers on file never followed the tier, and every dispute takes the same number of draws. Who is disputed, when and
+  how does not move.
+- **Do not** give a deserved deduction any other tier, whatever its type, or re-centre the blend gate before the row is restated and signed.
+
+### 2026-12-23 — Slices 6a and 7 on seed 0: the baseline is re-recorded
+
+One build by `tests/seed_runs.py --seeds 1` at 1297801, every switch off. Every acceptance test came out as expected, and 134 database tests passed. The run's one complaint was the 16 tables below.
+
+- **Added:** `raw.deduction_type_changes` (slice 7, A11.11).
+- **Orders and receipts:** `raw.retailer_orders`, `raw.retailer_order_lines` (the PO's own price, wrong tiers), `raw.retailer_pack_records`, `raw.retailer_receipt_lines` (damage, miscounts).
+- **Charges:** `raw.retailer_deductions`, `raw.distributor_deductions`, `raw.retailer_chargebacks`, `raw.distributor_chargebacks`. They follow real events, partners' own mistakes and the structural rows that keep off both.
+- **What is drawn on those or carries their ids:** both remittance tables, `raw.placement_costs`, `raw.retailer_post_audit_claims`.
+- **Disputes (slice 7):** `raw.retailer_disputes`, `raw.retailer_dispute_evidence`, `raw.distributor_disputes`.
+- **Costing did not move.**
+- **A4.01's entry on the expected-red list now quotes the expected figures from rates,** 3.37 / 4.07 / 4.62%, and not seed 0's. The structural dollars are fixed, so a drawn total would give away the drawn errors' dollars.
+- **Moved again** with the owner's answer to owner queue 20261223-2000, weak on all: `raw.retailer_disputes` and `raw.distributor_disputes` only. Built at 5be6f36: those two and no other, every acceptance test as expected; re-recorded.
+
+### 2026-12-23 — No structural deduction beside a real event of its type (U11 slice 6a)
+
+Owner queue 20261223-2015, **ruled by the reviewer, for owner review.** No STOP. Built and tested offline. No database has been built from it.
+
+- **One rule.** Bucket 3 and the partners' own errors keep off every (order, type) where that really happened, charged or not. `seed_assessment.happened` computes the set once a channel, from what the streams drew: short lines, late loads,
+  failed notices, damage and refused goods, miscounts, over-shipped lines, wrong tiers, the retailer's stale file. Both draws are given that one set. A6.22's chance of a charge is then the only one an event has.
+- **It replaces three hand lists that disagreed:** `seed_deductions.EVENT_TYPES` and `tests/bucket3.EVENT_TYPES` are gone. `event_types()` reads the types off the writers' own maps (`TYPE`, `DEDUCTED_AS`).
+- **The ruling's suspicion was right:** a bucket-3 damage or pricing row could land on a PO whose damage or overbill WAS charged. Confirmed on made-up sales before the change.
+- **How many, from rates** (`docs/sizing/structural_beside_events.py`): about 57 of the 484 uncharged events shared a PO with a bucket-3 row of their type (38 miscounts, 13 notices, 7 late loads), and about 14 of the 36 charged damages and
+  overbills. The first count, about 60, took in lines the plant never shipped.
+- **No dollar moves.** On made-up sales every year's dollars and count by type are the same to the cent, for both buckets and both channels. What moves is the order, day and size of single rows. **Tables:** `raw.retailer_deductions`,
+  `raw.distributor_deductions` and `truth.deduction_errors`, and by the deduction ids `raw.placement_costs` and `raw.retailer_post_audit_claims`. The disputes are drawn on the deductions afterwards, so they move too. The baseline is to be
+  re-recorded once.
+- **Enough orders are left.** Each draw is by channel, and every type found an order for every row. The tightest is a distributor's short or late claim, where the thinnest month keeps a handful of orders. An account can have a month with none
+  free for a type; it had before, and no row is owed to an account's month.
+- **The calendar.** A refused order draws its day again, so a type leans toward the months with fewer real events. The whole spike still passes on made-up sales. The largest lean is the retailers' pricing rows in 2024, a small type.
+- **A charge the set does not name stops the seeder.** A new event writer cannot be left out in silence.
+- **Not in the set:** a line Cinderhaven's own old file priced. It is under the PO's price, so nobody deducts for it.
+- **The seed runs' spike gate** drops the same types, because of what writes them: raw mixes rows on an event's own day with rows on A7.19's calendar, and the gate's login cannot tell which is which. Centre and tolerance did not move. `overage`
+  leaves by the same rule once its fee is on. `label_pallet_asn` leaves too. **Was the gate red before the drop? Not known:** it is judged on the mean of a multi-seed run, and I found no such run with these rows in the world. What it reads now is bucket
+  3 **with** the partners' own errors on spoilage, post-audit, overage and `other`.
+- ~~**Owed, U11** (`OWED_BY_U11`): the spike across seeds on bucket 3 alone, and on the dropped types, as a truth-side check in the 30-seed run. Seed 0's acceptance test does both.~~ Built 2026-12-24, above.
+- **Do not** let the seed runs' reader login read truth to close that: it changes a login's privileges. **Do not** type a list of event types anywhere.
+
+### 2026-12-23 — A wrong price tier sits on top of the revenue ladder (U11 slice 6a)
+
+Owner queue 20261223-1930, **ruled by the reviewer, for owner review.** **PROVISIONAL: changed check on A1.01, A5.38 and A9.11, for the owner's signature at U11's close.** Tests only: no generator and no built row moved.
+
+- **Two names.** "Gross invoiced" is what raw holds, overbills included. It stays A1.03's figure and the denominator of A4.01 and A4.14. "Gross at the right price" is the ladder's.
+- **The identity, both signs, to the cent by account and year:** gross invoiced = gross at the right price + the sum over wrong-tier lines of (keyed - right) x units. The four exact checks (gross by account, A5.38's table, 2023's band
+  top, DSO on the built mix) hold on gross at the right price, each at the tolerance it had. Both sides are read at the order's units, as those four always were: the ladder is on order dollars.
+- **No other line differs.** Every retailer's and distributor's line is at its ladder price or at the tier `seed_assessment.wrong_tiers` keyed, and every order is its lines' sum (`tests/right_price.py`). The list comes from the generator, never
+  from "above list": a line under list may be U9's.
+- **Why U9's old price file is inside the ladder and this is not:** U9's own-file stale price is a state of the price file. It exists before the order is placed, so the order solve reads it and A1.01 is met at the price actually charged.
+  A wrong tier is a slip on one line after its order exists, so it moves what is invoiced and leaves the orders alone.
+- **An underbill** is the same identity with the other sign. Its switch stays off.
+- **`pre_injection` on the four tests is a label today:** acceptance runs them on the final world. If it ever builds that world, the four run there unchanged.
+- **For U11's close table, to sign:** the changed check, the sentence on U9, and "wrong tiers overbill about **$224 / $310 / $323** in 2023 / 2024 / 2025; partners take back $202 / $279 / $291 and Cinderhaven keeps about **$22 / $31 / $32**"
+  (A6.22's 0.90; from rates). What it keeps is cash in its favour and is **not counted toward the hold**.
+- **Messages:** none of the four prints a gap. It would be the world's drawn overbills, and the logs are public. They name the account and the year; `cent_evidence` keeps the price list's divisor and drops the gap.
+- **Do not** widen a tolerance here, or ship less so that a mistaken invoice fits.
+
+### 2026-12-23 — Bucket 3 is held to its mix with the errors' deductions taken out (U11 slice 6a)
+
+- **What was wrong:** `test_each_types_dollars_sit_on_the_mix` read every deduction of a type as bucket 3's. In a world with errors the partners' own mistakes, miscounts, damage, overbills and the stale price file carry the same types.
+  It passed only in the world with none.
+- **Now** `bucket3.structural_rows` takes out each deduction `truth.deduction_errors` names. What is left is held to the mix, the amounts and the spike. The types held grew: late and miscount deductions are bucket 3's alone once the
+  errors are out. Only `short_ship` is shared, with the plant.
+- **The amounts test, `test_amounts_sit_at_a10_17s_means_and_widths[retailer]`, had the same cause,** checked on made-up sales: with the stale price file's rows alone taken out it passes; with every other error out and those in, it
+  fails on `pricing_error`. A PO caps them under A10.17's mean. No tolerance moved. Each stream's own amounts are checked row by row at the real difference: the stale file already, an overbill now.
+- **The suite reads truth through `tests/bucket3.py`,** so its failure messages stay off the public record (`public_failures`).
+- **No problem prints a dollar, a count or a ratio:** what is left of raw less the errors is truth's. The fixture hides its rows from pytest's own report.
+- **The seed runs' spike gate:** see the entry above.
+- **Do not** put a type in `SHARED` to make the mix pass.
+
+### 2026-12-23 — Events that went wrong and drew no charge are listed in truth, beside the ledger (U11 slice 6a)
+
+Owner queue 20261223-1900, **ruled by the reviewer, for owner review.** No STOP. Built and tested offline. No database has been built from it. **It replaces ruling 20261223-1700's sentence that these events must be named in the
+ledger before `LEDGER_ON`.** Figures are registry expectations.
+
+- **Not ledger rows.** A late load, a failed ship notice, a miscounted line or an overbilled line that drew no charge cost nothing, and nobody caught it. A ledger row is an error that cost something, or was caught and cost the
+  catching. It is ruling 20261223-0040's part 4 (setup errors), applied to these. None is A6.09's `corrected`. A6.07, A6.09, A6.11, A6.17 and A6.30 read the ledger alone; the frame's solve and `check_error` are untouched.
+- **`truth.uncharged_events`:** type, actor, day, the raw row that shows it, cost 0.00. It has no column for a ledger id or a found date, and `raw.error_events` gets no row. **A table of its own:** `truth.setup_errors` holds an account, a
+  size, a go-live day and wrong attributes, all required, so these do not fit it. Written by `populate_truth`, and in the import ban and the role checks from the same commit.
+- **What is on it:** by the day it went wrong, to 2025-12-31, and not charged by then. A load that arrives later is late in raw only. A notice that failed on a load still out on the last day is listed. A claim whose deduction would
+  fall in 2026 is listed at 0.00: the cost is the window's, as a 2022 setup's is.
+- **A distributor's miscount** is keyed to its shipment line. It sends no receipt, so raw shows nothing wrong there and no tool can find it.
+- **The scorer** (`tests/r7_ledger_check.judged`, on `scored`'s errors): a finding on a listed event is true with no cost, never false, and in neither side of the ledger's found share. A finding names its error type as well as its row,
+  because one load can be late and badly announced and be charged for one of them. An event in both places stops it.
+- **Damage nobody charged for is not listed.** It waits for A6.12's caught cost, with the charged damage. That cost, and the one solve with U11's last stream in, are what still hold `LEDGER_ON` off. An event caught in time leaves no
+  failure in raw and no row registers how many: still owed.
+- **Close table, wording for the owner:** "A6.07 and A6.09 count errors that cost something or were caught. Events that went wrong and drew no charge are listed in truth beside them: about 484 over three years against about 2,370."
+- **`po_unit_price` is accepted.** The schema says what each of a line's two prices is, both ways round. On a line Cinderhaven's own old file priced, it holds the list in effect, above the price invoiced; a test says so. ~~**Owed, owner U11:**
+  dbt's staging does not carry it, so the marts cannot show why a stale-file deduction was taken.~~ Staging carries it since 2026-12-24. For the consumer pass: the column is new.
+- **The stale file's 30 days are A6.10's own pricing class,** not borrowed.
+- ~~Open, for a ruling: bucket 3 on an order whose event drew no charge.~~ Ruled and built, 20261223-2015: the entry at the top.
+- **Do not** give a listed event a ledger row, count one in A6.07 or A6.09, or print how many a built world has.
+
+### 2026-12-23 — A lost proof stays lost, one proof a load, and what the close table says of disputes (U11 slice 7)
+
+Owner queue 20261223-1945, **ruled by the reviewer, for owner review.** Built and tested offline. It replaces the line on false claims' proof in the entry below. Sizes are from `docs/sizing/dispute_validity.py`, from rates.
+
+- **A lost paper stays lost.** The claim factor is strong only when the claim is false and its paper exists. By factor:
+  - *Proof of delivery:* missing stays missing, and the dispute is weak. A partial proof exists, so it beats a false claim. A load that has not arrived has no proof on file, whoever was wrong.
+  - *Ship notice:* never sent is weak. One sent late exists, so it counts.
+  - *Pack check:* no pack record is weak. Every shipped order has one today, so nothing changes. A count by hand exists, so it counts.
+  - *Product data:* always there, however poor its score, so a false price claim is always beaten on it.
+- **That a partial proof, a late notice and a hand count are enough is my reading of "the paper exists", for review.** The dbt evidence test's partial-proof arm therefore skips the four types that turn on that proof.
+- **One proof of delivery a load,** drawn by shipment on its own stream (`PROOF_SEED`). Two disputes about one load now show the same one. Only `seed_disputes` read the old draw. The old draw's place in its stream is kept, so no filing, day or method moves. What
+  moves: the proof rows in `raw.retailer_dispute_evidence`, and the tier, outcome, dollars, closing day and hours of both dispute tables.
+- **Invalid deductions recover 36.7%** on A4.01's pool (37.0% before) and 34.1% with the trade claims in, inside the owner's 34 to 38%, at its lower edge.
+
+- **WITHDRAWN: "two errors cancel" and "about 10% of disputed dollars, not 20%".** Ruling 1945 and this entry said both. They read A4.01's pool alone, which leaves the trade claims out. With them in, the partners' share is 20.4%, as the owner was told.
+- **Settled by the owner, 2026-12-23** (the entry on deserved deductions, above, which also has the four close-table rows). The blend is not final before slice 9. The gate is not re-centred.
+- **What slice 9 starts from: a trade claim's size, and its evidence.** A4.31's invalid trade claims are $231K / $289K / $332K for 2023 / 2024 / 2025, all the partner's error. Two rows size them differently. A4.31 counts its dollars by event: phantom and
+  double-funded promotions are 7.5% of events (A4.18), so about 70 / 50 / 50 wrong events a year on the promo calendar's 918 / 669 / 660, at $3K to $6K each. A10.17 and A9.06 count the pool at about $350 a deduction. The choice moves the blend about 4 points, because
+  the clerk files the largest first; it also raises disputed dollars from $1.98M to $2.54M over the window. The wrong-rate billbacks (A4.33), about 5% of A4.31's dollars, are never event-sized. A trade claim has no claim factor today. The paper that bears on it is the promotion agreement,
+  which none of A4.34's five factors is; a sixth would need its own rates, new numbers on a first-order chain. Both are slice 9's own sized question. **Do not** choose either by where the blend lands. Sizes: `docs/sizing/dispute_validity.py`, from rates.
+- **Close table, one sentence:** "Among disputed deductions, raw's evidence rating tells a deserved deduction from an undeserved one for most types. That is option 1 at work." No test, mart or consumer may use the rating as a validity label. Checked, none
+  does. The platform groups by it in `query_canonical.py` and passes it through staging and `int_all_disputes`. `retailer-deduction-recovery` is the one consumer found that reads it, as paperwork quality: it words weak as handwritten or paper, which will be
+  wrong for a clean proof that confirms the claim. That is for the consumer pass.
+- **Close table, this slice's hold line:** "Slice 7, validity in dispute outcomes: **none.** The hold is computed on A4.08's current recovery, not on built disputes. Hold 2024-11-28 unchanged."
+
+  The recovery table is in the entry on deserved deductions, above.
+- **Do not** write a proof on file because a claim was false, draw a proof by deduction, or use the evidence rating as a label.
+
+### 2026-12-23 — Deductions typed after they arrived: A11.11's first family (U11 slice 7)
+
+Owner queue 20261223-1848 and 20261223-1927 (disputes before the type is known), **ruled by the reviewer, for owner review.** Built and tested offline. No database has been built from it. Sizes are from `docs/sizing/dispute_validity.py`, from rates.
+
+- **Decision.** `generation/seed_deduction_types.py` writes `raw.deduction_type_changes`, one row a change: the deduction, the day, `unitemized`, the type after. The change day is the day the partner's own backup named the type. The deduction tables always show
+  the final type, and nothing else moves. No ledger row: a change of type costs nothing.
+- **Which.** Either wholesale channel's deductions of A4.01's ten types, at $250 or more. `other` stays unclassified, so it never changes. A change due after 2025-12-31 has no row. The day is a month's end that is 60 to 120 days on.
+- **How many: A4.22 by account, scaled to A4.21.** A4.22's backup rates on A5.38's shares leave 23.6% of deduction dollars without backup, beside A4.21's 20%. One factor (0.847) brings them to 20% and nothing is typed. As planted: Walmart 4.2%, Kroger 12.7, Whole Foods 33.9,
+  Sprouts 38.1, Regional 50.8, distributors 25.4.
+- **Costco, my call, for review.** A4.22 names no rate for it. It takes A4.21's 20% as it is.
+- **For the close: A4.22 and A4.21 do not agree on level.** 23.6% against 20%. The pattern is A4.22's and the level A4.21's. No row says a deduction with no backup is the same as one that arrives unitemized; the ruling reads them so.
+- **Validity.** The draw is keyed by deduction id on its own stream and reads the deduction's own columns only. Valid and invalid deductions of one account and type have the same chance.
+- **Text for A11.11 at the close:** "Deductions reclassified after arrival are built; the other two families are not. 20% of deduction dollars arrive unitemized (A4.21), by account as A4.22's backup rates run. 91% of those dollars are not `other` and can be named later; the $250 floor leaves out
+  about a fifth more. The change day is the day the partner's backup named the type. Cinderhaven may have worked the type out from its own papers, and disputed, before it: about 91% of the disputes on such deductions, 15% of all disputes, are filed before that day.
+  A known simplification: the clerk's early reading always matches the backup, because no rate of wrong guesses is registered. A deduction whose change falls after the window shows its final type, about $74K of 2025's dollars. `deduction_type` and `code_id` are as of latest."
+- **Why 91%, 15% and $74K, where the rulings say 94%, 16% and $109K.** Those took a flat 20% and the month's end after the 60 to 120 days, so up to 150. The build keeps the day inside A11.11's 60 to 120 and follows A4.22 by account.
+- **Still to do from a build:** `tests/fixtures/world_hashes_u11.json` has no line for the table. In the change that re-records it, `test_u11s_baseline_adds_three_tables_and_moves_only_the_tables_it_names` takes `raw.deduction_type_changes` into its set.
+- **Do not** steer the draw by truth or by what was disputed, put `unitemized` in a deduction table, or add a reason or source column.
+
+### 2026-12-23 — A dispute's outcome depends on whether the deduction was valid (U11 slice 7)
+
+The owner chose Option 1 (2026-12-20; spec DECISIONS#u11-validity-ruled). Built and tested offline. No database has been built from it. Everything marked *my call* is for owner review.
+
+- **Validity.** A deduction is invalid when `truth.deduction_errors` names the partner, a retailer or a distributor, as the one who made the mistake. Every other deduction is valid: one with a Cinderhaven or carrier event behind it, a
+  plant short, or a structural term. That is A4.02's own map, so there is no second classifier and no new number.
+- **Outcome.** A4.34's five factors stand, and the tier is still the weakest. The factor the deduction's own claim turns on is strong when the claim is false and weak when it is true. A4.07's weights are unchanged. The clerk still
+  files the largest first and never sees validity, so who is disputed, when and how does not change.
+- **The mapping is provisional** (`seed_disputes.CLAIM_FACTOR`), owed to A4.34 as a new key and signed at U11's close. Pricing and post-audit turn on product data; miscounts and overage on the pack check; shorts, late loads,
+  damage and spoilage on proof of delivery; labels on the ship notice.
+- **What the mapping leaves alone.** (For valid deductions **replaced by the owner, 2026-12-23**: they are weak, the entry above.) `other` has no factor. A distributor's dispute has no pack check and no ship notice (A4.34). The old promo billbacks have none until slice 9 writes trade claims. A partner's mistake there keeps the tier
+  its papers give it.
+- **raw does not say which is which, my call.** ~~The proof of delivery that beats a false claim is on file, so its evidence row says so.~~ (Replaced by the entry above: a lost proof stays lost.) A true claim keeps the papers it really has: the tier is weak, and the proof may be clean, because
+  a clean proof can be what confirms the claim. Writing it as missing would mark validity in raw on every such dispute, and invent lost proofs. The tier is never stronger than a paper shows. The dbt evidence test holds
+  that. Its manual-count arm now skips a dispute over the count itself.
+- **Lost proof of delivery: nothing planted, and not a ledger stream yet.** A retailer's dispute shows it in raw: a POD row not submitted, on a load that arrived. No row gives it a cost, a caught cost, a control or a day it is found,
+  and the dollars belong to whatever is behind the deduction. It is on the owed list (`r7_ledger_check.OWED_BY_U11`). A distributor's dispute has no evidence rows, so it shows none.
+
+**Sized from rates, for the first build, which the owner has since replaced** (`docs/sizing/dispute_validity.py`; made-up deductions, nothing drawn is read). Recovered per disputed dollar, %:
+
+| | Blended 2023 / 24 / 25 | On invalid | On valid |
+|---|---|---|---|
+| A4.07 as signed | 32.8 | 51 | |
+| The design note | 16.6 | 36.3 | 11.7 |
+| This build, on A4.01's whole pool | 17.3 / 17.1 / 17.1 | 37.0 | 15.0 |
+| This build, on what is built so far | 17.5 / 17.4 / 17.8 | 36.6 | 15.1 |
+| The same with the old promo billbacks, as a world would read now | 20.2 / 20.2 / 20.3 | 36.3 | 18.5 |
+
+- **Why valid ones recover 15% and not 11.7%.** The note took every valid claim as weak. `other` and a distributor's miscounts, overage and labels have no factor to make weak. Taking them all as weak gives 11.7%, and a blend of 14.2%.
+- **Why a world will read about 20% before slice 9.** The old promo billbacks are few and large, so the clerk files them first. They are about 16% of disputed dollars, with no claim factor.
+- ~~For the close table: the partner's own errors are about 10% of disputed dollars, not A4.02's 20% that the note assumed.~~ **Withdrawn:** that left the trade claims out. With them in it is 20.4% (the entry above).
+- **Cash.** Disputes return about $130K less by 2024-11-30 than before this slice ($62K less in 2023, $68K in 2024 to that date). The signed rows already carry it: the hold is computed on A4.08's recovery, $77K and $93K for 2023 and 2024,
+  and the first build expected $78K and $97K on disputes filed those years. The figures now are in the entry above.
+
+**What goes red, and why. None is re-centred here.**
+- The cross-seed gate `dispute_recovery_blended`: its centre is A4.07's 32.8%. It moves when the row is restated and signed, never to a world's reading. It is not on the red list, because an entry needs 30 seeds' figures and the owner's word.
+- `assert_dispute_recovery_rates_in_band` (warns only): the tiers' centres stand, but strong disputes fall from about 288 to 104 and moderate from 616 to 189 over the window. One seed's spread widens, so U13's bands are too narrow. They are re-measured at the next 30 seeds.
+- **Do not** put validity, or a hint of it, in a raw table, a note or a print. **Do not** give `other` or the promo billbacks a factor to bring the blend down. **Do not** edit the vendored rows for this.
+
+### 2026-12-23 — Slice 6a's charges to the hold date, and the events nobody charged for (U11)
+
+Owner queue 20261223-1700, **ruled by the reviewer, for owner review.** Sized offline from registry rates on made-up sales (`docs/sizing/assessment.py` and `assessment_close.py`). Nothing drawn is read. No code moved.
+
+- **Close table, slice 6a's hold line. It replaces the $8.6K line of the earlier entry.** "Slice 6a, assessment (late fines, short-case fines, Regional's late fee, ship notices, miscounts, damage, partners' own errors, the
+  overbilled tier, the retailers' stale price file): **none.** All inside A4.01's pool, which the hold charges in full: $3.37M by 2024-11-30 against $2.57M built, so the built world pays out less than the rows assume. Hold
+  2024-11-28 unchanged. Against the built world before this slice these charges take about $74K more cash by that date, net of the typed charges they replace. The hold is not read from built cash."
+  - *Both sides count what shipped by 2024-11-30.* Counting the pool only on invoices paid by then (A9.11's days by account), it is $3.11M, still above.
+  - *The $74K:* $206K of fines, damage, miscounts and overbilled lines, $202K of partners' own errors and $34K of stale-price deductions, less $359K of typed late charges, $5K of typed carrier-damage chargebacks and $4K of old
+    miscounts. The $55K printed before took off the typed late charges only, and had no stale price file.
+- **Built charges stay under the pool every year:** $1.10M / $1.65M / $2.16M against $1.46M / $2.13M / $2.80M for 2023 / 2024 / 2025. **A4.01 would read 3.37 / 4.07 / 4.62%** against 4.50 / 5.25 / 6.00. "None" holds only while that is so;
+  a slice that takes them past it is a STOP (A10.19).
+- **The retired carrier-damage chargebacks:** $2.5K / $3.1K / $3.1K.
+- **The stale price file, beside A10.17's $263.56.** A deduction covers 4.9 lines in 2024 and 4.2 in 2025, and averages **$208 / $216** once a PO can hold no more. $38K / $52K. With the overbilled tier's deductions the type averages
+  **$216 / $207 / $216**. Under A10.17, because many POs cannot hold its draw; the draw is not raised. For the owner's table, beside A10.17's restated sentence: "a stale file covers part of a PO; the number of lines is a
+  result, not registered."
+- **For the owner's table: a caught cost for a carrier's damage, and for spoilage.** A6.12 has none. Recommended: the full cost, marked "goods are lost either way; no carrier claim is registered".
+- ~~Before `LEDGER_ON`: the events nobody charged for. Naming them would add about 484 rows at $0 (306 late loads, 118 miscounted lines, 60 ship notices, under 1 price slip) to about 2,370 errors the streams name, over-shipped lines included: 17% of the~~
+  ~~whole. The carrier's uncharged damage, 3 or 4, waits for its caught cost.~~
+  - ~~*The frame today:* `check_error` refuses an error that costs nothing, and `hidden_chances` divides by its cheapest error's cost, so a $0 error in the solve stops it with a division by zero.~~
+  - ~~*A6.07's 30% of the count:* added after the solve as found, they bring it to 24.9%; added as never found, to 41.9%, past the row, and the solve refuses the batch. Counted as found inside the solve, it still~~
+    ~~holds on a made-up ledger of this size: a charged error's chance of hiding then averages 33%, against 26% without them.~~
+  - ~~*Not chosen here,* and none is named yet. An event nobody charged for is not the same as one caught in time (ruling 20261223-1700).~~ Ruled the same day: the entry "Events that went wrong and drew no charge", above.
+- **Do not** read the hold off built cash, or raise a deduction to fill the pool.
+
+### 2026-12-23 — The retailer's stale price file is built (U11 slice 6a)
+
+Owner queue 20261223-1700, **ruled by the reviewer, for owner review.** Built and tested offline. No database has been built from it. **It corrects ruling 20261223-1456's "outside the band: stop that part and
+bring it":** that rule assumed one reading. One line is $55 / $81 and a whole PO $466 / $619, on either side of $150 to $400, so A3.21 and A10.17 do not disagree with A3.22. No row says how much of the file is old.
+
+- **What happens** (`seed_assessment.stale_files`): some of a PO's lines are still at last year's list in the retailer's own file. The PO shows the old price, the invoice the new one, and the retailer pays the difference short.
+- **How many POs:** the middle of A3.21's 2 to 4% (the owner's band), read from the band, of the year's expected deductions: 0 / 183 / 240 for 2023 / 2024 / 2025, by the PO's year. No list went up in 2023. Any retailer PO
+  after an increase is as likely as another, whatever its size, if its deduction falls by 2025-12-31.
+- **How many lines: not registered, a result.** A10.17's `pricing_error` draw is the goal. The PO's lines are put in an order of their own, and taken from the front until nearest the goal: at least one, at most the
+  whole PO. The deduction is the real difference on those lines, at what they were invoiced. The draw is written nowhere and never raised.
+- **Lines left alone:** one already at a wrong tier, one the brand's own stale file priced, one with no list the year before, one that shipped nothing.
+- **Nothing after 2025-12-31,** as every stream: neither the PO's load nor the deduction. The new stream has its planted January event.
+- **Two prices on a line, my call, for review.** `raw.retailer_order_lines` had one price, read everywhere as the price invoiced. The old price cannot go there without moving invoiced dollars, so the table gains
+  `po_unit_price`, the price on the retailer's own PO. It is the list in effect on every line but a stale one. So a wrong tier and the brand's own stale file also show in raw, as a PO price beside another invoice price.
+- **Every reader of a line's price, and what it does with a stale one.** All read `unit_price`, `line_total` or `total_value`, which do not move:
+  - *generation:* the shipped value, A4.01's base, the remittance's gross, every fine's base (the short-case fine's too), the units of a miscount or damage, the largest line a dispute is filed on;
+  - *dbt:* `int_invoiced_lines` and so every invoiced value, `assert_order_line_total_consistent`, `assert_trade_leakage_rate_in_band`;
+  - *sql and scripts:* `canonical_gather.sql`, `query_canonical.py`, `generate_distressed_scenario.py`, `verify-production-figures.yml`, the two sizing scripts on invoiced value;
+  - *tests:* invariant 10, `band_measures`, `company_character`, `trade_share`, the generator-parity and gate queries. The new column's readers are the last ledger step and this slice's tests.
+  - A test builds the world with and without the stale file: orders, shipments, receipts, chargebacks, remittance gross and both invoice columns are the same.
+- **The error unit is one PO,** its own stream, `stale_price_retailer_file`. A3.21 counts deductions and the retailer takes one a PO; the lines are drawn PO by PO, so no file entry spans two. One ledger row a PO, `error_key` empty, so
+  `coalesce(error_key, injection_id)` counts it once; the deduction and each old line are its consequences. The retailer's own error, so it is never `corrected`. **My reading:** its lag is A6.10's pricing class, 30 days.
+- **U10 has not built this.** Neither main nor any u10 branch writes it; they hold only U7's checker, which this fills.
+- **Still owed:** the ledger row, with every other stream's (`LEDGER_ON`).
+- **For the consumer pass:** the new raw column, which production gains at go-live. dbt's staging model does not carry it.
+- **Do not** put the PO's price in `unit_price`, raise a draw to reach $263.56, or steer these deductions to large POs.
+
+### 2026-12-23 — The assessment's errors are handed to the last ledger step, still off (U11, slice 5 and slice 6a merged)
+
+- **Four streams join `STREAMS`:** `late_load`, `ship_notice`, `partner_deduction` and `wrong_tier`, named in `seed_assessment` as `over_ship` is. `LEDGER_ON` stays False. Each has a planted January event in
+  `tests/test_error_ledger.py`. An overage fee is not a stream: `seed_over_ship.slips` adds it to its load's cost.
+- **The shared check:** both seeders call `check_charge_days` with the day each charge's error carries, before they write. The generators still skip a load that arrives after 2025-12-31, so nothing is refused in a sound run.
+- **None of them is ever `corrected`,** my reading, for review: these streams name charged events only, and the partner's charge is already in raw. An event caught in time has no charge, and it is **owed** as a `corrected` row
+  (`r7_ledger_check.OWED_BY_U11`), with A6.09's 25%. So is a carrier's damage, for which A6.12 has no caught cost.
+- **Compared offline, every switch off, on made-up sales:** the merged tree and the assessment branch before it write the same 31 tables, except `error_key` on U9's stale-price rows, the column slice 6a's first half added.
+- ~~**Do not** turn the ledger on before those rows are named.~~ An uncharged event is listed beside the ledger instead: "Events that went wrong and drew no charge", above.
+
+### 2026-12-23 — The overage fee is built and switched off (U11 slice 6a)
+
+- **Decision (owner, 2026-12-23):** "Overage fee: every over-shipped line is charged. Mark it "from A5.12's wording, are charged back", not as a new owner number. Its switch stays off until its line is in the
+  hold table. If a source for a real rate turns up later, bring it as a restatement."
+- **Built:** one `overage` deduction for each retailer's and distributor's line that ships over, at A10.17's $156.37 mean, 20 to 45 days after it ships. No probability is typed. **A real rate, if found, comes as a restatement.**
+- **The switch** is `seed_assessment.OVERAGE_FEE_ON`, off. It acts only when `seed_over_ship.ON` is on too. Nothing after 2025-12-31.
+- **No unit is charged twice.** A4.05 reads the type as "unauthorized overage handling", so this is a fee and not the goods' price. The extra units are never invoiced, so there is nothing to take back for them.
+  The other two costs are Cinderhaven's own: the freight on a load that comes back (A5.40), and the case a partner keeps. So a partner keeps a free case and also charges the fee: that is the owner's "every".
+- **Expected dollars:** $5.7K / $8.5K / $11.6K for 2023 / 2024 / 2025, on 90% of A5.13's lines, because its "other 10%" has no size and is not drawn. With it: $6.3K / $9.5K / $12.9K. The coordinator's table has $5.9K / $9.1K / $12.7K.
+  They leave evenly over the year, except 2023's first quarter, about half of the others.
+- **My reading, for review:** a small shop's line draws no fee. Small accounts carry no deductions (ruling 20261223-0015) and raw has no table for one.
+- **Inside A4.01's pool:** overage is one of A4.05's ten types.
+- **In the ledger** the fee is one more cost of the load that shipped over, not an error of its own.
+- **Do not** type a rate, or turn this on before its line is in the hold table.
+
+### 2026-12-23 — Slice 6a: the short-case fines, damage, the wrong price tier, and nothing after 31 December (U11)
+
+Owner queue 20261223-1456 and 20261223-1530, **ruled by the reviewer, for owner review.** Built and tested offline. No database has been built from it. Figures are 2023 / 2024 / 2025, expected, on
+made-up sales (`docs/sizing/assessment.py`, which now prints each table as it is ready). **Nothing was moved to reach A4.01.**
+
+- **A short line** draws one `short_ship` deduction at A6.22's 0.65, lifted, and nothing else on that table. `seed_deductions.in_pool` rescales these rows to the plant's share of A4.01, as before.
+  One load is never short-paid past what it was invoiced. The short-ship chargeback and the twelve typed short-ship constants are retired.
+- **The fines, in the same commit.** `short_case_fine`: 3% at Walmart, Costco and KeHE, 2% at UNFI, of the value that did not ship. $13K / $24K / $43K. `late_fee`: Regional's $100 to $250 a late load.
+  $2K / $3K / $3K. Both map to `late_otif`. No fine is rescaled or counted to the short-ship budget. A Walmart load both late and short is fined on two bases that share no case.
+  **Marked, a reading:** both are charged every time, because A6.22 names no chance for them and A10.11 computes them at every event.
+- **Damage:** 0.8% of shipments (A6.04), one line picked by its share of the units, 0.80 lifted, A10.17's $350. The units are whole and capped at what came. $3K / $4K / $4K. The receipt says `carrier_damage`.
+  Recorded in truth and **not handed to the ledger step:** A6.12 has no caught cost for goods lost either way, and the frame refuses it. Owed.
+- **The wrong tier, overbilled half:** 0.28% of hand-keyed lines (A6.02 x A6.19) carry the list price of the tier next door, and the PO is invoiced at it. **Marked, not registered:** up or down at even
+  chance; at an end of the list it goes the one way there is. A line up is $216 / $171 / $191, inside A3.21's $150 to $400, so it is built: a `pricing_error` deduction at 0.90, at the real difference. $202 / $279 / $291.
+- **The wrong tier, underbilled half, is switched off** (`seed_assessment.UNDERBILL_ON`). It is lost revenue, outside A4.01's pool, with its own hold test: $443 / $609 / $661. Cash is short when the invoice is paid.
+- ~~**NOT BUILT, for the owner: the retailer's stale price file.** A PO at last year's list differs by $466 (2024) and $619 (2025), outside $150 to $400. A3.21 and A10.17 disagree with A3.22.~~ Built the same day; see the entry above.
+- **Quality rejections** keep their typed rate, fee and clamp, on the owed list. No row registers one.
+- **The last day.** No injected error has an error day after 2025-12-31, and no charge is written for an event after it. **The window's last two days, 1 and 2 January 2026, carry no injected error and no
+  charge.** A load that arrives then stays late in raw.
+- **Provisional:** a late fine's 45-day lag is borrowed from A6.10's ASN/label class; A6.10 names none.
+- **Printed side by side, never closed:** a miscount after the unit cap averages $141 / $143 / $144 against A10.17's $150, and the draw is not raised for it; bucket 1 is 16.9% of the count against A6.04's 25%.
+- **A4.01 would read about 3.37 / 3.98 / 4.51%** against 4.50 / 5.25 / 6.00. It stays an expected red.
+- **Truth:** `truth.partner_errors` is now `truth.deduction_errors`, with the carrier and Cinderhaven's own staff among the actors.
+- ~~**Close table, this slice's line,** with $8.6K more cash by end November 2024, then about $55K.~~ Replaced the same day: the entry "Slice 6a's charges to the hold date", above.
+- **Close table, for the owner:**
+  1. A6.22 has no starting chance for the overage fee. Answered by the owner the same day: every over-shipped line, from A5.12's wording.
+  2. A10.17's "pricing_error is tier confusion alone" has to admit the retailer's stale file. Its split, 0 / 243 / 318, restates with the reason.
+  3. Quality rejections have no row.
+  4. A6.04's 25% against 16.9%.
+  5. A6.22 names no chance for a short-case fine, or for a late fee at an account that keys its payables; A6.10 names no lag for a late fine.
+  6. A6.19 gives no direction for a wrong tier.
+- **For the consumer pass:** chargeback reasons `short_case_fine` and `late_fee` are new and `short_ship` is gone from both chargeback tables; `damaged_unsaleables` and `pricing_error` deductions now follow events too.
+- **Do not** rescale a fine, type a chance for one, raise a draw to make up the unit cap, or switch the underbill on before its hold test.
+
+### 2026-12-23 — Slice 6a: the assessment, what follows from late loads, ship notices and miscounts (U11)
+
+Built and tested offline. No database has been built from it. Owner's pricing rules (2026-12-22) and rulings 20261222-2300, 20261223-0015, -0030, -0130 apply. What no row or ruling settles is
+in owner queue 20261223-1456 and is not built. Figures are 2023 / 2024 / 2025, expected, on made-up sales (`docs/sizing/assessment.py`). **Nothing was moved to reach A4.01.**
+
+- **`generation/seed_assessment.py`.** An event is charged at A6.22's starting value, each on its own stream (seed 1105). A load that has not arrived, or a line that shipped nothing, is not charged.
+  - *Late loads,* Walmart and Kroger: one `late_delivery` chargeback on A10.11's schedule (3% of the load's value; $500 a day past due), at 0.95. $42K / $70K / $85K. The 1.4 lift is not applied: the row's 0.95 is
+    already the "auto-deduct retailer"'s. **The schedules average $609 / $645 / $479 a fine beside A10.17's $1,291**; A10.17 restates at the close, by the owner's word.
+  - *Ship notices,* retailer shipments (provisional unit): one `asn_fine` chargeback for a notice that never came or came late, 0.50, lifted. $7K / $9K / $12K.
+  - *Miscounts,* by line: 1.0% at retailers, 1.5% at distributors (raw has no distributor receipt to show it on), 0.70, lifted. A `receiving_miscount` deduction, no longer typed `short_ship`. $20K / $22K / $24K.
+    **My reading, for review:** A10.17's dollars set the units (whole, one to what came), and the deduction is those units at the line's price, so the receipt and the money agree.
+  - *The partners' own errors,* A4.32's bucket 1 less miscounts and pricing: $88K / $128K / $168K, 182 / 265 / 348 rows. No chance is drawn. None falls on an order where the thing charged for really happened.
+- **Retired:** the ten typed late constants. A late load could draw both a deduction and a chargeback, $149K / $232K / $332K in all, at every account. An account with no schedule now charges nothing for one.
+- **A4.01 would read about 3.31 / 3.90 / 4.40%** against 4.50 / 5.25 / 6.00. It stays an expected red.
+- **Two rows disagree on bucket 1's share of the count:** A6.04 says 25%; A4.05 x A4.32 over A10.17 gives 16.9% before trade claims (ruling 20261222-2300). The solved label and
+  ship-notice split beside A6.26's 60 / 40 is printed at the last solve, when misprints exist.
+- **Truth.** `truth.partner_errors` is the ninth truth table: raw cannot tell a partner's mistake from a valid deduction. The seeders no longer print deductions by source, because what was left over would count the errors.
+- **The ledger.** `seed_assessment.errors` names each charged event for the last ledger step, in the frame's form, and draws no fate. The carrier is behind 30% of late loads (A6.04). A late load's lag is read as A6.10's
+  "ASN/label fine 45", since the row names none for it: **my reading, for review.** A6.12's dispute-labor ratio now covers late and miscount (ruling 0130). The three streams are not in `STREAMS` yet: slice 6a's first half owns that step.
+- **Held, unchanged until the queue rules:** short-ships, damage and quality rejections keep their typed constants. No overage fee is written. A line shipped over is received over, with no reason given.
+- **Cash (owner, 2026-12-23: each U11 cost gets its own hold test before its switch goes on).** Every type here is a deduction or chargeback inside A4.01's pool, so none needs a switch: late loads, ship notices,
+  miscounts, the partners' own errors. The overage fee is not written at all, so it has no switch until its chance is ruled; it then gets its own, off. No cost outside a registered row is planted.
+- **For the consumer pass:** a new chargeback reason, `asn_fine`; no `late_delivery` at a distributor or at any retailer but two; `receiving_miscount` deductions where `short_ship` rows were.
+
+### 2026-12-23 — Over-shipped loads are built and switched off (U11 slice 5)
+
+- **Decision:** `generation/seed_over_ship.py` draws which wholesale lines ship over, on a stream of its own (seed 1104). `ON = False`, so no table moves. Never on in the pre-injection world.
+- **The draw:** A5.13's share of lines (0.3 / 0.4 / 0.5%), 60% one case too many, 30% cases keyed as eaches at the size's own pack. The second kind is spread by the line error rate of each account's
+  entry channel (A6.02 keyed, A6.32 EDI), the year's count unchanged. "Other 10%" is not drawn: no row sizes it.
+- **The invoice** is the smaller of shipped and the PO's current quantity, in the three writers and `int_invoiced_lines`. Nothing ships above a PO today, so no figure changes.
+- **Stock:** a load takes no more than the shelf holds at its week's end and is received again, into its own lots, the week after it is back. Orders the shelf cannot fill meanwhile go short, the week's last
+  first, and count as fill failures (owner). The calendar settles the loads; costing walks them again and stops if it gets another answer. The stockout rate and the drawn weeks do not change.
+- **The day a load is found** (ruled by the reviewer, for owner review, 20261223-1415 and 20261223-1500): the later of the day it arrives and 3 days after it ships. Fixed, never drawn, and every such load is
+  found. `found_on` is the one place it is worked out.
+- **The error frame gained `Error.always_found`,** the day an error is found when that is no draw. It stays in A6.07's two totals with a hidden chance of zero, and the rest are solved around it.
+  A batch it carries too much of is refused. `STREAMS` is still empty: A6.12 gives no caught ratio for overage. When a load is planted, print only the EXPECTED share of its batch, never the drawn one.
+- **Two numbers are refused until they are vendored:** `group10_floors.RETURN_WAIT_DAYS` (A5.41, one figure for small shops and one for retailers and distributors) and `RETURN_CWT` (A5.40).
+- **The empty-week test** (owner's condition): a week passes only when the units out on over-shipped loads of that size are exactly the units missing from the shelf, read from raw and costing.
+- **Before it is switched on:**
+  - questions 20261223-1345, first of all what becomes of an online order at an empty shelf: the run stops there today;
+  - a raw table for the return and its freight. The freight is computed and lands nowhere;
+  - the readers of gross that still price every shipped unit: `tests/company_character.py`, `tests/trade_share.py`, `tests/band_measures.py`, `docs/sizing/plant_fill.py`,
+    `docs/sizing/po_lifecycle.py`, `scripts/generate_distressed_scenario.py`;
+  - at the close, with EBITDA: `scripts/query_canonical.py` (gross and fill), A9.01's freight line and A9.02, and the fill in `mart_retailer_reconciliation` and `mart_distributor_reconciliation`,
+    where units over would hide units short. `units_short` in the shipment-line marts goes negative on a line shipped over.
+- **Owed, owner U11:** every such load returns whole; it is found on the median day with no spread.
+- **Do not** type a wait or a freight rate in generation code, name a carrier, or print a count or a share of what was drawn. Do not re-solve the stockout rate for this before the owner answers.
+
 ### 2026-12-24 — Accounts pay at A9.11's days, and what is due after the window is unpaid (ruled by the reviewer, for owner review)
 
 Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a second value for A9.11 and retire. They are still drawn and thrown away, so nothing after them moves.
@@ -228,6 +984,298 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
   manifest, no standalone backup command, no `tests/acceptance/test_preserved_schemas.py`.
 - **Scope:** `deploy-costing.yml`'s pin, `scripts/check_consumer_credentials.{py,ps1}`, the U12 sitting.
 - **Do not:** pass a column refusal by naming tables in `LEFTOVER`, or build a rollback mechanism for the rebuild.
+
+### 2026-12-23 — Slice 6a: the product file corrected, and the item-setup errors planted (U11)
+
+Owner queue 20261223-0040, 20261223-1230, 20261223-1245, ruled by the reviewer, for owner review; the 60% by the owner. Built and tested offline. No database has been built from it.
+
+- **The product file.** 10 of 50 sizes are wrong (20%, A2.14's low end): 6 with blank dimensions, 4 with no `gtin14` (a missing hierarchy level, a provisional reading), 1 with a wrong check digit. Exact
+  counts, on their own stream, drawn without a look at setups, sales or age; that independence keeps the dollars level on average. `raw.product_master`, `raw.product_master_history` and
+  `truth.defect_ledger` are written from the one list. Blanks in weight, brand owner, country and subcategory are gone: A2.14 names none.
+  - *History:* the four typed rates, the fix windows and the two fixed sizes are gone. A size blank in the file is blank in every snapshot: the file is not corrected inside the window. UPC and case weight
+    have no A2.14 class, so both are present throughout. Its 0-to-4 score counts the four flags and is not A4.34's.
+  - *Owed, U11:* wrong case pack (5%) and wrong net content (4%) are not planted (`r7_ledger_check.OWED_BY_U11`). Later they fall inside the 10 sizes already wrong.
+- **What moves in costing, and why.** `costing.fct_product_costs` (freight a unit, class, density, `dims_complete`, the penalty) and the stock value in `costing.fct_inventory_snapshot`; the canon keys
+  `cost.freight_in`, `cogs.loaded_actual`, `margin.loaded_actual_pct`, the per-size margin ends, average inventory value and days of stock; and the gather's count and sales of sizes with a file
+  defect. The freight total is fixed over the window at standard, not by year. **Corrected:** the prints of A3.02 and A9.02 hold because their generators never read the file, not because the total is fixed.
+- **Worst-kept is computed** (`seed_config.worst_kept`): the 10 lowest scores. Equal scores are placed by a draw of each size's own. A setup goes live wrong at 75% on those and 12.5% on the rest, both
+  solved from A6.16 and A6.01. Each setup keeps its draw; only the rate it is held to changed.
+  - **Finding: the 10 lowest scores are not always the 10 wrong files.** The score's own noise (-3 to +5) is as wide as its lightest penalty (6), so a clean size can score under a wrong one. Over 4,000 made-up files 0.69 of the
+    10 have a clean file on average, and none does in 46%. So the worst-kept sizes carry 60% of the errors and the wrong files 56.6%. Built as the owner said. A6.16's provisional text should say which it means.
+  - The pooled 30-seed bar, written before any run: 60% within 10 points. A right world fails it on counting alone under once in 10,000 runs; errors placed without a look at the file never pass.
+- **The charges.** Each line shipped while its size is wrong at that account draws A6.22's start (0.40, lifted 1.4 times at Walmart and Kroger) for one `label_fine` chargeback of A10.17's size, on its own
+  stream, in the month its load arrived, with its order and shipment. No line is charged twice.
+  - *Expected, 2023 / 2024 / 2025:* $27K / $54K / $57K, against $39K / $57K / $75K for A6.26's 40% of A4.01's label dollars. **The gap is an undercount:** the 112 undated setups get no error.
+  - *Retired:* the old random chargebacks weighted by the score (retailers' label, damage and pricing rows; distributors' damage and pricing rows), $84K / $81K / $92K expected on the old file.
+  - *Cash:* the new charges sit inside A4.01's pool, so nothing falls outside a registered row. Built chargebacks fall by about $57K / $28K / $35K, and A4.01, an expected red, reads further under its row.
+- **The record.** `truth.setup_errors` holds every drawn error of the 75 dated setups (18.75 expected), charged or not, with `file_corrected_date`, which may fall past the window. A charged error also gets a ledger row
+  (when the last step is switched on: see the next entry), its charges and revisions as consequences, and a `raw.error_events` row if found. An uncharged one has no ledger id, no found date and no event, even where somebody found it.
+  A 2022 setup's cost is the window's charges only, and its found date may be its true day in 2022; no other stream may do that.
+- **`data_defect` revisions** are now written: on the wrong size's line, at $0, and only if that error was charged. The rest take another reason. A row that now stays on its PO takes its date and depth
+  draws, so the later draws of that PO move.
+- **A6.09 `corrected`:** no item-setup row and no partner's own error is ever `corrected`; the draw is still made. Provisional text for the close: "25% holds on errors Cinderhaven could catch first; partner errors and
+  item setup have none; the whole-ledger share is an output". Its red is a line of `OWED_BY_U11`, inside a test already on the expected-red list, because `test_expected_red.py` lets a new test join only by the owner's word.
+  The well-run 60 / 30 / 10 has the same fault: Phase 4's list. For each later stream: a corrected row is an event with no written charge, its cost the charge it would have drawn, with no event added and no chance raised.
+- **Dispute recovery, sized before anything moved.** The corrected file's scores put sizes at 87.4 / 12.1 / 0.5% strong / moderate / weak; A4.34 is signed at 63.7 / 34.6 / 1.7. By the spec's function A4.07 would read 36.4% blended, 32.8 as signed.
+  Neither print reads the file, so neither moves before the close. The setup errors themselves move recovery by nothing: `seed_disputes.py` files on deductions only, and these are chargebacks. The ruling's rough 0.4 of a point does not arise.
+- **Correction to the note the owner was shown:** 82.6 / 16.8 / 0.6 and 35.7% came from a file with 27.6% of sizes wrong. Inside 20% the reviewer's run gives 84.8 / 13.6 / 1.6 with five classes, 87.4 / 12.0 / 0.6 with the three planted.
+- **Open.** A6.17's repeats of a setup error are drawn and not planted: each would add an error beyond A6.01's 25% (with the owner queue since 2026-12-24). A late load is still charged on both paths, carrier damage's unit is unchanged, and miscounts still read `short_ship`.
+- **For U12's Depends-on:** nothing reads the built world's cost over gross by channel against A3.02.
+- **For U12's Depends-on, from slice 6a:** the truth gate's table list and its vendored copies, the new raw column and the 30-seed run are in `docs/sizing/u12_from_slice_6a.md`.
+- **For U12's and the consumer pass's Depends-on:** `product-data-health-audit` loses its weight, brand-owner and country blanks, its "damaged" and "pricing" links find nothing, and its $92,617 and 2,873 chargebacks restate.
+  `chargeback-prediction-model`'s data state no longer changes over time, its two test sizes' flip dates are gone, and it reads `gtin14` and dimensions that are blank on other sizes. `price-point-architecture` reads `unit_weight_lbs`, 8% blank before and never now.
+  `retailer-deduction-recovery` pins dispute figures and reads `evidence_quality`, which follows the score. `production-demand-forecast` and `dimension-weight-integrity` wait on wrong case pack.
+- **Do not** type the 10 sizes, raise a chance to close the undercount, add a score penalty, or print, log or commit a count of drawn errors, charged errors or renamed rows.
+
+### 2026-12-23 — The injection ledger is written once, by one last step, and that step is off (U11)
+
+Owner queue 20261223-1700, ruled by the reviewer, for owner review. Designed here before it was built.
+
+- **Why once.** A6.07's 30% of errors and 20% of dollars never found are shares of the whole ledger. An error's chance of staying hidden depends on every other error's cost, so a stream cannot draw alone.
+- **The step** (`generation/seed_error_ledger.py`, after every raw writer and before the staging build), in one transaction:
+  1. Each stream names its errors: what each is, what it would cost, and its rows in raw.
+  2. One solve over all of them (`seed_error_injection.draw`).
+  3. Each stream settles. One whose raw rows do not depend on a fate hands over the rows it already wrote. One whose fate decides what raw holds writes them now.
+  4. One write of `truth.injection_ledger`, `truth.injection_consequences` and `raw.error_events`.
+  5. Each stream records its ledger ids. `truth.setup_errors` gets its `injection_id` here.
+- **Who names first and is already written:** `item_setup` (slice 6a) and `over_ship` (slice 5). **Who writes after the solve:** any later stream whose `corrected` errors cost nothing in raw. None is built; the seam is `Stream.settle`.
+  Such a stream's dollars reach remittances and disputes, which run earlier today. Its slice must move those steps after this one.
+- **What moves for slice 6a when its fates are redrawn with later streams:** `truth.injection_ledger`, `truth.injection_consequences`, `raw.error_events`, and `injection_id` in `truth.setup_errors`. Each error keeps its own draws, so
+  only errors near their threshold change. The label charges, `data_defect` revisions, product file and the rest of `truth.setup_errors` do not read a fate and do not move.
+- **The switch:** `seed_error_injection.LEDGER_ON`, off until U11's last stream is in. While off, no stream of the frame has a ledger row (slice U9's stale-price rows stay, see below), `raw.error_events` is empty and allowed to be, and `injection_id` is empty throughout
+  `truth.setup_errors`. Owed list, U11 (`r7_ledger_check.OWED_BY_U11`), with the exact failure. No expected-red entry was added.
+- **Slice 6a's own refusal rate:** the frame refuses its batch alone in 1 of 20,000 made-up worlds (`docs/sizing/setup_error_plant.py`'s own draw, on made-up run seeds; its shipped 1,000 worlds show none).
+  The question had taken it for a share of seeds. The solve waits for the whole ledger all the same, because A6.07 is a share of the whole ledger.
+- **Goods already shipped over (`over_ship`) are never `corrected`,** both kinds, by the same rule as item setup (`can_be_caught_first`). The draw is still made. They join A6.09's provisional text for the close.
+- **A dollar not yet in raw.** `truth.injection_consequences.not_in_raw` says why a consequence's amount is in no raw row, such as a load still out on 2025-12-31 whose return freight is 2026's, at 2025's rate. The row it names must still
+  exist. Any test or mart that ties consequence dollars to raw leaves these out by the mark. Phase 4 is told: the ledger dates such an error in 2025 and its dollar falls in 2026.
+- **The stale-price rows: ruled, see the next entry.** U9's rows stay, a row for each underbilled line, so the ledger is not empty in the pre-corruption world while the step is off and
+  `test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns` needs no expected-red entry.
+- **Do not** turn the switch on for a partial ledger, call `draw` or `write` from a stream, or move A6.07, a rate, a cost or the batch to make a solve pass.
+
+### 2026-12-23 — One stale price-file entry is one error, however many lines it underbills (U11)
+
+Owner queue 20261223-1730, ruled by the reviewer, for owner review. Amends 20261223-1700.
+
+- **The rows stay as they are:** one `truth.injection_ledger` row for each underbilled line, the owner's words of 2026-12-02. Price invariant 10 is unchanged.
+- **Every count on the ledger counts distinct errors; dollars are summed over every row.** The lines of one entry (a size and a quarter) share the new `truth.injection_ledger.error_key`, NULL where a row is its own error.
+  `r7_ledger_check.scored` is the one place that merges them. A6.07 by count, A6.08 by count, A6.09, A6.16 and A6.17 all read it. Checks on a single row (orphans, R10's columns, 06:162) read `injected`, so no line can hide behind another.
+  A6.09's and A6.17's measures did not exist; both are added, and like the others they wait for U11's world run.
+- **The solve sees them as a stream of its own,** `stale_price_own_file`: one error an entry, costing the sum of its lines, always hidden (`Error.always_hidden`). It counts in both of A6.07's totals, and the rest is solved around it.
+  A batch whose always-hidden errors pass either share is refused. Nothing is written for them: their rows are in the ledger already (`Stream.in_ledger`).
+- **Expected, from registry rates (the reviewer's sizing, no entry drawn):** 9 entries, 553 lines (255 / 298 in 2024 / 2025), $36.1K underbilled ($14.1K / $22.0K).
+- **Ruling 1700, amended twice.** The whole ledger includes U9's stale-price rows, so the always-found share of today's three streams is 21.5% of dollars, not 25.6%. And slice 6a's batch alone is refused in 1 of 20,000 worlds, not "in some worlds".
+- **Item setup and the stale entries alone cannot be solved:** 9 always hidden among some 25 errors is past A6.07's 30%. That is why the switch waits for the other streams. The database tests of the last step run item setup by itself.
+- **For U11's close table:**
+  - A6.07's wording. Its denominator says "ledger rows". Provisional text: "by count of distinct errors; the lines one stale file entry underbills are one error". The 30% and 20% do not move.
+  - The alternative form, option (a): one ledger row an entry, its lines as consequences. Tidier, with nothing to merge, but it changes the owner's words of 2026-12-02, so it is the owner's to choose.
+  - A stated reading, U9's and no row's: an own-file underbill is never found. For: no partner reports being undercharged. Against: each entry is stale for one quarter and right the next, so somebody fixed the file.
+- **For U10:** `stale_price_retailer_file` names its error unit before it writes a row.
+- **For Phase 4:** a ledger row is not always an error. Count by `coalesce(error_key, injection_id::text)`.
+- **Do not** count lines in the solve, merge rows anywhere but `scored`, or loosen invariant 10.
+
+### 2026-12-23 — Slice 6a on seed 0: 31 tables moved, from the product file and the setup errors (U11)
+
+- **What changed in the world:** `raw.product_master` and its history hold A2.14's share of sizes wrong, no longer about half. Item-setup errors are planted, with their label charges and the `data_defect` revisions they cause.
+- **What follows, and why:**
+  - *Orders, shipments and receipts:* a revision with a cause now cuts, cancels or moves its line.
+  - *Chargebacks:* label charges fall where a setup is wrong, and no longer on every size with a poor file.
+  - *Pack records, deductions, disputes and their evidence, post-audit claims, remittances, placement costs:* drawn or numbered from those, or scored on the product file.
+  - *Costing and `copack.sku_inventory`:* the plant makes and ships what is ordered. `costing_world_u9.json` is re-recorded; `seed_costing.py` has not changed.
+- **What did not move:** stores, scans, the shelf log, promotions, the own site, Amazon and the small accounts.
+- **A4.01 at seed 0** fell a little. The charges that follow a real error are fewer than the ones they replace. (Its figures were taken out on 2026-12-23: the structural dollars are fixed, so a drawn total gives away the errors' dollars.) Still an expected red, and nothing was moved for it.
+- **Cinderhaven's own cuts at seed 0** rose a little against A5.12's 2.00 / 2.75 / 3.50. Still an expected red.
+- The ledger step is off, so `raw.error_events` is empty.
+
+### 2026-12-23 — Slice 8 on seed 0, switched on: one table moved (U11)
+
+- Built at aa44b19: the pre-corruption world, then the final one. Of 126 tables compared, two differ: `costing.dim_inventory_lots`, as ruled, and `truth.corruption_ledger`, which says so. The canonical gather and every mart
+  answer the same on both.
+- **Taking the ledger back gives the pre-corruption world, table for table** (`three_worlds.py reversal`).
+- **Seed 0's baseline is re-recorded once,** for that one table's hash; its row count is unchanged.
+- The three `truth_populated` failures below stand and are not slice 8's.
+
+### 2026-12-23 — Slice 8 on seed 0, switched off: no table moved (U11)
+
+- Seed 0 at b217905 equals the baseline; every gate and acceptance test comes out as expected, and slice 8's own database tests pass.
+- **Three failures that are not slice 8's:** `tests/test_truth_roles.py`'s `truth_populated` tests fail on a world restored from the cache, because `tests/world_cache.py` recreates `public` without Postgres's
+  default access. Main has the same line. Routed with main's other unseen database-tier failures; not fixed here.
+
+### 2026-12-23 — Slice 3 on seed 0: 36 tables moved, all from the revisions now written (U11)
+
+- **What changed in the world:** `raw.po_revisions` gains Cinderhaven's rows that drew `data_defect` with no setup error behind them, each under another of A5.10's reasons.
+- **What follows, and why:**
+  - *Orders, shipments and receipts* (retailers, distributors, small accounts): a cut or cancel ships less, a cancelled line's units go to another PO, and a new date moves the ship day.
+  - *Pack records, chargebacks, deductions, disputes and their evidence, post-audit claims, remittances, placement costs:* drawn or numbered from those orders.
+  - *Costing and `copack.sku_inventory`:* the plant makes and ships what is ordered. Cost of goods moves by $1,250 or less in any year.
+- **`costing_world_u9.json` re-recorded.** Its test holds costing to the last orders it saw. `seed_costing.py` has not changed, and the test passed on slice 4's world, so the orders alone moved it.
+- **A4.01 at seed 0:** 3.50 / 4.04 / 4.62% of gross, was 3.49 / 4.06 / 4.60. Still an expected red.
+- **Cinderhaven's own cuts at seed 0:** 0.95 / 0.96 / 1.48% of units first ordered, against A5.12's 2.00 / 2.75 / 3.50. The red list's figures are 30-seed means from before slice 3. A 30-seed run on
+  GitHub restates them before U11 merges.
+- 98 of 98 gates pass. Rebuilt at e24a62c: the world equals this baseline, and every test comes out as expected.
+
+### 2026-12-22 — The promo calendar on seed 0: one table moved, one added (U11 slice 4)
+
+- **Moved:** `raw.promotions`, 56 random rows to 874 events. **Added:** `raw.distributor_mcb_windows`, 1,635 windows. No other table moved.
+- **Trade spend reads zero on this branch until slice 9.** `promo_cost` is empty, and `mart_channel_contribution`, `int_loaded_contribution_by_sku` and `int_shelf_space_cost_by_sku` sum it, so
+  contribution after trade reads high by that much. The canon is production's and does not move. Slice 9 fills the cost before U11 merges.
+- **The first build of this world stopped at its acceptance run:** two test files were both named `test_promo_calendar.py`, and pytest cannot collect both in one run. The fast tier runs its files in
+  parts and missed it. The one on the built world is now `test_promo_calendar_in_the_world.py`, and `tests/test_fast_tier.py` fails on any repeated name under `tests/`.
+
+### 2026-12-23 — U11 before slice 6a: setup-error clocks, standing defects, and what the product file moves (ruled by the reviewer, for owner review)
+
+Owner queue 20261223-0040. Slice 6a is not built.
+
+- **The quality score (owner, 2026-12-23):** it follows the corrected product file. The defect share goes to A2.14's 20 to 25% first. A4.34 and A4.07 are restated once, at U11's
+  close, with the valid / invalid change in. Neither row is edited before then, and the score is computed as today until 6a moves the file.
+  **For 6a:** sizes below strong fall from about 35% to 17%. `seed_distributor._shortfall_reason` has no guard for a share at or under its 5% `data_defect` weight, as the retailer's has; about 1 run seed in 50
+  would reach it. Whole Foods' 25% and Regional's 20% `data_defect` weights would sit above the share most seeds leave.
+- **Ruled.** (1) A6.09's 25% reads the whole ledger. No item-setup row and no partner's own error (miscounts included) is ever `corrected`, so 6a changes `fate` and `hidden_chances` and keeps
+  the draw. The other streams are not ruled: each brings its count when it is planted. (2) An error found in 2022 keeps its true day, this stream only. (3) A2.14 counts sizes wrong in
+  Cinderhaven's own file; A6.01 counts setups wrong at one partner. (4) An error that costs nothing goes to `truth.setup_errors`, not the ledger; a `data_defect` row keeps its reason only
+  if its error has a ledger row. (5) The correction date lives there, under a name other than `corrected`. Every check on drawn errors is pass or fail.
+- **The question's errors, corrected here:** "13 to 17%" is withdrawn (it counted uncharged events as ledger rows; the ceiling is 20 to 22.5%). A receiving miscount is the retailer's error.
+  "Every other stream keeps the frame's draw" cannot hold for late shipments or damage. The frame does change. A6.01's 25% needs all 18.75 expected errors of the 75 dated setups, or the window's
+  17.25 on 69: on 17.65 it reads 23.5%. A4.07's mix would be 30.8 / 44.6 / 24.6. The question missed `seed_costing.py`, `seed_product_master_history.py`, `price-point-architecture` and
+  `retailer-deduction-recovery`.
+- **Two ceilings, two definitions.** Found and corrected in time is at most 0.02 by the size's next PO with every error findable (`data_defect_count.py`), and at most 0.01 before the first
+  line ships with A6.07's 30% never found (`setup_error_clocks.py`). Each script now says which it prints.
+- **The product file and costing** (`docs/sizing/product_file_costing.py`, expectations). A3.02 and A9.02 as printed do not move: their generators never read `raw.product_master`. What moves is the
+  built world's freight by size, because `seed_costing.py` treats a wrong file as a wrong case. Its total for the window is fixed at A3.01's share. Loaded cost over gross in 2025 moves by
+  0.3 of a point or less at any channel on average for A2.14's blank dimensions, but one file in ten moves some channels by over a point, and Costco, with two sizes, by up to 5. Wrong case pack: 0.04 or less on average.
+  Net content: nothing. Nothing is chosen here.
+- **Corrected 2026-12-23 (queue 20261223-1245):** "about 1 run seed in 50 would reach it" is wrong on this branch. No seeder calls either `_shortfall_reason`; no guard is added.
+- **Answered by the owner, 2026-12-23 (was open):** the 10 worst-kept of 50 sizes carry 60% of the setup errors, 75% against 12.5%. Worst-kept is computed from the product file's own score, never a hand list.
+- **Do not** plant a wrong case pack or net content, or move `product_master`, before that question and the readers' list are ruled.
+  **Superseded 2026-12-23 for `product_master`:** both were ruled, and slice 6a moved it. Wrong case pack and net content stay off.
+
+### 2026-12-22 — An MCB window runs one calendar month (ruled by the reviewer, for owner review)
+
+Owner queue 20261222-2345. Corrects the entry below, which left the length empty, said not to type one, and gave A4.30 as the reason for a month.
+
+- **Decision:** a window's `end_date` is the last day of its opening month. No spread and no draw.
+- **Why:** a published source, not A4.30, whose monthly claim is a billing cycle and not a window's length. Crisp's listing of UNFI's chargeback codes (accurate as of 2020-06-19, read
+  2026-12-22 by the reviewer through a fetch that returns extracts) says "Monthly promotions" and "They run for about a month". It is a vendor's page, so the tier stays B. UNFI's
+  supplier agreement and KeHE's promotion calendar sit behind supplier logins and were not read.
+- **Size:** at A4.13's middle rate and no lift, $417K / $564K / $697K of MCB, 1.28 / 1.39 / 1.49% of all gross. Offline.
+- **Kept, checked by the reviewer:** the rate is A4.13's (that row is pinned but unsigned), and "feature week 1" is a one-week feature. A7.18's wording for both goes to the close table.
+- **For slice 9, each a sized question first:** what the built trade adds up to against A4.14's 14%; and KeHE's bi-weekly chargeback, as SPS Commerce quotes it, against A4.30's monthly claim.
+- **Do not** change the length, the six windows or the rate so that A4.14's sum or the 9% flow comes out.
+
+### 2026-12-22 — The promo calendar is A7.18's; an MCB window has no length yet (U11 slice 4)
+
+- **Decision:** `raw.promotions` holds A7.18's events at A3.10's depths and A3.24's funding. The distributors' windows sit in a new table, `raw.distributor_mcb_windows`
+  (the 2026-12-20 ruling). Both come from `generation/seed_promo_calendar.py`; seed 0 has 874 events and 1,635 windows. The old random draw is gone.
+- **What an event is:** a type, a depth, dates in whole scan weeks and a funding route. `promo_cost` is empty until slice 9 prices the units an event sells. The kept
+  `promo_billback` deductions do not read this table and do not move; slice 9 replaces them.
+- **Readings of A7.18, each reversible:** "feature week 1" is a one-week feature. The naturals' TPRs run grocery's 2 to 4 weeks. The 12-20 and 8-12 promoted weeks hold for each place on the
+  shelf. Walmart has no weekly total, since its own count times its own length runs 12 to 32. Two sizes that share a place in a year share its events. Kroger's events open with
+  its 4-week cycle and Whole Foods' with the month.
+- **Types:** Walmart's are rollbacks at any depth, a deep cut elsewhere is a TPR (start ruling 2).
+- **The mixes are dealt, not drawn:** 60/30/10 and 70/30 hold to within one event in every retailer-year.
+- **A window's rate is A4.13's MCB rate, 10-15%, not a shelf depth.** A3.11 puts distributors outside the shelf series that A3.10's depths belong to.
+- **Not built: a window's length.** No row gives it, so `end_date` is empty. `docs/sizing/promo_calendar.py` sizes four lengths. A calendar month is the recommendation: A4.30 claims
+  MCBs by the month, and six months of twelve leave a size off deal half the year.
+- **Why a chain's list counts only from its first doors:** Sprouts' list is planned from 2023 and its doors open in 2024. Without that rule most run seeds wrote an event in the week of
+  2023-12-31, before a door existed. The listing check caught it.
+- **Streams:** each account, year and draw has its own, so only `raw.promotions` moves in the shared step.
+- **Do not** type a window's length, put MCB windows in `raw.promotions`, or fill `promo_cost` before slice 9.
+
+### 2026-12-22 — U11 slice 3: a data_defect revision needs an item-setup error on its PO, else it takes another reason (ruled by the reviewer, for owner review)
+
+Owner queue `20261222-2300-U11-data-defect-cuts-and-setup-errors`. Sized offline by `docs/sizing/data_defect_count.py`.
+
+- **What each row counts.** A6.01 the errors: 25% of the setups with a registered day. A5.01, A5.03 and A5.08 the revision rows. A5.10's 20 is the weight a Cinderhaven row
+  draws, not a count to reach; its text is provisional until U11's close.
+- **The rule.** A row that draws `data_defect` keeps it only where its own PO carries a size under an uncorrected setup error at that partner that day; a whole-order row, where the PO
+  carries any such line. Any other takes another of A5.10's reasons at their weights, on its own stream keyed by the PO and the row. It keeps its units and dates. No row changes PO.
+- **What is written.** The rows that take another reason. Those that keep `data_defect` are held until slice 6a plants them with their errors and chargebacks in one commit. `STREAMS` and
+  `raw.error_events` stay empty. A size at another line of the PO may be the cause: slice 6a puts the row on that line.
+- **No count from the drawn errors is printed or written:** not the rows held, not the rows renamed, not the errors with no row. An aggregate of truth is truth (2026-11-09), which outranks the ruling's
+  "print them". They stay in memory on each `Order`, for tests; no seeder has a truth-side route, and `tests/truth_store.py` is the validator's.
+- **The rows A5.10's 20 draws, before any cause is looked for, on made-up shelves:** 253 of Cinderhaven's 1,160 (21.8%), 69 / 76 / 108 by year, 62 for the whole order. 125 are at an account and year
+  where some line is expected in error: a ceiling, not the count.
+- **Cinderhaven's own cuts, % of units first ordered, offline, off the rows as written:** 0.700 / 0.701 / 0.891 before, 0.801 / 0.858 / 1.106 now. A5.12 says 2.00 / 2.75 / 3.50 and stays an expected
+  red. Rows waiting for slice 6a are not in it.
+- **Setups with a day:** the window's, off each account's shelf log, while the account orders at all (so DPI's only in 2023); and the six 2022 launch setups the pinned trial dates, on their
+  true day. The frame takes a date before the window from the `item_setup` stream alone. The rest standing on day one get none. A yearly reading takes the six by their consequences' dates.
+- **Two clocks.** `SetupError.corrected` is the day the partner's file is right (A6.01). A `Fate`'s `detected` is the day Cinderhaven finds it (A6.10). Either may come first. An error triggers until
+  corrected, found or not. `corrected` belongs in `truth`, which has no column for it yet: slice 6a adds one.
+- **A6.09's "corrected before any financial consequence" does not fit the two clocks on this stream (open, for a ruling before 6a).** It needs the error found, then corrected, then the first line shipped.
+  The next PO for the size comes at a median of about 10 days. Of 17.2 errors expected in the window, at most 1.3 (7%) can be both found and corrected by then; 3.4 are corrected by then, found or not. A6.09
+  says 25%, 4.3. A6.07's 30% never found (5.2) can hold: finding is its own clock.
+  **Corrected 2026-12-23** (the wait counted an account's door-groups as sizes; the figures above are kept as first written): the next PO comes at a median of about 4 days. Of the
+  17.2 errors, 0.62 are corrected by then, found or not, and at most 0.02 (0.1%) are both found and corrected. Ruled 2026-12-23: see that entry.
+- **A detection before the window (open, same ruling).** It would put a 2022 day in `raw.error_events`. The frame refuses it. 0.40 of the six setups' errors are expected still wrong on the window's
+  first day, 0.25 of them found before it.
+- **For slice 6a, not fixed here:** a held row takes no date or depth draw, so planting it will move the later draws of its own PO.
+- **No data-defect short is built** and none is relabelled. **`MISSING_RATES` and the defect profile stay** until 6a: with the check digits they expect 52% of sizes defective, A2.14 says 20 to 25%, the dated
+  setups give 2 to 6%. The owed list (`COVERAGE_KEYS`) names 6a.
+- **Lines expected under a setup error:** 154 / 400 / 432 from the window's setups and 48 / 23 / 17 from 2022's six, 202 / 423 / 450 in all. `a622_feasibility.py`'s 262 / 482 / 701 for the window's is a
+  ceiling, now labelled. The ruling's 10 / 6 / 4 for the six is low: it came from that script's made-up shelves, where every account carries every size and an account's lines are spread over all of
+  them. The shelf log gives Walmart 6 sizes to share its lines, so each takes far more.
+- **Do not** name `item_setup` in `STREAMS`, or write a `data_defect` row, before slice 6a (done 2026-12-23). Do not print, log or commit a count of the rows held or renamed, or cuts with the held rows added back.
+
+### 2026-12-22 — A4.01's base on seed 0: 3.49 / 4.06 / 4.60%, twelve tables moved, the baseline fixture follows
+
+- **Built:** seed 0 at 58d5d1f by `tests/seed_runs.py --seeds 1`. All 98 gates pass; 660 acceptance tests pass and 21 are red as listed, none unexpected. The bucket-3 checks owed
+  by the entry below pass (mix, amounts, spike, no order deducted past its value), and no remittance is negative.
+- **A4.01 reads 3.49 / 4.06 / 4.60%** against 4.50 / 5.25 / 6.00%. The expected-red entry carries it. It stays red until U11 writes buckets 1 and 2.
+- **Twelve of 81 tables moved, each from the larger base.** Both deduction tables gain structural rows (+730, +232). Both chargeback tables keep their rows; short-ship
+  chargebacks sit in the pool and rescale with it. Disputes and evidence are assembled from the deductions. Remittances net them off. `placement_costs` holds a slotting deduction's id,
+  and ids are numbered by date. Post-audit claims follow their deductions (+4) and draw on the main stream just before `pack_records`, which shift with it.
+- **`world_hashes_u11.json` is this one build's.** Its `platform` and `proof` say so.
+- **Do not** read the fixture as a repeat run: that is `--repeat`'s, owed before U11 merges.
+
+### 2026-12-22 — A4.01's pool is taken on gross invoiced of every channel; its check reads deductions and chargebacks (ruled by the reviewer, for owner review)
+
+Owner queue 20261223-0015. Written before any run that reads the new check.
+
+- **The base (a).** A year's operational pool is A4.01's rate on that year's gross invoiced on every channel (A1.03): $1.4625M / $2.1328M / $2.8031M on the
+  registered curve. Retailers and distributors carry all of it, in proportion to what they are invoiced: 5.10 / 5.92 / 6.77% of it. Small accounts, own site
+  and Amazon carry none. Main builds toward A4.01's rate on the carriers' own dollars, which is $173K / $242K / $318K short.
+- **Why:** three signed rows read A1.03 with own site and Amazon inside (A8.01, A9.02, A10.11). Taking the pool on wholesale alone moves A9.02's EBITDA and the
+  first supplier hold's year: the owner's alone, refused here. No signed row's value or text is edited.
+- **What is built when the seeders run (condition 3, checked in `seed_all.py` and `seed_dtc.py`).** Own-site and Amazon orders are: `seed_dtc` commits both before
+  the retailers' step starts. Small accounts are not (`seed_retailer` writes them after its deductions), and neither are the distributors when the
+  retailers' step runs. So `seed_deductions.pool_base` reads the built online dollars and takes the rest from A5.38: a channel's own invoiced dollars grossed up
+  for the small tier's registered share, plus the built online dollars split between the two channels at their registered shares. A8.01's share is not used.
+  No factor is typed. An online table with no dollars in a window year stops the seeder.
+- **The cost of that:** the split between the channels, and the small tier, are the registered ones, not the built ones. The checks divide by built dollars.
+- **The check** (`tests/rate_queries.py`): the numerator is both deduction tables, by the day taken, and both chargeback tables, by their month. Each chargeback reason is
+  one of A4.05's types: `short_ship` is short_ship, `late_delivery` late_otif, `receiving_discrepancy` and `damaged` damaged_unsaleables, `label_fine`
+  label_pallet_asn, `pricing_error` pricing_error. A reason outside the table fails the check. The denominator is gross invoiced on all five channels, by year, each read as
+  `company_character.CHANNELS` reads it (the level check had read ordered value). `ROOM` stays an eighth of a point.
+- **A ruler correction, not a tuning:** two errors of definition. No rate, clamp, share, seed or tolerance moves.
+- **Provisional, for U11's close table:** A1.03's clarifying sentence and A4.01's changed check.
+- **Owed at the next seed-0 build, before this merges:** the expected-red entry's exact figures; U10's bucket-3 gates (mix, amounts, spike), no order deducted past its value,
+  remittances not negative.
+- **For slice 6a, not fixed here:** a late delivery draws a `late_otif` deduction and a `late_delivery` chargeback independently, one event fined twice; a shorted shipment draws both
+  rows, but `in_pool` holds their dollars to one budget; the legacy product-data chargebacks are sized against nothing; a miscount's deduction is typed
+  `short_ship`. One event writes at most one row of one type.
+- **Do not** type 1.13, 6.77 or any other gross-up; leave a chargeback reason out of the table to help the check; or take the expected-red entry off before the close run.
+
+### 2026-12-22 — A6.22's trigger events, one definition each, before the re-solve (ruled by the reviewer, for owner review)
+
+Owner queue 20261222-2300. The spec's DECISIONS carries the full text; this is what `docs/sizing/a622_feasibility.py` reads. Written before the re-run on the base above.
+
+- **Units.** Carrier damage: a shipment. Ship-notice error: a shipment that sends an 856, so EDI partners. Retailer miscount: a receipt line (this overrules the script's ROW mark on one a
+  shipment). Distributor receipt discrepancy: a distributor shipment line, bucket 1, typed `receiving_miscount`; the thinnest of these, because no row names its type. Label
+  misprint: a lot, read as 0.5% of lines until lots link to lines. Price-file entry: a SKU-quarter, not a deduction trigger. The 810 rejection: not a trigger in the window.
+- **Item setup:** each shipment line of a SKU to a partner while A6.01's curve leaves the defect uncorrected, all four attribute classes. A2.14's standing defects are not a second trigger;
+  the three "standing" readings are refused.
+- **Setups made before the window.** Dates are registered for 2022's launches at their launch accounts only (the pinned trial's listings), so their survivors are counted. For the other 36
+  sizes A7.24 says no more than "at least one pre-window quarter", and A7.25 gives a partner's tenure, not a setup's day: **no date, not counted, so label/ASN's events are a
+  floor.** Distributors' setups of the 2022 launches have no date either.
+- **No draw without a ledger row.** Bucket 1 outside the miscount is the partner's own error, no probability. Spoilage waits for slice 6b's lot expiry. Overage's event is A5.13's over-ship line, with no
+  starting value in A6.22. Bucket 2's miscount, post-audit and other have no event in any row.
+- **Open, for the owner, nothing chosen:** what prices a late deduction (A10.17's mean or A10.11's schedules); the rate of the retailer's stale price file; the rate of lines keyed at the
+  wrong price tier. Pricing therefore has no countable event today.
+- **Read on the base above (offline world, and scaled to seed 0's volumes; same verdicts).** Under the ruled readings no solved type is inside its bound in any year: late 0.44 / 0.41 / 0.33 against 0.80 to
+  1.00; damaged 14 to 19; miscount 1.8 to 3.0; label/ASN 1.06 / 0.98 / 0.95 for ship notices against 0.35 to 0.65. The refused "standing defects, each line" would now pass all three years offline: it stays
+  refused, its ground was never the fit. **Late priced by A10.11's schedules at Walmart and Kroger is 0.85 / 0.85 / 0.91, inside in all three years;** on the old base it was 0.76 / 0.77 / 0.82, and
+  the ruling told the owner two years stay outside. The owner's question needs that corrected. The choice stays theirs.
+- **Do not** mark a refused reading as anything but NO, or solve pricing on a rate no row gives.
 
 ### 2026-12-23 — Nothing in this repository calls Docker (owner)
 
@@ -906,7 +1954,6 @@ Written before seed 0, either fixture, the bias run or the close run is spent on
 - **Scope:** the backup step, the `.ps1` wrappers' Docker start-up, and the README quick start. How each script gets its login is unchanged.
 - **Do not:** accept another major version of `pg_dump`; production is 17.
 
-
 ### 2026-12-20 — The launches branch's week and door calibration (session call, for owner review)
 
 - **Decision:** WEEK_BIAS = -0.0004 and DOOR_BIAS = -0.0065, measured by `tier=bias` run 50677113114 at 03471ec on this branch's store sales (calibration key a2509300...). The values are registered before the close run.
@@ -990,7 +2037,6 @@ Written before seed 0, either fixture, the bias run or the close run is spent on
 - **Do not** put A10.16's whole sigma on the 30: it widens the catalogue past A5.28's bound.
 - Ruling: owner queue, 20261220-1045-U10-launch-and-pruned-pace.
 
-
 ### 2026-12-20: the local truth-leak check compares numbers, not strings of digits
 
 - **What happened:** on the chain-lists build the check that no public seed-run file carries a truth-side value went red. Read without printing any
@@ -1020,7 +2066,6 @@ Written before seed 0, either fixture, the bias run or the close run is spent on
   Corrected, the planted week draws read 0.2979 and 0.3026; all four planted door draws fail; the ACV spread reads 0.3499 against 0.35.
 - **Not here:** launches, exits and freed slots are later slices. How fast launched and pruned sizes sell is a question of its own.
 - Ruling: owner queue, 20261220-0110-U10-launches-and-exits.
-
 
 ### 2026-12-20 — A7.03's ruler blends the chains at the registry's weights (ruled by the reviewer, for owner review)
 - **What failed.** Year 2 missed again (close run 50659024400, 30 worlds, every other check passing): mean 3.69245, se 0.00030, against 3.69059 to 3.69232.
@@ -2960,7 +4005,8 @@ This preserves the history of why something is the way it is.
   drawn among y2's and y3's on their own stream (`STALE_PRICE_SEED` 980): every retailer line for that SKU on a PO in
   the quarter invoices at last year's list. One `truth.injection_ledger` row per line (`injected_error`, actor
   `system`, keyed `order|SKU`, undetected, `price_book_governance` at A6.13's 0.85, A6.12's 0.05 caught at order).
-  (Seed 0's count and dollars removed 2026-12-23: an aggregate of truth is truth.) Its entry leaves `price_invariants.OWED`; R7's "the ledger has injected
+  (Correction, 2026-12-23: seed 0's drawn count and dollars were removed from this line. An aggregate of truth is truth,
+  DECISIONS 2026-11-09. Ruling 20261223-1730 gives the registry's expectation.) Its entry leaves `price_invariants.OWED`; R7's "the ledger has injected
   rows" test passes and leaves the expected-red list (43 remain). Distributor lines carry no stale price (invariant
   10 reads retailer lines only).
 - **Not in this unit:** promo retail and its floor (no promoted shelf exists before U11), A3.06's bands as a check,
@@ -3537,6 +4583,149 @@ Owner ruling (OPEN-ITEMS #35, closing NEEDS-YOU #20 and the 2026-12-12 "open for
   (lailara-website, retail-readiness-scorecard, decompose-sales-penetration, sku-rationalization-framework,
   doormath-sales-penetration, data-differences-tool) wait until then.
 - **Do not:** start a fleet-wide change without checking the organization's Actions usage and budget first.
+
+## 2026-12-22 — U11 slice 2: the injection frame and the three worlds
+
+`generation/seed_error_injection.py` is the one way an injected error becomes a record. It plants none yet: `STREAMS` is empty.
+
+- **Decision: `--skip-r7a` keeps the stale-price lines and their ledger rows, in all three worlds.** They are U9's price waterfall
+  mechanism (2026-12-09), written by `seed_retailer`, not one of R7a's streams. Pre-injection is the same run with R7a's steps skipped,
+  alike on every table those steps do not write. Taking the lines out would move the invoiced dollars that signed bands and the
+  pre-injection checks read. So `truth.injection_ledger` is not empty before injection: it holds those rows and no other.
+- **Switches:** pre-injection is `--skip-r7a --skip-r7b`, pre-corruption `--skip-r7b`, final neither. `--skip-r7a` alone is refused before
+  anything is dropped. `--skip-r7b` has nothing to skip until the corruption pass lands.
+- **Which A6.12 ratio a control reads** (`CAUGHT_BY`): price-book governance, pricing at order; three-way match, pricing at invoice; EDI
+  reconciliation, ASN pre-ship; item-setup preflight, item setup pre-launch; deduction validation, duplicate deduction; PO
+  acknowledgment, short ship at allocation or UOM at acknowledgment by the error; `none`, 1.0, since nothing is saved.
+- **Six pairs of A6.26's map have no ratio in A6.12**, and are refused, not guessed: late_otif and overage with PO acknowledgment;
+  damaged, spoilage, receiving miscount and overage with the receiving audit. Owner's to register before a stream plants them.
+- **A6.07's two shares are solved, not tuned:** an error's chance of never being found is min(1, a x cost^-b), and a and b are the pair
+  that expects 30% of a batch's errors and 20% of its dollars. An error not found yet at 2025-12-31 is in neither share (u7-start
+  15(c)). A batch whose costs are too alike for both is refused.
+- **An error corrected in time** costs A6.12's share, carried by its `raw.error_events` row; its other consequences are $0. The ledger's
+  `expected_cost` is then the caught cost already, so Phase 4's mart must not multiply it by `cost_if_caught` again.
+- **Read, not registered:** A6.10 gives no spread, so the lag takes the one A6.01 implies (median 90 days, 20% past a year). A6.17's
+  day is even over the 90 days. A6.19 does not say which way a decimal or an adjacent key slips: an even chance each.
+- **Schema:** `raw.error_events`; `truth.injection_consequences`; `never_detected`, `cost_borne_by` and `recurrence_of` on the ledger, NULL
+  on the stale-price rows. `recurrence_of` is this slice's addition, so A6.17 can be tested. The CHECK that `preventable_by` is
+  present (u7-start 16(a)) is not in the DDL yet: `write` refuses without it, and slice 12 adds the constraint.
+- **Do not:** write an injected error past `write`, or add `raw.error_events` to `AWAITING_WRITER`.
+- Session calls, for owner review.
+
+## 2026-12-23 — U11 slice 8: the corruption pass, built and switched off
+
+*Superseded in part the same day: the lot seam is on, and the gather test is ruled (the entry "the lot seam switched on").*
+
+`generation/seed_corruption_pass.py` is the one way a record is damaged in transit. `DAMAGES` is empty, so it damages none yet.
+
+- **Why off:** no row or ruling says which field of a co-packer's lot record is damaged, or what it then says. Asked in the owner queue,
+  `20261223-1300-U11-corruption-lot-fields`. Until it is ruled, the final world equals pre-corruption.
+- **Seams:** co-packer to ERP lot data only, at A6.25's 2%. The ERP to EDI translator is named and refused: it waits on U10's 855 and 856
+  documents. No other seam is in the pass (start rulings 10 and 11).
+- **What the code refuses:** a table's key, `lot_code` in any table, any field that holds a number (money and units), a seam with no ruling,
+  and a world other than final.
+- **The share is of all records crossing the seam.** Where only some can be damaged in the ruled way, those carry the whole share, each at a
+  higher chance. If too few can, the pass refuses.
+- **Where it runs:** after `seed_costing` and before the full dbt build, so the marts and the canonical gather read the damaged records.
+- **Schema:** `truth.corruption_ledger` takes the plan's columns: `seam`, `defect_type`, `dama_dimension`, `target_pk` and `mutation` added;
+  `row_key`, `cascade_parent_id` and `applied_order` gone (nothing read them). It holds no cost.
+- **The reversal test:** `tests/three_worlds.py reversal pre_corruption` takes every recorded change back on the built final world, compares
+  it with the noted one, and rolls back. The marts are left out, since dbt built them from the damaged records.
+- **What a lot's damage would move:** no model beyond its staging view, no canonical key and no first-order figure. Cost of goods reaches
+  runs through `lot_code`, which the code refuses, and `run_id`, so no ruling may name `run_id`.
+- **Open:** the plan's test that the canonical gather differs between pre-corruption and final cannot hold on this seam, because the gather
+  never reads the lot table. The run order is tested instead; the rest is in the same question.
+- **Do not:** print, log or commit a count or share of what was damaged, or name a seam in `DAMAGES` before its damage is ruled.
+- Session calls, for owner review.
+
+## 2026-12-23 — U11 slice 8: the lot seam switched on (ruling 20261223-1300, by the reviewer, for owner review)
+
+- **The damage:** a co-packer's `produced_date` arrives with its day and month swapped. Only a date that can be swapped is damaged, and
+  only where the swapped date falls before the lot expires. Ledger values: `rc1`, `date_auto_format`, `consistency`.
+- **The share** is A6.25's 2% of all lots, in expectation. The swappable lots carry all of it.
+- **Closed on this seam:** `expiry_date`, `sku`, `run_id` and `units_produced`. The code refuses `run_id` by name, in any table, beside `lot_code`.
+- **It can be found:** a clean lot's `produced_date` is its run's `completed_date`. An acceptance test holds, pass or fail, that the lots
+  that disagree are exactly the ledger's, and that none does once the ledger is taken back.
+- **The gather test, restated:** `sql/canonical_gather.sql` answers the same on pre-corruption and final while the ledger names no table it
+  reads, itself or through a dbt model. Its tables come from the SQL text. A ledger that names one fails until a ruling says what must differ.
+- **Owed by U11, on that condition only:** the plan's old "the gather must differ" test, for the first seam whose table the gather reads.
+- **The costing characterization test** (`test_seed_costing_moves_nothing_but_due_and_paid_dates`) is marked pre-corruption, and its fixture is
+  not re-recorded. No seed run selects tests by the `world` marker: both runs build the final world and run every acceptance test on it. So the
+  test takes the recorded damage back first, in its own transaction, and still runs at seed 0 in both.
+- **All three world tests are in `tests/acceptance/test_r7_ledger.py`,** the costing one moved from `test_generator_parity.py`, which never reads
+  truth. `TRUTH_READING` is unchanged.
+- **Seed 0's baseline** is re-recorded once for this: one table, `costing.dim_inventory_lots`, its hash only, the same rows.
+- **`tests/three_worlds.py`** notes and compares what the gather answers on each world, beside the tables.
+- **Do not:** print, log, gather, commit or report a count of lots whose produced date disagrees with their run: it is the ledger's count. Do not
+  re-record `costing_world_u9.json` to pass that test.
+
+## 2026-12-23 — The ledger's last day is every stream's, and a cost not known yet is empty in raw (U11)
+
+Owner queue 20261223-1530, ruled by the reviewer, for owner review. Amends 20261223-1700, point 2. Both switches stay off and no table moves.
+
+- **One end for every stream, `seed_error_injection.LEDGER_END` (2025-12-31).** No injected error has a later error day, and no charge is written in the window for an event after it. An error on or before it that is
+  not found by it is "not found yet". This is not the refusal in ruling 1700: it reads the error's own day, known before any draw, and never where its cost falls.
+- **`check_error` refuses the error; `check_charge_days(stream, event_days)` refuses the charge.** Every stream that writes a charge calls it with the day its error carries, not the day the charge is posted.
+  `test_no_stream_plants_an_error_or_a_charge_after_the_ledgers_last_day` runs over `STREAMS`, so a new stream fails until it adds its own planted January event.
+- **Over-ship:** no line that leaves after that day ships over (`candidates`). **Reading of A5.13:** its base is the lines that leave in the calendar year. The registry row does not change. The rate and
+  the entry channel are still those of the PO's year, so a December PO that leaves in January 2024 or 2025 takes the older year's.
+- **For the close table:** "The window's last two days (1 and 2 January 2026) carry no injected error and no charge. About half a slip a world is not drawn." The charge meant is one for an event on those days: a label
+  charge can still fall on a load that arrives then, for a setup that has been wrong since 2025.
+- **`raw.error_events.financial_impact` may be empty,** only while `resolution` is (a check in `sql/raw_schema.sql`). 0.00 says "cost nothing"; empty says "not known yet". Where raw holds part of the cost, the row carries that
+  part and stays open. Truth keeps the whole cost, its resolution and `not_in_raw`. `r7_ledger_check.unreconciled` takes the marked dollars as `to_come`, and an empty amount with no mark still fails.
+- **The consumer pass is told** the column may be empty.
+- **Do not** write 0.00 for a cost still to come, or give a stream an end of its own.
+
+## 2026-12-23 — U11 slice 5, round 2: over-shipped loads made ready, still switched off (ruling 20261223-1345, by the reviewer, for owner review)
+
+**The switch is one line:** `ON` in `generation/seed_over_ship.py`. It covers everything here; the slips' ledger rows also wait for the last ledger step's own switch (below). It stays off on
+main until the owner signs U11's close table, and the seeders refuse to run with it on until `RETURN_WAIT_DAYS` and `RETURN_CWT` are vendored.
+
+- **An online order at a shelf a load emptied waits,** and ships before anything else from the first stock received after it. Whole orders wait where
+  the count allows, the last ordered first. No sale is lost: a run in which one would be stops.
+- **What `costing.fct_lot_shipments` says of it:** the lot is the later one it left from; `sold_on` stays the order's day, so its revenue and cost stay in
+  that month; `ship_date` is the first day of the week it left in. No other online row has a `ship_date`. No raw online table shows the wait.
+- **Not slice 8's damaged date:** that mark is a lot whose `produced_date` is not its run's `completed_date`. A unit that waited is one sold before its
+  *run* completed. Every test here asks the run, never `produced_date`.
+- **Sized in expectation, 2023 / 2024 / 2025** (`docs/sizing/over_ship_return.py --walk`, A5.41's 3 and 7 days, found 3 days after shipping, one slip at a
+  time times its chance): 228 / 599 / 1,007 online units wait, of about 320K / 422K / 482K; the longest wait is 3 weeks. Shipped in the next calendar year:
+  1.1 / 6.1 / 4.5 units. Effect on cost of goods: $0.00 / $1.91 / $0.62. Not simulated: a wait a one-case slip causes, and two loads of a size out at once.
+- **For the close table, same basis:** kept cases at manufactured cost $716 / $1,038 / $1,398; gross lost on orders left short $7,300 / $18,348 / $32,227;
+  return freight at A5.40 $9,496 / $17,304 / $21,805.
+- **`raw.wholesale_returns`** is the warehouse's log of goods sent back: shipment, size, units, day, weight, freight. It names no reason. Empty while the
+  switch is off, and seed 0's baseline gains it so, by hand: no other hash in it changes. The empty-week rule now reads the day goods were back from it, and no registered wait.
+- **Readers price what a line ordered, never what a load sent:** `least(units_shipped, units_current)` in A1.01's, A4.14's and the leakage band's
+  readers and in the two fill readings, so one line's extra no longer hides another's short. `units_short` stops at 0 in both shipment-line marts. With the
+  switch off nothing ships above its order, so none of these moves.
+- **The integrity suite's "lot balance increased"** allows a rise only up to what raw shows sent back in the week before.
+- **`OVER_SHIP_SEED` is 1104.** 1102 is the corruption pass's seed and 1103 the setup charges'. Nothing had been drawn with it. `test_no_two_seed_constants_share_a_number`
+  (`tests/test_u9_streams.py`) now holds every seed constant apart: the test beside it reads `init_rng` calls only and never saw a `keyed_rng` stream.
+- **With slice 6a merged:** a line a load cut to nothing draws no label charge, since nothing of it shipped. The returns step (4.2) and the setup-error step (4.4) read and write no
+  table in common.
+- **A6.12 for a caught overage** is one dispute's labor over the mean deduction (ruling 20261223-0130), computed from A4.12, A9.05 and A10.17, and refused
+  outside A6.12's floor and 1. Units keyed as cases and caught at acknowledgment keep A6.12's registered ratio. A late or miscount row takes the same
+  labor when its slice writes one; not built here.
+- **The slips' ledger rows are named here (`seed_over_ship.named`) and written by the last ledger step** (rulings 20261223-1700 and -1730, by the reviewer, for owner review).
+  The stream `over_ship` is in `seed_error_injection.STREAMS` and `seed_error_ledger.STREAMS`. It names nothing while the loads' switch is off, and the step writes
+  nothing while its own (`LEDGER_ON`) is. A slip that shipped is never `corrected`, and A6.09's text for the close takes in the slips.
+- **A load still out on 2025-12-31** gets its row, dated the day it shipped, at A5.40's freight for 2025. `not_in_raw` gives the reason, on its shipment line. Raw holds no dollar of it:
+  no row in `raw.wholesale_returns`, and if it was found by then its `raw.error_events` row is open, with no amount and no resolution (next entry).
+- **Always hidden beside always found:** `hidden_chances` leaves both out of its solve, at chances 1 and 0, and both count in A6.07's two totals. An error marked as both is refused.
+
+**Owed by U11:**
+- The last ledger step's switch, `seed_error_injection.LEDGER_ON`, off until A6.07 is solved over the whole ledger. Until then no over-shipped line has a ledger row, and
+  `test_every_line_shipped_over_is_a_row_in_the_ledger` is red in a world with loads.
+- No row gives the stock a third-party warehouse or Amazon holds. An online order is never late for a plant shortage in any raw table.
+- A9.01's freight line does not read `raw.wholesale_returns` yet. It must before the switch goes on (ruling 20261223-1345, point 7).
+- A load is last in its week. No row orders the shipments inside a week.
+- The cost of the cases partners keep is in the built cost of goods and in no row.
+- Slice 6a: a receipt with units over carries no `discrepancy_reason`, and no overage fee is charged. A6.21 counts these receipts among its discrepancies.
+- Every over-shipped load returns whole. Each 10% not returned would be about $6K / $12K / $14K a year at cost.
+- A case-pack load is found on the median day. No row gives the spread of a dock's count.
+- `sql/canonical_gather.sql` and `scripts/query_canonical.py`, where they price or count every shipped unit: they move canonical
+  definitions, so they go to the close, before the switch is turned on. `fct_retailer_receipt_lines` compares received with shipped, which is right.
+- PO-date ties in who goes short break by channel name, then order.
+- **Do not:** price a line on `units_shipped` alone, or read `produced_date` to ask whether a unit was sold before it was made.
 
 ## 2026-12-24 — Tests and offline scripts run on GitHub by hand, and a drawn value cannot leave (owner)
 

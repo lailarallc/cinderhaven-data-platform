@@ -3,14 +3,20 @@
 The planted cases run on in-memory ledger rows, so they hold in the fast tier; their amounts are synthetic and
 prove the check's logic, never the registry's centres, which the world run reads from the vendored bundle. The
 world run needs U11's injections and their consequence chains.
+
+The corruption ledger's world tests are here too, apart: nothing pools the two ledgers.
 """
 from __future__ import annotations
 
+import json
 import math
 from datetime import date
+from pathlib import Path
 
 import pytest
 
+import corruption_reversal
+import gather_reads
 import r7_ledger_check as r7
 
 D = date(2024, 5, 1)
@@ -83,6 +89,14 @@ def test_a_row_whose_raw_amount_differs_by_a_cent_fails_and_one_with_none_found_
         "L3: financial_impact does not reconcile to raw (none found)"]
 
 
+def test_a_cost_still_to_come_is_no_mismatch_and_an_empty_amount_with_no_mark_fails():
+    """Owner queue 20261223-1530: all of L1 and part of L2 fall after the window; nothing says L3's do, and L4's rest is a cent out."""
+    rows = [row(1, impact=12.34), row(2, impact=5.0), row(3, impact=7.0), row(4, impact=9.0)]
+    assert r7.unreconciled(rows, {"L1": None, "L2": 2.0, "L3": None, "L4": 2.0}, {"L1": 12.34, "L2": 3.0, "L4": 7.01}) == [
+        "L3: financial_impact does not reconcile to raw (none found)",
+        "L4: financial_impact does not reconcile to raw (differs)"]
+
+
 def test_the_cross_seed_band_tests_the_mean_never_one_seed():
     seeds = [0.25 + 0.01 * ((i % 5) - 2) for i in range(30)]   # one seed far off would not move the verdict
     ok, mean, lo, hi = r7.seed_band(0.25, seeds)
@@ -99,7 +113,7 @@ def test_a_band_over_one_seed_is_refused():
 @pytest.mark.db
 @pytest.mark.world("pre_corruption")
 def test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns(db):
-    rows = r7.scored(r7.read_ledger(db))
+    rows = r7.injected(r7.read_ledger(db))
     assert rows, "no injected_error row: the ledger is empty until U11 injects"
     assert r7.r10_columns(rows) == []
 
@@ -110,3 +124,85 @@ def test_what_one_world_cannot_answer_yet_is_named(db):
     """Red by design: each entry is an input U11 designs (platform DECISIONS 2026-12-01). U11 removes an entry in
     the same commit that gives the check the input, never otherwise."""
     assert r7.OWED_BY_U11 == (), "awaiting U11: " + "; ".join(r7.OWED_BY_U11)
+
+
+#: Lines that shipped above their PO's current quantity with no row of their own in the ledger (U11, slice 5).
+OVER_UNRECORDED = " UNION ALL ".join(f"""
+    SELECT 1 FROM raw.{c}_shipment_lines l JOIN raw.{c}_shipments s USING (shipment_id)
+    JOIN raw.{c}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku
+    WHERE l.units_shipped > ol.units_current AND NOT EXISTS (SELECT 1 FROM truth.injection_ledger i
+        WHERE i.error_type = 'over_ship' AND i.entity_type = 'order_line' AND i.entity_id = s.order_id || '/' || l.sku)"""
+    for c in ("retailer", "distributor", "small_account"))
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_every_line_shipped_over_is_a_row_in_the_ledger(db):
+    """Red in a world with loads until the last ledger step is on (seed_error_injection.LEDGER_ON; owner queue 20261223-1700). Pass or fail only: a count is truth's."""
+    with db.cursor() as cur:
+        cur.execute(f"SELECT NOT EXISTS ({OVER_UNRECORDED})")
+        assert cur.fetchone()[0], "a line shipped over and the ledger does not say so"
+
+
+# ---------------------------------------------------------------- the corruption ledger (slice 8; ruling 20261223-1300)
+# Each holds in the final world and in pre-corruption, where the ledger is empty. A failure says which check failed and no
+# more: a count of the lots that disagree with their run is the ledger's own.
+DISAGREE = """SELECT l.lot_code FROM costing.dim_inventory_lots l JOIN costing.fct_production_runs r USING (run_id)
+    WHERE l.produced_date <> r.completed_date"""
+RECORDED = "SELECT target_pk FROM truth.corruption_ledger WHERE target_table = 'costing.dim_inventory_lots'"
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_the_lots_that_disagree_with_their_run_are_exactly_the_ledgers(db):
+    with db.cursor() as cur:
+        cur.execute(f"SELECT NOT EXISTS (({DISAGREE}) EXCEPT ({RECORDED})), NOT EXISTS (({RECORDED}) EXCEPT ({DISAGREE}))")
+        only_recorded, only_visible = cur.fetchone()
+        assert only_recorded, "a lot disagrees with its run and the ledger does not say so"
+        assert only_visible, "the ledger names a lot whose damage cannot be found"
+        corruption_reversal.revert(db)
+        cur.execute(f"SELECT NOT EXISTS ({DISAGREE})")
+        assert cur.fetchone()[0], "a lot disagrees with its run before the pass"
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_the_canonical_gather_does_not_move_while_the_ledger_names_no_table_it_reads(db):
+    """The damaged tables feed no mart the gather reads, so taking the damage back needs no dbt build."""
+    with db.cursor() as cur:
+        cur.execute("SELECT DISTINCT target_table FROM truth.corruption_ledger")
+        read = {t for (t,) in cur.fetchall()} & gather_reads.tables(";".join(gather_reads.statements()))
+        assert not read, "the ledger names a table the gather reads: a ruling must say what must then differ"
+        final = gather_reads.gathered(cur)
+        corruption_reversal.revert(db)
+        same = gather_reads.gathered(cur) == final
+    assert same, "the gather differs between pre-corruption and final"
+
+
+# ---------------------------------------------------------------- characterization (U15 step 5)
+@pytest.mark.db
+@pytest.mark.seed0
+@pytest.mark.world("pre_corruption")
+def test_seed_costing_moves_nothing_but_due_and_paid_dates(db):
+    """On the same raw input, seed_costing writes the rows U9's oldest-lot-first costing writes (recorded in
+    costing_world_u9.json; re-recorded only by a unit that means to move them), except paid dates (and the
+    days_vs_terms they generate) once the ledger's rule is on: a moved surcharge, MOQ fee, credit or lot shipment
+    means the stream moved. Due dates do not move: A9.11's co-packer terms are the 30 days the seeder typed. With
+    the rule off the whole world is unchanged, which the baseline check proves.
+
+    It reads the pre-corruption world (ruling 20261223-1300). The seed runs build the final one, so the recorded damage is
+    taken back first, in this test's transaction; on a pre-corruption build there is none to take back."""
+    from psycopg2 import sql
+    corruption_reversal.revert(db)
+    before = json.loads((Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "costing_world_u9.json").read_text(encoding="utf-8"))
+    with db.cursor() as cur:
+        cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(r, '|' ORDER BY r), '')) FROM "
+                            "(SELECT ROW({})::text r FROM costing.fct_supplier_invoices t) s").format(
+            sql.SQL(", ").join(sql.SQL("t.") + sql.Identifier(c) for c in before["columns"])))
+        assert cur.fetchone() == (before["rows"], before["hash"])
+        world = before["tables"]
+        for t in ("dim_suppliers", "fct_product_costs", "fct_production_runs", "dim_inventory_lots",
+                  "fct_lot_balances", "fct_inventory_snapshot", "fct_lot_shipments"):
+            cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "
+                                "FROM costing.{} t").format(sql.Identifier(t)))
+            assert cur.fetchone() == (world[f"costing.{t}"]["rows"], world[f"costing.{t}"]["hash"]), t

@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 import seed_plant_calendar as cal
+import seed_over_ship
 import seed_plant_stockouts as ps
 import realism_bundle
 import seed_costing as sc
@@ -100,7 +101,8 @@ def world():
 
 @pytest.mark.parametrize("channel", ("retailer", "distributor", "small_account"))
 def test_a_line_ships_none_of_a_size_out_at_the_plant_and_all_of_any_other(world, channel):
-    """And a short carries one of the plant's causes, never `carrier` or `data_defect`; a full line carries none."""
+    """And a short carries one of the plant's causes, never `carrier` or `data_defect`; a full line carries none. `shipped` says
+    what an over-shipped load makes of a line; with none, the line."""
     orders = {o["order_id"]: o for o in world[f"raw.{channel}_orders"]}
     ships = {s["shipment_id"]: s for s in world[f"raw.{channel}_shipments"]}
     current = {(l["order_id"], l["sku"]): int(l["units_current"]) for l in world[f"raw.{channel}_order_lines"]}
@@ -108,8 +110,9 @@ def test_a_line_ships_none_of_a_size_out_at_the_plant_and_all_of_any_other(world
     for l in world[f"raw.{channel}_shipment_lines"]:
         oid = ships[l["shipment_id"]]["order_id"]
         out = ps.out(l["sku"], date.fromisoformat(orders[oid]["po_date"]))
-        want = 0 if out else current[oid, l["sku"]]
-        if int(l["units_shipped"]) != want or (l["shortfall_reason"] in ps.PLANT_CAUSES) != out:
+        asked = current[oid, l["sku"]]
+        want = 0 if out else seed_over_ship.shipped(oid, l["sku"], asked)
+        if int(l["units_shipped"]) != want or (l["shortfall_reason"] in ps.PLANT_CAUSES) != (want < asked):
             wrong.append((oid, l["sku"], out, l["units_shipped"], want))
     assert not wrong, f"{len(wrong)} lines off the plant's weeks: {wrong[:3]}"
 

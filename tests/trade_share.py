@@ -5,21 +5,29 @@ Gross is A1.01's: on wholesale, what shipped and was invoiced, each shipped unit
 PO (owner, 2026-12-21; tests/company_character.py reads A1.01 the same way). An order that shipped nothing has no gross.
 
 Judged in parts, the card's each exact; nothing here is an allowance but the half cent a stored figure rounds to:
-- every retailer and distributor order, paid or not, records the card for its year on what it invoiced, to the cent, and its
-  month's orders add up to the month's card (owner queue 20261224-0545, ruled by the reviewer, for owner review);
-- every retailer and distributor remittance pays one account's orders of one month, and its trade is the card's rate for
-  the ORDER year on what those orders invoiced. A floored row must prove its floor, and a month with no remittance must be
-  due after the window (tests/payment_days.py);
-- every small-account order, paid or not, records the card for its year on what it invoiced, and every payment takes exactly
-  its order's trade (ruled by the reviewer, 2026-12-19, for owner review). The order holds what is owed, the payment what
-  was taken: one fact in two places, never added together;
-- A4.14's own arm, the orders' accrued trade as 14% of all gross, is judged across seeds (tests/trade_terms.py; owner, 2026-12-21).
+- every wholesale order, small accounts' too, paid or not, records the card for its year on what it invoiced: what is accrued. A
+  retailer's or distributor's order is held to the cent, because its month's orders add up to the month's card (owner queue 20261223-2140);
+- every retailer and distributor remittance pays one account's orders of one month, and what it takes is what they accrued, with
+  A4.15's excess of earlier months on top once OVERSETTLE_ON. A floored row must prove its floor. A small account's payment takes its own
+  order's, and the same excess. The order holds what is owed, the payment what was taken: never added together;
+- A4.14's own arm, accrued trade as 14% of all gross, is judged across seeds (tests/trade_terms.py; owner, 2026-12-21).
+A4.15's excess (`takes`): each account-month's is 8 to 15% of what it accrued, once, on the first payment at least 30 days after the month's
+own that can carry the band's top. A month with no remittance must be due after the window
+(tests/payment_days.py). Worked out here from raw alone, with the row's own figures, so the seeder does not grade itself.
 The card is the vendored `trade_rate_card`, never `seed_config.trade_rate`: the seeder does not grade itself.
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
+from datetime import date, timedelta
 from fractions import Fraction
+
+import yaml
+
+import realism_bundle
+import seed_over_settlement
+import seed_trade_claims
 
 ACCOUNTS = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": "WF", "RET-REGIONAL": "Regional",
             "RET-SPROUTS": "Sprouts", "RET-COSTCO": "Costco", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE", "DIST-DPI": "DPI"}
@@ -27,8 +35,8 @@ YEARS = (2023, 2024, 2025)
 HALF_CENT = Fraction(1, 200)  # contract: not a registry value -- a dollar figure stored to the cent
 CENT = Fraction(1, 100)  # contract: not a registry value -- the cent a floored row's remainder is stored to
 
-#: each order's invoiced dollars: its shipped units at their order line's price; none where it shipped nothing
-INVOICED = """(SELECT o.order_id, o.{acct} acct, o.po_date, coalesce(sum(l.units_shipped * ol.unit_price), 0) v
+#: each order's invoiced dollars: its shipped units, none above what the line ordered, at its price; none where it shipped nothing
+INVOICED = """(SELECT o.order_id, o.{acct} acct, o.po_date, coalesce(sum(least(l.units_shipped, ol.units_current) * ol.unit_price), 0) v
         FROM raw.{ch}_orders o LEFT JOIN raw.{ch}_shipments s ON s.order_id = o.order_id
         LEFT JOIN raw.{ch}_shipment_lines l ON l.shipment_id = s.shipment_id
         LEFT JOIN raw.{ch}_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3)"""
@@ -42,28 +50,29 @@ SMALL_SQL = f"SELECT extract(year FROM po_date)::int, sum(v) FROM {SMALL} o GROU
 #: (ruled by the reviewer, 2026-12-19, for owner review).
 DIRECT_SQL = """SELECT y, sum(v) FROM (SELECT extract(year FROM created_at)::int y, subtotal v FROM raw.shopify_orders
         UNION ALL SELECT extract(year FROM order_date)::int, total_value FROM raw.amazon_orders) d GROUP BY 1"""
-REMITTANCES_SQL = """
+#: a trade claim is part of its payment's trade allowance (seed_trade_claims), so it is not taken a second time beside it
+BESIDE = f" AND d.deduction_type <> '{seed_trade_claims.KIND}'" if seed_trade_claims.CLAIMS_ON else ""
+REMITTANCES_SQL = f"""
     SELECT r.remittance_id, r.retailer_id, r.received_date, r.gross_amount, r.trade_allowance, r.net_amount,
            r.timing_residual, coalesce((SELECT sum(amount) FROM raw.retailer_deductions d
-                                        WHERE d.remittance_id = r.remittance_id), 0) FROM raw.retailer_remittances r
+                                        WHERE d.remittance_id = r.remittance_id{BESIDE}), 0) FROM raw.retailer_remittances r
     UNION ALL
     SELECT r.remittance_id, r.distributor_id, r.received_date, r.gross_amount, r.trade_allowance, r.net_amount,
            r.timing_residual, coalesce((SELECT sum(amount) FROM raw.distributor_deductions d
-                                        WHERE d.remittance_id = r.remittance_id), 0) FROM raw.distributor_remittances r"""
+                                        WHERE d.remittance_id = r.remittance_id{BESIDE}), 0) FROM raw.distributor_remittances r"""
 CHARGEBACKS_SQL = """SELECT retailer_id, date_trunc('month', month)::date, sum(amount) FROM raw.retailer_chargebacks GROUP BY 1, 2
     UNION ALL SELECT distributor_id, date_trunc('month', month)::date, sum(amount) FROM raw.distributor_chargebacks GROUP BY 1, 2"""
 #: A world built before the order table had a trade column recorded none: no column is no trade.
 SMALL_COLUMN_SQL = """SELECT count(*) FROM information_schema.columns WHERE table_schema = 'raw'
     AND table_name = 'small_account_orders' AND column_name = 'trade_allowance'"""
-SMALL_ORDERS_SQL = f"""SELECT o.order_id, o.small_account_id, extract(year FROM o.po_date)::int, i.v, %s
+SMALL_ORDERS_SQL = f"""SELECT o.order_id, o.small_account_id, extract(year FROM o.po_date)::int, i.v, %s, date_trunc('month', o.po_date)::date
         FROM raw.small_account_orders o JOIN {SMALL} i USING (order_id)"""
-SMALL_PAYMENTS_SQL = "SELECT remittance_id, small_account_id, trade_allowance FROM raw.small_account_remittances"
+SMALL_PAYMENTS_SQL = "SELECT remittance_id, small_account_id, trade_allowance, received_date, net_amount FROM raw.small_account_remittances"
 
 
 def read(query) -> dict:
     """The world's side. `query` runs one SELECT and returns its rows."""
     import payment_days
-    import realism_bundle
     has = query(SMALL_COLUMN_SQL)[0][0]
     return {"orders": {(a, m): Fraction(v) for a, m, v in query(ORDERS_SQL)},
             "small": {y: Fraction(v) for y, v in query(SMALL_SQL)},
@@ -72,15 +81,19 @@ def read(query) -> dict:
             "remittances": [(i, a, d, *map(Fraction, rest)) for i, a, d, *rest in query(REMITTANCES_SQL)],
             "order_trade": [(i, a, m, Fraction(v), Fraction(t)) for i, a, m, v, t in query(ACCRUED_SQL)],
             "open": payment_days.unpaid(payment_days.read(query), payment_days.terms(realism_bundle.load())),
-            "small_orders": [(i, a, y, Fraction(v), Fraction(t)) for i, a, y, v, t
+            "small_orders": [(i, a, y, Fraction(v), Fraction(t), m) for i, a, y, v, t, m
                              in query(SMALL_ORDERS_SQL % ("trade_allowance" if has else "0"))],
-            "small_payments": [(i, a, Fraction(t)) for i, a, t in query(SMALL_PAYMENTS_SQL)]}
+            "small_payments": [(i, a, Fraction(t), d, Fraction(n)) for i, a, t, d, n in query(SMALL_PAYMENTS_SQL)]}
 
 
 def registry(bundle) -> dict:
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    rows = yaml.safe_load((realism_bundle.VENDOR / "anchors.yml").read_text(encoding="utf-8"))
+    band = lambda row, words: tuple(map(int, re.search(r"(\d+)-(\d+)" + words, next(  # noqa: E731
+        " ".join(r["value"].split()) for r in rows if r["anchor_id"] == row)).groups()))
     return {"cards": [g9("trade_rate_card")(t) for t in range(len(YEARS))], "trade": Fraction(str(g9("TRADE"))),
-            "direct": Fraction(str(g9("S_DTC")))}
+            "direct": Fraction(str(g9("S_DTC"))), "over": [Fraction(x, 100) for x in band("A4.15", "% above rate-card accrual")],
+            "lag": band("A4.30", " day lag"), "over mean": Fraction(str(g9("OVERSETTLE")))}
 
 
 def rate(reg: dict, account: str, year: int) -> Fraction:
@@ -123,12 +136,93 @@ def order_problems(w: dict, reg: dict) -> list[str]:
                   for (a, m), t in sorted(months.items()) if abs(t - rate(reg, ACCOUNTS[a], m.year) * seen[a, m]) > HALF_CENT]
 
 
-def remittance_problems(w: dict, reg: dict) -> tuple[list[str], list[tuple]]:
-    """(what is wrong, the floored rows as (account, month, dollars under the card))."""
+def takes(months: dict, payments: dict, reg: dict) -> tuple[dict, list]:
+    """({payment: [(account, month, accrued, days after the month's own payment)]}, [(account, month, accrued) no payment takes]). `months`:
+    {(account, month): (accrued, the day of its own payment, or None)}; `payments`: {account: [(day, id, net before any excess)]}."""
+    room = {rid: net for rows in payments.values() for _, rid, net in rows}
+    out, left = defaultdict(list), []
+    for (a, m), (due, paid) in sorted(months.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        if not due:
+            continue
+        top = Fraction(round(due * reg["over"][1] * 100), 100)
+        for day, rid, _ in sorted(payments.get(a, ())) if paid else ():
+            if day >= paid + timedelta(days=reg["lag"][0]) and room[rid] >= top:
+                room[rid] -= top
+                out[rid].append((a, m, due, (day - paid).days))
+                break
+        else:
+            left.append((a, m, due))
+    return dict(out), left
+
+
+def wholesale_takes(w: dict, reg: dict) -> tuple[dict, list]:
+    """`takes` on the retailers' and distributors' payments. A month not paid inside the window accrued all the same, and is never taken."""
+    accrued = defaultdict(Fraction)
+    for _, a, m, _, t in w["order_trade"]:
+        accrued[a, m] += t
+    months, payments = {k: (v, None) for k, v in accrued.items()}, defaultdict(list)
+    for (a, m), r in pair(w)[0].items():
+        months[a, m] = accrued[a, m], r[2]
+        payments[a].append((r[2], r[0], r[5] + r[4] - accrued[a, m]))
+    return takes(months, payments, reg)
+
+
+def small_takes(w: dict, reg: dict) -> tuple[dict, list]:
+    paid = {i.removeprefix("SAR-"): d for i, _, _, d, _ in w["small_payments"]}
+    trade, months, payments = {}, {}, defaultdict(list)
+    for i, a, _, _, t, m in w["small_orders"]:
+        num = i.removeprefix("SAO-")
+        trade[num] = t
+        if t:
+            due, day = months.get((a, m), (Fraction(0), date.min))
+            mine = paid.get(num)
+            months[a, m] = due + t, max(day, mine) if day and mine else None
+    for i, a, t, d, n in w["small_payments"]:
+        payments[a].append((d, i, n + t - trade.get(i.removeprefix("SAR-"), t)))
+    return takes(months, payments, reg)
+
+
+def band(taken: list, reg: dict) -> tuple[Fraction, Fraction]:
+    """The least and the most the months a payment took can add to it, each stored to the cent."""
+    due, cents = sum((x[2] for x in taken), Fraction(0)), len(taken) * HALF_CENT
+    return reg["over"][0] * due - cents, reg["over"][1] * due + cents
+
+
+def excess(w: dict, reg: dict) -> dict:
+    """A4.15 as the world shows it, both kinds of payment: $ taken over what was accrued, over the months it was taken for; the months whose
+    payment came later than the row's lag, the calendar holding none inside it, and the longest lag, in days; and the months
+    never taken, those not paid inside the window among them, with what they accrued."""
+    accrued, found = defaultdict(Fraction), []
+    for _, a, m, _, t in w["order_trade"]:
+        accrued[a, m] += t
+    over = {r[0]: r[4] - accrued[a, m] for (a, m), r in pair(w)[0].items()}
+    trade = {i.removeprefix("SAO-"): t for i, _, _, _, t, _ in w["small_orders"]}
+    over |= {i: t - trade[i.removeprefix("SAR-")] for i, _, t, _, _ in w["small_payments"]}
+    left = []
+    for got, rest in (wholesale_takes(w, reg), small_takes(w, reg)):
+        found += [(rid, x) for rid, xs in got.items() for x in xs]
+        left += rest
+    due = sum((x[2] for _, x in found), Fraction(0))
+    late = [x for _, x in found if x[3] > reg["lag"][1]]
+    return {"taken": sum((over[r] for r in {r for r, _ in found}), Fraction(0)), "on": due, "months": len(found), "late": len(late), "longest": max((x[3] for _, x in found), default=0),
+            "late $": sum((x[2] for x in late), Fraction(0)), "never": len(left), "never $": sum((x[2] for x in left), Fraction(0))}
+
+
+def remittance_problems(w: dict, reg: dict, on: bool | None = None) -> tuple[list[str], list[tuple]]:
+    """(what is wrong, the floored rows as (account, month, dollars under the card)). `on`: whether A4.15's excess is written."""
+    on = seed_over_settlement.OVERSETTLE_ON if on is None else on
     paired, bad = pair(w)
+    took = wholesale_takes(w, reg)[0] if on else {}
     floored = []
     for (a, m), (rid, _, _, gross, trade, net, residual, deducted) in sorted(paired.items()):
         want = rate(reg, ACCOUNTS[a], m.year) * gross
+        if rid in took:
+            low, high = band(took[rid], reg)
+            if not low - HALF_CENT <= trade - want <= high + HALF_CENT:
+                bad.append(f"{rid} ({a}, {m:%Y-%m}): ${float(trade - want):,.2f} over the card, where ${float(low):,.2f} to ${float(high):,.2f} is due")
+            elif abs(gross - deducted - w["chargebacks"].get((a, m), Fraction(0)) - residual - trade - net) > CENT:
+                bad.append(f"{rid} ({a}, {m:%Y-%m}): its net does not carry what it took")
+            continue
         if abs(trade - want) <= HALF_CENT:
             continue
         left = max(Fraction(0), gross - deducted - w["chargebacks"].get((a, m), Fraction(0)) - residual)
@@ -149,7 +243,7 @@ def small_trade(w: dict) -> Fraction:
 
 def small_problem(w: dict, reg: dict) -> str | None:
     """Each order on its own, to the half cent it is stored to: no total, so no two orders can offset."""
-    bad = [(i, t, rate(reg, "small", y) * v) for i, _a, y, v, t in w["small_orders"]
+    bad = [(i, t, rate(reg, "small", y) * v) for i, _a, y, v, t, _m in w["small_orders"]
            if abs(t - rate(reg, "small", y) * v) > HALF_CENT]
     if w["small_orders"] and not bad:
         return None
@@ -158,13 +252,20 @@ def small_problem(w: dict, reg: dict) -> str | None:
             f"${float(small_due(w, reg)):,.2f}; {len(bad)} of {len(w['small_orders'])} orders off it: {first}")
 
 
-def small_payment_problems(w: dict) -> list[str]:
-    """A payment carries no order id: SAR-000123 pays SAO-000123, the same shop's, and takes its trade to the cent."""
-    orders, seen, bad = {i.removeprefix("SAO-"): (a, t) for i, a, _y, _v, t in w["small_orders"]}, set(), []
-    for rid, account, trade in sorted(w["small_payments"]):
+def small_payment_problems(w: dict, reg: dict, on: bool | None = None) -> list[str]:
+    """A payment carries no order id: SAR-000123 pays SAO-000123, the same shop's, and takes its trade to the cent, with A4.15's excess of
+    earlier months once `on`."""
+    on = seed_over_settlement.OVERSETTLE_ON if on is None else on
+    took = small_takes(w, reg)[0] if on else {}
+    orders, seen, bad = {i.removeprefix("SAO-"): (a, t) for i, a, _y, _v, t, _m in w["small_orders"]}, set(), []
+    for rid, account, trade, *_ in sorted(w["small_payments"]):
         num = rid.removeprefix("SAR-")
         if num not in orders or num in seen:
             bad.append(f"{rid} pays no order of its own")
+        elif rid in took and orders[num][0] == account:
+            low, high = band(took[rid], reg)
+            if not low <= trade - orders[num][1] <= high:
+                bad.append(f"{rid}: ${float(trade - orders[num][1]):,.2f} over its order's, where ${float(low):,.2f} to ${float(high):,.2f} is due")
         elif orders[num] != (account, trade):
             bad.append(f"{rid}: {account} ${float(trade):,.2f} against its order's {orders[num][0]} ${float(orders[num][1]):,.2f}")
         seen.add(num)
@@ -189,4 +290,8 @@ def terms(w: dict, reg: dict) -> dict[str, float]:
     out = {"card on all wholesale": card / g, "less small accounts": (small_trade(w) - small_due(w, reg)) / g,
            "recorded trade": recorded(w) / g,
            "floored rows": len(floored), "explained by the direct share": explained}
+    if seed_over_settlement.OVERSETTLE_ON:
+        x = excess(w, reg)
+        out |= {"taken over accrued": x["taken"] / x["on"], "share of months taken late": x["late"] / x["months"], "longest lag, days": x["longest"],
+                "months never taken": x["never"], "$ they accrued": x["never $"]}
     return {k: float(v) for k, v in out.items()}

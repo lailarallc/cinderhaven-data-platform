@@ -11,6 +11,10 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
+# Mirrors CLAIMS_ON in generation/seed_trade_claims.py; tests/test_trade_claims.py holds the two equal.
+vars:
+  trade_claims_on: false
+
 clean-targets:
   - "target"
   - "dbt_packages"

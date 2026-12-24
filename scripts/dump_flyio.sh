@@ -60,7 +60,7 @@ echo "Running pg_dump ..."
 #
 # truth is excluded deliberately and must stay excluded. It holds the planted
 # ground truth (injection_ledger, corruption_ledger, promo_events,
-# outage_episodes, defect_ledger) that estimation-path code must provably
+# outage_episodes, defect_ledger, setup_errors) that estimation-path code must provably
 # never read. A dump is the widest egress path ON THE ESTIMATION PATH: this
 # file feeds a local PostgreSQL through init-db.sh, which restores as superuser,
 # so without this exclusion every local dev environment would hold the answer

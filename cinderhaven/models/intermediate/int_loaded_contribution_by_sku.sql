@@ -43,7 +43,8 @@ chargebacks as (
     group by sku
 ),
 
--- Prorate order-level deductions to SKUs by each SKU's share of the order's invoiced value
+-- Prorate order-level deductions to SKUs by each SKU's share of the order's invoiced value. A trade claim is a part of trade, so it is
+-- left out once such claims are written (owner queue 20261223-2020, ruled by the reviewer)
 order_revenue_shares as (
     select
         order_id,
@@ -61,7 +62,7 @@ allocated_deductions as (
             * (r.invoiced_value / nullif(r.order_total, 0))
         ) as total_allocated_deductions
     from order_revenue_shares r
-    inner join {{ ref('stg_retailer_deductions') }} d on r.order_id = d.order_id
+    inner join {{ ref('stg_retailer_deductions') }} d on r.order_id = d.order_id{% if var('trade_claims_on') %} and d.deduction_type <> 'promo_billback'{% endif %}
     group by r.sku
 ),
 

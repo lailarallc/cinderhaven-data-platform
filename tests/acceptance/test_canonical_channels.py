@@ -85,13 +85,14 @@ def test_a_table_that_holds_todays_figures_is_never_emptied():
 
 @pytest.mark.db
 def test_the_marts_wholesale_gross_and_cogs_are_what_shipped(db):
-    """Owner, 2026-12-21: each wholesale channel's gross is its shipped units at their lines' prices, and its COGS is on
+    """Owner, 2026-12-21: each wholesale channel's gross is its shipped units, none above what its line ordered, at their prices, and its COGS is on
     the same units; the order facts, the partner totals and the size table each sum to the same dollars. The small
     accounts have no fact or partner table, so their dollars are held to the one definition and the mart.
     Every invoiced size has a cost: the read here keeps a line with none, so its dollars could not leave both sides."""
     with db.cursor() as cur:
         for ch, label in (("retailer", "Retailer"), ("distributor", "Distributor"), ("small_account", "Small account")):
-            cur.execute(f"""SELECT sum(l.units_shipped * ol.unit_price), sum(l.units_shipped * c.cogs_per_unit)
+            cur.execute(f"""SELECT sum(least(l.units_shipped, ol.units_current) * ol.unit_price),
+                sum(least(l.units_shipped, ol.units_current) * c.cogs_per_unit)
                 FROM raw.{ch}_shipment_lines l JOIN raw.{ch}_shipments s USING (shipment_id)
                 JOIN raw.{ch}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku LEFT JOIN raw.sku_costs c ON c.sku = l.sku""")
             want = cur.fetchone()

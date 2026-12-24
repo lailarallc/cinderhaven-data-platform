@@ -27,7 +27,7 @@ ORDERS = " union all ".join(f"select '{c}' as channel, order_id, {who} as accoun
 REVISIONS = " union all ".join(
     f"select '{c}' as channel, {key} as order_id, initiated_by, revision_type, units_before, units_after"
     f" from raw.po_revisions where {key} is not null" for c, _, key in CHANNELS)
-LATE = " union all ".join(f"select s.ship_date, l.units_shipped, ol.unit_price from raw.{c}_shipment_lines l"
+LATE = " union all ".join(f"select s.ship_date, least(l.units_shipped, ol.units_current) as units_shipped, ol.unit_price from raw.{c}_shipment_lines l"
                           f" join raw.{c}_shipments s using (shipment_id) join raw.{c}_order_lines ol"
                           " on ol.order_id = s.order_id and ol.sku = l.sku" for c, _, _ in CHANNELS)
 GOODS = """select extract(year from s.sold_on)::int, sum(s.units * r.lot_cost / r.units_produced) from costing.fct_lot_shipments s
@@ -42,18 +42,17 @@ def table(cur, b) -> dict:
     name = lambda a: ACCOUNT.get(a, "small")  # noqa: E731
     out = {}
 
-    # condition 4: rows drawn beside what the registry's rates give, Cinderhaven's less its data_defect share
+    # condition 4: rows drawn beside what the registry's rates give, Cinderhaven's data_defect rows held for slice 6a not in the drawn
     pos = {(name(a), y): n for a, y, n in rows(f"select account, y, count(*) from ({ORDERS}) o group by 1, 2")}
     drawn, by_account = Counter(), Counter()
     for a, y, who, kind, n in rows(f"select o.account, o.y, r.initiated_by, r.revision_type, count(*) from ({REVISIONS}) r"
                                    f" join ({ORDERS}) o using (channel, order_id) group by 1, 2, 3, 4"):
         drawn[y, who, kind] += n
         by_account[name(a), who, kind] += n
-    want, cancels, reasons = Counter(), defaultdict(float), po.CINDERHAVEN_REASONS
-    ours = 1 - reasons["data_defect"] / sum(reasons.values())
+    want, cancels = Counter(), defaultdict(float)
     for (a, y), n in pos.items():
         for (who, kind), rate in po.rates(a, y - YEARS[0], b)["expected"].items():
-            part = n * rate * (ours if who == po.CINDERHAVEN else 1)
+            part = n * rate
             want[y, who, kind] += part
             if kind.startswith("cancel"):
                 cancels[a, who, kind] += part
@@ -69,15 +68,10 @@ def table(cur, b) -> dict:
     out["A5.12's terms, % of original units, built / registered"] = {k: [round(v, 3), round(a512[k], 3)] for k, v in terms.items()}
 
     # condition 11: the first-order checks the late fines reach. A4.02 is truth's; the P&L and the hold are group 9's ledger
-    gross = dict(rows(f"select y, sum(total_value) from ({ORDERS}) o where channel <> 'small_account' group by 1"))
-    kinds = defaultdict(list)
-    for y, kind, v in rows("select extract(year from deduction_date)::int, deduction_type, sum(amount) from ("
-                           "select deduction_date, deduction_type, amount from raw.retailer_deductions union all"
-                           " select deduction_date, deduction_type, amount from raw.distributor_deductions) d group by 1, 2"):
-        kinds[y].append((kind, v))
+    kinds, gross = rate_queries.read_by_year(cur.connection)
     types, a401 = frozenset(b.constant("group10_floors", "A405_SHARE")), b.constant("group10_floors", "OPDED")
-    out["A4.01, operational deductions as % of retailer and distributor gross, built / registered"] = {
-        str(y): [round(100 * rate_queries.deduction_rate(kinds[y], float(gross[y]), types), 3), 100 * a401[t]]
+    out["A4.01, operational deductions and chargebacks as % of every channel's gross invoiced, built / registered"] = {
+        str(y): [round(100 * rate_queries.deduction_rate(kinds[y], gross[y], types), 3), 100 * a401[t]]
         for t, y in enumerate(YEARS)}
     out["A4.14, trade's share of all gross, and its terms"] = {k: round(v[0], 4) for k, v in seed_runs.trade_terms(cur).items()}
     out["EBITDA by year, $M: group 9's ledger, which this world does not feed"] = {

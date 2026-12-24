@@ -18,6 +18,8 @@ from seed_config import (
     WINDOW_END, WINDOW_START, init_rng,
 )
 from seed_ladder import CENTS, cents, close_exactly, order_dollars, order_days
+import seed_over_settlement
+import seed_over_ship
 import seed_plant_stockouts
 import seed_po_revisions as po
 from seed_season import pick
@@ -185,6 +187,24 @@ def standing_pos(b) -> tuple[list, list, list]:
     return accounts, drafts, lives
 
 
+def _over_settle(orders: list[tuple], payments: list[tuple]) -> None:
+    """A4.15's excess on the payments, in place. A month is paid when the last of its orders that owe trade is; one the window leaves open is
+    never taken."""
+    day_of = {r[0].removeprefix("SAR-"): date.fromisoformat(r[3]) for r in payments}
+    owed, paid = defaultdict(int), defaultdict(list)
+    for r in orders:
+        if r[-1]:
+            key = r[1], int(r[3][:4]), int(r[3][5:7])
+            owed[key] += cents(r[-1])
+            paid[key].append(day_of.get(r[0].removeprefix("SAO-")))
+    more, _ = seed_over_settlement.taken(
+        [seed_over_settlement.Month(*k, v, None if None in paid[k] else max(paid[k])) for k, v in owed.items()],
+        [seed_over_settlement.Payment(r[0], r[1], date.fromisoformat(r[3]), cents(r[-1])) for r in payments])
+    for i, (*row, trade, net) in enumerate(payments):
+        extra = more.get(row[0], 0)
+        payments[i] = (*row, (cents(trade) + extra) / CENTS, (cents(net) - extra) / CENTS)
+
+
 def plan(b) -> dict[str, list[tuple]]:
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     fill_rng, dock_rng = init_rng(FILL_SEED), init_rng(FILL_SEED - 1)
@@ -215,14 +235,15 @@ def plan(b) -> dict[str, list[tuple]]:
                                                          ln.current * ln.price / CENTS))
             cut = seed_plant_stockouts.out(ln.sku, day)    # U10, A5.21: none of a size out at the plant in the PO's week
             why = seed_plant_stockouts.reason(fill_rng)
-            shipped.append((ln, 0 if cut else ln.planned, why if cut else None))
+            sent = 0 if cut else seed_over_ship.shipped(oid, ln.sku, ln.planned)   # U11: over, or short while a load is out
+            shipped.append((ln, sent, why if sent < ln.planned else None))
         nothing = not any(sent for ln, sent, _ in shipped if not ln.cancelled)   # every size out: nothing leaves the dock
         for ln, sent, _ in shipped:
             lost = dock_rng.random() < RECEIVING_DISCREPANCY_RATE[LIKE]
             mix = RECEIVING_DISCREPANCY_MIX["default"]
             why = dock_rng.choices(list(mix), weights=mix.values())[0] if lost else None
             receipts.append((sid, ln.sku, max(0, sent - (dock_rng.randint(1, ln.placed) if lost else 0)), why if sent else None))
-        goods = 0 if gone or nothing or o.cancel else sum(sent * ln.price for ln, sent, _ in shipped if not ln.cancelled)
+        goods = 0 if gone or nothing or o.cancel else sum(seed_over_ship.invoiced(sent, ln.planned) * ln.price for ln, sent, _ in shipped if not ln.cancelled)
         # A11.29's card on what the order shipped and was invoiced (owner, 2026-12-21: A1.01 is shipped and invoiced
         # gross); an order that ships nothing inside the window invoices nothing and owes none. The payment copies it
         trade = cents(goods / CENTS * float(card[day.year - WINDOW_START.year]))
@@ -247,6 +268,8 @@ def plan(b) -> dict[str, list[tuple]]:
             gross = goods + freight + handling
             out["raw.small_account_remittances"].append((f"SAR-{num:06d}", account, channel, str(paid), gross / CENTS,
                                                          fees / CENTS, trade / CENTS, (gross - fees - trade) / CENTS))
+    if seed_over_settlement.OVERSETTLE_ON:
+        _over_settle(out["raw.small_account_orders"], out["raw.small_account_remittances"])
     out["raw.po_revisions"] = po.table_rows("n37_order_id", revised)
     print("\n".join(po.report([("small", o) for _, o in revised], b)))
     for a in accounts:

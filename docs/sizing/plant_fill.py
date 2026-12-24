@@ -12,7 +12,8 @@ What it shows, by window year:
   A5.11's registered fill, which is the ladder when the orders are derived from it (seed_ladder.order_dollars);
 - each account's share of wholesale invoiced beside A5.38's, and its dollars less A1.01's ladder through that share (a
   report, no pass mark: tests/invoiced_terms.py's `accounts`);
-- A4.01's pool: every deduction type and every chargeback reason by year, and the deductions' rate on gross invoiced;
+- A4.01's pool: every deduction type and every chargeback reason by year, and the rate of A4.05's ten, both kinds of row, on
+  every channel's gross invoiced (tests/rate_queries.py's check);
 - short-ship deductions and chargebacks, retailer and distributor;
 - cost of goods (costing's lot shipments);
 - A5.11's internal fill, A5.12's fill_failure and A5.21's plant stockout share, built beside registered;
@@ -37,13 +38,14 @@ from pathlib import Path
 sys.path[:0] = ["tests", "generation", "tests/acceptance"]
 import invoiced_terms
 import plant_terms
+import rate_queries
 import realism_bundle
 from company_character import CHANNELS, ladder_rates
-from test_production_runs import SHORTED, SOLD, minimum_runs, unrefilled, unstocked_misses
+from test_production_runs import SHORTED, SOLD, emptied_by_a_load, minimum_runs, read_loads, unrefilled, unstocked_misses
 
 YEARS = (2023, 2024, 2025)
 SHIPPED = " union all ".join(
-    f"select extract(year from o.po_date)::int as y, l.units_shipped, ol.unit_price from raw.{c}_shipment_lines l"
+    f"select extract(year from o.po_date)::int as y, least(l.units_shipped, ol.units_current) as units_shipped, ol.unit_price from raw.{c}_shipment_lines l"
     f" join raw.{c}_shipments s using (shipment_id) join raw.{c}_orders o on o.order_id = s.order_id"
     f" join raw.{c}_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku"
     for c in ("retailer", "distributor", "small_account"))
@@ -83,12 +85,12 @@ EARLY = "the week before a stockout week that no outage accounts for: that week 
 OTHER = "neither: a defect, unexplained"
 
 
-def residuals(shorted, empty, runs, last, gone, modes, least, sold) -> dict:
+def residuals(shorted, empty, runs, last, gone, modes, least, sold, loaded=()) -> dict:
     """{test: {cause: {size: {year: size-weeks}}}} for what each of the two acceptance tests still fails on.
 
     `runs` is (size, completed day, units). A shorted size-week with stock on the shelf fails SHELF_TEST; it is FLOOR when
     the last run completed by that week made exactly A5.29's minimum for the size's mode. An empty size-week with no run
-    completing in it and no outage it starts (`unrefilled`) fails RUN_TEST; it is EARLY when the size is shorted at the
+    completing in it and no outage it starts (`unrefilled`), nor in `loaded`, the weeks an over-shipped load emptied, fails RUN_TEST; it is EARLY when the size is shorted at the
     plant the week after."""
     from datetime import date, timedelta
     done = {}
@@ -105,7 +107,7 @@ def residuals(shorted, empty, runs, last, gone, modes, least, sold) -> dict:
         week = date.fromisoformat(week)
         before = [u for d, u in sorted(done.get(sku, [])) if d < week]   # a run completing in the week is received after it
         add(SHELF_TEST, FLOOR if before and before[-1] == least[modes[sku]] else OTHER, sku, week)
-    for left in unrefilled(empty, {s: [d for d, _ in r] for s, r in done.items()}, last, gone, sold, shorted):
+    for left in unrefilled(empty, {s: [d for d, _ in r] for s, r in done.items()}, last, gone, sold, shorted, loaded=loaded):
         sku, week = left.split(" ")
         week = date.fromisoformat(week)
         add(RUN_TEST, EARLY if (sku, week + timedelta(days=7)) in weeks else OTHER, sku, week)
@@ -115,7 +117,7 @@ def residuals(shorted, empty, runs, last, gone, modes, least, sold) -> dict:
 def calendar(cur, empty: set) -> dict:
     """{year: [drawn, honoured, refused by reason]}, and the honoured weeks against the weeks the built shelf ended empty."""
     import seed_plant_calendar as cal
-    verdicts = cal.settle(*cal.read(cur.connection))
+    verdicts = cal.settled(cur.connection)
     out = {}
     for y in YEARS:
         at = [why for v in verdicts.values() for w, why in v.items() if w.year == y]
@@ -170,9 +172,9 @@ def table(cur, b) -> dict:
             pool.setdefault(kind, {})[str(y)] = round(float(v), 2)
     out["A4.01's pool by type and year, $ (deductions, retailer and distributor; chargebacks by reason)"] = pool
     a405 = set(b.constant("group10_floors", "A405_SHARE"))
-    out["A4.05's ten types, % of wholesale shipped and invoiced (A4.01: 4.5 / 5.25 / 6.0)"] = {
-        str(y): round(100 * sum(v.get(str(y), 0.0) for k, v in pool.items() if k.split(" ", 1)[1] in a405
-                                and k.startswith("deduction")) / shipped.get(y, (0, 1.0))[1], 3) for y in YEARS}
+    typed, everyone = rate_queries.read_by_year(cur.connection)
+    out["A4.05's ten types, deductions and chargebacks, % of every channel's gross invoiced (A4.01: 4.5 / 5.25 / 6.0)"] = {
+        str(y): round(100 * rate_queries.deduction_rate(typed.get(y, []), everyone[y], a405), 3) for y in YEARS}
     pen = {}
     for kind, y, v in rows(PENALTIES):
         pen.setdefault(str(y), {})[kind] = round(float(v), 2)
@@ -195,7 +197,8 @@ def table(cur, b) -> dict:
     last = rows("select max(snapshot_date) from costing.fct_inventory_snapshot")[0][0]
     out["left red on the plant's two acceptance tests: {test: {cause: {size: {year: size-weeks}}}}"] = residuals(
         shorted, empty, rows("select sku, completed_date, units_produced from costing.fct_production_runs"), last,
-        dict(seed_config.DISCONTINUED), {p["sku"]: p["mode"] for p in seed_config.ALL_PRODUCTS}, minimum_runs(), rows(SOLD))
+        dict(seed_config.DISCONTINUED), {p["sku"]: p["mode"] for p in seed_config.ALL_PRODUCTS}, minimum_runs(), rows(SOLD),
+        emptied_by_a_load(empty, *read_loads(cur)))
     out["EBITDA by year, $M: group 9's ledger, which this world does not feed"] = [
         round(float(v), 3) for v in g9("pnl")()["ebitda"]]
     out["the supplier hold's first day: group 9's ledger"] = str(b.constant("group10_floors", "hold_day")())

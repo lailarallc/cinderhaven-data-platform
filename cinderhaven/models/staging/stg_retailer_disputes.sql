@@ -12,5 +12,6 @@ select
     recovered_amount,
     closed_date,
     labor_hours,
-    filed_late
+    filed_late,
+    disputed_amount
 from source

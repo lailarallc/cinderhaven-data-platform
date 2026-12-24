@@ -171,5 +171,5 @@ def test_a_wholesale_channel_is_read_on_what_shipped_and_was_invoiced(channel):
     """Owner, 2026-12-21: A1.01 is shipped and invoiced gross, so a wholesale channel's dollars are its shipment lines at
     their order lines' prices, never the orders' total_value."""
     table, day, dollars = cc.CHANNELS[channel]
-    assert f"raw.{channel}_shipment_lines" in table and "units_shipped * ol.unit_price" in table
+    assert f"raw.{channel}_shipment_lines" in table and "least(l.units_shipped, ol.units_current) * ol.unit_price" in table
     assert "total_value" not in table and (day, dollars) == ("po_date", "invoiced")

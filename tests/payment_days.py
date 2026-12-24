@@ -21,7 +21,7 @@ ACCOUNTS = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": 
             "RET-SPROUTS": "Sprouts", "RET-COSTCO": "Costco", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE", "DIST-DPI": "DPI"}
 HALF = Fraction(1, 2)
 
-INVOICES_SQL = " UNION ALL ".join(f"""SELECT o.{ch}_id, date_trunc('month', o.po_date)::date, s.ship_date, sum(l.units_shipped * ol.unit_price),
+INVOICES_SQL = " UNION ALL ".join(f"""SELECT o.{ch}_id, date_trunc('month', o.po_date)::date, s.ship_date, sum(least(l.units_shipped, ol.units_current) * ol.unit_price),
         count(DISTINCT o.order_id)
         FROM raw.{ch}_orders o JOIN raw.{ch}_shipments s USING (order_id) JOIN raw.{ch}_shipment_lines l USING (shipment_id)
         JOIN raw.{ch}_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3""" for ch in ("retailer", "distributor"))

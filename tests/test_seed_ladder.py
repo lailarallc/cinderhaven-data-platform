@@ -67,6 +67,20 @@ def distributor():
         _plan([d["distributor_id"] for d in seed_config.DISTRIBUTORS], wholesale_price), wholesale_price))
 
 
+def test_every_underbilled_line_has_its_row_and_carries_its_file_entrys_key(retailer):
+    """One row a line (owner, 2026-12-02), one key an entry. Pass or fail only: the entries are drawn."""
+    _, _, ledger = retailer
+    rows = [dict(zip(seed_retailer.LEDGER_COLUMNS, r, strict=True)) for r in ledger]
+    own_row = len({r["entity_id"] for r in rows}) == len(rows)
+    assert own_row, "two rows for one line, or a line with no row of its own"
+    keyed = all(r["error_key"] == f"stale_price_own_file|{r['entity_id'].split('|')[1]}|{r['occurred_date'].year}-Q{(r['occurred_date'].month + 2) // 3}"
+                for r in rows)
+    assert keyed, "a row's key is not its size and quarter"
+    drawn = {f"stale_price_own_file|{s}|{y}-Q{q}" for s, y, q in seed_retailer.stale_cells()}
+    known = {r["error_key"] for r in rows} <= drawn
+    assert known, "a key names an entry that was not drawn"
+
+
 def test_every_retailer_year_is_on_the_ladder_after_the_underbilled_lines(retailer):
     orders, _, ledger = retailer
     assert ledger, "no underbilled line, so this proves nothing about them"

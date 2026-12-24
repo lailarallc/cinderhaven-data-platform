@@ -92,11 +92,21 @@
  "tests/acceptance/test_rate_queries.py::test_the_operational_deduction_rate_is_a4_01s_in_every_window_year": {
   "shows": "A4.01's operational deduction rate, owed by U11: y1: ",
   "unit": "U11",
-  "why": "operational deductions are 2.4 / 2.8 / 3.2% of retailer and distributor gross at seed 0 against A4.01's 4.5 / 5.25 / 6.0%: U10 writes structural deductions only, U11 writes the rest of the pool. U11 lands it on the signed values with no tuning, or stops (owner, 2026-12-21)"
+  "why": "operational deductions and chargebacks are expected at 3.37 / 4.07 / 4.62% of every channel's gross, from registry rates, against A4.01's 4.50 / 5.25 / 6.00%: the real errors drawn at their registered rates do not fill the row. U11 lands it on the signed values with no tuning, or stops (owner, 2026-12-21)"
+ },
+ "tests/acceptance/test_scan_revenue.py::test_the_share_of_measured_units_sold_on_promotion_is_a7_16s": {
+  "shows": "A7.16's share on promotion, owed by U11: y1 ",
+  "unit": "U11",
+  "why": "nothing sells on promotion until slice 9's response is switched on; the calendar and A7.17 then put about 35 / 36 / 35% of measured units on promotion (the registered rates over 12 run seeds, offline; corrected 2026-12-24 from 36 / 37 / 36, which counted phantom events, and those never sold) against A7.16's 25% in y1 and 32% in y3. U11's close lands it on the row with no tuning, or brings the owner a restatement (owner queue 20261223-2023, ruled by the reviewer, for owner review)"
  },
  "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": {
   "shows": "not yet measured -- no series for a line with a drop",
   "unit": "U11",
   "why": "series owed by U10, chains by U11"
+ },
+ "tests/acceptance/test_trade_claims_in_the_world.py::test_the_wrong_trade_claims_come_to_a4_31s_dollars": {
+  "shows": "A4.31's dollars, by the 9% flow, are not in the world: y1, y2, y3",
+  "unit": "U11",
+  "why": "A4.31 prints $231K / $289K / $332K, its 7.90% on a billback and MCB flow of 9% of gross. A7.18's calendar at A4.13's middle rates makes a flow of 4.25 / 4.40 / 4.13%, so one claim a wrong event at its own event's cost is expected at $109K / $141K / $152K (registry rates over 12 run seeds, offline). No claim is written until slice 9's switch is on. The 9% goes to the owner in U11's close table with the note at each value (owner, 2026-12-23; owner queue 20261223-2020 and 2022, ruled by the reviewer, for owner review)"
  }
 }

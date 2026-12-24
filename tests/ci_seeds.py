@@ -51,9 +51,13 @@ PRIVATE = ROOT / "output" / "runner_only"   # children's logs and the truth-side
 SEEDS_A_LANE = {"mid": 2, "close": 3}
 REPEATED = 0
 TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
-#: What the truth-side gates read of a world, beside truth. Built alone (no orders, no dbt), and its hashes are held to
-#: the lanes' full builds by `judge`.
+#: The store sales, which the two calibrations are measured on.
 SCAN_WORLD = ("raw.distribution_log", "raw.scan_data", "raw.stores")
+#: seed_all's steps down to the setup errors, in its order: all the truth-side gates need (no dbt, no costing).
+TRUTH_STEPS = ("seed_shared", "seed_scan_data", "seed_dtc", "seed_plant_calendar", "seed_retailer", "seed_distributor",
+               "seed_over_ship", "seed_item_setup")
+#: What those gates read of a world, beside truth. `judge` holds its hashes to the lanes' full builds; no later step changes it.
+TRUTH_WORLD = (*SCAN_WORLD, "raw.distributor_deductions", "raw.retailer_deductions")
 WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")
 WORDS = (*seed_runs.EXPECTED, *seed_runs.HELD_BACK, "failed", "skipped")
 GUARDS = ("void_deletion", "dbt_tests")
@@ -81,6 +85,13 @@ def refuse_stale(tier: str, world: dict) -> None:
     if tier == "close" and calibration_key(world) != scan_draws.CALIBRATED_ON:
         raise RuntimeError("store sales or their estimator changed since WEEK_BIAS and DOOR_BIAS were measured: run "
                            "-f tier=bias on this commit, register what it prints, then run close")
+
+
+def refuse_waiting(tier: str) -> None:
+    """A close run closes the unit, so it may not start while a gate waits for its centres."""
+    import spike_expectation
+    if tier == "close" and (why := spike_expectation.waiting()):
+        raise RuntimeError(f"the spike gates are {why}. Draw them (tests/spike_expectation.py), commit the fixture, then run close")
 
 
 def plan(tier: str) -> dict:
@@ -173,9 +184,18 @@ def leaked(text: str, values) -> int:
     return sum(d in text.replace(".", "") for d in digits if d)
 
 
+def searched(gate, stats: list) -> list[float]:
+    """A truth-side gate's figures as `leaked` looks for them: each seed's, and the one across the seeds."""
+    if gate.pooled:
+        part, whole = map(sum, zip(*stats))
+        return [p / n for p, n in [*stats, (part, whole)] if n]
+    return [*stats, sum(stats) / len(stats)]
+
+
 def measure_names() -> set[str]:
     import band_measures
-    return {*band_measures.MEASURES, "scan_revenue_terms", "trade_share_terms", "production_terms", "invoiced_account_terms"}
+    return {*band_measures.MEASURES, "scan_revenue_terms", "trade_share_terms", "production_terms", "invoiced_account_terms",
+            "season_as_scanned"}
 
 
 def truth_file(verdicts: dict[str, dict], worlds: dict[int, dict]) -> dict:
@@ -285,15 +305,15 @@ def _plant_child(seed: int, out: Path, rates: str | None) -> int:
 
 
 def _truth_child(seed: int, out: Path, store_path: Path) -> int:
-    """One seed's scan world and its truth-side statistics, on this process's database."""
+    """One seed's world, built as far as the truth-side gates read it, and their statistics, on this process's database."""
     import truth_store
-    _build_scan_world()
+    _build_scan_world(TRUTH_STEPS, keys=False)
     world = seed_runs._hash_world()
     store = truth_store.TruthStore(store_path, seed_runs._validator_conn)
     for g in seed_runs._platform_gates():
-        if g.truth_side:
+        if g.truth_side and not g.waiting:
             store.write(g.name, seed, g.check(seed).statistic)
-    out.write_text(json.dumps({t: world[t] for t in SCAN_WORLD}), encoding="utf-8")
+    out.write_text(json.dumps({t: world[t] for t in TRUTH_WORLD}), encoding="utf-8")
     return 0
 
 
@@ -388,10 +408,9 @@ def truth(tier: str, folder: Path) -> int:
         return 1
     gates = seed_runs._platform_gates()
     verdicts = {g.name: seed_runs.judge(g, [{"seed": s} for s in seeds], store, k=seed_runs.family_size(gates, g))
-                for g in gates if g.truth_side}
+                for g in gates if g.truth_side and not g.waiting}
     sent = json.dumps(truth_file(verdicts, worlds))
-    per_gate = [list(store.read(g).values()) for g in verdicts]
-    values = [v for vs in per_gate for v in vs] + [sum(vs) / len(vs) for vs in per_gate]
+    values = [v for g in gates if g.truth_side and not g.waiting for v in searched(g, list(store.read(g.name).values()))]
     public = "".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("lane-*.jsonl"))) + sent
     if leaked(public, values):
         raise NotPublic("a truth-side value is in a lane's file or this job's")
@@ -424,7 +443,7 @@ def gather(tier: str, folder: Path) -> tuple[dict[int, dict], dict, dict]:
     if sorted(map(int, side["worlds"])) != built_seeds(done):
         raise RuntimeError("the truth job counted other seeds than the lanes built")
     for s, e in done.items():
-        if "outcomes" in e and side["worlds"].get(str(s)) != {t: e["world"][t] for t in SCAN_WORLD}:
+        if "outcomes" in e and side["worlds"].get(str(s)) != {t: e["world"][t] for t in TRUTH_WORLD}:
             raise RuntimeError(f"seed {s}: the truth job read another world than the lane built")
     return done, repeat, side["passed"]
 
@@ -465,6 +484,7 @@ def main(argv: list[str]) -> int:
     sub.choices["plant-child"].add_argument("--rates")
     a = p.parse_args(argv)
     if a.do == "calibrated":
+        refuse_waiting(a.tier)
         refuse_stale(a.tier, json.loads(seed_runs.U2_BASELINE.read_text(encoding="utf-8"))["tables"])
         return 0
     if a.do == "plan":

@@ -10,8 +10,8 @@ recorded and never failed. The mean over a run's seeds sits within z sd / sqrt(n
 at 0.05 / 9 because the nine legs are one family of their own, so they widen no gate that was registered before them. There is
 no allowance for any shortfall.
 
-Cinderhaven's three legs run light until U11 writes A5.10's data_defect rows. They go on the red list (expected_red_gates.json)
-until U11, with the figures a 30-seed run shows (owner, 2026-12-22). U11's close lands them on the row with no tuning, or brings
+Cinderhaven's three legs run light. A5.10's data_defect rows with no cause are written under another reason; those with one wait
+for U11's slice 6a. They go on the red list (expected_red_gates.json) until U11, with the figures a 30-seed run shows (owner, 2026-12-22). U11's close lands them on the row with no tuning, or brings
 the owner a restatement.
 
 Restated 2026-12-21, signed 2026-12-22 (owner): A5.12's retailer terms are what the mechanism draws, and A5.18's scored in-full moves with them
@@ -22,7 +22,7 @@ from __future__ import annotations
 TERMS = {"retailer_reduction": "rr", "cinderhaven_reduction": "cr", "retailer_increase": "ri"}
 YEARS = (1, 2, 3)  # contract: not a registry value -- the window's years
 FAMILY = "a512"
-OWED = ("U11: A5.12's Cinderhaven reductions, short of A5.10's data_defect rows until U11 writes them with their ledger rows",)
+OWED = ("U11: A5.12's Cinderhaven reductions, short of the row; slice 6a plants the data_defect revisions that have a cause, and U11's close restates",)
 
 SQL = """
     select extract(year from o.po_date)::int - (select min(extract(year from po_date))::int from raw.retailer_orders) + 1 as y,

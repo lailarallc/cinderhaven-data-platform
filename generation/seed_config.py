@@ -583,6 +583,7 @@ def _trade_card(t: int) -> dict:
 
 FULFILLMENT_SEED = 400   # shortfall allocation, receiving discrepancies
 EVIDENCE_SEED = 500      # evidence assembly, outcome conditioning
+PROOF_SEED = 1108        # the one proof of delivery a load has, by shipment (seed_disputes)
 
 # The typed fill targets and Q4 dip are retired (U10): fill fails only where a size is out at the plant
 # (generation/seed_plant_stockouts.py, A5.21), and A5.12's fill_failure and A5.11's internal fill are what follows.
@@ -642,87 +643,51 @@ EVIDENCE_FILING_MODERATE_DAYS = 60
 REMITTANCE_RESIDUAL_TARGET = 0.02
 REMITTANCE_SEED = 600   # Group E: isolated stream for residual fraction draws
 
-# Design §2.3 (Group C) — operational chargeback enforcement.
-# Triggering events: per-line shipment shortfalls, deliveries beyond the
-# retailer MABD window (requested ship + max transit + OTIF window:
-# seed_orders.TRANSIT and RETAILER_OTIF_WINDOW_DAYS above), and
-# receiving discrepancies (carrier_damage / quality_rejection only —
-# decision #2 keeps receiving_discrepancy a separate category, never
-# folded into shortage chargebacks; receiving_miscount feeds short_ship
-# deductions instead, per design §3.1).
-# p(assess) = share of triggering events the retailer's compliance
-# program converts to a chargeback. Short-ship assessment lifts where
-# raw.retailer_rules.auto_deduct is true (Walmart, Kroger in seeded
-# rules). Fine = rate × event dollar value, clamped. Assessment rates
-# unchanged from the original calibration — fewer shortfall events
-# naturally produce proportionally fewer chargebacks.
-SHORT_SHIP_CB_ASSESS_BASE = {
-    "walmart": 0.52, "kroger": 0.48, "costco": 0.35,
-    "whole_foods": 0.45, "sprouts": 0.40, "regional": 0.25,
-}
-CB_AUTO_DEDUCT_LIFT = 1.25
-SHORT_SHIP_CB_RATE = {
-    "walmart": 0.14, "kroger": 0.13, "costco": 0.10,
-    "whole_foods": 0.12, "sprouts": 0.10, "regional": 0.08,
-}
-LATE_CB_ASSESS = {
-    "walmart": 0.85, "kroger": 0.70, "costco": 0.50,
-    "whole_foods": 0.60, "sprouts": 0.55, "regional": 0.30,
-}
-LATE_CB_RATE = {
-    "walmart": 0.15, "kroger": 0.12, "costco": 0.08,
-    "whole_foods": 0.12, "sprouts": 0.11, "regional": 0.06,
-}
+# Design §2.3 (Group C): what a retailer fines a line it refuses on quality, the one charge no row registers yet (owner queue
+# 20261223-1456, point 3). p(assess) = the share of those lines fined; fine = the line's value x the multiplier, clamped. Every other
+# charge is seed_assessment's (U11): A10.11's schedules, A6.22 and A10.17.
 RECEIVING_CB_ASSESS = {
     "walmart": 0.26, "kroger": 0.22, "costco": 0.16,
     "whole_foods": 0.28, "sprouts": 0.20, "regional": 0.12,
 }
 RECEIVING_CB_FEE_MULT = 1.2  # discrepant value + 20% dock-handling fee
 CHARGEBACK_CLAMP = {
-    "short_ship": (50.0, 2500.0),
-    "late_delivery": (75.0, 1500.0),
     "receiving_discrepancy": (25.0, 2000.0),
 }
 
-# Group C — event-driven short-ship / late deductions (design §3.1:
-# amounts proportional to the shorted / shipped value). Receiving
-# miscounts deduct the exact discrepant value (AP short-pays the
-# invoice/receipt mismatch at face value, no rate or clamp). Rates are
-# calibrated so total deduction dollars stay in the §4.2 operational-
-# waste neighborhood (~$480K/yr) — the event-driven rows replace the
-# legacy random short_ship/late_delivery draws at similar dollar scale.
-SHORT_SHIP_DED_ASSESS = 0.90
-SHORT_SHIP_DED_RATE = 0.062
-SHORT_SHIP_DED_CLAMP = (20.0, 1500.0)
-LATE_DED_ASSESS = 0.70
-LATE_DED_RATE = 0.03
-LATE_DED_CLAMP = (25.0, 500.0)
+# A6.22: P(deduction | trigger event) before the solve, by trigger, and how far a solved one may sit from it (plan U11).
+# generation/deduction_solve.py reads both. No vendored constant carries them, so they are typed here, once. The assessment
+# constants around them retire when U11's assessment reads the solve.
+A622_START = {"short_line": 0.65, "late_shipment": 0.95, "asn_error": 0.50, "label_fault": 0.40, "price_mismatch": 0.90,
+              "unsaleable_at_receipt": 0.80, "miscount": 0.70}
+A622_BOUND = -0.15                      # the lowest move, and as far up: the row prints "+/-0.15", read by the gate as signed
 
-# Design §1.6 (Group C2) — distributor operational enforcement.
-# Triggering events: per-line shipment shortfalls and deliveries beyond
-# the order's due date (the requested ship date in force + A5.06's
-# longest transit).
-# No receipt lines on this channel (§1.6: discrepancies arrive via
-# deductions), so there is NO receiving_discrepancy category here.
-# "Flexible delivery windows" is encoded as low
-# assessment probabilities, not zero enforcement. Calibrated below the
-# retailer §2.3 bands: short-ship + late 0.2–0.45% of distributor
-# shipped $; total compliance 0.7–1.1% with the kept quality-linked
-# chargebacks (damaged / pricing_error) unchanged.
-DIST_SHORT_SHIP_CB_ASSESS = {"unfi": 0.40, "kehe": 0.35, "dpi": 0.25}
-DIST_SHORT_SHIP_CB_RATE = {"unfi": 0.10, "kehe": 0.09, "dpi": 0.07}
-DIST_LATE_CB_ASSESS = {"unfi": 0.30, "kehe": 0.25, "dpi": 0.15}
-DIST_LATE_CB_RATE = {"unfi": 0.06, "kehe": 0.05, "dpi": 0.04}
-DIST_CHARGEBACK_CLAMP = {
-    "short_ship": (40.0, 2000.0),
-    "late_delivery": (50.0, 1200.0),
-}
-DIST_SHORT_SHIP_DED_ASSESS = 0.85
-DIST_SHORT_SHIP_DED_RATE = 0.06
-DIST_SHORT_SHIP_DED_CLAMP = (20.0, 1200.0)
-DIST_LATE_DED_ASSESS = 0.45
-DIST_LATE_DED_RATE = 0.025
-DIST_LATE_DED_CLAMP = (20.0, 400.0)
+# Group 6's rows for the injection frame (plan U11): what becomes of an error once it is planted. generation/
+# seed_error_injection.py reads them; no vendored constant carries any of them.
+A607_NEVER_DETECTED = (30, 20)           # % of errors nobody ever finds: by count, by dollars
+A609_RESOLUTION = {"corrected": 25, "corrected_after_consequence": 45, "undetected": 30}    # % of errors
+A610_LAG_DAYS = {"uom_keying": 3, "short_ship": 10, "pricing": 30, "asn_label": 45, "duplicate_deduction": 90,
+                 "item_setup": 120, "post_audit": 365}      # median days from an error to the day it is found
+# A6.10 says log-normal and registers no spread. A6.01's is the one registered spread of how long an error lasts: a median
+# of 90 days with 20% past a year.
+A601_PERSISTENCE = (90, 20)              # median days; % still uncorrected after 12 months
+A612_CAUGHT = {"pricing_at_order": 0.05, "pricing_at_invoice": 0.30, "asn_pre_ship": 0.02, "item_setup_pre_launch": 0.10,
+               "short_ship_at_allocation": 0.40, "uom_at_acknowledgment": 0.02, "duplicate_deduction": 0.15}
+A617_RECURS_WITHIN_DAYS = 90             # and DEFECT_RECURRENCE_RATE is its share
+A619_KEYED_QUANTITY = {"digit": 55, "double": 25, "adjacent": 20}       # x10, x2, +/-1
+A619_FACTOR = {"digit": 10, "double": 2}
+A619_KEYED_PRICE = {"decimal_shift": 30, "tier_confusion": 70}
+A630_DETECTED_BY = {"self": 35, "retailer": 45, "distributor": 8, "consumer": 5, "auditor_or_broker": 5, "carrier": 2}
+INJECTION_SEED = 1100                    # every error's own stream: this seed, its stream's name and its own key
+A601_LAUNCH_DEFECTS = 25                 # A6.01: % of new SKU x partner setups that go live with a wrong or missing attribute
+A622_LIFT = 1.4                          # A6.22: on every starting value, at the retailers that deduct by machine
+A622_LIFTED = ("RET-WALMART", "RET-KROGER")
+ASSESSMENT_SEED = 1105                   # each event's own stream: this seed, what it is, the shipment and, for a line, the size
+SETUP_CHARGE_SEED = 1103                 # each shipped line's own stream: this seed, the shipment and the size
+A214_MIX = {"dimensions": 12, "case_pack": 5, "net_content": 4, "hierarchy_level": 8, "check_digit": 2}   # A2.14: %, overlapping
+ITEM_SETUP_SEED = 1101                   # each setup's own stream: this seed, the account, the size and its first day
+A625_SEAM_LOSS = {"copacker_lot_data": 2}    # % of the records crossing a seam that arrive damaged; seed_corruption_pass reads it
+CORRUPTION_SEED = 1102                   # each record's own stream: this seed, the seam and the record's key
 
 # Design §2.5 / §3.2 (Group D) — causal evidence assembly, dispute
 # selection, and tier-conditioned outcomes, both wholesale channels.
@@ -1032,25 +997,24 @@ SKU_PACKAGING |= {p["sku"]: SKU_PACKAGING[p["like"]] for p in LAUNCH_SKUS}   # a
 # Changes here CANNOT cascade into trade/deduction/chargeback-count
 # generation because the defect_rng is a separate stream.
 DEFECT_SEED = 300
-GTIN_INVALID_RATE = 0.02  # A2.14: check-digit failures, 2% of SKUs (k = round(rate x SKUs), at least one)
 SCAN_SEED = 940        # U9 R1 step 3d: scan data's own stream (was 400, FULFILLMENT_SEED's)
 OUTAGE_SEED = 941      # U10: A7.14's outage episodes, keyed by door-SKU (principle 11; was SCAN_SEED's, so a shelf-list change re-dealt them)
 # U9 R1 step 3d: seed_shared's mechanisms, one stream each (was one rng, SEED, for all of them)
 SHARED_STREAMS = {"product_master": SEED, "sku_costs": 901, "stores": 903,
                   "retailer_rules": 904, "retailer_requirements": 905, "deduction_codes": 906, "edi_requirements": 907,
-                  "distribution_log": 908, "price_history": 909, "promotions": 910}
+                  "distribution_log": 908, "price_history": 909}
 CHECK_DIGIT_SEED = 350    # U9 R1 step 3: the check-digit plant's own stream, so the count moves nothing else
 
-MISSING_RATES = {
-    "case_length_in": 0.12,
-    "case_width_in": 0.12,
-    "case_height_in": 0.12,
-    "unit_weight_lbs": 0.08,
-    "case_weight_lbs": 0.08,
-    "brand_owner": 0.02,
-    "country_of_origin": 0.03,
-    "subcategory": 0.10,
-}
+# U11 slice 6a: Cinderhaven's own product file (A2.14), wrong in the fifth of sizes the owner ruled on 2026-12-23. Wrong case
+# pack and net content are owed: no row says how wrong they are (A214_OWED, DECISIONS 2026-12-23).
+OWN_FILE_SEED = 351       # which sizes are wrong and in which classes: drawn without a look at setups, sales or age
+WORST_KEPT_SEED = 352     # each size's place among equal scores: drawn, so a tie favors no size and no outcome
+A616_CARRY = (20, 60)     # A6.16: the worst-kept 20% of sizes carry 60% of the item-setup errors
+#: The classes the file carries, by the fields each leaves empty. A wrong check digit empties none: gtin14 is there and fails.
+OWN_FILE_FIELDS = {"dimensions": ("case_length_in", "case_width_in", "case_height_in"), "hierarchy_level": ("gtin14",),
+                   "check_digit": ()}
+A214_OWED = ("case_pack", "net_content")
+POINTS = 100
 
 
 def _gtin14_check_digit(digits_13: str) -> str:
@@ -1062,64 +1026,61 @@ def _gtin14_check_digit(digits_13: str) -> str:
     return str((10 - total % 10) % 10)
 
 
+def own_file_defects(rng, skus: list[str]) -> dict[str, tuple[str, ...]]:
+    """{size: the classes it is wrong in}, for the sizes wrong in Cinderhaven's own file. Exact counts, not chances: A6.16's
+    20% of sizes, which is A2.14's low end, and each planted class at its own A2.14 share. Every deal in which each of those
+    sizes carries at least one class is equally likely. A size with no GTIN has no check digit to be wrong."""
+    everyone = len(skus)
+    wrong = sorted(rng.sample(skus, round(A616_CARRY[0] * everyone / POINTS)))
+    counts = {k: round(A214_MIX[k] * everyone / POINTS) for k in OWN_FILE_FIELDS}
+    while True:
+        dealt = {k: set(rng.sample(wrong, n)) for k, n in counts.items()}
+        if set().union(*dealt.values()) == set(wrong) and not dealt["hierarchy_level"] & dealt["check_digit"]:
+            return {s: tuple(k for k in counts if s in dealt[k]) for s in wrong}
+
+
 def compute_defect_profile(seed: int = DEFECT_SEED) -> dict:
-    """Deterministic defect profile for every catalogue SKU (39 since U9 R1).
+    """Deterministic defect profile for every catalogue SKU: product_master, its history and truth.defect_ledger are all
+    written from it, and disputes and setup errors read its score.
 
-    Returns {sku: {gtin14, upc, gtin_valid, missing_fields, quality_score}}
-    where quality_score is 0-100 (mean ~70, range 40-95).
-
-    Called by seed_shared (to populate product_master) and by
-    seed_retailer/seed_distributor (to weight chargeback distribution).
+    Returns {sku: {gtin14, upc, gtin_valid, classes, missing_fields, quality_score}}; `classes` are A2.14's.
     Same seed → same result everywhere.
     """
-    rng = init_rng(seed)
+    rng, digits = init_rng(seed), init_rng(CHECK_DIGIT_SEED)
+    wrong = own_file_defects(init_rng(OWN_FILE_SEED), [p["sku"] for p in ALL_PRODUCTS])
     profile = {}
-
-    # A2.14's check-digit share, planted on its own stream (U9 R1 step 3): exactly k SKUs, each with a wrong
-    # check digit and its score penalty; the main stream below never sees the count.
-    # The catalogue product_master carries: the sellable sizes, then the club packs (step 3b), so the sellable
-    # sizes' draws on the main stream do not move with the club packs.
-    # The launches come after both, and the plant is drawn among the 41 the window opened its files with.
-    catalogue, filed = ALL_PRODUCTS, len(ALL_SKUS + CLUB_SKUS)
-    cd_rng = init_rng(CHECK_DIGIT_SEED)
-    k = max(1, round(GTIN_INVALID_RATE * len(catalogue)))
-    planted = {i: (cd_rng.randint(1, 9), cd_rng.randint(20, 35)) for i in sorted(cd_rng.sample(range(filed), k))}
-
-    for i, p in enumerate(catalogue):
+    for i, p in enumerate(ALL_PRODUCTS):
         sku = p["sku"]
+        classes = wrong.get(sku, ())
 
         # Valid GTIN-14: indicator "0" + GS1 demonstration company prefix "0614141"
         # (owner, 2026-12-05) + 5-digit item ref + check
         prefix_13 = f"00614141{i:05d}"
-        check = _gtin14_check_digit(prefix_13)
-        is_gtin_valid = i not in planted
-        gtin14 = prefix_13 + (check if is_gtin_valid else str((int(check) + planted[i][0]) % 10))
-
-        upc = gtin14[1:]  # UPC-13 = GTIN-14 without indicator digit
-
-        # Field missingness per MISSING_RATES
-        missing_fields = {}
-        for field, rate in MISSING_RATES.items():
-            missing_fields[field] = rng.random() < rate
-
-        # Quality score: calibrated to mean ~70, range 40-95
-        score = 82
-        if not is_gtin_valid:
-            score -= planted[i][1]
-        n_missing = sum(1 for v in missing_fields.values() if v)
-        score -= n_missing * rng.randint(6, 12)
-        score += rng.randint(-3, 5)
-        score = max(40, min(95, score))
-
+        check, penalty = _gtin14_check_digit(prefix_13), 0
+        if "check_digit" in classes:
+            check, penalty = str((int(check) + digits.randint(1, 9)) % 10), digits.randint(20, 35)
+        gtin14 = prefix_13 + check
+        missing = {f for k in classes for f in OWN_FILE_FIELDS[k]}
+        # 82, less one draw of 6 to 12 for each class that leaves a field empty, less a wrong check digit's own penalty
+        score = 82 - penalty - sum(bool(OWN_FILE_FIELDS[k]) for k in classes) * rng.randint(6, 12) + rng.randint(-3, 5)
         profile[sku] = {
-            "gtin14": gtin14,
-            "upc": upc,
-            "gtin_valid": is_gtin_valid,
-            "missing_fields": missing_fields,
-            "quality_score": score,
+            "gtin14": None if "gtin14" in missing else gtin14,
+            "upc": gtin14[1:],                          # UPC-13 = GTIN-14 without indicator digit
+            "gtin_valid": "check_digit" not in classes,
+            "classes": classes,
+            "missing_fields": {f: f in missing for fields in OWN_FILE_FIELDS.values() for f in fields},
+            "quality_score": max(40, min(95, score)),
         }
-
     return profile
+
+
+def worst_kept() -> frozenset[str]:
+    """A6.16's 20% of sizes: the ones the product file's own score ranks last (owner, 2026-12-23). Equal scores are placed by a
+    draw of each size's own, never by name, line, age or sales. A clean file's score can fall as low as a lightly wrong one's,
+    so these are the lowest scores, not always the wrong files."""
+    score = {s: d["quality_score"] for s, d in compute_defect_profile().items()}
+    place = {s: keyed_rng(WORST_KEPT_SEED, s).random() for s in score}
+    return frozenset(sorted(score, key=lambda s: (score[s], place[s]))[:round(A616_CARRY[0] * len(score) / POINTS)])
 # ── END DEFECT PROFILE ────────────────────────────────────────────
 
 
@@ -1146,6 +1107,7 @@ COVERAGE_KEYS = {
     "seed_config.SEED": {"exempt": "a random seed"},
     "seed_config.FULFILLMENT_SEED": {"exempt": "a random seed"},
     "seed_config.EVIDENCE_SEED": {"exempt": "a random seed"},
+    "seed_config.PROOF_SEED": {"exempt": "a random seed"},
     "seed_config.REMITTANCE_SEED": {"exempt": "a random seed"},
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
@@ -1156,7 +1118,6 @@ COVERAGE_KEYS = {
     "seed_config.RUN_SEED_STRIDE": {"exempt": "the run seed's stream offset (plan U2)"},
     "seed_costing.INVOICE_CAUSE_SEED": {"exempt": "a random seed"},
     "seed_costing.LOT_STORE_SEED": {"exempt": "a random seed"},
-    "seed_product_master_history.SEED": {"exempt": "a random seed"},
     "seed_void_patterns.VOID_SEED": {"exempt": "a random seed"},
     "seed_void_patterns.ADDRESS_SEED": {"exempt": "a random seed"},
     "seed_void_patterns.NEVER_SCATTER_SEED": {"exempt": "a random seed"},
@@ -1170,14 +1131,18 @@ COVERAGE_KEYS = {
     "seed_deductions.DEDUCTION_SEED": {"exempt": "a random seed"},
     "seed_deductions.DISTRIBUTOR_SEED": {"exempt": "a random seed"},
     "seed_deductions.CODE_SEED": {"exempt": "a random seed"},
+    "seed_deduction_types.TYPE_CHANGE_SEED": {"exempt": "a random seed"},
+    "seed_deduction_types.A422_BACKUP": {"key": "A4.22"},
+    "seed_deduction_types.A1111_LAG_DAYS": {"key": "A11.11"},
+    "seed_deduction_types.A1111_FLOOR": {"key": "A11.11"},
     "seed_deductions.SHORTAGE": {"key": "A4.24"},
     "seed_deductions.COMPLIANCE": {"key": "A4.24"},
     "seed_deductions.POST_AUDIT": {"key": "A4.24"},
     "seed_deductions.SPIKE_MONTHS": {"exempt": "the calendar months A7.19 names"},
-    "seed_deductions.TRIES": {"exempt": "a guard: it stops a run, it shapes nothing"},
     "seed_po_revisions.TIMING_SEED": {"exempt": "a random seed"},
     "seed_po_revisions.REVISION_SEED": {"exempt": "a random seed"},
     "seed_po_revisions.LATE_SEED": {"exempt": "a random seed"},
+    "seed_po_revisions.REASON_SEED": {"exempt": "a random seed"},
     "seed_po_revisions.CINDERHAVEN_CUT": {"key": "A5.04"},
     "seed_po_revisions.PUSH_OUT": {"key": "A5.09"},
     "seed_po_revisions.PULL_IN": {"key": "A5.09"},
@@ -1273,6 +1238,74 @@ COVERAGE_KEYS = {
     "seed_small_accounts.ORDERS_A_YEAR_BAND": {"key": "A11.04"},
     "seed_small_accounts.DORMANT_SHARE": {"key": "A11.04"},
     "seed_config.PARTIAL_RECOVERY_RANGE": {"key": "A6.20"},
+    "seed_config.A622_START": {"key": "A6.22"},
+    "seed_config.A622_BOUND": {"key": "A6.22"},
+    "seed_config.A622_LIFT": {"key": "A6.22"},
+    "seed_config.SETUP_CHARGE_SEED": {"exempt": "a random seed"},
+    "seed_config.ASSESSMENT_SEED": {"exempt": "a random seed"},
+    "seed_assessment.OWN_RETAILER_SEED": {"exempt": "a random seed"},
+    "seed_assessment.OWN_DISTRIBUTOR_SEED": {"exempt": "a random seed"},
+    "seed_assessment.A604_MISCOUNT": {"key": "A6.04"},
+    "seed_assessment.A604_CARRIER_LATE": {"key": "A6.04"},
+    "seed_assessment.A604_DAMAGE": {"key": "A6.04"},
+    "seed_assessment.A602_KEYSTROKE": {"key": "A6.02"},
+    "seed_assessment.A321_STALE_FILE": {"key": "A3.21"},
+    "seed_config.OWN_FILE_SEED": {"exempt": "a random seed"},
+    "seed_config.WORST_KEPT_SEED": {"exempt": "a random seed"},
+    "seed_config.A616_CARRY": {"key": "A6.16"},
+    "seed_config.POINTS": {"exempt": "points in a whole"},
+    "seed_config.A607_NEVER_DETECTED": {"key": "A6.07"},
+    "seed_config.A609_RESOLUTION": {"key": "A6.09"},
+    "seed_config.A610_LAG_DAYS": {"key": "A6.10"},
+    "seed_config.A601_PERSISTENCE": {"key": "A6.01"},
+    "seed_config.A612_CAUGHT": {"key": "A6.12"},
+    "seed_config.A617_RECURS_WITHIN_DAYS": {"key": "A6.17"},
+    "seed_config.A619_KEYED_QUANTITY": {"key": "A6.19"},
+    "seed_config.A619_FACTOR": {"key": "A6.19"},
+    "seed_config.A619_KEYED_PRICE": {"key": "A6.19"},
+    "seed_config.A630_DETECTED_BY": {"key": "A6.30"},
+    "seed_config.INJECTION_SEED": {"exempt": "a random seed"},
+    "seed_promo_response.EXECUTION_SEED": {"exempt": "a random seed"},
+    "seed_promo_response.MERCHANDISING_SEED": {"exempt": "a random seed"},
+    "seed_promo_response.A418_EXECUTION": {"key": "A4.18"},
+    "seed_promo_response.A716_SHOWN": {"key": "A7.16"},
+    "seed_promo_response.A717_ELASTICITY": {"key": "A7.17"},
+    "seed_promo_response.A717_TIMES": {"key": "A7.17"},
+    "seed_promo_response.A717_DIP": {"key": "A7.17"},
+    "seed_promo_response.A717_DIP_WEEKS": {"key": "A7.17"},
+    "seed_promo_response.A717_OWN": {"key": "A7.17"},
+    "seed_promo_response.NOT_RUN": {"exempt": "a code for a store that did not run it"},
+    "seed_trade_claims.CLAIM_SEED": {"exempt": "a random seed"},
+    "seed_trade_claims.WRONG_RATE_SEED": {"exempt": "a random seed"},
+    "seed_trade_claims.A413_OFF_INVOICE": {"key": "A4.13"},
+    "seed_trade_claims.A413_SCAN_DOWN": {"key": "A4.13"},
+    "seed_trade_claims.A430_LAG_DAYS": {"key": "A4.30"},
+    "seed_trade_claims.A413_EVERYDAY": {"key": "A4.13"},
+    "seed_trade_claims.A413_COOP": {"key": "A4.13"},
+    "seed_trade_claims.A430_SWELL": {"key": "A4.30"},
+    "seed_over_settlement.OVERSETTLE_SEED": {"exempt": "a random seed"},
+    "seed_over_settlement.A415_EXCESS": {"key": "A4.15"},
+    "seed_promo_calendar.PROMO_SEED": {"exempt": "a random seed"},
+    "seed_promo_calendar.MARK_SEED": {"exempt": "a random seed"},
+    "seed_promo_calendar.EVENTS": {"key": "A7.18"},
+    "seed_promo_calendar.MCB_WINDOWS": {"key": "A7.18"},
+    "seed_promo_calendar.WEEKS": {"key": "A7.18"},
+    "seed_promo_calendar.PROMOTED_WEEKS": {"key": "A7.18"},
+    "seed_promo_calendar.AD_CYCLE": {"key": "A7.18"},
+    "seed_promo_calendar.DEPTHS": {"key": "A3.10"},
+    "seed_promo_calendar.FUNDING": {"key": "A3.24"},
+    "seed_promo_calendar.TRIES": {"exempt": "a stop on a search that cannot end; no draw reads it"},
+    "seed_promo_calendar.BASIS": {"exempt": "hundredths of a percent in one"},
+    "seed_promo_calendar.MONTHS": {"exempt": "months in a year"},
+    "seed_config.ITEM_SETUP_SEED": {"exempt": "a random seed"},
+    "seed_config.A625_SEAM_LOSS": {"key": "A6.25"},
+    "seed_config.CORRUPTION_SEED": {"exempt": "a random seed"},
+    "seed_config.A601_LAUNCH_DEFECTS": {"key": "A6.01"},
+    "seed_config.A214_MIX": {"key": "A2.14"},
+    "seed_error_injection.NOTHING_SAVED": {"exempt": "a ratio of one: no control, so nothing is saved"},
+    "seed_error_injection.HALF": {"exempt": "one half: rounding, and a bisection midpoint"},
+    "seed_error_injection.SEARCH_STEPS": {"exempt": "bisection steps"},
+    "seed_error_injection.STEEPEST": {"exempt": "where the bisection gives up"},
 
     # ---- owed: U9, catalogue, velocity driver, price waterfall (origin-R1, R5, R2) ----
     "seed_config.DISTRIBUTORS": {"key": "A3.05"},
@@ -1294,12 +1327,15 @@ COVERAGE_KEYS = {
     "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
     "seed_retailer.ASN_SEED": {"exempt": "a random seed"},
+    "seed_over_ship.OVER_SHIP_SEED": {"exempt": "a random seed"},
+    "seed_over_ship.A513_LINES": {"key": "A5.13"},
+    "seed_over_ship.A513_MIX": {"key": "A5.13"},
+    "seed_over_ship.CWT": {"exempt": "pounds in a hundredweight"},
     "seed_plant_stockouts.PLANT_STOCKOUT_SEED": {"exempt": "a random seed"},
     "seed_plant_stockouts.STOCKOUT_RATE": {"key": "A5.21"},
     "seed_plant_stockouts.WEEK_ENDS_ON": {"exempt": "a calendar convention: the scans' Saturday week end"},
     "seed_plant_stockouts.WEEK_DAYS": {"exempt": "days in a week"},
     "seed_retailer.A604_PRICE_FILE_DRIFT": {"key": "A6.04"},
-    "seed_retailer.A612_PRICING_AT_ORDER": {"key": "A6.12"},
     "seed_config.ARCHETYPE_DISTRIBUTION": {"key": "A7.35"},
     "seed_void_patterns.A714_VOID_RATE": {"key": "A7.14"},
     "seed_void_patterns.A715_MIX": {"key": "A7.15"},
@@ -1318,8 +1354,8 @@ COVERAGE_KEYS = {
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
     "seed_config.SHORTFALL_REASONS": {"key": "A5.10"},
-    "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U10", "why": "receipts in the PO lifecycle"},
-    "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U10", "why": "receipts in the PO lifecycle"},
+    "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U11", "why": "only its quality rejections are written, and no row registers one"},
+    "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U11", "why": "only its quality rejections are written, and no row registers one"},
     "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "on-time windows replaced by registry reads"},
     "seed_config.REMITTANCE_RESIDUAL_TARGET": {"owed": "U10", "why": "remittances at A9.11's days to pay"},
     "seed_costing.LEAD_TIME_DAYS": {"owed": "U10", "why": "builds at the launch and the Q4 build"},
@@ -1328,33 +1364,9 @@ COVERAGE_KEYS = {
     "seed_costing.LAUNCH_BUILD_WEEKS": {"owed": "U10", "why": "launch builds at the launch"},
 
     # ---- owed: U11, promo migration, error injection (origin-R8, R7) ----
-    "seed_config.SHORT_SHIP_CB_ASSESS_BASE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.CB_AUTO_DEDUCT_LIFT": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.SHORT_SHIP_CB_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.LATE_CB_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.LATE_CB_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.RECEIVING_CB_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.RECEIVING_CB_FEE_MULT": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.CHARGEBACK_CLAMP": {"owed": "U11", "why": "A6.22's bound replaces the clamps"},
-    "seed_config.SHORT_SHIP_DED_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.SHORT_SHIP_DED_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
-    "seed_config.SHORT_SHIP_DED_CLAMP": {"owed": "U11", "why": "A6.22's bound replaces the clamps"},
-    "seed_config.LATE_DED_ASSESS": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.LATE_DED_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.LATE_DED_CLAMP": {"owed": "U11", "why": "A6.22's bound replaces the clamps; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.DIST_SHORT_SHIP_CB_ASSESS": {"owed": "U11", "why": "event-driven distributor chargebacks"},
-    "seed_config.DIST_SHORT_SHIP_CB_RATE": {"owed": "U11", "why": "event-driven distributor chargebacks"},
-    "seed_config.DIST_LATE_CB_ASSESS": {"owed": "U11", "why": "event-driven distributor chargebacks; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.DIST_LATE_CB_RATE": {"owed": "U11", "why": "event-driven distributor chargebacks; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.DIST_CHARGEBACK_CLAMP": {"owed": "U11", "why": "event-driven distributor chargebacks"},
-    "seed_config.DIST_SHORT_SHIP_DED_ASSESS": {"owed": "U11", "why": "event-driven distributor deductions"},
-    "seed_config.DIST_SHORT_SHIP_DED_RATE": {"owed": "U11", "why": "event-driven distributor deductions"},
-    "seed_config.DIST_SHORT_SHIP_DED_CLAMP": {"owed": "U11", "why": "event-driven distributor deductions"},
-    "seed_config.DIST_LATE_DED_ASSESS": {"owed": "U11", "why": "event-driven distributor deductions; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.DIST_LATE_DED_RATE": {"owed": "U11", "why": "event-driven distributor deductions; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.DIST_LATE_DED_CLAMP": {"owed": "U11", "why": "event-driven distributor deductions; late fines run over A10.11, tests/late_fines.py"},
-    "seed_config.GTIN_INVALID_RATE": {"key": "A2.14"},
-    "seed_config.MISSING_RATES": {"owed": "U11", "why": "error injection (origin-R7)"},
+    "seed_config.RECEIVING_CB_ASSESS": {"owed": "U11", "why": "quality rejections have no row (the close table)"},
+    "seed_config.RECEIVING_CB_FEE_MULT": {"owed": "U11", "why": "quality rejections have no row (the close table)"},
+    "seed_config.CHARGEBACK_CLAMP": {"owed": "U11", "why": "quality rejections have no row (the close table)"},
 
     # ---- owed: U13, the company-character block ----
     "seed_config.RET_POD_STATE_P": {"key": "A4.34"},

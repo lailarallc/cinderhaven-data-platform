@@ -6,6 +6,7 @@ the harness instance's host and port, so no step reaches production through a
 fly tunnel.
 
     python tests/harness.py seed      # generation/seed_all.py, the one entry point (dbt build included)
+    python tests/harness.py seed pre_injection    # or pre_corruption: plan U11's other two worlds
     python tests/harness.py build     # dbt build again (all models and tests)
     python tests/harness.py rebuild   # seed; seed_all.py builds every model since U2
     python tests/harness.py characterize  # U2: seed, then sql/world_hashes.sql
@@ -118,11 +119,17 @@ SEED_STEPS = [
 BUILD_STEPS = [("dbt build: all", dbt_cmd("build"), ROOT / "cinderhaven")]
 
 
-def run_seed(run_seed: int = 0) -> list:
+#: Plan U11's three worlds, by the switches seed_all.py takes. The worlds share the harness database: one at a time.
+WORLDS = {"final": [], "pre_corruption": ["--skip-r7b"], "pre_injection": ["--skip-r7a", "--skip-r7b"]}
+
+
+def run_seed(run_seed: int = 0, world: str = "final") -> list:
     """Rebuild the world at `run_seed` (plan U2: seed_all.py reads CINDERHAVEN_RUN_SEED).
     Run seed 0 is today's world, the one the U2 baseline hashes."""
     if not isinstance(run_seed, int) or run_seed < 0:
         raise HarnessError(f"run seed {run_seed!r}: a whole number >= 0")
+    if world not in WORLDS:
+        raise HarnessError(f"world {world!r}: one of {', '.join(WORLDS)}")
     vals = harness_values()
     guard(vals)
     timings: list = []
@@ -131,7 +138,7 @@ def run_seed(run_seed: int = 0) -> list:
     plant_preserved(vals)
     timings.append(("sql/truth_roles.sql", time.time() - t0))
     for label, cmd, cwd in SEED_STEPS:
-        _run(f"{label} (run seed {run_seed})", cmd, vals, cwd, timings, run_seed)
+        _run(f"{label} (run seed {run_seed}, {world})", cmd + WORLDS[world], vals, cwd, timings, run_seed)
     return timings
 
 
@@ -221,7 +228,7 @@ def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "help"
     try:
         if cmd == "seed":
-            _report(run_seed())
+            _report(run_seed(world=argv[1] if argv[1:] else "final"))
         elif cmd == "build":
             _report(run_build())
         elif cmd == "rebuild":

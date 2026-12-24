@@ -45,6 +45,9 @@ def runner(tmp_path, monkeypatch):
         path = tmp_path / "tests" / name
         path.parent.mkdir(exist_ok=True)
         path.write_text((ROOT / "tests" / name).read_text(encoding="utf-8"), encoding="utf-8")
+    key = tmp_path / "tests" / "answer_key.py"                       # the made-up generator has these two draws alone
+    key.write_text(key.read_text(encoding="utf-8").replace("#: Pricing an order", 'DRAWS = {"seed_config": ("compute_defect_profile",), '
+                                                          '"seed_retailer": ("stale_cells",)}\n#: Pricing an order'), encoding="utf-8")
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
     monkeypatch.setattr(ci_by_hand, "PUBLIC", tmp_path / "output" / "public" / "by_hand")
@@ -139,7 +142,7 @@ def test_every_generator_module_that_names_truth_is_on_a_list():
         if any(re.search(r"\btruth\.\w|^truth(_writer)?$|defect_profile", w) for w in words):
             named.add(p.stem)
     assert named <= set(answer_key.DRAWS) | set(answer_key.REVIEWED), named - set(answer_key.DRAWS) - set(answer_key.REVIEWED)
-    for module, functions in answer_key.DRAWS.items():
+    for module, functions in [*answer_key.DRAWS.items(), *answer_key.HANDS_ON.items()]:
         tree = ast.parse((ROOT / "generation" / f"{module}.py").read_text(encoding="utf-8"))
         assert set(functions) <= {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}, module
 
@@ -147,7 +150,7 @@ def test_every_generator_module_that_names_truth_is_on_a_list():
 def test_a_public_test_that_names_a_draw_has_no_message(tmp_path):
     suite = tmp_path / "tests" / "acceptance"
     suite.mkdir(parents=True)
-    (suite / "test_x.py").write_text("import seed_retailer\ndef test_a(): assert not seed_retailer.stale_cells()\ndef test_b(): assert 0\n")
+    (suite / "test_x.py").write_text("import seed_retailer as r\ndef test_a(): assert not r.stale_cells()\ndef test_b(): assert 0\n")
     assert not public_failures.is_public("tests/acceptance/test_x.py::test_a", tmp_path)
     assert public_failures.is_public("tests/acceptance/test_x.py::test_b", tmp_path)
 

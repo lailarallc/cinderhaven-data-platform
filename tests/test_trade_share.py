@@ -39,7 +39,7 @@ def honest(reg):
             if k == "small":
                 small[y] = cents(part / 100) * 100
                 shops += [(f"SAO-{len(shops) + i:06d}", f"SHOP{i % 7}", y, small[y] / 100,
-                           cents(ts.rate(reg, "small", y) * small[y] / 100)) for i in range(100)]
+                           cents(ts.rate(reg, "small", y) * small[y] / 100), date(y, 1 + i % 12, 1)) for i in range(100)]
             elif part:
                 for mo in range(1, 13):
                     m = date(y, mo, 1)
@@ -51,7 +51,7 @@ def honest(reg):
                     rems.append((f"R{len(rems)}", IDS[k], m + timedelta(days=40), g, trade, g - trade, Fraction(0), Fraction(0)))
     w = {"orders": orders, "small": small, "direct": {}, "chargebacks": {}, "remittances": rems, "order_trade": accrued, "open": set()}
     w["small_orders"] = shops        # the last ten are unpaid at the window's end
-    w["small_payments"] = [(i.replace("SAO", "SAR"), a, t) for i, a, _y, _v, t in shops[:-10]]
+    w["small_payments"] = [(i.replace("SAO", "SAR"), a, t, m + timedelta(days=33), v - t) for i, a, _y, v, t, m in shops[:-10]]
     return on_the_mix(w, reg)
 
 
@@ -63,7 +63,7 @@ def on_the_mix(w, reg, share=None):
 
 
 def arms(w, reg) -> set[str]:
-    return {n for n, bad in (("order", ts.order_problems(w, reg)), ("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w)),
+    return {n for n, bad in (("order", ts.order_problems(w, reg)), ("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w, reg)),
                              ("share", not verdict(trade_terms.share(w))["passed"])) if bad}
 
 
@@ -170,8 +170,8 @@ def test_too_little_direct_to_consumer_fails_a4_14s_arm_alone(honest, reg, direc
 
 def reorder(w, new: dict, paid: bool = True):
     """`new`: {position: trade}. A payment follows its order's trade unless `paid` is False."""
-    rows = [(*o[:4], new.get(i, o[4])) for i, o in enumerate(w["small_orders"])]
-    pays = [(p[0], p[1], rows[i][4]) for i, p in enumerate(w["small_payments"])] if paid else w["small_payments"]
+    rows = [(*o[:4], new.get(i, o[4]), o[5]) for i, o in enumerate(w["small_orders"])]
+    pays = [(p[0], p[1], rows[i][4], *p[3:]) for i, p in enumerate(w["small_payments"])] if paid else w["small_payments"]
     return {**w, "small_orders": rows, "small_payments": pays}
 
 
@@ -201,10 +201,10 @@ def test_an_unpaid_small_order_with_no_trade_fails(honest, reg):
 
 def test_a_small_payment_off_its_order_by_a_cent_or_anothers_or_none_fails(honest, reg):
     pays = honest["small_payments"]
-    for wrong in ([(pays[0][0], pays[0][1], pays[0][2] + ts.CENT)], [(pays[0][0], "SHOP9", pays[0][2])], [("SAR-999999", *pays[0][1:])],
+    for wrong in ([(*pays[0][:2], pays[0][2] + ts.CENT, *pays[0][3:])], [(pays[0][0], "SHOP9", *pays[0][2:])], [("SAR-999999", *pays[0][1:])],
                   [pays[0], pays[0]]):
         assert arms({**honest, "small_payments": wrong + pays[1:]}, reg) == {"payment"}
-    assert ts.small_payment_problems({**honest, "small_payments": []})
+    assert ts.small_payment_problems({**honest, "small_payments": []}, reg)
 
 
 def test_a_world_with_no_trade_column_reads_as_zero():
@@ -232,6 +232,6 @@ def test_gross_is_what_shipped_and_was_invoiced():
     """A1.01 is shipped and invoiced gross (owner, 2026-12-21): every wholesale reading here prices shipped units at their
     order line, and none reads an order's total_value."""
     for sql in (ts.ORDERS_SQL, ts.SMALL_SQL, ts.SMALL_ORDERS_SQL):
-        assert "total_value" not in sql and "units_shipped * ol.unit_price" in sql
+        assert "total_value" not in sql and "least(l.units_shipped, ol.units_current) * ol.unit_price" in sql
     assert all(f"raw.{ch}_shipment_lines" in ts.ORDERS_SQL for ch in ("retailer", "distributor"))
     assert "LEFT JOIN raw.retailer_shipments" in ts.ORDERS_SQL   # an order that shipped nothing keeps its month, at $0

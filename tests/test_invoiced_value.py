@@ -29,6 +29,19 @@ def test_no_model_reads_revenue_off_what_was_ordered(path):
     assert set(ordered_sums(path.read_text(encoding="utf-8"))) <= {ORDER_FIGURES.get(path.name)}
 
 
+@pytest.mark.parametrize("path", sorted(p for d in ("intermediate", "marts") for p in (MODELS / d).glob("*.sql")), ids=lambda p: p.name)
+def test_no_model_values_an_invoice_at_the_pos_own_price(path):
+    """The price on the retailer's PO explains a deduction. An invoiced dollar is unit_price's, so int_invoiced_lines never names the other,
+    and a model that does names both."""
+    sql = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8"))
+    assert "po_unit_price" not in sql or path.name != "int_invoiced_lines.sql" and re.search(r"(?<!po_)unit_price", sql)
+
+
+def test_staging_carries_both_prices_of_a_retailers_line():
+    sql = (MODELS / "staging" / "stg_retailer_order_lines.sql").read_text(encoding="utf-8")
+    assert re.search(r"^    unit_price,$", sql, re.M) and re.search(r"^    po_unit_price,$", sql, re.M)
+
+
 def test_a_planted_ordered_sum_is_seen():
     assert ordered_sums("(select sum(total_value) from {{ ref('stg_retailer_orders') }}) as gross_revenue") == ["gross_revenue"]
     assert ordered_sums("(select sum(line_total) from {{ ref('stg_amazon_orders') }}) as gross_revenue") == []

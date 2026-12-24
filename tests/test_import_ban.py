@@ -31,7 +31,7 @@ IMPORT_BAN_EXEMPT: tuple = ("scripts/vendor_realism.py", "scripts/check_anchor_c
 
 #: generation/ holds the seeders, the vendored guard, U15's loader and the truth writer, each named.
 GENERATION_NON_SEEDERS = ("prod_guard.py", "realism_bundle.py", "truth_writer.py", "catalogue_pace.py", "channel_mix.py",
-                          "shelf_plan.py")
+                          "shelf_plan.py", "deduction_solve.py")
 
 
 def test_the_scan_roots_do_not_import_the_generators():
@@ -41,6 +41,7 @@ def test_the_scan_roots_do_not_import_the_generators():
 @pytest.mark.parametrize("fixture", [
     "violation_imports_seed_config.py",       # from seed_config import compute_defect_profile
     "violation_imports_seed_module.py",
+    "violation_imports_corruption_pass.py",   # DAMAGES and the stream name the damaged records
     "violation_imports_generation_package.py",
     "violation_imports_vendor_realism.py",
     "violation_reads_vendor_realism.py",      # a read counts, not only an import

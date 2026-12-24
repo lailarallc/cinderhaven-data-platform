@@ -176,4 +176,4 @@ def test_the_trade_leakage_rate_is_on_invoiced_dollars_in_the_test_and_its_mirro
     path, sql = band_measures.MEASURES["trade_leakage_rate"]
     test = (ROOT / path).read_text(encoding="utf-8")
     for text in (sql, test.split("with leakage as", 1)[1]):
-        assert "total_value" not in text and text.count("units_shipped * ol.unit_price") == 2
+        assert "total_value" not in text and text.count("least(l.units_shipped, ol.units_current) * ol.unit_price") == 2

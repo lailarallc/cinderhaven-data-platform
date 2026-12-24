@@ -18,7 +18,12 @@
 --     the weakest-link rule the tier can never exceed any factor:
 --     ASN not sent / POD missing => weak; ASN late, POD partial,
 --     manual-count pack, filing 31-60 days => moderate at best;
---     filing > 60 days => weak. The product-data factor is seed-side
+--     filing > 60 days => weak. A manual-count pack says nothing of
+--     a dispute over the count itself (receiving_miscount, overage):
+--     there the pack record can contradict the claim outright, so
+--     that arm skips those two types. A partial POD can still beat a
+--     claim it bears on (short_ship, late_otif, damage, spoilage), so
+--     that arm skips those; a missing one never can. The product-data factor is seed-side
 --     (defect-profile score) and can only LOWER a tier, so it cannot
 --     create a violation here — tiers below the visible-factor minimum
 --     are expected, tiers above it are impossible.
@@ -39,6 +44,7 @@ retailer as (
         disp.evidence_quality,
         tr.rank as stored_rank,
         ded.deduction_id,
+        ded.deduction_type,
         s.shipment_id,
         s.asn_sent,
         s.asn_sent_late,
@@ -74,8 +80,10 @@ retailer_violations as (
             when not pod_submitted and stored_rank < 2
                 then 'tier exceeds POD factor (missing => weak)'
             when pod_notes = 'partial' and stored_rank < 1
+                 and deduction_type not in ('short_ship', 'late_otif', 'damaged_unsaleables', 'spoilage_shortdated')
                 then 'tier exceeds POD factor (partial => moderate at best)'
             when pack_verification = 'manual_count' and stored_rank < 1
+                 and deduction_type not in ('receiving_miscount', 'overage')
                 then 'tier exceeds pack factor (manual count => moderate at best)'
             when filing_delay_days > 60 and stored_rank < 2
                 then 'tier exceeds filing factor (>60d => weak)'

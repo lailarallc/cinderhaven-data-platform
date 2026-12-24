@@ -1,8 +1,11 @@
 """tests/bucket3.py's checks, each proven able to fail, on seed_deductions' own rows for a made-up channel."""
 from __future__ import annotations
 
+import statistics
 import sys
 from collections import defaultdict
+from dataclasses import replace
+from functools import cache
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -15,30 +18,37 @@ import seed_deductions as sd  # noqa: E402
 from seed_config import init_rng  # noqa: E402
 
 B = realism_bundle.load()
+#: a made-up channel. BASE is a quarter of what its orders came to, so that the dearest deduction of thirty seeds fits one
 ORDERS = [(f"O{i:05d}", date(2023, 1, 2) + timedelta(days=i * 1090 // 3000), date(2023, 1, 5) + timedelta(
-    days=i * 1090 // 3000), 9000.0 + i % 7 * 1000) for i in range(3000)]
+    days=i * 1090 // 3000), 36000.0 + i % 7 * 4000) for i in range(3000)]
 USED = {o[0]: 4000.0 for o in ORDERS[::3]}
 TAKEN = {(o[0], "short_ship") for o in ORDERS[::5]}
 
 
+ONLINE = {2023: 1_100_000.0, 2024: 1_200_000.0, 2025: 1_300_000.0}   # made up: the own site's and Amazon's dollars
+
+
+def _invoiced():
+    out = defaultdict(float)
+    for _, d, _, v in ORDERS:
+        out[d.year] += v / 4
+    return out
+
+
+BASE = sd.pool_base(_invoiced(), ONLINE, "retailer", B)
+
+
 @pytest.fixture(scope="module")
 def drawn():
-    return sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, B)
+    return sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, BASE, B)
 
 
 def _rows(drawn):
     return [(k, a, d) for _, k, a, d in drawn]
 
 
-def _gross():
-    out = defaultdict(float)
-    for _, d, _, v in ORDERS:
-        out[d.year] += v
-    return out
-
-
 def test_the_drawn_rows_pass(drawn):
-    assert b3.mix_problems(B, _gross(), _rows(drawn)) == []
+    assert b3.mix_problems(B, BASE, _rows(drawn)) == []
     assert b3.amount_problems(B, _rows(drawn)) == []
     assert b3.spike_problems(B, {"retailer": _rows(drawn), "distributor": _rows(drawn)}) == []
 
@@ -60,7 +70,7 @@ def test_every_deduction_follows_its_order_by_a4_24s_days(drawn):
 
 def test_a_type_on_another_types_dollars_fails(drawn):
     rows = [("other" if k == "spoilage_shortdated" else k, a, d) for k, a, d in _rows(drawn)]
-    assert len(b3.mix_problems(B, _gross(), rows)) == 6
+    assert len(b3.mix_problems(B, BASE, rows)) == 6
     assert any(x.startswith("spoilage") for x in b3.amount_problems(B, rows))
 
 
@@ -101,16 +111,55 @@ def test_an_order_deducted_past_its_value_fails():
 
 def test_a_deduction_no_order_can_carry_is_refused():
     with pytest.raises(RuntimeError, match="no order can carry"):
-        sd.bucket3(init_rng(7), ORDERS, TAKEN, {o[0]: o[3] for o in ORDERS}, B)
+        sd.bucket3(init_rng(7), ORDERS, TAKEN, {o[0]: o[3] for o in ORDERS}, BASE, B)
 
 
 def test_the_same_seed_gives_the_same_rows(drawn):
-    assert sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, B) == drawn
+    assert sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, BASE, B) == drawn
+
+
+def redrawn(rng, weight, span, value, fits):
+    """The plant: the day drawn again with the order whenever the order is refused, as bucket_rows did until 2026-12-24."""
+    for _ in range(10_000):
+        n = rng.choices(range(len(weight)), weights=weight)[0]
+        i, j = span[n]
+        k = rng.choices(range(i, j), weights=value[i:j])[0]
+        if fits(k):
+            return n, k
+    return None
+
+
+#: a bad autumn: nine in ten of the orders behind January's and February's short-pays and fines really went wrong
+BAD = {(o, k) for i, (o, _, shipped, _) in enumerate(ORDERS) if i % 10 and shipped.month in (10, 11, 12, 1) for k in ("short_ship", "late_otif", "receiving_miscount")}
+
+
+def _sizes(rows):
+    return sorted((k, day.year, a) for _, k, a, day in rows)
+
+
+def test_where_a_deduction_lands_changes_no_amount(drawn, monkeypatch):
+    """Owner queue 20261224-0155, condition 6: the same amounts by type and year, whatever is refused and however the day is drawn."""
+    want = _sizes(drawn)
+    assert _sizes(sd.bucket3(init_rng(7), ORDERS, BAD, {}, BASE, B)) == want
+    monkeypatch.setattr(sd, "land", redrawn)
+    again = sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, BASE, B)
+    assert _sizes(again) == want and again != drawn
+
+
+def test_a_refused_order_moves_no_deduction_to_another_day(monkeypatch):
+    """2024 and 2025, where every day has orders behind it: the days are the same whatever orders are refused. The plant's are not."""
+    days = lambda taken: [r[1:] for r in sd.bucket3(init_rng(7), late, taken, {}, base, B)]  # noqa: E731
+    late, base = [(o, p - timedelta(days=700), s - timedelta(days=700), v) for o, p, s, v in ORDERS] + [
+        (f"N{o}", p, s, v) for o, p, s, v in ORDERS], BASE
+    same = lambda: sorted(days(set())) == sorted(days(BAD | {(f"N{o}", k) for o, k in BAD}))  # noqa: E731
+    assert same()
+    monkeypatch.setattr(sd, "land", redrawn)
+    assert not same()
 
 
 def test_the_plants_short_ships_are_a405s_short_ship_share_of_a401s_pool_at_a432s_bucket_2():
     """Owner, 2026-12-21: the plant's short-ship deductions and chargebacks sit inside A4.01's pool. Each year's rows sum
-    to A4.01 x A4.05's short_ship share x A4.32's bucket-2 weight of the year's gross invoiced, to the cent, whatever
+    to A4.01 x A4.05's short_ship share x A4.32's bucket-2 weight of the year's base, to the cent, whatever
     the events drew; their sizes against each other stay the events'."""
     from datetime import date
     import seed_deductions as sd
@@ -126,3 +175,260 @@ def test_the_plants_short_ships_are_a405s_short_ship_share_of_a401s_pool_at_a432
     assert got[1] == pytest.approx(3 * got[0], abs=0.02)
     doubled = sd.in_pool(rows + [(date(2023, 6, 1), 400.0)], invoiced, b)
     assert round(sum(doubled[:2]) + doubled[-1], 2) == round(invoiced[2023] * want[0], 2), "more shorts add no dollar"
+
+
+# ---------------------------------------------------------------- the base (ruling 20261223-0015)
+G9 = lambda n: B.constant("group9_ledger", n)  # noqa: E731
+YEARS = (2023, 2024, 2025)
+
+
+def _registered():
+    """{channel: {year: dollars}} on the registered curve: A5.38's shares, A8.01's and A11.01's dollars."""
+    import company_character as cc
+    return {c: dict(zip(YEARS, cc.channel_dollars(B, c))) for c in cc.CHANNELS}
+
+
+def _bases(world):
+    online = {y: world["own_site"][y] + world["amazon"][y] for y in YEARS}
+    return {c: sd.pool_base(world[c], online, c, B) for c in b3.CARRIERS}
+
+
+def test_the_two_carriers_bases_add_to_every_channels_gross():
+    """So the pool is A4.01's rate on all of A1.03's gross, small accounts, own site and Amazon included."""
+    got = _bases(_registered())
+    for t, y in enumerate(YEARS):
+        assert sum(base[y] for base in got.values()) == pytest.approx(G9("GROSS")[t] * 1e6)
+
+
+def test_the_carriers_split_the_base_by_what_each_is_invoiced():
+    """The seeder's base, from the parts built when it runs, against tests/bucket3.carried, from the whole world."""
+    world = _registered()
+    want = b3.carried(world)
+    for c, base in _bases(world).items():
+        assert base == {y: pytest.approx(want[c][y]) for y in YEARS}, c
+
+
+def test_the_built_online_dollars_are_in_the_base():
+    world = _registered()
+    more = world | {"amazon": {y: v + 1_000_000.0 for y, v in world["amazon"].items()}}
+    for y in YEARS:
+        assert sum(_bases(more)[c][y] - _bases(world)[c][y] for c in b3.CARRIERS) == pytest.approx(1_000_000.0)
+
+
+def test_bucket_3_on_the_channels_own_dollars_alone_fails_the_mix(drawn):
+    """What main drew before the ruling: the pool taken on the carrier's own invoiced dollars."""
+    short = sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, _invoiced(), B)
+    assert b3.mix_problems(B, BASE, _rows(short))
+    assert b3.mix_problems(B, BASE, _rows(drawn)) == []
+
+
+class _Online:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def execute(self, sql):
+        assert sql == sd.ONLINE_SQL
+
+    def fetchall(self):
+        return self.rows
+
+
+def test_a_window_year_with_no_online_dollars_stops_the_seeder():
+    assert sd.online_gross(_Online([(2022, 9.0), *ONLINE.items()]), B) == ONLINE
+    with pytest.raises(RuntimeError, match=r"no own-site or Amazon dollars in \[2024\]"):
+        sd.online_gross(_Online([(2023, 1.0), (2025, 1.0)]), B)
+
+
+def test_a_channel_missing_from_the_built_world_is_no_base():
+    world = _registered()
+    del world["amazon"][2024]
+    with pytest.raises(ValueError, match="amazon"):
+        b3.carried(world)
+
+
+def test_the_seeders_online_dollars_are_the_columns_the_checks_read():
+    import company_character as cc
+    for c in ("own_site", "amazon"):
+        table, day, dollars = cc.CHANNELS[c]
+        assert table in sd.ONLINE_SQL and f"extract(year from {day})" in sd.ONLINE_SQL and dollars in sd.ONLINE_SQL
+
+
+# ---------------------------------------------------------------- bucket 3 alone, on the truth side of the seed runs
+RUNS = 30
+
+
+@cache
+def alone_gates():
+    import seed_runs
+    return [replace(g, waiting="") for g in seed_runs._platform_gates() if g.name.split("[")[0] in b3.ALONE]     # judged here on made-up readings alone
+
+
+def failed(by_seed: list) -> set[str]:
+    """The gates that fail on `by_seed`, each seed's {channel: its structural rows}."""
+    return judged([b3.alone_spikes(B, rows) for rows in by_seed])
+
+
+def judged(stats: list[dict]) -> set[str]:
+    """The gates that fail on each seed's {gate: its reading}, judged as a run judges them."""
+    from types import SimpleNamespace
+    import seed_runs
+    outcomes, gates = [{"seed": i} for i in range(len(stats))], alone_gates()
+    return {g.name for g in gates if not seed_runs.judge(
+        g, outcomes, SimpleNamespace(read=lambda name: {i: s[name] for i, s in enumerate(stats)}), k=seed_runs.family_size(gates, g))["passed"]}
+
+
+@pytest.fixture(scope="module")
+def seeds():
+    return [{c: _rows(sd.bucket3(init_rng(100 * i + j), ORDERS, TAKEN, USED, BASE, B)) for j, c in enumerate(b3.CARRIERS)} for i in range(RUNS)]
+
+
+def flattened(seeds, only):
+    """The rows `only` names spread evenly over their year, every other row left alone."""
+    return [{c: [r for r in rows if not only(c, r)] + _flat([r for r in rows if only(c, r)]) for c, rows in by.items()} for by in seeds]
+
+
+def test_the_alone_gates_are_truth_side_centred_on_the_fixture_and_a_family_of_their_own():
+    import seed_runs
+    import spike_expectation as e
+    gates, whole = alone_gates(), seed_runs._platform_gates()
+    assert {g.name for g in gates} == {f"{name}[{c} {y}]" for name in b3.ALONE for c in b3.CARRIERS for y in b3.SPIKE_YEARS} == set(e.centres())
+    assert all(g.truth_side and (g.centre, g.centre_se) == e.centres()[g.name] and g.family == e.FAMILY for g in gates)
+    assert {seed_runs.family_size(whole, g) for g in gates} == {8} and {g.name for g in whole if g.family == e.FAMILY} == {g.name for g in gates}
+
+
+def test_the_fixture_is_one_whole_block_and_sits_near_a7_19s_multiple():
+    import spike_expectation as e
+    found = e.load()
+    seeds = [int(s) for s in found["worlds"]]
+    assert seeds == list(range(seeds[0], seeds[0] + e.WORLDS)) and found["redraws"] == e.REDRAWS
+    assert min(e.FIRST_SEED, seeds[0]) >= RUNS        # never a close run's seeds
+    assert all(abs(c - B.constant("group10_floors", "A719_SPIKE")) < 0.1 for c, _ in e.centres().values())
+
+
+def fixture_from(monkeypatch, first: int) -> list:
+    """The platform's eight spike gates with the committed readings under another block's seeds."""
+    import seed_runs
+    import spike_expectation as e
+    found = e.load()
+    worlds = {str(first + i): w for i, w in enumerate(found["worlds"].values())}
+    monkeypatch.setattr(e, "load", lambda: {**found, "worlds": worlds})
+    return [g for g in seed_runs._platform_gates() if g.name.split("[")[0] in b3.ALONE]
+
+
+class NoStore:
+    def write(self, *_a):
+        raise AssertionError("a waiting gate was measured")
+    read = write
+
+
+def test_no_spike_gate_reads_a_world_or_passes_or_fails_on_the_old_centres(monkeypatch, capsys):
+    """The centres of 3100 to 3163 come from worlds that drew the day again (owner queue 20261224-0155): the gates wait for the new ones."""
+    import seed_runs as sr
+    old = fixture_from(monkeypatch, 3100)
+    assert len(old) == 8 and all(g.waiting.startswith("waiting for centres") for g in old)
+    for g in old:
+        with pytest.raises(RuntimeError, match="may read no world"):
+            g.check(0)
+    for other in (True, False):
+        gates = [*old, sr.Gate("other", "hard", lambda _s, ok=other: sr.Outcome(passed=ok))]
+        entry = sr.seed_entry(0, lambda _s: None, gates, truth_store=NoStore())
+        assert set(entry["outcomes"]) == {"other"}
+        for sent in (None, {g.name: False for g in old}):                            # judged here, and by GitHub's truth job
+            rec = sr._judged(sr.RunRecord("c", [0], {g.name: [] for g in gates}), [entry], None, gates, NoStore(), truth_verdicts=sent)
+            assert all(rec.verdicts[g.name]["passed"] is None for g in old) and rec.passed is other
+    monkeypatch.setattr(sr, "write_record", lambda _rec: "")
+    for name in ("_print_scan_terms", "_print_shelves", "_print_slowest"):
+        monkeypatch.setattr(sr, name, lambda _rec: None)
+    sr._report(rec)
+    lines = [ln for ln in capsys.readouterr().out.splitlines() if "bucket3_alone" in ln]
+    assert len(lines) == 8 and all("waiting for centres" in ln and "PASS" not in ln and "FAIL" not in ln for ln in lines)
+
+
+def test_the_spike_gates_wait_until_their_own_block_is_drawn_and_no_longer(monkeypatch):
+    import spike_expectation as e
+    import ci_seeds
+    import r7_ledger_check
+    assert any("wait for their centres" in line for line in r7_ledger_check.OWED_BY_U11) == bool(e.waiting())       # owed until the fixture is drawn
+    monkeypatch.setattr(ci_seeds, "refuse_stale", lambda *_a: None)
+    fixture_from(monkeypatch, 3100)
+    with pytest.raises(RuntimeError, match="waiting for centres"):
+        ci_seeds.main(["calibrated", "--tier", "close"])
+    assert ci_seeds.main(["calibrated", "--tier", "mid"]) == 0
+    assert not any(g.waiting for g in fixture_from(monkeypatch, e.FIRST_SEED)) and ci_seeds.main(["calibrated", "--tier", "close"]) == 0
+
+
+def near_the_centres(shift=None) -> list[dict]:
+    """Thirty seeds' readings around the fixture's centres, scattered as its worlds are; `shift` {gate: how far off its centre}."""
+    import spike_expectation as e
+    worlds, rng = list(e.load()["worlds"].values()), init_rng(5)
+    spread = {k: statistics.stdev(w[k] for w in worlds) for k in worlds[0]}
+    noise = [rng.gauss(0, 1) for _ in range(RUNS)]
+    mean = statistics.fmean(noise)
+    return [{k: c + (n - mean) * spread[k] + (shift or {}).get(k, 0) for k, (c, _) in e.centres().items()} for n in noise]
+
+
+def test_a_mean_off_its_expected_figure_by_more_than_17as_width_fails_and_by_less_passes():
+    """Owner queue 20261223-2358, point 7. The width is the seeds' own and the centre's error, for a family of eight."""
+    import seed_runs
+    import spike_expectation as e
+    assert judged(near_the_centres()) == set()
+    for k, (_, se) in e.centres().items():
+        sd = statistics.stdev(r[k] for r in near_the_centres())
+        wide = seed_runs.family_z(8) * (sd ** 2 / RUNS + se ** 2) ** 0.5
+        assert judged(near_the_centres({k: 1.05 * wide})) == judged(near_the_centres({k: -1.05 * wide})) == {k}
+        assert judged(near_the_centres({k: 0.95 * wide})) == set()
+
+
+def test_thirty_seeds_at_a7_19s_multiple_pass_alone(seeds):
+    assert failed(seeds) == set()
+
+
+def test_the_day_drawn_again_fails_the_short_ship_gates_and_drawn_once_passes(monkeypatch):
+    """Condition 8 of owner queue 20261224-0155, on thirty made-up seeds after a bad autumn. No gate reads short_ship alone: the event types' hold it."""
+    worlds = lambda: [{c: _rows(sd.bucket3(init_rng(100 * i + j), ORDERS, BAD, {}, BASE, B)) for j, c in enumerate(b3.CARRIERS)} for i in range(RUNS)]  # noqa: E731
+    assert failed(worlds()) == set()
+    monkeypatch.setattr(sd, "land", redrawn)
+    assert {f"bucket3_alone_spike_event_types[{c} {y}]" for c in b3.CARRIERS for y in b3.SPIKE_YEARS} <= failed(worlds())
+
+
+def test_a_flat_channel_year_fails_its_own_two_gates(seeds):
+    bad = failed(flattened(seeds, lambda c, r: c == "distributor" and r[2].year == 2025))
+    assert bad == {f"{name}[distributor 2025]" for name in b3.ALONE}
+
+
+def test_the_dropped_types_flat_alone_are_seen_and_the_public_gates_rows_do_not_hold_them(seeds):
+    import seed_assessment as sa
+    flat = flattened(seeds, lambda _c, r: r[0] in sa.event_types())
+    assert {n for n in failed(flat) if n.startswith("bucket3_alone_spike_event_types")} == {
+        f"bucket3_alone_spike_event_types[{c} {y}]" for c in b3.CARRIERS for y in b3.SPIKE_YEARS}
+    assert b3.calendar_rows(B, flat[0]["retailer"]) == b3.calendar_rows(B, seeds[0]["retailer"])
+
+
+def test_half_the_spike_fails(seeds):
+    """Every other January and February row moved to a summer month: about 1.2 times, half of A7.19's rise."""
+    def halved(rows):
+        n, out = 0, []
+        for k, a, d in rows:
+            n += d.month in b3.SPIKE_MONTHS
+            out.append((k, a, d.replace(month=7) if d.month in b3.SPIKE_MONTHS and n % 7 == 0 else d))
+        return out
+    assert len(failed([{c: halved(rows) for c, rows in by.items()} for by in seeds])) == 8
+
+
+def test_short_ship_flat_alone_is_seen(seeds):
+    """The type no gate read before: its rows are bucket 3's once the plant's short-pays are out (structural_rows)."""
+    flat = flattened(seeds, lambda _c, r: r[0] == "short_ship")
+    assert {f"bucket3_alone_spike_event_types[retailer {y}]" for y in b3.SPIKE_YEARS} <= failed(flat)
+
+
+def test_an_errors_deduction_and_a_plants_short_pay_are_out_before_the_spike_is_read():
+    """What makes these gates bucket 3's alone, on the query itself: D2 is named in truth, D3 sits on an order with a line shipped short. D4's order
+    shipped whole, and D5 is no short_ship."""
+    import po_world
+    rows = [dict(deduction_id=f"D{i}", deduction_type=k, amount="1.0", deduction_date="2024-01-05", order_id=o)
+            for i, k, o in ((1, "other", "O1"), (2, "other", "O1"), (3, "short_ship", "O1"), (4, "short_ship", "O2"), (5, "late_otif", "O1"))]
+    cur = po_world.Sql({"truth.deduction_errors": [dict(deduction_id="D2")], "raw.retailer_deductions": rows,
+                        "raw.retailer_shipments": [dict(shipment_id=f"S{n}", order_id=f"O{n}") for n in (1, 2)],
+                        "raw.retailer_shipment_lines": [dict(shipment_id="S1", units_shipped="90", units_ordered="100"),
+                                                        dict(shipment_id="S2", units_shipped="100", units_ordered="100")]})
+    assert b3.structural_rows(cur, "retailer") == [(k, 1.0, date(2024, 1, 5)) for k in ("other", "short_ship", "late_otif")]

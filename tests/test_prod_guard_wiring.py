@@ -40,9 +40,17 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # seed_season.py (A7.19), which the scan and order seeders share, seed_orders.py (the wholesale POs), seed_deductions.py (bucket 3)
     # seed_submissions.py (item submissions and what placements cost) and seed_po_revisions.py (a PO's dates, revisions and cancels),
     # and seed_plant_stockouts.py with seed_plant_calendar.py (A5.21's plant stockout weeks: the draw and the one calendar the
-    # order seeders and costing share, and the step that settles it), seed_payment_days.py (the day an account pays) and
-    # seed_over_settlement.py (what an order accrues in trade).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 27
+    # order seeders and costing share, and the step that settles it), and seed_payment_days.py (the day an account pays).
+    # U11 added seed_error_injection.py (the frame every injected error is written through), seed_promo_calendar.py
+    # (A7.18's promotions and the distributors' MCB windows), seed_corruption_pass.py (records damaged in transit),
+    # seed_item_setup.py (the record of the sizes set up wrong at a partner, and the label charges they draw),
+    # seed_over_ship.py (A5.13's over-shipped loads, off), seed_error_ledger.py (the last ledger
+    # step: every error's fate, solved and written once), seed_assessment.py (what partners charge for loads that went wrong) and
+    # seed_deduction_types.py (A11.11's deductions typed after they arrived);
+    # slice 9 added seed_promo_response.py (what a promotion does to store sales, off) and seed_trade_claims.py (what each costs, and
+    # the trade claims that should not have been made, off) and seed_over_settlement.py (what an order accrues in trade, and what is taken
+    # over it, off).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 37
 
 
 @pytest.fixture

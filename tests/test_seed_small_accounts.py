@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
 import po_world  # noqa: E402
 import realism_bundle  # noqa: E402
+import seed_over_ship  # noqa: E402
 import seed_small_accounts as ss  # noqa: E402
 from seed_ladder import order_dollars  # noqa: E402
 
@@ -84,13 +85,14 @@ def test_lines_sum_to_their_order_at_their_tiers_price(rows):
         assert all(x["units_current"] == x["units_originally_requested"] for x in mine if not x["revision_count"])
 
 
-def test_nothing_ships_more_than_ordered_or_is_received_more_than_shipped(rows):
+def test_nothing_ships_more_than_ordered_but_a_load_or_is_received_more_than_shipped(rows):
     ordered = {(x["order_id"], x["sku"]): x["units_current"] for x in rows["raw.small_account_order_lines"]}
     order_of = {s["shipment_id"]: s["order_id"] for s in rows["raw.small_account_shipments"]}
     sent = {(x["shipment_id"], x["sku"]): x for x in rows["raw.small_account_shipment_lines"]}
     for (sid, sku), x in sent.items():
-        assert 0 <= x["units_shipped"] <= ordered[order_of[sid], sku]
-        assert (x["shortfall_reason"] is None) == (x["units_shipped"] == ordered[order_of[sid], sku])
+        asked = ordered[order_of[sid], sku]
+        assert 0 <= x["units_shipped"] <= max(asked, seed_over_ship.shipped(order_of[sid], sku, asked))
+        assert (x["shortfall_reason"] is None) == (x["units_shipped"] >= asked)
     for r in rows["raw.small_account_receipt_lines"]:
         assert 0 <= r["units_received"] <= sent[r["shipment_id"], r["sku"]]["units_shipped"]
     assert all(s["units_shipped"] for s in rows["raw.small_account_shipments"])
@@ -110,12 +112,13 @@ def test_payments_come_at_the_tiers_days_and_only_faire_takes_fees(bundle, rows)
 
 
 def _invoiced(rows) -> Counter:
-    """{order: $ it shipped and was invoiced}: each shipped unit at its order line's price (A1.01, owner 2026-12-21)."""
+    """{order: $ it shipped and was invoiced}: each shipped unit the line ordered at its price (A1.01, owner 2026-12-21)."""
+    asked = {(ln["order_id"], ln["sku"]): ln["units_current"] for ln in rows["raw.small_account_order_lines"]}
     price = {(ln["order_id"], ln["sku"]): float(ln["unit_price"]) for ln in rows["raw.small_account_order_lines"]}
     got = Counter()
     for ln in rows["raw.small_account_shipment_lines"]:
         order = "SAO" + ln["shipment_id"][3:]
-        got[order] += ln["units_shipped"] * price[order, ln["sku"]]
+        got[order] += min(ln["units_shipped"], asked[order, ln["sku"]]) * price[order, ln["sku"]]
     return got
 
 

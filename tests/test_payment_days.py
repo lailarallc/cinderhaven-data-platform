@@ -88,3 +88,43 @@ def test_an_account_month_that_shipped_nothing_or_is_due_late_writes_no_payment(
         want = [mo for mo in range(1, 13) if mo != 2 and date(2025, mo, 10) + days * DAY <= WINDOW_END]
         assert [int(r[0].split("-")[1]) for r in rows] == want and set(order_map) == {f"O{mo}" for mo in want}
         assert [r[2] for r in rows] == [str(date(2025, mo, 10) + days * DAY) for mo in want] and set(meta) == {r[0] for r in rows}
+
+
+def test_a_charge_on_an_order_not_paid_yet_names_no_payment_and_stops_nothing(monkeypatch):
+    """Both seeders run whole, with the trade claims and the over-settlement on. Planted: a claim due after every payment, and a slotting
+    deduction off an unpaid order. An unpaid order's deduction names no payment, its claim and its slotting are not written."""
+    import po_world
+    import seed_over_settlement
+    import seed_submissions
+    import seed_trade_claims as tc
+    accounts = {"retailer": ("RET-WALMART", "RET-KROGER"), "distributor": ("DIST-UNFI", "DIST-KEHE")}
+    plan = lambda _cur, ch, *_: [tc.Claim(f"{when}-{a}", a, "S", day, amount) for a in accounts[ch]  # noqa: E731
+                                 for when, day, amount in (("early", date(2024, 6, 3), 11.11), ("late", WINDOW_END + DAY, 22.22))]
+    real, moved = seed_submissions.deductions, {}
+
+    def slotting(rows, orders, taken):
+        out = real(rows, orders, taken)
+        last = max(o for o in orders if o[2] == rows[out[0][4]][1])[1]
+        moved.update(order=last, row=out[0][4], of=len(out))
+        return [(last, *out[0][1:]), *out[1:]]
+    monkeypatch.setattr(tc, "CLAIMS_ON", True)
+    monkeypatch.setattr(seed_over_settlement, "OVERSETTLE_ON", True)
+    monkeypatch.setattr(tc, "plan", plan)
+    monkeypatch.setattr(seed_submissions, "deductions", slotting)
+    world = po_world.build(monkeypatch)
+    for ch in ("retailer", "distributor"):
+        paid = {r["remittance_id"]: r for r in world[f"raw.{ch}_remittances"]}
+        rows = world[f"raw.{ch}_deductions"]
+        open_ = {d["order_id"] for d in rows if d["remittance_id"] is None}
+        days = {o["order_id"]: o["po_date"] for o in world[f"raw.{ch}_orders"]}
+        assert open_ and min(days[o] for o in open_) >= "2025-09-01", "an unpaid order carries a deduction, and it is a late one"
+        assert open_ & {c["order_id"] for c in world[f"raw.{ch}_chargebacks"]}, "and one of them a fine"
+        assert not open_ & {d["order_id"] for d in rows if d["remittance_id"]}, "an order is paid or it is not"
+        assert {d["remittance_id"] for d in rows} - {None} <= set(paid)
+        claims = [d for d in rows if d["deduction_type"] == tc.KIND]
+        assert sorted(float(d["amount"]) for d in claims) == [11.11, 11.11]
+        assert all(paid[d["remittance_id"]]["received_date"] == d["deduction_date"] for d in claims)
+    slots = [d for d in world["raw.retailer_deductions"] if d["deduction_type"] == "slotting"]
+    assert len(slots) == moved["of"] - 1 and moved["order"] not in {d["order_id"] for d in slots}
+    cost = world["raw.placement_costs"][moved["row"]]
+    assert cost["deduction_id"] is None

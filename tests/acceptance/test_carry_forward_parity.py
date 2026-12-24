@@ -24,7 +24,7 @@ import own_site_after  # noqa: E402
 import pre_registered_gates as gates  # noqa: E402
 import r7_ledger_check  # noqa: E402
 import realism_bundle  # noqa: E402
-from seed_config import ALL_SKUS, LAUNCH_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
+from seed_config import ALL_SKUS, LAUNCH_SKUS, OWN_FILE_FIELDS, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
 from seed_void_patterns import WENT_DARK_MIN_WEEKS  # noqa: E402
 
 
@@ -90,6 +90,10 @@ def shelf_voids(conn) -> list[str]:
         return shelf_void_problems(void_counts(cur.fetchall()))
 
 
+#: every product_master field an A2.14 class can blank
+BLANKED = {f for fields in OWN_FILE_FIELDS.values() for f in fields}
+
+
 def defect_floor() -> float:
     """A10.14's invisibility floor for product-data defects, the target A11.16 points at, as a share of SKUs."""
     rows = yaml.safe_load((ROOT / "vendor" / "realism" / "anchors.yml").read_text(encoding="utf-8"))
@@ -121,7 +125,7 @@ def defect_problems(skus, observed, ledger, floor) -> list[str]:
 
 
 def product_defects(conn) -> list[str]:
-    fields = sorted(MISSING_RATES)
+    fields = sorted(BLANKED)
     with conn.cursor() as cur:
         cur.execute(f"SELECT sku, gtin14, {', '.join(fields)} FROM raw.product_master")
         rows = [(r[0], r[1], dict(zip(fields, r[2:]))) for r in cur.fetchall()]
@@ -231,25 +235,25 @@ _BAD = "0" * 13 + str((int(_gtin14_check_digit("0" * 13)) + 1) % 10)
 
 
 def _catalogue():
-    rows = [(f"S{i}", _GOOD, dict.fromkeys(MISSING_RATES, 1)) for i in range(10)]
+    rows = [(f"S{i}", _GOOD, dict.fromkeys(BLANKED, 1)) for i in range(10)]
     rows[0] = ("S0", _BAD, rows[0][2])
-    rows[1] = ("S1", _GOOD, dict(rows[1][2], subcategory=None))
+    rows[1] = ("S1", _GOOD, dict(rows[1][2], case_width_in=None))
     return rows
 
 
 def test_defects_the_ledger_records_at_the_floor_pass():
     rows = _catalogue()
     seen = observed_defects(rows)
-    assert seen == {("S0", "check_digit", "gtin14"), ("S1", "missing_field", "subcategory")}
+    assert seen == {("S0", "check_digit", "gtin14"), ("S1", "missing_field", "case_width_in")}
     assert defect_problems([r[0] for r in rows], seen, set(seen), 0.2) == []
 
 
 def test_a_defect_the_ledger_misses_or_invents_fails():
     rows = _catalogue()
     seen = observed_defects(rows)
-    got = defect_problems([r[0] for r in rows], seen, (seen - {("S1", "missing_field", "subcategory")})
+    got = defect_problems([r[0] for r in rows], seen, (seen - {("S1", "missing_field", "case_width_in")})
                           | {("S2", "missing_field", "brand_owner")}, 0.2)
-    assert got == ["S1 missing_field subcategory: in product_master, not in the ledger",
+    assert got == ["S1 missing_field case_width_in: in product_master, not in the ledger",
                    "S2 missing_field brand_owner: in the ledger, not in product_master"]
 
 

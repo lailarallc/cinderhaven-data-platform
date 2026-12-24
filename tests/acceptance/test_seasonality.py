@@ -7,8 +7,9 @@ import pytest
 
 import season
 import season_expectation
-from seed_config import ALL_PRODUCTS, ALL_SKUS, LAUNCH_SKUS, WINDOW_END, WINDOW_START
-from seed_scan_data import get_week_endings, story_trend
+import everyday_sales
+import seed_promo_response
+from seed_config import ALL_PRODUCTS, ALL_SKUS, WINDOW_START
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
 CATEGORY = {p["sku"]: season.category(p) for p in ALL_PRODUCTS}
@@ -25,23 +26,26 @@ def _none(bad):
     assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:4])
 
 
-def scan_units(db):
-    """(units, var) on the rows the check judges (season.SCAN_SQL), story trends divided out."""
-    import realism_bundle
-    weeks = get_week_endings(WINDOW_START, WINDOW_END)
-
-    def trend(sku, rid, week):
-        return story_trend(sku, rid, (week - weeks[0]).days // 7 / len(weeks))
-    rows = _query(db, season.SCAN_SQL, ([p["sku"] for p in LAUNCH_SKUS], WINDOW_START, WINDOW_START.replace(year=LAST_YEAR + 1)))
-    return season.scan_cells(rows, CATEGORY, trend, realism_bundle.load().constant("group10_floors", "SIGMA_WEEK"))
+@pytest.fixture(scope="module")
+def built(db):
+    """The rows the check judges (season.SCAN_SQL), story trends divided out, and Cinderhaven's own promotions (tests/everyday_sales.py)."""
+    with db.cursor() as cur:
+        return season_expectation.built(cur)
 
 
-def test_scan_units_by_category_and_month_follow_the_row(db):
+def test_scan_units_by_category_and_month_follow_the_row(built):
     """Shelves open from the window's first day to its last. A launch listed on the first day is out: its ramp is no season.
     A thin category's month is judged at its own noise (ruling 20261221-0400), every month around the outage tilt all worlds
-    share (ruling 20261221-0700)."""
-    units, var = scan_units(db)
+    share (ruling 20261221-0700). **On everyday sales** (provisional; owner queue 20261224-0145-U11-season-and-promotions). How an event was shown
+    is taken at A7.16's incidence, so this does not test it: tests/test_promo_response.py does."""
+    units, var = built["units"], built["var"]
     _none(season.scan_problems(season.registry(), units, season.month_se(units, var), season_expectation.tilt()))
+
+
+def test_promotions_lift_and_dip_sales_as_the_row_says(built):
+    """A7.17 off raw alone. The month check divides the response out, so it cannot see a wrong one."""
+    assert bool(built["response"]) == seed_promo_response.RESPONSE_ON, "a price is cut with the response off, or none is with it on"
+    _none(everyday_sales.response_problems(built["response"]))
 
 
 def test_small_shops_orders_by_month_follow_the_row(db):

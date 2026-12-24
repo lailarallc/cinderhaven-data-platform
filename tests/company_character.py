@@ -24,9 +24,9 @@ WINDOW = (2023, 2024, 2025)
 FORBIDDEN = ("DISPUTE_FILING_RATE", "WRITE_OFF_SHARE_OF_GROSS", "NEW_SKUS_PER_YEAR")
 
 def shipped(channel: str) -> str:
-    """A wholesale channel's shipped and invoiced dollars as a table: each line's units shipped at its order line's
-    price, dated by its PO, as the orders are planned (seed_ladder.order_dollars)."""
-    return (f"(select o.po_date, l.units_shipped * ol.unit_price as invoiced from raw.{channel}_shipment_lines l"
+    """A wholesale channel's shipped and invoiced dollars as a table: each line's units shipped, and never more than
+    were ordered, at its order line's price, dated by its PO, as the orders are planned (seed_ladder.order_dollars)."""
+    return (f"(select o.po_date, least(l.units_shipped, ol.units_current) * ol.unit_price as invoiced from raw.{channel}_shipment_lines l"
             f" join raw.{channel}_shipments s using (shipment_id) join raw.{channel}_orders o on o.order_id = s.order_id"
             f" join raw.{channel}_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku) {channel}_invoiced")
 

@@ -22,6 +22,9 @@ online orders of that week take: they ship, and only wholesale lines are shorted
 Else it is refused: the size is not out, nothing is shorted, and the stock carries on into the next stretch. Refused weeks
 are never made up for: no redraw, no moved week, no length, no depth. So the built share is at or under the drawn one.
 
+While loads ship over (U11, seed_over_ship; off today) every walk carries them, on the orders themselves. A week a load
+empties is no other week's fault, so it refuses no drawn week; the orders the shelf then cannot fill go short.
+
 Nothing is circular: the orders do not read the calendar, and an order's plan never reads what an earlier one shipped.
 """
 from __future__ import annotations
@@ -37,10 +40,12 @@ import psycopg2.extras
 import realism_bundle
 import seed_costing
 import seed_distributor
+import seed_over_ship
 import seed_plant_stockouts as plant
 import seed_retailer
 import seed_small_accounts
 from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTINUED
+from seed_ladder import SHARE_ACCOUNT
 
 WEEK = timedelta(days=plant.WEEK_DAYS)
 #: why a drawn week is refused
@@ -59,12 +64,13 @@ def standing(retailers: list, distributors: list, small: list, online: list[dict
     """{size: [sale]}: each line's units after every revision, on its PO date, with the online orders as they were placed."""
     sales = defaultdict(list)
     for channel, orders in (("retailer", retailers), ("distributor", distributors), ("small_account", small)):
-        for o in orders:
+        for i, o in enumerate(orders, 1):
             for ln in o.lines:
                 if ln.current > 0:
-                    sales[ln.sku].append(dict(sold_on=o.day, channel=channel, units=ln.current))
+                    sales[ln.sku].append(dict(sold_on=o.day, channel=channel, units=ln.current,
+                                              order_id=seed_over_ship.order_id(channel, i)))
     for x in online:
-        sales[x["sku"]].append(dict(sold_on=x["sold_on"], channel=x["channel"], units=int(x["units"])))
+        sales[x["sku"]].append(dict(sold_on=x["sold_on"], channel=x["channel"], units=int(x["units"]), order_id=""))
     return dict(sales)
 
 
@@ -78,22 +84,25 @@ def weekly(sales: list[dict]) -> dict:
     return rows
 
 
-def shelf(sku: str, line: str, rows: dict, dark: set, weeks: list, slug: list, least: int) -> tuple[list, dict]:
+def shelf(sku: str, line: str, rows: dict, dark: set, weeks: list, slug: list, least: int,
+          over=None, orders=()) -> tuple[list, dict]:
     """(costing's runs, {week the size is made in: units on hand at its end}) with the size out in `dark`. `rows` is
-    weekly()'s."""
+    weekly()'s; with loads shipping over, `over` is their seed_over_ship.Walk and the size's `orders` are walked instead."""
     sales = [dict(sold_on=day, channel="", order_id="", units=n) for (w, wholesale), (day, n) in sorted(rows.items())
              if not (wholesale and w in dark)]
+    if over is not None:
+        sales = [x for x in orders if x["channel"] not in plant.WHOLESALE or plant.week_ending(x["sold_on"]) not in dark]
     if not sales:
         return [], {}
     runs, _lots, _balances, snaps, _issues = seed_costing.simulate({sku: {"product_line": line}}, {}, {sku: sales}, {sku: dark},
-                                                                   slug, {sku: least}, weeks=weeks)
+                                                                   slug, {sku: least}, weeks=weeks, over=over)
     gone = DISCONTINUED.get(sku, date.max)
     return runs, {w: on_hand for w, _s, on_hand, *_ in snaps if w < gone}
 
 
-def _walk(*world) -> tuple[set, set]:
+def _walk(*world, **loads) -> tuple[set, set]:
     """({weeks the shelf ends empty while the size is made}, {weeks a run completes in}): shelf()'s, on its arguments."""
-    runs, on_hand = shelf(*world)
+    runs, on_hand = shelf(*world, **loads)
     return {w for w, n in on_hand.items() if not n}, {r[4] for r in runs}
 
 
@@ -112,15 +121,22 @@ def _outage_start(w: date, dark: set, rows: dict, empty: set) -> set:
     return out
 
 
-def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn=plant.drawn) -> dict[str, dict]:
-    """{size: {drawn week: None when it is honoured, else why it is refused}}: the module's rule."""
-    out = {}
+def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn=plant.drawn, loads=()) -> dict[str, dict]:
+    """{size: {drawn week: None when it is honoured, else why it is refused}}: the module's rule, with `loads` shipping over."""
+    out, over = {}, defaultdict(list)
+    for x in loads:
+        over[x.sku].append(x)
     for sku in sorted(sales):
         rows = weekly(sales[sku])
         asked = [w for w in weeks if drawn(sku, w)]
         if not asked:
             continue
-        walk = lambda dark: _walk(sku, line[sku], rows, dark, weeks, slug, least[sku])  # noqa: E731
+
+        def walk(dark):
+            """_walk's, and the weeks a load ended empty."""
+            gone = seed_over_ship.Walk(over[sku]) if over[sku] else None
+            empty, done = _walk(sku, line[sku], rows, dark, weeks, slug, least[sku], over=gone, orders=sales[sku])
+            return empty, done, {w for _, w in gone.emptied} if gone else set()
         kept, verdict = set(), {}
         stray = walk(kept)[0]                      # weeks that end empty and are accounted for: undrawn ones, outages' starts
         for w in asked:
@@ -128,10 +144,10 @@ def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn
                 verdict[w] = NO_RUN
                 continue
             tried = kept | {w}
-            empty, done = walk(tried)
+            empty, done, loaded = walk(tried)
             if tried - empty:
                 verdict[w] = STOCK
-            elif empty - tried - stray - _outage_start(w, tried, rows, empty):
+            elif empty - tried - stray - loaded - _outage_start(w, tried, rows, empty):
                 verdict[w] = LOOSE
             elif w not in done and w < weeks[-1]:
                 verdict[w] = NO_RUN
@@ -145,22 +161,43 @@ def honoured(verdicts: dict) -> dict[str, set]:
     return {sku: {w for w, why in v.items() if why is None} for sku, v in verdicts.items()}
 
 
-def settle(sales: dict, scan_weeks, slug: list) -> dict[str, dict]:
-    """Work the calendar out on `sales` and fix it for the run (seed_plant_stockouts.settle); returns resolve()'s verdicts."""
+def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None) -> dict[str, dict]:
+    """Work the calendar out on `sales` and fix it for the run (seed_plant_stockouts.settle); returns resolve()'s verdicts.
+    `loads`: what ships over (over_shipped()), needed while seed_over_ship is on."""
+    if seed_over_ship.active() and loads is None:
+        raise RuntimeError("loads ship over in this run, and the calendar was given none: settle it through settled()")
     weeks = seed_costing.week_ends(scan_weeks, max(x["sold_on"] for v in sales.values() for x in v))
-    verdicts = resolve(sales, weeks, slug, {p["sku"]: p["product_line"] for p in ALL_PRODUCTS},
-                       {p["sku"]: A529_MIN_RUN_UNITS[p["mode"]] for p in ALL_PRODUCTS})
-    plant.settle(honoured(verdicts), sales)
+    line = {p["sku"]: p["product_line"] for p in ALL_PRODUCTS}
+    least = {p["sku"]: A529_MIN_RUN_UNITS[p["mode"]] for p in ALL_PRODUCTS}
+    verdicts = resolve(sales, weeks, slug, line, least, loads=loads or ())
+    dark = honoured(verdicts)
+    plant.settle(dark, sales)
+    if loads is not None:
+        over = seed_over_ship.Walk(loads)
+        for sku in sorted({x.sku for x in loads}):
+            _walk(sku, line[sku], {}, dark.get(sku, set()), weeks, slug, least[sku], over=over, orders=sales[sku])
+        seed_over_ship.settle(loads, over)
     return verdicts
 
 
-def wholesale(conn) -> tuple[list, list, list]:
-    """The retailers', the distributors' and the small accounts' POs, after every revision."""
+def over_shipped(orders: tuple) -> list:
+    """placed()'s lines, each with its chance of shipping over."""
+    return seed_over_ship.candidates([(account, seed_over_ship.order_id(channel, i), o) for channel, some in zip(plant.WHOLESALE, orders)
+                                      for i, (account, o) in enumerate(some, 1)], realism_bundle.load())
+
+
+def placed(conn) -> tuple[list, list, list]:
+    """[(account, PO)] of the retailers, the distributors and the small accounts, after every revision."""
     cur = conn.cursor()
     with contextlib.redirect_stdout(io.StringIO()):     # the writers print the same plans when they place them
-        return ([o for _, o in seed_retailer.standing_pos(cur, seed_retailer.stale_cells())],
-                [o for _, o in seed_distributor.standing_pos(cur)],
-                [o for _, _, o in seed_small_accounts.standing_pos(realism_bundle.load())[2]])
+        return ([(SHARE_ACCOUNT[a], o) for a, o in seed_retailer.standing_pos(cur, seed_retailer.stale_cells())],
+                [(SHARE_ACCOUNT[a], o) for a, o in seed_distributor.standing_pos(cur)],
+                [("small", o) for _, _, o in seed_small_accounts.standing_pos(realism_bundle.load())[2]])
+
+
+def wholesale(conn) -> tuple[list, list, list]:
+    """placed()'s POs alone."""
+    return tuple([o for _, o in some] for some in placed(conn))
 
 
 def read(conn, orders=None) -> tuple[dict, set, list]:
@@ -173,6 +210,30 @@ def read(conn, orders=None) -> tuple[dict, set, list]:
     return sales, {r["week_ending"] for r in rows.fetchall()}, seed_costing.slug_sizes(rows)
 
 
+def settled(conn, say=lambda _line: None) -> dict[str, dict]:
+    """Settle the run's calendar, and with seed_over_ship on the loads that ship over; returns resolve()'s verdicts."""
+    if not seed_over_ship.active():
+        return settle(*read(conn))
+    orders, b = placed(conn), realism_bundle.load()
+    world, lines = read(conn, tuple([o for _, o in some] for some in orders)), over_shipped(orders)
+    seed_over_ship.return_rate(b)       # refused here, before any order is written, while no row gives it
+    loads = seed_over_ship.draw(lines, b)
+    for line in expected(lines, *world):
+        say(line)
+    return settle(*world, loads)
+
+
+def expected(lines: list, sales: dict, scan_weeks, slug: list) -> list[str]:
+    """seed_over_ship.expected's print for these orders. It works a calendar and a shelf of its own with no load in either, so it
+    reads nothing drawn of the slips, and settles nothing."""
+    weeks = seed_costing.week_ends(scan_weeks, max(x["sold_on"] for v in sales.values() for x in v))
+    line = {p["sku"]: p["product_line"] for p in ALL_PRODUCTS}
+    least = {p["sku"]: A529_MIN_RUN_UNITS[p["mode"]] for p in ALL_PRODUCTS}
+    dark = honoured(resolve(sales, weeks, slug, line, least))
+    on_hand = {s: shelf(s, line[s], weekly(v), dark.get(s, set()), weeks, slug, least[s])[1] for s, v in sales.items()}
+    return seed_over_ship.expected(lines, on_hand, lambda sku, day: plant.week_ending(day) in dark.get(sku, ()))
+
+
 def report(verdicts: dict) -> list[str]:
     by_year = Counter((w.year, why) for v in verdicts.values() for w, why in v.items())
     return [f"  {y}: {sum(n for (at, _), n in by_year.items() if at == y)} size-weeks drawn out at the plant, "
@@ -183,7 +244,7 @@ def report(verdicts: dict) -> list[str]:
 def main():
     print("Connecting to Postgres...")
     conn = psycopg2.connect(DATABASE_URL)
-    print("\n".join(report(settle(*read(conn)))))
+    print("\n".join(report(settled(conn, print))))
     conn.close()
 
 

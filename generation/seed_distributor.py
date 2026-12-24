@@ -25,25 +25,25 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_assessment
 import seed_plant_stockouts
 import seed_deductions
+import seed_item_setup
 import seed_over_settlement
+import seed_over_ship
 import seed_payment_days
 import seed_po_revisions as po
+import seed_trade_claims
 from seed_ladder import CENTS, SHARE_ACCOUNT, account_targets, cents
 from seed_orders import wholesale_orders
+from truth_writer import populate_truth
 from seed_config import (
     ALL_SKUS, DATABASE_URL, DISTRIBUTORS, CARRIERS,
     DISPUTE_OUTCOMES,
     WINDOW_START, WINDOW_END, init_rng, wholesale_price,
-    compute_defect_profile, DEFECT_SEED,
+    compute_defect_profile,
     FULFILLMENT_SEED,
     EVIDENCE_DQ_STRONG_MIN,
-    DIST_SHORT_SHIP_CB_ASSESS, DIST_SHORT_SHIP_CB_RATE,
-    DIST_LATE_CB_ASSESS, DIST_LATE_CB_RATE, DIST_CHARGEBACK_CLAMP,
-    DIST_SHORT_SHIP_DED_ASSESS, DIST_SHORT_SHIP_DED_RATE,
-    DIST_SHORT_SHIP_DED_CLAMP, DIST_LATE_DED_ASSESS, DIST_LATE_DED_RATE,
-    DIST_LATE_DED_CLAMP,
                 trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
 )
 
@@ -116,7 +116,8 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
             sku, units = ln.sku, ln.planned
             cause = seed_plant_stockouts.reason(fill_rng)
             out = seed_plant_stockouts.out(sku, po_date)
-            order_line_rows.append([sku, units, 0 if out else units, cause if out else None, ln.original, ln.cancelled])
+            sent = 0 if out else seed_over_ship.shipped(order_id, sku, units)      # U11: over, or short while a load is out
+            order_line_rows.append([sku, units, sent, cause if sent < units else None, ln.original, ln.cancelled])
         if o.cancel:
             continue
         order_line_rows = [l[:5] for l in order_line_rows if not l[5]]
@@ -316,194 +317,6 @@ def generate_disputes(rng, deductions):
     return disputes
 
 
-def _month_floor(d: date) -> str:
-    """First-of-month string, the chargeback table's month grain."""
-    return str(date(d.year, d.month, 1))
-
-
-def generate_operational_chargebacks(cb_rng, orders, shipments,
-                                     lines_by_shipment, price_by_order_sku, due):
-    """Distributor operational chargebacks triggered by real shipment
-    events (Group C2). Replaces the legacy unconditional short_ship /
-    late_delivery draws. Two causal categories, both riding cb_rng =
-    Random(FULFILLMENT_SEED+11):
-
-      short_ship — a shipment with shorted lines draws one assessment
-        at the distributor's p(assess). Fine = rate × shorted value,
-        clamped. SKU = largest-shortfall line; month = ship month.
-      late_delivery — delivery past the order's due date, `due`
-        {order: date}: the requested ship date in force plus A5.06's
-        longest transit, so an agreed date change is not lateness.
-        Design §1.6's "flexible delivery windows" are the low
-        assessment, not zero enforcement. Fine =
-        rate × shipped value. SKU = largest shipped-value line; month =
-        delivery month.
-
-    NO receiving_discrepancy category on this channel: there are no
-    receipt lines (§1.6 — distributors report discrepancies via
-    deductions; the legacy damaged rows remain that record).
-
-    Draw discipline: cb_rng draws happen only for triggering events, in
-    shipment order, so the stream is a pure function of the frozen
-    Group B fulfillment state. Shipments delivered after the data
-    window (delivery_date NULL) cannot trigger delivery-side
-    assessments.
-    """
-    order_by_id = {o[0]: o for o in orders}
-    rows_short, rows_late = [], []
-
-    for s in shipments:
-        shipment_id, order_id = s[0], s[1]
-        order = order_by_id[order_id]
-        dist_id = order[1]
-        key = DISTRIBUTOR_KEY[dist_id]
-        slines = lines_by_shipment[shipment_id]
-
-        shorted = [(sku, uo, us) for sku, uo, us, reason in slines
-                   if reason is not None]
-        if shorted:
-            if cb_rng.random() < DIST_SHORT_SHIP_CB_ASSESS[key]:
-                shorted_value = sum(
-                    (uo - us) * price_by_order_sku[(order_id, sku)]
-                    for sku, uo, us in shorted)
-                cb_sku = max(
-                    shorted,
-                    key=lambda l: (l[1] - l[2]) * price_by_order_sku[(order_id, l[0])],
-                )[0]
-                lo, hi = DIST_CHARGEBACK_CLAMP["short_ship"]
-                amount = round(min(hi, max(lo, DIST_SHORT_SHIP_CB_RATE[key] * shorted_value)), 2)
-                ship_date = date.fromisoformat(s[2])
-                rows_short.append((_month_floor(ship_date), dist_id,
-                                   "short_ship", cb_sku, amount))
-
-        if s[3] is not None:
-            delivery = date.fromisoformat(s[3])
-            if delivery > due[order_id]:
-                if cb_rng.random() < DIST_LATE_CB_ASSESS[key]:
-                    shipped_value = sum(
-                        us * price_by_order_sku[(order_id, sku)]
-                        for sku, _uo, us, _r in slines)
-                    shipped_lines = [(sku, us) for sku, _uo, us, _r in slines
-                                     if us > 0]
-                    cb_sku = max(
-                        shipped_lines,
-                        key=lambda l: l[1] * price_by_order_sku[(order_id, l[0])],
-                    )[0]
-                    lo, hi = DIST_CHARGEBACK_CLAMP["late_delivery"]
-                    amount = round(min(hi, max(lo, DIST_LATE_CB_RATE[key] * shipped_value)), 2)
-                    rows_late.append((_month_floor(delivery), dist_id,
-                                      "late_delivery", cb_sku, amount))
-
-    return rows_short + rows_late
-
-
-def generate_event_deductions(ded_rng, orders, shipments, lines_by_shipment,
-                              price_by_order_sku, remittance_map, start_num, due):
-    """Short-ship and late-delivery deductions driven by fulfillment
-    events (Group C2). The caller discards the legacy random draws for
-    these two types; every other deduction type still comes off the
-    untouched legacy stream. Amounts are proportional to the event's
-    dollar value (design §3.1):
-
-      short_ship — rate × shorted value per shorted shipment (p=0.85:
-        distributors short-pay incomplete POs slightly less reflexively
-        than retail compliance programs).
-      late_delivery — small admin fee proportional to order value for
-        deliveries past the due date (same rule as the
-        chargebacks, drawn independently on this stream).
-
-    Rides ded_rng = Random(FULFILLMENT_SEED+12). IDs continue the
-    legacy DD-______ sequence from start_num so the two populations
-    stay distinguishable by position but uniform in format.
-    """
-    order_by_id = {o[0]: o for o in orders}
-    rows = []
-    ded_num = start_num
-
-    def _append(dist_id, order_id, ded_type, amount, ded_date):
-        nonlocal ded_num
-        if ded_date > WINDOW_END:
-            return
-        ded_num += 1
-        rem_id = remittance_map.get(order_id)
-        rows.append((
-            f"DD-{ded_num:06d}", dist_id, order_id, rem_id,
-            ded_type, round(amount, 2), str(ded_date),
-        ))
-
-    for s in shipments:
-        shipment_id, order_id = s[0], s[1]
-        order = order_by_id[order_id]
-        dist_id = order[1]
-        slines = lines_by_shipment[shipment_id]
-        ship_date = date.fromisoformat(s[2])
-        delivery = date.fromisoformat(s[3]) if s[3] else None
-
-        shorted = [(sku, uo, us) for sku, uo, us, reason in slines
-                   if reason is not None]
-        if shorted and ded_rng.random() < DIST_SHORT_SHIP_DED_ASSESS:
-            shorted_value = sum(
-                (uo - us) * price_by_order_sku[(order_id, sku)]
-                for sku, uo, us in shorted)
-            lo, hi = DIST_SHORT_SHIP_DED_CLAMP
-            amount = min(hi, max(lo, DIST_SHORT_SHIP_DED_RATE * shorted_value))
-            anchor = delivery if delivery else ship_date
-            _append(dist_id, order_id, "short_ship", amount,
-                    anchor + timedelta(days=ded_rng.randint(15, 45)))
-
-        if delivery is not None:
-            if delivery > due[order_id]:
-                if ded_rng.random() < DIST_LATE_DED_ASSESS:
-                    lo, hi = DIST_LATE_DED_CLAMP
-                    amount = min(hi, max(lo, DIST_LATE_DED_RATE * float(order[5])))
-                    _append(dist_id, order_id, "late_otif", amount,
-                            delivery + timedelta(days=ded_rng.randint(15, 40)))
-
-    return rows
-
-
-def generate_chargebacks(rng, ordered):
-    """Legacy chargeback loop — kept verbatim for stream preservation;
-    the caller keeps only its damaged / pricing_error rows (Group C2).
-    `ordered` is {account: the SKUs it orders}.
-
-    SKU distribution is quality-weighted (lower score → more
-    chargebacks) using an isolated defect_rng stream; the dummy main-rng
-    draws preserve the seed=200 sequence exactly. Rows whose reason
-    lands on short_ship/late_delivery are discarded by the caller and
-    replaced by generate_operational_chargebacks (the draws still
-    happen, so both streams stay byte-stable for everything downstream).
-    """
-    defect = compute_defect_profile()
-    defect_rng = init_rng(DEFECT_SEED + 2)
-
-    weights = {a: [(101 - defect[s]["quality_score"]) ** 3.5 for s in skus] for a, skus in ordered.items()}
-
-    reasons = ["short_ship", "pricing_error", "damaged", "late_delivery"]
-    rows = []
-    current = WINDOW_START
-    while current <= WINDOW_END:
-        month_date = date(current.year, current.month, 1)
-        for dist in DISTRIBUTORS:
-            if current.year not in account_targets(dist["distributor_id"]):
-                continue   # not on the roster this year (A1.10)
-            n_cbs = rng.randint(0, 3)
-            for _ in range(n_cbs):
-                # Dummy call: preserve main rng stream exactly
-                rng.choice(ALL_SKUS)
-                reason = rng.choice(reasons)
-                amount = round(rng.uniform(100, 3000), 2)
-                # Actual SKU from quality-weighted draw (isolated stream)
-                did = dist["distributor_id"]
-                sku = defect_rng.choices(ordered[did], weights=weights[did])[0]
-                rows.append((str(month_date), dist["distributor_id"], reason, sku, amount))
-        if current.month == 12:
-            current = date(current.year + 1, 1, 1)
-        else:
-            current = date(current.year, current.month + 1, 1)
-    return rows
-
-
 def standing_pos(cur) -> list:
     """[(account, seed_po_revisions.Order)]: the distributors' POs as they stand after every revision, before any ships."""
     return po.wholesale(wholesale_orders(cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price),
@@ -534,9 +347,6 @@ def main():
                "units_originally_requested", "units_current", "units_acknowledged", "revision_count", "is_cancelled"],
               [(*row, *ln.columns) for row, ln in zip(lines, [ln for o in lives for ln in o.lines])])
     print(f"  distributor_order_lines: {len(lines)} rows")
-    revisions = po.table_rows("distributor_order_id", [(row[0], o) for row, o in zip(orders, lives)])
-    copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
-    print(f"  po_revisions, distributors: {len(revisions)} rows")
     print("\n".join(po.report([(SHARE_ACCOUNT[account], o) for account, o in plan], realism_bundle.load())))
 
     account = {o[0]: o[1] for o in orders}
@@ -571,12 +381,19 @@ def main():
     price_by_order_sku = {(order_id, sku): price
                           for order_id, sku, _units, price, _total in lines}
 
+    # the lines shipped under a setup error, charged on their own streams; then the revisions, whose data_defect rows need a charged error
+    label_cb = seed_item_setup.charges(seed_item_setup.by_pair(plan), account, shipments, lines_by_shipment, realism_bundle.load())
+    po.name_the_causes(plan, {(c.account, c.sku) for c in label_cb})
+    revisions = po.table_rows("distributor_order_id", [(row[0], o) for row, o in zip(orders, lives)])
+    copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
+    print(f"  po_revisions, distributors: {len(revisions)} rows")
+
     # what each order shipped and was invoiced, to the cent: its remittance's gross, A11.29's trade and A4.01's pool
     # are drawn on it (owner, 2026-12-21: A1.01 is shipped and invoiced gross)
     billed_value = defaultdict(float)
     for s in shipments:
-        for sku, _uo, us, _r in lines_by_shipment[s[0]]:
-            billed_value[s[1]] += cents(us * price_by_order_sku[(s[1], sku)]) / CENTS
+        for sku, uo, us, _r in lines_by_shipment[s[0]]:
+            billed_value[s[1]] += cents(seed_over_ship.invoiced(us, uo) * price_by_order_sku[(s[1], sku)]) / CENTS
 
     # A11.29's card on what each order invoiced: accrued, not taken (owner queue 20261223-2140, ruled by the reviewer). The orders were written
     # before anything shipped, so their trade follows here
@@ -603,53 +420,77 @@ def main():
     # The causal replacement happens in what gets WRITTEN: legacy
     # short_ship/late_delivery rows (and the disputes attached to those
     # deductions) are filtered out and the event-driven rows ride
-    # isolated streams (FULFILLMENT_SEED+11/+12).
-    cb_rng = init_rng(FULFILLMENT_SEED + 11)   # operational chargeback assessment
-    ded_rng = init_rng(FULFILLMENT_SEED + 12)  # event-driven deductions
+    # seed_assessment's streams.
 
     print("Generating deductions...")
     legacy_deductions = generate_deductions(rng, orders, rem_map)
-    due = {row[0]: o.due for row, o in zip(orders, lives)}
     billed = {s[1] for s in shipments}   # a cancelled PO is drawn on, and deducts nothing
-    kept_deductions = [d for d in legacy_deductions if d[4] in seed_deductions.KEPT and d[2] in billed]
-    max_legacy_num = max(int(d[0].split("-")[1]) for d in legacy_deductions)
-    event_deductions = generate_event_deductions(
-        ded_rng, orders, shipments, lines_by_shipment, price_by_order_sku,
-        rem_map, max_legacy_num, due)
-    # drawn here on its own stream (cb_rng), so the plant's short-ships, deductions and chargebacks, go into A4.01's pool
-    # together before any other row is placed beside them (owner, 2026-12-21: inside the pool, not on top of it). Every
-    # event short_ship row on this channel is a plant short: distributors have no receipt lines.
-    event_cb = generate_operational_chargebacks(
-        cb_rng, orders, shipments, lines_by_shipment, price_by_order_sku, due)
+    # the old random billbacks stop when the trade claims start (seed_trade_claims, off)
+    kept_deductions = [] if seed_trade_claims.CLAIMS_ON else [d for d in legacy_deductions if d[4] in seed_deductions.KEPT and d[2] in billed]
     po_year = {o[0]: int(o[3][:4]) for o in orders}
     invoiced = defaultdict(float)
     for order_id, v in billed_value.items():
         invoiced[po_year[order_id]] += v
-    short_ded = [i for i, d in enumerate(event_deductions) if d[4] == "short_ship"]
-    short_cb = [i for i, r in enumerate(event_cb) if r[2] == "short_ship"]
-    pooled = seed_deductions.in_pool(
-        [(date.fromisoformat(event_deductions[i][6]), event_deductions[i][5]) for i in short_ded]
-        + [(date.fromisoformat(event_cb[i][0]), event_cb[i][4]) for i in short_cb], invoiced, realism_bundle.load())
-    for i, v in zip(short_ded, pooled):
-        event_deductions[i] = (*event_deductions[i][:5], v, *event_deductions[i][6:])
-    for i, v in zip(short_cb, pooled[len(short_ded):]):
-        event_cb[i] = (*event_cb[i][:4], v, *event_cb[i][5:])
-    others = kept_deductions + event_deductions
+    bundle = realism_bundle.load()
+    pool_base = seed_deductions.pool_base(invoiced, seed_deductions.online_gross(cur, bundle), "distributor", bundle)
+    # what the distributors charge for each load (U11, seed_assessment). None of them has a schedule for a late one
+    loads = seed_assessment.loads(shipments, lines_by_shipment, {row[0]: (row[1], o.late) for row, o in zip(orders, lives)}, price_by_order_sku)
+    fines = seed_assessment.short_fines(loads, bundle)
+    # the plant's short lines, one deduction each, inside A4.01's pool before any other row is placed beside them (owner,
+    # 2026-12-21: inside the pool, not on top of it). The fines are not rescaled and take none of this budget (ruling 20261223-1456)
+    shorted = seed_assessment.short_pays(loads)
+    pooled = seed_deductions.in_pool([(c.day, c.amount) for c in shorted], pool_base, bundle)
+
+    def claimed(c, amount):
+        return (None, c.load.account, c.load.order_id, rem_map.get(c.load.order_id), seed_assessment.DEDUCTED_AS[c.reason], amount, str(c.day))
+    spoiled = seed_assessment.damages(loads, bundle)
+    counted = seed_assessment.miscounts(loads, "distributor", bundle, {(c.load.shipment_id, c.sku) for c in spoiled})
+    behind = [(claimed(c, c.amount), c) for c in spoiled + counted + seed_assessment.overage_fees(loads, bundle) if c.amount]      # the claims an error stands behind
+    seed_assessment.check_days(fines, shorted + [c for _, c in behind])
+    others = kept_deductions + [claimed(c, v) for c, v in zip(shorted, pooled) if v] + [d for d, _ in behind]
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
-    structural = [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day))
-                  for order_id, kind, amount, day in seed_deductions.structural(
-                      init_rng(seed_deductions.DISTRIBUTOR_SEED),
-                      [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day],
-                      [(d[2], d[4], float(d[5])) for d in others], realism_bundle.load())]
+    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day]
+
+    def drawn(rows):
+        return [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day)) for order_id, kind, amount, day in rows]
+    charged = ([(d[2], d[4], float(d[5])) for d in others]
+               + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
+    real = seed_assessment.happened(loads, spoiled + counted, fines=fines)
+    structural = drawn(seed_deductions.structural(init_rng(seed_deductions.DISTRIBUTOR_SEED), placed_on, charged, real, pool_base, bundle))
+    spent = defaultdict(float)
+    for order_id, _, amount in charged + [(d[2], d[4], d[5]) for d in structural]:
+        spent[order_id] += amount
+    own = drawn(seed_assessment.own_errors(init_rng(seed_assessment.OWN_DISTRIBUTOR_SEED), placed_on, real, spent, pool_base, bundle))
+    trade_claims = []            # [(deduction, claim)]: parts of the trade allowance of the payment each is taken from
+    chargebacks = ([(c.month, c.account, seed_item_setup.REASON, c.sku, c.amount, c.order_id, c.shipment_id) for c in label_cb]
+                   + [f.row for f in fines])
+
+    def by_date(rows):
+        return sorted(rows, key=lambda d: (d[6], d[2], d[4], d[5]))
+    # ── Group E: causal remittance reconstruction (§3.3), worked out here because a claim needs its payment's allowance and moves nothing in it:
+    # a claim is already in the trade allowance, and taking it again would pay it twice
+    dist_rem_rng = init_rng(REMITTANCE_SEED + 10)
+    final_remittances, dist_known, dist_shortfall = finalize_remittances(
+        dist_rem_rng, legacy_remittances, rem_meta, by_date(others + structural + own), chargebacks)
+    if seed_trade_claims.CLAIMS_ON:
+        trade_claims = [((None, c.account, order_id, rem, seed_trade_claims.KIND, c.amount, str(day)), c) for c, order_id, rem, day in seed_trade_claims.taken(
+            cur, "distributor", orders, billed_value, {o: rem_map[o] for o in ship_day if o in rem_map}, {s[1]: {sku for sku, *_ in lines_by_shipment[s[0]]} for s in shipments},
+            legacy_remittances, {row[0]: row[6] for row in final_remittances}, bundle)]
     # numbered by date across every source, so an id says nothing about which draw wrote the row
-    deductions = [(f"DD-{n:06d}", *d[1:]) for n, d in
-                  enumerate(sorted(others + structural, key=lambda d: (d[6], d[2], d[4], d[5])), 1)]
+    ranked = by_date(others + structural + own + [d for d, _ in trade_claims])
+    number = {id(d): f"DD-{n:06d}" for n, d in enumerate(ranked, 1)}
+    deductions = [(number[id(d)], *d[1:]) for d in ranked]
     copy_rows(cur, "raw.distributor_deductions",
               ["deduction_id", "distributor_id", "order_id", "remittance_id",
                "deduction_type", "amount", "deduction_date"],
               deductions)
-    print(f"  distributor_deductions: {len(deductions)} rows "
-          f"({len(kept_deductions)} trade + {len(event_deductions)} event-driven + {len(structural)} structural)")
+    print(f"  distributor_deductions: {len(deductions)} rows")    # never by source: what is left over would count the distributors' errors
+    populate_truth(conn, "deduction_errors", seed_assessment.TRUTH_COLUMNS,
+                   [(number[id(d)], "distributor", d[4], d[6], None, None) for d in own]
+                   + [(number[id(d)], "distributor", reason, d[6], None, None) for d, c in trade_claims for reason in c.reasons]
+                   + [(number[id(d)], seed_assessment.BEHIND.get(c.reason, "distributor"), c.reason, str(c.occurred),
+                       c.load.shipment_id, c.sku) for d, c in behind])
+    populate_truth(conn, "uncharged_events", seed_assessment.UNCHARGED_COLUMNS, seed_assessment.uncharged("distributor", loads, fines, counted))
 
     print("Generating disputes...")
     # ── Group D: the legacy dispute generator still runs verbatim on
@@ -665,25 +506,17 @@ def main():
           f"({len(legacy_disputes)} candidate rows, replaced by Group D)")
 
     print("Generating chargebacks...")
-    account_of = {o[0]: o[1] for o in orders}
-    ordered = defaultdict(set)
-    for l in lines:
-        ordered[account_of[l[0]]].add(l[1])
-    legacy_cb = generate_chargebacks(rng, {a: sorted(s) for a, s in ordered.items()})
-    kept_cb = [r for r in legacy_cb if r[2] in ("damaged", "pricing_error")]
-    chargebacks = kept_cb + event_cb
     copy_rows(cur, "raw.distributor_chargebacks",
-              ["month", "distributor_id", "reason", "sku", "amount"],
+              ["month", "distributor_id", "reason", "sku", "amount", "order_id", "shipment_id"],
               chargebacks)
-    print(f"  distributor_chargebacks: {len(chargebacks)} rows "
-          f"({len(kept_cb)} quality-linked legacy + {len(event_cb)} event-driven; "
-          f"{len(legacy_cb) - len(kept_cb)} legacy operational replaced)")
+    print(f"  distributor_chargebacks: {len(chargebacks)} rows")
 
-    # ── Group E: causal remittance reconstruction (§3.3) ────────────
-    dist_rem_rng = init_rng(REMITTANCE_SEED + 10)
     print("Finalizing remittances (Group E)...")
-    final_remittances, dist_known, dist_shortfall = finalize_remittances(
-        dist_rem_rng, legacy_remittances, rem_meta, deductions, chargebacks)
+    seed_trade_claims.check_the_card([(d[3], d[5]) for d, _ in trade_claims], {row[0]: row[6] for row in final_remittances})
+    if seed_over_settlement.OVERSETTLE_ON:      # after the check above: a claim's room is what accrued, never the excess
+        final_remittances, over = seed_over_settlement.on_payments(final_remittances, rem_meta, seed_over_settlement.by_month(orders, accrued),
+            ("remittance", "account", "day", "gross", "net", "deductions", "trade"))
+        dist_known, dist_shortfall = dist_known + over, dist_shortfall + over
     # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.
     psycopg2.extras.execute_values(cur, """UPDATE raw.distributor_remittances AS r
            SET net_amount = v.net::numeric, total_deductions = v.ded::numeric,

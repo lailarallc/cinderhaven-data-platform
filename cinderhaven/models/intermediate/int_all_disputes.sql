@@ -15,7 +15,8 @@ select
     outcome,
     recovered_amount,
     closed_date,
-    labor_hours
+    labor_hours,
+    disputed_amount
 from retailer_disputes
 
 union all
@@ -29,5 +30,6 @@ select
     outcome,
     recovered_amount,
     closed_date,
-    labor_hours
+    labor_hours,
+    disputed_amount
 from distributor_disputes

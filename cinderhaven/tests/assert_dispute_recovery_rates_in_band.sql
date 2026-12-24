@@ -7,8 +7,8 @@
 -- denies a late filing whatever its evidence (ruled by the reviewer, 2026-12-17, for
 -- owner review). Late filings have their own hard check, tests/late_filings.py.
 --
--- Effective recovery rate = recovered dollars / disputed deduction
--- dollars for the tier. Pending disputes recover nothing yet but their
+-- Effective recovery rate = recovered dollars / disputed dollars
+-- (disputed_amount) for the tier. Pending disputes recover nothing yet but their
 -- dollars stay in the denominator: the design's definition
 -- ("recovered dollars / disputed dollars for that tier").
 --
@@ -32,19 +32,15 @@ with band as (
 
 disputed as (
     select disp.evidence_quality, disp.recovered_amount,
-           ded.deduction_amount
+           disp.disputed_amount
     from {{ ref('stg_retailer_disputes') }} disp
-    join {{ ref('stg_retailer_deductions') }} ded
-        on ded.deduction_id = disp.deduction_id
     where not disp.filed_late
 
     union all
 
     select disp.evidence_quality, disp.recovered_amount,
-           ded.deduction_amount
+           disp.disputed_amount
     from {{ ref('stg_distributor_disputes') }} disp
-    join {{ ref('stg_distributor_deductions') }} ded
-        on ded.deduction_id = disp.deduction_id
     where not disp.filed_late
 ),
 
@@ -52,8 +48,8 @@ by_tier as (
     select
         evidence_quality as tier,
         sum(coalesce(recovered_amount, 0)) as recovered_dollars,
-        sum(deduction_amount) as disputed_dollars,
-        sum(coalesce(recovered_amount, 0)) / nullif(sum(deduction_amount), 0)
+        sum(disputed_amount) as disputed_dollars,
+        sum(coalesce(recovered_amount, 0)) / nullif(sum(disputed_amount), 0)
             as effective_rate
     from disputed
     group by evidence_quality

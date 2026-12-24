@@ -171,6 +171,14 @@ models:
         tests: [not_null]
       - name: units_acknowledged
         description: Units on the 855 acknowledgment.
+      - name: unit_price
+        description: The price invoiced, on Cinderhaven's own file. Every invoiced dollar is read at this one.
+        tests: [not_null]
+      - name: po_unit_price
+        description: >
+          The price on the retailer's own PO. Below unit_price, the retailer may pay the difference short; above it, nobody
+          deducts. Never a price to value an invoice at.
+        tests: [not_null]
       - name: line_total
         tests: [not_null]
 
@@ -229,8 +237,9 @@ models:
     description: >
       Retailer disputes filed through one clerk's monthly capacity, shared with the distributor channel, largest
       deduction first (U13). evidence_quality is the weakest of the fulfilment factors (POD, ASN timing, pack
-      verification, product data quality, filing timeliness); outcomes follow the tier, except that a late filing is
-      always lost.
+      verification, product data quality, filing timeliness), where the factor a deduction's own claim turns on is
+      strong if the record contradicts the claim and weak if it confirms it (U11), and weak where no factor bears on a
+      claim that was right, so a dispute can be weak with clean papers. Outcomes follow the tier, except that a late filing is always lost.
     columns:
       - name: dispute_id
         tests: [unique, not_null]
@@ -238,6 +247,9 @@ models:
         tests: [not_null]
       - name: filed_late
         description: Filed past the account's dispute window (A4.10), so denied whatever its evidence.
+        tests: [not_null]
+      - name: disputed_amount
+        description: The part of the deduction Cinderhaven disputes, the whole of it unless only part was wrong. Recovery is measured on this.
         tests: [not_null]
       - name: evidence_quality
         tests:
@@ -304,13 +316,17 @@ models:
 
   - name: stg_retailer_chargebacks
     description: >
-      Compliance chargebacks. Operational reasons (short_ship,
-      late_delivery, receiving_discrepancy) are triggered by actual
-      shipment/receipt events (Phase 3 Group C); data-defect reasons
-      (label_fine, damaged, pricing_error) carry triggered_by_field and
-      follow the Path A product-data pattern unchanged.
-      receiving_discrepancy is its own category by decision — never
-      folded into shortage chargebacks.
+      Compliance chargebacks. Each is triggered by an actual shipment
+      or receipt event; label_fine is a line
+      shipped while the size was set up wrong at the retailer, and
+      carries triggered_by_field (what was wrong), the order and the
+      shipment (U11 slice 6a). late_delivery is a published schedule's
+      fine at Walmart and Kroger, late_fee Regional's flat fee,
+      short_case_fine a published rate on what a load left out, and
+      asn_fine a ship notice that never came or came late; all name their
+      order and shipment. A short line is short-paid as a deduction, never
+      a second time here. receiving_discrepancy is a line refused on
+      quality, a category of its own by decision.
     columns:
       - name: chargeback_id
         tests: [unique, not_null]
@@ -320,8 +336,7 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: ['short_ship', 'late_delivery', 'receiving_discrepancy',
-                       'label_fine', 'damaged', 'pricing_error']
+              values: ['late_delivery', 'late_fee', 'short_case_fine', 'receiving_discrepancy', 'label_fine', 'asn_fine']
       - name: chargeback_amount
         tests: [not_null]
 
@@ -421,8 +436,8 @@ models:
   - name: stg_distributor_disputes
     description: >
       Distributor disputes from the same clerk's queue (U13). evidence_quality is the weakest of POD, product data
-      quality and filing timeliness; the channel has no ASN fields or pack records. Outcomes follow the tier, except
-      that a late filing is always lost.
+      quality and filing timeliness, with the claim's own factor set as in stg_retailer_disputes; the channel has no
+      ASN fields or pack records. Outcomes follow the tier, except that a late filing is always lost.
     columns:
       - name: dispute_id
         tests: [unique, not_null]
@@ -430,6 +445,9 @@ models:
         tests: [not_null]
       - name: filed_late
         description: Filed past the account's dispute window (A4.10), so denied whatever its evidence.
+        tests: [not_null]
+      - name: disputed_amount
+        description: The part of the deduction Cinderhaven disputes, the whole of it unless only part was wrong. Recovery is measured on this.
         tests: [not_null]
       - name: evidence_quality
         tests:
@@ -472,12 +490,12 @@ models:
 
   - name: stg_distributor_chargebacks
     description: >
-      Distributor chargebacks. Operational reasons (short_ship,
-      late_delivery) are triggered by actual shipment events (Phase 3
-      Group C2; late = delivery beyond the 12-day order-to-door
-      window); quality-linked reasons (damaged, pricing_error) are
-      quality-weighted legacy draws. No receiving_discrepancy category
-      on this channel — distributors have no receipt lines.
+      Distributor chargebacks. short_case_fine is UNFI's and KeHE's
+      published rate on what a load left out; no registered schedule fines
+      a late load here, so there is no late_delivery; label_fine is a
+      line shipped while the size was set up wrong at the distributor
+      (U11 slice 6a). No receiving_discrepancy
+      category on this channel — distributors have no receipt lines.
     columns:
       - name: chargeback_id
         tests: [unique, not_null]

@@ -1,0 +1,645 @@
+{
+ "redraws": 30,
+ "worlds": {
+  "3100": {
+   "bucket3_alone_spike[retailer 2024]": 1.45973,
+   "bucket3_alone_spike[retailer 2025]": 1.36272,
+   "bucket3_alone_spike[distributor 2024]": 1.46012,
+   "bucket3_alone_spike[distributor 2025]": 1.37264,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.47246,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.35317,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.46165,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.37724
+  },
+  "3101": {
+   "bucket3_alone_spike[retailer 2024]": 1.49426,
+   "bucket3_alone_spike[retailer 2025]": 1.37003,
+   "bucket3_alone_spike[distributor 2024]": 1.59069,
+   "bucket3_alone_spike[distributor 2025]": 1.30086,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.51245,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.34759,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.63106,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.28281
+  },
+  "3102": {
+   "bucket3_alone_spike[retailer 2024]": 1.48186,
+   "bucket3_alone_spike[retailer 2025]": 1.35273,
+   "bucket3_alone_spike[distributor 2024]": 1.50877,
+   "bucket3_alone_spike[distributor 2025]": 1.39533,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.50112,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.34269,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.53659,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.39438
+  },
+  "3103": {
+   "bucket3_alone_spike[retailer 2024]": 1.43292,
+   "bucket3_alone_spike[retailer 2025]": 1.49166,
+   "bucket3_alone_spike[distributor 2024]": 1.47384,
+   "bucket3_alone_spike[distributor 2025]": 1.5773,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.44875,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.51733,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.51191,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.62706
+  },
+  "3104": {
+   "bucket3_alone_spike[retailer 2024]": 1.40656,
+   "bucket3_alone_spike[retailer 2025]": 1.39596,
+   "bucket3_alone_spike[distributor 2024]": 1.46485,
+   "bucket3_alone_spike[distributor 2025]": 1.39558,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.41764,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.40674,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.48107,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.39602
+  },
+  "3105": {
+   "bucket3_alone_spike[retailer 2024]": 1.44691,
+   "bucket3_alone_spike[retailer 2025]": 1.41023,
+   "bucket3_alone_spike[distributor 2024]": 1.38542,
+   "bucket3_alone_spike[distributor 2025]": 1.40912,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.46209,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.41338,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.39211,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.40509
+  },
+  "3106": {
+   "bucket3_alone_spike[retailer 2024]": 1.42177,
+   "bucket3_alone_spike[retailer 2025]": 1.40887,
+   "bucket3_alone_spike[distributor 2024]": 1.37181,
+   "bucket3_alone_spike[distributor 2025]": 1.43683,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.42549,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.4113,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.38277,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.44593
+  },
+  "3107": {
+   "bucket3_alone_spike[retailer 2024]": 1.41737,
+   "bucket3_alone_spike[retailer 2025]": 1.40617,
+   "bucket3_alone_spike[distributor 2024]": 1.40817,
+   "bucket3_alone_spike[distributor 2025]": 1.45226,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.43056,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.39861,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.41109,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.46839
+  },
+  "3108": {
+   "bucket3_alone_spike[retailer 2024]": 1.38229,
+   "bucket3_alone_spike[retailer 2025]": 1.36248,
+   "bucket3_alone_spike[distributor 2024]": 1.29219,
+   "bucket3_alone_spike[distributor 2025]": 1.39386,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.37205,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.35371,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.25492,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.37944
+  },
+  "3109": {
+   "bucket3_alone_spike[retailer 2024]": 1.40158,
+   "bucket3_alone_spike[retailer 2025]": 1.41233,
+   "bucket3_alone_spike[distributor 2024]": 1.45089,
+   "bucket3_alone_spike[distributor 2025]": 1.42217,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.4103,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.412,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.46093,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.41803
+  },
+  "3110": {
+   "bucket3_alone_spike[retailer 2024]": 1.48561,
+   "bucket3_alone_spike[retailer 2025]": 1.44435,
+   "bucket3_alone_spike[distributor 2024]": 1.46021,
+   "bucket3_alone_spike[distributor 2025]": 1.42397,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.51449,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.44851,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.47269,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.44096
+  },
+  "3111": {
+   "bucket3_alone_spike[retailer 2024]": 1.50254,
+   "bucket3_alone_spike[retailer 2025]": 1.37611,
+   "bucket3_alone_spike[distributor 2024]": 1.42455,
+   "bucket3_alone_spike[distributor 2025]": 1.40043,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.52938,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37704,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.43062,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.40136
+  },
+  "3112": {
+   "bucket3_alone_spike[retailer 2024]": 1.42728,
+   "bucket3_alone_spike[retailer 2025]": 1.45305,
+   "bucket3_alone_spike[distributor 2024]": 1.43576,
+   "bucket3_alone_spike[distributor 2025]": 1.4646,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.43113,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.46088,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.43633,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.48081
+  },
+  "3113": {
+   "bucket3_alone_spike[retailer 2024]": 1.41617,
+   "bucket3_alone_spike[retailer 2025]": 1.43513,
+   "bucket3_alone_spike[distributor 2024]": 1.44948,
+   "bucket3_alone_spike[distributor 2025]": 1.48674,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.42184,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.45077,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.4678,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.52289
+  },
+  "3114": {
+   "bucket3_alone_spike[retailer 2024]": 1.47961,
+   "bucket3_alone_spike[retailer 2025]": 1.41514,
+   "bucket3_alone_spike[distributor 2024]": 1.53183,
+   "bucket3_alone_spike[distributor 2025]": 1.36,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.48724,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.42142,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.57386,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.35565
+  },
+  "3115": {
+   "bucket3_alone_spike[retailer 2024]": 1.37921,
+   "bucket3_alone_spike[retailer 2025]": 1.41217,
+   "bucket3_alone_spike[distributor 2024]": 1.30982,
+   "bucket3_alone_spike[distributor 2025]": 1.42357,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.37386,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.40686,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.29586,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.42788
+  },
+  "3116": {
+   "bucket3_alone_spike[retailer 2024]": 1.42509,
+   "bucket3_alone_spike[retailer 2025]": 1.3933,
+   "bucket3_alone_spike[distributor 2024]": 1.3597,
+   "bucket3_alone_spike[distributor 2025]": 1.40385,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.42706,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.3862,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.34004,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.40217
+  },
+  "3117": {
+   "bucket3_alone_spike[retailer 2024]": 1.46591,
+   "bucket3_alone_spike[retailer 2025]": 1.36832,
+   "bucket3_alone_spike[distributor 2024]": 1.48623,
+   "bucket3_alone_spike[distributor 2025]": 1.38332,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.48122,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.34471,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.49452,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.36622
+  },
+  "3118": {
+   "bucket3_alone_spike[retailer 2024]": 1.45254,
+   "bucket3_alone_spike[retailer 2025]": 1.38534,
+   "bucket3_alone_spike[distributor 2024]": 1.47477,
+   "bucket3_alone_spike[distributor 2025]": 1.39915,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.46255,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37668,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.49886,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.40641
+  },
+  "3119": {
+   "bucket3_alone_spike[retailer 2024]": 1.44266,
+   "bucket3_alone_spike[retailer 2025]": 1.38177,
+   "bucket3_alone_spike[distributor 2024]": 1.44768,
+   "bucket3_alone_spike[distributor 2025]": 1.40337,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.45713,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37969,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.47159,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.40053
+  },
+  "3120": {
+   "bucket3_alone_spike[retailer 2024]": 1.45536,
+   "bucket3_alone_spike[retailer 2025]": 1.39385,
+   "bucket3_alone_spike[distributor 2024]": 1.50647,
+   "bucket3_alone_spike[distributor 2025]": 1.42036,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.48142,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.39698,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.5408,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.43802
+  },
+  "3121": {
+   "bucket3_alone_spike[retailer 2024]": 1.4042,
+   "bucket3_alone_spike[retailer 2025]": 1.38068,
+   "bucket3_alone_spike[distributor 2024]": 1.42673,
+   "bucket3_alone_spike[distributor 2025]": 1.40108,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.39811,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37291,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.41174,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.39755
+  },
+  "3122": {
+   "bucket3_alone_spike[retailer 2024]": 1.40872,
+   "bucket3_alone_spike[retailer 2025]": 1.33884,
+   "bucket3_alone_spike[distributor 2024]": 1.37113,
+   "bucket3_alone_spike[distributor 2025]": 1.32534,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.40367,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.32942,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.3537,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.29746
+  },
+  "3123": {
+   "bucket3_alone_spike[retailer 2024]": 1.40009,
+   "bucket3_alone_spike[retailer 2025]": 1.37629,
+   "bucket3_alone_spike[distributor 2024]": 1.42593,
+   "bucket3_alone_spike[distributor 2025]": 1.29681,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.40117,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37283,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.43616,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.2664
+  },
+  "3124": {
+   "bucket3_alone_spike[retailer 2024]": 1.38158,
+   "bucket3_alone_spike[retailer 2025]": 1.35676,
+   "bucket3_alone_spike[distributor 2024]": 1.30689,
+   "bucket3_alone_spike[distributor 2025]": 1.37503,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.36926,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.3482,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.2673,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.37143
+  },
+  "3125": {
+   "bucket3_alone_spike[retailer 2024]": 1.44925,
+   "bucket3_alone_spike[retailer 2025]": 1.39249,
+   "bucket3_alone_spike[distributor 2024]": 1.46466,
+   "bucket3_alone_spike[distributor 2025]": 1.46674,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.46436,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.39279,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.48121,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.48075
+  },
+  "3126": {
+   "bucket3_alone_spike[retailer 2024]": 1.3972,
+   "bucket3_alone_spike[retailer 2025]": 1.4189,
+   "bucket3_alone_spike[distributor 2024]": 1.39353,
+   "bucket3_alone_spike[distributor 2025]": 1.43625,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.39953,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.42149,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.39517,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.4541
+  },
+  "3127": {
+   "bucket3_alone_spike[retailer 2024]": 1.4255,
+   "bucket3_alone_spike[retailer 2025]": 1.40124,
+   "bucket3_alone_spike[distributor 2024]": 1.4927,
+   "bucket3_alone_spike[distributor 2025]": 1.35225,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.42572,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.39917,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.51073,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.3318
+  },
+  "3128": {
+   "bucket3_alone_spike[retailer 2024]": 1.45772,
+   "bucket3_alone_spike[retailer 2025]": 1.42475,
+   "bucket3_alone_spike[distributor 2024]": 1.46667,
+   "bucket3_alone_spike[distributor 2025]": 1.44043,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.47007,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.42291,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.47727,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.44919
+  },
+  "3129": {
+   "bucket3_alone_spike[retailer 2024]": 1.46072,
+   "bucket3_alone_spike[retailer 2025]": 1.37039,
+   "bucket3_alone_spike[distributor 2024]": 1.43875,
+   "bucket3_alone_spike[distributor 2025]": 1.31386,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.47798,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.36042,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.45198,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.29421
+  },
+  "3130": {
+   "bucket3_alone_spike[retailer 2024]": 1.4259,
+   "bucket3_alone_spike[retailer 2025]": 1.4184,
+   "bucket3_alone_spike[distributor 2024]": 1.45556,
+   "bucket3_alone_spike[distributor 2025]": 1.46745,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.42615,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.43335,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.46212,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.49597
+  },
+  "3131": {
+   "bucket3_alone_spike[retailer 2024]": 1.4081,
+   "bucket3_alone_spike[retailer 2025]": 1.44524,
+   "bucket3_alone_spike[distributor 2024]": 1.3617,
+   "bucket3_alone_spike[distributor 2025]": 1.47516,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.41035,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.46177,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.34521,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.49391
+  },
+  "3132": {
+   "bucket3_alone_spike[retailer 2024]": 1.45169,
+   "bucket3_alone_spike[retailer 2025]": 1.38505,
+   "bucket3_alone_spike[distributor 2024]": 1.45611,
+   "bucket3_alone_spike[distributor 2025]": 1.35701,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.46149,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37719,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.488,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.35324
+  },
+  "3133": {
+   "bucket3_alone_spike[retailer 2024]": 1.44869,
+   "bucket3_alone_spike[retailer 2025]": 1.38782,
+   "bucket3_alone_spike[distributor 2024]": 1.51475,
+   "bucket3_alone_spike[distributor 2025]": 1.37866,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.45215,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.38104,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.5371,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.3628
+  },
+  "3134": {
+   "bucket3_alone_spike[retailer 2024]": 1.47571,
+   "bucket3_alone_spike[retailer 2025]": 1.40169,
+   "bucket3_alone_spike[distributor 2024]": 1.50446,
+   "bucket3_alone_spike[distributor 2025]": 1.49189,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.49429,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.39083,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.54962,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.52732
+  },
+  "3135": {
+   "bucket3_alone_spike[retailer 2024]": 1.46796,
+   "bucket3_alone_spike[retailer 2025]": 1.40357,
+   "bucket3_alone_spike[distributor 2024]": 1.39337,
+   "bucket3_alone_spike[distributor 2025]": 1.37198,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.47501,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.41766,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.38289,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.37622
+  },
+  "3136": {
+   "bucket3_alone_spike[retailer 2024]": 1.36842,
+   "bucket3_alone_spike[retailer 2025]": 1.37897,
+   "bucket3_alone_spike[distributor 2024]": 1.52692,
+   "bucket3_alone_spike[distributor 2025]": 1.49711,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.36012,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.38052,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.5537,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.51773
+  },
+  "3137": {
+   "bucket3_alone_spike[retailer 2024]": 1.41576,
+   "bucket3_alone_spike[retailer 2025]": 1.41095,
+   "bucket3_alone_spike[distributor 2024]": 1.40238,
+   "bucket3_alone_spike[distributor 2025]": 1.4263,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.4232,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.41302,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.40264,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.42731
+  },
+  "3138": {
+   "bucket3_alone_spike[retailer 2024]": 1.41653,
+   "bucket3_alone_spike[retailer 2025]": 1.39268,
+   "bucket3_alone_spike[distributor 2024]": 1.3682,
+   "bucket3_alone_spike[distributor 2025]": 1.39979,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.42501,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.38512,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.35422,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.38437
+  },
+  "3139": {
+   "bucket3_alone_spike[retailer 2024]": 1.43496,
+   "bucket3_alone_spike[retailer 2025]": 1.37423,
+   "bucket3_alone_spike[distributor 2024]": 1.48198,
+   "bucket3_alone_spike[distributor 2025]": 1.34264,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.4476,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.36441,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.50644,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.31548
+  },
+  "3140": {
+   "bucket3_alone_spike[retailer 2024]": 1.40912,
+   "bucket3_alone_spike[retailer 2025]": 1.41308,
+   "bucket3_alone_spike[distributor 2024]": 1.34425,
+   "bucket3_alone_spike[distributor 2025]": 1.44783,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.40317,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.40622,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.33594,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.47775
+  },
+  "3141": {
+   "bucket3_alone_spike[retailer 2024]": 1.43842,
+   "bucket3_alone_spike[retailer 2025]": 1.35014,
+   "bucket3_alone_spike[distributor 2024]": 1.44627,
+   "bucket3_alone_spike[distributor 2025]": 1.35186,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.4495,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.33442,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.45925,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.34458
+  },
+  "3142": {
+   "bucket3_alone_spike[retailer 2024]": 1.44795,
+   "bucket3_alone_spike[retailer 2025]": 1.42706,
+   "bucket3_alone_spike[distributor 2024]": 1.37151,
+   "bucket3_alone_spike[distributor 2025]": 1.5194,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.4564,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.44358,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.35417,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.5502
+  },
+  "3143": {
+   "bucket3_alone_spike[retailer 2024]": 1.42801,
+   "bucket3_alone_spike[retailer 2025]": 1.41309,
+   "bucket3_alone_spike[distributor 2024]": 1.40297,
+   "bucket3_alone_spike[distributor 2025]": 1.36098,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.44198,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.41553,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.41351,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.35797
+  },
+  "3144": {
+   "bucket3_alone_spike[retailer 2024]": 1.46331,
+   "bucket3_alone_spike[retailer 2025]": 1.37104,
+   "bucket3_alone_spike[distributor 2024]": 1.33767,
+   "bucket3_alone_spike[distributor 2025]": 1.37004,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.47971,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.36592,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.33155,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.36653
+  },
+  "3145": {
+   "bucket3_alone_spike[retailer 2024]": 1.52228,
+   "bucket3_alone_spike[retailer 2025]": 1.36358,
+   "bucket3_alone_spike[distributor 2024]": 1.56898,
+   "bucket3_alone_spike[distributor 2025]": 1.31459,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.54973,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.35225,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.6019,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.29653
+  },
+  "3146": {
+   "bucket3_alone_spike[retailer 2024]": 1.40839,
+   "bucket3_alone_spike[retailer 2025]": 1.44495,
+   "bucket3_alone_spike[distributor 2024]": 1.37455,
+   "bucket3_alone_spike[distributor 2025]": 1.4719,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.39564,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.44688,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.37505,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.48916
+  },
+  "3147": {
+   "bucket3_alone_spike[retailer 2024]": 1.39001,
+   "bucket3_alone_spike[retailer 2025]": 1.41233,
+   "bucket3_alone_spike[distributor 2024]": 1.31684,
+   "bucket3_alone_spike[distributor 2025]": 1.35829,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.38903,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.41038,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.30546,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.33351
+  },
+  "3148": {
+   "bucket3_alone_spike[retailer 2024]": 1.40671,
+   "bucket3_alone_spike[retailer 2025]": 1.37799,
+   "bucket3_alone_spike[distributor 2024]": 1.48524,
+   "bucket3_alone_spike[distributor 2025]": 1.41379,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.39534,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.36691,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.5048,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.43427
+  },
+  "3149": {
+   "bucket3_alone_spike[retailer 2024]": 1.4081,
+   "bucket3_alone_spike[retailer 2025]": 1.38297,
+   "bucket3_alone_spike[distributor 2024]": 1.30622,
+   "bucket3_alone_spike[distributor 2025]": 1.40021,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.41965,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.38494,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.27395,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.40213
+  },
+  "3150": {
+   "bucket3_alone_spike[retailer 2024]": 1.43288,
+   "bucket3_alone_spike[retailer 2025]": 1.37918,
+   "bucket3_alone_spike[distributor 2024]": 1.30448,
+   "bucket3_alone_spike[distributor 2025]": 1.37545,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.44446,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.3707,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.28264,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.37143
+  },
+  "3151": {
+   "bucket3_alone_spike[retailer 2024]": 1.40653,
+   "bucket3_alone_spike[retailer 2025]": 1.34144,
+   "bucket3_alone_spike[distributor 2024]": 1.37345,
+   "bucket3_alone_spike[distributor 2025]": 1.33142,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.41614,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.32447,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.35531,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.32661
+  },
+  "3152": {
+   "bucket3_alone_spike[retailer 2024]": 1.42776,
+   "bucket3_alone_spike[retailer 2025]": 1.38487,
+   "bucket3_alone_spike[distributor 2024]": 1.4003,
+   "bucket3_alone_spike[distributor 2025]": 1.42731,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.43127,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.38404,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.4,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.45129
+  },
+  "3153": {
+   "bucket3_alone_spike[retailer 2024]": 1.48274,
+   "bucket3_alone_spike[retailer 2025]": 1.42969,
+   "bucket3_alone_spike[distributor 2024]": 1.47658,
+   "bucket3_alone_spike[distributor 2025]": 1.50011,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.51371,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.43751,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.50682,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.52757
+  },
+  "3154": {
+   "bucket3_alone_spike[retailer 2024]": 1.4441,
+   "bucket3_alone_spike[retailer 2025]": 1.3426,
+   "bucket3_alone_spike[distributor 2024]": 1.42097,
+   "bucket3_alone_spike[distributor 2025]": 1.37647,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.45333,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.33192,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.41754,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.38377
+  },
+  "3155": {
+   "bucket3_alone_spike[retailer 2024]": 1.43038,
+   "bucket3_alone_spike[retailer 2025]": 1.33903,
+   "bucket3_alone_spike[distributor 2024]": 1.43696,
+   "bucket3_alone_spike[distributor 2025]": 1.39168,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.4416,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.31628,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.43126,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.38977
+  },
+  "3156": {
+   "bucket3_alone_spike[retailer 2024]": 1.42261,
+   "bucket3_alone_spike[retailer 2025]": 1.4208,
+   "bucket3_alone_spike[distributor 2024]": 1.40301,
+   "bucket3_alone_spike[distributor 2025]": 1.51435,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.43998,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.42242,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.4,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.53802
+  },
+  "3157": {
+   "bucket3_alone_spike[retailer 2024]": 1.45213,
+   "bucket3_alone_spike[retailer 2025]": 1.3904,
+   "bucket3_alone_spike[distributor 2024]": 1.41915,
+   "bucket3_alone_spike[distributor 2025]": 1.38215,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.46503,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.38704,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.43372,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.38453
+  },
+  "3158": {
+   "bucket3_alone_spike[retailer 2024]": 1.47636,
+   "bucket3_alone_spike[retailer 2025]": 1.36068,
+   "bucket3_alone_spike[distributor 2024]": 1.42802,
+   "bucket3_alone_spike[distributor 2025]": 1.35376,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.4931,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.34961,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.42373,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.33574
+  },
+  "3159": {
+   "bucket3_alone_spike[retailer 2024]": 1.45703,
+   "bucket3_alone_spike[retailer 2025]": 1.362,
+   "bucket3_alone_spike[distributor 2024]": 1.46287,
+   "bucket3_alone_spike[distributor 2025]": 1.32068,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.47585,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.35135,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.47183,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.27898
+  },
+  "3160": {
+   "bucket3_alone_spike[retailer 2024]": 1.39077,
+   "bucket3_alone_spike[retailer 2025]": 1.37787,
+   "bucket3_alone_spike[distributor 2024]": 1.32303,
+   "bucket3_alone_spike[distributor 2025]": 1.4047,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.39082,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37819,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.30732,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.4054
+  },
+  "3161": {
+   "bucket3_alone_spike[retailer 2024]": 1.44723,
+   "bucket3_alone_spike[retailer 2025]": 1.39247,
+   "bucket3_alone_spike[distributor 2024]": 1.38609,
+   "bucket3_alone_spike[distributor 2025]": 1.36988,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.46177,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.39405,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.38131,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.34431
+  },
+  "3162": {
+   "bucket3_alone_spike[retailer 2024]": 1.33111,
+   "bucket3_alone_spike[retailer 2025]": 1.37961,
+   "bucket3_alone_spike[distributor 2024]": 1.39607,
+   "bucket3_alone_spike[distributor 2025]": 1.37846,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.31251,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.37913,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.39122,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.38089
+  },
+  "3163": {
+   "bucket3_alone_spike[retailer 2024]": 1.41272,
+   "bucket3_alone_spike[retailer 2025]": 1.43147,
+   "bucket3_alone_spike[distributor 2024]": 1.4301,
+   "bucket3_alone_spike[distributor 2025]": 1.40865,
+   "bucket3_alone_spike_event_types[retailer 2024]": 1.41122,
+   "bucket3_alone_spike_event_types[retailer 2025]": 1.44634,
+   "bucket3_alone_spike_event_types[distributor 2024]": 1.42034,
+   "bucket3_alone_spike_event_types[distributor 2025]": 1.41038
+  }
+ }
+}

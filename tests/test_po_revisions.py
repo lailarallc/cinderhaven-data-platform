@@ -17,9 +17,12 @@ import r6_reconciliation as r6
 import realism_bundle
 import seed_config
 import seed_orders
+import seed_error_injection
+import seed_orders
 import seed_plant_stockouts as plant
 import seed_po_revisions as po
 import seed_retailer
+from seed_error_injection import SetupError
 
 ROOT = Path(__file__).resolve().parents[1]
 B = realism_bundle.load()
@@ -148,8 +151,15 @@ def test_revisions_move_no_other_streams_draw(world, unrevised):
                     for r in w[f"raw.{channel}_receipt_lines"]} for w in (world, unrevised)]
             assert all(got[0][k] == got[1][k] for k in same if k in got[0] and k in got[1])
     assert moved, "the two worlds are the same, so this proves nothing"
-    defects = [[r for r in w["raw.retailer_chargebacks"] if r["triggered_by_field"]] for w in (world, unrevised)]
-    assert defects[0] == defects[1]
+    # a label charge is its line's own: the same dollars in both worlds on every line that ships on one day in both
+    for channel, _ in r6.CHANNELS[:2]:
+        day = [{s["shipment_id"]: (s["ship_date"], s["delivery_date"]) for s in w[f"raw.{channel}_shipments"]} for w in (world, unrevised)]
+        out = [{(r["shipment_id"], r["sku"]) for r in w[f"raw.{channel}_shipment_lines"] if r["units_shipped"] != "0"} for w in (world, unrevised)]
+        fined = [{(r["shipment_id"], r["sku"]): (r["month"], r["amount"]) for r in w[f"raw.{channel}_chargebacks"] if r["reason"] == "label_fine"}
+                 for w in (world, unrevised)]
+        held = [k for k in out[0] & out[1] if day[0][k[0]] == day[1][k[0]]]
+        same_fines = all(fined[0].get(k) == fined[1].get(k) for k in held)
+        assert same_fines
 
 
 def test_the_same_seed_writes_the_same_revisions(world, monkeypatch):
@@ -167,11 +177,200 @@ def test_the_original_is_what_the_plan_would_have_shipped_plus_what_was_taken_of
             assert r.get("units_ordered", r["units_current"]) == r["units_current"]
 
 
-def test_what_belongs_to_u11_is_not_written(world):
-    assert all(r["reason_code"] != "data_defect" for r in world["raw.po_revisions"])
+def test_no_over_ship_is_written_yet(world):
     for channel, key in r6.CHANNELS:
         lines, revs = po_world.channel_lines(world, channel, key)
         assert all(r6.terms(ln, revs.get(ln.po, [])).over_ship == 0 for ln in lines)
+
+
+# ---------------------------------------------------------------- data_defect: a charged setup error, then the reason (U11 slice 6a)
+def cause_problems(world) -> set[str]:
+    """Every label charge against the line it names, and every data_defect row against the charges. It names no row."""
+    bad = set()
+    for channel, key in r6.CHANNELS[:2]:
+        who = {o["order_id"]: o[f"{channel}_id"] for o in world[f"raw.{channel}_orders"]}
+        ship = {s["shipment_id"]: s for s in world[f"raw.{channel}_shipments"]}
+        out = {(r["shipment_id"], r["sku"]) for r in world[f"raw.{channel}_shipment_lines"] if int(r["units_shipped"])}
+        on = defaultdict(set)
+        for r in world[f"raw.{channel}_order_lines"]:
+            on[r["order_id"]].add(r["sku"])
+        fines = [r for r in world[f"raw.{channel}_chargebacks"] if r["reason"] == "label_fine"]
+        for r in fines:
+            s = ship.get(r["shipment_id"])
+            if not s or (r["shipment_id"], r["sku"]) not in out or s["order_id"] != r["order_id"] or who[r["order_id"]] != r[f"{channel}_id"]:
+                bad.add("a label charge on a line that did not ship")
+            elif r["month"][:7] != s["delivery_date"][:7]:
+                bad.add("a label charge in another month than its load's")
+        if len({(r["shipment_id"], r["sku"]) for r in fines}) != len(fines):
+            bad.add("a line charged twice")
+        if {r["reason"] for r in world[f"raw.{channel}_chargebacks"]} & {"damaged", "pricing_error"}:
+            bad.add("an old random chargeback")
+        charged = {(r[f"{channel}_id"], r["sku"]) for r in fines}
+        for r in world["raw.po_revisions"]:
+            if r[key] and r["reason_code"] == "data_defect" and not any(
+                    (who[r[key]], s) in charged for s in ([r["sku"]] if r["sku"] else on[r[key]])):
+                bad.add("a data_defect row with no charged size behind it")
+    if any(r["reason_code"] == "data_defect" for r in world["raw.po_revisions"] if r["n37_order_id"]):
+        bad.add("a data_defect row at a small shop, which has no setup")
+    return bad
+
+
+def test_every_label_charge_has_its_line_and_every_data_defect_row_its_charge(world):
+    clean = cause_problems(world) == set()
+    assert clean
+
+
+def test_the_cause_check_fails_on_each_broken_world(world):
+    table = "raw.retailer_chargebacks"
+    fines = [r for r in world[table] if r["reason"] == "label_fine"]
+    others = [r for r in world[table] if r["reason"] != "label_fine"]
+    revs = world["raw.po_revisions"]
+    at_retail = next(i for i, r in enumerate(revs) if r["order_id"] and r["sku"])
+    broken = {
+        "a line charged twice": {table: world[table] + fines[:1]},
+        "a label charge on a line that did not ship": {table: others + [{**fines[0], "shipment_id": "nowhere"}]},
+        "a label charge in another month than its load's": {table: others + [{**fines[0], "month": "2020-01-01"}]},
+        "an old random chargeback": {table: world[table] + [{**fines[0], "reason": "damaged"}]},
+        "a data_defect row with no charged size behind it": {
+            table: others, "raw.po_revisions": [{**revs[at_retail], "reason_code": "data_defect"}]},
+        "a data_defect row at a small shop, which has no setup": {
+            "raw.po_revisions": [{**next(r for r in revs if r["n37_order_id"]), "reason_code": "data_defect"}]},
+    }
+    for why, change in broken.items():
+        caught = why in cause_problems({**world, **change})
+        assert caught, why
+
+
+def test_the_pre_injection_world_has_no_label_charge_and_no_data_defect_row(monkeypatch):
+    monkeypatch.setenv(seed_error_injection.WORLD_VAR, "pre_injection")
+    w = po_world.build(monkeypatch)
+    none = (all(r["reason_code"] != "data_defect" for r in w["raw.po_revisions"])
+            and all(r["reason"] != "label_fine" for c, _ in r6.CHANNELS[:2] for r in w[f"raw.{c}_chargebacks"]))
+    assert none
+
+
+DAY = date(2024, 3, 1)
+WRONG, FINE, OTHER = list(po.PACK)[:3]
+
+
+def _one(line=None, days=0, **errors):
+    """A PO of WRONG and FINE with one Cinderhaven data_defect cut on `line`, or a date change of the whole order, and one of the
+    retailer's rows. WRONG's setup is live on DAY and corrected ten days later, unless `errors` says which sizes are."""
+    o = po.Order(DAY, 0, [po.Line(s, 10 * po.PACK[s], 100) for s in (WRONG, FINE)], DAY + timedelta(days=40), 2)
+    o.wrong = {s: SetupError("A", s, DAY, ("case_pack",), DAY + timedelta(days=10)) for s in errors.get("wrong", (WRONG,))}
+    at = next((ln for ln in o.lines if ln.sku == line), None)
+    o.rows = [po.Row(DAY, po.RETAILER, "cut", "overstock_at_dc", o.lines[1]),
+              po.Row(DAY + timedelta(days=days), po.CINDERHAVEN, "cut" if at else "date_change", "data_defect", at)]
+    po._need_a_cause(o, "t", 1)
+    return o
+
+
+@pytest.mark.parametrize("line, days, wrong, on", [
+    (WRONG, 0, (WRONG,), WRONG), (WRONG, 9, (WRONG,), WRONG),      # its own line, to the last wrong day
+    (FINE, 0, (WRONG,), WRONG),                                    # another line of the PO: the row belongs on that one
+    (FINE, 0, (WRONG, FINE), FINE), (WRONG, 0, (WRONG, FINE), WRONG),      # both wrong: its own
+    (None, 0, (WRONG,), WRONG),                                    # the whole order
+    (WRONG, -1, (WRONG,), None), (WRONG, 10, (WRONG,), None),      # before go-live, and on the day it is put right
+    (WRONG, 0, (OTHER,), None), (None, 0, (OTHER,), None), (WRONG, 0, (), None)])   # the PO carries no size in error
+def test_a_data_defect_row_keeps_its_reason_only_with_a_charged_error_on_its_po(line, days, wrong, on):
+    """On the wrong size's line, with its units and its day, and only if that error was charged; renamed otherwise."""
+    for charged in (True, False):
+        o = _one(line, days, wrong=wrong)
+        row = o.rows[1]
+        assert [causes for _, causes, _ in o.held] == ([[on]] if on else [])
+        po.name_the_causes([("A", o)], {("A", on)} if charged else {("B", on)})
+        assert len(o.rows) == 2 and o.rows[0].reason == "overstock_at_dc"
+        assert (row.reason == "data_defect") == (charged and on is not None)
+        if row.line:
+            assert row.line.sku == (on or line)
+
+
+def test_a_renamed_row_takes_the_same_reason_whenever_it_is_renamed():
+    early, late = _one(WRONG, wrong=()), _one(WRONG)
+    po.name_the_causes([("A", late)], set())
+    assert early.rows[1].reason == late.rows[1].reason != "data_defect"
+
+
+def test_a_row_moves_to_no_line_that_is_already_cancelled():
+    """Nothing follows a line's cancel. The PO's own size in error is cancelled first, so the row has no line to go on."""
+    o = po.Order(DAY, 0, [po.Line(s, 10 * po.PACK[s], 100) for s in (WRONG, FINE)], DAY + timedelta(days=40), 2)
+    o.wrong = {WRONG: SetupError("A", WRONG, DAY, ("case_pack",), DAY + timedelta(days=10))}
+    o.rows = [po.Row(DAY, po.RETAILER, "cancel_line", "overstock_at_dc", o.lines[0]), po.Row(DAY, po.CINDERHAVEN, "cut", "data_defect", o.lines[1])]
+    po._need_a_cause(o, "t", 1)
+    assert not o.held and o.rows[1].line is o.lines[1] and o.rows[1].reason != "data_defect"
+
+
+def test_a_second_reason_is_drawn_at_the_other_reasons_weights():
+    n, got = 6000, Counter()
+    for i in range(n):
+        o = po.Order(DAY, 0, [po.Line(FINE, 12, 100)])
+        o.rows = [po.Row(DAY, po.CINDERHAVEN, "cut", "data_defect", o.lines[0])]
+        po._need_a_cause(o, "t", i)
+        got[o.rows[0].reason] += 1
+    weights = {"allocation_shortage": 30, "production_shortfall": 20, "ingredient_shortage": 10, "capacity_constraint": 8,
+               "minimum_order_not_met": 7, "credit_risk": 5}                                       # A5.10, less data_defect
+    assert set(got) == set(weights)
+    assert all(_near(got[k], n, w / sum(weights.values())) for k, w in weights.items())
+
+
+def _lives(mp=None):
+    """Two hundred small POs at each of two accounts, through live(). With `mp`, data_defect rows stay as drawn."""
+    if mp:
+        mp.setattr(po, "_need_a_cause", lambda *_a: None)
+    out = []
+    for name in ("Walmart", "UNFI"):
+        pos = [po.Order(date(2024, 1, 1) + timedelta(days=i), 0, [po.Line(s, 20 * po.PACK[s], 100) for s in (WRONG, FINE, OTHER)])
+               for i in range(200)]
+        out += po.live(name, pos, B, po.LEAD[name], po.TRANSIT[name])
+    return out
+
+
+def test_a_renamed_row_keeps_its_units_and_dates_and_moves_no_other_draw(monkeypatch):
+    renamed, kept = _lives(), _lives(monkeypatch)
+    full = lambda o: [(x.day, x.who, x.kind, x.before, x.after, x.ship_before, x.ship_after, x.number) for x in o.rows]  # noqa: E731
+    changed = 0
+    for a, b in zip(renamed, kept, strict=True):
+        assert full(a) == full(b)
+        assert [ln.columns for ln in a.lines] == [ln.columns for ln in b.lines]
+        assert (a.requested, a.due, a.ship, a.arrives, a.late) == (b.requested, b.due, b.ship, b.arrives, b.late)
+        for x, y in zip(a.rows, b.rows):
+            assert x.reason != "data_defect" and (x.reason == y.reason) == (y.reason != "data_defect")
+            changed += x.reason != y.reason
+    assert changed > 10
+
+
+def test_the_log_says_nothing_of_the_drawn_errors():
+    """How many rows have a cause or were renamed, and which errors have a row, are truth's (DECISIONS 2026-11-09): the log reads the same
+    with them and without."""
+    def printed(tell):
+        lives = [("Walmart", _one(WRONG)), ("UNFI", _one(None, wrong=(OTHER,)))]
+        assert lives[0][1].held and all(o.wrong for _, o in lives)
+        for _, o in () if tell else lives:
+            po.name_the_causes([("A", o)], set())
+            o.held, o.wrong = [], {}
+        return po.report(lives, B)
+    assert printed(True) == printed(False)
+    assert not any(word in line for line in printed(True) for word in ("held", "renamed", "setup error"))
+
+
+def test_the_wholesale_plan_reads_its_errors_off_each_accounts_shelf(monkeypatch):
+    """A setup error at one account is no cause at another."""
+    seen = {}
+    monkeypatch.setattr(seed_error_injection, "setup_errors", lambda made: seen.update(made=made) or [
+        SetupError("RET-WALMART", WRONG, DAY, ("case_pack",), DAY + timedelta(days=10))])
+    plan = [(a, seed_orders.PO(DAY, DAY, DAY, 0, 1.0, 1, [(FINE, 12)], {WRONG: date(2023, 7, 1)})) for a in ("RET-WALMART", "RET-KROGER")]
+    lives = dict(po.wholesale(plan, lambda *_a: 1.0, B))
+    assert seen["made"] == [("RET-KROGER", WRONG, date(2023, 7, 1)), ("RET-WALMART", WRONG, date(2023, 7, 1))]
+    assert (set(lives["RET-WALMART"].wrong), set(lives["RET-KROGER"].wrong)) == ({WRONG}, set())
+
+
+def test_every_planned_po_carries_its_accounts_first_days():
+    packs = [p["sku"] for p in seed_config.CLUB_SKUS if seed_config.takes("RET-COSTCO", p)]
+    since = {s: seed_config.CLUB_FROM for s in packs}
+    sales = seed_orders.Sales("RET-COSTCO", {s: {w: 900 for w in seed_orders.week_ends() if w > since[s]} for s in packs}, since)
+    pos = seed_orders.plan_account(seed_config.init_rng(1), "RET-COSTCO", sales,
+                                   lambda s, d: seed_config.wholesale_price("RET-COSTCO", s, d), B)
+    assert packs and pos and all(p.first == since for p in pos)
 
 
 def test_a_change_is_dated_inside_its_po_and_only_a_late_cancel_after_the_ship_date(world):
@@ -203,6 +402,66 @@ def test_a_cancelled_po_ships_nothing_and_is_deducted_and_charged_nothing(world)
             assert (o["order_id"] in gone) == (o["cancelled_date"] is not None) == (o["total_units"] == "0")
 
 
+def _bases(world) -> dict:
+    """{carrier: {year: the gross its deductions sit on}}, read off the whole built world."""
+    import bucket3 as b3
+    built = {c: dict.fromkeys(b3.YEARS, 0.0) for c, _ in r6.CHANNELS}
+    for c in built:
+        price = {(r["order_id"], r["sku"]): float(r["unit_price"]) for r in world[f"raw.{c}_order_lines"]}
+        placed = {r["order_id"]: int(r["po_date"][:4]) for r in world[f"raw.{c}_orders"]}
+        order = {r["shipment_id"]: r["order_id"] for r in world[f"raw.{c}_shipments"]}
+        for r in world[f"raw.{c}_shipment_lines"]:
+            o = order[r["shipment_id"]]
+            built[c][placed[o]] += int(r["units_shipped"]) * price[o, r["sku"]]
+    return b3.carried(built | {"own_site": {y: v * 0.7 for y, v in po_world.ONLINE_GROSS.items()},
+                               "amazon": {y: v * 0.3 for y, v in po_world.ONLINE_GROSS.items()}})
+
+
+def test_both_seeders_put_their_deductions_on_every_channels_gross(world):
+    """Ruling 20261223-0015, end to end: the types no event writes (bucket 3's and the partners' own errors), and the short-ship
+    dollars (those two and the plant's), sit on the base read off the whole built world. The seeders split the online dollars and
+    the small tier at A5.38's shares, so built and drawn differ by what the fills moved."""
+    import bucket3 as b3
+    import seed_assessment
+    import seed_deductions
+    own = set(B.constant("group10_floors", "A1017_MEAN")) - set(seed_assessment.NOT_OWN)
+    bases = _bases(world)
+    events = seed_assessment.event_types() - set(seed_assessment.TYPE.values())       # what is fined draws no deduction
+    for c in b3.CARRIERS:
+        rows = [(r["deduction_type"], float(r["amount"]), date.fromisoformat(r["deduction_date"])) for r in world[f"raw.{c}_deductions"]]
+        bad = [x for x in b3.mix_problems(B, bases[c], rows, own) if not any(k in x for k in events)]
+        assert not bad, f"{c}: a type no event writes is off its dollars"
+        got = sum(v for k, v, d in rows if k == "short_ship" and d.year in b3.YEARS)
+        plant = sum(bases[c][y] * share for y, share in zip(b3.YEARS, seed_deductions.plant_short_share(B)))
+        structural = sum(v for (_, k), v in b3.want(B, bases[c], own).items() if k == "short_ship")
+        assert got == pytest.approx(plant + structural, rel=0.01), c
+
+
+def test_bucket_3_alone_is_on_the_mix_once_the_errors_rows_are_taken_out(world):
+    """tests/acceptance/test_structural_deductions.py's reading of a world with errors in it, and what it must still catch."""
+    import bucket3 as b3
+    errors, built = {e["deduction_id"] for e in world["truth.deduction_errors"]}, _bases(world)
+    exact = lambda c, rows: {x.split(":")[0] for x in b3.mix_problems(B, built[c], rows)}  # noqa: E731
+    for c in b3.CARRIERS:
+        order = {s["shipment_id"]: s["order_id"] for s in world[f"raw.{c}_shipments"]}
+        short = {order[r["shipment_id"]] for r in world[f"raw.{c}_shipment_lines"] if int(r["units_shipped"]) < int(r["units_ordered"])}
+        plants = {r["deduction_id"] for r in world[f"raw.{c}_deductions"] if r["deduction_type"] == "short_ship" and r["order_id"] in short}
+        named = errors | plants
+        rows = [(r["deduction_id"], r["deduction_type"], float(r["amount"]), date.fromisoformat(r["deduction_date"])) for r in world[f"raw.{c}_deductions"]]
+        ours = b3.less_named(rows, named)
+        assert exact(c, ours) == set(), f"{c}: a type of bucket 3's is off its dollars"
+        assert exact(c, b3.less_named(rows, ())), f"{c}: the errors' rows moved nothing"
+        assert {eval(x)[1] for x in exact(c, b3.less_named(rows, errors))} == {"short_ship"}, f"{c}: the plant's short-pays moved something else, or nothing"
+        amounts = lambda named: {x.split(":")[0] for x in b3.amount_problems(B, b3.less_named(rows, named))}  # noqa: E731
+        assert amounts(named) == set(), f"{c}: a type of bucket 3's is off A10.17"
+        stale = {e["deduction_id"] for e in world["truth.deduction_errors"] if e["error_type"] == "stale_price_retailer_file"}
+        assert amounts(named - stale) == ({"pricing_error"} if c == "retailer" else set())                     # a PO caps the stale file's deductions
+        for kind in ("pricing_error", "receiving_miscount", "late_otif", "damaged_unsaleables"):       # the mix broken with the errors in
+            moved = [("spoilage_shortdated" if k == kind and d.year == 2024 else k, v, d) for k, v, d in ours]
+            assert exact(c, moved) == {str((2024, kind)), str((2024, "spoilage_shortdated"))}, f"{c} {kind}: a broken mix passed"
+        assert not any(ch.isdigit() for x in b3.mix_problems(B, built[c], []) for ch in x.split(":")[1]), "a problem prints a figure"
+
+
 def test_a_cancelled_shop_order_is_charged_no_freight_and_pays_nothing(world):
     gone = {o["order_id"]: o for o in world["raw.small_account_orders"] if o["order_status"] == "cancelled"}
     assert all(float(o[c]) == 0 for o in gone.values() for c in ("freight_amount", "handling_amount", "trade_allowance"))
@@ -225,8 +484,7 @@ def test_the_shops_acknowledge_nothing_and_a_partner_acknowledges_only_cinderhav
 # ---------------------------------------------------------------- the rates, read off the bundle
 def _expected(t: int) -> dict:
     """{(who, kind): rows a PO} in window year t, off the rows alone and not off po.rates: A5.07's order cancels are A5.08's 5%
-    of y1's rows; the retailer's stay there, Cinderhaven's grow to A5.03's share in cuts and date changes; its data_defect
-    share is U11's."""
+    of y1's rows; the retailer's stay there, Cinderhaven's grow to A5.03's share in cuts and date changes."""
     mix, rate = g10("A508_MIX"), g10("A507_RATE")
     first, last = g10("A503_RETAILER")
     share, y1 = first + (last - first) * t / 2, 100 * sum(rate.values()) / (mix["cancel_order"] / 100)     # y1's rows per 100 POs
@@ -238,9 +496,7 @@ def _expected(t: int) -> dict:
     for d, total in ((retailer, rows), (ours, rows * (100 - share) / share)):
         left = total - sum(d.values())
         d.update({k: left * mix[k] / (mix["cut"] + mix["date_change"]) for k in ("cut", "date_change")})
-    kept = 1 - po.CINDERHAVEN_REASONS["data_defect"] / sum(po.CINDERHAVEN_REASONS.values())
-    return {(who, k): n * part / 100 for who, d, part in (("retailer", retailer, 1), ("cinderhaven", ours, kept))
-            for k, n in d.items()}
+    return {(who, k): n / 100 for who, d in (("retailer", retailer), ("cinderhaven", ours)) for k, n in d.items()}
 
 
 def _off(rows, pos: int, t: int) -> list:
@@ -277,8 +533,7 @@ def test_the_retailers_rows_a_po_are_flat_and_cinderhavens_grow_to_a5_03():
         first, last = g10("A503_RETAILER")
         assert [100 * r / (r + c) for r, c in totals] == pytest.approx([first, (first + last) / 2, last])
         for t, e in enumerate(by):
-            kept = 1 - po.CINDERHAVEN_REASONS["data_defect"] / sum(po.CINDERHAVEN_REASONS.values())
-            assert {k: n * (kept if k[0] == "cinderhaven" else 1) for k, n in e.items() if n} == pytest.approx(_expected(t))
+            assert {k: n for k, n in e.items() if n} == pytest.approx(_expected(t))
 
 
 def test_the_whole_order_cancel_split_is_a5_07s_whatever_group_10s_constant_says(monkeypatch):
@@ -408,9 +663,6 @@ def test_the_sql_that_reads_lateness_counts_the_generators_days():
     text = (tests / "assert_operational_chargebacks_have_triggering_event.sql").read_text(encoding="utf-8")
     got = {k: int(a) + int(b) for k, a, b in re.findall(r"\('(RET-\w+)', (\d+), (\d+)\)", text)}
     assert got == _due()
-    text = (tests / "assert_distributor_operational_chargebacks_have_triggering_event.sql").read_text(encoding="utf-8")
-    assert {int(re.search(r"requested_ship_date \+ (\d+)", text).group(1))} == {
-        seed_orders.TRANSIT[n][1] for n in seed_orders.DISTRIBUTORS}
 
 
 def test_an_on_time_shipment_is_never_past_due_and_a_late_one_always_is(world):

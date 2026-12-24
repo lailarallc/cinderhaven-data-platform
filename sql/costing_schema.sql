@@ -126,6 +126,10 @@ CREATE TABLE costing.fct_inventory_snapshot (
 -- order line in raw; shipment_id and store_id are a retailer order's alone. No FKs, per the isolation note above.
 -- store_id is a MODELLED DC-to-store allocation, not an observed fact -- raw.retailer_shipments ships to a retailer
 -- DC and carries no store_id.
+-- ship_date is a wholesale order's. An online order has none but where the plant's shelf was empty when it was placed: its units
+-- left from the next stock received, and ship_date is the first day of the week they left in. sold_on stays the order's day, so
+-- it may fall before the lot's run was completed. A damaged lot date is told apart by the run: the lot's produced_date then
+-- disagrees with its run's completed_date, and here the two agree.
 CREATE TABLE costing.fct_lot_shipments (
     lot_code    text NOT NULL REFERENCES costing.dim_inventory_lots(lot_code),
     channel     text NOT NULL CHECK (channel IN ('retailer','distributor','dtc','small_account','amazon')),

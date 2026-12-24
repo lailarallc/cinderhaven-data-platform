@@ -6,7 +6,8 @@ deduction_summary as (
     select
         remittance_id,
         count(*) as deduction_count,
-        sum(deduction_amount) as total_deduction_amount
+        -- a trade claim is a part of trade_allowance, not of total_deductions (owner queue 20261223-2020, ruled by the reviewer)
+        sum(deduction_amount){% if var('trade_claims_on') %} filter (where deduction_type <> 'promo_billback'){% endif %} as total_deduction_amount
     from {{ ref('stg_distributor_deductions') }}
     where remittance_id is not null
     group by remittance_id

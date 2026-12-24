@@ -74,16 +74,24 @@ def centres(bundle) -> dict[str, float]:
 WEEKS = 52  # contract: not a registry value -- the weeks group 10's identity puts in a year
 
 
-def revenue_by_year(cur, reporting: float) -> list[float]:
+def revenue_by_year(cur, reporting: float) -> tuple[list[float], list[float]]:
+    """(A1.04's dollars, what was paid), $M a year. A1.04 prices every measured unit at its everyday shelf (its formula: units x size
+    shelf), so it is read off the units: a promoted price is not a miss on it. What shoppers paid is the dollars column, a quantity of its
+    own. Until promotions sell the two are the same to the cent (owner queue 20261223-2023, for owner review)."""
+    C, _S = _gen()
     cur.execute("""
-        SELECT extract(year FROM d.week_ending)::int - %s AS t,
-               sum(d.dollars_sold * CASE WHEN s.retailer_id IS NULL THEN %s ELSE 1 END)
-                   / count(DISTINCT d.week_ending) * %s / 1e6
+        SELECT d.sku, s.retailer_id, extract(year FROM d.week_ending)::int - %s, sum(d.units_sold), sum(d.dollars_sold)
         FROM raw.scan_data d JOIN raw.stores s USING (store_id)
         WHERE s.retailer_id IS DISTINCT FROM 'RET-COSTCO' AND extract(year FROM d.week_ending) < %s
-        GROUP BY 1 ORDER BY 1""", (YEAR0, reporting, WEEKS, YEAR0 + 3))
-    rows = {t: float(v) for t, v in cur.fetchall()}
-    return [rows[t] for t in range(3)]
+        GROUP BY 1, 2, 3""", (YEAR0, YEAR0 + 3))
+    everyday, paid = [0.0] * 3, [0.0] * 3
+    for sku, rid, t, units, dollars in cur.fetchall():
+        chain, weight = (C.RETAILER_BANNER[rid], 1.0) if rid else ("independents", reporting)
+        everyday[t] += weight * float(units) * C.shelf_price(chain, sku, t)
+        paid[t] += weight * float(dollars)
+    ends = _S.get_week_endings(C.WINDOW_START, C.WINDOW_END)
+    a_year = [WEEKS / sum(w.year == YEAR0 + t for w in ends) / 1e6 for t in range(3)]
+    return [v * k for v, k in zip(everyday, a_year)], [v * k for v, k in zip(paid, a_year)]
 
 
 def chain_weights(bundle) -> list[dict]:
@@ -256,8 +264,9 @@ def measure(cur, bundle) -> dict[str, float]:
     """One seed's raw-table statistics, keyed as `centres` keys them."""
     out = {f"a703_velocity[y{t + 1}]": v for t, v in enumerate(
         velocity_by_year(cur, bundle))}
-    out.update({f"a104_scan_revenue[y{t + 1}]": v for t, v in enumerate(
-        revenue_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING")))})
+    everyday, paid = revenue_by_year(cur, bundle.constant("group10_floors", "A728_DISTRIBUTOR_REPORTING"))
+    out.update({f"a104_scan_revenue[y{t + 1}]": v for t, v in enumerate(everyday)})
+    out.update({f"scan_dollars_paid[y{t + 1}]": v for t, v in enumerate(paid)})     # no centre: printed, judged by the bridge
     return out
 
 

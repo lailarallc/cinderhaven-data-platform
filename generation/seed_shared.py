@@ -9,7 +9,8 @@ Tables generated:
   - stores (A7.04's doors, 6,827 at y3)
   - distribution_log (SKU-store authorizations)
   - price_history (wholesale price changes)
-  - promotions (promotional events)
+  - promotions (the retailers' promo calendar)
+  - distributor_mcb_windows (the distributors' promo calendar)
 
 Usage:
     python generation/seed_shared.py
@@ -19,18 +20,18 @@ from __future__ import annotations
 import io
 import psycopg2
 
+import seed_promo_calendar
 import seed_submissions
 import shelf_plan
 import truth_writer
 from datetime import date, timedelta
 
-from seed_ladder import account_targets
 from seed_config import (
-    ALL_PRODUCTS, ALL_SKUS, CLUB_FROM, DATABASE_URL, DISCONTINUED, DISTRIBUTORS, IN_CATALOGUE_FROM, LAUNCH_SKUS, PRODUCT_LINES,
+    ALL_PRODUCTS, ALL_SKUS, CLUB_FROM, DATABASE_URL, DISCONTINUED, DISTRIBUTORS, IN_CATALOGUE_FROM, PRODUCT_LINES,
     RETAILERS, STATES_BY_REGION, WEST_OF_MISSISSIPPI, STORE_BANNERS, STORE_ACV_MUSD, STORE_ACV_A731,
     STORE_ACV_LOG_SD, EAST_SHARE, DOOR_DISTRIBUTOR, ASSORTMENT_COUNTS,
     on_sale, trade_rate, WHOLESALE_BY_YEAR, PRICE_ACCOUNT, RETAILER_BANNER, SHELF_BY_YEAR, takes,
-    WINDOW_START, WINDOW_END, DEDUCTION_TYPES,
+    WINDOW_START, DEDUCTION_TYPES,
     SKU_ARCHETYPES, ARCHETYPE_DISTRIBUTION,
     init_rng, compute_defect_profile, SHARED_STREAMS,
 )
@@ -77,16 +78,14 @@ def seed_product_master(cur, rng):
 
         rows.append((
             sku, p["product_name"], p["product_line"],
-            None if missing.get("subcategory") else p["product_line"],
+            p["product_line"],
             dp["gtin14"], dp["upc"], cpq,
-            None if missing.get("unit_weight_lbs") else unit_wt,
-            None if missing.get("case_weight_lbs") else case_wt,
+            unit_wt, case_wt,
             None if missing.get("case_length_in") else case_len,
             None if missing.get("case_width_in") else case_wid,
             None if missing.get("case_height_in") else case_ht,
             p["msrp"],
-            None if missing.get("brand_owner") else "Cinderhaven Provisions",
-            None if missing.get("country_of_origin") else "USA",
+            "Cinderhaven Provisions", "USA",
             "2025-01-15",
             p["base_product_id"], p["net_content_value"], p["net_content_uom"], p["equivalized_oz"],
             p["pack_format"], IN_CATALOGUE_FROM[sku], DISCONTINUED.get(sku),
@@ -100,8 +99,8 @@ def seed_product_master(cur, rng):
 
 
 def defect_ledger_rows(defect):
-    """The DEFECT_SEED profile product_master carries, one row per planted defect (spec 03:158; U9 R1 step 3): each
-    wrong check digit (A2.14's share) and each field written NULL. Undated: product_master is one snapshot."""
+    """The profile product_master carries, one row per planted defect (spec 03:158; U9 R1 step 3): each wrong check digit and
+    each field written NULL (A2.14's shares). Undated: product_master is one snapshot."""
     out = []
     for p in ALL_PRODUCTS:
         dp = defect[p["sku"]]
@@ -303,6 +302,7 @@ def seed_distribution_log(cur, rng, stores):
     rows += [row[:4] for row in shelf_plan.door_shelves(doors)]
     copy_rows(cur, "raw.distribution_log", cols, rows)
     print(f"  distribution_log: {len(rows)} rows, {sum(r[3] is not None for r in rows)} closed")
+    return rows
 
 
 def seed_submissions_log(cur):
@@ -334,44 +334,18 @@ def seed_price_history(cur, rng):
     print(f"  price_history: {len(rows)} rows")
 
 
-def carriers(sku: str, day) -> list[str]:
-    """The retailers with the size on their list on `day`, at a chain with doors that year."""
-    return [r["retailer_id"] for r in RETAILERS if day.year in account_targets(r["retailer_id"])
-            and any(s == sku and since <= day and (gone is None or day < gone)
-                    for s, since, gone, _why in shelf_plan.chain_shelf(RETAILER_BANNER[r["retailer_id"]]))]
-
-
-def seed_promotions(cur, rng):
-    """One to four a size, each at a chain that carries the size when it starts (DECISIONS 2026-12-20: a promotion at a chain
-    that never stocked the size charged its cost to the little the size sold elsewhere). U11 rebuilds the table."""
-    cols = ["promo_id", "sku", "retailer_id", "start_week", "end_week",
-            "discount_depth_pct", "promo_type", "promo_cost", "funding_mechanism"]
-    promo_types = ["TPR", "BOGO", "endcap", "ad_circular", "digital_coupon"]
-    funding = ["scan_based", "off_invoice", "billback", "MCB"]
-    rows = []
-    promo_num = 0
-    for p in ALL_SKUS + LAUNCH_SKUS:
-        n_promos = rng.randint(1, 4)
-        for _ in range(n_promos):
-            promo_num += 1
-            pick = rng.random()
-            start_offset = rng.randint(0, 650)
-            start = WINDOW_START + timedelta(days=start_offset)
-            start = start - timedelta(days=start.weekday())  # align to Monday
-            at = carriers(p["sku"], max(start, WINDOW_START))
-            dur_weeks = rng.choice([1, 2, 2, 4, 4])
-            end = start + timedelta(weeks=dur_weeks) - timedelta(days=1)
-            if end > WINDOW_END or not at:
-                continue
-            depth = round(rng.uniform(0.05, 0.30), 4)
-            cost = round(rng.uniform(200, 5000), 2)
-            rows.append((
-                f"PROMO-{promo_num:04d}", p["sku"], at[int(pick * len(at))],
-                str(start), str(end), depth,
-                rng.choice(promo_types), cost, rng.choice(funding),
-            ))
-    copy_rows(cur, "raw.promotions", cols, rows)
-    print(f"  promotions: {len(rows)} rows")
+def seed_promo_tables(cur, stores, listings):
+    """The retailers' promo calendar and the distributors' MCB windows (seed_promo_calendar)."""
+    import realism_bundle
+    b = realism_bundle.load()
+    events = seed_promo_calendar.promotions()
+    copy_rows(cur, "raw.promotions", list(seed_promo_calendar.EVENT_COLUMNS), events)
+    print(f"  promotions: {len(events)} rows")
+    windows = seed_promo_calendar.mcb_windows(stores, listings, b)
+    copy_rows(cur, "raw.distributor_mcb_windows", list(seed_promo_calendar.WINDOW_COLUMNS), windows)
+    print(f"  distributor_mcb_windows: {len(windows)} rows")
+    if marked := seed_promo_calendar.marks(events, windows, b):      # before any seeder reads the calendar, and never in raw or in print
+        truth_writer.populate_truth(cur.connection, "promo_marks", ("event_id", "mark"), sorted(marked.items()))
 
 
 def seed_retailer_rules(cur, rng):
@@ -483,10 +457,10 @@ def main():
     seed_retailer_edi_requirements(cur, rng["edi_requirements"])
 
     print("\nSeeding shared cross-channel tables:")
-    seed_distribution_log(cur, rng["distribution_log"], stores)
+    listings = seed_distribution_log(cur, rng["distribution_log"], stores)
     seed_submissions_log(cur)
     seed_price_history(cur, rng["price_history"])
-    seed_promotions(cur, rng["promotions"])
+    seed_promo_tables(cur, stores, listings)
 
     conn.commit()
     print("\nShared tables committed.")
