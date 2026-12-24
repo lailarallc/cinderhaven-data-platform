@@ -8,8 +8,9 @@ Two parts. `expected`: the registry's dollars alone. `world`: both seeders run i
 shows what no average can: the payments whose operational lines come to less than 2% of their gross. Small shops have no residual and are left out.
 
 The floor (owner queue 20261224-1230): a payment's lump is no less than its lines that arrived with no type (A4.21) and its `other` (A4.05), or a
-reader would find a line untyped on a day its payment called it explained. Sized twice: on every line that arrived untyped, and on those raw can
-show alone (raw.deduction_type_changes leaves out a change under $250 or due after the window). The first is the ruling's words.
+reader would find a line untyped on a day its payment called it explained. The ruling's floor is what raw shows: the lines in
+raw.deduction_type_changes, and `other`. It passes at 1.5 to 2.5% of gross, whole and at every account. The second table takes every line that arrived
+untyped, those under $250 or named after the window too, which raw never shows: for comparison only.
 
     seed=5000 docs/sizing/remittance_residual.py        by hand on GitHub (tests/ci_by_hand.py): it draws errors, so never on a built run seed
 """
@@ -37,7 +38,7 @@ b = realism_bundle.load()
 g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
 g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
 TYPES = tuple(g10("A405_SHARE"))
-FLOORS = ("untyped", "untyped in raw")
+FLOORS = ("untyped in raw", "untyped")
 
 
 def line(name, xs, f="14,.0f"):
@@ -145,14 +146,14 @@ def print_worlds(worlds: list[dict]) -> None:
             print(f"{key:20}{m['payments']:10.0f}{m['gross']:14,.0f}{m['old']:12,.0f}{m['new']:12,.0f}{100 * m['new'] / m['gross']:11.2f}"
                   f"{100 * m['new'] / m['operational']:10.1f}{m['too small']:10.1f}{m['missing']:11,.0f}")
     for floor in FLOORS:
-        print(f"\nWITH THE FLOOR: {'every line that arrived untyped' if floor == 'untyped' else 'the untyped lines raw can show'}, and `other`")
-        print(f"{'':20}{'payments':>10}{'it binds on':>12}{'over 2.5%':>11}{'the floor, $':>14}{'the lump, $':>13}{'% of gross':>11}{'% of pool':>10}")
+        print(f"\nWITH THE FLOOR: {'every line that arrived untyped, for comparison' if floor == 'untyped' else "the ruling's, the untyped lines raw shows"}, and `other`")
+        print(f"{'':20}{'payments':>10}{'it binds on':>12}{'over 2.5%':>11}{'the floor, $':>14}{'it adds, $':>12}{'the lump, $':>13}{'% of gross':>11}{'% of pool':>10}")
         for key in keys:
             m = {what: sum(w.get(key, {}).get(what, 0) for w in worlds) / len(worlds) for what in
-                 ("payments", "gross", "operational", floor, f"with {floor}", f"{floor} binds", f"{floor} over the band")}
+                 ("payments", "gross", "operational", "new", floor, f"with {floor}", f"{floor} binds", f"{floor} over the band")}
             if m["gross"]:
                 share = 100 * m[f"with {floor}"] / m["gross"]
-                print(f"{key:20}{m['payments']:10.0f}{m[f'{floor} binds']:12.1f}{m[f'{floor} over the band']:11.1f}{m[floor]:14,.0f}{m[f'with {floor}']:13,.0f}"
+                print(f"{key:20}{m['payments']:10.0f}{m[f'{floor} binds']:12.1f}{m[f'{floor} over the band']:11.1f}{m[floor]:14,.0f}{m[f'with {floor}'] - m['new']:12,.0f}{m[f'with {floor}']:13,.0f}"
                       f"{share:11.2f}{100 * m[f'with {floor}'] / m['operational']:10.1f}{'' if 100 * (ROW - ROOM) <= share <= 100 * (ROW + ROOM) else '  outside 1.5 to 2.5%'}")
     old = sum(w["to hold"]["old"] for w in worlds) / len(worlds)
     print(f"\nHOLD LINE: main's residual takes ${old:,.0f} from payments to {HOLD}, over and above A4.01's pool. Inside the pool the row's takes nothing more,"

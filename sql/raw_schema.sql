@@ -169,9 +169,9 @@ CREATE TABLE raw.retailer_order_lines (
     CHECK (units_ordered = units_current)
 );
 
--- timing_residual, here and in raw.distributor_remittances: what the payment's advice gave no reason for on the day. Once A4.19's is written
--- (seed_remittance_residual.RESIDUAL_ON) it is a part of the payment's deduction lines and chargebacks, never added to them; a line's type is as of
--- latest, so a line inside it may show one. Until then it is an amount on top of them.
+-- timing_residual: The part of this payment's operational deductions and chargebacks that its remittance advice listed with no reason on the day it came. A part of
+-- them: never add it to them. A line's type is as of latest; where the advice gave none it came later from the backup, and
+-- raw.deduction_type_changes dates the ones with no backup. Until seed_remittance_residual.RESIDUAL_ON is on, it is an amount on top.
 CREATE TABLE raw.retailer_remittances (
     remittance_id           TEXT PRIMARY KEY,
     retailer_id             TEXT NOT NULL REFERENCES raw.retailers(retailer_id),
@@ -360,6 +360,9 @@ CREATE TABLE raw.distributor_order_lines (
     CHECK (units_ordered = units_current)
 );
 
+-- timing_residual: The part of this payment's operational deductions and chargebacks that its remittance advice listed with no reason on the day it came. A part of
+-- them: never add it to them. A line's type is as of latest; where the advice gave none it came later from the backup, and
+-- raw.deduction_type_changes dates the ones with no backup. Until seed_remittance_residual.RESIDUAL_ON is on, it is an amount on top.
 CREATE TABLE raw.distributor_remittances (
     remittance_id           TEXT PRIMARY KEY,
     distributor_id          TEXT NOT NULL REFERENCES raw.distributors(distributor_id),

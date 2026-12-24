@@ -862,7 +862,7 @@ def main():
     if seed_remittance_residual.RESIDUAL_ON:      # it moves no dollar: the lines, the fines and the net above stand
         lumps, split = seed_remittance_residual.lumps(
             [(row[0], row[1], str(date(*rem_meta[row[0]][1:], 1)), row[4]) for row in final_remittances],
-            [(d[0], d[1], d[3], d[4], d[6]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
+            [(d[0], d[1], d[3], d[4], d[6], d[7]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
         final_remittances = [(*row[:-1], lumps[row[0]]) for row in final_remittances]
         populate_truth(conn, seed_remittance_residual.TRUTH_TABLE, seed_remittance_residual.TRUTH_COLUMNS, split)
     # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.

@@ -53,21 +53,21 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
 
 `generation/seed_remittance_residual.py`, `RESIDUAL_ON = False`. **Not done** until the floor's sizing has run on GitHub: outside 1.5 to 2.5% of gross it goes back as a question, and this changes with the answer.
 
-- **On:** a payment loses its lines, its fines and its trade, nothing on top. `timing_residual` names a part of the lines and fines: the payment's own draw on its gross (centre 2%, half a point of spread, stopped at 1.5 and 2.5%), no less than its lines that arrived with no type and its `other`,
+- **On:** a payment loses its lines, its fines and its trade, nothing on top. `timing_residual` names a part of the lines and fines: the payment's own draw on its gross (centre 2%, half a point of spread, stopped at 1.5 and 2.5%), no less than its lines in `raw.deduction_type_changes` and its `other`,
   no more than its lines and fines. No line is flagged; the schema's comment says the column is never added.
 - **Truth:** `truth.remittance_residual`, the lump by true type. The untyped lines' dollars first, the rest pro rata over the payment's other lines and fines. The twelfth truth table.
-- **Hold line: inside A9.02, adds nothing.** Built cash rises by what main put on top. That corrects the built world and is never set against a cost. `dso_days` and A9.11 do not move.
+- **Hold line: "remittance residual: inside A9.02, adds nothing; built cash up $243,206 by 2024-11-30 on made-up sales, the signed hold never read it".** That corrects the built world and is never set against a cost. `dso_days` and A9.11 do not move.
 - **Moves when it goes on:** both remittance tables, `truth.remittance_residual`, `revenue.net_collected_retailer.*` up, `payments.retailer_mean_deduction_rate` down about a third of a point, `total_timing_residual` in both marts. No deduction, chargeback or order row moves (tested on both seeders).
 - **"Unexplained" is not the lump.** A10.13's tie-out reads the lines: `other`, and what is still untyped on the day (`tests/tie_out.py`). Its check on the built world is the survivability suite's and is still owed. Both marts' differences come out at the dollars they name.
   A plant for each, the lump read as unexplained, fails (`tests/test_remittance_residual.py`).
-- **For the close:** 52 / 44 / 38% of the pool as built, 39 / 34 / 30% of the signed pool, beside A4.21's 20% and A10.13's 12.29%. Those are before the floor, which raises them; the run says by how much. A6.04's remittance mis-application is not built.
+- **For the close:** A4.19 is re-signed at 52 / 44 / 38% of the pool as built (39 / 34 / 30% of the signed pool), beside A4.21's 20% and A10.13's 12.29%. They are three stages: what the advice left out, what had no backup either, what was never classified. The row's half point is read as one payment's spread. Those are before the floor, which raises them; the run says by how much. A6.04's remittance mis-application is not built.
 - `REMITTANCE_RESIDUAL_TARGET` is keyed to A4.19, no longer owed.
 
 ### 2026-12-24 — Slice 10: the residual's floor, sized before it is built (owner queue 20261224-1230, ruled by the reviewer, for owner review)
 
-- **Ruled:** a payment's lump is a part of its deduction lines, never added to them, and is no less than its lines that arrived with no type (A4.21) plus its `other` (A4.05). So A4.05 sits inside A4.21, and A4.21 inside A4.19, on every payment.
+- **Ruled:** a payment's lump is a part of its deduction lines, never added to them, and is no less than its lines raw shows arriving with no type (A4.21) plus its `other` (A4.05). So the three stages nest on every payment.
 - **`docs/sizing/remittance_residual.py` now counts** the payments the floor binds on and gives the lump as % of remittance gross, by year and account. Outside 1.5 to 2.5% it is a question, not a tolerance to widen.
-- **Sized twice, because "arrived with no type" has two readings.** The ruling's words cover every line drawn untyped. `raw.deduction_type_changes` shows fewer: not a change under $250 (A11.11), nor one due after the window. The build takes the first, which holds the second.
+- **The ruling's floor is what raw shows:** the lines in `raw.deduction_type_changes`, and `other`. A line under $250 (A11.11), or named after the window, also arrived untyped and raw never says so. The script prints that wider floor second, for comparison; nothing is built on it.
 - `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
 
 ### 2026-12-24 — The promotion calendar is accepted as built, red on promoted weeks (owner, 2026-12-24)

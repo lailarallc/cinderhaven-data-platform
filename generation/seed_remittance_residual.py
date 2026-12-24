@@ -5,8 +5,8 @@ payment's deduction lines and fines, never an amount beside them. So with RESIDU
 nothing else, and `timing_residual` says how much of the lines and fines came with no reason on the day.
 
 **The lump** is the payment's own draw on its gross, and
-- no less than its lines that arrived with no type (A4.21) and its `other` (A4.05), so the three stages nest: `other` inside what arrived
-  untyped, inside what the advice left unexplained. The rest of the lump is lines the advice named only in a total;
+- no less than its lines in raw.deduction_type_changes (A4.21) and its `other` (A4.05), so the three stages nest: an advice cannot have explained
+  a line raw shows arriving with no type, or one never classified. The rest of the lump is lines whose reason came apart from the advice;
 - no more than its lines and fines. Where they are too few to reach the draw the payment keeps what it has, and no other makes it up.
 
 raw flags no line: a line's type is as of latest, and the lump is as of the advice, so the two do not contradict each other.
@@ -19,11 +19,12 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
+from datetime import date
 
 import seed_assessment
 import seed_item_setup
 from seed_config import REMITTANCE_RESIDUAL_TARGET, keyed_rng
-from seed_deduction_types import arrives_untyped, chances
+from seed_deduction_types import NEVER_NAMED, chances, change_day
 from seed_ladder import CENTS, PERCENT, cents
 
 RESIDUAL_ON = False
@@ -59,14 +60,14 @@ def by_type(lump: int, lines: dict[str, int], untyped: dict[str, int]) -> dict[s
 
 
 def lumps(payments: Iterable[tuple], deductions: Iterable[tuple], fines: Iterable[tuple], b) -> tuple[dict[str, float], list[tuple]]:
-    """({payment: its lump, $}, truth's rows). `payments`: (id, account, its orders' month, gross); `deductions`: (id, account, payment, type, $);
+    """({payment: its lump, $}, truth's rows). `payments`: (id, account, its orders' month, gross); `deductions`: (id, account, payment, type, $, day);
     `fines`: (account, month, reason, $), each on the payment of its account and month."""
     chance, pool = chances(b), b.constant("group10_floors", "A405_SHARE")
     lines, untyped = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int))
-    for i, account, payment, kind, amount in deductions:
+    for i, account, payment, kind, amount, day in deductions:
         if payment and kind in pool:
             lines[payment][kind] += cents(float(amount))
-            if arrives_untyped(i, kind, chance[account], pool):
+            if kind == NEVER_NAMED or change_day(i, kind, float(amount), date.fromisoformat(day), chance[account], pool):      # what raw shows, no more
                 untyped[payment][kind] += cents(float(amount))
     fined = defaultdict(list)
     for account, month, reason, amount in fines:
