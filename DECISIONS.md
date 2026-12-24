@@ -28,20 +28,20 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
   The 1.0% is a reading: A6.04 says "retailer", and a shop is the nearest actor it names. A line in the close table.
 - **Owed, U11's unless the close table moves it to Phase 4:** "small shops: a damaged or miscounted line draws no credit". The tier takes no deduction (owner, 2026-12-17), so the shop pays for units it did not get. `truth` has no row for one either, before this or after.
 - **For the close, a reading:** a small shop's error is sized by A10.17's means, as a retailer's is. A shop's line is worth about $110, so on made-up sales about half its miscounts and nine in ten of its damaged lines lose the whole line.
-- **The receiving stream fed nothing else.** `receipt_rng` (400 + 1), the fines' (400 + 3) and the shops' dock stream each had one reader, now gone. The shipment, order, fill and pack streams do not move.
+- **The receiving stream fed nothing else.** `receipt_rng` (400 + 1), the fines' (400 + 3) and the shops' dock stream each had one reader, now gone. The shipment, order, fill and pack streams do not move. The structural rows' places do, off another stream (below).
 
 **Tables that move, and why** (both seeders on made-up sales, run seed 5000, this branch against `u11-s10`; 28 others the same to the byte, orders, shipments and invoiced dollars among them):
 
 - `raw.retailer_receipt_lines`: no refused line, and a line the refusal had taken can now be damaged or miscounted.
 - `raw.retailer_chargebacks`: the `receiving_discrepancy` fines go. No other reason moves by a cent.
-- `raw.retailer_deductions`, `truth.deduction_errors`: **two more rows in about 8,700, $75.79 in 2024 and $314.06 in 2025, and they are the dock's own damage or miscount claims.** A line refused on quality was closed to both, its receipt already giving a reason. Those lines are open now, and some are damaged or miscounted and charged for.
-  They are not bucket 3 or the partner's own errors, as this entry said first: those are a fixed number of rows for a fixed sum a year, or the build stops. A refused line only kept them off its order, so a few of them now sit on another order, for the same dollars. `docs/sizing/refused_rows.py` prints each row; its run is owed.
+- `raw.retailer_deductions`, `truth.deduction_errors`: **two more rows in about 8,700, $75.79 in 2024 and $314.06 in 2025, and they are two dock miscounts, each on a line refused on quality before** (GitHub run 51637215586). A line refused on quality was closed to both, its receipt already giving a reason. Those lines are open now, and some are damaged or miscounted and charged for.
+  They are not bucket 3 or the partner's own errors, as this entry said first: those are a fixed number of rows for a fixed sum a year, or the build stops. **But 321 of those rows sit on another order,** each for the same type, day and dollars: 291 `damaged_unsaleables`, 30 `receiving_miscount`, nearly all on loads that never had a refused line. A freed load joins the list the pick points into, and every pick past it moves (`seed_deductions.land`; owner queue 20261224-1830).
 - `raw.retailer_remittances`: up by the fines, less those rows.
 - `raw.small_account_receipt_lines`: the new rates and streams.
 - `raw.placement_costs` and **`raw.retailer_post_audit_claims`**: the deduction's id alone, because ids run by date over every row. **The second was not on the question's list; accepted** (ruling 20261224-1730), on two conditions: the two rows above are named, and the claims differ in nothing else on seed 0 and seeds 0 to 29 (next entry).
 - Written by later steps, off the deductions and their ids: `raw.retailer_disputes`, `raw.retailer_dispute_evidence`, `raw.deduction_type_changes`. `truth.uncharged_events` can move too, and did not at this seed.
 
-**Seed 0 on GitHub** (run 51634371066, against `u11-s10-seed0`'s 51632786613) moves those tables and one that was on no list: **`raw.distributor_disputes`. The recovery keys move with it, so this branch waits for a ruling** (owner queue 20261224-1745). `seed_disputes.plan` draws its outcomes in turn for both channels, so one changed deduction deals every later dispute's luck again. Gross, fill and `dso_days` stood still, and so did the post-audit claims.
+**Seed 0 on GitHub** (run 51634371066, against `u11-s10-seed0`'s 51632786613) moves those tables and one that was on no list: **`raw.distributor_disputes`. The recovery keys move with it, so this branch waits for the keyed draws of disputes and placement** (rulings 20261224-1745 and the one asked in 20261224-1830), and is read again against the world recorded with them. `seed_disputes.plan` draws its outcomes in turn for both channels, so one changed deduction deals every later dispute's luck again. Gross, fill and `dso_days` stood still, and so did the post-audit claims.
 
 **Figures.** Fill and gross do not move. The fines were about $1.9K / $2.2K / $2.3K a year expected, 0.005 to 0.006 points of gross, so A4.01 reads that much further under and built profit is that much higher. The spec's ledger charges A4.01 and never had them: the signed hold does not read it. Canon's received-complete and OTIF rates rise by the units no longer refused.
 
@@ -53,6 +53,22 @@ A6.21 splits every receipt that differs into miscounts, genuine shorts and over-
 - **The fine saving is no STOP** (ruling 20261224-1730): A9.02 as printed is the spec ledger's and never read these fines. A move in fill, gross, a printed first-order figure or the first hold still is.
 - **Owed, not this commit:** the post-audit claims draw on the seeder's shared stream (principle 11). Theirs held here; a change ahead of them would redraw them.
 - **Do not** add a rate for quality rejections without a row.
+### 2026-12-24 — Disputes and structural deductions each get their own draws, keyed and recorded once (owner, 2026-12-24)
+
+Owner: "Dispute and placement draws: agreed that both get their own streams, fixed and recorded once. Seed 0's recovered dollars before and after go in the close table."
+
+- **Not built.** The dispute key is ruled (20261224-1745). The placement key is a question (20261224-1830). Both go in together, frozen before seed 0 is built on them: one build, taken as it falls, no second keying.
+- **The fault in `seed_disputes.plan`:** it draws in turn, so one more deduction gives every later dispute a new outcome. **The fault in `seed_deductions.land`:** it points one number into a list of the orders that can carry the row, so one more order on the list moves every pick past it. Both wholesale seeders place through it; the small accounts take no deduction.
+- **Shown, no database:** `tests/test_seed_disputes.py` adds one deduction and compares every other dispute. It asserts that today's code fails; the keying commit turns that round. `docs/sizing/placement_keys.py` sets a keyed pick beside today's. No seeder reads it.
+- **The promo lift's hold table holds no redealt luck.** On seeds 2720 to 2749 the lift moves no deduction: `promo_response.py --net` takes A4.01 off each order's receipts as a rate, and no deduction row, dispute or recovery is drawn. Its note needs no sentence. On a built world the lift does redraw them all, since it changes gross and renumbers the orders.
+- **Owed list: streams several concerns share, drawn in turn** (a sweep of every `init_rng` in `generation/`). A change to one concern's count redeals those after it.
+  - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, the post-audit claims, the pack records. `seed_distributor`'s (200): carriers and the old billbacks.
+  - `seed_disputes`' two streams, and the three that place structural rows and partners' errors: fixed by the keying above.
+  - `CODE_SEED` in `seed_deductions`: the reason codes of both buckets.
+  - `SMALL_SEED`: the roster, each account's orders, days and baskets. `FILL_SEED + 1`: small shops' freight, dates and carriers.
+  - `OWN_SITE_SEED`: subscriptions, baskets, days, new customers, who ordered. `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`: which orders, on which day, for what reason, for how much. `AMAZON_SEED`: which orders come back, and every order's day.
+  - `SCAN_SEED`: the door factors and every week's noise and count. `STREAMS` in `seed_orders`: one an account, for its schedule, order sizes and lines.
+- **One concern, but still in turn:** the fill causes, the ship notices, the residual on top of a payment, the payouts, the void and address draws, `shelf_plan`'s. **Keyed on a number that shifts:** `seed_deduction_types`, on the deduction's id.
 
 ### 2026-12-24 — A change with no switch is read before and after on one runner, and only what moved is sent (session, for owner review)
 

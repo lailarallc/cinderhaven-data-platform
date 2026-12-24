@@ -299,3 +299,69 @@ def test_a_filing_delay_lands_in_its_bucket():
 def test_the_character_growth_is_the_ladders_to_a_point(bundle):
     import company_character
     assert [round(r, 2) for r in company_character.ladder_rates(bundle)] == list(sc.ANNUAL_GROWTH_RATE)
+
+
+# ---------------------------------------------------------------- one more deduction may redraw no other dispute (ruling 20261224-1745)
+def redrawn(rows, extra, bundle) -> tuple[int, int, int]:
+    """(disputes whose draws moved when `extra` joined `rows`, disputes compared, disputes filed before). Ids are given by day, as the seeders give them, so the extra
+    row renumbers the ones after it. A dispute is compared when the queue files it on the same day in both: a larger deduction may push one
+    out of a month, or a day along it, and that is the clerk's capacity. Hours are left out: a year's are scaled together to A4.12's mean."""
+    def filed(deductions):
+        named, back = [], {}
+        for i, d in enumerate(sorted(deductions, key=lambda d: (d["day"], d["shipment"]))):
+            named.append(dict(d, id=f"D-{i:06d}"))
+            back[f"D-{i:06d}"] = d["shipment"]
+        out = _plan(named, bundle)
+        papers = {}
+        for dispute, *paper in out["raw.retailer_dispute_evidence"]:
+            papers.setdefault(dispute, []).append(tuple(paper))
+        return ({back[r[1]]: (r[2], (r[3], r[4], r[5], r[6], r[7], papers[r[0]])) for r in out["raw.retailer_disputes"]}
+                | {back[r[1]]: (r[2], r[3:7]) for r in out["raw.distributor_disputes"]})
+    was, now = filed(rows), filed([*rows, extra])
+    same = [s for s in was if s in now and was[s][0] == now[s][0]]
+    return sum(was[s][1] != now[s][1] for s in same), len(same), len(was)
+
+
+def _extra(amount):
+    """A retailer deduction early in the window. At a cent it is never filed, the queue being full; at the top it is filed first."""
+    return dict(_deductions(2)[1], day=date(2023, 1, 1), shipment="S-extra", amount=amount)
+
+
+@pytest.mark.parametrize("amount", [0.01, 9000.0])
+def test_the_redraw_check_passes_when_no_draw_depends_on_its_turn(bundle, monkeypatch, amount):
+    """The check's own proof: with every draw the same whatever its turn, one more deduction moves nothing it compares."""
+    class Still(sc.random.Random):
+        def random(self):
+            return 0.4
+
+        def getrandbits(self, k):
+            return 0
+    monkeypatch.setattr(sd, "init_rng", lambda seed: Still())
+    assert not redraw_problems(*redrawn(_deductions(), _extra(amount), bundle), amount)
+
+
+def redraw_problems(moved: int, n: int, filed: int, amount: float) -> list[str]:
+    """What one more deduction may not do. At a cent it takes no place in the queue, so every dispute keeps its day too."""
+    return ([f"{moved} of {n} disputes filed on the same day drew again"] if moved else []) + (
+        ["the queue moved for a deduction it never files"] if amount < 1 and n < filed else []) + (
+        ["too few disputes kept their day to compare"] if n < 300 else [])
+
+
+@pytest.mark.parametrize("amount", [0.01, 9000.0])
+def test_one_more_deduction_still_redraws_the_other_disputes(bundle, amount):
+    """The fault as it stands: plan() draws in turn. The commit that gives each dispute its own draws turns this to `== []`."""
+    assert redraw_problems(*redrawn(_deductions(), _extra(amount), bundle), amount)
+
+
+@pytest.mark.parametrize("stream", ["delay", "outcome"])
+def test_the_redraw_check_sees_either_stream_left_in_turn(bundle, monkeypatch, stream):
+    """Keying one of the two is not enough: with the other still drawn in turn the check is red."""
+    class Still(sc.random.Random):
+        def random(self):
+            return 0.4
+
+        def getrandbits(self, k):
+            return 0
+    real, turn = sd.init_rng, {"delay": sd.EVIDENCE_SEED, "outcome": sd.EVIDENCE_SEED + 1}[stream]
+    monkeypatch.setattr(sd, "init_rng", lambda seed: real(seed) if seed == turn else Still())
+    assert redraw_problems(*redrawn(_deductions(), _extra(9000.0), bundle), 9000.0)
