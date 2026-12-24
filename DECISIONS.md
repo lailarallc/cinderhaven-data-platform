@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Correction, registered before it is drawn: flat's January is read on seeds 2750 to 2779, not on 3060 to 3089 (ruled by the reviewer, for owner review)
+
+Owner queue 20261224-2000, section 5. It replaces "flat's January on the close run's block, seeds 3060 to 3089" of the same day. Nothing was drawn on either block.
+
+- **What was wrong:** 3060 to 3089 is not the close run's block. The close run builds seeds 0 to 29 (owner, 2026-12-22). 3060 to 3089 is the next confirmation block: it is registered, then drawn, only if a close gate is red.
+- **What is read, unchanged:** flat's promoted weeks in January without 2023: January's promoted share of flat's store-weeks over its year's, less one, the mean over the seeds. It is the "January without the window's first year, recorded and not judged" line of `docs/sizing/promo_months.py` (branch `u11-build`), unchanged since it ran on 2600 to 2719.
+- **On:** seeds 2750 to 2779, the first free offline seeds in the seed table (section 10 of slice 9's plan), at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 2750-2779`, once, on GitHub. It draws promotion calendars and builds no world. No other block is drawn for it.
+- **Against, unchanged:** -6.6%, what the calendar's own rules give by arithmetic (`docs/sizing/promo_january.py`). That figure is the blend's, not flat's own: gifting's is the same.
+- **The rule, unchanged:** the reading less -6.6, over the reading's own standard error. Below -2 comes back as a question. Anything else is recorded and nothing follows. One side only: a reading above -6.6 is not news.
+- **Its power, unchanged:** on 30 seeds the standard error is about 5.6 points, so it goes off at about -17.8% or lower. It catches only a large flat effect. Not going off is no proof that flat is explained: "accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested".
+- **The script's other lines on this block are not judged.** It prints verdicts for all 48 months; they were settled on 2600 to 2719.
+- **If the calendar or the shelf plan changes before it runs,** -6.6 is worked out again from the new code and registered again before the block is drawn.
+- **Seeds:** 2750 to 2779 are held for this. Offline sets go from 2780 upward afterwards.
+
 ### 2026-12-24 — Disaster 2's cost is one sum a shop, and nothing is said about which jar earns more (ruled by the reviewer, for owner review)
 
 - **Ruling 20261224-1930.** It corrects ruling 1215, section 4. Nothing the owner accepted changes.
@@ -28,7 +42,7 @@ Each entry:
 - **One row a shop holds its sum,** marked `not_in_raw`. The resale orders are named at no dollars. Two rows, one above zero and one below, would put a gain in `raw.error_events` as what the error cost so far. The frame does take a row below zero; a planted test shows it.
 - **The small tier's year is held to A5.38.** Raw shows four shops that stop ordering, not a lower total.
 - **With and without the disaster are compared by the code `BUSINESS25`, never by order id.** The site's orders are numbered again when it is on.
-- **Four orders, on every seed.** `docs/sizing/price_inversion_shops.py` draws the site's plan by run seed and names any seed whose first shop placed more than the owner's four orders, or where a shop also orders without the code later. No shop is picked again. A seed over four stops the switch.
+- **Four orders, on seeds 0 to 29,** the worlds the close signs. `docs/sizing/price_inversion_shops.py` draws the site's plan by run seed and names any seed whose first shop placed more than the owner's four orders, or where a shop also orders without the code later. No shop is picked again. A seed over four stops the switch.
 - **`own_site_slice12.py` runs at `seed=5000`.** Without it the by-hand job withheld the output. No printed figure matched anything: the watch names the function it saw run, and at a built world's seed that function draws the answer key.
 - **Do not** add a floor, a sentence that says which jar earns more or less, or a second row for the resale jars' margin.
 
@@ -271,7 +285,7 @@ The coordinator's call, **for owner review.** Owner queues 20261224-0155 and -05
 - **Planted:** a run that checks a waiting gate, a gate that reads a world on the 3100 to 3163 centres, one judged pass or fail, and one printed as either, all fail.
 - **Deductions other than slotting keep their day.** Re-dating them onto their payments is not ruled, and U11 does not ask for it.
 - **The script was tried on two spent seeds,** 3100 and 3101 (`--try FILE`). The fixture was not touched.
-- **Seeds spent:** 3100 to 3163 (the first centres, drawn from the close run's range without being registered). Also 4000 and 4100 to 4115, the builder's own model runs. Next close-run block 3060 to 3089, then 3164 upward, leaving those out. Offline sets start at 1934. The one seed table is section 10 of slice 9's plan.
+- **Seeds spent:** 3100 to 3163 (the first centres, drawn from the close run's range without being registered). Also 4000 and 4100 to 4115, the builder's own model runs. Next confirmation block 3060 to 3089, then 3164 upward, leaving those out. Offline sets start at 1934. The one seed table is section 10 of slice 9's plan.
 - **Do not** draw the block before then, or judge a world on the old centres.
 
 ### 2026-12-24 — Slice 6a: a deduction's day is drawn once; an order that refuses it moves it to no other month
@@ -1103,12 +1117,14 @@ Owner queue 20261224-0545. The typed 25-to-55 and 28-to-60-day draws were a seco
   "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
 - **The seeds are spent.** This check gets no second confirmation.
 
-### 2026-12-24 — Registered before it is drawn: flat's January on the close run's block, seeds 3060 to 3089 (ruled by the reviewer, for owner review)
+### 2026-12-24 — Replaced the same day, never drawn: flat's January on the next confirmation block, seeds 3060 to 3089 (ruled by the reviewer, for owner review)
+
+**Replaced by "flat's January is read on seeds 2750 to 2779" above. Do not draw 3060 to 3089 for it.**
 
 Owner queue 20261224-1200, item 5. The promotion calendar is accepted as built and red on promoted weeks (owner, 2026-12-24). This is a watch on one figure. It is not a gate and not a third run.
 
 - **What is read:** flat's promoted weeks in January without 2023: January's promoted share of flat's store-weeks over its year's, less one, the mean over the seeds. It is the "January without the window's first year, recorded and not judged" line of `docs/sizing/promo_months.py` (branch `u11-build`), unchanged since it ran on 2600 to 2719.
-- **On:** seeds 3060 to 3089, the close run's own block, at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 3060-3089`, once, on GitHub. No other block is drawn for it.
+- **On:** seeds 3060 to 3089, the next confirmation block, at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 3060-3089`, once, on GitHub. No other block is drawn for it.
 - **Against:** -6.6%, what the calendar's own rules give by arithmetic (`docs/sizing/promo_january.py`). That figure is the blend's, not flat's own: gifting's is the same.
 - **The rule:** the reading less -6.6, over the reading's own standard error. Below -2 comes back as a question. Anything else is recorded and nothing follows. One side only: a reading above -6.6 is not news.
 - **Its power, said now:** on 30 seeds the standard error is about 5.6 points, so it goes off at about -17.8% or lower. It catches only a large flat effect. Not going off is no proof that flat is explained: "accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested".
@@ -1146,7 +1162,7 @@ Owner queue 20261224-1200, item 5. The promotion calendar is accepted as built a
 - **Known before the run, on spent seeds 0 to 29, which include the 12 that raised the question:** December reads as a season in both readings (promoted weeks 13% under the year's mean, 7.2 standard errors), and so does condiments' January. Gifting's March does not. A season is expected here.
 - **The script changed after its method was written, for two crashes found on spent seeds:** the promoted-weeks reading now counts only years in which the category is on a promoted chain's shelf every week and is promoted at all, and a tie in a printed line no longer stops it. No limit, named test or seed changed.
 - **How it is read:** past a limit, the cause is found and sized before anything changes. Within them, it is recorded as chance. Either way it is settled before the promotion lift's switch goes on.
-- **Seeds:** offline sets go from 1870 upward afterwards. 3100 to 3163 are spent: they were drawn offline on 2026-12-24 without being registered, and no gate had read a built world with them. The next close-run block is 3060 to 3089, then 3164 upward.
+- **Seeds:** offline sets go from 1870 upward afterwards. 3100 to 3163 are spent: they were drawn offline on 2026-12-24 without being registered, and no gate had read a built world with them. The next confirmation block is 3060 to 3089, then 3164 upward.
 
 ### 2026-12-24 — Registered before it runs: the promotion lift's net hold line, on seeds 1720 to 1749 (session)
 

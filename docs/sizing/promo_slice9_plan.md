@@ -459,13 +459,14 @@ Read this and DECISIONS before proposing a block. A block is registered in DECIS
 | 2200 to 2399, 2400 to 2599 | the season fixture's and the shelf expectation's 200 worlds each | in use |
 | **2600 to 2719** | **the calendar's own months on the fixed calendar, 120 seeds (`docs/sizing/promo_months.py`)** | **spent** 2026-12-24 (section 14) |
 | **2720 to 2749** | **the lift's hold line on the fixed calendar, 30 seeds (`docs/sizing/promo_hold_seeds.py`)** | **spent** 2026-12-24 (section 14) |
-| 2750 to 2999 | the next offline set | free |
+| **2750 to 2779** | **flat's January, 30 seeds of calendars (`docs/sizing/promo_months.py`)** | **held for it, not drawn** (DECISIONS) |
+| 2780 to 2999 | the next offline set | free |
 | 3000 to 3029 | the plant's calibration (`tests/plant_rate.py`) | spent |
 | 3030 to 3059 | A8.20's confirmation | spent 2026-12-24 (main's DECISIONS) |
-| **3060 to 3089** | **the next close-run block** | held for it |
+| **3060 to 3089** | **the next confirmation block** | held: drawn only if a close gate is red, and registered first |
 | 3090 to 3099 | | free |
 | 3100 to 3163 | the spike gates' first centres, offline (slice 6a) | **spent** 2026-12-24 |
-| 3164 upward, but for the two lines below | the next close runs | free |
+| 3164 upward, but for the two lines below | the confirmation blocks after it | free |
 | 4000, 4100 to 4115 | slice 6a's model runs | spent |
 
 This is the one table. DECISIONS entries that name a next free seed were right on their day; read this for today's.
@@ -689,7 +690,7 @@ By category, the month against its year, %. Each column adds one cause to the on
   - Flat was picked because it was the worst of four. A gap of 1.2 in the worst of four is what chance gives about two times in three, so it is weak evidence either way.
   - The arithmetic has no figure of its own for flat. The -6.6 is gifting's too, at every step: neither category has a named size, so both read the blend. It cannot see anything that is flat's alone.
   - One stand-in could hide a flat effect: a launch displaces the slowest mature size in the seeder, and any alike here. Not shown, not ruled out.
-  - The close run watches it on 3060 to 3089, at no cost in seeds (DECISIONS).
+  - It is watched on 2750 to 2779, one small offline run (DECISIONS).
 - **All 48 months:** none is more than 1.8 standard errors from the arithmetic. Squared and added up, the distances come to 43 over 48 months, against 137 when the calendar is taken as level. Read after the run, on the run's kept files, so it is a comparison and not a registered test.
 - **Sprouts' 2024 is a first January.** It is why Sprouts reads -22% there. It is in "the join of the years" above.
 - **Three stand-ins, all stated in the script.** Which size sits where is an expectation from A7.35's weights. The size a launch displaces is any on the shelf alike, where the seeder takes the slowest. The order of features and TPRs in a place's year is
