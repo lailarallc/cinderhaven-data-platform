@@ -24,7 +24,6 @@ import seed_all  # noqa: E402
 CEILING = {
     "raw.amazon_buy_box": "U11",
     "raw.amazon_3p_listings": "U11",
-    "raw.map_policy": "U11",
     "raw.map_price_monitor": "U11",
     "raw.map_violations": "U11",
     "raw.invoices": "U11",

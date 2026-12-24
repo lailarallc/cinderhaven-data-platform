@@ -5,8 +5,11 @@ code's price. The shop goes back to the site and buys by the case to resell; two
 complains that the jars are resold under its own cost, Faire declines, and it stops ordering.
 
 SWITCHED OFF (INVERSION_ON). One switch for all of it: the shops' orders on the site (seed_dtc), their accounts and the Faire shop's lost orders
-(seed_small_accounts), and here A3.12's price policy, the lines that break it, the complaint and the ledger's one error. Printed figures stay "without
+(seed_small_accounts), and here the lines that break A3.12's price policy, the complaint and the ledger's one error. Printed figures stay "without
 the disaster", with the other figures beside them (owner, 2026-12-24).
+
+The policy itself is no part of the disaster: raw.map_policy is written in every world, switch or no switch (ruling 20261224-2230). FLOOR is the
+script's and never goes in it.
 
 SCRIPTED below is the one place a scripted value lives. The spec's A3.18 marks its choices "scripted for the disaster, not measured"."""
 from __future__ import annotations
@@ -295,9 +298,8 @@ def write(conn) -> None:
 
 
 def main():
-    if not INVERSION_ON:
-        print("The channel price inversion is off: nothing written.")
-        return
+    if not active():
+        print("The channel price inversion is off: only the price policy is written.")
     conn = psycopg2.connect(DATABASE_URL)
     with conn:
         write(conn)

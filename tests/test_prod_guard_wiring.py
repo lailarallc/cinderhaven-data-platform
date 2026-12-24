@@ -49,7 +49,7 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # seed_deduction_types.py (A11.11's deductions typed after they arrived);
     # slice 9 added seed_promo_response.py (what a promotion does to store sales, off) and seed_trade_claims.py (what each costs, and
     # the trade claims that should not have been made, off) and seed_over_settlement.py (what an order accrues in trade, and what is taken
-    # over it, off); slice 12 added seed_map_policy.py (the own site's advertised-price policy, off)
+    # over it, off); slice 12 added seed_map_policy.py (the own site's advertised-price policy)
     # and seed_price_inversion.py (disaster 2, off).
     assert len(list((ROOT / "generation").glob("seed_*.py"))) == 39
 

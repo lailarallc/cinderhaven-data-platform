@@ -48,5 +48,14 @@ def test_nothing_is_flagged_before_the_policy_or_at_its_price(day, paid):
     assert m.breaches([("SO-1", JAR, day, paid)], ROWS) == ([], [])
 
 
-def test_its_tables_still_wait_for_their_writer():
-    assert {"raw.map_policy", "raw.map_price_monitor", "raw.map_violations"} <= set(seed_all.AWAITING_WRITER)
+def test_the_flags_still_wait_for_their_writer_and_the_policy_does_not():
+    assert {"raw.map_policy", "raw.map_price_monitor", "raw.map_violations"} & set(seed_all.AWAITING_WRITER) == {"raw.map_price_monitor", "raw.map_violations"}
+
+
+@pytest.mark.db
+def test_the_built_policy_is_the_registered_one(db):
+    with db.cursor() as cur:
+        cur.execute("SELECT sku, effective_date, map_price::float FROM raw.map_policy ORDER BY 1")
+        got = cur.fetchall()
+    db.rollback()
+    assert got == sorted(ROWS)

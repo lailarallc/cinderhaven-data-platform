@@ -1,7 +1,7 @@
 """The advertised-price policy on the own site (plan U11, slice 12; A3.12): what it asks of each size from 2025, and which own-site lines break it.
 
-Written with disaster 2 and behind its switch, off (seed_price_inversion.INVERSION_ON): until then raw.map_policy, map_price_monitor and map_violations
-stay empty. Its promo orders are the only own-site lines priced under the policy (spec 07, invariant 5's registered exception).
+seed_price_inversion.py writes raw.map_policy in every world (ruling 20261224-2230). Disaster 2's promo orders are the only own-site lines priced under
+the policy (spec 07, invariant 5's registered exception), so raw.map_price_monitor and map_violations stay empty while its switch is off.
 
 A3.12 prints one price, $7.49 on the $8.99 jar, and how it was made: about 85% of MSRP, rounded down to a .49 ending. The other sizes are made the same
 way (session reading, for review). The codes and Subscribe & Save take 15%, so no ordinary order goes under it."""
