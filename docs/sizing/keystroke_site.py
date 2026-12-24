@@ -42,7 +42,7 @@ def failed(site: dict, sku: str) -> list[str]:
         try:
             k.move_orders(site["orders"], sku)
         except k.ComesBack as e:
-            out.append("jars" if "jars" in str(e) else "landing")
+            out.append(e.why)
     if len(k.movable(site["cancellations"], site["subscriptions"], site["orders"], sku)) < k.SCRIPTED.cancels:
         out.append("cancels")
     return out

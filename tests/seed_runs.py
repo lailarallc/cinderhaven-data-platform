@@ -140,10 +140,17 @@ class RunRecord:
     measures: dict[int, dict] = field(default_factory=dict)  # seed -> band_measures.measure(), seeds whose models built
     acceptance: dict[int, dict] = field(default_factory=dict)  # seed -> {test: outcome}, seeds whose models built
     failures: dict[int, dict] = field(default_factory=dict)  # seed -> {failed test: its message}, public tests only
+    legs: dict[int, dict] = field(default_factory=dict)  # seed -> disaster 1's legs there (seed_case_pack.record), with its switch on
+
+    @property
+    def came_back(self) -> list[int]:
+        """The seeds whose world was built with disaster 1 off because the script could not be carried out there."""
+        return sorted(s for s, at in self.legs.items() if at["why"])
 
     @property
     def passed(self) -> bool:
-        return all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
+        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4)."""
+        return not self.came_back and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
 
 
 def _commit() -> str:
@@ -413,6 +420,7 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
     rec.failures = {e["seed"]: e["failures"] for e in results if "failures" in e}
+    rec.legs = {e["seed"]: e["disaster_1"] for e in results if "disaster_1" in e}
     rec.repeat = repeat
     for g in gates:
         if g.waiting:
@@ -638,6 +646,7 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
                                 "measures": {str(s): m for s, m in rec.measures.items()},
                                 "acceptance": {str(s): a for s, a in rec.acceptance.items()},
                                 "failures": {str(s): f for s, f in rec.failures.items()},
+                                "disaster_1": {str(s): at for s, at in rec.legs.items()},
                                 "band_spread": band_spread(rec)}, indent=2))
     return path
 
@@ -1286,6 +1295,9 @@ def _lane_child(args) -> int:
         if os.environ.get(ON_GITHUB) != "1" and "not_built" not in entry:      # a reading, no gate: it stays in the truth-side store
             import a402_split
             a402_split.record(args.lane_seed, _validator_conn, store)
+    import harness
+    if args.lane_seed in harness.LEGS:                   # disaster 1 is on. Which center, and which it passed over, stay on the runner
+        entry["disaster_1"] = harness.LEGS[args.lane_seed]["legs"]
     Path(args.lane_out).write_text(json.dumps(entry), encoding="utf-8")
     return 0
 
@@ -1379,7 +1391,8 @@ def seed0_problems(entry: dict, gates: list[Gate]) -> list[str]:
     """What one seed can show: its world against the baseline, the hard gates, every acceptance test. A cross-seed mean
     is judged on GitHub."""
     if "not_built" in entry:
-        return [f"not built: {entry['not_built'].get('guard')} {', '.join(entry['not_built'].get('tests', []))}".strip()]
+        why = entry["not_built"]
+        return [f"not built: {why.get('guard')} {why.get('why', '')}{', '.join(why.get('tests', []))}".strip()]
     base = json.loads(U2_BASELINE.read_text())["tables"]
     moved = sorted(t for t in set(base) | set(entry["world"]) if base.get(t) != entry["world"].get(t))
     return ([f"moved from the baseline: {', '.join(moved)}"] if moved else []) + [
@@ -1512,7 +1525,22 @@ def _rejudged(progress: Path, retested: Optional[Path] = None) -> RunRecord:
     return rec
 
 
+def legs_table(legs: dict[int, dict]) -> list[str]:
+    """Disaster 1's legs by run seed, the worlds it came back from first. Yes or no, and a reason: nothing drawn."""
+    if not legs:
+        return []
+    sys.path.append(str(ROOT / "generation"))
+    from case_pack_why import WHY
+    back = {s: WHY[at["why"]] for s, at in sorted(legs.items()) if at["why"]}
+    asks = [q for q in next(iter(legs.values())) if q != "why"]
+    return ([f"A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in {len(back)} of {len(legs)} worlds, which are built with it wholly off"] if back else []) + [
+        f"  seed {s}: {why}" for s, why in back.items()] + ["disaster 1's legs"] + [
+        f"  {q}: seeds {', '.join(str(s) for s, at in sorted(legs.items()) if at[q]) or 'none'}" for q in asks]
+
+
 def _report(rec: RunRecord) -> int:
+    for line in legs_table(rec.legs):
+        print(line)
     path = write_record(rec)
     print(f"record: {path}  ({rec.mode})")
     for name, v in rec.verdicts.items():

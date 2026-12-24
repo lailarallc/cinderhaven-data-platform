@@ -225,7 +225,7 @@ def test_the_record_is_written_with_commit_seeds_and_verdicts(tmp_path):
     rec = seed_runs.run([0, 1, 2], lambda s: None, _stub_gates())
     data = json.loads(seed_runs.write_record(rec, tmp_path).read_text())
     assert set(data) == {"commit", "inputs", "built_at", "mode", "seeds", "passed", "outcomes", "verdicts", "not_built", "measures", "acceptance", "failures",
-                         "band_spread"}
+                         "disaster_1", "band_spread"}
     assert data["seeds"] == [0, 1, 2]
 
 
@@ -552,6 +552,48 @@ def test_seed_all_exit_3_with_a_report_becomes_guard_tripped(monkeypatch):
     with pytest.raises(harness.GuardTripped) as e:
         harness._run("seed_all.py", ["x"], {k: "v" for k in harness.KEYS}, ROOT, [], 9)
     assert e.value.detail == TRIP
+
+
+CAME_BACK = {"guard": harness.DISASTER_1, "why": "cancels"}
+
+
+def came_back(monkeypatch, seed):
+    """run_seed with every process stubbed: each build's (disaster 1 held off?, what seed_all.py then does)."""
+    ran = []
+
+    def fake_run(cmd, cwd=None, env=None):
+        off = env.get(harness.DISASTER_1_OFF)
+        ran.append(off)
+        if not off:
+            Path(env["CINDERHAVEN_GUARD_REPORT"]).write_text(json.dumps(CAME_BACK))
+            return subprocess.CompletedProcess(cmd, harness.GUARD_TRIP_EXIT)
+        Path(env["CINDERHAVEN_LEGS_REPORT"]).write_text(json.dumps({"legs": {"why": off}}))
+        return subprocess.CompletedProcess(cmd, 0)
+    for name, stub in (("harness_values", lambda: {k: "v" for k in harness.KEYS}), ("guard", lambda _v: None), ("apply_roles", lambda _v: None),
+                       ("plant_preserved", lambda _v: None), ("LEGS", {})):
+        monkeypatch.setattr(harness, name, stub)
+    monkeypatch.setattr(harness.subprocess, "run", fake_run)
+    monkeypatch.setenv(harness.DISASTER_1_OFF, "jars")                 # a stray value in the shell never reaches a build
+    try:
+        harness.run_seed(seed)
+        return ran, harness.LEGS
+    except harness.GuardTripped as e:
+        return ran, e.detail
+
+
+def test_a_world_disaster_1_comes_back_from_is_built_again_without_it_and_run_seed_0_stops(monkeypatch):
+    assert came_back(monkeypatch, 7) == ([None, "cancels"], {7: {"legs": {"why": "cancels"}}})
+    assert came_back(monkeypatch, 0) == ([None], CAME_BACK)
+
+
+def test_a_run_with_such_a_world_says_so_first_and_is_a_rehearsal(monkeypatch, capsys, tmp_path):
+    at = {"disaster 1": True, "Kroger": True, "Sprouts": False}
+    legs = {0: {"why": None, **at}, 4: {"why": "cancels", **dict.fromkeys(at, False)}}
+    rec = seed_runs.RunRecord(commit="c", seeds=[0, 4], legs=legs)
+    assert not rec.passed and rec.came_back == [4] and seed_runs.RunRecord(commit="c", seeds=[0], legs={0: legs[0]}).passed
+    lines = seed_runs.legs_table(legs)
+    assert lines[0].startswith("A REHEARSAL, NOT A CLOSE RUN") and lines[1].startswith("  seed 4: fewer subscriptions")
+    assert "  Kroger: seeds 0" in lines and "  Sprouts: seeds none" in lines and seed_runs.legs_table({}) == []
 
 
 def test_the_void_guard_message_prints_the_limit_it_enforces():

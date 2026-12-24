@@ -64,7 +64,7 @@ TRUTH_WORLD = (*SCAN_WORLD, "raw.distributor_deductions", "raw.retailer_deductio
 WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")
 PROBE = re.compile(r"[a-z][a-z0-9_]*")
 WORDS = (*seed_runs.EXPECTED, *seed_runs.HELD_BACK, "failed", "skipped")
-GUARDS = ("void_deletion", "dbt_tests")
+GUARDS = ("void_deletion", "dbt_tests", "disaster_1")
 
 
 class NotPublic(RuntimeError):
@@ -135,19 +135,38 @@ def public_refusal(detail: dict) -> dict:
     if detail.get("guard") not in GUARDS:
         raise NotPublic("a refusal by an unknown guard")
     tests = [t for t in detail.get("tests", []) if re.fullmatch(r"[\w.]+", t)]
-    return {"guard": detail["guard"], **({"tests": tests} if detail["guard"] == "dbt_tests" else {})}
+    return {"guard": detail["guard"], **({"tests": tests} if detail["guard"] == "dbt_tests" else {}),
+            **({"why": _reason(detail["why"])} if detail["guard"] == "disaster_1" else {})}
+
+
+def _reason(why: str) -> str:
+    sys.path.append(str(ROOT / "generation"))
+    from case_pack_why import WHY       # and not the seeder, which would fix the run seed and the database here
+    if why not in WHY:
+        raise NotPublic("a reason disaster 1 does not have")
+    return why
+
+
+def public_legs(legs: dict) -> dict:
+    """Disaster 1's legs in one world: yes or no each, and why it came back if it did. Never which center, or which it passed over."""
+    _keys(legs, {"why", "disaster 1", "Kroger", "Sprouts", "cuts", "a center passed over by the script's rule"}, "disaster 1's legs")
+    if any(not isinstance(v, bool) for q, v in legs.items() if q != "why"):
+        raise NotPublic("a leg that is not yes or no")
+    return {**legs, "why": legs["why"] and _reason(legs["why"])}
 
 
 def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
     """A lane's line for one seed, built from named fields. `gates`: the run's, `measures`: the measures' names."""
     if "repeat_of" in entry:
-        _keys(entry, {"repeat_of", "world", "not_built"}, "the repeat")
+        _keys(entry, {"repeat_of", "world", "not_built", "disaster_1"}, "the repeat")
         out = {"repeat_of": entry["repeat_of"]}
     else:
-        _keys(entry, {"seed", "commit", "outcomes", "world", "measures", "acceptance", "failures", "not_built"}, "a seed")
+        _keys(entry, {"seed", "commit", "outcomes", "world", "measures", "acceptance", "failures", "not_built", "disaster_1"}, "a seed")
         out = {"seed": entry["seed"], "commit": entry["commit"]}
     if "not_built" in entry:
         out["not_built"] = public_refusal(entry["not_built"])
+    if "disaster_1" in entry:
+        out["disaster_1"] = public_legs(entry["disaster_1"])
     if "world" in entry:
         out["world"] = public_world(entry["world"])
     if "outcomes" in entry:
@@ -263,16 +282,46 @@ def lane(number: int, seeds: list[int], repeat: bool) -> int:
 
 def _build_scan_world(modules: tuple[str, ...] = ("seed_shared", "seed_scan_data", "seed_case_pack"), keys: bool = True) -> None:
     """The run seed's stores, authorizations and scan rows, on this process's database, disaster 1's weeks in them when it is on. `modules`: more of seed_all's steps,
-    in its order; `keys` False drops the foreign keys first, as seed_all does before it loads."""
+    in its order; `keys` False drops the foreign keys first, as seed_all does before it loads. A world disaster 1 comes back from is built again with it
+    wholly off, as tests/harness.py does; run seed 0 stops."""
     import harness
     vals = harness.harness_values()
     harness.guard(vals)
     harness.apply_roles(vals)
     sys.path.insert(0, str(ROOT / "generation"))
     os.environ["DATABASE_URL"] = harness.dsn(vals)  # this child's own; seed_config reads it on import
+    import seed_case_pack
+    import seed_config
+    os.environ.pop(harness.DISASTER_1_OFF, None)
+    try:
+        _run_modules(modules, keys)
+    except seed_case_pack.ComesBack as e:
+        if not seed_config.RUN_SEED:
+            raise
+        why = e.why
+    else:
+        return
+    # out of the except, so the failed build's connections are let go before its tables are dropped
+    os.environ[harness.DISASTER_1_OFF] = why
+    print(seed_case_pack.first_line(), flush=True)
+    _forget_the_seeders()
+    _run_modules(modules, keys)
+
+
+def _forget_the_seeders() -> None:
+    """The next import of each seeder is a fresh one: several keep what the build before them settled."""
+    import gc
+    for name, m in list(sys.modules.items()):
+        if (getattr(m, "__file__", None) or "").startswith(str(ROOT / "generation")):
+            del sys.modules[name]
+    gc.collect()
+
+
+def _run_modules(modules: tuple[str, ...], keys: bool) -> None:
+    import harness
     import psycopg2
     import seed_all
-    with_ddl = psycopg2.connect(harness.dsn(vals))
+    with_ddl = psycopg2.connect(harness.dsn(harness.harness_values()))
     with_ddl.autocommit = True
     seed_all.execute_ddl(with_ddl)
     if not keys:
@@ -345,6 +394,8 @@ def seed0(probes: list[str]) -> int:
         os.environ["DATABASE_URL"] = harness.dsn(harness.harness_values())   # seed_config reads it when a probe imports it
         sys.path.insert(0, str(ROOT / "generation"))
         sent = {"commit": entry["commit"], "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes), "costing": _costing()}
+        for line in seed_runs.legs_table({REPEATED: entry["disaster_1"]} if "disaster_1" in entry else {}):
+            print(line)
         if leaked(json.dumps([sent, entry]), _truth_values(REPEATED)):
             raise NotPublic("a truth-side value is in seed 0's file")
         (PUBLIC / "seed0.json").write_text(json.dumps(sent, indent=1), encoding="utf-8")

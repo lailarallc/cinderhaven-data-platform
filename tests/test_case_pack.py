@@ -82,6 +82,25 @@ def test_the_world_with_no_errors_has_none_of_it(monkeypatch):
     assert k.surge(k.WALMART) is None and k.settled() is None
 
 
+def test_a_world_it_came_back_from_has_none_of_it_and_says_so(monkeypatch):
+    import pickle
+    import harness
+    assert (k.OFF, k.GUARD) == (harness.DISASTER_1_OFF, harness.DISASTER_1) and k.first_line() is None
+    monkeypatch.setenv(k.OFF, "cancels")
+    assert not k.active() and k.settled() is None and k.own_site(plan := {"orders": []}) is plan and k.match_event([]) == []
+    assert "run seed 2600 came back: fewer subscriptions" in k.first_line().replace("Run", "run") and "rehearsal" in k.first_line()
+    assert k.record()["legs"] == {"why": "cancels", "disaster 1": False, "Kroger": False, "Sprouts": False, "cuts": False, "a center passed over by the script's rule": False}
+    monkeypatch.setattr(c, "RUN_SEED", 0)
+    with pytest.raises(RuntimeError, match="never built with the disaster off"):
+        k.active()
+    monkeypatch.setattr(k, "CASE_PACK_ON", False)
+    assert k.first_line() is None and k.record() is None and not k.active()
+    monkeypatch.setattr(c, "RUN_SEED", SPENT[0])
+    e = pickle.loads(pickle.dumps(k.ComesBack("jars")))                  # the online stores run in a process of their own
+    assert e.why == "jars" and str(e) == str(k.ComesBack("jars"))
+    assert not any(ch.isdigit() for why in k.WHY.values() for ch in why.replace("disaster 1", ""))
+
+
 def test_a_reader_before_the_step_stops_the_run():
     with pytest.raises(RuntimeError, match="not settled"):
         k.settled()
@@ -189,7 +208,7 @@ def test_a_store_of_another_center_cannot_be_dry_and_too_few_stores_come_back():
     first, second = k.runs(stores, 2)
     with pytest.raises(ValueError, match="another center"):
         k.scans(rows, first, [second[0]], ARRIVES, 700, 58)
-    with pytest.raises(k.ComesBack, match="run seed 2600 comes back: fewer than 60"):
+    with pytest.raises(k.ComesBack, match="run seed 2600 comes back: fewer of the center's stores"):
         k.dry_stores(first[:59])
 
 
@@ -215,6 +234,19 @@ def test_the_first_center_whose_order_stands_and_the_arrival_the_plan_gives_back
     center = k.runs(stores, 2)[0]
     assert found.order == (date(2024, 8, 8), 0) and found.arrives == ARRIVES + timedelta(days=2) and len(seen) == 3
     assert scan_faults(rows, center, list(found.dry), changed, found.arrives) == [] and list(found.surged) == center
+    assert found.passed == ((date(2024, 8, 6), 1, k.CANCELLED),)                   # an order without the size is no center passed over
+
+
+def test_a_center_whose_order_the_surge_cancels_is_passed_over_and_said():
+    stores, rows = world()
+
+    def life(now, ordered):
+        return [an_order(date(2024, 8, 6), 1, ARRIVES, cancelled=ordered == ((date(2024, 8, 6), 1), SKU)), an_order(date(2024, 8, 8), 0, ARRIVES)]
+    found, _ = k.choose(SKU, 1, life, stores, 2, rows)
+    assert found.order == (date(2024, 8, 8), 0) and found.passed == ((date(2024, 8, 6), 1, k.BY_THE_SURGE),)
+    k.settle_on(found)
+    assert k.record()["legs"]["a center passed over by the script's rule"] is True
+    assert k.record()["kept"] == {"center": ["2024-08-08", 0], "passed": [["2024-08-06", 1, k.BY_THE_SURGE]]}
 
 
 def test_an_order_that_never_settles_or_never_comes_is_said():
@@ -474,7 +506,7 @@ def test_the_sites_limits_come_back(monkeypatch):
     lost = sum(q for o in k.lost_orders(site_plan(), SKU) for s, q, _ in o["lines"] if s == SKU)
     at = lambda n: k.replace(S, most_jars=n)  # noqa: E731
     k.move_orders(site_plan(), SKU, at(lost))
-    with pytest.raises(k.ComesBack, match="loses more"):
+    with pytest.raises(k.ComesBack, match="loses more jars"):
         k.move_orders(site_plan(), SKU, at(lost - 1))
     with pytest.raises(k.ComesBack, match="too few one-time"):
         k.move_orders([dict(o, subscription="SUB-1") for o in site_plan()], SKU)
@@ -504,7 +536,7 @@ def test_no_cancellation_crosses_a_box_and_eleven_come_back():
     sub = can[0][1]
     boxed = k.movable(rows, subs, [order(1, datetime(2024, 8, 18, 9), subscription=sub)], SKU)
     assert sub not in [x[1] for x in boxed]
-    with pytest.raises(k.ComesBack, match="fewer than .* can be cancelled in the week"):
+    with pytest.raises(k.ComesBack, match="can be cancelled in the week"):
         k.move_cancels(rows, subs, [], SKU, k.replace(S, cancels=len(can) + 1))
 
 

@@ -1,0 +1,21 @@
+"""Why disaster 1 cannot be carried out in a world (seed_case_pack.ComesBack): every reason there is, by the name code gives it.
+
+The runs print these in public logs, so none holds a figure or a name of the world's. Alone in this file so that a run's report can read them without
+loading a seeder, which would fix the run seed and the database it reads."""
+from __future__ import annotations
+
+WHY = {
+    "shelf": "the resellers' price is not under every shelf the size is on",
+    "stores": "fewer of the center's stores carry the size than the script empties",
+    "year_units": "the chain sells too little of the size in the year to hold its units",
+    "early": "the center's order arrives before a store could be found empty",
+    "arrival": "the center's order never settles on the day it arrives",
+    "no_center": "no center has an order of the size that stands",
+    "short": "the plant cannot short what is left of the cut lines once Walmart is served first",
+    "pool": "the deduction is larger than what its year's pool can give up",
+    "lift": "the promo lift is on, and Sprouts' match is deeper than any ordinary cut it was sized on",
+    "orders": "the window has too few one-time orders of the size to make the site's share",
+    "jars": "the site alone loses more jars than the script lets it and Amazon lose together",
+    "landing": "a moved order holds a size that is gone from the catalogue on every later day",
+    "cancels": "fewer subscriptions of the size can be cancelled in the week than the script moves",
+}

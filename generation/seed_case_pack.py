@@ -11,9 +11,12 @@ waits for the two listing estimates the owner has been asked for.
 SCRIPTED below is the one place a scripted value lives, each beside its source. "Accepted" is the owner's word of 2026-12-24: "scripted for the disaster,
 not measured". "Ruled" is ruling 20261224-2330, by the reviewer, for owner review.
 
-What the script cannot do in a world stops that world's build and names its run seed (ComesBack). Nothing falls back in silence."""
+What the script cannot do in a world stops that world's build and names its run seed and why (ComesBack, WHY). Run seed 0 stays stopped: it is the printed
+world. Any other is built again with the disaster wholly off (OFF; tests/harness.py), and the run says so in its first lines and in its table of legs. A run
+with such a world in it is a rehearsal. The handling was fixed before any world was built with the switch on (ruling 20261225-0100, section 4)."""
 from __future__ import annotations
 
+import os
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -23,6 +26,7 @@ import seed_config
 import seed_error_injection as injection
 import seed_plant_stockouts as plant
 import shelf_plan
+from case_pack_why import WHY
 from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, keyed_rng, on_sale, shelf_price, wholesale_price
 from seed_ladder import CENTS, PERCENT, cents
 
@@ -99,16 +103,41 @@ ACCOUNT, AMOUNT, DAY = 1, 6, 7           # where a row of seed_retailer's `deduc
 TRIES = 6                                 # plans made before a center's order is said not to settle
 
 
+#: The environment variable that holds the disaster off in one world: the key in WHY it came back for. tests/harness.py sets it and clears a stray one
+OFF = "CINDERHAVEN_DISASTER_1_OFF"
+GUARD = "disaster_1"                      # what seed_all.py reports a world that came back as
+CANCELLED = "its order of the size is cancelled in the world without the surge"
+BY_THE_SURGE = "the surge itself cancels its order: the script's rule, not the world's"
+
+
 class ComesBack(RuntimeError):
-    """The script cannot be carried out in this world as it was ruled. It goes back to the owner queue; no value here is moved to fit."""
+    """The script cannot be carried out in this world as it was ruled. It goes back to the owner queue; no value here is moved to fit. `why`: a key of WHY."""
 
     def __init__(self, why: str):
-        super().__init__(f"disaster 1 at run seed {seed_config.RUN_SEED} comes back: {why}")
+        self.why = why
+        super().__init__(f"disaster 1 at run seed {seed_config.RUN_SEED} comes back: {WHY[why]}")
+
+    def __reduce__(self):                 # it crosses from the online stores' process, and is raised there
+        return ComesBack, (self.why,)
+
+
+def held_off() -> str | None:
+    """Why this world is built with the disaster wholly off, a key of WHY; None in every other world."""
+    why = os.environ.get(OFF) or None
+    if why and (why not in WHY or seed_config.RUN_SEED == 0):
+        raise RuntimeError(f"{OFF} is set to no reason the script has, or at run seed 0, which is never built with the disaster off")
+    return why
 
 
 def active() -> bool:
-    """The disaster is an injected error: the world with no errors has none of it, switch or no switch."""
-    return CASE_PACK_ON and injection.injecting()
+    """The disaster is an injected error: the world with no errors has none of it, switch or no switch. Nor has a world it came back from."""
+    return CASE_PACK_ON and injection.injecting() and not held_off()
+
+
+def first_line() -> str | None:
+    """What a build says before anything else in a world the disaster came back from."""
+    why = held_off() if CASE_PACK_ON else None
+    return f"DISASTER 1 IS WHOLLY OFF IN THIS WORLD. Run seed {seed_config.RUN_SEED} came back: {WHY[why]}. A run that holds this world is a rehearsal." if why else None
 
 
 def year_end(day: date) -> date:
@@ -178,7 +207,7 @@ def dry_stores(carry: Iterable[str]) -> list[str]:
     """The stores that sell out, drawn from those of the center that carry the size."""
     carry = sorted(carry)
     if len(carry) < SCRIPTED.dry:
-        raise ComesBack(f"fewer than {SCRIPTED.dry} of the center's stores carry the size")
+        raise ComesBack("stores")
     return sorted(stream("dry").sample(carry, SCRIPTED.dry))
 
 
@@ -233,7 +262,7 @@ def scans(rows: Mapping[tuple[str, date], tuple[int, int]], center: Sequence[str
     if added > 0:
         pool = [k for k in others for _ in range(rows[k][0])]
         if added > len(pool):
-            raise ComesBack("the chain sells too little of the size in the year to hold its units")
+            raise ComesBack("year_units")
         moved, sign = rng.sample(pool, added), -1
     else:
         moved, sign = rng.choices(others, weights=[rows[k][0] for k in others], k=-added) if added else [], 1
@@ -255,6 +284,7 @@ class Settled:
     arrives: date
     surged: tuple[str, ...]              # the center's stores that carry the size
     dry: tuple[str, ...]                 # of those, the ones that sell out
+    passed: tuple[tuple[date, int, str], ...] = ()       # each earlier order of the size passed over: its day, its ship-to point, and why
 
 
 _SETTLED: Settled | None = None
@@ -279,6 +309,18 @@ def settled() -> Settled | None:
     return _SETTLED
 
 
+def record() -> dict | None:
+    """What the finished run says of the disaster; None while it is switched off. `legs` is for the run's public table: yes or no, and a reason of WHY.
+    `kept` says which center was taken and which were passed over, and why: that is the answer key, so it stays on the runner and in the private reading."""
+    if not CASE_PACK_ON or not injection.injecting():
+        return None
+    why, found = held_off(), settled()
+    at = legs(found.step) if found else {}
+    return {"legs": {"why": why, "disaster 1": bool(found), "Kroger": at.get(KROGER, False), "Sprouts": at.get(SPROUTS, False), "cuts": bool(_LINES),
+                     "a center passed over by the script's rule": bool(found) and any(w == BY_THE_SURGE for *_, w in found.passed)},
+            "kept": {"center": [str(found.order[0]), found.order[1]], "passed": [[str(day), to, w] for day, to, w in found.passed]} if found else {}}
+
+
 def surge(account: str) -> tuple[tuple[date, int], str] | None:
     """What seed_orders.plan_account is to order four times of: ((the PO's day, its ship-to), the size). None at every other account."""
     found = settled() if account == WALMART else None
@@ -298,26 +340,30 @@ def choose(sku: str, step: int, life: Callable, stores: Sequence[tuple[str, str,
     Its stores are empty until that order arrives, and what they do not sell is in the sales the order is planned on, so the plan is made again
     until the arrival it gives is the one it was made with."""
     shelf, wrong = (cents(v) for v in (shelf_price("Walmart", sku, SCRIPTED.keyed.year - WINDOW_START.year), wrong_shelf(sku)))
-    centre = runs(stores, centers)
+    centre, passed = runs(stores, centers), []
     for o in life(rows, None):
-        if o.day < SCRIPTED.ordered_from or not _stands(o, sku):
+        if o.day < SCRIPTED.ordered_from:
+            continue
+        if not _stands(o, sku):
+            passed += [(o.day, o.ship_to, CANCELLED)] if any(ln.sku == sku for ln in o.lines) else []
             continue
         at, arrives = (o.day, o.ship_to), o.arrives
         for _ in range(TRIES):
             if arrives <= SURGE_WEEK + timedelta(days=1):
-                raise ComesBack("the center's order arrives before a store could be found empty")
+                raise ComesBack("early")
             mine = [s for s in centre[o.ship_to] if (s, SURGE_WEEK) in rows]
             dry = dry_stores(s for s in mine if all((s, w) in rows for w in _weeks_to(arrives)))
             changed = scans(rows, mine, dry, arrives, shelf, wrong)
             again = next(x for x in life({**rows, **changed}, (at, sku)) if (x.day, x.ship_to) == at)
             if not _stands(again, sku):
-                break                    # the plan with the surge in it cancels the order: the next center's stands
+                passed.append((*at, BY_THE_SURGE))
+                break
             if again.arrives == arrives:
-                return Settled(sku, step, at, arrives, tuple(mine), tuple(dry)), changed
+                return Settled(sku, step, at, arrives, tuple(mine), tuple(dry), tuple(passed)), changed
             arrives = again.arrives
         else:
-            raise ComesBack("the center's order never settles on the day it arrives")
-    raise ComesBack("no center has an order of the size that stands")
+            raise ComesBack("arrival")
+    raise ComesBack("no_center")
 
 
 def _weeks_to(arrives: date) -> list[date]:
@@ -389,7 +435,7 @@ def move_the_week(verdicts: dict, sales: dict, who: Mapping[str, str], again: Ca
             walked = [dict(x, channel=SERVED) if (x["order_id"], sku) in first else x for x in standing]
             out = again(sku, walked, drawn)
             if not takes(out):
-                raise ComesBack("the plant cannot short what is left of the cut lines once Walmart is served first")
+                raise ComesBack("short")
             _CUTS = week
             print("  disaster 1: the plant's week moved to mid-August, and Walmart is served first")
             return {**verdicts, sku: out}, {**sales, sku: standing}, {**sales, sku: walked}, first
@@ -443,7 +489,7 @@ def net(pools: Sequence[list[tuple]], amount: float, s: Script = SCRIPTED) -> li
             if d[ACCOUNT] == WALMART and date.fromisoformat(d[DAY]).year == s.deducted.year]
     left = cents(amount)
     if left > sum(cents(pools[i][k][AMOUNT]) for i, k in year):
-        raise ComesBack("the deduction is larger than what its year's pool can give up")
+        raise ComesBack("pool")
     # the order is drawn on what each row says, so the lists' own order moves nothing
     year.sort(key=lambda at: tuple(map(str, pools[at[0]][at[1]][1:])))
     stream("net").shuffle(year)
@@ -484,7 +530,7 @@ def match_event(events: Sequence[tuple]) -> list[tuple]:
     if not sku or not legs(step)[SPROUTS]:
         return list(events)
     if seed_promo_response.RESPONSE_ON:
-        raise ComesBack("the promo lift is on, and Sprouts' match is deeper than any ordinary cut it was sized on")
+        raise ComesBack("lift")
     s, rng = SCRIPTED, stream("match")
     last = s.match_from + timedelta(weeks=rng.randint(*calendar.WEEKS["TPR"])) - timedelta(days=1)
     depth = round(1 - s.match / shelf_price("Sprouts", sku, s.match_from.year - WINDOW_START.year), DEPTH_PLACES)
@@ -509,7 +555,7 @@ def lost_orders(orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[
     free = [o for o in hit if not o["subscription"] and not (o["first"] and len(seen[o["email"]]) > 1)]
     n = round(s.site_share * len(hit))
     if n > len(free):
-        raise ComesBack("the window has too few one-time orders of the size to make the site's 30%")
+        raise ComesBack("orders")
     return stream("site").sample(sorted(free, key=lambda o: o["at"]), n)
 
 
@@ -519,7 +565,7 @@ def move_orders(orders: list[dict], sku: str, s: Script = SCRIPTED) -> list[dict
     the day an order was placed."""
     lost, rng = lost_orders(orders, sku, s), stream("landing")
     if sum(q for o in lost for x, q, *_ in o["lines"] if x == sku) > s.most_jars:
-        raise ComesBack(f"the site alone loses more than {s.most_jars:,} jars")
+        raise ComesBack("jars")
     by = defaultdict(int)
     for o in orders:
         by[o["at"].date()] += s.site_to < o["at"].date() <= year_end(s.site_to)
@@ -528,7 +574,7 @@ def move_orders(orders: list[dict], sku: str, s: Script = SCRIPTED) -> list[dict
     for o in lost:
         open_ = [d for d in days if all(on_sale(catalogue[x], d) for x, *_ in o["lines"])]
         if not open_:
-            raise ComesBack("a moved order holds a size that is gone from the catalogue on every later day")
+            raise ComesBack("landing")
         day = rng.choices(open_, [by[d] for d in open_])[0]
         o["at"] = o["at"].replace(year=day.year, month=day.month, day=day.day)
     first = min(o["number"] for o in orders)
@@ -567,7 +613,7 @@ def move_cancels(cancels: Sequence[tuple], subscriptions: Sequence[tuple], order
     from seed_own_site import REASONS
     can = movable(cancels, subscriptions, orders, sku, s)
     if len(can) < s.cancels:
-        raise ComesBack(f"fewer than {s.cancels} subscriptions of the size can be cancelled in the week")
+        raise ComesBack("cancels")
     rng, moved = stream("cancels"), {}
     for _away, sub, low, high in can[:s.cancels]:
         moved[sub] = low + timedelta(days=rng.randint(0, (high - low).days))
@@ -723,7 +769,7 @@ def main():
         print("Disaster 1: no size fits in this world, so it does not happen here")
         return
     if not under_the_shelf(sku, step):
-        raise ComesBack("the resellers' price is not under every grocery shelf the size is on")
+        raise ComesBack("shelf")
     year = SCRIPTED.keyed.year
     conn = psycopg2.connect(DATABASE_URL)
     with conn, conn.cursor() as cur:
