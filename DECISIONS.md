@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Eleven of U10's 22 typed settings are settled, and the new-products check is written (session, for owner review)
+
+- **Three read a row:** the retailers' and distributors' shortfall reasons are one split, A5.10's allocation_shortage 30 to production_shortfall 20, at every account; the dispute win rate
+  is A8.04's 12%, as group 9's signed ledger takes it. The typed carrier and data-defect weights went: a plant stockout never carried them.
+- **Eight are exempt, each with its reason in the key table:** five shape an own-site basket or box that the year's registered orders, units and dollars close; the rest are a month in days,
+  a quarter in weeks and a card label no figure reads apart.
+- **New products is checked, not expected red:** launches from accepted submissions at A1.10's floor, catalogue exits at A11.21's, and a production run for each. The pre-registered gates
+  read launches and exits the same way, no longer from authorizations. Two of the three things those gates were waiting for are paid; the per-seed records are left.
+- **What moved at seed 0:** three tables, the retailer, distributor and small-account shipment lines, in the reason column. Row counts, receipts, deductions, costing and every other table are
+  identical. The baseline is re-recorded.
+- **No 30-world run for this:** the reasons take one draw a line as before, and the launches and exits are the pinned trial's, the same at every seed. The next close run reads the new check on all 30.
+- **Left out on purpose:** Kroger's delivery window is typed 1 day against A5.06's and A5.15's 2. It can change which late orders are cancelled, so it goes with the stock-policy run.
+
 ### 2026-12-24 — U10's one table is vendored, signed: spec d607d7e
 
 - **The owner signed 15 rows, dated 2026-12-23** (spec DECISIONS#u10-one-table-signed). A10.07 is not signed: it is vendored restated on units, 0 to 1.26%, and awaits the owner.
