@@ -25,7 +25,10 @@ Both ran once, at d7442c2, GitHub run 51622603424. Both blocks are spent. Tables
 
 - **Seeds 2720 to 2749, the lift's first hold against 2024-11-28.** Net: 17 earlier, 1 the same, 12 later, 2024-10-30 to 2024-12-15. Goods only: 20, 3 and 7, 2024-11-14 to 2024-12-11. None leaves 2024, so the registered stop does not fire.
 - **Seeds 2600 to 2719, the calendar's months.** Expected sales pass every limit. Promoted weeks do not: gifting's March, and January in sauces, condiments and flat. It is recorded as red on weeks, never as a pass.
-  It is in the owner queue (20261224-1100). No second fix and no second run without a ruling, and the fix stays off the U11 line until then.
+  Ruled by the reviewer, for owner review (20261224-1100): the owner accepts it or asks for a fix. No third run, no new seeds, no change to the limits. The calendar stays off the U11 line until then.
+- **Its causes, by arithmetic and with nothing drawn** (`docs/sizing/promo_january.py`). In the two later years January is 6.2% short over the four categories together; the run has 6.3%. Two causes take about 3.6 points each: the join of the years, which the ruling
+  named, and sizes that change on 1 January, which it did not. Kroger's and Whole Foods' cycles and the new doors give 0.9 back. March is up because its five Saturdays hold two Kroger cycle openings, in every category.
+  Flat is given 6.6 of its 10.0; the rest is 1.2 standard errors.
 - **When a category is promoted is in no row.** Four options are priced on seeds 0 to 29. None moves the allowances by more than about 0.1 point of gross, on average, or takes a first hold out of 2024. The choice goes to the owner; the calendar stays as built.
 
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)

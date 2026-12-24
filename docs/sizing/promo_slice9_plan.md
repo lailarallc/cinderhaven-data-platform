@@ -621,15 +621,76 @@ places on promotion in the year's first week, 43% in the middle and 11% in the l
 By seed, net, earliest first: 30 Oct (2728); 31 Oct (2723, 2748); 12 Nov (2749); 13 Nov (2720, 2738); 14 Nov (2734, 2739); 15 Nov (2721, 2722, 2733, 2735, 2736, 2737, 2743, 2746); 27 Nov (2740); 28 Nov (2745);
 29 Nov (2726, 2729, 2730, 2731, 2732, 2742, 2744, 2747); 30 Nov (2724, 2741); 12 Dec (2727); 15 Dec (2725). The table on 1720 to 1749 stays on record as the calendar before the fix.
 
-**The registered month run, seeds 2600 to 2719.** Same commit, same GitHub run, once, spent. **It passes on sales and is red on promoted weeks.**
+**The registered month run, seeds 2600 to 2719.** Same commit, same GitHub run, once, spent. **It is red on promoted weeks.** Never a pass, and never merged with the 12 seeds or with 1750 to 1869 (section 13).
+Expected sales are past no limit. Against the year's mean, standard errors in brackets. Bold is past its limit:
 
-| Reading | Result, % (standard errors) |
-|---|---|
-| Expected sales | no month past its limit. Gifting March +0.77 (1.4), December -0.04 (-0.1), the largest flat January -1.50 (-3.2) |
-| Promoted weeks | **past a limit:** gifting March +9.44 (2.5); January sauces -8.22 (-3.9), condiments -11.11 (-4.8), flat -13.11 (-5.3). December +0.82 (0.5) |
-| Promoted weeks, January without 2023, recorded and not judged | sauces -5.29 (-2.2), gifting -5.90 (-1.2), condiments -4.07 (-1.5), flat -9.96 (-3.5) |
+| | Sales, expected: sauces | gifting | condiments | flat | Promoted weeks: sauces | gifting | condiments | flat |
+|---|---|---|---|---|---|---|---|---|
+| Jan | -0.7% (-1.7) | -0.3% (-0.5) | -0.8% (-1.2) | -1.5% (-3.2) | **-8.2% (-3.9)** | -4.7% (-1.1) | **-11.1% (-4.8)** | **-13.1% (-5.3)** |
+| Feb | -0.2% (-0.4) | +0.6% (1.0) | -0.6% (-0.9) | -0.2% (-0.4) | +1.1% (0.5) | +4.8% (1.0) | -4.5% (-2.0) | -0.6% (-0.2) |
+| Mar | +0.1% (0.3) | +0.8% (1.4) | +1.6% (2.8) | +0.0% (0.1) | +1.9% (1.1) | **+9.4% (2.5)** | +6.6% (3.2) | +5.6% (2.5) |
+| Apr | +0.6% (1.3) | +0.1% (0.2) | +1.5% (2.2) | -0.3% (-0.6) | +3.6% (2.0) | -2.5% (-0.7) | +4.8% (2.1) | -3.1% (-1.4) |
+| May | +0.6% (1.5) | +0.1% (0.1) | +0.1% (0.1) | +0.7% (1.1) | +5.9% (3.0) | +1.1% (0.3) | +1.8% (0.7) | +0.9% (0.4) |
+| Jun | -0.2% (-0.6) | -0.2% (-0.3) | -0.4% (-0.7) | +0.5% (1.0) | -0.8% (-0.4) | +1.0% (0.3) | +1.9% (0.9) | +0.0% (0.0) |
+| Jul | +0.1% (0.2) | -0.2% (-0.3) | +0.5% (0.8) | +1.3% (2.3) | -0.9% (-0.5) | -2.0% (-0.6) | -0.2% (-0.1) | +2.7% (1.1) |
+| Aug | +0.2% (0.5) | -1.1% (-1.9) | -0.6% (-0.9) | -0.4% (-0.6) | +0.7% (0.4) | -3.0% (-0.8) | -0.9% (-0.4) | +0.6% (0.3) |
+| Sep | +0.1% (0.3) | -0.1% (-0.1) | -0.2% (-0.3) | -1.0% (-2.5) | +1.1% (0.7) | -1.6% (-0.4) | -1.2% (-0.5) | -0.3% (-0.1) |
+| Oct | -0.5% (-1.0) | +0.1% (0.2) | -0.2% (-0.3) | +0.3% (0.5) | -1.6% (-0.8) | -4.1% (-1.2) | +0.7% (0.3) | +3.2% (1.4) |
+| Nov | -0.3% (-0.7) | +0.3% (0.5) | -0.3% (-0.5) | -0.2% (-0.4) | -3.9% (-2.0) | +3.6% (1.1) | -1.8% (-0.8) | -1.1% (-0.5) |
+| Dec | +0.0% (0.0) | +0.0% (0.0) | -0.9% (-1.5) | +0.7% (1.2) | +0.4% (0.2) | -3.5% (-0.8) | +2.5% (1.2) | +3.9% (1.5) |
 
-The registration says red comes back as a question, with no second fix and no second run: owner queue `20261224-1100-U11-calendar-months-second-run`. Until it is ruled the fix does not join the U11 line.
+December, the four together: sales -0.04% (-0.1), promoted weeks +0.82% (0.5). January's promoted weeks without 2023, recorded and not judged: sauces -5.3% (-2.2), gifting -5.9% (-1.2), condiments -4.1% (-1.5), flat -10.0% (-3.5).
+
+Ruled 2026-12-24 (owner queue `20261224-1100-U11-calendar-months-second-run`): a small season with a known cause, the owner's to accept or fix. No third run, no new seeds, no change to the limits. The calendar stays off the U11 line until the owner answers.
+
+**Where January goes, by arithmetic.** `docs/sizing/promo_january.py`: the seeder's own rules, every layout counted, nothing drawn. `tests/test_promo_january.py` holds the counting to the seeder's code.
+
+A place one size holds all year, % on promotion:
+
+| | Week 1 | 2 | 3 | 4 | 5 | 6 | Weeks 9 to 48 |
+|---|---|---|---|---|---|---|---|
+| Walmart, no year behind it | 6.7 | 13.5 | 20.2 | 26.9 | 32.3 | 36.3 | 40.4 |
+| Walmart, a year behind it | 40.3 | 38.2 | 36.5 | 35.2 | 35.0 | 35.6 | 40.9 |
+| Regional, no year behind it | 17.3 | 29.4 | 34.4 | 36.1 | 36.1 | 36.1 | 36.1 |
+| Regional, a year behind it | 33.6 | 33.2 | 34.6 | 35.7 | 36.2 | 36.3 | 36.2 |
+| Sprouts, no year behind it (2024) | 0.0 | 10.4 | 17.2 | 20.1 | 21.0 | 20.9 | 20.9 |
+| Sprouts, a year behind it (2025) | 20.5 | 19.8 | 20.0 | 20.3 | 20.5 | 20.6 | 20.6 |
+| Kroger, any year: its 4-week cycle | 53.8 | 37.7 | 23.5 | 11.0 | 53.8 | 37.7 | 31.5 |
+| Whole Foods, any year: its month | 41.7 | 29.1 | 13.2 | 5.0 | 41.7 | 29.1 | 20.0 |
+
+With sizes coming and going, all places and years together, week 1 is 27.0 at Walmart, 25.2 at Regional, 10.0 at Sprouts, 49.1 at Kroger and 39.2 at Whole Foods. `promo_year_edge.py` read 26.5, 24.8, 9.7, 50.5 and 40.3 on 30 seeds.
+
+By category, the month against its year, %. Each column adds one cause to the one before:
+
+| | New doors open through the year | + Kroger's and Whole Foods' cycles | + the join of the years | + sizes coming and going | The run (its standard error) |
+|---|---|---|---|---|---|
+| **January without 2023:** sauces | -0.3 | +1.1 | -1.8 | -5.5 | -5.3 (2.4) |
+| gifting | -0.1 | +1.2 | -2.3 | -6.6 | -5.9 (4.9) |
+| condiments | -1.0 | +0.1 | -3.8 | -6.2 | -4.1 (2.7) |
+| flat | -0.1 | +1.2 | -2.3 | -6.6 | -10.0 (2.8) |
+| the four together | -0.3 | +0.9 | -2.6 | **-6.2** | **-6.3 (1.8)** |
+| **January, three years,** the four together | -0.4 | +1.0 | -7.2 | **-9.3** | **-9.3 (1.6)** |
+| **March, three years:** sauces | -0.4 | +3.4 | +4.1 | +5.0 | +1.9 (1.7) |
+| gifting | -0.4 | +2.9 | +3.7 | +4.8 | +9.4 (3.8) |
+| condiments | -0.5 | +2.7 | +3.7 | +4.3 | +6.6 (2.1) |
+| flat | -0.4 | +2.9 | +3.7 | +4.8 | +5.6 (2.2) |
+| the four together | -0.4 | +3.0 | +3.8 | **+4.7** | **+5.9 (1.2)** |
+
+- **The ruling's cause is there, and it is not enough alone.** The join of the years takes about 3.5 points off January in the two later years: from +0.9 to -2.6.
+- **A third cause, read in the code: sizes that change on 1 January.** They take off as much again, 3.7 points. A size listed on 1 January cannot open a promotion in the scan week already running, and has no year behind it.
+  At Kroger and Whole Foods that loses the whole first cycle or month. A size that leaves on 31 December cannot run over. A chain's yearly growth and most of the catalogue's exits fall on that day, and some of the trial's launches.
+- **March is a fourth thing: how weeks fall into months.** March has five Saturdays in 2024 and 2025, and two of them open a Kroger cycle, where a promotion always is. That is 3.4 of the 4.7 points. It is in every category, and it is not gifting's.
+- **Flat's -10.0% is not all accounted for by category.** The arithmetic gives flat -6.6%, the same as gifting: about two thirds. Its accounts are gifting's too: Kroger 36% of its store-weeks, Walmart 28, Whole Foods 16, Sprouts 12, Regional 8.
+  The other 3.3 points are 1.2 standard errors. That is what chance leaves, and I found nothing in the code that is flat's alone.
+- **All 48 months:** none is more than 1.8 standard errors from the arithmetic. Squared and added up, the distances come to 43 over 48 months, against 137 when the calendar is taken as level. Read after the run, on the run's kept files, so it is a comparison and not a registered test.
+- **Sprouts' 2024 is a first January.** It is why Sprouts reads -22% there. It is in "the join of the years" above.
+- **Two stand-ins, both stated in the script.** Which size sits where is an expectation from A7.35's weights. The size a launch displaces is any on the shelf alike, where the seeder takes the slowest.
+
+**A7.18's line for the close table,** the ruling's words with this figure:
+
+> A promotion may run over the year's end. The year after is laid out apart from it, so January has about one promoted week in sixteen fewer than a level calendar, in every year. The window's first January has more missing: no year stands before it. Expected sales move by under 2% in any month.
+
+**The line needs one more sentence, since the join is only part of it:** "Part of it is chains changing their lists on 1 January: a size new that day misses the week already running, and at Kroger and Whole Foods the first ad cycle." For the coordinator and the reviewer; not a ruling.
 
 ## 15. When a category is promoted: an unregistered choice, to be priced
 
