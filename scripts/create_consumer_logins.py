@@ -25,10 +25,12 @@ In one run:
   7. sets each Fly secret (value on stdin), then logs in as every new login with what its repo now holds and
      prints PASS/FAIL per repo.
 
-In each repo's .env: a DATABASE_URL keeps its host, port and database and takes the new user and password; the
-POSTGRES_USER / POSTGRES_PASSWORD pair is replaced. Any other key whose whole value is the superuser's password
-is removed (it would otherwise fail scripts/check_no_postgres_login.py); a key that embeds that password inside a
-longer value makes the repo "not ready" instead, so nothing is guessed. No password or DSN is ever printed.
+In each repo's .env: a DATABASE_URL keeps its host, port and database and takes the new user and password; a repo
+with no DATABASE_URL gets one at DEFAULT_HOST (a repo with a Fly secret does not: that secret is built from it); the
+POSTGRES_USER / POSTGRES_PASSWORD pair is replaced. Any other key whose whole value is the superuser's password, and
+any other *USER* key whose value is postgres, is removed (it would otherwise fail
+scripts/check_no_postgres_login.py); a key that embeds that password or that user inside a longer value makes the
+repo "not ready" instead, so nothing is guessed. No password or DSN is ever printed.
 """
 from __future__ import annotations
 
@@ -51,6 +53,7 @@ from psycopg2 import sql
 import prod_guard
 from apply_truth_roles import scram_verifier
 from check_consumer_credentials import READ_MAP, population
+from check_no_postgres_login import ROLE, USER_KEY, users_in
 from create_writer_logins import KIND, gitignored
 from rotate_and_place import admin_creds, backup
 
@@ -59,6 +62,7 @@ PROJECTS = ROOT.parent.parent
 PUB = PROJECTS / "published"
 CONFIRM = "CREATE"
 READER = "cinderhaven_reader"
+DEFAULT_HOST = "localhost:5432"  # where a new DATABASE_URL points, as each repo's README opens its Fly proxy
 
 
 @dataclass(frozen=True)
@@ -116,7 +120,7 @@ def gitignored_pair(env_file: Path) -> bool:
 
 
 def survey_repo(c: Consumer, superpass: str, db: str) -> tuple[list[str], list[str]]:
-    """(reasons it is not ready, keys holding the superuser's password that the placement removes)."""
+    """(reasons it is not ready, keys holding the superuser's name or password that the placement removes)."""
     if not c.env_file.is_file():
         return [f"no .env at {c.env_file}"], []
     if not gitignored_pair(c.env_file):
@@ -126,20 +130,25 @@ def survey_repo(c: Consumer, superpass: str, db: str) -> tuple[list[str], list[s
     if c.keys == "url":
         url = vals.get("DATABASE_URL") or ""
         u = urlparse(url)
-        if u.scheme not in ("postgres", "postgresql") or not u.hostname:
-            why.append("DATABASE_URL missing or not a postgres URL")
+        if not url:
+            if c.fly:
+                why.append("DATABASE_URL missing, and the Fly secret is built from it")
+        elif u.scheme not in ("postgres", "postgresql") or not u.hostname:
+            why.append("DATABASE_URL is not a postgres URL")
         elif u.path.lstrip("/") != db:
             why.append(f"DATABASE_URL names database {u.path.lstrip('/')!r}, not {db}")
         own = ("DATABASE_URL",)
     else:
         own = ("POSTGRES_USER", "POSTGRES_PASSWORD")
     for k, v in vals.items():
-        if k in own or not v or not superpass or superpass not in v:
+        if k in own or not v:
             continue
-        if v.strip() == superpass:
+        if (superpass and v.strip() == superpass) or (USER_KEY.search(k) and v.strip() == ROLE):
             strip.append(k)
-        else:
+        elif superpass and superpass in v:
             why.append(f"{k} embeds the superuser's password in a longer value; move it by hand first")
+        elif ROLE in users_in(v):
+            why.append(f"{k} connects as {ROLE} in a longer value; move it by hand first")
     del vals
     return why, strip
 
@@ -193,11 +202,15 @@ def print_plan(consumers: list[Consumer], s: dict, db: str) -> None:
             print(f"    ALTER SCHEMA {schema} OWNER: {info['owner']} -> {c.login}; GRANT USAGE, CREATE")
             for name, kind, owner in info["relations"]:
                 print(f"    ALTER {KIND[kind]} {schema}.{name} OWNER: {owner} -> {c.login}")
-        keys = "DATABASE_URL (user and password; host, port and database kept)" if c.keys == "url" \
-            else "POSTGRES_USER, POSTGRES_PASSWORD"
+        if c.keys != "url":
+            keys = "POSTGRES_USER, POSTGRES_PASSWORD"
+        elif dotenv_values(c.env_file).get("DATABASE_URL"):
+            keys = "DATABASE_URL (user and password; host, port and database kept)"
+        else:
+            keys = f"adds DATABASE_URL (it has none), at {DEFAULT_HOST}/{db},"
         print(f"    .env: {keys} in {c.env_file} (old file kept beside it)")
         if st["strip"]:
-            print(f"    .env: removes {', '.join(st['strip'])} (holds the superuser's password)")
+            print(f"    .env: removes {', '.join(st['strip'])} (the superuser's name or password)")
         if c.fly:
             print(f"    Fly: {c.fly[1]} on {c.fly[0]} (a DATABASE_URL on {c.login}; the app restarts)")
     skipped = [(c, s[c.repo]["skip"]) for c in consumers if s[c.repo]["skip"]]
@@ -242,7 +255,7 @@ def with_login(url: str, user: str, password: str) -> str:
     return urlunparse(u._replace(netloc=netloc))
 
 
-def place(c: Consumer, password: str, strip: list[str], stamp: str) -> Path:
+def place(c: Consumer, password: str, strip: list[str], stamp: str, db: str) -> Path:
     """Rewrite the repo's .env, keeping every other line; returns the kept copy."""
     kept = c.env_file.with_name(f".env.bak-{stamp}")
     shutil.copy2(c.env_file, kept)
@@ -251,7 +264,8 @@ def place(c: Consumer, password: str, strip: list[str], stamp: str) -> Path:
     lines = [ln for ln in c.env_file.read_text().splitlines()
              if ln.split("=", 1)[0].strip().removeprefix("export ").strip() not in drop]
     if c.keys == "url":
-        lines.append(f"DATABASE_URL={with_login(vals['DATABASE_URL'], c.login, password)}")
+        url = vals.get("DATABASE_URL") or f"postgresql://{DEFAULT_HOST}/{db}"
+        lines.append(f"DATABASE_URL={with_login(url, c.login, password)}")
     else:
         lines += [f"POSTGRES_USER={c.login}", f"POSTGRES_PASSWORD={password}"]
     del vals
@@ -385,7 +399,7 @@ def main(argv: list[str]) -> int:
             return 1
         try:
             for c in go:
-                kept[c.repo] = place(c, passwords[c.login], s[c.repo]["strip"], stamp)
+                kept[c.repo] = place(c, passwords[c.login], s[c.repo]["strip"], stamp, creds["db"])
             apply(conn, go, s, passwords, creds["db"])
         except Exception as e:  # noqa: BLE001 - any failure rolls the transaction back and restores every .env
             try:

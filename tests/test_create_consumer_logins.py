@@ -87,8 +87,9 @@ def world(tmp_path):
     (tmp_path / "fake_fly.py").write_text(FAKE_FLY)
     url = f"postgresql://{vals['HARNESS_PG_USER']}@localhost:15432/{PROBE_DB}"
     envs = {
-        # the superuser's password on its own line (libpq's PGPASSWORD): the placement removes it
-        "otif-blind-spot": _git_repo(tmp_path / "otif", f"DATABASE_URL={url}\nPGPASSWORD={pw}\nOTHER=kept\n"),
+        # the superuser's password (libpq's PGPASSWORD) and name on their own lines: the placement removes both
+        "otif-blind-spot": _git_repo(tmp_path / "otif", f"DATABASE_URL={url}\nPGPASSWORD={pw}\nPOSTGRES_USER=postgres\n"
+                                                            "OTHER=kept\n"),
         "slotmath-fair-share": _git_repo(tmp_path / "slot", f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={pw}\n"
                                                             f"SLOTMATH_PG_PORT=15432\n"),
         "edi-reconciliation-tool": _git_repo(tmp_path / "edi", f"DATABASE_URL={url}\n"),
@@ -159,6 +160,7 @@ def test_creates_each_login_moves_each_env_and_prints_no_password(world):
     u = urlparse(otif["DATABASE_URL"])
     assert (u.username, u.hostname, u.port, u.path) == ("otif_blind_spot_reader", "localhost", 15432, f"/{PROBE_DB}")
     assert "PGPASSWORD" not in otif, "the line holding the superuser's password stays"
+    assert "POSTGRES_USER" not in otif, "the line naming the superuser stays"
     assert otif["OTHER"] == "kept"
     slot = dotenv_values(envs["slotmath-fair-share"])
     assert slot["POSTGRES_USER"] == "slotmath_fair_share_reader" and slot["SLOTMATH_PG_PORT"] == "15432"
@@ -221,6 +223,59 @@ def test_a_repo_pointing_at_another_database_is_left_out_and_the_rest_proceed(wo
     assert set(_roles(probe)) == {"slotmath_fair_share_reader", "edi_reconciliation_tool"}
 
 
+@pytest.mark.db
+def test_a_repo_with_no_database_url_is_given_one_and_the_plan_says_so(world):
+    probe, tmp, envs = world
+    env = envs["otif-blind-spot"]
+    env.write_text(f"PGPASSWORD={probe['HARNESS_PG_PASSWORD']}\n")
+    r = _run(probe, tmp, envs, "CREATE\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"adds DATABASE_URL (it has none), at localhost:5432/{PROBE_DB}," in r.stdout
+    vals = dotenv_values(env)
+    u = urlparse(vals["DATABASE_URL"])
+    assert set(vals) == {"DATABASE_URL"}
+    assert (u.username, u.hostname, u.port, u.path) == ("otif_blind_spot_reader", "localhost", 5432, f"/{PROBE_DB}")
+
+
+OLD = "old-placeholder"  # stands in for the superuser's password
+
+
+@pytest.mark.parametrize("repo, env_text", [
+    ("otif-blind-spot", f"DATABASE_URL=postgresql://postgres:{OLD}@localhost:5432/cinderhaven\n"
+                        f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={OLD}\n"),
+    ("edi-reconciliation-tool", f"DATABASE_URL=postgresql://postgres:{OLD}@localhost:5432/cinderhaven\n"
+                                f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={OLD}\n"),
+    ("trade-spend-data-diagnostic", f"PGPASSWORD={OLD}\n"),
+    ("product-data-health-audit", f"DATABASE_URL=\nPGUSER=postgres\nPGPASSWORD={OLD}\n"),
+    ("slotmath-fair-share", f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={OLD}\nPGUSER=postgres\n"),
+])
+def test_what_step_2_writes_passes_steps_3_and_8(tmp_path, repo, env_text):
+    """The .env shapes step 8 reported on 2026-12-24, placed, then read by both checks."""
+    ccl, ccc = _login_modules()
+    from check_no_postgres_login import env_verdict
+    env = _git_repo(tmp_path / repo, env_text)
+    c = ccl.replace(next(x for x in ccl.CONSUMERS if x.repo == repo), env_file=env)
+    assert env_verdict(env, OLD)
+    why, strip = ccl.survey_repo(c, OLD, "cinderhaven")
+    assert why == []
+    ccl.place(c, "new-placeholder", strip, "test", "cinderhaven")
+    assert env_verdict(env, OLD) == []
+    assert ccc.user_from_env_file(env) == c.login
+
+
+def test_what_step_2_will_not_guess_is_left_out(tmp_path):
+    ccl, _ = _login_modules()
+    by_repo = {c.repo: c for c in ccl.CONSUMERS}
+    for n, (repo, text, says) in enumerate([
+        ("edi-reconciliation-tool", "OTHER=x\n", "the Fly secret is built from it"),
+        ("otif-blind-spot", "DATABASE_URL=sqlite:///x.db\n", "is not a postgres URL"),
+        ("otif-blind-spot", "OTHER_DSN=postgresql://postgres@localhost:5432/x\n", "OTHER_DSN connects as postgres"),
+    ]):
+        env = _git_repo(tmp_path / str(n), text)
+        why, _ = ccl.survey_repo(ccl.replace(by_repo[repo], env_file=env), OLD, "cinderhaven")
+        assert len(why) == 1 and says in why[0], why
+
+
 def test_stops_when_the_read_map_and_the_lists_disagree(tmp_path):
     read_map = tmp_path / "map.md"
     read_map.write_text("### A\n\n**`a-new-live-repo`** — A.\n\n### B\n\n### C\n", encoding="utf-8")
@@ -250,7 +305,7 @@ def test_sku_rationalization_gets_a_reader_login_in_the_keys_its_code_reads(tmp_
 
     env = tmp_path / ".env"
     env.write_text("POSTGRES_PASSWORD=old-placeholder\nOTHER=kept\n")  # as before its PR 18: a password and no user
-    kept = ccl.place(ccl.replace(c, env_file=env), "new-placeholder", [], "test")
+    kept = ccl.place(ccl.replace(c, env_file=env), "new-placeholder", [], "test", "cinderhaven")
     assert dotenv_values(env) == {"OTHER": "kept", "POSTGRES_USER": c.login, "POSTGRES_PASSWORD": "new-placeholder"}
     assert dotenv_values(kept) == {"POSTGRES_PASSWORD": "old-placeholder", "OTHER": "kept"}
 
