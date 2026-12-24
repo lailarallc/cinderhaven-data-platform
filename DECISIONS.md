@@ -36,7 +36,7 @@ Each entry:
 - **A world that cannot be built** stops the run without a verdict, and that goes to the owner. No seed replaces it.
 - **The block (session's reading, for owner review):** the ledger's next block is 3060 to 3089. It is held for a red gate on a close run, and this was not one. The owner's note named 3164 to 3193.
 - **Known before the run:** a correct generator turns one of the three red in about 1.2% of such runs. A green does not prove there is no fault: one as large as the first reading, 4.4 points on the moderate tier, would be missed about four times in ten.
-- **Since the first run, no file of the generator changed.** The commit adds only this check, its tests and its workflow job.
+- **Since the first run, no file of the generator changed.** What changed is this check, its tests and workflow job, and the before-and-after comparison (`docs/sizing/headlines.py` and its two files).
 
 ### 2026-12-24 — Steps 3 and 8 wake a sleeping app before reading its login (owner-ordered; the limits are the session's, for owner review)
 
