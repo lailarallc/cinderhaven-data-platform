@@ -49,8 +49,8 @@ def clean(reg):
             orders[i]["card"] = card
     for extra, ids in zip((reg["surcharge"][1], 0), _split(rng, names, [reg["surcharge"][0], 1 - reg["surcharge"][0]])):  # one year
         for i in ids:
-            jars = sum(q * reg["jar"][s] for s, q, _v in orders[i]["lines"])
-            orders[i]["shipped"] = round(100 * (reg["parcel"] + reg["per_jar"] * jars + extra))
+            moved = sum(q * reg["per_unit"][s] for s, q, _v in orders[i]["lines"])
+            orders[i]["shipped"] = round(100 * (reg["parcel"] + moved + extra))
     w = {"orders": orders, "refunds": [], "chargebacks": [], "doors": doors}
     reg["disputes_by_month"] = {net: {f"2023-{m:02d}": 30 * p for m in range(1, 13)} for net, p in reg["mix"].items()}
     due = [i for net, p in reg["mix"].items() for m in range(1, 12)
@@ -166,7 +166,7 @@ PLANTED = {
     "a refund before its order": ("refunds", _all("refunds", 1, date(2022, 12, 31)), "before it was placed"),
     "shipping cost by price": ("costs", _edit(5, shipped=700), "shipping it cost 700 cents"),
     "no surcharges": ("costs", lambda w, r: [o.update(shipped=o["shipped"] - 450) for o in w["orders"].values()
-                                             if o["shipped"] - 100 * (r["parcel"] + r["per_jar"] * 3 * r["jar"][o["lines"][0][0]]) > 1],
+                                             if o["shipped"] - 100 * (r["parcel"] + 3 * r["per_unit"][o["lines"][0][0]]) > 1],
                       "drew the surcharge, want"),
     "a fee on the total": ("fees", _edit(1, fee=105, kept=3395), "fee 105 on 3000"),
     "a platform fee": ("fees", _edit(1, platform=70, kept=3340), "platform fee 70"),
@@ -306,6 +306,29 @@ def test_the_halo_is_checked_to_a_whole_customer(reg, plant, says):
     assert bad == [] if says is None else any(says in b for b in bad), bad
 
 
+def test_a_states_due_share_carries_the_lift(reg):
+    """The due shares count the lift the plan allocates, and nothing else. One world's lift is under one standard error, so the
+    world with no lift is judged on 400 worlds' customers, at the same width (Georgia, the smallest, needs 337); the plain shares
+    used to pass it."""
+    new, one_time, doors = _halo_world(reg)
+    share, n = after.shares(reg, doors), len(new)
+    due = after.homes(one_time, doors, reg, n)
+    near, far = (sum(d == START + 400 * DAY and (s == "OH") == other for d, s in new) for other in (False, True))
+    part = sum(share[s] for s in ("TX", "FL", "GA"))
+    for s, p in share.items():
+        inside = near * p / part if s in ("TX", "FL", "GA") else far * p / (1 - part)
+        assert abs(n * due[s] - (n - near - far) * p - inside) < 1, s
+    assert abs(sum(due.values()) - 1) < 1e-9 and due["TX"] > share["TX"] and due["KY"] < share["KY"]
+    many = 400 * n
+    built, flat = ({s: round(many * p) for s, p in x.items()} for x in (due, share))
+    assert after.home_problems(built, many, due) == [] and after.home_problems(flat, many, share) == []
+    assert {b[:2] for b in after.home_problems(flat, many, due)} >= {"TX", "FL", "GA"}
+    twin = doors + [("NEW TOO", s, d) for r, s, d in doors if r == "NEW"]                 # the same weeks and states: one lift, not two
+    assert after.homes(one_time, twin, reg, n) == pytest.approx(due)
+    assert after.homes(one_time, [d for d in doors if d[0] == "OLD"], reg, n) == pytest.approx(
+        after.shares(reg, [d for d in doors if d[0] == "OLD"]))
+
+
 def test_a_lift_on_a_wave_of_old_retailers_doors_fails(reg):
     """Every state lifted for two months of a year with no new retailer: the year's count still holds, the months do not."""
     _new, one_time, doors = _halo_world(reg)
@@ -325,7 +348,7 @@ def test_the_bills_fail_on_the_wrong_jars(reg):
         out = {}
         for t, y in enumerate(reg["years"]):
             for k, n in g8(t).items():
-                n, jars = round(n), round(float(reg["jars"][k]) * g8(t)[k] * scale)
+                n, jars = round(n), round(float(reg["jars"][k][t]) * g8(t)[k] * scale)
                 for i in range(n):
                     out[y, k, i] = {"day": date(y, 6, 1), "lines": [(sku, jars // n + (i < jars % n), 0)]}
         return {"orders": out}

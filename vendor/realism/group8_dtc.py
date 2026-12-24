@@ -60,8 +60,6 @@ ECM = dict(ratio=0.015, count=100)            # A8.05: Mastercard ECM; the ratio
 
 # ------------------------------------------------------------ A8.10 / A8.12 / A8.06, what the counts drive
 CASE_RATES = (20.0, 22.0, 24.0)               # A8.09: A3.26's parcel case-rate band and its midpoint, $ a case
-CARTON = 4.50                                 # A8.12: carton-and-dim overhead a parcel, carrier-billed, $
-SHIP_CHARGE, UNDER_THRESHOLD = 7.95, 0.70     # A8.12 / A3.18: what a one-time order under $50 pays, and how many do
 SURCHARGE = (0.12, 4.50)                      # A8.12: parcels drawing a surcharge, and its average, $
 CARRIER_DISCOUNT = 0.30                       # A8.12's one sensitivity: a negotiated discount on the whole parcel
 
@@ -162,21 +160,20 @@ def paid_marketing(t):
     return new_customers(t) * G.PAID_SHARE * G.CAC
 
 
-def contribution_per_order(kind, case_rate, discount=0.0):
+def contribution_per_order(kind, case_rate, discount=0.0, t=0):
     """A8.11's contribution before marketing on one order, $: the AOV less COGS at A3.01's cost a jar, A8.12's net
     parcel at the case rate (less `discount` on the carrier-billed parcel), A8.13's 3PL and packaging, and payment."""
-    aov, jars = G.AOV[kind], G.JARS_PER_ORDER[kind]
-    parcel = ((CARTON + case_rate / 12.0 * jars) * (1 - discount)
-              - (UNDER_THRESHOLD * SHIP_CHARGE if kind == "one_time" else 0.0))
-    threepl = G.PICK + G.PER_UNIT * jars + G.PACK_MATERIAL
-    return aov - jars * G.COST_12 - parcel - threepl - G.PAYMENT * aov
+    aov, jars = G.AOV[kind], G.JARS_PER_ORDER[kind][t]
+    parcel = ((G.CARTON + case_rate / G.CASE_LB * G.parcel_lb(kind, t)) * (1 - discount)
+              - (G.UNDER_THRESHOLD * G.SHIP_CHARGE if kind == "one_time" else 0.0))
+    return aov - jars * G.COST_12 - parcel - G.threepl_order(kind, t) - G.PAYMENT * aov
 
 
 def channel_pnl(t, case_rate, discount=0.0):
     """A8.10: the own-site channel's contribution less paid marketing in window year t, $."""
     o = orders(t)
-    return (o["one_time"] * contribution_per_order("one_time", case_rate, discount)
-            + o["subscription"] * contribution_per_order("subscription", case_rate, discount) - paid_marketing(t))
+    return (o["one_time"] * contribution_per_order("one_time", case_rate, discount, t)
+            + o["subscription"] * contribution_per_order("subscription", case_rate, discount, t) - paid_marketing(t))
 
 
 def surcharges(t):
@@ -230,6 +227,10 @@ def _printed_restated_21():
         ('A8.12', "A8.12's carrier-discount sensitivity: the S&S order, then the y1 P&L, $ and $K",
          [contribution_per_order("subscription", 22.0, CARRIER_DISCOUNT),
           channel_pnl(0, 22.0, CARRIER_DISCOUNT) / 1e3]),
+        ('A8.12', "A8.12's net shipping by weight, %",
+         [G.shipping_net(t) * 100 for t in range(3)]),
+        ('A8.12', "A8.12's net shipping with every unit billed as a 12 oz jar, %",
+         [G.shipping_net(t, by_jar=True) * 100 for t in range(3)]),
         ('A8.12', "A8.12's unrecovered surcharges, $K",
          [surcharges(t) / 1e3 for t in range(3)]),
         ('A8.17', "A8.17's flat month, then Q4's share of the year",

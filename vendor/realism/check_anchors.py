@@ -720,7 +720,7 @@ def _a811_mirror(index, G):
     only on the margin rounded to 68%. The row prints whole percents, so each is compared at 0 places.
     """
     text = " ".join(str(index["A8.11"]["value"]).split())
-    cur = re.search(r"contribution before marketing (\d+(?:\.\d+)?)% -> (\d+(?:\.\d+)?)%", text)
+    cur = re.search(r"contribution before marketing(?:, refunds and disputes)? (\d+(?:\.\d+)?)% -> (\d+(?:\.\d+)?)%", text)
     ach = re.search(r"-> contribution (\d+(?:\.\d+)?)%", text)
     if not cur or not ach:
         return ["A8.11's prose no longer states its contribution and its achievable one -- the mirror cannot read "
@@ -1884,6 +1884,10 @@ MIRROR_LOCATORS.update({
     ("group8_dtc", "CB_RATE"): (100.0, {"": _at("Chargeback rate")}, {}),
     ("group8_dtc", "LAG"): (1.0, {"": _at("DISPUTE LAG OF")}, {}),
     ("group8_dtc", "FEB"): (1.0, {"": _at("February")}, {}),
+    ("group8_dtc", "SURCHARGE"): (100.0, {"[0]": _at("UNRECOVERED SURCHARGES, derived:"), "[1]": _at("averaging", scale=1.0)},
+                                  {}),
+    ("group9_ledger", "CASE_RATE"): (1.0, {"": _at(r"at the \$(?=\d+ mid rate)")}, {}),
+    ("group9_ledger", "WIN_BACK"): (100.0, {"[0]": _at(r"(?=\d+% of repeat one-time orders use)"), "[1]": _at("win-back code at")}, {}),
     ("group8_dtc", "MIX_BAND"): (100.0, {"": _at("band ±")}, {}),
     ("group8_dtc", "VDMP"): (100.0, {"['ratio']": _at(r"Visa VDMP \([^)]*\):"),
                                      "['count']": _at(r"Visa VDMP \([^)]*\):", 1, scale=1.0)}, {}),
@@ -3530,23 +3534,25 @@ def check_materials_purchases(index, printed=None):
     release inside the window. `printed` is the self-test's doctored print."""
     v = _pv(MATERIALS_PRINT) if printed is None else printed
     cp, ledger = _pv(COPACK_PRINT), _pv("the daily ledger, A10.19's note in it")
-    m = re.search(r"co-packer share of VOLUME (\d+)%", index["A5.22"]["value"])
+    m = re.search(r"CO-PACKER SHARE OF COST [\d.]+% over the three years, ([\d.]+)% / ([\d.]+)% / ([\d.]+)% by year",
+                  re.sub(r"\s+", " ", index["A5.22"]["value"]))
     bad = []
     if v is None or cp is None or ledger is None:
         bad.append("outputs() prints no %r, no co-pack print or no noted daily ledger" % MATERIALS_PRINT)
     elif not m:
-        bad.append("A5.22's value no longer states the co-packer share of volume -- the check cannot read it")
+        bad.append("A5.22's value no longer states the co-packers' share of cost by year -- the check cannot read it")
     else:
-        own = 1 - int(m.group(1)) / 100.0
+        by_year = [1 - float(x) / 100.0 for x in m.groups()]
         if [r["day"] for r in v["days"]] != list(ledger["day"]):
             bad.append("the print's days are not the noted ledger's, day by day (%d against %d)"
                        % (len(v["days"]), len(ledger["day"])))
         else:
             for r, c in zip(v["days"], cp["days"]):
+                own = by_year[min(max(r["day"].year - 2023, 0), 2)]
                 tot = r["materials"] + c["larger"] + c["smaller"]
                 if r["materials"] < 0 or (tot and abs(r["materials"] / tot - own) > 1e-12) or \
                         not isinstance(r["cia"], bool):
-                    bad.append("%s: materials %r beside co-pack %r, not A5.22's %d%% in-house share"
+                    bad.append("%s: materials %r beside co-pack %r, not A5.22's %.1f%% in-house share"
                                % (r["day"], r["materials"], c["larger"] + c["smaller"], own * 100))
                     break
         lo, hi = ledger["day"][0], ledger["day"][-1]
@@ -3867,6 +3873,8 @@ def check_daily_dates(index, doc10=None):
         words = {(False, False, False): "y%d carries no supplier consequence" % (t + 1),
                  (True, False, False): "y%d reaches PRIORITY LOSS on %s and stops short of the late fee"
                                        % (t + 1, D(f["priority"])) if f["priority"] else None,
+                 (True, True, False): "y%d reaches PRIORITY LOSS on %s and the LATE FEE on %s, and stops short of the hold"
+                                      % (t + 1, D(f["priority"]), D(f["fee"])) if f["priority"] and f["fee"] else None,
                  (True, True, True): "y%d reaches priority loss on %s, the LATE FEE on %s and THE CREDIT HOLD on %s"
                                      % ((t + 1,) + tuple(D(f[k]) for k in ("priority", "fee", "hold")))
                  if all(f.values()) else None}.get(key)
@@ -4040,7 +4048,7 @@ def check_group10_figures(index):
         ("A1.04 its size term by year, %", PRINTED, 2,
          r"the size term is\s+", "A1.04", None),
         ("A7.32 the no-sales quarter share by year, %", PRINTED, 1,
-         r"DECISIONS#u10-store-sales\):\s+", "A7.32", None),
+         r"DECISIONS#u10-one-table\):\s+", "A7.32", None),
         ("A7.32 stocked pairs selling nothing in a quarter by year, %", PRINTED, 1,
          r"sell nothing in the quarter,\s+", "A7.32", None),
         ("A7.32 stocked pairs dark the whole quarter by year, %", PRINTED, 2,
@@ -4468,7 +4476,7 @@ def _outputs():
     """_outputs_compute's object, cached on disk.
 
     The draw takes minutes and the gate runs after every edit. The cache key is the SHA-256 of the four generators'
-    source, of _outputs_compute's own and of U9's real-units fixture, so a change to any recomputes; the cache lives in the system temp
+    source, of _outputs_compute's own and of the two fixtures they read, so a change to any recomputes; the cache lives in the system temp
     directory, never in the repository; --no-cache recomputes regardless. A first run and a cached run read one form:
     the object passes through JSON either way, exactly (_encode).
     """
@@ -4480,8 +4488,10 @@ def _outputs():
     for rel in GENERATORS:
         h.update(rd(rel).encode("utf-8"))
     h.update(inspect.getsource(_outputs_compute).encode("utf-8"))
-    fixture = os.path.join(ROOT, "scripts", "fixtures", "u9_real_units.json")   # U9: groups 9 and 10 read it
-    h.update(rd(os.path.relpath(fixture, ROOT)).encode("utf-8") if os.path.exists(fixture) else b"no fixture")
+    # U9's real units, groups 9 and 10; the built shelves, A7.32 and A1.04 (DECISIONS#u10-one-table)
+    for name in ("u9_real_units.json", "built_shelves.json"):
+        fixture = os.path.join(ROOT, "scripts", "fixtures", name)
+        h.update(rd(os.path.relpath(fixture, ROOT)).encode("utf-8") if os.path.exists(fixture) else b"no fixture")
     path = os.path.join(tempfile.gettempdir(), "cinderhaven-check-anchors", "outputs-%s.json" % h.hexdigest()[:20])
     if "--no-cache" not in sys.argv and os.path.exists(path):
         with io.open(path, encoding="utf-8") as f:
@@ -4572,6 +4582,11 @@ def _a901_opex_figures(E):
         ("A9.01 warehousing supplies", PRINTED, ("A9.01",), 4, False,
          r"equipment and outside storage only, [\d.]+% of gross\s+"),
         ("A9.01 DTC 3PL, own-site orders", PRINTED, ("A9.01",), 3, False, r"DTC 3PL \(#\)\s+"),
+        ("A9.01 own-site refunds, lost disputes and their fees", PRINTED, ("A9.01",), 3, False,
+         r"OWN-SITE REFUNDS AND LOST DISPUTES \([^)]*\)\s+"),
+        ("A9.01's own-site refunds", PRINTED, ("A9.01",), 4, False, r"had left out: refunds\s+"),
+        ("A9.01's own-site disputes lost", PRINTED, ("A9.01",), 4, False, r"; disputes lost\s+"),
+        ("A9.01's own-site dispute fees", PRINTED, ("A9.01",), 4, False, r"fee on each\s+"),
         ("A9.01 marketplace", PRINTED, ("A9.01",), 3, False, r"MARKETPLACE \(# \+ # \+ #\)\s+"),
         ("A9.01 G&A", PRINTED, ("A9.01",), 3, False, r"other [\d.]+ =\s+"),
         # ---- A11.31's FBA fee and the parcel it lets the freight line carve out, registered 2026-09-18
@@ -4964,8 +4979,8 @@ def _restated_21_figures(E):
         ("A5.02's y3 PO value, Costco: share, POs, $K a PO, pallets",
          PRINTED,
          ("A5.02:plausibility_anchor", D5), [1, 0, 0, 1], False, r"Costco at\s+"),
-        ("A8.15's unfiled carrier-claim dollars, $K", PRINTED, ("A8.15",), 0,
-         False, r"orders x \$\d+ = \$"),
+        ("A8.15's unfiled carrier-claim dollars, $K", PRINTED, ("A8.15", D8), 0,
+         False, r"orders [x×] \$\d+ = \**\$"),
         ("A8.18's tickets, then their cost $K",
          PRINTED,
          ("A8.18",), 0, False, r"loaded rate\) ->\s+"),
@@ -5065,7 +5080,7 @@ def _restated_21_figures(E):
         ("A9.14's y3 base", PRINTED, ("A9.14", D9), 3, False, r"y3 base of \$|y3's \$"),
         ("A9.14's November-peak base by year, group 9's doc", PRINTED, (D9,), 3, False,
          r"November-peak base\s+\**\$"),
-        ("A9.14's November y1 peak need, the row", PRINTED, ("A9.14",), 2, False, r"peak need of \$"),
+        ("A9.14's November y1 peak need, the row", PRINTED, ("A9.14",), 3, False, r"peak need of \$"),
         ("A9.14's November y1 peak need, group 9's doc", PRINTED, (D9,), 3, False, r"November y1 peak of \$"),
         ("the peak need against the base from y2, A9.14 and group 9's doc",
          PRINTED, ("A9.14", D9), 3, False,
@@ -5098,7 +5113,7 @@ def _restated_21_figures(E):
         ("A9.02's DTC COGS by year", PRINTED, ("A9.02",), 2, False,
          r"#'s\s+(?=[\d.]+ / [\d.]+ / [\d.]+% on DTC)"),
         ("A9.02's derivation of A8.11's contribution: y3 margin, shipping, fulfilment, payment, achievable, current y3",
-         PRINTED, ("A9.02",), 0, False, r"y3 margin of\s+"),
+         PRINTED, ("A9.02",), [0, 1, 0, 0, 0, 0], False, r"y3 margin of\s+"),
         # y3 is 8,092.46, near the print boundary
         ("A9.06's deduction counts", PRINTED, ("A9.06", D9), 0, False,
          r"against\s+\**(?=[\d,]+ / [\d,]+ / [\d,]+\** deductions)"),
@@ -5144,11 +5159,11 @@ def _restated_21_figures(E):
          PRINTED, ("A8.11", GROUP8_DOC), 0, False, r"blended\s+"),
         ("A8.11's contribution before marketing y1 -> y3, group 8's doc",
          PRINTED, (GROUP8_DOC,), 0, False,
-         r"contribution before marketing\s+"),
+         r"contribution before marketing(?:, refunds and disputes)?\s+\**"),
         # ...and the doc's opening summary, which capitalises it: the locator above never read it, and it kept 22% -> 19%
         ("A8.11's contribution before marketing y1 -> y3, group 8's opening summary",
          PRINTED, (GROUP8_DOC,), 0, False,
-         r"Contribution before marketing\s+\**"),
+         r"Contribution before marketing(?:, refunds and disputes)?\s+\**"),
         ("A8.11's achievable contribution, group 8's doc", PRINTED, (GROUP8_DOC,), 0, False,
          r"right-sized cartons\s+->\s+contribution\s+"),
         # ---- group 8's slice on scripts/group8_dtc.py (U4, 2026-10-02, DECISIONS#group8-slice): own-site counts, the
@@ -5188,6 +5203,11 @@ def _restated_21_figures(E):
         ("A8.12's carrier-discount sensitivity: the S&S order, then the y1 P&L, $ and $K",
          PRINTED, ("A8.12", D8), [2, 1], False,
          r"S&S (?:contribution )?\$?\+"),
+        ("A8.12's net shipping by weight, %", PRINTED, ("A8.12",), 1, False, r"per S&S order =\s+"),
+        ("A8.12's achievable: a six-jar S&S minimum alone, the charge alone, then both, %", PRINTED, ("A8.12", D8), 1, False,
+         r"net shipping at the levers is\s+"),
+        ("A8.12's net shipping with every unit billed as a 12 oz jar, %", PRINTED, ("A8.12",), 1, False,
+         r"from this figure up to\s+"),
         ("A8.12's unrecovered surcharges, $K", PRINTED, ("A8.12", D8), 1, False,
          r"passed on (?:=|->|→) \**\$"),
         ("A8.17's flat month, then Q4's share of the year", PRINTED, ("A8.17", D8), [4, 2],
@@ -5563,7 +5583,9 @@ def group11_figures():
         ("the launch-free solve, the window's spread at it, and what the draw gives there, doc",
          PRINTED,
          (D,), [P_FACTOR, P_FACTOR, P_SHARE, P_SHARE, P_SHARE, 2, 2, 2], False, r"factor solves to\s+"),
-        ("the factor on the window and the spread it leaves, row", PRINTED, (R21,), P_FACTOR, False,
+        ("the account spread on the shelves the generator builds, by year, row and doc", PRINTED, (R21, D), P_FACTOR, False,
+         r"generator builds spread\s+"),
+        ("the factor on the window, row", PRINTED, (R21,), [P_FACTOR, 3], False,
          r"SOLVES TO\s+"),
         ("the launch-free solve and the window's spread at it, row", PRINTED, (R21,), P_FACTOR, False,
          r"it solves to\s+"),
@@ -6641,7 +6663,7 @@ def self_test(rows, index, enums):
     # Group 11's cases doctor the COMPUTED figure, not a literal: a literal goes silent the day a ruling moves it,
     # which is the staleness the header-total case below warns about. The account factor is solved on the draw.
     g11 = dict((f[0], f[1]) for f in group11_figures())
-    acct = g11["the factor on the window and the spread it leaves, row"][0]
+    acct = g11["the factor on the window, row"][0]
 
     def doctor(text, old, new):
         """Break one published claim, and FAIL LOUDLY if the claim is no longer there.
@@ -6894,7 +6916,7 @@ def self_test(rows, index, enums):
     SCOPES["U5: a restated figure printed past two significant figures"] = (
         "A8.06's active own-site subscribers: A8.06 prints ", "%.1f" % cb[2])
     SCOPES.update((name, (label + ": ", "; %s does not carry it" % site)) for name, (label, site) in {
-        "group 11 figures, row": ("the factor on the window and the spread it leaves, row", "A11.21"),
+        "group 11 figures, row": ("the factor on the window, row", "A11.21"),
         "group 11 figures, doc": ("the factor on the window and the spread it leaves, doc", D11),
         "group 11 figures, another group's doc": ("catalogue exits a year and over the window, group 10's summary "
                                                   "table", D10s),
@@ -7188,9 +7210,9 @@ def self_test(rows, index, enums):
     # A4.15's achievable read one-sided, "within 2%" as 0 to 2% over accrual: a midpoint of 1, not 0
     cases.append(("A4.15's achievable read one-sided", check_generator_mirrors,
                   mirrored("A4.15", "value", "-> achievable within +/-2%", "-> achievable within +0-2%"), gm))
-    # A8.11's achievable back at the 34% it printed until U4 derived it: its own components give 35%
+    # A8.11's achievable back at the 34% it printed until U4 derived it: its own components give 38%
     cases.append(("A8.11's achievable at the retired 34%", check_generator_mirrors,
-                  mirrored("A8.11", "value", "-> contribution 35%", "-> contribution 34%"), gm))
+                  mirrored("A8.11", "value", "-> contribution 38%", "-> contribution 34%"), gm))
     # A4.01's y3 line read on the 6.54 bucket base, the confusion the retired achievable's deduction term made
     cases.append(("A4.01's y3 on the bucket base", check_generator_mirrors,
                   mirrored("A4.01", "value", "/ 6.0% of gross", "/ 6.54% of gross"), gm))

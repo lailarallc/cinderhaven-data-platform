@@ -27,7 +27,7 @@ YEARS = range(3)
 
 
 def identity(bundle) -> list[dict]:
-    """Each window year of A1.04: its retail dollars ($M, `scan_revenue`), measured door-SKU-weeks, and by banner the
+    """Each window year of A1.04 with every size as likely as any other: its retail dollars ($M, `scan_revenue`'s `even_shelves`), measured door-SKU-weeks, and by banner the
     measured units (M) and a sauce unit's shelf dollars over the equally likely sizes (`size_shelf_ratio`). UNFI's Whole Foods leg (A7.30) is Whole Foods' own."""
     F = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
     ledger, f = F("G"), F("G")._price_index(F("G").ASK, F("G").GIVEBACK)
@@ -47,7 +47,7 @@ def identity(bundle) -> list[dict]:
                 units["WF"] += u * leg
                 units["independents"] += u * (1 - leg) * report
         row = F("scan_identity")()[t]
-        out.append(dict(retail=float(retail[t]["revenue"]), weeks=float(row["live_meas"]), units=units,
+        out.append(dict(retail=float(retail[t]["even_shelves"]), weeks=float(row["live_meas"]), units=units,
                         shelf={b: shelf[of.get(b, "WF" if b == "independents" else b)]["shelf"][t] * ratio[b][t] for b in units}))
     return out
 

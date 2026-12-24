@@ -10,9 +10,9 @@ from collections import defaultdict
 from datetime import date, timedelta
 from fractions import Fraction
 
-from seed_config import ALL_SKUS, SKU_PACKAGING, WINDOW_END, init_rng
-from seed_ladder import CENTS, cents
-from seed_own_site import YEAR, spread
+from seed_config import ALL_SKUS, LAUNCH_SKUS, SKU_PACKAGING, WINDOW_END, init_rng
+from seed_ladder import CENTS
+from seed_own_site import spread
 
 CARD_SEED, SURCHARGE_SEED, DISPUTE_SEED, REFUND_SEED = 983, 984, 985, 986
 OTHER_CARDS = (("amex", "discover"), (50, 50))           # A8.21's "other" 15 points; no row splits it
@@ -26,6 +26,11 @@ REFUND_REASONS = {"late_or_never_arrived": 25, "wrong_item": 15, "taste_or_quali
 REFUND_WAIT = (3, 30)                                    # days from order to refund
 WHOLE_ORDER = 0.7                                        # refunds that return the whole order
 PART_OF_ORDER = (0.20, 0.80)                             # the rest return this much of it
+
+
+def filled(product) -> float:
+    net, packaging, whole = product["unit_weights"]  # A2.20
+    return whole
 
 
 def share_of(n: int, percent: float) -> int:
@@ -47,22 +52,22 @@ def cards(b, orders) -> None:
 
 
 def costs(b, orders) -> None:
-    """A8.12's parcel and A8.13's 3PL on the order's sauce jars, and A8.12's surcharge on its share of each year's parcels.
+    """A8.12's parcel on the order's own filled weight and A8.13's 3PL on its own units (owner, 2026-12-22), and A8.12's
+    surcharge on its share of each year's parcels.
     A8.11's payment is on `subtotal`, as the ledger charges it."""
     g8, g9 = (lambda n: b.constant("group8_dtc", n)), (lambda n: b.constant("group9_ledger", n))
     x = lambda v: Fraction(str(v))  # noqa: E731
-    sauce = next(cents(p["msrp"]) for p in ALL_SKUS if (p["kind"], p["size_index"]) == ("sauce", 0))
-    _low, rate, _high = g8("CASE_RATES")
-    order = x(g8("CARTON")) + x(g9("PICK")) + x(g9("PACK_MATERIAL"))
-    jar = x(rate) / YEAR + x(g9("PER_UNIT"))             # twelve jars a case
+    order = x(g9("CARTON")) + x(g9("PICK")) + x(g9("PACK_MATERIAL"))
+    pound = x(g9("CASE_RATE")) / x(g9("CASE_LB"))
+    unit = {p["sku"]: pound * x(filled(p)) + x(g9("PER_UNIT")) for p in ALL_SKUS + LAUNCH_SKUS}
     often, extra = map(x, g8("SURCHARGE"))
     rng, by_year = init_rng(SURCHARGE_SEED), defaultdict(list)
     for o in orders:
         by_year[o["at"].year].append(o["order_id"])
     drew = {i for ids in by_year.values() for i in rng.sample(ids, round(often * len(ids)))}
     for o in orders:
-        jars = Fraction(sum(q * p for _s, q, p in o["lines"]), sauce)
-        o["shipped"] = round(CENTS * (order + jar * jars + (extra if o["order_id"] in drew else 0)))
+        moved = sum(q * unit[s] for s, q, _p in o["lines"])
+        o["shipped"] = round(CENTS * (order + moved + (extra if o["order_id"] in drew else 0)))
         o["fee"] = round(x(g9("PAYMENT")) * o["subtotal"])
 
 

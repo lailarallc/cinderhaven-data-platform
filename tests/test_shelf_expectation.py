@@ -2,6 +2,7 @@
 The expected figures are committed before any run is judged on them, and each planted failure must fail a gate."""
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
@@ -85,7 +86,36 @@ def test_a_shelf_stocked_before_the_window_opens_dark_at_y1s_steady_share():
     assert [w[-1] > d[-1] for w, (_t, _n, d) in zip(warm[0], cold)] == [True] * len(cold)
 
 
-def test_the_signed_rows_stay_owed_with_their_gaps():
-    owed = se.OWED
+def test_the_rows_carry_these_worlds_means_and_a_row_off_them_is_owed(monkeypatch):
+    assert se.OWED == ()
+    rows = se.signed()
+    monkeypatch.setattr(se, "signed", lambda: {k: v * 1.001 for k, v in rows.items()})
+    owed = se.owed()
     assert len(owed) == 6 and all(line.startswith("U10: A") and "gap" in line for line in owed)
     assert {line.split(",")[0] for line in owed} == {"U10: A7.32", "U10: A1.04"}
+
+
+# ---------------------------------------------------------------- A11.21's spread at the account (owner, 2026-12-23)
+def test_the_spread_is_read_on_the_same_worlds_as_the_two_rows(found):
+    assert list(found["spread"]) == list(found["worlds"])
+
+
+def test_a_committed_world_works_out_again(found):
+    seed = se.FIRST_SEED
+    assert se.spread_readings([seed])[str(seed)] == [pytest.approx(y, rel=1e-6) for y in found["spread"][str(seed)]]
+
+
+def test_the_spread_pools_worlds_by_door_weight_and_ignores_the_level():
+    """Two sizes a factor e apart either side of their mean read 1, whatever the weights, and a world twice as heavy counts twice."""
+    even = [[2.0, 0.0, 2.0]] * 3
+    assert se.account_spread({"0": even}) == [1.0] * 3
+    flat = [[4.0, 0.0, 0.0]] * 3
+    assert se.account_spread({"0": even, "1": flat}) == [pytest.approx(math.sqrt(1 / 3))] * 3
+    shifted = [[2.0, 6.0, 2.0 + 2 * 9.0]] * 3
+    assert se.account_spread({"0": shifted}) == [pytest.approx(1.0)] * 3
+
+
+def test_the_spec_prints_the_spread_these_worlds_have(found):
+    """A11.21's 0.80 / 0.75 / 0.82 are a copy of this file's measurement; a world that moves it makes the signed row owed."""
+    printed = json.loads((se.ROOT / "vendor/realism/fixtures/built_shelves.json").read_text(encoding="utf-8"))["account_spread"]
+    assert printed == [pytest.approx(s, abs=1e-6) for s in se.account_spread(found["spread"])]

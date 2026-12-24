@@ -1,0 +1,19 @@
+{
+ "note": "A7.32 and A1.04 on the shelves the platform builds: the mean of 200 worlds worked out, not drawn (cinderhaven-data-platform tests/shelf_expectation.py, seeds 2400 to 2599, its fixture at main 8942fb1). A figure moves only by running that again and copying the means here. account_spread is A11.21's measure pooled over the same worlds (2026-12-23, --spread).",
+ "worlds": 200,
+ "no_sales": [
+  0.074119,
+  0.071123,
+  0.074797
+ ],
+ "scan_revenue": [
+  45.395024,
+  56.836883,
+  61.381373
+ ],
+ "account_spread": [
+  0.802801,
+  0.752108,
+  0.820936
+ ]
+}

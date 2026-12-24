@@ -7,23 +7,23 @@
  },
  "group10_floors|printed|A1.04|A1.04 its size term by year, %": {
   "class": "exact",
-  "note": "added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py, tests/scan_draws.py; U10, 2026-12-19)",
+  "note": "the mean of tests/shelf_expectation.py's worlds; its even-shelf total is added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py; U10, 2026-12-22)",
   "route": "arm",
-  "test": "test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre",
+  "test": "test_a1_04s_printed_revenue_is_the_built_shelves_mean_and_its_even_shelves_are_its_banners_own",
   "writer": "U10"
  },
  "group10_floors|printed|A1.04|A1.04 measured scan revenue by window year, $M": {
   "class": "exact",
-  "note": "added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py, tests/scan_draws.py; U10, 2026-12-19)",
+  "note": "the mean of tests/shelf_expectation.py's worlds; its even-shelf total is added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py; U10, 2026-12-22)",
   "route": "arm",
-  "test": "test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre",
+  "test": "test_a1_04s_printed_revenue_is_the_built_shelves_mean_and_its_even_shelves_are_its_banners_own",
   "writer": "U10"
  },
  "group10_floors|printed|A1.04|A1.04 the same units all at the 12 oz shelf, $M": {
   "class": "exact",
-  "note": "added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py, tests/scan_draws.py; U10, 2026-12-19)",
+  "note": "the mean of tests/shelf_expectation.py's worlds; its even-shelf total is added up here banner by banner; each run seed's revenue is recorded and its cross-seed mean tested against it at 17(a)'s width (tests/seed_runs.py; U10, 2026-12-22)",
   "route": "arm",
-  "test": "test_a1_04s_printed_revenue_is_its_banners_own_and_the_30_seed_gates_centre",
+  "test": "test_a1_04s_printed_revenue_is_the_built_shelves_mean_and_its_even_shelves_are_its_banners_own",
   "writer": "U10"
  },
  "group10_floors|printed|A1.10|A1.10's roster: retailers then distributors, group 4's doc": {
@@ -2094,6 +2094,12 @@
   "suite": "pre-registered gates",
   "writer": "U7"
  },
+ "group11_compliance|printed|A11.21|the account spread on the shelves the generator builds, by year, row and doc": {
+  "assertion": "tests/test_shelf_expectation.py: the row's copy is the spread these worlds have",
+  "route": "suite",
+  "suite": "shelf expectation",
+  "writer": "U7"
+ },
  "group11_compliance|printed|A11.21|the factor and its spread, the decision": {
   "assertion": "A11.21's outcome gates on trial 0",
   "route": "suite",
@@ -2106,7 +2112,7 @@
   "suite": "pre-registered gates",
   "writer": "U7"
  },
- "group11_compliance|printed|A11.21|the factor on the window and the spread it leaves, row": {
+ "group11_compliance|printed|A11.21|the factor on the window, row": {
   "assertion": "A11.21's outcome gates on trial 0",
   "route": "suite",
   "suite": "pre-registered gates",
@@ -2697,6 +2703,14 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group8_dtc|printed|A8.12|A8.12's net shipping by weight, %": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group8_dtc|printed|A8.12|A8.12's net shipping with every unit billed as a 12 oz jar, %": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
  "group8_dtc|printed|A8.12|A8.12's unrecovered surcharges, $K": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
@@ -2907,6 +2921,10 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group9_ledger|printed|A8.12|A8.12's achievable: a six-jar S&S minimum alone, the charge alone, then both, %": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
  "group9_ledger|printed|A8.15|A8.15's unfiled carrier-claim dollars, $K": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
@@ -2963,6 +2981,10 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group9_ledger|printed|A9.01|A9.01 own-site refunds, lost disputes and their fees": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
  "group9_ledger|printed|A9.01|A9.01 total opex and its share of gross": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
@@ -2988,6 +3010,18 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group9_ledger|printed|A9.01|A9.01's marketing line and its share of gross y1 -> y3, group 9's P&L block": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group9_ledger|printed|A9.01|A9.01's own-site dispute fees": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group9_ledger|printed|A9.01|A9.01's own-site disputes lost": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group9_ledger|printed|A9.01|A9.01's own-site refunds": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },

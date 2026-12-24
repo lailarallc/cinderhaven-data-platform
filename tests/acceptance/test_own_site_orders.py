@@ -54,7 +54,7 @@ def test_every_size_sells_its_share_of_the_own_sites_list_dollars(world, reg):
 
 
 def test_each_code_is_on_its_own_orders_at_its_rate_and_use(world, reg):
-    """The welcome code's use is below A8.16's: A8.02's $8.68 a jar leaves no room for more. Disclosed, never to be cited."""
+    """Both codes at A8.16's use: A8.02's price a jar is worked from them (owner, 2026-12-22)."""
     for y, o in site.code_use(world, reg).items():
         first = round(reg["first"][y] * o["n"]) or 1
         mean = lambda x: sum(x) / max(len(x), 1)  # noqa: E731

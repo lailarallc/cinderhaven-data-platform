@@ -57,7 +57,7 @@ SHELF_LIFE_MONTHS = {
 # Docket 2025-1's scale of 2025-07-19 is noted, not modelled): (minimum average density, lb/cuft) -> class, all 18.
 # Until 2026-12-16 the breaks from 13.5 down sat one class high and stopped at 6, with a flat 250 below (retired).
 NMFC_BREAKS = [
-    (50.0, 50), (35.0, 55), (30.0, 60), (22.5, 65), (15.0, 70), (13.5, 77.5),
+    (50.0, 50), (35.0, 55), (30.0, 60), (22.5, 65), (15.0, 70), (13.5, 77.5),  # mirror-exempt: NMFTA's 13.5 lb a cubic foot (A5.39); A8.12's achievable 13.5% is a coincidence
     (12.0, 85), (10.5, 92.5), (9.0, 100), (8.0, 110), (7.0, 125), (6.0, 150),
     (5.0, 175), (4.0, 200), (3.0, 250), (2.0, 300), (1.0, 400),
 ]
@@ -582,8 +582,9 @@ def plan(bundle, invoices):
     - at each run of the noted ledger's schedule, the invoices due by then are paid oldest first, up to the share of
       the platform's queue the ledger itself paid at that run, (due - held) / due, measured in goods, the ledger's
       own dollars (a fee is not in the ledger and rides with its invoice); an invoice that does not fit
-      waits whole, with every newer one, for the next run (U18: a part-held run pays oldest first). The ledger's
-      dated release is the run that pays them;
+      waits whole, with every newer one, for the next run (U18: a part-held run pays oldest first), and the room it
+      left unspent goes with it: the ledger part-pays an invoice, so its queue is shorter by exactly that. The
+      ledger's dated release is the run that pays them;
     - an invoice whose run falls after the schedule's last, outside the window, is paid at its run.
     - an invoice raised on a day the ledger orders from its class cash-in-advance (A10.07's release terms) is
       paid the day it is raised, outside the queue.
@@ -601,12 +602,13 @@ def plan(bundle, invoices):
     queue = sorted(invoices, key=lambda r: (r[3], r[0]))
     paid = {r[0]: r[3] for r in invoices if (r[3], role.get(r[1], "")) in advance}
     queue = [r for r in queue if r[0] not in paid]
+    unspent = 0.0
     for run in runs:
         due = [r[0] for r in queue if r[0] not in paid and run_of[r[0]] <= run["day"]]
         if not due:
             continue
         share = (run["due"] - run["held"]) / run["due"] if run["due"] > 0 else 1.0
-        room = share * sum(amount[i] for i in due)
+        room = share * (sum(amount[i] for i in due) - unspent) + unspent
         spent = 0.0
         for i in due:
             # a run the ledger pays in full pays every invoice due; otherwise half a cent of room per invoice due, the
@@ -615,6 +617,7 @@ def plan(bundle, invoices):
                 break
             paid[i] = run["day"]
             spent += amount[i]
+        unspent = room - spent if run["held"] > 0 else 0.0
     for r in queue:
         if r[0] not in paid:
             if run_of[r[0]] <= last:

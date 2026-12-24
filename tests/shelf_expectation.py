@@ -3,8 +3,9 @@ owner review). PYTEST_DONT_REWRITE
 
     python tests/shelf_expectation.py        # writes tests/fixtures/shelf_expectation.json; reads no database, builds no world
 
-Both rows are derived with every size as likely as any other. The trial now decides which sizes are on a shelf, and how fast
-nine of them sell. So the expected figure comes from the seeders' own shelf plan and paces on WORLDS run seeds, none of them a
+The trial decides which sizes are on a shelf, and how fast nine of them sell, so no closed form states either figure. From
+2026-12-22 both rows carry the means this file works out (owner; the spec's fixtures/built_shelves.json is a copy of them);
+until then they were derived with every size as likely as any other. The expected figure comes from the seeders' own shelf plan and paces on WORLDS run seeds, none of them a
 close run's. A world is worked out, not drawn: the door and week terms and the dark days are taken over their distributions.
 
   - A chain's level is its A7.03 pace times its whole built grid, never-stocked pairs included, over what its stocked, lit
@@ -14,7 +15,11 @@ close run's. A world is worked out, not drawn: the door and week terms and the d
 
 Left out: the went-dark pairs (A7.15), about 650 of them and only in the window's last half year.
 
-The signed rows do not move. GAPS holds each one's distance from its expected figure until the owner signs a restatement."""
+account_spread() is A11.21's own measure on the same worlds: how far apart the sizes on one chain's shelf sell, at the account
+(owner, 2026-12-23; the row had printed the trial draw's 0.70).
+
+gaps() holds each row's distance from its expected figure. A gap wider than the copy's rounding is owed: these worlds moved and
+the rows did not."""
 from __future__ import annotations
 
 import json
@@ -77,10 +82,14 @@ def gaps() -> dict[str, str]:
     return out
 
 
+COPY_ROOM = 1e-5  # contract: not a registry value -- the spec keeps the means to six decimals
+
+
 def owed() -> tuple[str, ...]:
-    """What U10 still owes: both rows restated and signed by the owner. A unit that is DONE may owe nothing."""
+    """What U10 still owes: a row that no longer carries these worlds' mean. A unit that is DONE may owe nothing."""
+    rows, want = signed(), centres()
     return tuple(f"U10: {row}, {k.split('[')[1][:2]}: {words}; the owner restates and signs it" for k, words in gaps().items()
-                 for row in ["A7.32" if k.startswith(NO_SALES) else "A1.04"])
+                 if abs(rows[k] - want[k][0]) > COPY_ROOM for row in ["A7.32" if k.startswith(NO_SALES) else "A1.04"])
 
 
 def __getattr__(name: str):
@@ -241,6 +250,49 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
     return {k: round(float(v), 6) for k, v in out.items()}
 
 
+# ---------------------------------------------------------------- the spread at the account
+REVIEWERS = ("Walmart", "Kroger", "WF", "Sprouts")   # A11.21's four formal-review accounts
+
+
+def spread_sums() -> list[list[float]]:
+    """This process's world: for each year's last quarter, the door-weighted (weight, sum, sum of squares) of log velocity
+    about its own chain's mean. A11.21's estimator, on the sizes the shelf plan has on each chain's list."""
+    import realism_bundle
+    import seed_config as c
+    import shelf_plan
+    doors, speed, out = realism_bundle.load().constant("group10_floors", "RETAIL_DOORS"), shelf_plan.velocity()[-1], []
+    for t in range(3):
+        q, w, x1, x2 = 4 * t + 3, 0.0, 0.0, 0.0
+        day = c.quarter_start(q)
+        for chain in REVIEWERS:
+            sold = [speed(s, q, chain) for s, on, off, _w in shelf_plan.chain_shelf(chain) if on <= day and (off is None or off > day)]
+            for v in sold:
+                x, k = math.log(v * len(sold) / sum(sold)), doors[chain][t]
+                w, x1, x2 = w + k, x1 + k * x, x2 + k * x * x
+        out.append([w, x1, x2])
+    return out
+
+
+def account_spread(worlds: dict | None = None) -> list[float]:
+    """The pooled log-sd by year."""
+    out = []
+    for t in range(3):
+        w, x1, x2 = (sum(r[t][i] for r in (worlds or load()["spread"]).values()) for i in range(3))
+        out.append(math.sqrt(x2 / w - (x1 / w) ** 2))
+    return out
+
+
+def spread_readings(seeds) -> dict[str, list]:
+    def one(seed):
+        r = subprocess.run([sys.executable, __file__, "--spread-world"], capture_output=True, text=True,
+                           env=os.environ | {"CINDERHAVEN_RUN_SEED": str(seed)})
+        if r.returncode:
+            raise RuntimeError(f"seed {seed}: {r.stderr[-800:]}")
+        return [[round(v, 6) for v in y] for y in json.loads(r.stdout.splitlines()[-1])]
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        return {str(s): v for s, v in zip(seeds, pool.map(one, seeds))}
+
+
 # ---------------------------------------------------------------- the run
 def _in_its_own_process(job) -> dict[str, float]:
     seed, fault, dark = job
@@ -265,12 +317,21 @@ def main() -> None:
         seed, fault, dark = int(sys.argv[2]), sys.argv[3], json.loads(Path(sys.argv[4]).read_text(encoding="utf-8"))
         print(json.dumps(world(seed, fault, dark)))
         return
+    if sys.argv[1:2] == ["--spread-world"]:
+        print(json.dumps(spread_sums()))
+        return
+    if sys.argv[1:2] == ["--spread"]:           # the spread alone, beside the committed worlds
+        found = load() | {"spread": spread_readings(range(FIRST_SEED, FIRST_SEED + WORLDS))}
+        PATH.write_text(json.dumps(found, indent=0) + "\n", encoding="utf-8", newline="\n")
+        print("account spread by year:", " / ".join(f"{v:.6f}" for v in account_spread()))
+        return
     if sys.argv[1:]:                            # some seeds, printed and not kept
         for seed, r in readings([int(a) for a in sys.argv[1:]]).items():
             print(seed, " ".join(f"{v:.4f}" for v in r.values()))
         return
     found = {"worlds": readings(range(FIRST_SEED, FIRST_SEED + WORLDS))}
     found["plants"] = {f: readings(range(FIRST_SEED, FIRST_SEED + PLANT_WORLDS), f) for f in PLANTS}
+    found["spread"] = spread_readings(range(FIRST_SEED, FIRST_SEED + WORLDS))
     PATH.write_text(json.dumps(found, indent=0) + "\n", encoding="utf-8", newline="\n")
     for k, words in gaps().items():
         print(f"{k}: {words}, se {centres()[k][1]:.5f}")

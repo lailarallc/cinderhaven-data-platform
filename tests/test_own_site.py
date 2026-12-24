@@ -37,7 +37,7 @@ def honest():
     w = {"orders": orders, "lines": lines}
     reg = {**reg, "dollars": {o[:2]: Fraction(o[2]) for o in orders.values()}}
     rows = site._rows(w, lambda o: o[:2])
-    return w, {**reg, "jars": {k: site.sauce_units(reg, rows[2024, k].items()) for k in site.KINDS}}
+    return w, {**reg, "jars": {(y, k): site.sauce_units(reg, rows[2024, k].items()) for y in site.YEARS for k in site.KINDS}}
 
 
 def arms(w, reg, y=2024) -> set[str]:
@@ -143,7 +143,7 @@ def test_raw_units_read_as_jars_fail(honest):
 def test_only_twelve_ounce_sauces_sold_passes_the_jars_and_fails_the_units(honest):
     w, reg = honest
     jars = {k: round(v) for k, v in reg["jars"].items()}
-    lines = [(i, "CHP-AS-001-S", jars[o[1]], reg["sauce"], jars[o[1]] * reg["sauce"]) for i, o in w["orders"].items()]
+    lines = [(i, "CHP-AS-001-S", jars[o[:2]], reg["sauce"], jars[o[:2]] * reg["sauce"]) for i, o in w["orders"].items()]
     got = {**w, "lines": lines}
     assert [b for b in site.jar_problems(got, reg) if b.startswith("2024")] == [] and site.unit_problems(got, reg)
 
@@ -199,9 +199,17 @@ def test_honest_codes_and_boxes_pass(codes_reg):
     assert site.code_problems(w, codes_reg) == [] and site.box_problems(w, codes_reg) == []
 
 
-def test_the_welcome_code_at_a8_16s_own_use_fails(codes_reg):
-    bad = site.code_problems(coded_world(codes_reg, use=codes_reg["terms"]["first_use"]), codes_reg)
-    assert any("2023" in b and "welcome codes against" in b for b in bad)
+def test_the_jars_price_leaves_the_welcome_code_a8_16s_own_use(codes_reg):
+    """A8.02's jar follows A8.16's codes (owner, 2026-12-22), so the two rows ask for one use, to the jar's print in cents."""
+    cent = Fraction(1, codes_reg["sauce"]) / codes_reg["terms"]["welcome"] / min(codes_reg["first"].values())
+    for y in site.YEARS:
+        assert abs(site.welcome_room(codes_reg, y) - codes_reg["terms"]["first_use"]) <= cent / 2
+
+
+@pytest.mark.parametrize("off", [Fraction(-1, 10), Fraction(1, 10)])
+def test_the_welcome_code_ten_points_off_its_use_fails(codes_reg, off):
+    bad = site.code_problems(coded_world(codes_reg, use=codes_reg["terms"]["first_use"] + off), codes_reg)
+    assert all(any(str(y) in b and "welcome codes against" in b for b in bad) for y in site.YEARS)
 
 
 def test_codes_given_to_small_baskets_fail(codes_reg):

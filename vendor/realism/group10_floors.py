@@ -2030,17 +2030,28 @@ def size_shelf_ratio():
     return out
 
 
+def built_shelves():
+    """A7.32, A1.04 and A11.21's account spread on the shelves the platform builds, y1 to y3: which sizes a chain carries is the trial's draw, so
+    no closed form states it. The means of 200 worlds worked out by the platform's tests/shelf_expectation.py (owner,
+    2026-12-22, DECISIONS#u10-one-table)."""
+    import json
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "built_shelves.json")) as fh:
+        return json.load(fh)
+
+
 def scan_revenue():
     """A1.04 by window year, $M (owner, 2026-12-19): A7.03's measured sauce units, each banner's at its 12 oz shelf times
-    size_shelf_ratio(). `at_12oz` is scan_identity()'s retail, the figure A1.04 carried until then; `size` is the term
-    between them."""
+    size_shelf_ratio(). `at_12oz` is scan_identity()'s retail, the figure A1.04 carried until then. `revenue` is on the
+    built shelves (built_shelves) from 2026-12-22, `size` the term between those two, and `even_shelves` the figure
+    signed 2026-12-19, every size as likely as any other: the platform's own bridge reads it."""
     f, S, ratio, out = G._price_index(G.ASK, G.GIVEBACK), shelf_series(), size_shelf_ratio(), []
     for t, ident in enumerate(scan_identity()):
         w = GROSS[t] * (1 - S_DTC)
         tot = sum(w * SHARE[k][t] * reporting_weight(k, t) / (G.PRICE[k] * f[k][t]) * S[SHELF_OF.get(k, k)]["shelf"][t]
                   * ratio[SHELF_OF.get(k, k)][t] for k in ("Walmart", "Kroger", "WF", "Sprouts", "Regional", "UNFI", "KeHE",
                                                              "DPI"))
-        out.append(dict(revenue=tot, at_12oz=ident["retail"], size=tot / ident["retail"]))
+        built = built_shelves()["scan_revenue"][t]
+        out.append(dict(revenue=built, even_shelves=tot, at_12oz=ident["retail"], size=built / ident["retail"]))
     return out
 
 
@@ -2220,7 +2231,8 @@ def a732_no_sales(warm=True):
     stocked pairs dark the whole quarter, and the centre, void + (1 - void) x stocked. A stocked pair sells nothing in
     a quarter when it is dark all of it, or sells nothing by chance in its remaining selling weeks:
     E_d[E_M[g(M) ** (weeks - d / 7)]], d its dark days. A year is the mean of its quarters. No free figure. `warm=False`
-    is the definition signed 2026-12-19, kept for the row's history."""
+    is the definition signed 2026-12-19, kept for the row's history. From 2026-12-22 the row prints built_shelves()'s
+    centre and the stocked share it implies; this closed form gives the dark share and the row's history."""
     if warm not in _A732:
         g = _a732_integrands()
         stocked, dark = [[] for _ in range(3)], [[] for _ in range(3)]
@@ -3020,7 +3032,7 @@ ALLOCATION_SHARE = 0.30               # A5.10: allocation_shortage's share of th
 
 def hold_cut_fit(L=None):
     """The hold's allocation_shortage cuts against the year's share of A5.12's cinderhaven_reduction (U18, owner,
-    2026-10-20; net of cover, owner, 2026-10-22). At the first hold the held co-packers' A5.22 share slips by the
+    2026-10-20; net of cover, owner, 2026-10-22; on units, owner, 2026-12-23). At the first hold the held co-packers' A5.22 share of units slips by the
     co-pack lead and the materials' share by the in-house lead; finished goods on hand that day absorb the first days
     of each slip, and what is left is cut. Shares of a year's units."""
     L = _daily() if L is None else L
@@ -3029,8 +3041,8 @@ def hold_cut_fit(L=None):
     cover = L["fg"][h] / (P["cogs"][h.year - 2023] / 365.0)
     budget = ALLOCATION_SHARE * A512_Y3["cr"] / 100.0
     rows = []
-    for name, share, weeks in (("co-packers", G.COPACK_SHARE, PROD_LEAD_WEEKS),
-                               ("materials", 1 - G.COPACK_SHARE, INHOUSE_LEAD_WEEKS)):
+    for name, share, weeks in (("co-packers", G.COPACK_UNITS[h.year - 2023], PROD_LEAD_WEEKS),
+                               ("materials", 1 - G.COPACK_UNITS[h.year - 2023], INHOUSE_LEAD_WEEKS)):
         for w in weeks:
             rows.append(dict(supplier=name, weeks=w, gross=share * w * 7 / 365.0,
                              net=share * max(0.0, w * 7 - cover) / 365.0))
@@ -3773,9 +3785,9 @@ def _printed_group10(V):
         ('A1.04', "A1.04 measured scan revenue by window year, $M", [x["revenue"] for x in scan_revenue()]),
         ('A1.04', "A1.04 the same units all at the 12 oz shelf, $M", [x["at_12oz"] for x in scan_revenue()]),
         ('A1.04', "A1.04 its size term by year, %", [(x["size"] - 1) * 100 for x in scan_revenue()]),
-        ('A7.32', "A7.32 the no-sales quarter share by year, %", [x["centre"] * 100 for x in a732_no_sales()]),
+        ('A7.32', "A7.32 the no-sales quarter share by year, %", [x * 100 for x in built_shelves()["no_sales"]]),
         ('A7.32', "A7.32 stocked pairs selling nothing in a quarter by year, %",
-         [x["stocked"] * 100 for x in a732_no_sales()]),
+         [(x - A714_VOID_RATE) / (1 - A714_VOID_RATE) * 100 for x in built_shelves()["no_sales"]]),
         ('A7.32', "A7.32 stocked pairs dark the whole quarter by year, %", [x["dark"] * 100 for x in a732_no_sales()]),
         ('A7.28', "A7.28 coverage at the reporting band's ends, 50% then 70%",
          coverage_sensitivity()[0] + [70.0] + coverage_sensitivity()[1]),

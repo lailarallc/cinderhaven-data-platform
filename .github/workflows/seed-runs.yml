@@ -6,6 +6,8 @@ name: seed-runs
 # read, nothing uploaded.
 # plant solves the rate the plant's stockouts are drawn at (tests/plant_rate.py), once, on run seeds 3000 to 3029: no truth
 # read, nothing uploaded. It needs spec_commit, the vendored bundle's.
+# states is the one confirmation run of A8.20's state check (tests/home_states.py): no database, no truth, nothing
+# uploaded. It refuses a commit whose registration is not on main.
 # This repository is public, so these logs and files are too. What may leave a runner, and how that is kept, is in
 # tests/ci_seeds.py; tests/test_ci_seeds.py holds this file to it. No `services:` (their logs are printed), no Actions
 # cache (a dump holds truth), no secret.
@@ -14,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "mid (6 seeds), close (30), bias (the two calibrations alone) or plant (the stockout rate, solved once)"
+        description: "mid (6 seeds), close (30), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
         type: choice
-        options: [mid, close, bias, plant]
+        options: [mid, close, bias, plant, states]
         default: mid
       spec_commit:
         description: "plant only: the spec commit the vendored bundle must be at"
@@ -27,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: seed-runs-${{ github.ref }}
+  group: seed-runs-${{ github.ref }}${{ inputs.tier == 'states' && '-states' || '' }}  # it runs beside a close run
 
 jobs:
   bias:
@@ -54,6 +56,17 @@ jobs:
       - run: bash tests/ci_databases.sh 3
       - run: python tests/ci_seeds.py plant --spec-commit "$SPEC_COMMIT"
         env: {SPEC_COMMIT: "${{ inputs.spec_commit }}"}
+
+  states:
+    if: inputs.tier == 'states'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -q -r requirements.txt "dbt-core==1.11.9"
+      - run: python tests/home_states.py --confirm
 
   plan:
     if: inputs.tier == 'mid' || inputs.tier == 'close'

@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, the plant's stockouts at the calibrated rate, orders over A5.11 as signed 2026-12-22",
+ "recorded_at": "U10, A5.22's measured share (spec bdb5194), 2026-12-23",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "60bd07e5e7e02a982fb96c9d3abf733d",
+ "hash": "2705c1862196593802c7eefe4a26ecf8",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1454,
-   "hash": "7e0f15c79402e5b051a607f02f44e183"
+   "hash": "85b164626092ec0d6f1b38c54603b05d"
   },
   "costing.fct_production_runs": {
-   "rows": 436,
-   "hash": "32c9145a4dddfc00da0f0ab98e61e2af"
+   "rows": 437,
+   "hash": "acafcd01711b81dbc34009facbc3daf0"
   },
   "costing.dim_inventory_lots": {
    "rows": 399,
-   "hash": "ae43f6ebb319c816db231851d8ba0648"
+   "hash": "3cbe7bc2c71a01d3b63205f2348d1269"
   },
   "costing.fct_lot_balances": {
-   "rows": 7408,
-   "hash": "d037be4518cdada2b3d460fb89228f19"
+   "rows": 7409,
+   "hash": "6ba333ef7df38f581b3b4e837f1c75be"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "38b9c6fd046c4aed1e091b448818e62e"
+   "hash": "20c1fe197ce86b7666968da510134da8"
   },
   "costing.fct_lot_shipments": {
-   "rows": 929242,
-   "hash": "40fcc077fe436a20ee274797d50138d2"
+   "rows": 931572,
+   "hash": "9702399ba80a7a2996608084e7a32314"
   }
  }
 }

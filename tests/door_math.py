@@ -223,8 +223,12 @@ def a732_derivation() -> list[tuple[float, float, float]]:
 
 
 def a732_centre() -> list[float]:
-    """A7.32's no-sales quarter share by window year, derived as the row derives it (no free figure)."""
-    return [centre for _b, _c, centre in a732_derivation()]
+    """A7.32's no-sales quarter share by window year as the row prints it: on the shelves the platform builds, from
+    tests/shelf_expectation.py's worlds (owner, 2026-12-22). a732_derivation() is the row's earlier definition, every size as
+    likely as any other."""
+    import realism_bundle
+    printed = realism_bundle.load().printed("group10_floors", "A7.32", "A7.32 the no-sales quarter share by year, %")
+    return [float(x) / 100 for x in printed]
 
 
 NO_SALES_SQL = """

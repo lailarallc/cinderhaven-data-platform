@@ -19,6 +19,42 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — U10's one table is vendored, signed: spec d607d7e
+
+- **The owner signed 15 rows, dated 2026-12-23** (spec DECISIONS#u10-one-table-signed). A10.07 is not signed: it is vendored restated on units, 0 to 1.26%, and awaits the owner.
+- **No built figure moved.** Seed 0 rebuilds as its baseline, with every gate and acceptance test as expected. The generator's only edits are one renamed output and a comment: A11.21's
+  factor is read as "the factor on the window, row", the same 0.57. So runs 51498747770 and 51499880847, both at b8883dd, stand for this commit.
+- **A11.21's spread, 0.80 / 0.75 / 0.82, is tied to its measurement** in `tests/test_shelf_expectation.py`. A world that moves it makes the signed row owed.
+- **Kentucky at seed 25 is the one red this merges with,** recorded as chance under the owner's rule (below): "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%".
+- **This does not close U10.** The rest is one list, with owners and sizes, in the owner queue (20261223-2320).
+
+### 2026-12-23 — Kentucky at seed 25 is chance, and it stays red; the state check now counts A8.17's lift (ruled by the reviewer, for owner review)
+
+- **The red:** run 51442821926, `test_own_site_customers_live_where_a8_20_puts_them`, seed 25 only: "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%".
+- **Ruled (20261223-1745, Fable): chance.** The width, the stream, the seeds and the 51 places do not change. No expected-red entry is added.
+- **The tolerance:** `CHANCE`, four binomial standard errors, typed on 2026-12-19 before any 30-seed run. It is not set from the number of looks: 51 places in
+  30 worlds is 1,530. It is right for Kentucky, which expects 677 customers and ranks 23rd of 51 from the smallest: exact tail 6.7e-5 against 6.3e-5 assumed.
+- **All 30 seeds, Kentucky's customers (standard errors from its share):** 0: 668 (-0.32), 1: 737 (2.28), 2: 713 (1.38), 3: 678 (0.04), 4: 654 (-0.9), 5: 677 (0.03), 6: 727 (1.92), 7: 633 (-1.69), 8: 715 (1.46), 9: 687 (0.38), 10: 712 (1.34), 11: 611 (-2.55), 12: 641 (-1.38), 13: 654 (-0.88), 14: 685 (0.32), 15: 682 (0.17), 16: 647 (-1.14), 17: 640 (-1.4), 18: 685 (0.32), 19: 635 (-1.62), 20: 662 (-0.58), 21: 685 (0.32), 22: 618 (-2.26), 23: 653 (-0.98), 24: 656 (-0.8), 25: 783 (4.09), 26: 681 (0.17), 27: 694 (0.66), 28: 671 (-0.21), 29: 638 (-1.51). Pooled 1.044% against 1.049%.
+- **A chance red somewhere in a 30-seed run: 10.0%.** On Kentucky: 0.20%. Seed 25 is not thin: 64,574 customers, 22nd of 30, range 64,489 to 64,702.
+- **Against chance, in full:** these 30 draws are wide. Chi-square averages 57.1 a world against 50, about 1 in 10,000, and 56.0 without seed 25. 98 of 1,530
+  checks are past two standard errors (69.6 expected) and 6 past three (4.1). The width is in the random numbers: the same stream with no project code gives
+  56.6 at these run seeds and about 50 at others, 40 other streams give 50.1, and the same numbers in 51 equal bins give 50.5.
+- **Corrected:** the owner was first told "chance" on seed 0's stores for every seed, with four checks past three standard errors. On each seed's own stores it is six.
+- **A real defect, fixed here:** `state_problems` expected A8.20's plain shares and left out A8.17's extra new customers in a new retailer's states. Over 30 seeds Florida
+  averaged 0.64 standard errors high and Texas 0.49. `homes` now adds the lift, from the rows and the doors. One world's lift is under one standard error, so the
+  planted no-lift case is judged on 400 worlds' customers at the same width (Georgia, the smallest launch state there, needs 337). In one world `halo_problems` is what catches a missing lift.
+- **Written before the corrected check has read any seed:** Kentucky at seed 25 stays red under it. Kentucky is in no lifted state, so its due share falls slightly and its
+  reading rises. If it turns green, something other than the lift moved, and that is a question, not a pass.
+- **Read after that commit (b0f222f), all 30 seeds:** as predicted. Kentucky at seed 25 is the only red, now 4.18 standard errors (was 4.09). Checks past two, three and
+  four are 98, 6 and 1, as before.
+- **The lift explains Texas, not Florida:** the 30-seed mean falls from 0.49 to 0.17 in Texas and only from 0.64 to 0.52 in Florida, which is still 2.9 standard errors of a mean
+  (0.18). Among 51 places a mean that far out turns up by chance about one time in five. It is left as read; no gate judges it.
+- **The merge (owner, 2026-12-23):** one registered confirmation run on 30 fresh seeds, beside the A5.22 run (`tests/home_states.py`). No state red there: chance, and U10 may
+  merge with this red named. Any state red: a finding, to the owner.
+- **Kentucky does not lean:** -0.03 standard errors on average, 15 of 30 seeds above. No row names it, it has no door at any seed, and its due share is plain population.
+- **Florida, set before any fresh seed is drawn (owner, 2026-12-23):** the run prints its average beside the first run's +0.52. Above +0.4 again, it goes to the reviewer as a
+  question before the merge, red or not.
+
 ### 2026-12-23 — The rebuild job runs dry by default, and a dry run cannot reach production (owner asked; the shape is mine, for owner review)
 
 - **Decision (owner):** "give the job a dry-run mode that runs every step against a throwaway PostgreSQL on the GitHub runner, with test logins created there. It must never be able
@@ -30,6 +66,30 @@ Each entry:
 - **Production's sort order is `en_US.utf8`** (run 51465723275). A check that compares production with the harness sorts with `COLLATE "C"`.
 - **Scope:** `deploy-costing.yml`, `tests/dry_run.py`, `tests/test_generation_paths.py`.
 - **Do not:** put a secret in the job's `env`, or dispatch `target: production` to see it refuse.
+
+### 2026-12-23 — The co-packer hold's cuts are measured against fill on 30 worlds before they merge (owner)
+
+- **Decision (owner):** "When the co-packer hold's cuts are built, measure them against A5.11's fill on 30 worlds; if fill moves, it comes to me before anything merges."
+- **Why:** A10.07 now states the cut on units, 0 to 1.26% of a year's units, over the 1.05% shortage budget. The cuts are not built yet.
+- **How:** the 30-world run is compared with the last one before the cuts, on A5.11's internal fill and scored in-full, by year, seed by seed. A pass inside the gate's bounds is not
+  the test: any move goes to the owner.
+- **Do not** merge the cuts on a green gate alone, or trim the slip or the cover to hold fill still.
+
+### 2026-12-23 — The 30 worlds on A5.22's measured share: red only on Kentucky at seed 25
+
+- **Run 51498747770** at b8883dd, spec bdb5194, seeds 0 to 29. The verdict is FAIL on one test at one seed, A8.20's state check at seed 25, in the exact words the exception covers.
+  The 21 listed reds are as listed. Every other gate passes, seed 0 rebuilds the same, and it matches its baseline.
+- **The co-packed share, read from these worlds:** 24.4 / 26.5 / 28.4% of cost by year and 26.5% over three years, 18 to 41% from world to world. The same as A5.22 prints.
+- **U10 still does not merge:** the one table's rows wait for the owner's signature, and the restated spec is vendored after that.
+
+### 2026-12-23 — Kentucky at seed 25 is recorded as chance: the confirmation is green (owner's rule)
+
+- **Result:** run 51499880847, seeds 3030 to 3059 at b8883dd, the commit registered on main before it ran. No state is red at any seed. Seeds 0 and 25 first read as their built worlds did.
+- **Averages, in standard errors, beside the first run's:** Kentucky -0.22 (-0.03), Texas +0.21 (+0.17), Florida +0.18 (+0.52), with 13, 17 and 14 of 30 seeds above.
+- **Florida is not above +0.4,** so no question goes to the reviewer.
+- **So** seed 25 is chance, under the owner's rule of 2026-12-23. It stays red in every close run on seeds 0 to 29, named here and in U10's pull request. Only its exact words are covered:
+  "KY: 783 of 64,574 is 1.21%, want 1.05% within 0.16%". Any other red still stops a merge.
+- **The seeds are spent.** This check gets no second confirmation.
 
 ### 2026-12-24 — Registered before it runs: does the promo calendar favour a month, on seeds 1750 to 1869 (session)
 
@@ -120,6 +180,33 @@ Each entry:
 - **Scope:** scripts, tests, workflows, README and CLAUDE.md; `tests/test_local_db.py` holds them to it. The `services:` databases in `ci.yml` and
   `deploy-costing.yml` are GitHub's own feature on GitHub's machines and stay. The dated logs keep their history.
 - **Do not:** add a compose file, a container or a Docker fallback.
+
+### 2026-12-23 — A5.22's measured share: what moved at seed 0, and why
+
+- **Decision (session, for owner review):** seed 0's baseline and the costing fingerprints are re-recorded on spec bdb5194. One of the 80 tables moved, `costing.fct_supplier_invoices`: the
+  same 3,288 invoices. The ledger's purchases follow A5.22's co-packed share by year, now the measured one, so what each kind of supplier is billed changes.
+- **Nothing else moved:** production runs, lots, unit costs, orders and store sales are identical, so no product changed plants to reach the share.
+- **Gates:** every seed-0 gate passed but the costing fingerprint this entry re-records.
+- **A11.21's account spread** is worked out by `tests/shelf_expectation.py --spread` on the 200 worlds behind A7.32 and A1.04 (spec DECISIONS#u10-two-choices). It reads no database and gates
+  nothing yet. When the spec with the restated row is vendored, a test ties the row to it.
+
+### 2026-12-23 — The one table's world: what moved at seed 0, and why
+
+- **Decision (session, for owner review):** seed 0's baseline and the costing fingerprints are re-recorded on spec f4ada94. 14 of the 80 tables moved; every
+  wholesale, retailer, distributor, Amazon and scan table is identical.
+- **Own site (7 tables):** A8.02's realized jar price is by year, so the same dollars on the same 216,257 orders buy slightly more jars (order lines 661,156 to
+  663,490); shipping is by weight and refunds and disputes follow.
+- **Plant (6 tables):** those jars leave the plant: one more production run (437 against 436), and lots, balances and unit costs with it.
+- **Supplier invoices (1 table):** the same 3,288 invoices at the signed ledger's daily purchases; paid dates by the entry below, which moved this table only.
+- **Gates:** every seed-0 gate passed but the costing fingerprint this entry re-records.
+
+### 2026-12-23 — A part-held AP run carries its unspent room to the next run
+
+- **Finding:** on spec f4ada94 one materials invoice of 13 September 2024 was paid 48 days past terms against the ledger's worst of 47. The ledger part-pays an
+  invoice; `seed_costing.plan` pays whole ones and dropped the room the next invoice did not fit, so its queue ran longer than the ledger's at every held run.
+- **Decision (session, reversible, for owner review):** the unspent room goes to the next run. The rows' queue then stays within one invoice of the ledger's, and an
+  invoice day the ledger has paid in full is paid in full here. Oldest first and whole invoices are unchanged. The test's limit is unchanged.
+- **Moves:** paid dates of co-pack and materials invoices in the held months, in every seed. No amount, invoice date or due date moves.
 
 ### 2026-12-23 — The truth-role tests also run on a world restored from the cache (owner)
 

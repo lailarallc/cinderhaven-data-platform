@@ -992,7 +992,14 @@ PRODUCTION_SQL = """
         GROUP BY extract(year FROM snapshot_date)
     UNION ALL SELECT 'cost of goods ' || extract(year FROM s.sold_on), sum(s.units * r.lot_cost / r.units_produced)
         FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code)
-        JOIN costing.fct_production_runs r USING (run_id) GROUP BY extract(year FROM s.sold_on)"""
+        JOIN costing.fct_production_runs r USING (run_id) GROUP BY extract(year FROM s.sold_on)
+    UNION ALL SELECT w.what || coalesce(' ' || extract(year FROM r.completed_date), ', the window'),
+            sum(w.v) FILTER (WHERE s.supplier_type = 'copacker') / sum(w.v)
+        FROM costing.fct_production_runs r JOIN costing.dim_suppliers s USING (supplier_id)
+        CROSS JOIN LATERAL (VALUES ('co-packed share of cost', r.lot_cost::float8),
+                                   ('co-packed share of units', r.units_produced::float8)) w(what, v)
+        WHERE r.completed_date BETWEEN '2023-01-01' AND '2025-12-31'
+        GROUP BY GROUPING SETS ((w.what), (w.what, extract(year FROM r.completed_date)))"""
 
 
 def production_terms(cur) -> dict[str, list]:
