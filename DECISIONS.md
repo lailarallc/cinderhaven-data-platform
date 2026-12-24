@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 11: the order that picks the case-pack disaster's item, written before the count (ruling 20261224-2130)
+
+- **The order:** AS-001 in 12 oz at Walmart, Kroger and Sprouts; another size at all three; Walmart and Kroger; Walmart and Sprouts; Walmart alone; none. The lowest code inside a step. The size packs 12, is made in-house and stays on each list for weeks 32 to 39 of 2024.
+- **Read as:** "AS-001 first wherever it fits" means at all three chains. Where another size is at all three and AS-001 is at fewer, the other size is the item. AS-001 has the lowest code, so it is first inside every later step.
+- **`docs/sizing/keystroke_item.py`** draws the shelf plan alone for seeds 0 to 29 and prints counts and seeds, never the item. It informs the owner's choice. The order is not changed after it runs, and nothing of the disaster is built.
+
 ### 2026-12-24 — Correction, registered before it is drawn: flat's January is read on seeds 2750 to 2779, not on 3060 to 3089 (ruled by the reviewer, for owner review)
 
 Owner queue 20261224-2000, section 5. It replaces "flat's January on the close run's block, seeds 3060 to 3089" of the same day. Nothing was drawn on either block.
