@@ -26,7 +26,7 @@ SQL_BUILDS = "select sku, completed_date from costing.fct_production_runs where 
 SQL_SHELF = ("select snapshot_date, sum(value_at_actual)::float from costing.fct_inventory_snapshot "
              "where snapshot_date < '2026-01-01' group by 1")
 SQL_UNIT_COST = ("select extract(year from cost_period)::int, (sum(units_basis * fully_loaded_cost_per_unit) / sum(units_basis))::float "
-                 "from costing.fct_product_costs group by 1")
+                 "from costing.fct_product_costs where cost_period between '2023-01-01' and '2025-12-31' and units_basis > 0 group by 1")
 SQL_FIRST_ORDERS = ("select extract(year from first)::int, count(*) from (select lower(email), min(created_at) as first "
                     "from raw.shopify_orders group by 1) f group by 1")
 
