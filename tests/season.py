@@ -52,6 +52,20 @@ def scan_cells(rows, category_of, trend, week_sigma: float):
     return units, var
 
 
+def scan_units(query):
+    """scan_cells() of the built world, story trends divided out. `query(sql, args)` returns the rows."""
+    import realism_bundle
+    from seed_config import ALL_PRODUCTS, LAUNCH_SKUS, WINDOW_END, WINDOW_START
+    from seed_scan_data import get_week_endings, story_trend
+    weeks = get_week_endings(WINDOW_START, WINDOW_END)
+
+    def trend(sku, rid, week):
+        return story_trend(sku, rid, (week - weeks[0]).days // 7 / len(weeks))
+    rows = query(SCAN_SQL, ([p["sku"] for p in LAUNCH_SKUS], WINDOW_START, date(WINDOW_START.year + 3, 1, 1)))
+    return scan_cells(rows, {p["sku"]: category(p) for p in ALL_PRODUCTS}, trend,
+                      realism_bundle.load().constant("group10_floors", "SIGMA_WEEK"))
+
+
 def month_se(units: dict, var: dict) -> dict:
     """{category: {month: se of by_month's index}}: each week's variance over its year's mean squared, summed over the
     month's weeks, over their count squared. The year means' own noise is left out (they average 52 weeks)."""
@@ -148,6 +162,13 @@ def scan_problems(reg, units, se: dict | None = None, centre: dict | None = None
             if not reg["gift_band"][0] <= ratio <= reg["gift_band"][1]:
                 bad.append(f"gifting Q4/Q1 {ratio:.3f} outside {reg['gift_band']}")
     return bad
+
+
+def register_row(query) -> list[str]:
+    """The Seasonality row of 03's register: each category's months on A7.19's index, and gifting's Q4/Q1 in its band."""
+    import season_expectation
+    units, var = scan_units(query)
+    return scan_problems(registry(), units, month_se(units, var), season_expectation.tilt())
 
 
 def mean_lift(reg, products, month: int) -> float:

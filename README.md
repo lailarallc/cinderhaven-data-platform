@@ -39,6 +39,14 @@ Seven published projects read from these marts — none generates its own sample
 
 **Canonical integrity.** `reference/canonical_values.yml` (human view: `reference/CINDERHAVEN_CANONICAL.md`) locks the headline numbers (revenue, trade rates, chargeback counts, OTIF gaps) so no downstream project re-derives them and drifts. `scripts/check_canonical.py` validates the live database against the figures in the human view on every regen and fails if any figure drifts beyond tolerance (2% for dollar amounts, 0.5 percentage points for rates).
 
+## Notes on the data
+
+Three things you may notice in the data, and what they are:
+
+- **Shelf outages step up on 1 January.** New outages caused by the supplier start 45% more often from 1 January 2024 than the day before, and 31% more often from 1 January 2025. The rate is set once a year with no ramp between years, so the step is how the data is made. Nothing happened at the company that day.
+- **Orders ship once.** Split shipments are not modelled.
+- **The co-pack demo's stock and booked runs** (schema `copack`, 1 November 2025) were written for the production-demand-forecast demo. They are not measured from the rest of the data.
+
 ## Quick start
 
 ```bash
