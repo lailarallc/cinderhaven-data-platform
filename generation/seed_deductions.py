@@ -134,6 +134,23 @@ def order_names(orders: Iterable[tuple]) -> dict[str, str]:
     return out
 
 
+def deduction_key(order: str, kind: str, day, dollars, seen: Counter) -> str:
+    """What every draw about a written deduction is keyed on: its order's name, which starts with the partner, its type, day and whole cents, and
+    its number among the rows alike in all of these, which `seen` counts. Never its id: that is its place among the channel's deductions, so one
+    more shifts every later one."""
+    what = f"{order}:{kind}:{day}:{cents(dollars)}"
+    seen[what] += 1
+    return f"{what}:{seen[what]}"
+
+
+def read_keys(cur, channel: str) -> dict[str, str]:
+    """{deduction id: its deduction_key}, off raw's own rows in id order."""
+    cur.execute(f"SELECT order_id, {channel}_id, po_date FROM raw.{channel}_orders ORDER BY order_id")
+    names, seen = order_names(cur.fetchall()), Counter()
+    cur.execute(f"SELECT deduction_id, order_id, deduction_type, deduction_date, amount FROM raw.{channel}_deductions ORDER BY deduction_id")
+    return {i: deduction_key(names[order], kind, day, dollars, seen) for i, order, kind, day, dollars in cur.fetchall()}
+
+
 def _day_weight(d: date, spike: float) -> float:
     """A day's part of the year: the spike months at `spike` times the average month, the others sharing the rest."""
     rest = (len(MONTHS) - spike * len(SPIKE_MONTHS)) / (len(MONTHS) - len(SPIKE_MONTHS))
