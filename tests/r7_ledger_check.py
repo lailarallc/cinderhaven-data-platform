@@ -257,6 +257,8 @@ OWED_BY_U11 = ("A6.08: whom each error costs (no ledger column carries it)",
                "on the code the 30-seed run will use, before that run is read",
                "A2.14's wrong case pack (5%) and wrong net content (4%) are not planted: no row gives the size of the error, and the "
                "readers of `case_pack_qty` are not all sized",
+               "A8.04's $15 fee on a lost card dispute is in no raw row (raw.shopify_chargebacks has no fee column), about $26,680 over the window at the "
+               "registry's rates; A9.01 prints it. For U10 or Phase 4 to place",
                "the last ledger step is off (seed_error_injection.LEDGER_ON): no setup error, over-shipped line, late load, ship "
                "notice, partner's deduction, wrong price tier or retailer's stale price file has a ledger row, and "
                "raw.error_events is empty, until A6.07 is solved over the whole ledger with U11's last stream in")

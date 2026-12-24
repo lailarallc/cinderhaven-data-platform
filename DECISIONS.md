@@ -57,8 +57,14 @@ Both ran once, at d7442c2, GitHub run 51622603424. Both blocks are spent. Tables
   `tests/test_truth_roles.py` plants a row without one, and its other refusals now name a control, so each is refused for its own reason.
 - **`generation/seed_map_policy.py`, `MAP_ON` off.** A3.12 prints $7.49 for the $8.99 jar and says how it was made: about 85% of MSRP, rounded down to a .49 ending. The other sizes are made the same way. That is a reading, not a row.
   No code and no subscription order goes under it at any size. Nothing calls the module, and its three tables stay on `AWAITING_WRITER`.
-- **Waiting on the owner queue:** the own-site promo calendar, which orders the exception covers, the shops' order counts, what the floor changes, and which disputes are ledger errors. None of these is built.
-- **Sized, not run:** `docs/sizing/own_site_slice12.py`, from registry rates.
+- **Waiting on the owner** (20261224-1500, after rulings 20261224-1215 and 1220): the 25% code and its days, the shops' orders on the site, the violation rows, the floor, and the disputes' ledger rows. None of these is built.
+- **Sized:** `docs/sizing/own_site_slice12.md`, GitHub run 51627878697, registry rates. Corrected: even one resale order a shop moves 2025's EBITDA print, -$1.181M to -$1.180M. Only A8.02's jar stays, up to nine orders. A site-wide promo in 2023 and 2024
+  would take the first hold to 2024-11-15; disaster 2 itself does not move it.
+- **A6.07 is pinned, not signed.** Disputes go to the owner because of the ruling of 2026-12-23: the 30% covers the whole ledger, no stream exempt. Always found and counted, they would hide 52% of the others by count and 21% of their dollars, against 29% and 19%.
+- **A9.01 carries the disputes' cost,** on its own-site line: disputes lost, and the $15 fee on each. A9.02 has it only through A9.01. The fee, $26,680 over the window, is in no raw row: owed, U10 or Phase 4.
+- **The Faire shop that churns** loses about $1,085 of 2025 orders. A5.38's print holds, but its check holds the tier's year to the cent, so those dollars are placed at other shops when the year is drawn, never removed after.
+- **`tests/channel_inversion.py`** checks what no open question touches: the three converted accounts, their one wholesale order each, the Faire complaint and the ledger entry's words and days. On made-up rows, a planted fault for every rule. It is wired to no
+  built world yet. The script's `detected_by = customer` is refused by the ledger, whose words are A6.30's; `consumer` is the one for it.
 
 ### 2026-12-24 — Slice 9 on U10's days to pay: the last-day rule goes, and an unpaid month counts as never taken (session, for owner review)
 
