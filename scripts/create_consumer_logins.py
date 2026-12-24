@@ -85,6 +85,7 @@ CONSUMERS = [
     _r("retailer-deduction-recovery"),
     _r("retailer-scorecard-renegotiation-simulator"),
     _r("short-ship-cost"),
+    _r("sku-rationalization-framework", "pg"),  # src/scoring/db.py: POSTGRES_USER/_PASSWORD (its PR 18, 2026-12-24)
     _r("slotmath-fair-share", "pg"),   # analysis/readiness_gate.py: POSTGRES_USER/_PASSWORD
     _r("trade-spend-data-diagnostic"),
     _r("trade-spend-leakage"),
@@ -107,10 +108,7 @@ DONE = {
     "recall-blast-radius": "recall_blast_radius_app",
 }
 
-HELD = {
-    "sku-rationalization-framework": "src/scoring/db.py hardcodes user='postgres'; the repo must read a user from "
-                                     "its .env before a login can be placed",
-}
+HELD: dict[str, str] = {}
 
 
 def gitignored_pair(env_file: Path) -> bool:
