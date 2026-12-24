@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe"]'), inputs.tier) && format('-{0}', inputs.tier) || '' }}  # these run beside a close run
+  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
 
 jobs:
   bias:
