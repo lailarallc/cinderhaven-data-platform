@@ -40,6 +40,17 @@ Each entry:
 - **The ruling's floor is what raw shows:** the lines in `raw.deduction_type_changes`, and `other`. A line under $250 (A11.11), or named after the window, also arrived untyped and raw never says so. The script prints that wider floor second, for comparison; nothing is built on it.
 - `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
 
+### 2026-12-24 — Seed 0 after main came in: 26 tables moved, all expected (session, for owner review)
+
+One build on GitHub, run 51632782456, at commit be9a517, every U11 switch off. `world_hashes_u11.json` is recorded from it.
+
+- **17 from main's 9fe48fd:** seven `raw.shopify_*`, three wholesale shipment lines, seven costing tables.
+- **8 from main's 6df45e7** (accounts pay at A9.11's days): both remittances, both deduction tables, `raw.retailer_disputes`, `raw.retailer_post_audit_claims`, `raw.placement_costs`, `raw.deduction_type_changes`.
+- **1 from U11:** `raw.promotions`, the calendar over the year's end.
+- **Against main's own baseline** only U11's named tables differ, the same list as before. The seven own-site tables now equal main's.
+- `raw.retailer_dispute_evidence` was on the expected list and did not move.
+- **`costing_world_u9.json`** is recorded from the next build: seed 0's job now sends those hashes, with the recorded damage taken back.
+
 ### 2026-12-24 — The promotion calendar is accepted as built, red on promoted weeks (owner, 2026-12-24)
 
 Owner: "Promotion calendar: accept as built. Record the run as red on promoted weeks, with the three causes, and carry it to the close table. The promo lift's switch still waits for the hold table at the close. The January list-change finding goes to U10

@@ -319,6 +319,19 @@ def _canon_keys() -> dict:
     return keys
 
 
+def _costing() -> dict:
+    """The costing fixture's hashes on seed 0, the recorded damage taken back in a transaction that is never committed."""
+    import costing_world
+    import harness
+    import psycopg2
+    conn = psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5)      # the validator reads only, and this puts values back
+    try:
+        return public_world(costing_world.read(conn))
+    finally:
+        conn.rollback()
+        conn.close()
+
+
 def seed0(probes: list[str]) -> int:
     """Seed 0 on one runner. The world's hashes and the canon's keys are sent whether or not they moved."""
     if lane(1, [REPEATED], False):
@@ -331,7 +344,7 @@ def seed0(probes: list[str]) -> int:
         import harness
         os.environ["DATABASE_URL"] = harness.dsn(harness.harness_values())   # seed_config reads it when a probe imports it
         sys.path.insert(0, str(ROOT / "generation"))
-        sent = {"commit": entry["commit"], "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes)}
+        sent = {"commit": entry["commit"], "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes), "costing": _costing()}
         if leaked(json.dumps([sent, entry]), _truth_values(REPEATED)):
             raise NotPublic("a truth-side value is in seed 0's file")
         (PUBLIC / "seed0.json").write_text(json.dumps(sent, indent=1), encoding="utf-8")
