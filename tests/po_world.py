@@ -116,6 +116,16 @@ def build(monkeypatch, updates: list | None = None) -> dict[str, list[dict]]:
     return dict(cur.tables)
 
 
+def keys(world: dict) -> dict[str, str]:
+    """{deduction id: seed_deductions.deduction_key} of both channels, off the rows in hand."""
+    out = {}
+    for ch in ("retailer", "distributor"):
+        names = seed_deductions.order_names((o["order_id"], o[f"{ch}_id"], o["po_date"]) for o in world[f"raw.{ch}_orders"])
+        out |= seed_deductions.deduction_keys(names, ((d["deduction_id"], d["order_id"], d["deduction_type"], d["deduction_date"], d["amount"])
+                                                      for d in world[f"raw.{ch}_deductions"]))
+    return out
+
+
 class Sql:
     """A cursor over tables in hand, so a query that reads `raw` or `truth` runs as it is written. Cells are text, as COPY's: a day comes back a date."""
 

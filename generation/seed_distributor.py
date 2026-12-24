@@ -451,7 +451,8 @@ def main():
     seed_assessment.check_days(fines, shorted + [c for _, c in behind])
     others = kept_deductions + [claimed(c, v) for c, v in zip(shorted, pooled) if v] + [d for d, _ in behind]
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
-    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day]
+    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
+    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
 
     def drawn(rows):
         return [(None, account[order_id], order_id, rem_map.get(order_id), kind, amount, str(day)) for order_id, kind, amount, day in rows]
@@ -500,9 +501,7 @@ def main():
     # stream position), but its output is fully replaced: every written
     # deduction — kept legacy types and event-driven rows alike — gets
     # §2.5 evidence assembly and §2.4 tier-conditioned outcomes on
-    # isolated EVIDENCE_SEED streams (+10 assembly, +11 outcomes,
-    # +12 selection — the distributor parallels of the retailer
-    # +0/+1/+2).
+    # draws of its own (seed_disputes.draws).
     legacy_disputes = generate_disputes(rng, legacy_deductions)
     print(f"  legacy dispute stream preserved "
           f"({len(legacy_disputes)} candidate rows, replaced by Group D)")
@@ -520,9 +519,10 @@ def main():
             ("remittance", "account", "day", "gross", "net", "deductions", "trade"))
         dist_known, dist_shortfall = dist_known + over, dist_shortfall + over
     if seed_remittance_residual.RESIDUAL_ON:      # it moves no dollar: the lines, the fines and the net above stand
+        keys = seed_deductions.deduction_keys(names, ((d[0], d[2], d[4], d[6], d[5]) for d in deductions))
         lumps, split = seed_remittance_residual.lumps(
             [(row[0], row[1], str(date(*rem_meta[row[0]][1:], 1)), row[3]) for row in final_remittances],
-            [(d[0], d[1], d[3], d[4], d[5], d[6]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
+            [(keys[d[0]], d[1], d[3], d[4], d[5], d[6]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
         final_remittances = [(*row[:-1], lumps[row[0]]) for row in final_remittances]
         populate_truth(conn, seed_remittance_residual.TRUTH_TABLE, seed_remittance_residual.TRUTH_COLUMNS, split)
     # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.
@@ -550,4 +550,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
     main()

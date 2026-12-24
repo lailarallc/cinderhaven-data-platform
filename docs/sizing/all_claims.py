@@ -75,7 +75,7 @@ def blend(seed, filed, pool, cap, b):
     out = []
     for draw, claims in enumerate(filed):
         every = dv.deductions(random.Random(draw), pool, False, b)
-        every += [dict(id=f"T{i:06d}", type="trade claim", invalid=True, amount=v, day=day, account=a, retail=a.startswith("RET"),
+        every += [dict(id=f"T{i:06d}", key=f"T{i:06d}", type="trade claim", invalid=True, amount=v, day=day, account=a, retail=a.startswith("RET"),
                        ready=day + timedelta(days=sd.filing_delay(random.Random(f"{seed}-{draw}-{name}").random())))
                   for i, (name, a, day, v) in enumerate(claims)]
         queue = sd.file_queue(every, cap)
@@ -165,4 +165,7 @@ def size(clock, seeds, worlds, b):
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     main([int(s) for s in sys.argv[1:]] or list(range(6)))

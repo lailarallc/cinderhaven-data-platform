@@ -99,8 +99,9 @@ def carve(payments: list[dict], seed: int) -> dict:
     return {k: dict(v) for k, v in out.items()}
 
 
-def payments(world: dict, updates: list) -> list[dict]:
-    """Every retailer and distributor payment, off the rows the seeders wrote with this unit's switches off."""
+def payments(world: dict, updates: list, keys: dict) -> list[dict]:
+    """Every retailer and distributor payment, off the rows the seeders wrote with this unit's switches off. `keys`: po_world.keys, what
+    each deduction draws its type on."""
     out, chance = [], types.chances(b)
     for ch in ("retailer", "distributor"):
         done, = [{r[-1]: r[:-1] for r in rows} for sql, rows in updates if f"UPDATE raw.{ch}_remittances " in sql]
@@ -109,7 +110,7 @@ def payments(world: dict, updates: list) -> list[dict]:
             kind, amount, of = d["deduction_type"], float(d["amount"]), d["remittance_id"]
             if kind in TYPES:
                 taken[of] += amount
-                row = d["deduction_id"], kind
+                row = keys[d["deduction_id"]], kind
                 if types.arrives_untyped(*row, chance[d[f"{ch}_id"]], TYPES):
                     floors["untyped"][of] += amount
                 if kind == types.NEVER_NAMED or types.change_day(*row, amount, date.fromisoformat(d["deduction_date"]), chance[d[f"{ch}_id"]], TYPES):
@@ -132,7 +133,8 @@ def world() -> dict:
         raise SystemExit("a built world's run seed: start it with seed=5000")
     updates = []
     with pytest.MonkeyPatch.context() as mp, contextlib.redirect_stdout(io.StringIO()):
-        return carve(payments(po_world.build(mp, updates), updates), seed_config.RUN_SEED)
+        built = po_world.build(mp, updates)
+        return carve(payments(built, updates, po_world.keys(built)), seed_config.RUN_SEED)
 
 
 def print_worlds(worlds: list[dict]) -> None:
@@ -175,6 +177,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a sizing")
     if sys.argv[1:] == ["--world"]:
         print(json.dumps(world()))
     else:

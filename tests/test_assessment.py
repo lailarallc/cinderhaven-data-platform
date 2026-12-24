@@ -520,7 +520,7 @@ def test_a_size_with_no_list_last_year_is_never_stale():
 
 
 # ---------------------------------------------------------------- the partners' own errors
-ORDERS = [(f"O{i:05d}", date(2023, 1, 2) + timedelta(days=i * 1090 // 3000), date(2023, 1, 5) + timedelta(days=i * 1090 // 3000), 60_000.0)
+ORDERS = [(f"O{i:05d}", date(2023, 1, 2) + timedelta(days=i * 1090 // 3000), date(2023, 1, 5) + timedelta(days=i * 1090 // 3000), 60_000.0, f"N{i:05d}")
           for i in range(3000)]                             # a post-audit claim is the size of a small PO
 BASE = {2023: 20_000_000.0, 2024: 24_000_000.0, 2025: 28_000_000.0}
 TAKEN = {(o[0], k) for o in ORDERS[::4] for k in ("short_ship", "late_otif", "label_pallet_asn")}

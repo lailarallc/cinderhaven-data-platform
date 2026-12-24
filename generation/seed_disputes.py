@@ -13,6 +13,10 @@ mistake Cinderhaven cannot show is weak. The tier is still the weakest factor. A
 it and is valid. raw never says which: no column, note or missing document names it. A load has one proof of delivery, so every dispute
 about it shows the same one.
 
+Each dispute draws for itself (owner, 2026-12-24; ruling 20261224-1745): a stream of its own for each of its delay, outcome, partial share,
+closing day, hours, phone and evidence, keyed on what the deduction is (seed_deductions.deduction_key). One deduction more redraws no other
+dispute. The clerk's queue is still shared: a larger deduction can take another's place in a month.
+
 It runs after seed_retailer.py and seed_distributor.py and reads their rows back, because the two channels share the
 capacity.
 """
@@ -26,13 +30,14 @@ from statistics import NormalDist
 import psycopg2
 
 import realism_bundle
+import seed_deductions
 import seed_trade_claims
 from seed_config import (
     DATABASE_URL, DISPUTE_CLOSE_DAYS, DISPUTE_METHOD_PHONE_P, DISPUTE_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
     EVIDENCE_DQ_WEAK_MAX, EVIDENCE_FILING_MODERATE_DAYS, EVIDENCE_FILING_STRONG_DAYS, EVIDENCE_OUTCOME_WEIGHTS,
     EVIDENCE_SEED, FILING_BACKLOG_CLEARS, FILING_DELAY_BUCKET_DAYS, FILING_DELAY_P, LABOR_HOURS_BY_TIER,
     PACK_VERIFICATION_TIER, PARTIAL_RECOVERY_RANGE, PROOF_SEED, Q4_FILING_BACKLOG_MULT, Q4_FILING_MONTHS,
-    RET_POD_STATE_P, RETAILERS, WINDOW_END, WINDOW_START, compute_defect_profile, init_rng, keyed_rng,
+    RET_POD_STATE_P, RETAILERS, WINDOW_END, WINDOW_START, compute_defect_profile, keyed_rng,
 )
 from seed_error_injection import PARTNER_ERRORS
 from seed_ladder import PERCENT
@@ -102,18 +107,19 @@ def _month_end(year: int, month: int) -> date:
 
 
 def file_queue(deductions, capacity) -> list[tuple[dict, date]]:
-    """The deductions filed, each with its filing date. `deductions` are dicts with id, day, amount, ready (a date)."""
-    waiting, filed = sorted(deductions, key=lambda d: (d["ready"], d["id"])), []
+    """The deductions filed, each with its filing date. `deductions` are dicts with id, key, day, amount, ready (a date). A tie
+    goes by the key: an id would let one deduction more change it."""
+    waiting, filed = sorted(deductions, key=lambda d: (d["ready"], d["key"])), []
     for (year, month), slots in sorted(capacity.items()):
         first, last = date(year, month, 1), _month_end(year, month)
         if month > FILING_BACKLOG_CLEARS:      # last year's backlog is cleared or abandoned by the end of March
             waiting = [d for d in waiting if d["day"].year >= year]
-        ready = sorted((d for d in waiting if d["ready"] <= last), key=lambda d: (-d["amount"], d["id"]))[:slots]
+        ready = sorted((d for d in waiting if d["ready"] <= last), key=lambda d: (-d["amount"], d["key"]))[:slots]
         for i, d in enumerate(ready):          # work carried into the month is spread across it
             filed.append((d, max(d["ready"], first + timedelta(days=i * last.day // max(len(ready), 1)))))
         taken = {d["id"] for d in ready}
         waiting = [d for d in waiting if d["id"] not in taken]
-    return sorted(filed, key=lambda f: (f[1], f[0]["id"]))
+    return sorted(filed, key=lambda f: (f[1], f[0]["key"]))
 
 
 def is_late(account: str, days: int) -> bool:
@@ -128,11 +134,17 @@ def close_days(u: float) -> int:
     return round(middle * math.exp(math.log(hi / middle) / top * NormalDist().inv_cdf(u)))
 
 
-def outcome_of(rng, tier: str, amount: float, late: bool) -> tuple[str, float | None]:
+def draws(d: dict, what: str):
+    """The deduction's own stream for one thing about its dispute."""
+    return keyed_rng(EVIDENCE_SEED, d["key"], what)
+
+
+def outcome_of(d: dict, tier: str, late: bool) -> tuple[str, float | None]:
     """A4.07's outcome for the tier, its dollars on A6.20's range; a late filing is denied whatever its evidence."""
+    amount = d["amount"]
     weights = EVIDENCE_OUTCOME_WEIGHTS[tier]
-    outcome = rng.choices(list(weights), weights=list(weights.values()))[0]
-    share = rng.uniform(*PARTIAL_RECOVERY_RANGE[tier])
+    outcome = draws(d, "outcome").choices(list(weights), weights=list(weights.values()))[0]
+    share = draws(d, "share").uniform(*PARTIAL_RECOVERY_RANGE[tier])
     if late:
         return "lost", 0.0
     return outcome, {"won": amount, "partial": round(amount * share, CENT_PLACES), "lost": 0.0, "pending": None}[outcome]
@@ -185,16 +197,13 @@ def evidence_rows(rng, dispute_id: str, d: dict) -> list[tuple]:
 
 
 def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
-    """Every row of COLUMNS' tables. Each input deduction is a dict: id, account, type, amount (what is disputed of it), day, shipment, delivered,
+    """Every row of COLUMNS' tables. Each input deduction is a dict: id, key, account, type, amount (what is disputed of it), day, shipment, delivered,
     sku, carrier, invalid (the partner's own mistake), and for a retailer asn_sent, asn_late and pack_ver. Proof of delivery is
     its shipment's, in both channels (A4.34)."""
     quality = compute_defect_profile()
-    ready_rng, work_rng = init_rng(EVIDENCE_SEED), init_rng(EVIDENCE_SEED + 1)
     queue = []
-    for d in sorted(retailer, key=lambda d: d["id"]) + sorted(distributor, key=lambda d: d["id"]):
-        ready_rng.random()                 # the proof's old draw, one a deduction: kept so no filing moves
-        u_delay = ready_rng.random()
-        d = dict(d, ready=d["day"] + timedelta(days=filing_delay(u_delay)))
+    for d in (*retailer, *distributor):
+        d = dict(d, ready=d["day"] + timedelta(days=filing_delay(draws(d, "delay").random())))
         factors = {"data": data_tier(quality[d["sku"]]["quality_score"])}
         factors["pod"] = d["pod"] = proof_of(d["shipment"], d["carrier"], d["delivered"])
         if "asn_sent" in d:
@@ -211,11 +220,11 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
     for d, filed in file_queue(queue, month_capacity(bundle)):
         days = (filed - d["day"]).days
         tier, late = weakest(d["evidence"], filing_tier(days)), is_late(d["account"], days)
-        outcome, recovered = outcome_of(work_rng, tier, d["amount"], late)
-        closed = filed + timedelta(days=close_days(work_rng.random()))
+        outcome, recovered = outcome_of(d, tier, late)
+        closed = filed + timedelta(days=close_days(draws(d, "close").random()))
         filings.append(dict(d, filed=filed, tier=tier, late=late, outcome=outcome, recovered=recovered,
                             closed=closed if outcome != "pending" and closed <= WINDOW_END else None,
-                            hours=work_rng.uniform(*LABOR_HOURS_BY_TIER[tier]), phone=work_rng.random()))
+                            hours=draws(d, "hours").uniform(*LABOR_HOURS_BY_TIER[tier]), phone=draws(d, "phone").random()))
     hours = labor_by_year(filings, bundle.constant("group9_ledger", "DISPUTE_HOURS"))
 
     method = {r["retailer_id"]: r["dispute_method"] for r in RETAILERS}
@@ -226,7 +235,7 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
             dispute_id = f"RDISP-{len(out['raw.retailer_disputes']) + 1:05d}"
             how = "phone" if f["phone"] < DISPUTE_METHOD_PHONE_P else method[f["account"]]
             out["raw.retailer_disputes"].append((dispute_id, f["id"], f["filed"], how, f["tier"]) + tail)
-            out["raw.retailer_dispute_evidence"] += evidence_rows(work_rng, dispute_id, f)
+            out["raw.retailer_dispute_evidence"] += evidence_rows(draws(f, "evidence"), dispute_id, f)
         else:
             dispute_id = f"DDISP-{len(out['raw.distributor_disputes']) + 1:05d}"
             out["raw.distributor_disputes"].append((dispute_id, f["id"], f["filed"], f["tier"]) + tail)
@@ -273,6 +282,8 @@ def read(cur, channel: str, bundle=None) -> list[dict]:
     want = cur.fetchone()[0]
     if len(rows) != want or len({r["id"] for r in rows}) != want:
         raise RuntimeError(f"{channel}: {want} deductions, {len(rows)} read with their order's shipment")
+    keys = seed_deductions.read_keys(cur, channel)      # on the deduction as it was written, before a claim comes down to what is argued of it
+    rows = [dict(r, key=keys[r["id"]]) for r in rows]
     return seed_trade_claims.argued(rows, bundle) if seed_trade_claims.CLAIMS_ON else rows
 
 
@@ -293,4 +304,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
     main()

@@ -42,7 +42,7 @@ import seed_trade_claims
 from seed_config import (
     ALL_PRODUCTS, ALL_SKUS, DATABASE_URL, LAUNCH_SKUS, on_sale, RETAILERS, CARRIERS,
     DISPUTE_OUTCOMES, DISPUTE_WINDOW_DAYS, EVIDENCE_TYPES, QUARTERS_PER_YEAR, quarter_start,
-    WINDOW_START, WINDOW_END, init_rng, compute_defect_profile,
+    WINDOW_START, WINDOW_END, init_rng, keyed_rng, compute_defect_profile,
     FULFILLMENT_SEED,
     RETAILER_OTIF_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
                     trade_rate, REMITTANCE_RESIDUAL_TARGET, REMITTANCE_SEED,
@@ -514,8 +514,9 @@ def generate_chargebacks(rng) -> None:
             current = date(current.year, current.month + 1, 1)
 
 
-def generate_post_audit_claims(rng, deductions):
-    """Each post-audit deduction's claim."""
+def generate_post_audit_claims(rng, deductions, keys):
+    """Each post-audit deduction's claim, on the deduction's own draws (`keys`: its seed_deductions.deduction_key; ruling 20261224-1830). The draws it took
+    in turn on `rng` are still made, and thrown away: the pack records follow them on that stream."""
     claims = []
     claim_num = 0
     auditors = ["Naviga", "PRGX", "Retail Solutions Inc", "CoStar Group"]
@@ -526,15 +527,19 @@ def generate_post_audit_claims(rng, deductions):
             continue
         claim_num += 1
         ded_date = date.fromisoformat(ded[7])
-        lookback = rng.choice([6, 12, 18, 24])
+        lookbacks = [6, 12, 18, 24]
+        for old in (lookbacks, auditors, claim_types):
+            rng.choice(old)
+        own = keyed_rng(seed_deductions.CODE_SEED, keys[ded[0]], "claim")
+        lookback = own.choice(lookbacks)
         period_start = ded_date - timedelta(days=lookback * 30)
         period_end = ded_date
 
         claims.append((
             f"PAC-{claim_num:04d}", ded[0],
-            rng.choice(auditors),
+            own.choice(auditors),
             str(period_start), str(period_end),
-            rng.choice(claim_types), lookback,
+            own.choice(claim_types), lookback,
         ))
     return claims
 
@@ -769,15 +774,13 @@ def main():
         slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
         slotted[i] = slotting[-1]
     others = kept_deductions + event_deductions + slotting
-    flag_rng = init_rng(seed_deductions.CODE_SEED)
+    names, alike = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders), Counter()
 
     def drawn(rows):
-        out = []
-        for order_id, kind, amount, day in rows:
-            codes = codes_of(order_id, kind)
-            out.append(deduction(order_id, kind, flag_rng.choice(codes) if codes else None, amount, day))
-        return out
-    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]]) for o in orders if o[0] in ship_day]
+        return [deduction(order_id, kind, seed_deductions.reason_code(seed_deductions.deduction_key(names[order_id], kind, day, amount, alike),
+                                                                      codes_of(order_id, kind)), amount, day)
+                for order_id, kind, amount, day in rows]
+    placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
     charged = ([(d[2], d[4], float(d[6])) for d in others]
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
     real = seed_assessment.happened(loads, spoiled + counted + stale_file, no_notice, fines, wrong_tier)
@@ -809,6 +812,7 @@ def main():
     ranked = by_date(others + structural + own + [d for d, _ in trade_claims])
     deductions = [(f"RD-{n:06d}", *d[1:]) for n, d in enumerate(ranked, 1)]
     number = {id(d): f"RD-{n:06d}" for n, d in enumerate(ranked, 1)}
+    keys = seed_deductions.deduction_keys(names, ((d[0], d[2], d[4], d[7], d[6]) for d in deductions))
     copy_rows(cur, "raw.retailer_deductions",
               ["deduction_id", "retailer_id", "order_id", "remittance_id",
                "deduction_type", "code_id", "amount", "deduction_date",
@@ -834,7 +838,7 @@ def main():
     # but their output is fully replaced: every written deduction —
     # legacy-stream and event-driven, both populations — gets §2.5
     # weakest-link evidence assembly and §2.4 tier-conditioned outcomes
-    # on isolated EVIDENCE_SEED streams. The causal sets are written
+    # on draws of its own (seed_disputes.draws). The causal sets are written
     # after pack records exist (evidence assembly reads pack
     # verification states).
     legacy_disputes = generate_disputes(rng, legacy_deductions)
@@ -862,7 +866,7 @@ def main():
     if seed_remittance_residual.RESIDUAL_ON:      # it moves no dollar: the lines, the fines and the net above stand
         lumps, split = seed_remittance_residual.lumps(
             [(row[0], row[1], str(date(*rem_meta[row[0]][1:], 1)), row[4]) for row in final_remittances],
-            [(d[0], d[1], d[3], d[4], d[6], d[7]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
+            [(keys[d[0]], d[1], d[3], d[4], d[6], d[7]) for d in deductions], [(c[1], c[0], c[2], c[4]) for c in chargebacks], bundle)
         final_remittances = [(*row[:-1], lumps[row[0]]) for row in final_remittances]
         populate_truth(conn, seed_remittance_residual.TRUTH_TABLE, seed_remittance_residual.TRUTH_COLUMNS, split)
     # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.
@@ -885,7 +889,7 @@ def main():
         print(f"  === Residual: {ret_residual_pct:.2f}% of shortfall (target 1-3%) ===\n")
 
     print("Generating post-audit claims...")
-    pac = generate_post_audit_claims(rng, deductions)
+    pac = generate_post_audit_claims(rng, deductions, keys)
     copy_rows(cur, "raw.retailer_post_audit_claims",
               ["claim_id", "deduction_id", "auditor_name",
                "audit_period_start", "audit_period_end",
@@ -915,4 +919,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
     main()

@@ -101,7 +101,7 @@ def deductions(rng, parts, promo: bool, b) -> list[dict]:
     def add(t, kind, invalid, amount, accounts):
         y = YEARS[t]
         day, account = rng.choices(days[y], spike[y])[0], rng.choices(accounts, [share[a][t] for a in accounts])[0]
-        out.append(dict(id=f"{len(out):06d}", type=kind, invalid=invalid, amount=amount, day=day, account=ID[account],
+        out.append(dict(id=f"{len(out):06d}", key=f"{len(out):06d}", type=kind, invalid=invalid, amount=amount, day=day, account=ID[account],
                         retail=account not in distributors, ready=day + timedelta(days=sd.filing_delay(rng.random()))))
 
     for t, kind, invalid, dollars, mean, *side in parts:              # side: True for retailers only, False for distributors only
@@ -254,4 +254,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     main()

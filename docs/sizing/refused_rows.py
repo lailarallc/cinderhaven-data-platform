@@ -87,4 +87,7 @@ def main(argv: list[str]) -> None:
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "generation"))
+    import pc_guard
+    pc_guard.require("a sizing")
     main(sys.argv[1:])

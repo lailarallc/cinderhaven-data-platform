@@ -78,6 +78,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a sizing")
     if c.RUN_SEED in range(30):
         raise SystemExit("a built world's run seed: start it with seed=5000")
     main()

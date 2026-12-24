@@ -11,7 +11,8 @@ what stays unclassified (A4.05), so it arrives unitemized and never changes: no 
 By account, the chance follows A4.22's backup rates: the fewer backup documents a partner sends, the more arrives unitemized. The rates are
 scaled so that A4.21's 20% is the whole pool's, on A5.38's shares. A4.22 names no rate for Costco, which takes A4.21's 20% as it is.
 
-Whether a deduction changes depends on its id, account, type, amount and day alone. It never reads truth, the ledger or a dispute. A
+Whether a deduction changes depends on what it is alone: its order's name, type, day, dollars and account (seed_deductions.deduction_key; ruling
+20261224-1830). Until then it was keyed on its id, which shifts when a deduction joins. It never reads truth, the ledger or a dispute. A
 partner's mistake has the same chance as any other deduction of its account and type.
 """
 from __future__ import annotations
@@ -23,10 +24,11 @@ import psycopg2
 
 import realism_bundle
 from seed_config import DATABASE_URL, WINDOW_END, keyed_rng
+from seed_deductions import read_keys
 from seed_ladder import PERCENT, SHARE_ACCOUNT
 from seed_shared import copy_rows
 
-TYPE_CHANGE_SEED = 1109             # each deduction's own stream: this seed and its id
+TYPE_CHANGE_SEED = 1109             # each deduction's own stream: this seed and its key
 A422_BACKUP = {"RET-WALMART": 95, "RET-KROGER": 85, "RET-WHOLEFOODS": 60, "RET-SPROUTS": 55, "RET-REGIONAL": 40,
                "DIST-UNFI": 70, "DIST-KEHE": 70, "DIST-DPI": 70}     # A4.22: % of an account's deductions that come with backup
 A1111_LAG_DAYS = (60, 120)          # A11.11: from the deduction to its restatement
@@ -59,27 +61,27 @@ def month_ends(first: date, last: date) -> list[date]:
     return [d for d in days if d.day == monthrange(d.year, d.month)[1]]
 
 
-def arrives_untyped(deduction_id: str, kind: str, chance: float, pool) -> bool:
+def arrives_untyped(key: str, kind: str, chance: float, pool) -> bool:
     """Whether the deduction came with no type on its day: drawn at its account's chance, and always for `other`. It is so whether or not raw
     ever shows the change (under the floor, or due after the window, it does not). `pool`: A4.01's types; no other type arrives untyped."""
-    return kind in pool and (kind == NEVER_NAMED or keyed_rng(TYPE_CHANGE_SEED, deduction_id).random() < chance)
+    return kind in pool and (kind == NEVER_NAMED or keyed_rng(TYPE_CHANGE_SEED, key).random() < chance)
 
 
-def change_day(deduction_id: str, kind: str, amount: float, day: date, chance: float, pool) -> date | None:
+def change_day(key: str, kind: str, amount: float, day: date, chance: float, pool) -> date | None:
     """The day the deduction's type was named, or None when raw shows no change. `pool`: A4.01's types."""
-    if not arrives_untyped(deduction_id, kind, chance, pool) or kind == NEVER_NAMED or amount < A1111_FLOOR:
+    if not arrives_untyped(key, kind, chance, pool) or kind == NEVER_NAMED or amount < A1111_FLOOR:
         return None
-    rng = keyed_rng(TYPE_CHANGE_SEED, deduction_id)
+    rng = keyed_rng(TYPE_CHANGE_SEED, key)
     rng.random()                        # the draw arrives_untyped read
     shortest, longest = (day + timedelta(days=n) for n in A1111_LAG_DAYS)
     changed = rng.choice(month_ends(shortest, longest))
     return changed if changed <= WINDOW_END else None
 
 
-def plan(deductions, b) -> list[tuple]:
-    """The table's rows. Each deduction is READ's: id, account, type, amount, day."""
+def plan(deductions, b, keys: dict[str, str]) -> list[tuple]:
+    """The table's rows. Each deduction is READ's: id, account, type, amount, day; `keys` {its id: its deduction_key}."""
     chance, pool = chances(b), b.constant("group10_floors", "A405_SHARE")
-    days = ((i, kind, change_day(i, kind, float(amount), day, chance[account], pool)) for i, account, kind, amount, day in deductions)
+    days = ((i, kind, change_day(keys[i], kind, float(amount), day, chance[account], pool)) for i, account, kind, amount, day in deductions)
     return [(i, changed, UNITEMIZED, kind) for i, kind, changed in days if changed]
 
 
@@ -87,7 +89,8 @@ def main():
     conn = psycopg2.connect(DATABASE_URL)
     cur = conn.cursor()
     cur.execute(READ)
-    copy_rows(cur, TABLE, COLUMNS, plan(cur.fetchall(), realism_bundle.load()))
+    deductions = cur.fetchall()
+    copy_rows(cur, TABLE, COLUMNS, plan(deductions, realism_bundle.load(), read_keys(cur, "retailer") | read_keys(cur, "distributor")))
     conn.commit()
     cur.close()
     conn.close()
@@ -95,4 +98,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import pc_guard
+    pc_guard.require("a world build")
     main()

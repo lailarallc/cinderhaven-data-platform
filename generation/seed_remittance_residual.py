@@ -60,14 +60,14 @@ def by_type(lump: int, lines: dict[str, int], untyped: dict[str, int]) -> dict[s
 
 
 def lumps(payments: Iterable[tuple], deductions: Iterable[tuple], fines: Iterable[tuple], b) -> tuple[dict[str, float], list[tuple]]:
-    """({payment: its lump, $}, truth's rows). `payments`: (id, account, its orders' month, gross); `deductions`: (id, account, payment, type, $, day);
+    """({payment: its lump, $}, truth's rows). `payments`: (id, account, its orders' month, gross); `deductions`: (its seed_deductions.deduction_key, account, payment, type, $, day);
     `fines`: (account, month, reason, $), each on the payment of its account and month."""
     chance, pool = chances(b), b.constant("group10_floors", "A405_SHARE")
     lines, untyped = defaultdict(lambda: defaultdict(int)), defaultdict(lambda: defaultdict(int))
-    for i, account, payment, kind, amount, day in deductions:
+    for key, account, payment, kind, amount, day in deductions:
         if payment and kind in pool:
             lines[payment][kind] += cents(float(amount))
-            if kind == NEVER_NAMED or change_day(i, kind, float(amount), date.fromisoformat(day), chance[account], pool):      # what raw shows, no more
+            if kind == NEVER_NAMED or change_day(key, kind, float(amount), date.fromisoformat(day), chance[account], pool):      # what raw shows, no more
                 untyped[payment][kind] += cents(float(amount))
     fined = defaultdict(list)
     for account, month, reason, amount in fines:
