@@ -38,10 +38,13 @@ The Makefile wraps each command (`make harness-db`, `make rebuild`, `make test`,
 `mean` checks the across-seed mean against a band computed by rule (`poisson_band`: mean ± 1.96·√(mean/n)), never
 a typed number. A gate that reads `truth` records a boolean only. Records go to `output/seed_runs/` (gitignored).
 
-This PC builds seed 0 only (`python tests/seed_runs.py --seeds 1`): its world against the recorded baseline, the hard
-gates and every acceptance test. Six and thirty seeds run on GitHub, started by hand:
+This PC builds no world (owner, 2026-12-24). Every build runs on GitHub, started by hand:
 
-    gh workflow run seed-runs.yml --ref <branch> -f tier=mid|close
+    gh workflow run seed-runs.yml --ref <branch> -f tier=seed0|mid|close
+    gh workflow run seed-runs.yml --ref <branch> -f tier=probe -f probes="<name in tests/probes>"
+
+`seed0` checks seed 0 against the recorded baseline, the hard gates and every acceptance test, and sends its hashes and the
+canon's keys (`gh run download`), so a baseline can be re-recorded. `probe` puts a sizing question to 30 worlds.
 
 The repository is public, so those logs and files are too. `tests/ci_seeds.py` says what may leave a runner: no
 truth-derived value, only pass or fail. Two tests run code from a private repository and run on this PC alone; the

@@ -234,10 +234,9 @@ def test_banner_type_reaches_the_dims_and_the_models_consumers_render_from(cur):
 def test_chargebacks_carry_nullable_order_and_shipment_keys_into_staging(cur):
     for side in ("retailer", "distributor"):
         assert _one(cur, f"SELECT count(*) FROM raw.{side}_chargebacks") > 0
-        assert _one(cur, f"SELECT count(*) FROM raw.{side}_chargebacks "
-                         "WHERE order_id IS NOT NULL OR shipment_id IS NOT NULL") == 0
-        assert _one(cur, f"SELECT count(*) FROM public_staging.stg_{side}_chargebacks "
-                         "WHERE order_id IS NULL AND shipment_id IS NULL") > 0
+        for null in ("order_id IS NULL AND shipment_id IS NULL", "order_id IS NOT NULL"):       # U11: a charge for a real event names its order
+            raw = _one(cur, f"SELECT count(*) FROM raw.{side}_chargebacks WHERE {null}")
+            assert (_one(cur, f"SELECT count(*) FROM public_staging.stg_{side}_chargebacks WHERE {null}") == raw) is True, side
     assert _rejects(cur, "UPDATE raw.retailer_chargebacks SET order_id = 'NO-SUCH-ORDER' "
                          "WHERE chargeback_id = (SELECT min(chargeback_id) FROM raw.retailer_chargebacks)")
 
