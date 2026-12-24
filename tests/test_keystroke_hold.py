@@ -1,0 +1,72 @@
+"""docs/sizing/keystroke_hold.py: what it feeds the ledger and what it says of the rows. The ledger itself runs on a runner. No database."""
+from __future__ import annotations
+
+import sys
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "docs" / "sizing"), str(ROOT / "generation"), str(ROOT / "vendor" / "realism")]
+import keystroke_hold as h  # noqa: E402
+import realism_bundle  # noqa: E402
+import seed_case_pack as k  # noqa: E402
+import seed_config as c  # noqa: E402
+import shelf_plan  # noqa: E402
+
+
+@pytest.fixture
+def parts(monkeypatch):
+    monkeypatch.setattr(c, "RUN_SEED", 2600)                       # already used up, and with an item Kroger lists
+    drawn = shelf_plan.chain_shelf, shelf_plan.velocity
+    for f in drawn:
+        f.cache_clear()
+    yield h.expected(realism_bundle.load())
+    for f in drawn:
+        f.cache_clear()
+
+
+def test_the_cost_is_whole_on_its_days(parts):
+    cost = parts["cost"]
+    b, listed = realism_bundle.load(), next(p["msrp"] for p in c.ALL_SKUS if p["sku"] == k.item()[1])
+    assert (min(cost), max(cost), len(cost)) == (date(2024, 8, 12), date(2024, 9, 1), 21) and all(v > 0 for v in cost.values())
+    site = 2000 * listed * k.site_margin(b, 1)
+    assert sum(cost.values()) > site and cost[date(2024, 8, 12)] - cost[date(2024, 8, 13)] == pytest.approx(sum(cost.values()) - site)
+
+
+def test_what_is_beside_it_never_decides(parts):
+    assert sum(parts["landing"].values()) == pytest.approx(parts["cost"][date(2024, 8, 12)] - parts["cost"][date(2024, 8, 13)])     # the year is held: the cut lines alone are left
+    assert max(parts["landing"]) == date(2024, 12, 31)
+    extra = {d: v - parts["cost"].get(d, 0) for d, v in parts["deduction"].items() if v != parts["cost"].get(d)}
+    assert list(extra) == [date(2024, 9, 9)] and extra[date(2024, 9, 9)] > 0
+    rows = h.jobs(parts)
+    assert [n.endswith("DECIDES") for n, *_ in rows] == [True, False, True, False, False, False, False]
+    assert [len(e) for _, e, _ in rows] == [0, len(h.EARLIER), len(h.EARLIER), 0, 0, len(h.EARLIER), len(h.EARLIER)]
+
+
+def test_the_ledger_is_the_basis_or_nothing_runs(tmp_path):
+    h.basis(str(ROOT / "vendor" / "realism"))
+    (tmp_path / "group9_ledger.py").write_text("GROSS = 0\n")
+    with pytest.raises(SystemExit, match="not the one at spec commit"):
+        h.basis(str(tmp_path))
+
+
+GOOD = ("signed rows", date(2024, 11, 28), "5.995 on 2024-12-01", "-0.5917 / -0.9882 / -1.1812")
+
+
+def test_the_signed_line_comes_back_or_it_stops():
+    assert h.is_signed(GOOD)
+    for i, bad in ((1, date(2024, 11, 27)), (2, "5.996 on 2024-12-01"), (3, "-0.5917 / -0.9882 / -1.1830")):
+        assert not h.is_signed(tuple(bad if j == i else x for j, x in enumerate(GOOD)))
+
+
+def test_the_verdict_reads_both_runs():
+    row = lambda day: ("x", date(2024, 11, day), "", "")  # noqa: E731
+    assert "does not move" in h.verdict([row(28), row(28), row(15), row(15)])
+    assert h.verdict([row(28), row(27), row(15), row(15)]) == "the first hold moves alone: it is the owner's"
+    assert "after section 1a" in h.verdict([row(28), row(28), row(15), row(14)])
+
+
+def test_no_line_names_the_item(parts):
+    assert "CHP-" not in h.said(parts) and "expected" in h.said(parts) and "seed 0" in h.said(parts)
