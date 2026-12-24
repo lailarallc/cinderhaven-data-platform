@@ -470,6 +470,12 @@ def live(name: str, orders: list[Order], b, lead=None, transit=None, window: int
     return orders
 
 
+def as_placed(o: Order, reach: int, b) -> None:
+    """One small-account PO that ships on the day it asked, with no change to it."""
+    _set_dates(None, o, reach)
+    _write_lines(None, o, False, b)
+
+
 def wholesale(plan, price, b=None, window=None) -> list[tuple[str, Order]]:
     """[(account, Order)] for seed_orders' plan, in its order. `window` holds the days past due an account allows."""
     b = b or realism_bundle.load()

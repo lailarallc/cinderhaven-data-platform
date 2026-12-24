@@ -10,7 +10,7 @@ the year's dollars close to the cent. seed_retailer.py writes the rows.
 from __future__ import annotations
 
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 from seed_config import (
@@ -22,6 +22,7 @@ import seed_over_settlement
 import seed_over_ship
 import seed_plant_stockouts
 import seed_po_revisions as po
+import seed_price_inversion
 from seed_season import pick
 
 SMALL_SEED = 990
@@ -128,9 +129,41 @@ def _fits(o, units: int, price: int) -> bool:
             and (value >= cents(FREIGHT_FREE_AT) or value + units * price < cents(FREIGHT_FREE_AT)))
 
 
-def standing_pos(b) -> tuple[list, list, list]:
+def convert(accounts: list[dict], shops) -> list[dict]:
+    """Disaster 2's shops (seed_price_inversion.converted) take the places of the last accounts the direct channel opened that year."""
+    if not shops:
+        return []
+    took = accounts[-len(shops):]
+    if any(a["channel"] != "direct" or a["years"] != [slot.moved.year - WINDOW_START.year] for a, (_, _, slot) in zip(took, shops)):
+        raise ValueError("fewer direct accounts open in the year than shops move to wholesale")
+    for a, (customer, name, slot) in zip(took, shops):
+        a.update(name=name, type="gift shop", origin="converted_from_dtc", customer=customer, rep=seed_price_inversion.REP, slot=slot)
+    return took
+
+
+def stop_ordering(accounts: list[dict], drafts: list[tuple]) -> list[tuple]:
+    """The Faire shop that complains orders no more: its later orders are the tier's others', on its own channel, so the year still holds to the cent.
+    Each goes to the shop with the fewest orders that year, inside the band."""
+    faire = {a["id"]: a for a in accounts if a["origin"] == "faire"}
+    since = seed_price_inversion.SCRIPTED.complaint
+    gone = seed_price_inversion.churned([(who, day) for day, _, who, _, _ in drafts if who in faire])
+    t = since.year - WINDOW_START.year
+    n = Counter({i: 0 for i, a in faire.items() if i != gone and t in a["years"] and a["channel"] == faire[gone]["channel"]})
+    n.update(who for day, _, who, _, _ in drafts if who in n and day.year == since.year)
+    out = []
+    for day, channel, who, lines, cases in sorted(drafts):
+        if who == gone and day >= since:
+            who = min(n, key=lambda i: (n[i], i))
+            n[who] += 1
+        out.append((day, channel, who, lines, cases))
+    if max(n.values()) > ORDERS_A_YEAR_BAND[1]:
+        raise ValueError("no room at the tier's other shops for the orders of the one that left")
+    return out
+
+
+def standing_pos(b, shops=()) -> tuple[list, list, list]:
     """The accounts, their orders, and each order's (freight a case, carrier, seed_po_revisions.Order) as it stands after
-    every revision, before any ships."""
+    every revision, before any ships. `shops`: disaster 2's, none while it is off."""
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     rng, time_rng = init_rng(SMALL_SEED), init_rng(FILL_SEED + 1)
     index = g9("_price_index")(g9("ASK"), g9("GIVEBACK"))["small"]
@@ -138,6 +171,7 @@ def standing_pos(b) -> tuple[list, list, list]:
     split = g9("FAIRE_SPLIT")
     counts = [round(g9("small_orders")(t)) for t in range(len(index))]
     accounts = roster(rng, counts, split)
+    came = convert(accounts, shops)
     days = order_days(lambda: 1.0)
 
     drafts = []
@@ -150,12 +184,18 @@ def standing_pos(b) -> tuple[list, list, list]:
         number = [round(total * split[k]) for k, _ in CHANNELS[:-1]]
         number.append(total - sum(number))
         for (_, channel), left, live, n in zip(CHANNELS, money, here, number):
+            new = [a for a in live if "slot" in a]           # disaster 2's: one order each, drawn there, out of the channel's own
+            live, n = [a for a in live if "slot" not in a], n - len(new)
             buyers = [a for a, k in zip(live, orders_per_account(rng, len(live), n)) for _ in range(k)]
             rng.shuffle(buyers)
 
             def price(sku, cases):
                 tier = [p for at, p in TIERS if cases >= at][-1]
                 return cents(natural[sku] * tier / NATURAL_LIST * index[t])
+            for a in new:
+                sizes = a["slot"].sizes
+                drafts.append((a["slot"].moved, channel, a["id"], [(s, PACK[s], price(s, len(sizes))) for s in sizes], len(sizes)))
+                left -= sum(u * p for _, u, p in drafts[-1][3])
             while buyers:
                 day = rng.choices(days[year][0], cum_weights=days[year][1])[0]
                 lines = draw_order(rng, rng.uniform(*SIZE_SPREAD) * left / len(buyers), price, day) if len(buyers) > 1 else None
@@ -172,7 +212,7 @@ def standing_pos(b) -> tuple[list, list, list]:
                 drafts.append((day, channel, buyers.pop()["id"], priced, tiered(lines)))
 
     carriers = [c for c in CARRIERS if c in PARCEL]
-    drafts.sort()
+    drafts = stop_ordering(accounts, drafts) if came else sorted(drafts)
     # every order's draws in the order they were always made, before any order is revised
     lives = []
     for day, _, _, lines, cases in drafts:
@@ -181,8 +221,12 @@ def standing_pos(b) -> tuple[list, list, list]:
         ask = day + timedelta(days=time_rng.randint(*LEAD_DAYS))
         transit, carrier = time_rng.randint(*TRANSIT_DAYS), time_rng.choice(carriers)
         lives.append((a_case, carrier, po.Order(day, 0, [po.Line(s, u, p) for s, u, p in lines], ask, transit)))
+    as_placed = {a["id"] for a in came}              # their one order ships as it was placed: no revision, never late
+    for (_, _, o), d in zip(lives, drafts):
+        if d[2] in as_placed:
+            po.as_placed(o, TRANSIT_DAYS[1], b)
     for _, channel in CHANNELS:                       # a channel keeps its own dollars, so its orders take each other's
-        po.live("small", [o for (_, _, o), d in zip(lives, drafts) if d[1] == channel], b, reach=TRANSIT_DAYS[1],
+        po.live("small", [o for (_, _, o), d in zip(lives, drafts) if d[1] == channel and d[2] not in as_placed], b, reach=TRANSIT_DAYS[1],
                 edi=False, fits=_fits, key=channel)
     return accounts, drafts, lives
 
@@ -205,10 +249,10 @@ def _over_settle(orders: list[tuple], payments: list[tuple]) -> None:
         payments[i] = (*row, (cents(trade) + extra) / CENTS, (cents(net) - extra) / CENTS)
 
 
-def plan(b) -> dict[str, list[tuple]]:
+def plan(b, shops=()) -> dict[str, list[tuple]]:
     g9 = lambda n: b.constant("group9_ledger", n)      # noqa: E731
     fill_rng, dock_rng = init_rng(FILL_SEED), init_rng(FILL_SEED - 1)
-    accounts, drafts, lives = standing_pos(b)
+    accounts, drafts, lives = standing_pos(b, shops)
     out = defaultdict(list)
     first, last = {}, {}
     faire_from = date(WINDOW_START.year, 1, 1) + timedelta(days=g9("FAIRE_TERMS_FROM"))
@@ -274,7 +318,7 @@ def plan(b) -> dict[str, list[tuple]]:
     print("\n".join(po.report([("small", o) for _, o in revised], b)))
     for a in accounts:
         policy = f"parcel, prepaid and added; freight-free at ${FREIGHT_FREE_AT:,}"
-        out["raw.small_accounts"].append((a["id"], a["name"], a["type"], a["origin"], None, None, "by order size",
+        out["raw.small_accounts"].append((a["id"], a["name"], a["type"], a["origin"], a.get("customer"), a.get("rep"), "by order size",
                                           MOQ_CASES, policy, g9("DAYS_TO_PAY")["small"], str(first[a["id"]]),
                                           str(last[a["id"]]), "independent"))
     return {table: out[table] for table in COLUMNS}

@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disaster 2's shops in the small accounts: every year still holds to the cent
+
+- The three converted shops take the places of the last three accounts the direct channel opened in 2025. Each places one order, three cases at tier 3, and its dollars and its order come out of the channel's own before the rest is drawn.
+- The Faire shop's orders after its complaint go to shops on its own channel, each to the one with the fewest orders that year. No draw is made for it, and the band of three to five holds.
+- The converted shops' orders ship as placed: no revision, never late.
+- With the switch off nothing moves: the tier's accounts, orders and lines come out the same, checked against the commit before.
+
 ### 2026-12-24 — Disaster 2, the channel price inversion, is built and off (owner)
 
 - **Owner, 2026-12-24:** "a 25% code mailed to the business-email list. The four scripted choices are accepted and marked in the registry as scripted for the disaster, not measured. Printed figures stay "without the disaster", with the other figures beside them."

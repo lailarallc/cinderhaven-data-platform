@@ -43,6 +43,7 @@ import seed_distributor
 import seed_over_ship
 import seed_plant_stockouts as plant
 import seed_retailer
+import seed_price_inversion
 import seed_small_accounts
 from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTINUED
 from seed_ladder import SHARE_ACCOUNT
@@ -192,7 +193,7 @@ def placed(conn) -> tuple[list, list, list]:
     with contextlib.redirect_stdout(io.StringIO()):     # the writers print the same plans when they place them
         return ([(SHARE_ACCOUNT[a], o) for a, o in seed_retailer.standing_pos(cur, seed_retailer.stale_cells())],
                 [(SHARE_ACCOUNT[a], o) for a, o in seed_distributor.standing_pos(cur)],
-                [("small", o) for _, _, o in seed_small_accounts.standing_pos(realism_bundle.load())[2]])
+                [("small", o) for _, _, o in seed_small_accounts.standing_pos(realism_bundle.load(), seed_price_inversion.converted(cur))[2]])
 
 
 def wholesale(conn) -> tuple[list, list, list]:
