@@ -161,6 +161,27 @@ def test_one_deduction_more_retypes_no_other_and_the_old_key_is_seen():
     assert _retyped(keyed=False) > 100
 
 
+def _a_code_is_not_its_own(world) -> bool:
+    """Whether a retailer deduction has a reason code that is neither the type's first, an event's, nor the row's own draw. Rows alike in everything are left out: the
+    seeder numbers a twin among the drawn rows alone."""
+    keys, codes = po_world.keys(world), {}
+    for c in world["raw.retailer_deduction_codes"]:
+        codes.setdefault((c["retailer_id"], c["deduction_type"]), []).append(c["code_id"])
+    rows = [d for d in world["raw.retailer_deductions"] if d["code_id"] and keys[d["deduction_id"]].endswith(":1")]
+    assert any(len(v) > 1 for v in codes.values()) and len(rows) > 1000
+    mine = lambda d: codes[d["retailer_id"], d["deduction_type"]]  # noqa: E731
+    return any(d["code_id"] not in (mine(d)[0], sd.reason_code(keys[d["deduction_id"]], mine(d))) for d in rows)
+
+
+def test_a_retailers_reason_code_is_the_deductions_own_draw(world):
+    assert not _a_code_is_not_its_own(world)
+    with pytest.MonkeyPatch.context() as m:
+        turn = sc.init_rng(sd.CODE_SEED)
+        m.setattr(sd, "reason_code", lambda _key, codes: turn.choice(codes) if codes else None)
+        planted = po_world.build(m)
+    assert _a_code_is_not_its_own(planted)
+
+
 def test_the_table_has_four_columns_and_a_name_that_says_no_reason():
     ddl = (ROOT / "sql/raw_schema.sql").read_text(encoding="utf-8").split(f"CREATE TABLE {types.TABLE} (")[1].split("\n);")[0]
     named = [line.split()[0] for line in ddl.strip().splitlines()]

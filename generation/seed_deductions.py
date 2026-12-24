@@ -34,7 +34,7 @@ from hashlib import blake2b
 from seed_config import WINDOW_END, WINDOW_START, keyed_rng
 from seed_ladder import CENTS, PERCENT, cents
 
-DEDUCTION_SEED = 1020                   # retailers' rows, distributors' rows, then the retailers' reason codes
+DEDUCTION_SEED = 1020                   # retailers' rows, distributors' rows, then what a retailer's row says of itself
 DISTRIBUTOR_SEED = 1021
 CODE_SEED = 1022
 WAIT_BYTES = 8                          # of a hash, for one order's draw in the race
@@ -141,6 +141,11 @@ def deduction_key(order: str, kind: str, day, dollars, seen: Counter) -> str:
     what = f"{order}:{kind}:{day}:{cents(dollars)}"
     seen[what] += 1
     return f"{what}:{seen[what]}"
+
+
+def reason_code(key: str, codes: list):
+    """One of the retailer's codes for the type, on the deduction's own draw (ruling 20261224-1830); None where it has none."""
+    return keyed_rng(CODE_SEED, key).choice(codes) if codes else None
 
 
 def deduction_keys(names: dict[str, str], rows: Iterable[tuple]) -> dict[str, str]:

@@ -270,6 +270,32 @@ def test_the_days_first_looked_at_are_the_ones_drawn_before_the_race(monkeypatch
     assert late(now) == late(was) and _sizes(now) == _sizes(was) and Counter(now) != Counter(was)
 
 
+def recoded(code) -> int:
+    """How many of 500 deductions change their reason code when one more is drawn before them. `code(key, codes)` gives one."""
+    keys, codes = [f"RET-A:2024-01-02:{n}" for n in range(500)], [f"C{i}" for i in range(4)]
+    was = [code(k, codes) for k in keys]
+    now = [code(k, codes) for k in ["one more", *keys]][1:]
+    return sum(a != b for a, b in zip(was, now, strict=True))
+
+
+def test_one_deduction_more_changes_no_others_reason_code():
+    """Ruling 20261224-1830, section 3. The old draw, in turn on one stream, is the plant."""
+    assert recoded(sd.reason_code) == 0 and sd.reason_code("any", []) is None
+
+    class InTurn:
+        def __init__(self):
+            self.rng, self.n = init_rng(sd.CODE_SEED), 0
+
+        def __call__(self, _key, codes):
+            if self.n == 500:                            # the second build starts the stream again
+                self.rng = init_rng(sd.CODE_SEED)
+            self.n += 1
+            return self.rng.choice(codes)
+    assert recoded(InTurn()) > 100
+    got = Counter(sd.reason_code(f"k{n}", ["A", "B", "C", "D"]) for n in range(8000))
+    assert all(abs(n / 8000 - 1 / 4) < 0.02 for n in got.values()) and len(got) == 4
+
+
 def test_the_plants_short_ships_are_a405s_short_ship_share_of_a401s_pool_at_a432s_bucket_2():
     """Owner, 2026-12-21: the plant's short-ship deductions and chargebacks sit inside A4.01's pool. Each year's rows sum
     to A4.01 x A4.05's short_ship share x A4.32's bucket-2 weight of the year's base, to the cent, whatever

@@ -29,6 +29,7 @@ The owner named two kinds, disputes and placement. Three more of the same fault 
 - **Disputes** (`seed_disputes.plan`). Each has a stream of its own for each of seven things: delay, outcome, partial share, closing day, hours, phone, evidence. The key is what the deduction is: partner, order, type, day, whole cents, and its number among rows alike in all of these (`seed_deductions.deduction_key`).
   Ties in the clerk's queue go by the key, not the id. The queue itself is still shared: a larger deduction can take another's place in a month.
 - **Type changes** (`seed_deduction_types`). Which lines arrive with no type, and the day one is named, were keyed on the deduction's id. They are keyed on what it is, by the disputes' own function. The residual's floor reads the same draw, in memory, on the same key.
+- **Reason codes** (`seed_deductions.reason_code`). A retailer's structural and partner-error rows took their codes in turn from one stream. Each now draws its own, on what it is.
 - **May move on seed 0, once. Tables:** `raw.retailer_deductions` and `raw.distributor_deductions` (order, account, payment, reason code, ids; days only after a second look), `raw.retailer_remittances`, `raw.distributor_remittances`, `raw.deduction_type_changes`, `raw.placement_costs`,
   `raw.retailer_post_audit_claims`, `raw.retailer_disputes`, `raw.distributor_disputes`, `raw.retailer_dispute_evidence`, `truth.deduction_errors`.
 - **May move on seed 0, once. Canon keys, by name:**
@@ -53,7 +54,6 @@ Owner: "Dispute and placement draws: agreed that both get their own streams, fix
 - **Owed list: streams several concerns share, drawn in turn** (a sweep of every `init_rng` in `generation/`). A change to one concern's count redeals those after it.
   - `seed_retailer`'s main stream (100): carriers, remittance format and clarity, the old billbacks, the post-audit claims, the pack records. `seed_distributor`'s (200): carriers and the old billbacks.
   - `seed_disputes`' two streams, and the three that place structural rows and partners' errors: fixed by the keying above.
-  - `CODE_SEED` in `seed_deductions`: the reason codes of both buckets.
   - `SMALL_SEED`: the roster, each account's orders, days and baskets. `FILL_SEED + 1`: small shops' freight, dates and carriers.
   - `OWN_SITE_SEED`: subscriptions, baskets, days, new customers, who ordered. `DISPUTE_SEED` and `REFUND_SEED` in `seed_own_site_after`: which orders, on which day, for what reason, for how much. `AMAZON_SEED`: which orders come back, and every order's day.
   - `SCAN_SEED`: the door factors and every week's noise and count. `STREAMS` in `seed_orders`: one an account, for its schedule, order sizes and lines.

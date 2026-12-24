@@ -851,15 +851,12 @@ def main():
         slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
         slotted[i] = slotting[-1]
     others = kept_deductions + event_deductions + slotting
-    flag_rng = init_rng(seed_deductions.CODE_SEED)
+    names, alike = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders), Counter()
 
     def drawn(rows):
-        out = []
-        for order_id, kind, amount, day in rows:
-            codes = codes_of(order_id, kind)
-            out.append(deduction(order_id, kind, flag_rng.choice(codes) if codes else None, amount, day))
-        return out
-    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
+        return [deduction(order_id, kind, seed_deductions.reason_code(seed_deductions.deduction_key(names[order_id], kind, day, amount, alike),
+                                                                      codes_of(order_id, kind)), amount, day)
+                for order_id, kind, amount, day in rows]
     placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
     charged = ([(d[2], d[4], float(d[6])) for d in others]
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
