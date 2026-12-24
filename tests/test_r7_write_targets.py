@@ -1,9 +1,9 @@
 """Plan U8's test scenarios: the origin-R7 write targets exist and hold their cascade rows (database tier).
 
 Every table the two scripted disasters write (spec 07) must take the row its
-cascade names, or it is a stub. Each test plants rows inside a transaction as
-the harness administrator and rolls back. Needs a rebuilt world at run seed 0
-(python tests/harness.py rebuild): the staging views and the dims are dbt's.
+cascade names, or it is a stub. The tests that plant rows do it on emptied tables, inside one
+transaction as the harness administrator that is rolled back. Needs a built world at run seed 0
+(GitHub: by-hand.yml's `database` job): the staging views and the dims are dbt's.
 """
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ from pathlib import Path
 
 import psycopg2
 import pytest
+
+import harness
 
 pytestmark = pytest.mark.db
 
@@ -40,6 +42,29 @@ def cur(db):
     yield c
     db.rollback()
     c.close()
+
+
+@pytest.fixture(scope="module")
+def emptied():
+    """The write targets emptied, uncommitted, foreign keys off while they go: their writers fill them in a built world.
+    A connection of its own: `cur` rolls the shared one back."""
+    conn = psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5)
+    c = conn.cursor()
+    c.execute("SET LOCAL session_replication_role = replica")
+    c.execute("UPDATE raw.shopify_orders SET subscription_id = NULL WHERE subscription_id IS NOT NULL")
+    for t in U8_TABLES:
+        c.execute(f"DELETE FROM raw.{t}")
+    c.execute("SET LOCAL session_replication_role = origin")
+    yield c
+    conn.rollback()
+    conn.close()
+
+
+@pytest.fixture
+def bare(emptied):
+    emptied.execute("SAVEPOINT bare")
+    yield emptied
+    emptied.execute("ROLLBACK TO SAVEPOINT bare")
 
 
 def _one(cur, q, args=()):
@@ -106,84 +131,84 @@ def _plant(cur):
 
 # -- happy path ----------------------------------------------------------------
 
-def test_every_write_target_holds_its_cascade_row(cur):
-    _plant(cur)
-    counts = {t: _one(cur, f"SELECT count(*) FROM raw.{t}") for t in U8_TABLES}
+def test_every_write_target_holds_its_cascade_row(bare):
+    _plant(bare)
+    counts = {t: _one(bare, f"SELECT count(*) FROM raw.{t}") for t in U8_TABLES}
     assert {t: n for t, n in counts.items() if n == 0} == {}
-    assert _one(cur, "SELECT count(DISTINCT fee_type) FROM raw.amazon_fees") == 7
-    assert _one(cur, "SELECT count(*) FROM raw.shopify_orders WHERE subscription_id IS NOT NULL") == 1
+    assert _one(bare, "SELECT count(DISTINCT fee_type) FROM raw.amazon_fees") == 7
+    assert _one(bare, "SELECT count(*) FROM raw.shopify_orders WHERE subscription_id IS NOT NULL") == 1
 
 
-def test_a_per_order_fee_needs_its_order_and_a_monthly_fee_has_none(cur):
-    _plant(cur)
-    assert _rejects(cur, "INSERT INTO raw.amazon_fees VALUES ('X1', 'MKT-AMAZON', NULL, 'referral', %s, 1)", (Y3,))
-    assert _rejects(cur, "INSERT INTO raw.amazon_fees VALUES ('X2', 'MKT-AMAZON', 'AMZ-1', 'storage', %s, 1)", (Y3,))
+def test_a_per_order_fee_needs_its_order_and_a_monthly_fee_has_none(bare):
+    _plant(bare)
+    assert _rejects(bare, "INSERT INTO raw.amazon_fees VALUES ('X1', 'MKT-AMAZON', NULL, 'referral', %s, 1)", (Y3,))
+    assert _rejects(bare, "INSERT INTO raw.amazon_fees VALUES ('X2', 'MKT-AMAZON', 'AMZ-1', 'storage', %s, 1)", (Y3,))
 
 
-def test_a_converted_account_carries_its_dtc_customer_and_rep(cur):
-    _plant(cur)
-    assert _rejects(cur, "INSERT INTO raw.small_accounts (small_account_id, name, account_type, origin, price_tier,"
+def test_a_converted_account_carries_its_dtc_customer_and_rep(bare):
+    _plant(bare)
+    assert _rejects(bare, "INSERT INTO raw.small_accounts (small_account_id, name, account_type, origin, price_tier,"
                          " banner_type) VALUES ('X', 'x', 'gift', 'converted_from_dtc', 'tier_3', 'independent')")
-    assert _rejects(cur, "INSERT INTO raw.small_accounts (small_account_id, name, account_type, origin, dtc_customer_id,"
+    assert _rejects(bare, "INSERT INTO raw.small_accounts (small_account_id, name, account_type, origin, dtc_customer_id,"
                          " price_tier, banner_type) VALUES ('X', 'x', 'gift', 'inbound', 'c', 'tier_3', 'independent')")
 
 
-def test_an_invoice_keys_exactly_one_channels_shipment(cur):
-    _plant(cur)
-    ret_ship = _one(cur, "SELECT min(shipment_id) FROM raw.retailer_shipments")
-    assert _rejects(cur, "INSERT INTO raw.invoices VALUES ('X', %s, NULL, 'SAS-1', %s, 'net 30', %s, 1)",
+def test_an_invoice_keys_exactly_one_channels_shipment(bare):
+    _plant(bare)
+    ret_ship = _one(bare, "SELECT min(shipment_id) FROM raw.retailer_shipments")
+    assert _rejects(bare, "INSERT INTO raw.invoices VALUES ('X', %s, NULL, 'SAS-1', %s, 'net 30', %s, 1)",
                     (ret_ship, Y3, Y3))
-    assert _rejects(cur, "INSERT INTO raw.invoices VALUES ('X', NULL, NULL, NULL, %s, 'net 30', %s, 1)", (Y3, Y3))
+    assert _rejects(bare, "INSERT INTO raw.invoices VALUES ('X', NULL, NULL, NULL, %s, 'net 30', %s, 1)", (Y3, Y3))
 
 
 # -- N35: no violation before the policy; the monitor from year 1 ----------------
 
-def test_a_map_violation_before_the_policy_is_rejected(cur):
-    keys = _plant(cur)
+def test_a_map_violation_before_the_policy_is_rejected(bare):
+    keys = _plant(bare)
     args = (keys["dtc_order"], keys["sku"])
     # dated before its MAP's effective date
-    assert _rejects(cur, "INSERT INTO raw.map_violations VALUES ('X1', 'MON-Y3', %s, %s, '2024-06-03', 6.29,"
+    assert _rejects(bare, "INSERT INTO raw.map_violations VALUES ('X1', 'MON-Y3', %s, %s, '2024-06-03', 6.29,"
                          " '2025-01-01')", args)
     # against a MAP that does not exist (year 2: no policy)
-    assert _rejects(cur, "INSERT INTO raw.map_violations VALUES ('X2', 'MON-Y3', %s, %s, '2024-06-03', 6.29,"
+    assert _rejects(bare, "INSERT INTO raw.map_violations VALUES ('X2', 'MON-Y3', %s, %s, '2024-06-03', 6.29,"
                          " '2024-01-01')", args)
 
 
-def test_the_monitor_reads_from_year_one_and_checks_map_only_under_a_policy(cur):
-    keys = _plant(cur)
-    assert _one(cur, "SELECT count(*) FROM raw.map_price_monitor WHERE reading_date < '2024-01-01'") == 1
-    assert _rejects(cur, "INSERT INTO raw.map_price_monitor VALUES ('X', %s, '2024-06-03', 'dtc_vs_map', 6.29, 7.99,"
+def test_the_monitor_reads_from_year_one_and_checks_map_only_under_a_policy(bare):
+    keys = _plant(bare)
+    assert _one(bare, "SELECT count(*) FROM raw.map_price_monitor WHERE reading_date < '2024-01-01'") == 1
+    assert _rejects(bare, "INSERT INTO raw.map_price_monitor VALUES ('X', %s, '2024-06-03', 'dtc_vs_map', 6.29, 7.99,"
                          " NULL, NULL, TRUE)", (keys["sku"],))
-    assert _rejects(cur, "INSERT INTO raw.map_price_monitor VALUES ('X', %s, '2024-06-03', 'dtc_vs_map', 6.29, 7.99,"
+    assert _rejects(bare, "INSERT INTO raw.map_price_monitor VALUES ('X', %s, '2024-06-03', 'dtc_vs_map', 6.29, 7.99,"
                          " NULL, '2025-01-01', TRUE)", (keys["sku"],))
 
 
 # -- N22: a 3P brand has no vendor chargebacks and no shortage claims -----------
 
-def test_no_amazon_table_holds_a_vendor_chargeback_or_a_shortage_claim(cur):
-    cur.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+def test_no_amazon_table_holds_a_vendor_chargeback_or_a_shortage_claim(bare):
+    bare.execute("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
                 "WHERE n.nspname = 'raw' AND c.relkind = 'r' AND c.relname ~ '(amazon|marketplace)'")
-    tables = [r[0] for r in cur.fetchall()]
+    tables = [r[0] for r in bare.fetchall()]
     assert tables and not [t for t in tables if "chargeback" in t or "shortage" in t], tables
-    cur.execute("SELECT count(*) FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid "
+    bare.execute("SELECT count(*) FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid "
                 "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'raw' AND c.relname = ANY(%s) "
                 "AND a.attnum > 0 AND (a.attname ~ 'chargeback|shortage')", (tables,))
-    assert cur.fetchone()[0] == 0
-    _plant(cur)
+    assert bare.fetchone()[0] == 0
+    _plant(bare)
     for t in ("chargeback", "shortage_claim", "vendor_chargeback"):
-        assert _rejects(cur, "INSERT INTO raw.amazon_fees VALUES ('X', 'MKT-AMAZON', NULL, %s, %s, 1)", (t, Y3))
-        assert _rejects(cur, "INSERT INTO raw.marketplace_events VALUES ('X', 'MKT-AMAZON', %s, %s, NULL, NULL,"
+        assert _rejects(bare, "INSERT INTO raw.amazon_fees VALUES ('X', 'MKT-AMAZON', NULL, %s, %s, 1)", (t, Y3))
+        assert _rejects(bare, "INSERT INTO raw.marketplace_events VALUES ('X', 'MKT-AMAZON', %s, %s, NULL, NULL,"
                              " NULL, NULL, NULL)", (Y3, t))
 
 
-def test_amazon_fees_reach_staging_and_every_per_order_fee_joins_an_order(cur):
-    _plant(cur)
-    assert _one(cur, "SELECT count(*) FROM public_staging.stg_amazon_fees") == 7
-    assert _one(cur, "SELECT count(*) FROM public_staging.stg_amazon_fees f WHERE f.order_id IS NOT NULL "
+def test_amazon_fees_reach_staging_and_every_per_order_fee_joins_an_order(bare):
+    _plant(bare)
+    assert _one(bare, "SELECT count(*) FROM public_staging.stg_amazon_fees") == 7
+    assert _one(bare, "SELECT count(*) FROM public_staging.stg_amazon_fees f WHERE f.order_id IS NOT NULL "
                      "AND NOT EXISTS (SELECT 1 FROM public_staging.stg_amazon_orders o "
                      "WHERE o.order_id = f.order_id)") == 0
-    assert _one(cur, "SELECT count(*) FROM public_staging.stg_amazon_fees WHERE order_id IS NOT NULL") == 3
-    assert _one(cur, "SELECT count(*) FROM public_staging.stg_amazon_orders") == 1
+    assert _one(bare, "SELECT count(*) FROM public_staging.stg_amazon_fees WHERE order_id IS NOT NULL") == 3
+    assert _one(bare, "SELECT count(*) FROM public_staging.stg_amazon_orders") == 1
 
 
 # -- N37: a channel, not a retailer ---------------------------------------------
@@ -196,27 +221,27 @@ def test_the_small_account_tier_has_no_retailer_row(cur):
                          "VALUES ('RET-SMALL', 'small', 'independent')")
 
 
-def test_n37_order_to_cash_rows_key_to_an_n37_account(cur):
-    _plant(cur)
+def test_n37_order_to_cash_rows_key_to_an_n37_account(bare):
+    _plant(bare)
     for t in ("small_account_orders", "small_account_remittances"):
-        assert _one(cur, f"SELECT count(*) FROM raw.{t} WHERE small_account_id = 'SA-VT'") == 1, t
-    assert _rejects(cur, "INSERT INTO raw.small_account_orders VALUES ('X', 'RET-WALMART', 'direct', %s, NULL, 1, 1,"
+        assert _one(bare, f"SELECT count(*) FROM raw.{t} WHERE small_account_id = 'SA-VT'") == 1, t
+    assert _rejects(bare, "INSERT INTO raw.small_account_orders VALUES ('X', 'RET-WALMART', 'direct', %s, NULL, 1, 1,"
                          " 0, 0, 'open', NULL, NULL)", (Y3,))
-    assert _one(cur, "SELECT count(*) FROM public_staging.stg_small_account_orders WHERE small_account_id = 'SA-VT' "
+    assert _one(bare, "SELECT count(*) FROM public_staging.stg_small_account_orders WHERE small_account_id = 'SA-VT' "
                      "AND ordering_channel = 'direct'") == 1
 
 
 # -- banner_type on every account ----------------------------------------------
 
-def test_banner_type_covers_every_account_and_takes_only_the_ruled_domain(cur):
-    _plant(cur)
+def test_banner_type_covers_every_account_and_takes_only_the_ruled_domain(bare):
+    _plant(bare)
     for table in ("retailers", "distributors", "marketplace_accounts", "small_accounts"):
-        assert _one(cur, f"SELECT count(*) FROM raw.{table} WHERE banner_type IS NULL") == 0, table
-        cur.execute(f"SELECT DISTINCT banner_type FROM raw.{table}")
-        assert {r[0] for r in cur.fetchall()} <= BANNER_DOMAIN, table
-    assert _rejects(cur, "UPDATE raw.retailers SET banner_type = 'grocer'")
-    assert _rejects(cur, "UPDATE raw.distributors SET banner_type = 'national retailer'")
-    assert _rejects(cur, "UPDATE raw.small_accounts SET banner_type = 'marketplace'")
+        assert _one(bare, f"SELECT count(*) FROM raw.{table} WHERE banner_type IS NULL") == 0, table
+        bare.execute(f"SELECT DISTINCT banner_type FROM raw.{table}")
+        assert {r[0] for r in bare.fetchall()} <= BANNER_DOMAIN, table
+    assert _rejects(bare, "UPDATE raw.retailers SET banner_type = 'grocer'")
+    assert _rejects(bare, "UPDATE raw.distributors SET banner_type = 'national retailer'")
+    assert _rejects(bare, "UPDATE raw.small_accounts SET banner_type = 'marketplace'")
 
 
 def test_banner_type_reaches_the_dims_and_the_models_consumers_render_from(cur):
@@ -244,5 +269,6 @@ def test_chargebacks_carry_nullable_order_and_shipment_keys_into_staging(cur):
 # -- empty at this stage -------------------------------------------------------
 
 def test_the_write_targets_exist_and_are_empty_until_their_writers_run(cur):
-    assert {t: _one(cur, f"SELECT count(*) FROM raw.{t}") for t in U8_TABLES} == {t: 0 for t in U8_TABLES}
-    assert _one(cur, "SELECT count(*) FROM raw.shopify_orders WHERE subscription_id IS NOT NULL") == 0
+    import seed_all
+    empty = {t for t in U8_TABLES if not _one(cur, f"SELECT EXISTS (SELECT 1 FROM raw.{t})")}
+    assert empty == {t for t in U8_TABLES if f"raw.{t}" in seed_all.AWAITING_WRITER}

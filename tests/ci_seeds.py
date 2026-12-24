@@ -294,7 +294,7 @@ def _truth_values(seed: int) -> list[float]:
     import truth_store
     PRIVATE.mkdir(parents=True, exist_ok=True)
     store = truth_store.TruthStore(PRIVATE / f"truth-check-{seed}.jsonl", seed_runs._validator_conn)
-    gates = [g for g in seed_runs._platform_gates() if g.truth_side]
+    gates = [g for g in seed_runs._platform_gates() if g.truth_side and not g.waiting]
     for g in gates:
         store.write(g.name, seed, g.check(seed).statistic)
     return [v for g in gates for v in store.read(g.name).values()]
