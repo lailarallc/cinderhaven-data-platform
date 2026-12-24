@@ -465,17 +465,25 @@ Read this and DECISIONS before proposing a block. A block is registered in DECIS
 | 1000 to 1659 | offline sets | spent |
 | 1660 to 1689 | the season fixture's honest set (`HONEST`, `tests/season_expectation.py`) | in use |
 | **1690 to 1719** | **the season fixture's one confirmation block (`CONFIRM`, `tests/season_expectation.py`), if one of its gates is red** | **reserved: never propose it** |
-| 1720 to 1749 | the lift's hold line, 30 seeds (`docs/sizing/promo_hold_seeds.py`) | **spent** 2026-12-24 (section 2) |
-| 1750 to 1869 | the calendar's own months (`docs/sizing/promo_months.py`), 120 seeds | **spent** 2026-12-24 (section 13) |
-| 1870 upward | the next offline set | free |
+| 1720 to 1749 | the lift's hold line, 30 seeds, the calendar before the fix (`docs/sizing/promo_hold_seeds.py`) | **spent** 2026-12-24 (section 2) |
+| 1750 to 1869 | the calendar's own months, 120 seeds, the calendar before the fix (`docs/sizing/promo_months.py`) | **spent** 2026-12-24 (section 13) |
+| **1870 to 1933** | **the spike gates' centres, 64 worlds (`tests/spike_expectation.py`, slice 6a)** | **reserved, not drawn** |
+| 1934 to 1999 | | free |
 | 2000 to 2029, 2100 to 2111 | drawn for a ruling; the season sizing | spent |
 | 2200 to 2399, 2400 to 2599 | the season fixture's and the shelf expectation's 200 worlds each | in use |
+| **2600 to 2719** | **the calendar's own months on the fixed calendar, 120 seeds (`docs/sizing/promo_months.py`)** | **spent** 2026-12-24 (section 14) |
+| **2720 to 2749** | **the lift's hold line on the fixed calendar, 30 seeds (`docs/sizing/promo_hold_seeds.py`)** | **spent** 2026-12-24 (section 14) |
+| 2750 to 2999 | the next offline set | free |
 | 3000 to 3029 | the plant's calibration (`tests/plant_rate.py`) | spent |
-| 3030 to 3059 | A8.20's confirmation | registered 2026-12-23 |
-| 3060 to 3099 | | free |
-| 3100 to 3163 | the spike gates' centres, offline (slice 6a) | **spent** 2026-12-24 |
-| 3164 upward | the next close run | free |
+| 3030 to 3059 | A8.20's confirmation | spent 2026-12-24 (main's DECISIONS) |
+| **3060 to 3089** | **the next close-run block** | held for it |
+| 3090 to 3099 | | free |
+| 3100 to 3163 | the spike gates' first centres, offline (slice 6a) | **spent** 2026-12-24 |
+| 3164 upward, but for the two lines below | the next close runs | free |
+| 4000, 4100 to 4115 | slice 6a's model runs | spent |
 | 5000 to 5005 | made-up orders for sizings that draw errors (`seed=5000` in by-hand.yml; `docs/sizing/remittance_residual.py`) | in use |
+
+This is the one table. DECISIONS entries that name a next free seed were right on their day; read this for today's.
 
 ## 11. What each switch re-records when it goes on
 
@@ -485,7 +493,7 @@ Change none of these before its switch. The seed run's own "moved from the basel
 |---|---|---|
 | All four | `tests/fixtures/world_hashes_u11.json`, once per switch or once for all | the tables below hash differently |
 | `MARKS_ON` | nothing in raw. `truth.promo_marks` fills | the marks are truth's alone |
-| `RESPONSE_ON` | `raw.scan_data`, then the wholesale orders and all that follows them: revisions, shipments, receipts, returns, remittances, deductions, chargebacks, disputes, the plant's weeks, costing | store sales move between weeks, and orders follow sales |
+| `RESPONSE_ON`, **after the hold table at the close, every cost in order (owner, 2026-12-24)** | `raw.scan_data`, then the wholesale orders and all that follows them: revisions, shipments, receipts, returns, remittances, deductions, chargebacks, disputes, the plant's weeks, costing | store sales move between weeks, and orders follow sales |
 | | **`tests/fixtures/costing_world_u9.json`** | it holds costing's rows on one raw input. Orders move, so lots, runs, lot shipments and supplier invoices follow. The test is right to be red until then; it is re-recorded with this switch only |
 | | `DOOR_BIAS`, `WEEK_BIAS` (`tests/scan_draws.py`), and A10.16's spread is read again | measured on worlds with no promotion in them |
 | | nothing of the season check: it reads everyday sales with the switch on, and today's figures with it off (section 12) | ruled 2026-12-24, `20261224-0145-U11-season-and-promotions` |
@@ -509,7 +517,11 @@ The 36 / 37 / 36% written before counts phantom events, which never sold: withou
 
 ## 12. The season check with the response on
 
-Ruled 2026-12-24 (`20261224-0145-U11-season-and-promotions`): A7.19 is read on everyday sales, before Cinderhaven's own promotions move them. **Provisional until the owner signs.** `tests/everyday_sales.py`
+**Measured on the calendar before events could cross the year's end.** `tests/fixtures/season_everyday.json` is made again on the new one (section 16).
+The table's one-seed faults were read at seeds 0 and 8. They are now planted at **1000** and **2317**, never a built world: a job that draws a built world's marks prints nothing and sends no file. 2317 has the widest gifting of
+`season_expectation.json`'s own 200 worlds, 5.5%, read off the file and not off how any fault does there.
+
+Ruled 2026-12-24 (`20261224-0145-U11-season-and-promotions`): A7.19 is read on everyday sales, before Cinderhaven's own promotions move them. The owner confirmed it the same day. `tests/everyday_sales.py`
 takes the promotions out. It uses raw and the rows' text, no seeder function and no draw.
 
 **How close it comes.** The scan seeder replayed offline with the response on, 30 spent run seeds (1000 to 1029), none of them used to build the reading:
@@ -538,7 +550,7 @@ on it by 5%. The 30 seeds above are a second set, read after the fix.
 | Planted | Fails at | Seen |
 |---|---|---|
 | A 2% month (sauces March), 30 seeds | its cross-seed gate | yes |
-| **A 2% month at one seed, 0 or 8** | **nothing. The ruling's table asks the season check for it; its width is 3% there, with promotions or without** | not red |
+| **A 2% month at one seed** | **nothing. The ruling's table asks the season check for it; its width is 3% there, with promotions or without** | not red |
 | A 5% month at one seed | the season check | seeds 0 and 8 |
 | Gifting without its lift | the season check | seeds 0 and 8 |
 | Another seed's calendar taken out | the season check | seeds 0 and 8 |
@@ -577,9 +589,9 @@ Against the year's mean, standard errors in brackets. Bold is past its limit.
 
 December, the four together: sales **-1.81% (-8.0)**, promoted weeks **-14.34% (-11.2)**. Gifting's March, the other named test, is chance: 1.7 and 1.0 against 2.
 
-## 14. The year's end, sized. Nothing is built
+## 14. The year's end, sized, then built
 
-Asked in the owner queue, `20261224-0705-U11-calendar-year-end`. `docs/sizing/promo_year_edge.py`, spent seeds 0 to 29.
+Asked and ruled in the owner queue, `20261224-0705-U11-calendar-year-end`: events may run over it. Built 2026-12-24; on seeds 0, 1 and 8 the built calendar is the sized one, event for event. `docs/sizing/promo_year_edge.py`, spent seeds 0 to 29.
 
 **The cause.** `lay_out` keeps every event inside its calendar year and takes every layout as equally likely. An eight-week event can cover the year's first week in one position and a middle week in eight. Walmart has 9% of its
 places on promotion in the year's first week, 43% in the middle and 11% in the last. Regional: 18, 37, 21. Sprouts: 6, 22, 10. Kroger and Whole Foods follow their cycle and month inside the year.
@@ -599,3 +611,175 @@ places on promotion in the year's first week, 43% in the middle and 11% in the l
 - The window's first January has no tail before it, and about 14 promoted size-weeks fall after the window.
 - `raw.promotions` has no switch: the change would show in the published calendar before `RESPONSE_ON`.
 - 30 seeds see less than 120. If it is built, the month script runs once more on a new registered block.
+
+**The lift's first hold by seed, seeds 0 to 29,** net of what the orders bring in, all in 2024: 14 earlier, 3 the same, 13 later. The signed first hold is the registry's, 28 November. Nothing is resized for this.
+
+| Seed | Before | After | | Seed | Before | After | | Seed | Before | After | |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 14 | 31 Oct | 12 Nov | later | 25 | 15 Nov | 15 Nov | the same | 22 | 29 Nov | 29 Nov | the same |
+| 10 | 31 Oct | 13 Nov | later | 27 | 15 Nov | 15 Nov | the same | 0 | 29 Nov | 30 Nov | later |
+| 11 | 12 Nov | 27 Nov | later | 29 | 15 Nov | 12 Dec | later | 19 | 29 Nov | 30 Nov | later |
+| 3 | 13 Nov | 15 Nov | later | 16 | 15 Nov | 14 Dec | later | 23 | 29 Nov | 30 Nov | later |
+| 28 | 13 Nov | 15 Nov | later | 2 | 28 Nov | 12 Nov | earlier | 13 | 29 Nov | 13 Dec | later |
+| 5 | 13 Nov | 29 Nov | later | 7 | 28 Nov | 13 Nov | earlier | 4 | 30 Nov | 10 Nov | earlier |
+| 6 | 14 Nov | 31 Oct | earlier | 20 | 28 Nov | 13 Dec | later | 21 | 30 Nov | 13 Nov | earlier |
+| 18 | 14 Nov | 13 Nov | earlier | 12 | 29 Nov | 31 Oct | earlier | 15 | 12 Dec | 27 Nov | earlier |
+| 24 | 15 Nov | 9 Nov | earlier | 1 | 29 Nov | 15 Nov | earlier | 17 | 13 Dec | 14 Nov | earlier |
+| 26 | 15 Nov | 13 Nov | earlier | 8 | 29 Nov | 15 Nov | earlier | 9 | 13 Dec | 15 Nov | earlier |
+
+- Earlier and later are about as many, so on these seeds the middle's 13 days read as a new draw. The registered block is the reading that counts.
+- **Goods only, receipts left out, the same seeds:** 5 earlier, 3 the same, 22 later. All in 2024.
+
+**The registered hold run, seeds 2720 to 2749, the fixed calendar.** Registered on main (PR 96), run once at d7442c2 (GitHub run 51622603424), spent. This is the table the owner sees. Against the signed 28 November 2024, and none leaves 2024, so no stop:
+
+| Line | Earlier | The same | Later | Earliest | Latest |
+|---|---|---|---|---|---|
+| Net of what the orders bring in | 17 | 1 | 12 | 30 Oct 2024 | 15 Dec 2024 |
+| Goods only | 20 | 3 | 7 | 14 Nov 2024 | 11 Dec 2024 |
+
+By seed, net, earliest first: 30 Oct (2728); 31 Oct (2723, 2748); 12 Nov (2749); 13 Nov (2720, 2738); 14 Nov (2734, 2739); 15 Nov (2721, 2722, 2733, 2735, 2736, 2737, 2743, 2746); 27 Nov (2740); 28 Nov (2745);
+29 Nov (2726, 2729, 2730, 2731, 2732, 2742, 2744, 2747); 30 Nov (2724, 2741); 12 Dec (2727); 15 Dec (2725). The table on 1720 to 1749 stays on record as the calendar before the fix.
+
+**The registered month run, seeds 2600 to 2719.** Same commit, same GitHub run, once, spent. **It is red on promoted weeks.** Never a pass, and never merged with the 12 seeds or with 1750 to 1869 (section 13).
+Expected sales are past no limit. Against the year's mean, standard errors in brackets. Bold is past its limit:
+
+| | Sales, expected: sauces | gifting | condiments | flat | Promoted weeks: sauces | gifting | condiments | flat |
+|---|---|---|---|---|---|---|---|---|
+| Jan | -0.7% (-1.7) | -0.3% (-0.5) | -0.8% (-1.2) | -1.5% (-3.2) | **-8.2% (-3.9)** | -4.7% (-1.1) | **-11.1% (-4.8)** | **-13.1% (-5.3)** |
+| Feb | -0.2% (-0.4) | +0.6% (1.0) | -0.6% (-0.9) | -0.2% (-0.4) | +1.1% (0.5) | +4.8% (1.0) | -4.5% (-2.0) | -0.6% (-0.2) |
+| Mar | +0.1% (0.3) | +0.8% (1.4) | +1.6% (2.8) | +0.0% (0.1) | +1.9% (1.1) | **+9.4% (2.5)** | +6.6% (3.2) | +5.6% (2.5) |
+| Apr | +0.6% (1.3) | +0.1% (0.2) | +1.5% (2.2) | -0.3% (-0.6) | +3.6% (2.0) | -2.5% (-0.7) | +4.8% (2.1) | -3.1% (-1.4) |
+| May | +0.6% (1.5) | +0.1% (0.1) | +0.1% (0.1) | +0.7% (1.1) | +5.9% (3.0) | +1.1% (0.3) | +1.8% (0.7) | +0.9% (0.4) |
+| Jun | -0.2% (-0.6) | -0.2% (-0.3) | -0.4% (-0.7) | +0.5% (1.0) | -0.8% (-0.4) | +1.0% (0.3) | +1.9% (0.9) | +0.0% (0.0) |
+| Jul | +0.1% (0.2) | -0.2% (-0.3) | +0.5% (0.8) | +1.3% (2.3) | -0.9% (-0.5) | -2.0% (-0.6) | -0.2% (-0.1) | +2.7% (1.1) |
+| Aug | +0.2% (0.5) | -1.1% (-1.9) | -0.6% (-0.9) | -0.4% (-0.6) | +0.7% (0.4) | -3.0% (-0.8) | -0.9% (-0.4) | +0.6% (0.3) |
+| Sep | +0.1% (0.3) | -0.1% (-0.1) | -0.2% (-0.3) | -1.0% (-2.5) | +1.1% (0.7) | -1.6% (-0.4) | -1.2% (-0.5) | -0.3% (-0.1) |
+| Oct | -0.5% (-1.0) | +0.1% (0.2) | -0.2% (-0.3) | +0.3% (0.5) | -1.6% (-0.8) | -4.1% (-1.2) | +0.7% (0.3) | +3.2% (1.4) |
+| Nov | -0.3% (-0.7) | +0.3% (0.5) | -0.3% (-0.5) | -0.2% (-0.4) | -3.9% (-2.0) | +3.6% (1.1) | -1.8% (-0.8) | -1.1% (-0.5) |
+| Dec | +0.0% (0.0) | +0.0% (0.0) | -0.9% (-1.5) | +0.7% (1.2) | +0.4% (0.2) | -3.5% (-0.8) | +2.5% (1.2) | +3.9% (1.5) |
+
+December, the four together: sales -0.04% (-0.1), promoted weeks +0.82% (0.5). January's promoted weeks without 2023, recorded and not judged: sauces -5.3% (-2.2), gifting -5.9% (-1.2), condiments -4.1% (-1.5), flat -10.0% (-3.5).
+
+Ruled 2026-12-24 (owner queue `20261224-1100-U11-calendar-months-second-run`): a small season with a known cause, the owner's to accept or fix. No third run, no new seeds, no change to the limits.
+**The owner accepted it as built the same day.** The calendar may join the U11 line.
+
+**Where January goes, by arithmetic.** `docs/sizing/promo_january.py`: the seeder's own rules, every layout counted, nothing drawn. `tests/test_promo_january.py` holds the counting to the seeder's code.
+
+A place one size holds all year, % on promotion:
+
+| | Week 1 | 2 | 3 | 4 | 5 | 6 | Weeks 9 to 48 |
+|---|---|---|---|---|---|---|---|
+| Walmart, no year behind it | 6.7 | 13.5 | 20.2 | 26.9 | 32.3 | 36.3 | 40.4 |
+| Walmart, a year behind it | 40.3 | 38.2 | 36.5 | 35.2 | 35.0 | 35.6 | 40.9 |
+| Regional, no year behind it | 17.3 | 29.4 | 34.4 | 36.1 | 36.1 | 36.1 | 36.1 |
+| Regional, a year behind it | 33.6 | 33.2 | 34.6 | 35.7 | 36.2 | 36.3 | 36.2 |
+| Sprouts, no year behind it (2024) | 0.0 | 10.4 | 17.2 | 20.1 | 21.0 | 20.9 | 20.9 |
+| Sprouts, a year behind it (2025) | 20.5 | 19.8 | 20.0 | 20.3 | 20.5 | 20.6 | 20.6 |
+| Kroger, any year: its 4-week cycle | 53.8 | 37.7 | 23.5 | 11.0 | 53.8 | 37.7 | 31.5 |
+| Whole Foods, any year: its month | 41.7 | 29.1 | 13.2 | 5.0 | 41.7 | 29.1 | 20.0 |
+
+With sizes coming and going, all places and years together, week 1 is 27.0 at Walmart, 25.2 at Regional, 10.0 at Sprouts, 49.1 at Kroger and 39.2 at Whole Foods. `promo_year_edge.py` read 26.5, 24.8, 9.7, 50.5 and 40.3 on 30 seeds.
+
+By category, the month against its year, %. Each column adds one cause to the one before:
+
+| | New doors open through the year | + Kroger's and Whole Foods' cycles | + the join of the years | + sizes coming and going | The run (its standard error) |
+|---|---|---|---|---|---|
+| **January without 2023:** sauces | -0.3 | +1.1 | -1.8 | -5.5 | -5.3 (2.4) |
+| gifting | -0.1 | +1.2 | -2.3 | -6.6 | -5.9 (4.9) |
+| condiments | -1.0 | +0.1 | -3.8 | -6.2 | -4.1 (2.7) |
+| flat | -0.1 | +1.2 | -2.3 | -6.6 | -10.0 (2.8) |
+| the four together | -0.3 | +0.9 | -2.6 | **-6.2** | **-6.3 (1.8)** |
+| **January, three years,** the four together | -0.4 | +1.0 | -7.2 | **-9.3** | **-9.3 (1.6)** |
+| **March, three years:** sauces | -0.4 | +3.4 | +4.1 | +5.0 | +1.9 (1.7) |
+| gifting | -0.4 | +2.9 | +3.7 | +4.8 | +9.4 (3.8) |
+| condiments | -0.5 | +2.7 | +3.7 | +4.3 | +6.6 (2.1) |
+| flat | -0.4 | +2.9 | +3.7 | +4.8 | +5.6 (2.2) |
+| the four together | -0.4 | +3.0 | +3.8 | **+4.7** | **+5.9 (1.2)** |
+
+- **The ruling's cause is there, and it is not enough alone.** The join of the years takes about 3.5 points off January in the two later years: from +0.9 to -2.6.
+- **A third cause, read in the code: sizes that change on 1 January.** They take off as much again, 3.7 points. A size listed on 1 January cannot open a promotion in the scan week already running, and has no year behind it.
+  At Kroger and Whole Foods that loses the whole first cycle or month. A size that leaves on 31 December cannot run over. A chain's yearly growth and most of the catalogue's exits fall on that day, and some of the trial's launches.
+- **March is a fourth thing: how weeks fall into months.** March has five Saturdays in 2024 and 2025, and two of them open a Kroger cycle, where a promotion always is. That is 3.4 of the 4.7 points. It is in every category, and it is not gifting's.
+- **Flat's -10.0%: accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested.** Never read it as explained:
+  - Flat was picked because it was the worst of four. A gap of 1.2 in the worst of four is what chance gives about two times in three, so it is weak evidence either way.
+  - The arithmetic has no figure of its own for flat. The -6.6 is gifting's too, at every step: neither category has a named size, so both read the blend. It cannot see anything that is flat's alone.
+  - One stand-in could hide a flat effect: a launch displaces the slowest mature size in the seeder, and any alike here. Not shown, not ruled out.
+  - The close run watches it on 3060 to 3089, at no cost in seeds (DECISIONS).
+- **All 48 months:** none is more than 1.8 standard errors from the arithmetic. Squared and added up, the distances come to 43 over 48 months, against 137 when the calendar is taken as level. Read after the run, on the run's kept files, so it is a comparison and not a registered test.
+- **Sprouts' 2024 is a first January.** It is why Sprouts reads -22% there. It is in "the join of the years" above.
+- **Three stand-ins, all stated in the script.** Which size sits where is an expectation from A7.35's weights. The size a launch displaces is any on the shelf alike, where the seeder takes the slowest. The order of features and TPRs in a place's year is
+  weighed by the layouts it leaves, where the seeder deals it evenly: at most 0.1 point on January and 0.3 on any month.
+- **The counting is held to the seeder's code** at Walmart and, for a size listed on 1 January inside the year's first scan week, at Kroger (`tests/test_promo_january.py`).
+
+**Accepted as built (owner, 2026-12-24), and carried to the close table.** The run stays red on promoted weeks. It is not a pass.
+
+| January's promoted weeks, 2024 and 2025, the four together | Points |
+|---|---|
+| 1. The years do not join: each year's promotions are laid out on their own | about -3.5 |
+| 2. Lists change on 1 January: a size new that day has nothing running, and at Kroger and Whole Foods misses the ad cycle already open | about -3.7 |
+| 3. Kroger's and Whole Foods' cycles | about +1 |
+| Together, by arithmetic; the run read -6.3 (1.8) | -6.2 |
+
+- **2023 is apart, and lower:** no year stands before the window, so nothing runs into its first January.
+- **Cause 2 is a question to U10** (`20261224-1400-U10-list-change-dates`), not a U11 task. A7.08 and A7.10 date list changes to reset windows. A7.26 counts scan rows as doors x sizes x 52 weeks, which supports 1 January. The rows pull two ways.
+- **The size of it:** expected sales move by under 2% in any month, and the first hold stays in 2024 on every seed of 2720 to 2749.
+
+**A7.18's line for the close table,** provisional until then, ruling 20261224-1200's words:
+
+> A promotion may run over the year's end. January still has about one promoted week in sixteen fewer than a level calendar in 2024 and 2025, and more in 2023, where no year stands before it. Half is the join: each year is laid out apart from the last. Half is dating: this world changes every chain's list on quarter firsts, most on 1 January, and a size new that day has nothing running and misses the Kroger and Whole Foods cycle already open. The registry dates list changes to reset windows (A7.08, A7.10); that is owed to U10. March reads about 5% over in every category, from how Kroger's cycle falls into the month. Expected sales move by under 2% in any month.
+
+The line was written before A7.26's 52 weeks were weighed. If U10 keeps the dates, its "that is owed to U10" is worded again at the close.
+
+## 15. When a category is promoted: an unregistered choice, to be priced
+
+**No row and no sourcing note says.** Searched: every anchor, and the notes of groups 3, 4, 5, 7 and 9. A7.18 has counts, lengths, Kroger's cycle and Whole Foods' month. A3.10 has depths, A7.16 shares, A7.23 how far ahead a chain commits.
+A9.12's finished-goods build follows A7.19's gifting band, and says nothing of promotions.
+
+`docs/sizing/promo_timing.py`, spent seeds 0 to 29, on the calendar of section 14. Run 2026-12-24 at d7442c2 (GitHub run 51621134371). Nothing is in the generator.
+
+| Option | What it does | A number no row carries |
+|---|---|---|
+| Chance | as built | none |
+| Season | each category's events in proportion to its own A7.19 months | none, but no row says promotions follow the season: it is a rule to rule on |
+| Ahead, one | every gifting place opens at least one event in the last quarter | how many events, and how far ahead |
+| Ahead, most | as many of gifting's events as fit between 1 October and the year's end | the same two. This is the other end |
+
+It prints, by option: gifting's Q4 over Q1 as scanned and on everyday sales, each by name, and stops if an option moves everyday sales; units at a promoted price; the allowances against 14%; orders and wholesale dollars by year; and the
+first hold on both lines, by seed.
+
+Mean of the 30 seeds (least to most). Expected, from registry rates:
+
+| | Chance | Season | Ahead, one | Ahead, most |
+|---|---|---|---|---|
+| Gifting Q4 over Q1, as scanned (no pass mark) | 1.21 (1.00 to 1.48) | 1.24 (1.03 to 1.43) | 1.26 (1.15 to 1.48) | 1.53 (1.22 to 2.01) |
+| Gifting Q4 over Q1, everyday sales (A7.19: 1.10 to 1.35) | 1.23 | 1.23 | 1.23 | 1.23 |
+| Gifting's promoted weeks in the last quarter, % of its year's | 26 | 28 | 29 | 62 |
+| Units at a promoted price, %, 2023 / 24 / 25 | 36.1 / 36.5 / 36.5 | 36.5 / 36.8 / 37.0 | 36.0 / 36.6 / 36.4 | 36.2 / 36.6 / 36.9 |
+| All six allowances, % of gross, 2023 / 24 / 25 | 8.0 / 8.2 / 7.8 | 8.1 / 8.2 / 7.8 | 8.0 / 8.2 / 7.8 | 8.1 / 8.2 / 7.9 |
+| Billback and MCB, % of gross, 2023 / 24 / 25 | 4.3 / 4.4 / 4.1 | 4.3 / 4.4 / 4.2 | 4.3 / 4.4 / 4.1 | 4.3 / 4.4 / 4.2 |
+| First hold, net: earliest, latest | 31 Oct, 14 Dec | 31 Oct, 14 Dec | 31 Oct, 14 Dec | 30 Oct, 13 Dec |
+| Net, against chance by seed: earlier / same / later | | 10 / 1 / 19 | 4 / 18 / 8 | 18 / 7 / 5 |
+| Goods only, against chance by seed | | 15 / 7 / 8 | 5 / 22 / 3 | 1 / 13 / 16 |
+
+Orders and wholesale dollars by year are the same under every option. Every first hold is in 2024. Under both "ahead" options up to 10 gifting place-years a seed, 3 on average, have no room and stay as built.
+
+A4.16 is slotting, paid when a size is authorized, so no option moves it. Invoiced dollars are the ordered ones less what the plant leaves unshipped, which no row gives a month.
+
+## 16. The runs, for GitHub
+
+Nothing here runs on the owner's PC. None needs a database, or prints anything of truth or of a built world. `SPEC` is `vendor/realism`: the merged bundle (spec d607d7e) reads the signed hold, 2024-11-28,
+so no private checkout is needed. Jobs 1 to 6 are done; 4 and 5 are spent and never run again. Each script keeps one file a seed, so blocks run side by side, and the same command over the whole block with the files in one folder prints the table.
+A folder takes one commit's results. Four processes a job.
+
+| | Job | Command |
+|---|---|---|
+| 1 | first, on spent seeds: does each script run | `python docs/sizing/promo_months.py out/try 0-3`; `python docs/sizing/promo_hold_seeds.py SPEC out/tryhold 0-1`; `python docs/sizing/promo_timing.py SPEC out/trytime 0-0` |
+| 2 | the hold by seed, before (check out 456f15b) | `python docs/sizing/promo_hold_seeds.py SPEC out/before 0-29` |
+| 3 | the hold by seed, after (the fix's commit), then both | `python docs/sizing/promo_hold_seeds.py SPEC out/after 0-29`; `python docs/sizing/promo_hold_seeds.py --compare out/before out/after` |
+| 4 | **registered, once** | `python docs/sizing/promo_months.py out/months 2600-2719` |
+| 5 | **registered, once** | `python docs/sizing/promo_hold_seeds.py SPEC out/hold 2720-2749` |
+| 6 | the timing options | `python docs/sizing/promo_timing.py SPEC out/timing 0-29`, in blocks such as `0-9`; then `python docs/sizing/promo_timing.py --table out/timing` |
+| 7 | the season check's fixture on the new calendar; the commit that brings the file takes the xfail mark off `test_the_file_is_on_the_planted_worlds` | `python tests/season_expectation.py --everyday` |
+| 8 | the fast tier | `python scripts/fast_tier.py` |
+
+Job 1 came before the registrations, so a crash was mended before a commit was named.

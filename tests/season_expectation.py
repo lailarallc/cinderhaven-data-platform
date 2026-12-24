@@ -6,7 +6,7 @@
     python tests/season_expectation.py --went-dark     # what A7.15's went-dark pairs move, printed, not kept
     python tests/season_expectation.py --everyday  # the same with the promotions' response on, read as everyday sales: spent seeds, 74 worlds
     python tests/season_expectation.py --promoted  # one such world, the environment's run seed; a planted fault may follow
-    python tests/season_expectation.py 8          # one world's readings and its thin-category width, printed, not kept
+    python tests/season_expectation.py 2317       # one world's readings and its thin-category width, printed, not kept
 
 The seasonality check judges each category's three-year month index over A7.19's (tests/season.py). At one seed it is
 judged at max(3%, 4 se). Across seeds it is 48 mean gates, one a category and month, centred here: not on the bare
@@ -52,13 +52,15 @@ K_HONEST = 48  # contract: not a registry value -- narrower than the run's (the 
 PLANTS = ("sauces Mar lifted 2%", "gifting without its lift", "the retired December", "no outage tilt in the centre")
 EARLY = "sauces Mar lifted 5%"  # one seed's check: a 2% month is inside its 3% width, and is the cross-seed gate's to find
 PROMO_PLANTS = ("A7.17's lift at 1.2 times", "no dip", "the calendar of run seed")  # with the response on
-THIN = "gifting Feb lifted 10%"  # one seed's check on the thinnest layout found (seed 8: gifting at the independents alone)
+THIN = "gifting Feb lifted 10%"  # one seed's check on the thinnest layout found (THIN_SEED's)
 NO_DARK = "no went-dark pairs"  # a sizing, not a planted failure: every other draw stands
-THIN_SEED = 8  # contract: not a registry value -- ruling 20261221-0400, condition 2
+THIN_SEED = 2317  # contract: not a registry value -- ruling 20261221-0400, condition 2: the widest gifting of the fixture's own 200 worlds. It was seed 8, a built world
 GATE = "a719_month_index"
 EVERYDAY = range(1000, 1030)  # contract: not a registry value -- spent seeds, not one of those the reading was built on (0, 1, 8, 1720 to 1749)
 EVERYDAY_PATH = ROOT / "tests" / "fixtures" / "season_everyday.json"
-ONE_SEED = ("", PLANTS[0], EARLY, PLANTS[1], *PROMO_PLANTS[:2], f"{PROMO_PLANTS[2]} 1")
+#: the worlds each fault is planted in alone: an ordinary one and the thinnest. Never 0 to 29: those are built, and a job that draws their marks prints nothing
+PLANT_SEEDS = (EVERYDAY[0], THIN_SEED)
+ONE_SEED = ("", PLANTS[0], EARLY, PLANTS[1], *PROMO_PLANTS[:2], f"{PROMO_PLANTS[2]} {EVERYDAY[1]}")
 SCANNED = "season_as_scanned"  # recorded, never judged
 
 
@@ -227,10 +229,10 @@ def _promoted(job) -> dict:
 
 def keep_everyday(world) -> None:
     """The fixture of the check with the response on. `world(seed, fault)`: one replay's readings. EVERYDAY's seeds, honest and with a 2% month;
-    seeds 0 and THIN_SEED with each fault at one seed."""
+    PLANT_SEEDS with each fault at one seed."""
     sets = {fault: {str(s): world(s, fault)["ratios"] for s in EVERYDAY} for fault in ("", PLANTS[0])}
     one = {f"{s} {fault}": {k: world(s, fault)[k] for k in ("centred", "response problems", "response", "width")}
-           for s in (0, THIN_SEED) for fault in ONE_SEED}
+           for s in PLANT_SEEDS for fault in ONE_SEED}
     honest = [world(s, "") for s in EVERYDAY]
     EVERYDAY_PATH.write_text(json.dumps({"honest": sets[""], "planted": sets[PLANTS[0]], "one seed": one, "red": sum(bool(w["centred"]) for w in honest),
                                          "response red": sum(bool(w["response problems"]) for w in honest),
@@ -345,7 +347,7 @@ def main() -> None:
         print(json.dumps(_replay(sys.argv[2] if len(sys.argv) > 2 else "", promoted=True)))
         return
     if sys.argv[1:] == ["--everyday"]:
-        jobs = [(s, f) for s in EVERYDAY for f in ("", PLANTS[0])] + [(s, f) for s in (0, THIN_SEED) for f in ONE_SEED]
+        jobs = [(s, f) for s in EVERYDAY for f in ("", PLANTS[0])] + [(s, f) for s in PLANT_SEEDS for f in ONE_SEED]
         with ThreadPoolExecutor(AT_ONCE) as pool:
             got = dict(zip(jobs, pool.map(_promoted, jobs)))
         return keep_everyday(lambda s, fault: got[s, fault])
