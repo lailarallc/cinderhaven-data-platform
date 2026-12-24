@@ -33,6 +33,7 @@ from datetime import date, timedelta
 from itertools import accumulate
 
 import realism_bundle
+import seed_case_pack
 import seed_deductions
 import seed_error_injection as injection
 import seed_over_ship
@@ -561,7 +562,7 @@ def errors(cur) -> list[Named]:
     for i, sku, account, day, price in cur.fetchall():
         if float(price) < wholesale_price(account, sku, day):
             old[i].append(sku)
-    return out + [deduction_error(*row[:-1], float(row[-1]), old[row[0]]) for row in deductions if row[3] not in (DAMAGE, SLIP)]
+    return out + [deduction_error(*row[:-1], float(row[-1]), old[row[0]]) for row in deductions if row[3] not in (DAMAGE, SLIP, seed_case_pack.STREAM)]
 
 
 def named(stream: str):

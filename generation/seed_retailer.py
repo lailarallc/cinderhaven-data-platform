@@ -29,6 +29,7 @@ from datetime import date, timedelta
 import realism_bundle
 import seed_assessment
 import seed_plant_stockouts
+import seed_case_pack
 import seed_deductions
 import seed_item_setup
 import seed_over_settlement
@@ -242,7 +243,7 @@ def generate_shipments(rng, orders, lives, fill_rng, defect, eligible_share):
         order_line_rows = []
         for ln in o.lines:
             sku, units, cause = ln.sku, ln.planned, seed_plant_stockouts.reason(fill_rng)
-            out = seed_plant_stockouts.out(sku, o.day)
+            out = seed_plant_stockouts.out(sku, o.day, order_id)
             sent = 0 if out else seed_over_ship.shipped(order_id, sku, units)      # U11: over, or short while a load is out
             order_line_rows.append([sku, units, sent, cause if sent < units else None, ln.cancelled, ln.placed])
         live = [l for l in order_line_rows if not l[4]]
@@ -639,10 +640,11 @@ def generate_pack_records(rng, orders, shipments, placed):
     return rows
 
 
-def standing_pos(cur, drift) -> list:
-    """[(account, seed_po_revisions.Order)]: the retailers' POs as they stand after every revision, before any ships."""
+def standing_pos(cur, drift, accounts=None, **planned) -> list:
+    """[(account, seed_po_revisions.Order)]: the retailers' POs as they stand after every revision, before any ships. Every retailer by
+    default; `planned`: wholesale_orders' `sales` and `surge`, for disaster 1's own step."""
     invoiced = lambda rid, sku, day: invoiced_price(rid, sku, day, drift)  # noqa: E731
-    return po.wholesale(wholesale_orders(cur, [r["retailer_id"] for r in RETAILERS], invoiced), invoiced,
+    return po.wholesale(wholesale_orders(cur, accounts or [r["retailer_id"] for r in RETAILERS], invoiced, **planned), invoiced,
                         window={rid: RETAILER_OTIF_WINDOW_DAYS[key] for rid, key in RETAILER_KEY.items()})
 
 
@@ -665,12 +667,15 @@ def main():
     print("\nGenerating retailer orders and lines...")
     drift = stale_cells()
     plan = standing_pos(cur, drift)
+    seed_case_pack.cut(plan)                                         # disaster 1, off: Kroger's and Sprouts' lines of one week
     lives = [o for _, o in plan]
     orders, lines = generate_orders_and_lines(rng, plan)
     orders, lines, stale = stale_price_own_file(orders, lines)
     populate_truth(conn, "injection_ledger", LEDGER_COLUMNS, stale)
     print("  stale_price_own_file: ledgered")   # never how many: an aggregate of truth is truth (DECISIONS 2026-11-09)
     wrong_tier = seed_assessment.wrong_tiers(orders, lines)          # keyed at the tier next door, and invoiced at it (U11)
+    keystroke = seed_case_pack.surge_order(plan, orders)             # disaster 1, off: the order whose cost is wrong. One error is enough for it
+    wrong_tier.pop(keystroke, None)
     orders, lines = seed_assessment.at_keyed_price(orders, lines, wrong_tier)
     copy_rows(cur, "raw.retailer_orders",
               ["order_id", "retailer_id", "po_number", "po_date",
@@ -732,11 +737,13 @@ def main():
     loads = seed_assessment.loads(shipments, lines_by_shipment, {row[0]: (row[1], o.late) for row, o in zip(orders, lives)}, price_by_order_sku)
     placed_day = {o[0]: date.fromisoformat(o[3]) for o in orders}
     stale_file = seed_assessment.stale_files(loads, placed_day, bundle)     # it sets a PO's own prices, so the lines are written after it
+    stale_file = [c for c in stale_file if not keystroke or c.load.order_id != keystroke[0]]
     copy_rows(cur, "raw.retailer_order_lines",
               ["order_id", "sku", "units_ordered", "unit_price", "line_total", "po_unit_price",
                "units_originally_requested", "units_current", "units_acknowledged", "revision_count", "is_cancelled"],
-              [(*row, price, *ln.columns) for row, price, ln in zip(lines, seed_assessment.po_prices(orders, lines, stale_file),
-                                                                    [ln for o in lives for ln in o.lines])])
+              [(*row, price, *ln.columns) for row, price, ln in zip(
+                  lines, seed_case_pack.po_prices(seed_assessment.po_prices(orders, lines, stale_file), lines, keystroke),
+                  [ln for o in lives for ln in o.lines])])
     print(f"  retailer_order_lines: {len(lines)} rows")
     no_notice = {s[0] for s in shipments if not s[8] or s[9]}
     spoken_for = {l[:2] for l in receipt_lines if l[3]}
@@ -849,6 +856,13 @@ def main():
         code = next((c[0] for c in codes_by_retailer.get(rid, []) if c[4] == "slotting"), None)
         slotting.append((None, rid, order_id, rem, "slotting", code, amount / CENTS, paid_on[rem], None, False))
         slotted[i] = slotting[-1]
+    if keystroke:
+        shipment = next(s[0] for s in shipments if s[1] == keystroke[0])
+        received = next(l[2] for l in receipt_lines if l[:2] == (shipment, keystroke[1]))
+        kind = seed_case_pack.DEDUCTED_AS
+        keyed_due = deduction(keystroke[0], kind, next(iter(codes_of(keystroke[0], kind)), None),
+                         seed_case_pack.shortfall(keystroke[1], price_by_order_sku[keystroke], received), seed_case_pack.SCRIPTED.deducted)
+        event_deductions.append(keyed_due)
     others = kept_deductions + event_deductions + slotting
     flag_rng = init_rng(seed_deductions.CODE_SEED)
 
@@ -863,6 +877,7 @@ def main():
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
     bad = {r[0] for r in receipt_lines if r[3] and r[3] != seed_assessment.MISCOUNT}      # damaged, or refused on quality
     real = seed_assessment.happened(loads, spoiled + counted + stale_file, bad, no_notice, fines, wrong_tier)
+    real |= {(keystroke[0], seed_case_pack.DEDUCTED_AS)} if keystroke else set()
     structural = drawn(seed_deductions.structural(init_rng(seed_deductions.DEDUCTION_SEED), placed_on, charged, real, pool_base, bundle))
     for d in structural:
         charged.append((d[2], d[4], d[6]))
@@ -870,6 +885,8 @@ def main():
     for order_id, _, amount in charged:
         spent[order_id] += amount
     own = drawn(seed_assessment.own_errors(init_rng(seed_assessment.OWN_RETAILER_SEED), placed_on, real, spent, pool_base, bundle))
+    if keystroke:                # inside its month's pool, not on top of it
+        structural, own = seed_case_pack.net((structural, own), keyed_due[6])
     trade_claims = []            # [(deduction, claim)]: parts of the trade allowance of the payment each is taken from
     chargebacks = ([(c.month, c.account, seed_item_setup.REASON, c.sku, c.amount, c.field, c.order_id, c.shipment_id) for c in label_cb]
                    + [(*f.row[:5], None, *f.row[5:]) for f in fines] + [(*r, None, None) for r in event_cb])
@@ -897,11 +914,15 @@ def main():
                "dispute_deadline", "is_post_audit"],
               deductions)
     print(f"  retailer_deductions: {len(deductions)} rows")      # never by source: what is left over would count the retailers' errors
+    if keystroke:
+        seed_case_pack.took_as(number[id(keyed_due)])
     populate_truth(conn, "deduction_errors", seed_assessment.TRUTH_COLUMNS,
                    [(number[id(d)], "retailer", d[4], d[7], None, None) for d in own]
                    + [(number[id(d)], "retailer", reason, d[7], None, None) for d, c in trade_claims for reason in c.reasons]
                    + [(number[id(d)], seed_assessment.BEHIND.get(c.reason, "retailer"), c.reason, str(c.occurred), c.load.shipment_id if c.sku else None, c.sku)
-                      for d, c in behind])
+                      for d, c in behind]
+                   + ([(number[id(keyed_due)], "cinderhaven_staff", seed_case_pack.STREAM, str(seed_case_pack.SCRIPTED.keyed), shipment, keystroke[1])]
+                      if keystroke else []))
     populate_truth(conn, "uncharged_events", seed_assessment.UNCHARGED_COLUMNS,
                    seed_assessment.uncharged("retailer", loads, fines, counted + overbilled, no_notice, wrong_tier, placed_day))
     copy_rows(cur, "raw.placement_costs", seed_submissions.COST_COLUMNS,
