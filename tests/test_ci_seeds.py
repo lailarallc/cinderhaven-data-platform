@@ -480,3 +480,30 @@ def test_the_workflow_checks_the_calibration_before_it_plans_a_seed():
     steps = [s.get("run", "") for s in yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["plan"]["steps"]]
     check = [i for i, s in enumerate(steps) if "ci_seeds.py calibrated --tier" in s]
     assert check and check[0] < [i for i, s in enumerate(steps) if "ci_seeds.py plan" in s][0]
+
+def test_the_leak_search_reads_a_pooled_gate_and_passes_over_one_that_waits(monkeypatch, tmp_path):
+    """The real _truth_values: the seed 0 tests above put their own in its place."""
+    import truth_store
+    from seed_runs import Gate, Outcome
+
+    class Store:
+        def __init__(self, *_):
+            self.kept = {}
+
+        def write(self, gate, seed, statistic):
+            self.kept[gate] = {seed: json.loads(json.dumps(statistic))}
+
+        def read(self, gate):
+            return self.kept[gate]
+
+    def refused(seed):
+        raise RuntimeError("it may read no world")
+    monkeypatch.setattr(truth_store, "TruthStore", Store)
+    monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
+    monkeypatch.setattr(ci_seeds.seed_runs, "_platform_gates", lambda: [
+        Gate("share", "mean", lambda seed: Outcome(passed=True, statistic=(3, 7)), reads_truth=True, pooled=True, band=lambda n: (0, 1)),
+        Gate("plain", "mean", lambda seed: Outcome(passed=True, statistic=.123456789), reads_truth=True, centre=.1),
+        Gate("later", "mean", refused, reads_truth=True, waiting="no centres yet", centre=.1)])
+    values = ci_seeds._truth_values(0)
+    assert ci_seeds.leaked("a share of 0.42857142857", values) and ci_seeds.leaked("0.123456789", values)
+    assert not ci_seeds.leaked("0.5551", values)
