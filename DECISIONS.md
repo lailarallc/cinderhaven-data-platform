@@ -31,6 +31,21 @@ Each entry:
 - **Scope:** `deploy-costing.yml`, `tests/dry_run.py`, `tests/test_generation_paths.py`.
 - **Do not:** put a secret in the job's `env`, or dispatch `target: production` to see it refuse.
 
+### 2026-12-23 — Registered before it runs: A8.20's state check, one confirmation on seeds 3030 to 3059 (session, on the owner's rule below)
+
+- **The red:** Kentucky at seed 25, run 51442821926: 783 of 64,574 own-site customers, 1.21%, where 1.05% is due within 0.16 points. The other 29 seeds and 50 places passed.
+- **The run:** seeds 3030 to 3059, never drawn, at commit b8883dd3a4434e52d5829e580de9006c719a22c2
+  (`u10-one-table`): `seed-runs.yml`, tier `states`. Once. It is never run a second time on these or other seeds.
+- **The width is unchanged:** four standard errors for each of 51 places. Every place is judged, not only Kentucky.
+- **One change to the ruler since the red, made before this entry:** a state's due share now carries A8.17's lift for a new retailer's doors, which the generator plants and the check had
+  left out. Read again under it, seeds 0 to 29 give the same single red, Kentucky at seed 25, at 4.18 standard errors.
+- **Each world is worked out** by the seeder's own store and own-site steps, without building a database. Seeds 0 and 25 must first read as they did on their built worlds, or the run
+  stops before a fresh seed is drawn.
+- **How it is read:** no place red, and seed 25 is recorded as chance; U10 may merge with it named. Any place red is a finding and goes to the owner.
+- **Florida, whatever the verdict (owner, 2026-12-23):** its average lean is shown beside the first run's +0.52 standard errors. Above +0.4 again, it goes to the reviewer before the merge.
+- **Known before the run:** a correct generator turns some place red in 10.0% of such runs.
+- **Beside it:** the 30-world close run on seeds 0 to 29 at the same commit, for A5.22's measured share. Seed 25 is expected to read Kentucky red there with the same words.
+
 ### 2026-12-23 — The standing confirmation rule now covers per-seed families (owner)
 
 - **Decision (owner, 2026-12-23):** "Apply the standing confirmation rule to this per-seed family: one confirmation run on 30 fresh seeds, registered on main before it
