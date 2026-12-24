@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 import corruption_reversal
+import costing_world
 import gather_reads
 import r7_ledger_check as r7
 
@@ -192,17 +193,7 @@ def test_seed_costing_moves_nothing_but_due_and_paid_dates(db):
 
     It reads the pre-corruption world (ruling 20261223-1300). The seed runs build the final one, so the recorded damage is
     taken back first, in this test's transaction; on a pre-corruption build there is none to take back."""
-    from psycopg2 import sql
-    corruption_reversal.revert(db)
-    before = json.loads((Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "costing_world_u9.json").read_text(encoding="utf-8"))
-    with db.cursor() as cur:
-        cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(r, '|' ORDER BY r), '')) FROM "
-                            "(SELECT ROW({})::text r FROM costing.fct_supplier_invoices t) s").format(
-            sql.SQL(", ").join(sql.SQL("t.") + sql.Identifier(c) for c in before["columns"])))
-        assert cur.fetchone() == (before["rows"], before["hash"])
-        world = before["tables"]
-        for t in ("dim_suppliers", "fct_product_costs", "fct_production_runs", "dim_inventory_lots",
-                  "fct_lot_balances", "fct_inventory_snapshot", "fct_lot_shipments"):
-            cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "
-                                "FROM costing.{} t").format(sql.Identifier(t)))
-            assert cur.fetchone() == (world[f"costing.{t}"]["rows"], world[f"costing.{t}"]["hash"]), t
+    before = costing_world.recorded()
+    want = {costing_world.INVOICES: {"rows": before["rows"], "hash": before["hash"]}, **before["tables"]}
+    moved = [t for t, x in costing_world.read(db).items() if x != want[t]]
+    assert not moved, moved
