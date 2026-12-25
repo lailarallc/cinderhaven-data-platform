@@ -181,7 +181,7 @@ def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, l
         stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first)
     sent, hold.swaps, unplaced = seed_plant_hold.swap(web, stock, seed_plant_hold.families(set(stock)))
     hold.cuts = seed_plant_hold.allocate(orders, {s: n - sent.get(s, 0) for s, n in stock.items()}, hold, rank)
-    hold.again, hold.lost = seed_plant_hold.order_again(orders, hold.cuts, hold, fits)
+    seed_plant_hold.note_moves(hold, seed_plant_hold.order_again(orders, hold.cuts, hold, fits))
     return before, unplaced
 
 
@@ -238,6 +238,20 @@ def write_swaps(conn, swaps: list, unplaced: list) -> None:
                                 swaps + [(channel, order, sku, None, units) for _day, channel, order, sku, units in unplaced])
 
 
+#: how each channel's writer numbers its orders, from 1 in standing_pos()'s order
+ORDER_ID = {seed_plant_hold.RETAILER: "RO-", seed_plant_hold.DISTRIBUTOR: "DO-", seed_plant_hold.SMALL: "SAO-"}
+
+
+def write_moves(conn, moves: list, orders: dict) -> None:
+    """Each wholesale cut and the order its units went on to, None when no later one could take them. Raw shows the cut as any other of
+    Cinderhaven's, and the later order as asked for whole; only truth ties the two (ruling 20261225-1700)."""
+    name = lambda channel, place: None if place is None else f"{ORDER_ID[channel]}{place + 1:06d}"  # noqa: E731
+    price = lambda channel, place, sku: next(x.price for x in orders[channel][place][1].lines if x.sku == sku)  # noqa: E731
+    truth_writer.populate_truth(conn, "hold_moves", ("channel", "order_id", "sku", "units", "again_order_id", "price_cents"),
+                                [(channel, name(channel, place), sku, units, name(channel, at), price(channel, place, sku))
+                                 for channel, place, sku, units, at in moves])
+
+
 def leave_out(conn, unplaced: list) -> None:
     """Take the online orders that were not placed out of every table, with what followed them: fees, card payment, refund, dispute and
     their share of a payout. A subscription whose first box is one of them starts with its next box, or not at all. The numbers
@@ -285,6 +299,7 @@ def main():
     before, unplaced = settle_hold(orders, cur.fetchall(), sales, weeks, slug, line, least, hold, seed_plant_hold.ranks(bundle),
                                seed_small_accounts._fits)
     write_swaps(conn, hold.swaps, unplaced)
+    write_moves(conn, hold.moves, orders)
     leave_out(conn, unplaced)                      # owner, 2026-12-25
     for channel in plant.WHOLESALE:
         seed_plant_hold.apply(channel, [o for _, o in orders[channel]], hold)

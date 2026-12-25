@@ -122,6 +122,18 @@ CREATE TABLE truth.online_swaps (
     UNIQUE (order_id, sku_sent)
 );
 
+-- U10 (A10.07): what the hold cut from a wholesale order, and the account's later order it was asked for on again. NULL there means no
+-- later order could take it, and it was lost. price_cents is what the cut line was invoiced at, which raw does not keep on a line cut to nothing.
+CREATE TABLE truth.hold_moves (
+    channel         TEXT NOT NULL,
+    order_id        TEXT NOT NULL,
+    sku             TEXT NOT NULL,
+    units           INTEGER NOT NULL CHECK (units > 0),
+    again_order_id  TEXT,
+    price_cents     INTEGER NOT NULL CHECK (price_cents > 0),
+    UNIQUE NULLS NOT DISTINCT (order_id, sku, again_order_id)
+);
+
 -- Ownership (owned sequences follow their table) and grants travel with the schema: the generator owns and writes,
 -- the validator reads, nobody else has USAGE.
 DO $$

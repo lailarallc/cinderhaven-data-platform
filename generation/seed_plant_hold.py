@@ -38,6 +38,7 @@ class Hold:
     cuts: dict = field(default_factory=dict)      # {(channel, order's place, size): units not shipped}
     again: dict = field(default_factory=dict)     # {(channel, order's place, size): units ordered again there}
     lost: list = field(default_factory=list)      # (channel, order's place, size, units) no later PO could take
+    moves: list = field(default_factory=list)     # order_again()'s: each cut, and where its units went
     swaps: list = field(default_factory=list)     # (channel, order, size asked for, size sent, units)
 
 
@@ -150,10 +151,10 @@ def allocate(orders: dict, stock: dict, hold: Hold, rank: dict) -> dict:
     return cuts
 
 
-def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> tuple[dict, list]:
-    """({(channel, order's place, size): units added}, [(channel, place, size, units) lost]): a cut's units go on the account's next PO
-    after the window that carries the size, the same ship-to first on the same day. `fits` limits what a small shop's order takes. It is
-    asked for in whole cases: loose units, which only a year's last order carries, are not asked for again and are lost."""
+def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> list[tuple]:
+    """[(channel, the cut order's place, size, units, the place of the order that takes them, None when lost)]: a cut's units go on the
+    account's next PO after the window that carries the size, the same ship-to first on the same day. `fits` limits what a small shop's
+    order takes. It is asked for in whole cases: loose units, which only a year's last order carries, are not asked for again and are lost."""
     later = defaultdict(list)
     for channel, those in orders.items():
         for place, (account, o) in enumerate(those):
@@ -161,22 +162,29 @@ def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> tuple[dict, 
                 for ln in o.lines:
                     if ln.current > 0:
                         later[channel, account, ln.sku].append((o.day, o.ship_to, place, o, ln))
-    again, lost = defaultdict(int), []
+    again, moves = defaultdict(int), []
     for (channel, place, sku), units in sorted(cuts.items()):
         account, o = orders[channel][place]
-        loose = units % po.PACK[sku]
-        if loose:
-            lost.append((channel, place, sku, loose))
-            units -= loose
-        if not units:
-            continue
-        for _day, _to, at, taker, ln in sorted(later[channel, account, sku], key=lambda x: (x[0], x[1] != o.ship_to, x[2])):
+        lost = units % po.PACK[sku]
+        units -= lost
+        for _day, _to, at, taker, ln in sorted(later[channel, account, sku], key=lambda x: (x[0], x[1] != o.ship_to, x[2])) if units else ():
             if channel != SMALL or fits is None or fits(taker, units + again[channel, at, sku], ln.price):
                 again[channel, at, sku] += units
+                moves.append((channel, place, sku, units, at))
                 break
         else:
-            lost.append((channel, place, sku, units))
-    return dict(again), lost
+            lost += units
+        if lost:
+            moves.append((channel, place, sku, lost, None))
+    return moves
+
+
+def note_moves(hold: Hold, moves: list) -> None:
+    again = defaultdict(int)
+    for channel, _place, sku, units, at in moves:
+        if at is not None:
+            again[channel, at, sku] += units
+    hold.moves, hold.again, hold.lost = moves, dict(again), [x[:4] for x in moves if x[4] is None]
 
 
 def _cut(o, ln, units: int, edi: bool) -> None:

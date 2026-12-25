@@ -57,11 +57,13 @@ def test_the_largest_account_is_served_first_and_only_whole_cases_are_cut():
 def test_a_cut_is_ordered_again_on_the_accounts_next_po_after_the_window():
     first, inside, later = order(DAY, (A, 60)), order(DAY + timedelta(7), (A, 60)), order(date(2025, 2, 12), (A, 60))
     orders = {"retailer": [("x", first), ("x", inside), ("y", order(date(2025, 2, 3), (A, 60))), ("x", later)]}
-    assert ph.order_again(orders, {("retailer", 0, A): 12, ("retailer", 1, A): 24}, hold()) == ({("retailer", 3, A): 36}, [])
-    assert ph.order_again({"retailer": orders["retailer"][:2]}, {("retailer", 0, A): 12}, hold()) == ({}, [("retailer", 0, A, 12)])
+    assert ph.order_again(orders, {("retailer", 0, A): 12, ("retailer", 1, A): 24}, hold()) == [
+        ("retailer", 0, A, 12, 3), ("retailer", 1, A, 24, 3)]
+    assert ph.order_again({"retailer": orders["retailer"][:2]}, {("retailer", 0, A): 12}, hold()) == [("retailer", 0, A, 12, None)]
     case = po.PACK[A]
-    assert ph.order_again(orders, {("retailer", 0, A): case + 1}, hold()) == ({("retailer", 3, A): case}, [("retailer", 0, A, 1)])
-    assert ph.order_again(orders, {("retailer", 0, A): 1}, hold()) == ({}, [("retailer", 0, A, 1)])
+    assert ph.order_again(orders, {("retailer", 0, A): case + 1}, hold()) == [
+        ("retailer", 0, A, case, 3), ("retailer", 0, A, 1, None)]
+    assert ph.order_again(orders, {("retailer", 0, A): 1}, hold()) == [("retailer", 0, A, 1, None)]
 
 
 def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled_by_one_row():
@@ -226,6 +228,20 @@ def test_the_hold_cuts_and_every_cut_unit_is_ordered_again_or_counted_lost(step)
     h = step["hold"]
     assert h.cuts, "the made-up sales are not cut: the tests below prove nothing"
     assert sum(h.cuts.values()) == sum(h.again.values()) + sum(x[3] for x in h.lost)
+    moved = defaultdict(int)
+    for channel, place, sku, units, _at in h.moves:
+        moved[channel, place, sku] += units
+    assert moved == h.cuts and len({(*x[:3], x[4]) for x in h.moves}) == len(h.moves)
+
+
+def test_the_moves_are_written_by_order_number_with_the_price_the_cut_line_was_invoiced_at(monkeypatch):
+    wrote = []
+    monkeypatch.setattr(cal.truth_writer, "populate_truth", lambda _conn, table, cols, rows: wrote.append((table, cols, rows)))
+    orders = {c: [("x", order(DAY, (A, 60))), ("x", order(date(2025, 2, 12), (A, 60)))] for c in plant.WHOLESALE}
+    cal.write_moves(None, [(c, 0, A, 12, at) for c in plant.WHOLESALE for at in (1, None)], orders)
+    (table, cols, rows), = wrote
+    assert table == "hold_moves" and cols == ("channel", "order_id", "sku", "units", "again_order_id", "price_cents")
+    assert {r[1:] for r in rows} == {(f"{x}-000001", A, 12, again, 500) for x in ("RO", "DO", "SAO") for again in (f"{x}-000002", None)}
 
 
 def test_a_run_ordered_before_the_hold_is_the_no_hold_plants_own(step):

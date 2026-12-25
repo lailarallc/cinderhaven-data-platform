@@ -20,15 +20,16 @@ from pathlib import Path
 DRAWS = {
     "seed_config": ("compute_defect_profile",),
     "seed_retailer": ("stale_cells",),
-    "seed_plant_hold": ("swap",),
+    "seed_plant_hold": ("swap", "order_again"),
 }
 #: Pricing an order reads the stale price cells, so these modules may; what is hidden is the list of them, and its count.
-MAY_READ = {"seed_retailer.stale_cells": ("seed_retailer", "seed_plant_calendar"), "seed_plant_hold.swap": ("seed_plant_calendar",)}
+MAY_READ = {"seed_retailer.stale_cells": ("seed_retailer", "seed_plant_calendar"), "seed_plant_hold.swap": ("seed_plant_calendar",),
+            "seed_plant_hold.order_again": ("seed_plant_calendar",)}
 #: Modules that name truth and draw nothing of it, or draw it only through DRAWS: {module: why}.
 REVIEWED = {
     "seed_all": "runs the other seeders",
     "seed_disputes": "its rows go to a database; no hand-started script has one",
-    "seed_plant_calendar": "writes the swapped sizes to a database; seed_plant_hold.swap draws them",
+    "seed_plant_calendar": "writes the swapped sizes and the wholesale moves to a database; seed_plant_hold.swap and order_again draw them",
     "seed_distributor": "its rows go to a database",
     "seed_scan_data": "its rows go to a database",
     "seed_shared": "its rows go to a database, and its product file is compute_defect_profile's",
