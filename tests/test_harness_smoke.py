@@ -225,7 +225,7 @@ def test_the_record_is_written_with_commit_seeds_and_verdicts(tmp_path):
     rec = seed_runs.run([0, 1, 2], lambda s: None, _stub_gates())
     data = json.loads(seed_runs.write_record(rec, tmp_path).read_text())
     assert set(data) == {"commit", "inputs", "built_at", "mode", "seeds", "passed", "outcomes", "verdicts", "not_built", "measures", "acceptance", "failures",
-                         "disaster_1", "band_spread"}
+                         "disaster_1", "plant_calendar", "band_spread"}
     assert data["seeds"] == [0, 1, 2]
 
 
@@ -592,6 +592,21 @@ def test_a_world_disaster_1_comes_back_from_is_built_again_without_it_and_run_se
     # seed 12 has too few of the size to leave (ruling 20261225-0230, condition 5; the owner's yes of 2026-12-24)
     assert came_back(monkeypatch, 12) == ([None, "cancels"], {12: {"legs": {"why": "cancels"}}})
     assert came_back(monkeypatch, 0) == ([None], CAME_BACK)
+
+
+@pytest.mark.parametrize("weeks, word", [(None, None), (1, 0), (2, 0), (3, 1)])
+def test_a_world_whose_calendar_the_lost_weeks_changed_says_so_and_over_two_weeks_the_run_fails(monkeypatch, capsys, weeks, word):
+    def fake_run(cmd, cwd=None, env=None):
+        if weeks:
+            Path(env["CINDERHAVEN_CALENDAR_REPORT"]).write_text(str(weeks))
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(harness, "CALENDAR", {})
+    monkeypatch.setattr(harness.subprocess, "run", fake_run)
+    monkeypatch.setattr(harness, "child_env", lambda *_a: {})
+    harness._run("seed_all.py", ["x"], {}, Path("."), [], 14)
+    said = {} if word is None else {14: harness.CALENDAR_WORDS[word]}
+    assert harness.CALENDAR == said and str(weeks) not in "".join(said.values())
+    assert seed_runs.RunRecord(commit="c", seeds=[14], calendar=said).passed is (word != 1)
 
 
 def test_a_run_with_such_a_world_says_so_first_and_is_a_rehearsal(monkeypatch, capsys, tmp_path):

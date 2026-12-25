@@ -167,15 +167,20 @@ def public_legs(legs: dict) -> dict:
 def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
     """A lane's line for one seed, built from named fields. `gates`: the run's, `measures`: the measures' names."""
     if "repeat_of" in entry:
-        _keys(entry, {"repeat_of", "world", "not_built", "disaster_1"}, "the repeat")
+        _keys(entry, {"repeat_of", "world", "not_built", "disaster_1", "plant_calendar"}, "the repeat")
         out = {"repeat_of": entry["repeat_of"]}
     else:
-        _keys(entry, {"seed", "commit", "outcomes", "world", "measures", "acceptance", "failures", "not_built", "disaster_1"}, "a seed")
+        _keys(entry, {"seed", "commit", "outcomes", "world", "measures", "acceptance", "failures", "not_built", "disaster_1", "plant_calendar"}, "a seed")
         out = {"seed": entry["seed"], "commit": entry["commit"]}
     if "not_built" in entry:
         out["not_built"] = public_refusal(entry["not_built"])
     if "disaster_1" in entry:
         out["disaster_1"] = public_legs(entry["disaster_1"])
+    if "plant_calendar" in entry:
+        import harness
+        if entry["plant_calendar"] not in harness.CALENDAR_WORDS:
+            raise NotPublic("words the plant's calendar does not have")
+        out["plant_calendar"] = entry["plant_calendar"]
     if "world" in entry:
         out["world"] = public_world(entry["world"])
     if "outcomes" in entry:
@@ -629,6 +634,8 @@ def _each_world(seeds: list[int], child, say: str = "scan world read", workers: 
         worlds[seed] = json.loads(out.read_text(encoding="utf-8"))
         if say:
             print(f"seed {seed}: {say} in {time.time() - t0:.0f}s", flush=True)
+        for word in sorted(set(log.read_text(encoding="utf-8", errors="replace").splitlines()) & set(harness.CALENDAR_WORDS)):
+            print(f"seed {seed}: {word}", flush=True)
 
     with ThreadPoolExecutor(workers) as pool:
         list(pool.map(one, seeds))

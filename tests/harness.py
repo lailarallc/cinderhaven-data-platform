@@ -51,6 +51,11 @@ class GuardTripped(HarnessError):
 GUARD_TRIP_EXIT = 3  # generation/seed_all.py's
 #: generation/seed_case_pack.py's OFF and GUARD: the variable that holds disaster 1 off in one world, and what seed_all.py calls a world it came back from
 DISASTER_1_OFF, DISASTER_1 = "CINDERHAVEN_DISASTER_1_OFF", "disaster_1"
+#: What a public log may say of a world where the orders the lost weeks move change the plant's stockout weeks (ruling 20261225-1400): not how many, which
+#: size or which week. Over WEEKS_IT_MAY_CHANGE it goes back to the reviewer before anything is recorded.
+WEEKS_IT_MAY_CHANGE = 2
+CALENDAR_WORDS = ("the lost weeks changed the plant's calendar", "the lost weeks changed the plant's calendar by more than two weeks: back to the reviewer")
+CALENDAR: dict[int, str] = {}            # run seed -> which of the words, for a world where they did
 #: {run seed: seed_case_pack.record()'s} for each world this process built with disaster 1's switch on
 LEGS: dict[int, dict] = {}
 
@@ -107,12 +112,17 @@ def _run(label: str, cmd: list[str], vals: dict[str, str], cwd: Path, timings: l
         env["CINDERHAVEN_GUARD_REPORT"] = str(report)
         legs = Path(tmp) / "legs.json"
         env["CINDERHAVEN_LEGS_REPORT"] = str(legs)
+        weeks = Path(tmp) / "weeks"
+        env["CINDERHAVEN_CALENDAR_REPORT"] = str(weeks)
         r = subprocess.run(cmd, cwd=cwd, env=env)
         timings.append((label, time.time() - t0))
         if r.returncode == GUARD_TRIP_EXIT and report.exists():
             raise GuardTripped(label, json.loads(report.read_text()))
         if legs.exists():
             LEGS[run_seed] = json.loads(legs.read_text())
+        if weeks.exists():
+            CALENDAR[run_seed] = CALENDAR_WORDS[int(weeks.read_text()) > WEEKS_IT_MAY_CHANGE]
+            print(CALENDAR[run_seed], flush=True)
     if r.returncode != 0:
         raise HarnessError(f"{label} failed (exit {r.returncode})")
 
@@ -146,6 +156,7 @@ def run_seed(run_seed: int = 0, world: str = "final") -> list:
     plant_preserved(vals)
     timings.append(("sql/truth_roles.sql", time.time() - t0))
     LEGS.pop(run_seed, None)
+    CALENDAR.pop(run_seed, None)
     for label, cmd, cwd in SEED_STEPS:
         said = f"{label} (run seed {run_seed}, {world})"
         try:

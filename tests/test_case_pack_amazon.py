@@ -261,6 +261,13 @@ def test_the_calendar_reads_every_order_that_moved(worlds, monkeypatch):
     sales = {}
     for (sku, day), n in after.items():
         sales.setdefault(sku, []).append(dict(sold_on=day, channel="amazon", units=n, order_id=""))
+    own = sm.days_moved(B, True)
+    assert {sku for sku, *_ in own} == {SKU} and sum(n for *_, n in own) < sum(n for *_, n in moved)
+    assert Counter({(sku, day): n for sku, was, day, n in own}).keys() <= {(sku, day) for (_, (sku, _), _), day in zip(w.drawn, w.days)}
+    undone = Counter()
+    for (_, (sku, n), _), was in zip(w.drawn, w.ordinary):
+        undone[sku, was] += n
+    assert {(SKU, x["sold_on"]): x["units"] for x in cal.as_drawn(sales, own)[SKU]} == {key: n for key, n in undone.items() if key[0] == SKU}
     back = cal.as_drawn(sales, moved)
     was = Counter()
     for day, (sku, n), _ in w.drawn:
@@ -268,15 +275,43 @@ def test_the_calendar_reads_every_order_that_moved(worlds, monkeypatch):
     assert {(sku, x["sold_on"]): x["units"] for sku, some in back.items() for x in some} == {key: n for key, n in was.items() if key[0] in back}
 
 
-@pytest.mark.parametrize("on", [False, True])
-def test_a_stockout_week_decided_differently_stops_the_run_or_brings_the_world_back(monkeypatch, on):
-    week = date(2024, 9, 7)
-    sales, before = {SKU: [dict(sold_on=week, channel="amazon", units=9, order_id="")]}, {SKU: []}
-    monkeypatch.setattr(cal, "resolve", lambda some, *_a, **_k: {SKU: {week: cal.STOCK if some is before else None}})
+WEEK = date(2024, 9, 7)
+
+
+def settled_with(monkeypatch, seed, on, own, plain):
+    """settle() at `seed`, disaster 1 on or not, where its own moves (`own`) or the ordinary ones (`plain`) have one stockout week decided differently."""
+    placed, without, drawn = ({SKU: [dict(sold_on=WEEK, channel="amazon", units=n, order_id="")]} for n in (1, 2, 3))
+    out = {1: None, 2: cal.STOCK if own else None}
+    out[3] = out[2] if not plain else cal.STOCK if out[2] is None else None
+    monkeypatch.setattr(cal, "resolve", lambda some, *_a, **_k: {SKU: {WEEK: out[some[SKU][0]["units"]]}})
+    monkeypatch.setattr(cal.seed_case_pack, "move_the_week", lambda verdicts, sales, *_a: (verdicts, sales, sales, frozenset()))
+    monkeypatch.setattr(cal.plant, "settle", lambda *_a: None)
+    monkeypatch.setattr(cal.seed_lot_errors, "settle", lambda *_a: None)
     monkeypatch.setattr(k, "active", lambda: on)
-    with pytest.raises(RuntimeError, match="decides one of its stockout weeks" if on else "changes 1 of the plant's stockout weeks") as e:
-        cal.settle(sales, {week}, [], drawn=before)
-    assert isinstance(e.value, k.ComesBack) is on
+    monkeypatch.setattr(c, "RUN_SEED", seed)
+    return cal.settle(placed, {WEEK}, [], drawn=drawn, ordinary=without if on else {})
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_run_seed_0_stops_when_an_ordinary_move_changes_a_stockout_week(monkeypatch, on):
+    with pytest.raises(RuntimeError, match="changes 1 of the plant's stockout weeks"):
+        settled_with(monkeypatch, 0, on, own=False, plain=True)
+    assert settled_with(monkeypatch, 0, on, own=False, plain=False) == {SKU: {WEEK: None}}
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_any_other_world_is_built_on_its_orders_as_placed_and_says_so(monkeypatch, tmp_path, capsys, on):
+    monkeypatch.setenv(cal.REPORT, str(tmp_path / "weeks"))
+    assert settled_with(monkeypatch, 14, on, own=False, plain=False) == {SKU: {WEEK: None}}
+    assert not (tmp_path / "weeks").exists() and "lost weeks" not in capsys.readouterr().out
+    assert settled_with(monkeypatch, 14, on, own=False, plain=True) == {SKU: {WEEK: None}}
+    assert (tmp_path / "weeks").read_text() == "1" and "the lost weeks changed the plant's calendar" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("seed, plain", [(0, False), (14, False), (14, True)])
+def test_the_disaster_comes_back_when_its_own_moves_change_a_stockout_week(monkeypatch, seed, plain):
+    with pytest.raises(k.ComesBack, match="the disaster itself moves"):
+        settled_with(monkeypatch, seed, True, own=True, plain=plain)
 
 
 # ---------------------------------------------------------------- the ledger's entry
@@ -327,10 +362,12 @@ def test_the_calendar_reads_the_sites_orders_that_moved_and_the_boxes_never_sent
     sales = {sku: [dict(sold_on=date(2024, 9, 3), channel="retailer", units=5, order_id="PO")] for sku, _ in planned}
     for (sku, day), n in placed.items():
         sales[sku].append(dict(sold_on=day, channel="dtc", units=n, order_id=""))
-    back = cal._drawn(sales, conn)
+    both = cal.undone(sales, conn)
+    back = both["drawn"]
+    assert both["ordinary"] == back           # no Amazon order here: every move is the disaster's
     assert SKU in back and planned != placed
     assert Counter({(sku, x["sold_on"]): x["units"] for sku, some in back.items() for x in some if x["channel"] == "dtc"}) == Counter(
         {key: n for key, n in planned.items() if key[0] in back})
     assert all(sum(x["channel"] == "retailer" for x in some) == 1 for some in back.values())
     monkeypatch.setattr(k, "active", lambda: False)
-    assert cal._drawn(sales, conn) == {}
+    assert cal.undone(sales, conn) == {"drawn": {}, "ordinary": {}}

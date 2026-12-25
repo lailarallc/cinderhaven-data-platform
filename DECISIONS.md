@@ -78,6 +78,24 @@ Each entry:
 
 **Not checked:** no world, no database test, no sizing. The first hold date with the switch on. This switch beside over-shipping or either disaster.
 
+### 2026-12-25 — The plant calendar's check binds seed 0 only: a check changed after it went red (ruling 20261225-1400, for owner review)
+
+- **What went red:** GitHub run 51734023409, 30 worlds of `u11-build`. Worlds 14 and 19 stopped, because Amazon's orders moved out of lost Buy Box weeks change one or more of the plant's stockout weeks. World 23 stops too with U10's lot expiry in (run 51732263527).
+- **The check was slice 11a's change control** (67c015d: "Tables this may move: none"). Only seed 0 is recorded, so only seed 0 can be dealt again. The calendar used was always the one of the orders as placed.
+- **Now:** seed 0 still stops. Any other world is built and says so.
+- **Disaster 1 comes back only for its own online moves,** worked out in the same build with only those undone. An ordinary move that changes a week no longer sends it away.
+- **What is weakened, said plainly:** in 29 worlds a stop becomes a line. No band, limit or figure's check changes, and no world is dropped.
+- **The public line is one of two sentences** (`harness.CALENDAR_WORDS`). It names no count, size or week. The count stays in the build's own log.
+
+**Tripwires, set before the next run. Each goes back to the reviewer before anything is recorded:**
+1. a world where more than 2 weeks change (the second sentence says so, and a multi-seed run that holds one does not pass);
+2. a costing or fill gate red in a world that carries the line;
+3. seed 0 stopping, now or after U10 merges.
+
+Before any paid run with disaster 1 on, seeds 0 to 29 are counted. If the worlds without the disaster are not the same 4, it goes to the owner.
+
+- **[close table]** Each world that carries the line, with its count; and "the calendar check binds seed 0 only (ruling 20261225-1400)".
+
 ### 2026-12-25 — Disaster 2 on seed 0, recorded: `INVERSION_ON` is on in U11's branch (ruling 20261225-1200, for owner review)
 
 - **From GitHub run 51728316084,** seed 0 at fdfb168 with the switch on in the runner's copy, read against run 51724078182 (3ce80e9, off). No generator file differs between the two commits.
