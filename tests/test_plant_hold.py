@@ -88,9 +88,9 @@ def walk(sku, sales, dark=(), hold=None):
 
 def test_a_size_whose_first_orders_are_cut_still_opens_on_the_day_they_were_placed():
     """A chain orders ahead of the catalogue date; the hold cuts it, and all of it comes back on one later PO."""
-    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] == date(2025, 1, 1) and p["sku"] not in sc.DISCONTINUED)
+    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] == date(2025, 1, 1))
     big = date(2025, 2, 22)                                        # the first week a run ordered on 21 December serves
-    before = {w: 50_000 if w == big else 1000 for w in WEEKS if w >= date(2024, 12, 21)}
+    before = {w: 50_000 if w == big else 1000 for w in WEEKS if date(2024, 12, 21) <= w < sc.DISCONTINUED.get(sku, date.max)}
     cut = [w for w in before if w <= date(2025, 2, 1)]
     after = {**before, **dict.fromkeys(cut, 0), big: before[big] + 1000 * len(cut)}
     was = walk(sku, before)
