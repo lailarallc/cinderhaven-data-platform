@@ -19,6 +19,22 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The stock policy on seed 0, recorded: 22 tables and 108 canon keys, all named before the build (owner)
+
+The owner, 2026-12-24: "It stands. A4.07's record stays on both branches; take main, then carry on: record the stock policy, then bring in the co-packer invoices." From GitHub run 51702134071 at f8a1e31, against run 51670151794 (24685a4). Both recorded copies take that run's file: `world_hashes_u11.json` and `costing_world_u9.json`.
+
+- **Sizes are main's own:** gross margin 2024 43.07 to 42.88%, 2025 43.22 to 43.19%, 2023 still; days of inventory 85.9 / 79.4 / 70.7 to 38.3 / 38.5 / 37.5; wholesale invoiced $1,289 up over three years.
+- **Must not move, and did not:** order lines, `raw.po_revisions`, promotions, scans, prices, Amazon, the own site, and every retailer table but the disputes and their evidence. The three figures the owner accepted for the redeal stand still.
+- **The new keys do what they were for:** recovered dollars moved by $6 in all, and no retailer recovery moved.
+- **Main comes in by parts, in this order.** Main already holds the co-packer invoices, so all of it at once would mix them into this record. Seed 3177's fix (6341b24) was taken alone first. It moves no table on seed 0 (U10, run 51700480570). Next the co-packer invoices (9df24f9) as their own merge, then the rest of main.
+
+### 2026-12-24 — What "the low edge" is for A4.07's strong tier on the final 30-world run, set before that run (session, for owner review)
+
+The owner: "If strong sits at the low edge again in the final 30-world run, it goes to the reviewer as a question before the close." It does so whether the gate passes or not, and it is not a gate.
+
+- **Low edge:** the strong tier's mean is in the lowest tenth of its band's width on that run, or under the band. At the first run's band, 0.58238 to 0.66762, that is under 0.59090.
+- **Why a tenth:** the owner gave no number, and one set after the reading would be chosen by it. The confirmation sat 0.1% of the way up its band.
+
 ### 2026-12-24 — Seed 3177 and the own site's subscriber limit: sized and fixed (session, on the owner's instruction)
 
 - **The fault:** a subscriber's box holds two of its own size. In seed 3177, 2023, the 546 boxes of CHP-PS-004-L hold 1,092 and the year sells 1,087 to subscribers: 5 short. `seed_own_site.plan` refuses.

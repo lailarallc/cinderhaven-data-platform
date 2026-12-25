@@ -1,5 +1,5 @@
 {
- "recorded_at": "U11 on main's days to pay and co-packer bills: GitHub run 51634705068, commit e046ece; seed_costing.py is main's with U11's returned goods, whose switch is off",
+ "recorded_at": "U11 on main's stock policy, days to pay and co-packer bills as before #103: GitHub run 51702134071, commit f8a1e31",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "75314eb4a31e1445629d6e2a43faeb01",
+ "hash": "d4a0219a8110733aa9deadafbdb56b56",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1454,
-   "hash": "ec1e906dc56e09a762edad7d28ef83bd"
+   "hash": "44db52ab99a4659d85a5a4a1d7ea597b"
   },
   "costing.fct_production_runs": {
-   "rows": 437,
-   "hash": "c1d72b9585fdcd2eba9d7f43eaa4dea0"
+   "rows": 985,
+   "hash": "7ac787259e4b91b081013651df951b41"
   },
   "costing.dim_inventory_lots": {
-   "rows": 400,
-   "hash": "8586a096572d8e1f5646c373c36f5d18"
+   "rows": 952,
+   "hash": "67f68cc96a1d6b9a7177b499fdc5bbd9"
   },
   "costing.fct_lot_balances": {
-   "rows": 7409,
-   "hash": "3b0620ad79557b406b2b5fa4e589315f"
+   "rows": 8539,
+   "hash": "34569c1e6ce0fa2bae24ed2149ef97f7"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "0a5074ef32546b4457004b5c2be512b5"
+   "hash": "34e9b05fa75573d9531c5a9e9318a103"
   },
   "costing.fct_lot_shipments": {
-   "rows": 931520,
-   "hash": "6cd32be4ae041cfbf9037d5885fd7e6c"
+   "rows": 932078,
+   "hash": "9c80fbba4bbc954ebf178305c603cc15"
   }
  }
 }
