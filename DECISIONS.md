@@ -38,6 +38,8 @@ Each entry:
 - **`deduction_solve.py` could tell a type its dollars, but no seeder calls it.**
 - **Ruling 20261225-1130 asks for a built total that is equal off and on. By this code it cannot be.** The sizing will say so and be red. The switch waits for the owner. A test (`tests/test_short_dated.py`) holds the trace, so a later change to it is seen.
 
+**The probe's count of late arrivals was wrong on its first 30 worlds, and its dollars were not** (run 51728364427, 2026-12-25). It took a lot's recorded production date. 2% of the co-packers' are damaged by design (A6.25), and every order such a lot filled looked short. World 0 showed 989 expected against about 830 built. It now reads the run's completion day, which the schema names as the way to tell. Changed after that run was read; only the counts "events" and "expected" can move, and no dollar.
+
 **Readings, for review**
 1. **Regional is the one retailer at 66%.** A2.12 names no account. The other five are national.
 2. **Shelf life is read on the day the order arrived,** and "under" is strictly under the cut.

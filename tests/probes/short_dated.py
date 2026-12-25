@@ -10,9 +10,10 @@ EVENTS, EXPECTED = "events", "deductions expected"
 KIND, THOUSAND, TENS, A_CENT = "spoilage_shortdated", 1000, -1, 0.005
 RECEIPTS = " UNION ALL ".join(f"""SELECT s.order_id, o.{c}_id AS account, s.delivery_date AS day FROM raw.{c}_shipments s JOIN raw.{c}_orders o USING (order_id)
     WHERE s.delivery_date <= '2025-12-31'""" for c in ("retailer", "distributor"))
-#: a lot's dates are costing's, and a few of the co-packers' are recorded a little wrong (A6.25), so a count can be an order or so off what was drawn
-SQL = f"""WITH least AS (SELECT r.order_id, r.account, r.day, min((l.expiry_date - r.day)::float8 / (l.expiry_date - l.produced_date)) AS life
-        FROM ({RECEIPTS}) r JOIN costing.fct_lot_shipments f USING (order_id) JOIN costing.dim_inventory_lots l USING (lot_code) GROUP BY 1, 2, 3)
+#: the day a lot was made is its run's: 2% of the co-packers' lots carry a wrong one (A6.25), and each fills many orders
+SQL = f"""WITH least AS (SELECT r.order_id, r.account, r.day, min((l.expiry_date - r.day)::float8 / (l.expiry_date - p.completed_date)) AS life
+        FROM ({RECEIPTS}) r JOIN costing.fct_lot_shipments f USING (order_id) JOIN costing.dim_inventory_lots l USING (lot_code)
+        JOIN costing.fct_production_runs p USING (run_id) GROUP BY 1, 2, 3)
     SELECT extract(year FROM day)::int, account, count(*) FROM least WHERE life < CASE WHEN account = ANY(%s) THEN %s ELSE %s END GROUP BY 1, 2 ORDER BY 1, 2"""
 COUNT_SQL = " UNION ALL ".join(f"SELECT extract(year FROM deduction_date)::int, deduction_id FROM raw.{c}_deductions WHERE deduction_type = '{KIND}'"
                                for c in ("retailer", "distributor"))

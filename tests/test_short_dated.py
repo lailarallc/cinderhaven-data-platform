@@ -283,6 +283,7 @@ def test_two_worlds_with_the_switch_the_same_way_are_no_sizing():
 
 def test_the_sizing_reads_no_truth_and_only_compare_runs_it():
     assert "truth." not in probe.SQL + probe.COUNT_SQL
+    assert "produced_date" not in probe.SQL and "p.completed_date" in probe.SQL       # a damaged lot date must not count its orders as short
     with pytest.raises(ci_seeds.NotPublic):
         ci_seeds._refuse_levels(["short_dated"])
 
