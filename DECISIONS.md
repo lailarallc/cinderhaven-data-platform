@@ -39,6 +39,12 @@ Each entry:
 - **World 0 has none.** Most of Whole Foods' and Sprouts' are the hold's doing, so a chain's `cause` is worked out breach by breach (condition 9).
 - **Stores sell before their first delivery.** Costco's four sizes a world sell 6.3% of all their units before any arrives. Launches sell 0.05% (Walmart) to 2.1% (Kroger) early. Sizes on the shelf when the window opens sell from stock the data does not show, so those are not counted as a fault. The fix is a slice of its own from main.
 
+### 2026-12-25 — A supplier's breach starts on day 45, not day 46 (ruled by the reviewer, for owner review)
+
+- **`survivability_check.Line.below` reads a day count as at or past the drop.** A10.07 (signed) holds "at 45 days past due"; the check read strictly more than 45. A definitional correction, written before any run judges a supplier's series (ruling 20261225-2130, question 3). A percentage on its line is still not below it.
+- **What it changes:** the breach starts on November 28, 2024, the ledger's date and the row's, and not on November 29. No verdict moves: nothing reads a supplier's series yet.
+- Two planted cases: 45 is a breach, 44 is not. `tests/probes/drop_lines.py` counts the same way from here, so its supplier days over 45 rise by one a supplier against the runs above.
+
 ### 2026-12-25 — Ruling 20261225-1700 as built: what the runs show (for owner review; not merged)
 
 - **Runs, $0 billed:** 30-world table before the rule 51820912029, after it 51823163926, every world built. World 0: 51823932378. Fast and database: 51823929666.

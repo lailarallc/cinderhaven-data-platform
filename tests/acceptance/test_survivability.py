@@ -53,6 +53,16 @@ def test_a_day_count_breaches_upward():
     assert [b.start for b in sc.breaches(DAYS, day)] == [date(2025, 1, 2)]
 
 
+def test_a_supplier_holds_on_day_45_and_not_on_day_44():
+    """A10.07: the hold falls at 45 days past due (ruling 20261225-2130, question 3)."""
+    day = [(date(2025, 1, d), date(2025, 1, d), v) for d, v in ((1, 44), (2, 45), (3, 0))]
+    assert [(b.start, b.end) for b in sc.breaches(DAYS, day)] == [(date(2025, 1, 2), date(2025, 1, 2))]
+
+
+def test_a_score_on_the_drop_is_not_below_it():
+    assert sc.breaches(LINE, series([85, 85, 88, 88])) == []
+
+
 def test_a_line_with_a_drop_and_no_series_fails_unmeasured():
     ok, binding, problems = sc.evaluate([LINE], {}, [])
     assert not ok and "not yet measured" in problems[0]

@@ -32,7 +32,7 @@ def suppliers(invoices) -> dict:
     while day <= date(2025, 12, 31):
         for who, late in oldest(invoices, day).items():
             worst[day.year, who] = max(worst[day.year, who], late)
-            if late > 45:
+            if late >= 45:
                 over.append((day, who))
         day += timedelta(days=1)
     for y in (2023, 2024, 2025):
