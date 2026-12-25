@@ -58,6 +58,7 @@ def test_the_switch_is_off_as_shipped():
 
 
 def test_off_nothing_is_drawn_written_or_printed(monkeypatch, capsys):
+    monkeypatch.setattr(seed_assessment, "SHORT_DATED_ON", False)              # the other reader of the walk
     monkeypatch.setattr(lots, "keyed_rng", lambda *_k: pytest.fail("it drew"))
     monkeypatch.setattr(lots, "walk", lambda *_a: pytest.fail("it walked the lots"))
     monkeypatch.setattr(lots.psycopg2, "connect", lambda *_a, **_k: pytest.fail("it opened a connection"))
