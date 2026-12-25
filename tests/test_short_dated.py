@@ -59,8 +59,8 @@ def lot(share, day=ARRIVED, life=1000):
 
 
 # ---------------------------------------------------------------- the switch and the chance
-def test_the_switch_ships_off_and_the_chance_has_no_value():
-    assert sa.SHORT_DATED_ON is False and sa.SHORT_DATED_CHANCE is None
+def test_the_switch_ships_off_and_the_chance_is_the_owners():
+    assert sa.SHORT_DATED_ON is False and sa.SHORT_DATED_CHANCE == 0.80        # contract: owner, 2026-12-24
 
 
 def test_off_nothing_is_drawn_or_walked(monkeypatch):
@@ -77,7 +77,7 @@ def test_the_pre_injection_world_has_none(on, monkeypatch):
     assert not sa.short_dating()
 
 
-@pytest.mark.parametrize("chance", [None, 0, -0.1, 1.1])
+@pytest.mark.parametrize("chance", [0, -0.1, 1.1])
 def test_a_run_with_the_switch_on_and_no_chance_is_refused_before_the_lots_are_walked(monkeypatch, chance):
     switch_on(monkeypatch, chance)
     monkeypatch.setattr(lots, "walk", lambda *_a: pytest.fail("it went on"))
@@ -287,25 +287,9 @@ def test_the_sizing_reads_no_truth_and_only_compare_runs_it():
         ci_seeds._refuse_levels(["short_dated"])
 
 
-def test_a_setting_without_a_value_is_lent_one_in_a_runners_copy_alone(monkeypatch, tmp_path):
-    (tmp_path / "generation").mkdir()
-    path = tmp_path / "generation" / "seed_thing.py"
-    path.write_bytes(b"CHANCE: float | None = None     # nobody's\r\nPLAIN = None\r\nTAKEN = 0.4\r\n")
-    monkeypatch.setattr(ci_seeds, "ROOT", tmp_path)
-    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    with pytest.raises(RuntimeError, match="runner's copy"):
-        ci_seeds.setting("seed_thing.CHANCE=0.80")
-    monkeypatch.setenv("GITHUB_ACTIONS", "true")
-    for bad in ("seed_thing.TAKEN=0.80", "seed_thing.NONE=0.80", "seed_none.CHANCE=0.80", "seed_thing.CHANCE=2", "seed_thing.CHANCE=x()", ""):
-        with pytest.raises(RuntimeError, match="no such setting"):
-            ci_seeds.setting(bad)
-    assert ci_seeds.setting("seed_thing.CHANCE=0.80") == 0 == ci_seeds.setting("seed_thing.PLAIN=1")
-    assert path.read_bytes() == b"CHANCE: float | None = 0.80     # nobody's\r\nPLAIN = 1\r\nTAKEN = 0.4\r\n"
-
-
-def test_the_shipped_switch_and_setting_are_the_ones_a_runner_can_turn():
+def test_the_sizing_turns_the_shipped_switch_on_and_sets_nothing():
     text = (ROOT / "generation" / "seed_assessment.py").read_text(encoding="utf-8")
-    assert re.search(r"(?m)^SHORT_DATED_ON = False\b", text) and re.search(r"(?m)^SHORT_DATED_CHANCE: float \| None = None\b", text)
+    assert re.search(r"(?m)^SHORT_DATED_ON = False\b", text)
     steps = yaml.safe_load(ci_seeds.ROOT.joinpath(".github/workflows/seed-runs.yml").read_text(encoding="utf-8"))["jobs"]["compare"]["steps"]
-    said = [next((w for w in ("switch", "setting", "compare") if f"ci_seeds.py {w} " in s.get("run", "")), None) for s in steps]
-    assert [w for w in said if w] == ["switch", "setting", "compare"]
+    said = [next((w for w in ("switch", "compare") if f"ci_seeds.py {w} " in s.get("run", "")), None) for s in steps]
+    assert [w for w in said if w] == ["switch", "compare"]

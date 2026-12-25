@@ -67,11 +67,10 @@ STREAMS = (LATE_LOAD, SHIP_NOTICE, PARTNER, WRONG_TIER, STALE_FILE)     # as the
 UNDERBILL_ON = False
 #: The overage fee's switch, off until its line is in the hold table (owner, 2026-12-23). It acts only when seed_over_ship.ON is on too
 OVERAGE_FEE_ON = False
-#: Short-dated deductions (slice 6b; ruling 20261225-1130), off until the owner gives the chance and a read shows what the pool does
+#: Short-dated deductions (slice 6b; ruling 20261225-1130), off until the owner has the 30-world figures beside the pool
 SHORT_DATED_ON = False
-#: P(deduction | an order arrives short-dated). A6.22 names none, so NOBODY HAS SET IT: a run with the switch on is refused without one. It is the
-#: owner's to give, and is never solved to fit A4.01's pool. A sizing lends a runner's copy one (ci_seeds.py setting)
-SHORT_DATED_CHANCE: float | None = None
+#: P(deduction | an order arrives short-dated): the owner's, 2026-12-24. A6.22 names none. It is never solved or moved to fit A4.01's pool
+SHORT_DATED_CHANCE = 0.80
 A212_LIFE_LEFT = {"national": 0.75, "regional": 0.66}       # A2.12: the least share of its shelf life a jar may have left at receipt
 REGIONAL = ("RET-REGIONAL", "DIST-UNFI", "DIST-KEHE", "DIST-DPI")       # who takes A2.12's "regional/distributor"; the rest are national
 #: bucket 1's types written elsewhere: the miscounts are events, and pricing is the retailer's stale file (stale_files)
@@ -303,8 +302,8 @@ def short_dating() -> bool:
 
 
 def short_dated_chance() -> float:
-    if SHORT_DATED_CHANCE is None or not 0 < SHORT_DATED_CHANCE <= 1:
-        raise RuntimeError("short-dated deductions are on and seed_assessment.SHORT_DATED_CHANCE holds no chance: the owner gives it, nobody solves it")
+    if not 0 < SHORT_DATED_CHANCE <= 1:
+        raise RuntimeError("seed_assessment.SHORT_DATED_CHANCE holds no chance: the owner gives it, nobody solves it")
     return SHORT_DATED_CHANCE
 
 

@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 import ci_seeds
+import public_failures
 import seed_runs
 from seed_runs import Gate, Outcome
 
@@ -119,7 +120,7 @@ NO_PLANT = {"seed_promo_calendar.MARKS_ON", "seed_promo_response.RESPONSE_ON", "
 
 
 def test_every_switch_is_a_plant_or_is_named_as_none():
-    assert [f"{m}.{f}" for m, flags in ci_seeds.PLANTS.items() for f in flags] == PLANTS
+    assert [f"{m}.{f}" for m, flags in public_failures.PLANTS.items() for f in flags] == PLANTS
     found = {f"{p.stem}.{f}" for p in (ci_seeds.ROOT / "generation").glob("seed_*.py")
              for f in re.findall(r"(?m)^((?:[A-Z_]+_)?ON) = (?:True|False)\b", p.read_text(encoding="utf-8"))}
     assert found == set(PLANTS) | NO_PLANT
@@ -128,7 +129,7 @@ def test_every_switch_is_a_plant_or_is_named_as_none():
 def _code(tmp_path, on: str = ""):
     """A checkout's generation/ with one switch on as a commit holds it: there is no diff to read."""
     (tmp_path / "generation").mkdir()
-    for module, flags in ci_seeds.PLANTS.items():
+    for module, flags in public_failures.PLANTS.items():
         (tmp_path / "generation" / f"{module}.py").write_text("".join(f"{f} = {f'{module}.{f}' == on}   # said\n" for f in flags), encoding="utf-8")
     return tmp_path
 
@@ -137,8 +138,8 @@ def _code(tmp_path, on: str = ""):
 def test_no_message_reaches_a_lane_file_with_a_planted_switch_on(monkeypatch, tmp_path, on):
     failed = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: "AssertionError: a size and a count"})
     root = _code(tmp_path, on)
-    assert ci_seeds.planted_on(root) == [on]
-    monkeypatch.setattr(ci_seeds, "planted_on", lambda was=ci_seeds.planted_on: was(root))
+    assert public_failures.planted_on(root) == [on]
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: public_failures.planted_on(root))
     monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path / "public")
     monkeypatch.setattr(ci_seeds, "measure_names", lambda: {"m"})
     monkeypatch.setattr(seed_runs, "OUT_DIR", tmp_path)
@@ -152,12 +153,35 @@ def test_no_message_reaches_a_lane_file_with_a_planted_switch_on(monkeypatch, tm
     assert "a size and a count" not in sent and json.loads(sent)["acceptance"] == {PUBLIC_TEST: "failed"}
 
 
+@pytest.mark.parametrize("on", ["", *PLANTS])
+def test_no_message_reaches_record_json_or_the_verdict_with_a_planted_switch_on(monkeypatch, tmp_path, capsys, on):
+    """The lanes' files hold one, as if a lane had let it by."""
+    said = "AssertionError: a size and a count"
+    (tmp_path / "lanes").mkdir()
+    (tmp_path / "code").mkdir()
+    root = _code(tmp_path / "code", on)
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: public_failures.planted_on(root))
+    monkeypatch.setitem(seed_runs.TIERS, "mid", 1)
+    line = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: said}, outcomes={})
+    (tmp_path / "lanes" / "lane-1.jsonl").write_text(json.dumps({**line, "seed": 0}) + "\n" + json.dumps({"repeat_of": 0, "world": line["world"]}) + "\n")
+    done, _ = ci_seeds.read_lanes("mid", tmp_path / "lanes")
+    rec = seed_runs.RunRecord(commit="c", inputs="i", seeds=[0], outcomes={}, mode="mid")
+    rec.acceptance = {0: done[0]["acceptance"]}
+    rec.failures = {s: e["failures"] for s, e in done.items() if "failures" in e}
+    rec.verdicts["acceptance"] = seed_runs.acceptance_verdict(rec)
+    monkeypatch.setattr(seed_runs, "write_record", lambda r, write=seed_runs.write_record: write(r, tmp_path / "out"))
+    seed_runs._report(rec)
+    record = next((tmp_path / "out").glob("*.json")).read_text(encoding="utf-8")
+    assert (said in record, said in capsys.readouterr().out) == ((False, False) if on else (True, True))
+    assert PUBLIC_TEST in record
+
+
 def test_a_switch_that_cannot_be_read_stops_it(tmp_path):
     root = _code(tmp_path)
-    assert ci_seeds.planted_on(root) == []
+    assert public_failures.planted_on(root) == []
     (root / "generation" / "seed_over_ship.py").write_text("ON = bool(1)\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="seed_over_ship.ON"):
-        ci_seeds.planted_on(root)
+        public_failures.planted_on(root)
 
 
 def test_a_refused_build_sends_the_guards_name_and_no_figure():

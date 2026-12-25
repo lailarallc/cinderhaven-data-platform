@@ -11,7 +11,6 @@
     compare  a change with no switch: each world built at another commit and at this one, on one runner. Sends what moved
            (the probe's `moves`), never a level
     switch  turns one switch on in the runner's own copy, before seed0 or compare; the file seed0 sends says so
-    setting  gives a value to one setting that has none, in the runner's own copy, for a sizing. One that has a value is refused
     costing  seed 0 built at two fixed commits, and whether build c moved costing only by moving Amazon orders (tests/probes/costing_moves.py).
            Prints four checks and its counts; nothing uploaded.
     bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
@@ -54,6 +53,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 import public_failures  # noqa: E402
+from public_failures import planted_on  # noqa: E402
 import seed_runs  # noqa: E402
 
 PUBLIC = ROOT / "output" / "public"         # the only folder the workflow uploads from
@@ -161,25 +161,6 @@ def public_legs(legs: dict) -> dict:
     if any(not isinstance(v, bool) for q, v in legs.items() if q != "why"):
         raise NotPublic("a leg that is not yes or no")
     return {**legs, "why": legs["why"] and _reason(legs["why"])}
-
-
-#: The switches that plant an error or a disaster. With one on, a failing test's message can hold the answer key's (ruling 20261225-1230): which test
-#: failed is all that leaves the runner.
-PLANTS = {"seed_case_pack": ("CASE_PACK_ON",), "seed_price_inversion": ("INVERSION_ON",), "seed_lot_errors": ("LOT_ERRORS_ON",), "seed_over_ship": ("ON",),
-          "seed_error_injection": ("LEDGER_ON",), "seed_assessment": ("UNDERBILL_ON", "OVERAGE_FEE_ON", "SHORT_DATED_ON"), "seed_over_settlement": ("OVERSETTLE_ON",)}
-
-
-def planted_on(root: Path = ROOT) -> list[str]:
-    """The switches of PLANTS that are on in the code as it stands, committed so or turned on in a runner's copy. One that is not found is a fault."""
-    on = []
-    for module, flags in PLANTS.items():
-        text = (root / "generation" / f"{module}.py").read_text(encoding="utf-8")
-        for flag in flags:
-            found = re.findall(rf"(?m)^{flag} = (True|False)\b", text)
-            if len(found) != 1:
-                raise RuntimeError(f"{module}.{flag} is not one plain True or False")
-            on += [f"{module}.{flag}"] * (found[0] == "True")
-    return on
 
 
 def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
@@ -408,10 +389,10 @@ def _costing() -> dict:
         conn.close()
 
 
-def switch(name: str, root: Path = ROOT) -> int:
+def switch(name: str, root: Path | None = None) -> int:
     """Turns `seed_module.SOME_ON` on in this checkout, or the one at `root`. For a runner, whose copy goes with it: no commit holds the switch on."""
     module, _, flag = name.partition(".")
-    path = root / "generation" / f"{module}.py"
+    path = (root or ROOT) / "generation" / f"{module}.py"
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("a switch is turned on in a runner's copy only")
     if not re.fullmatch(r"seed_\w+\.[A-Z_]+_ON", name) or not path.exists():
@@ -421,20 +402,6 @@ def switch(name: str, root: Path = ROOT) -> int:
         raise RuntimeError("no such switch, or it is on")
     path.write_bytes(text.encode("utf-8"))
     print(f"on in this run only: {name}", flush=True)
-    return 0
-
-
-def setting(text: str) -> int:
-    """`seed_module.NAME=0.8` for a setting that ships as None, in this checkout alone: a sizing's, never a commit's."""
-    if os.environ.get("GITHUB_ACTIONS") != "true":
-        raise RuntimeError("a setting is lent to a runner's copy only")
-    if not (m := re.fullmatch(r"(seed_\w+)\.([A-Z_]+)=(0\.\d{1,4}|1)", text)) or not (path := ROOT / "generation" / f"{m[1]}.py").exists():
-        raise RuntimeError("no such setting")
-    text, n = re.subn(rf"(?m)^({m[2]}(?:: [^=\n]+)?) = None\b", rf"\g<1> = {m[3]}", path.read_bytes().decode("utf-8"))
-    if n != 1:
-        raise RuntimeError("no such setting, or it has a value")
-    path.write_bytes(text.encode("utf-8"))
-    print(f"for this run only: {m[0]}", flush=True)
     return 0
 
 
@@ -744,6 +711,8 @@ def read_lanes(tier: str, folder: Path) -> tuple[dict[int, dict], dict]:
             elif e["seed"] in done:
                 raise RuntimeError(f"seed {e['seed']} is there twice")
             else:
+                if planted_on():        # record.json and the verdict are made from these
+                    e.pop("failures", None)
                 done[e["seed"]] = e
     missing = sorted(set(range(seed_runs.TIERS[tier])) - set(done))
     if missing or repeat is None:
@@ -797,8 +766,7 @@ def main(argv: list[str]) -> int:
     q.add_argument("--before", required=True)
     q.add_argument("--seeds", required=True)
     q.add_argument("--name", required=True)
-    for name in ("switch", "setting"):
-        sub.add_parser(name).add_argument("--name", required=True)
+    sub.add_parser("switch").add_argument("--name", required=True)
     sub.add_parser("bias")
     sub.add_parser("costing").add_argument("--switch", default="")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
@@ -838,8 +806,6 @@ def main(argv: list[str]) -> int:
             return compare(a.before, [int(s) for s in a.seeds.split()], a.name)
         if a.do == "switch":
             return switch(a.name)
-        if a.do == "setting":
-            return setting(a.name)
         if a.do == "costing":
             return costing(a.switch)
         if a.do == "plant":

@@ -14,8 +14,8 @@ name: seed-runs
 # a407 is the standing rule's one confirmation of A4.07's red evidence tier (tests/draw_checks.py). probes=first reads seeds 0 to 29 again;
 # probes=confirm draws the registered seeds once, and refuses a commit whose registration is not on main.
 # switch, with seed0: that switch on in the runner's copy alone. The file it sends names it; it is red, the world moved.
-# switch, with compare: on in the worlds after and not in the worlds before, so before= is this branch. setting gives one with no value its value:
-#   gh workflow run seed-runs.yml --ref <branch> -f tier=compare -f before=origin/<branch> -f probes=short_dated -f switch=seed_assessment.SHORT_DATED_ON -f setting=seed_assessment.SHORT_DATED_CHANCE=0.80
+# switch, with compare: on in the worlds after and not in the worlds before, so before= is this branch:
+#   gh workflow run seed-runs.yml --ref <branch> -f tier=compare -f before=origin/<branch> -f probes=short_dated -f switch=seed_assessment.SHORT_DATED_ON
 # costing builds seed 0 at two fixed commits and says whether build c moved costing only by moving Amazon orders to other days
 # (tests/probes/costing_moves.py; ruling 20261225-0330): four checks, pass or fail. Nothing uploaded. With switch=seed_price_inversion.INVERSION_ON it
 # builds this commit with the switch off and on, and says what a 2025 event moved in 2023 and 2024 (tests/probes/inversion_moves.py).
@@ -51,10 +51,6 @@ on:
         default: ""
       switch:
         description: "seed0 and compare: a switch to turn on for this run, as seed_module.NAME_ON"
-        type: string
-        default: ""
-      setting:
-        description: "compare only: a value for a setting that has none, as seed_module.NAME=0.80"
         type: string
         default: ""
 
@@ -149,9 +145,6 @@ jobs:
       - if: inputs.switch != ''
         run: python tests/ci_seeds.py switch --name "$SWITCH"
         env: {SWITCH: "${{ inputs.switch }}"}
-      - if: inputs.setting != ''
-        run: python tests/ci_seeds.py setting --name "$SETTING"
-        env: {SETTING: "${{ inputs.setting }}"}
       - run: python tests/ci_seeds.py compare --before "$BEFORE" --seeds "${{ matrix.seeds }}" --name "$PROBES"
         env: {BEFORE: "${{ inputs.before }}", PROBES: "${{ inputs.probes }}"}
 

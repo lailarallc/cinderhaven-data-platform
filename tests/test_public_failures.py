@@ -119,3 +119,18 @@ def test_the_message_reaches_the_record_the_seed_0_report_and_the_printed_verdic
     assert json.loads(next(tmp_path.glob("*.json")).read_text())["failures"] == {"5": {"a": "AssertionError: WF 2023"}}
     entry = seed_runs.seed_entry(0, lambda s: None, gates, lambda s: {}, accept=lambda s: said)
     assert [p for p in seed_runs.seed0_problems(entry, gates) if p.startswith("a")] == ["a: failed: AssertionError: WF 2023"]
+
+
+@pytest.mark.parametrize("plugin, asked", [("acceptance_outcomes", "CINDERHAVEN_FAILURES"), ("where_only", "CINDERHAVEN_WHERE")])
+@pytest.mark.parametrize("on", [False, True])
+def test_no_message_leaves_by_either_plugin_with_a_planted_switch_on(tree, plugin, asked, on):
+    """The seed runs' files take acceptance_outcomes, the by-hand jobs' log where_only. The switch is read as a commit holds it."""
+    (tree / "generation").mkdir()
+    for module, flags in public_failures.PLANTS.items():
+        (tree / "generation" / f"{module}.py").write_text("".join(f"{f} = {on and f == 'CASE_PACK_ON'}\n" for f in flags), encoding="utf-8")
+    out = tree / "said.json"
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", plugin, "tests"], cwd=tree, capture_output=True, timeout=120,
+                   env={**os.environ, "CINDERHAVEN_OUTCOMES": str(tree / "o.json"), "PYTHONPATH": str(ROOT / "tests"), asked: str(out)})
+    text = out.read_text(encoding="utf-8")
+    assert ("off the ladder" in text) is not on
+    assert not on or CANARY not in text
