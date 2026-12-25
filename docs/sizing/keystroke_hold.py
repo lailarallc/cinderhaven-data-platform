@@ -128,11 +128,10 @@ def said(parts) -> str:
             f"${total['deduction'] - total['untimed']:,}, all on its day and taken off the rest of its year, which adds nothing to the year. The boxes never sent are in it, each on its day")
 
 
-def main() -> None:
+def main(took: float | None = None) -> None:
     import seed_config
     if seed_config.RUN_SEED != 0:
         raise SystemExit("the cost is run seed 0's item's: run it at seed 0")
-    took = float(sys.argv[2]) if len(sys.argv) > 2 else None
     if took is not None:
         from keystroke_truth import refuse_elsewhere
         refuse_elsewhere()
@@ -160,4 +159,4 @@ def main() -> None:
 if __name__ == "__main__":
     import pc_guard
     pc_guard.require("a sizing")
-    main()
+    main(float(sys.argv[2]) if len(sys.argv) > 2 else None)
