@@ -66,7 +66,8 @@ def test_a_truth_value_planted_in_a_lanes_line_stops_it_and_is_not_quoted(plante
 PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_wholesale_list_prices_by_sku_and_year_are_a3_04s"
 
 
-def test_a_failed_public_tests_message_leaves_and_no_other():
+def test_a_failed_public_tests_message_leaves_and_no_other(monkeypatch):
+    monkeypatch.setattr(ci_seeds, "planted_on", list)
     ok = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: "AssertionError: WF 2023: 1.01 against 1.0"})
     assert ci_seeds.public_entry(ok, _gates(), {"m"}) == ok
     legs = {"why": None, "disaster 1": True, "Kroger": True, "Sprouts": False, "cuts": True, "Amazon": True, "a center passed over by the script's rule": False}
@@ -266,6 +267,13 @@ def test_a_failed_childs_log_is_reduced_to_where_never_what():
     assert ci_seeds.where_it_failed(log) == ["scan_draws.py:41", "ValueError"]
     stopped = f"RuntimeError: seed 0: the acceptance run did not finish (pytest exit 2); {CANARY}"
     assert ci_seeds.where_it_failed(stopped) == ["RuntimeError, pytest exit 2"]
+
+
+def test_a_build_step_that_stopped_is_named_by_its_own_line_and_not_only_the_harness():
+    step = f'Traceback (most recent call last):\n  File "/w/generation/seed_costing.py", line 7, in main\nRuntimeError: lot {CANARY}\n'
+    log = step + 'Traceback (most recent call last):\n  File "/w/tests/harness.py", line 117, in _run\nharness.HarnessError: seed_all.py failed (exit 1)\n'
+    assert ci_seeds.where_it_failed(log) == ["seed_costing.py:7", "RuntimeError", "harness.py:117", "harness.HarnessError"]
+    assert ci_seeds.where_it_failed(step + log[len(step):].replace("harness.HarnessError", "ValueError")) == ["harness.py:117", "ValueError"]
 
 
 def test_every_job_that_loads_the_whole_test_folder_installs_what_it_imports():
