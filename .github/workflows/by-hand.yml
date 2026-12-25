@@ -48,6 +48,8 @@ jobs:
       - run: |
           pip install -q -r requirements.txt
           pip install -q ./orchestration "dagster==1.13.4" "dagster-dbt==0.29.4" "dbt-core==1.11.9"
+      - if: startsWith(matrix.job, 'tests/shelf_expectation.py')  # the one script that reads numpy; no seeder does
+        run: pip install -q numpy==2.4.6
       - if: matrix.database == 'true'
         run: bash tests/ci_databases.sh 1
       - run: python tests/ci_by_hand.py run --job "$JOB"

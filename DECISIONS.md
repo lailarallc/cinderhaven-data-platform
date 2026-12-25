@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Calibration on the registry's trends: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040 (registered before the close run)
+
+- **Decision:** bias run 51723658053 registers WEEK_BIAS = -0.0005 (0.29949, se 0.00010) and DOOR_BIAS = -0.0040 (0.54595, se 0.00110). They were -0.0004 and -0.0039. CALIBRATED_ON is world 0's new key, b1200d78...
+- **Conditions:** the week bias is inside -0.0008..-0.0002. The planted week draws read 0.2981 and 0.3016 corrected, each on its own side of 0.30. All four door plants fail. The ACV spread is 0.3499 against 0.35. Dropped weeks move the reading by -0.0003 (disclosed).
+- **The shelf fixture (run 51724498529, 200 worlds)** moves three signed rows a little: A7.32 7.41 / 7.11 / 7.48% to 7.38 / 7.10 / 7.49%; A1.04 $45.40M / $56.84M / $61.38M to $45.39M / $56.83M / $61.38M; A11.21 0.80 / 0.75 / 0.82 to 0.80 / 0.76 / 0.82. The owner restates and signs them before this merges.
+
+### 2026-12-24 — Five sizes fall at A2.09's rates, and A11.26's median counts the window's launches (owner's ruling 5; the median ruled by the reviewer, for owner review)
+
+- **Built:** the five typed at-risk and fading sizes ran from 130% to 40% of their pace in a straight line. They now lose A2.09's 20% or 35% a year, as the two the trial paces already did.
+- **"Peaks and valleys"** has its check and is off the expected-red list: A2.09's counts, each decliner's yearly fall over its chain's steady sizes, and the falling pace of each delist-risk and borderline size. A size sold for under two full years is held by its path alone.
+- **An error in our own test, corrected before it is run again:** A11.26's median covers every live non-club size (`group11_compliance.py`, the loop at lines 539 to 554). `test_every_pruned_size_is_under_a1126s_bar_in_both_quarters_before_it_leaves` left out the sizes launched in the window. On the new paths that put CHP-SB-001-S over the 25% bar in 45 of 300 made-up catalogues and CHP-SC-006-L in 7. It now counts the launches at `shelf_plan.velocity`'s pace. The bar, the 300 draws, the paths and the rank order are untouched, and a second test shows the old median still goes over.
+- **What remains, in full:** the reviewer's sizing over 3,000 made-up catalogues still puts a pruned size over the bar in about 1 in 80, at up to 26.7%. The trial decides what is dropped and when, so there the size still leaves on the trial's date. Nothing is tuned for it. A built world that shows it is a finding to bring.
+- Ruling: owner queue, 20261224-2245-U10-pruned-size-over-its-bar.
+
 ### 2026-12-25 — A5.45 and A2.24 vendored, both estimates (session, on the owner's signature)
 
 - **Owner:** "Signed: A5.45 and A2.24, dated 2026-12-24, as built and worded in owner\20261224-2300-U10-two-rows-to-sign.md, both marked estimate, not sourced."
@@ -42,6 +56,14 @@ Each entry:
 - **To U11:** `RECEIVING_DISCREPANCY_RATE`, `RECEIVING_DISCREPANCY_MIX`, `REMITTANCE_RESIDUAL_TARGET`. Receiving errors and the residual are injected, which is U11's work. No value moves.
 - **U10's owed arms 32 -> 26,** all A10.07 and A10.19: they wait on the co-packer hold.
 - **Slices have no start dates (owner):** every date is a latest-by. A ready slice starts at once; a line that waits names the ruling, signature, run or slice it waits on.
+
+### 2026-12-24 — A lot past its date is written off, never sold (A2.12; session, for owner review)
+
+- **Was:** costing gave each lot an expiry date and nothing read it. Since the stock policy, 5 of 30 worlds sold an expired unit, 1,391 at most.
+- **Built** (`seed_costing.simulate`): a lot sells through the last week that ends on or before its date, then leaves the shelf. A run is planned net of what will date out before the weeks it is for, so every sale is still made.
+- **No new table:** what a dated lot made less what it sold is what was written off. The schema says so, and the unit and dollar checks count it.
+- **Checked in every world:** no unit sold after its lot's date, and none on the shelf past it (`tests/test_costing_integrity.sql`).
+- **Found, for the close table:** A5.21's inventory write-off (that row's second figure, not its stockout share; A11.12 reads it) is 1.5 / 2.0 / 2.5% of average stock a year, for short-dated and damaged goods. The built worlds write off 0 / 0.9 / 2.8% (30-world means, run 51718797071: $0K / $17K / $58K; 2025 runs from 0.3 to 7.2% by world). All of it is stock left over when a size was dropped. No size still on sale dates out, and damage is not built. Not tuned.
 
 ### 2026-12-24 — The own site's fix moves to stream 976; A4.07's confirmation goes in the close table (owner)
 

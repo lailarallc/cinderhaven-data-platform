@@ -19,14 +19,14 @@ Costco out (club shares no POS; its own units over its own door-SKU-weeks set it
 independents weighted at A7.28's 0.60 on both sides, so their per-door rate is the others'. Dollars are units x
 the banner's everyday shelf in the week's window year (R2, A3.08; the promoted shelf is U11's).
 
-STORY TRENDS, INTERIM (owed U10, R3's decline half): at_risk and fading archetypes slide 1.3 -> 0.4 of their rate
-over the window. A retailer's delist-risk and borderline sizes follow A2.24 there. The trend's
-shapes are the pre-U9 generator's; their levels are now relative, so the solve absorbs them.
+STORY TRENDS: at-risk and fading sizes lose A2.09's share of their pace a year. A retailer's delist-risk and borderline sizes follow
+A2.24 there instead. Levels are relative, so the solve absorbs them.
 
 Requires seed_shared.py (stores, distribution_log, product_master).
 """
 from __future__ import annotations
 
+import functools
 import io
 import math
 import statistics
@@ -163,14 +163,21 @@ def real_per_sauce_unit(b) -> dict[str, float]:
     return out | {p["sku"]: out[p["like"]] for p in LAUNCH_SKUS}        # a launch comes in its line's small size
 
 
+@functools.lru_cache(maxsize=1)
+def a209_decline() -> dict:
+    """{archetype: the share of its velocity it loses a year}: A2.09's at-risk and fading sizes, no other."""
+    import realism_bundle  # deferred, as in main
+    return realism_bundle.load().constant("group11_compliance", "DECLINE")
+
+
 # A2.24, an estimate with no source: a pair's pace at window start and end, a straight line between, in place of A2.09's yearly decline
 A224_DELIST_RISK_PATH = (1.0, 0.5)
 A224_BORDERLINE_PATH = (1.5, 0.5)
 
 
 def story_trend(sku: str, retailer_id, progress: float) -> float:
+    years = WINDOW_END.year - WINDOW_START.year                        # the window ends on 2 January of the year after
     if sku in TRIAL_PACE:         # the trial's own path: flat, or A2.09's signed share lost a year over the three years
-        years = WINDOW_END.year - WINDOW_START.year                    # the window ends on 2 January of the year after
         return (1 - TRIAL_DECLINE[sku]) ** (years * progress)
     if retailer_id and sku in DELIST_RISK_SKUS.get(retailer_id, ()):
         start, end = A224_DELIST_RISK_PATH
@@ -178,9 +185,7 @@ def story_trend(sku: str, retailer_id, progress: float) -> float:
     if retailer_id and sku in BORDERLINE_SKUS.get(retailer_id, ()):
         start, end = A224_BORDERLINE_PATH
         return start + (end - start) * progress
-    if SKU_ARCHETYPES.get(sku) in ("at_risk", "fading"):
-        return 1.3 - 0.9 * progress
-    return 1.0
+    return (1 - a209_decline().get(SKU_ARCHETYPES.get(sku), 0.0)) ** (years * progress)
 
 
 def main():

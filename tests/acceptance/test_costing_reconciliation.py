@@ -9,6 +9,13 @@ from __future__ import annotations
 import pytest
 
 
+#: What each lot that dated out never sold (A2.12): no later week could sell it, so the plant wrote it off. The shelf is cleared at a
+#: week's end of what expires before the next one. Every other lot's units are sold, held or on the way.
+WRITTEN_OFF = """(SELECT l.run_id, l.sku, l.units_produced - coalesce(s.sold, 0) AS units FROM costing.dim_inventory_lots l
+    LEFT JOIN (SELECT lot_code, sum(units)::int AS sold FROM costing.fct_lot_shipments GROUP BY 1) s USING (lot_code)
+    WHERE l.expiry_date < (SELECT max(snapshot_date) + 7 FROM costing.fct_inventory_snapshot))"""
+
+
 def unit_gaps(made: dict, sold: dict, held: dict) -> dict:
     """{sku: units made - units sold - units on hand and in transit at the end}, the SKUs that do not close. Opening
     stock is zero: the launch build is the window's first run."""
@@ -29,7 +36,8 @@ def test_goods_made_equal_goods_sold_plus_the_change_in_stock(db):
         with db.cursor() as cur:
             cur.execute(sql)
             return {s: int(n) for s, n in cur.fetchall()}
-    made = q("SELECT sku, sum(units_produced) FROM costing.fct_production_runs GROUP BY 1")
+    made = q("SELECT r.sku, sum(r.units_produced - coalesce(w.units, 0)) FROM costing.fct_production_runs r "
+             f"LEFT JOIN {WRITTEN_OFF} w USING (run_id) GROUP BY 1")
     sold = q("SELECT sku, sum(units_basis) FROM costing.fct_product_costs GROUP BY 1")
     held = q("SELECT sku, units_on_hand + units_in_transit FROM costing.fct_inventory_snapshot "
              "WHERE snapshot_date = (SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot)")
