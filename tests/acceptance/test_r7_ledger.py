@@ -95,7 +95,31 @@ def test_a_band_over_one_seed_is_refused():
         r7.seed_band(0.25, [0.25])
 
 
+def test_a_carry_truth_does_not_hold_and_one_raw_puts_elsewhere_are_caught():
+    pay = lambda rid, net: (rid, "A", D, 100, 10, net, 0, 0)   # noqa: E731
+    paired, charged = {("A", 1): pay("P1", 90), ("A", 2): pay("P2", 5)}, {("A", 1): 85}
+    carry = ("chargeback", "a fine", 85, "P1", "P2")
+    assert r7.carry_problems(paired, charged, [carry], {}) == []
+    assert [p.split(":")[0] for p in r7.carry_problems(paired, charged, [], {})] == ["P1", "P2"]
+    assert r7.carry_problems(paired, charged, [carry, ("deduction", "D1", 5, "P1", "P2")], {"D1": "P1"}) == [
+        "D1: raw names another payment than the one that took it"]
+    assert r7.carry_problems(paired, charged, [carry, ("deduction", "D1", 5, "P1", None)], {"D1": None}) == []
+
+
 # ---------------------------------------------------------------- the world (U11's pre-corruption split)
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_every_payment_adds_up_with_its_carries(db):
+    import trade_share
+
+    def query(sql):
+        with db.cursor() as cur:
+            cur.execute(sql)
+            return cur.fetchall()
+    w = trade_share.read(query)
+    assert r7.carry_problems(trade_share.pair(w)[0], w["chargebacks"], query(r7.CARRIES_SQL), dict(query(r7.TAKEN_SQL))) == []
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_corruption")
 def test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns(db):

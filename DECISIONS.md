@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — A payment never goes below zero, and never pays for it with its trade line (U11; ruling 20261225-2345, reviewer, for owner review; written before the build)
+
+- **The rule:** a payment nets its trade, A11.29's rate on its own gross, always; its residual, as it is given; and its deductions and chargebacks, oldest first, each one that leaves the net at or above zero. One that does not fit is taken whole on the account's next payment, by the same rule. With no next payment and a successor, it is taken on the successor's next. With neither, it stays open and names no payment.
+- **One that does not fit does not stop a smaller, newer one that does.** Ties go by the row's own cells: order and type, or reason and size, then dollars. No draw is made, and the residual's draws stay one a payment, in the same order.
+- **The successor is read:** `seed_config.DOOR_DISTRIBUTOR` sends DPI's doors to KeHE (A5.38). DPI's are the only ones that move. This is the reviewer's reading of the row, not a sentence in it.
+- **Why:** both seeders took a month's deductions off that month's payment whatever its size, and cut the trade line to nothing first. No payment on main shows it in 30 worlds. One does with the co-packer hold in, and U11's deductions can make more.
+- **Truth holds every carry** (`truth.payment_carries`): the item, the payment it was raised against, the one that took it. Raw shows only where a deduction was taken. A chargeback names no payment in raw, so a payment that took a carried one does not add up from raw alone. That is how it looks in life.
+- **The check gets stricter:** the trade test's allowance for a line cut to a floor is gone, and a payment below zero is red by name. A new check adds each payment up with its carries.
+- **May move:** nothing on main, in any of 30 worlds, to the byte; one empty truth table is new. A world where something moves goes back to the reviewer.
+- **A chargeback whose month has no payment** was never netted and still is not. This does not change it.
+- **Scope:** `seed_payment_carry.py`, both seeders. One commit that stands on main by itself, carried on U11's branch, and not merged before U10 closes.
+
 ### 2026-12-25 — The co-packer hold waits, and is measured with U11's cuts (owner)
 
 - **Owner:** "The co-packer hold: wait. Measure the hold and U11's cuts together, then bring me one restatement of A10.07 and 2025 wholesale to sign. 2025 wholesale stays red as a finding. No width, band or input changes to clear it, and the hold stays unmerged. Tell U11 which branch carries the hold so it can build its cuts on top without a merge to main. Every run stays on GitHub, in the public repo."
