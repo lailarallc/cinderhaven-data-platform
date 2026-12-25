@@ -47,8 +47,8 @@ def runner(tmp_path, monkeypatch):
         path.parent.mkdir(exist_ok=True)
         path.write_text((ROOT / "tests" / name).read_text(encoding="utf-8"), encoding="utf-8")
     key = tmp_path / "tests" / "answer_key.py"                       # the made-up generator has these two draws alone
-    key.write_text(key.read_text(encoding="utf-8").replace("#: Pricing an order", 'DRAWS = {"seed_config": ("compute_defect_profile",), '
-                                                          '"seed_retailer": ("stale_cells",)}\n#: Pricing an order'), encoding="utf-8")
+    key.write_text(key.read_text(encoding="utf-8").replace("MAY_READ = {", 'DRAWS = {"seed_config": ("compute_defect_profile",), '
+                                                          '"seed_retailer": ("stale_cells",)}\nMAY_READ = {'), encoding="utf-8")
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
     monkeypatch.setattr(ci_by_hand, "PUBLIC", tmp_path / "output" / "public" / "by_hand")
@@ -89,6 +89,17 @@ def test_no_drawn_value_leaves_a_script(runner, capfd, body):
     code, said = sent(runner, body, capfd)
     assert code == 1 and "nothing it printed or wrote is sent" in said and CANARY not in said
     assert not (runner / "output" / "public").exists()
+
+
+@pytest.mark.parametrize("name, code", [("keystroke_hold", 0), ("planted", 1)])
+def test_only_the_hold_sizing_may_read_the_disasters_size(runner, capfd, name, code):
+    """Its rounded total is an allowed aggregate. Any other script that asks for the size sends nothing."""
+    (runner / "generation" / "seed_case_pack.py").write_text(f"def item():\n    return {CANARY}\n")
+    key = runner / "tests" / "answer_key.py"
+    key.write_text(key.read_text(encoding="utf-8").replace('"seed_retailer": ("stale_cells",)}', '"seed_retailer": ("stale_cells",), "seed_case_pack": ("item",)}'), encoding="utf-8")
+    (runner / "docs" / "sizing" / f"{name}.py").write_text(HEAD + "import seed_case_pack\nseed_case_pack.item()\nprint('a total')\n")
+    assert ci_by_hand.script(f"docs/sizing/{name}.py") == code
+    assert ("a total" in "".join(capfd.readouterr())) is (code == 0)
 
 
 def test_a_script_that_drew_nothing_hidden_is_sent_with_its_fixture(runner, capfd):

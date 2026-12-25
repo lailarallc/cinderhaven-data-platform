@@ -22,7 +22,7 @@ DRAWS = {
     "seed_retailer": ("stale_cells",),
     "seed_error_injection": ("draw", "fate", "setup_errors"),
     "seed_over_ship": ("draw",),
-    "seed_case_pack": ("dry_stores", "scans", "choose", "cut_to", "net", "match_event", "lost_orders", "land_later"),
+    "seed_case_pack": ("dry_stores", "scans", "choose", "cut_to", "net", "match_event", "lost_orders", "land_later", "item", "leave"),
     "seed_price_inversion": ("script", "choose", "own_site"),
     "seed_item_setup": ("charges",),
     "seed_corruption_pass": ("mutations",),
@@ -33,8 +33,10 @@ DRAWS = {
     "seed_assessment": ("claim", "size", "late_fines", "notice_fines", "short_pays", "damages", "miscounts", "overage_fees",
                         "wrong_tiers", "overbills", "stale_files", "own_errors", "uncharged"),
 }
-#: Pricing an order reads the stale price cells, so these modules may; what is hidden is the list of them, and its count.
-MAY_READ = {"seed_retailer.stale_cells": ("seed_retailer", "seed_plant_calendar")}
+#: {a function: the files that may call it, by name}. Pricing an order reads the stale price cells; what is hidden is the list of them, and its count.
+#: keystroke_hold.py prices disaster 1 at run seed 0 for the hold table and prints one total to the nearest $100: an allowed aggregate (platform DECISIONS).
+MAY_READ = {"seed_retailer.stale_cells": ("seed_retailer", "seed_plant_calendar"),
+            "seed_case_pack.item": ("keystroke_hold",), "seed_case_pack.leave": ("keystroke_hold",)}
 #: Modules that name truth and draw nothing of it, or draw it only through DRAWS: {module: why}.
 REVIEWED = {
     "seed_all": "runs the other seeders",
@@ -54,8 +56,8 @@ HANDS_ON = {
     "seed_lot_errors": ("settle", "happened", "charged", "errors", "named"),
     "seed_trade_claims": ("drawn_marks", "plan", "taken"),
     "seed_retailer": ("stale_price_own_file", "named_stale"),
-    "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "lost_on_amazon", "early", "leave", "named",
-                       "item", "pick", "move_orders", "own_site", "site_moved", "on_amazon", "resellers", "shortfall", "record"),
+    "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "lost_on_amazon", "early", "named", "pick",
+                       "move_orders", "own_site", "site_moved", "on_amazon", "resellers", "shortfall", "record"),
     "seed_price_inversion": ("converted", "churned", "never_placed", "left_on_the_site", "error", "named"),
     "seed_marketplace": ("days_moved",),
 }
@@ -77,7 +79,7 @@ def _note(line: str) -> None:
 def _watched(where: str, f):
     @functools.wraps(f)
     def call(*args, **kw):
-        config, caller = sys.modules.get("seed_config"), sys._getframe(1).f_globals.get("__name__")
+        config, caller = sys.modules.get("seed_config"), Path(sys._getframe(1).f_globals.get("__file__") or "").stem      # a script's name is __main__
         if caller in MAY_READ.get(where, ()):
             pass
         elif config is None or getattr(config, "RUN_SEED", 0) in BUILT:

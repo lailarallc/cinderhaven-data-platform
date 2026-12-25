@@ -37,6 +37,8 @@ Each entry:
   - With a plant on, only the probes named in `ci_seeds.WITH_A_PLANT` run, each with what it prints. Any other is refused before a world is built.
   - `seed0`, `probe` and `judge` now stop as the other jobs do: where, and the exception's type, never its message.
   - The by-hand jobs' watch (`tests/answer_key.py`) knows disaster 2's draws and the rest of disaster 1's.
+- **Confirmed COVERED by the reviewer at fdfb168** (addendum 2), so runs with a switch on started again.
+- **One allowed aggregate, beside those of 2026-11-09:** `docs/sizing/keystroke_hold.py` may read disaster 1's size and its boxes at run seed 0, and prints one total to the nearest $100 for the hold table. Any other by-hand script that reads either sends nothing.
 - **`deploy-costing.yml`'s rebuild step keeps what the seeders print on the runner** and says where it stopped. This is a step of U12's; nothing of it runs before then, and a dry run shows the same.
 - `public_failures.PLANTS` is the list, and a test fails on a switch that is neither there nor named as planting nothing.
 - **The cost:** once a plant is committed on, no public run says why a test failed. The cause is then found by a private run or a rule written for it.
