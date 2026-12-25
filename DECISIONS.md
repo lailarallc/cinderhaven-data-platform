@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Main's trends and expiry on seed 0, recorded; world 19 is open (ruling 20261225-2200, reviewer, for owner review)
+
+- **Recorded from GitHub run 51840950037,** one build at e19a35b: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **38 tables moved: the 37 main's own changes moved, and `raw.deduction_type_changes`,** which follows the deductions. The set of tables is the same. All of it is on the list written before the build (the entry below).
+- The run was red on the two old records alone. Seed 0 did not stop at the plant's calendar.
+- **Tripwire 1 of ruling 20261225-1400 is hit and open.** In run 51841089969 (30 worlds, `u11-s6b` at 8ab1cd4) worlds 2, 3, 18, 19, 25 and 26 say the lost weeks changed the plant's calendar; on the old sales it was 14 and 19. World 19 says by more than two weeks. A 30-world run that holds it is a rehearsal, until a shown defect is fixed or the owner accepts world 19 by name. The two weeks, and how they are counted, do not change.
+- **Tripwire 2 is unread in all six worlds.** One free run judges their costing gates, fill gates and plant tests. A red there that is not listed goes back to the reviewer. All green clears nothing.
+- **Nothing else is recorded:** no gate reading, no close line, no average over worlds, and `case_pack_why.ACCEPTED` stands. Worlds 1, 3, 8 and 12 have no disaster 1 now, and 26 has it again: that list is with the owner.
+
 ### 2026-12-25 — U11 takes main with the sales trends, lot expiry and Kroger's window (session, for owner review; written before the build)
 
 - **Merged:** main a289333 (code at 6129437) and disaster 1, on, into `u11-build`. Checked first: the expiry code on main is the code U11 sized on; fast and database pass at main's merged head (run 51814760665); its 30 worlds (run 51814763638) have one red not on the list, `test_own_site_customers_live_where_a8_20_puts_them` at seed 25. The same red in U11's 30 worlds is U10's, not new.

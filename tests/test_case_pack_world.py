@@ -84,7 +84,7 @@ def build(mp) -> dict:
     def drawn(s, day):
         return s == SKU and plant.week_ending(day) == MOVED_FROM
     mp.setattr(plant, "drawn", drawn)
-    mp.setattr(cal.resolve, "__defaults__", (drawn, ()))            # it holds the plant's own draw as its default
+    mp.setattr(cal.resolve, "__defaults__", (drawn, *cal.resolve.__defaults__[1:]))            # it holds the plant's own draw as its default
     retailers = r.standing_pos(None, drift)
     who = {cal.seed_over_ship.order_id("retailer", i): a for i, (a, _) in enumerate(retailers, 1)}
     standing = cal.standing([o for _, o in retailers], [], [], w.online_sales())
@@ -112,9 +112,8 @@ def build(mp) -> dict:
 
 @pytest.fixture(scope="module")
 def world():
-    mp = pytest.MonkeyPatch()
-    yield build(mp)
-    mp.undo()
+    with pytest.MonkeyPatch.context() as mp:      # undone when the build fails too, or every later test runs on what it left
+        yield build(mp)
 
 
 def lines(world):

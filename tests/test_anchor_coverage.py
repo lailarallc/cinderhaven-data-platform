@@ -106,7 +106,7 @@ def test_an_owed_entry_without_its_reason_fails(base):
     keys, consts = _keys_and_consts(base, dict(base["sources"], seed_config=cfg))
     report = cov.Report()
     cov.arm_keys(consts, keys, base["index"], report)
-    assert report.blocking["seeder keys"] == ["seed_config.RETAILER_OTIF_WINDOW_DAYS: an owed entry names its unit and why"]
+    assert report.blocking["seeder keys"] == ["seed_listings.LASTS: an owed entry names its unit and why"]
 
 
 def test_exempt_and_owed_entries_print_every_run_with_reasons_and_units(base):
