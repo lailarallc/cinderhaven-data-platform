@@ -96,6 +96,55 @@ def cuts(lines, online, stock: dict, rank: dict, sizes, until: date, web=None) -
     return out, bare
 
 
+def built_step(cur) -> dict:
+    """The same worlds read by the built step itself (seed_plant_calendar.settle_hold), nothing written: it must agree with the sizing."""
+    import realism_bundle
+    import seed_costing
+    import seed_plant_calendar as cal
+    import seed_plant_hold as ph
+    from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS
+    conn, bundle, products = cur.connection, realism_bundle.load(), {p["sku"]: p for p in ALL_PRODUCTS}
+    line, least = {s: p["product_line"] for s, p in products.items()}, {s: A529_MIN_RUN_UNITS[p["mode"]] for s, p in products.items()}
+    orders = cal.accounts_of(conn)
+    sales, scan_weeks, slug = cal.read(conn, tuple([o for _, o in orders[c]] for c in ph.WHOLESALE))
+    weeks = seed_costing.week_ends(scan_weeks, max(x["sold_on"] for v in sales.values() for x in v))
+    hold = ph.window(seed_costing.slip_windows(bundle, products))
+    own = conn.cursor()
+    own.execute(cal.ONLINE_LINES, dict(a=hold.first - timedelta(days=6), b=hold.last))
+    web = own.fetchall()
+    _before, bare = cal.settle_hold(orders, web, sales, weeks, slug, line, least, hold, ph.ranks(bundle), cal.seed_small_accounts._fits)
+    family = ph.families({s for s in hold.slip if s in sales})
+    out = {"built: online units with no size to take": sum(x[4] for x in bare),
+           "built: of those, the size's launch falls in the window": sum(x[4] for x in bare if hold.first <= products[x[3]]["available_from"]),
+           "built: of those, the size has no sibling": sum(x[4] for x in bare if not family[x[3]]),
+           "built: cut units no later PO takes": sum(x[3] for x in hold.lost)}
+    price = {}
+    for table, orders_of in (("shopify", "raw.shopify_order_lines"), ("amazon", "raw.amazon_order_lines")):
+        own.execute(f"SELECT order_id, sku, unit_price::float8 FROM {orders_of}")
+        price |= {(oid, sku): p for oid, sku, p in own.fetchall()}
+    for ch in ("dtc", "amazon"):
+        for y in (2024, 2025):
+            out[f"built: online with no size to take, {ch}, {y}, $K"] = sum(
+                x[4] * price[x[2], x[3]] for x in bare if x[1] == ch and x[0].year == y) / 1000
+    at_price = lambda c, at, s: next(x.price for x in orders[c][at][1].lines if x.sku == s)  # noqa: E731
+    for y in (2024, 2025):
+        out[f"built: cut no later PO takes, {y}, $K"] = sum(
+            n * at_price(c, at, s) for c, at, s, n in hold.lost if orders[c][at][1].day.year == y) / 1e5
+    left = [x for x in hold.lost if ph.DISCONTINUED.get(x[2])]
+    out["built: cut no later PO takes, the size leaves the catalogue, $K"] = sum(n * at_price(c, at, s) for c, at, s, n in left) / 1e5
+    out["built: cut no later PO takes, small shops, $K"] = sum(n * at_price(c, at, s) for c, at, s, n in hold.lost if c == ph.SMALL) / 1e5
+    kept, ph.DISCONTINUED = ph.DISCONTINUED, {}
+    again = ph.window(hold.slip)
+    _b, loose = cal.settle_hold(orders, web, sales, weeks, slug, line, least, again, ph.ranks(bundle), cal.seed_small_accounts._fits)
+    ph.DISCONTINUED = kept
+    out["built, if a flavour that has left could be sent: units with no size to take"] = sum(x[4] for x in loose)
+    for y in (2024, 2025):
+        out[f"built: {y} wholesale cut, $K"] = sum(
+            n * next(x.price for x in orders[c][at][1].lines if x.sku == s) for (c, at, s), n in hold.cuts.items()
+            if orders[c][at][1].day.year == y) / 1e5
+    return out
+
+
 def measure(cur) -> dict:
     import realism_bundle
     import seed_costing
@@ -158,4 +207,5 @@ def measure(cur) -> dict:
     for weeks in (2, 3):
         c, _ = cuts(lines, online, stock, rank, in_house, saturday(release + timedelta(weeks=weeks)))
         out[f"in-house sizes held {weeks} weeks, cut $K"] = sum(x[2] * x[3] for x in c) / 1000
+    out |= built_step(cur)
     return {k: round(float(v), 3) for k, v in out.items()}

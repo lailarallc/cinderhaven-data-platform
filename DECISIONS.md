@@ -26,7 +26,9 @@ Each entry:
 - **Online:** a line whose size is gone takes another flavour of the same size. The size asked for is in `truth.online_swaps` only. An order with no flavour to take stops the build: allowing it is the owner's.
 - **Drawn stockout weeks inside the hold's weeks are refused** for the held sizes, with their own reason. The draws and rates are unchanged.
 - **Runs ordered before the hold** are the no-hold plant's own.
-- **Not measured yet.** No row, band or expected-red entry changed.
+- **The built step read on 30 worlds with no hold in them (run 51743056609):** wholesale cut $168K in 2024 (64 to 448) and $720K in 2025 (442 to 1,147), beside the sizing's $165K and $719K. About $20K a world is never ordered again (9 to 41), $16K of it small shops.
+- **Online orders with no size to take:** 27 of 30 worlds, median $0.4K, mean $4.4K, highest $73K. So the hold's own 30 worlds (run 51740527045) stopped, as built to. The sizing found fewer because it let a flavour that has left the catalogue be sent; that explains worlds 3, 9 and 12 in full, not worlds 5, 7 and 13. Expired stock counted by the sizing is the likely rest, not proved.
+- **Waits on the owner:** the size of the cut against A10.07, and unplaced online orders. No row, band or expected-red entry changed.
 
 ### 2026-12-25 — The co-packer hold's cut, sized before it is built (ruling 20261225-0130, ruled by the reviewer, for owner review)
 
