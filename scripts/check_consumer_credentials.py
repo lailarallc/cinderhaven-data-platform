@@ -48,6 +48,7 @@ import psycopg2
 from psycopg2.extensions import make_dsn
 
 import prod_guard
+from check_no_postgres_login import awake_machine, printenv
 
 # The host's allowed superusers, written out (owner, 2026-11-30). This file may not import generation/
 # (tests/test_import_ban.py), so the list is repeated here; tests/test_truth_writer.py fails if the two differ.
@@ -86,23 +87,40 @@ def _db_from_dsn(dsn: str) -> str | None:
     return m.group(1) if m else None
 
 
-def db_from_env_file(path: Path) -> str | None:
+def env_keys(name: str) -> tuple[str, str] | None:
+    """(user key, database key) for a repo whose code reads its login from keys of its own, from the script that writes them.
+
+    dimension-weight-integrity's are its own names; price-point-architecture's DATABASE_URL is another project's database.
+    """
+    import create_consumer_logins as ccl  # here, not at the top: that script imports this one
+    from create_writer_logins import WRITERS
+    keys = {c.repo: ("POSTGRES_USER", "POSTGRES_DB") for c in ccl.CONSUMERS if c.keys == "pg"}
+    keys |= {w.repo: (w.user_key, w.user_key.replace("USER", "NAME")) for w in WRITERS}
+    return keys.get(name)
+
+
+def _env_vals(path: Path) -> dict[str, str]:
     vals = {}
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         m = re.match(r"\s*(?:export\s+)?([A-Z_]+)\s*=\s*['\"]?([^'\"\n]*)", line)
         if m:
             vals[m.group(1)] = m.group(2).strip()
+    return vals
+
+
+def db_from_env_file(path: Path, keys: tuple[str, str] | None = None) -> str | None:
+    vals = _env_vals(path)
+    if keys:
+        return vals.get(keys[1])
     if vals.get("DATABASE_URL"):
         return _db_from_dsn(vals["DATABASE_URL"])
     return vals.get("POSTGRES_DB") or vals.get("PGDATABASE")
 
 
-def user_from_env_file(path: Path) -> str | None:
-    vals = {}
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        m = re.match(r"\s*(?:export\s+)?([A-Z_]+)\s*=\s*['\"]?([^'\"\n]*)", line)
-        if m:
-            vals[m.group(1)] = m.group(2).strip()
+def user_from_env_file(path: Path, keys: tuple[str, str] | None = None) -> str | None:
+    vals = _env_vals(path)
+    if keys:
+        return vals.get(keys[0])
     if vals.get("DATABASE_URL"):
         return _user_from_dsn(vals["DATABASE_URL"])
     return vals.get("POSTGRES_USER") or vals.get("PGUSER")
@@ -119,11 +137,12 @@ def credential_from_fly(repo: Path) -> tuple[str | None, str | None, str]:
     if not m:
         return None, None, "fly.toml names no app"
     try:
-        r = subprocess.run(["flyctl", "ssh", "console", "-a", m.group(1), "-C", "printenv DATABASE_URL"],
-                           capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
-    except (subprocess.TimeoutExpired, OSError) as e:  # one unreachable app is one FAIL line, not the end of the run
+        machine, asleep = awake_machine(["flyctl"], m.group(1))
+        if machine is None:
+            return None, None, f"Fly app {m.group(1)}: not read: {asleep}"
+        dsn = printenv(["flyctl"], m.group(1), machine, "DATABASE_URL")
+    except (subprocess.TimeoutExpired, OSError, ValueError) as e:  # one unreachable app is one FAIL line, not the end of the run
         return None, None, f"Fly app {m.group(1)}: not read ({type(e).__name__})"
-    dsn = r.stdout.strip()
     user = _user_from_dsn(dsn) if dsn else None
     db = _db_from_dsn(dsn) if dsn else None
     del dsn
@@ -131,8 +150,18 @@ def credential_from_fly(repo: Path) -> tuple[str | None, str | None, str]:
 
 
 def find_repo(name: str, fleet_root: Path) -> Path | None:
+    """The repo's working copy: for a login create_consumer_logins.py places, the folder it writes the .env to.
+
+    Some repos have an old second checkout under active/, and its .env is not the one the login script moves.
+    Every other repo keeps its live checkout in published/, so that one wins.
+    """
+    import create_consumer_logins as ccl  # here, not at the top: that script imports this one
+    placed = {c.repo: c.env_file.parent.relative_to(ccl.PROJECTS) for c in ccl.CONSUMERS}
+    if name in placed:
+        repo = fleet_root / placed[name]
+        return repo if (repo / ".git").exists() else None
     hits = [p for p in fleet_root.glob(f"*/{name}") if (p / ".git").exists()]
-    return hits[0] if hits else None
+    return min(hits, key=lambda p: (p.parent.name != "published", p.parent.name), default=None)
 
 
 def credential(name: str, fleet_root: Path, no_fly: bool) -> tuple[str | None, str | None, str]:
@@ -143,9 +172,12 @@ def credential(name: str, fleet_root: Path, no_fly: bool) -> tuple[str | None, s
     source = ""
     if (repo / ".env").is_file():
         source = ".env"
-        user = user_from_env_file(repo / ".env")
+        keys = env_keys(name)
+        user = user_from_env_file(repo / ".env", keys)
         if user:
-            return user, db_from_env_file(repo / ".env"), source
+            return user, db_from_env_file(repo / ".env", keys), source
+        if keys:
+            return None, None, f".env has no {keys[0]}"
     if (repo / "fly.toml").is_file():
         if no_fly:
             return None, None, "Fly-secret credential not checked (--no-fly)"

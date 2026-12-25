@@ -10,6 +10,7 @@ with the roles.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -87,8 +88,9 @@ def world(tmp_path):
     (tmp_path / "fake_fly.py").write_text(FAKE_FLY)
     url = f"postgresql://{vals['HARNESS_PG_USER']}@localhost:15432/{PROBE_DB}"
     envs = {
-        # the superuser's password on its own line (libpq's PGPASSWORD): the placement removes it
-        "otif-blind-spot": _git_repo(tmp_path / "otif", f"DATABASE_URL={url}\nPGPASSWORD={pw}\nOTHER=kept\n"),
+        # the superuser's password (libpq's PGPASSWORD) and name on their own lines: the placement removes both
+        "otif-blind-spot": _git_repo(tmp_path / "otif", f"DATABASE_URL={url}\nPGPASSWORD={pw}\nPOSTGRES_USER=postgres\n"
+                                                            "OTHER=kept\n"),
         "slotmath-fair-share": _git_repo(tmp_path / "slot", f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={pw}\n"
                                                             f"SLOTMATH_PG_PORT=15432\n"),
         "edi-reconciliation-tool": _git_repo(tmp_path / "edi", f"DATABASE_URL={url}\n"),
@@ -159,6 +161,7 @@ def test_creates_each_login_moves_each_env_and_prints_no_password(world):
     u = urlparse(otif["DATABASE_URL"])
     assert (u.username, u.hostname, u.port, u.path) == ("otif_blind_spot_reader", "localhost", 15432, f"/{PROBE_DB}")
     assert "PGPASSWORD" not in otif, "the line holding the superuser's password stays"
+    assert "POSTGRES_USER" not in otif, "the line naming the superuser stays"
     assert otif["OTHER"] == "kept"
     slot = dotenv_values(envs["slotmath-fair-share"])
     assert slot["POSTGRES_USER"] == "slotmath_fair_share_reader" and slot["SLOTMATH_PG_PORT"] == "15432"
@@ -221,6 +224,60 @@ def test_a_repo_pointing_at_another_database_is_left_out_and_the_rest_proceed(wo
     assert set(_roles(probe)) == {"slotmath_fair_share_reader", "edi_reconciliation_tool"}
 
 
+@pytest.mark.db
+def test_a_repo_with_no_database_url_is_given_one_and_the_plan_says_so(world):
+    probe, tmp, envs = world
+    env = envs["otif-blind-spot"]
+    env.write_text(f"PGPASSWORD={probe['HARNESS_PG_PASSWORD']}\n")
+    r = _run(probe, tmp, envs, "CREATE\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"adds DATABASE_URL (it has none), at localhost:5432/{PROBE_DB}," in r.stdout
+    vals = dotenv_values(env)
+    u = urlparse(vals["DATABASE_URL"])
+    assert set(vals) == {"DATABASE_URL"}
+    assert (u.username, u.hostname, u.port, u.path) == ("otif_blind_spot_reader", "localhost", 5432, f"/{PROBE_DB}")
+
+
+OLD = "old-placeholder"  # stands in for the superuser's password
+
+
+@pytest.mark.parametrize("repo, env_text", [
+    ("otif-blind-spot", "DATABASE_URL=<on postgres>\n"
+                        f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={OLD}\n"),
+    ("edi-reconciliation-tool", "DATABASE_URL=<on postgres>\n"
+                                f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={OLD}\n"),
+    ("trade-spend-data-diagnostic", f"PGPASSWORD={OLD}\n"),
+    ("product-data-health-audit", f"DATABASE_URL=\nPGUSER=postgres\nPGPASSWORD={OLD}\n"),
+    ("slotmath-fair-share", f"POSTGRES_USER=postgres\nPOSTGRES_PASSWORD={OLD}\nPGUSER=postgres\n"),
+])
+def test_what_step_2_writes_passes_steps_3_and_8(tmp_path, repo, env_text):
+    """The .env shapes step 8 reported on 2026-12-24, placed, then read by both checks."""
+    ccl, ccc = _login_modules()
+    from check_no_postgres_login import env_verdict
+    old_url = ccl.with_login("postgresql://localhost:5432/cinderhaven", "postgres", OLD)
+    env = _git_repo(tmp_path / repo, env_text.replace("<on postgres>", old_url))
+    c = ccl.replace(next(x for x in ccl.CONSUMERS if x.repo == repo), env_file=env)
+    assert env_verdict(env, OLD)
+    why, strip = ccl.survey_repo(c, OLD, "cinderhaven")
+    assert why == []
+    ccl.place(c, "new-placeholder", strip, "test", "cinderhaven")
+    assert env_verdict(env, OLD) == []
+    assert ccc.user_from_env_file(env) == c.login
+
+
+def test_what_step_2_will_not_guess_is_left_out(tmp_path):
+    ccl, _ = _login_modules()
+    by_repo = {c.repo: c for c in ccl.CONSUMERS}
+    for n, (repo, text, says) in enumerate([
+        ("edi-reconciliation-tool", "OTHER=x\n", "the Fly secret is built from it"),
+        ("otif-blind-spot", "DATABASE_URL=sqlite:///x.db\n", "is not a postgres URL"),
+        ("otif-blind-spot", "OTHER_DSN=postgresql://postgres@localhost:5432/x\n", "OTHER_DSN connects as postgres"),
+    ]):
+        env = _git_repo(tmp_path / str(n), text)
+        why, _ = ccl.survey_repo(ccl.replace(by_repo[repo], env_file=env), OLD, "cinderhaven")
+        assert len(why) == 1 and says in why[0], why
+
+
 def test_stops_when_the_read_map_and_the_lists_disagree(tmp_path):
     read_map = tmp_path / "map.md"
     read_map.write_text("### A\n\n**`a-new-live-repo`** — A.\n\n### B\n\n### C\n", encoding="utf-8")
@@ -237,3 +294,119 @@ def test_every_listed_repo_is_in_one_list_only():
     names = [c.repo for c in ccl.CONSUMERS] + list(ccl.DONE) + list(ccl.HELD)
     assert len(names) == len(set(names)), "a repo sits in two lists"
     assert all(len(c.login) <= 63 for c in ccl.CONSUMERS)
+
+
+def test_sku_rationalization_gets_a_reader_login_in_the_keys_its_code_reads(tmp_path):
+    """Its src/scoring/db.py reads POSTGRES_USER and POSTGRES_PASSWORD from the repo's .env, and has no default user."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import create_consumer_logins as ccl
+    c = next(c for c in ccl.CONSUMERS if c.repo == "sku-rationalization-framework")
+    assert (c.login, c.keys, c.owns, c.fly) == ("sku_rationalization_framework_reader", "pg", (), ())
+    assert c.env_file == ccl.PUB / "sku-rationalization-framework" / ".env"
+    assert c.repo not in ccl.HELD
+
+    env = tmp_path / ".env"
+    env.write_text("POSTGRES_PASSWORD=old-placeholder\nOTHER=kept\n")  # as before its PR 18: a password and no user
+    kept = ccl.place(ccl.replace(c, env_file=env), "new-placeholder", [], "test", "cinderhaven")
+    assert dotenv_values(env) == {"OTHER": "kept", "POSTGRES_USER": c.login, "POSTGRES_PASSWORD": "new-placeholder"}
+    assert dotenv_values(kept) == {"POSTGRES_PASSWORD": "old-placeholder", "OTHER": "kept"}
+
+
+def _login_modules():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_consumer_credentials as ccc
+    import create_consumer_logins as ccl
+    return ccl, ccc
+
+
+def _checkout(folder: Path, user: str) -> None:
+    (folder / ".git").mkdir(parents=True)
+    (folder / ".env").write_text(f"POSTGRES_USER={user}\nCINDERHAVEN_DB_USER={user}\n")  # the second: dimension-weight-integrity's
+
+
+def test_the_login_check_reads_the_env_file_this_script_writes(tmp_path):
+    """Go-live step 3 (check_consumer_credentials.py) and step 2 (this script) must open the same .env for every repo.
+
+    Each repo gets a second checkout beside the right one, as slotmath-fair-share had in active/ on 2026-12-24.
+    """
+    ccl, ccc = _login_modules()
+    for c in ccl.CONSUMERS:
+        written = tmp_path / c.env_file.relative_to(ccl.PROJECTS)
+        for shelf in ("active", "published", "reference"):
+            _checkout(tmp_path / shelf / c.repo, "right" if shelf == written.parent.parent.name else "old_copy")
+        assert ccc.find_repo(c.repo, tmp_path) == written.parent, c.repo
+        assert ccc.credential(c.repo, tmp_path, no_fly=True)[0] == "right", c.repo
+
+
+def test_the_login_check_never_falls_back_to_another_checkout(tmp_path):
+    ccl, ccc = _login_modules()
+    _checkout(tmp_path / "active" / "slotmath-fair-share", "old_copy")
+    assert ccc.credential("slotmath-fair-share", tmp_path, no_fly=True) == (None, None, "no working copy")
+
+
+def test_a_repo_already_on_its_login_is_read_from_published(tmp_path):
+    ccl, ccc = _login_modules()
+    for name in ccl.DONE:
+        for shelf in ("active", "published"):
+            _checkout(tmp_path / shelf / name, "right" if shelf == "published" else "old_copy")
+        assert ccc.credential(name, tmp_path, no_fly=True)[0] == "right", name
+
+
+# ── A project whose login exists and whose .env still holds an administrator's (four projects, 2026-12-24) ──
+@pytest.fixture
+def on_admin(world, tmp_path):
+    probe, tmp, envs = world
+    vals = harness.harness_values()
+    admin = psycopg2.connect(harness.dsn(vals), connect_timeout=5)
+    admin.autocommit = True
+    with admin.cursor() as c:
+        c.execute("SELECT 1 FROM pg_roles WHERE rolname = 'voidfinder_reader'")
+        assert not c.fetchone(), "voidfinder_reader already exists on the harness instance; refusing to touch it"
+        c.execute(f"CREATE ROLE voidfinder_reader LOGIN PASSWORD 'own-placeholder' IN ROLE {READER}")
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from create_consumer_logins import with_login
+    on_admin = with_login(f"postgresql://localhost:15432/{PROBE_DB}", "postgres", vals["HARNESS_PG_PASSWORD"])
+    env = _git_repo(tmp_path / "void", f"DATABASE_URL={on_admin}\n")
+    (tmp_path / "void" / "fly.toml").write_text('app = "void-app"\n')
+
+    def app_holds(password):
+        url = with_login(f"postgres://db.internal:5432/{PROBE_DB}", "voidfinder_reader", password)
+        (tmp / "fly.json").write_text(json.dumps({"void-app": {"state": "suspended", "DATABASE_URL": url}}))
+        (tmp / "fake_fly.py").write_text(f"import sys; sys.path.insert(0, {str(ROOT / 'tests')!r})\nfrom pathlib import Path\n"
+                                         f"import project_folders as pf\nsys.exit(pf.flyctl(Path({str(tmp / 'fly.json')!r}), sys.argv[1:]))\n")
+    yield probe, tmp, {"voidfinder": env}, app_holds
+    with admin.cursor() as c:
+        c.execute("DROP ROLE IF EXISTS voidfinder_reader")
+    admin.close()
+
+
+@pytest.mark.db
+def test_moving_a_file_shows_the_plan_waits_for_the_word_and_takes_no_backup(on_admin):
+    probe, tmp, envs, app_holds = on_admin
+    app_holds("own-placeholder")
+    before = envs["voidfinder"].read_text()
+    r = _run(probe, tmp, envs, "\n", only=("voidfinder",))
+    assert "voidfinder_reader exists and its live app uses it" in r.stdout and "Not confirmed" in r.stdout, r.stdout + r.stderr
+    assert envs["voidfinder"].read_text() == before
+    r = _run(probe, tmp, envs, "CREATE\n", only=("voidfinder",))
+    assert r.returncode == 0 and "PASS  voidfinder: logged in as voidfinder_reader" in r.stdout, r.stdout + r.stderr
+    assert urlparse(dotenv_values(envs["voidfinder"])["DATABASE_URL"]).username == "voidfinder_reader"
+    assert not list(tmp.glob("backup-prod-*")) and "own-placeholder" not in r.stdout + r.stderr
+
+
+@pytest.mark.db
+def test_a_live_apps_login_that_does_not_work_leaves_the_file_alone(on_admin):
+    probe, tmp, envs, app_holds = on_admin
+    app_holds("wrong-placeholder")
+    before = envs["voidfinder"].read_text()
+    r = _run(probe, tmp, envs, "CREATE\n", only=("voidfinder",))
+    assert r.returncode == 1 and "the live app's login does not pass" in r.stdout and "Nothing changed" in r.stdout, r.stdout + r.stderr
+    assert envs["voidfinder"].read_text() == before and "wrong-placeholder" not in r.stdout + r.stderr
+
+
+@pytest.mark.db
+def test_a_project_left_out_is_a_warning_beside_the_prompt(world):
+    probe, tmp, envs = world
+    envs["otif-blind-spot"].write_text("DATABASE_URL=postgresql://someone@localhost:15432/elsewhere\n")
+    r = _run(probe, tmp, envs, "\n")
+    assert "WARNING: 1 project(s) are left out of this plan: otif-blind-spot" in r.stdout and _roles(probe) == {}

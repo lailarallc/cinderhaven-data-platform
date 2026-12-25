@@ -9,6 +9,18 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-24 (wrap: U11 builds beside U10 on its own branches; nothing of it is on main)
+
+**Started from:** U11 running in slices, the dispute draws keyed once and recorded.
+
+**Did:** the change that drops quality rejections, recorded; the check-first test, rehearsed; the stock policy (#101) taken in and read, not recorded; the dispute draws' second and last keying, built; disaster 1 built, its switch off.
+
+**State:** branches `u11-key2` (24685a4), `u11-build`, `u11-s11a` (242585c). Every U11 switch is off. Runs going: 51670148590, 51670151794, 51670155164, 51670158560 (key2) and 51670292994 (s11a).
+
+**Next:** read the key2 runs; record; then the stock policy, the co-packer invoices (#103), the ordinary rows and the registry copy (#107), each with its own seed 0. The full handoff is in the private spec repo's worktree, branch `u11`, `docs/plans/u11-working/HANDOFF.md`.
+
+---
+
 ## 2026-12-24 (log: U10, accounts pay at A9.11's days; what is left waits on the owner)
 
 **Merged:** PRs 89 to 92. Eleven typed settings settled, 17 of the 67 owed parity checks paid (50 left), retailer cancel gates over 30 worlds, and payment days with trade on the order.

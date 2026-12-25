@@ -432,25 +432,25 @@ COPACK_SKU_PRODUCTION_CONFIG = [(p["sku"], *_copack_rule(p), _COPACK_NOTES.get(p
 _MIN_RUN_CASES = {sku: cases for sku, _l, _w, cases, _n in COPACK_SKU_PRODUCTION_CONFIG}
 
 # Booked runs as of 2025-11-01; the 2026-02-07 cluster lands after those SKUs stock out.
-# (run_id, sku, line_id, scheduled_week, quantity_cases, status)
+# (run_id, sku, line_id, scheduled_week, status); the weeks are A5.43's, the quantities each size's minimum run
 COPACK_PRODUCTION_SCHEDULE = [
-    ('RUN-001', 'CHP-AS-002', 'LINE-A', '2025-11-15', 500, 'booked'),
-    ('RUN-002', 'CHP-AS-008', 'LINE-A', '2025-11-22', 500, 'booked'),
-    ('RUN-003', 'CHP-DG-001', 'LINE-B', '2025-11-29', 350, 'booked'),
-    ('RUN-004', 'CHP-DG-005', 'LINE-B', '2025-12-06', 350, 'booked'),
-    ('RUN-005', 'CHP-DG-008', 'LINE-B', '2025-12-13', 350, 'booked'),
-    ('RUN-006', 'CHP-PS-001', 'LINE-B', '2025-12-20', 400, 'booked'),
-    ('RUN-007', 'CHP-PS-005', 'LINE-B', '2025-12-27', 400, 'booked'),
-    ('RUN-008', 'CHP-PS-007', 'LINE-B', '2026-01-03', 400, 'booked'),
-    ('RUN-009', 'CHP-PS-010', 'LINE-B', '2025-11-15', 400, 'booked'),
-    ('RUN-010', 'CHP-SC-003', 'LINE-A', '2025-11-22', 300, 'booked'),
-    ('RUN-011', 'CHP-SC-006', 'LINE-B', '2025-11-29', 300, 'booked'),
-    ('RUN-012', 'CHP-SC-009', 'LINE-B', '2025-12-06', 300, 'booked'),
+    ('RUN-001', 'CHP-AS-002', 'LINE-A', '2025-11-15', 'booked'),
+    ('RUN-002', 'CHP-AS-008', 'LINE-A', '2025-11-22', 'booked'),
+    ('RUN-003', 'CHP-DG-001', 'LINE-B', '2025-11-29', 'booked'),
+    ('RUN-004', 'CHP-DG-005', 'LINE-B', '2025-12-06', 'booked'),
+    ('RUN-005', 'CHP-DG-008', 'LINE-B', '2025-12-13', 'booked'),
+    ('RUN-006', 'CHP-PS-001', 'LINE-B', '2025-12-20', 'booked'),
+    ('RUN-007', 'CHP-PS-005', 'LINE-B', '2025-12-27', 'booked'),
+    ('RUN-008', 'CHP-PS-007', 'LINE-B', '2026-01-03', 'booked'),
+    ('RUN-009', 'CHP-PS-010', 'LINE-B', '2025-11-15', 'booked'),
+    ('RUN-010', 'CHP-SC-003', 'LINE-A', '2025-11-22', 'booked'),
+    ('RUN-011', 'CHP-SC-006', 'LINE-B', '2025-11-29', 'booked'),
+    ('RUN-012', 'CHP-SC-009', 'LINE-B', '2025-12-06', 'booked'),
     # Late runs — next co-packer slot lands after these SKUs stock out:
-    ('RUN-013', 'CHP-AS-001', 'LINE-A', '2026-02-07', 500, 'booked'),
-    ('RUN-014', 'CHP-SC-001', 'LINE-A', '2026-02-07', 300, 'booked'),
-    ('RUN-015', 'CHP-PS-004', 'LINE-B', '2026-02-07', 400, 'booked'),
-    ('RUN-016', 'CHP-DG-007', 'LINE-B', '2026-02-07', 350, 'booked'),
+    ('RUN-013', 'CHP-AS-001', 'LINE-A', '2026-02-07', 'booked'),
+    ('RUN-014', 'CHP-SC-001', 'LINE-A', '2026-02-07', 'booked'),
+    ('RUN-015', 'CHP-PS-004', 'LINE-B', '2026-02-07', 'booked'),
+    ('RUN-016', 'CHP-DG-007', 'LINE-B', '2026-02-07', 'booked'),
 ]
 # U9 R1 step 3c: a booked run makes every live size of its recipe (A5.29's run floor counts a recipe's sizes
 # together), one row a size at that size's minimum run; the runs of retired recipes go. The weeks, lines and the late
@@ -458,7 +458,7 @@ COPACK_PRODUCTION_SCHEDULE = [
 COPACK_PRODUCTION_SCHEDULE = [
     (f"RUN-{n:03d}", sku, line, week, _MIN_RUN_CASES[sku], status)
     for n, (sku, line, week, status) in enumerate(
-        ((sku, line, week, status) for _r, base, line, week, _q, status in COPACK_PRODUCTION_SCHEDULE
+        ((sku, line, week, status) for _r, base, line, week, status in COPACK_PRODUCTION_SCHEDULE
          for sku in SIZES_OF_BASE.get(base, []) if week < str(DISCONTINUED.get(sku, date.max))), start=1)]
 
 # U9 R1 step 3c: on-hand stock is weeks of cover times the size's own demand, so every live size has a row.
@@ -1345,7 +1345,7 @@ COVERAGE_KEYS = {
     "seed_costing.YEAR_WEEKS": {"exempt": "weeks in a year"},
     "seed_costing.RUNS_AROUND_THE_MEAN": {"exempt": "arithmetic: stock drawn evenly from a run to nothing averages half of it"},
     "seed_costing.BUILD_MONTHS": {"exempt": "A9.12's August-September build, which the row prints as month names"},
-    "seed_costing.SAFETY_DAYS": {"owed": "U10", "why": "the safety days get a row for the owner to sign (2026-12-24)"},
+    "seed_costing.SAFETY_DAYS": {"key": "A5.42"},       # an estimate with no source, signed 2026-12-24
 
     # ---- owed: U11, promo migration, error injection (origin-R8, R7) ----
 
@@ -1376,19 +1376,11 @@ COVERAGE_KEYS = {
     "seed_costing.FREIGHT_TERMS": {"key": "A9.20"},     # signed 2026-12-03 (U9 close-out)
     "seed_costing.PACKAGING_TERMS": {"key": "A9.20"},   # signed 2026-12-03 (U9 close-out)
     # U9 R1 step 3c: copack's config and stock derive from A5.22's modes and A5.29's runs; what is left typed is the
-    # schedule's story (its weeks) and the stock's cover, owed to U10 as before
+    # schedule's story (its weeks) and the stock's cover: A5.43, written for the demo
     "seed_config.A529_LEAD_WEEKS": {"key": "A5.29"},
     "seed_config.A529_MIN_RUN_UNITS": {"key": "A5.29"},
-    "seed_config.COPACK_PRODUCTION_SCHEDULE": {"owed": "U10", "why": "copack's runs: the booked weeks are the "
-                                                                    "forecast's story; their quantities are A5.29's "
-                                                                    "minimum runs (R1 step 3c); the weeks derive or "
-                                                                    "are registered (owner ruling at U10's start)"},
-    "seed_config._COVER_WEEKS_BY_BASE": {"owed": "U10", "why": "copack's stock: each recipe's pre-U9 weeks of cover "
-                                                              "times its generated demand (R1 step 3c); the cover "
-                                                              "derives from the PO lifecycle or is registered (owner "
-                                                              "ruling at U10's start)"},
-    "seed_config.HEALTHY_COVER_WEEKS": {"owed": "U10", "why": "copack's stock: a healthy SKU's cover, with "
-                                                             "_COVER_WEEKS_BY_BASE"},
+    "seed_config._COVER_WEEKS_BY_BASE": {"key": "A5.43"},
+    "seed_config.HEALTHY_COVER_WEEKS": {"key": "A5.43"},
     "seed_copack.DEMAND_WEEKS": {"exempt": "a calendar quarter in weeks, the trailing window demand is read over"},
     "seed_config.DELIST_RISK_COUNT": {"key": "A2.09"},
     "seed_config.ARCHETYPE_SEED": {"exempt": "a random seed"},

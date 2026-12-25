@@ -16,15 +16,19 @@ Three arms. Every finding is a FAIL; nothing is skipped, and a place the check c
   2. Fly secrets. Every app `flyctl apps list` shows, except the database app itself. An app with a secret
      whose name looks like a database credential (DATABASE_URL, or a name holding PG, POSTGRES or DB) is read
      from inside its machine (`flyctl ssh console -C printenv NAME`), as scripts/check_consumer_credentials.py
-     does; only the user name, and whether the value equals the superuser's password, is kept. A machine that
-     cannot be reached is a FAIL ("not read").
+     does; only the user name, and whether the value equals the superuser's password, is kept. Fly runs no command
+     in an app that is asleep, so one that sleeps by itself is woken first, and goes back to sleep by itself. One that
+     does not (switched off by hand, or a scheduled job, which starting would run) is left alone. An app that
+     cannot be read is a FAIL ("not read").
   3. Workflows. Every `.github/workflows/*.yml|yaml` under the scan roots. A workflow fails when it names the
      database app's own superuser secrets (OPERATOR_PASSWORD, SU_PASSWORD), or when a workflow, job or step
      environment, or a connection string in a step, sets user `postgres` for a connection that is not a
-     service container the job declares (a scratch instance on the runner is not production).
+     service container the job declares (a scratch instance on the runner is not production). So does
+     `flyctl postgres connect` with no user named, or with `postgres` named: with none, flyctl passes `postgres`, and the database app supplies its password.
   4. Code, in the path-4 population only (the read map's classes A and B, and recall-blast-radius): tracked source
-     that hardcodes user `postgres` (`user="postgres"`) or falls back to it when no user is set
-     (`getenv("..USER..", "postgres")`). A fallback is a FAIL too: a repo whose .env loses its user key would
+     that hardcodes user `postgres` (`user="postgres"`), names it in a connection URL, or falls back to it when no
+     user is set (`getenv("..USER..", "postgres")`, `env.PGUSER || "postgres"`, `${PGUSER:-postgres}`, dbt's
+     `env_var(...)`), on one line or across several, or that runs `flyctl postgres connect` with no user, or `postgres`, named. Test files are left out; workflows are arm 3's. A fallback is a FAIL too: a repo whose .env loses its user key would
      connect as the superuser again, with the password the rotation hands every .env that holds it.
 
     python scripts/check_no_postgres_login.py                 # the whole portfolio
@@ -39,6 +43,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -55,6 +60,8 @@ USER_KEY = re.compile(r"USER", re.I)
 URL_USER = re.compile(r"postgres(?:ql)?://([^:@/\s]+)", re.I)
 KV_USER = re.compile(r"(?:^|\s)user=([^\s'\"]+)")
 DASH_U = re.compile(r"(?:^|\s)-U\s*([^\s'\"]+)")
+FLY_CONNECT = re.compile(r"""\bfly(?:ctl)?["',\s]+(?:postgres|pg)["',\s]+connect\b"""
+                         r"""(?![^\n]*(?:-u\b|--user\b)["',\s=]*(?!postgres\b)[^\s"',=\]])""")
 PORT = re.compile(r"(?:port=|:)(\d{4,5})\b")
 
 
@@ -115,6 +122,34 @@ def fly(flyctl: list[str], *args: str, timeout: int = 120) -> subprocess.Complet
                           stdin=subprocess.DEVNULL)
 
 
+def awake_machine(flyctl: list[str], app: str) -> tuple[str | None, str]:
+    """(a machine of the app that takes a command, "") or (None, why not). Starts one only if it sleeps by itself."""
+    r = fly(flyctl, "machine", "list", "-a", app, "--json")
+    machines = json.loads(r.stdout or "[]") if r.returncode == 0 else []
+    if not machines:
+        return None, "it has no machine" if r.returncode == 0 else "machine list failed"
+    up = next((m for m in machines if m["state"] == "started"), None)
+    if up:
+        return up["id"], ""
+    for m in machines:
+        cfg = m.get("config") or {}
+        naps = any(s.get("autostop") not in (None, False, "off") for s in cfg.get("services") or [])
+        if naps and not cfg.get("schedule"):
+            ok = fly(flyctl, "machine", "start", m["id"], "-a", app).returncode == 0
+            return (m["id"], "") if ok else (None, "it did not start")
+    return None, "it is switched off, and does not sleep by itself, so it was not started"
+
+
+def printenv(flyctl: list[str], app: str, machine: str, name: str) -> str:
+    for attempt in range(3):  # a machine reports started a moment before it takes a command
+        if attempt:
+            time.sleep(3)
+        r = fly(flyctl, "ssh", "console", "-a", app, "--machine", machine, "-C", f"printenv {name}")
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return ""
+
+
 def fly_findings(flyctl: list[str], db_app: str, superpass: str | None) -> list[tuple[str, bool, str]]:
     r = fly(flyctl, "apps", "list", "--json")
     if r.returncode != 0:
@@ -133,10 +168,20 @@ def fly_findings(flyctl: list[str], db_app: str, superpass: str | None) -> list[
         if not creds:
             out.append((f"fly:{app}", True, "no database secret"))
             continue
+        print(f"Reading {app} ...", flush=True)
         why, unread = [], []
+        try:
+            machine, asleep = awake_machine(flyctl, app)
+        except (subprocess.TimeoutExpired, ValueError) as e:
+            machine, asleep = None, type(e).__name__
+        if machine is None:
+            out.append((f"fly:{app}", False, f"{', '.join(creds)} not read: {asleep}"))
+            continue
         for name in creds:
-            r = fly(flyctl, "ssh", "console", "-a", app, "-C", f"printenv {name}")
-            value = r.stdout.strip() if r.returncode == 0 else ""
+            try:
+                value = printenv(flyctl, app, machine, name)
+            except subprocess.TimeoutExpired:
+                value = ""
             if not value:
                 unread.append(name)
                 continue
@@ -202,6 +247,8 @@ def workflow_verdict(path: Path) -> list[str]:
             own = _env_names_postgres(step.get("env") or {})
             run = str(step.get("run") or "")
             run_users = (users_in(run) | set(DASH_U.findall(run))) & {ROLE}
+            if FLY_CONNECT.search(run):
+                why.append(f"job {jname}, step '{label}': flyctl postgres connect signs in as {ROLE}")
             on_service = _env_on_service(senv, ports) or any(p in ports for p in PORT.findall(run) if run_users)
             if (own or run_users) and not on_service:
                 what = ", ".join(own) or "a connection in its run"
@@ -223,9 +270,12 @@ def workflow_files(roots: list[Path]):
 # ── arm 4: code in the path-4 population ────────────────────────
 
 CODE_HARD = re.compile(r"""\buser\s*=\s*["']postgres["']""")
-CODE_DEFAULT = re.compile(r"""(?:getenv|environ\.get|Sys\.getenv|get)\(\s*["'][A-Z_]*USER[A-Z_]*["']\s*,\s*"""
+CODE_DEFAULT = re.compile(r"""(?:getenv|environ\.get|Sys\.getenv|get|env_var)\(\s*["'][A-Z_]*USER[A-Z_]*["']\s*,\s*"""
                           r"""(?:unset\s*=\s*)?["']postgres["']""")
-CODE_SUFFIXES = {".py", ".R", ".r", ".js", ".ts", ".sh", ".toml"}
+CODE_OR = re.compile(r"""\b[A-Z_]*USER[A-Z_]*["'\])]*\s*(?:\|\||\?\?|\bor\b|:-)\s*["']?postgres\b""")
+CODE_URL = re.compile(r"""\bpostgres(?:ql)?(?:\+\w+)?://postgres[:@]""", re.I)
+CODE_SUFFIXES = {".py", ".R", ".r", ".Rmd", ".qmd", ".ipynb", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".sh",
+                 ".ps1", ".toml", ".yml", ".yaml"}
 
 
 def code_findings(repo: Path) -> list[str]:
@@ -233,15 +283,15 @@ def code_findings(repo: Path) -> list[str]:
     hits = []
     for rel in r.stdout.splitlines():
         f = repo / rel
-        if f.suffix not in CODE_SUFFIXES or "test" in f.name.lower():
+        if f.suffix not in CODE_SUFFIXES or "test" in f.name.lower() or rel.startswith(".github/"):
             continue
         try:
-            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+            text = f.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        for n, line in enumerate(lines, 1):
-            if CODE_HARD.search(line) or CODE_DEFAULT.search(line):
-                hits.append(f"{rel}:{n}")
+        found = {text.count("\n", 0, m.start()) + 1
+                 for rx in (CODE_HARD, CODE_DEFAULT, CODE_OR, CODE_URL, FLY_CONNECT) for m in rx.finditer(text)}
+        hits += [f"{rel}:{n}" for n in sorted(found)]
     return hits
 
 

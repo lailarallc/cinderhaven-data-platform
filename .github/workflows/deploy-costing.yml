@@ -91,6 +91,7 @@ jobs:
       DRY_READER: dry-reader-${{ github.run_id }}
       DRY_REBUILD: dry-rebuild-${{ github.run_id }}
       DRY_PRESERVE: dry-preserve-${{ github.run_id }}
+      DRY_PROJECT: dry-project-${{ github.run_id }}
 
     steps:
       # ── THE PRE-RELOCK REFUSAL ────────────────────────────────────
@@ -133,6 +134,10 @@ jobs:
         env:
           STAND_IN_LOCALE: LOCALE_PROVIDER libc LOCALE 'en_US.utf8'
         run: python tests/dry_run.py stand-in
+
+      - name: "Dry run: what each project's login reads, before"
+        if: ${{ inputs.target != 'production' }}
+        run: python tests/dry_run.py logins before
 
       - name: "Dry run: the tested world's manifest, unless one is committed"
         if: ${{ inputs.target != 'production' }}
@@ -303,3 +308,8 @@ jobs:
           python tests/dry_run.py target cinderhaven_ci_reader
           PGUSER=cinderhaven_rebuild PGPASSWORD="$REBUILD_PASSWORD" python tests/dry_run.py target cinderhaven_rebuild
           PGUSER=cinderhaven_preserve_hash PGPASSWORD="$PRESERVE_PASSWORD" python tests/dry_run.py target cinderhaven_preserve_hash
+
+      # ── DRY RUN ONLY — the projects keep their access ─────────────
+      - name: "Dry run: every project's login, made before the rebuild, after it"
+        if: ${{ inputs.target != 'production' }}
+        run: python tests/dry_run.py logins after

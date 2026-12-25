@@ -138,7 +138,7 @@ jobs:
           HARNESS_PG_DB: cinderhaven
           HARNESS_PG_USER: ci_admin
           HARNESS_PG_PASSWORD: ci-throwaway-${{ github.run_id }}
-        run: python -m pytest -m db tests/test_truth_roles.py tests/test_apply_truth_roles.py tests/test_consumer_credentials.py
+        run: python -m pytest -m db tests/test_truth_roles.py tests/test_apply_truth_roles.py tests/test_consumer_credentials.py tests/test_consumer_claims_filter.py
 
   # The same role tests on a world restored from the cache: a restore can lose a grant a fresh database has.
   roles-on-a-cached-world:
@@ -163,7 +163,7 @@ jobs:
         run: python -m pytest -m db tests/test_truth_roles.py
 
       - name: The backup command restores, and world hashes ignore the database's language
-        run: python -m pytest -m db tests/test_backup_production.py tests/test_offhost_manifest.py
+        run: python -m pytest -m db tests/test_backup_production.py tests/test_offhost_manifest.py tests/test_create_consumer_logins.py
 
   python-check:
     runs-on: ubuntu-latest

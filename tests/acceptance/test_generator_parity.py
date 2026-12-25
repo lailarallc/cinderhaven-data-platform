@@ -99,9 +99,9 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 0, "U10": 50, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
+OWED_CEILING = {"U7": 0, "U9": 0, "U10": 32, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
 # A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16). U10 67 -> 52: the own site's 12 and the
-# fill figures the 30-seed gates are centred on (2026-12-24); -> 50, A9.11's days to pay
+# fill figures the 30-seed gates are centred on (2026-12-24); -> 50, A9.11's days to pay; -> 39, bucket 3's mix and amounts, already judged; -> 36, scored fill; -> 32, the trial, first orders and the stock
 
 
 def test_the_owed_arms_only_shrink():
@@ -111,7 +111,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 50  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5, U10's 17
+    assert sum(OWED_CEILING.values()) == 32  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5, U10's 35
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():

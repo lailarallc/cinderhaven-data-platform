@@ -215,7 +215,11 @@ def test_at_another_seed_count_a_listed_gate_is_printed_and_decides_nothing(pass
 #: The list as pinned (owner, 2026-12-18). Only ever remove a line; one joins by the owner's word alone.
 #: dispute_recovery_blended came off 2026-12-19: it passed at 30 seeds. Three by the owner's word: Cinderhaven's own cuts
 #: by window year, U11, which writes the data-defect cuts (2026-12-22).
-RED_GATE_CEILING: dict[str, str] = {f"a512_cinderhaven_reduction_owed_u11[y{y}]": "U11" for y in (1, 2, 3)}
+#: Six by the owner's word: the retailers' score and the aggregate short-ship, until U11's cuts and over-shipping (2026-12-24).
+RED_GATE_CEILING: dict[str, str] = {f"{g}_owed_u11[y{y}]": "U11" for y in (1, 2, 3)
+                                    for g in ("a512_cinderhaven_reduction", "a518_scored_in_full", "a512_short_ship")}
+#: The plant's stock beside the cash ledger's, U10's until the close (owner, 2026-12-24).
+RED_GATE_CEILING |= {f"a912_{g}[y{y}]": "U10" for y in (2, 3) for g in ("finished_goods", "q4_build")}
 
 
 def test_the_red_gate_list_never_gains_a_gate_or_changes_a_unit_and_names_real_gates():

@@ -443,38 +443,33 @@
   "writer": "U9"
  },
  "group10_floors|printed|A10.17|A10.17's bands read as absolute: the mean, then sigma read as width and read as absolute": {
-  "assertion": "deduction amounts by type sit within A10.17b's bands at A10.17's means (U18 Q1): bucket 3 on the pre-injection checkpoint (U10), every bucket on the pre-corruption one (U11)",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each type's mean and width at A10.17's, on bucket 3 before injection; short_ship and late_otif on the draw (tests/test_bucket3.py). Every bucket, before corruption, is U11's half",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A10.17|A10.17's by-count filing rate at A9.19's first-registered $600, in its history": {
-  "assertion": "deduction amounts by type sit within A10.17b's bands at A10.17's means (U18 Q1): bucket 3 on the pre-injection checkpoint (U10), every bucket on the pre-corruption one (U11)",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each type's mean and width at A10.17's, on bucket 3 before injection; short_ship and late_otif on the draw (tests/test_bucket3.py). Every bucket, before corruption, is U11's half",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A10.17|A10.17's by-count filing rate at A9.19's first-registered $600, then at the derived mean, group 10's doc": {
-  "assertion": "deduction amounts by type sit within A10.17b's bands at A10.17's means (U18 Q1): bucket 3 on the pre-injection checkpoint (U10), every bucket on the pre-corruption one (U11)",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each type's mean and width at A10.17's, on bucket 3 before injection; short_ship and late_otif on the draw (tests/test_bucket3.py). Every bucket, before corruption, is U11's half",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A10.17|A10.17's by-count filing rate at the derived mean": {
-  "assertion": "deduction amounts by type sit within A10.17b's bands at A10.17's means (U18 Q1): bucket 3 on the pre-injection checkpoint (U10), every bucket on the pre-corruption one (U11)",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each type's mean and width at A10.17's, on bucket 3 before injection; short_ship and late_otif on the draw (tests/test_bucket3.py). Every bucket, before corruption, is U11's half",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A10.17|A10.17's three moved means, late/OTIF, pricing_error and overage, each its band's log-normal mean": {
-  "assertion": "deduction amounts by type sit within A10.17b's bands at A10.17's means (U18 Q1): bucket 3 on the pre-injection checkpoint (U10), every bucket on the pre-corruption one (U11)",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each type's mean and width at A10.17's, on bucket 3 before injection; short_ship and late_otif on the draw (tests/test_bucket3.py). Every bucket, before corruption, is U11's half",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A10.18|A10.18 cuts by account, then the authorizations": {
@@ -917,17 +912,15 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A4.32|A4.32 over the operational pool, then the bucket pool": {
-  "assertion": "bucket 3's dollar mix over A4.32",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each of bucket 3's types within one deduction of group 10's unrounded b3 mix, by channel and year; short_ship and late_otif, which event rows share, at least at it (their split is tested on the draw, tests/test_bucket3.py). The truth-side buckets stay with U11's R7 ledger",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A4.32|A4.32 over the operational pool, then the bucket pool, group 4's doc": {
-  "assertion": "bucket 3's dollar mix over A4.32",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each of bucket 3's types within one deduction of group 10's unrounded b3 mix, by channel and year; short_ship and late_otif, which event rows share, at least at it (their split is tested on the draw, tests/test_bucket3.py). The truth-side buckets stay with U11's R7 ledger",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A4.33|A4.33's overbill: the spread in points, then its share of the authorized claim": {
@@ -1019,17 +1012,15 @@
   "writer": "U10"
  },
  "group10_floors|printed|A5.11|A5.11's retailer-scored in-full, exact": {
-  "assertion": "fills by account and quarter sit within the dispersion group 10 registers around its mean",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a518_scored_in_full gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's aggregate short-ship": {
-  "assertion": "fill failures by term sit within A5.12's registered dispersion",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a512_short_ship gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's internal fill": {
@@ -1039,10 +1030,9 @@
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's retailer-scored in-full": {
-  "assertion": "fill failures by term sit within A5.12's registered dispersion",
-  "class": "draw",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a518_scored_in_full gates, centred on this figure and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group10_floors|printed|A5.12|A5.12's retailer_increase and its band": {
@@ -1118,31 +1108,27 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A6.06|A6.06 bucket 1 in the group-6 doc": {
-  "assertion": "bucket-3 deduction dollars by type sit on group 10's unrounded b3 dollar mix, each within one deduction's amount of its type (the truth-side mix stays with the R7 ledger suite)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each of bucket 3's types within one deduction of group 10's unrounded b3 mix, by channel and year; short_ship and late_otif, which event rows share, at least at it (their split is tested on the draw, tests/test_bucket3.py). The truth-side buckets stay with U11's R7 ledger",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A6.06|A6.06 bucket 1, the within-bucket mix": {
-  "assertion": "bucket-3 deduction dollars by type sit on group 10's unrounded b3 dollar mix, each within one deduction's amount of its type (the truth-side mix stays with the R7 ledger suite)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each of bucket 3's types within one deduction of group 10's unrounded b3 mix, by channel and year; short_ship and late_otif, which event rows share, at least at it (their split is tested on the draw, tests/test_bucket3.py). The truth-side buckets stay with U11's R7 ledger",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A6.06|A6.06 bucket 2 in the group-6 doc": {
-  "assertion": "bucket-3 deduction dollars by type sit on group 10's unrounded b3 dollar mix, each within one deduction's amount of its type (the truth-side mix stays with the R7 ledger suite)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each of bucket 3's types within one deduction of group 10's unrounded b3 mix, by channel and year; short_ship and late_otif, which event rows share, at least at it (their split is tested on the draw, tests/test_bucket3.py). The truth-side buckets stay with U11's R7 ledger",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A6.06|A6.06 bucket 2, the within-bucket mix": {
-  "assertion": "bucket-3 deduction dollars by type sit on group 10's unrounded b3 dollar mix, each within one deduction's amount of its type (the truth-side mix stays with the R7 ledger suite)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_structural_deductions.py: each of bucket 3's types within one deduction of group 10's unrounded b3 mix, by channel and year; short_ship and late_otif, which event rows share, at least at it (their split is tested on the draw, tests/test_bucket3.py). The truth-side buckets stay with U11's R7 ledger",
+  "route": "suite",
+  "suite": "structural deductions",
   "writer": "U10"
  },
  "group10_floors|printed|A6.11|A6.15's controls-only pool in A6.11, row": {
@@ -2604,17 +2590,15 @@
   "writer": "U12"
  },
  "group11_compliance|trial": {
-  "assertion": "the pinned trial's lifecycle, item by item: raw.product_master_history, raw.distribution_log and costing.fct_production_runs (launch_build) carry trial 0's launches, decliners and exits",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_trial_and_stock_in_the_world.py: launches, exits and launch builds, item by item",
+  "route": "suite",
+  "suite": "trial and first orders",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.02|A8.02's new customers, the row and group 8's doc": {
-  "assertion": "new customers by year equal A8.02's, read from the rows. Nothing in raw.shopify_orders marks a first order, and a customer from before the window looks new; until something does, only the seeder's plan is checked (tests/test_own_site_after.py)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/acceptance/test_trial_and_stock_in_the_world.py: customers first seen each year, at least the row's; the exact count is on the seeder's plan (tests/test_own_site_after.py)",
+  "route": "suite",
+  "suite": "trial and first orders",
   "writer": "U10"
  },
  "group8_dtc|printed|A8.02|A8.02's own-site orders: one-time, S&S, then total, the row and group 8's doc": {
@@ -3236,10 +3220,9 @@
   "writer": "U9"
  },
  "group9_ledger|printed|A9.12|A9.12's Q4 build, +40% of finished goods, the row and group 9's doc": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a912_q4_build gates, on the ledger's own October less July and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's build on the line, in months": {
@@ -3264,10 +3247,9 @@
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's finished goods, the row": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a912_finished_goods gates, on the ledger's own daily average and judged on the mean of 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's inventory at COGS, then AP, the row and group 9's doc": {

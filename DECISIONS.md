@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The rest of main joins the build branch at 6341b24; seed 0 may move nothing (session, for owner review)
+
+On the owner's word ("take main"). Everything on main since the co-packer invoices.
+
+- **May move on seed 0: nothing,** no table and no canon key. The vendored rows are signed text for figures the generator already held (18 safety days, the co-pack demo's opening position, list dates), the booked runs lose a typed quantity that was never read, and seed 3177's fix was already here. Any move comes back.
+- **New gates, U10's:** the retailers' score and the short-ship (`scored_terms.py`), and the plant's stock beside the ledger's (`stock_terms.py`), each a family of its own. Ten are on the expected-red list: six name U11, four name U10.
+- **The six that name U11 stay on the list** until U11's cuts and over-shipping are built and they pass (owner, 2026-12-24). Their printed readings are main's worlds, not this branch's. Another reading on the final 30 worlds is looked at and not read as a pass.
+- **`a512_cinderhaven_reduction_owed_u11[y3]`** keeps U11's longer reason. `parity_routes.json` is main's text, unedited.
+
 ### 2026-12-24 — The co-packer invoices join the build branch; what seed 0 may move, written before the build (session, for owner review)
 
 Main at 9df24f9 (#103), option A as the owner ruled it. Against the stock policy's record (run 51702134071).
@@ -565,6 +574,69 @@ Owner queue 20261224-2000, section 5. It replaces "flat's January on the close r
 - **Both shares:** `undetected` and `r7_ledger_check.undetected_share` give the share over the errors that could go unfound and over the whole ledger. A print of one shows the other. A6.09's mix leaves the disputes out too.
 - **Not in it:** won disputes, which cost nothing, and the $15 fee, which no raw row holds (owed).
 - `LEDGER_ON` stays off, so no table moves. A6.07's words are not changed here: the owner reads them at U11's close.
+### 2026-12-24 — Amended before it restarts: A4.07's confirmation on seeds 3164 to 3193 less 3177 (owner)
+
+It amends "Registered before it runs: A4.07's evidence tiers" of the same day, which stays as written.
+
+- **What happened:** run 51689064657 stopped at seed 3177. The own site's step refused that world: its subscribers hold more of a size than the year sells. That step is the same before and after the redeal and runs before any dispute exists. The run printed no reading and kept none, so nobody has seen one. Seeds 3164 to 3178 were drawn; 3179 to 3193 were not.
+- **Owner, 2026-12-24:** finish on its 29 worlds, and do not change the own site's step until it has, "so that run reads the same code". The fix to that step is a change of its own.
+- **The run:** seeds 3164 to 3193 less 3177, at commit c46352a0ab4a87ddbbcdb6573dfae8f91abd74ef (`u11-key2`): `seed-runs.yml`, tier `a407`, `probes=confirm`. No file of the generator has changed since f63165e. It finishes the one confirmation and is not a second: each seed gives the world it gave before.
+- **Left out:** 3177, and any other world that step refuses for the same reason, each named in the log. More than three in all, or any other failure, is no verdict and goes to the owner.
+- **Judged as registered:** the three evidence tiers, same gate code, centres, k and z, the band at the number of worlds read.
+- **Added by the owner before any reading was seen:** "if moderate-evidence recovery passes but reads above 30.0% again, it is flagged as a question for the reviewer before the redeal is recorded, pass or not. Print the confirmation's three readings beside the first run's."
+- **`dispute_recovery_blended` is shown and not judged.** The owner expects it red: the validity ruling lowers blended recovery, and A4.07 restates at the close. It stays open under that reason.
+
+### 2026-12-24 — Registered before it runs: A4.07's evidence tiers, one confirmation on seeds 3164 to 3193 (owner, under the standing rule of 2026-12-21)
+
+- **Owner, 2026-12-24:** "Confirm once, under the standing rule: 30 fresh seeds registered on main before the run, the fix unchanged, one run. If no evidence level fails, record the redeal with the three small figure changes. If any fails, nothing is recorded and it comes to me with which level and by how much."
+- **What is confirmed:** branch `u11-key2`'s redeal of the dispute draws. No rate changed; every dispute got a new draw.
+
+| Gate, seeds 0 to 29 (first red in run 51670158560, read again at full size in run 51684584316) | Mean | Band | Centre | k | z | |
+|---|---|---|---|---|---|---|
+| `dispute_recovery_rate[moderate]` | 0.31912 | 0.23341 to 0.31659 | 0.275 | 13 | 2.8905 | **red, outside by 0.00253** |
+| `dispute_recovery_rate[strong]` | 0.63156 | 0.58238 to 0.66762 | 0.625 | 13 | 2.8905 | pass |
+| `dispute_recovery_rate[weak]` | 0.12576 | 0.11868 to 0.13132 | 0.125 | 13 | 2.8905 | pass |
+
+- **The run:** seeds 3164 to 3193, never drawn, at commit f63165ecd9b68205c1fc967c2def80829629ece8 (`u11-key2`): `seed-runs.yml`, tier `a407`, `probes=confirm`. Once, never again on these or other seeds. It refuses to start unless this entry is on main.
+- **How it is read:** all three evidence tiers are judged, wider than the rule, which judges the red one alone: the owner's words are "if no evidence level fails". Same gate code, centres, k and z. None red: the first red is recorded as chance and the redeal is recorded. Any red: nothing is recorded, and the tier and the size of its miss go to the owner.
+- **`dispute_recovery_blended` is printed and not judged.** It was red before the redeal and stays an open red of its own.
+- **A world that cannot be built** stops the run without a verdict, and that goes to the owner. No seed replaces it.
+- **The block (session's reading, for owner review):** the ledger's next block is 3060 to 3089. It is held for a red gate on a close run, and this was not one. The owner's note named 3164 to 3193.
+- **Known before the run:** a correct generator turns one of the three red in about 1.2% of such runs. A green does not prove there is no fault: one as large as the first reading, 4.4 points on the moderate tier, would be missed about four times in ten.
+- **Since the first run, no file of the generator changed.** What changed is this check, its tests and workflow job, and the before-and-after comparison (`docs/sizing/headlines.py` and its two files).
+
+### 2026-12-24 — Steps 3 and 8 wake a sleeping app before reading its login (owner-ordered; the limits are the session's, for owner review)
+
+- **Why:** Fly runs no command in an app that is asleep, so step 8 would have failed every sleeping one.
+- **Only an app that goes back to sleep by itself is woken.** One switched off by hand stays off, and a scheduled job is never started, because starting it runs it. Both are a FAIL that says why.
+- **`flyctl postgres connect` with no user is now a FAIL,** in code and in workflows. flyctl passes user `postgres`, and the database app's `connect` command supplies the administrator password (read in both projects' source, not run). It would keep working after the password changes, so nothing else would show it.
+- **Blocks step 8 until fixed:** channel-profitability-analysis `scripts/refresh_data.py`, where-the-money-comes-from `scripts/00_export_snapshot.py`.
+
+### 2026-12-24 — Step 8's code check sees a connection URL that names the administrator (owner-ordered; the reach is the session's, for owner review)
+
+- **Why:** four scripts connected as `postgres` when `DATABASE_URL` was missing. The check looked for a user name on one line, not a URL, so it passed them.
+- **Now caught:** a URL naming `postgres`, and a user-name fallback in any of the fleet's languages, on one line or several, dbt profiles included. On GitHub, only edi-reconciliation-tool still has one; its PR 37 is held.
+- **Test files stay out.** Workflows are the check's own third arm.
+- **`flyctl postgres connect`** was left out here, and is caught since the entry above.
+- **It reads this PC's copies,** so pull each project before step 8.
+
+### 2026-12-24 — Step 2 moves a stale `.env` onto the live app's login, and rehearses on stand-in folders (session, for owner review)
+
+- **Built:** `create_consumer_logins.py` also moves the `.env` of four projects whose login exists and whose live app uses it. It reads that login from inside the app and logs in with it once before the plan. The password is not changed, so the live app is not touched. One plan, one typed `CREATE`.
+- **Why not a new password:** a new one would have to go into the live app too, and a mistake there takes a public page down.
+- **A missing `DATABASE_URL` is added,** at `localhost:5432`, where the tunnel listens. One that points at another database still leaves the project out.
+- **A kept copy git does not ignore** goes into that checkout's `.git/info/exclude`. A `.env` git does not ignore still leaves the project out.
+- **Step 3 reads each project's own setting names,** from the script that writes them.
+- **Rehearsal:** both scripts run whole in the dry run. See FAILURES, same date.
+- **Two CodeQL alerts, left open for the owner:** the rehearsal writes the throwaway test server's password into its stand-in folders (`tests/project_folders.py`, `tests/rehearse_u12.py`). No real password. CodeQL is not in the merge gate.
+- **Owed before go-live step 8:** `check_no_postgres_login.py` cannot read an app that is asleep, and reports it as a failure. Same cause as here, not fixed here.
+
+### 2026-12-24 — The dry run proves the projects' logins outlive the rebuild (session, for owner review)
+
+- **Built:** the stand-in makes every login in `create_consumer_logins.py` with that script's own code, before the platform's logins. The dry run logs in as each one before the rebuild, after it, and after `-Retire`'s changes and a daily build. It fails if one is refused a relation it read or one the rebuild made, or if a relation it read is gone.
+- **Why:** the owner asked whether step 2 can run early. The access comes from the group role `cinderhaven_reader`, which no rebuild drops, but no rehearsal step had tested it.
+- **A check that sees nothing cannot pass:** last, one login loses its read right, and the step fails unless that shows.
+- **Also:** `tests/test_consumer_claims_filter.py` runs on Postgres the filter the projects use for billbacks inside the trade allowance (ruling 20261223-2316).
 
 ### 2026-12-24 — The plant's stock: cover reads A9.12, lead time reads A5.29, and the Q4 build is made (owner's ruling 1)
 
@@ -573,6 +645,46 @@ Owner queue 20261224-2000, section 5. It replaces "flat's January on the close r
 - **Q4 build:** A9.12's 40% of finished goods, made over August and September and gone by 31 December, on the daily ledger's own ramp. No row says which sizes carry it, so every size does, in proportion.
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
+
+### 2026-12-24 — The cash ledger on the built stock moves the peak, the note and the hold (measured; direction given, nothing signed)
+
+- **Run 51683574539, docs/sizing/ledger_built_stock.py,** A9.12's finished goods at the built 30-world means, EBITDA and raw materials held: November peak 3.694 / 6.962 / 10.368 -> 3.631 / 6.705 / 9.776; first hold 2024-11-28 -> 2024-11-30; owners' note $6.00M -> $5.54M, dated 2024-12-01 in both.
+- **By month,** the built shelf and its smaller Q4 build in the ledger: hold 2024-12-30, note $5.01M on 2025-01-01.
+- **The row is a year-end level,** not an average. Against the ledger's own daily average (1.875 / 2.498 / 3.135) the built goods are 2 / 5 / 15% short. An earlier figure set an average beside a level.
+- **Direction (owner, 2026-12-24; nothing signed):** at the final close the ledger reads built stock, measured on the last 30-world run with the co-packer hold and U11's cuts in. A9.12 restates to what the plant holds, and the peak, the hold and the owners' note follow, once, in the close table. Until then the signed rows stand and print as signed.
+- **For that table:** both readings side by side, average stock and month by month, like for like against the ledger's own yearly average, and which one the ledger's method supports, with the reason.
+- **Listed by the owner's word, under U10 until the close** (`tests/stock_terms.py`, 30 worlds, run 51687834904, like for like): finished goods 2024 -$0.134M (-5.4%), 2025 -$0.480M (-15.3%); Q4 build 2024 -$0.376M (-38.6%), 2025 -$0.552M (-49.5%). 2023 passes and is not listed: goods -1.7%, and the build -16.3%, inside its band by $0.001M. U10's owed arms 36 -> 32.
+- **What a restatement feeds back into:** `seed_costing.StockPolicy` sizes the plant's cover from A9.12's DIO, and supplier bills, AP runs and the hold's slipped runs come from the ledger. Restating A9.12 in place lowers the plant's target and the next world holds less again. The planned days need a row of their own, which the plant reads, before A9.12 becomes what is held. For the owner to sign with the table; not sized.
+- **Owner:** Shawn.
+
+### 2026-12-24 — The retailers' score and the short-ship are 30-seed gates, red until U11 (listed by the owner)
+
+- **Built, 30 worlds (run 51675880679), against the row:** scored in-full 95.15 / 94.33 / 92.96% against 94.58 / 92.97 / 91.35; aggregate short-ship 6.31 / 7.01 / 8.42% against 6.96 / 8.56 / 10.15.
+- **Why:** Cinderhaven's own cuts are light (0.87 / 0.93 / 1.07% against 2.00 / 2.75 / 3.50) and over-ship is not built; both are U11's. Adding the missing cuts and netting A5.12's over-ship (0.3 / 0.4 / 0.5) gives a short-ship of 7.1 / 8.4 / 10.3. That is arithmetic, not a build; the scored in-full was not sized the same way.
+- **Listed by the owner's word, 2026-12-24,** under U11 in expected_red_gates.json, with the exact gaps: scored in-full +0.57 / +1.37 / +1.61 points, short-ship -0.65 / -1.55 / -1.73. They come off only when U11's cuts and over-shipping are built and they pass. U10's owed arms 39 -> 36.
+- **Owner:** Shawn.
+
+### 2026-12-24 — Why the plant holds less than A9.12: its stockouts (session; the disposition is the owner's)
+
+- **The Q4 build was built with the stock policy** (d19abb5). The merge note to the owner did not name it.
+- **30 worlds (runs 51668024487, 51669837218):** finished goods $1.84M / 2.36 / 2.66 against the ledger's own yearly average of 1.87 / 2.50 / 3.14, 2 / 5 / 15% short; October's mean less July's $0.61M / 0.60 / 0.56 against the ledger's 0.72 / 0.97 / 1.12, 16 / 39 / 49% short.
+- **Cause (docs/sizing/stock_gap.py, run 51671928437):** on made-up demand the policy holds the row's days until stockout weeks are added at the built rate; they take about 3 / 6 / 8 days. A run before one is cut so the shelf ends that week empty.
+- **The build is not read from two single weeks:** the end of September less the end of July depends on when runs land, and reads negative in 2025 with no stockouts at all. Month means were chosen after the figures were seen; the build is short on both.
+- **Ruled by the owner, 2026-12-24:** leave the stock as built and disclose the gap. Later the same day: the checks go on the expected-red list under U10 until the close, and the wording waits for the close (see the entry on the cash ledger).
+- **Correction, the build:** the plan itself reads 84% of A9.12's build on October's mean less July's, since the build is drawn down through October. The figures above are like for like, so that is already out of them. The sizing shows stockouts explain the goods' gap; it does not show they explain the rest of the build's.
+- **Published data (world 0):** goods $1.95M / 2.48 / 2.74 against the ledger's 1.87 / 2.50 / 3.14, 4% over, 1% and 13% short; build 0.66 / 0.38 / 0.37.
+- **Reader:** the live S&OP post leads with production's old stock ($3.47M to $6.30M, up 82%). In the new data 2024 rises 27% and days stay at 38.3, so the post needs a rewrite (U22).
+- **Do not** raise the cover to close the gap (owner, 2026-12-24: no tuning).
+- **Owner:** Shawn.
+
+### 2026-12-24 — A5.42 and A5.43 vendored; the list dates are disclosed (session, on the owner's signatures)
+
+- **`SAFETY_DAYS` reads A5.42** (18 days, an estimate with no source, signed by the owner 2026-12-24).
+- **The co-pack demo's stock and booked runs read A5.43.** The row was A5.40 for a few hours; U11 holds that number.
+- **The README's data notes** say shelf lists change on the first day of a quarter (A7.08, signed). The sentence on January promotions goes in with U11, whose data it describes.
+- **The booked runs' typed quantities are gone.** Nothing read them: each size runs its minimum (A5.29). The schedule built is the same, 11 runs.
+- **No figure in the data moves.**
+- **Owner:** Shawn.
 
 ### 2026-12-24 — Co-packer invoices are built from each world's own lots (option A, built; session, on the owner's ruling)
 
@@ -589,7 +701,16 @@ Owner queue 20261224-2000, section 5. It replaces "flat's January on the close r
   close, no tuning."
 - **Its run (51629443489, 30 worlds):** red on the two recorded copies and on Kentucky at seed 25, in the words the owner accepted on 2026-12-23. Both copies are re-recorded from GitHub's seed 0 at 15c9885: 21 tables
   move, all of them costing's, or orders, disputes and payments that read the plant's stock.
-- **Moved, shown to the owner before the merge:** world 0's 2024 gross margin 42.99 to 42.80%; product cost $23.58M to $23.66M. Fill, wholesale invoiced, EBITDA and the hold do not move.
+- **Moved, shown to the owner before the merge:** world 0's 2024 gross margin 42.99 to 42.80%; product cost $23.58M to $23.66M. Fill and wholesale invoiced move in the third decimal over 30 worlds; EBITDA and the hold do not move.
+- **Corrected the same day (found by U11):** the line above first said fill and wholesale invoiced "do not move". In world 0 wholesale invoiced rises $1,289 over three years, $108,858,006 to $108,859,295, all of it
+  distributors ($400) and small shops ($889). **Also moved in world 0 and not shown to the owner before the merge:** dollars recovered from retailers, $407,583 to $424,779; the retailer recovery rate, 13.6 to 14.2%;
+  distributor deductions, $875,698 to $882,630. Every 30-world gate still passes.
+- **World 0's recovery move is a redraw, not an effect of the stock policy** (owner's test, 2026-12-24; no new build). Runs 51572569300 (before) and 51639668420 (after), 30 worlds: recovered dollars over disputed
+  dollars 33.35% (SE 0.64) to 33.36% (SE 0.65), paired move +0.01 points (SE 0.26). Weak, moderate and strong evidence each agree within 0.8 of an SE. World 0 moved +1.5 points; 11 of the 30 moved at least that far, 15 up and 14 down.
+- **Why it moves:** disputes are drawn in sequence, in filing order, from one stream both channels share. The stock policy changed distributor deductions (2,522 to 2,526 rows), so every outcome after the first changed
+  filing is redrawn. World 0's retailer deductions are identical, 6,787 rows and $2,997,841, yet their recoveries moved.
+- **Not measured:** the runs record the rate for retailers and distributors together. They hold no retailer-only rate and no recovered dollars, so those have no 30-world mean. U10's last 30-world run records both.
+- **Merge notes list every published world 0 figure that moves** (owner, 2026-12-24).
 - **Co-packer invoices:** "A, and supplier invoices match the ledger within $1K a year in total. Say in the row and the dataset notes that a co-packer bill's date is a ledger purchase day, not the day a run finished."
   The total replaces the separate rule of 2026-12-10. Built after this merge.
 - **List dates:** "decided. Leave the dates and disclose. Do not weigh it again". A7.08 restates to what the data does (lists change on the first day of a quarter), its wording reconciled with A7.10's two reviews
