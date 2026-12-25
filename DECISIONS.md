@@ -89,6 +89,12 @@ Each entry:
 - **Owner, 2026-12-24:** "No run with a switch on until the fix covers every public file."
 - **The rule is at the source, `public_failures.message`,** where every message comes from: the seed runs' files (`acceptance_outcomes`) and the by-hand jobs' log (`where_only`). It reads the switches' values in the code, so it holds for a switch a commit turns on as well as one turned on in a runner's copy. Which test failed is all that leaves.
 - **It is checked again** where a lane's file is written (`public_entry`) and where the lanes' files become `record.json` and the printed verdict (`read_lanes`). Each of the routes has a test with the switch on, and one with it off that still shows the message.
+- **Four more routes, found by the reviewer and closed** (addendum to ruling 20261225-1230):
+  - `MARKS_ON` (promotions that never ran, or were billed twice) and `CLAIMS_ON` (claims at a wrong rate) plant errors too, so they are on the list.
+  - With a plant on, only the probes named in `ci_seeds.WITH_A_PLANT` run, each with what it prints. Any other is refused before a world is built.
+  - `seed0`, `probe` and `judge` now stop as the other jobs do: where, and the exception's type, never its message.
+  - The by-hand jobs' watch (`tests/answer_key.py`) knows disaster 2's draws and the rest of disaster 1's.
+- **`deploy-costing.yml`'s rebuild step keeps what the seeders print on the runner** and says where it stopped. This is a step of U12's; nothing of it runs before then, and a dry run shows the same.
 - `public_failures.PLANTS` is the list, and a test fails on a switch that is neither there nor named as planting nothing.
 - **The cost:** once a plant is committed on, no public run says why a test failed. The cause is then found by a private run or a rule written for it.
 - **Two logs were deleted, on the owner's word** (2026-12-24): runs 51720241450 and 51715061902, the logs only. The runs and their figures files stay.

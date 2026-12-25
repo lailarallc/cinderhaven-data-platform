@@ -22,7 +22,8 @@ DRAWS = {
     "seed_retailer": ("stale_cells",),
     "seed_error_injection": ("draw", "fate", "setup_errors"),
     "seed_over_ship": ("draw",),
-    "seed_case_pack": ("dry_stores", "scans", "choose"),
+    "seed_case_pack": ("dry_stores", "scans", "choose", "cut_to", "net", "match_event", "lost_orders", "land_later"),
+    "seed_price_inversion": ("script", "choose", "own_site"),
     "seed_item_setup": ("charges",),
     "seed_corruption_pass": ("mutations",),
     "seed_trade_claims": ("claims",),
@@ -53,7 +54,10 @@ HANDS_ON = {
     "seed_lot_errors": ("settle", "filled", "happened", "charged", "errors", "named"),
     "seed_trade_claims": ("drawn_marks", "plan", "taken"),
     "seed_retailer": ("stale_price_own_file", "named_stale"),
-    "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "lost_on_amazon", "early", "leave", "named"),
+    "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "lost_on_amazon", "early", "leave", "named",
+                       "item", "pick", "move_orders", "own_site", "site_moved", "on_amazon", "resellers", "shortfall", "record"),
+    "seed_price_inversion": ("converted", "churned", "never_placed", "left_on_the_site", "error", "named"),
+    "seed_marketplace": ("days_moved",),
 }
 #: Run seeds whose worlds the seed runs build (seed_runs.TIERS["close"]). A made-up world takes another.
 BUILT = range(30)
