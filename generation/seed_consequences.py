@@ -5,7 +5,9 @@ here from the built orders and paid dates, never listed. A run of quarters below
 
 - Whole Foods and Sprouts: a delist review, the consequence A10.02 prints, dated up to half a year after the breach is complete (A7.10: two
   reviews a year). It may fall after the window. The orders do not move: A10.04 names the migration to the distributor, already in A5.38.
-- A supplier: A10.07's stages, each on the day its oldest unpaid bill reaches the row's line, then the release on the day that clears it. Cash in
+- A supplier: A10.07's priority loss and late fee, each on the day its own oldest unpaid bill reaches the line, then the credit hold and the release
+  on the ledger's days, the ones production stops on: "the hold falls on every supplier the same day". Costing bills by the run, so a supplier's own
+  bill may reach the hold's line a day or two into it; one that never does, or does outside it, stops the build. Cash in
   advance is a stage only where the first bill after the release was paid the day it was raised.
 - Walmart, Kroger, UNFI and KeHE: no built world crosses their lines, and the pinned trial draws none at Walmart. One that did stops the build.
 
@@ -176,13 +178,20 @@ def days_past(bills: list) -> dict:
     return out
 
 
+def holds(b) -> dict:
+    """{supplier id: (the day its hold starts, the day it is released)}: the ledger's, which seed_costing.slip_windows stops production on."""
+    from seed_costing import COPACKER_ID, MATERIALS_ID  # deferred: costing loads the order planner
+    found = {COPACKER_ID[role]: days for role, days in b.copack_purchases()["hold"].items()} | {MATERIALS_ID: b.materials_purchases()["hold"]}
+    return {who: tuple(days) for who, days in found.items() if all(days)}
+
+
 def supplier_chains(b, bills: list) -> list[tuple]:
     """account_chains' rows for each supplier whose oldest bill reaches A10.07's hold."""
     fee, priority, hold = b.constant("group10_floors", "SUPPLIER_DAYS")
     [(metric, drop)] = [(m, d) for _w, _i, m, unit, d, _l in drop_lines(b) if unit == "days"]
     if drop != hold:
         raise RuntimeError("A10.02's supplier line is not A10.07's hold")
-    mine, out = defaultdict(list), []
+    mine, out, held = defaultdict(list), [], holds(b)
     for who, *bill in bills:
         mine[who].append(tuple(bill))
     for who in sorted(mine):
@@ -193,13 +202,17 @@ def supplier_chains(b, bills: list) -> list[tuple]:
             end = next((d - timedelta(days=1) for d in past if d > start and past[d] < hold), LAST_DAY)
             before = lambda line: next((d + timedelta(days=1) for d in sorted(past, reverse=True)  # noqa: E731
                                         if d < start and past[d] < line), WINDOW_START)
-            free = end + timedelta(days=1)
-            stages = [("priority loss", before(priority)), ("late fee", before(fee)), ("credit hold", start), ("release", free)]
+            on, free = held.pop(who, (None, None))
+            if on is None or not on <= start <= end < free:
+                raise RuntimeError(f"{who}: its bills pass the hold's line outside the ledger's hold")
+            stages = [("priority loss", before(priority)), ("late fee", before(fee)), ("credit hold", on), ("release", free)]
             after = min((x for x in mine[who] if x[0] >= free), default=None)
             if after and after[0] == after[2]:
                 stages.append(("cash in advance", after[0]))
             out.append((who, metric, start, end, stages, CASH))
             at = [d for d in at if d > end]
+    if held:
+        raise RuntimeError(f"{sorted(held)}: on hold in the ledger, with no bill that reaches the line")
     return out
 
 

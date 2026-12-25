@@ -181,4 +181,8 @@ def test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days(db
         stages = {(s, stage): day for s, stage, day in cur.fetchall()}
     days = {(stages.get((s, "credit hold")), stages.get((s, "release"))) for s in late}
     assert days == {held_days}, "a held supplier's stages are not the ledger's days"
+    on, off = held_days
+    for s in late:           # its own bills reach the line inside the hold, and are clear by the release
+        past = [day for day, _, v in measured[s, "days past terms"] if v >= drop]
+        assert on <= min(past) and max(past) < off, "a supplier's bills pass the line outside the hold"
     assert {s for s, _ in stages} == late

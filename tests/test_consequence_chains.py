@@ -109,6 +109,12 @@ def test_the_writer_and_the_check_read_the_same_periods():
 BILL = dt.date(2024, 9, 14)      # due October 14, 45 days past on November 28
 
 
+@pytest.fixture(autouse=True)
+def ledger(monkeypatch):
+    """A ledger that holds SUP-1 from November 28 to December 1, 2024."""
+    monkeypatch.setattr(sq, "holds", lambda b: {"SUP-1": (dt.date(2024, 11, 28), dt.date(2024, 12, 1))})
+
+
 def supplier(paid, *more):
     due = BILL + dt.timedelta(days=30)
     return sq.supplier_chains(B, [("SUP-1", BILL, due, paid), *more])
@@ -119,7 +125,19 @@ def test_a_supplier_goes_through_a10_07s_stages_on_their_days():
     assert (who, metric, start, end) == ("SUP-1", "days past terms", dt.date(2024, 11, 28), dt.date(2024, 11, 30))
     assert stages == [("priority loss", dt.date(2024, 10, 29)), ("late fee", dt.date(2024, 11, 13)),
                       ("credit hold", dt.date(2024, 11, 28)), ("release", dt.date(2024, 12, 1))]
-    assert supplier(BILL + dt.timedelta(days=30 + 45)) == []                  # paid on the day it would have been 45 past
+
+
+def test_a_bill_a_day_into_the_hold_keeps_the_ledgers_day_and_one_outside_it_stops_the_build():
+    """Costing bills by the run: a supplier's own bill may reach the line after the hold starts, never before it or after the release."""
+    day, paid = dt.timedelta(days=1), dt.date(2024, 12, 1)
+    [chain] = sq.supplier_chains(B, [("SUP-1", BILL + day, BILL + 31 * day, paid)])
+    assert chain[2] == dt.date(2024, 11, 29) and dict(chain[4])["credit hold"] == dt.date(2024, 11, 28)
+    for bills, words in (([("SUP-1", BILL - day, BILL + 29 * day, paid)], "outside"),                 # past the line a day before the hold
+                         ([("SUP-1", BILL, BILL + 30 * day, paid + day)], "outside"),                 # and still past it on the release
+                         ([("SUP-2", BILL, BILL + 30 * day, paid)], "outside"),                       # a supplier the ledger does not hold
+                         ([("SUP-1", BILL, BILL + 30 * day, BILL + 75 * day)], "no bill")):           # paid the day it would have been 45 past
+        with pytest.raises(RuntimeError, match=words):
+            sq.supplier_chains(B, bills)
 
 
 def test_cash_in_advance_is_a_stage_only_where_the_next_bill_shows_it():
