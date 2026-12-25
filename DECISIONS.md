@@ -23,7 +23,8 @@ Each entry:
 
 - **Decision:** bias run 51844580989 at d01ba72 reads WEEK_BIAS = -0.0005 (0.29949, se 0.00010) and DOOR_BIAS = -0.0040 (0.54595, se 0.00110), the values already registered. Only CALIBRATED_ON changes, to this branch's world 0: f787f992...
 - **Why:** U11's lost weeks change the store sales, so a close run may not judge week and door sigma on main's key.
-- **The close run that follows is a rehearsal** (ruling 20261225-2200): world 19 is in it. It is started to read worlds 2, 3, 18, 19, 25 and 26's costing gates, fill gates and plant tests.
+- **No close run follows yet.** Run 51849327987 stopped before it built anything: the spike gates' centres (seeds 1870 to 1933) are drawn once, after U10 closes. They are not drawn early and the stop stays.
+- **Worlds 2, 3, 18, 19, 25 and 26 are read by a job of their own** (`-f tier=worlds`; ruling 20261225-2200, condition 4): each world's own gates and acceptance tests, by name alone. It judges no cross-seed gate and reads no truth-side one, so it closes nothing. A red that is not listed goes to the reviewer. All green does not clear world 19.
 
 ### 2026-12-25 — Main's trends and expiry on seed 0, recorded; world 19 is open (ruling 20261225-2200, reviewer, for owner review)
 

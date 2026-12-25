@@ -36,7 +36,7 @@ on:
       tier:
         description: "seed0, mid (6 seeds), close (30), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), draws (the dispute draws' own checks), costing (seed 0 before and at build c), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
         type: choice
-        options: [seed0, mid, close, probe, compare, draws, a407, costing, bias, plant, states]
+        options: [seed0, worlds, mid, close, probe, compare, draws, a407, costing, bias, plant, states]
         default: mid
       spec_commit:
         description: "plant only: the spec commit the vendored bundle must be at"
@@ -59,7 +59,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe", "compare", "draws", "a407", "costing"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
+  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "worlds", "probe", "compare", "draws", "a407", "costing"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
 
 jobs:
   bias:
@@ -110,6 +110,24 @@ jobs:
           path: output/public/seed0.json
           if-no-files-found: warn
           retention-days: 90
+
+  # The six worlds whose plant calendar the lost weeks changed, each judged on its own (ruling 20261225-2200, condition 4). Names only; it closes nothing.
+  worlds:
+    if: inputs.tier == 'worlds'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [2, 3, 18, 19, 25, 26]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # the name scan reads commit messages since its base commit
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
+      - run: bash tests/ci_databases.sh 1
+      - run: python tests/ci_seeds.py worlds --seeds "${{ matrix.seed }}"
 
   probe:
     if: inputs.tier == 'probe'
