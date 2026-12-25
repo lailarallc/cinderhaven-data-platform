@@ -1,6 +1,11 @@
 {
+ "tests/acceptance/test_generator_parity.py::test_dso_on_the_built_account_mix_is_a9_11s": "tests/acceptance/test_disaster_1_linked.py::test_wholesale_keeps_its_rows_with_the_cuts_units_put_back[DSO]",
  "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_month_and_type_follow_group_8s": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[orders by month and type]",
  "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[orders by type]",
+ "tests/acceptance/test_generator_parity.py::test_the_account_table_and_the_accounts_that_decline_are_a5_38s": "tests/acceptance/test_disaster_1_linked.py::test_wholesale_keeps_its_rows_with_the_cuts_units_put_back[the account table]",
+ "tests/acceptance/test_generator_parity.py::test_the_days_payments_land_on_blend_to_a9_11s": "tests/acceptance/test_disaster_1_linked.py::test_wholesale_keeps_its_rows_with_the_cuts_units_put_back[the days payments land on]",
+ "tests/acceptance/test_generator_parity.py::test_the_receivables_and_the_builds_months_are_a9_12s": "tests/acceptance/test_disaster_1_linked.py::test_wholesale_keeps_its_rows_with_the_cuts_units_put_back[receivables]",
+ "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder": "tests/acceptance/test_disaster_1_linked.py::test_wholesale_keeps_its_rows_with_the_cuts_units_put_back[dollars by account]",
  "tests/acceptance/test_own_site_after_the_order.py::test_own_site_parcels_and_3pl_are_the_ledgers_by_year": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[parcels and 3PL]",
  "tests/acceptance/test_own_site_orders.py::test_every_size_sells_its_share_of_the_own_sites_list_dollars": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[size shares]",
  "tests/acceptance/test_own_site_orders.py::test_own_site_dollars_by_year_and_type_are_a8_01s_to_the_cent": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[dollars]",
@@ -8,5 +13,6 @@
  "tests/acceptance/test_promo_calendar_in_the_world.py::test_the_calendar_keeps_its_rows[counts]": "tests/acceptance/test_disaster_1_linked.py::test_the_calendar_less_the_disasters_event_keeps_its_rows[counts]",
  "tests/acceptance/test_promo_calendar_in_the_world.py::test_the_calendar_keeps_its_rows[promoted weeks]": "tests/acceptance/test_disaster_1_linked.py::test_the_calendar_less_the_disasters_event_keeps_its_rows[promoted weeks]",
  "tests/acceptance/test_scan_revenue.py::test_every_authorized_week_is_scanned_never_stocked_or_dark_and_every_dollar_is_a_unit_at_its_sizes_shelf": "tests/acceptance/test_disaster_1_linked.py::test_scan_revenue_keeps_its_checks_with_the_surges_units_at_the_scripts_price",
+ "tests/acceptance/test_seasonality.py::test_promotions_lift_and_dip_sales_as_the_row_says": "tests/acceptance/test_disaster_1_linked.py::test_the_promotions_reader_finds_no_price_cut_with_the_surge_at_the_shelf",
  "tests/acceptance/test_structural_deductions.py::test_each_types_dollars_sit_on_the_mix[retailer]": "tests/acceptance/test_disaster_1_linked.py::test_the_retailers_mix_keeps_its_dollars_with_the_rows_taken_put_back"
 }

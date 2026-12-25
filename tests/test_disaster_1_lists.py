@@ -120,8 +120,10 @@ def test_the_red_list_names_its_one_test_and_nothing_else():
 def test_every_test_judged_without_the_disaster_has_a_linked_check_of_its_own():
     import disaster_1_linked as linked
     own, cal = ("test_the_own_site_as_it_was_planned_keeps_its_rows", linked.SITE), ("test_the_calendar_less_the_disasters_event_keeps_its_rows", linked.CALENDAR)
-    names = [f"{t}[{c}]" for t, checks in (own, cal) for c in checks]
-    names += ["test_scan_revenue_keeps_its_checks_with_the_surges_units_at_the_scripts_price", "test_the_retailers_mix_keeps_its_dollars_with_the_rows_taken_put_back"]
+    whole = ("test_wholesale_keeps_its_rows_with_the_cuts_units_put_back", linked.WHOLESALE)
+    names = [f"{t}[{c}]" for t, checks in (own, cal, whole) for c in checks]
+    names += ["test_scan_revenue_keeps_its_checks_with_the_surges_units_at_the_scripts_price", "test_the_retailers_mix_keeps_its_dollars_with_the_rows_taken_put_back",
+              "test_the_promotions_reader_finds_no_price_cut_with_the_surge_at_the_shelf"]
     assert sorted(LINKED.values()) == sorted(f"tests/acceptance/test_disaster_1_linked.py::{n}" for n in names)
     assert not LINKED.keys() & (LISTED.keys() | RED.keys())
 
