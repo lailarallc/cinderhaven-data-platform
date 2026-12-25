@@ -3,6 +3,7 @@ the window's end and sold, by size, and the most its clubs have sold ahead of wh
 from datetime import date, timedelta
 
 END = date(2025, 12, 31)
+EARLIER = (0, 21, 30, 45, 60)      # days every delivery is moved ahead, to see how far timing alone goes
 ORDERED = """SELECT l.sku, sum(l.units_ordered)::float8, sum(l.units_ordered * l.unit_price)::float8 FROM raw.retailer_orders o
     JOIN raw.retailer_order_lines l USING (order_id) WHERE o.retailer_id = 'RET-COSTCO' GROUP BY 1"""
 CAME = """SELECT l.sku, coalesce(s.delivery_date, s.ship_date), sum(l.units_shipped)::float8 FROM raw.retailer_shipments s
@@ -39,4 +40,9 @@ def measure(cur) -> dict:
                 f"{what}: units arrived by the end": sum(n for d, n in took if d <= END),
                 f"{what}: units sold": sum(n for _, n in gone),
                 f"{what}: most sold ahead of arrivals": ahead(gone, took)}
+        for days in EARLIER:
+            moved = [(d - timedelta(days=days), n) for d, n in took]
+            out[f"{what}: {days} days earlier, most sold ahead"] = ahead(gone, moved)
+            out[f"{what}: {days} days earlier, weeks ahead"] = sum(
+                sum(n for w, n in gone if w <= week) > sum(n for d, n in moved if d <= week) for week, _ in gone)
     return {k: round(float(v), 2) for k, v in out.items()}
