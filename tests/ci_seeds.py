@@ -10,7 +10,8 @@
     probe  a sizing question put to a few worlds: tests/probes/<name>.py's figures, read as the role that cannot read truth
     compare  a change with no switch: each world built at another commit and at this one, on one runner. Sends what moved
            (the probe's `moves`), never a level
-    pool   the pool by type and year over the 30 worlds, on one runner: the average alone, in whole thousands (tests/probes/pool_by_type.py)
+    pool   the pool by type and year over the 30 worlds, on one runner of the private repository: the average alone, in whole thousands
+           (tests/probes/pool_by_type.py). Refused here
     switch  turns one switch on in the runner's own copy, before seed0 or compare; the file seed0 sends says so
     costing  seed 0 built at two fixed commits, and whether build c moved costing only by moving Amazon orders (tests/probes/costing_moves.py).
            Prints four checks and its counts; nothing uploaded.
@@ -462,10 +463,10 @@ def pool() -> int:
     """Prints the 30-world average of the pool by type and year (tests/probes/pool_by_type.py). No world's own figure is printed or uploaded."""
     from probes import pool_by_type
     try:
-        pool_by_type.refuse_off(planted_on(), (ROOT / "generation" / "seed_case_pack.py").exists())
+        _refuse_with_a_plant(["pool_by_type"])
+        pool_by_type.refuse_off(planted_on(), DISASTER_1.exists())
     except ValueError as e:
         raise NotPublic(str(e)) from None
-    _refuse_with_a_plant(["pool_by_type"])
     seeds = list(range(seed_runs.TIERS["close"]))
     worlds = _each_world(seeds, lambda i: ["probe-child", "--names", pool_by_type.WORLD], "world read", workers=1)
     if worlds is None:
@@ -484,11 +485,17 @@ def _module(name: str):
     return importlib.import_module(f"probes.{name}")
 
 
+#: The readings of the pool by type. On a commit that has disaster 1's switch, on or off, none runs outside the private repository: figures with it off are
+#: public for good, and beside them any with it on show the disaster (ruling 20261226-0100).
+BY_TYPE = {"deduction_types", "pool_by_type"}
+DISASTER_1 = ROOT / "generation" / "seed_case_pack.py"
+PRIVATE_REPO = "lailarallc/cinderhaven-data-realism"
+
 #: The probes read and allowed on a world with a switch of PLANTS on, each with what it sends. Any other could print a disaster's size or weeks, as the
 #: deleted log did, and no search of its figures would know them. Add one only after a review of what it prints.
 WITH_A_PLANT = {
     "dollars_a_door": "a year's scan dollars and doors, the whole company's",
-    "pool_by_type": "the pool and each type by year, as the average over 30 worlds in whole thousands; `pool` alone runs it (ruling 20261226-0015)",
+    "pool_by_type": "the pool and each type by year, as the average over 30 worlds in whole thousands; `pool` alone runs it, in the private repository (BY_TYPE)",
     "inversion_moves": "three rules as pass or fail, and counts of rows by year (ruling 20261225-1200)",
     "short_dated": "what moved in the pool by year, in whole thousands and tens of rows, no type named; one rule read off truth as pass or fail (rulings 20261225-1130 and -2345)",
     "case_pack_moves": "four rules as pass or fail, counts of POs of 2023 and 2025, every account's, and of the accounts judged (rulings 20261225-1230, 1300 and 1500)",
@@ -496,7 +503,9 @@ WITH_A_PLANT = {
 
 
 def _refuse_with_a_plant(names: list[str], on: str = "") -> None:
-    """`on`: a switch that will be turned on in another checkout."""
+    """`on`: a switch that will be turned on in another checkout. Every reading passes here, so BY_TYPE is refused here, whatever is on."""
+    if (by_type := sorted(set(names) & BY_TYPE)) and DISASTER_1.exists() and os.environ.get("GITHUB_REPOSITORY") != PRIVATE_REPO:
+        raise NotPublic(f"the pool by type, {', '.join(by_type)}: it is read in {PRIVATE_REPO} alone")
     if (on or planted_on()) and (others := sorted(set(names) - set(WITH_A_PLANT))):
         raise NotPublic(f"with an error or a disaster on, the figures of {', '.join(others)}")
 

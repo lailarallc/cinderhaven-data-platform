@@ -1,8 +1,8 @@
-"""The pool by A4.05's type and year, as the average over the ruled 30 worlds and nothing else: `ci_seeds.py pool`, on one runner (ruling 20261226-0015).
+"""The pool by A4.05's type and year, as the average over the ruled 30 worlds and nothing else: `ci_seeds.py pool`, on one
+runner of the private spec repository (rulings 20261226-0015 and 20261226-0100).
 
-With disaster 1 on, a world's own pool by type is not public: beside the same world with a switch the other way, it shows the ordinary deductions that gave
-way to the disaster's, and beside the same world with the disaster off, its deduction. An average does not close the second pair, so the reading refuses to
-run with the disaster off, on any commit that has its switch. Whole thousands of dollars; no share, no world's own line, no average of the worlds that have
+The pool by type with disaster 1 in it, beside the pool with the disaster off, shows the disaster, and figures with it off are public for good. So no reading by
+type runs in the public repository on a commit that has the disaster's switch (ci_seeds.BY_TYPE), and this one refuses to run with the disaster off. Whole thousands of dollars; no share, no world's own line, no average of the worlds that have
 the disaster alone. It has no `measure`, so `probe` and `seed0` refuse it."""
 from __future__ import annotations
 

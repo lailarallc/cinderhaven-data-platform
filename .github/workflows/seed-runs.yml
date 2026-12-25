@@ -24,9 +24,6 @@ name: seed-runs
 # With switch=seed_case_pack.CASE_PACK_ON it holds the orders to disaster 1's four rules (tests/probes/case_pack_moves.py; ruling 20261225-1500).
 # bias recalibrates WEEK_BIAS and DOOR_BIAS (tests/week_bias.py, tests/door_bias.py): thirty worlds' demand, no truth
 # read, nothing uploaded.
-# pool prints the pool by type and year as the average over the 30 worlds, built on one runner. No world's own figure is printed or uploaded
-# (tests/probes/pool_by_type.py; ruling 20261226-0015). With switch: that switch on in the runner's copy.
-#   gh workflow run seed-runs.yml --ref <branch> -f tier=pool -f switch=seed_lot_errors.LOT_ERRORS_ON
 # plant solves the rate the plant's stockouts are drawn at (tests/plant_rate.py), once, on run seeds 3000 to 3029: no truth
 # read, nothing uploaded. It needs spec_commit, the vendored bundle's.
 # states is the one confirmation run of A8.20's state check (tests/home_states.py): no database, no truth, nothing
@@ -39,9 +36,9 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "seed0, mid (6 seeds), close (30), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), draws (the dispute draws' own checks), costing (seed 0 before and at build c), bias (the two calibrations alone), pool (the pool by type, the 30 worlds' average alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
+        description: "seed0, mid (6 seeds), close (30), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), draws (the dispute draws' own checks), costing (seed 0 before and at build c), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
         type: choice
-        options: [seed0, mid, close, probe, compare, draws, a407, costing, bias, pool, plant, states]
+        options: [seed0, mid, close, probe, compare, draws, a407, costing, bias, plant, states]
         default: mid
       spec_commit:
         description: "plant only: the spec commit the vendored bundle must be at"
@@ -64,7 +61,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe", "compare", "draws", "a407", "costing", "pool"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
+  group: seed-runs-${{ github.ref }}${{ contains(fromJSON('["states", "probe", "compare", "draws", "a407", "costing"]'), inputs.tier) && format('-{0}-{1}', inputs.tier, inputs.probes) || '' }}  # these run beside a close run
 
 jobs:
   bias:
@@ -78,21 +75,6 @@ jobs:
       - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
       - run: bash tests/ci_databases.sh 3
       - run: python tests/ci_seeds.py bias
-
-  pool:
-    if: inputs.tier == 'pool'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 330
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.13", cache: pip}
-      - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
-      - run: bash tests/ci_databases.sh 1
-      - if: inputs.switch != ''
-        env: {SWITCH: "${{ inputs.switch }}"}
-        run: python tests/ci_seeds.py switch --name "$SWITCH"
-      - run: python tests/ci_seeds.py pool
 
   plant:
     if: inputs.tier == 'plant'

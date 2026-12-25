@@ -1,6 +1,7 @@
 """U11 slice 11: what disaster 1 moves among the printed figures of seed 0. (Ruling 20261225-0100, sections 0 and 1.)
 
     gh workflow run seed-runs.yml --ref <branch> -f tier=seed0 -f probes="dollars_a_door deduction_types"       the switch off, then on
+                        (since ruling 20261226-0100 seed0 refuses deduction_types in the public repository, so part 3 needs files made in private)
     python docs/sizing/keystroke_canon.py OFF/seed0.json ON/seed0.json
 
 It compares two files that seed-runs' seed0 job already publishes, so it builds nothing and reads no database. Every figure comes from public raw rows. It
