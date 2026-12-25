@@ -39,6 +39,12 @@ Each entry:
 - **World 0 has none.** Most of Whole Foods' and Sprouts' are the hold's doing, so a chain's `cause` is worked out breach by breach (condition 9).
 - **Stores sell before their first delivery.** Costco's four sizes a world sell 6.3% of all their units before any arrives. Launches sell 0.05% (Walmart) to 2.1% (Kroger) early. Sizes on the shelf when the window opens sell from stock the data does not show, so those are not counted as a fault. The fix is a slice of its own from main.
 
+### 2026-12-25 — The hold's two spread gates, read (by hand, not a registered verdict)
+
+- **Bias run 51845650002 on `u10-copacker-hold` at 1bcfdb6, $0 billed:** week 0.29949 (se 0.00010), door 0.54595 (se 0.00110). They round to the registered WEEK_BIAS -0.0005 and DOOR_BIAS -0.0040. All four door plants fail; the ACV spread reads 0.3499 against 0.35.
+- **So the constants in close run 51841191108 were the right ones,** and its two gates left unread can be read: the store-week and store spreads both pass. The run's list of reds does not grow.
+- **CALIBRATED_ON is not moved on the hold's branch.** World 0's key there is ce2aabc4... The hold does not merge alone and U11 builds on that commit, so each joint arm registers its own key from its own bias run. The refusal stays in force until then.
+
 ### 2026-12-25 — What a missed target leads to, written to truth (ruled by the reviewer, for owner review; not merged)
 
 Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with it. `generation/seed_consequences.py` runs last and writes `truth.consequence_chains` alone; `tests/survivability_series.py` gives the survivability check its series, with arithmetic of its own.
