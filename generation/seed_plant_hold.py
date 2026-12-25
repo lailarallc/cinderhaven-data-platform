@@ -134,13 +134,14 @@ def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> tuple[dict, 
         if loose:
             lost.append((channel, place, sku, loose))
             units -= loose
+        if not units:
+            continue
         for _day, _to, at, taker, ln in sorted(later[channel, account, sku], key=lambda x: (x[0], x[1] != o.ship_to, x[2])):
             if channel != SMALL or fits is None or fits(taker, units + again[channel, at, sku], ln.price):
                 again[channel, at, sku] += units
                 break
         else:
-            if units:
-                lost.append((channel, place, sku, units))
+            lost.append((channel, place, sku, units))
     return dict(again), lost
 
 

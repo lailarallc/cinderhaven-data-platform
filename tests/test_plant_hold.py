@@ -60,8 +60,8 @@ def test_a_cut_is_ordered_again_on_the_accounts_next_po_after_the_window():
     assert ph.order_again(orders, {("retailer", 0, A): 12, ("retailer", 1, A): 24}, hold()) == ({("retailer", 3, A): 36}, [])
     assert ph.order_again({"retailer": orders["retailer"][:2]}, {("retailer", 0, A): 12}, hold()) == ({}, [("retailer", 0, A, 12)])
     case = po.PACK[A]
-    assert ph.order_again(orders, {("retailer", 0, A): case + 5}, hold()) == ({("retailer", 3, A): case}, [("retailer", 0, A, 5)])
-    assert ph.order_again(orders, {("retailer", 0, A): 5}, hold()) == ({}, [("retailer", 0, A, 5)])
+    assert ph.order_again(orders, {("retailer", 0, A): case + 1}, hold()) == ({("retailer", 3, A): case}, [("retailer", 0, A, 1)])
+    assert ph.order_again(orders, {("retailer", 0, A): 1}, hold()) == ({}, [("retailer", 0, A, 1)])
 
 
 def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled_by_one_row():
@@ -100,9 +100,27 @@ def test_a_size_whose_first_orders_are_cut_still_opens_on_the_day_they_were_plac
     kept = ph.replayed(was, sku, HELD_CO[0])
     assert kept[1] == date(2024, 12, 21) < date(2025, 1, 1)
     now = walk(sku, after, hold=kept)
-    assert [(r[3], r[5]) for r in now if r[3] < HELD_CO[0]] == [(r[3], r[5]) for r in was if r[3] < HELD_CO[0]] != []
-    with pytest.raises(RuntimeError, match="no lot holds"):        # opened at the first order left, as it was built
-        walk(sku, after, hold=(kept[0], date(2025, 1, 1), *kept[2:]))
+    early = lambda runs: [(r[3], r[5]) for r in runs if r[3] < HELD_CO[0]]  # noqa: E731
+    assert early(now) == early(was) != []
+    late = walk(sku, after, hold=(kept[0], date(2025, 1, 1), *kept[2:]))       # opened at the first order left, as it was built
+    assert early(late) != early(was)
+
+
+def test_a_launch_build_cut_short_by_a_stockout_week_the_hold_refuses_is_made_up_as_the_hold_begins():
+    """The build ran to a stockout week, 25 January, and the run after it was to be ordered on 30 November, inside the hold and before the
+    size opened. The hold refuses the week, so nothing would be ordered until the size opens, for 15 February."""
+    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] == date(2025, 1, 1))
+    before = {w: 6000 for w in WEEKS if date(2024, 12, 21) <= w < sc.DISCONTINUED.get(sku, date.max)}
+    cut = [w for w in before if w <= date(2025, 2, 1)]
+    after = {**before, **dict.fromkeys(cut, 0), date(2025, 2, 8): 6000 * (len(cut) + 1)}
+    was = walk(sku, before, {date(2025, 1, 25)})
+    kept = ph.replayed(was, sku, HELD_CO[0])
+    assert kept[2] == 6000 * 6, "the build ran to the stockout week"
+    now = walk(sku, after, hold=kept)
+    rest = [r for r in now if HELD_CO[0] <= r[3] < date(2024, 12, 21)]
+    assert [r[3] for r in rest] == [date(2024, 11, 30)] and kept[2] + rest[0][5] >= after[date(2025, 2, 8)] + 6000
+    whole = (*kept[:2], 10 ** 6, {})                                         # with the build whole, nothing is owed
+    assert not [r for r in walk(sku, after, hold=whole) if HELD_CO[0] <= r[3] < date(2024, 12, 21)]
 
 
 def test_a_restocking_run_ordered_before_the_size_opened_is_kept_when_a_later_stockout_week_is_refused():
