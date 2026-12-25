@@ -456,7 +456,7 @@ WITH_A_PLANT = {
     "dollars_a_door": "a year's scan dollars and doors, the whole company's",
     "deduction_types": "a year's deductions by type, every account's",
     "inversion_moves": "three rules as pass or fail, and counts of rows by year (ruling 20261225-1200)",
-    "case_pack_moves": "three rules as pass or fail, counts of POs of 2023 and 2025, every account's, and of the accounts judged (rulings 20261225-1230 and 1300)",
+    "case_pack_moves": "four rules as pass or fail, counts of POs of 2023 and 2025, every account's, and of the accounts judged (rulings 20261225-1230, 1300 and 1500)",
 }
 
 
@@ -536,9 +536,9 @@ def costing(name: str = "") -> int:
     PRIVATE.mkdir(parents=True, exist_ok=True)
     here = seed_runs._git("rev-parse", "HEAD").strip() if name else ""
     sides = [(here, ""), (here, name)] if name else [(costing_moves.BEFORE, ""), (costing_moves.AFTER, "")]
-    was, now = (_built_at(commit, vals, reads, on) for commit, on in sides)
     os.environ["DATABASE_URL"] = harness.dsn(vals)      # seed_config reads it when a rule or a gate imports it
     sys.path.insert(0, str(ROOT / "generation"))
+    was, now = (_built_at(commit, vals, reads, on) for commit, on in sides)
     found = public_figures(reads.figures(was, now), "costing")
     if leaked(json.dumps(found), _truth_values(REPEATED)):
         raise NotPublic("a truth-side value is in the comparison's figures")

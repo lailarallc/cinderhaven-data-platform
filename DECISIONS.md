@@ -19,6 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Disaster 1's recording rules, rewritten after a failed run (ruling 20261225-1500, for owner review)
+
+- **What failed:** GitHub run 51734481490 at a41936f. "The dollars placed are the same" and "every 2023 and 2025 difference is a PO taking another size" were red; "no other account differs" passed. Nothing was recorded. This is a rewrite after a red, and the second of the night (the other is 20261225-1400).
+- **The first rule read the wrong column, and could not pass.** A year's dollars are fitted on the plan's own units. Units first asked for are worked back from those through drawn revisions, so they equal the fitted dollars in no year.
+- **The second rule was a prediction that failed.** Walmart's last POs of 2023 cover January 2024, and the surge takes its units from the size's other 2024 weeks, January among them. 2023 is fitted again to the same dollars, and cases move with no size changed. The generator is not changed to hide this.
+
+**The four rules, written before the one run they judge** (`tests/probes/case_pack_moves.py`):
+1. The dollars placed (lines not cancelled, current units, at the plan's price) are the same to the cent for every account and year but the disaster's three accounts in 2024. A kept cancel's units are ordered again on another PO, so counting the cancelled line too would count them twice.
+2. In 2023 and 2025 the POs are the same ones on the same days, and only Walmart's differ.
+3. No PO of any account but Walmart differs in sizes or units first asked for, in any year.
+4. Walmart, planned on the switched-on sales with the switched-off units put back in the 2024 weeks a 2023 PO covers, has the switched-off plan's 2023 lines. What is put back comes off the surge's own week. It fails too if raw's 2023 moved and the plan's did not, or the reverse; if a size's year does not hold; or if the surge's week cannot take the difference.
+
+- **Rule 4's wording was corrected before any run** (the ruling's addendum). Put back without holding the year's total, it failed 8 of 12 made-up trials where the cause was right; as it stands it passes 12 of 12.
+- Each rule has a planted fault that it catches, with no database; rule 1's world has kept cancels.
+- One run. A red comes back to the reviewer, with the cause shown on seed 0 itself.
+- **[close table]** Walmart's 2023 and 2025 orders are held only to the same POs, days and dollars. No rule judges which sizes or units they hold.
+- **[close table]** The surge's units come from the size's other weeks of 2024, the weeks before it included. Through late 2023's orders, which cover January, the disaster reaches 2023.
+- **[close table]** Rule 4 catches a fault of 60 jars in one covered week in 6 of 12 made-up trials, because lines round to cases.
+
 ### 2026-12-25 — Disaster 1's last two linked checks, and a third rule for its recording run (ruling 20261225-1300, for owner review)
 
 This answers the two checks the entry below says could not be built. `CASE_PACK_ON` stays off. Nothing here has run on a database or a built world. No limit or band is changed, and raw gets no new row.
