@@ -66,6 +66,8 @@ YEAR_SQL = """SELECT sum(units_sold) FROM raw.scan_data JOIN raw.stores USING (s
 def test_the_step_writes_the_stores_weeks_and_holds_the_year(conn, monkeypatch):
     held, (step, sku) = Held(conn), k.item()
     with conn.cursor() as cur:
+        for table in ("outage_episodes WHERE cause = %s", "surge_sales WHERE %s IS NOT NULL"):
+            cur.execute(f"DELETE FROM truth.{table}", (k.STREAM,))        # the built world's own: the step runs a second time here, on its scans
         before = one(cur, YEAR_SQL, (k.WALMART, sku))
         monkeypatch.setattr(psycopg2, "connect", lambda *_a, **_k: held)
         k.main()
@@ -91,9 +93,10 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
                 SELECT l2.sku FROM raw.retailer_orders o2 JOIN raw.retailer_order_lines l2 USING (order_id) WHERE o2.retailer_id = %s
                 AND o2.po_date BETWEEN %s AND %s AND l2.units_current > 0)
             AND sku IN (SELECT d.sku FROM raw.scan_data d JOIN raw.stores USING (store_id) WHERE stores.retailer_id = %s AND d.week_ending BETWEEN %s AND %s AND d.units_sold > 0)
+            AND sku NOT IN (SELECT sku FROM raw.promotions WHERE retailer_id = %s AND start_week = %s)       -- the built world's own disaster has its size's rows
             ORDER BY po_date, order_id, sku LIMIT 1""",
                               (k.WALMART, S.ordered_from, S.ordered_from + timedelta(days=30), k.KROGER, S.plant_week - timedelta(days=6), S.plant_week,
-                               k.SPROUTS, S.match_from, S.match_from + timedelta(days=13)))      # a match nobody bought at costs nothing, so Sprouts sells the size
+                               k.SPROUTS, S.match_from, S.match_from + timedelta(days=13), k.SPROUTS, S.match_from))      # a match nobody bought at costs nothing, so Sprouts sells the size
         cur.execute("UPDATE raw.retailer_order_lines SET po_unit_price = %s WHERE order_id = %s AND sku = %s", (k.wrong_cost(sku), order, sku))
         cur.execute("INSERT INTO raw.retailer_deductions (deduction_id, retailer_id, order_id, deduction_type, amount, deduction_date) VALUES ('RD-T1', %s, %s, %s, 1000, %s)",
                     (k.WALMART, order, k.DEDUCTED_AS, S.deducted))

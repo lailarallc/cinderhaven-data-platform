@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "generation"))
 import realism_bundle  # noqa: E402
 import seed_all  # noqa: E402
 import seed_config as c  # noqa: E402
+import seed_case_pack  # noqa: E402
 import seed_listings as s  # noqa: E402
 import seed_map_policy  # noqa: E402
 import seed_marketplace as sm  # noqa: E402
@@ -95,6 +96,14 @@ def test_the_rulings_arithmetic_holds_and_the_builds_own_share_is_about_5_in_100
     ruled = {which: seen / (seen + OTHERS) * sum(below(SIZES[x].amazon, MINIMUM[x] + 0.5) for x in skus) / len(skus) for which, skus in SHARES.items()}
     assert [round(100 * x, 1) for x in ruled.values()] == [5.4, 2.6]
     assert [round(100 * expected_share(skus), 1) for skus in SHARES.values()] == [5.1, 2.7]       # ruling 20261225-0330, point a: both, to one decimal
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _without_disaster_1():
+    """The ordinary listings' rows. The disaster's two resellers are test_case_pack.py's."""
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(seed_case_pack, "CASE_PACK_ON", False)
+        yield
 
 
 @pytest.fixture(scope="module")

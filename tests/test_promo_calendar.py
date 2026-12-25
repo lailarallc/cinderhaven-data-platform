@@ -15,6 +15,7 @@ import yaml
 
 import promo_calendar as pc
 import realism_bundle
+import seed_case_pack
 import seed_orders
 import seed_promo_calendar as cal
 import seed_shared
@@ -22,6 +23,14 @@ import seed_trade_claims as tc
 
 B = realism_bundle.load()
 WEEK = timedelta(days=7)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _without_disaster_1():
+    """The ordinary calendar's rows. Sprouts' price match beside them is test_disaster_1_link.py's."""
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(seed_case_pack, "CASE_PACK_ON", False)
+        yield
 
 
 @pytest.fixture(scope="module")

@@ -25,7 +25,10 @@ CHECKS = {
         SELECT l.order_id, sum((l.unit_price - l.po_unit_price) * least(s.units_ordered, s.units_shipped)) AS short
         FROM raw.retailer_order_lines l JOIN raw.retailer_orders o USING (order_id)
         LEFT JOIN raw.retailer_shipments x USING (order_id) LEFT JOIN raw.retailer_shipment_lines s ON s.shipment_id = x.shipment_id AND s.sku = l.sku
-        WHERE l.po_unit_price < ({LIST}) GROUP BY 1),
+        WHERE l.po_unit_price < ({LIST})
+          AND NOT EXISTS (SELECT 1 FROM truth.deduction_errors k JOIN raw.retailer_deductions kd USING (deduction_id)
+            WHERE k.error_type = 'case_pack_keystroke' AND kd.order_id = l.order_id AND k.sku = l.sku)     -- disaster 1's own line: a wrong cost, not an old file
+        GROUP BY 1),
       named AS (SELECT d.order_id, d.amount FROM truth.deduction_errors JOIN raw.retailer_deductions d USING (deduction_id)
         WHERE error_type = 'stale_price_retailer_file')
         SELECT NOT EXISTS (SELECT 1 FROM old FULL JOIN named USING (order_id) WHERE old.short IS NULL OR named.amount IS NULL OR abs(short - amount) > 0.01)
@@ -57,10 +60,10 @@ CHECKS = {
         UNION ALL SELECT deduction_id, deduction_type, 'distributor' FROM raw.distributor_deductions) d USING (deduction_id)
         WHERE d.deduction_type IS DISTINCT FROM CASE p.error_type WHEN 'carrier_damage' THEN 'damaged_unsaleables'
                   WHEN 'wrong_tier' THEN 'pricing_error' WHEN 'stale_price_retailer_file' THEN 'pricing_error'
-                  WHEN 'over_ship' THEN 'overage' WHEN 'phantom_promotion' THEN 'promo_billback' WHEN 'double_funded_event' THEN 'promo_billback'
+                  WHEN 'case_pack_keystroke' THEN 'pricing_error' WHEN 'over_ship' THEN 'overage' WHEN 'phantom_promotion' THEN 'promo_billback' WHEN 'double_funded_event' THEN 'promo_billback'
                   WHEN 'wrong_rate_claim' THEN 'promo_billback' ELSE p.error_type END
            OR p.actor <> CASE p.error_type WHEN 'carrier_damage' THEN 'carrier' WHEN 'wrong_tier' THEN 'cinderhaven_staff'
-                  WHEN 'over_ship' THEN 'cinderhaven_staff' ELSE d.partner END)""",
+                  WHEN 'case_pack_keystroke' THEN 'cinderhaven_staff' WHEN 'over_ship' THEN 'cinderhaven_staff' ELSE d.partner END)""",
     "a receipt and its deduction disagree": """SELECT NOT EXISTS (SELECT 1 FROM truth.deduction_errors p
         JOIN raw.retailer_deductions d USING (deduction_id)
         JOIN raw.retailer_shipment_lines l ON l.shipment_id = p.shipment_id AND l.sku = p.sku

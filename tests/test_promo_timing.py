@@ -9,6 +9,7 @@ import pytest
 
 import promo_calendar as pc
 import realism_bundle
+import seed_case_pack
 import seed_promo_calendar as cal
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "docs" / "sizing"))
@@ -16,6 +17,14 @@ import promo_hold_seeds as holds  # noqa: E402
 import promo_timing as pt  # noqa: E402
 
 B = realism_bundle.load()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _without_disaster_1():
+    """The ordinary calendar's rows. Sprouts' price match beside them is test_disaster_1_link.py's."""
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(seed_case_pack, "CASE_PACK_ON", False)
+        yield
 
 
 @pytest.fixture(scope="module")
