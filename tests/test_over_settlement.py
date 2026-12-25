@@ -98,7 +98,7 @@ def number(x) -> Fraction:
 
 def as_read(world: dict, updates: list) -> dict:
     """What trade_share.read would bring back from the rows the seeders wrote."""
-    w = {"orders": {}, "small": {}, "direct": {}, "chargebacks": {}, "remittances": [], "order_trade": [], "small_orders": [], "small_payments": []}
+    w = {"orders": {}, "small": {}, "direct": {}, "chargebacks": {}, "applied": {}, "remittances": [], "order_trade": [], "small_orders": [], "small_payments": []}
     invoices = {}                     # {(account, month): [(ship day, $)]}
     first = lambda d: date.fromisoformat(d).replace(day=1)  # noqa: E731
 
@@ -133,6 +133,7 @@ def as_read(world: dict, updates: list) -> dict:
         for r in world[f"raw.{ch}_remittances"]:
             net, total, card, cb, residual = map(number, done[r["remittance_id"]])
             assert net + total == number(r["gross_amount"])
+            w["applied"][r["remittance_id"]] = cb
             residual *= ts.ON_TOP != "0"          # A4.19's is a part of the lines, so trade_share.read counts none beside them
             w["remittances"].append((r["remittance_id"], r[f"{ch}_id"], date.fromisoformat(r["received_date"]), number(r["gross_amount"]), card, net,
                                      residual, taken.get(r["remittance_id"], Fraction(0))))
@@ -159,7 +160,7 @@ def built():
 
 
 def problems(w, on):
-    return ts.order_problems(w, REG) + ts.remittance_problems(w, REG, on)[0] + ts.small_payment_problems(w, REG, on)
+    return ts.order_problems(w, REG) + ts.remittance_problems(w, REG, on) + ts.small_payment_problems(w, REG, on)
 
 
 @pytest.mark.parametrize("on", [False, True])
@@ -195,14 +196,14 @@ def test_an_excess_out_of_its_band_taken_twice_late_or_not_at_all_fails(built):
     one, after = next((r, n) for a in ts.ACCOUNTS for r, n in zip(of[a], of[a][1:]) if len(took.get(r, ())) == len(took.get(n, ())) == 1)
     accrued = took[one][0][2]
     for to in (Fraction(7, 100), Fraction(16, 100)):      # contract: not a registry value -- a point outside A4.15's band, each side
-        assert ts.remittance_problems(swap(w, {one: to * accrued - extra[one]}), REG, True)[0]
-    assert ts.remittance_problems(swap(w, {after: extra[one]}), REG, True)[0], "taken twice"
-    assert ts.remittance_problems(swap(w, {one: -extra[one], after: extra[one]}), REG, True)[0], "a payment late"
+        assert ts.remittance_problems(swap(w, {one: to * accrued - extra[one]}), REG, True)
+    assert ts.remittance_problems(swap(w, {after: extra[one]}), REG, True), "taken twice"
+    assert ts.remittance_problems(swap(w, {one: -extra[one], after: extra[one]}), REG, True), "a payment late"
     before = next(of[a][of[a].index(one) - 1] for a in of if one in of[a])
-    assert ts.remittance_problems(swap(w, {one: -extra[one], before: extra[one]}), REG, True)[0], "a payment early"
-    assert ts.remittance_problems(swap(w, {one: -extra[one]}), REG, True)[0], "not taken"
+    assert ts.remittance_problems(swap(w, {one: -extra[one], before: extra[one]}), REG, True), "a payment early"
+    assert ts.remittance_problems(swap(w, {one: -extra[one]}), REG, True), "not taken"
     kept_net = {**w, "remittances": [(*r[:5], r[5] + extra[one], *r[6:]) if r[0] == one else r for r in w["remittances"]]}
-    assert any("net does not carry" in b for b in ts.remittance_problems(kept_net, REG, True)[0])
+    assert any("net does not carry" in b for b in ts.remittance_problems(kept_net, REG, True))
 
 
 def test_a_last_day_payment_that_takes_no_excess_fails(built):
@@ -215,9 +216,9 @@ def test_a_last_day_payment_that_takes_no_excess_fails(built):
         if rid not in took or [x[:3] for x in ts.wholesale_takes(on_the_day, REG)[0][rid]] != [x[:3] for x in took[rid]]:
             continue                     # it carries nothing, or the later day would bring it another month's as well
         planted += 1
-        assert ts.remittance_problems(on_the_day, REG, True)[0] == []
+        assert ts.remittance_problems(on_the_day, REG, True) == []
         passed_over = {**on_the_day, "remittances": [(*r[:4], *off[rid][4:]) if r[0] == rid else r for r in on_the_day["remittances"]]}
-        assert any(b.startswith(rid) for b in ts.remittance_problems(passed_over, REG, True)[0])
+        assert any(b.startswith(rid) for b in ts.remittance_problems(passed_over, REG, True))
     assert planted
 
 

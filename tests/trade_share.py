@@ -8,7 +8,8 @@ Judged in parts, the card's each exact; nothing here is an allowance but the hal
 - every wholesale order, small accounts' too, paid or not, records the card for its year on what it invoiced: what is accrued. A
   retailer's or distributor's order is held to the cent, because its month's orders add up to the month's card (owner queue 20261223-2140);
 - every retailer and distributor remittance pays one account's orders of one month, and what it takes is what they accrued, with
-  A4.15's excess of earlier months on top once OVERSETTLE_ON. A floored row must prove its floor. A small account's payment takes its own
+  A4.15's excess of earlier months on top once OVERSETTLE_ON. No line is ever under the card and no
+  payment is below zero: what does not fit goes on the next (seed_payment_carry). A small account's payment takes its own
   order's, and the same excess. The order holds what is owed, the payment what was taken: never added together;
 - A4.14's own arm, accrued trade as 14% of all gross, is judged across seeds (tests/trade_terms.py; owner, 2026-12-21).
 A4.15's excess (`takes`): each account-month's is 8 to 15% of what it accrued, once, on the first payment at least 30 days after the month's
@@ -34,7 +35,7 @@ ACCOUNTS = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": 
             "RET-SPROUTS": "Sprouts", "RET-COSTCO": "Costco", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE", "DIST-DPI": "DPI"}
 YEARS = (2023, 2024, 2025)
 HALF_CENT = Fraction(1, 200)  # contract: not a registry value -- a dollar figure stored to the cent
-CENT = Fraction(1, 100)  # contract: not a registry value -- the cent a floored row's remainder is stored to
+CENT = Fraction(1, 100)  # contract: not a registry value -- the cent an order's own figure may be off by
 
 #: each order's invoiced dollars: its shipped units, none above what the line ordered, at its price; none where it shipped nothing
 INVOICED = """(SELECT o.order_id, o.{acct} acct, o.po_date, coalesce(sum(least(l.units_shipped, ol.units_current) * ol.unit_price), 0) v
@@ -65,6 +66,8 @@ REMITTANCES_SQL = f"""
                                         WHERE d.remittance_id = r.remittance_id{BESIDE}), 0) FROM raw.distributor_remittances r"""
 CHARGEBACKS_SQL = """SELECT retailer_id, date_trunc('month', month)::date, sum(amount) FROM raw.retailer_chargebacks GROUP BY 1, 2
     UNION ALL SELECT distributor_id, date_trunc('month', month)::date, sum(amount) FROM raw.distributor_chargebacks GROUP BY 1, 2"""
+#: What each payment nets in chargebacks, its own month's or one carried to it
+APPLIED_SQL = " UNION ALL ".join(f"SELECT remittance_id, chargebacks_applied FROM raw.{c}_remittances" for c in ("retailer", "distributor"))
 #: A world built before the order table had a trade column recorded none: no column is no trade.
 SMALL_COLUMN_SQL = """SELECT count(*) FROM information_schema.columns WHERE table_schema = 'raw'
     AND table_name = 'small_account_orders' AND column_name = 'trade_allowance'"""
@@ -81,6 +84,7 @@ def read(query) -> dict:
             "small": {y: Fraction(v) for y, v in query(SMALL_SQL)},
             "direct": {y: Fraction(v) for y, v in query(DIRECT_SQL)},
             "chargebacks": {(a, m): Fraction(v) for a, m, v in query(CHARGEBACKS_SQL)},
+            "applied": {i: Fraction(v) for i, v in query(APPLIED_SQL)},
             "remittances": [(i, a, d, *map(Fraction, rest)) for i, a, d, *rest in query(REMITTANCES_SQL)],
             "order_trade": [(i, a, m, Fraction(v), Fraction(t)) for i, a, m, v, t in query(ACCRUED_SQL)],
             "open": payment_days.unpaid(payment_days.read(query), payment_days.terms(realism_bundle.load())),
@@ -216,29 +220,25 @@ def excess(w: dict, reg: dict) -> dict:
             "never, small": len(small[1]), "never $, small": sum((x[2] for x in small[1]), Fraction(0))}
 
 
-def remittance_problems(w: dict, reg: dict, on: bool | None = None) -> tuple[list[str], list[tuple]]:
-    """(what is wrong, the floored rows as (account, month, dollars under the card)). `on`: whether A4.15's excess is written."""
+def remittance_problems(w: dict, reg: dict, on: bool | None = None) -> list[str]:
+    """What is wrong. `on`: whether A4.15's excess is written. A payment's own column says which chargebacks it nets, because one that did not fit
+    is on another than its month's; r7_ledger_check.carry_problems holds that column's dollars to the chargebacks themselves."""
     on = seed_over_settlement.OVERSETTLE_ON if on is None else on
     paired, bad = pair(w)
     took = wholesale_takes(w, reg)[0] if on else {}
-    floored = []
     for (a, m), (rid, _, _, gross, trade, net, residual, deducted) in sorted(paired.items()):
         want = rate(reg, ACCOUNTS[a], m.year) * gross
+        if net < 0:
+            bad.append(f"{rid} ({a}, {m:%Y-%m}): pays ${float(net):,.2f}")
         if rid in took:
             low, high = band(took[rid], reg)
             if not low - HALF_CENT <= trade - want <= high + HALF_CENT:
                 bad.append(f"{rid} ({a}, {m:%Y-%m}): ${float(trade - want):,.2f} over the card, where ${float(low):,.2f} to ${float(high):,.2f} is due")
-            elif abs(gross - deducted - w["chargebacks"].get((a, m), Fraction(0)) - residual - trade - net) > CENT:
+            elif abs(gross - deducted - w["applied"][rid] - residual - trade - net) > CENT:
                 bad.append(f"{rid} ({a}, {m:%Y-%m}): its net does not carry what it took")
-            continue
-        if abs(trade - want) <= HALF_CENT:
-            continue
-        left = max(Fraction(0), gross - deducted - w["chargebacks"].get((a, m), Fraction(0)) - residual)
-        if trade < want and net == 0 and abs(trade - left) <= CENT:
-            floored.append((a, m, want - trade))
-        else:
+        elif abs(trade - want) > HALF_CENT:
             bad.append(f"{rid} ({a}, {m:%Y-%m}): trade ${float(trade):,.2f} against the card's ${float(want):,.2f}")
-    return bad, floored
+    return bad
 
 
 def small_due(w: dict, reg: dict) -> Fraction:
@@ -292,12 +292,12 @@ def recorded(w: dict) -> Fraction:
 def terms(w: dict, reg: dict) -> dict[str, float]:
     """The bridge, in shares of all gross: findings with no pass mark. The last is an explanation only: it holds at any
     direct share, so it never judges A4.14."""
-    g, (_, floored) = gross(w), remittance_problems(w, reg)
+    g = gross(w)
     card = sum((rate(reg, ACCOUNTS[a], m.year) * v for (a, m), v in w["orders"].items()), Fraction(0)) + small_due(w, reg)
     explained = reg["trade"] * (1 - sum(w["direct"].values()) / g) / (1 - reg["direct"])
     out = {"card on all wholesale": card / g, "less small accounts": (small_trade(w) - small_due(w, reg)) / g,
            "recorded trade": recorded(w) / g,
-           "floored rows": len(floored), "explained by the direct share": explained}
+           "explained by the direct share": explained}
     if seed_over_settlement.OVERSETTLE_ON:
         x = excess(w, reg)
         out |= {"taken over accrued": x["taken"] / x["on"], "share of months taken late": x["late"] / x["months"], "longest lag, days": x["longest"],

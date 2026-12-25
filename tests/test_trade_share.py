@@ -63,7 +63,7 @@ def on_the_mix(w, reg, share=None):
 
 
 def arms(w, reg) -> set[str]:
-    return {n for n, bad in (("order", ts.order_problems(w, reg)), ("remittance", ts.remittance_problems(w, reg)[0]), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w, reg)),
+    return {n for n, bad in (("order", ts.order_problems(w, reg)), ("remittance", ts.remittance_problems(w, reg)), ("small", ts.small_problem(w, reg)), ("payment", ts.small_payment_problems(w, reg)),
                              ("share", not verdict(trade_terms.share(w))["passed"])) if bad}
 
 
@@ -74,7 +74,7 @@ def retrade(w, pick, new):
 
 
 def test_an_honest_world_passes_every_arm_and_its_direct_share_is_a8_01s(honest, reg):
-    assert arms(honest, reg) == set() and ts.remittance_problems(honest, reg)[1] == []
+    assert arms(honest, reg) == set()
     assert sum(honest["direct"].values()) / ts.gross(honest) == pytest.approx(float(reg["direct"]), abs=1e-4)
     t = ts.terms(honest, reg)
     assert t["card on all wholesale"] + t["less small accounts"] == pytest.approx(t["recorded trade"], abs=1e-8)
@@ -106,9 +106,9 @@ def test_a_rate_from_the_received_year_fails(honest, reg):
 
 def test_a_missing_and_a_left_over_remittance_fail(honest, reg):
     rems = honest["remittances"]
-    bad = ts.remittance_problems({**honest, "remittances": rems[1:]}, reg)[0]
+    bad = ts.remittance_problems({**honest, "remittances": rems[1:]}, reg)
     assert len(bad) == 1 and "no remittance" in bad[0]
-    bad = ts.remittance_problems({**honest, "remittances": rems + [("X", *rems[0][1:])]}, reg)[0]
+    bad = ts.remittance_problems({**honest, "remittances": rems + [("X", *rems[0][1:])]}, reg)
     assert len(bad) == 1 and "pays no month" in bad[0]
 
 
@@ -148,18 +148,16 @@ def test_a4_14_reads_what_the_orders_accrued_and_not_what_the_payments_took(hone
 
 def test_trade_zeroed_on_a_row_with_positive_net_fails(honest, reg):
     w = retrade(honest, lambda r: r[0] == "R5", lambda r: Fraction(0))
-    assert "remittance" in arms(w, reg) and ts.remittance_problems(w, reg)[1] == []
+    assert "remittance" in arms(w, reg)
 
 
-@pytest.mark.parametrize("off,proven", [(0, True), (1, False)])
-def test_a_floored_row_passes_only_when_the_rest_of_the_row_leaves_that_much(honest, reg, off, proven):
+def test_a_trade_line_cut_to_pay_for_deductions_fails_and_so_does_a_payment_below_zero(honest, reg):
+    """Ruling 20261225-2345: the old allowance for a floored line is gone, however well the rest of the row explains it."""
     rid, a, d, g, trade, *_ = honest["remittances"][5]
-    month = next(m for (b, m), v in honest["orders"].items() if b == a and v == g)
-    row = (rid, a, d, g, Fraction(100), Fraction(0), Fraction(20), g - 170 - off)
-    w = {**honest, "remittances": [row if r[0] == rid else r for r in honest["remittances"]], "chargebacks": {(a, month): Fraction(50)}}
-    bad, floored = ts.remittance_problems(w, reg)
-    assert (bad == [] and floored == [(a, month, ts.rate(reg, ts.ACCOUNTS[a], month.year) * g - 100)]) is proven
-    assert bool(bad) is not proven
+    for row, said in (((rid, a, d, g, Fraction(100), Fraction(0), Fraction(20), g - 120), "trade $100.00 against"),
+                      ((rid, a, d, g, trade, Fraction(-1), Fraction(0), g - trade + 1), "pays $-1.00")):
+        bad = ts.remittance_problems({**honest, "remittances": [row if r[0] == rid else r for r in honest["remittances"]]}, reg)
+        assert len(bad) == 1 and said in bad[0]
 
 
 @pytest.mark.parametrize("direct", [0.007, 0.044])  # contract: not a registry value -- U9's and U13's built shares
