@@ -66,7 +66,10 @@ Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with 
 - **Packaging and freight suppliers read 0 days every day:** no world raises a bill from either, so nothing is late.
 - **Costco's sell-through is units sold by week 10 of a twelve-week rotation over the units that arrived for it,** A10.05's "cases shipped to the rotation". The other reading, all sold over all arrived to date, stays in the `drop_lines` probe. Both read over 100% until Costco's arrivals are fixed, so this line cannot fail today. No Costco chain is written. **A10.05's "not renewed" has no writer anywhere;** it is listed for the owner's close table.
 - **A10.09's cap, one retailer in a consequence state a quarter:** two of 30 worlds, 8 and 11, have both Whole Foods and Sprouts below the line in 2025 with the hold in. A finding for the close table. Review dates are not spaced to avoid it.
-- **The expected-red entry for `test_the_pre_corruption_world_survives` comes off with this commit.** That stands only if one 30-world run is green; a second test takes each chain away on the built world and wants the check red. If the run is not green the entry goes back and this line says so.
+- **The expected-red entry for `test_the_pre_corruption_world_survives` comes off with this commit.** Run 51849757470 at 5457362, $0 billed: it passes in all 30 worlds, and so does the test that takes each chain away and wants the check red. The entry stays off.
+- **Nothing else moved.** Set beside the hold's own run (51841191108), the same tests fail in the same worlds with the same words. Published tables are equal in 28 worlds; in 15 and 16 only the Walmart rule's own shipments and what hangs off them move.
+- **A bug found on the way:** the first version read to January 2, 2026, so two days of orders counted as a Kroger year, and worlds 7 and 9 stopped. It now stops at December 31, 2025.
+- **A10.03's reduced orders at Walmart, sized and not built (run 51850622313, 30 worlds):** 25% off two sizes for one quarter of 2025 takes $7,000 to $40,000 off wholesale for the slowest sellers, $85,000 to $135,000 for the middle ones and $316,000 to $426,000 for the best. No row says which sizes. With the owner.
 
 ### 2026-12-25 — Walmart's second bad quarter is drawn again: sized before it is built (ruled by the reviewer, for owner review; not merged)
 
