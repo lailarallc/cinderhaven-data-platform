@@ -407,10 +407,10 @@ def _costing() -> dict:
         conn.close()
 
 
-def switch(name: str, root: Path = ROOT) -> int:
+def switch(name: str, root: Path | None = None) -> int:
     """Turns `seed_module.SOME_ON` on in this checkout, or the one at `root`. For a runner, whose copy goes with it: no commit holds the switch on."""
     module, _, flag = name.partition(".")
-    path = root / "generation" / f"{module}.py"
+    path = (root or ROOT) / "generation" / f"{module}.py"
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("a switch is turned on in a runner's copy only")
     if not re.fullmatch(r"seed_\w+\.[A-Z_]+_ON", name) or not path.exists():
