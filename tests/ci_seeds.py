@@ -453,6 +453,9 @@ def seed0(probes: list[str]) -> int:
         print(f"  {line}")
     for t in not_here:
         print(f"  not run here, it needs the PC: {t}")
+    for t, o in sorted(entry.get("acceptance", {}).items()):
+        if o == seed_runs.JUDGED_WITHOUT:
+            print(f"  judged on the switch-off build, here by its linked check: {t}")
     return 1 if problems else 0
 
 
@@ -542,21 +545,22 @@ def _built_at(commit: str, vals: dict, reads, on: str = "") -> dict:
 
 
 def costing(name: str = "") -> int:
-    """Seed 0 before and at build c (ruling 20261225-0330, condition 1); or with `name`, disaster 2's switch, at this commit with it off and on (ruling
-    20261225-1200, condition 2). Red unless all the checks hold. No gate is judged and nothing is uploaded."""
+    """Seed 0 before and at build c (ruling 20261225-0330, condition 1); or with `name`, a disaster's switch, at this commit with it off and on (rulings
+    20261225-1200, condition 2, and 20261225-1230, condition 3). Red unless all the checks hold. No gate is judged and nothing is uploaded."""
     import harness
-    from probes import costing_moves, inversion_moves
-    if name not in ("", "seed_price_inversion.INVERSION_ON"):
+    from probes import case_pack_moves, costing_moves, inversion_moves
+    rules = {"": costing_moves, "seed_price_inversion.INVERSION_ON": inversion_moves, "seed_case_pack.CASE_PACK_ON": case_pack_moves}
+    if name not in rules:
         raise RuntimeError("no rule is written for that switch")
-    reads = inversion_moves if name else costing_moves
+    reads = rules[name]
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
     here = seed_runs._git("rev-parse", "HEAD").strip() if name else ""
     sides = [(here, ""), (here, name)] if name else [(costing_moves.BEFORE, ""), (costing_moves.AFTER, "")]
     was, now = (_built_at(commit, vals, reads, on) for commit, on in sides)
-    found = public_figures(reads.figures(was, now), "costing")
-    os.environ["DATABASE_URL"] = harness.dsn(vals)      # seed_config reads it when a gate imports it
+    os.environ["DATABASE_URL"] = harness.dsn(vals)      # seed_config reads it when a rule or a gate imports it
     sys.path.insert(0, str(ROOT / "generation"))
+    found = public_figures(reads.figures(was, now), "costing")
     if leaked(json.dumps(found), _truth_values(REPEATED)):
         raise NotPublic("a truth-side value is in the comparison's figures")
     failed = [check for check in reads.CHECKS if not found[check]]

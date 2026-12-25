@@ -17,6 +17,7 @@ name: seed-runs
 # costing builds seed 0 at two fixed commits and says whether build c moved costing only by moving Amazon orders to other days
 # (tests/probes/costing_moves.py; ruling 20261225-0330): four checks, pass or fail. Nothing uploaded. With switch=seed_price_inversion.INVERSION_ON it
 # builds this commit with the switch off and on, and says what a 2025 event moved in 2023 and 2024 (tests/probes/inversion_moves.py).
+# With switch=seed_case_pack.CASE_PACK_ON it holds the orders to disaster 1's two rules (tests/probes/case_pack_moves.py; ruling 20261225-1230).
 # bias recalibrates WEEK_BIAS and DOOR_BIAS (tests/week_bias.py, tests/door_bias.py): thirty worlds' demand, no truth
 # read, nothing uploaded.
 # plant solves the rate the plant's stockouts are drawn at (tests/plant_rate.py), once, on run seeds 3000 to 3029: no truth
@@ -48,7 +49,7 @@ on:
         type: string
         default: ""
       switch:
-        description: "seed0 only: a switch to turn on for this run, as seed_module.NAME_ON"
+        description: "seed0 or costing: a switch to turn on for this run, as seed_module.NAME_ON"
         type: string
         default: ""
 
