@@ -449,7 +449,8 @@ def main():
         return (None, c.load.account, c.load.order_id, rem_map.get(c.load.order_id), seed_assessment.DEDUCTED_AS[c.reason], amount, str(c.day))
     spoiled = seed_assessment.damages(loads, bundle)
     counted = seed_assessment.miscounts(loads, "distributor", bundle, {(c.load.shipment_id, c.sku) for c in spoiled})
-    behind = [(claimed(c, c.amount), c) for c in spoiled + counted + seed_assessment.overage_fees(loads, bundle) if c.amount]      # the claims an error stands behind
+    aged = seed_assessment.short_dated(loads, seed_lot_errors.filled(), bundle)       # off (slice 6b)
+    behind = [(claimed(c, c.amount), c) for c in spoiled + counted + seed_assessment.overage_fees(loads, bundle) + aged if c.amount]      # the claims an error stands behind
     seed_assessment.check_days(fines, shorted + [c for _, c in behind])
     others = kept_deductions + [claimed(c, v) for c, v in zip(shorted, pooled) if v] + [d for d, _ in behind]
     ship_day = {s[1]: date.fromisoformat(s[2]) for s in shipments}
@@ -461,7 +462,7 @@ def main():
     charged = ([(d[2], d[4], float(d[5])) for d in others]
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines]
                + [(c.order_id, seed_lot_errors.CHARGE_TYPE, c.amount) for c in misprint_cb])
-    real = seed_assessment.happened(loads, spoiled + counted, fines=fines) | seed_lot_errors.happened(loads)
+    real = seed_assessment.happened(loads, spoiled + counted + aged, fines=fines) | seed_lot_errors.happened(loads)
     structural = drawn(seed_deductions.structural(init_rng(seed_deductions.DISTRIBUTOR_SEED), placed_on, charged, real, pool_base, bundle))
     spent = defaultdict(float)
     for order_id, _, amount in charged + [(d[2], d[4], d[5]) for d in structural]:

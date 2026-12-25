@@ -10,7 +10,8 @@
     probe  a sizing question put to a few worlds: tests/probes/<name>.py's figures, read as the role that cannot read truth
     compare  a change with no switch: each world built at another commit and at this one, on one runner. Sends what moved
            (the probe's `moves`), never a level
-    switch  turns one switch on in the runner's own copy, before seed0; the file seed0 sends says so
+    switch  turns one switch on in the runner's own copy, before seed0 or compare; the file seed0 sends says so
+    setting  gives a value to one setting that has none, in the runner's own copy, for a sizing. One that has a value is refused
     costing  seed 0 built at two fixed commits, and whether build c moved costing only by moving Amazon orders (tests/probes/costing_moves.py).
            Prints four checks and its counts; nothing uploaded.
     bias   WEEK_BIAS's and DOOR_BIAS's calibrations over thirty worlds' demand, no truth read (tests/week_bias.py,
@@ -404,6 +405,20 @@ def switch(name: str) -> int:
     return 0
 
 
+def setting(text: str) -> int:
+    """`seed_module.NAME=0.8` for a setting that ships as None, in this checkout alone: a sizing's, never a commit's."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise RuntimeError("a setting is lent to a runner's copy only")
+    if not (m := re.fullmatch(r"(seed_\w+)\.([A-Z_]+)=(0\.\d{1,4}|1)", text)) or not (path := ROOT / "generation" / f"{m[1]}.py").exists():
+        raise RuntimeError("no such setting")
+    text, n = re.subn(rf"(?m)^({m[2]}(?:: [^=\n]+)?) = None\b", rf"\g<1> = {m[3]}", path.read_bytes().decode("utf-8"))
+    if n != 1:
+        raise RuntimeError("no such setting, or it has a value")
+    path.write_bytes(text.encode("utf-8"))
+    print(f"for this run only: {m[0]}", flush=True)
+    return 0
+
+
 def switched_on() -> list[str]:
     """The switches this checkout turns on and its commit does not, so a run's file cannot pass for the commit's."""
     r = subprocess.run(["git", "diff", "-U0", "--", "generation"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True)
@@ -754,7 +769,8 @@ def main(argv: list[str]) -> int:
     q.add_argument("--before", required=True)
     q.add_argument("--seeds", required=True)
     q.add_argument("--name", required=True)
-    sub.add_parser("switch").add_argument("--name", required=True)
+    for name in ("switch", "setting"):
+        sub.add_parser(name).add_argument("--name", required=True)
     sub.add_parser("bias")
     sub.add_parser("costing")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
@@ -794,6 +810,8 @@ def main(argv: list[str]) -> int:
             return compare(a.before, [int(s) for s in a.seeds.split()], a.name)
         if a.do == "switch":
             return switch(a.name)
+        if a.do == "setting":
+            return setting(a.name)
         if a.do == "costing":
             return costing()
         if a.do == "plant":

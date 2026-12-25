@@ -137,6 +137,25 @@ def test_a_stockout_week_with_dated_lots_still_sells_every_unit_in_date(seed):
     assert sum(n for *_, n in issues) == sum(x["units"] for x in sales)
 
 
+def _goods_back(seed):
+    """A load over that leaves with units of the first lot and comes back when that lot is past its date."""
+    import seed_over_ship as so
+    left, back = date(2023, 6, 1), date(2024, 6, 1)
+    sales, *_ = _slow(seed)
+    sales.append(dict(sold_on=left, channel="retailer", order_id="R1", units=40))
+    over = so.Walk([so.Load("R1", "slow", "slip", left, left, back, 60, back)])
+    got = sc.simulate({"slow": {"product_line": "Snack Bites"}}, {}, {"slow": sales}, {}, [], {"slow": 2000}, weeks=WEEKS, over=over)
+    return sales, over, *got
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_goods_that_date_out_on_their_way_back_are_written_off(seed):
+    sales, over, _runs, lots, balances, _snaps, issues = _goods_back(seed)
+    assert over.sent == {("R1", "slow"): 60} and lots[0][4] < date(2024, 6, 1)
+    assert past_expiry(lots, balances, issues) == (0, 0)
+    assert sum(n for *_, n in issues) == sum(x["units"] for x in sales)
+
+
 def test_a_lot_kept_past_its_date_is_sold_when_nothing_dates_out(monkeypatch):
     """The fault this slice removes: with a shelf life nobody enforces, the same size sells old stock."""
     monkeypatch.setitem(sc.SHELF_LIFE_MONTHS, "Snack Bites", 60)

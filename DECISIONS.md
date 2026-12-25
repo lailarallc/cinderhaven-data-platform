@@ -19,6 +19,63 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Short-dated deductions are built and switched off; where their dollars go, and what may move, written before any build (U11 slice 6b; session, for owner review)
+
+`seed_assessment.short_dated`, switch `SHORT_DATED_ON`, off. Off, it makes no draw, no row and no log line. Ruling 20261225-1130.
+
+**Built**
+- **The event:** an order that arrives with a lot under A2.12's cut for its partner: 75% of shelf life left at the national retailers, 66% at Regional and the three distributors. One event an order, at the line with the least life left. Every order has one load, so that load carries it; an order in two loads stops the run.
+- **The chance has no value.** `SHORT_DATED_CHANCE` is `None`. With the switch on and no chance the run stops before any order is written. Nothing solves it. A sizing lends a runner's copy one (`ci_seeds.py setting`), and no commit holds it. A6.22's 1.4 lift at Walmart and Kroger applies, never past 1.
+- **The money:** A10.17's $600 mean and its band, on the shipment's own stream. 20 to 45 days after it ships, as bucket 3's rows of the type are.
+- **Whose:** Cinderhaven's. Nothing is refused and nothing comes back.
+- **The lots:** slice 13's walk now takes every size. A test holds that no co-packed lot, line or misprint draw moves. Costing stops the build if it makes other lots, or gives them other dates.
+
+**Where the dollars go: the pool grows, and nothing shrinks to make room**
+- **In the code,** bucket 3 and the partners' own errors are each a fixed share of the year's gross (`seed_deductions.bucket_rows`). The plant's short-pays are scaled to a fixed share (`in_pool`). None of them reads what the events took. They only choose other orders. Events are added beside them, at their own dollars.
+- **So every short-dated dollar is on top of what is built today,** not only the part over the type's share.
+- **Up to the type's share that fills a gap.** Cinderhaven's part of this type is $53K / $77K / $101K, and today none of it is built.
+- **Above the share it is excess.** At 0.80 without the lift, about $46K in 2023 and $22K in 2024. Nothing takes it back: the type, and the built pool, are higher by that much.
+- **`deduction_solve.py` could tell a type its dollars, but no seeder calls it.**
+- **Ruling 20261225-1130 asks for a built total that is equal off and on. By this code it cannot be.** The sizing will say so and be red. The switch waits for the owner. A test (`tests/test_short_dated.py`) holds the trace, so a later change to it is seen.
+
+**Readings, for review**
+1. **Regional is the one retailer at 66%.** A2.12 names no account. The other five are national.
+2. **Shelf life is read on the day the order arrived,** and "under" is strictly under the cut.
+3. **No deduction is more than its line was invoiced.** That lowers the mean a little where a line is small, and nothing is raised for it, as with damage.
+4. **It is no ledger row yet, charged or not.** A6.26's map gives spoilage a 20% receiving audit. Ruling 20261223-0130 gives no caught cost for goods lost either way, and the ledger refuses one. So it waits with carrier damage. `truth.deduction_errors` names each charged one. When a caught cost comes, its `control` stays unset, so A6.26's 20 / 20 / 60 decides. The two rulings meet here.
+
+**May move with the switch on, written before any build**
+
+| Table | What may move |
+|---|---|
+| `raw.retailer_deductions`, `raw.distributor_deductions` | the new `spoilage_shortdated` rows; the order some bucket 3 rows, partners' own errors and slotting fall on; ids |
+| `raw.retailer_remittances`, `raw.distributor_remittances` | the payments they come off |
+| both channels' disputes and evidence, `raw.deduction_type_changes`, `raw.retailer_post_audit_claims` | they follow the deductions |
+| `raw.placement_costs` | the number of the deduction that took a slot's cost |
+| `truth.deduction_errors`, `truth.remittance_residual` | the new errors; ids; the split |
+| the corruption and ledger tables | only as they follow the rows above |
+| marts and canon keys on deductions, A4.01's rate, disputes, recovery and DSO | by dollars |
+
+**Must not move:** every order, revision, shipment, receipt, chargeback, scan and online table, `costing`, `copack`, and the dollars of every other deduction type.
+
+**The sizing, not run:** `tests/probes/short_dated.py`, 30 worlds, each off and on. By year it prints events, deductions expected, deductions and dollars built, the pool's share, what is over it, how much the built pool moves from off to on, A4.01's pool, and any other type whose dollars change. Built deductions go out in tens and dollars in whole thousands.
+- **Left out: the pool's two built totals.** The standing rule keeps A4.01's drawn level on the runner, because less the structural part it is the errors' own. The move between them is printed instead, and equal or not is judged to the cent.
+- **Left out, because it needs truth:** the built dollars by who was wrong. The code answers it: bucket 1 and bucket 3 are fixed shares, and all of the change is Cinderhaven's.
+- A few co-packed lots carry a wrong recorded date (A6.25), so its event count can be an order or so off what was drawn.
+- Events are counted in the year the order arrived, dollars in the year they were deducted.
+
+**For the close table**
+- The misfit by year: about 200 events every year against a share that doubles. No one chance fits all three.
+- $600 a deduction, against jars worth far more, which the partner keeps.
+- Nothing is refused.
+- The two tubs are built at 18 months; A2.12 gives refrigerated tubs 60 to 90 days. For the catalogue's unit.
+
+**Merged first, a commit each:** u11-build, u11-s13-lots, u10-lot-expiry (a315529, not final), then u11-build's one later commit (2ed9941), which mends a crash with over-shipping on. In `seed_costing.simulate` both sides stay: our waiting online orders and goods coming back, U10's write-offs and planning. One thing is new: goods coming back keep their own lots' dates, and one that dated out on the way is written off (`tests/test_costing_lots.py`).
+
+**Slice 13's list gains `truth.remittance_residual`.** Slice 10's residual has been on since that list was written. Nothing was built with slice 13 on.
+
+**Not checked:** no world, no database test, no sizing. The first hold date with the switch on. This switch beside over-shipping or either disaster.
+
 ### 2026-12-24 — Disaster 1's Amazon leg: ruled, and three checks added before the switch (ruled by the reviewer, for owner review)
 
 Ruling 20261225-1000. The landing days, the empty counts, no leg for a size not sold there, and the listing that gives way are approved. So are the four site checks that leave out `BUSINESS25`.

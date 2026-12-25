@@ -1252,6 +1252,7 @@ COVERAGE_KEYS = {
     "seed_assessment.A604_MISCOUNT": {"key": "A6.04"},
     "seed_assessment.A604_CARRIER_LATE": {"key": "A6.04"},
     "seed_assessment.A604_DAMAGE": {"key": "A6.04"},
+    "seed_assessment.A212_LIFE_LEFT": {"key": "A2.12"},
     "seed_assessment.A602_KEYSTROKE": {"key": "A6.02"},
     "seed_assessment.A321_STALE_FILE": {"key": "A3.21"},
     "seed_config.OWN_FILE_SEED": {"exempt": "a random seed"},

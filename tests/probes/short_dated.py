@@ -1,0 +1,65 @@
+"""Slice 6b's sizing (ruling 20261225-1130): the orders that reach a partner with less shelf life left than A2.12 lets it refuse at, what they are
+deducted, and what that does to A4.01's pool. National retailers at 75%, regional and distributors at 66%.
+
+`ci_seeds.py compare` alone runs it: the same worlds with the switch off and on. Raw's and costing's rows, and expected values. Who was wrong behind a
+deduction is truth's and is not read. The pool's built totals stay on the runner, as A4.01's drawn rate does (tests/rate_queries.py): less the
+structural part they are the errors' own. What moved goes out, in whole thousands and tens of deductions, so that no single one can be read off."""
+from __future__ import annotations
+
+EVENTS, EXPECTED = "events", "deductions expected"
+KIND, THOUSAND, TENS, A_CENT = "spoilage_shortdated", 1000, -1, 0.005
+RECEIPTS = " UNION ALL ".join(f"""SELECT s.order_id, o.{c}_id AS account, s.delivery_date AS day FROM raw.{c}_shipments s JOIN raw.{c}_orders o USING (order_id)
+    WHERE s.delivery_date <= '2025-12-31'""" for c in ("retailer", "distributor"))
+#: a lot's dates are costing's, and a few of the co-packers' are recorded a little wrong (A6.25), so a count can be an order or so off what was drawn
+SQL = f"""WITH least AS (SELECT r.order_id, r.account, r.day, min((l.expiry_date - r.day)::float8 / (l.expiry_date - l.produced_date)) AS life
+        FROM ({RECEIPTS}) r JOIN costing.fct_lot_shipments f USING (order_id) JOIN costing.dim_inventory_lots l USING (lot_code) GROUP BY 1, 2, 3)
+    SELECT extract(year FROM day)::int, account, count(*) FROM least WHERE life < CASE WHEN account = ANY(%s) THEN %s ELSE %s END GROUP BY 1, 2 ORDER BY 1, 2"""
+COUNT_SQL = " UNION ALL ".join(f"SELECT extract(year FROM deduction_date)::int, deduction_id FROM raw.{c}_deductions WHERE deduction_type = '{KIND}'"
+                               for c in ("retailer", "distributor"))
+
+
+def measure(cur) -> dict:
+    import rate_queries as rq
+    import realism_bundle
+    import seed_assessment as sa
+    from deduction_solve import CINDERHAVEN_CAUSED, needed
+    b = realism_bundle.load()
+    types, rates = sorted(b.constant("group10_floors", "A405_SHARE")), b.constant("group10_floors", "OPDED")
+    rows, gross = rq.read_by_year(cur.connection)
+    years = sorted(gross)
+    cur.execute(SQL, (list(sa.REGIONAL), sa.A212_LIFE_LEFT["regional"], sa.A212_LIFE_LEFT["national"]))
+    events = cur.fetchall()
+    cur.execute(f"SELECT y, count(*) FROM ({COUNT_SQL}) d (y, i) GROUP BY 1")
+    count = dict(cur.fetchall())
+    share = needed([gross[y] for y in years], b)
+    out = {}
+    for t, y in enumerate(years):
+        out[f"{y} {EVENTS}"] = sum(n for year, _, n in events if year == y)
+        out[f"{y} {EXPECTED}"] = sum(n * sa.chance(sa.SHORT_DATED, a) for year, a, n in events if year == y) if sa.short_dating() else 0.0
+        out[f"{y} rows"] = count.get(y, 0)
+        out[f"{y} share"] = share[t][KIND, CINDERHAVEN_CAUSED] / 100
+        out[f"{y} gross"], out[f"{y} A4.01"] = gross[y], gross[y] * rates[t]
+        out |= {f"{y} type {k}": sum(float(v) for kind, v in rows[y] if kind == k) for k in types}
+    return out
+
+
+def moves(before: dict, after: dict) -> tuple[dict, list[str]]:
+    """({what moved, and what was expected}, [what the ruling says must be equal and is not]). No built level is in either."""
+    years = sorted({k.split()[0] for k in after})
+    if set(before) != set(after) or not any(after[f"{y} {EXPECTED}"] for y in years) or any(before[f"{y} {EXPECTED}"] for y in years):
+        return {}, ["the worlds are not one with the switch off and one with it on"]
+    k = lambda dollars: round(dollars / THOUSAND)  # noqa: E731
+    found, bad = {}, []
+    for y in years:
+        kinds = [x.split("type ")[1] for x in after if x.startswith(f"{y} type ")]
+        gap = {x: after[f"{y} type {x}"] - before[f"{y} type {x}"] for x in kinds}
+        off, on = (sum(w[f"{y} type {x}"] for x in kinds) for w in (before, after))
+        found |= {f"{y} {EVENTS}": after[f"{y} {EVENTS}"], f"{y} {EXPECTED}": round(after[f"{y} {EXPECTED}"], 1),
+                  f"{y} deductions built, to 10": round(after[f"{y} rows"] - before[f"{y} rows"], TENS), f"{y} built $K": k(gap[KIND]),
+                  f"{y} the pool's share $K": k(after[f"{y} share"]), f"{y} over its share $K": k(gap[KIND] - after[f"{y} share"]),
+                  f"{y} pool built, on less off $K": k(on - off), f"{y} A4.01's pool $K": k(after[f"{y} A4.01"]),
+                  f"{y} of other types, smaller by $K": k(-sum(v for x, v in gap.items() if x != KIND and v < 0))}
+        found |= {f"{y} {x} moved $K": k(v) for x, v in gap.items() if x != KIND and abs(v) > A_CENT}
+        bad += [f"MOVED: {y} {what}" for what, moved in (("the pool's built total", on - off), ("gross", after[f"{y} gross"] - before[f"{y} gross"]),
+                                                       (EVENTS, after[f"{y} {EVENTS}"] - before[f"{y} {EVENTS}"])) if abs(moved) > A_CENT]
+    return found, bad

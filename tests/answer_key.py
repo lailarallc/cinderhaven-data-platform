@@ -29,7 +29,7 @@ DRAWS = {
     "seed_promo_calendar": ("mark",),
     "seed_remittance_residual": ("by_type",),
     "seed_lot_errors": ("misprinted", "charges"),
-    "seed_assessment": ("claim", "size", "late_fines", "notice_fines", "short_pays", "damages", "miscounts", "overage_fees",
+    "seed_assessment": ("claim", "size", "late_fines", "notice_fines", "short_pays", "damages", "miscounts", "overage_fees", "short_dated",
                         "wrong_tiers", "overbills", "stale_files", "own_errors", "uncharged"),
 }
 #: Pricing an order reads the stale price cells, so these modules may; what is hidden is the list of them, and its count.
@@ -50,7 +50,7 @@ HANDS_ON = {
     "seed_over_ship": ("walk", "slips", "named", "returned"),
     "seed_item_setup": ("by_pair", "trace", "read", "drawn", "named"),
     "seed_remittance_residual": ("lumps",),
-    "seed_lot_errors": ("settle", "happened", "charged", "errors", "named"),
+    "seed_lot_errors": ("settle", "filled", "happened", "charged", "errors", "named"),
     "seed_trade_claims": ("drawn_marks", "plan", "taken"),
     "seed_retailer": ("stale_price_own_file", "named_stale"),
     "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "lost_on_amazon", "early", "leave", "named"),

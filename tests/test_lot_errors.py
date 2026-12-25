@@ -98,7 +98,7 @@ def test_the_rate_is_the_rows():
 
 def many(n=60_000):
     day = date(2023, 1, 7)
-    return [lots.Lot(day + timedelta(days=i % 1000 + 21), f"S{i // 1000}", day + timedelta(days=i % 1000), "reorder_point") for i in range(n)]
+    return [lots.Lot(day + timedelta(days=i % 1000 + 21), LOT.sku, day + timedelta(days=i % 1000), f"run {i // 1000}") for i in range(n)]
 
 
 def test_half_a_percent_of_lots_are_misprinted_and_none_after_the_ledgers_last_day(on, monkeypatch):
@@ -113,6 +113,7 @@ def test_half_a_percent_of_lots_are_misprinted_and_none_after_the_ledgers_last_d
 
 def test_a_lot_keeps_its_draw_whatever_lots_are_beside_it(on):
     some = many(2000)
+    assert lots.misprinted(some[::2])
     assert set(lots.misprinted(some[::2])) == set(lots.misprinted(some)) & set(some[::2])
 
 
@@ -151,12 +152,12 @@ def costings_walk(built):
 def test_costing_makes_the_lots_the_errors_were_drawn_on(built):
     runs, made, issues = costings_walk(built)
     lots.check(runs, made, issues)
-    assert lots._WALKED.lots and {x.sku for x in lots._WALKED.lots} == {r[1] for r in runs if seed_costing.MODE[r[1]] == "co"}
+    assert lots._WALKED.lots and {x.sku for x in lots._WALKED.lots} == {r[1] for r in runs}
     mine = next(i for i, r in enumerate(runs) if seed_costing.MODE[r[1]] == "co")
     late = [*runs[:mine], (*runs[mine][:4], runs[mine][4] + timedelta(days=7), *runs[mine][5:]), *runs[mine + 1:]]
     filled = next(i for i, x in enumerate(issues) if x[1] == runs[mine][1] and x[2]["channel"] in plant.WHOLESALE)
     for broken in ((late, made, issues), (runs, made, issues[:filled] + issues[filled + 1:])):
-        with pytest.raises(RuntimeError, match="^costing's co-packed lots are not the ones the label errors were drawn on$"):
+        with pytest.raises(RuntimeError, match="^costing's lots are not the ones the lot errors and the short-dated orders were drawn on$"):
             lots.check(*broken)
 
 
@@ -249,7 +250,7 @@ def label(world, table, misprint):
 
 
 MAY_MOVE = {f"raw.{ch}_{t}" for ch in ("retailer", "distributor") for t in ("chargebacks", "remittances", "deductions", "disputes", "dispute_evidence")} | {
-    "raw.placement_costs", "truth.deduction_errors"}           # placement_costs: the number of the deduction that took it, and nothing else
+    "raw.placement_costs", "truth.deduction_errors", "truth.remittance_residual"}           # the residual: since slice 10. placement_costs: the number of the deduction that took it, and nothing else
 
 
 def test_the_switch_moves_only_the_tables_named_before_the_build(built):

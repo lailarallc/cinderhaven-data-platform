@@ -757,8 +757,9 @@ def main():
     def claimed(c, amount):
         kind = seed_assessment.DEDUCTED_AS[c.reason]
         return deduction(c.load.order_id, kind, next(iter(codes_of(c.load.order_id, kind)), None), amount, c.day)
+    aged = seed_assessment.short_dated(loads, seed_lot_errors.filled(), bundle)       # off (slice 6b)
     overbilled = seed_assessment.overbills(loads, wrong_tier, placed_day)
-    behind = [(claimed(c, c.amount), c) for c in spoiled + counted + overbilled + stale_file + seed_assessment.overage_fees(loads, bundle)
+    behind = [(claimed(c, c.amount), c) for c in spoiled + counted + overbilled + stale_file + seed_assessment.overage_fees(loads, bundle) + aged
               if c.amount]      # the claims an error stands behind
     seed_assessment.check_days(fines, shorted + [c for _, c in behind])
     event_deductions = [claimed(c, v) for c, v in zip(shorted, pooled) if v] + [d for d, _ in behind]
@@ -798,7 +799,7 @@ def main():
     charged = ([(d[2], d[4], float(d[6])) for d in others]
                + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines]
                + [(c.order_id, seed_lot_errors.CHARGE_TYPE, c.amount) for c in misprint_cb])
-    real = seed_assessment.happened(loads, spoiled + counted + stale_file, no_notice, fines, wrong_tier) | seed_lot_errors.happened(loads)
+    real = seed_assessment.happened(loads, spoiled + counted + stale_file + aged, no_notice, fines, wrong_tier) | seed_lot_errors.happened(loads)
     real |= {(keystroke[0], seed_case_pack.DEDUCTED_AS)} if keystroke else set()
     structural = drawn(seed_deductions.structural(init_rng(seed_deductions.DEDUCTION_SEED), placed_on, charged, real, pool_base, bundle))
     for d in structural:

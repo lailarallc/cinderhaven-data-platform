@@ -11,6 +11,7 @@ The two wholesale seeders call it beside their shipments, because the remittance
 - `wrong_tiers` and `overbills`: a line keyed at the price tier next to its account's, and the deduction an overbill draws.
 - `stale_files`: a PO priced, on some of its lines, off the retailer's own file of last year's list, and the difference it short-pays.
 - `overage_fees`: the handling fee on every line that shipped over. SWITCHED OFF (`OVERAGE_FEE_ON`).
+- `short_dated`: an order that arrives with less shelf life left than its partner accepts (A2.12). SWITCHED OFF (`SHORT_DATED_ON`).
 - `own_errors`: the deductions a partner takes in error with nothing behind them, A4.32's bucket 1.
 
 Whether an event is charged is A6.22's STARTING value, never its bound's edge, and nothing is moved to reach A4.01. A schedule A6.22 names no
@@ -51,9 +52,10 @@ TYPE = {LATE: "late_otif", LATE_FEE: "late_otif", SHORT_FINE: "late_otif", NOTIC
 MISCOUNT, DAMAGE = "receiving_miscount", "carrier_damage"   # the receipt's own names
 SHORT, WRONG_TIER, SLIP = "short_ship", "wrong_tier", seed_over_ship.STREAM
 STALE_FILE = "stale_price_retailer_file"                    # the owner's name for it (2026-12-02)
+SHORT_DATED = "short_dated"
 DEDUCTED_AS = {MISCOUNT: MISCOUNT, DAMAGE: "damaged_unsaleables", SHORT: SHORT, WRONG_TIER: "pricing_error", STALE_FILE: "pricing_error",
-               SLIP: "overage"}
-BEHIND = {DAMAGE: "carrier", WRONG_TIER: "cinderhaven_staff", SLIP: "cinderhaven_staff"}     # whose error it was; the rest are the partner's
+               SLIP: "overage", SHORT_DATED: "spoilage_shortdated"}
+BEHIND = {DAMAGE: "carrier", WRONG_TIER: "cinderhaven_staff", SLIP: "cinderhaven_staff", SHORT_DATED: "cinderhaven_staff"}     # whose error it was; the rest are the partner's
 A604_MISCOUNT = {"retailer": 0.010, "distributor": 0.015}   # A6.04: of the lines received, by who counts them
 A604_DAMAGE = 0.008                                         # A6.04: of shipments, spoiled by the carrier
 A604_CARRIER_LATE = 0.30                                    # A6.04: of all late shipments, the carrier's doing
@@ -65,6 +67,13 @@ STREAMS = (LATE_LOAD, SHIP_NOTICE, PARTNER, WRONG_TIER, STALE_FILE)     # as the
 UNDERBILL_ON = False
 #: The overage fee's switch, off until its line is in the hold table (owner, 2026-12-23). It acts only when seed_over_ship.ON is on too
 OVERAGE_FEE_ON = False
+#: Short-dated deductions (slice 6b; ruling 20261225-1130), off until the owner gives the chance and a read shows what the pool does
+SHORT_DATED_ON = False
+#: P(deduction | an order arrives short-dated). A6.22 names none, so NOBODY HAS SET IT: a run with the switch on is refused without one. It is the
+#: owner's to give, and is never solved to fit A4.01's pool. A sizing lends a runner's copy one (ci_seeds.py setting)
+SHORT_DATED_CHANCE: float | None = None
+A212_LIFE_LEFT = {"national": 0.75, "regional": 0.66}       # A2.12: the least share of its shelf life a jar may have left at receipt
+REGIONAL = ("RET-REGIONAL", "DIST-UNFI", "DIST-KEHE", "DIST-DPI")       # who takes A2.12's "regional/distributor"; the rest are national
 #: bucket 1's types written elsewhere: the miscounts are events, and pricing is the retailer's stale file (stale_files)
 NOT_OWN = (MISCOUNT, "pricing_error")
 OWN_RETAILER_SEED, OWN_DISTRIBUTOR_SEED = 1106, 1107      # own_errors' one stream a channel
@@ -150,9 +159,10 @@ def loads(shipments, lines, orders: dict[str, tuple], price: dict) -> list[Load]
 
 def chance(trigger: str, account: str) -> float:
     """A6.22's starting P(deduction | event), lifted where the retailer deducts by machine. Its late value is already the
-    "auto-deduct retailer"'s, so it is not lifted twice."""
+    "auto-deduct retailer"'s, so it is not lifted twice. A short-dated order's is SHORT_DATED_CHANCE, lifted as the others are."""
     lifted = account in A622_LIFTED and trigger != "late_shipment"
-    return min(1.0, A622_START[trigger] * (A622_LIFT if lifted else 1))
+    start = short_dated_chance() if trigger == SHORT_DATED else A622_START[trigger]
+    return min(1.0, start * (A622_LIFT if lifted else 1))
 
 
 def size(rng, kind: str, b) -> float:
@@ -284,6 +294,52 @@ def overage_fees(loads: Iterable[Load], b) -> list[Claim]:
             if units > ordered and load.chargeable():
                 rng = keyed_rng(ASSESSMENT_SEED, SLIP, load.shipment_id, sku)
                 out.append(claim(load, sku, SLIP, units - ordered, size(rng, DEDUCTED_AS[SLIP], b), True, rng, load.shipped))
+    return out
+
+
+# ---------------------------------------------------------------- the short-dated order
+def short_dating() -> bool:
+    return SHORT_DATED_ON and injection.injecting()
+
+
+def short_dated_chance() -> float:
+    if SHORT_DATED_CHANCE is None or not 0 < SHORT_DATED_CHANCE <= 1:
+        raise RuntimeError("short-dated deductions are on and seed_assessment.SHORT_DATED_CHANCE holds no chance: the owner gives it, nobody solves it")
+    return SHORT_DATED_CHANCE
+
+
+def least_life(account: str) -> float:
+    return A212_LIFE_LEFT["regional" if account in REGIONAL else "national"]
+
+
+def life_left(made: date, expires: date, day: date) -> float:
+    """A2.12's own measure: what is left of the shelf life on `day`, over all of it."""
+    return (expires - day).days / (expires - made).days
+
+
+def short_dated(loads: Iterable[Load], filled: dict, b) -> list[Claim]:
+    """The orders that arrived with a lot under their partner's cut, deducted or not: one event an order, at the line with the least life left
+    (ruling 20261225-1130). `filled` {(order, size): [(made, expires, units)]}, seed_lot_errors.filled()'s. Nothing is refused and nothing comes
+    back: A2.12 says a partner may. The deduction is A10.17's dollars, never more than its line was invoiced."""
+    if not short_dating():
+        return []
+    out, seen = [], set()
+    for load in loads:
+        if load.order_id in seen:
+            raise RuntimeError("an order arrived in two loads: no ruling says which of them carries its short date")
+        seen.add(load.order_id)
+        if not load.chargeable():
+            continue
+        left = [(life_left(made, expires, load.arrived), sku, units) for sku, _ in load.sent() for made, expires, units in filled.get((load.order_id, sku), ())]
+        under = [x for x in left if x[0] < least_life(load.account)]
+        if not under:
+            continue
+        sku = min(under)[1]
+        rng = keyed_rng(ASSESSMENT_SEED, SHORT_DATED, load.shipment_id)
+        charged = rng.random() < chance(SHORT_DATED, load.account)
+        billed = next(seed_over_ship.invoiced(units, ordered) for size_, ordered, units in load.lines if size_ == sku)
+        out.append(claim(load, sku, SHORT_DATED, sum(units for _, size_, units in under if size_ == sku),
+                         min(size(rng, DEDUCTED_AS[SHORT_DATED], b), load.value(sku, billed)), charged, rng, load.arrived))
     return out
 
 
@@ -425,7 +481,7 @@ def receipts(rows: list[tuple], claims: Iterable[Claim]) -> list[tuple]:
 
 def happened(loads: Iterable[Load], claims: Iterable[Claim] = (), failed=(), fines=(), wrong=()) -> set[tuple[str, str]]:
     """{(order, type)} of what really went wrong, charged or not: the one list both bucket 3 and the partners' own errors keep off (owner queue
-    20261223-2015). A row of the type there would read as the event's own charge. `claims` are every damage, miscount and stale PO drawn,
+    20261223-2015). A row of the type there would read as the event's own charge. `claims` are every damage, miscount, stale PO and short-dated order drawn,
     `wrong` wrong_tiers' lines, `failed` shipments. Whatever was fined is real."""
     out = {(f.load.order_id, TYPE[f.reason]) for f in fines} | {(c.load.order_id, DEDUCTED_AS[c.reason]) for c in claims}
     out |= {(order_id, DEDUCTED_AS[WRONG_TIER]) for order_id, _ in wrong}
@@ -440,7 +496,8 @@ def happened(loads: Iterable[Load], claims: Iterable[Claim] = (), failed=(), fin
 def event_types() -> set[str]:
     """The types happened() can name and this run charges for. In raw, a row of one may follow its event's day and not A7.19's calendar."""
     fee = OVERAGE_FEE_ON and seed_over_ship.active()
-    return {*TYPE.values(), *DEDUCTED_AS.values()} - (set() if fee else {DEDUCTED_AS[SLIP]})
+    return ({*TYPE.values(), *(kind for reason, kind in DEDUCTED_AS.items() if reason != SHORT_DATED or short_dating())}
+            - (set() if fee else {DEDUCTED_AS[SLIP]}))
 
 
 def own_errors(rng, orders, taken: set, used: dict, base: dict, b) -> list[tuple]:
@@ -458,7 +515,7 @@ def uncharged(channel: str, loads: Iterable[Load], fines: Iterable[Fine], claims
     """truth.uncharged_events' rows: what went wrong by LEDGER_END and drew no charge by then, each with the raw row that shows it (owner
     queue 20261223-1900). It cost nothing and nobody caught it, so it is no ledger row, and none is A6.09's `corrected`. A distributor sends
     no receipt, so its miscount is keyed to the line it counted, where raw shows nothing wrong. A carrier's uncharged damage is not here: it waits
-    for A6.12's caught cost, with the charged. `failed`, `wrong` and `placed` as notice_fines, wrong_tiers and overbills have them."""
+    for A6.12's caught cost, with the charged, and so does a short-dated order (ruling 20261223-0130). `failed`, `wrong` and `placed` as notice_fines, wrong_tiers and overbills have them."""
     if not injection.injecting():
         return []
     out = []
@@ -547,7 +604,7 @@ def by_error(rows: Iterable[tuple], bundle) -> list[tuple]:
 def errors(cur) -> list[Named]:
     """Every error this module's charges answer to, with its rows in raw, in a fixed order. An event nobody charged is not here: it
     cost nothing, and `uncharged` lists it. Nor is damage: A6.12 has no caught cost for goods
-    that are lost either way, and the frame refuses it (owner queue 20261223-0130). Nor is an overage fee: it is one more cost of the load that shipped over, which
+    that are lost either way, and the frame refuses it (owner queue 20261223-0130); a short-dated order waits with it. Nor is an overage fee: it is one more cost of the load that shipped over, which
     seed_over_ship names. Hold the result; never print it."""
     if not injection.injecting():
         return []
@@ -564,7 +621,7 @@ def errors(cur) -> list[Named]:
         if float(price) < wholesale_price(account, sku, day):
             old[i].append(sku)
     keys = seed_deductions.read_keys(cur, "retailer") | seed_deductions.read_keys(cur, "distributor")
-    return out + [deduction_error(*row[:-1], float(row[-1]), old[row[0]], key=keys[row[0]]) for row in deductions if row[3] not in (DAMAGE, SLIP, seed_case_pack.STREAM)]
+    return out + [deduction_error(*row[:-1], float(row[-1]), old[row[0]], key=keys[row[0]]) for row in deductions if row[3] not in (DAMAGE, SLIP, SHORT_DATED, seed_case_pack.STREAM)]
 
 
 def named(stream: str):
