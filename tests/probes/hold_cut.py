@@ -37,25 +37,56 @@ DRAWN = """SELECT extract(year FROM revision_date)::int, sum(units_before - unit
            FROM raw.po_revisions WHERE reason_code = 'allocation_shortage' AND initiated_by = 'cinderhaven' GROUP BY 1"""
 
 
+WEB_LINES = """
+    SELECT o.created_at::date AS day, 'own site' AS channel, o.order_id, l.sku, l.quantity::float8, l.unit_price::float8
+    FROM raw.shopify_order_lines l JOIN raw.shopify_orders o USING (order_id) WHERE o.created_at::date BETWEEN %s AND %s
+    UNION ALL SELECT o.order_date, 'amazon', o.order_id, l.sku, l.quantity::float8, l.unit_price::float8
+    FROM raw.amazon_order_lines l JOIN raw.amazon_orders o USING (order_id) WHERE o.order_date BETWEEN %s AND %s"""
+
+
+def swapped(lines, stock: dict, family: dict, sizes) -> tuple[dict, list, list]:
+    """One pass in order-date order: ({size: units online takes}, lines that take another flavour of their size, lines that find none).
+    `family` {size: what it may be swapped for, in SKU order}. A line is (day, channel, order, size, units, price)."""
+    left, took, moved, bare = dict(stock), defaultdict(float), [], []
+    inside = defaultdict(set)
+    for x in lines:
+        inside[x[2]].add(x[3])
+    for x in sorted(lines, key=lambda x: (x[0], x[2], x[3])):
+        day, _channel, order, sku, units, _price = x
+        if sku not in sizes:
+            continue
+        got = next((k for k in [sku, *(k for k in family.get(sku, ()) if k not in inside[order])] if left.get(k, 0.0) >= units), None)
+        if got is None:
+            bare.append(x)
+            continue
+        left[got] -= units
+        took[got] += units
+        if got != sku:
+            inside[order].add(got)
+            moved.append(x)
+    return took, moved, bare
+
+
 def saturday(d: date) -> date:
     return d + timedelta(days=(5 - d.weekday()) % 7)
 
 
-def cuts(lines, online, stock: dict, rank: dict, sizes, until: date) -> tuple[list, float]:
+def cuts(lines, online, stock: dict, rank: dict, sizes, until: date, web=None) -> tuple[list, float]:
     """([(po date, account, units cut, price)], online units that find nothing) for `sizes`, up to the week a held run is received."""
     out, bare = [], 0.0
     by_week = defaultdict(list)
     for account, small, order, day, sku, units, price, _sent in lines:
         if sku in sizes and day <= until:
             by_week[sku, saturday(day)].append((small, -rank.get(account, 0.0), day, order, account, units, price))
-    web = defaultdict(float)
-    for sku, day, units in online:
-        if sku in sizes and day <= until:
-            web[sku] += units
+    if web is None:
+        web = defaultdict(float)
+        for sku, day, units in online:
+            if sku in sizes and day <= until:
+                web[sku] += units
     left = {}
     for sku in sizes:
-        left[sku] = max(0.0, stock.get(sku, 0.0) - web[sku])
-        bare += max(0.0, web[sku] - stock.get(sku, 0.0))
+        left[sku] = max(0.0, stock.get(sku, 0.0) - web.get(sku, 0.0))
+        bare += max(0.0, web.get(sku, 0.0) - stock.get(sku, 0.0))
     for sku, week in sorted(by_week, key=lambda k: (k[1], k[0])):
         for _s, _r, day, _o, account, units, price in sorted(by_week[sku, week]):
             served = min(units, left[sku])
@@ -97,6 +128,24 @@ def measure(cur) -> dict:
     share = [100 * sold[k] / stock[k] for k in held if stock.get(k, 0) > 0]
     out |= {"online in the window, % of a size's stock at the hold": sum(share) / len(share), "the same, highest size": max(share),
             "co-packed sizes over A5.27's 10%": sum(x > 10 for x in share)}
+    kind = {p["sku"]: (p["kind"], p["size_index"]) for p in ALL_PRODUCTS if p["sku"] in held}
+    family = {k: sorted(x for x in held if x != k and kind[x] == kind[k] and kind[k][1] is not None) for k in held}
+    web_lines = read(WEB_LINES, hold, until, hold, until)
+    took, moved, none = swapped(web_lines, stock, family, held)
+    again, _ = cuts(lines, online, stock, rank, held, until, took)
+    for y in (2024, 2025):
+        out[f"{y} wholesale cut with the swap, $K"] = sum(c[2] * c[3] for c in again if c[0].year == y) / 1000
+    for name, rows in (("swapped", moved), ("no size to swap to", none)):
+        for ch in ("own site", "amazon"):
+            mine = [x for x in rows if x[1] == ch]
+            out |= {f"online {name}, {ch}: lines": len(mine), f"online {name}, {ch}: units": sum(x[4] for x in mine),
+                    f"online {name}, {ch}: $K": sum(x[4] * x[5] for x in mine) / 1000}
+        for y in (2024, 2025):
+            out[f"online {name}, {y}: $K"] = sum(x[4] * x[5] for x in rows if x[0].year == y) / 1000
+    out["co-packed sizes with nothing to swap to"] = sum(not family[k] for k in held)
+    lone = [x for x in none if not family[x[3]]]
+    out |= {"no size to swap to, sizes with no sibling: units": sum(x[4] for x in lone),
+            "no size to swap to, sizes with no sibling: $K": sum(x[4] * x[5] for x in lone) / 1000}
     whole = 0
     for y, units, inside, orders in read(DRAWN, list(held), hold, until):       # a last revision may fall in 2026
         whole += orders
