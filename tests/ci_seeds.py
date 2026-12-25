@@ -59,7 +59,9 @@ from where_failed import where_it_failed  # noqa: E402
 
 PUBLIC = ROOT / "output" / "public"         # the only folder the workflow uploads from
 PRIVATE = ROOT / "output" / "runner_only"   # children's logs and the truth-side store
-SEEDS_A_LANE = {"mid": 2, "close": 3}
+SEEDS_A_LANE = {"mid": 2, "measure": 3, "close": 3}
+#: The last line of a measurement, in place of a verdict.
+MEASURED = "A MEASUREMENT, NOT A CLOSE RUN: it closes nothing, and it never passes"
 REPEATED = 0
 TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
 #: The store sales, which the two calibrations are measured on.
@@ -92,10 +94,10 @@ def calibration_key(world: dict) -> str:
 
 
 def refuse_stale(tier: str, world: dict) -> None:
-    """A close run judges week and door sigma only with a calibration of these store sales: on 2026-12-19 one ran, and
+    """A close run, and a measurement of the same 30, judge week and door sigma only with a calibration of these store sales: on 2026-12-19 one ran, and
     failed, with the old season's (DECISIONS 2026-12-20)."""
     import scan_draws
-    if tier == "close" and calibration_key(world) != scan_draws.CALIBRATED_ON:
+    if tier in ("close", "measure") and calibration_key(world) != scan_draws.CALIBRATED_ON:
         raise RuntimeError("store sales or their estimator changed since WEEK_BIAS and DOOR_BIAS were measured: run "
                            "-f tier=bias on this commit, register what it prints, then run close")
 
@@ -105,6 +107,13 @@ def refuse_waiting(tier: str) -> None:
     import spike_expectation
     if tier == "close" and (why := spike_expectation.waiting()):
         raise RuntimeError(f"the spike gates are {why}. Draw them (tests/spike_expectation.py), commit the fixture, then run close")
+
+
+def refuse_measured(tier: str) -> None:
+    """A measurement is for the time before the spike gates have centres: they read no world in it. Once they have them, the run to start is close."""
+    import spike_expectation
+    if tier == "measure" and not spike_expectation.waiting():
+        raise RuntimeError("the spike gates have their centres, and a measurement may not read them: run close")
 
 
 def plan(tier: str) -> dict:
@@ -772,13 +781,17 @@ def judge(tier: str, folder: Path) -> int:
     refuse_stale(tier, done[0]["world"])
     gates, seeds = seed_runs._platform_gates(), sorted(done)
     rec = seed_runs.RunRecord(commit=seed_runs._commit(), inputs=seed_runs.inputs_key(), seeds=seeds,
-                              outcomes={g.name: [] for g in gates}, mode=f"GitHub Actions, {tier}: {len(seeds)} seeds")
+                              outcomes={g.name: [] for g in gates}, mode=f"GitHub Actions, {tier}: {len(seeds)} seeds", measurement=tier == "measure")
     rec = seed_runs._judged(rec, [done[s] for s in seeds], repeat, gates, None, truth_verdicts=truth_passed)
+    if rec.measurement:
+        for v in rec.verdicts.values():
+            if "waiting" in v:
+                v["waiting"] = f"not judged in this run, {v['waiting']}"
     code = seed_runs._report(seed_runs._finish(rec))
     PUBLIC.mkdir(parents=True, exist_ok=True)
     newest = max(seed_runs.OUT_DIR.glob("*.json"))
     (PUBLIC / "record.json").write_bytes(newest.read_bytes())
-    print(f"VERDICT: {'PASS' if code == 0 else 'FAIL'}")
+    print(MEASURED if rec.measurement else f"VERDICT: {'PASS' if code == 0 else 'FAIL'}")
     return code
 
 
@@ -816,6 +829,7 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv)
     if a.do == "calibrated":
         refuse_waiting(a.tier)
+        refuse_measured(a.tier)
         refuse_stale(a.tier, json.loads(seed_runs.U2_BASELINE.read_text(encoding="utf-8"))["tables"])
         return 0
     if a.do == "plan":

@@ -381,7 +381,7 @@ def test_the_workflow_sends_only_the_checked_files_and_is_started_by_hand():
         s.get("run", "") for j in flow["jobs"].values() for s in j["steps"]))
 
 
-@pytest.mark.parametrize("tier,seeds", [("mid", 6), ("close", 30)])
+@pytest.mark.parametrize("tier,seeds", [("mid", 6), ("close", 30), ("measure", 30)])
 def test_the_plan_gives_every_seed_one_lane_and_seed_0_a_second_machine(tier, seeds):
     lanes = ci_seeds.plan(tier)["include"]
     built = [int(s) for x in lanes if x["repeat"] == "false" for s in x["seeds"].split()]
@@ -663,8 +663,9 @@ def test_a_close_run_refuses_a_calibration_measured_on_other_store_sales(monkeyp
     ci_seeds.refuse_stale("close", {**WORLD, "raw.retailers": {"rows": 3, "hash": HASH}})    # not a store-sales table
     moved = {**WORLD, table: {"rows": 2, "hash": "b" * 32}}
     ci_seeds.refuse_stale("mid", moved)
-    with pytest.raises(RuntimeError, match="tier=bias"):
-        ci_seeds.refuse_stale("close", moved)
+    for tier in ("close", "measure"):
+        with pytest.raises(RuntimeError, match="tier=bias"):
+            ci_seeds.refuse_stale(tier, moved)
 
 
 @pytest.mark.parametrize("where", ["scan_draws.sigma_week", "scan_draws.sigma_door", "week_bias.redraw", "door_bias.redraw"])
@@ -678,10 +679,53 @@ def test_a_close_run_refuses_a_calibration_of_another_estimator(monkeypatch, whe
         ci_seeds.refuse_stale("close", WORLD)
 
 
-def test_the_judge_checks_the_calibration_against_the_world_it_judges(monkeypatch, tmp_path):
+@pytest.mark.parametrize("tier", ["close", "measure"])
+def test_the_judge_checks_the_calibration_against_the_world_it_judges(monkeypatch, tmp_path, tier):
     monkeypatch.setattr(ci_seeds, "gather", lambda *a: ({0: {"seed": 0, "world": WORLD}}, {}, {}))
     with pytest.raises(RuntimeError, match="tier=bias"):
-        ci_seeds.judge("close", tmp_path)
+        ci_seeds.judge(tier, tmp_path)
+
+
+def test_only_a_measurement_starts_while_the_spike_gates_wait_and_never_after(monkeypatch):
+    """Ruling 20261226-0230: close is still stopped, measure alone is let through, and measure stops once the gates have their centres."""
+    import spike_expectation
+    monkeypatch.setattr(ci_seeds, "refuse_stale", lambda *_: None)
+    monkeypatch.setattr(spike_expectation, "waiting", lambda: "waiting for centres")
+    assert ci_seeds.main(["calibrated", "--tier", "measure"]) == 0
+    with pytest.raises(RuntimeError, match="waiting for centres"):
+        ci_seeds.main(["calibrated", "--tier", "close"])
+    assert set(seed_runs.TIERS) == {"mid", "measure", "close"}       # a new 30-world tier is a new ruling
+    monkeypatch.setattr(spike_expectation, "waiting", lambda: "")
+    assert ci_seeds.main(["calibrated", "--tier", "close"]) == 0
+    with pytest.raises(RuntimeError, match="run close"):
+        ci_seeds.main(["calibrated", "--tier", "measure"])
+
+
+@pytest.mark.parametrize("tier,code,last", [("measure", 1, ci_seeds.MEASURED), ("close", 0, "VERDICT: PASS")])
+def test_a_measurement_with_every_gate_green_does_not_pass_and_reads_no_spike_gate(monkeypatch, tmp_path, capsys, tier, code, last):
+    """The planted fault: the same green run passes as a close. The gate that waits has no reading, no stored value and no line but its reason."""
+    def refused(_seed):
+        raise AssertionError("a waiting gate was measured")
+    gates = [Gate("green", "hard", lambda s: Outcome(True)),
+             Gate("spike", "mean", refused, reads_truth=True, centre=1.0, waiting="waiting for centres: not drawn")]
+    done = {0: {"seed": 0, "commit": "c", "world": WORLD, "outcomes": {"green": {"seed": 0, "passed": True, "statistic": None}}}}
+    monkeypatch.setattr(ci_seeds, "gather", lambda *_: (done, {"repeat_of": 0, "world": WORLD}, {}))
+    monkeypatch.setattr(ci_seeds, "refuse_stale", lambda *_: None)
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path / "public")
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: gates)
+    monkeypatch.setattr(seed_runs, "_finish", lambda rec: rec)
+    monkeypatch.setattr(seed_runs, "OUT_DIR", tmp_path / "runs")
+    monkeypatch.setattr(seed_runs, "write_record", lambda rec, write=seed_runs.write_record: write(rec, tmp_path / "runs"))
+    for quiet in ("_print_scan_terms", "_print_shelves", "_print_slowest"):
+        monkeypatch.setattr(seed_runs, quiet, lambda *_: None)
+    assert ci_seeds.judge(tier, tmp_path) == code
+    said = capsys.readouterr().out.splitlines()
+    assert said[-1] == last and (tier == "close") == any("VERDICT" in ln for ln in said)
+    spike = [ln for ln in said if "spike" in ln]
+    assert len(spike) == 1 and "waiting for centres" in spike[0] and ("not judged in this run" in spike[0]) == (tier == "measure")
+    record = json.loads((tmp_path / "public" / "record.json").read_text(encoding="utf-8"))
+    assert record["passed"] is (tier == "close") and record["outcomes"].get("spike", []) == []
+    assert set(record["verdicts"]["spike"]) == {"kind", "truth_side", "passed", "waiting"} and record["verdicts"]["spike"]["passed"] is None
 
 
 def test_the_workflow_checks_the_calibration_before_it_plans_a_seed():
