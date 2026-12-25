@@ -392,15 +392,16 @@ def test_stockout_weeks_reconcile_to_production_timing(db):
 @pytest.mark.world("final")
 def test_empty_and_short_weeks_reconcile_in_a_world_with_loads(db):
     """The two tests above on the world as it is shipped. Every plant short falls in a week the shelf ends empty; every empty week
-    has its run, its outage or a shipment that shows the load; and with the shipments out of the reading, the weeks they
+    has its run, its outage, its co-packer's hold or a shipment that shows the load; and with the shipments out of the reading, the weeks they
     explain are not explained (owner, 2026-12-23), so the pass is not the rule letting everything through."""
     with db.cursor() as cur:
         rule, waiting = read_rule(cur)
         made, taken, loads = read_loads(cur)
+        hold = read_hold(cur)
     assert rule[2] and rule[4], "not yet generated: costing"
     assert not unstocked_misses(rule[5], rule[0]), "a line shorted at the plant in a week with stock on the shelf"
     loaded = emptied_by_a_load(rule[0], made, taken, loads)
-    assert not unrefilled(*rule, waiting=waiting, loaded=loaded), "an empty week no run, no outage and no load explains"
+    assert not unrefilled(*rule, waiting=waiting, loaded=loaded, **hold), "an empty week no run, no outage, no held co-packer and no load explains"
     assert not emptied_by_a_load(rule[0], made, taken, []), "a week passes as emptied by a load no shipment shows"
 
 

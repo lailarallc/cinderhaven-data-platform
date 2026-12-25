@@ -41,9 +41,17 @@ def adjustments(moves, price: dict) -> list[tuple]:
     return out
 
 
+def lines(conn) -> dict:
+    """{(order, size): (units, cents a unit)} of raw, at the right price: a line keyed at a wrong tier (U11) is the plan's line, and the slip is no
+    move of the hold's. right_price names them from the generator's own list."""
+    import right_price
+    right = {k: c for channel in right_price.CHANNELS for k, c in right_price.built(conn, channel).right.items()}
+    return {(o, s): (n, right.get((o, s), c)) for o, s, n, c in _rows(conn, LINES)}
+
+
 def read(conn) -> list[tuple]:
     """adjustments() of the built world."""
-    return adjustments(_rows(conn, MOVES), {(o, s): c for o, s, _n, c in _rows(conn, LINES)})
+    return adjustments(_rows(conn, MOVES), {k: c for k, (_n, c) in lines(conn).items()})
 
 
 def identity_problems(moves, built: dict, plain: dict, whose: dict) -> list[str]:

@@ -47,21 +47,53 @@ def test_only_the_listed_tests_read_the_world_with_the_moves_undone():
     assert found == {name: set(tests) for name, tests in hu.READ_UNDONE.items()}
 
 
+def orders_as_built(db, monkeypatch) -> dict:
+    """seed_plant_calendar.accounts_of the world, with disaster 1 (U11) settled in this process as the build settled it: the center's order is the one at the
+    wrong cost, and Kroger's and Sprouts' lines are cut where they shipped none in the script's week. A failure names no order and no size."""
+    import seed_case_pack as k
+    import seed_plant_calendar as cal
+    from seed_plant_stockouts import week_ending
+    if not k.active():
+        return cal.accounts_of(db)
+    for name, value in (("_SETTLED", None), ("_READY", True), ("_CUTS", None), ("_LINES", {})):
+        monkeypatch.setattr(k, name, value)
+    step, sku = k.item()
+    if not sku:
+        return cal.accounts_of(db)
+    with db.cursor() as cur:
+        cur.execute("SELECT order_id, po_date FROM raw.retailer_order_lines JOIN raw.retailer_orders USING (order_id)"
+                    " WHERE retailer_id = %s AND sku = %s AND po_unit_price = %s", (k.WALMART, sku, k.wrong_cost(sku)))
+        at = cur.fetchall()
+        cur.execute("SELECT o.po_date, l.units_shipped FROM raw.retailer_orders o JOIN raw.retailer_shipments USING (order_id)"
+                    " JOIN raw.retailer_shipment_lines l USING (shipment_id) WHERE o.retailer_id = ANY(%s) AND l.sku = %s", ([k.KROGER, k.SPROUTS], sku))
+        shipped = [n for day, n in cur.fetchall() if week_ending(day) == k.SCRIPTED.plant_week]
+    assert len(at) == 1, "not one order at the wrong cost"
+    (order, day), = at
+    _account, o = cal.accounts_of(db)["retailer"][int(order.rsplit("-", 1)[1]) - 1]         # the order as it was before the surge: its ship-to point is not in raw
+    assert o.day == day, "the center's order is not where raw numbers it"
+    monkeypatch.setattr(k, "_SETTLED", k.Settled(sku, step, (o.day, o.ship_to), o.arrives, (), ()))
+    orders = cal.accounts_of(db)
+    if shipped and not any(shipped):
+        monkeypatch.setattr(k, "_CUTS", k.SCRIPTED.plant_week)
+        k.cut(orders["retailer"])
+    return orders
+
+
 @pytest.mark.db
 @pytest.mark.acceptance    # it runs on every world the listed tests run on
 @pytest.mark.world("pre_injection")
-def test_the_built_orders_with_the_moves_undone_are_the_no_hold_builds(db):
+def test_the_built_orders_with_the_moves_undone_are_the_no_hold_builds(db, monkeypatch):
     """The same world's orders made again with no hold settled (seed_plant_calendar.accounts_of), beside raw's, every line of every order."""
     import seed_plant_calendar as cal
     import seed_plant_hold
     assert seed_plant_hold.settled() is None
     plain, whose = {}, {}
-    for channel, those in cal.accounts_of(db).items():
+    for channel, those in orders_as_built(db, monkeypatch).items():
         for place, (account, o) in enumerate(those, 1):
             order = f"{cal.ORDER_ID[channel]}{place:06d}"
             whose[order] = account, o.day.year
             plain |= {(order, ln.sku): (ln.current, ln.price) for ln in o.lines}
-    built = {(o, s): (n, c) for o, s, n, c in hu._rows(db, hu.LINES)}
+    built = hu.lines(db)
     # a line cancelled in both builds bills nothing: raw keeps its list price, the plan its invoiced one
     built |= {k: (0, plain[k][1]) for k, (n, _c) in built.items() if not n and k in plain and not plain[k][0]}
     moves = hu._rows(db, hu.MOVES)
