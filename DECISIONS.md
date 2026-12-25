@@ -39,6 +39,24 @@ Each entry:
 - **World 0 has none.** Most of Whole Foods' and Sprouts' are the hold's doing, so a chain's `cause` is worked out breach by breach (condition 9).
 - **Stores sell before their first delivery.** Costco's four sizes a world sell 6.3% of all their units before any arrives. Launches sell 0.05% (Walmart) to 2.1% (Kroger) early. Sizes on the shelf when the window opens sell from stock the data does not show, so those are not counted as a fault. The fix is a slice of its own from main.
 
+### 2026-12-25 — Walmart's second bad quarter is drawn again: sized before it is built (ruled by the reviewer, for owner review; not merged)
+
+- **The rule** (ruling 20261225-2130, question 1; the registered design, spec DECISIONS U18 Q4). Where two quarters running read below A10.02's on-time drop, the later quarter's months are drawn again, on the same key with an attempt number, until no pair is left. The account and the line are read from A10.02's row. Attempt 0 is today's draw. No seed, quarter or month is named.
+- **Sized on 30 worlds, $0 billed:** 51845912444 before, 51846326080 after (branch `u10-walmart-sizing`, throwaway). Both carry the hold.
+- **Two worlds move, 15 and 16; the other 28 read the same on every figure of three probes.** Both had a Walmart pair in 2025 and neither has one after. No world has one after.
+
+| 2025, on time | Before | After |
+|---|---|---|
+| Walmart, seed 15 | 81.27% | 82.01% |
+| Walmart, seed 16 | 79.90% | 80.39% |
+| Walmart, 30-world mean | 81.85% | 81.89% |
+| Every account, 30-world mean (A5.11: 82) | 81.93% | 81.95% |
+| Spread by account and month, points (A5.17) | 7.529 | 7.528 |
+
+- **Nothing else moves:** Walmart's late cancels, every account's order lines and units (compared by fingerprint in each world), and wholesale in all three years. No gate goes from red to green. 2025 wholesale stays a red finding.
+- **The spread row is a comparison, not a reading of A5.17:** it holds the scatter of small months as well as the drawn rate's.
+- The first try at this run, 51845915304, built nothing: the coverage gate refused two typed calendar numbers.
+
 ### 2026-12-25 — A supplier's breach starts on day 45, not day 46 (ruled by the reviewer, for owner review)
 
 - **`survivability_check.Line.below` reads a day count as at or past the drop.** A10.07 (signed) holds "at 45 days past due"; the check read strictly more than 45. A definitional correction, written before any run judges a supplier's series (ruling 20261225-2130, question 3). A percentage on its line is still not below it.
