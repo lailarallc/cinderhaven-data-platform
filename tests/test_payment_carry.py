@@ -135,6 +135,6 @@ def test_the_rows_name_the_payment_that_took_them_and_a_fine_goes_with_its_payme
     after = pc.where_taken([(f"D{n}", *r[1:]) for n, r in enumerate(rows)], found)
     assert [(d[0], d[3]) for d in after] == [("D0", "P1"), ("D1", "P2"), ("D2", None)]
     assert [(d[:3], d[4:]) for d in after] == [((f"D{n}", *r[1:3]), r[4:]) for n, r in enumerate(rows)]
-    assert pc.fines(twin, found, {"P1": (UNFI, 2024, 1), "P2": ("NEXT", 2024, 2)}) == [("2024-01-01", UNFI, "late_delivery", 9.0),
-                                                                                    ("2024-02-01", "NEXT", "late_delivery", 9.0)]
-    assert pc.fines(twin, [], {}) == [("2024-01-01", UNFI, "late_delivery", 9.0)] * 3
+    assert pc.fines(twin, found, {"P1": (UNFI, 2024, 1), "P2": ("NEXT", 2024, 2)}) == [(UNFI, "2024-01-01", "late_delivery", 9.0),
+                                                                                    ("NEXT", "2024-02-01", "late_delivery", 9.0)]
+    assert pc.fines(twin, [], {}) == [(UNFI, "2024-01-01", "late_delivery", 9.0)] * 3
