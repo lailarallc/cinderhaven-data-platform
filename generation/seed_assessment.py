@@ -68,7 +68,7 @@ UNDERBILL_ON = False
 #: The overage fee's switch, off until its line is in the hold table (owner, 2026-12-23). It acts only when seed_over_ship.ON is on too
 OVERAGE_FEE_ON = False
 #: Short-dated deductions (slice 6b): on by the owner's word, 2026-12-25. They are added to the pool, and nothing shrinks to make room (DECISIONS)
-SHORT_DATED_ON = True
+SHORT_DATED_ON = False
 #: P(deduction | an order arrives short-dated): the owner's, 2026-12-24. A6.22 names none. It is never solved or moved to fit A4.01's pool
 SHORT_DATED_CHANCE = 0.80
 A212_LIFE_LEFT = {"national": 0.75, "regional": 0.66}       # A2.12: the least share of its shelf life a jar may have left at receipt
