@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Seed 0 with disaster 2 on, read: four site checks did not leave the code's orders out (session, for owner review)
+
+GitHub run 51715061902, seed 0 at 0c12798 with `INVERSION_ON` in the runner's copy, against run 51713112718. `INVERSION_ON` stays off in the commit.
+
+- **Red, beside the moved tables:** four checks of the site's yearly and monthly orders, its 3PL cost an order and its parcel bill. The world holds the disaster's eight orders; the checks compared all of them with the signed plan.
+- **The rule is the owner's (2026-12-24): printed figures stay "without the disaster".** `tests/own_site.py` already left the code `BUSINESS25` out. These four came with main and did not. They do now, by that code alone: any other order too many still fails, and a test plants one.
+- **No limit, count or signed figure is changed.** The checks are U10's by origin.
+- **30 tables and 113 keys moved.** No first-order row's figure moves at the digits it prints. The two figures side by side go to the close table.
+- **Owed before the switch goes on:** the same run again, green but for the record.
+
 ### 2026-12-24 — Slice 10 goes on: the residual is a part of the lines, and seed 0 is recorded with it (ruled by the reviewer, for owner review)
 
 Owner queue ruling 20261225-0900. `RESIDUAL_ON` is true on `u11-build`. The record is GitHub run 51715039897's file, the same world without the switch being run 51713112718.

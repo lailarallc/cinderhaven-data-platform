@@ -25,7 +25,9 @@ CENSUS = ROOT / "generation" / "reference" / "census_state_population_2024.csv"
 CHARGEBACK_REASONS = ("fraudulent", "product_not_received", "not_as_described", "subscription_canceled")
 REFUND_REASONS = ("breakage_in_transit", "late_or_never_arrived", "wrong_item", "taste_or_quality")
 REFUND_DAYS = 30  # contract: not a registry value -- the longest a refund takes, so later orders' refunds may be unseen
-ORDERS_SQL = """SELECT o.order_id, o.created_at::date, o.email, o.ship_to_state, o.subscription_id IS NOT NULL, o.subtotal,
+#: disaster 2's orders all carry it. The signed figures are printed without the disaster (owner, 2026-12-24), so the site is read less the code's orders
+CODE = "BUSINESS25"
+ORDERS_SQL = """SELECT o.order_id, o.discount_code, o.created_at::date, o.email, o.ship_to_state, o.subscription_id IS NOT NULL, o.subtotal,
     o.total_tax, o.total, o.financial_status, o.fulfillment_status, o.fulfillment_cost, t.order_amount, t.processing_fee, t.platform_fee, t.net_amount, t.gateway,
     t.card_brand FROM raw.shopify_orders o JOIN raw.shopify_transactions t USING (order_id)"""
 FIELDS = ("day", "email", "state", "subscription", "subtotal", "tax", "total", "status", "sent", "shipped", "charged", "fee",
@@ -39,14 +41,18 @@ DOORS_SQL = """SELECT s.retailer_id, s.state, min(d.authorized_date) FROM raw.di
 
 
 def read(query) -> dict:
-    orders = {}
-    for i, *row in query(ORDERS_SQL):
+    orders, coded = {}, set()
+    for i, code, *row in query(ORDERS_SQL):
+        if code == CODE:
+            coded.add(i)
+            continue
         orders[i] = dict(zip(FIELDS, row))
         orders[i].update({k: whole(orders[i][k]) for k in MONEY}, lines=[])
     for i, sku, q, v in query(LINES_SQL):
-        orders[i]["lines"].append((sku, q, whole(v)))
-    return {"orders": orders, "refunds": [(i, d, whole(v), r) for i, d, v, r in query(REFUNDS_SQL)],
-            "chargebacks": [(i, d, whole(v), r, o) for i, d, v, r, o in query(CHARGEBACKS_SQL)], "doors": query(DOORS_SQL)}
+        if i not in coded:
+            orders[i]["lines"].append((sku, q, whole(v)))
+    return {"orders": orders, "refunds": [(i, d, whole(v), r) for i, d, v, r in query(REFUNDS_SQL) if i not in coded],
+            "chargebacks": [(i, d, whole(v), r, o) for i, d, v, r, o in query(CHARGEBACKS_SQL) if i not in coded], "doors": query(DOORS_SQL)}
 
 
 def population() -> dict[str, int]:

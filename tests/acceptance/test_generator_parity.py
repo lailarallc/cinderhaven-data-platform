@@ -1030,7 +1030,8 @@ def test_amazons_fee_a_jar_is_its_share_of_the_price(db, bundle):
 def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
     """Each size counts as its MSRP over the 12 oz sauce's (ruled by the reviewer, 2026-12-19, for owner review); the
     real units are judged by size in test_own_site_orders.py. Red until U10 writes group 8's orders."""
-    one_time = "o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31'"
+    one_time = ("o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31' "
+                "AND o.discount_code IS DISTINCT FROM 'BUSINESS25'")          # less disaster 2's orders, as tests/own_site.py reads the site
     n = dict(_grouped(db, "SELECT extract(year FROM o.created_at)::int, count(*)::int FROM raw.shopify_orders o "
                           f"WHERE {one_time} GROUP BY 1"))
     sold = defaultdict(list)
@@ -1217,7 +1218,7 @@ def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
 def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
     rows = _grouped(db, "SELECT extract(year FROM created_at)::int, CASE WHEN subscription_id IS NULL THEN 'one_time' "
                         "ELSE 'subscription' END, count(*) FROM raw.shopify_orders "
-                        "WHERE created_at::date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
+                        "WHERE created_at::date BETWEEN '2023-01-01' AND '2025-12-31' AND discount_code IS DISTINCT FROM 'BUSINESS25' GROUP BY 1, 2")
     assert any(k == "subscription" for _, k, _ in rows), "not yet generated: subscription orders (U10)"
     assert order_type_problems(bundle, {(y, k): n for y, k, n in rows}) == []
 
@@ -1226,7 +1227,8 @@ def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
 @pytest.mark.world("pre_injection")
 def test_own_site_orders_by_month_and_type_follow_group_8s(db, bundle):
     rows = _grouped(db, "SELECT CASE WHEN subscription_id IS NULL THEN 'one_time' ELSE 'subscription' END, "
-                        "to_char(created_at, 'YYYY-MM'), count(*) FROM raw.shopify_orders GROUP BY 1, 2")
+                        "to_char(created_at, 'YYYY-MM'), count(*) FROM raw.shopify_orders "
+                        "WHERE discount_code IS DISTINCT FROM 'BUSINESS25' GROUP BY 1, 2")
     assert order_month_problems(bundle, {(k, ym): n for k, ym, n in rows}) == []
 
 
