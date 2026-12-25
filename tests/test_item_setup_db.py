@@ -26,11 +26,15 @@ SHIPPED = """SELECT NOT EXISTS (SELECT 1 FROM raw.{ch}_chargebacks b WHERE b.rea
       AND date_trunc('month', s.delivery_date) = b.month))"""
 ONCE = """SELECT NOT EXISTS (SELECT 1 FROM raw.{ch}_chargebacks WHERE reason = 'label_fine' GROUP BY shipment_id, sku HAVING count(*) > 1)"""
 RETIRED = "SELECT NOT EXISTS (SELECT 1 FROM raw.{ch}_chargebacks WHERE reason IN ('damaged', 'pricing_error'))"
+#: a label charge on a line filled from a misprinted lot, which is no setup error's (slice 13; no lot is misprinted while its switch is off)
+MISPRINTED = """EXISTS (SELECT 1 FROM costing.fct_lot_shipments f JOIN costing.dim_inventory_lots i USING (lot_code) JOIN costing.fct_production_runs r
+      USING (run_id) JOIN truth.lot_errors m ON (m.sku, m.scheduled_date, m.run_reason) = (r.sku, r.scheduled_date, r.run_reason)
+      WHERE f.channel = '{ch}' AND f.order_id = b.order_id AND f.sku = b.sku)"""
 #: every label charge falls on a line shipped while the record says its size was wrong there
 WHILE_WRONG = """SELECT NOT EXISTS (SELECT 1 FROM raw.{ch}_chargebacks b JOIN raw.{ch}_shipments s USING (shipment_id)
     WHERE b.reason = 'label_fine' AND NOT EXISTS (SELECT 1 FROM truth.setup_errors e WHERE e.account_id = b.{ch}_id AND e.sku = b.sku
       AND s.ship_date >= e.live_date AND s.ship_date < e.file_corrected_date
-      AND (b.to_field IS NULL OR b.to_field = ANY (e.attributes))))"""
+      AND (b.to_field IS NULL OR b.to_field = ANY (e.attributes))) AND NOT """ + MISPRINTED + ")"
 #: {what is wrong when it is false: the check}
 RECORD = {
     "a ledger row and its setup error do not name each other": """SELECT NOT EXISTS (SELECT 1 FROM truth.injection_ledger l
@@ -38,8 +42,10 @@ RECORD = {
         WHERE (l.error_type = 'item_setup' OR l.injection_id IS NULL)
           AND (e.sku IS NULL OR l.injection_id IS NULL OR l.entity_id <> e.account_id || '|' || e.sku OR l.occurred_date <> e.live_date))""",
     "a label charge or a data_defect revision with no consequence row": """SELECT NOT EXISTS (
-        (SELECT 'raw.retailer_chargebacks', chargeback_id::text FROM raw.retailer_chargebacks WHERE reason = 'label_fine'
-         UNION ALL SELECT 'raw.distributor_chargebacks', chargeback_id::text FROM raw.distributor_chargebacks WHERE reason = 'label_fine'
+        (SELECT 'raw.retailer_chargebacks', chargeback_id::text FROM raw.retailer_chargebacks b WHERE reason = 'label_fine'
+           AND (triggered_by_field IS NOT NULL OR NOT """ + MISPRINTED.format(ch="retailer") + """)
+         UNION ALL SELECT 'raw.distributor_chargebacks', chargeback_id::text FROM raw.distributor_chargebacks b WHERE reason = 'label_fine'
+           AND NOT """ + MISPRINTED.format(ch="distributor") + """
          UNION ALL SELECT 'raw.po_revisions', revision_id::text FROM raw.po_revisions WHERE reason_code = 'data_defect')
         EXCEPT ALL (SELECT target_table, row_key[1] FROM truth.injection_consequences JOIN truth.injection_ledger USING (injection_id)
                     WHERE error_type = 'item_setup'))""",

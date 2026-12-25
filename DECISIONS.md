@@ -159,6 +159,55 @@ done here: "SHIPPED WHOLESALE $" reads `int_invoiced_lines`. That print is lower
 
 **Not checked:** no world with loads was built, and no database test ran. The freight reader's own runs in `by-hand.yml`'s `database` job.
 
+### 2026-12-24 — Co-packer lot errors are built and switched off: the label misprint. The lot out of specification is not built (U11 slice 13; session, for owner review)
+
+`generation/seed_lot_errors.py`, switch `LOT_ERRORS_ON`, off. Off, it makes no draw, no row and no log line. The one thing that is there in both cases is an empty table, `truth.lot_errors`.
+
+- **Built:** 0.5% of co-packed lots carry a wrong label (A6.04). A retailer's or distributor's line with units from one may be charged as a label fault, at A6.22's 0.40 (0.56 at Walmart and Kroger) and A10.17's $250 mean. Each charged lot is one ledger error, the supplier's, costing what its lines were charged. `truth.lot_errors` has every wrong lot, charged or not.
+- **How a charge can know its lot:** costing makes the lots after the orders are written. So when the plant's calendar is settled, the module walks the co-packed sizes with costing's own function on the same orders. Costing then stops the build if its lots, or the lines they filled, are any different.
+- **Streams:** seed 1220, used nowhere else in any worktree's or branch's `generation/`. A lot draws on its size, schedule day and run reason; a charge on its shipment and size.
+- **The cost is inside A4.01's pool,** which the hold test charges in full. No hold test is needed. Expected at the rates, on seed 0's line counts and A5.22's unit shares: about $2.2K to $3.0K / $2.9K to $4.0K / $3.3K to $4.6K a year.
+
+**Not built, a question for the owner: the lot out of specification (A6.04's 2%, A5.23's hold).** The row gives 40% released in 5 days, 35% reworked, 25% destroyed. No row gives:
+- what a rework costs, or how long it takes;
+- how the releases fall inside the five days;
+- who pays for a destroyed lot.
+
+Its cuts would also lower the fill rate the owner signed (A5.11). Its size:
+- **Destroyed lots, if Cinderhaven pays:** $23.6K / $32.7K / $39.5K a year on co-packed lots; $96.8K / $123.5K / $139.0K if A5.23 means every lot. New cost, outside the pool.
+- **Fill:** at most about 0.5 points if every reworked or destroyed co-packed lot is cut whole.
+- **The hold test is written and has not run:** `docs/sizing/lot_errors_hold.py`, for the destroyed lots alone, after section 1a's costs, and after those and both disasters.
+
+**Readings, each for review:**
+1. **Whose lots:** the co-packers' only, because A6.04 names the co-packer. On every lot the charges would be about 2.5 times as many. The older reading, 0.5% of all lines (2026-12-22), is replaced.
+2. **A line filled from two lots** counts if any unit is from the wrong one, and answers to the older.
+3. **Who charges:** retailers and distributors, as for a setup error. A small shop, the own site and Amazon do not.
+4. **One label charge a line:** a line a setup error was charged on is not charged again.
+5. **What raw shows:** a `label_fine` with no attribute named, since the partner's file is right. No control could have stopped it (`none`), and A6.10's ASN/label lag of 45 days dates its finding.
+6. **A wrong lot keeps shipping** until it is sold out. No row says a finding stops it.
+7. **Few lots are made a year,** so many worlds will have none. That is the rate, not a fault. Nothing is topped up.
+
+**What may move with the switch on, written before any build:**
+
+| Table | What may move |
+|---|---|
+| `raw.retailer_chargebacks`, `raw.distributor_chargebacks` | the new `label_fine` rows, and the ids after them |
+| `raw.retailer_remittances`, `raw.distributor_remittances` | the payments those charges come off |
+| `raw.retailer_deductions`, `raw.distributor_deductions` | which orders bucket 3 and the partners' own errors fall on: they keep off an order with a wrong lot. The ids |
+| `raw.placement_costs` | the number of the deduction that took a slot's cost |
+| both channels' disputes and evidence, and the lists of deductions typed late | they follow the deductions |
+| `truth.lot_errors`, `truth.deduction_errors` | filled; the partners' own errors |
+| `truth.remittance_residual` | it splits a payment's unexplained part over that payment's lines. Added when this met slice 10's switch, before any world with the misprint on was read |
+| marts and canon keys on deductions, chargebacks, disputes and DSO | by dollars |
+
+**Must not move:** every order, revision, shipment, receipt, scan and online table, `costing`, `copack`, every setup error's own charge. A world with no wrong lot moves nothing.
+
+**Dealt again when lot expiry lands:** which lot each line ships from, so which lines are charged, their charges, the errors' costs, and the deductions beside them. A run keeps its draw unless its schedule day moves. A run that is added draws its own. Shipping the oldest expiry first gives the same lots as today's oldest lot first only while expiry follows the day a lot is made.
+
+**Not checked:** no world, no database test and no sizing has run on this. This switch beside over-shipped loads or disaster 1: costing's check stops the build if the lots differ, and no test tries either pair. The database checks are in `tests/test_lot_errors_db.py`, and `tests/test_item_setup_db.py` now lets a label charge answer to a wrong lot. `schema.yml`'s and `sources.yml`'s words for `label_fine` still say setup error only: they change with the switch. The ledger's solve with this stream in it waits for `LEDGER_ON`, as every stream's does.
+
+**A6.25's 2% swapped dates:** `seed_corruption_pass.py` already does it. Nothing of that row is left to build here; its words in the close table still need signing.
+
 ### 2026-12-24 — Slices 11 and 11a on seed 0, recorded: 16 tables, and no key at the precision it prints (session, for owner review)
 
 GitHub run 51710338029 at eeedee1, against run 51706507286. Both recorded copies take that run's file. Disaster 1 is off.

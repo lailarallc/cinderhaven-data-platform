@@ -27,6 +27,7 @@ import psycopg2
 
 import realism_bundle
 import seed_error_injection as injection
+import seed_lot_errors
 import seed_orders
 from seed_config import A622_LIFT, A622_LIFTED, A622_START, DATABASE_URL, SETUP_CHARGE_SEED, keyed_rng
 from seed_error_injection import Consequence, Error, Named, SetupError
@@ -109,12 +110,14 @@ def trace(errors: dict[tuple[str, str], SetupError], charged: dict, revised: dic
 
 
 def read(cur, errors: dict[tuple[str, str], SetupError]) -> tuple[dict, dict]:
-    """What the two seeders wrote for these errors: planted()'s `charged` and `revised`."""
-    charged, revised = defaultdict(list), defaultdict(list)
+    """What the two seeders wrote for these errors: planted()'s `charged` and `revised`. A misprinted lot's label charge is not a setup's."""
+    charged, revised, misprints = defaultdict(list), defaultdict(list), seed_lot_errors.charged()
     for channel, _ in CHANNELS:
-        cur.execute(f"SELECT {channel}_id, sku, chargeback_id, amount FROM raw.{channel}_chargebacks WHERE reason = %s ORDER BY chargeback_id",
+        cur.execute(f"SELECT {channel}_id, sku, chargeback_id, amount, shipment_id FROM raw.{channel}_chargebacks WHERE reason = %s ORDER BY chargeback_id",
                     (REASON,))
-        for account, sku, i, amount in cur.fetchall():
+        for account, sku, i, amount, shipment in cur.fetchall():
+            if (shipment, sku) in misprints:
+                continue
             charged[account, sku].append((f"raw.{channel}_chargebacks", i, amount))
     for channel, order_column in CHANNELS:
         cur.execute(f"SELECT o.{channel}_id, r.revision_id, r.revision_date, r.sku, array_agg(l.sku) FROM raw.po_revisions r "

@@ -45,6 +45,7 @@ from psycopg2.extensions import parse_dsn
 
 import seed_case_pack
 import seed_error_injection as injection
+import seed_lot_errors
 import seed_over_ship
 from seed_config import DATABASE_URL
 
@@ -362,6 +363,10 @@ def seed_wholesale_and_the_rest():
 
     print("\nStep 4.7: The own site's price policy and disaster 2...")
     run_generator("seed_price_inversion")
+
+    if seed_lot_errors.active():
+        print("\nStep 4.8: Recording the co-packer's lot errors...")
+        run_generator("seed_lot_errors")
 
     print("\nStep 6.5: Seeding void patterns (Void Finder)...")
     run_generator("seed_void_patterns")

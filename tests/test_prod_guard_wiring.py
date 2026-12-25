@@ -55,7 +55,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # slice 12 added seed_map_policy.py (the own site's advertised-price policy, off) and seed_price_inversion.py (disaster 2, off).
     # slice 11 added seed_case_pack.py (disaster 1, off); slice 11a added seed_listings.py (other sellers' listings on Amazon, the Buy Box and
     # the price monitor).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 42
+    # slice 13 added seed_lot_errors.py (the co-packer's mislabelled lots, off).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 43
 
 
 @pytest.fixture

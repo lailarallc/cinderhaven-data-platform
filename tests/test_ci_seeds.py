@@ -392,6 +392,13 @@ def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_di
     assert capsys.readouterr().out.count("not run here, it needs the PC") == len(seed_runs.PC_ONLY)
     entry["acceptance"]["tests/a.py::t"] = "PC only"
     assert ci_seeds.seed0([]) == 1
+    entry["acceptance"]["tests/a.py::t"], entry["failures"] = "failed", {"tests/a.py::t": "a size and a count"}
+    monkeypatch.setattr(ci_seeds, "switched_on", lambda: [])
+    assert ci_seeds.seed0([]) == 1 and "a size and a count" in capsys.readouterr().out
+    monkeypatch.setattr(ci_seeds, "switched_on", lambda: ["CASE_PACK_ON"])       # a disaster is on: which test failed, and no more
+    assert ci_seeds.seed0([]) == 1
+    said = capsys.readouterr().out
+    assert "tests/a.py::t: failed" in said and "a size and a count" not in said
 
 
 def test_the_probe_tier_covers_the_ruled_seeds_once():

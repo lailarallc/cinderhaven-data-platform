@@ -418,6 +418,8 @@ def seed0(probes: list[str]) -> int:
     entry = json.loads((PUBLIC / "lane-1.jsonl").read_text(encoding="utf-8"))
     not_here = [t for t in seed_runs.PC_ONLY if entry.get("acceptance", {}).get(t) == "PC only"]     # named, as in a close run
     judged = {**entry, "acceptance": {t: o for t, o in entry.get("acceptance", {}).items() if t not in not_here}}
+    if switched_on():        # a disaster's size and what it cost would be read off a failing test's message: which test failed is all that is said
+        judged["failures"] = {}
     problems = seed_runs.seed0_problems(judged, [g for g in seed_runs._platform_gates() if not g.truth_side])
     if "not_built" not in entry:
         import harness

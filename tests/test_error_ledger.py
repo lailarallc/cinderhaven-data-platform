@@ -17,6 +17,7 @@ import seed_dtc  # noqa: E402
 import seed_error_injection as inj  # noqa: E402
 import seed_error_ledger as last  # noqa: E402
 import seed_item_setup  # noqa: E402
+import seed_lot_errors  # noqa: E402
 import seed_over_ship  # noqa: E402
 import seed_case_pack  # noqa: E402
 import seed_price_inversion  # noqa: E402
@@ -313,9 +314,22 @@ def _card_dispute(day):
     return found, found
 
 
+def _label_misprint(day):
+    """Lots labelled on `day` and on the shelf that day, each filling its own load, every one of them wrong."""
+    sku = next(iter(seed_lot_errors.LINE_OF))
+    made = [seed_lot_errors.Lot(day, sku, day - timedelta(days=21 + i), "reorder_point") for i in range(300)]
+    with pytest.MonkeyPatch.context() as mp:
+        for name, value in (("LOT_ERRORS_ON", True), ("A604_MISPRINT", 1.0), ("_WALKED", seed_lot_errors.Walked({}, {})), ("_CHARGED", {})):
+            mp.setattr(seed_lot_errors, name, value)
+        wrong = seed_lot_errors.misprinted(made)
+        mp.setattr(seed_lot_errors, "_FROM", {(f"O{i}", sku): lot for i, lot in enumerate(made)})
+        return list(wrong), seed_lot_errors.charges([seed_assessment.Load("RET-WALMART", f"O{i}", f"S{i}", day, day, 0, ((sku, 50, 50),), {sku: 6.0})
+                                                     for i in range(len(made))], set(), B)
+
+
 #: {stream: (day) -> (its errors, its charges or underbilled lines) with everything it can plant falling on `day`}. A new stream adds its own
 ON_A_DAY = {"card_dispute": _card_dispute, "over_ship": _over_ship, "item_setup": _item_setup, "stale_price_own_file": _stale, "late_load": _late_load, "ship_notice": _ship_notice,
-            "partner_deduction": _partner_deduction, "wrong_tier": _wrong_tier, "stale_price_retailer_file": _stale_file}
+            "partner_deduction": _partner_deduction, "wrong_tier": _wrong_tier, "stale_price_retailer_file": _stale_file, "label_misprint": _label_misprint}
 
 
 @pytest.mark.parametrize("stream", [s for s in inj.STREAMS if s not in (seed_price_inversion.STREAM, seed_case_pack.STREAM)])        # a disaster's one error is scripted, on its day
