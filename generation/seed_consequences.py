@@ -23,9 +23,9 @@ import psycopg2
 
 import realism_bundle
 from seed_config import DATABASE_URL, PRICE_ACCOUNT, RETAILER_OTIF_WINDOW_DAYS, WINDOW_END, WINDOW_START, keyed_rng
-from seed_ladder import PERCENT
+from seed_ladder import PERCENT, SHARE_ACCOUNT
 from seed_orders import TRANSIT
-from seed_retailer import ACCOUNT_OF_KEY, RETAILER_KEY
+from seed_retailer import RETAILER_KEY
 from truth_writer import populate_truth
 
 #: The window's last day. WINDOW_END is two days on, in a quarter nothing is judged in.
@@ -122,7 +122,7 @@ def scored(lines: list, account: str, kind: str) -> dict:
 
 def on_time(ships: list, account: str, kind: str) -> dict:
     """{period: % delivered inside the account's window} at one retailer."""
-    window = {r: TRANSIT[ACCOUNT_OF_KEY[k]][1] + RETAILER_OTIF_WINDOW_DAYS[k] for r, k in RETAILER_KEY.items()}
+    window = {r: TRANSIT[SHARE_ACCOUNT[r]][1] + RETAILER_OTIF_WINDOW_DAYS[k] for r, k in RETAILER_KEY.items()}
     n, good = defaultdict(int), defaultdict(int)
     for who, asked_for, came in ships:
         if who == account:

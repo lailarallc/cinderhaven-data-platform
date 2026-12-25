@@ -95,8 +95,9 @@ def late_after() -> dict:
     """{retailer id: days past the ship date asked for that its window closes}."""
     import seed_retailer
     from seed_config import RETAILER_OTIF_WINDOW_DAYS
+    from seed_ladder import SHARE_ACCOUNT
     from seed_orders import TRANSIT
-    return {r: TRANSIT[seed_retailer.ACCOUNT_OF_KEY[k]][1] + RETAILER_OTIF_WINDOW_DAYS[k] for r, k in seed_retailer.RETAILER_KEY.items()}
+    return {r: TRANSIT[SHARE_ACCOUNT[r]][1] + RETAILER_OTIF_WINDOW_DAYS[k] for r, k in seed_retailer.RETAILER_KEY.items()}
 
 
 def measured(cur, bundle, suppliers) -> dict:
