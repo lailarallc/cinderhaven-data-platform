@@ -45,7 +45,9 @@ Each entry:
 - **It is not a cut.** Units first asked, ordered and shipped are equal in each build, so the hold took nothing off these orders. DPI's 2023 dollars ordered are $607,077.85 in both. The plan dealt the same year out differently: 163,410 units against 164,432.
 - **How a hold of November 2024 reaches December 2023, read from the code and not measured apart:** 2023's store sales cannot move (`seed_scan_data` solves each year's level on its own and keeps the draws of a size kept off the shelf). `seed_orders.plan_account` looks ahead: it ranks the sizes an order takes by their average week over the whole window, and December's orders cover January's sales. Launches the hold makes late change both.
 - **The fault underneath is on main:** `finalize_remittances`, in both seeders, takes a month's deductions off that month's payment whatever its size, and when they pass it, wipes the trade line to $0 first. No payment on main goes below zero in 30 worlds (5,001 retailer, 2,460 distributor); with the hold one does.
-- **The design is with the reviewer.** U11 builds it.
+- **The design (ruling 20261225-2345, ruled by the reviewer, for owner review; U11 builds it):** a payment nets its trade at A11.29's rate, its residual, and as many deductions as keep it at or above zero, oldest first with a fixed tie key. The rest go whole to the account's next payment, else to its registered successor's, else stay open. DPI's follow to KeHE (A5.38). Every carry is a row in truth; raw carries no marker. It is one commit that could stand on main by itself, carried on U11's branch for the joint run.
+- **Two earlier rulings are corrected:** 20261225-2300 (item 12) and 20261225-1700 ("got wrong", first bullet) said store sales are solved over all three years at once. They are solved a year at a time. Neither ruling changes.
+- **For U10's close notes:** the planner ranks 2023's orders with an average that includes 2025's sales, so any late change re-deals early orders. The year's dollars hold.
 
 ### 2026-12-25 — The hold's two spread gates, read (by hand, not a registered verdict)
 
