@@ -36,22 +36,6 @@ Each entry:
 - **Before the record:** one compare run on 30 worlds, all passing; the hold test with both switches on; A4.02's 2024 split off and on. A moved first hold or a changed printed digit goes to the owner first.
 - **"Over its share" is now the pool's move less the share,** not the type's own move less the share. The two differ in 2024, in a world with the disaster, by what gave way of the type.
 - **The pool by type goes out as the average over 30 worlds and nothing else** (ruling 20261226-0015, reviewer, for owner review), in whole thousands: `tier=pool`. A world's own pool by type, beside the same world with a switch the other way, shows what gave way to disaster 1; beside the same world with the disaster off, it shows the disaster. So `deduction_types` is off the list of readings allowed with a plant on, seed 0's runs do not name it, and the average refuses to run with disaster 1 off. No tool prints the difference of two averages.
-- **The averages before short-dated,** from run 51841089969 (30 worlds, 0 of them with disaster 1), kept here because its log may be deleted:
-
-  | Type, $K | 2023 | 2024 | 2025 |
-  |---|---|---|---|
-  | the pool | 1,083 | 1,627 | 2,144 |
-  | `damaged_unsaleables` | 174 | 253 | 332 |
-  | `label_pallet_asn` | 72 | 115 | 145 |
-  | `late_otif` | 96 | 143 | 186 |
-  | `other` | 112 | 163 | 214 |
-  | `overage` | 6 | 9 | 11 |
-  | `post_audit` | 66 | 96 | 126 |
-  | `pricing_error` | 40 | 92 | 139 |
-  | `receiving_miscount` | 60 | 87 | 110 |
-  | `short_ship` | 379 | 555 | 728 |
-  | `spoilage_shortdated` | 79 | 115 | 151 |
-
 - **For the close table:** switching one mechanism on changes which rows give way to disaster 1 (principle 11, as built). In world 13 short-dated's own line rises by less than the pool does.
 
 ### 2026-12-25 — Main's trends and expiry on seed 0, recorded; world 19 is open (ruling 20261225-2200, reviewer, for owner review)
