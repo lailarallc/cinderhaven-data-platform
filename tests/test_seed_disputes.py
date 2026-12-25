@@ -421,3 +421,31 @@ def test_a_deductions_key_is_what_it_is_and_holds_when_an_order_joins():
     rows = [("D1", "O1", "other", date(2024, 2, 1), Decimal("7")), *((up(i), up(o), *rest) for i, o, *rest in DEDUCTION_ROWS)]
     now = read_keys(Raw(orders, rows), "retailer")
     assert {i: now[up(i)] for i in was} == was and len(set(now.values())) == 5
+
+
+# ---------------------------------------------------------------- the draw gives each tier's rate (ruling 20261225-0700, section 6)
+#: A4.07's won share and half its partial share, by evidence; the run's gates hold a built world to the same
+CENTRES = {"strong": 0.625, "moderate": 0.275, "weak": 0.125}
+
+
+def _off_centre(n: int = 8000) -> set[str]:
+    """The tiers whose recovery over `n` made-up deductions of $100 is more than four standard errors from its centre."""
+    off = set()
+    for tier, centre in CENTRES.items():
+        got = [(sd.outcome_of({"key": ("made up", tier, i), "amount": 100.0}, tier, False)[1] or 0.0) / 100 for i in range(n)]
+        mean = sum(got) / n
+        error = (sum((x - mean) ** 2 for x in got) / (n - 1) / n) ** 0.5
+        if abs(mean - centre) > 4 * error:
+            off.add(tier)
+    return off
+
+
+def test_a_disputes_outcome_gives_each_evidence_tier_its_rate():
+    assert _off_centre() == set()
+
+
+@pytest.mark.parametrize("tier", CENTRES)
+def test_a_tier_that_wins_five_points_too_often_is_caught(monkeypatch, tier):
+    w = sd.EVIDENCE_OUTCOME_WEIGHTS
+    monkeypatch.setattr(sd, "EVIDENCE_OUTCOME_WEIGHTS", {**w, tier: {**w[tier], "won": w[tier]["won"] + 0.05, "lost": w[tier]["lost"] - 0.05}})
+    assert _off_centre() == {tier}

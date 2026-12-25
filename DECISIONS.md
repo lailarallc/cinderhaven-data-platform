@@ -38,6 +38,9 @@ The owner: "If no evidence level fails, record the redeal with the three small f
 - **A green here does not prove there is no fault.** Seeds 0 to 29 stay the close seeds, so the moderate tier will read red again on the close run, at these draws, and is named here.
 - **`dispute_recovery_blended`** reads 0.14492 and 0.14331 against 0.328. Expected (owner): the validity ruling lowers it, and A4.07 restates at the close. Open under that reason.
 - **Spent:** seeds 3164 to 3193. A4.07's tiers get no second confirmation.
+- **The reviewer's answer (ruling 20261225-0700, for owner review):** no fault found by reading the draw; a built world's rows were not checked. The band is about 9% narrow and few disputes carry a world, but both push the other way from the two readings. What is left is chance. Nothing changes.
+- **On the close run** `dispute_recovery_rate[moderate]` at 0.31912 is named "first red, recorded as chance under the standing confirmation rule". It covers that reading alone. Any other moderate reading, or a red on strong or weak, comes back.
+- **New test, no database:** `tests/test_seed_disputes.py` holds the outcome draw to each tier's rate over 8,000 made-up deductions, and a tier that wins five points too often is caught.
 
 ### 2026-12-24 — An order's pack record is drawn on the order (ruling 20261225-0030, section 9; the same one record as the entry below)
 
