@@ -1037,20 +1037,20 @@ def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_small_account_gross_equals_the_ladder(db, bundle):
-    rows = _grouped(db, "SELECT extract(year FROM po_date)::int, sum(total_value) FROM raw.small_account_orders GROUP BY 1")
-    assert rows, "not yet generated: raw.small_account_orders (U13)"
-    assert small_account_problems(bundle, dict(rows)) == []
+    import hold_undone
+    got = _wholesale(db, bundle, hold_undone.read(db), at_fill=False)
+    assert "small" in got, "not yet generated: raw.small_account_orders (U13)"
+    assert _grouped(db, "SELECT 1 FROM raw.small_account_orders WHERE po_date NOT BETWEEN '2023-01-01' AND '2025-12-31' LIMIT 1") == []
+    assert small_account_problems(bundle, dict(zip(YEARS, got["small"]))) == []
 
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
     """Owner, 2026-12-10: the wholesale-revenue parity arm (A1.01 through A5.38), red until U13 sets the volume."""
-    rows = _grouped(db, "SELECT o.retailer_id, extract(year FROM o.po_date)::int, sum(o.total_value) "
-                        "FROM raw.retailer_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2 "
-                        "UNION ALL SELECT o.distributor_id, extract(year FROM o.po_date)::int, sum(o.total_value) "
-                        "FROM raw.distributor_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
-    got = {(WHOLESALE_ACCOUNT[a], y): float(v) for a, y, v in rows}
+    import hold_undone
+    got = {(a, y): v for a, vs in _wholesale(db, bundle, hold_undone.read(db), at_fill=False).items() if a != "small"
+           for y, v in zip(YEARS, vs)}
     bad = wholesale_gross_problems(bundle, got)
     told = []
     if bad:                      # the check is the line above; this says why, in the run's record
@@ -1065,18 +1065,25 @@ def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
 
 
 # ---------------------------------------------------------------- U13's five owed arms, read off the built world
-def _wholesale(db, bundle) -> dict:
+def _wholesale(db, bundle, undone=(), at_fill=True) -> dict:
     """{group 9's account: [dollars by window year]}, the small-account channel included: each account's orders at
-    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them."""
-    rows = _grouped(db, "SELECT retailer_id, po_date, total_value FROM raw.retailer_orders UNION ALL "
-                        "SELECT distributor_id, po_date, total_value FROM raw.distributor_orders UNION ALL "
-                        "SELECT 'small', po_date, total_value FROM raw.small_account_orders")
-    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them. With `at_fill` off, the
+    orders themselves.
+
+    The world as it is built, unless a test passes the co-packers' hold's moves to undo, (order, size, units, cents): the listed tests
+    alone, whose checks are of the plan the orders were made on (ruling 20261225-1700)."""
+    rows = _grouped(db, "SELECT retailer_id, po_date, total_value, order_id FROM raw.retailer_orders UNION ALL "
+                        "SELECT distributor_id, po_date, total_value, order_id FROM raw.distributor_orders UNION ALL "
+                        "SELECT 'small', po_date, total_value, order_id FROM raw.small_account_orders")
+    fill = bundle.constant("group10_floors", "A511_INTERNAL") if at_fill else [100.0] * len(YEARS)
+    back = defaultdict(int)
+    for order, _sku, _units, moved in undone:
+        back[order] += moved
     out: dict = {}
-    for acct, day, v in rows:
+    for acct, day, v, order in rows:
         if day.year in YEARS:
             t = day.year - YEARS[0]
-            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += float(v) * fill[t] / 100.0
+            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += (float(v) + back[order] / 100.0) * fill[t] / 100.0
     return out
 
 
@@ -1128,7 +1135,8 @@ def declines(got: dict, order) -> list[float]:
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
-    got = _wholesale(db, bundle)
+    import hold_undone
+    got = _wholesale(db, bundle, hold_undone.read(db))
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
     assert account_table_problems(got, want, account_tolerance(bundle)) == []
@@ -1163,7 +1171,8 @@ def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
-    got = mix_dso(bundle, _wholesale(db, bundle))
+    import hold_undone
+    got = mix_dso(bundle, _wholesale(db, bundle, hold_undone.read(db)))
     assert got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
 
 
@@ -1194,7 +1203,8 @@ def receivable_problems(bundle, wholesale: dict) -> list[str]:
 def test_the_receivables_and_the_builds_months_are_a9_12s(db, bundle):
     """On the built dollars and mix. The days are the world's own by test_the_days_payments_land_on_blend_to_a9_11s, and DPO by
     test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule."""
-    assert receivable_problems(bundle, _wholesale(db, bundle)) == []
+    import hold_undone
+    assert receivable_problems(bundle, _wholesale(db, bundle, hold_undone.read(db))) == []
 
 
 def test_a_tenth_of_a_percent_of_one_account_moves_the_receivables(bundle):

@@ -19,6 +19,24 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Six checks of the order plan read the world with the hold's moves undone (ruling 20261225-1700, question 2, for owner review; written before the run)
+
+- **Why:** these checks hold each order to the plan it was made on, and that plan has no hold in sight. The hold then moves units to later orders, or loses them. Undoing exactly those moves keeps what the check means. It is a definition put right, not a tolerance: `TABLE_ROOM`, `MONTH_TOLERANCE` and Costco's half pack stand.
+- **`truth.hold_moves`** holds each wholesale cut: the channel, the order cut, the size, the units, and the order they were asked for on again, NULL when lost. One column more than the ruling names, `price_cents`: raw puts the list price on a line cut to nothing, so the price it was invoiced at is kept here. Raw carries no marker.
+- **Proven first** (`tests/test_hold_undone.py`): by account, size and year, cut = ordered again + lost; and every line of every order, with the moves undone, is the no-hold build's in units and dollars. Planted: eight wrong moves, and one real move left out on the built world.
+- **The tests that take the undone read, the whole list:**
+  1. `test_small_account_gross_equals_the_ladder`
+  2. `test_wholesale_gross_by_account_equals_the_ladder`
+  3. `test_the_account_table_and_the_accounts_that_decline_are_a5_38s`
+  4. `test_dso_on_the_built_account_mix_is_a9_11s`
+  5. `test_the_receivables_and_the_builds_months_are_a9_12s`
+  6. `test_order_months_follow_the_sales_they_cover`
+- **Every other test reads the world as built,** `test_the_days_payments_land_on_blend_to_a9_11s` among them. The list is `hold_undone.READ_UNDONE`, and a test fails if any other test reads it.
+- **Where it is applied:** `_wholesale` and `order_plan.units_by_month`, nowhere else, and only when a test hands them the moves. The first two tests had their own SQL for the dollars, which the ruling did not say; they now go through `_wholesale`. The season's cross-seed gates call `units_by_month` too and stay as built.
+- **Their failure messages no longer reach the log,** because they are now truth's. `tests/probes/hold_table.py` prints the as-built reading beside each from raw: dollars off the ladder by account and year (over 2024 and 2025 together, what was lost), A5.38's shares, the months, DSO and receivables.
+- **`unrefilled` excuses a held size narrowly:** an empty week inside that size's own window from the ledger, every later week to the window's last also empty with no wholesale unit shipped, and the slipped run completing in that last week. Planted: an empty week inside the hold then stock with no run; an in-house size; a held size empty the week after its run lands; and four more. The register's "Out of stocks -- manufacturer" row reads the same rule.
+- **The own site's checks are untouched.** They stay red where an order was not placed, and go to the owner.
+
 ### 2026-12-25 — No store sells a held launch before its opening order arrives (ruling 20261225-1700, question 1, for owner review; written before the run)
 
 - **The rule** (`seed_plant_hold.shelf_waits`): a size that goes on sale while its co-packer is held is on no shelf of an account until that account's opening PO arrives. The opening PO is its first one dated after the hold's last week, since every earlier one is cut to nothing. Its day is the PO date plus A5.06's lead and transit. The dates come from the ledger's hold, A5.29's lead, A5.02's PO dates and A5.06. No size, account or date is typed.
