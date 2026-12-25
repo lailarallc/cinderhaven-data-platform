@@ -19,6 +19,26 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The dispute draws on seed 0, recorded once more: 11 tables and 30 canon keys, all named before the build (owner, 2026-12-24)
+
+The owner: "If no evidence level fails, record the redeal with the three small figure changes." None did. GitHub run 51670151794, at 24685a4, against run 51656866829 (123c90c), whose tables were the recorded ones. `world_hashes_u11.json` takes the tables from that run's file. No generator file has changed since.
+
+- **Moved, all on the lists below:** the deductions, disputes and remittances of both channels, the retailers' dispute evidence, pack records and post-audit claims, `raw.deduction_type_changes`, `raw.placement_costs`. None of the 8 costing hashes moved. Off the list, nothing moved on seed 0 or on any of 30 worlds (run 51670155164).
+- **Three printed figures moved, accepted by the owner:** recovered per disputed dollar 14.4 to 14.1%; retailers' deductions, last 52 weeks, 2.22 to 2.23% of sales; retailers' all-in trade, the same weeks, 18.55 to 18.56%.
+- **A4.07's confirmation** (registered on main, PR 114, amended by PR 116; run 51697369478 at c46352a; seeds 3164 to 3193 less 3177). The moderate tier's first red is recorded as chance.
+
+| Tier, centre | First run, seeds 0 to 29 | Its band | Confirmation, 29 worlds | Its band | |
+|---|---|---|---|---|---|
+| moderate, 0.275 | 0.31912, red | 0.23341 to 0.31659 | 0.28998 | 0.24430 to 0.30570 | pass |
+| strong, 0.625 | 0.63156 | 0.58238 to 0.66762 | 0.58424 | 0.58417 to 0.66583 | **pass, by 0.00007** |
+| weak, 0.125 | 0.12576 | 0.11868 to 0.13132 | 0.12700 | 0.11818 to 0.13182 | pass |
+
+- **The owner's added test:** moderate above 30.0% would have gone to the reviewer. It reads 28.998%, so it does not.
+- **Disclosed: the strong tier passed at its very edge,** low, where the first run read it a little high. The rule has no test for that and none is added after the reading. It is told to the owner, and put to the reviewer as a question that holds nothing.
+- **A green here does not prove there is no fault.** Seeds 0 to 29 stay the close seeds, so the moderate tier will read red again on the close run, at these draws, and is named here.
+- **`dispute_recovery_blended`** reads 0.14492 and 0.14331 against 0.328. Expected (owner): the validity ruling lowers it, and A4.07 restates at the close. Open under that reason.
+- **Spent:** seeds 3164 to 3193. A4.07's tiers get no second confirmation.
+
 ### 2026-12-24 — An order's pack record is drawn on the order (ruling 20261225-0030, section 9; the same one record as the entry below)
 
 Found by the sweep, ruled into the same record, and allowed by the owner with the other two (2026-12-24: "all three flaws fixed together in one record").
