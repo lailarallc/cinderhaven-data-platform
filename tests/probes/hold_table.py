@@ -93,11 +93,13 @@ def measure(cur) -> dict:
         out[f"month {m}, orders a unit sold against the window's"] = o[m] / s[m] / (sum(o.values()) / sum(s.values()))
     # what the plant's shelf and the stores show while the hold runs
     rule, waiting = plant.read_rule(cur)
-    left = plant.unrefilled(*rule, waiting=waiting)
+    left = plant.unrefilled(*rule, waiting=waiting, **plant.read_hold(cur))
+    bare = plant.unrefilled(*rule, waiting=waiting)
     held = seed_costing.slip_windows(bundle, products)
     first, last = min(on for on, _ in held.values()), max(until for _, until in held.values())
     inside = [x for x in left if x.split()[0] in held and str(first) <= x.split()[1] <= str(last)]
-    out |= {"empty size-weeks with no refill, held sizes in the hold": len(inside), "the same, any other": len(left) - len(inside)}
+    out |= {"empty size-weeks the hold accounts for": len(bare) - len(left),
+            "empty size-weeks with no refill, held sizes in the hold": len(inside), "the same, any other": len(left) - len(inside)}
     builds = defaultdict(list)
     for sku, done in rows(trial_and_stock.SQL_BUILDS):
         builds[sku].append(done)
