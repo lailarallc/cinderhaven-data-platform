@@ -133,6 +133,7 @@ def as_read(world: dict, updates: list) -> dict:
         for r in world[f"raw.{ch}_remittances"]:
             net, total, card, cb, residual = map(number, done[r["remittance_id"]])
             assert net + total == number(r["gross_amount"])
+            residual *= ts.ON_TOP != "0"          # A4.19's is a part of the lines, so trade_share.read counts none beside them
             w["remittances"].append((r["remittance_id"], r[f"{ch}_id"], date.fromisoformat(r["received_date"]), number(r["gross_amount"]), card, net,
                                      residual, taken.get(r["remittance_id"], Fraction(0))))
     w["open"] = payment_days.unpaid({"months": invoices}, payment_days.terms(realism_bundle.load()))
