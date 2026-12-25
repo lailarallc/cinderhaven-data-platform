@@ -43,7 +43,7 @@ import seed_plant_stockouts as plant
 import seed_retailer
 import seed_small_accounts
 import truth_writer
-from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTINUED, init_rng
+from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTINUED
 
 WEEK = timedelta(days=plant.WEEK_DAYS)
 #: why a drawn week is refused
@@ -257,7 +257,7 @@ def leave_out(conn, unplaced: list) -> None:
     cur.execute("DELETE FROM raw.shopify_subscriptions s WHERE subscription_id = ANY(%s) AND NOT EXISTS "
                 "(SELECT 1 FROM raw.shopify_orders o WHERE o.subscription_id = s.subscription_id)", (begun,))
     cur.execute("SELECT transaction_id, order_id, transaction_date::text, order_amount, processing_fee FROM raw.shopify_transactions ORDER BY 1")
-    for row in seed_dtc.generate_payouts(init_rng(seed_dtc.PAYOUT_SEED), cur.fetchall()):
+    for row in seed_dtc.generate_payouts(cur.fetchall()):
         cur.execute("UPDATE raw.shopify_payouts SET gross_amount = %s, fees_amount = %s, net_amount = %s WHERE payout_id = %s AND payout_date = %s",
                     (*row[2:5], *row[:2]))
         if cur.rowcount != 1:
