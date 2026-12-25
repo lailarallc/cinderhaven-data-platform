@@ -1310,6 +1310,7 @@ COVERAGE_KEYS = {
     "seed_scan_data.CHUNK_SIZE": {"exempt": "a COPY chunk size"},
     "seed_retailer.STALE_PRICE_SEED": {"exempt": "a random seed"},
     "seed_retailer.ASN_SEED": {"exempt": "a random seed"},
+    "seed_retailer.PACK_SEED": {"exempt": "a random seed"},
     "seed_over_ship.OVER_SHIP_SEED": {"exempt": "a random seed"},
     "seed_over_ship.A513_LINES": {"key": "A5.13"},
     "seed_over_ship.A513_MIX": {"key": "A5.13"},

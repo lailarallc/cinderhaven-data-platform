@@ -120,7 +120,7 @@ def test_the_same_seed_gives_the_same_rows(drawn):
 
 
 def in_turn(rng, weight, span, value, fits, _row, _names):
-    """The plant: the order picked off the list of those that fit by one shared number, as land did until ruling 20261224-1830."""
+    """The plant: the order picked off the list of those that fit by one number, as land did until ruling 20261224-1830."""
     left = list(weight)
     while any(left):
         n = rng.choices(range(len(left)), weights=left)[0]
@@ -193,6 +193,17 @@ def moved(a: dict, b: dict) -> int:
     return sum(a[k] != b[k] for k in a)
 
 
+def one_run(monkeypatch, *things) -> None:
+    """The plant: these draws ("amounts", "day") made in turn over every type and year, as bucket_rows did until ruling 20261225-0030."""
+    real, build, run = sd.keyed_rng, sd.bucket_rows, {}
+
+    def start(*args):
+        run.update({thing: init_rng(3) for thing in things})                 # a build starts its runs again
+        return build(*args)
+    monkeypatch.setattr(sd, "bucket_rows", start)
+    monkeypatch.setattr(sd, "keyed_rng", lambda *key: run.get(key[-1]) or real(*key))
+
+
 def freed() -> int:
     """How many deductions sit elsewhere, over five loads freed one after another."""
     was = _on(sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, BASE, B))
@@ -246,8 +257,8 @@ def test_a_draw_of_nothing_still_has_a_wait(monkeypatch):
 
 
 def test_a_deduction_that_finds_no_order_on_its_day_moves_no_other_day(monkeypatch):
-    """Every order behind the days of one fortnight is taken for one type. The rows that must look again move; no other's day does. The old order's draw
-    left out, or the second look taken off the shared stream, and the rest move with them."""
+    """Every order behind the days of two months is taken for one type. The rows that must look again move; no other's day does. With the days in one run,
+    a second look moves every later one."""
     shut = {(o[0], "short_ship") for o in ORDERS if date(2024, 2, 1) <= o[2] <= date(2024, 3, 31)}
 
     def later():
@@ -255,8 +266,76 @@ def test_a_deduction_that_finds_no_order_on_its_day_moves_no_other_day(monkeypat
         assert sum(a[k][1] != b[k][1] for k in a if k[0] == "short_ship"), "nothing had to look again"
         return sum(a[k][1] != b[k][1] for k in a if k[0] != "short_ship")
     assert later() == 0
-    monkeypatch.setattr(sd, "land", in_turn)
+    one_run(monkeypatch, "day")
     assert later() > 100
+
+
+# ---------------------------------------------------------------- a type and year's own streams (ruling 20261225-0030)
+#: two type-years, one dealt early and one later
+TIPS = [(2023, "late_otif"), (2024, "short_ship")]
+
+
+def _a_row_more_at(year: int, kind: str) -> float:
+    """The factor on the year's pool at which the type's count, its dollars over their mean, rounds up by one."""
+    g10 = lambda n: B.constant("group10_floors", n)  # noqa: E731
+    share = g10("bucket_split")()["operational"][2] / 100 * g10("within_bucket_mix")()["mix"]["b3"][kind] / 100
+    count = BASE[year] * g10("OPDED")[year - 2023] * share / g10("A1017_MEAN")[kind]
+    return (round(count) + 0.5) / count
+
+
+def _dealt(year: int, factor: float) -> dict:
+    """{(type, year): [(cents, order, day)], the largest first} with that year's pool times `factor`."""
+    out = defaultdict(list)
+    for o, k, a, d in sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, {y: v * (factor if y == year else 1) for y, v in BASE.items()}, B):
+        out[k, d.year].append((round(100 * a), o, d))
+    return {k: sorted(v, key=lambda r: (-r[0], r[1])) for k, v in out.items()}
+
+
+def _tipped(year: int, kind: str) -> tuple[int, int]:
+    """(rows of every other type and year on another day or at other dollars, rows of the type-year itself that sit elsewhere) when its count goes up by one. The
+    cents a year's rounding leaves go on a type's largest row, so a row moves in dollars when it does by more than a cent for each of the type's rows."""
+    at = _a_row_more_at(year, kind)
+    a, b = _dealt(year, at * (1 - 2e-6)), _dealt(year, at * (1 + 2e-6))
+    assert {k for k in a if len(a[k]) != len(b[k])} == {(kind, year)} and len(b[kind, year]) == len(a[kind, year]) + 1
+    others = sum(abs(x[0] - y[0]) > len(a[k]) or x[2] != y[2] for k in a if k != (kind, year) for x, y in zip(a[k], b[k]))
+    return others, len({r[1:] for r in a[kind, year]} - {r[1:] for r in b[kind, year]})
+
+
+@pytest.mark.parametrize("year,kind", TIPS)
+def test_one_row_more_in_a_type_and_year_deals_no_other_again(monkeypatch, year, kind):
+    """A row's number is its place in the draw, so its own type and year keep their places too. What may still move is a row whose order the new one filled."""
+    others, own = _tipped(year, kind)
+    assert others <= 5 and own <= 1
+    for thing in ("amounts", "day"):
+        with monkeypatch.context() as m:
+            one_run(m, thing)
+            assert _tipped(year, kind)[0] > 100, thing
+
+
+def test_the_rows_are_placed_largest_first_and_told_by_their_place_in_the_draw():
+    """Ruling 20261225-0030, section 9. Numbered by size, the row that joins renames every smaller one."""
+    of = lambda dollars: sd.amounts(init_rng(4), dollars, 100.0, (40.0, 250.0), 2.56)  # noqa: E731
+    was, now = of(100 * 10_000), of(100 * 10_100)
+    assert len(now) == len(was) + 1 and [c for _, c in was] == sorted((c for _, c in was), reverse=True) and [n for n, _ in was] != sorted(n for n, _ in was)
+
+    def same(was, now):
+        """Whether each number still names the row it did, by its size beside the mean of them all; its day is drawn on that number."""
+        a, b = ({n: c / sum(c for n, c in rows if n < len(was)) for n, c in rows} for rows in (was, now))
+        return all(b[n] == pytest.approx(a[n], rel=0.001) for n in a)
+    by_size = lambda rows: list(enumerate(c for _, c in rows))  # noqa: E731
+    assert same(was, now) and not same(by_size(was), by_size(now))
+
+
+def test_a_type_and_years_dollars_are_its_pools_to_the_cent(drawn):
+    """So A4.01's yearly rate cannot move when the amounts are dealt again: a type's rows add up to its share of the year's pool, and every one falls in the year."""
+    g10 = lambda n: B.constant("group10_floors", n)  # noqa: E731
+    mix, share = g10("within_bucket_mix")()["mix"]["b3"], g10("bucket_split")()["operational"][2]
+    want = {(k, y): round(BASE[y] * 100 * rate * share / 100 * part / 100) for y, rate in zip(sorted(BASE), g10("OPDED")) for k, part in mix.items()}
+    for rows in (drawn, sd.bucket3(init_rng(8), ORDERS, TAKEN, USED, BASE, B)):
+        got = defaultdict(int)
+        for _, k, a, d in rows:
+            got[k, d.year] += round(100 * a)
+        assert got == want
 
 
 def test_the_days_first_looked_at_are_the_ones_drawn_before_the_race(monkeypatch):

@@ -330,7 +330,7 @@ def undetected(errors: Sequence[Error], fates: Sequence[Fate]) -> tuple[float, f
 def draw(errors: Sequence[Error]) -> list[Fate]:
     """What becomes of each error, in order. Writes nothing. An error keeps its own draws whatever else is in the batch;
     only its chance of staying hidden depends on the others (hidden_chances). A partner's own error is drawn on what its deduction is
-    (seed_deductions.deduction_key): on its id, one more deduction would redraw what becomes of every later one."""
+    (seed_deductions.deduction_keys): on its id, one more deduction would redraw what becomes of every later one."""
     for e in errors:
         check_error(e)
     keys = [(e.stream, e.error_type, e.entity_type, e.drawn_on or e.entity_id, e.occurred) for e in errors]
@@ -360,7 +360,7 @@ def check_error(e: Error) -> None:
     if e.announced and not e.always_found:
         raise ValueError(f"{e.stream}: an announced error is found on the day of its notice")
     if e.entity_type == "deduction" and not e.drawn_on:
-        raise ValueError(f"{e.stream}: an error on a deduction is drawn on its deduction_key, never on its id")
+        raise ValueError(f"{e.stream}: an error on a deduction is drawn on its key, never on its id")
     if cents(e.cost) <= 0:
         raise ValueError(f"{e.stream}: an error that costs nothing has no consequence to record")
 

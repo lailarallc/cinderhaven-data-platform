@@ -162,12 +162,11 @@ def test_one_deduction_more_retypes_no_other_and_the_old_key_is_seen():
 
 
 def _a_code_is_not_its_own(world) -> bool:
-    """Whether a retailer deduction has a reason code that is neither the type's first, an event's, nor the row's own draw. Rows alike in everything are left out: the
-    seeder numbers a twin among the drawn rows alone."""
+    """Whether a retailer deduction has a reason code that is neither the type's first, an event's, nor the row's own draw."""
     keys, codes = po_world.keys(world), {}
     for c in world["raw.retailer_deduction_codes"]:
         codes.setdefault((c["retailer_id"], c["deduction_type"]), []).append(c["code_id"])
-    rows = [d for d in world["raw.retailer_deductions"] if d["code_id"] and keys[d["deduction_id"]].endswith(":1")]
+    rows = [d for d in world["raw.retailer_deductions"] if d["code_id"]]
     assert any(len(v) > 1 for v in codes.values()) and len(rows) > 1000
     mine = lambda d: codes[d["retailer_id"], d["deduction_type"]]  # noqa: E731
     return any(d["code_id"] not in (mine(d)[0], sd.reason_code(keys[d["deduction_id"]], mine(d))) for d in rows)

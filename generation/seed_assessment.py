@@ -516,7 +516,7 @@ def fine_error(reason: str, shipment_id: str, amount: float, shipped: date, arri
 
 def deduction_error(deduction_id: str, channel: str, actor: str, reason: str, occurred: date, shipment_id, sku, order_id: str,
                     amount: float, old: Iterable[str] = (), *, key: str) -> Named:
-    """The error behind one deduction. `key` is its seed_deductions.deduction_key, which a partner's own error is drawn on."""
+    """The error behind one deduction. `key` is its key in seed_deductions.deduction_keys, which a partner's own error is drawn on."""
     rows = [Consequence(f"raw.{channel}_deductions", {"deduction_id": deduction_id}, amount)]
     if reason == WRONG_TIER:
         rows.append(Consequence(f"raw.{channel}_order_lines", {"order_id": order_id, "sku": sku}))

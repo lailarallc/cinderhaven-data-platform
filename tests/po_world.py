@@ -117,7 +117,7 @@ def build(monkeypatch, updates: list | None = None) -> dict[str, list[dict]]:
 
 
 def keys(world: dict) -> dict[str, str]:
-    """{deduction id: seed_deductions.deduction_key} of both channels, off the rows in hand."""
+    """{deduction id: seed_deductions.deduction_keys} of both channels, off the rows in hand."""
     out = {}
     for ch in ("retailer", "distributor"):
         names = seed_deductions.order_names((o["order_id"], o[f"{ch}_id"], o["po_date"]) for o in world[f"raw.{ch}_orders"])
