@@ -129,6 +129,12 @@ def test_cash_in_advance_is_a_stage_only_where_the_next_bill_shows_it():
         assert (("cash in advance", after) in chain[4]) is want
 
 
+def test_the_writer_stops_at_the_windows_last_day():
+    """WINDOW_END is January 2, 2026: two days of a quarter that no breach may be read from."""
+    assert sq.LAST_DAY == sc.WINDOW_END == ss.WINDOW[1] < sq.WINDOW_END
+    assert max(sq.days_past([(BILL, BILL, None)])) == sq.LAST_DAY
+
+
 def test_the_checks_supplier_days_are_the_writers_and_no_bill_is_no_days():
     due = BILL + dt.timedelta(days=30)
     got = ss.overdue([("SUP-1", due, dt.date(2024, 12, 1))], ["SUP-1", "SUP-2"])

@@ -26,6 +26,8 @@ from seed_orders import TRANSIT
 from seed_retailer import ACCOUNT_OF_KEY, RETAILER_KEY
 from truth_writer import populate_truth
 
+#: The window's last day. WINDOW_END is two days on, in a quarter nothing is judged in.
+LAST_DAY = date(WINDOW_END.year, 1, 1) - timedelta(days=1)
 REVIEW_SEED = 1050                  # when an account's review falls: a stream of its own, keyed by the account and the breach
 REVIEWS_A_YEAR = 2                  # A7.10: Whole Foods and Sprouts review twice a year
 YEAR_DAYS, WEEK_DAYS = 365, 7
@@ -168,7 +170,7 @@ def account_chains(b, lines: list, ships: list, moves: list) -> list[tuple]:
 def days_past(bills: list) -> dict:
     """{day of the window: how many days past due the oldest unpaid of one supplier's `bills` is}. `bills` [(raised, due, paid or None)]."""
     out, day = {}, WINDOW_START
-    while day <= WINDOW_END:
+    while day <= LAST_DAY:
         out[day] = max(((day - due).days for _raised, due, paid in bills if due < day and (paid is None or paid > day)), default=0)
         day += timedelta(days=1)
     return out
@@ -188,7 +190,7 @@ def supplier_chains(b, bills: list) -> list[tuple]:
         at = [d for d in past if past[d] >= hold]
         while at:
             start = at[0]
-            end = next((d - timedelta(days=1) for d in past if d > start and past[d] < hold), WINDOW_END)
+            end = next((d - timedelta(days=1) for d in past if d > start and past[d] < hold), LAST_DAY)
             before = lambda line: next((d + timedelta(days=1) for d in sorted(past, reverse=True)  # noqa: E731
                                         if d < start and past[d] < line), WINDOW_START)
             free = end + timedelta(days=1)
@@ -216,8 +218,8 @@ def main():
         def rows(sql, *args):
             cur.execute(sql, args)
             return cur.fetchall()
-        lines = rows(LINES, *(list(c) for c in zip(*rules(b))), WINDOW_END)
-        chains = account_chains(b, lines, rows(ARRIVED, WINDOW_END), rows(MOVES)) + supplier_chains(b, rows(BILLS))
+        lines = rows(LINES, *(list(c) for c in zip(*rules(b))), LAST_DAY)
+        chains = account_chains(b, lines, rows(ARRIVED, LAST_DAY), rows(MOVES)) + supplier_chains(b, rows(BILLS))
     populate_truth(conn, "consequence_chains", COLUMNS, chain_rows(chains))
     conn.commit()
     conn.close()

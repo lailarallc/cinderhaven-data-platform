@@ -173,10 +173,12 @@ def test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days(db
     [drop] = [ln.drop for ln in sc.lines(bundle) if ln.unit == "days"]
     late = {s for s in suppliers if any(v >= drop for *_, v in measured[s, "days past terms"])}
     held = {tuple(v) for v in bundle.copack_purchases()["hold"].values()} | {tuple(bundle.materials_purchases()["hold"])}
-    assert len(held) == 1 and len(late) == 3
+    [held_days] = held
     with db.cursor() as cur:
+        cur.execute("SELECT DISTINCT supplier_id FROM costing.fct_supplier_invoices")
+        assert late == {s for s, in cur.fetchall()}, "the hold falls on every supplier that bills (A10.07)"
         cur.execute("SELECT account_id, stage, stage_date FROM truth.consequence_chains WHERE metric = 'days past terms'")
         stages = {(s, stage): day for s, stage, day in cur.fetchall()}
     days = {(stages.get((s, "credit hold")), stages.get((s, "release"))) for s in late}
-    assert days == held, "a held supplier's stages are not the ledger's days"
+    assert days == {held_days}, "a held supplier's stages are not the ledger's days"
     assert {s for s, _ in stages} == late
