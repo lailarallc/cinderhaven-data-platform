@@ -491,6 +491,9 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
     A lot sells through the last week that ends on or before its expiry (A2.12), then what is left of it is off the shelf: written
     off, and in no later balance. A run is planned net of what will date out before the weeks it is for (`dated_out`).
 
+    A lot sells through the last week that ends on or before its expiry (A2.12), then what is left of it is off the shelf: written
+    off, and in no later balance. A run is planned net of what will date out before the weeks it is for (`dated_out`).
+
     `weeks` are the week ends to walk, the scans' carried to the last sale by default: seed_plant_calendar walks one size
     at a time over every size's weeks.
 
