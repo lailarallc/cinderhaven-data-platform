@@ -22,8 +22,8 @@ Each entry:
 ### 2026-12-24 — Seed 3177 and the own site's subscriber limit: sized, the fix chosen, held until U11's run ends (session, on the owner's instruction)
 
 - **The fault:** a subscriber's box holds two of its own size. In seed 3177, 2023, the 546 boxes of CHP-PS-004-L hold 1,092 and the year sells 1,087 to subscribers: 5 short. `seed_own_site.plan` refuses.
-- **Sized** (`docs/sizing/subscriber_room.py`, GitHub run 51691209414, the step unchanged, no world built): the 105 seeds already drawn, 0-29, 3000-3059 and 3164-3178. One is over. Each seed's fullest size runs from 69% to 100.5% of the limit; seven are over 90%.
-- **The tail of something common, not a freak:** in 2023 the large sizes' boxes hold 62 to 69% of what they sell, with a spread of 7 to 11 points. CHP-PS-004-L sells least and is nearest: 68.7% on average, over 90% in 4 of 105. Seeds 0 to 29 reach 89.2% (seed 15); seed 0 reaches 85.9%.
+- **Sized** (`docs/sizing/subscriber_room.py`, GitHub run 51691209414, the step unchanged, no world built): the 105 seeds already drawn, 0-29, 3000-3059 and 3164-3178. One is over. Each seed's fullest size runs from 69% to 100.5% of the limit; six are over 90%.
+- **The tail of something common, not a freak:** in 2023 the large sizes' boxes hold 61 to 69% of what they sell to subscribers, with a spread of 7 to 11 points. CHP-PS-004-L sells least and is nearest: 68.7% on average, over 90% in 4 of 105. Seeds 0 to 29 reach 89.2% (seed 15); seed 0 reaches 85.9%.
 - **The fix:** only where a year is over, a subscription to that size which first ships in that year moves to another size, drawn at the sizes' own weights from those on sale all its life with room for its boxes, one at a time until the year fits. It draws on a stream of its own, as the step's redraw for a size not on sale does.
 - **What it moves:** nothing that builds today. The new code is reached only where the step now refuses, and it takes no draw from the step's own stream. Seed 0 is rebuilt and compared before the merge.
 - **Held:** the step is not touched until U11's A4.07 confirmation has finished on its 29 worlds (owner). A test then plants this case.
