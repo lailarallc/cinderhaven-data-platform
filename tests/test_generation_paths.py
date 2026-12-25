@@ -135,7 +135,7 @@ def test_deploy_costing_keeps_what_the_seeders_print_on_the_runner(tmp_path):
     assert step.count("seed_all.txt") == 2 and not re.search(r"\b(cat|tail|tee|head)\b", step)
     log = tmp_path / "log.txt"
     log.write_text('a size\nTraceback (most recent call last):\n  File "/x/seed_costing.py", line 7, in main\nValueError: a row nobody may see\n', encoding="utf-8")
-    r = subprocess.run([sys.executable, str(ROOT / "tests" / "where_failed.py"), str(log)], capture_output=True, text=True, timeout=60)
+    r = subprocess.run([sys.executable, str(Path(__file__).with_name("where_failed.py")), str(log)], capture_output=True, text=True, timeout=60)
     assert (r.returncode, r.stdout.strip(), r.stderr) == (0, "seed_costing.py:7 > ValueError", "")
 
 
