@@ -52,6 +52,7 @@ Each entry:
 - **Two things now stand between the built orders and the plan:** the hold's moves and the disaster's cut. The linked checks undo the hold's where the unlinked test already does (ruling 20261225-1700), and the disaster's as ruling 20261226-0200 says. `hold_undone.READ_UNDONE` gains the one reader. A line is never both: the build stops if the disaster's size is a held one.
 - **The days payments land on are not undone,** as in U10's own test, so that red stays red in the linked check too. It is the hold's, open with the owner. A linked check that undid it would have hidden it.
 - **To be seen:** the other four and the promotions pair green in the six worlds. A red in any of those goes to the reviewer.
+- **Read (run 51859293770, worlds 2, 3, 18, 19, 25 and 26): as written.** The other four and the promotions pair are green in all six, and the days the payments land on are red in all six, the hold's. The online reds are the names already listed above and no others; world 25's customers by state is the known one.
 - **New, if seen:** an Amazon red in any world but 5, 7, 13, 16 and 26; or in world 2 the 3PL of A8.13, an order's parcel and 3PL, the codes, the jars or the disputes. That goes to the reviewer.
 
 ### 2026-12-25 — tier=measure: 30 worlds for the joint table, before the spike gates have their centres (ruling 20261226-0230, reviewer, for owner review)
