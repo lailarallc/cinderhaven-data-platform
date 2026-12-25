@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Amended before it restarts: A4.07's confirmation on seeds 3164 to 3193 less 3177 (owner)
+
+It amends "Registered before it runs: A4.07's evidence tiers" of the same day, which stays as written.
+
+- **What happened:** run 51689064657 stopped at seed 3177. The own site's step refused that world: its subscribers hold more of a size than the year sells. That step is the same before and after the redeal and runs before any dispute exists. The run printed no reading and kept none, so nobody has seen one. Seeds 3164 to 3178 were drawn; 3179 to 3193 were not.
+- **Owner, 2026-12-24:** finish on its 29 worlds, and do not change the own site's step until it has, "so that run reads the same code". The fix to that step is a change of its own.
+- **The run:** seeds 3164 to 3193 less 3177, at commit c46352a0ab4a87ddbbcdb6573dfae8f91abd74ef (`u11-key2`): `seed-runs.yml`, tier `a407`, `probes=confirm`. No file of the generator has changed since f63165e. It finishes the one confirmation and is not a second: each seed gives the world it gave before.
+- **Left out:** 3177, and any other world that step refuses for the same reason, each named in the log. More than three in all, or any other failure, is no verdict and goes to the owner.
+- **Judged as registered:** the three evidence tiers, same gate code, centres, k and z, the band at the number of worlds read.
+- **Added by the owner before any reading was seen:** "if moderate-evidence recovery passes but reads above 30.0% again, it is flagged as a question for the reviewer before the redeal is recorded, pass or not. Print the confirmation's three readings beside the first run's."
+- **`dispute_recovery_blended` is shown and not judged.** The owner expects it red: the validity ruling lowers blended recovery, and A4.07 restates at the close. It stays open under that reason.
+
 ### 2026-12-24 — Registered before it runs: A4.07's evidence tiers, one confirmation on seeds 3164 to 3193 (owner, under the standing rule of 2026-12-21)
 
 - **Owner, 2026-12-24:** "Confirm once, under the standing rule: 30 fresh seeds registered on main before the run, the fix unchanged, one run. If no evidence level fails, record the redeal with the three small figure changes. If any fails, nothing is recorded and it comes to me with which level and by how much."
