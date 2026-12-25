@@ -269,12 +269,12 @@ def test_without_the_disaster_the_policy_is_written_and_nothing_else(monkeypatch
     assert p.FLOOR not in {round(price * 100) for *_, price in raw.wrote["raw.map_policy"]}, "the script's floor is in the policy"
 
 
-def test_it_ships_off_and_its_flags_still_wait_for_their_writer(monkeypatch):
+def test_it_ships_on_and_off_its_flags_table_may_be_empty(monkeypatch):
     text = (ROOT / "generation" / "seed_price_inversion.py").read_text(encoding="utf-8")
-    assert "\nINVERSION_ON = False\n" in text
+    assert "\nINVERSION_ON = True\n" in text and not seed_all.world_leaves_empty("raw.map_violations")
     monkeypatch.setattr(p, "INVERSION_ON", False)
     assert (p.active(), p.converted(None), p.named(None)) == (False, [], [])
-    assert "raw.map_violations" in seed_all.AWAITING_WRITER
+    assert seed_all.world_leaves_empty("raw.map_violations") and "raw.map_violations" not in seed_all.AWAITING_WRITER
 
 
 def test_the_world_with_no_errors_has_no_disaster(monkeypatch):
@@ -292,8 +292,8 @@ def test_the_checks_doors_are_rows_as_the_sites_step_reads_them(monkeypatch):
     assert None in {r for r, *_ in got} and got[-1][0] is None and len({r for r, *_ in got}) > 1
 
 
-def test_the_check_draws_nothing_of_the_answer_key(monkeypatch):
-    """It runs at built worlds' run seeds: a call to one of these and the by-hand job would send nothing."""
+def test_the_check_draws_nothing_else_of_the_answer_key(monkeypatch):
+    """Its own disaster's draws alone, which it judges: at a built world's run seed the by-hand job then sends nothing (ruling 20261225-1230, addendum)."""
     import answer_key
     import importlib
     import price_inversion_shops as check
@@ -311,4 +311,5 @@ def test_the_check_draws_nothing_of_the_answer_key(monkeypatch):
     seed_shared.compute_defect_profile()
     assert "seed_config.compute_defect_profile" in called                        # the watch works
     called.clear()
-    assert set(check.one()) == {"over", "under", "later"} and called == []
+    assert set(check.one()) == {"over", "under", "later"}
+    assert set(called) == {f"seed_price_inversion.{f}" for f in ("script", "choose", "own_site")}

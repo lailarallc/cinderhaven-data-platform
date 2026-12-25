@@ -19,6 +19,7 @@ LIGHT = {
     "tests/ci_by_hand.py": "plans by-hand.yml's jobs; what a job starts refuses for itself",
     "tests/make_harness_env.py": "writes a gitignored login; starts nothing",
     "tests/project_folders.py": "the rehearsal's stand-in for flyctl: reads and writes one JSON file",
+    "tests/where_failed.py": "reads one log file and prints where it stopped",
     "tests/outage_world.py": "one replay, no database: the fast tier's own test runs it",
 }
 #: What a script is started with, where it also does something light.

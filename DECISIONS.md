@@ -63,7 +63,7 @@ Each entry:
 **The sizing, not run:** `tests/probes/short_dated.py`, 30 worlds, each off and on. By year it prints events, deductions expected, deductions and dollars built, the pool's share, what is over it, how much the built pool moves from off to on, A4.01's pool, and any other type whose dollars change. Built deductions go out in tens and dollars in whole thousands.
 - **Left out: the pool's two built totals.** The standing rule keeps A4.01's drawn level on the runner, because less the structural part it is the errors' own. The move between them is printed instead, and equal or not is judged to the cent.
 - **Left out, because it needs truth:** the built dollars by who was wrong. The code answers it: bucket 1 and bucket 3 are fixed shares, and all of the change is Cinderhaven's.
-- A few co-packed lots carry a wrong recorded date (A6.25), so its event count can be an order or so off what was drawn.
+- A lot's day is its run's, so A6.25's wrong recorded dates do not reach the count.
 - Events are counted in the year the order arrived, dollars in the year they were deducted.
 
 **For the close table**
@@ -77,6 +77,15 @@ Each entry:
 **Slice 13's list gains `truth.remittance_residual`.** Slice 10's residual has been on since that list was written. Nothing was built with slice 13 on.
 
 **Not checked:** no world, no database test, no sizing. The first hold date with the switch on. This switch beside over-shipping or either disaster.
+
+### 2026-12-25 — Disaster 2 on seed 0, recorded: `INVERSION_ON` is on in U11's branch (ruling 20261225-1200, for owner review)
+
+- **From GitHub run 51728316084,** seed 0 at fdfb168 with the switch on in the runner's copy, read against run 51724078182 (3ce80e9, off). No generator file differs between the two commits.
+- **30 tables and 111 keys moved: the list below, exactly.** Every key has the value of the earlier run (51718852684). Red were only the two old recorded copies.
+- **Printed figures and the canon stay without the disaster,** the others beside them (owner, 2026-12-24). They come from the build of the same commit with the switch off, so nothing printed changes here.
+- **`raw.map_violations` has its writer,** so it is off `AWAITING_WRITER`. It may be empty only where the disaster is off or no error is injected.
+- With the switch committed on, every seed run on this branch keeps failing tests' messages on the runner and runs only the reviewed probes.
+- `docs/sizing/price_inversion_shops.py` reads the disaster's own draws, so the by-hand job now withholds what it prints at a built seed.
 
 ### 2026-12-24 — Prints, the case-pack cuts, bad co-packer lots, the short-dated chance (owner)
 
@@ -96,6 +105,8 @@ Each entry:
   - With a plant on, only the probes named in `ci_seeds.WITH_A_PLANT` run, each with what it prints. Any other is refused before a world is built.
   - `seed0`, `probe` and `judge` now stop as the other jobs do: where, and the exception's type, never its message.
   - The by-hand jobs' watch (`tests/answer_key.py`) knows disaster 2's draws and the rest of disaster 1's.
+- **Confirmed COVERED by the reviewer at fdfb168** (addendum 2), so runs with a switch on started again.
+- **One allowed aggregate, beside those of 2026-11-09:** `docs/sizing/keystroke_hold.py` may read disaster 1's size and its boxes at run seed 0, and prints one total to the nearest $100 for the hold table. Any other by-hand script that reads either sends nothing.
 - **`deploy-costing.yml`'s rebuild step keeps what the seeders print on the runner** and says where it stopped. This is a step of U12's; nothing of it runs before then, and a dry run shows the same.
 - `public_failures.PLANTS` is the list, and a test fails on a switch that is neither there nor named as planting nothing.
 - **The cost:** once a plant is committed on, no public run says why a test failed. The cause is then found by a private run or a rule written for it.
@@ -125,7 +136,7 @@ Each entry:
 
 **The deductions follow the site's $3,962, not the $4,624 in all.** The small tier's built dollars are not in the pool's base.
 
-**Prints and the canon stay on the switch-off build of the same commit** until the owner answers `owner/20261225-1200`. `INVERSION_ON` stays off in this commit.
+**Prints and the canon stay on the switch-off build of the same commit** until the owner answers `owner/20261225-1200`. `INVERSION_ON` stayed off in that commit.
 
 ### 2026-12-24 — Disaster 1's Amazon leg: ruled, and three checks added before the switch (ruled by the reviewer, for owner review)
 
