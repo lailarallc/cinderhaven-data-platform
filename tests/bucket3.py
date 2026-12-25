@@ -120,8 +120,8 @@ def less_named(rows, named) -> list[tuple]:
     return [r[1:] for r in rows if r[0] not in named]
 
 
-def structural_rows(cur, channel: str) -> list[tuple]:
-    """read_rows less every deduction an error stands behind, and less the plant's short-pays: bucket 3's, and promotions and slotting. A
+def structural_with_ids(cur, channel: str) -> list[tuple]:
+    """[(deduction id, type, dollars, day)]: every deduction less every deduction an error stands behind, and less the plant's short-pays: bucket 3's, and promotions and slotting. A
     short-pay sits on an order with a line shipped short, and bucket 3 puts no short_ship there (seed_assessment.happened; tests/test_assessment.py
     proves both on the seeders' own rows)."""
     cur.execute("select deduction_id from truth.deduction_errors")
@@ -130,7 +130,12 @@ def structural_rows(cur, channel: str) -> list[tuple]:
                 f"from raw.{channel}_shipments s join raw.{channel}_shipment_lines l using (shipment_id) where l.units_shipped < l.units_ordered)")
     named |= {i for i, in cur.fetchall()}
     cur.execute(f"select deduction_id, deduction_type, amount::float, deduction_date from raw.{channel}_deductions order by deduction_id")
-    return less_named(cur.fetchall(), named)
+    return [r for r in cur.fetchall() if r[0] not in named]
+
+
+def structural_rows(cur, channel: str) -> list[tuple]:
+    """structural_with_ids, as read_rows gives them."""
+    return less_named(structural_with_ids(cur, channel), ())
 
 
 #: The truth-side spikes: {what it reads: the types}

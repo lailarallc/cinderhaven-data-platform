@@ -1155,6 +1155,8 @@ COVERAGE_KEYS = {
     "seed_case_pack.TRIES": {"exempt": "a search bound: how often a center's order is planned again before the build stops"},
     "seed_case_pack.PACK": {"key": "A3.14"},
     "seed_case_pack.ACCOUNT": {"exempt": "a column's place in a row"},
+    "seed_case_pack.ORDER": {"exempt": "a column's place in a row"},
+    "seed_case_pack.TYPE": {"exempt": "a column's place in a row"},
     "seed_case_pack.AMOUNT": {"exempt": "a column's place in a row"},
     "seed_case_pack.DAY": {"exempt": "a column's place in a row"},
     "seed_case_pack.DEPTH_PLACES": {"exempt": "rounding places"},

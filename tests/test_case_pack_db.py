@@ -76,6 +76,9 @@ def test_the_step_writes_the_stores_weeks_and_holds_the_year(conn, monkeypatch):
         rows = cur.fetchall()
         sixty = len(rows) == S.dry and {r[0] for r in rows} == set(found.dry) <= set(found.surged)
         assert sixty and all(r[1:] == (k.SURGE_WEEK + timedelta(days=1), found.arrives - timedelta(days=1), True) for r in rows), "the episodes are not the sixty stores'"
+        cur.execute("SELECT store_id, sku, week_ending, units FROM truth.surge_sales")
+        same_sales = sorted(cur.fetchall()) == sorted(k.at_the_wrong_price(found)) and {s for s, _ in found.paid} == set(found.surged)
+        assert same_sales, "truth's units at the wrong price are not the surged stores'"
         sold = one(cur, "SELECT coalesce(sum(units_sold), 0) FROM raw.scan_data WHERE sku = %s AND store_id = ANY(%s) AND week_ending > %s AND week_ending < %s",
                    (sku, list(found.dry), k.SURGE_WEEK, plant.week_ending(found.arrives)))[0]
         assert not sold, "an empty shelf sold something"

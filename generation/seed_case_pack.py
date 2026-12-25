@@ -110,7 +110,7 @@ CANON = Path(__file__).resolve().parents[1] / "sql" / "canonical_gather.sql"
 YEAR_HELD = "the orders landed later in the year, whose print is held: the loss is what the year would have been above it"
 DEPTH_PLACES = 4                         # a cut is kept to a hundredth of a point
 A_MONTH_ON = timedelta(days=32)          # from a month's first day, always in the next month
-ACCOUNT, AMOUNT, DAY = 1, 6, 7           # where a row of seed_retailer's `deduction` has them
+ACCOUNT, ORDER, TYPE, AMOUNT, DAY = 1, 2, 4, 6, 7    # where a row of seed_retailer's `deduction` has them
 TRIES = 6                                 # plans made before a center's order is said not to settle
 
 
@@ -241,15 +241,16 @@ def days_back(week: date, arrives: date) -> int:
 
 
 def scans(rows: Mapping[tuple[str, date], tuple[int, int]], center: Sequence[str], dry: Sequence[str], arrives: date, shelf: int,
-          wrong: int, s: Script = SCRIPTED) -> dict[tuple[str, date], tuple[int, int]]:
-    """{(store, week): (units, cents)} of each row that changes. `rows`: the size's Walmart rows of the year, every one; `shelf` and `wrong` in cents.
+          wrong: int, s: Script = SCRIPTED) -> tuple[dict[tuple[str, date], tuple[int, int]], dict[str, int]]:
+    """({(store, week): (units, cents)} of each row that changes, {store: its units paid at the wrong price}).
+    `rows`: the size's Walmart rows of the year, every one; `shelf` and `wrong` in cents.
 
     - The surge: the online part of a store's own ordinary week, on the surge's days, times the surge. Every online unit of those days is paid for at the
       wrong price (ruled, 10). Units taken at the shelf that week keep theirs.
     - The empty shelf: a dry store sells nothing from the next week until the center's order arrives, and that week's units in the share of its days left.
     - The chain's year of units holds: what the two add is taken from the size's other rows of the year, each unit as likely as another; what they
       lack is put there."""
-    rng, center, dry, out = stream("scans"), sorted(center), set(dry), {}
+    rng, center, dry, out, paid = stream("scans"), sorted(center), set(dry), {}, {}
     if not dry <= set(center):
         raise ValueError("a store that sells out is another center's")
     ordinary, part = defaultdict(list), s.surge_days / plant.WEEK_DAYS
@@ -263,6 +264,7 @@ def scans(rows: Mapping[tuple[str, date], tuple[int, int]], center: Sequence[str
         online = _some(rng, units, s.online * part)
         extra = _poisson(rng, (s.surge - 1) * s.online * part * sum(ordinary[store]) / len(ordinary[store]))
         out[at] = units + extra, dollars - round(online * (dollars / units if units else shelf)) + (online + extra) * wrong
+        paid[store] = online + extra
     for store in sorted(dry):
         for week in sorted(w for at, w in rows if at == store and w > SURGE_WEEK and days_back(w, arrives) < plant.WEEK_DAYS):
             units, dollars = rows[store, week]
@@ -283,7 +285,7 @@ def scans(rows: Mapping[tuple[str, date], tuple[int, int]], center: Sequence[str
     for k, n in count.items():
         units, dollars = rows[k]
         out[k] = units + n, round(dollars * (units + n) / units)
-    return out
+    return out, paid
 
 
 # ---------------------------------------------------------------- what the run settled on
@@ -296,6 +298,7 @@ class Settled:
     surged: tuple[str, ...]              # the center's stores that carry the size
     dry: tuple[str, ...]                 # of those, the ones that sell out
     passed: tuple[tuple[date, int, str], ...] = ()       # each earlier order of the size passed over: its day, its ship-to point, and why
+    paid: tuple[tuple[str, int], ...] = ()               # what each surged store sold at the wrong price, in units
 
 
 _SETTLED: Settled | None = None
@@ -365,13 +368,13 @@ def choose(sku: str, step: int, life: Callable, stores: Sequence[tuple[str, str,
                 raise ComesBack("early")
             mine = [s for s in centre[o.ship_to] if (s, SURGE_WEEK) in rows]
             dry = dry_stores(s for s in mine if all((s, w) in rows for w in _weeks_to(arrives)))
-            changed = scans(rows, mine, dry, arrives, shelf, wrong)
+            changed, paid = scans(rows, mine, dry, arrives, shelf, wrong)
             again = next(x for x in life({**rows, **changed}, (at, sku)) if (x.day, x.ship_to) == at)
             if not _stands(again, sku):
                 passed.append((*at, BY_THE_SURGE))
                 break
             if again.arrives == arrives:
-                return Settled(sku, step, at, arrives, tuple(mine), tuple(dry), tuple(passed)), changed
+                return Settled(sku, step, at, arrives, tuple(mine), tuple(dry), tuple(passed), tuple(sorted(paid.items()))), changed
             arrives = again.arrives
         else:
             raise ComesBack("arrival")
@@ -493,10 +496,11 @@ def shortfall(sku: str, invoiced: float, received: int) -> float:
     return (cents(invoiced) - cents(wrong_cost(sku))) * received / CENTS
 
 
-def net(pools: Sequence[list[tuple]], amount: float, s: Script = SCRIPTED) -> list[list[tuple]]:
-    """The pool's drawn rows with `amount` taken out of Walmart's of the deduction's year, so the year deducts what it did and no month is emptied (ruling
-    20261225-0100, section 3). `pools`: rows of seed_retailer's `deduction`, the lists no event stands behind (buckets 1 and 3). They go whole, in a drawn
-    order, and the last is cut to the cent. A year too small stops the build: the deduction is never capped (slice 11, section 6)."""
+def net(pools: Sequence[list[tuple]], amount: float, s: Script = SCRIPTED) -> tuple[list[list[tuple]], list[tuple]]:
+    """(The pool's drawn rows less `amount`, what was taken). It comes out of Walmart's rows of the deduction's year, so the year deducts what it did and
+    no month is emptied (ruling 20261225-0100, section 3). `pools`: rows of seed_retailer's `deduction`, the lists no event stands behind (buckets 1 and
+    3). They go whole, in a drawn order, and the last is cut to the cent. What was taken: [(its list's place in `pools`, the row as it was, the cents
+    taken, the row that holds the rest or None)]. A year too small stops the build: the deduction is never capped (slice 11, section 6)."""
     year = [(i, k) for i, rows in enumerate(pools) for k, d in enumerate(rows)
             if d[ACCOUNT] == WALMART and date.fromisoformat(d[DAY]).year == s.deducted.year]
     left = cents(amount)
@@ -505,7 +509,7 @@ def net(pools: Sequence[list[tuple]], amount: float, s: Script = SCRIPTED) -> li
     # the order is drawn on what each row says, so the lists' own order moves nothing
     year.sort(key=lambda at: tuple(map(str, pools[at[0]][at[1]][1:])))
     stream("net").shuffle(year)
-    out = [list(rows) for rows in pools]
+    out, taken = [list(rows) for rows in pools], []
     for i, k in year:
         had = cents(pools[i][k][AMOUNT])
         took = min(had, left)
@@ -513,9 +517,24 @@ def net(pools: Sequence[list[tuple]], amount: float, s: Script = SCRIPTED) -> li
         row = list(pools[i][k])
         row[AMOUNT] = (had - took) / CENTS
         out[i][k] = tuple(row) if had > took else None
+        taken.append((i, pools[i][k], took, out[i][k]))
         if not left:
             break
-    return [[d for d in rows if d] for rows in out]
+    return [[d for d in rows if d] for rows in out], taken
+
+
+DISPLACED_COLUMNS = ("pool", "order_id", "deduction_type", "deduction_date", "amount", "deduction_id")
+POOLS = ("structural", "own")            # the lists seed_retailer hands net, in its order
+
+
+def displaced(taken: Iterable[tuple], number: Mapping[int, str]) -> list[tuple]:
+    """truth.displaced_deductions' rows of net's `taken`. `number`: {id(a row as it is written): its deduction id}."""
+    return [(POOLS[i], row[ORDER], row[TYPE], row[DAY], took / CENTS, number[id(rest)] if rest else None) for i, row, took, rest in taken]
+
+
+def at_the_wrong_price(found: Settled) -> list[tuple]:
+    """truth.surge_sales' rows: (store, size, scan week, units)."""
+    return [(store, found.sku, SURGE_WEEK, units) for store, units in found.paid]
 
 
 def took_as(deduction_id: str) -> None:
@@ -984,6 +1003,7 @@ def main():
                        [(sku, store, str(week), units, c) for (store, week), (units, c) in sorted(changed.items())])
         truth_writer.populate_truth(conn, "outage_episodes", ("store_id", "sku", "start_date", "end_date", "cause", "scripted"),
                                     [(store, sku, SURGE_WEEK + timedelta(days=1), found.arrives - timedelta(days=1), STREAM, True) for store in found.dry])
+        truth_writer.populate_truth(conn, "surge_sales", ("store_id", "sku", "week_ending", "units"), at_the_wrong_price(found))
     conn.close()
     settle_on(found)
     print("  disaster 1: the stores' weeks are written")

@@ -13,9 +13,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
+import bucket3 as b3  # noqa: E402
+import disaster_1_linked as linked  # noqa: E402
 import po_world as w  # noqa: E402
 import seed_case_pack as k  # noqa: E402
 import seed_config as c  # noqa: E402
+import seed_deductions  # noqa: E402
 import seed_error_injection as inj  # noqa: E402
 import seed_orders  # noqa: E402
 import seed_plant_calendar as cal  # noqa: E402
@@ -94,7 +97,16 @@ def build(mp) -> dict:
     mp.setattr(r.psycopg2.extras, "execute_values", lambda *_a, **_k: None)
     mp.setattr(r, "populate_truth", lambda _conn, table, columns, rows_: cur.tables[f"truth.{table}"].extend(dict(zip(columns, x)) for x in rows_))
     r.main()
-    return dict(cur.tables, found=found, verdicts=verdicts, cuts=k._CUTS, took=k._DEDUCTION, standing=standing)
+    short, billed, year = defaultdict(list), defaultdict(float), {o["order_id"]: int(o["po_date"][:4]) for o in cur.tables["raw.retailer_orders"]}
+    price = {(x["order_id"], x["sku"]): float(x["unit_price"]) for x in cur.tables["raw.retailer_order_lines"]}
+    order = {s["shipment_id"]: s["order_id"] for s in cur.tables["raw.retailer_shipments"]}
+    for x in cur.tables["raw.retailer_shipment_lines"]:
+        at = order[x["shipment_id"]]
+        billed[year[at]] += int(x["units_shipped"]) * price[at, x["sku"]]
+        if int(x["units_shipped"]) < int(x["units_ordered"]):
+            short[x["shipment_id"]].append(x["sku"])
+    base = seed_deductions.pool_base(billed, w.ONLINE_GROSS, "retailer", r.realism_bundle.load())
+    return dict(cur.tables, short=short, base=base, found=found, verdicts=verdicts, cuts=k._CUTS, took=k._DEDUCTION, standing=standing)
 
 
 @pytest.fixture(scope="module")
@@ -130,6 +142,63 @@ def test_the_deduction_is_its_received_units_and_truth_names_it_once(world):
     truth = [t for t in world["truth.deduction_errors"] if t["error_type"] == k.STREAM]
     assert [(t["deduction_id"], t["actor"], t["sku"]) for t in truth] == [(world["took"], "cinderhaven_staff", SKU)]
     assert len({d["deduction_id"] for d in world["raw.retailer_deductions"]}) == len(world["raw.retailer_deductions"])
+
+
+# ---------------------------------------------------------------- the rows its deduction took the place of (ruling 20261225-1300)
+def answers(world, taken=None):
+    """linked.mix_failed's `ask`, on what the seeder wrote."""
+    amount = {d["deduction_id"]: d["amount"] for d in world["raw.retailer_deductions"]}
+    rows = [(t["pool"], t["deduction_type"], t["amount"], date.fromisoformat(t["deduction_date"]), t["deduction_id"]) for t in world["truth.displaced_deductions"]]
+    return {linked.TAKEN_SQL: rows if taken is None else taken,
+            linked.DUE_SQL: [(amount[t["deduction_id"]],) for t in world["truth.deduction_errors"] if t["error_type"] == k.STREAM]}
+
+
+def structural(world):
+    """bucket3.structural_with_ids' rows, off what the seeder wrote."""
+    named = {t["deduction_id"] for t in world["truth.deduction_errors"]}
+    short = {s["order_id"] for s in world["raw.retailer_shipments"] if s["shipment_id"] in world["short"]}
+    return [(d["deduction_id"], d["deduction_type"], float(d["amount"]), date.fromisoformat(d["deduction_date"])) for d in world["raw.retailer_deductions"]
+            if d["deduction_id"] not in named and not (d["deduction_type"] == b3.seed_assessment.SHORT and d["order_id"] in short)]
+
+
+def mix(world, taken=None, rows=None, due=None):
+    """What fails of the retailers' mix, as the acceptance test reads it, the pool's base off what was invoiced."""
+    said = answers(world, taken) | ({linked.DUE_SQL: [(due,)]} if due else {})
+    return linked.mix_failed(structural(world) if rows is None else rows, lambda sql, _args: said[sql], world["base"], r.realism_bundle.load())
+
+
+def test_the_mix_holds_with_the_rows_taken_put_back(world):
+    assert mix(world) == [] and linked.TAKEN in mix(world, [])
+    assert not {t["deduction_id"] for t in world["truth.displaced_deductions"]} & {t["deduction_id"] for t in world["truth.deduction_errors"] if t["error_type"] == k.STREAM}
+
+
+def test_a_deduction_that_takes_a_third_of_the_year_fails_the_mix_until_its_rows_are_back(world):
+    """This world's own is too small to show in the mix, whose limit is one deduction."""
+    account = {d["deduction_id"]: d["retailer_id"] for d in world["raw.retailer_deductions"]}
+    pool = [(i, account[i], "RO-1", None, kind, None, amount, str(day)) for i, kind, amount, day in structural(world)]
+    pool += [(f"back {n}", k.WALMART, "RO-1", None, kind, None, float(v), str(day)) for n, (p, kind, v, day, _) in enumerate(answers(world)[linked.TAKEN_SQL]) if p == k.POOLS[0]]
+    due = round(sum(d[6] for d in pool if d[1] == k.WALMART and d[7].startswith("2024")) / 3, 2)
+    (left, _), taken = k.net((pool, []), due)
+    rows = [(d[0], d[4], d[6], date.fromisoformat(d[7])) for d in left]
+    said = [(p, kind, amount, date.fromisoformat(day), i) for p, _, kind, day, amount, i in k.displaced(taken, {id(d): d[0] for d in left})]
+    assert mix(world, said, rows, due) == [] and mix(world, [], rows, due) == [linked.TAKEN, linked.MIX]
+    assert all(mix(world, said[:n] + said[n + 1:], rows, due) for n in range(len(said)))
+
+
+def test_one_row_left_out_of_the_rows_taken_is_found(world):
+    rows = answers(world)[linked.TAKEN_SQL]
+    assert all(linked.TAKEN in mix(world, rows[:n] + rows[n + 1:]) for n in range(len(rows)))
+
+
+def test_a_rest_that_is_no_row_is_found(world):
+    rows = answers(world)[linked.TAKEN_SQL]
+    assert linked.TAKEN in mix(world, [(k.POOLS[0], *rows[0][1:4], "RD-none"), *rows[1:]])
+
+
+def test_with_the_switch_off_no_row_is_taken(world, monkeypatch):
+    monkeypatch.setattr(k, "CASE_PACK_ON", False)
+    assert linked.TAKEN in mix(world)                                          # rows there with no disaster to take them
+    assert linked.mix_failed([], lambda *_: [], {y: 0 for y in (2023, 2024, 2025)}, r.realism_bundle.load()) == []
 
 
 def test_the_moved_week_is_the_plants_and_the_old_one_is_not(world):

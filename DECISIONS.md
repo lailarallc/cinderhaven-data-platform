@@ -19,6 +19,28 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Disaster 1's last two linked checks, and a third rule for its recording run (ruling 20261225-1300, for owner review)
+
+This answers the two checks the entry below says could not be built. `CASE_PACK_ON` stays off. Nothing here has run on a database or a built world. No limit or band is changed, and raw gets no new row.
+
+**Scan revenue.** The linked check reads each unit the surge sold at the wrong price at its row's right price, then runs the unlinked test's own checks. It says a name only.
+- **It needs a record, which the ruling did not name:** `truth.surge_sales`, the units each of the center's stores sold at the wrong price. The finished row holds them mixed with the store's ordinary units. A store that sells little can have none, so a surge row at raw's price could not be told from a right one. My call, for review: it is truth-side and reversible.
+- **Planted and caught:** a surge row at raw's price; an ordinary row at the script's price, in the week and outside it; a unit more than truth names; a store named that has no row.
+
+**The retailers' deduction mix.** `seed_case_pack.net` now hands on the rows it takes, and `truth.displaced_deductions` keeps them. They are not errors, so they are in no ledger and not in `deduction_errors`. The check puts bucket 3's rows back and runs the unlinked test's own mix. The retailer's own mistakes among them are kept too, and are no part of that mix.
+- **One more check beside the mix:** the rows taken add up to the disaster's deduction, to the cent. The mix allows a gap of one deduction, so one missing row can pass it. The sum cannot miss one.
+- **Planted and caught:** each row left out in turn, and a row said to hold a rest that is not there. A deduction of a third of the year fails the mix until its rows are back.
+
+**Lists that change:** `TRUTH_TABLES` in `quarantine/truth_gate.py` and `tests/test_truth_roles.py` go from 13 to 15 tables, and `tests/answer_key.py` names the two functions that hand the rows on. **No baseline changes.** Both tables are empty with the switch off, and the world hashes never cover `truth`.
+
+**With the switch on,** both unlinked tests join `judged_without_disaster_1.json`, so it holds ten. The red list still names its two tests and nothing else.
+
+**The recording run's third rule** (`tests/probes/case_pack_moves.py`), written before the run: no PO of any account but Walmart, Kroger and Sprouts differs, in its sizes or in the units first asked for, in any year. It prints how many accounts it judged. The first two rules would let such an account take another size at the same dollars, and a plant shows it. If this rule fails, the reading of the cause is wrong, and it comes back.
+
+**For the close table:**
+- **[close table] Walmart's 2025 orders** are judged only as the same POs on the same days at the same dollars. Once its 2024 has moved, no rule here can fail on which sizes or units they hold.
+- **[close table] Until the last ledger step,** the linked checks read the script and what the generator recorded, not the ledger. An error in the script itself passes them. From that step on the put-back test reads the ledger, for the boxes never sent.
+
 ### 2026-12-24 — Disaster 1's linked checks, its two red tests and the rules for its recording run (ruling 20261225-1230, for owner review)
 
 `CASE_PACK_ON` stays off. Nothing here has run on a built world: the proofs are unit tests on made-up worlds. No limit is changed.
