@@ -44,6 +44,7 @@ REVIEWED = {
     "seed_product_master_history": "its rows go to a database, and its product file is compute_defect_profile's",
     "seed_promo_response": "its rows go to a database, and its marks are seed_promo_calendar.mark's",
     "seed_distributor": "its rows go to a database",
+    "seed_payment_carry": "its rows go to a database, and it prints nothing",
     "seed_scan_data": "its rows go to a database",
     "seed_shared": "its rows go to a database, and its product file is compute_defect_profile's",
     "truth_writer": "writes what it is given",

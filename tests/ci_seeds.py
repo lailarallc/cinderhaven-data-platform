@@ -426,6 +426,24 @@ def seed0(probes: list[str]) -> int:
     return 1 if problems else 0
 
 
+def worlds(seeds: list[int]) -> int:
+    """Each named world's own gates and acceptance tests, by name alone: no figure, no message, no file sent. What only many worlds can judge, and
+    what reads truth, is not judged here, so this closes nothing (ruling 20261225-2200, condition 4)."""
+    if lane(1, seeds, False):
+        return 1
+    each, red = [g for g in seed_runs._platform_gates() if g.kind != "mean" and not g.truth_side], False
+    for entry in map(json.loads, (PUBLIC / "lane-1.jsonl").read_text(encoding="utf-8").splitlines()):
+        found = ["not built"] if "not_built" in entry else [
+            f"gate failed: {g.name}" for g in each if not entry["outcomes"][g.name]["passed"]] + [
+            f"{t}: {o}" for t, o in sorted(entry["acceptance"].items()) if o not in seed_runs.EXPECTED and t not in seed_runs.PC_ONLY]
+        said = f", {entry['plant_calendar']}" if "plant_calendar" in entry else ""
+        print(f"WORLD {entry['seed']}: {len(found)} not as expected, {len(each)} gates and {len(entry.get('acceptance', {}))} tests{said}", flush=True)
+        for line in found:
+            print(f"  {line}", flush=True)
+        red |= bool(found)
+    return int(red)
+
+
 def _said_of(seed: int) -> dict:
     """What the world just built says of itself: disaster 1's legs, yes or no, with its switch on, and the plant calendar's fixed words."""
     import harness
@@ -808,6 +826,7 @@ def main(argv: list[str]) -> int:
     q.add_argument("--seeds", required=True)
     q.add_argument("--repeat", choices=("true", "false"), required=True)
     sub.add_parser("seed0").add_argument("--probes", default="")
+    sub.add_parser("worlds").add_argument("--seeds", required=True)
     q = sub.add_parser("probe")
     q.add_argument("--seeds", required=True)
     q.add_argument("--names", required=True)
@@ -846,6 +865,8 @@ def main(argv: list[str]) -> int:
     try:
         if a.do == "seed0":
             return seed0(a.probes.split())
+        if a.do == "worlds":
+            return worlds([int(s) for s in a.seeds.split()])
         if a.do == "probe":
             return probe([int(s) for s in a.seeds.split()], a.names.split())
         if a.do == "judge":

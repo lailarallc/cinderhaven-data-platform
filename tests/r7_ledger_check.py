@@ -28,9 +28,10 @@ in the world run. Its messages name ledger ids, never a row's content.
 from __future__ import annotations
 
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from datetime import date
+from fractions import Fraction
 
 SCORED = "injected_error"
 #: Errors that arrive with a notice and could not go unfound: in the ledger, outside A6.07 and what A6.09 divides (owner, 2026-12-24)
@@ -295,6 +296,24 @@ def read_uncharged(conn) -> set[tuple]:
             return {(kind, table, *key) for kind, table, key in cur.fetchall()}
     except Exception as e:
         raise RuntimeError(f"truth.uncharged_events read failed ({type(e).__name__})") from None
+
+
+CARRIES_SQL = "SELECT kind, item, amount, raised_against, taken_by FROM truth.payment_carries"
+TAKEN_SQL = " UNION ALL ".join(f"SELECT deduction_id, remittance_id FROM raw.{c}_deductions" for c in ("retailer", "distributor"))
+
+
+def carry_problems(paired: dict, chargebacks: dict, carries: list[tuple], taken: dict) -> list[str]:
+    """Payments whose net is not what raw and the carries make together, and carried deductions raw puts on another payment. `paired`:
+    trade_share.pair()'s. A chargeback names no payment in raw, so without its carry its month's payment does not add up."""
+    moved = defaultdict(Fraction)
+    for kind, _item, amount, raised, by in carries:
+        if kind == "chargeback":
+            moved[raised] -= Fraction(amount)
+            moved[by] += Fraction(amount)
+    bad = [f"{rid}: its net is not its gross less what it took" for (a, m), (rid, _, _, gross, trade, net, residual, deducted) in sorted(paired.items())
+           if gross - trade - residual - deducted - chargebacks.get((a, m), 0) - moved[rid] != net]
+    return bad + [f"{item}: raw names another payment than the one that took it" for kind, item, _, _, by in carries
+                  if kind == "deduction" and taken.get(item, "no such row") != by]
 
 
 def defect_ledger(conn) -> set[tuple[str, str, str]]:
