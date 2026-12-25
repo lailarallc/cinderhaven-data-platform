@@ -15,7 +15,7 @@ def measure(cur) -> dict:
     seen = dict(read(cur, t.SQL_FIRST_ORDERS))
     history = {s: (lo, hi) for s, lo, hi in read(cur, t.SQL_HISTORY)}
     listed = {(ch, s): tuple(x) for ch, s, *x in read(cur, t.SQL_LISTED)}
-    out = {"trial items off": len(t.trial_problems(b, c, history, listed, read(cur, t.SQL_BUILDS)))}
+    out = {"trial items off": len(t.trial_problems(b, c, history, listed, read(cur, t.SQL_BUILDS), dict(read(cur, t.SQL_SEEN))))}
     for y in t.YEARS:
         out[f"{y} customers first seen"] = seen.get(y, 0)
     return {k: round(float(v), 2) for k, v in out.items()}

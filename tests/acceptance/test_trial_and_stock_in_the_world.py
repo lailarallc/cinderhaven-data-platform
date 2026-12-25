@@ -21,7 +21,7 @@ def _query(db, sql):
 def test_the_trials_launches_and_exits_are_in_the_world_item_by_item(db):
     history = {s: (lo, hi) for s, lo, hi in _query(db, t.SQL_HISTORY)}
     listed = {(chain, s): tuple(x) for chain, s, *x in _query(db, t.SQL_LISTED)}
-    bad = t.trial_problems(B, c, history, listed, _query(db, t.SQL_BUILDS))
+    bad = t.trial_problems(B, c, history, listed, _query(db, t.SQL_BUILDS), dict(_query(db, t.SQL_SEEN)))
     assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:4])
 
 
