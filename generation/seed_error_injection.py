@@ -55,14 +55,15 @@ from truth_writer import populate_truth
 
 #: The streams that plant errors, by name. A later slice adds its stream's name here in the commit that plants it.
 STREAMS: tuple[str, ...] = ("item_setup", "stale_price_own_file", "over_ship", "late_load", "ship_notice", "partner_deduction", "wrong_tier",
-                            "stale_price_retailer_file", "card_dispute", "price_inversion", "case_pack_keystroke")
+                            "stale_price_retailer_file", "card_dispute", "price_inversion", "case_pack_keystroke", "label_misprint")
 #: The one stream whose errors may date from before the window: a setup made in 2022 can still be wrong inside it.
 PRE_WINDOW_STREAM = "item_setup"
 #: Streams whose every error has already cost what raw shows: a wrong setup is first seen by its charge, and A5.13 counts lines that
 #: shipped over (slice 5's stream, kept cases and returned loads alike). seed_assessment names a late load, a ship notice and a wrong tier
 #: only where the partner already charged for it; one caught in time has no charge, and those are owed as `corrected` rows. Disaster 2 is found when
-#: the shop calls, after its order, and disaster 1 when its four days are over
-COSTS_FIRST = (PRE_WINDOW_STREAM, "over_ship", "late_load", "ship_notice", "wrong_tier", "price_inversion", "case_pack_keystroke")
+#: the shop calls, after its order, and disaster 1 when its four days are over. A misprinted lot is named only where a partner charged for it
+COSTS_FIRST = (PRE_WINDOW_STREAM, "over_ship", "late_load", "ship_notice", "wrong_tier", "price_inversion", "case_pack_keystroke",
+               "label_misprint")
 #: The last ledger step. Off until every U11 stream names its errors: A6.07 is solved over the whole ledger or not at all (DECISIONS 2026-12-23)
 LEDGER_ON = False
 

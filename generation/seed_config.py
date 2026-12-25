@@ -1149,6 +1149,8 @@ COVERAGE_KEYS = {
     "seed_price_inversion.FRIDAY": {"exempt": "a day of the week"},
     "seed_price_inversion.SCRIPT": {"exempt": "scripted for disaster 2, not measured (owner, 2026-12-24; A3.18's rationale)"},
     "seed_case_pack.CASE_PACK_SEED": {"exempt": "a random seed"},
+    "seed_lot_errors.LOT_ERROR_SEED": {"exempt": "a random seed"},
+    "seed_lot_errors.A604_MISPRINT": {"key": "A6.04"},
     "seed_case_pack.SCRIPT": {"exempt": "scripted for disaster 1, not measured (owner, 2026-12-24, and ruling 20261224-2330)"},
     "seed_case_pack.TRIES": {"exempt": "a search bound: how often a center's order is planned again before the build stops"},
     "seed_case_pack.PACK": {"key": "A3.14"},

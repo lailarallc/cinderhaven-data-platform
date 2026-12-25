@@ -197,6 +197,21 @@ CREATE TABLE truth.remittance_residual (
     PRIMARY KEY (remittance_id, deduction_type)
 );
 
+-- U11 slice 13: every co-packed lot labelled wrong (A6.04), charged or not. Empty until seed_lot_errors.LOT_ERRORS_ON. A lot is named by its production
+-- run's size, schedule day and reason (costing.fct_production_runs), because costing numbers it later. One no partner charged for has no injection_id: it
+-- cost nothing, so it is in no ledger. The last ledger step fills the rest.
+CREATE TABLE truth.lot_errors (
+    sku             TEXT NOT NULL,
+    scheduled_date  DATE NOT NULL,
+    run_reason      TEXT NOT NULL,
+    completed_date  DATE NOT NULL,              -- the day it was labelled, before any record of it is damaged
+    supplier_id     TEXT NOT NULL,              -- costing.dim_suppliers': the co-packer
+    error_type      TEXT NOT NULL CHECK (error_type = 'label_misprint'),
+    injection_id    INTEGER UNIQUE REFERENCES truth.injection_ledger (injection_id),
+    PRIMARY KEY (sku, scheduled_date, run_reason),
+    CHECK (completed_date >= scheduled_date)
+);
+
 -- U18 Q3: one row per chain stage, keyed to the breach.
 CREATE TABLE truth.consequence_chains (
     chain_id            INTEGER NOT NULL,

@@ -36,7 +36,7 @@ from pathlib import Path
 #: banned names and the real names cannot diverge.
 TRUTH_TABLES = ("injection_ledger", "injection_consequences", "corruption_ledger", "promo_events",
                 "outage_episodes", "defect_ledger", "setup_errors", "deduction_errors", "uncharged_events",
-                "remittance_residual", "consequence_chains", "promo_marks")
+                "remittance_residual", "consequence_chains", "promo_marks", "lot_errors")
 FORBIDDEN_IMPORTS = ("truth",)
 
 #: `truth.<table>` on word boundaries, and any search_path assignment naming truth.
