@@ -1089,7 +1089,7 @@ def _wholesale(db, bundle, undone=(), at_fill=True) -> dict:
     orders themselves.
 
     The world as it is built, unless a test passes the co-packers' hold's moves to undo, (order, size, units, cents): the listed tests
-    alone, whose checks are of the plan the orders were made on (ruling 20261225-1700)."""
+    alone, whose checks are of the plan the orders were made on (ruling 20261225-1700), and disaster 1's linked checks."""
     import right_price      # it reads the wrong price tiers, so what a test here says of a failure is not public
     rows = _grouped(db, "SELECT retailer_id, po_date, total_value, order_id FROM raw.retailer_orders UNION ALL "
                         "SELECT distributor_id, po_date, total_value, order_id FROM raw.distributor_orders UNION ALL "
@@ -1155,7 +1155,10 @@ def declines(got: dict, order) -> list[float]:
 @pytest.mark.world("pre_injection")
 def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
     import hold_undone
-    got = _wholesale(db, bundle, hold_undone.read(db))
+    accounts_are_a5_38s(bundle, _wholesale(db, bundle, hold_undone.read(db)))
+
+
+def accounts_are_a5_38s(bundle, got: dict) -> None:
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
     assert account_table_problems(got, want, account_tolerance(bundle)) == []
@@ -1189,11 +1192,15 @@ def test_the_fees_the_pnl_reads_are_amazons_referral_and_plan_rows(db, bundle):
 def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     """A9.11's blend with the world's wholesale mix and the days each small-account order took to pay; the consumer
     days and the open residual are group 9's own."""
+    import hold_undone
+    dso_is_a9_11s(db, bundle, _wholesale(db, bundle, hold_undone.read(db)))
+
+
+def dso_is_a9_11s(db, bundle, wholesale: dict) -> None:
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
-    import hold_undone
-    got = mix_dso(bundle, _wholesale(db, bundle, hold_undone.read(db)))
+    got = mix_dso(bundle, wholesale)
     same = got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
     assert same, "a year's DSO is off A9.11's"
 
@@ -1241,6 +1248,10 @@ def test_a_tenth_of_a_percent_of_one_account_moves_the_receivables(bundle):
 def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
     """A9.11's mix-weighted wholesale days, their blend with direct sales, and DSO on net sales: the world's mix, at the days its
     own payments land on. The days are the row's only while every payment is on its day (payment_days.problems)."""
+    days_blend_to_a9_11s(db, bundle, _wholesale(db, bundle))
+
+
+def days_blend_to_a9_11s(db, bundle, wholesale: dict) -> None:
     import payment_days
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     days, dtc = g9("DAYS_TO_PAY"), g9("S_DTC")
@@ -1249,7 +1260,7 @@ def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
                          "ON substr(o.order_id, 5) = substr(r.remittance_id, 5) JOIN raw.small_account_shipments s USING (order_id) "
                          "WHERE o.po_date >= '2024-01-01'")    # by then Faire's old terms are behind every order (FAIRE_DAYS_BEFORE)
     assert shops == [(days["small"],)]
-    table = account_table(_wholesale(db, bundle))
+    table = account_table(wholesale)
     whole = [sum(v[t] / 100 * days[a] for a, v in table.items()) for t in range(len(YEARS))]
     blend = [(1 - dtc) * w + dtc * g9("DAYS_DTC") for w in whole]
     assert whole + blend == pytest.approx(

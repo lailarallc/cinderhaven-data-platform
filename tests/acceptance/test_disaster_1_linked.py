@@ -1,4 +1,4 @@
-"""The own site, the promo calendar, scan revenue and the retailers' deduction mix, read with disaster 1's link (tests/disaster_1_linked.py; planted failures in
+"""The own site, the promo calendar, scan revenue, the retailers' deduction mix, wholesale by account and the promotions reader, read with disaster 1's link (tests/disaster_1_linked.py; planted failures in
 tests/test_disaster_1_link.py, test_disaster_1_scans.py and test_case_pack_world.py). Each stands in for an unlinked test that is judged on the build without the disaster
 (judged_without_disaster_1.json). A failure is a name: a figure here is the answer key's. PYTEST_DONT_REWRITE"""
 from __future__ import annotations
@@ -66,3 +66,30 @@ def test_the_retailers_mix_keeps_its_dollars_with_the_rows_taken_put_back(db):
     with db.cursor() as cur:
         off = linked.mix_failed(bucket3.structural_with_ids(cur, "retailer"), _ask(cur), gross, realism_bundle.load())
     assert not off, f"with disaster 1's link, off: {', '.join(off)}"
+
+
+@pytest.fixture(scope="module")
+def wholesale_failed(db):
+    with db.cursor() as cur:
+        return linked.wholesale_failed(db, realism_bundle.load(), _ask(cur))
+
+
+@built
+@pytest.mark.parametrize("check", linked.WHOLESALE)
+def test_wholesale_keeps_its_rows_with_the_cuts_units_put_back(wholesale_failed, check):
+    off = [name for name in (linked.CUTS, check) if name in wholesale_failed]
+    assert not off, f"with disaster 1's link, off: {', '.join(off)}"
+
+
+@built
+def test_the_promotions_reader_finds_no_price_cut_with_the_surge_at_the_shelf(db):
+    with db.cursor() as cur:
+        off = linked.promotions_failed(cur)
+    assert not off, "with disaster 1's link, off: the promotions reader"
+
+
+@built
+def test_the_promotions_test_is_red_exactly_where_its_cause_says(db):
+    with db.cursor() as cur:
+        same = linked.cause_agrees(cur)
+    assert same, "the promotions test and its cause disagree"

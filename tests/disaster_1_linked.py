@@ -2,7 +2,9 @@
 
 The own site: the world plus the boxes never sent, and each order that landed later read on the day it was planned. The promo calendar: the world less
 the disaster's event, with any ordinary event that gave way to it. Scan revenue: each unit truth.surge_sales says was sold at the wrong price, read at its
-row's right one. The retailers' deduction mix: with the rows of truth.displaced_deductions put back (both, ruling 20261225-1300). The checks and their limits are the unlinked tests' own; none is changed here.
+row's right one. The retailers' deduction mix: with the rows of truth.displaced_deductions put back (both, ruling 20261225-1300). Wholesale by account:
+with the units the disaster's cut took from Kroger's and Sprouts' lines put back at the line's right price. Promotions: the reader finds no price cut once the
+surge's sales are at the shelf (both, ruling 20261226-0200). The checks and their limits are the unlinked tests' own; none is changed here.
 The ledger has no entry of the disaster until its last step is on, so the first two links are made again from the script (seed_case_pack), as lost_on_the_site is.
 In a world without the disaster there is nothing to put back or set aside, and the checks read the world alone.
 
@@ -13,7 +15,7 @@ import contextlib
 import io
 import sys
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -45,6 +47,17 @@ TAKEN_SQL = "SELECT pool, deduction_type, amount, deduction_date, deduction_id F
 DUE_SQL = ("SELECT amount FROM raw.retailer_deductions WHERE deduction_id IN (SELECT deduction_id FROM truth.deduction_errors WHERE error_type = %s)")
 SITE = ("orders by month and type", "orders by type", "parcels and 3PL", "size shares", "dollars", "jars")
 CALENDAR = ("counts", "promoted weeks")
+CUTS = "the disaster cut every line it was to cut, or none"
+WHOLESALE = ("dollars by account", "the account table", "DSO", "the days payments land on", "receivables")
+#: each line of the size at the two chains, with the last revision on it
+CUT_LINES_SQL = """SELECT o.order_id, o.po_date, l.units_current, l.unit_price, r.initiated_by, r.revision_type, r.reason_code, r.units_before, r.units_after
+    FROM raw.retailer_orders o JOIN raw.retailer_order_lines l USING (order_id) LEFT JOIN LATERAL (
+        SELECT * FROM raw.po_revisions p WHERE p.order_id = o.order_id AND p.sku = l.sku ORDER BY p.revision_number DESC LIMIT 1) r ON true
+    WHERE o.retailer_id IN (%s, %s) AND l.sku = %s AND NOT l.is_cancelled"""
+WALMART_EVENTS_SQL = "SELECT start_week, end_week FROM raw.promotions WHERE retailer_id = %s AND sku = %s"
+#: raw.scan_data with each unit truth says went at the wrong price sold at the shelf: `{more}` is the shelf's price less the wrong one
+AT_THE_SHELF = ("(SELECT x.store_id, x.sku, x.week_ending, x.units_sold, x.dollars_sold + coalesce(t.units, 0) * {more} AS dollars_sold FROM raw.scan_data x"
+                " LEFT JOIN truth.surge_sales t ON (t.store_id, t.sku, t.week_ending) = (x.store_id, x.sku, x.week_ending))")
 
 
 # ---------------------------------------------------------------- the own site
@@ -185,3 +198,97 @@ def mix_failed(rows: list[tuple], ask, gross: dict, b) -> list[str]:
     back, there = rows_back(rows, taken)
     even = sum(sr._cents(t[2]) for t in taken) == sum(sr._cents(a) for a, in due) and len(due) == here
     return [TAKEN] * (not (there and even)) + [MIX] * bool(b3.mix_problems(b, gross, back))
+
+
+# ---------------------------------------------------------------- wholesale by account
+def cut_lines(rows: list[tuple]) -> tuple[list[tuple[str, int, int]], list[str]]:
+    """([(order, the units the disaster's cut took, the price its line is invoiced at in cents)], problems). `rows`: CUT_LINES_SQL's.
+
+    A cut is the disaster's when it is the last revision of a line of its week and took what the script's own draw for that order takes. It cuts every
+    line of more than a case there, or none: some of each is no world it can make."""
+    mine, whole = [], False
+    for order, day, units, price, by, kind, reason, before, after in rows:
+        if k.plant.week_ending(day) != k.SCRIPTED.plant_week or not units:
+            continue
+        if (by, kind, reason, after) == ("cinderhaven", "cut", k.CUT_REASON, units) and before > after == k.cut_to(order, before):
+            mine.append((order, before - after, sr._cents(price)))
+        elif units > k.PACK:
+            whole = True
+    return mine, [CUTS] * (bool(mine) and whole)
+
+
+def cut_back(ask, right: dict) -> tuple[list[tuple], list[str]]:
+    """([(order, size, units, cents)] to add to the orders, problems). `right` {(order, size): cents}: the lines keyed at a wrong tier (right_price.Slips)."""
+    sku = k.item()[1] if k.active() else None
+    if not sku:
+        return [], []
+    mine, bad = cut_lines(ask(CUT_LINES_SQL, (k.KROGER, k.SPROUTS, sku)))
+    return [(order, sku, units, units * right.get((order, sku), price)) for order, units, price in mine], bad
+
+
+def wholesale_failed(db, b, ask) -> list[str]:
+    """The names of the checks that fail with the cut's units put back. The co-packers' hold's moves are undone too where the unlinked test undoes them
+    (hold_undone.READ_UNDONE), and only there: the days payments land on are read as built, so what the hold does to them stays red."""
+    import hold_undone
+    import right_price
+    import test_generator_parity as parity
+    undone, bad = cut_back(ask, right_price.built(db, "retailer").right)
+    plan = [*undone, *hold_undone.read(db)]
+    at_fill, orders = (parity._wholesale(db, b, plan, at_fill=x) for x in (True, False))
+    with_the_hold = parity._wholesale(db, b, undone)
+    by_year = {(a, y): v for a, vs in orders.items() if a != "small" for y, v in zip(parity.YEARS, vs)}
+
+    def none(problems: list) -> None:
+        assert problems == []
+    checks = (lambda: none(parity.wholesale_gross_problems(b, by_year)), lambda: parity.accounts_are_a5_38s(b, at_fill), lambda: parity.dso_is_a9_11s(db, b, at_fill),
+              lambda: parity.days_blend_to_a9_11s(db, b, with_the_hold), lambda: none(parity.receivable_problems(b, at_fill)))
+    for name, check in zip(WHOLESALE, checks, strict=True):
+        try:
+            check()
+        except AssertionError:
+            bad.append(name)
+    return bad
+
+
+# ---------------------------------------------------------------- the promotions reader
+class AtTheShelf:
+    """A cursor that reads raw.scan_data with the surge's sales at the shelf price."""
+
+    def __init__(self, cur, sku: str):
+        self._cur = cur
+        shelf = sr._cents(k.shelf_price("Walmart", sku, k.SURGE_WEEK.year - WINDOW_START.year))
+        self._scans = AT_THE_SHELF.format(more=f"{(shelf - sr._cents(k.wrong_shelf(sku))) / 100:.2f}")
+
+    def execute(self, sql, args=None):
+        return self._cur.execute(sql.replace("raw.scan_data", self._scans), args)
+
+    def __getattr__(self, name):
+        return getattr(self._cur, name)
+
+
+def promotions_fail(response: dict) -> bool:
+    """The unlinked test's own two assertions."""
+    import everyday_sales
+    import seed_promo_response
+    return bool(response) != seed_promo_response.RESPONSE_ON or bool(everyday_sales.response_problems(response))
+
+
+def promotions_failed(cur) -> bool:
+    import season_expectation
+    sku = k.item()[1] if k.active() else None
+    return promotions_fail(season_expectation.built(AtTheShelf(cur, sku) if sku else cur)["response"])
+
+
+def covers_the_surge(events: list[tuple[date, date]]) -> bool:
+    """Does one of these events run in the surge's scan week, as everyday_sales reads an event's weeks?"""
+    return any(first <= k.SURGE_WEEK and k.SURGE_WEEK - timedelta(days=7) < last for first, last in events)
+
+
+def cause_agrees(cur) -> bool:
+    """The unlinked test is red exactly where a Walmart event of the size covers the surge week: what its cause says (ruling 20261226-0200, condition 4)."""
+    import season_expectation
+    sku, events = k.item()[1] if k.active() else None, []
+    if sku:
+        cur.execute(WALMART_EVENTS_SQL, (k.WALMART, sku))
+        events = cur.fetchall()
+    return promotions_fail(season_expectation.built(cur)["response"]) == covers_the_surge(events)

@@ -80,6 +80,19 @@ def test_the_buckets_say_when_a_whole_point_moves():
     assert truth.buckets(off, over)[-1] == "  2024's whole points move in: partner, cinderhaven, structural. It goes to the owner"
 
 
+def test_what_the_move_is_made_of_adds_up_to_the_move():
+    off = [["cinderhaven", "A", "fines", None, 25.0], ["structural", "A", "short_ship: no error", "O1", 60.0], ["partner", "B", "pricing_error: x", "O2", 15.0]]
+    on = [["cinderhaven", "A", "fines", None, 25.0], ["cinderhaven", "A", "short_ship: a plant short", "O1", 20.0], ["structural", "A", "short_ship: no error", "O3", 65.0],
+          ["partner", "B", "pricing_error: x", "O2", 15.0]]
+    lines = truth.made_of(off, on, {"O1": "cut"})
+    assert lines[0] == "2024's pool: $100 off, $125 on. Cinderhaven's own: $25 off, $45 on"
+    assert lines[1] == "its share moves +11.000 points. The lines below add up to +11.000"           # 45 / 125 less 25 / 100
+    assert lines[2:] == ["  -13.000  $+65  structural  A  short_ship: no error", "  +12.000  $-60  structural  A  short_ship: no error  [cut]",
+                         "  +12.000  $+20  cinderhaven  A  short_ship: a plant short  [cut]",
+                         "  in all, cut: +24.000", "  in all, orders the disaster did not touch: -13.000"]
+    assert truth.made_of(off, off, {})[1:] == ["its share moves +0.000 points. The lines below add up to +0.000"]
+
+
 def test_a_worlds_lines_say_the_center_who_was_passed_over_and_what_gave_way():
     on = {"came back": None, "center": ["2024-08-08", 0], "passed": [["2024-08-06", 2, "why"]], "gave way": [{"first": "2024-09-22", "last": "2024-10-05", "$": 12.5}],
           "unsent": {"boxes": 3, "sales": 84.0, "margin": 3.9, "sent": 1097}}
