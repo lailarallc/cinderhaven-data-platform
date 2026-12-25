@@ -42,6 +42,7 @@ def test_the_probe_names_no_truth_and_its_figures_may_be_kept():
 def test_a_commit_without_the_probe_is_lent_this_ones(monkeypatch, tmp_path, capsys):
     folder = tmp_path / "before" / "tests" / "probes"
     monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
+    monkeypatch.setattr(ci_seeds, "planted_on", list)
     monkeypatch.setattr(ci_seeds.subprocess, "run", lambda *a, **k: folder.mkdir(parents=True))
     monkeypatch.setattr(ci_seeds, "_each_world", lambda seeds, *a, **k: {s: {"deduction_totals": _read(ROWS)} for s in seeds})
     assert ci_seeds.compare("a" * 40, [0], "deduction_totals") == 0

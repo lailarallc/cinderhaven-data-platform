@@ -68,6 +68,15 @@ This answers the two checks the entry below says could not be built. `CASE_PACK_
 - **The 42 tables.** `copack`: `sku_inventory`. `costing`: `dim_inventory_lots`, `fct_inventory_snapshot`, `fct_lot_balances`, `fct_lot_shipments`, `fct_product_costs`, `fct_production_runs`, `fct_supplier_invoices`. `raw`, Amazon and the price policy: `amazon_3p_listings`, `amazon_buy_box`, `amazon_fees`, `amazon_order_lines`, `amazon_orders`, `map_price_monitor`, `marketplace_events`. `raw`, the own site: `shopify_chargebacks`, `shopify_order_lines`, `shopify_orders`, `shopify_payouts`, `shopify_refunds`, `shopify_subscription_cancellations`, `shopify_transactions`. `raw`, the retailers: `retailer_chargebacks`, `retailer_deductions`, `retailer_dispute_evidence`, `retailer_disputes`, `retailer_order_lines`, `retailer_orders`, `retailer_pack_records`, `retailer_post_audit_claims`, `retailer_receipt_lines`, `retailer_remittances`, `retailer_shipment_lines`, `retailer_shipments`. `raw`, the rest: `deduction_type_changes`, `distributor_deductions`, `distributor_disputes`, `distributor_remittances`, `placement_costs`, `po_revisions`, `promotions`, `scan_data`.
 - **The 230 keys, by family:** `revenue` (47), `deductions` (31), `cogs` (24), `trade` (22), `fulfillment` (22), `cost` (18), `volume` (14), `workingcapital` (14), `chargebacks` (14), `recoveries` (6), `window` (5), `deductions_recovery` (4), `lifecycle` (2), `margin` (2), and one each of `disputes`, `price`, `promotions_by_retailer`, `revenue_invoiced`, `sku_scoring`.
 
+### 2026-12-25 — Disaster 2 on seed 0, recorded: `INVERSION_ON` is on in U11's branch (ruling 20261225-1200, for owner review)
+
+- **From GitHub run 51728316084,** seed 0 at fdfb168 with the switch on in the runner's copy, read against run 51724078182 (3ce80e9, off). No generator file differs between the two commits.
+- **30 tables and 111 keys moved: the list below, exactly.** Every key has the value of the earlier run (51718852684). Red were only the two old recorded copies.
+- **Printed figures and the canon stay without the disaster,** the others beside them (owner, 2026-12-24). They come from the build of the same commit with the switch off, so nothing printed changes here.
+- **`raw.map_violations` has its writer,** so it is off `AWAITING_WRITER`. It may be empty only where the disaster is off or no error is injected.
+- With the switch committed on, every seed run on this branch keeps failing tests' messages on the runner and runs only the reviewed probes.
+- `docs/sizing/price_inversion_shops.py` reads the disaster's own draws, so the by-hand job now withholds what it prints at a built seed.
+
 ### 2026-12-24 — Prints, the case-pack cuts, bad co-packer lots, the short-dated chance (owner)
 
 - **Printed figures stay "without the disasters", with the others beside them: yes.** Both disasters. The printed ones come from the build of the same commit with both switched off.
@@ -117,7 +126,7 @@ This answers the two checks the entry below says could not be built. `CASE_PACK_
 
 **The deductions follow the site's $3,962, not the $4,624 in all.** The small tier's built dollars are not in the pool's base.
 
-**Prints and the canon stay on the switch-off build of the same commit** until the owner answers `owner/20261225-1200`. `INVERSION_ON` stays off in this commit.
+**Prints and the canon stay on the switch-off build of the same commit** until the owner answers `owner/20261225-1200`. `INVERSION_ON` stayed off in that commit.
 
 ### 2026-12-24 — Disaster 1's Amazon leg: ruled, and three checks added before the switch (ruled by the reviewer, for owner review)
 

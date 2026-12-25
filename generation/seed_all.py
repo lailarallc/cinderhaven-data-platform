@@ -47,6 +47,7 @@ import seed_case_pack
 import seed_error_injection as injection
 import seed_lot_errors
 import seed_over_ship
+import seed_price_inversion
 from seed_config import DATABASE_URL
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,7 +65,6 @@ COPACK_TABLES = ("co_packers", "production_lines", "sku_production_config", "pro
 # The list only shrinks (owner, 2026-11-15): tests/test_awaiting_writer.py fails on
 # a table added or a writer changed, and on a DONE writer's table still empty.
 AWAITING_WRITER = {
-    "raw.map_violations": "U11",
     "raw.invoices": "U11",
     "raw.store_week_oos": "U11",
 }
@@ -222,9 +222,10 @@ def assert_staging_built_here(conn):
 
 def world_leaves_empty(table: str) -> bool:
     """raw.error_events is empty in a world with no errors in it, pre-injection, and in every world until the last ledger step is on.
-    raw.wholesale_returns is empty in a world no load ships over in."""
+    raw.wholesale_returns is empty in a world no load ships over in, and raw.map_violations in one where nobody sells under the price policy."""
     return (table == "raw.error_events" and not (injection.LEDGER_ON and injection.injecting())
-            or table == "raw.wholesale_returns" and not seed_over_ship.active())
+            or table == "raw.wholesale_returns" and not seed_over_ship.active()
+            or table == "raw.map_violations" and not seed_price_inversion.active())
 
 
 def verify_counts(conn):
