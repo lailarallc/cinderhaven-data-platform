@@ -3226,24 +3226,21 @@
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's build on the line, in months": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "class": "exact",
+  "route": "arm",
+  "test": "test_the_receivables_and_the_builds_months_are_a9_12s",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's cash conversion cycle y1 -> y3, group 9's doc": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "DSO + DIO - DPO, each term judged on its own: DSO by test_dso_on_the_built_account_mix_is_a9_11s, DPO by test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule; tests/seed_runs.py's a912_finished_goods gates judge the stock days' finished goods on 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's cash conversion cycle, DSO + DIO - DPO, the row": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "DSO + DIO - DPO, each term judged on its own: DSO by test_dso_on_the_built_account_mix_is_a9_11s, DPO by test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule; tests/seed_runs.py's a912_finished_goods gates judge the stock days' finished goods on 30 seeds",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's finished goods, the row": {
@@ -3253,10 +3250,9 @@
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's inventory at COGS, then AP, the row and group 9's doc": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "assertion": "tests/seed_runs.py's a912_finished_goods gates judge the stock days' finished goods on 30 seeds; AP by test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule, co-pack and materials invoices alike. The 20 raw and packaging days are the ledger's alone: no table holds that stock",
+  "route": "suite",
+  "suite": "30-seed gates",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|A9.12's opening inventory at COGS, 31 December 2022, the row": {
@@ -3264,17 +3260,15 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it yet, like A9.13's pre-window balance (the daily ledger's 31 December 2022 balance; U10's inventory seeder gives it an arm when it reads it)"
  },
  "group9_ledger|printed|A9.12|A9.12's trough: the mean DSO at which Q4 collects": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "class": "exact",
+  "route": "arm",
+  "test": "test_the_receivables_and_the_builds_months_are_a9_12s",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.12|AR on the restated DSO": {
-  "assertion": "finished goods and the Q4 build, valued at the P&L's landed cost, reproduce A9.12's within one minimum co-packed run (A5.29's 5,000 units at that year's landed cost; U18 Q8)",
-  "class": "tolerance",
-  "route": "owed",
-  "suite": "generator parity",
+  "class": "exact",
+  "route": "arm",
+  "test": "test_the_receivables_and_the_builds_months_are_a9_12s",
   "writer": "U10"
  },
  "group9_ledger|printed|A9.13|A9.02's achievable against current, then its deduction and settlement points of all its points, A9.13 and group 9's doc": {

@@ -24,11 +24,6 @@
   "unit": "U11",
   "why": "the register row's check lands with U11"
  },
- "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Out of stocks -- manufacturer]": {
-  "shows": "Out of stocks -- manufacturer: owed by U9, U10",
-  "unit": "U10",
-  "why": "the register row's check lands with U9, U10"
- },
  "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Peaks and valleys]": {
   "shows": "Peaks and valleys: owed by U9, U10",
   "unit": "U10",
