@@ -54,11 +54,6 @@
   "unit": "U11",
   "why": "inputs owed by U10 and U11; U11 lands last"
  },
- "tests/acceptance/test_generator_parity.py::test_co_pack_invoices_equal_the_co_packed_lots_cost": {
-  "shows": "co-pack invoices off the co-packed lots' cost, by window year:",
-  "unit": "U10",
-  "why": "moved to U10 (owner, 2026-12-18): U10 rewrites production runs and the owner rules there what A5.22's 30% is a share of; U13 set the account volumes and the check still misses"
- },
  "tests/acceptance/test_name_scan.py::test_what_the_name_scan_reads_is_named_until_it_lands": {
   "shows": "awaiting: U10:",
   "unit": "U12",

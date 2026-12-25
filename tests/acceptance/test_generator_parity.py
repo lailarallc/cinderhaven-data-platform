@@ -335,8 +335,8 @@ def test_a_run_completing_inside_the_hold_fails_the_arm(bundle):
 
 
 # ---------------------------------------------------------------- the costing checks 2 and 3 (owner, 2026-12-10)
-#: Check 2's room: the ledger's purchases by class and window year, to $1K (owner, 2026-12-10)
-CLASS_ROOM = 1000.0
+#: Checks 2 and 3's room, a window year at a time: $1K (owner, 2026-12-10 and 2026-12-24)
+ROOM = 1000.0
 COPACK_LOTS_SHOWS = "co-pack invoices off the co-packed lots' cost, by window year:"
 
 
@@ -345,60 +345,79 @@ def _class_of(sid):
         else None
 
 
-def class_problems(bundle, rows) -> list[str]:
-    """Check 2: rows (supplier_id, invoice_date, goods). The co-pack and materials invoices reconcile, class by class
-    and window year by window year, to the noted daily ledger's purchases group 9 prints, within $1K. Materials
-    invoices are NOT expected to equal the in-house lots' cost: the kitchen's conversion (labour, overhead) is never
-    billed, so the bills are the materials alone; check 1 values stock at lot cost."""
-    want = {}
+def ledger_problems(bundle, rows) -> list[str]:
+    """Check 2: rows (supplier_id, invoice_date, goods). "Supplier invoices match the ledger within $1K a year in total"
+    (owner, 2026-12-24; until then each class matched alone). The co-packers bill the world's own lots (check 3), so the
+    materials supplier carries the rest of the ledger's spend; neither class alone is the ledger's."""
+    want, got = {}, {}
     for d in bundle.copack_purchases()["days"]:
-        k = ("co-pack", d["day"].year)
-        want[k] = want.get(k, 0.0) + (d["larger"] + d["smaller"]) * 1e6
+        want[d["day"].year] = want.get(d["day"].year, 0.0) + (d["larger"] + d["smaller"]) * 1e6
     for d in bundle.materials_purchases()["days"]:
-        k = ("materials", d["day"].year)
-        want[k] = want.get(k, 0.0) + d["materials"] * 1e6
-    got = {}
-    for sid, day, goods in rows:
-        k = (_class_of(sid), day.year)
-        got[k] = got.get(k, 0.0) + float(goods)
-    return [f"{c} {y}: invoiced ${got.get((c, y), 0.0):,.2f}, the ledger's ${want.get((c, y), 0.0):,.2f}"
-            for c, y in sorted(set(want) | set(got), key=str)
-            if abs(got.get((c, y), 0.0) - want.get((c, y), 0.0)) > CLASS_ROOM]
+        want[d["day"].year] = want.get(d["day"].year, 0.0) + d["materials"] * 1e6
+    for _sid, day, goods in rows:
+        got[day.year] = got.get(day.year, 0.0) + float(goods)
+    return [f"{y}: invoiced ${got.get(y, 0.0):,.2f}, the ledger's ${want.get(y, 0.0):,.2f}"
+            for y in sorted(set(want) | set(got)) if abs(got.get(y, 0.0) - want.get(y, 0.0)) > ROOM]
+
+
+class _Same(dict):
+    """bill_shares() for a world whose co-packed lots cost exactly what the ledger buys."""
+    def __missing__(self, _key):
+        return 1.0
 
 
 def _ledger_invoices(bundle):
-    inv = seed_costing.copack_invoices(bundle, [], {})
-    return inv + seed_costing.materials_invoices(bundle, [], len(inv))
+    inv = seed_costing.copack_invoices(bundle, [], {}, _Same())
+    return inv + seed_costing.materials_invoices(bundle, [], len(inv), _Same())
 
 
 def test_an_invoice_a_thousand_dollars_off_the_ledger_fails_check_2(bundle):
     rows = [(r[1], r[3], r[7]) for r in _ledger_invoices(bundle)]
-    assert class_problems(bundle, rows) == []
+    assert ledger_problems(bundle, rows) == []
     for cls in ("co-pack", "materials"):
         i = next(i for i, r in enumerate(rows) if _class_of(r[0]) == cls)
-        # past the room by more than a year of cent rounding (365 days x half a cent)
-        moved = rows[:i] + [rows[i][:2] + (rows[i][2] + CLASS_ROOM + 2.0,)] + rows[i + 1:]
-        assert [p.split(":")[0] for p in class_problems(bundle, moved)] == [f"{cls} {rows[i][1].year}"]
-        assert class_problems(bundle, rows[:i] + rows[i + 1:]), cls     # a day's invoice missing
+        # past the room by more than a year of cent rounding (365 days x half a cent, three suppliers)
+        moved = rows[:i] + [rows[i][:2] + (rows[i][2] + ROOM + 6.0,)] + rows[i + 1:]
+        assert [p.split(":")[0] for p in ledger_problems(bundle, moved)] == [str(rows[i][1].year)]
+        assert ledger_problems(bundle, rows[:i] + rows[i + 1:]), cls     # a day's invoice missing
+
+
+@pytest.mark.parametrize("times", [(0.6, 1.4), (1.5, 0.5), (1.0, 1.0)], ids=["less larger", "less smaller", "the ledger's"])
+def test_a_worlds_own_lots_set_the_co_pack_bills_and_materials_carry_the_rest(bundle, monkeypatch, times):
+    """Option A (owner, 2026-12-24): whatever the lots cost, checks 2 and 3 hold and every bill falls on a ledger day."""
+    want = {}
+    for d in bundle.copack_purchases()["days"]:
+        for role, t in zip(("larger", "smaller"), times):
+            want[role, d["day"].year] = want.get((role, d["day"].year), 0.0) + d[role] * 1e6 * t
+    cost = {f"RUN-{r}-{y}": round(c, 2) for (r, y), c in want.items()}
+    late = ("RUN-late", "s", seed_costing.COPACKER_ID["larger"], date(2025, 12, 1), date(2026, 1, 9), 1, "x")
+    runs = [(f"RUN-{r}-{y}", "s", seed_costing.COPACKER_ID[r], date(y, 1, 1), date(y, 6, 1), 1, "x") for r, y in want] + [late]
+    monkeypatch.setattr(seed_costing, "goods_billed", lambda _prices, run: cost.get(run[0], 5e5))
+    share = seed_costing.bill_shares(bundle, runs, {})
+    inv = seed_costing.copack_invoices(bundle, runs, {}, share)
+    inv += seed_costing.materials_invoices(bundle, runs, len(inv), share)
+    rows = [(r[1], r[3], r[7]) for r in inv]
+    assert ledger_problems(bundle, rows) == []
+    assert copack_lot_problems(rows, [(r[2], r[4], cost.get(r[0], 5e5)) for r in runs]) == []   # the 2026 run bills outside
+    assert {r[3] for r in inv} <= {d["day"] for d in bundle.copack_purchases()["days"]}
 
 
 @pytest.mark.db
-def test_supplier_invoices_reconcile_to_the_daily_ledgers_purchases_by_class(db, bundle):
+def test_supplier_invoices_match_the_daily_ledger_within_1k_a_year_in_total(db, bundle):
     with db.cursor() as cur:
         cur.execute("SELECT supplier_id, invoice_date, goods_amount FROM costing.fct_supplier_invoices "
                     "WHERE invoice_type IN ('copack', 'materials')")
         rows = cur.fetchall()
-    assert rows and class_problems(bundle, rows) == []
+    assert rows and ledger_problems(bundle, rows) == []
 
 
 def copack_lot_problems(invoices, runs) -> list[str]:
     """Check 3: invoices (supplier_id, invoice_date, goods), runs (supplier_id, completed_date, lot_cost). The co-pack
-    invoices equal the co-packed lots' cost window year by window year, within $1K. Red until U13 sets order volume
-    on group 9's split: the ledger's purchases are group 9's, the lots the platform's own volume."""
+    invoices equal the co-packed lots' cost window year by window year, within $1K, in every world (owner, 2026-12-24)."""
     years = range(YEARS[0], YEARS[-1] + 1)
     bill = {y: sum(float(g) for s, d, g in invoices if _class_of(s) == "co-pack" and d.year == y) for y in years}
     lots = {y: sum(float(c) for s, d, c in runs if _class_of(s) == "co-pack" and d.year == y) for y in years}
-    return [f"{y}: invoiced ${bill[y]:,.2f}, lots ${lots[y]:,.2f}" for y in years if abs(bill[y] - lots[y]) > CLASS_ROOM]
+    return [f"{y}: invoiced ${bill[y]:,.2f}, lots ${lots[y]:,.2f}" for y in years if abs(bill[y] - lots[y]) > ROOM]
 
 
 def test_co_pack_invoices_a_thousand_dollars_off_their_lots_fail_check_3():

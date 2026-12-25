@@ -864,6 +864,12 @@ def _platform_gates() -> list[Gate]:
             return Outcome(passed=True, statistic=setup_error_share.measure(cur))
     ruled += [Gate(setup_error_share.GATE, "mean", setup_share, reads_truth=True, pooled=True, band=lambda n: setup_error_share.BAR)]
 
+    import copack_terms
+    copacked = once_a_seed(read(copack_terms.measure))
+    ruled += [Gate(k, "mean", lambda seed, k=k: Outcome(passed=True, statistic=copacked(seed)[k]), centre=c,
+                   family=copack_terms.FAMILY)  # A5.22's share: recorded at one seed, never failed (17(a); owner, 2026-12-24)
+              for k, c in copack_terms.centres(bundle).items()]
+
     import cancel_terms
     from seed_ladder import SHARE_ACCOUNT
     cancels = once_a_seed(read(lambda cur: cancel_terms.measure(cur, bundle, SHARE_ACCOUNT)))

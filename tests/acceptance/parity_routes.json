@@ -2874,14 +2874,14 @@
  },
  "group9_ledger|printed|A5.22|the daily materials purchases, A10.19's note in it, $M": {
   "class": "exact",
-  "note": "the materials invoices are built from it, one per ledger day, and reconcile to it by supplier class at $1K (owner, 2026-12-10)",
+  "note": "the materials invoices are built from it, one per ledger day, times the year's share; all supplier invoices match the ledger within $1K a year in total (owner, 2026-12-24)",
   "route": "arm",
-  "test": "test_supplier_invoices_reconcile_to_the_daily_ledgers_purchases_by_class",
+  "test": "test_supplier_invoices_match_the_daily_ledger_within_1k_a_year_in_total",
   "writer": "U9"
  },
  "group9_ledger|printed|A5.30|the daily co-pack purchases by co-packer, A10.19's note in it, $M": {
   "class": "exact",
-  "note": "the copack invoices are built from it, one per co-packer per ledger day (owner, 2026-12-10)",
+  "note": "the copack invoices are built from it, one per co-packer per ledger day, times the year's share: a year's bills are the world's own lots' cost (owner, 2026-12-24)",
   "route": "arm",
   "test": "test_no_copack_invoice_is_past_the_ledgers_worst_days",
   "writer": "U9"

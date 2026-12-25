@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The co-packer invoices join the build branch; what seed 0 may move, written before the build (session, for owner review)
+
+Main at 9df24f9 (#103), option A as the owner ruled it. Against the stock policy's record (run 51702134071).
+
+- **May move, one table:** `costing.fct_supplier_invoices`, in its dollars. A year's co-packer bills become its own lots' cost and the materials supplier bills the rest.
+- **May move, canon keys:** none by design. `workingcapital.dpo_days` and the three windows on supplier invoices read dates and a row count. A bill is written on each ledger day that has a purchase, as before, so they should stand still.
+- **Must not move:** the row count, 3,288; every other table; every canon key. Any that does comes back before the record.
+- **Read with it, on this branch's own lots:** co-packer bills equal the co-packed lots' cost, and all supplier bills match the ledger, each within $1K a year (`tests/acceptance/test_generator_parity.py`). Red on seed 0 if not, whatever is recorded.
+- **Three gates come with it,** `a522_copacked_share` by year, a family of their own, so no other gate widens. They are judged on the final 30 worlds, not here.
+- **`parity_routes.json` is U10's** and is main's text, unedited.
+
 ### 2026-12-24 — The stock policy on seed 0, recorded: 22 tables and 108 canon keys, all named before the build (owner)
 
 The owner, 2026-12-24: "It stands. A4.07's record stays on both branches; take main, then carry on: record the stock policy, then bring in the co-packer invoices." From GitHub run 51702134071 at f8a1e31, against run 51670151794 (24685a4). Both recorded copies take that run's file: `world_hashes_u11.json` and `costing_world_u9.json`.
@@ -562,6 +573,15 @@ Owner queue 20261224-2000, section 5. It replaces "flat's January on the close r
 - **Q4 build:** A9.12's 40% of finished goods, made over August and September and gone by 31 December, on the daily ledger's own ramp. No row says which sizes carry it, so every size does, in proportion.
 - **Derived, not fitted:** the cover comes from the row by arithmetic. Where the built days differ from the row's, the difference is reported and the cover is not moved to close it.
 - **Owed:** the 18 safety days have no row. One is brought to the owner to sign.
+
+### 2026-12-24 — Co-packer invoices are built from each world's own lots (option A, built; session, on the owner's ruling)
+
+- **Built:** `bill_shares()` in `seed_costing.py`. Each co-packer's year of bills is what its own lots completed that year cost, on the ledger's purchase days. The materials supplier bills the rest of the year's ledger spend.
+- **The rule it is held to (owner):** "supplier invoices match the ledger within $1K a year in total". It replaces the 2026-12-10 rule that held co-packers and materials apart.
+- **Check 3 leaves the expected-red list.** Co-packer bills equal the co-packed lots' cost within $1K a year, in every world.
+- **A5.22's share is a cross-seed gate:** the 30-world mean by year against 24.4 / 26.5 / 28.4%, at 17(a)'s width, a family of its own (`tests/copack_terms.py`). Its worlds had been read before the gate was written; the rule and the centre were not chosen from them.
+- **Disclosed:** a bill's date is a ledger purchase day, in the README's data notes and the mart's description. A5.22's row says it in the spec's next batch.
+- **Owner:** Shawn.
 
 ### 2026-12-24 — Three rulings: the stock policy merges, co-packer invoices take option A, list dates stay (owner)
 
