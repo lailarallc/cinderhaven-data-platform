@@ -546,7 +546,7 @@ def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_di
 
 def test_named_worlds_say_what_failed_by_name_alone(monkeypatch, tmp_path, capsys):
     gate = lambda name, kind, **kw: seed_runs.Gate(name, kind, None, **kw)      # noqa: E731
-    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [gate("fill", "hard"), gate("a_mean", "mean")])
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [gate("fill", "hard"), gate("a_mean", "mean", centre=1.0)])
     monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path)
     monkeypatch.setattr(ci_seeds, "lane", lambda *_a: 0)
     good = {"seed": 2, "outcomes": {"fill": {"passed": True}, "a_mean": {"passed": False}}, "acceptance": {"tests/a.py::t": "xfailed", seed_runs.PC_ONLY[0]: "PC only"}}

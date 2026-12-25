@@ -41,10 +41,7 @@ def test_every_remittance_takes_what_its_months_orders_accrued_and_a4_15s_excess
         print(f"  no payment inside {reg['lag'][0]} to {reg['lag'][1]} days: {x['late']} of them, on ${float(x['late $']):,.2f}")
         print(f"  never taken, the ledger or the account's payments ending first: {x['never']} months that accrued ${float(x['never $']):,.2f}, "
               f"${float(low * x['never $']):,.2f} to ${float(high * x['never $']):,.2f} of excess")
-    bad, floored = ts.remittance_problems(w, reg)
-    for a, m, dollars in floored:
-        print(f"floored: {a} {m:%Y-%m}, ${float(dollars):,.2f} under the card")
-    print(f"floored rows: {len(floored)}")
+    bad = ts.remittance_problems(w, reg)
     assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:3])
 
 

@@ -9,6 +9,18 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-25 (log: U10, the hold waits for U11's cuts)
+
+**The owner ruled:** wait, and measure the hold with U11's cuts. DECISIONS has the words. Nothing about the hold merges before that table is signed.
+
+**`u10-copacker-hold` (1bcfdb6), not merged:** has ruling 20261225-1700 built in; `u10-hold-ruled` was folded into it and is deleted. 30-world table 51823163926: 2025 wholesale is the one new red. World 0 (51823932378) also has the own site's checks red where an online order is left out. U11 has the branch and commit.
+
+**Next:** slice 9, retailer cuts and delistings, on a branch off the hold; it writes `truth.consequence_chains`. When U11 sends its cuts: the four-arm 30-world run, the two constants once, then one table: A10.07 and 2025 wholesale to sign, and the online orders left out.
+
+**Not done:** the full 30-world close run with the hold in.
+
+---
+
 ## 2026-12-25 12:20 (log: U10, trends and lot expiry on main; the hold builds and its table is with the owner)
 
 **Merged:** spec PR 61 (a86e406: A7.32, A1.04, A11.21 signed) and platform PR 124 (6129437: sales trends, lot expiry, the three rows vendored). PR 124 merged on run 51814763638, 30 worlds, with Kentucky's exact words at seed 25 the one red not on the list. Billed total $8.87 of $10; the owner lifted the $9.50 stop and wants the bill after each paid run.

@@ -38,6 +38,14 @@ Each entry:
 - The misprinted lots (off) are walked without the hold's slip: to be joined before they go on.
 - **May come out red, and is then a finding, not tuned:** a wrong price tier on a line the hold cuts (the undone read adds its units back at the invoiced price); a swapped Amazon line in a week its Buy Box was lost whole.
 
+### 2026-12-25 — U11 takes the payment rule: no payment below zero, no trade line cut to pay for it (session, for owner review; written before the build)
+
+- **Merged:** `u11-payment-floor` (70733d0) into `u11-build`. On main's code it moves nothing: 30 worlds, 80 tables, equal byte for byte (runs 51850193322 and 51850648093).
+- **What U11 adds to it:** payments are worked out here before deductions are numbered, so a carried deduction is written once, on the payment that took it. A carried chargeback counts in the lump (A4.19) of the payment that nets it, not of its month's.
+- **The trade check** reads a payment's chargebacks off its own column, once A4.15's excess is on. `r7_ledger_check.carry_problems` holds that column to the chargebacks themselves.
+- **May move on seed 0:** nothing, but for one empty truth table more, if no payment there passes what it pays. If one does: the payments of that account from that month on, the payment its carried deductions name, and what is read from them. Anything else goes back to the reviewer.
+- **Not merged to main** before U10 closes.
+
 ### 2026-12-25 — Calibration on U11's own store sales: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040, both as they were (registered before the close run)
 
 - **Decision:** bias run 51844580989 at d01ba72 reads WEEK_BIAS = -0.0005 (0.29949, se 0.00010) and DOOR_BIAS = -0.0040 (0.54595, se 0.00110), the values already registered. Only CALIBRATED_ON changes, to this branch's world 0: f787f992...
@@ -221,6 +229,27 @@ Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with 
 - **The online swap (ruling 20261225-0530, ruled by the reviewer, for owner review), sized in run 51734922202.** An online line whose size is gone takes another flavour of the same size. 5,121 units and $24.9K a world move that way, and the wholesale cut rises $7K. 377 units and $2.5K a world find nothing to move to: none in many worlds, at most $25K on the own site and $22K on Amazon. An order not placed moves A8.01 and A1.01, so it is the owner's; the code does not drop one.
 - **What the plant knew (the same ruling):** a run ordered before the hold is planned on the world with no hold, a later one on the orders as they stand.
 - **In-house sizes,** held 2 or 3 weeks, would be cut $246K or $377K more. The row says none. Measured only.
+
+### 2026-12-25 — A payment never goes below zero, and never pays for it with its trade line (U11; ruling 20261225-2345, reviewer, for owner review; written before the build)
+
+- **The rule:** a payment nets its trade, A11.29's rate on its own gross, always; its residual, as it is given; and its deductions and chargebacks, oldest first, each one that leaves the net at or above zero. One that does not fit is taken whole on the account's next payment, by the same rule. With no next payment and a successor, it is taken on the successor's next. With neither, it stays open and names no payment.
+- **One that does not fit does not stop a smaller, newer one that does.** Ties go by the row's own cells: order and type, or reason and size, then dollars. No draw is made, and the residual's draws stay one a payment, in the same order.
+- **The successor is read:** `seed_config.DOOR_DISTRIBUTOR` sends DPI's doors to KeHE (A5.38). DPI's are the only ones that move. This is the reviewer's reading of the row, not a sentence in it.
+- **Why:** both seeders took a month's deductions off that month's payment whatever its size, and cut the trade line to nothing first. No payment on main shows it in 30 worlds. One does with the co-packer hold in, and U11's deductions can make more.
+- **Truth holds every carry** (`truth.payment_carries`): the item, the payment it was raised against, the one that took it. Raw shows only where a deduction was taken. A chargeback names no payment in raw, so a payment that took a carried one does not add up from raw alone. That is how it looks in life.
+- **The check gets stricter:** the trade test's allowance for a line cut to a floor is gone, and a payment below zero is red by name. A new check adds each payment up with its carries.
+- **May move:** nothing on main, in any of 30 worlds, to the byte; one empty truth table is new. A world where something moves goes back to the reviewer.
+- **A chargeback whose month has no payment** was never netted and still is not. This does not change it.
+- **Scope:** `seed_payment_carry.py`, both seeders. One commit that stands on main by itself, carried on U11's branch, and not merged before U10 closes.
+
+### 2026-12-25 — The co-packer hold waits, and is measured with U11's cuts (owner)
+
+- **Owner:** "The co-packer hold: wait. Measure the hold and U11's cuts together, then bring me one restatement of A10.07 and 2025 wholesale to sign. 2025 wholesale stays red as a finding. No width, band or input changes to clear it, and the hold stays unmerged. Tell U11 which branch carries the hold so it can build its cuts on top without a merge to main. Every run stays on GitHub, in the public repo."
+- **The branch:** `u10-copacker-hold`, 1bcfdb6. U11 builds its cuts on a branch cut from it, behind a switch.
+- **The measure:** one 30-world run, four arms on the same seeds: neither, the hold only, U11's cuts only, both. The two store-sales constants (`WEEK_BIAS`, `DOOR_BIAS`) are measured again once, on the build with both.
+- **Still open, for that table:** whether online orders with nothing left to ship stay left out at the built figures.
+- **Session's call, for review:** the retailer cuts and delistings (U10's slice 9) are built now, on a branch of their own on top of the hold. They merge after it.
+- **Do not:** merge the hold, or list, widen or tune anything to clear 2025 wholesale.
 
 ### 2026-12-25 — Calibration on the registry's trends: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040 (registered before the close run)
 
