@@ -9,6 +9,24 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-25 04:55 (log: U10, three rows signed, the hold does not build yet; PC shut down at the owner's request)
+
+**Nothing merged since the entry below.** The owner answered it: A7.32, A1.04 and A11.21 signed, items 2 to 5 yes, with conditions (owner queue, `owner/done/20261225-2000-U10-trends-expiry-and-the-hold.md`).
+
+**Spec, `u10-trends-signed` (spec PR 61):** the signatures are written. Paid check 51762704134 was red on four findings with two causes; both are fixed and pushed, NOT checked again. Billed total $8.33 of $10, last read 2026-12-25. One of the owner's two paid runs is spent. A second check and the vendoring need the owner's word: `owner/20261225-0500-U10-one-more-paid-check.md`.
+
+**`u10-expiry-and-trends`:** approved to merge. Main is in, the write-off wording is corrected. Next: vendor the three rows, see its four red row tests go green, run fast, database and a close run, then the PR with the 293 of 442 moved world 0 figures. Then tell U11 the merge commit.
+
+**`u10-copacker-hold`:**
+- Unplaced online orders are left out whole (`seed_plant_calendar.leave_out`), with a database test that has never run: world 0 stops first.
+- **It builds no world.** One size launches inside the hold; its cut orders all come back on one PO before a run can serve them. World 0 and all 30: runs 51763384489 and 51764860023, in DECISIONS. Worlds 20 and 25 have a second size with an untraced cause. The fix is a design choice (when a cut may be ordered again, or what the launch build knows): size it, then a question to the reviewer.
+- A8.01's own-site checks are exact to the cent, so any world with an order left out will read red. The owner has said a red is a finding and no width changes: bring it in the before-and-after table.
+- Worlds 5, 7 and 13 are explained: the first sizing sent flavours that had left the catalogue. Not expired stock.
+
+`u10-hold-sizing` holds the two probes (`hold_unplaced`, `hold_walk`) with the hold switched off. Delete it once the hold builds.
+
+---
+
 ## 2026-12-25 (log: U10, slices 4, 5 and 7b on main; three branches wait on the owner)
 
 **Merged:** PRs 119, 120 and 121. Kroger's two-day window, A5.45 and A2.24 (spec e5e3b1f).
