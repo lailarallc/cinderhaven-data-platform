@@ -424,11 +424,20 @@ def seed0(probes: list[str]) -> int:
     return 1 if problems else 0
 
 
+def _said_of(seed: int) -> dict:
+    """What the world just built says of itself: disaster 1's legs, yes or no, with its switch on, and the plant calendar's fixed words."""
+    import harness
+    legs, word = harness.LEGS.get(seed, {}).get("legs"), harness.CALENDAR.get(seed)
+    if word and word not in harness.CALENDAR_WORDS:
+        raise NotPublic("words the plant's calendar does not have")
+    return {**({"disaster_1": public_legs(legs)} if legs else {}), **({"plant_calendar": word} if word else {})}
+
+
 def _probe_child(seed: int, out: Path, names: list[str]) -> int:
     sys.path.insert(0, str(ROOT / "generation"))
     try:
         seed_runs._platform_rebuild_fresh(seed)
-        found = _probed(names)
+        found = _probed(names) | _said_of(seed)
         if leaked(json.dumps(found), _truth_values(seed)):
             raise NotPublic("a truth-side value is in a probe's figures")
     except seed_runs.SeedNotBuilt as e:

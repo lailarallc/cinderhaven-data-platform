@@ -493,6 +493,28 @@ def test_a_truth_value_in_a_probes_figures_stops_it_before_it_is_written(monkeyp
     assert ci_seeds._probe_child(3, out, ["p"]) == 0 and json.loads(out.read_text()) == {"p": {"a": 0.123456789}}
 
 
+def test_a_probed_world_says_which_legs_it_has_and_no_other_word(monkeypatch, tmp_path):
+    import harness
+    monkeypatch.setattr(seed_runs, "_platform_rebuild_fresh", lambda seed: None)
+    monkeypatch.setattr(ci_seeds, "_probed", lambda names: {"p": {"a": 1}})
+    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [])
+    legs = {"why": None, "disaster 1": True, "Kroger": True, "Sprouts": True, "cuts": False, "Amazon": True, "a center passed over by the script's rule": False}
+    out = tmp_path / "out.json"
+    monkeypatch.setitem(harness.LEGS, 3, {"legs": legs})
+    monkeypatch.setitem(harness.CALENDAR, 3, harness.CALENDAR_WORDS[0])
+    assert ci_seeds._probe_child(3, out, ["p"]) == 0
+    assert json.loads(out.read_text()) == {"p": {"a": 1}, "disaster_1": legs, "plant_calendar": harness.CALENDAR_WORDS[0]}
+    out.unlink()
+    monkeypatch.setitem(harness.LEGS, 3, {"legs": {**legs, "Amazon": 7}})
+    with pytest.raises(ci_seeds.NotPublic):
+        ci_seeds._probe_child(3, out, ["p"])
+    monkeypatch.setitem(harness.LEGS, 3, {"legs": legs})
+    monkeypatch.setitem(harness.CALENDAR, 3, "4 weeks changed")
+    with pytest.raises(ci_seeds.NotPublic):
+        ci_seeds._probe_child(3, out, ["p"])
+    assert not out.exists()
+
+
 def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_did_not_run(monkeypatch, tmp_path, capsys):
     base = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
     entry = {"seed": 0, "commit": "c", "world": base, "outcomes": {}, "measures": {},
