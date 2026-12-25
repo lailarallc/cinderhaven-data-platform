@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Five public logs and three seed 0 files deleted; A4.02's print; what its 2024 move is made of (owner)
+
+- **Owner, 2026-12-25:** delete them "once you have confirmed no record, signature or check depends on them". **Why they had to go:** each showed the deduction pool by type with disaster 1 on, and set beside a run without it that gives away the answer key.
+- **Deleted:** the logs of runs 51841089969, 51841086722, 51840950037, 51840956776 and 51843425120, and the `seed0` files of the last three. The runs' own entries stay, so a citation here still names something.
+- **Checked first:** no code, workflow or signature reads them. Seed 0's record came from 51840950037: its 84 tables and costing's 7 equal that run's file. The count of worlds without disaster 1, world 19's sentence and ruling 20261226-0200's legs came from 51841089969. All five logs and three files are kept in the owner's private folder, with their hashes.
+- **A4.02 (owner):** the printed 2024 split stays "without the disasters", with the with-disaster figure beside it.
+- **One more private run (owner):** `keystroke_truth.py` now also says which accounts, types and errors 2024's move is made of. It prints in the private repository alone; its figures are not for this file.
+
 ### 2026-12-25 — tier=measure: 30 worlds for the joint table, before the spike gates have their centres (ruling 20261226-0230, reviewer, for owner review)
 
 - **Why:** the owner's joint table needs U11 with and without the hold over 30 worlds, U10's close needs that table, and the spike centres are drawn only after U10 closes. No ruling makes the table wait for them.
