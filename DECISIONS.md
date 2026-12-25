@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Five sizes fall at A2.09's rates, and A11.26's median counts the window's launches (owner's ruling 5; the median ruled by the reviewer, for owner review)
+
+- **Built:** the five typed at-risk and fading sizes ran from 130% to 40% of their pace in a straight line. They now lose A2.09's 20% or 35% a year, as the two the trial paces already did.
+- **"Peaks and valleys"** has its check and is off the expected-red list: A2.09's counts, each decliner's yearly fall over its chain's steady sizes, and the falling pace of each delist-risk and borderline size. A size sold for under two full years is held by its path alone.
+- **An error in our own test, corrected before it is run again:** A11.26's median covers every live non-club size (`group11_compliance.py`, the loop at lines 539 to 554). `test_every_pruned_size_is_under_a1126s_bar_in_both_quarters_before_it_leaves` left out the sizes launched in the window. On the new paths that put CHP-SB-001-S over the 25% bar in 45 of 300 made-up catalogues and CHP-SC-006-L in 7. It now counts the launches at `shelf_plan.velocity`'s pace. The bar, the 300 draws, the paths and the rank order are untouched, and a second test shows the old median still goes over.
+- **What remains, in full:** the reviewer's sizing over 3,000 made-up catalogues still puts a pruned size over the bar in about 1 in 80, at up to 26.7%. The trial decides what is dropped and when, so there the size still leaves on the trial's date. Nothing is tuned for it. A built world that shows it is a finding to bring.
+- Ruling: owner queue, 20261224-2245-U10-pruned-size-over-its-bar.
+
 ### 2026-12-24 — A9.12's last six keys and the plant's out-of-stocks row are checked; three keys go to U11 (session, for owner review)
 
 - **Read off the built world, exact:** receivables, the mean DSO Q4 collects at, and the months the Q4 build sits on the line. All three follow from the built dollars and account mix.

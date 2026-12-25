@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -21,8 +22,8 @@ STORIES = {("R", "risky")}
 def _kept(growth=1.4, **pace):
     """{size: what it keeps a year} on a chain that grows by `growth` whatever the size."""
     sizes = {"flat1": 1.0, "flat2": 0.98, "flat3": 1.02, "slow": 0.80, "fast": 0.65, "risky": 0.75, **pace}
-    rows = [("R", s, y, 5.0 * (growth * k) ** i) for s, k in sizes.items() for i, y in enumerate(t.YEARS)]
-    return t.yearly(rows, lambda chain, s: s.startswith("flat"))
+    rows = [("R", s, y, None, 5.0 * (growth * k) ** i * 100, 100) for s, k in sizes.items() for i, y in enumerate(t.YEARS)]
+    return t.yearly(rows, lambda chain, s: s.startswith("flat"), {})
 
 
 def test_decliners_at_their_rates_pass_whatever_the_chain_grows_by():
@@ -39,7 +40,18 @@ def test_a_size_that_does_not_fall_or_falls_at_the_other_rate_is_named(pace, nam
 
 def test_a_decliner_no_door_carries_all_window_is_named():
     kept = {k: v for k, v in _kept().items() if k[1] != "fast"}
-    assert t.trend_problems(kept, RATES, STORIES) == ["fast: on no shelf the whole window"]
+    assert t.trend_problems(kept, RATES, STORIES) == ["fast: on no shelf all the time it is sold"]
+
+
+def test_a_size_that_leaves_is_read_over_the_full_years_it_was_sold():
+    gone = {"slow": date(2025, 1, 1), "fast": date(2024, 1, 1)}
+    rows = [("R", s, y, None, 500.0, 100) for s in ("flat1", "flat2") for y in t.YEARS]
+    rows += [("R", "slow", y, date(2025, 1, 1), 500.0 * 0.8 ** i, 100) for i, y in enumerate(t.YEARS[:2])]
+    rows += [("R", "slow", 2024, date(2024, 6, 1), 9000.0, 100)]                 # a door that dropped it early is not read
+    rows += [("R", "fast", 2023, date(2024, 1, 1), 500.0, 100)]
+    kept = t.yearly(rows, lambda chain, s: s.startswith("flat"), gone)
+    assert kept["R", "slow"] == pytest.approx([0.8]) and ("R", "fast") not in kept
+    assert t.full_years(gone["fast"]) == (2023,)
 
 
 def test_the_catalogue_holds_a209s_counts_and_a_lost_archetype_or_list_is_named():
@@ -54,6 +66,5 @@ def test_the_catalogue_holds_a209s_counts_and_a_lost_archetype_or_list_is_named(
 def test_every_decliner_loses_a209s_share_a_year_and_no_other_archetype_moves():
     rates = realism_bundle.load().constant("group11_compliance", "DECLINE")
     for sku, kind in c.SKU_ARCHETYPES.items():
-        if sku not in c.PRUNED_SIZES:
-            assert scan.story_trend(sku, None, 0.0) == 1.0
-            assert scan.story_trend(sku, None, 2 / 3) == pytest.approx((1 - rates.get(kind, 0.0)) ** 2), sku
+        assert scan.story_trend(sku, None, 0.0) == 1.0
+        assert scan.story_trend(sku, None, 2 / 3) == pytest.approx((1 - rates.get(kind, 0.0)) ** 2), sku
