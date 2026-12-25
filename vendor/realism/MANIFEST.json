@@ -1,23 +1,23 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "85e90b1f8c93fcfa61072ece79172999bcf97211f3124d15208f39b2f6d9f566",
-    "check_anchors.py": "5b3070309bd2cdc40021ccf82e8f0901dc136ccc9f9f7f8f54318fe4801421d1",
-    "fixtures/built_shelves.json": "baf31801cad68aa64140b93232c870b80cf9495e8db32b60850d454c47496e12",
+    "anchors.yml": "451ca6abec472fd92748217cb113922caf20c11a6ab790f08c4fa076dc806988",
+    "check_anchors.py": "595db3733a25e7f13f90a1f6f72205051ac1ba0e4a817bfd44ccc2451a7ddf79",
+    "fixtures/built_shelves.json": "deaab0547e48848d381b0c63d734d1c05316b4e8b0bd9895b129ced98b65d6f9",
     "fixtures/u9_real_units.json": "2f76e8bc137940451a86468c1577923014f59635b0995b7e2778690185b09ea1",
     "group10_floors.py": "37a0677f0eaaa39084f0994e858f836c0b7008fecf70be7dce4bfed6f3744b1c",
     "group11_compliance.py": "4dfa98278862dde55be64281066ec57cfc43dd8499b5f27e11c8beb7d01c315a",
     "group8_dtc.py": "f7a005198940fc037af77996184359f1bd1ac8714d8138d2f58118c76aef09eb",
     "group9_ledger.py": "bea7c4c274ed5783caf08708f4bce17abbe8da85a7125b00ea8bc651785fbd89",
-    "outputs.json": "03303e368a7901fa230358ae8565d6b1f3f55931b92bdf44d01db7755453cb26",
+    "outputs.json": "646345d324cf45803feb3ea2772511102e6cd530e3a0327c002e8e2eaa88edec",
     "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "3d4d1ea04cc1e5b6947402611f2ddbd67e0bb5f36c31583d1ac763aa75550453",
+  "memo_sha256": "cae4e354a5d03a7f971292ec69c9b3a6e8c4ca34eddd45451e005bc9158c2821",
   "pinned_trial": {
     "digest": "2e5ae4a137ec4efc64c43ae2e7803272f1d5cc16e616319d84470d1ff19a0c79",
     "index": 0
   },
-  "spec_commit": "e9cad42000cd346c1fa2b6a4841b34b2ffb93a78",
+  "spec_commit": "a86e406c1dcfd50d39c4f49af89cde19f1b396a0",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -152,7 +152,7 @@
         "name": "credits owed to a later closure unit"
       },
       {
-        "findings": 28,
+        "findings": 29,
         "level": "INFO",
         "name": "a figure another row retired, printed beside its id"
       },

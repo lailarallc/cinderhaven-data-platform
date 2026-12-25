@@ -121,6 +121,8 @@ CREATE TABLE costing.fct_inventory_snapshot (
 );
 -- units_within_30d_exp intentionally absent: it is a rollup of fct_lot_balances
 -- joined to dim_inventory_lots.expiry_date. Derived, not stored.
+-- So are units written off at their date: a lot whose expiry_date falls before the week end after the last snapshot has left the
+-- shelf, and what it made less what fct_lot_shipments sold from it was written off.
 
 -- Every unit sold, by the lot it left from, oldest lot first (owner, 2026-12-02). channel + order_id + sku is the
 -- order line in raw; shipment_id and store_id are a retailer order's alone. No FKs, per the isolation note above.

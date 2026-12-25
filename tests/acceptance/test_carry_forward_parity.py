@@ -20,11 +20,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generation"))
 sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import own_site_after  # noqa: E402
 import pre_registered_gates as gates  # noqa: E402
 import r7_ledger_check  # noqa: E402
 import realism_bundle  # noqa: E402
+import sales_trends  # noqa: E402
 import season  # noqa: E402
+import test_production_runs as plant  # noqa: E402  -- the plant's stockout rule
 from seed_config import ALL_SKUS, LAUNCH_SKUS, OWN_FILE_FIELDS, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
 from seed_void_patterns import WENT_DARK_MIN_WEEKS  # noqa: E402
 
@@ -147,6 +150,14 @@ def seasonality(conn) -> list[str]:
         return season.register_row(cur)
 
 
+def peaks_and_valleys(conn) -> list[str]:
+    def query(sql):
+        with conn.cursor() as cur:
+            cur.execute(sql)
+            return cur.fetchall()
+    return sales_trends.problems(query, realism_bundle.load())
+
+
 def new_product_problems(launches, exits, unmade, floors) -> list[str]:
     """The register row's parity. `launches` are read off accepted submissions, so each has one; `unmade` are the window's
     launches and exits with no production run."""
@@ -160,6 +171,21 @@ def new_products(conn) -> list[str]:
                                 gates.read_without_a_run(conn), (gates.launch_floor(), gates.exit_floor(realism_bundle.load())))
 
 
+def plant_stockout_problems(shorted, rule, waiting) -> list[str]:
+    """The register row's parity: every line the plant shorted falls in a week the shelf ends empty (A5.21), and every empty
+    week has the run that refills it, or starts an outage that ends in one (test_production_runs.unrefilled)."""
+    if not shorted:
+        return ["no line shorted at the plant"]
+    return ([f"{x}: shorted with stock on the shelf" for x in plant.unstocked_misses(shorted, rule[0])]
+            + [f"{x}: empty, with no run and no outage" for x in plant.unrefilled(*rule, waiting=waiting)])
+
+
+def plant_stockouts(conn) -> list[str]:
+    with conn.cursor() as cur:
+        rule, waiting = plant.read_rule(cur)
+    return plant_stockout_problems(rule[5], rule, waiting)
+
+
 #: (register row, writer unit(s), the row's parity assertion, its check or None while its writer owes it)
 REGISTER = [
     ("Trade promotions", "U11", "every promo type A7.18 registers for each account, at that account; count per "
@@ -169,10 +195,10 @@ REGISTER = [
     ("Seasonality", "U10", "monthly index per category in A7.19's band; Q4/Q1 per A7.19 (its Q4 fill dip was dropped, "
      "owner, 2026-12-21)", seasonality),
     ("Peaks and valleys", "U9, U10", "every A2.09 archetype at its share; at-risk and fading decline; delist-risk "
-     "and borderline at A2.09's per-retailer counts", None),
+     "and borderline at A2.09's per-retailer counts", peaks_and_valleys),
     ("New products", "U10", "launches at or above A1.10's floor; catalogue exits at or above A11.21's 10th "
      "percentile; each with a run and a submission", new_products),
-    ("Out of stocks -- manufacturer", "U9, U10", "stockout weeks reconcile to production timing", None),
+    ("Out of stocks -- manufacturer", "U9, U10", "stockout weeks reconcile to production timing", plant_stockouts),
     ("Out of stocks -- shelf / voids", "U9", "all three void patterns present; cluster dominant",
      shelf_voids),
     ("Returns -- DTC", "U10", "glass returns above non-glass; every refund reason present", dtc_returns),
@@ -225,6 +251,17 @@ def test_a_missing_void_pattern_fails(drop, shows):
 def test_new_products_fail_one_short_of_a_floor_or_without_a_run(launches, exits, unmade, shows):
     assert new_product_problems(range(6), range(5), [], (6, 5)) == []
     assert new_product_problems(range(launches), range(exits), unmade, (6, 5)) == [shows]
+
+
+def test_a_plant_stockout_off_its_empty_week_or_never_refilled_fails():
+    w = [WINDOW_END - timedelta(weeks=k) for k in (9, 8, 1)]
+
+    def bad(shorted=(("a", w[0]),), empty=(("a", w[0]),), runs=(w[0],)):
+        return plant_stockout_problems(list(shorted), (list(empty), {"a": list(runs)}, w[2], {}, [], list(shorted)), [])
+    assert bad() == []
+    assert bad(shorted=()) == ["no line shorted at the plant"]
+    assert bad(shorted=[("a", w[0]), ("a", w[1])]) == [f"a {w[1]}: shorted with stock on the shelf"]
+    assert bad(runs=()) == [f"a {w[0]}: empty, with no run and no outage"]
 
 
 def test_a_scatter_as_large_as_the_cluster_fails():
