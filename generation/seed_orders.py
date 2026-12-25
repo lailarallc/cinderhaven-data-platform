@@ -48,6 +48,7 @@ class Sales:
     units: dict
     first: dict
     closes: dict = field(default_factory=dict)
+    waited: frozenset = frozenset()      # the sizes the co-packers' hold kept off the shelves until an opening PO
 
 
 @dataclass
@@ -59,6 +60,7 @@ class PO:
     share: float                         # the ship-to's part of the account's sales
     asked: int                           # A5.37's lines, before the cap at the sizes owed
     lines: list = field(default_factory=list)
+    opens: frozenset = frozenset()       # the sizes that wait on this PO
 
 
 @lru_cache(maxsize=None)
@@ -136,7 +138,8 @@ def _weekday(day: date, year: int) -> date:
 
 
 def schedule(rng, name: str, b) -> dict[int, list[PO]]:
-    """{year: A5.02's POs}, each ship-to evenly spaced and the ship-tos staggered through the cycle."""
+    """{year: A5.02's POs}, each ship-to evenly spaced and the ship-tos staggered through the cycle. With no
+    `rng`, their dates alone."""
     lines = b.constant("group10_floors", "A537_LINES")[name]
     by_ship_to = defaultdict(list)
     for t, count in enumerate(b.constant("group10_floors", "POS")[name]):
@@ -149,7 +152,8 @@ def schedule(rng, name: str, b) -> dict[int, list[PO]]:
             day = _weekday(start + timedelta(days=int((turn + j / dcs) * cycle)), start.year)
             if day < start:                                     # a span that opens on a weekend
                 day = start + timedelta(days=WEEK - start.weekday())
-            asked = max(1, round(rng.lognormvariate(math.log(lines) - _middle((0, LINES_LOG_SD * LINES_LOG_SD)), LINES_LOG_SD)))
+            asked = 0 if rng is None else max(1, round(rng.lognormvariate(
+                math.log(lines) - _middle((0, LINES_LOG_SD * LINES_LOG_SD)), LINES_LOG_SD)))
             arrives = day + timedelta(days=_arrival_days(name))
             by_ship_to[j].append(PO(day, arrives, arrives + timedelta(days=round(cycle)), j, 1 / dcs, asked))
     out = defaultdict(list)
@@ -159,6 +163,16 @@ def schedule(rng, name: str, b) -> dict[int, list[PO]]:
                 this.until = following.arrives
             out[this.day.year].append(this)
     return {y: sorted(v, key=lambda p: (p.day, p.ship_to)) for y, v in sorted(out.items())}
+
+
+@lru_cache(maxsize=None)
+def _dates(name: str, b) -> tuple[PO, ...]:
+    return tuple(sorted((po for v in schedule(None, name, b).values() for po in v), key=lambda p: (p.day, p.ship_to)))
+
+
+def first_po(name: str, after: date, listed: date, b) -> PO | None:
+    """An account's first PO dated later than `after` that arrives on `listed` or later."""
+    return next((po for po in _dates(name, b) if po.day > after and po.arrives >= listed), None)
 
 
 def running_sales(sales: Sales) -> dict:
@@ -194,6 +208,10 @@ def plan_account(rng, account_id: str, sales: Sales, price, b=None) -> list[PO]:
     weekly = {s: sum(w.values()) / max(1, sum(1 for n in w.values() if n)) or 1 for s, w in sales.units.items()}
     owed = defaultdict(float)                                   # (ship-to, size): units of sales not yet ordered
     out = []
+    for s in sales.waited & sales.units.keys():
+        opening = next((po for y in years.values() for po in y if po.arrives >= sales.first[s]), None)
+        if opening:
+            opening.opens |= {s}
     for year, pos in years.items():
         cover = [{s: (at(s, po.until) - at(s, po.arrives)) * po.share for s in sales.units} for po in pos]
         cost = [{s: cents(price(s, po.day)) for s in sales.units} for po in pos]
@@ -213,7 +231,9 @@ def plan_account(rng, account_id: str, sales: Sales, price, b=None) -> list[PO]:
                         continue
                     open_.append((left[po.ship_to, s] / weekly[s], s))
                 open_.sort(reverse=True)
-                take = [s for _, s in open_[:po.asked] if left[po.ship_to, s] * factor >= _middle((0, least[s]))]
+                new = sorted(po.opens & {s for _, s in open_})     # a size the shelves wait on comes first
+                old = [x for x in open_ if x[1] not in new]
+                take = new + [s for _, s in old[:max(0, po.asked - len(new))] if left[po.ship_to, s] * factor >= _middle((0, least[s]))]
                 got = []
                 for s in take or [s for _, s in open_[:1]]:
                     pack = PRODUCT[s]["case_pack_qty"]
@@ -324,8 +344,13 @@ def load_sales(cur) -> dict[str, Sales]:
             first[account][sku] = min(since, first[account].get(sku, since))
             end = date.max if still else until
             closes[account][sku] = max(end, closes[account].get(sku, end))
+    import seed_plant_hold  # deferred: it loads this module
+    waits = seed_plant_hold.shelf_waits({(a, s): d for a in first for s, d in first[a].items()}, b)
+    for (a, s), day in waits.items():
+        first[a][s] = day or date.max
     return {a: Sales(a, {s: dict(w) for s, w in sorted(units[a].items())}, first[a],
-                     {s: d for s, d in closes[a].items() if d != date.max}) for a in SHARE_ACCOUNT if units[a]}
+                     {s: d for s, d in closes[a].items() if d != date.max}, frozenset(s for x, s in waits if x == a))
+            for a in SHARE_ACCOUNT if units[a]}
 
 
 def wholesale_orders(cur, accounts, price) -> list[tuple[str, PO]]:

@@ -214,6 +214,17 @@ def test_a_size_is_not_ordered_before_it_arrives_on_shelf_nor_after_it_is_droppe
     assert max(days[gone]) <= closes[gone]
 
 
+def test_a_size_the_shelves_wait_on_is_on_the_accounts_opening_po_and_no_earlier_one():
+    """It sells little, so by rank its first line would come later than the PO its shelves wait on: the plant with nothing waiting."""
+    new = ALL_SKUS[8]["sku"]
+    opening = so.first_po("Walmart", date(2025, 2, 1), date(2025, 1, 1), B)
+    sales = _sales("RET-WALMART", {**RATES, **{p["sku"]: 900 for p in ALL_SKUS[9:16]}, new: 60}, {new: opening.arrives})
+    first = lambda s: min(po.day for po in _plan(s) for x, _ in po.lines if x == new)  # noqa: E731
+    assert first(sales) > opening.day
+    sales.waited = frozenset({new})
+    assert first(sales) == opening.day
+
+
 def test_decembers_orders_do_not_shrink_because_the_scans_stop(walmart):
     units = {}
     for po in walmart:

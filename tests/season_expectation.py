@@ -67,7 +67,8 @@ def _replay(fault: str = "", truth=lambda *a, **k: None) -> dict:
     stores = seed_shared.seed_stores(None, c.init_rng(c.SHARED_STREAMS["stores"]))
     seed_shared.seed_distribution_log(None, c.init_rng(c.SHARED_STREAMS["distribution_log"]), stores)
     day = lambda x: x if x is None or isinstance(x, _date) else _date.fromisoformat(x)  # noqa: E731
-    srows = [(s["store_id"], s["retailer_id"], float(f"{s['acv']:.2f}"), s["region"], s["state"]) for s in stores]
+    srows = [(s["store_id"], s["retailer_id"], float(f"{s['acv']:.2f}"), s["region"], s["state"], s.get("distributor_id"))
+             for s in stores]
     first, gone = {}, {}
     for sku, store, a, d in rows["raw.distribution_log"]:
         k, a, d = (sku, store), day(a), day(d)

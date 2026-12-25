@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — No store sells a held launch before its opening order arrives (ruling 20261225-1700, question 1, for owner review; written before the run)
+
+- **The rule** (`seed_plant_hold.shelf_waits`): a size that goes on sale while its co-packer is held is on no shelf of an account until that account's opening PO arrives. The opening PO is its first one dated after the hold's last week, since every earlier one is cut to nothing. Its day is the PO date plus A5.06's lead and transit. The dates come from the ledger's hold, A5.29's lead, A5.02's PO dates and A5.06. No size, account or date is typed.
+- **One pass:** an account's PO dates take no draw, so the scans know the day before any order is planned.
+- **Decided here, for review: the opening PO carries the size, first of its lines.** A PO holds A5.37's few lines, picked by what is most owed, and a new size ranks low. Left to that, its first line can fall weeks after the shelf date, and the rule would need a second pass to find it. So the planner puts it on the opening PO, at the usual minimum. Neither that line nor its PO is cancelled: a drawn cancel there becomes a cut, or the PO ships, as already happens to one nobody can take over. The year's dollars and PO counts are solved as before.
+- **What stands:** the listing, the product history, A7.03's grid and the planted episodes. The waiting weeks are rows at zero. A7.08's ramp starts in the first week on shelf. Every draw of every door and size is still made, so no other draw moves. The level solve does move other sizes' units.
+- **One rule, two readers:** the build stops if the sizes the scans hold back are not the ones whose launch build costing finishes late.
+- **`WEEK_BIAS` and `DOOR_BIAS` will be measured again** by their registered method, since the scan world changes. Not on this branch yet. If either turns a gate from red to green, that is reported, not taken.
+
 ### 2026-12-25 — The co-packers' hold is built on its branch, not merged (rulings 20261225-0130 and 20261225-0530, for owner review)
 
 - **Built:** `generation/seed_plant_hold.py`. The plant's calendar works the hold out once, the three wholesale writers apply it to the same orders, and costing walks the same slip and runs. `SLIP_HELD_RUNS` is on, on this branch only.

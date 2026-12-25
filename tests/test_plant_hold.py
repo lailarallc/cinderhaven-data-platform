@@ -75,6 +75,57 @@ def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled
     assert later.lines[0].columns == (132, 132, 132, 0, False) and not later.rows
 
 
+# ---------------------------------------------------------------- a launch the hold makes late waits for its opening PO (ruling 20261225-1700)
+BUNDLE = cal.realism_bundle.load()
+PRODUCTS = {p["sku"]: p for p in ALL_PRODUCTS}
+HELD = sc.slip_windows(BUNDLE, PRODUCTS)
+LATE = sorted(ph.late_launches(HELD))
+LISTED = {(a, s): PRODUCTS[s]["available_from"] for a in ph.SHARE_ACCOUNT for s in PRODUCTS}
+
+
+def test_only_a_launch_inside_its_own_co_packers_hold_waits():
+    assert LATE and all(HELD[s][0] <= PRODUCTS[s]["available_from"] < HELD[s][1] for s in LATE)
+    assert {s for _a, s in ph.shelf_waits(LISTED, BUNDLE)} == set(LATE)
+
+
+def test_a_late_launch_waits_for_the_accounts_first_po_after_the_hold():
+    last = ph.window(HELD).last
+    for (account, sku), day in ph.shelf_waits(LISTED, BUNDLE).items():
+        name = ph.SHARE_ACCOUNT[account]
+        dates = sorted(p.day for v in po_world.seed_orders.schedule(None, name, BUNDLE).values() for p in v)
+        after = [d for d in dates if d > last]
+        assert day == (after[0] + timedelta(days=po_world.seed_orders._arrival_days(name)) if after else None), (account, sku)
+
+
+def test_no_size_waits_when_no_run_is_held(monkeypatch):
+    monkeypatch.setattr(sc, "SLIP_HELD_RUNS", False)
+    assert ph.shelf_waits(LISTED, BUNDLE) == {}
+
+
+def test_the_build_stops_when_the_scans_and_costing_disagree_on_what_is_late(monkeypatch):
+    lead = timedelta(weeks=sc.lead_weeks_of(LATE[0]))
+    build = lambda sku, done: ("RUN-1", sku, None, DAY, done, 5000, "launch_build")  # noqa: E731
+    runs = [build(LATE[0], DAY + lead + timedelta(days=25)), build("on time", DAY + timedelta(weeks=sc.lead_weeks_of("on time")))]
+    monkeypatch.setattr(ph, "_WAITED", frozenset(LATE[:1]))
+    ph.check_waited(runs, sc.lead_weeks_of)
+    for waited in (frozenset(), frozenset({LATE[0], "another"}), None):
+        monkeypatch.setattr(ph, "_WAITED", waited)
+        with pytest.raises(RuntimeError):
+            ph.check_waited(runs, sc.lead_weeks_of)
+
+
+def test_a_cancel_never_takes_the_line_the_shelves_wait_on():
+    """The same cancel, line and whole order, with a later PO to take it over: kept when nothing waits, not kept when the shelves do."""
+    for kind in ("cancel_line", "cancel_order"):
+        for opens in (False, True):
+            first, later = order(DAY, (A, 60), (B, 24)), order(DAY + timedelta(days=7), (A, 60), (B, 24))
+            first.lines[0].opens = opens
+            first.rows = [po.Row(DAY, po.RETAILER, kind, "forecast_change", first.lines[0] if kind == "cancel_line" else None)]
+            po._settle_cancels([first, later], None, 10)
+            assert (first.lines[0].cancelled or first.cancel is not None) == (not opens), (kind, opens)
+            assert later.lines[0].planned == (60 if opens else 120)
+
+
 # ---------------------------------------------------------------- the walk: a run ordered before the hold is as it was
 
 WEEKS = [date(2024, 1, 6) + timedelta(weeks=k) for k in range(104)]

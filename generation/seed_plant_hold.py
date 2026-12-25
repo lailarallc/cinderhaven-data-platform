@@ -19,6 +19,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+import seed_orders
 import seed_po_revisions as po
 from seed_config import ALL_PRODUCTS, DISCONTINUED, WINDOW_START
 from seed_ladder import SHARE_ACCOUNT
@@ -41,6 +42,7 @@ class Hold:
 
 
 _HOLD: Hold | None = None                         # the run's own, once seed_plant_calendar has settled it
+_WAITED: frozenset | None = None                  # the sizes the scan writer kept off the shelves, once it has run
 
 
 def settle(hold: Hold | None) -> None:
@@ -55,6 +57,38 @@ def settled() -> Hold | None:
 def window(slip: dict) -> Hold:
     """The weeks in which a held co-packer's sizes sell only what they had."""
     return Hold(slip, week_ending(min(on for on, _ in slip.values())), week_ending(max(until for _, until in slip.values())))
+
+
+def late_launches(slip: dict) -> frozenset:
+    """The sizes whose launch falls while their co-packer is held: the launch build cannot be done by the day they go on sale."""
+    opens = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}
+    return frozenset(s for s, (on, until) in slip.items() if on <= opens[s] < until)
+
+
+def shelf_waits(listed: dict, bundle) -> dict:
+    """{(account, size): the first day the size can be on its shelves, None for never}, each late launch only: the day its opening PO
+    arrives, the account's first PO dated after the hold's last week (every earlier one is cut to nothing) that arrives once it is listed.
+    `listed` {(account, size): the day it is first listed}. PO dates and arrivals are A5.02's and A5.06's, with no draw in them, so the
+    scans know the day before any order is planned (ruling 20261225-1700)."""
+    import seed_costing  # deferred: costing loads this module
+    if not seed_costing.SLIP_HELD_RUNS:
+        return {}
+    slip = seed_costing.slip_windows(bundle, {p["sku"]: p for p in ALL_PRODUCTS})
+    late, last = late_launches(slip), window(slip).last
+    opening = {k: seed_orders.first_po(SHARE_ACCOUNT[k[0]], last, since, bundle) for k, since in listed.items() if k[1] in late}
+    return {k: po_ and po_.arrives for k, po_ in opening.items()}
+
+
+def scans_waited(sizes) -> None:
+    global _WAITED
+    _WAITED = frozenset(sizes)
+
+
+def check_waited(runs: list, lead_weeks) -> None:
+    """One rule, two readers: the sizes the scan writer kept back are the ones whose launch build costing finishes late."""
+    late = {r[1] for r in runs if r[6] == "launch_build" and r[4] - r[3] > timedelta(weeks=lead_weeks(r[1]))}
+    if _WAITED != late:
+        raise RuntimeError("the sizes the scans keep off the shelves are not the ones whose launch build the hold makes late")
 
 
 def families(sizes) -> dict[str, list]:
