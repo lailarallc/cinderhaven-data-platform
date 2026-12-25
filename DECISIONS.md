@@ -35,6 +35,8 @@ Each entry:
 - **Who is cut:** 8 accounts on average. The three largest take 64% of it, though they are served first: they order the most, and once a size is gone nobody is served.
 - **Not counted twice:** a drawn stockout already shorts 43,516 co-packed units in the window. The figures above read those weeks as refused.
 - **Online:** it takes 60% of a size's stock on average, and more than A5.27's 10% on 9 sizes. On some sizes it takes more than there is, 5,335 units a world with nothing to ship.
+- **The online swap (ruling 20261225-0530, ruled by the reviewer, for owner review), sized in run 51734922202.** An online line whose size is gone takes another flavour of the same size. 5,121 units and $24.9K a world move that way, and the wholesale cut rises $7K. 377 units and $2.5K a world find nothing to move to: none in many worlds, at most $25K on the own site and $22K on Amazon. An order not placed moves A8.01 and A1.01, so it is the owner's; the code does not drop one.
+- **What the plant knew (the same ruling):** a run ordered before the hold is planned on the world with no hold, a later one on the orders as they stand.
 - **In-house sizes,** held 2 or 3 weeks, would be cut $246K or $377K more. The row says none. Measured only.
 
 ### 2026-12-24 — Kroger's on-time window is A5.15's two days (session, for owner review)
