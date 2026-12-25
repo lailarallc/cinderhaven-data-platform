@@ -53,6 +53,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 import public_failures  # noqa: E402
+from public_failures import planted_on  # noqa: E402
 import seed_runs  # noqa: E402
 
 PUBLIC = ROOT / "output" / "public"         # the only folder the workflow uploads from
@@ -160,25 +161,6 @@ def public_legs(legs: dict) -> dict:
     if any(not isinstance(v, bool) for q, v in legs.items() if q != "why"):
         raise NotPublic("a leg that is not yes or no")
     return {**legs, "why": legs["why"] and _reason(legs["why"])}
-
-
-#: The switches that plant an error or a disaster. With one on, a failing test's message can hold the answer key's (ruling 20261225-1230): which test
-#: failed is all that leaves the runner.
-PLANTS = {"seed_case_pack": ("CASE_PACK_ON",), "seed_price_inversion": ("INVERSION_ON",), "seed_lot_errors": ("LOT_ERRORS_ON",), "seed_over_ship": ("ON",),
-          "seed_error_injection": ("LEDGER_ON",), "seed_assessment": ("UNDERBILL_ON", "OVERAGE_FEE_ON"), "seed_over_settlement": ("OVERSETTLE_ON",)}
-
-
-def planted_on(root: Path = ROOT) -> list[str]:
-    """The switches of PLANTS that are on in the code as it stands, committed so or turned on in a runner's copy. One that is not found is a fault."""
-    on = []
-    for module, flags in PLANTS.items():
-        text = (root / "generation" / f"{module}.py").read_text(encoding="utf-8")
-        for flag in flags:
-            found = re.findall(rf"(?m)^{flag} = (True|False)\b", text)
-            if len(found) != 1:
-                raise RuntimeError(f"{module}.{flag} is not one plain True or False")
-            on += [f"{module}.{flag}"] * (found[0] == "True")
-    return on
 
 
 def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
@@ -729,6 +711,8 @@ def read_lanes(tier: str, folder: Path) -> tuple[dict[int, dict], dict]:
             elif e["seed"] in done:
                 raise RuntimeError(f"seed {e['seed']} is there twice")
             else:
+                if planted_on():        # record.json and the verdict are made from these
+                    e.pop("failures", None)
                 done[e["seed"]] = e
     missing = sorted(set(range(seed_runs.TIERS[tier])) - set(done))
     if missing or repeat is None:

@@ -19,13 +19,22 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Prints, the case-pack cuts, bad co-packer lots, the short-dated chance (owner)
+
+- **Printed figures stay "without the disasters", with the others beside them: yes.** Both disasters. The printed ones come from the build of the same commit with both switched off.
+- **No Kroger and Sprouts cuts in the main dataset: yes.** "The ordinary calendar stands and the dataset says so."
+- **Bad co-packer lots: left out,** and named at the close with their size. Nothing is built for them.
+- **Short-dated deliveries: 0.80, built switched off.** The owner decides on the switch when the 30-world figures are beside the pool.
+
 ### 2026-12-24 — With a disaster or an error on, a failing test's message stays on the runner (ruling 20261225-1230, for owner review)
 
 - Failing tests' messages of a run with a disaster on reached a public log. The project's rule is that they are the answer key's.
-- **The rule is in `ci_seeds.public_entry`,** which every lane file and `record.json` pass through. It reads the switches' values in the code, so it holds for a switch a commit turns on as well as one turned on in a runner's copy. Which test failed is all that leaves.
-- `ci_seeds.PLANTS` is the list, and a test fails on a switch that is neither there nor named as planting nothing.
+- **Owner, 2026-12-24:** "No run with a switch on until the fix covers every public file."
+- **The rule is at the source, `public_failures.message`,** where every message comes from: the seed runs' files (`acceptance_outcomes`) and the by-hand jobs' log (`where_only`). It reads the switches' values in the code, so it holds for a switch a commit turns on as well as one turned on in a runner's copy. Which test failed is all that leaves.
+- **It is checked again** where a lane's file is written (`public_entry`) and where the lanes' files become `record.json` and the printed verdict (`read_lanes`). Each of the routes has a test with the switch on, and one with it off that still shows the message.
+- `public_failures.PLANTS` is the list, and a test fails on a switch that is neither there nor named as planting nothing.
 - **The cost:** once a plant is committed on, no public run says why a test failed. The cause is then found by a private run or a rule written for it.
-- No log was deleted. That is the owner's.
+- **Two logs were deleted, on the owner's word** (2026-12-24): runs 51720241450 and 51715061902, the logs only. The runs and their figures files stay.
 
 ### 2026-12-24 — Disaster 2 goes on in U11's branch once 2023 and 2024 are explained (ruling 20261225-1200, for owner review)
 
