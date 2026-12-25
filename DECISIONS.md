@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Disaster 1's hold test is read again with the deduction as the main dataset has it (owner told; U11)
+
+- **Why:** `keystroke_hold.py` takes the deduction at the rates' expected dollars. The world's own differs, and it is dated cash. The private reading of A4.02 showed it.
+- **What:** the same test, the same basis and rows, with that one amount as built. It is truth's, so it runs in the private repository, inside `keystroke_truth.py`, and `keystroke_hold.py` refuses an amount anywhere else.
+- **Written before it runs:** the year's total is unchanged, so EBITDA must not move. If the first hold moves in either deciding run, it is the owner's (STOP 2). Nothing in the script changes for it. The other parts of the disaster stay expected dollars.
+
 ### 2026-12-25 — Five public logs and three seed 0 files deleted; A4.02's print; what its 2024 move is made of (owner)
 
 - **Owner, 2026-12-25:** delete them "once you have confirmed no record, signature or check depends on them". **Why they had to go:** each showed the deduction pool by type with disaster 1 on, and set beside a run without it that gives away the answer key.

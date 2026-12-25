@@ -10,7 +10,8 @@
 4. The boxes never sent: how many, their sales and their margin, and 2024's subscription orders with the switch on and with those put back (ruling 20261225-0230,
    condition 6). The public build says only that its own count agrees. These are the close table's lines.
 5. What 2024's move in A4.02 is made of (owner, 2026-12-25): every account, type and error whose dollars differ, and whether it is on an order the disaster
-   cut or quadrupled. Each line is given as points of Cinderhaven's own share, and the lines add up to the whole move."""
+   cut or quadrupled. Each line is given as points of Cinderhaven's own share, and the lines add up to the whole move.
+6. The first hold with the deduction as run seed 0 has it, not as expected at the rates (keystroke_hold.py; owner, 2026-12-25)."""
 from __future__ import annotations
 
 import argparse
@@ -162,6 +163,18 @@ def said(seed: int, on: dict) -> list[str]:
             f"  boxes never sent: {u['boxes']}, sales ${u['sales']:,.2f}, margin ${u['margin']:,.2f}. {YEAR}'s subscription orders: {u['sent'] + u['boxes']:,} off, {u['sent']:,} on"]
 
 
+def as_built(rows: list) -> float:
+    """The disaster's deduction in dollars, from pieces()'s rows."""
+    return sum(row[-1] for row in rows if "case_pack_keystroke" in row[2])
+
+
+def hold_as_built(rows: list) -> None:
+    import harness
+    print(flush=True)
+    subprocess.run([sys.executable, str(ROOT / "docs" / "sizing" / "keystroke_hold.py"), "vendor/realism", f"{as_built(rows):.2f}"], cwd=ROOT, check=True,
+                   env=harness.child_env(harness.harness_values(), 0))
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="do", required=True)
@@ -178,6 +191,8 @@ def main(argv: list[str]) -> int:
         on = build(seed, True)
         off = build(seed, False) if not seed else None
         print("\n".join([*(buckets(off["split"], on["split"]) + made_of(off["pieces"], on["pieces"], on["orders"]) if off else []), *said(seed, on)]), flush=True)
+        if off:
+            hold_as_built(on["pieces"])
     return 0
 
 
