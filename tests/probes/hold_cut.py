@@ -116,7 +116,7 @@ def built_step(cur) -> dict:
     family = ph.families({s for s in hold.slip if s in sales})
     out = {"built: online units with no size to take": sum(x[4] for x in bare),
            "built: of those, the size's launch falls in the window": sum(x[4] for x in bare if hold.first <= products[x[3]]["available_from"]),
-           "built: of those, the size has no sibling": sum(x[4] for x in bare if not family[x[3]]),
+           "built: of those, the size has no sibling": sum(x[4] for x in bare if x[3] in family and not family[x[3]]),
            "built: cut units no later PO takes": sum(x[3] for x in hold.lost)}
     price = {}
     for table, orders_of in (("shopify", "raw.shopify_order_lines"), ("amazon", "raw.amazon_order_lines")):

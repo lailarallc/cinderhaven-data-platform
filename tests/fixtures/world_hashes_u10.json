@@ -34,11 +34,11 @@
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "d8e7d551a0651dbf7c0f4c8f1585eb1d"
+   "hash": "9bb41e773d924d5358de71d5467a7112"
   },
   "costing.fct_lot_balances": {
-   "rows": 8547,
-   "hash": "b0f0dff77d12c8c747f1cedd67d9cab5"
+   "rows": 8317,
+   "hash": "f3b83cdfc608de78153db4bd5923a815"
   },
   "costing.fct_lot_shipments": {
    "rows": 932114,

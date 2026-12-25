@@ -63,8 +63,9 @@ def transactions(planned):
              dollars(o["total"] - o["fee"]), "shopify_payments", o["card"]) for i, o in enumerate(planned, 1)]
 
 
-def generate_payouts(rng, transactions):
-    """Bi-weekly payouts grouping transactions."""
+def generate_payouts(transactions):
+    """Bi-weekly payouts grouping transactions. The days are drawn afresh each time, so orders left out later move no payout's day."""
+    rng = init_rng(PAYOUT_SEED)
     by_period = defaultdict(list)
     for txn in transactions:
         txn_date = datetime.fromisoformat(txn[2]).date()
@@ -115,7 +116,7 @@ def main():
             ("transactions", ["transaction_id", "order_id", "transaction_date", "order_amount", "processing_fee",
                               "platform_fee", "net_amount", "gateway", "card_brand"], txns),
             ("payouts", ["payout_id", "payout_date", "gross_amount", "fees_amount", "net_amount", "status"],
-             generate_payouts(init_rng(PAYOUT_SEED), txns)),
+             generate_payouts(txns)),
             ("refunds", ["refund_id", "order_id", "refund_date", "refund_amount", "reason"],
              [(f"REF-{i:05d}", r["order"]["order_id"], str(r["at"]), dollars(r["cents"]), r["reason"])
               for i, r in enumerate(after["refunds"], 1)]),
