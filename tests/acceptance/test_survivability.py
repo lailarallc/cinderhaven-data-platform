@@ -53,6 +53,16 @@ def test_a_day_count_breaches_upward():
     assert [b.start for b in sc.breaches(DAYS, day)] == [date(2025, 1, 2)]
 
 
+def test_a_supplier_holds_on_day_45_and_not_on_day_44():
+    """A10.07: the hold falls at 45 days past due (ruling 20261225-2130, question 3)."""
+    day = [(date(2025, 1, d), date(2025, 1, d), v) for d, v in ((1, 44), (2, 45), (3, 0))]
+    assert [(b.start, b.end) for b in sc.breaches(DAYS, day)] == [(date(2025, 1, 2), date(2025, 1, 2))]
+
+
+def test_a_score_on_the_drop_is_not_below_it():
+    assert sc.breaches(LINE, series([85, 85, 88, 88])) == []
+
+
 def test_a_line_with_a_drop_and_no_series_fails_unmeasured():
     ok, binding, problems = sc.evaluate([LINE], {}, [])
     assert not ok and "not yet measured" in problems[0]
@@ -127,13 +137,52 @@ def test_the_supplier_line_is_read_per_supplier_and_none_fails():
 
 
 # ---------------------------------------------------------------- the world (U11's pre-corruption split)
+@pytest.fixture(scope="module")
+def judged(db, bundle):
+    """(measured, chains, accounts, suppliers) of the built world, read once."""
+    import survivability_series
+    chains, accounts, suppliers = sc.read_world(db)
+    with db.cursor() as cur:
+        return survivability_series.measured(cur, bundle, suppliers), chains, accounts, suppliers
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_corruption")
-def test_the_pre_corruption_world_survives(db, bundle):
-    """Reads the chains, the account rows and the suppliers from the world. Red by design until the series exist:
-    the scored in-full and on-time series need U10's PO lifecycle tables, so every line with a drop fails "not
-    yet measured" until U10 lands them; nothing here skips."""
-    chains, accounts, suppliers = sc.read_world(db)
-    measured = {}
-    ok, binding, problems = sc.run(bundle, measured, chains, accounts, suppliers)
+def test_the_pre_corruption_world_survives(db, bundle, judged):
+    """Every line of A10.02 with a drop is read off the world, and every breach has a consequence in truth.consequence_chains."""
+    ok, binding, problems = sc.run(bundle, *judged)
     assert ok, f"binding {binding}: " + "; ".join(problems)
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_the_check_fails_on_the_built_world_with_any_one_chain_gone(db, bundle, judged):
+    measured, chains, accounts, suppliers = judged
+    breaches = {c[:4] for c in chains}
+    assert breaches, "the hold's own breaches are in every world"
+    for gone in breaches:
+        ok, _, _ = sc.run(bundle, measured, [c for c in chains if c[:4] != gone], accounts, suppliers)
+        assert not ok, "a breach with no chain left passed"
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days(db, bundle, judged):
+    """The check passes on any stage from the breach's end, so a release alone would answer it: this holds the hold itself (A10.07)."""
+    measured, _, _, suppliers = judged
+    [drop] = [ln.drop for ln in sc.lines(bundle) if ln.unit == "days"]
+    late = {s for s in suppliers if any(v >= drop for *_, v in measured[s, "days past terms"])}
+    held = {tuple(v) for v in bundle.copack_purchases()["hold"].values()} | {tuple(bundle.materials_purchases()["hold"])}
+    [held_days] = held
+    with db.cursor() as cur:
+        cur.execute("SELECT DISTINCT supplier_id FROM costing.fct_supplier_invoices")
+        assert late == {s for s, in cur.fetchall()}, "the hold falls on every supplier that bills (A10.07)"
+        cur.execute("SELECT account_id, stage, stage_date FROM truth.consequence_chains WHERE metric = 'days past terms'")
+        stages = {(s, stage): day for s, stage, day in cur.fetchall()}
+    days = {(stages.get((s, "credit hold")), stages.get((s, "release"))) for s in late}
+    assert days == {held_days}, "a held supplier's stages are not the ledger's days"
+    on, off = held_days
+    for s in late:           # its own bills reach the line inside the hold, and are clear by the release
+        past = [day for day, _, v in measured[s, "days past terms"] if v >= drop]
+        assert on <= min(past) and max(past) < off, "a supplier's bills pass the line outside the hold"
+    assert {s for s, _ in stages} == late

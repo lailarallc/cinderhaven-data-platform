@@ -79,11 +79,6 @@
   "unit": "U11",
   "why": "nothing sells on promotion until slice 9's response is switched on; the calendar and A7.17 then put about 35 / 36 / 35% of measured units on promotion (the registered rates over 12 run seeds, offline; corrected 2026-12-24 from 36 / 37 / 36, which counted phantom events, and those never sold) against A7.16's 25% in y1 and 32% in y3. U11's close lands it on the row with no tuning, or brings the owner a restatement (owner queue 20261223-2023, ruled by the reviewer, for owner review)"
  },
- "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": {
-  "shows": "not yet measured -- no series for a line with a drop",
-  "unit": "U11",
-  "why": "series owed by U10, chains by U11"
- },
  "tests/acceptance/test_trade_claims_in_the_world.py::test_the_wrong_trade_claims_come_to_a4_31s_dollars": {
   "shows": "A4.31's dollars, by the 9% flow, are not in the world: y1, y2, y3",
   "unit": "U11",

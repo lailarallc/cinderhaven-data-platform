@@ -56,8 +56,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # slice 11 added seed_case_pack.py (disaster 1, off); slice 11a added seed_listings.py (other sellers' listings on Amazon, the Buy Box and
     # the price monitor).
     # slice 13 added seed_lot_errors.py (the co-packer's mislabelled lots, off).
-    # U10 added seed_plant_hold.py (what the co-packers' hold cuts, A10.07).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 44
+    # U10 added seed_plant_hold.py (what the co-packers' hold cuts, A10.07) and seed_consequences.py (what a missed target leads to, A10.02).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 45
 
 
 @pytest.fixture

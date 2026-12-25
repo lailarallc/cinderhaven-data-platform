@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — U10's consequence chains join the branch that holds the hold and U11's cuts (session, for owner review; written before the build)
+
+- **Taken:** `u10-retailer-cuts` at 9c26392 (code 5457362; rulings 20261225-2130 and 20261225-2300). Only on this branch: `u11-build` has no hold, so its arm has no chains, and that arm's survivability line says so.
+- **What it adds:** `truth.consequence_chains`, written last, from the built world, so a breach U11's errors cause at Whole Foods or Sprouts gets its chain too. The survivability test is off the expected-red list here: a missing chain is a real red.
+- **It may stop a build.** Walmart, Kroger, UNFI or KeHE below its A10.02 line for long enough, or a supplier past 45 days outside the hold, has no rule. U11's cuts, disaster 1 and over-shipping can do that. It goes to the reviewer by account and world, never by size or cause. No rule is added and no line is widened.
+- **May move:** `truth.consequence_chains`, and in worlds 15 and 16 Walmart's second bad quarter, drawn again. U10 read that without U11's cuts; another world may move here.
+
 ### 2026-12-25 — The co-packers' hold and U11's cuts in one world, for one measurement (owner's word; written before any run)
 
 - **Owner, 2026-12-25:** "wait: the hold and your cuts get measured together and I restate once. You may size your cuts now, on the branch U10 names for the hold." The branch is `u10-copacker-hold` at 1bcfdb6. This one, `u11-joint-hold`, is that and `u11-build`. **It does not merge to main,** and neither does the hold.
@@ -56,6 +63,82 @@ Each entry:
 - **May move on seed 0:** what U10's trends, window and expiry moved on main (PRs 120 and 124), and through them the tables U11 derives from orders, scans and shipments: deductions, chargebacks, remittances, disputes, claims, listings, disaster 1's and disaster 2's rows, and costing. No U11 rate, key, stream or switch changes.
 - **Must not move for any other reason:** the schema of every table and the set of tables. Disaster 1 still fits seed 0. A world outside 1, 3, 8, 12 and 26 that loses it goes to the owner before anything is recorded; the five were accepted on the old sales.
 - **Recorded only from GitHub's file,** once, after it is read against main's own world 0. The own-cuts gates' readings in `expected_red_gates.json` are the old ones until a 30-world run replaces them.
+
+### 2026-12-25 — The hold's full run, and missed targets with and without the hold (for owner review; not merged)
+
+- **Run 51841191108, `u10-copacker-hold` at 1bcfdb6, tier close, $0 billed.** All 30 worlds built. The judge step refused, by design: the hold moves store sales, and WEEK_BIAS and DOOR_BIAS were measured on the old ones. So the verdicts below are a reading, not a registered verdict: the lanes' published files were put through `seed_runs._judged` on the PC, and the week and door sigma gates were left unread. Each version of the joint table needs its own bias run; "once, on the build with both" (this log, 2026-12-25) was too few.
+- **New red gates:** `a101_wholesale_invoiced[y3]` 42.233, limit 42.200; `order_season_slope[all]` 0.770, floor 0.832, was 0.864. The second was missed in the owner's first table, which came from a probe that does not read it. Both are findings: no width, band or input moves (owner). Whether the season gate reads the orders with the hold's moves undone is the owner's, at the joint table (ruling 20261225-2300).
+- **`a512_short_ship_owed_u11[y3]` reads 9.93, inside its row, and stays listed** (same ruling): the run's "passes: take it off the list" is reported as it stands. No `shows` text is reworded before the joint run.
+- **Online orders left out reach Amazon** in 5 of 30 worlds (5, 7, 13, 16, 26): seven Amazon fee checks. It goes in the same line of the owner's table as the own site's.
+- **A payment below zero.** Seed 18, `test_every_remittance_carries_a11_29s_card_on_its_months_orders`: DPI's December 2023 payment. `finalize_remittances`, in both seeders, takes trade down to zero and no further. The code is on main. U11 builds the fix; U10 sizes it (`tests/probes/payment_floor.py`).
+- **The pinned trial drew no Walmart breach in any year,** delists past the window counted (`tests/test_consequence_chains.py`, run 51844196655). Ruling 20261225-2130, condition 1, is met.
+- **Breaches of A10.02's lines long enough to count, worlds of 30** (runs 51844202546 without the hold, 51844199500 with it):
+
+| Account | Without the hold | With it |
+|---|---|---|
+| Walmart, on time | 2 (seeds 15, 16) | 2 (the same) |
+| Whole Foods, fill | 2 (8, 14) | 6 (7, 8, 11, 13, 16, 23) |
+| Sprouts, fill | 2 (8, 10) | 8 (1, 8, 10, 11, 17, 19, 26, 28) |
+| Walmart in full, Kroger, UNFI, KeHE | 0 | 0 |
+
+- **World 0 has none.** Most of Whole Foods' and Sprouts' are the hold's doing, so a chain's `cause` is worked out breach by breach (condition 9).
+- **Stores sell before their first delivery.** Costco's four sizes a world sell 6.3% of all their units before any arrives. Launches sell 0.05% (Walmart) to 2.1% (Kroger) early. Sizes on the shelf when the window opens sell from stock the data does not show, so those are not counted as a fault. The fix is a slice of its own from main.
+
+### 2026-12-25 — The payment below zero, traced (ruling 20261225-2300, condition 6)
+
+- **Which figure moved: gross, not the deductions.** At seed 18, DPI's December 2023 payment is two orders. They are $9,197.88 with no hold (run 51847598969) and $6,602.04 with it (run 51847596018). The one chargeback, a pricing error of $5,821.90, is the same in both.
+- **It is not a cut.** Units first asked, ordered and shipped are equal in each build, so the hold took nothing off these orders. DPI's 2023 dollars ordered are $607,077.85 in both. The plan dealt the same year out differently: 163,410 units against 164,432.
+- **How a hold of November 2024 reaches December 2023, read from the code and not measured apart:** 2023's store sales cannot move (`seed_scan_data` solves each year's level on its own and keeps the draws of a size kept off the shelf). `seed_orders.plan_account` looks ahead: it ranks the sizes an order takes by their average week over the whole window, and December's orders cover January's sales. Launches the hold makes late change both.
+- **The fault underneath is on main:** `finalize_remittances`, in both seeders, takes a month's deductions off that month's payment whatever its size, and when they pass it, wipes the trade line to $0 first. No payment on main goes below zero in 30 worlds (5,001 retailer, 2,460 distributor); with the hold one does.
+- **The design (ruling 20261225-2345, ruled by the reviewer, for owner review; U11 builds it):** a payment nets its trade at A11.29's rate, its residual, and as many deductions as keep it at or above zero, oldest first with a fixed tie key. The rest go whole to the account's next payment, else to its registered successor's, else stay open. DPI's follow to KeHE (A5.38). Every carry is a row in truth; raw carries no marker. It is one commit that could stand on main by itself, carried on U11's branch for the joint run.
+- **Two earlier rulings are corrected:** 20261225-2300 (item 12) and 20261225-1700 ("got wrong", first bullet) said store sales are solved over all three years at once. They are solved a year at a time. Neither ruling changes.
+- **For U10's close notes:** the planner ranks 2023's orders with an average that includes 2025's sales, so any late change re-deals early orders. The year's dollars hold.
+
+### 2026-12-25 — The hold's two spread gates, read (by hand, not a registered verdict)
+
+- **Bias run 51845650002 on `u10-copacker-hold` at 1bcfdb6, $0 billed:** week 0.29949 (se 0.00010), door 0.54595 (se 0.00110). They round to the registered WEEK_BIAS -0.0005 and DOOR_BIAS -0.0040. All four door plants fail; the ACV spread reads 0.3499 against 0.35.
+- **So the constants in close run 51841191108 were the right ones,** and its two gates left unread can be read: the store-week and store spreads both pass. The run's list of reds does not grow.
+- **CALIBRATED_ON is not moved on the hold's branch.** World 0's key there is ce2aabc4... The hold does not merge alone and U11 builds on that commit, so each joint arm registers its own key from its own bias run. The refusal stays in force until then.
+
+### 2026-12-25 — What a missed target leads to, written to truth (ruled by the reviewer, for owner review; not merged)
+
+Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with it. `generation/seed_consequences.py` runs last and writes `truth.consequence_chains` alone; `tests/survivability_series.py` gives the survivability check its series, with arithmetic of its own.
+
+- **Whole Foods and Sprouts:** one delist review a breach. The date is drawn from the half year after the breach is complete (A7.10: two reviews a year), on a stream of its own (1050) keyed by the account and the breach. It may fall after the window. No order moves. **Sprouts' chains are provisional:** A10.02 and A10.04 say Sprouts reaches none, and the owner reads that at the close.
+- **Suppliers:** A10.07's priority loss and late fee, each on the day the supplier's own oldest bill reaches the line (15, 30), then the hold and the release on the ledger's days (November 28 and December 1, 2024), which production stops on. The first run dated the hold from each supplier's own bills and its test failed: costing bills by the run, so the two co-packers' oldest bill reaches 45 days on November 29, the materials supplier's on the 28th, in all 30 worlds. A10.07 says the hold falls on every supplier the same day. A bill that reaches the line outside the ledger's hold stops the build. Cash in advance is a stage only where the next bill was paid the day it was raised.
+- **Walmart, Kroger, UNFI, KeHE:** a breach stops the build. That is also the stop ruling 2130 asks for on a Walmart pair, on time or in full.
+- **`cause` is worked out:** the hold, where the quarters clear the line with `truth.hold_moves` undone; else the scored misses. Undoing a move leaves the plant's own misses on the re-ordered units where they fell, so it can only understate the hold.
+- **Packaging and freight suppliers read 0 days every day:** no world raises a bill from either, so nothing is late.
+- **Costco's sell-through is units sold by week 10 of a twelve-week rotation over the units that arrived for it,** A10.05's "cases shipped to the rotation". The other reading, all sold over all arrived to date, stays in the `drop_lines` probe. Both read over 100% until Costco's arrivals are fixed, so this line cannot fail today. No Costco chain is written. **A10.05's "not renewed" has no writer anywhere;** it is listed for the owner's close table.
+- **A10.09's cap, one retailer in a consequence state a quarter:** two of 30 worlds, 8 and 11, have both Whole Foods and Sprouts below the line in 2025 with the hold in. A finding for the close table. Review dates are not spaced to avoid it.
+- **The expected-red entry for `test_the_pre_corruption_world_survives` comes off with this commit.** Run 51849757470 at 5457362, $0 billed: it passes in all 30 worlds, and so does the test that takes each chain away and wants the check red. The entry stays off.
+- **Nothing else moved.** Set beside the hold's own run (51841191108), the same tests fail in the same worlds with the same words. Published tables are equal in 28 worlds; in 15 and 16 only the Walmart rule's own shipments and what hangs off them move.
+- **A bug found on the way:** the first version read to January 2, 2026, so two days of orders counted as a Kroger year, and worlds 7 and 9 stopped. It now stops at December 31, 2025.
+- **A10.03's reduced orders at Walmart, sized and not built (run 51850622313, 30 worlds):** 25% off two sizes for one quarter of 2025 takes $7,000 to $40,000 off wholesale for the slowest sellers, $85,000 to $135,000 for the middle ones and $316,000 to $426,000 for the best. No row says which sizes. With the owner.
+
+### 2026-12-25 — Walmart's second bad quarter is drawn again: sized before it is built (ruled by the reviewer, for owner review; not merged)
+
+- **The rule** (ruling 20261225-2130, question 1; the registered design, spec DECISIONS U18 Q4). Where two quarters running read below A10.02's on-time drop, the later quarter's months are drawn again, on the same key with an attempt number, until no pair is left. The account and the line are read from A10.02's row. Attempt 0 is today's draw. No seed, quarter or month is named.
+- **Sized on 30 worlds, $0 billed:** 51845912444 before, 51846326080 after (branch `u10-walmart-sizing`, throwaway). Both carry the hold.
+- **Two worlds move, 15 and 16; the other 28 read the same on every figure of three probes.** Both had a Walmart pair in 2025 and neither has one after. No world has one after.
+
+| 2025, on time | Before | After |
+|---|---|---|
+| Walmart, seed 15 | 81.27% | 82.01% |
+| Walmart, seed 16 | 79.90% | 80.39% |
+| Walmart, 30-world mean | 81.85% | 81.89% |
+| Every account, 30-world mean (A5.11: 82) | 81.93% | 81.95% |
+| Spread by account and month, points (A5.17) | 7.529 | 7.528 |
+
+- **Nothing else moves:** Walmart's late cancels, every account's order lines and units (compared by fingerprint in each world), and wholesale in all three years. No gate goes from red to green. 2025 wholesale stays a red finding.
+- **The spread row is a comparison, not a reading of A5.17:** it holds the scatter of small months as well as the drawn rate's.
+- The first try at this run, 51845915304, built nothing: the coverage gate refused two typed calendar numbers.
+
+### 2026-12-25 — A supplier's breach starts on day 45, not day 46 (ruled by the reviewer, for owner review)
+
+- **`survivability_check.Line.below` reads a day count as at or past the drop.** A10.07 (signed) holds "at 45 days past due"; the check read strictly more than 45. A definitional correction, written before any run judges a supplier's series (ruling 20261225-2130, question 3). A percentage on its line is still not below it.
+- **What it changes:** the breach starts on November 28, 2024, the ledger's date and the row's, and not on November 29. No verdict moves: nothing reads a supplier's series yet.
+- Two planted cases: 45 is a breach, 44 is not. `tests/probes/drop_lines.py` counts the same way from here, so its supplier days over 45 rise by one a supplier against the runs above.
 
 ### 2026-12-25 — Ruling 20261225-1700 as built: what the runs show (for owner review; not merged)
 
