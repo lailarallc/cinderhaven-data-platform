@@ -9,6 +9,22 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-25 12:20 (log: U10, trends and lot expiry on main; the hold builds and its table is with the owner)
+
+**Merged:** spec PR 61 (a86e406: A7.32, A1.04, A11.21 signed) and platform PR 124 (6129437: sales trends, lot expiry, the three rows vendored). PR 124 merged on run 51814763638, 30 worlds, with Kentucky's exact words at seed 25 the one red not on the list. Billed total $8.87 of $10; the owner lifted the $9.50 stop and wants the bill after each paid run.
+
+**`u10-copacker-hold`, not merged:** builds in all 30 worlds (run 51812697175). Red with it in: 2025 plant fill, orders shorted and wholesale; the exact checks an order left out or cut moves. The owner's table: `owner/20261225-1730-U10-the-hold-before-and-after.md`. It asks whether to wait and measure the hold with U11's cuts (recommended) or restate now. DECISIONS on that branch has the figures.
+
+**`u10-hold-ruled`, being built off it** (worktree `cinderhaven-data-platform-u10-ruled`): ruling 20261225-1700. No store sells a held launch before its first uncut order arrives; the checks that hold orders to a plan read them with the hold undone, through `truth`.
+
+**Next:** read that branch, one 30-world run, the table again, then the owner's word. Slice 9 (cuts and delistings, writes `truth.consequence_chains`) waits on the hold.
+
+**Watch:** a by-hand job naming `tests/X.py` runs it as a script, not under pytest. For tests use the `fast` and `database` jobs.
+
+**Throwaway branches to delete once the hold is settled:** `u10-hold-sizing` (hold switched off, for the before arm), `u10-hold-trial`, `u10-shelf-wait-sizing`.
+
+---
+
 ## 2026-12-25 04:55 (log: U10, three rows signed, the hold does not build yet; PC shut down at the owner's request)
 
 **Nothing merged since the entry below.** The owner answered it: A7.32, A1.04 and A11.21 signed, items 2 to 5 yes, with conditions (owner queue, `owner/done/20261225-2000-U10-trends-expiry-and-the-hold.md`).
