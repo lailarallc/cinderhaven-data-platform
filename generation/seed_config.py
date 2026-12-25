@@ -608,15 +608,12 @@ RECEIVING_DISCREPANCY_MIX = {
     "whole_foods": {"carrier_damage": 0.40, "receiving_miscount": 0.25, "quality_rejection": 0.35},
 }
 
-# OTIF timing: retailer on-time window (days past the due date). Walmart's and Kroger's are A5.15's; the other four have no row yet
-RETAILER_OTIF_WINDOW_DAYS = {
-    "walmart": 0,
-    "kroger": 2,
-    "costco": 2,
-    "whole_foods": 1,
-    "sprouts": 1,
-    "regional": 2,
-}
+# OTIF timing: retailer on-time window (days past the due date). Walmart takes none and Kroger two (A5.15); the other four are an estimate
+# with no source (A5.45)
+MABD_LATE_DAYS = 0
+A515_LATE_WINDOW_DAYS = {"kroger": 2}
+A545_LATE_WINDOW_DAYS = {"costco": 2, "whole_foods": 1, "sprouts": 1, "regional": 2}
+RETAILER_OTIF_WINDOW_DAYS = {"walmart": MABD_LATE_DAYS} | A515_LATE_WINDOW_DAYS | A545_LATE_WINDOW_DAYS
 
 # Design §2.4 — evidence tier -> dispute outcome distributions
 EVIDENCE_OUTCOME_WEIGHTS = {
@@ -1289,6 +1286,8 @@ COVERAGE_KEYS = {
     "seed_config.STORE_ACV_A731": {"key": "A7.31"},
     "seed_config.STORE_ACV_LOG_SD": {"key": "A7.01"},
     "seed_config.EAST_SHARE_ENDS": {"key": "A7.22"},
+    "seed_scan_data.A224_DELIST_RISK_PATH": {"key": "A2.24"},    # an estimate with no source, signed 2026-12-24
+    "seed_scan_data.A224_BORDERLINE_PATH": {"key": "A2.24"},     # the same
     "seed_scan_data.A702_EXPONENT": {"key": "A7.02"},
     "seed_scan_data.A708_RAMP_FLOOR": {"key": "A7.08"},
     "seed_scan_data.A708_RAMP_WEEKS": {"key": "A7.08"},
@@ -1320,7 +1319,9 @@ COVERAGE_KEYS = {
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
     "seed_config.SHORTFALL_REASONS": {"key": "A5.10"},
-    "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "Whole Foods, Sprouts, Costco and Regional have no registered window: a row to sign"},
+    "seed_config.MABD_LATE_DAYS": {"exempt": "no days: A5.15 closes Walmart's window on the due date"},
+    "seed_config.A515_LATE_WINDOW_DAYS": {"key": "A5.15"},
+    "seed_config.A545_LATE_WINDOW_DAYS": {"key": "A5.45"},       # an estimate with no source, signed 2026-12-24
     "seed_costing.YEAR_WEEKS": {"exempt": "weeks in a year"},
     "seed_costing.RUNS_AROUND_THE_MEAN": {"exempt": "arithmetic: stock drawn evenly from a run to nothing averages half of it"},
     "seed_costing.BUILD_MONTHS": {"exempt": "A9.12's August-September build, which the row prints as month names"},

@@ -101,6 +101,50 @@ def test_the_balances_are_the_snapshot(w):
     assert all(by[d, s] == oh for d, s, oh, _, _ in w["snaps"])
 
 
+def _slow(seed, dark=()):
+    """A nine-month size selling a few units a day against a minimum run that would last it longer: its lots date out."""
+    rng = random.Random(seed)
+    sales = [dict(sold_on=date(2023, 1, 1) + timedelta(days=d), channel="dtc", order_id=str(d), units=rng.randint(1, 9))
+             for d in range(0, 1090, rng.randint(1, 6))]
+    got = sc.simulate({"slow": {"product_line": "Snack Bites"}}, {}, {"slow": sales}, {"slow": set(dark)}, [], {"slow": 2000}, weeks=WEEKS)
+    return sales, *got
+
+
+def past_expiry(lots, balances, issues) -> tuple[int, int]:
+    """(units sold after their lot's expiry, units in a balance after it)."""
+    ends = {lot[0]: lot[4] for lot in lots}
+    return sum(n for lc, _, x, n in issues if x["sold_on"] > ends[lc]), sum(u for w, lc, _, u in balances if w > ends[lc])
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_a_dated_lot_is_written_off_and_every_sale_is_still_made(seed):
+    sales, runs, lots, balances, snaps, issues = _slow(seed)
+    assert past_expiry(lots, balances, issues) == (0, 0)
+    assert sum(n for *_, n in issues) == sum(x["units"] for x in sales)
+    last, sold = snaps[-1], defaultdict(int)
+    for lc, _, _, n in issues:
+        sold[lc] += n
+    left = sum(r[5] for r in runs) - sum(sold.values()) - last[2] - last[3]
+    gone = sum(lot[5] - sold[lot[0]] for lot in lots if lot[4] < last[0] + timedelta(days=7))
+    assert left == gone > 0, "every unit made is sold, held, on the way, or in a lot that dated out"
+    assert not [w for w, _, on_hand, *_ in snaps if not on_hand], "a write-off never empties a planned shelf"
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_a_stockout_week_with_dated_lots_still_sells_every_unit_in_date(seed):
+    sales, _, lots, balances, _, issues = _slow(seed, dark={WEEKS[30 + seed], WEEKS[75 + seed], WEEKS[76 + seed], WEEKS[130]})
+    assert past_expiry(lots, balances, issues) == (0, 0)
+    assert sum(n for *_, n in issues) == sum(x["units"] for x in sales)
+
+
+def test_a_lot_kept_past_its_date_is_sold_when_nothing_dates_out(monkeypatch):
+    """The fault this slice removes: with a shelf life nobody enforces, the same size sells old stock."""
+    monkeypatch.setitem(sc.SHELF_LIFE_MONTHS, "Snack Bites", 60)
+    _, _, lots, balances, _, issues = _slow(0)
+    short = [(*lot[:4], lot[3] + timedelta(days=270), lot[5]) for lot in lots]
+    assert min(past_expiry(short, balances, issues)) > 0
+
+
 def test_a_held_back_reorder_runs_stock_down_to_nothing():
     """With no week held back, stock never reaches zero; held back throughout, it does, and every sale is still met."""
     def empty(x):

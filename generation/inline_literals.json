@@ -229,12 +229,7 @@
   "main:52.0": 1,
   "main:6": 1,
   "poisson:30": 1,
-  "price:2": 1,
-  "story_trend:0.2": 1,
-  "story_trend:0.5": 1,
-  "story_trend:0.9": 1,
-  "story_trend:1.3": 1,
-  "story_trend:1.5": 1
+  "price:2": 1
  },
  "seed_shared": {
   "seed_distribution_log:0.5": 1,

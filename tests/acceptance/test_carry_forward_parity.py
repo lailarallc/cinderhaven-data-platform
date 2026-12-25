@@ -25,6 +25,7 @@ import own_site_after  # noqa: E402
 import pre_registered_gates as gates  # noqa: E402
 import r7_ledger_check  # noqa: E402
 import realism_bundle  # noqa: E402
+import sales_trends  # noqa: E402
 import season  # noqa: E402
 import test_production_runs as plant  # noqa: E402  -- the plant's stockout rule
 from seed_config import ALL_SKUS, LAUNCH_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
@@ -148,6 +149,14 @@ def seasonality(conn) -> list[str]:
     return season.register_row(query)
 
 
+def peaks_and_valleys(conn) -> list[str]:
+    def query(sql):
+        with conn.cursor() as cur:
+            cur.execute(sql)
+            return cur.fetchall()
+    return sales_trends.problems(query, realism_bundle.load())
+
+
 def new_product_problems(launches, exits, unmade, floors) -> list[str]:
     """The register row's parity. `launches` are read off accepted submissions, so each has one; `unmade` are the window's
     launches and exits with no production run."""
@@ -185,7 +194,7 @@ REGISTER = [
     ("Seasonality", "U10", "monthly index per category in A7.19's band; Q4/Q1 per A7.19 (its Q4 fill dip was dropped, "
      "owner, 2026-12-21)", seasonality),
     ("Peaks and valleys", "U9, U10", "every A2.09 archetype at its share; at-risk and fading decline; delist-risk "
-     "and borderline at A2.09's per-retailer counts", None),
+     "and borderline at A2.09's per-retailer counts", peaks_and_valleys),
     ("New products", "U10", "launches at or above A1.10's floor; catalogue exits at or above A11.21's 10th "
      "percentile; each with a run and a submission", new_products),
     ("Out of stocks -- manufacturer", "U9, U10", "stockout weeks reconcile to production timing", plant_stockouts),
