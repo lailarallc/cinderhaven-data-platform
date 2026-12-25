@@ -19,6 +19,26 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — The hold's full run, and missed targets with and without the hold (for owner review; not merged)
+
+- **Run 51841191108, `u10-copacker-hold` at 1bcfdb6, tier close, $0 billed.** All 30 worlds built. The judge step refused, by design: the hold moves store sales, and WEEK_BIAS and DOOR_BIAS were measured on the old ones. So the verdicts below are a reading, not a registered verdict: the lanes' published files were put through `seed_runs._judged` on the PC, and the week and door sigma gates were left unread. Each version of the joint table needs its own bias run; "once, on the build with both" (this log, 2026-12-25) was too few.
+- **New red gates:** `a101_wholesale_invoiced[y3]` 42.233, limit 42.200; `order_season_slope[all]` 0.770, floor 0.832, was 0.864. The second was missed in the owner's first table, which came from a probe that does not read it. Both are findings: no width, band or input moves (owner). Whether the season gate reads the orders with the hold's moves undone is the owner's, at the joint table (ruling 20261225-2300).
+- **`a512_short_ship_owed_u11[y3]` reads 9.93, inside its row, and stays listed** (same ruling): the run's "passes: take it off the list" is reported as it stands. No `shows` text is reworded before the joint run.
+- **Online orders left out reach Amazon** in 5 of 30 worlds (5, 7, 13, 16, 26): seven Amazon fee checks. It goes in the same line of the owner's table as the own site's.
+- **A payment below zero.** Seed 18, `test_every_remittance_carries_a11_29s_card_on_its_months_orders`: DPI's December 2023 payment. `finalize_remittances`, in both seeders, takes trade down to zero and no further. The code is on main. U11 builds the fix; U10 sizes it (`tests/probes/payment_floor.py`).
+- **The pinned trial drew no Walmart breach in any year,** delists past the window counted (`tests/test_consequence_chains.py`, run 51844196655). Ruling 20261225-2130, condition 1, is met.
+- **Breaches of A10.02's lines long enough to count, worlds of 30** (runs 51844202546 without the hold, 51844199500 with it):
+
+| Account | Without the hold | With it |
+|---|---|---|
+| Walmart, on time | 2 (seeds 15, 16) | 2 (the same) |
+| Whole Foods, fill | 2 (8, 14) | 6 (7, 8, 11, 13, 16, 23) |
+| Sprouts, fill | 2 (8, 10) | 8 (1, 8, 10, 11, 17, 19, 26, 28) |
+| Walmart in full, Kroger, UNFI, KeHE | 0 | 0 |
+
+- **World 0 has none.** Most of Whole Foods' and Sprouts' are the hold's doing, so a chain's `cause` is worked out breach by breach (condition 9).
+- **Stores sell before their first delivery.** Costco's four sizes a world sell 6.3% of all their units before any arrives. Launches sell 0.05% (Walmart) to 2.1% (Kroger) early. Sizes on the shelf when the window opens sell from stock the data does not show, so those are not counted as a fault. The fix is a slice of its own from main.
+
 ### 2026-12-25 — Ruling 20261225-1700 as built: what the runs show (for owner review; not merged)
 
 - **Runs, $0 billed:** 30-world table before the rule 51820912029, after it 51823163926, every world built. World 0: 51823932378. Fast and database: 51823929666.
