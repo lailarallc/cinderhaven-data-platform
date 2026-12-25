@@ -72,6 +72,49 @@ def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled
     assert later.lines[0].columns == (132, 132, 132, 0, False) and not later.rows
 
 
+# ---------------------------------------------------------------- the walk: a run ordered before the hold is as it was
+
+WEEKS = [date(2024, 1, 6) + timedelta(weeks=k) for k in range(104)]
+HELD_CO = date(2024, 11, 28), date(2025, 1, 26)
+
+
+def walk(sku, sales, dark=(), hold=None):
+    """costing's runs of `sku` on {day: units}; `hold`: replayed()'s tuple, and then its co-packer holds."""
+    line = next(p["product_line"] for p in ALL_PRODUCTS if p["sku"] == sku)
+    sold = [dict(sold_on=d, channel="", order_id="", units=n) for d, n in sorted(sales.items()) if n]
+    return sc.simulate({sku: {"product_line": line}}, {}, {sku: sold}, {sku: set(dark)}, set(), {sku: 1},
+                       {sku: HELD_CO} if hold else None, WEEKS, {sku: hold} if hold else None)[0]
+
+
+def test_a_size_whose_first_orders_are_cut_still_opens_on_the_day_they_were_placed():
+    """A chain orders ahead of the catalogue date; the hold cuts it, and all of it comes back on one later PO."""
+    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] == date(2025, 1, 1) and p["sku"] not in sc.DISCONTINUED)
+    big = date(2025, 2, 22)                                        # the first week a run ordered on 21 December serves
+    before = {w: 50_000 if w == big else 1000 for w in WEEKS if w >= date(2024, 12, 21)}
+    cut = [w for w in before if w <= date(2025, 2, 1)]
+    after = {**before, **dict.fromkeys(cut, 0), big: before[big] + 1000 * len(cut)}
+    was = walk(sku, before)
+    kept = ph.replayed(was, sku, HELD_CO[0])
+    assert kept[1] == date(2024, 12, 21) < date(2025, 1, 1)
+    now = walk(sku, after, hold=kept)
+    assert [(r[3], r[5]) for r in now if r[3] < HELD_CO[0]] == [(r[3], r[5]) for r in was if r[3] < HELD_CO[0]] != []
+    with pytest.raises(RuntimeError, match="no lot holds"):        # opened at the first order left, as it was built
+        walk(sku, after, hold=(kept[0], date(2025, 1, 1), *kept[2:]))
+
+
+def test_a_restocking_run_ordered_before_the_size_opened_is_kept_when_a_later_stockout_week_is_refused():
+    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] <= date(2024, 1, 1) and p["sku"] not in sc.DISCONTINUED)
+    sales = {w: 1000 for w in WEEKS[20:]}
+    first, inside = WEEKS[22], date(2024, 12, 14)
+    opens = {sku: WEEKS[20]}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sc, "FROM", {**sc.FROM, **opens})
+        was = walk(sku, sales, {first, inside})
+        now = walk(sku, sales | {w: 0 for w in WEEKS if inside < w <= date(2025, 2, 1)}, {first}, ph.replayed(was, sku, HELD_CO[0]))
+    early = lambda runs: [(r[3], r[5]) for r in runs if r[3] < HELD_CO[0]]  # noqa: E731
+    assert min(d for d, _ in early(was)) < opens[sku] and early(now) == early(was) != []
+
+
 # ---------------------------------------------------------------- the step on made-up orders
 
 @pytest.fixture(scope="module")

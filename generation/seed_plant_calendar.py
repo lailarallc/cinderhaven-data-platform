@@ -177,7 +177,7 @@ def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, l
     for sku in mine:
         dark = honoured(before).get(sku, set())
         runs, on_hand = shelf(sku, line[sku], weekly(mine[sku]), dark, weeks, slug, least[sku])
-        hold.replay[sku] = seed_plant_hold.replayed(runs, sku, hold.slip[sku][0], weeks)
+        hold.replay[sku] = seed_plant_hold.replayed(runs, sku, hold.slip[sku][0])
         stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first)
     sent, hold.swaps, unplaced = seed_plant_hold.swap(web, stock, seed_plant_hold.families(set(stock)))
     hold.cuts = seed_plant_hold.allocate(orders, {s: n - sent.get(s, 0) for s, n in stock.items()}, hold, rank)
