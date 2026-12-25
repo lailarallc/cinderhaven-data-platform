@@ -19,6 +19,24 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — The co-packer hold's cut, sized before it is built (ruling 20261225-0130, ruled by the reviewer, for owner review)
+
+- **Ruled:** on the branch only, orders are cut line by line from what the plant holds, the largest account served first (A5.26), with online's own sales kept back. A cut is a Cinderhaven `allocation_shortage` revision and its units are ordered again. No draw, rate or band changes. The merge and every row figure are the owner's.
+- **Sized on 30 worlds (run 51725776310), nothing written.** Mean, low to high:
+
+  | | 2024 | 2025 |
+  |---|---|---|
+  | Wholesale cut, $K | 161 (52 to 487) | 717 (451 to 1,078) |
+  | % of wholesale units first asked for | 0.71 (0.11 to 2.09) | 2.61 (1.42 to 4.14) |
+  | % of wholesale invoiced | 0.42 (0.14 to 1.27) | 1.61 (1.01 to 2.42) |
+  | `allocation_shortage` already drawn, % of units first asked for | 0.19 | 0.24 |
+
+- **Against the rows:** A10.07 says 0 to 1.26% of a year's units, in January. A5.10's budget is 1.05%. The build is over both, and part of it falls in December.
+- **Who is cut:** 8 accounts on average. The three largest take 64% of it, though they are served first: they order the most, and once a size is gone nobody is served.
+- **Not counted twice:** a drawn stockout already shorts 43,516 co-packed units in the window. The figures above read those weeks as refused.
+- **Online:** it takes 60% of a size's stock on average, and more than A5.27's 10% on 9 sizes. On some sizes it takes more than there is, 5,335 units a world with nothing to ship.
+- **In-house sizes,** held 2 or 3 weeks, would be cut $246K or $377K more. The row says none. Measured only.
+
 ### 2026-12-24 — Kroger's on-time window is A5.15's two days (session, for owner review)
 
 - **Was** one typed day. A5.15 and A10.11 both print a 2-day late window, and A5.06 a 2-day delivery window.
