@@ -19,6 +19,7 @@ Each entry:
 
 ## Infrastructure & Ops
 
+<<<<<<< HEAD
 ### 2026-12-25 — The co-packers' hold and U11's cuts in one world, for one measurement (owner's word; written before any run)
 
 - **Owner, 2026-12-25:** "wait: the hold and your cuts get measured together and I restate once. You may size your cuts now, on the branch U10 names for the hold." The branch is `u10-copacker-hold` at 1bcfdb6. This one, `u11-joint-hold`, is that and `u11-build`. **It does not merge to main,** and neither does the hold.
@@ -30,6 +31,14 @@ Each entry:
 - **Not printed:** Cinderhaven's cuts by reason, and `tests/probes/hold_table.py`, on a branch with disaster 1 on. Beside main's, a split could give away the disaster's size. The total by year is what the close run's gates already print.
 - The misprinted lots (off) are walked without the hold's slip: to be joined before they go on.
 - **May come out red, and is then a finding, not tuned:** a wrong price tier on a line the hold cuts (the undone read adds its units back at the invoiced price); a swapped Amazon line in a week its Buy Box was lost whole.
+=======
+### 2026-12-25 — Calibration on U11's own store sales: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040, both as they were (registered before the close run)
+
+- **Decision:** bias run 51844580989 at d01ba72 reads WEEK_BIAS = -0.0005 (0.29949, se 0.00010) and DOOR_BIAS = -0.0040 (0.54595, se 0.00110), the values already registered. Only CALIBRATED_ON changes, to this branch's world 0: f787f992...
+- **Why:** U11's lost weeks change the store sales, so a close run may not judge week and door sigma on main's key.
+- **No close run follows yet.** Run 51849327987 stopped before it built anything: the spike gates' centres (seeds 1870 to 1933) are drawn once, after U10 closes. They are not drawn early and the stop stays.
+- **Worlds 2, 3, 18, 19, 25 and 26 are read by a job of their own** (`-f tier=worlds`; ruling 20261225-2200, condition 4): each world's own gates and acceptance tests, by name alone. It judges no cross-seed gate and reads no truth-side one, so it closes nothing. A red that is not listed goes to the reviewer. All green does not clear world 19.
+>>>>>>> u11-build
 
 ### 2026-12-25 — Main's trends and expiry on seed 0, recorded; world 19 is open (ruling 20261225-2200, reviewer, for owner review)
 

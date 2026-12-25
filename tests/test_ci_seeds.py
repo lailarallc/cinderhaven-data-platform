@@ -206,7 +206,7 @@ def test_with_no_plant_on_any_probe_runs_and_the_reviewed_ones_are_there(monkeyp
 @pytest.mark.parametrize("job, argv", [("seed0", ["seed0"]), ("probe", ["probe", "--seeds", "0", "--names", "x"]),
                                        ("judge", ["judge", "--tier", "close", "--folder", "."]), ("compare", ["compare", "--before", "x", "--seeds", "0", "--name", "x"]),
                                        ("lane", ["lane", "--number", "1", "--seeds", "0", "--repeat", "true"]), ("truth", ["truth", "--tier", "close", "--folder", "."]),
-                                       ("costing", ["costing"]), ("bias", ["bias"]), ("plant", ["plant", "--spec-commit", "x"]), ("switch", ["switch", "--name", "x"])])
+                                       ("costing", ["costing"]), ("worlds", ["worlds", "--seeds", "2"]), ("bias", ["bias"]), ("plant", ["plant", "--spec-commit", "x"]), ("switch", ["switch", "--name", "x"])])
 def test_a_job_that_stops_says_where_and_never_the_message(monkeypatch, capfd, job, argv):
     def stop(*_a, **_k):
         raise ValueError("a row nobody may see")
@@ -542,6 +542,21 @@ def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_di
     assert ci_seeds.seed0([]) == 1 and "a size and a count" in capsys.readouterr().out
     entry["failures"] = {}                                      # as public_entry leaves it with a disaster on: which test failed, and no more
     assert ci_seeds.seed0([]) == 1 and "tests/a.py::t: failed" in capsys.readouterr().out
+
+
+def test_named_worlds_say_what_failed_by_name_alone(monkeypatch, tmp_path, capsys):
+    gate = lambda name, kind, **kw: seed_runs.Gate(name, kind, None, **kw)      # noqa: E731
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [gate("fill", "hard"), gate("a_mean", "mean")])
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path)
+    monkeypatch.setattr(ci_seeds, "lane", lambda *_a: 0)
+    good = {"seed": 2, "outcomes": {"fill": {"passed": True}, "a_mean": {"passed": False}}, "acceptance": {"tests/a.py::t": "xfailed", seed_runs.PC_ONLY[0]: "PC only"}}
+    bad = {"seed": 3, "outcomes": {"fill": {"passed": False, "statistic": 41.5}}, "acceptance": {"tests/a.py::t": "failed"}, "failures": {"tests/a.py::t": "a size"}}
+    (tmp_path / "lane-1.jsonl").write_text(json.dumps(good) + "\n")
+    assert ci_seeds.worlds([2]) == 0 and "WORLD 2: 0 not as expected" in capsys.readouterr().out
+    (tmp_path / "lane-1.jsonl").write_text(json.dumps(good) + "\n" + json.dumps(bad) + "\n")
+    assert ci_seeds.worlds([2, 3]) == 1
+    said = capsys.readouterr().out
+    assert "  gate failed: fill\n  tests/a.py::t: failed\n" in said and "41.5" not in said and "a size" not in said
 
 
 def test_the_probe_tier_covers_the_ruled_seeds_once():
