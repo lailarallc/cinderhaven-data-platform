@@ -255,8 +255,10 @@ def test_worlds_that_cannot_be_built_are_left_out_and_named_and_a_fourth_ends_it
 
 
 def test_only_the_own_sites_own_refusal_leaves_a_world_out(monkeypatch, tmp_path):
+    # the words the step had at the registered commit, c46352a. Seed 3177 builds since (#117), and the step's refusal now stops a run
     said = (ROOT / "generation" / "seed_own_site.py").read_text(encoding="utf-8")
-    assert 'raise ValueError(f"{y}: subscribers hold more of a size than the year sells")' in said
+    assert "hold more of a size than the year sells" not in said
+    assert 'raise ValueError(f"{year}: subscribers hold more of {over[0]} than the year sells, and none can move")' in said
 
     def stops(text):
         def build(*_a, **_k):
@@ -265,10 +267,11 @@ def test_only_the_own_sites_own_refusal_leaves_a_world_out(monkeypatch, tmp_path
     stops("2024: subscribers hold more of a size than the year sells")
     dc.child("recovery", 3180, tmp_path / "a.json")
     assert (tmp_path / "a.json").read_text(encoding="utf-8") == '{"not_built": true}'
-    stops("two customers share an address")
-    with pytest.raises(ValueError):
-        dc.child("recovery", 3180, tmp_path / "b.json")
-    assert not (tmp_path / "b.json").exists()
+    for other in ("two customers share an address", "2024: subscribers hold more of CHP-PS-004-L than the year sells, and none can move"):
+        stops(other)
+        with pytest.raises(ValueError):
+            dc.child("recovery", 3180, tmp_path / "b.json")
+        assert not (tmp_path / "b.json").exists()
 
 
 def test_the_first_reading_must_read_as_the_first_run_did(monkeypatch):
