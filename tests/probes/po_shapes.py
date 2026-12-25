@@ -8,6 +8,8 @@ LINES = """
     SELECT o.distributor_id, extract(year FROM o.po_date)::int, o.order_id, l.sku, l.units_originally_requested
         FROM raw.distributor_orders o JOIN raw.distributor_order_lines l USING (order_id) UNION ALL
     SELECT 'small accounts', extract(year FROM po_date)::int, order_id, sku, units_originally_requested FROM public_staging.stg_small_account_orders"""
+REASONS = """SELECT extract(year FROM revision_date)::int, initiated_by, reason_code, count(*) FROM public_staging.stg_po_revisions
+    WHERE revision_type = 'cancel_line' GROUP BY 1, 2, 3"""
 REVISED = "SELECT order_id, sku, initiated_by, revision_type FROM public_staging.stg_po_revisions"
 
 
@@ -41,4 +43,6 @@ def measure(cur) -> dict:
     cur.execute(LINES)
     lines = cur.fetchall()
     cur.execute(REVISED)
-    return shapes(lines, cur.fetchall(), {p["sku"]: p["case_pack_qty"] for p in ALL_PRODUCTS})
+    out = shapes(lines, cur.fetchall(), {p["sku"]: p["case_pack_qty"] for p in ALL_PRODUCTS})
+    cur.execute(REASONS)
+    return out | {f"line cancels {y}, {who}, {why}": float(n) for y, who, why, n in cur.fetchall()}
