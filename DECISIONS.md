@@ -41,6 +41,11 @@ This answers the two checks the entry below says could not be built. `CASE_PACK_
 - **[close table] Walmart's 2025 orders** are judged only as the same POs on the same days at the same dollars. Once its 2024 has moved, no rule here can fail on which sizes or units they hold.
 - **[close table] Until the last ledger step,** the linked checks read the script and what the generator recorded, not the ledger. An error in the script itself passes them. From that step on the put-back test reads the ledger, for the boxes never sent.
 
+**Added before the recording run: the base now has disaster 2 on** (u11-build, 2026-12-25), so the off side is not run 51718821125's world.
+- **One more table may move:** `raw.map_violations`, by ids alone: the order it names and the reading it names. Its count of rows, days, sizes and prices may not.
+- **`raw.shopify_*` and `raw.small_account*` hold disaster 2's own rows.** The three shops' orders on the site and their wholesale orders keep their days, sizes and dollars. A site order's number may move.
+- The other 42 tables and the 19 key families stand as listed. Anything else comes back before the record.
+
 ### 2026-12-24 — Disaster 1's linked checks, its two red tests and the rules for its recording run (ruling 20261225-1230, for owner review)
 
 `CASE_PACK_ON` stays off. Nothing here has run on a built world: the proofs are unit tests on made-up worlds. No limit is changed.
