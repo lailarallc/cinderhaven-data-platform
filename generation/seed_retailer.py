@@ -27,6 +27,7 @@ import psycopg2.extras
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_plant_hold
 import seed_plant_stockouts
 import seed_deductions
 import seed_over_settlement
@@ -884,8 +885,10 @@ def generate_pack_records(rng, orders, shipments, placed):
 def standing_pos(cur, drift) -> list:
     """[(account, seed_po_revisions.Order)]: the retailers' POs as they stand after every revision, before any ships."""
     invoiced = lambda rid, sku, day: invoiced_price(rid, sku, day, drift)  # noqa: E731
-    return po.wholesale(wholesale_orders(cur, [r["retailer_id"] for r in RETAILERS], invoiced), invoiced,
+    plan = po.wholesale(wholesale_orders(cur, [r["retailer_id"] for r in RETAILERS], invoiced), invoiced,
                         window={rid: RETAILER_OTIF_WINDOW_DAYS[key] for rid, key in RETAILER_KEY.items()})
+    seed_plant_hold.apply("retailer", [o for _, o in plan])     # A10.07's cuts, once the plant's calendar has settled them
+    return plan
 
 
 def main():

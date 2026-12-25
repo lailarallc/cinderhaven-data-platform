@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — The co-packers' hold is built on its branch, not merged (rulings 20261225-0130 and 20261225-0530, for owner review)
+
+- **Built:** `generation/seed_plant_hold.py`. The plant's calendar works the hold out once, the three wholesale writers apply it to the same orders, and costing walks the same slip and runs. `SLIP_HELD_RUNS` is on, on this branch only.
+- **Order of service:** online first, then the week's wholesale lines by A5.38's year, the largest first, the small shops last. A cut is Cinderhaven's own `allocation_shortage` revision and is ordered again on the account's next PO after the held runs land. What no later PO can take is lost.
+- **Online:** a line whose size is gone takes another flavour of the same size. The size asked for is in `truth.online_swaps` only. An order with no flavour to take stops the build: allowing it is the owner's.
+- **Drawn stockout weeks inside the hold's weeks are refused** for the held sizes, with their own reason. The draws and rates are unchanged.
+- **Runs ordered before the hold** are the no-hold plant's own.
+- **Not measured yet.** No row, band or expected-red entry changed.
+
 ### 2026-12-25 — The co-packer hold's cut, sized before it is built (ruling 20261225-0130, ruled by the reviewer, for owner review)
 
 - **Ruled:** on the branch only, orders are cut line by line from what the plant holds, the largest account served first (A5.26), with online's own sales kept back. A cut is a Cinderhaven `allocation_shortage` revision and its units are ordered again. No draw, rate or band changes. The merge and every row figure are the owner's.

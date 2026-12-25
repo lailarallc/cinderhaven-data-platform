@@ -1,0 +1,147 @@
+"""The co-packers' hold (A10.07; rulings 20261225-0130 and 20261225-0530): what a held size can't ship is cut, online first served,
+largest account next, ordered again later, and no unit is shorted twice. Pure functions, then the whole step on tests/po_world.py's
+made-up sales."""
+from __future__ import annotations
+
+import copy
+import sys
+from collections import defaultdict
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
+import po_world  # noqa: E402
+import seed_costing as sc  # noqa: E402
+import seed_plant_calendar as cal  # noqa: E402
+import seed_plant_hold as ph  # noqa: E402
+import seed_plant_stockouts as plant  # noqa: E402
+import seed_po_revisions as po  # noqa: E402
+from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS  # noqa: E402
+
+DAY = date(2024, 12, 10)
+A, B, C = sorted(p["sku"] for p in ALL_PRODUCTS)[:3]
+SLIP = {A: (date(2024, 11, 28), date(2025, 1, 26)), B: (date(2024, 11, 28), date(2025, 1, 26))}
+
+
+def hold() -> ph.Hold:
+    return ph.window(SLIP)
+
+
+def order(day, *lines, ship_to=0) -> po.Order:
+    o = po.Order(day, ship_to, [po.Line(s, n, 500, current=n, original=n, acknowledged=n) for s, n in lines], day + timedelta(days=7), 3)
+    o.requested, o.ship, o.due, o.arrives = o.asked, o.asked, o.asked, o.asked + timedelta(days=3)
+    return o
+
+
+def test_an_online_line_with_no_stock_takes_another_flavour_not_in_its_order():
+    lines = [(DAY, "dtc", "O2", A, 2), (DAY, "dtc", "O1", A, 2), (DAY, "dtc", "O2", B, 1)]
+    sent, swaps, bare = ph.swap(lines, {A: 2, B: 9, C: 9}, {A: [B, C]})
+    assert sent == {A: 2, B: 1, C: 2} and swaps == [("dtc", "O2", A, C, 2)] and not bare
+
+
+def test_an_online_line_with_no_flavour_in_stock_is_handed_back_not_dropped():
+    line = (DAY, "amazon", "O1", A, 2)
+    assert ph.swap([line], {A: 1}, {A: []}) == ({}, [], [line])
+
+
+def test_the_largest_account_is_served_first_and_only_whole_cases_are_cut():
+    case = po.PACK[A]
+    orders = {"retailer": [("small one", order(DAY, (A, 5 * case))), ("large one", order(DAY, (A, 5 * case)))]}
+    cuts = ph.allocate(orders, {A: 7 * case + 1}, hold(), {("large one", 1): 0, ("small one", 1): 1})
+    assert cuts == {("retailer", 0, A): 3 * case}
+
+
+def test_a_cut_is_ordered_again_on_the_accounts_next_po_after_the_window():
+    first, inside, later = order(DAY, (A, 60)), order(DAY + timedelta(7), (A, 60)), order(date(2025, 2, 12), (A, 60))
+    orders = {"retailer": [("x", first), ("x", inside), ("y", order(date(2025, 2, 3), (A, 60))), ("x", later)]}
+    assert ph.order_again(orders, {("retailer", 0, A): 12, ("retailer", 1, A): 24}, hold()) == ({("retailer", 3, A): 36}, [])
+    assert ph.order_again({"retailer": orders["retailer"][:2]}, {("retailer", 0, A): 12}, hold()) == ({}, [("retailer", 0, A, 12)])
+
+
+def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled_by_one_row():
+    h = hold()
+    h.cuts, h.again = {("retailer", 0, A): 12, ("retailer", 1, A): 60}, {("retailer", 2, A): 72}
+    some, none, later = ph.apply("retailer", [order(DAY, (A, 60), (B, 24)), order(DAY, (A, 60)), order(date(2025, 2, 12), (A, 60))], h)
+    row, = some.rows
+    assert (row.who, row.kind, row.reason, row.before, row.after) == (po.CINDERHAVEN, "cut", ph.REASON, 60, 48)
+    assert some.lines[0].columns == (60, 48, 48, 1, False) and some.lines[1].columns == (24, 24, 24, 0, False)
+    assert [(r.kind, r.line) for r in none.rows] == [("cancel_order", None)] and none.lines[0].cancelled and none.cancel is none.rows[0]
+    assert later.lines[0].columns == (132, 132, 132, 0, False) and not later.rows
+
+
+# ---------------------------------------------------------------- the step on made-up orders
+
+@pytest.fixture(scope="module")
+def step():
+    with pytest.MonkeyPatch.context() as mp:
+        for module in (po_world.seed_retailer, po_world.seed_distributor):
+            mp.setattr(module, "wholesale_orders", lambda _cur, accounts, price: po_world.plans(accounts, price))
+        mp.setattr(ph, "_HOLD", None)
+        bundle, products = cal.realism_bundle.load(), {p["sku"]: p for p in ALL_PRODUCTS}
+        orders = cal.accounts_of(type("Conn", (), {"cursor": lambda self: None})())
+        # a shopper's basket holds one size: enough for the units, and no size meets another
+        online = po_world.online_sales()
+        plain = lambda: tuple([o for _, o in orders[c]] for c in plant.WHOLESALE)  # noqa: E731
+        sales = cal.standing(*plain(), online)
+        weeks = sc.week_ends(set(po_world.seed_orders.week_ends()), max(x["sold_on"] for v in sales.values() for x in v))
+        h = ph.window(sc.slip_windows(bundle, products))
+        web = [(x["sold_on"], "dtc", f"O-{i}-{n}", x["sku"], 1) for i, x in enumerate(online) if h.first - timedelta(6) <= x["sold_on"] <= h.last
+               for n in range(x["units"])]
+        line, least = {s: p["product_line"] for s, p in products.items()}, {s: A529_MIN_RUN_UNITS[p["mode"]] for s, p in products.items()}
+        asked = copy.deepcopy(orders)
+        before, bare = cal.settle_hold(orders, web, sales, weeks, [], line, least, h, ph.ranks(bundle), po_world.seed_retailer.seed_small_accounts._fits)
+        for channel in plant.WHOLESALE:
+            ph.apply(channel, [o for _, o in orders[channel]], h)
+        moved = defaultdict(int)
+        for _ch, name, was, now, units in h.swaps:
+            day = next(x[0] for x in web if x[2] == name)
+            moved[was, day] -= units
+            moved[now, day] += units
+        after = cal.standing(*plain(), online + [dict(sold_on=d, sku=s, channel="dtc", units=n) for (s, d), n in moved.items()])
+        held = {s: after[s] for s in h.slip if s in after}
+        verdicts = cal.resolve(held, weeks, [], line, least, hold=h, settled=before)
+        yield dict(hold=h, asked=asked, orders=orders, sales=sales, after=after, weeks=weeks, line=line, least=least, before=before,
+                   verdicts=verdicts, bare=bare, web=web)
+
+
+def test_the_hold_cuts_and_every_cut_unit_is_ordered_again_or_counted_lost(step):
+    h = step["hold"]
+    assert h.cuts, "the made-up sales are not cut: the tests below prove nothing"
+    assert sum(h.cuts.values()) == sum(h.again.values()) + sum(x[3] for x in h.lost)
+
+
+def test_a_run_ordered_before_the_hold_is_the_no_hold_plants_own(step):
+    h, seen = step["hold"], 0
+    for sku in sorted(set(h.slip) & set(step["after"])):
+        on = h.slip[sku][0]
+        args = step["line"][sku], step["weeks"], [], step["least"][sku]
+        dark = lambda v: cal.honoured(v).get(sku, set())  # noqa: E731
+        was, _ = cal.shelf(sku, args[0], cal.weekly(step["sales"][sku]), dark(step["before"]), *args[1:])
+        now, _ = cal.shelf(sku, args[0], cal.weekly(step["after"][sku]), dark(step["verdicts"]), *args[1:], h.slip, h.replay)
+        early = lambda runs: [(r[3], r[5], None if on <= r[4] < h.slip[sku][1] else r[4]) for r in runs if r[3] < on]  # noqa: E731
+        due = lambda runs: [(a, b, None if c is None or c >= on else c) for a, b, c in early(runs)]  # noqa: E731
+        assert due(was) == due(now), sku
+        assert not any(on <= r[4] < h.slip[sku][1] for r in now), f"{sku}: a run completes at a held co-packer"
+        seen += len(early(was))
+    assert seen
+
+
+def test_no_unit_is_shorted_twice(step):
+    """Hold cut with a stockout's fill failure, with a drawn Cinderhaven cut on the same line, and with a cancel."""
+    h = step["hold"]
+    for (channel, place, sku), units in h.cuts.items():
+        (_a, was), (_b, now) = step["asked"][channel][place], step["orders"][channel][place]
+        a, b = (next(x for x in o.lines if x.sku == sku) for o in (was, now))
+        assert plant.week_ending(now.day) not in cal.honoured(step["verdicts"]).get(sku, set())
+        assert not was.cancel and not a.cancelled and a.current - b.current == units
+        row = [r for r in now.rows if r.line is b and r.reason == ph.REASON or r is now.cancel][-1]
+        assert row.line is None or (row.before, row.after) == (a.current, a.current - units)
+
+
+def test_a_pos_rows_stay_in_order_after_a_cut(step):
+    for channel, place, _sku in step["hold"].cuts:
+        o = step["orders"][channel][place][1]
+        assert [r.number for r in o.rows] == list(range(1, len(o.rows) + 1)) and o.rows == sorted(o.rows, key=lambda r: r.day)
+        assert all(x.current == x.planned or x.cancelled for x in o.lines)

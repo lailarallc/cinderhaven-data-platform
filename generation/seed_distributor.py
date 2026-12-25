@@ -25,6 +25,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 
 import realism_bundle
+import seed_plant_hold
 import seed_plant_stockouts
 import seed_deductions
 import seed_over_settlement
@@ -506,8 +507,10 @@ def generate_chargebacks(rng, ordered):
 
 def standing_pos(cur) -> list:
     """[(account, seed_po_revisions.Order)]: the distributors' POs as they stand after every revision, before any ships."""
-    return po.wholesale(wholesale_orders(cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price),
+    plan = po.wholesale(wholesale_orders(cur, [d["distributor_id"] for d in DISTRIBUTORS], wholesale_price),
                         wholesale_price)
+    seed_plant_hold.apply("distributor", [o for _, o in plan])  # A10.07's cuts, once the plant's calendar has settled them
+    return plan
 
 
 def main():

@@ -18,6 +18,7 @@ from seed_config import (
     WINDOW_END, WINDOW_START, init_rng,
 )
 from seed_ladder import CENTS, cents, close_exactly, order_dollars, order_days
+import seed_plant_hold
 import seed_plant_stockouts
 import seed_po_revisions as po
 from seed_season import pick
@@ -182,6 +183,7 @@ def standing_pos(b) -> tuple[list, list, list]:
     for _, channel in CHANNELS:                       # a channel keeps its own dollars, so its orders take each other's
         po.live("small", [o for (_, _, o), d in zip(lives, drafts) if d[1] == channel], b, reach=TRANSIT_DAYS[1],
                 edi=False, fits=_fits, key=channel)
+    seed_plant_hold.apply("small_account", [o for _, _, o in lives])   # A10.07's cuts, once the plant's calendar has settled them
     return accounts, drafts, lives
 
 

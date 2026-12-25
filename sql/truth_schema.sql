@@ -110,6 +110,16 @@ CREATE TABLE truth.consequence_chains (
     PRIMARY KEY (chain_id, stage_seq)
 );
 
+-- U10 (A10.07): the size an online order asked for, where the hold had emptied it and another flavour of the same size shipped.
+CREATE TABLE truth.online_swaps (
+    channel         TEXT NOT NULL,
+    order_id        TEXT NOT NULL,
+    sku_asked       TEXT NOT NULL,
+    sku_sent        TEXT NOT NULL,
+    units           INTEGER NOT NULL CHECK (units > 0),
+    PRIMARY KEY (order_id, sku_sent)
+);
+
 -- Ownership (owned sequences follow their table) and grants travel with the schema: the generator owns and writes,
 -- the validator reads, nobody else has USAGE.
 DO $$

@@ -37,15 +37,24 @@ import psycopg2.extras
 import realism_bundle
 import seed_costing
 import seed_distributor
+import seed_plant_hold
 import seed_plant_stockouts as plant
 import seed_retailer
 import seed_small_accounts
+import truth_writer
 from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTINUED
 
 WEEK = timedelta(days=plant.WEEK_DAYS)
 #: why a drawn week is refused
 STOCK, LOOSE, NO_RUN = REFUSALS = ("stock left at its end", "another week ends empty with it that is no part of its outage",
                                    "no run completes in it: the size is leaving the catalogue, or sells nothing later that needs one")
+HELD = "the size's co-packer holds its runs: what it can ship is allocated, not shorted"
+
+ONLINE_LINES = """
+    SELECT o.created_at::date, 'dtc', o.order_id, l.sku, l.quantity FROM raw.shopify_order_lines l JOIN raw.shopify_orders o USING (order_id)
+    WHERE o.created_at::date BETWEEN %(a)s AND %(b)s
+    UNION ALL SELECT o.order_date, 'amazon', o.order_id, l.sku, l.quantity FROM raw.amazon_order_lines l JOIN raw.amazon_orders o USING (order_id)
+    WHERE o.order_date BETWEEN %(a)s AND %(b)s"""
 
 ONLINE = """
     SELECT ol.sku, o.created_at::date AS sold_on, 'dtc' AS channel, sum(ol.quantity) AS units
@@ -78,15 +87,15 @@ def weekly(sales: list[dict]) -> dict:
     return rows
 
 
-def shelf(sku: str, line: str, rows: dict, dark: set, weeks: list, slug: list, least: int) -> tuple[list, dict]:
+def shelf(sku: str, line: str, rows: dict, dark: set, weeks: list, slug: list, least: int, slip=None, replay=None) -> tuple[list, dict]:
     """(costing's runs, {week the size is made in: units on hand at its end}) with the size out in `dark`. `rows` is
-    weekly()'s."""
+    weekly()'s, `slip` and `replay` seed_plant_hold's."""
     sales = [dict(sold_on=day, channel="", order_id="", units=n) for (w, wholesale), (day, n) in sorted(rows.items())
              if not (wholesale and w in dark)]
     if not sales:
         return [], {}
     runs, _lots, _balances, snaps, _issues = seed_costing.simulate({sku: {"product_line": line}}, {}, {sku: sales}, {sku: dark},
-                                                                   slug, {sku: least}, weeks=weeks)
+                                                                   slug, {sku: least}, slip, weeks, replay)
     gone = DISCONTINUED.get(sku, date.max)
     return runs, {w: on_hand for w, _s, on_hand, *_ in snaps if w < gone}
 
@@ -112,18 +121,23 @@ def _outage_start(w: date, dark: set, rows: dict, empty: set) -> set:
     return out
 
 
-def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn=plant.drawn) -> dict[str, dict]:
-    """{size: {drawn week: None when it is honoured, else why it is refused}}: the module's rule."""
+def resolve(sales: dict, weeks: list, slug: list, line: dict, least: dict, drawn=plant.drawn, hold=None, settled=None) -> dict[str, dict]:
+    """{size: {drawn week: None when it is honoured, else why it is refused}}: the module's rule. With seed_plant_hold's `hold`, a week
+    before it keeps `settled`'s verdict (the plant had no hold in sight), and none inside it is honoured."""
     out = {}
     for sku in sorted(sales):
         rows = weekly(sales[sku])
         asked = [w for w in weeks if drawn(sku, w)]
         if not asked:
             continue
-        walk = lambda dark: _walk(sku, line[sku], rows, dark, weeks, slug, least[sku])  # noqa: E731
-        kept, verdict = set(), {}
+        walk = lambda dark: _walk(sku, line[sku], rows, dark, weeks, slug, least[sku],  # noqa: E731
+                                  hold and hold.slip, hold and hold.replay)
+        verdict = {w: settled[sku][w] if w < hold.first else HELD for w in asked if w <= hold.last} if hold else {}
+        kept = {w for w, why in verdict.items() if why is None}
         stray = walk(kept)[0]                      # weeks that end empty and are accounted for: undrawn ones, outages' starts
         for w in asked:
+            if w in verdict:
+                continue
             if w + WEEK >= DISCONTINUED.get(sku, date.max):   # the last week it is made: what still sells is on the shelf
                 verdict[w] = NO_RUN
                 continue
@@ -154,6 +168,22 @@ def settle(sales: dict, scan_weeks, slug: list) -> dict[str, dict]:
     return verdicts
 
 
+def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, line: dict, least: dict, hold, rank: dict, fits) -> tuple:
+    """Work out what the co-packers' hold does to the sizes it holds, and note it in `hold`. Returns (no-hold verdicts of those sizes,
+    their online lines with no flavour to take). `orders` {channel: [(account, Order)]}, `web` the window's online lines."""
+    mine = {s: sales[s] for s in hold.slip if s in sales}
+    before, stock = resolve(mine, weeks, slug, line, least), {}
+    for sku in mine:
+        dark = honoured(before).get(sku, set())
+        runs, on_hand = shelf(sku, line[sku], weekly(mine[sku]), dark, weeks, slug, least[sku])
+        hold.replay[sku] = seed_plant_hold.replayed(runs, sku, hold.slip[sku][0], weeks)
+        stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first)
+    sent, hold.swaps, bare = seed_plant_hold.swap(web, stock, seed_plant_hold.families(set(stock)))
+    hold.cuts = seed_plant_hold.allocate(orders, {s: n - sent.get(s, 0) for s, n in stock.items()}, hold, rank)
+    hold.again, hold.lost = seed_plant_hold.order_again(orders, hold.cuts, hold, fits)
+    return before, bare
+
+
 def wholesale(conn) -> tuple[list, list, list]:
     """The retailers', the distributors' and the small accounts' POs, after every revision."""
     cur = conn.cursor()
@@ -176,14 +206,68 @@ def read(conn, orders=None) -> tuple[dict, set, list]:
 def report(verdicts: dict) -> list[str]:
     by_year = Counter((w.year, why) for v in verdicts.values() for w, why in v.items())
     return [f"  {y}: {sum(n for (at, _), n in by_year.items() if at == y)} size-weeks drawn out at the plant, "
-            f"{by_year[y, None]} honoured; refused: " + ", ".join(f"{by_year[y, why]} ({why})" for why in REFUSALS)
+            f"{by_year[y, None]} honoured; refused: " + ", ".join(f"{by_year[y, why]} ({why})" for why in (*REFUSALS, HELD))
             for y in sorted({y for y, _ in by_year})]
+
+
+def accounts_of(conn) -> dict[str, list]:
+    """{channel: [(account, Order)]}, each channel's in standing_pos()'s own order."""
+    cur = conn.cursor()
+    with contextlib.redirect_stdout(io.StringIO()):
+        _shops, drafts, lives = seed_small_accounts.standing_pos(realism_bundle.load())
+        return {seed_plant_hold.RETAILER: seed_retailer.standing_pos(cur, seed_retailer.stale_cells()),
+                seed_plant_hold.DISTRIBUTOR: seed_distributor.standing_pos(cur),
+                seed_plant_hold.SMALL: [(d[2], o) for d, (_, _, o) in zip(drafts, lives)]}
+
+
+def write_swaps(conn, swaps: list) -> None:
+    """Each swapped online line's size and name, nothing else of it; the size asked for is kept in truth only."""
+    name = {p["sku"]: p["product_name"] for p in ALL_PRODUCTS}
+    cur = conn.cursor()
+    for channel, order, asked, sent, _units in swaps:
+        if channel == "dtc":
+            cur.execute("UPDATE raw.shopify_order_lines SET sku = %s, product_name = %s WHERE order_id = %s AND sku = %s",
+                        (sent, name[sent], order, asked))
+        else:
+            cur.execute("UPDATE raw.amazon_order_lines SET sku = %s WHERE order_id = %s AND sku = %s", (sent, order, asked))
+        if cur.rowcount != 1:
+            raise RuntimeError("a swapped online line is not one line")
+    truth_writer.populate_truth(conn, "online_swaps", ("channel", "order_id", "sku_asked", "sku_sent", "units"), swaps)
 
 
 def main():
     print("Connecting to Postgres...")
     conn = psycopg2.connect(DATABASE_URL)
-    print("\n".join(report(settle(*read(conn)))))
+    seed_plant_hold.settle(None)
+    if not seed_costing.SLIP_HELD_RUNS:
+        print("\n".join(report(settle(*read(conn)))))
+        conn.close()
+        return
+    bundle, products = realism_bundle.load(), {p["sku"]: p for p in ALL_PRODUCTS}
+    line = {s: p["product_line"] for s, p in products.items()}
+    least = {s: A529_MIN_RUN_UNITS[p["mode"]] for s, p in products.items()}
+    orders = accounts_of(conn)
+    plain = lambda: tuple([o for _, o in orders[c]] for c in plant.WHOLESALE)  # noqa: E731
+    sales, scan_weeks, slug = read(conn, plain())
+    weeks = seed_costing.week_ends(scan_weeks, max(x["sold_on"] for v in sales.values() for x in v))
+    hold = seed_plant_hold.window(seed_costing.slip_windows(bundle, products))
+    cur = conn.cursor()
+    cur.execute(ONLINE_LINES, dict(a=hold.first - WEEK + timedelta(days=1), b=hold.last))
+    before, bare = settle_hold(orders, cur.fetchall(), sales, weeks, slug, line, least, hold, seed_plant_hold.ranks(bundle),
+                               seed_small_accounts._fits)
+    if bare:                                       # ruling 20261225-0530: an online order not placed is the owner's to allow
+        raise RuntimeError("an online order finds no flavour of its size in stock during the hold: the owner rules on it (A8.01, A1.01)")
+    write_swaps(conn, hold.swaps)
+    for channel in plant.WHOLESALE:
+        seed_plant_hold.apply(channel, [o for _, o in orders[channel]], hold)
+    sales, scan_weeks, slug = read(conn, plain())
+    held = {s: v for s, v in sales.items() if s in hold.slip}
+    verdicts = (resolve({s: v for s, v in sales.items() if s not in held}, weeks, slug, line, least)
+                | resolve(held, weeks, slug, line, least, hold=hold, settled=before))
+    plant.settle(honoured(verdicts), sales)
+    seed_plant_hold.settle(hold)
+    conn.commit()
+    print("\n".join(report(verdicts)))
     conn.close()
 
 
