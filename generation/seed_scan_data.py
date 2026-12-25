@@ -27,6 +27,7 @@ Requires seed_shared.py (stores, distribution_log, product_master).
 """
 from __future__ import annotations
 
+import functools
 import io
 import math
 import statistics
@@ -163,17 +164,22 @@ def real_per_sauce_unit(b) -> dict[str, float]:
     return out | {p["sku"]: out[p["like"]] for p in LAUNCH_SKUS}        # a launch comes in its line's small size
 
 
+@functools.lru_cache(maxsize=1)
+def a209_decline() -> dict:
+    """{archetype: the share of its velocity it loses a year}: A2.09's at-risk and fading sizes, no other."""
+    import realism_bundle  # deferred, as in main
+    return realism_bundle.load().constant("group11_compliance", "DECLINE")
+
+
 def story_trend(sku: str, retailer_id, progress: float) -> float:
+    years = WINDOW_END.year - WINDOW_START.year                        # the window ends on 2 January of the year after
     if sku in TRIAL_PACE:         # the trial's own path: flat, or A2.09's signed share lost a year over the three years
-        years = WINDOW_END.year - WINDOW_START.year                    # the window ends on 2 January of the year after
         return (1 - TRIAL_DECLINE[sku]) ** (years * progress)
     if retailer_id and sku in DELIST_RISK_SKUS.get(retailer_id, ()):
         return max(0.2, 1.0 - 0.5 * progress)
     if retailer_id and sku in BORDERLINE_SKUS.get(retailer_id, ()):
         return 1.5 - 1.0 * progress
-    if SKU_ARCHETYPES.get(sku) in ("at_risk", "fading"):
-        return 1.3 - 0.9 * progress
-    return 1.0
+    return (1 - a209_decline().get(SKU_ARCHETYPES.get(sku), 0.0)) ** (years * progress)
 
 
 def main():
