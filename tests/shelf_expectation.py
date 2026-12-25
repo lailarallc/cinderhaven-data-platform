@@ -143,7 +143,7 @@ def _plant(fault: str) -> None:
         shelf_plan.launch_listings = shelf_plan.cohort_delists = lambda b=None: {}
         shelf_plan.DISCONTINUED = seed_shared.DISCONTINUED = seed_config.DISCONTINUED = {}
         shelf_plan.taking_doors = lambda t, b=None: 0
-    elif fault:
+    elif fault and not fault.startswith("wait "):
         raise ValueError(f"no such planted failure: {fault}")
 
 
@@ -193,6 +193,12 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
     season = {s: np.array([week_index(s, w) for w in weeks]) for s in {k[1] for k in shelves}}
     chains = sorted({k[0] for k in shelves})
     opened = lambda sku, first: -1 if first <= c.WINDOW_START and sku not in launched else bisect_left(weeks, first)  # noqa: E731
+    # SIZING ONLY (ruling 20261225-1700, condition 1): a co-packed launch that opens inside its co-packer's hold sells nothing for some weeks
+    import seed_costing
+    held = seed_costing.slip_windows(b, {p["sku"]: p for p in c.ALL_PRODUCTS})
+    waits = {p["sku"]: int(fault.split()[1]) for p in c.LAUNCH_SKUS if fault.startswith("wait ") and p["sku"] in held
+             and held[p["sku"]][0] <= p["available_from"] <= held[p["sku"]][1]}
+    print("waits", waits, file=sys.stderr)
     grid, sells, dollars = (np.zeros((3, len(chains))) for _ in range(3))
     rates = {}
     for (bn, sku, first, gone, empty), count in shelves.items():
@@ -203,6 +209,10 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
         for t in range(3):
             grid[t, b_] += count * (on & (year == t)).sum()
         if empty:
+            continue
+        i += waits.get(sku, 0)
+        if i >= j:
+            rates[bn, sku, first, gone] = np.zeros(n)
             continue
         v = np.zeros(n)
         v[i:j] = cat[sku] * factor[sku, bn]
@@ -228,7 +238,8 @@ def world(seed: int, fault: str, dark: list) -> dict[str, float]:
     table = np.log((weight * np.exp(-np.exp(x)[:, None] * week)).sum(1))
 
     def log_none(v):
-        lv = np.log(v)
+        with np.errstate(divide="ignore"):
+            lv = np.log(v)
         return np.where(lv < x[0], -v, np.interp(lv, x, table))
     none, total = np.zeros(3), np.zeros(3)
     for (bn, sku, first, gone, empty), count in shelves.items():
@@ -324,6 +335,10 @@ def main() -> None:
         found = load() | {"spread": spread_readings(range(FIRST_SEED, FIRST_SEED + WORLDS))}
         PATH.write_text(json.dumps(found, indent=0) + "\n", encoding="utf-8", newline="\n")
         print("account spread by year:", " / ".join(f"{v:.6f}" for v in account_spread()))
+        return
+    if sys.argv[1:2] == ["--wait"]:
+        found = {"worlds": readings(range(FIRST_SEED, FIRST_SEED + WORLDS), f"wait {int(sys.argv[2])}")}
+        print("SIZED wait", sys.argv[2], "weeks:", {k: (round(v, 6), round(se, 6)) for k, (v, se) in centres(found).items()})
         return
     if sys.argv[1:]:                            # some seeds, printed and not kept
         for seed, r in readings([int(a) for a in sys.argv[1:]]).items():
