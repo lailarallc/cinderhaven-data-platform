@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -32,10 +32,12 @@ LINES = "SELECT l.order_id, l.sku, l.units_ordered, l.unit_price, l.line_total F
 @dataclass(repr=False)
 class Slips:
     """`off` {(account, year)} whose lines or orders are not what the ladder and the wrong tiers give; `cents` {(account, year): what the
-    wrong tiers add to the ordered dollars}, less than nothing for an underbill; `prices` {(account, year): its right prices, in cents}."""
+    wrong tiers add to the ordered dollars}, less than nothing for an underbill; `prices` {(account, year): its right prices, in cents};
+    `right` {(order, size): the right price in cents} of the lines keyed at a wrong tier alone."""
     off: set
     cents: dict
     prices: dict
+    right: dict = field(default_factory=dict)
 
 
 def read(channel: str, orders, lines) -> Slips:
@@ -56,7 +58,8 @@ def read(channel: str, orders, lines) -> Slips:
         total[o] += cents(dollars)
         if units:
             prices[where].add(cents(right))
-    return Slips(off | {(a, int(day[:4])) for o, a, day, v in orders if cents(v) != total[o]}, dict(slip), dict(prices))
+    return Slips(off | {(a, int(day[:4])) for o, a, day, v in orders if cents(v) != total[o]}, dict(slip), dict(prices),
+                 {k: cents(v[0]) for k, v in wrong.items()})
 
 
 def built(db, channel: str) -> Slips:

@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Disaster 1's hold test is read again with the deduction as the main dataset has it (owner told; U11)
+
+- **Why:** `keystroke_hold.py` takes the deduction at the rates' expected dollars. The world's own differs, and it is dated cash. The private reading of A4.02 showed it.
+- **What:** the same test, the same basis and rows, with that one amount as built. It is truth's, so it runs in the private repository, inside `keystroke_truth.py`, and `keystroke_hold.py` refuses an amount anywhere else.
+- **Written before it runs:** the year's total is unchanged, so EBITDA must not move. If the first hold moves in either deciding run, it is the owner's (STOP 2). Nothing in the script changes for it. The other parts of the disaster stay expected dollars.
+
 ### 2026-12-25 — Five public logs and three seed 0 files deleted; A4.02's print; what its 2024 move is made of (owner)
 
 - **Owner, 2026-12-25:** delete them "once you have confirmed no record, signature or check depends on them". **Why they had to go:** each showed the deduction pool by type with disaster 1 on, and set beside a run without it that gives away the answer key.
@@ -43,6 +49,10 @@ Each entry:
 - **Cause as read, 1 to 5:** the disaster's cut of Kroger's and Sprouts' lines comes after the orders are settled on the ladder. Seed 0 has no cut. **Cause as read, 6, the weaker half:** a Walmart rollback of the size covers the surge week, so the wrong shelf price is read as a promotion's.
 - **One run first, $0:** worlds 4, 7, 5 and 16 at a7abe8c, on a throwaway branch that changes the job's list of worlds and nothing else. **Tests 1 to 5 must be red in 4 and 7 (lines cut) and green in 5 and 16 (the disaster, no cut).** Test 6 is recorded and predicted for none. Any other result goes back to the reviewer and nothing is built.
 - **As predicted:** each of the six gets a linked check on the world that ships, under the ruling's conditions, and the short-dated record and the pool answer may go on.
+- **Read, 2026-12-25 (run 51854036244): as predicted in all four.** The five are red in 4 and 7 and green in 5 and 16. The promotions test is red in 16, where nothing was cut, and green in 4, 5 and 7.
+- **Built, before its first run:** five wholesale checks that put the cut's units back at the line's right price, told apart from an ordinary cut by the script's own draw; a promotions check that reads the surge at the shelf; and a check, pass or fail, that the promotions test is red exactly where a Walmart event of the size covers the surge week. The readers and limits are the original tests'. **Any of the seven red in any world means the cause is wrong, and it goes back.**
+- **Read, 2026-12-25 (run 51856852207, worlds 2, 3, 4, 5, 7, 16, 18, 19, 25 and 26): all seven green in all ten.** No switch-off run is owed. The one red not on a list is A8.20's state check in world 25, U10's and known. World 19's plant calendar is still open with the owner.
+- **Provisional, for the owner's signature in the close table:** in a world with cut lines, the cut accounts' 2024 order dollars sit under A5.38's share of A1.01 by the cut, and the check reads them with it put back; and a Walmart rollback of the size can cover the surge week, where the promotions test is read with the surge at its right price. The prints are the switch-off build's.
 - **Do not:** move the cut before the ladder settles, make Walmart's rollbacks give way, or change a limit.
 
 ### 2026-12-25 — Short-dated deductions are on (owner's word; written before the build)

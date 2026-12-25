@@ -124,3 +124,25 @@ def test_the_verdict_reads_both_runs():
 
 def test_no_line_names_the_item(parts):
     assert "CHP-" not in h.said(parts) and "expected" in h.said(parts) and "seed 0" in h.said(parts)
+
+
+def test_a_deduction_as_built_takes_the_place_of_the_expected_one(parts):
+    b = realism_bundle.load()
+    built, day = h.expected(b, BOXES, 90_000.0), k.SCRIPTED.deducted
+    assert built["untimed"] == parts["untimed"] and sum(built["cost"].values()) == pytest.approx(sum(parts["cost"].values()))      # the year's total is held
+    assert built["deduction"][day] - built["untimed"].get(day, 0.0) == pytest.approx(90_000)
+    assert built["cost"][day] - built["untimed"].get(day, 0.0) == pytest.approx(90_000 * 365 / 366)
+
+
+def test_the_built_amount_is_taken_in_the_private_repository_alone(monkeypatch):
+    monkeypatch.setattr(c, "RUN_SEED", 0)
+    monkeypatch.setattr(sys, "argv", ["keystroke_hold.py", "vendor/realism", "90000"])
+    monkeypatch.setenv("GITHUB_REPOSITORY", "lailarallc/cinderhaven-data-platform")
+    with pytest.raises(SystemExit, match="answer key"):
+        h.main()
+
+
+def test_the_built_deduction_is_the_disasters_rows_alone():
+    import keystroke_truth as truth
+    rows = [["cinderhaven", "RET-WALMART", "pricing_error: case_pack_keystroke", "O1", 90.5], ["partner", "RET-WALMART", "pricing_error: stale", "O2", 7.0]]
+    assert truth.as_built(rows) == 90.5

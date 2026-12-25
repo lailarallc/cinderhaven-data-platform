@@ -16,6 +16,9 @@ that the ledger it was given is that commit's, prints the commit, and gives the 
 - **What adds nothing:** Sprouts' match, inside the trade. The ledger charges it in full already.
 - **Printed beside it, and not deciding:** the deduction's timing left out, the site's orders landing later in the year, and the deduction on top of the pool.
 
+**As built** (owner, 2026-12-25): `keystroke_hold.py vendor/realism AMOUNT` takes the deduction at the dollars run seed 0's world has, which come from truth. So only
+keystroke_truth.py calls it that way, in the private repository, and it refuses anywhere else.
+
 No figure here is a limit to be met, and no scripted value or landing rule changes after it runs."""
 from __future__ import annotations
 
@@ -62,8 +65,8 @@ def unsent(b) -> list[date]:
     return [o["at"].date() for o in gone]
 
 
-def expected(b, boxes: list[date]) -> dict:
-    """{part: {day: $}}, a positive sum a cost. `boxes`: unsent()'s. `cost` decides; `untimed`, `landing` and `deduction` are printed beside it."""
+def expected(b, boxes: list[date], took: float | None = None) -> dict:
+    """{part: {day: $}}, a positive sum a cost. `boxes`: unsent()'s. `took`: the deduction as built, where one is given, in place of the expected one. `cost` decides; `untimed`, `landing` and `deduction` are printed beside it."""
     import seed_case_pack as k
     import shelf_plan
     from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, wholesale_price
@@ -96,7 +99,7 @@ def expected(b, boxes: list[date]) -> dict:
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
     name, price = SHARE_ACCOUNT[k.WALMART], wholesale_price(k.WALMART, sku, s.keyed)
     line = a_year(k.WALMART, name) / g10("POS")[name][t]                      # each order covers one center for one turn
-    took = s.order_times * line / price * (price - k.wrong_cost(sku))
+    took = s.order_times * line / price * (price - k.wrong_cost(sku)) if took is None else took
     end = k.year_end(s.deducted)
     days = [end - timedelta(days=i) for i in range((end - date(end.year, 1, 1)).days + 1)]
     for d in days:
@@ -129,6 +132,10 @@ def main() -> None:
     import seed_config
     if seed_config.RUN_SEED != 0:
         raise SystemExit("the cost is run seed 0's item's: run it at seed 0")
+    took = float(sys.argv[2]) if len(sys.argv) > 2 else None
+    if took is not None:
+        from keystroke_truth import refuse_elsewhere
+        refuse_elsewhere()
     basis(promo_cash.SPEC)
     import realism_bundle
     promo_cash.setup()
@@ -136,8 +143,8 @@ def main() -> None:
     boxes = unsent(b)
     if not boxes:
         raise SystemExit("no box stops at run seed 0, where the sizing counted some: nothing is run")
-    parts = expected(b, boxes)
-    print(f"spec commit {BASIS}\n{said(parts)}\n\n{'after adding':86}{'first hold':14}{'note, $M':24}EBITDA, $M")
+    parts = expected(b, boxes, took)
+    print(f"spec commit {BASIS}, the deduction {'expected at the rates' if took is None else 'as built'}\n{said(parts)}\n\n{'after adding':86}{'first hold':14}{'note, $M':24}EBITDA, $M")
     line = lambda row: print(f"{row[0]:86}{str(row[1]):14}{row[2]:24}{row[3]}", flush=True)  # noqa: E731
     with ProcessPoolExecutor(4, max_tasks_per_child=1) as pool:                  # a job changes the ledger's inputs, so none shares a process
         rows = [pool.submit(case, ("signed rows", (), {})).result()]

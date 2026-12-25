@@ -1083,19 +1083,23 @@ def _slips(db):
 
 
 # ---------------------------------------------------------------- U13's five owed arms, read off the built world
-def _wholesale(db, bundle) -> dict:
+def _wholesale(db, bundle, undone=(), at_fill=True) -> dict:
     """{group 9's account: [dollars at the right price by window year]}, the small-account channel included: each account's orders at
-    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them."""
+    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them. With `at_fill` off, the
+    orders themselves. The world as it is built, unless a test passes moves to undo, (order, size, units, cents): the linked checks alone."""
     import right_price      # it reads the wrong price tiers, so what a test here says of a failure is not public
-    rows = _grouped(db, "SELECT retailer_id, po_date, total_value FROM raw.retailer_orders UNION ALL "
-                        "SELECT distributor_id, po_date, total_value FROM raw.distributor_orders UNION ALL "
-                        "SELECT 'small', po_date, total_value FROM raw.small_account_orders")
-    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+    rows = _grouped(db, "SELECT retailer_id, po_date, total_value, order_id FROM raw.retailer_orders UNION ALL "
+                        "SELECT distributor_id, po_date, total_value, order_id FROM raw.distributor_orders UNION ALL "
+                        "SELECT 'small', po_date, total_value, order_id FROM raw.small_account_orders")
+    fill = bundle.constant("group10_floors", "A511_INTERNAL") if at_fill else [100.0] * len(YEARS)
+    back = defaultdict(int)
+    for order, _sku, _units, moved in undone:
+        back[order] += moved
     out: dict = {}
-    for acct, day, v in rows + [(a, date(y, 1, 1), -v / right_price.CENTS) for (a, y), v in _slips(db).cents.items()]:
+    for acct, day, v, order in rows + [(a, date(y, 1, 1), -v / right_price.CENTS, "") for (a, y), v in _slips(db).cents.items()]:
         if day.year in YEARS:
             t = day.year - YEARS[0]
-            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += float(v) * fill[t] / 100.0
+            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += (float(v) + back[order] / 100.0) * fill[t] / 100.0
     return out
 
 
@@ -1147,7 +1151,10 @@ def declines(got: dict, order) -> list[float]:
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
-    got = _wholesale(db, bundle)
+    accounts_are_a5_38s(bundle, _wholesale(db, bundle))
+
+
+def accounts_are_a5_38s(bundle, got: dict) -> None:
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
     assert account_table_problems(got, want, account_tolerance(bundle)) == []
@@ -1181,10 +1188,14 @@ def test_the_fees_the_pnl_reads_are_amazons_referral_and_plan_rows(db, bundle):
 def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     """A9.11's blend with the world's wholesale mix and the days each small-account order took to pay; the consumer
     days and the open residual are group 9's own."""
+    dso_is_a9_11s(db, bundle, _wholesale(db, bundle))
+
+
+def dso_is_a9_11s(db, bundle, wholesale: dict) -> None:
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
-    got = mix_dso(bundle, _wholesale(db, bundle))
+    got = mix_dso(bundle, wholesale)
     same = got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
     assert same, "a year's DSO is off A9.11's"
 
@@ -1231,6 +1242,10 @@ def test_a_tenth_of_a_percent_of_one_account_moves_the_receivables(bundle):
 def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
     """A9.11's mix-weighted wholesale days, their blend with direct sales, and DSO on net sales: the world's mix, at the days its
     own payments land on. The days are the row's only while every payment is on its day (payment_days.problems)."""
+    days_blend_to_a9_11s(db, bundle, _wholesale(db, bundle))
+
+
+def days_blend_to_a9_11s(db, bundle, wholesale: dict) -> None:
     import payment_days
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     days, dtc = g9("DAYS_TO_PAY"), g9("S_DTC")
@@ -1239,7 +1254,7 @@ def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
                          "ON substr(o.order_id, 5) = substr(r.remittance_id, 5) JOIN raw.small_account_shipments s USING (order_id) "
                          "WHERE o.po_date >= '2024-01-01'")    # by then Faire's old terms are behind every order (FAIRE_DAYS_BEFORE)
     assert shops == [(days["small"],)]
-    table = account_table(_wholesale(db, bundle))
+    table = account_table(wholesale)
     whole = [sum(v[t] / 100 * days[a] for a, v in table.items()) for t in range(len(YEARS))]
     blend = [(1 - dtc) * w + dtc * g9("DAYS_DTC") for w in whole]
     assert whole + blend == pytest.approx(
