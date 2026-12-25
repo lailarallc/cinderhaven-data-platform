@@ -87,8 +87,8 @@ def shelves() -> tuple[list[dict], list[tuple]]:
     return stores, seed_shared.seed_distribution_log(None, c.init_rng(c.SHARED_STREAMS["distribution_log"]), stores)
 
 
-def one() -> list[str]:
-    """This process's run seed."""
+def one() -> tuple[list[str], list[str]]:
+    """This process's run seed: (what it fails, which of LEGS it has)."""
     import realism_bundle
     import seed_case_pack as k
     import seed_orders
@@ -96,11 +96,11 @@ def one() -> list[str]:
     from price_inversion_shops import doors
     b, (step, sku) = realism_bundle.load(), k.item()
     if not sku:
-        return []
+        return [], []
     centers = seed_orders.ship_tos("Walmart", k.SCRIPTED.keyed.year - k.WINDOW_START.year, b)
     site = failed(seed_own_site.plan(b, doors()), sku, lambda: k.lost_on_amazon(b, sku))
-    return [*dict.fromkeys(site), *["stores"] * (fewest(sku, *shelves(), centers) < k.SCRIPTED.dry),
-            *["shelf"] * (not k.under_the_shelf(sku, step))]
+    return ([*dict.fromkeys(site), *["stores"] * (fewest(sku, *shelves(), centers) < k.SCRIPTED.dry),
+             *["shelf"] * (not k.under_the_shelf(sku, step))], ["disaster", *["amazon"] * k.sold_on_amazon(sku)])
 
 
 def read(seed: int, script: str = __file__):
@@ -109,9 +109,13 @@ def read(seed: int, script: str = __file__):
     return json.loads(r.stdout.splitlines()[-1]) if r.returncode == 0 else None
 
 
-def said(found: dict[int, list | None]) -> list[str]:
+LEGS = {"disaster": "worlds with the disaster", "amazon": "worlds with its Amazon leg"}
+
+
+def said(found: dict[int, tuple | None]) -> list[str]:
     seeds = lambda some: ", ".join(map(str, some)) or "none"  # noqa: E731
-    return [f"{len(found)} run seeds", *(f"{what}: {seeds(s for s, v in found.items() if v and ask in v)}" for ask, what in ASKS.items()),
+    return [f"{len(found)} run seeds", *(f"{what}: {seeds(s for s, v in found.items() if v and ask in v[0])}" for ask, what in ASKS.items()),
+            *(f"{what}: {seeds(s for s, v in found.items() if v and leg in v[1])}" for leg, what in LEGS.items()),
             f"could not be read: {seeds(s for s, v in found.items() if v is None)}"]
 
 
@@ -122,7 +126,7 @@ def main(args: list[str]) -> int:
     with ThreadPoolExecutor(AT_ONCE) as pool:
         found = dict(zip(seeds, pool.map(read, seeds)))
     print("\n".join(said(found)), flush=True)
-    return int(any(v is None or v for v in found.values()))
+    return int(any(v is None or v[0] for v in found.values()))
 
 
 if __name__ == "__main__":

@@ -17,6 +17,8 @@ with such a world in it is a rehearsal. The handling was fixed before any world 
 from __future__ import annotations
 
 import os
+import contextlib
+import io
 import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -697,6 +699,21 @@ def own_site(site: dict) -> dict:
         raise RuntimeError("disaster 1's own count of the boxes never sent: fail")
     print("  disaster 1's own count of the boxes never sent: pass")
     return {**site, "orders": orders, "cancellations": cancels}
+
+
+def site_moved(b, cur) -> list[tuple[str, date | None, date | None, int]]:
+    """(size, the day planned, the day placed on, jars) where the site's jars of a size on a day are not the plan's: orders that landed later, and boxes
+    never sent. One of the two days is None. The plan is made again, as lost_on_amazon does. seed_plant_calendar checks that they change no stockout week."""
+    import seed_dtc
+    import seed_own_site
+    cur.execute(seed_dtc.DOORS_SQL)
+    site = seed_own_site.plan(b, cur.fetchall())
+    count = lambda orders: Counter(k for o in orders for x, q, *_ in o["lines"] for k in [(x, o["at"].date())] * q)  # noqa: E731
+    planned = count(site["orders"])                # counted first: own_site moves the orders where they stand
+    with contextlib.redirect_stdout(io.StringIO()):
+        placed = count(own_site(site)["orders"])
+    return [*((sku, day, None, n) for (sku, day), n in sorted((planned - placed).items())),
+            *((sku, None, day, n) for (sku, day), n in sorted((placed - planned).items()))]
 
 
 # ---------------------------------------------------------------- Amazon

@@ -124,3 +124,12 @@ def test_every_rule_has_a_planted_fault_and_says_no_figure():
     text = (ROOT / "tests" / "channel_inversion.py").read_text(encoding="utf-8")
     rules = {ln.split('out.append("')[1].split('")')[0] for ln in text.split("def site_problems")[0].splitlines() if 'out.append("' in ln}
     assert rules == {p for name in FAULTS for p in faulty(name)}               # so every message is a fixed sentence, never one with a figure in it
+
+
+def test_an_order_that_borrows_the_code_is_found():
+    day = lambda i: ci.WINDOWS[i][0]  # noqa: E731
+    ours = [dict(email=f"shop{s}", day=day(i)) for s, some in enumerate(((0, 0, 1, 2), (2, 3), (2, 3))) for i in some]
+    assert ci.code_problems(ours, True) == [] == ci.code_problems([], False)
+    assert ci.code_problems(ours, False) and ci.code_problems([], True) and ci.code_problems(ours[1:], True)
+    assert ci.code_problems([*ours, dict(email="a shopper", day=day(0))], True) and ci.code_problems([dict(email="a shopper", day=day(0))], False)
+    assert ci.code_problems([*ours[:-1], dict(email="shop2", day=date(2025, 8, 1))], True) == ["the code is used on a day it does not work"]

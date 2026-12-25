@@ -61,7 +61,9 @@ def test_the_floors_are_the_types_steps_own_reading(monkeypatch):
 
 
 def test_what_it_reads_off_the_seeders_adds_up_to_every_payment(monkeypatch):
-    """Operational lines, trade and main's residual are all a payment loses, but for trade's own rows in the deduction tables."""
+    """Operational lines and trade are all a payment loses, but for trade's own rows in the deduction tables. A4.19's residual is inside the lines."""
+    from seed_remittance_residual import RESIDUAL_ON
+    assert RESIDUAL_ON
     updates = []
     world = po_world.build(monkeypatch, updates)
     read = {p["id"]: p for p in sized.payments(world, updates, po_world.keys(world))}
@@ -72,7 +74,7 @@ def test_what_it_reads_off_the_seeders_adds_up_to_every_payment(monkeypatch):
                 outside[d["remittance_id"]] = outside.get(d["remittance_id"], 0) + float(d["amount"])
     done = {r[-1]: r for sql, rows in updates if "_remittances " in sql for r in rows}
     assert len(read) == len(done) and set(read) == set(done)
-    off = [i for i, p in read.items() if abs(float(done[i][1]) - float(done[i][2]) - p["operational"] - p["old"] - outside.get(i, 0)) > .02]
+    off = [i for i, p in read.items() if abs(float(done[i][1]) - float(done[i][2]) - p["operational"] - outside.get(i, 0)) > .02]
     assert not off, "a payment loses dollars the sizing does not read"
 
 

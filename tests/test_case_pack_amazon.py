@@ -301,3 +301,36 @@ def test_an_orders_margin_is_what_its_fee_rows_and_its_goods_leave(worlds):
             seen[n] = total - fees[oid] - n * (g9("FBA_STORAGE_UNIT") + g9("FBA_INBOUND_UNIT") + k.landed_cost(B, SKU, 1))
     assert set(seen) == set(g9("PACK_MIX")) and all(k.amazon_margin(B, SKU, n, 1) == pytest.approx(v) and v > 0 for n, v in seen.items())
     assert k.amazon_margin(B, "not sold there", 1, 1) == 0
+
+
+def test_the_legs_table_and_the_leg_agree_on_every_size():
+    from seed_config import ALL_SKUS, LAUNCH_SKUS
+    sizes = sm.listed_sizes(B, sm.pack_types(B))
+    every = [p["sku"] for p in ALL_SKUS + LAUNCH_SKUS]
+    assert [k.sold_on_amazon(sku) for sku in every] == [sku in sizes for sku in every] and 0 < len(sizes) < len(every)
+
+
+def test_the_calendar_reads_the_sites_orders_that_moved_and_the_boxes_never_sent(monkeypatch):
+    """Put back, the site's jars are the plan's, size by size and day by day; the other channels stand."""
+    import seed_own_site
+    from test_case_pack import SKU, cancels, site_plan
+    rows, subs = cancels()
+    plan = lambda: {"orders": site_plan(), "cancellations": rows, "subscriptions": subs}  # noqa: E731
+    count = lambda some: Counter(key for o in some for x, q, *_ in o["lines"] for key in [(x, o["at"].date())] * q)  # noqa: E731
+    planned = count(plan()["orders"])
+    monkeypatch.setattr(seed_own_site, "plan", lambda *_a: plan())
+    monkeypatch.setattr(k, "active", lambda: True)
+    monkeypatch.setattr(k, "item", lambda: (0, SKU))
+    monkeypatch.setattr(k, "lost_on_amazon", lambda *_a: [])
+    placed = count(k.own_site(plan())["orders"])
+    cur = type("Cur", (), {"execute": lambda *_a: None, "fetchall": lambda _s: []})()
+    sales = {sku: [dict(sold_on=date(2024, 9, 3), channel="retailer", units=5, order_id="PO")] for sku, _ in planned}
+    for (sku, day), n in placed.items():
+        sales[sku].append(dict(sold_on=day, channel="dtc", units=n, order_id=""))
+    back = cal._drawn(sales, cur)
+    assert SKU in back and planned != placed
+    assert Counter({(sku, x["sold_on"]): x["units"] for sku, some in back.items() for x in some if x["channel"] == "dtc"}) == Counter(
+        {key: n for key, n in planned.items() if key[0] in back})
+    assert all(sum(x["channel"] == "retailer" for x in some) == 1 for some in back.values())
+    monkeypatch.setattr(k, "active", lambda: False)
+    assert cal._drawn(sales, cur) == {}

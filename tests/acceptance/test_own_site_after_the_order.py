@@ -6,8 +6,10 @@ from datetime import timedelta
 
 import pytest
 
+import channel_inversion
 import own_site_after as after
 import realism_bundle
+import seed_price_inversion
 from seed_config import ALL_SKUS, LAUNCH_SKUS, SKU_PACKAGING, WINDOW_END
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
@@ -75,3 +77,8 @@ def test_an_own_site_order_pays_a8_11s_card_fee_and_no_other(world, reg):
     gap = sum(o["fee"] - reg["payment"] * o["subtotal"] for o in world["orders"].values())
     print(f"rounding each order's fee to the cent: ${float(gap) / 100:+,.2f} over the window")
     _none(after.fee_problems(world, reg))
+
+
+def test_the_code_the_other_checks_leave_out_is_on_the_disasters_orders_alone(db):
+    rows = _query(db, f"SELECT email, created_at::date FROM raw.shopify_orders WHERE discount_code = '{after.CODE}'")
+    _none(channel_inversion.code_problems([dict(email=e, day=d) for e, d in rows], seed_price_inversion.active()))
