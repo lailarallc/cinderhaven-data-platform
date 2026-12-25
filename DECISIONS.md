@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Calibration on U11's own store sales: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040, both as they were (registered before the close run)
+
+- **Decision:** bias run 51844580989 at d01ba72 reads WEEK_BIAS = -0.0005 (0.29949, se 0.00010) and DOOR_BIAS = -0.0040 (0.54595, se 0.00110), the values already registered. Only CALIBRATED_ON changes, to this branch's world 0: f787f992...
+- **Why:** U11's lost weeks change the store sales, so a close run may not judge week and door sigma on main's key.
+- **The close run that follows is a rehearsal** (ruling 20261225-2200): world 19 is in it. It is started to read worlds 2, 3, 18, 19, 25 and 26's costing gates, fill gates and plant tests.
+
 ### 2026-12-25 — Main's trends and expiry on seed 0, recorded; world 19 is open (ruling 20261225-2200, reviewer, for owner review)
 
 - **Recorded from GitHub run 51840950037,** one build at e19a35b: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **38 tables moved: the 37 main's own changes moved, and `raw.deduction_type_changes`,** which follows the deductions. The set of tables is the same. All of it is on the list written before the build (the entry below).
