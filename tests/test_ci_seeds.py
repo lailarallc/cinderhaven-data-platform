@@ -192,7 +192,39 @@ def test_with_a_plant_on_only_a_reviewed_probe_runs(monkeypatch, tmp_path, on):
                 lambda: ci_seeds.compare("a" * 40, [0], "receiving_change")):
         with pytest.raises(ci_seeds.NotPublic, match="with an error or a disaster on"):
             run()
-    ci_seeds._refuse_levels(["dollars_a_door", "deduction_types"])
+    ci_seeds._refuse_levels(["dollars_a_door"])
+
+
+@pytest.mark.parametrize("on", [*PLANTS, ""])
+def test_a_worlds_own_pool_by_type_never_leaves_and_the_average_needs_disaster_1_on(monkeypatch, tmp_path, on):
+    """Ruling 20261226-0015: the old reading is refused on both its paths with a plant on, and the new one with the disaster off, the pair that shows it."""
+    root = _code(tmp_path, on)
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: public_failures.planted_on(root))
+    built = []
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda *_a, **_k: built.append(1))
+    if on:
+        for run in (lambda: ci_seeds.seed0(["deduction_types"]), lambda: ci_seeds.probe([0], ["deduction_types"])):
+            with pytest.raises(ci_seeds.NotPublic):
+                run()
+    for run in (lambda: ci_seeds.seed0(["pool_by_type"]), lambda: ci_seeds.probe([0], ["pool_by_type"])):
+        with pytest.raises(ci_seeds.NotPublic, match="as an average alone"):
+            run()
+    if on == "seed_case_pack.CASE_PACK_ON":
+        assert ci_seeds.pool() == 1 and built == [1]
+    else:
+        with pytest.raises(ci_seeds.NotPublic, match="with disaster 1 off"):
+            ci_seeds.pool()
+        assert built == []
+
+
+def test_the_pool_goes_out_as_one_average_and_no_worlds_figure(monkeypatch, capsys):
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: ["seed_case_pack.CASE_PACK_ON"])
+    world = lambda s: {"deduction_types": {"2024 pool, $": 1_000_000.0 + 1_111 * s, "2024 other, points": 25.0}, "disaster_1": {"disaster 1": s > 2}}  # noqa: E731
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda seeds, *_a, **_k: {s: world(s) for s in seeds})
+    assert ci_seeds.pool() == 0
+    assert capsys.readouterr().out == 'POOL {"worlds": 30, "of them with disaster 1": 27, "2024 pool, $K": 1016, "2024 other, $K": 254}\n'
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda seeds, *_a, **_k: {s: world(s) if s else {"not_built": {"guard": "x"}} for s in seeds})
+    assert ci_seeds.pool() == 1 and capsys.readouterr().out == "not averaged: seeds [0] did not build\n"
 
 
 def test_with_no_plant_on_any_probe_runs_and_the_reviewed_ones_are_there(monkeypatch):
@@ -206,7 +238,7 @@ def test_with_no_plant_on_any_probe_runs_and_the_reviewed_ones_are_there(monkeyp
 @pytest.mark.parametrize("job, argv", [("seed0", ["seed0"]), ("probe", ["probe", "--seeds", "0", "--names", "x"]),
                                        ("judge", ["judge", "--tier", "close", "--folder", "."]), ("compare", ["compare", "--before", "x", "--seeds", "0", "--name", "x"]),
                                        ("lane", ["lane", "--number", "1", "--seeds", "0", "--repeat", "true"]), ("truth", ["truth", "--tier", "close", "--folder", "."]),
-                                       ("costing", ["costing"]), ("bias", ["bias"]), ("plant", ["plant", "--spec-commit", "x"]), ("switch", ["switch", "--name", "x"])])
+                                       ("costing", ["costing"]), ("bias", ["bias"]), ("pool", ["pool"]), ("plant", ["plant", "--spec-commit", "x"]), ("switch", ["switch", "--name", "x"])])
 def test_a_job_that_stops_says_where_and_never_the_message(monkeypatch, capfd, job, argv):
     def stop(*_a, **_k):
         raise ValueError("a row nobody may see")

@@ -10,6 +10,7 @@
     probe  a sizing question put to a few worlds: tests/probes/<name>.py's figures, read as the role that cannot read truth
     compare  a change with no switch: each world built at another commit and at this one, on one runner. Sends what moved
            (the probe's `moves`), never a level
+    pool   the pool by type and year over the 30 worlds, on one runner: the average alone, in whole thousands (tests/probes/pool_by_type.py)
     switch  turns one switch on in the runner's own copy, before seed0 or compare; the file seed0 sends says so
     costing  seed 0 built at two fixed commits, and whether build c moved costing only by moving Amazon orders (tests/probes/costing_moves.py).
            Prints four checks and its counts; nothing uploaded.
@@ -457,6 +458,25 @@ def probe(seeds: list[int], names: list[str]) -> int:
     return 0
 
 
+def pool() -> int:
+    """Prints the 30-world average of the pool by type and year (tests/probes/pool_by_type.py). No world's own figure is printed or uploaded."""
+    from probes import pool_by_type
+    try:
+        pool_by_type.refuse_off(planted_on(), (ROOT / "generation" / "seed_case_pack.py").exists())
+    except ValueError as e:
+        raise NotPublic(str(e)) from None
+    _refuse_with_a_plant(["pool_by_type"])
+    seeds = list(range(seed_runs.TIERS["close"]))
+    worlds = _each_world(seeds, lambda i: ["probe-child", "--names", pool_by_type.WORLD], "world read", workers=1)
+    if worlds is None:
+        return 1
+    if left := [s for s in seeds if "not_built" in worlds[s]]:
+        print(f"not averaged: seeds {left} did not build", flush=True)
+        return 1
+    print(f"POOL {json.dumps(public_figures(pool_by_type.average(worlds), 'pool_by_type'))}", flush=True)
+    return 0
+
+
 def _module(name: str):
     import importlib
     if not PROBE.fullmatch(name):
@@ -468,7 +488,7 @@ def _module(name: str):
 #: deleted log did, and no search of its figures would know them. Add one only after a review of what it prints.
 WITH_A_PLANT = {
     "dollars_a_door": "a year's scan dollars and doors, the whole company's",
-    "deduction_types": "a year's deductions by type, every account's",
+    "pool_by_type": "the pool and each type by year, as the average over 30 worlds in whole thousands; `pool` alone runs it (ruling 20261226-0015)",
     "inversion_moves": "three rules as pass or fail, and counts of rows by year (ruling 20261225-1200)",
     "short_dated": "what moved in the pool by year, in whole thousands and tens of rows, no type named; one rule read off truth as pass or fail (rulings 20261225-1130 and -2345)",
     "case_pack_moves": "four rules as pass or fail, counts of POs of 2023 and 2025, every account's, and of the accounts judged (rulings 20261225-1230, 1300 and 1500)",
@@ -485,6 +505,8 @@ def _refuse_levels(names: list[str]) -> None:
     """A probe with `moves` reads levels that may not be sent: `compare` alone runs it."""
     if any(hasattr(_module(n), "moves") for n in names):
         raise NotPublic("the levels of a probe that sends only what moved")
+    if not all(hasattr(_module(n), "measure") for n in names):
+        raise NotPublic("a reading that goes out as an average alone")
     _refuse_with_a_plant(names)
 
 
@@ -786,6 +808,7 @@ def main(argv: list[str]) -> int:
     q.add_argument("--name", required=True)
     sub.add_parser("switch").add_argument("--name", required=True)
     sub.add_parser("bias")
+    sub.add_parser("pool")
     sub.add_parser("costing").add_argument("--switch", default="")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
     for name in ("truth-child", "bias-child", "plant-child", "probe-child"):
@@ -820,6 +843,8 @@ def main(argv: list[str]) -> int:
             return judge(a.tier, a.folder)
         if a.do == "bias":
             return bias()
+        if a.do == "pool":
+            return pool()
         if a.do == "compare":
             return compare(a.before, [int(s) for s in a.seeds.split()], a.name)
         if a.do == "switch":
