@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Disaster 1 on seed 0, recorded: `CASE_PACK_ON` is on in U11's branch; five worlds without it (owner)
+
+- **The owner, 2026-12-25:** "Record disaster 1 with five worlds without it (1, 3, 8, 12, 26); its averages are over 25 worlds and say so." This replaces the four accepted before.
+- **From GitHub run 51740554537,** seed 0 at 86054ed with the switch on in the runner's copy, read against run 51737034057 (off). Only DECISIONS differs between 86054ed and this commit's parent. 43 tables moved: the 42 listed and `raw.map_violations`. 229 keys moved, in the listed families.
+- **The four recording rules passed** (run 51738618651).
+- **The rehearsal rule gives way for those five alone,** each for the reason it has now (`case_pack_why.ACCEPTED`). Any other world without the disaster, or one of the five for a new reason, still makes the run a rehearsal and goes to the owner. Before this no run of the 30 could pass.
+- **Every table of legs says how many worlds an average of the disaster's figures is over.** The count is taken again after U10's stock changes merge.
+- **Printed figures and the canon stay without the disaster,** the others beside them (owner, 2026-12-24).
+- `test_seed_costing_moves_nothing_but_due_and_paid_dates` is off the disaster's red list: its record holds the disaster now. The put-back test stays on it until the last ledger step.
+- **[close table]** Disaster 1 is in 25 of the 30 worlds. Every average of its figures is over 25, and says so.
+
 ### 2026-12-25 — Disaster 1's recording rules, rewritten after a failed run (ruling 20261225-1500, for owner review)
 
 - **What failed:** GitHub run 51734481490 at a41936f. "The dollars placed are the same" and "every 2023 and 2025 difference is a PO taking another size" were red; "no other account differs" passed. Nothing was recorded. This is a rewrite after a red, and the second of the night (the other is 20261225-1400).

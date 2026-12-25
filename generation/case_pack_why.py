@@ -21,3 +21,7 @@ WHY = {
     "calendar": "with the online orders the disaster itself moves, the plant decides one of its stockout weeks differently",
     "cancels": "fewer subscriptions of the size can be cancelled in the week than the script moves",
 }
+
+#: The worlds of the close's 30 the owner accepted without the disaster, each for this reason and no other (2026-12-25). Any other world, or one of these
+#: for a new reason, still makes its run a rehearsal and goes to the owner. The count is taken again once U10's stock changes are in.
+ACCEPTED = {1: "cancels", 3: "shelf", 8: "shelf", 12: "cancels", 26: "calendar"}

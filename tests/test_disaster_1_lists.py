@@ -108,12 +108,11 @@ def test_a_test_on_two_lists_stops_the_run(tmp_path):
 
 
 # ---------------------------------------------------------------- the lists themselves
-def test_the_red_list_names_its_two_tests_and_nothing_else():
-    """Only ever remove a line: both are gone at U11's close."""
+def test_the_red_list_names_its_one_test_and_nothing_else():
+    """Only ever remove a line: it is gone at U11's close."""
     r7 = "tests/acceptance/test_r7_ledger.py::"
     assert {t: (e["step"], e["switch"]) for t, e in RED.items()} == {
-        r7 + "test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_stopped_are_put_back": ("the last ledger step", LEDGER),
-        r7 + "test_seed_costing_moves_nothing_but_due_and_paid_dates": ("the record of disaster 1", None)}
+        r7 + "test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_stopped_are_put_back": ("the last ledger step", LEDGER)}
     assert all(set(e) == {"unit", "shows", "why", "step", "switch"} and e["unit"] == "U11" and e["why"] for e in RED.values())
     assert not er.is_on(LEDGER)
 

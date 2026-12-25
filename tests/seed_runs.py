@@ -145,12 +145,13 @@ class RunRecord:
 
     @property
     def came_back(self) -> list[int]:
-        """The seeds whose world was built with disaster 1 off because the script could not be carried out there."""
-        return sorted(s for s, at in self.legs.items() if at["why"])
+        """The seeds whose world was built with disaster 1 off because the script could not be carried out there, but for those the owner accepted."""
+        return sorted(s for s, at in self.legs.items() if at["why"] and not _without_disaster_1(s, at["why"]))
 
     @property
     def passed(self) -> bool:
-        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4). Nor does one with a world whose
+        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4), but for the five worlds the owner
+        accepted (2026-12-25). Nor does one with a world whose
         calendar the lost weeks changed by more than two weeks (ruling 20261225-1400, tripwire 1)."""
         import harness
         return not self.came_back and harness.CALENDAR_WORDS[1] not in self.calendar.values() and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
@@ -1563,6 +1564,13 @@ def _rejudged(progress: Path, retested: Optional[Path] = None) -> RunRecord:
     return rec
 
 
+def _without_disaster_1(seed: int, why: str) -> bool:
+    """Whether the owner accepted this world without disaster 1, for this reason."""
+    sys.path.append(str(ROOT / "generation"))
+    from case_pack_why import ACCEPTED
+    return ACCEPTED.get(seed) == why
+
+
 def legs_table(legs: dict[int, dict]) -> list[str]:
     """Disaster 1's legs by run seed, the worlds it came back from first. Yes or no, and a reason: nothing drawn."""
     if not legs:
@@ -1571,7 +1579,10 @@ def legs_table(legs: dict[int, dict]) -> list[str]:
     from case_pack_why import WHY
     back = {s: WHY[at["why"]] for s, at in sorted(legs.items()) if at["why"]}
     asks = [q for q in next(iter(legs.values())) if q != "why"]
-    return ([f"A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in {len(back)} of {len(legs)} worlds, which are built with it wholly off"] if back else []) + [
+    new = [s for s in back if not _without_disaster_1(s, legs[s]["why"])]
+    said = [f"A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in {len(new)} worlds the owner has not accepted without it"] if new else []
+    said += [f"disaster 1 is wholly off in {len(back)} of {len(legs)} worlds: an average of its figures is over {len(legs) - len(back)} worlds"] if back else []
+    return said + [
         f"  seed {s}: {why}" for s, why in back.items()] + ["disaster 1's legs"] + [
         f"  {q}: seeds {', '.join(str(s) for s, at in sorted(legs.items()) if at[q]) or 'none'}" for q in asks]
 

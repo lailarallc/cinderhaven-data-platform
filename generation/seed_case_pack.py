@@ -6,14 +6,15 @@ is served first, so Kroger and Sprouts are cut, and what is left on their lines 
 for three weeks, and the own site loses three weeks of the size's orders. Walmart pays the
 big order at the wrong cost and takes the rest as a deduction.
 
-SWITCHED OFF (CASE_PACK_ON). One switch for all of it. seed_marketplace.py writes the Amazon leg's rows, among the ordinary ones.
+ON since 2026-12-25 (CASE_PACK_ON; rulings 20261225-1230, -1300 and -1500, and the owner on the worlds without it). One switch for all of it. seed_marketplace.py
+writes the Amazon leg's rows, among the ordinary ones. Printed figures stay "without the disaster", with the others beside them (owner, 2026-12-24).
 
 SCRIPTED below is the one place a scripted value lives, each beside its source. "Accepted" is the owner's word of 2026-12-24: "scripted for the disaster,
 not measured". "Ruled" is ruling 20261224-2330, by the reviewer, for owner review.
 
 What the script cannot do in a world stops that world's build and names its run seed and why (ComesBack, WHY). Run seed 0 stays stopped: it is the printed
 world. Any other is built again with the disaster wholly off (OFF; tests/harness.py), and the run says so in its first lines and in its table of legs. A run
-with such a world in it is a rehearsal. The handling was fixed before any world was built with the switch on (ruling 20261225-0100, section 4)."""
+with such a world in it is a rehearsal, but for the five the owner accepted (case_pack_why.ACCEPTED). The handling was fixed before any world was built with the switch on (ruling 20261225-0100, section 4)."""
 from __future__ import annotations
 
 import os
@@ -31,11 +32,11 @@ import seed_config
 import seed_error_injection as injection
 import seed_plant_stockouts as plant
 import shelf_plan
-from case_pack_why import WHY
+from case_pack_why import ACCEPTED, WHY
 from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, keyed_rng, on_sale, shelf_price, wholesale_price
 from seed_ladder import CENTS, PERCENT, cents
 
-CASE_PACK_ON = False
+CASE_PACK_ON = True
 CASE_PACK_SEED = 1210
 
 
@@ -148,7 +149,8 @@ def active() -> bool:
 def first_line() -> str | None:
     """What a build says before anything else in a world the disaster came back from."""
     why = held_off() if CASE_PACK_ON else None
-    return f"DISASTER 1 IS WHOLLY OFF IN THIS WORLD. Run seed {seed_config.RUN_SEED} came back: {WHY[why]}. A run that holds this world is a rehearsal." if why else None
+    return f"DISASTER 1 IS WHOLLY OFF IN THIS WORLD. Run seed {seed_config.RUN_SEED} came back: {WHY[why]}." + (
+        "" if ACCEPTED.get(seed_config.RUN_SEED) == why else " A run that holds this world is a rehearsal.") if why else None
 
 
 def year_end(day: date) -> date:

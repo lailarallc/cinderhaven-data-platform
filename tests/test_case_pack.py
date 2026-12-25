@@ -58,13 +58,13 @@ def settle(step=1, sku=SKU, day=date(2024, 8, 7), ship_to=0):
 
 
 # ---------------------------------------------------------------- the switch
-def test_it_ships_off_and_off_moves_nothing(monkeypatch):
+def test_it_ships_on_and_off_moves_nothing(monkeypatch):
     from importlib import util
     spec = util.spec_from_file_location("case_pack_as_shipped", k.__file__)
     shipped = util.module_from_spec(spec)
     sys.modules[spec.name] = shipped
     spec.loader.exec_module(shipped)
-    assert shipped.CASE_PACK_ON is False
+    assert shipped.CASE_PACK_ON is True
     monkeypatch.setattr(k, "CASE_PACK_ON", False)
     settle()                                                             # even a settled world is not read
     plan, events, orders = [("RET-KROGER", object())], [("x",)], {"orders": [], "cancellations": []}
