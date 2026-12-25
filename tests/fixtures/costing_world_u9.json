@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "f1ba3976c5fbc9fd109a378f1ba0cb6f",
+ "hash": "8c6bfedf56053edfb8c82d5e5476c33e",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
