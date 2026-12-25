@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Calibration on the registry's trends: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040 (registered before the close run)
+
+- **Decision:** bias run 51723658053 registers WEEK_BIAS = -0.0005 (0.29949, se 0.00010) and DOOR_BIAS = -0.0040 (0.54595, se 0.00110). They were -0.0004 and -0.0039. CALIBRATED_ON is world 0's new key, b1200d78...
+- **Conditions:** the week bias is inside -0.0008..-0.0002. The planted week draws read 0.2981 and 0.3016 corrected, each on its own side of 0.30. All four door plants fail. The ACV spread is 0.3499 against 0.35. Dropped weeks move the reading by -0.0003 (disclosed).
+- **The shelf fixture (run 51724498529, 200 worlds)** moves three signed rows a little: A7.32 7.41 / 7.11 / 7.48% to 7.38 / 7.10 / 7.49%; A1.04 $45.40M / $56.84M / $61.38M to $45.39M / $56.83M / $61.38M; A11.21 0.80 / 0.75 / 0.82 to 0.80 / 0.76 / 0.82. The owner restates and signs them before this merges.
+
 ### 2026-12-24 — Five sizes fall at A2.09's rates, and A11.26's median counts the window's launches (owner's ruling 5; the median ruled by the reviewer, for owner review)
 
 - **Built:** the five typed at-risk and fading sizes ran from 130% to 40% of their pace in a straight line. They now lose A2.09's 20% or 35% a year, as the two the trial paces already did.
