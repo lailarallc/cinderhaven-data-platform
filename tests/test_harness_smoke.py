@@ -531,7 +531,10 @@ U11_MOVED = {
     "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances",
     "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.small_account_order_lines", "raw.small_account_orders",
     "raw.small_account_receipt_lines", "raw.small_account_remittances", "raw.small_account_shipment_lines",
-    "raw.small_account_shipments"}
+    "raw.small_account_shipments",
+    # slices 11 and 11a (DECISIONS 2026-12-24): other sellers on Amazon, the price policy and monitor, and subscriptions that end
+    "raw.amazon_3p_listings", "raw.amazon_buy_box", "raw.amazon_fees", "raw.amazon_order_lines", "raw.amazon_orders", "raw.map_policy",
+    "raw.map_price_monitor", "raw.marketplace_events", "raw.shopify_subscription_cancellations"}
 
 
 def test_u11s_baseline_adds_four_tables_and_moves_only_the_tables_it_names():
