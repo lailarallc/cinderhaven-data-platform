@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — The co-packer hold waits, and is measured with U11's cuts (owner)
+
+- **Owner:** "The co-packer hold: wait. Measure the hold and U11's cuts together, then bring me one restatement of A10.07 and 2025 wholesale to sign. 2025 wholesale stays red as a finding. No width, band or input changes to clear it, and the hold stays unmerged. Tell U11 which branch carries the hold so it can build its cuts on top without a merge to main. Every run stays on GitHub, in the public repo."
+- **The branch:** `u10-copacker-hold`, 1bcfdb6. U11 builds its cuts on a branch cut from it, behind a switch.
+- **The measure:** one 30-world run, four arms on the same seeds: neither, the hold only, U11's cuts only, both. The two store-sales constants (`WEEK_BIAS`, `DOOR_BIAS`) are measured again once, on the build with both.
+- **Still open, for that table:** whether online orders with nothing left to ship stay left out at the built figures.
+- **Session's call, for review:** the retailer cuts and delistings (U10's slice 9) are built now, on a branch of their own on top of the hold. They merge after it.
+- **Do not:** merge the hold, or list, widen or tune anything to clear 2025 wholesale.
+
 ### 2026-12-25 — Calibration on the registry's trends: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040 (registered before the close run)
 
 - **Decision:** bias run 51723658053 registers WEEK_BIAS = -0.0005 (0.29949, se 0.00010) and DOOR_BIAS = -0.0040 (0.54595, se 0.00110). They were -0.0004 and -0.0039. CALIBRATED_ON is world 0's new key, b1200d78...
