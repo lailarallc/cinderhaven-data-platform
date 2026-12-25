@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — A lot past its date is written off, never sold (A2.12; session, for owner review)
+
+- **Was:** costing gave each lot an expiry date and nothing read it. Since the stock policy, 5 of 30 worlds sold an expired unit, 1,391 at most.
+- **Built** (`seed_costing.simulate`): a lot sells through the last week that ends on or before its date, then leaves the shelf. A run is planned net of what will date out before the weeks it is for, so every sale is still made.
+- **No new table:** what a dated lot made less what it sold is what was written off. The schema says so, and the unit and dollar checks count it.
+- **Checked in every world:** no unit sold after its lot's date, and none on the shelf past it (`tests/test_costing_integrity.sql`).
+- **Found, for the close table:** A5.21 and A11.12 register write-offs of 1.5 / 2.0 / 2.5% of average stock, for short-dated and damaged goods. The built plant holds weeks of stock against a shelf life of 9 to 24 months, so almost nothing dates out. A9.02 carries the row's dollars; the units are not in the data. Not tuned.
+
 ### 2026-12-24 — The own site's fix moves to stream 976; A4.07's confirmation goes in the close table (owner)
 
 - **Owner, 2026-12-24:** "Stream 979: tell U10 to give its own-site fix a number of its own; yours stays." U11's `seed_price_inversion.INVERSION_SEED` is 979. PR 117 took the same number because only main was searched.
