@@ -111,13 +111,15 @@ CREATE TABLE truth.consequence_chains (
 );
 
 -- U10 (A10.07): the size an online order asked for, where the hold had emptied it and another flavour of the same size shipped.
+-- An order with no flavour to take was not placed (owner, 2026-12-25): it is here alone, each line with nothing sent.
 CREATE TABLE truth.online_swaps (
     channel         TEXT NOT NULL,
     order_id        TEXT NOT NULL,
     sku_asked       TEXT NOT NULL,
-    sku_sent        TEXT NOT NULL,
+    sku_sent        TEXT,
     units           INTEGER NOT NULL CHECK (units > 0),
-    PRIMARY KEY (order_id, sku_sent)
+    PRIMARY KEY (order_id, sku_asked),
+    UNIQUE (order_id, sku_sent)
 );
 
 -- Ownership (owned sequences follow their table) and grants travel with the schema: the generator owns and writes,

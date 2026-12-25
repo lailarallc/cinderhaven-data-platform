@@ -37,12 +37,13 @@ import psycopg2.extras
 import realism_bundle
 import seed_costing
 import seed_distributor
+import seed_dtc
 import seed_plant_hold
 import seed_plant_stockouts as plant
 import seed_retailer
 import seed_small_accounts
 import truth_writer
-from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTINUED
+from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTINUED, init_rng
 
 WEEK = timedelta(days=plant.WEEK_DAYS)
 #: why a drawn week is refused
@@ -170,7 +171,7 @@ def settle(sales: dict, scan_weeks, slug: list) -> dict[str, dict]:
 
 def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, line: dict, least: dict, hold, rank: dict, fits) -> tuple:
     """Work out what the co-packers' hold does to the sizes it holds, and note it in `hold`. Returns (no-hold verdicts of those sizes,
-    their online lines with no flavour to take). `orders` {channel: [(account, Order)]}, `web` the window's online lines."""
+    the lines of the online orders not placed). `orders` {channel: [(account, Order)]}, `web` the window's online lines."""
     mine = {s: sales[s] for s in hold.slip if s in sales}
     before, stock = resolve(mine, weeks, slug, line, least), {}
     for sku in mine:
@@ -178,10 +179,10 @@ def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, l
         runs, on_hand = shelf(sku, line[sku], weekly(mine[sku]), dark, weeks, slug, least[sku])
         hold.replay[sku] = seed_plant_hold.replayed(runs, sku, hold.slip[sku][0], weeks)
         stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first)
-    sent, hold.swaps, bare = seed_plant_hold.swap(web, stock, seed_plant_hold.families(set(stock)))
+    sent, hold.swaps, unplaced = seed_plant_hold.swap(web, stock, seed_plant_hold.families(set(stock)))
     hold.cuts = seed_plant_hold.allocate(orders, {s: n - sent.get(s, 0) for s, n in stock.items()}, hold, rank)
     hold.again, hold.lost = seed_plant_hold.order_again(orders, hold.cuts, hold, fits)
-    return before, bare
+    return before, unplaced
 
 
 def wholesale(conn) -> tuple[list, list, list]:
@@ -220,8 +221,9 @@ def accounts_of(conn) -> dict[str, list]:
                 seed_plant_hold.SMALL: [(d[2], o) for d, (_, _, o) in zip(drafts, lives)]}
 
 
-def write_swaps(conn, swaps: list) -> None:
-    """Each swapped online line's size and name, nothing else of it; the size asked for is kept in truth only."""
+def write_swaps(conn, swaps: list, unplaced: list) -> None:
+    """Each swapped online line's size and name, nothing else of it; the size asked for is kept in truth only, and there alone is an order
+    that was not placed, with nothing sent."""
     name = {p["sku"]: p["product_name"] for p in ALL_PRODUCTS}
     cur = conn.cursor()
     for channel, order, asked, sent, _units in swaps:
@@ -232,7 +234,34 @@ def write_swaps(conn, swaps: list) -> None:
             cur.execute("UPDATE raw.amazon_order_lines SET sku = %s WHERE order_id = %s AND sku = %s", (sent, order, asked))
         if cur.rowcount != 1:
             raise RuntimeError("a swapped online line is not one line")
-    truth_writer.populate_truth(conn, "online_swaps", ("channel", "order_id", "sku_asked", "sku_sent", "units"), swaps)
+    truth_writer.populate_truth(conn, "online_swaps", ("channel", "order_id", "sku_asked", "sku_sent", "units"),
+                                swaps + [(channel, order, sku, None, units) for _day, channel, order, sku, units in unplaced])
+
+
+def leave_out(conn, unplaced: list) -> None:
+    """Take the online orders that were not placed out of every table, with what followed them: fees, card payment, refund, dispute and
+    their share of a payout. A subscription whose first box is one of them starts with its next box, or not at all. The numbers
+    of the orders left out are not used again."""
+    cur, gone = conn.cursor(), {ch: sorted({x[2] for x in unplaced if x[1] == ch}) for ch in ("dtc", "amazon")}
+    for table in ("amazon_fees", "amazon_order_lines", "amazon_orders"):
+        cur.execute(f"DELETE FROM raw.{table} WHERE order_id = ANY(%s)", (gone["amazon"],))
+    if not gone["dtc"]:
+        return
+    cur.execute("SELECT s.subscription_id FROM raw.shopify_subscriptions s JOIN raw.shopify_orders o USING (subscription_id) "
+                "WHERE o.order_id = ANY(%s) AND o.created_at::date = s.started_date", (gone["dtc"],))
+    begun = [s for s, in cur.fetchall()]
+    for table in ("transactions", "refunds", "chargebacks", "order_lines", "orders"):
+        cur.execute(f"DELETE FROM raw.shopify_{table} WHERE order_id = ANY(%s)", (gone["dtc"],))
+    cur.execute("UPDATE raw.shopify_subscriptions s SET started_date = o.first FROM (SELECT subscription_id, min(created_at)::date AS first "
+                "FROM raw.shopify_orders GROUP BY 1) o WHERE o.subscription_id = s.subscription_id AND s.subscription_id = ANY(%s)", (begun,))
+    cur.execute("DELETE FROM raw.shopify_subscriptions s WHERE subscription_id = ANY(%s) AND NOT EXISTS "
+                "(SELECT 1 FROM raw.shopify_orders o WHERE o.subscription_id = s.subscription_id)", (begun,))
+    cur.execute("SELECT transaction_id, order_id, transaction_date::text, order_amount, processing_fee FROM raw.shopify_transactions ORDER BY 1")
+    for row in seed_dtc.generate_payouts(init_rng(seed_dtc.PAYOUT_SEED), cur.fetchall()):
+        cur.execute("UPDATE raw.shopify_payouts SET gross_amount = %s, fees_amount = %s, net_amount = %s WHERE payout_id = %s AND payout_date = %s",
+                    (*row[2:5], *row[:2]))
+        if cur.rowcount != 1:
+            raise RuntimeError("a payout moved when an order was left out")
 
 
 def main():
@@ -253,11 +282,10 @@ def main():
     hold = seed_plant_hold.window(seed_costing.slip_windows(bundle, products))
     cur = conn.cursor()
     cur.execute(ONLINE_LINES, dict(a=hold.first - WEEK + timedelta(days=1), b=hold.last))
-    before, bare = settle_hold(orders, cur.fetchall(), sales, weeks, slug, line, least, hold, seed_plant_hold.ranks(bundle),
+    before, unplaced = settle_hold(orders, cur.fetchall(), sales, weeks, slug, line, least, hold, seed_plant_hold.ranks(bundle),
                                seed_small_accounts._fits)
-    if bare:                                       # ruling 20261225-0530: an online order not placed is the owner's to allow
-        raise RuntimeError("an online order finds no flavour of its size in stock during the hold: the owner rules on it (A8.01, A1.01)")
-    write_swaps(conn, hold.swaps)
+    write_swaps(conn, hold.swaps, unplaced)
+    leave_out(conn, unplaced)                      # owner, 2026-12-25
     for channel in plant.WHOLESALE:
         seed_plant_hold.apply(channel, [o for _, o in orders[channel]], hold)
     sales, scan_weeks, slug = read(conn, plain())

@@ -41,9 +41,10 @@ def test_an_online_line_with_no_stock_takes_another_flavour_not_in_its_order():
     assert sent == {A: 2, B: 1, C: 2} and swaps == [("dtc", "O2", A, C, 2)] and not bare
 
 
-def test_an_online_line_with_no_flavour_in_stock_is_handed_back_not_dropped():
-    line = (DAY, "amazon", "O1", A, 2)
-    assert ph.swap([line], {A: 1}, {A: []}) == ({}, [], [line])
+def test_an_order_with_no_flavour_in_stock_is_handed_back_whole_and_takes_nothing():
+    lines = [(DAY, "dtc", "O1", A, 1), (DAY, "dtc", "O1", B, 2), (DAY, "dtc", "O1", "not held", 5), (DAY, "dtc", "O2", A, 1)]
+    sent, swaps, unplaced = ph.swap(lines, {A: 1, B: 1}, {A: [], B: []})
+    assert (sent, swaps) == ({A: 1}, []) and sorted(unplaced) == sorted(lines[:3])
 
 
 def test_the_largest_account_is_served_first_and_only_whole_cases_are_cut():
@@ -145,3 +146,40 @@ def test_a_pos_rows_stay_in_order_after_a_cut(step):
         o = step["orders"][channel][place][1]
         assert [r.number for r in o.rows] == list(range(1, len(o.rows) + 1)) and o.rows == sorted(o.rows, key=lambda r: r.day)
         assert all(x.current == x.planned or x.cancelled for x in o.lines)
+
+
+# ---------------------------------------------------------------- an order left out, on the built world
+
+ORDER_TABLES = ("shopify_orders", "shopify_order_lines", "shopify_transactions", "shopify_refunds", "shopify_chargebacks",
+                "amazon_orders", "amazon_order_lines", "amazon_fees")
+
+
+@pytest.mark.db
+def test_an_order_left_out_leaves_no_row_behind_and_the_payouts_still_add_up(db):
+    def ask(q, *a):
+        cur.execute(q, a)
+        return cur.fetchall()
+    cur = db.cursor()
+    try:
+        (refunded,), = ask("SELECT min(order_id) FROM raw.shopify_refunds")
+        (box, sub, after), = ask("""SELECT o.order_id, s.subscription_id, (SELECT min(x.created_at)::date FROM raw.shopify_orders x
+            WHERE x.subscription_id = s.subscription_id AND x.order_id <> o.order_id) FROM raw.shopify_subscriptions s
+            JOIN raw.shopify_orders o ON o.subscription_id = s.subscription_id AND o.created_at::date = s.started_date
+            WHERE (SELECT count(*) FROM raw.shopify_orders x WHERE x.subscription_id = s.subscription_id) > 1 ORDER BY 1 LIMIT 1""")
+        (single, lone), = ask("""SELECT min(o.order_id), s.subscription_id FROM raw.shopify_subscriptions s JOIN raw.shopify_orders o
+            ON o.subscription_id = s.subscription_id WHERE s.started_date = o.created_at::date AND (SELECT count(*) FROM raw.shopify_orders x
+            WHERE x.subscription_id = s.subscription_id) = 1 GROUP BY 2 ORDER BY 1 LIMIT 1""")
+        (amazon,), = ask("SELECT min(order_id) FROM raw.amazon_fees")
+        before = {t: ask(f"SELECT count(*) FROM raw.{t}")[0][0] for t in ORDER_TABLES}
+        gone = [refunded, box, single, amazon]
+        theirs = {t: ask(f"SELECT count(*) FROM raw.{t} WHERE order_id = ANY(%s)", gone)[0][0] for t in ORDER_TABLES}
+        cal.leave_out(db, [(DAY, "amazon" if i == amazon else "dtc", i, A, 1) for i in gone])
+        for t in ORDER_TABLES:
+            assert ask(f"SELECT count(*), count(*) FILTER (WHERE order_id = ANY(%s)) FROM raw.{t}", gone) == [(before[t] - theirs[t], 0)], t
+        assert ask("SELECT started_date FROM raw.shopify_subscriptions WHERE subscription_id = %s", sub) == [(after,)]
+        assert ask("SELECT 1 FROM raw.shopify_subscriptions WHERE subscription_id = %s", lone) == []
+        assert ask("""SELECT (SELECT sum(order_amount) FROM raw.shopify_transactions) = (SELECT sum(gross_amount) FROM raw.shopify_payouts),
+            (SELECT sum(processing_fee) FROM raw.shopify_transactions) = (SELECT sum(fees_amount) FROM raw.shopify_payouts)""") == [(True, True)]
+    finally:
+        db.rollback()
+        cur.close()

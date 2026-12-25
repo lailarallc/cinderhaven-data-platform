@@ -64,26 +64,33 @@ def families(sizes) -> dict[str, list]:
 
 
 def swap(lines: list, stock: dict, family: dict) -> tuple[dict, list, list]:
-    """One pass over the window's online lines, (day, channel, order, size, units), by day then order. Returns ({size: units sent},
-    swaps, lines with no size to take). `stock` {size: units at the window's start}, every held size in it."""
-    left, sent, swaps, bare, inside = dict(stock), defaultdict(int), [], [], defaultdict(set)
-    for _day, _channel, order, sku, _units in lines:
-        inside[order].add(sku)
-    for line in sorted(lines, key=lambda x: (x[0], x[2], x[3])):
-        day, channel, order, sku, units = line
-        if sku not in stock:
-            continue
-        others = (k for k in family.get(sku, ()) if k not in inside[order] and day < DISCONTINUED.get(k, date.max))
-        got = next((k for k in (sku, *others) if left.get(k, 0) >= units), None)
-        if got is None:
-            bare.append(line)
-            continue
-        left[got] -= units
-        sent[got] += units
-        if got != sku:
-            inside[order].add(got)
-            swaps.append((channel, order, sku, got, units))
-    return dict(sent), swaps, bare
+    """One pass over the window's online orders, by day then order, on their lines (day, channel, order, size, units). Returns ({size: units
+    sent}, swaps, every line of the orders with a size that finds no flavour in stock). Such an order is not placed at all, so it takes
+    nothing (owner, 2026-12-25). `stock` {size: units at the window's start}, every held size in it."""
+    left, sent, swaps, unplaced, orders = dict(stock), defaultdict(int), [], [], defaultdict(list)
+    for line in lines:
+        orders[line[0], line[2]].append(line)
+    for (day, order), mine in sorted(orders.items()):
+        inside, took, moved = {x[3] for x in mine}, defaultdict(int), []
+        for _day, channel, _order, sku, units in sorted(mine, key=lambda x: x[3]):
+            if sku not in stock:
+                continue
+            others = (k for k in family.get(sku, ()) if k not in inside and day < DISCONTINUED.get(k, date.max))
+            got = next((k for k in (sku, *others) if left.get(k, 0) - took[k] >= units), None)
+            if got is None:
+                unplaced += mine
+                break
+            took[got] += units
+            if got != sku:
+                inside.add(got)
+                moved.append((channel, order, sku, got, units))
+        else:
+            swaps += moved
+            for k, n in took.items():
+                if n:
+                    left[k] -= n
+                    sent[k] += n
+    return dict(sent), swaps, unplaced
 
 
 def allocate(orders: dict, stock: dict, hold: Hold, rank: dict) -> dict:
