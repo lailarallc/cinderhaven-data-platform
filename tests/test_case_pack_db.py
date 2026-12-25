@@ -86,6 +86,16 @@ def test_the_step_writes_the_stores_weeks_and_holds_the_year(conn, monkeypatch):
         assert not sold, "an empty shelf sold something"
 
 
+def without_its_own(cur, sku):
+    """The built world's own disaster out of the size's rows, where the ledger would read them beside the ones made up here. Rolled back with the rest."""
+    cur.execute("UPDATE raw.retailer_order_lines SET po_unit_price = po_unit_price + 1 WHERE sku = %s AND po_unit_price = %s", (sku, k.wrong_cost(sku)))
+    cur.execute("DELETE FROM raw.promotions WHERE retailer_id = %s AND sku = %s AND start_week = %s", (k.SPROUTS, sku, S.match_from))
+    found = [(table, key) for table, key in k.on_amazon_rows(cur, sku) if table != "raw.amazon_buy_box"]
+    for table, key in reversed(found):        # a reading names its listing, so the listings go last
+        (column, value), = key.items()
+        cur.execute(f"DELETE FROM {table} WHERE {column} = %s", (value,))
+
+
 def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
     with conn.cursor() as cur:
         order, day, sku = one(cur, """SELECT order_id, po_date, sku FROM raw.retailer_orders o JOIN raw.retailer_order_lines l USING (order_id)
@@ -93,10 +103,10 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
                 SELECT l2.sku FROM raw.retailer_orders o2 JOIN raw.retailer_order_lines l2 USING (order_id) WHERE o2.retailer_id = %s
                 AND o2.po_date BETWEEN %s AND %s AND l2.units_current > 0)
             AND sku IN (SELECT d.sku FROM raw.scan_data d JOIN raw.stores USING (store_id) WHERE stores.retailer_id = %s AND d.week_ending BETWEEN %s AND %s AND d.units_sold > 0)
-            AND sku NOT IN (SELECT sku FROM raw.promotions WHERE retailer_id = %s AND start_week = %s)       -- the built world's own disaster has its size's rows
             ORDER BY po_date, order_id, sku LIMIT 1""",
                               (k.WALMART, S.ordered_from, S.ordered_from + timedelta(days=30), k.KROGER, S.plant_week - timedelta(days=6), S.plant_week,
-                               k.SPROUTS, S.match_from, S.match_from + timedelta(days=13), k.SPROUTS, S.match_from))      # a match nobody bought at costs nothing, so Sprouts sells the size
+                               k.SPROUTS, S.match_from, S.match_from + timedelta(days=13)))      # a match nobody bought at costs nothing, so Sprouts sells the size
+        without_its_own(cur, sku)
         cur.execute("UPDATE raw.retailer_order_lines SET po_unit_price = %s WHERE order_id = %s AND sku = %s", (k.wrong_cost(sku), order, sku))
         cur.execute("INSERT INTO raw.retailer_deductions (deduction_id, retailer_id, order_id, deduction_type, amount, deduction_date) VALUES ('RD-T1', %s, %s, %s, 1000, %s)",
                     (k.WALMART, order, k.DEDUCTED_AS, S.deducted))
