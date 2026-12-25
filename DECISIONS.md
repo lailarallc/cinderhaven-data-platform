@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The co-packer invoices on seed 0, recorded: one table, no canon key (owner)
+
+On the owner's word ("then bring in the co-packer invoices"), under the list written before the build. GitHub runs 51704576566 (ed11daf) and 51706507286 (d580d13, the rest of main on top).
+
+- **Moved:** `costing.fct_supplier_invoices`, in its dollars; 3,288 rows, as before. No other table and none of the canon keys.
+- **The rest of main moved nothing,** as written. Both runs' files agree in every table and key.
+- **The checks on the bills passed on this branch's own lots:** co-packer bills equal the co-packed lots' cost, and all supplier bills match the ledger, each within $1K a year. The runs were red on the old recorded copy alone.
+- **Fast and database tests** are green with stream 976 and the two repairs (run 51706884537, 0425cd4).
+
 ### 2026-12-24 — Two fast tests red on the build branch from seed 3177's fix; both causes named (session, for owner review)
 
 At 76ee06b, ed11daf and d580d13 (runs 51704334787, 51704579708, 51704825722). Neither reads a world, and no figure depends on either.

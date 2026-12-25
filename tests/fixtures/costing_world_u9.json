@@ -1,5 +1,5 @@
 {
- "recorded_at": "U11 on main's stock policy, days to pay and co-packer bills as before #103: GitHub run 51702134071, commit f8a1e31",
+ "recorded_at": "U11 on main's stock policy and co-packer invoices from each world's own lots (#103): GitHub run 51706507286, commit d580d13",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "d4a0219a8110733aa9deadafbdb56b56",
+ "hash": "ae641025902e388f994e5bad39319213",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
