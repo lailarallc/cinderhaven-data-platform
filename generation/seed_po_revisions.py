@@ -30,6 +30,7 @@ from seed_orders import LEAD, TRANSIT
 
 #: one stream a mechanism, each keyed by the PO (or the account's month), so no draw here moves another's
 TIMING_SEED, REVISION_SEED, LATE_SEED = 1030, 1031, 1032
+QUARTER_MONTHS, YEAR_QUARTERS = 3, 4    # contract: not a registry value -- the calendar's
 REDRAWS = 100    # contract: not a registry value -- a stop, never reached: a quarter clears the line more often than not
 CINDERHAVEN_CUT = 35                    # A5.04: the median Cinderhaven cut, % of the line; the ends are the retailer's
 PUSH_OUT, PULL_IN = (3, 14), (-5, -1)   # A5.09: days a date change moves the ship date, out or in
@@ -287,8 +288,13 @@ def _drop_line(name: str, b) -> float | None:
                  if (who, what, lasts) == (name, "on-time", "two consecutive quarters")), None)
 
 
+def _quarter(y: int, m: int) -> int:
+    """A month's calendar quarter, counted on from year 0, so the one before is one less."""
+    return y * YEAR_QUARTERS + (m - 1) // QUARTER_MONTHS
+
+
 def _quarters(months: dict, late: dict, cap: int) -> dict:
-    """{(year, quarter of the requested ship date): % on time} over the POs that arrive inside the window, as the check reads them."""
+    """{quarter of the requested ship date: % on time} over the POs that arrive inside the window, as the check reads them."""
     n, good = Counter(), Counter()
     for k, pos in months.items():
         for i, o in enumerate(pos):
@@ -296,16 +302,15 @@ def _quarters(months: dict, late: dict, cap: int) -> dict:
             called = days > cap and o.due + timedelta(days=cap + 1) <= WINDOW_END
             arrives = o.due + timedelta(days=days) if days else o.arrives
             if not called and arrives <= WINDOW_END and o.requested <= WINDOW_END:
-                q = o.requested.year, (o.requested.month - 1) // 3
+                q = _quarter(o.requested.year, o.requested.month)
                 n[q] += 1
                 good[q] += not days
     return {q: PERCENT * good[q] / n[q] for q in sorted(n)}
 
 
-def _pair(shares: dict, drop: float) -> tuple | None:
+def _pair(shares: dict, drop: float) -> int | None:
     """The later of the first two quarters running below the drop."""
-    return next((q for q in shares if shares[q] < drop
-                 and shares.get((q[0] - (q[1] == 0), (q[1] - 1) % 4), PERCENT) < drop), None)
+    return next((q for q in shares if shares[q] < drop and shares.get(q - 1, PERCENT) < drop), None)
 
 
 def _lateness(name: str, key: str, orders: list[Order], b) -> None:
@@ -325,13 +330,11 @@ def _lateness(name: str, key: str, orders: list[Order], b) -> None:
         return _late_days(key, *k, attempt, months[k], g10("ONTIME")[k[0] - WINDOW_START.year], g10("SD_ONTIME"), stop)
 
     late, attempt = {k: draw(k, 0) for k in months}, Counter()
-    while drop is not None and (q := _pair(_quarters(months, late, cap), drop)):
+    while drop is not None and (q := _pair(_quarters(months, late, cap), drop)) is not None:
         attempt[q] += 1
         if attempt[q] > REDRAWS:
             raise RuntimeError(f"{name}: two quarters running stay below the drop line after {REDRAWS} draws")
-        for m in range(3 * q[1] + 1, 3 * q[1] + 4):
-            if (q[0], m) in months:
-                late[q[0], m] = draw((q[0], m), attempt[q])
+        late |= {k: draw(k, attempt[q]) for k in months if _quarter(*k) == q}
     for k, pos in sorted(months.items()):
         for n, days in late[k].items():
             o = pos[n]
