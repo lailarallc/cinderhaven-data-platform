@@ -98,9 +98,9 @@ def measure(cur) -> dict:
     out |= {"online in the window, % of a size's stock at the hold": sum(share) / len(share), "the same, highest size": max(share),
             "co-packed sizes over A5.27's 10%": sum(x > 10 for x in share)}
     whole = 0
-    for y, units, inside, orders in read(DRAWN, list(held), hold, until):
+    for y, units, inside, orders in read(DRAWN, list(held), hold, until):       # a last revision may fall in 2026
         whole += orders
-        if y >= 2024:
+        if y in (2024, 2025):
             out |= {f"{y} drawn allocation_shortage, % of units first asked for": 100 * (units or 0) / asked[y][0]}
             out["drawn allocation_shortage, co-packed, in the window, units"] = out.get(
                 "drawn allocation_shortage, co-packed, in the window, units", 0.0) + (inside or 0.0)
