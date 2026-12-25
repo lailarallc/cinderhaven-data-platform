@@ -1,10 +1,11 @@
 """How near each seed comes to the own site's subscriber limit (owner, 2026-12-24: seed 3177 cannot be built). A subscriber's
 box holds HELD of its own size, so a size's boxes in a year can ask for more than the year sells of it to subscribers, and
-seed_own_site.plan refuses. The step itself runs, unchanged, on the seeder's own doors, and is read from outside: no database, no world.
+seed_own_site.plan refused, until make_room moved subscriptions off that size. The step itself runs on the seeder's own doors,
+and is read from outside, as make_room finds each year and as it leaves it: no database, no world.
 
     gh workflow run by-hand.yml --ref <branch> -f jobs="docs/sizing/subscriber_room.py"
 
-Only seeds already drawn are read. 3060 to 3089 are undrawn, and 3179 to 3193 belong to U11's registered run.
+Only seeds already drawn are read. 3060 to 3089 are undrawn.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from statistics import NormalDist, mean, stdev
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
-SEEDS = [*range(30), *range(3000, 3060), *range(3164, 3179)]
+SEEDS = [*range(30), *range(3000, 3060), *range(3164, 3194)]
 
 
 class _Done(Exception):
@@ -28,26 +29,27 @@ class _Done(Exception):
 
 def world() -> dict:
     """This process's run seed: {"year size": [units the year sells to subscribers, units their boxes hold, boxes, subscriptions that
-    first ship that year]}, and what the step said if it refused."""
+    first ship that year]} before any moves, the moves, and what the step said if it refused."""
     import home_states
     import realism_bundle
     import seed_own_site as own
-    units, ships, said = [], [], None
-    year_units, shipped = own.year_units, own.shipped
+    units, ships, moved, said = [], [], [], None
+    year_units, make_room = own.year_units, own.make_room
 
     def _units(*a):
         out = year_units(*a)
         units.append(out["subscription"])
         return out
 
-    def _shipped(rng, subs, m, count):
-        out = shipped(rng, subs, m, count)
-        ships.append((m, [s for s, _ in out]))
-        return out
+    def _make_room(rng, sells, out, earlier, weights, year):
+        was = {id(s): (s, s["sku"]) for s in out}
+        ships.append((year - own.WINDOW_START.year, [(id(s), s["sku"]) for s in out]))
+        make_room(rng, sells, out, earlier, weights, year)
+        moved.extend(f"{year} {sku} to {s['sku']}" for s, sku in was.values() if s["sku"] != sku)
 
     def _customers(*_a):
         raise _Done
-    own.year_units, own.shipped, own.customers = _units, _shipped, _customers
+    own.year_units, own.make_room, own.customers = _units, _make_room, _customers
     where = home_states.doors()
     try:
         own.plan(realism_bundle.load(), where)
@@ -56,13 +58,13 @@ def world() -> dict:
     except ValueError as e:
         said = str(e)
     boxes, new, met = defaultdict(Counter), defaultdict(Counter), set()
-    for m, out in ships:
-        for s in out:
-            boxes[m // own.YEAR][s["sku"]] += 1
-            if id(s) not in met:
-                met.add(id(s))
-                new[m // own.YEAR][s["sku"]] += 1
-    return {"said": said, "room": {f"{own.WINDOW_START.year + t} {s}": [u.get(s, 0), own.HELD * boxes[t][s], boxes[t][s], new[t][s]]
+    for t, out in ships:
+        for i, sku in out:
+            boxes[t][sku] += 1
+            if i not in met:
+                met.add(i)
+                new[t][sku] += 1
+    return {"said": said, "moved": moved, "room": {f"{own.WINDOW_START.year + t} {s}": [u.get(s, 0), own.HELD * boxes[t][s], boxes[t][s], new[t][s]]
                                    for t, u in enumerate(units) if t in boxes for s in sorted({*u, *boxes[t]})}}
 
 
@@ -89,7 +91,8 @@ def main(argv: list[str]) -> None:
     for seed, g in got.items():
         k = max((k for k in g["room"] if seed in share[k]), key=lambda k: share[k][seed])
         sells, holds, boxes, new = g["room"][k]
-        print(f"seed {seed}: nearest {k}: sells {sells}, boxes hold {holds} ({share[k][seed]:.1%}), {boxes} boxes, {new} new; {g['said'] or 'builds'}")
+        print(f"seed {seed}: nearest {k}: sells {sells}, boxes hold {holds} ({share[k][seed]:.1%}), {boxes} boxes, {new} new; {g['said'] or 'builds'}"
+              f"{', moving ' + '; '.join(g['moved']) if g['moved'] else ''}")
     print("size-years nearest the limit: mean share held, sd, highest, seeds over 90%, over 100%, chance of over 100% on a normal")
     for k, v in sorted(share.items(), key=lambda kv: -mean(kv[1].values()))[:25]:
         x = list(v.values())

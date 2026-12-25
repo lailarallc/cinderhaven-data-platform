@@ -52,6 +52,7 @@ BOXES = ((3, 4, 5, 6), (25, 45, 25, 5))  # mirror-exempt: three to six units in 
 HELD = 2                                 # units of its own size in a subscriber's box; the rest of the box varies
 BASKET_SPREAD = 0.45
 REDRAW_SEED = 978                        # a subscription to a size not on sale all its life picks another: its own stream
+ROOM_SEED = 979                          # a subscription to a size the year sells too little of picks another: its own stream
 QUARTERS = range(4)                      # mirror-exempt: a year's; a size joins or leaves on a quarter's first day
 SUBSCRIPTION_COLUMNS = ["subscription_id", "email", "sku", "interval_days", "started_date", "status"]
 
@@ -303,6 +304,13 @@ def active_by_month(b) -> list[int]:
     return out
 
 
+def on_sale_throughout(s: dict, sku: str) -> bool:
+    """Whether `sku` is on sale in every month of the window that subscription `s` runs."""
+    month = lambda m: date(WINDOW_START.year + m // YEAR, m % YEAR + 1, 1)  # noqa: E731
+    first, last = month(max(s["first"], 0)), WINDOW_END if s["end"] is None else month(max(s["end"] - 1, 0))
+    return on_sale(PRODUCT[sku], first) and on_sale(PRODUCT[sku], last)
+
+
 def subscriptions(b, rng, weights: dict[str, float]) -> list[dict]:
     """Each subscription: its size, box, day, first month (negative before the window) and the month it ends, if it does."""
     skus, chance = sorted(weights), [weights[s] for s in sorted(weights)]
@@ -327,14 +335,37 @@ def subscriptions(b, rng, weights: dict[str, float]) -> list[dict]:
             running += joined
             out += joined
     other = init_rng(REDRAW_SEED)                             # a box holds its own size every month it goes out
-    month = lambda m: date(WINDOW_START.year + m // YEAR, m % YEAR + 1, 1)  # noqa: E731
     for s in out:
-        first, last = month(max(s["first"], 0)), WINDOW_END if s["end"] is None else month(max(s["end"] - 1, 0))
-        fits = lambda sku: on_sale(PRODUCT[sku], first) and on_sale(PRODUCT[sku], last)  # noqa: E731
-        if not fits(s["sku"]):
-            ok = [x for x in skus if fits(x)]
+        if not on_sale_throughout(s, s["sku"]):
+            ok = [x for x in skus if on_sale_throughout(s, x)]
             s["sku"] = other.choices(ok, [weights[x] for x in ok])[0]
     return out
+
+
+def left_over(sells: dict[str, int], ships: list[dict]) -> dict[str, int]:
+    """{sku: the units a year sells to subscribers beyond the HELD of its own size in every box}, `ships` a box each."""
+    held = Counter()
+    for s in ships:
+        held[s["sku"]] += HELD
+    return {x: sells.get(x, 0) - held[x] for x in set(sells) | set(held)}
+
+
+def make_room(rng, sells: dict[str, int], ships: list[dict], earlier: set[int], weights: dict[str, float], year: int) -> None:
+    """Where boxes hold more of a size than `year` sells, move subscriptions to it onto other sizes, one at a time until it
+    fits. Only one that first ships this year moves (`earlier` holds the ids of the rest), to a size on sale all its life
+    with room for its boxes, at the sizes' weights. A year that fits draws nothing."""
+    boxes, subs = Counter(id(s) for s in ships), {id(s): s for s in ships}
+    while over := sorted(x for x, n in left_over(sells, ships).items() if n < 0):
+        rest, moves = left_over(sells, ships), []
+        for i, s in subs.items():
+            if s["sku"] == over[0] and i not in earlier:
+                to = [x for x in sorted(weights) if rest.get(x, 0) >= HELD * boxes[i] and on_sale_throughout(s, x)]
+                if to:
+                    moves.append((s, to))
+        if not moves:
+            raise ValueError(f"{year}: subscribers hold more of {over[0]} than the year sells, and none can move")
+        s, to = rng.choice(moves)
+        s["sku"] = rng.choices(to, [weights[x] for x in to])[0]
 
 
 def shipped(rng, subs: list[dict], m: int, count: int) -> list[tuple[dict, int]]:
@@ -372,7 +403,7 @@ def plan(b, doors) -> dict:
     """orders: dicts in time order, with their lines; subscriptions: rows for raw.shopify_subscriptions. `doors`: (retailer or
     None, state, first authorized day)."""
     share, lifts = state_shares(doors), events(doors)
-    rng, code_rng = init_rng(OWN_SITE_SEED), init_rng(CODE_SEED)
+    rng, code_rng, room_rng = init_rng(OWN_SITE_SEED), init_rng(CODE_SEED), init_rng(ROOM_SEED)
     g8, g9 = (lambda n: b.constant("group8_dtc", n)), (lambda n: b.constant("group9_ledger", n))
     price = {p["sku"]: cents(p["msrp"]) for p in ALL_SKUS + LAUNCH_SKUS}
     charge, years = cents(g9("SHIP_CHARGE")), g8("YEARS")
@@ -381,7 +412,8 @@ def plan(b, doors) -> dict:
     for t, y in enumerate(years):
         n = {k: round(g8("orders")(t)[k]) for k in KINDS}
         units.append((n, year_units(b, t, n)))
-    subs = subscriptions(b, rng, {s: float(sum(u["subscription"].get(s, 0) for _, u in units)) for s in price})
+    weights = {s: float(sum(u["subscription"].get(s, 0) for _, u in units)) for s in price}
+    subs, earlier = subscriptions(b, rng, weights), set()
 
     for t, y in enumerate(years):
         n, u = units[t]
@@ -401,12 +433,9 @@ def plan(b, doors) -> dict:
                              sub=None, net=listed(basket, price) - off))
 
         ships = [(s, date(y, m, d)) for m in MONTHS for s, d in shipped(rng, subs, t * YEAR + m - 1, counts["subscription"][m - 1])]
-        held = Counter()
-        for s, _ in ships:
-            held[s["sku"]] += HELD
-        rest = {s: u["subscription"].get(s, 0) - held[s] for s in set(u["subscription"]) | set(held)}
-        if min(rest.values()) < 0:
-            raise ValueError(f"{y}: subscribers hold more of a size than the year sells")
+        make_room(room_rng, u["subscription"], [s for s, _ in ships], earlier, weights, y)
+        earlier |= {id(s) for s, _ in ships}
+        rest = left_over(u["subscription"], [s for s, _ in ships])
         add = resize(rng, [s["box"] - HELD for s, _ in ships], sum(rest.values()), 0)
         boxes = deal_year(rng, {s: q for s, q in sorted(rest.items())}, add, [d.month for _, d in ships], y)
         for (s, _), box in zip(ships, boxes):
