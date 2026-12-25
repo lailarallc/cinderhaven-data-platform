@@ -52,7 +52,7 @@ BOXES = ((3, 4, 5, 6), (25, 45, 25, 5))  # mirror-exempt: three to six units in 
 HELD = 2                                 # units of its own size in a subscriber's box; the rest of the box varies
 BASKET_SPREAD = 0.45
 REDRAW_SEED = 978                        # a subscription to a size not on sale all its life picks another: its own stream
-ROOM_SEED = 979                          # a subscription to a size the year sells too little of picks another: its own stream
+ROOM_SEED = 976                          # a subscription to a size the year sells too little of picks another: its own stream
 QUARTERS = range(4)                      # mirror-exempt: a year's; a size joins or leaves on a quarter's first day
 SUBSCRIPTION_COLUMNS = ["subscription_id", "email", "sku", "interval_days", "started_date", "status"]
 
