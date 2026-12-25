@@ -39,6 +39,8 @@ def suppliers(invoices) -> dict:
         out[f"supplier days past terms {y}, the most"] = max([v for (t, _), v in worst.items() if t == y], default=0)
         out[f"supplier days past terms {y}, suppliers over 45"] = len({w for d, w in over if d.year == y})
         out[f"supplier days past terms {y}, days with one over 45"] = len({d for d, _ in over if d.year == y})
+    for who in sorted({w for w, _, _ in invoices}):
+        out[f"supplier {who}, the most days past terms"] = max([v for (_, w), v in worst.items() if w == who], default=0)
     first = min((d for d, _ in over), default=None)
     return out | {"first day a supplier is over 45 days past, yyyymmdd": int(first.strftime("%Y%m%d")) if first else 0}
 
