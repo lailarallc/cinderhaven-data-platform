@@ -99,6 +99,8 @@ def test_a_build_reads_as_the_reader_and_its_failure_says_where_and_no_message(m
     monkeypatch.setattr(seed_runs, "_git", lambda *a, **k: "")
     monkeypatch.setattr(seed_runs, "_reader_conn", lambda: pytest.fail("a failed build was read"))
     monkeypatch.setattr("harness.harness_values", lambda: {})
+    monkeypatch.setattr("harness.dsn", lambda vals: "")
+    monkeypatch.setenv("DATABASE_URL", "")
     monkeypatch.setattr("harness.child_env", lambda vals, seed: {})
 
     def run(cmd, cwd, stdout, **_):

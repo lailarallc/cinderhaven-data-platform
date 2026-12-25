@@ -34,6 +34,7 @@ Each entry:
 - **Rule 4's wording was corrected before any run** (the ruling's addendum). Put back without holding the year's total, it failed 8 of 12 made-up trials where the cause was right; as it stands it passes 12 of 12.
 - Each rule has a planted fault that it catches, with no database; rule 1's world has kept cancels.
 - One run. A red comes back to the reviewer, with the cause shown on seed 0 itself.
+- **Result, added after the run (GitHub run 51738618651, commit fafadb0):** all four rules pass on seed 0. One account moved: 207 POs of 2023 hold the same sizes and other units, 12 of 2025 take another size and 391 hold other units, and no PO is in one world only. 514 other accounts were judged.
 - **[close table]** Walmart's 2023 and 2025 orders are held only to the same POs, days and dollars. No rule judges which sizes or units they hold.
 - **[close table]** The surge's units come from the size's other weeks of 2024, the weeks before it included. Through late 2023's orders, which cover January, the disaster reaches 2023.
 - **[close table]** Rule 4 catches a fault of 60 jars in one covered week in 6 of 12 made-up trials, because lines round to cases.
