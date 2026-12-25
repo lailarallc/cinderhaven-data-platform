@@ -9,6 +9,22 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-25 (log: U10, slices 4, 5 and 7b on main; three branches wait on the owner)
+
+**Merged:** PRs 119, 120 and 121. Kroger's two-day window, A5.45 and A2.24 (spec e5e3b1f).
+
+**Branches, none merged:**
+- `u10-expiry-and-trends`: lot expiry and the sales trends together. 30 worlds in run 51737971913, world 0 in 51737975368; baselines, 13 `shows` and the invoice hash recorded. `u10-lot-expiry` and `u10-sales-trends` are its two halves, kept because either may be approved alone; U11 builds on `u10-lot-expiry` (c64f701).
+- `u10-copacker-hold`: `generation/seed_plant_hold.py`, wired, on top of the branch above. Its worlds stop on purpose where an online order finds no size to take. Its DECISIONS entries hold the sizing and both rulings.
+
+**Waits on the owner:** `owner/20261225-2000-U10-trends-expiry-and-the-hold.md`: sign A7.32, A1.04 and A11.21; lot expiry; the hold's size against A10.07; unplaced online orders; two billed spec runs past $8.50.
+
+**Next, once answered:** write the three rows in one spec batch (`fixtures/built_shelves.json` carries their means and spread), vendor, take main in, open the PR with the 293 of 442 moved world 0 figures listed, merge, and tell U11. Then let the hold leave unplaced orders out, with A8.01's and A1.01's checks, and run its 30 worlds. Then slice 9, which writes `truth.consequence_chains` (U11's slice 14 waits on it).
+
+**Not proved:** why the built hold step finds more unplaced online orders than the first sizing in worlds 5, 7 and 13. Expired stock in the sizing is the likely cause.
+
+---
+
 ## 2026-12-24 (wrap: U11 builds beside U10 on its own branches; nothing of it is on main)
 
 **Started from:** U11 running in slices, the dispute draws keyed once and recorded.
