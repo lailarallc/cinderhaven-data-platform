@@ -141,6 +141,7 @@ class RunRecord:
     acceptance: dict[int, dict] = field(default_factory=dict)  # seed -> {test: outcome}, seeds whose models built
     failures: dict[int, dict] = field(default_factory=dict)  # seed -> {failed test: its message}, public tests only
     legs: dict[int, dict] = field(default_factory=dict)  # seed -> disaster 1's legs there (seed_case_pack.record), with its switch on
+    calendar: dict[int, str] = field(default_factory=dict)  # seed -> harness.CALENDAR_WORDS, where the lost weeks changed the plant's calendar
 
     @property
     def came_back(self) -> list[int]:
@@ -149,8 +150,10 @@ class RunRecord:
 
     @property
     def passed(self) -> bool:
-        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4)."""
-        return not self.came_back and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
+        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4). Nor does one with a world whose
+        calendar the lost weeks changed by more than two weeks (ruling 20261225-1400, tripwire 1)."""
+        import harness
+        return not self.came_back and harness.CALENDAR_WORDS[1] not in self.calendar.values() and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
 
 
 def _commit() -> str:
@@ -421,6 +424,7 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
     rec.failures = {e["seed"]: e["failures"] for e in results if "failures" in e}
     rec.legs = {e["seed"]: e["disaster_1"] for e in results if "disaster_1" in e}
+    rec.calendar = {e["seed"]: e["plant_calendar"] for e in results if "plant_calendar" in e}
     rec.repeat = repeat
     for g in gates:
         if g.waiting:
@@ -650,6 +654,7 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
                                 "acceptance": {str(s): a for s, a in rec.acceptance.items()},
                                 "failures": {str(s): f for s, f in rec.failures.items()},
                                 "disaster_1": {str(s): at for s, at in rec.legs.items()},
+                                "plant_calendar": {str(s): said for s, said in rec.calendar.items()},
                                 "band_spread": band_spread(rec)}, indent=2))
     return path
 
@@ -1329,6 +1334,8 @@ def _lane_child(args) -> int:
     import harness
     if args.lane_seed in harness.LEGS:                   # disaster 1 is on. Which center, and which it passed over, stay on the runner
         entry["disaster_1"] = harness.LEGS[args.lane_seed]["legs"]
+    if args.lane_seed in harness.CALENDAR:
+        entry["plant_calendar"] = harness.CALENDAR[args.lane_seed]
     Path(args.lane_out).write_text(json.dumps(entry), encoding="utf-8")
     return 0
 
@@ -1570,7 +1577,7 @@ def legs_table(legs: dict[int, dict]) -> list[str]:
 
 
 def _report(rec: RunRecord) -> int:
-    for line in legs_table(rec.legs):
+    for line in [*legs_table(rec.legs), *(f"  seed {s}: {said}" for s, said in sorted(rec.calendar.items()))]:
         print(line)
     path = write_record(rec)
     print(f"record: {path}  ({rec.mode})")

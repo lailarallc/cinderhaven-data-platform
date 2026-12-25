@@ -18,6 +18,6 @@ WHY = {
     "jars": "the site and Amazon together lose more jars than the script lets them",
     "landing": "a moved order holds a size that is gone from the catalogue on every later day",
     "printed": "a moved order crosses the first or last day of a month, quarter or year the canon prints",
-    "calendar": "with Amazon's orders moved, the plant decides one of its stockout weeks differently",
+    "calendar": "with the online orders the disaster itself moves, the plant decides one of its stockout weeks differently",
     "cancels": "fewer subscriptions of the size can be cancelled in the week than the script moves",
 }
