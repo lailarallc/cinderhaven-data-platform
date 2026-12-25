@@ -113,6 +113,53 @@ def test_a_scan_world_that_comes_back_is_built_again_without_disaster_1_and_run_
         assert str(CANARY) not in str(e.value)
 
 
+PLANTS = ["seed_case_pack.CASE_PACK_ON", "seed_price_inversion.INVERSION_ON", "seed_lot_errors.LOT_ERRORS_ON", "seed_over_ship.ON", "seed_error_injection.LEDGER_ON",
+          "seed_assessment.UNDERBILL_ON", "seed_assessment.OVERAGE_FEE_ON", "seed_assessment.SHORT_DATED_ON", "seed_over_settlement.OVERSETTLE_ON"]
+NO_PLANT = {"seed_promo_calendar.MARKS_ON", "seed_promo_response.RESPONSE_ON", "seed_remittance_residual.RESIDUAL_ON", "seed_trade_claims.CLAIMS_ON"}
+
+
+def test_every_switch_is_a_plant_or_is_named_as_none():
+    assert [f"{m}.{f}" for m, flags in ci_seeds.PLANTS.items() for f in flags] == PLANTS
+    found = {f"{p.stem}.{f}" for p in (ci_seeds.ROOT / "generation").glob("seed_*.py")
+             for f in re.findall(r"(?m)^((?:[A-Z_]+_)?ON) = (?:True|False)\b", p.read_text(encoding="utf-8"))}
+    assert found == set(PLANTS) | NO_PLANT
+
+
+def _code(tmp_path, on: str = ""):
+    """A checkout's generation/ with one switch on as a commit holds it: there is no diff to read."""
+    (tmp_path / "generation").mkdir()
+    for module, flags in ci_seeds.PLANTS.items():
+        (tmp_path / "generation" / f"{module}.py").write_text("".join(f"{f} = {f'{module}.{f}' == on}   # said\n" for f in flags), encoding="utf-8")
+    return tmp_path
+
+
+@pytest.mark.parametrize("on", PLANTS)
+def test_no_message_reaches_a_lane_file_with_a_planted_switch_on(monkeypatch, tmp_path, on):
+    failed = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: "AssertionError: a size and a count"})
+    root = _code(tmp_path, on)
+    assert ci_seeds.planted_on(root) == [on]
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda was=ci_seeds.planted_on: was(root))
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path / "public")
+    monkeypatch.setattr(ci_seeds, "measure_names", lambda: {"m"})
+    monkeypatch.setattr(seed_runs, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(seed_runs, "_platform_gates", _gates)
+    monkeypatch.setattr(seed_runs, "database_lane", lambda *a: lambda seed, repeat: failed)
+    monkeypatch.setattr("harness.harness_values", lambda: {"HARNESS_PG_PORT": "0"})
+    monkeypatch.setenv("CINDERHAVEN_WORLD_CACHE_OFF", "1")
+    monkeypatch.setenv(seed_runs.ON_GITHUB, "1")
+    assert ci_seeds.lane(1, [1], False) == 0
+    sent = (tmp_path / "public" / "lane-1.jsonl").read_text(encoding="utf-8")
+    assert "a size and a count" not in sent and json.loads(sent)["acceptance"] == {PUBLIC_TEST: "failed"}
+
+
+def test_a_switch_that_cannot_be_read_stops_it(tmp_path):
+    root = _code(tmp_path)
+    assert ci_seeds.planted_on(root) == []
+    (root / "generation" / "seed_over_ship.py").write_text("ON = bool(1)\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="seed_over_ship.ON"):
+        ci_seeds.planted_on(root)
+
+
 def test_a_refused_build_sends_the_guards_name_and_no_figure():
     out = ci_seeds.public_refusal({"guard": "void_deletion", "retailer": "RET-KROGER", "loss": CANARY, "limit": 0.03})
     assert out == {"guard": "void_deletion"}
@@ -392,6 +439,10 @@ def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_di
     assert capsys.readouterr().out.count("not run here, it needs the PC") == len(seed_runs.PC_ONLY)
     entry["acceptance"]["tests/a.py::t"] = "PC only"
     assert ci_seeds.seed0([]) == 1
+    entry["acceptance"]["tests/a.py::t"], entry["failures"] = "failed", {"tests/a.py::t": "a size and a count"}
+    assert ci_seeds.seed0([]) == 1 and "a size and a count" in capsys.readouterr().out
+    entry["failures"] = {}                                      # as public_entry leaves it with a disaster on: which test failed, and no more
+    assert ci_seeds.seed0([]) == 1 and "tests/a.py::t: failed" in capsys.readouterr().out
 
 
 def test_the_probe_tier_covers_the_ruled_seeds_once():

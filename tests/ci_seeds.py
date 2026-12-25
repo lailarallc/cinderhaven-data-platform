@@ -163,6 +163,25 @@ def public_legs(legs: dict) -> dict:
     return {**legs, "why": legs["why"] and _reason(legs["why"])}
 
 
+#: The switches that plant an error or a disaster. With one on, a failing test's message can hold the answer key's (ruling 20261225-1230): which test
+#: failed is all that leaves the runner.
+PLANTS = {"seed_case_pack": ("CASE_PACK_ON",), "seed_price_inversion": ("INVERSION_ON",), "seed_lot_errors": ("LOT_ERRORS_ON",), "seed_over_ship": ("ON",),
+          "seed_error_injection": ("LEDGER_ON",), "seed_assessment": ("UNDERBILL_ON", "OVERAGE_FEE_ON", "SHORT_DATED_ON"), "seed_over_settlement": ("OVERSETTLE_ON",)}
+
+
+def planted_on(root: Path = ROOT) -> list[str]:
+    """The switches of PLANTS that are on in the code as it stands, committed so or turned on in a runner's copy. One that is not found is a fault."""
+    on = []
+    for module, flags in PLANTS.items():
+        text = (root / "generation" / f"{module}.py").read_text(encoding="utf-8")
+        for flag in flags:
+            found = re.findall(rf"(?m)^{flag} = (True|False)\b", text)
+            if len(found) != 1:
+                raise RuntimeError(f"{module}.{flag} is not one plain True or False")
+            on += [f"{module}.{flag}"] * (found[0] == "True")
+    return on
+
+
 def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
     """A lane's line for one seed, built from named fields. `gates`: the run's, `measures`: the measures' names."""
     if "repeat_of" in entry:
@@ -205,7 +224,7 @@ def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
                 raise NotPublic("the message of a test that did not fail or can reach truth")
             if not isinstance(said, str) or said != public_failures.short(said) or public_failures.SECRET.search(said):
                 raise NotPublic("a failed test's message that is no short line, or names truth")
-        out["failures"] = dict(entry["failures"])
+        out["failures"] = {} if planted_on() else dict(entry["failures"])
     return out
 
 
@@ -389,10 +408,10 @@ def _costing() -> dict:
         conn.close()
 
 
-def switch(name: str) -> int:
-    """Turns `seed_module.SOME_ON` on in this checkout. For a runner, whose copy goes with it: no commit holds the switch on."""
+def switch(name: str, root: Path = ROOT) -> int:
+    """Turns `seed_module.SOME_ON` on in this checkout, or the one at `root`. For a runner, whose copy goes with it: no commit holds the switch on."""
     module, _, flag = name.partition(".")
-    path = ROOT / "generation" / f"{module}.py"
+    path = root / "generation" / f"{module}.py"
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise RuntimeError("a switch is turned on in a runner's copy only")
     if not re.fullmatch(r"seed_\w+\.[A-Z_]+_ON", name) or not path.exists():
@@ -515,40 +534,49 @@ def compare(before: str, seeds: list[int], name: str) -> int:
     return 1 if bad else 0
 
 
-def _built_at(commit: str, vals: dict) -> dict:
-    """What the comparison reads of seed 0 as `commit` builds it, in that commit's own checkout beside this one, on this runner's one database."""
+def _built_at(commit: str, vals: dict, reads, on: str = "") -> dict:
+    """What the comparison `reads` of seed 0 as `commit` builds it, in that commit's own checkout beside this one, on this runner's one database.
+    `on`: a switch turned on in that checkout alone."""
     import harness
-    from probes import costing_moves
-    tree, log = ROOT.parent / f"{ROOT.name}-{commit[:7]}", PRIVATE / f"costing-{commit[:7]}.log"
+    side = commit[:7] + ("-on" if on else "")
+    tree, log = ROOT.parent / f"{ROOT.name}-{side}", PRIVATE / f"costing-{side}.log"
     seed_runs._git("worktree", "add", "--detach", str(tree), commit)
+    if on:
+        switch(on, tree)
     t0 = time.time()
     with log.open("w", encoding="utf-8") as f:
         r = subprocess.run([sys.executable, "tests/harness.py", "rebuild"], cwd=tree, stdout=f, stderr=subprocess.STDOUT,
                            env=harness.child_env(vals, REPEATED))
     if r.returncode != 0:
-        print(f"{commit[:7]} failed: {' > '.join(where_it_failed(log.read_text(encoding='utf-8', errors='replace')))} (messages stay on the runner)", flush=True)
+        print(f"{side} failed: {' > '.join(where_it_failed(log.read_text(encoding='utf-8', errors='replace')))} (messages stay on the runner)", flush=True)
         raise RuntimeError("a build failed")
     with seed_runs._reader_conn() as conn, conn.cursor() as cur:
-        world = costing_moves.read(cur)
-    print(f"{commit[:7]}: seed {REPEATED} built and read in {time.time() - t0:.0f}s", flush=True)
+        world = reads.read(cur)
+    print(f"{side}: seed {REPEATED} built and read in {time.time() - t0:.0f}s", flush=True)
     return world
 
 
-def costing() -> int:
-    """Seed 0 before and at build c (ruling 20261225-0330, condition 1). Red unless all four checks hold. No gate is judged and nothing is uploaded."""
+def costing(name: str = "") -> int:
+    """Seed 0 before and at build c (ruling 20261225-0330, condition 1); or with `name`, disaster 2's switch, at this commit with it off and on (ruling
+    20261225-1200, condition 2). Red unless all the checks hold. No gate is judged and nothing is uploaded."""
     import harness
-    from probes import costing_moves
+    from probes import costing_moves, inversion_moves
+    if name not in ("", "seed_price_inversion.INVERSION_ON"):
+        raise RuntimeError("no rule is written for that switch")
+    reads = inversion_moves if name else costing_moves
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
-    was, now = (_built_at(commit, vals) for commit in (costing_moves.BEFORE, costing_moves.AFTER))
-    found = public_figures(costing_moves.figures(was, now), "costing")
+    here = seed_runs._git("rev-parse", "HEAD").strip() if name else ""
+    sides = [(here, ""), (here, name)] if name else [(costing_moves.BEFORE, ""), (costing_moves.AFTER, "")]
+    was, now = (_built_at(commit, vals, reads, on) for commit, on in sides)
+    found = public_figures(reads.figures(was, now), "costing")
     os.environ["DATABASE_URL"] = harness.dsn(vals)      # seed_config reads it when a gate imports it
     sys.path.insert(0, str(ROOT / "generation"))
     if leaked(json.dumps(found), _truth_values(REPEATED)):
         raise NotPublic("a truth-side value is in the comparison's figures")
-    failed = [name for name in costing_moves.CHECKS if not found[name]]
-    for name, n in found.items():
-        print(f"  {('FAIL' if name in failed else 'pass') if name in costing_moves.CHECKS else n}: {name}")
+    failed = [check for check in reads.CHECKS if not found[check]]
+    for what, n in found.items():
+        print(f"  {('FAIL' if what in failed else 'pass') if what in reads.CHECKS else n}: {what}")
     print(f"VERDICT: {'FAIL' if failed else 'PASS'}")
     return 1 if failed else 0
 
@@ -772,7 +800,7 @@ def main(argv: list[str]) -> int:
     for name in ("switch", "setting"):
         sub.add_parser(name).add_argument("--name", required=True)
     sub.add_parser("bias")
-    sub.add_parser("costing")
+    sub.add_parser("costing").add_argument("--switch", default="")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
     for name in ("truth-child", "bias-child", "plant-child", "probe-child"):
         q = sub.add_parser(name)
@@ -813,7 +841,7 @@ def main(argv: list[str]) -> int:
         if a.do == "setting":
             return setting(a.name)
         if a.do == "costing":
-            return costing()
+            return costing(a.switch)
         if a.do == "plant":
             return plant(a.spec_commit)
         return truth(a.tier, a.folder) if a.do == "truth" else lane(a.number, [int(s) for s in a.seeds.split()], a.repeat == "true")
