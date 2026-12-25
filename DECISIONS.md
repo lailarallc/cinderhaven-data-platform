@@ -34,7 +34,8 @@ Branch `u11-overship-ready`, from `u11-build` at 0c12798. `seed_over_ship.ON` st
   - **For review:** the figures of 2026-12-23 were sized on run seed 0. The new ones differ by the made-up world as well as by the stock.
 - **Planted breaks, each seen to fail:** a freight line that ignores the table; a fill that counts every unit; two costs out of order; a signed line that does not come back; a shelf that does not read the policy.
 
-**Two questions, nothing changed:**
+**Two questions, both answered by ruling 20261225-0900 (reviewer, for owner review):** the first is approved for the close, in both repositories, before the switch. The second is
+done here: "SHIPPED WHOLESALE $" reads `int_invoiced_lines`. That print is lower from now on with the switch off, and is in no canon file.
 
 1. **The gather's fulfilment keys** (`fill_rate_internal_pct`, the Walmart and portfolio scores, `gap_walmart_pts`) add up a shipment's units, so a line shipped over hides another line's short. The definition is `otif-blind-spot`'s. Recommended: cap each line at its order in both repositories, at the close, before the switch.
 2. **`query_canonical.py`'s "SHIPPED WHOLESALE $"** multiplies a shipment's units by every price on its order. It is wrong today, and a fix moves a printed figure with the switch off. Recommended: read `int_invoiced_lines`, or drop the two lines.
@@ -46,7 +47,7 @@ Branch `u11-overship-ready`, from `u11-build` at 0c12798. `seed_over_ship.ON` st
 | A5.40 and A5.41 are not in the vendored spec, so the seeders refuse to run | `seed_over_ship.py`, `RETURN_WAIT_DAYS`, `RETURN_CWT` | U11's spec batch | the spec's `u11` branch on its main, then vendoring |
 | The new sizing and hold | `docs/sizing/over_ship_hold.py` | U11 | ready now |
 | The close table signed | `seed_over_ship.py`, above `ON` | Owner | the hold's result; the kept cases in A9.01 or not; A9.01 and A9.02 restated |
-| The two questions above | `sql/canonical_gather.sql`, `scripts/query_canonical.py` | Owner | an answer |
+| The gather's fulfilment keys, capped a line | `sql/canonical_gather.sql`, and otif-blind-spot | U11 | the close (ruling 20261225-0900) |
 | `LEDGER_ON` is off: `test_every_line_shipped_over_is_a_row_in_the_ledger` is red with loads | `seed_error_injection.py` | U11 | the last stream, then A6.07 solved once |
 | A receipt with units over has no `discrepancy_reason`, and A6.21 counts it | `seed_retailer.py`, "Generating receipt lines" | U11, slice 6a | a reading |
 | The overage fee is built and off | `seed_assessment.OVERAGE_FEE_ON` | U11 | the hold table; it adds nothing to the hold |

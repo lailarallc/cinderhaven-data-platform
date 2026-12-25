@@ -250,16 +250,11 @@ print(f"  Total leakage: ${total_leakage:,.2f} "
 print(f"  Net: ${combined_net:,.2f} "
       f"({combined_net/combined_gross*100:.2f} cents per dollar)")
 
-# Shipped $ for compliance rate
+# Shipped $ for compliance rate: each line's own units at its own price, what the marts call invoiced (A1.01)
 print(f"\n=== SHIPPED WHOLESALE $ ===")
-cur.execute("SELECT SUM(s.units_shipped * ol.unit_price) "
-            "FROM raw.retailer_shipments s "
-            "JOIN raw.retailer_order_lines ol ON s.order_id = ol.order_id")
-ret_shipped = f(cur.fetchone()[0])
-cur.execute("SELECT SUM(s.units_shipped * ol.unit_price) "
-            "FROM raw.distributor_shipments s "
-            "JOIN raw.distributor_order_lines ol ON s.order_id = ol.order_id")
-dist_shipped = f(cur.fetchone()[0])
+cur.execute("SELECT channel_type, SUM(invoiced_value) FROM public_intermediate.int_invoiced_lines GROUP BY channel_type")
+shipped = {channel: f(value) for channel, value in cur.fetchall()}
+ret_shipped, dist_shipped = shipped["retailer"], shipped["distributor"]
 print(f"  Retailer shipped $: ${ret_shipped:,.2f}")
 print(f"  Distributor shipped $: ${dist_shipped:,.2f}")
 

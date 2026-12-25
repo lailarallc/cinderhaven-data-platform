@@ -38,3 +38,20 @@ def test_nothing_moves_while_no_line_ships_over(channel):
 def test_a_fill_that_counts_every_unit_shipped_is_found(channel):
     old = SCRIPT.replace("least(units_shipped, units_ordered)", "units_shipped")
     assert fill(old, channel, [(100, 80), (100, 220)]) == 1.5
+
+
+def cross_priced(script: str) -> bool:
+    """Whether `script` prices a shipment's units at an order's lines, which counts them once for every size on the order."""
+    return re.search(r"units_shipped\s*\*\s*\w+\.unit_price", script) is not None
+
+
+def test_shipped_dollars_are_the_invoiced_lines():
+    """Two sizes on one order, 10 at $2 and 30 at $5: $170 shipped. The old query gave the shipment's 40 units each price, $280."""
+    assert not cross_priced(SCRIPT) and "SUM(invoiced_value) FROM public_intermediate.int_invoiced_lines" in SCRIPT
+    old = "SELECT SUM(s.units_shipped * ol.unit_price) FROM raw.retailer_shipments s JOIN raw.retailer_order_lines ol ON s.order_id = ol.order_id"
+    assert cross_priced(SCRIPT + old)
+    db = sqlite3.connect(":memory:")
+    db.execute("ATTACH ':memory:' AS raw")
+    db.executescript("""CREATE TABLE raw.retailer_shipments (order_id, units_shipped); CREATE TABLE raw.retailer_order_lines (order_id, unit_price);
+        INSERT INTO raw.retailer_shipments VALUES (1, 40); INSERT INTO raw.retailer_order_lines VALUES (1, 2), (1, 5);""")
+    assert db.execute(old).fetchone()[0] == 280
