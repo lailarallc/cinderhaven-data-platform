@@ -18,7 +18,6 @@ from seed_ladder import CENTS
 from truth_writer import populate_truth
 
 TABLE, COLUMNS = "payment_carries", ("kind", "item", "amount", "raised_against", "taken_by")
-PAYMENT = 3             # where a deduction's row names its payment, in both channels
 
 
 class Item(NamedTuple):
@@ -87,9 +86,9 @@ def numbered(found: list[Carry], number: dict[int, str]) -> list[Carry]:
 
 
 def where_taken(deductions: list[tuple], found: list[Carry]) -> list[tuple]:
-    """The numbered rows, each on the payment that took it: None while it is open."""
+    """The numbered rows, each on the payment that took it (its fourth cell, in both channels): None while it is open."""
     to = {c.item.row[0]: c.taken for c in found if c.item.kind == "deduction"}
-    return [(*d[:PAYMENT], to[d[0]], *d[PAYMENT + 1:]) if d[0] in to else d for d in deductions]
+    return [(*d[:3], to[d[0]], *d[4:]) if d[0] in to else d for d in deductions]
 
 
 def fines(chargebacks: list[tuple], found: list[Carry], rem_meta: dict) -> list[tuple]:
