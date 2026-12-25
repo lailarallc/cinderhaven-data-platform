@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Disaster 2 on seed 0, recorded: `INVERSION_ON` is on in U11's branch (ruling 20261225-1200, for owner review)
+
+- **From GitHub run 51728316084,** seed 0 at fdfb168 with the switch on in the runner's copy, read against run 51724078182 (3ce80e9, off). No generator file differs between the two commits.
+- **30 tables and 111 keys moved: the list below, exactly.** Every key has the value of the earlier run (51718852684). Red were only the two old recorded copies.
+- **Printed figures and the canon stay without the disaster,** the others beside them (owner, 2026-12-24). They come from the build of the same commit with the switch off, so nothing printed changes here.
+- **`raw.map_violations` has its writer,** so it is off `AWAITING_WRITER`. It may be empty only where the disaster is off or no error is injected.
+- With the switch committed on, every seed run on this branch keeps failing tests' messages on the runner and runs only the reviewed probes.
+- `docs/sizing/price_inversion_shops.py` reads the disaster's own draws, so the by-hand job now withholds what it prints at a built seed.
+
 ### 2026-12-24 — Prints, the case-pack cuts, bad co-packer lots, the short-dated chance (owner)
 
 - **Printed figures stay "without the disasters", with the others beside them: yes.** Both disasters. The printed ones come from the build of the same commit with both switched off.
@@ -68,7 +77,7 @@ Each entry:
 
 **The deductions follow the site's $3,962, not the $4,624 in all.** The small tier's built dollars are not in the pool's base.
 
-**Prints and the canon stay on the switch-off build of the same commit** until the owner answers `owner/20261225-1200`. `INVERSION_ON` stays off in this commit.
+**Prints and the canon stay on the switch-off build of the same commit** until the owner answers `owner/20261225-1200`. `INVERSION_ON` stayed off in that commit.
 
 ### 2026-12-24 — Disaster 1's Amazon leg: ruled, and three checks added before the switch (ruled by the reviewer, for owner review)
 

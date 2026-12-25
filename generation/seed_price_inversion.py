@@ -4,7 +4,7 @@ Marketing mails a 25% code to the business-email list. Sales works the same list
 code's price. The shop goes back to the site and buys by the case to resell; two more do the same. Nobody owns the price across channels. A Faire shop
 complains that the jars are resold under its own cost, Faire declines, and it stops ordering.
 
-SWITCHED OFF (INVERSION_ON). One switch for all of it: the shops' orders on the site (seed_dtc), their accounts and the Faire shop's lost orders
+ON since 2026-12-25 (INVERSION_ON; owner queue ruling 20261225-1200). One switch for all of it: the shops' orders on the site (seed_dtc), their accounts and the Faire shop's lost orders
 (seed_small_accounts), and here the lines that break A3.12's price policy, the complaint and the ledger's one error. Printed figures stay "without
 the disaster", with the other figures beside them (owner, 2026-12-24).
 
@@ -30,7 +30,7 @@ import seed_own_site_after as after
 from seed_config import ALL_SKUS, DATABASE_URL, DTC_SHOPS, LAUNCH_SKUS, keyed_rng, on_sale
 from seed_ladder import CENTS, cents
 
-INVERSION_ON = False
+INVERSION_ON = True
 INVERSION_SEED = 979
 
 

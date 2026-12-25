@@ -48,8 +48,8 @@ def test_nothing_is_flagged_before_the_policy_or_at_its_price(day, paid):
     assert m.breaches([("SO-1", JAR, day, paid)], ROWS) == ([], [])
 
 
-def test_the_flags_still_wait_for_their_writer_and_the_policy_and_the_readings_do_not():
-    assert {"raw.map_policy", "raw.map_price_monitor", "raw.map_violations"} & set(seed_all.AWAITING_WRITER) == {"raw.map_violations"}
+def test_no_table_of_the_price_policy_waits_for_a_writer():
+    assert {"raw.map_policy", "raw.map_price_monitor", "raw.map_violations"} & set(seed_all.AWAITING_WRITER) == set()
 
 
 def test_a_promos_readings_are_numbered_among_the_listings_and_its_flags_follow():
