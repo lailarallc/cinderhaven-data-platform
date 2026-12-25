@@ -87,6 +87,7 @@ def build(mp) -> dict:
     standing = cal.standing([o for _, o in retailers], [], [], w.online_sales())
     verdicts = cal.settle(standing, set(seed_orders.week_ends()), [], who=who)
 
+    mp.setattr(r.seed_price_inversion, "INVERSION_ON", False)     # no own site here, so no shop of disaster 2's
     cur = w.Cursor()
     seed_shared.seed_retailer_deduction_codes(cur, c.init_rng(1))
     seed_shared.seed_retailer_rules(cur, c.init_rng(2))

@@ -74,6 +74,7 @@ def two_sides(monkeypatch, tmp_path):
     """compare() with the builds left out: {root: {seed: figures}} in the order it asks."""
     asked = []
     monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
+    monkeypatch.setattr(ci_seeds, "planted_on", list)       # with one on, this probe is refused (test_ci_seeds.py)
 
     def add(cmd, **_k):
         (tmp_path / "before" / "tests" / "probes").mkdir(parents=True)

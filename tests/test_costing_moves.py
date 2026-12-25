@@ -82,6 +82,7 @@ def test_it_reads_the_two_ruled_commits_no_truth_and_every_invoice_column_but_tw
 @pytest.mark.parametrize("now, code, verdict", [(NOW, 0, "PASS"), (_with("basis", 1, 2, 51), 1, "FAIL")])
 def test_the_job_prints_the_checks_and_is_red_on_a_failure(monkeypatch, capsys, tmp_path, now, code, verdict):
     monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
+    monkeypatch.setattr(ci_seeds, "planted_on", list)
     monkeypatch.setattr(ci_seeds, "_built_at", lambda commit, vals, reads, on="": {m.BEFORE: WAS, m.AFTER: now}[commit])
     monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
     monkeypatch.setattr("harness.harness_values", lambda: {})
@@ -94,6 +95,7 @@ def test_the_job_prints_the_checks_and_is_red_on_a_failure(monkeypatch, capsys, 
 
 def test_a_build_reads_as_the_reader_and_its_failure_says_where_and_no_message(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
+    monkeypatch.setattr(ci_seeds, "planted_on", list)
     monkeypatch.setattr(seed_runs, "_git", lambda *a, **k: "")
     monkeypatch.setattr(seed_runs, "_reader_conn", lambda: pytest.fail("a failed build was read"))
     monkeypatch.setattr("harness.harness_values", lambda: {})

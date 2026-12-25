@@ -19,6 +19,7 @@ import seed_distributor  # noqa: E402
 import seed_orders  # noqa: E402
 import seed_plant_calendar  # noqa: E402
 import seed_plant_stockouts  # noqa: E402
+import seed_price_inversion  # noqa: E402
 import seed_retailer  # noqa: E402
 import seed_shared  # noqa: E402
 from r6_reconciliation import CHANNELS, Line, Revision  # noqa: E402
@@ -101,6 +102,7 @@ def settle(monkeypatch) -> dict[str, dict]:
 
 def build(monkeypatch, updates: list | None = None) -> dict[str, list[dict]]:
     """{table: rows} as the two seeders write them, cells as COPY's text. `updates` gets each UPDATE they run: (its SQL, its rows)."""
+    monkeypatch.setattr(seed_price_inversion, "INVERSION_ON", False)     # its shops come off the own site's rows, and there is no own site here
     cur = Cursor()
     seed_shared.seed_retailer_deduction_codes(cur, init_rng(1))
     seed_shared.seed_retailer_rules(cur, init_rng(2))
