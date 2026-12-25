@@ -16,26 +16,31 @@ def measure(cur) -> dict:
     windows = seed_costing.slip_windows(realism_bundle.load(), {p["sku"]: p for p in ALL_PRODUCTS})
     sizes = list(windows)
     hold = min(on for on, _ in windows.values())
+    lead = seed_costing.A529_LEAD_WEEKS["co"]
     cur.execute(MADE, (sizes, hold))
-    left = dict(cur.fetchall())
+    made = dict(cur.fetchall())
     cur.execute(SOLD, (sizes,))
-    short = {True: 0.0, False: 0.0}
-    by_month, first, hit = {}, None, set()
-    for sku, day, wholesale, units in cur.fetchall():
-        if day > windows[sku][1] + timedelta(days=(5 - windows[sku][1].weekday()) % 7):   # received the week after
-            continue
-        have = left.get(sku, 0.0)
-        cut = max(0.0, units - max(0.0, have))
-        left[sku] = have - units
-        if cut and day >= hold:
-            short[wholesale] += cut
-            by_month[day.month] = by_month.get(day.month, 0.0) + cut
-            hit.add(sku)
-            first = min(first or day, day)
+    sold = cur.fetchall()
     cur.execute("SELECT sum(units)::float8 FROM costing.fct_lot_shipments WHERE sold_on BETWEEN '2025-01-01' AND '2025-12-31'")
     year = cur.fetchone()[0]
-    return {k: round(float(v), 3) for k, v in {
-        "wholesale units short": short[True], "online units short": short[False], "sizes short, of the co-packed": len(hit),
-        "short, % of 2025's units": 100 * sum(short.values()) / year, "of it in December 2024, %": 100 * by_month.get(12, 0) / year,
-        "of it in January 2025, %": 100 * by_month.get(1, 0) / year,
-        "days from the hold to the first short": (first - hold).days if first else -1}.items()}
+    out = {}
+    before, after = 0.0, 0.0
+    for sku, day, _w, units in sold:
+        before += units if day < hold else 0.0
+        after += units if hold <= day < hold + timedelta(days=30) else 0.0
+    out["co-packed stock at the hold, days of the next 30 days' sales"] = 30 * (sum(made.values()) - before) / after
+    for weeks in (6, 7, 8):
+        for wait in (0, 1):               # sold from the day it completes, or from the week after, as costing receives a run
+            left, short = dict(made), 0.0
+            for sku, day, _w, units in sold:
+                back = windows[sku][1] + timedelta(weeks=weeks - lead)
+                if day > back + timedelta(days=(5 - back.weekday()) % 7 if wait else 0):
+                    continue
+                have = left.get(sku, 0.0)
+                short += max(0.0, units - max(0.0, have)) if day >= hold else 0.0
+                left[sku] = have - units
+            out[f"short at {weeks} weeks, {'received the week after' if wait else 'received that day'}, % of 2025's units"] = 100 * short / year
+    pooled = sum(made.values()) - before
+    need = sum(u for sku, day, _w, u in sold if hold <= day <= windows[sku][1])
+    out["short at 8 weeks if every size shared one stock, % of 2025's units"] = 100 * max(0.0, need - pooled) / year
+    return {k: round(float(v), 3) for k, v in out.items()}
