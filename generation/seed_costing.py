@@ -635,7 +635,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             covered = wi + 1 + lead_weeks + math.ceil(policy.run_cover(due) / WEEK_DAYS)
             fill = (ahead(wi, WEEK_DAYS * lead_weeks + policy.run_cover(due), policy.safety(due)) - on_hand - incoming
                     + dated_out(wi, covered, pipeline))
-            going = dated_out(wi, wi + lead_weeks + 2, pipeline)
+            going = dated_out(wi, wi + 1 + lead_weeks + 1, pipeline)
             # what has to be here by the week a run ordered now first serves: at nothing over, that week would end empty
             short = sum(need[wi + 1:wi + lead_weeks + 2]) - on_hand - incoming + going
             size = 0
