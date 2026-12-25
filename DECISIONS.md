@@ -24,6 +24,17 @@ Each entry:
 - **Was** one typed day. A5.15 and A10.11 both print a 2-day late window, and A5.06 a 2-day delivery window.
 - **What it does:** a Kroger PO's due date, and so every late delivery, falls one day later. The on-time share is drawn from A5.11 and the days past due from A10.11, so neither changes by design.
 - **The other four** (Whole Foods, Sprouts, Costco, Regional) have no registered window. Their typed days stay owed until the owner signs a row.
+- **Seed 0 re-recorded** from GitHub run 51715856683: 11 of 80 tables and 30 of 442 published figures moved. Fill, gross, EBITDA and the hold did not. `costing.fct_lot_shipments` moved because it copies each order's ship date; production, the lots and the balances never read that date and are unchanged.
+
+### 2026-12-24 — A9.12's last six keys and the plant's out-of-stocks row are checked; three keys go to U11 (session, for owner review)
+
+- **Read off the built world, exact:** receivables, the mean DSO Q4 collects at, and the months the Q4 build sits on the line. All three follow from the built dollars and account mix.
+- **Judged by checks that already exist:** the cash cycle (both printings), and inventory with AP. The finished-goods part is the `a912_finished_goods` gates, red for 2024 and 2025 under U10 until the close. A green arm on planned days would have hidden that.
+- **Not checkable:** the 20 days of raw and packaging stock. No table holds it, so it is the ledger's alone.
+- **"Out of stocks -- manufacturer"** is off the expected-red list: every line shorted at the plant falls in a week the shelf ends empty, and every empty week has its run or its outage. The rule is `test_production_runs`'s own.
+- **To U11:** `RECEIVING_DISCREPANCY_RATE`, `RECEIVING_DISCREPANCY_MIX`, `REMITTANCE_RESIDUAL_TARGET`. Receiving errors and the residual are injected, which is U11's work. No value moves.
+- **U10's owed arms 32 -> 26,** all A10.07 and A10.19: they wait on the co-packer hold.
+- **Slices have no start dates (owner):** every date is a latest-by. A ready slice starts at once; a line that waits names the ruling, signature, run or slice it waits on.
 
 ### 2026-12-24 — The own site's fix moves to stream 976; A4.07's confirmation goes in the close table (owner)
 

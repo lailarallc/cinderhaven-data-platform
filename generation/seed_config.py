@@ -1320,16 +1320,16 @@ COVERAGE_KEYS = {
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
     "seed_config.SHORTFALL_REASONS": {"key": "A5.10"},
-    "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U10", "why": "receipts in the PO lifecycle"},
-    "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U10", "why": "receipts in the PO lifecycle"},
     "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "Whole Foods, Sprouts, Costco and Regional have no registered window: a row to sign"},
-    "seed_config.REMITTANCE_RESIDUAL_TARGET": {"owed": "U10", "why": "remittances at A9.11's days to pay"},
     "seed_costing.YEAR_WEEKS": {"exempt": "weeks in a year"},
     "seed_costing.RUNS_AROUND_THE_MEAN": {"exempt": "arithmetic: stock drawn evenly from a run to nothing averages half of it"},
     "seed_costing.BUILD_MONTHS": {"exempt": "A9.12's August-September build, which the row prints as month names"},
     "seed_costing.SAFETY_DAYS": {"key": "A5.42"},       # an estimate with no source, signed 2026-12-24
 
     # ---- owed: U11, promo migration, error injection (origin-R8, R7) ----
+    "seed_config.RECEIVING_DISCREPANCY_RATE": {"owed": "U11", "why": "receiving errors are injected (from U10, 2026-12-24)"},
+    "seed_config.RECEIVING_DISCREPANCY_MIX": {"owed": "U11", "why": "receiving errors are injected (from U10, 2026-12-24)"},
+    "seed_config.REMITTANCE_RESIDUAL_TARGET": {"owed": "U11", "why": "the residual inside A4.01's pool (from U10, 2026-12-24)"},
     "seed_config.SHORT_SHIP_CB_ASSESS_BASE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.CB_AUTO_DEDUCT_LIFT": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
     "seed_config.SHORT_SHIP_CB_RATE": {"owed": "U11", "why": "A6.22 replaces the assessment constants"},
