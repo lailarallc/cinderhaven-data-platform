@@ -1,5 +1,5 @@
 """What does disaster 1, an event of 2024, move in the orders of other years and other accounts (ruling 20261225-1230, condition 3)? Seed 0 built twice at one
-commit, the switch off and on, read as the role that cannot read truth. Two rules, each pass or fail, written before the run; one that fails comes back,
+commit, the switch off and on, read as the role that cannot read truth. Three rules, each pass or fail, written before the run; one that fails comes back,
 and none is changed after it.
 
 The ruling's reading: seed_orders.plan_account ranks the sizes a PO may take by what is owed over a size's average week, which is taken over the whole
@@ -10,6 +10,10 @@ again to the same dollars, so other lines of that account-year move by cases; an
   the disaster's three accounts in 2024.
 - SIZES: the POs of 2023 and 2025 are the same ones, on the same days. Where an account's lines of such a year are not the same, one of its POs of that
   year takes another size, or the account's lines already moved in an earlier year.
+- ALONE (ruling 20261225-1300): no PO of any account but those three differs, in its sizes or the units first asked for, in any year. An account is planned
+  on its own sales with a stream of its own, so one the disaster's sales do not touch places what it did. If this fails, that reading of the cause is wrong.
+
+What they do not judge: once Walmart's 2024 has moved, its 2025 is held only to the same POs on the same days at the same dollars.
 
 What ships and is invoiced follows from the orders and from the plant's stock: a PO placed the same and invoiced otherwise is counted, not judged.
 
@@ -34,7 +38,8 @@ READS = {c: LINES.format(c=c, account=a) for c, a in
          (("retailer", "retailer_id"), ("distributor", "distributor_id"), ("small_account", "small_account_id"))}
 PLACED = "the dollars placed are the same for every account and year but the disaster's three accounts in 2024"
 SIZES = "every 2023 and 2025 difference in an order is a PO taking another size, or that carried forward"
-CHECKS = (PLACED, SIZES)
+ALONE = "no order of any other account differs in sizes or in units first asked for, in any year"
+CHECKS = (PLACED, SIZES, ALONE)
 
 
 def read(cur) -> dict[str, list[tuple]]:
@@ -103,7 +108,12 @@ def checks(was: dict, now: dict, price=None) -> dict[str, bool]:
         raise ValueError("the disaster's own account placed the same orders that year: these are not the two worlds")
     price = price or planned_at()
     a, b = ({at: v for at, v in placed(w, price).items() if not (at[0] in THREE and at[1] == ITS_YEAR)} for w in (was, now))
-    return {PLACED: a == b, SIZES: explained(found)}
+    return {PLACED: a == b, SIZES: explained(found), ALONE: not any(account not in THREE for _c, account, _y in found)}
+
+
+def others(was: dict, now: dict) -> int:
+    """How many accounts ALONE judges."""
+    return len({(channel, account) for w in (was, now) for channel, account, _y in pos(w) if account not in THREE})
 
 
 def otherwise(was: dict, now: dict) -> Counter:
@@ -119,6 +129,7 @@ def figures(was: dict, now: dict, price=None) -> dict[str, int]:
     """The rules as 1 or 0, then how many POs of the two other years there were to judge. No size, no dollar, and nothing of the disaster's own year."""
     found, invoiced = moved(was, now), otherwise(was, now)
     out = {name: int(ok) for name, ok in checks(was, now, price).items()}
+    out["other accounts judged"] = others(was, now)
     for year in OTHERS:
         n = sum((c for at, c in found.items() if at[2] == year), Counter())
         out |= {f"POs of {year} that take another size": n["another size"], f"POs of {year} with the same sizes and other units": n["other units"],

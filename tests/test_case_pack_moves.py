@@ -1,4 +1,4 @@
-"""tests/probes/case_pack_moves.py: ruling 20261225-1230's two rules on two small worlds made here, each on a planted break, and on seed_orders' own planner.
+"""tests/probes/case_pack_moves.py: ruling 20261225-1230's rules, and 1300's, on two small worlds made here, each on a planted break, and on seed_orders' own planner.
 No database, no build."""
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _failed(now, was=WAS) -> set[str]:
 def test_what_the_ruling_reads_passes_and_is_counted():
     assert _failed(NOW) == set()
     found = m.figures(WAS, NOW, price)
-    assert [found[c] for c in m.CHECKS] == [1, 1]
+    assert [found[c] for c in m.CHECKS] == [1, 1, 1] and found["other accounts judged"] == 2
     assert found["POs of 2023 that take another size"] == 1 and found["POs of 2025 with the same sizes and other units"] == 1
     assert found["accounts whose 2025 POs moved"] == 1
     assert not any("2024" in what for what in found if what not in m.CHECKS)              # the disaster's own year is not counted
@@ -59,7 +59,14 @@ def test_the_three_accounts_may_place_other_dollars_in_2024_and_no_other_year():
 
 @pytest.mark.parametrize("now", [{"D2": (U, A24, {"A": 11})}, {"S1": ("SA-1", A24, {"C": 24})}], ids=["a distributor's 2024", "the small accounts' 2024"])
 def test_another_account_that_places_other_dollars_fails(now):
-    assert _failed(_world(**{**AS_READ, **now})) == {m.PLACED}
+    assert _failed(_world(**{**AS_READ, **now})) == {m.PLACED, m.ALONE}
+
+
+@pytest.mark.parametrize("at", [("D1", A23), ("D2", A24), ("D3", A25)], ids=["2023", "2024", "2025"])
+def test_another_account_that_takes_another_size_at_the_same_dollars_fails(at):
+    """What the two rules before it let by: the same dollars, and a PO that takes another size."""
+    i, day = at
+    assert _failed(_world(**{**AS_READ, i: (U, day, {"B": 15})})) == {m.ALONE}
 
 
 def test_a_difference_with_no_cause_fails_though_the_dollars_agree():
@@ -67,7 +74,7 @@ def test_a_difference_with_no_cause_fails_though_the_dollars_agree():
     was = _world(R5=(K, A23, {"A": 10, "B": 30}))
     assert _failed(_world(**{**AS_READ, "R5": (K, A23, {"A": 12, "B": 27})}), was) == {m.SIZES}
     was = _world(D3=(U, A25, {"A": 10, "B": 30}))
-    assert _failed(_world(**{**AS_READ, "D3": (U, A25, {"A": 12, "B": 27})}), was) == {m.SIZES}
+    assert _failed(_world(**{**AS_READ, "D3": (U, A25, {"A": 12, "B": 27})}), was) == {m.SIZES, m.ALONE}
 
 
 @pytest.mark.parametrize("now", [{"R5": None}, {"R5": (K, A23 + timedelta(1), {"A": 10})}, {"R8": (K, B23, {"A": 10})}], ids=["gone", "on another day", "added"])
@@ -91,7 +98,7 @@ def test_it_reads_no_truth_and_no_ledger():
 
 
 # ---------------------------------------------------------------- the planner the rules were read off
-def test_the_planner_with_a_surge_keeps_both_rules():
+def test_the_planner_with_a_surge_keeps_the_rules():
     """seed_orders.plan_account on made-up sales, with and without one week's surge and the order that follows it."""
     import seed_config as c
     import seed_orders
@@ -111,11 +118,11 @@ def test_the_planner_with_a_surge_keeps_both_rules():
     now = world(10, at)[1]
     real = m.planned_at()
     p = lambda channel, account, sku, day: 100 if sku in PRICES else real(channel, account, sku, day)  # noqa: E731
-    assert m.checks(was, now, p) == {m.PLACED: True, m.SIZES: True}
+    assert m.checks(was, now, p) == {m.PLACED: True, m.SIZES: True, m.ALONE: True}
     i = next(n for n, r in enumerate(now["retailer"]) if r[2].year == 2025)
     r = now["retailer"][i]
     now["retailer"][i] = (*r[:4], r[4] + 12, *r[5:])
-    assert m.checks(was, now, p) == {m.PLACED: False, m.SIZES: True}
+    assert m.checks(was, now, p) == {m.PLACED: False, m.SIZES: True, m.ALONE: True}
 
 
 # ---------------------------------------------------------------- the job
