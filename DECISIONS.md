@@ -39,6 +39,19 @@ Each entry:
 - **World 0 has none.** Most of Whole Foods' and Sprouts' are the hold's doing, so a chain's `cause` is worked out breach by breach (condition 9).
 - **Stores sell before their first delivery.** Costco's four sizes a world sell 6.3% of all their units before any arrives. Launches sell 0.05% (Walmart) to 2.1% (Kroger) early. Sizes on the shelf when the window opens sell from stock the data does not show, so those are not counted as a fault. The fix is a slice of its own from main.
 
+### 2026-12-25 — What a missed target leads to, written to truth (ruled by the reviewer, for owner review; not merged)
+
+Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with it. `generation/seed_consequences.py` runs last and writes `truth.consequence_chains` alone; `tests/survivability_series.py` gives the survivability check its series, with arithmetic of its own.
+
+- **Whole Foods and Sprouts:** one delist review a breach. The date is drawn from the half year after the breach is complete (A7.10: two reviews a year), on a stream of its own (1050) keyed by the account and the breach. It may fall after the window. No order moves. **Sprouts' chains are provisional:** A10.02 and A10.04 say Sprouts reaches none, and the owner reads that at the close.
+- **Suppliers:** A10.07's stages, each on the day the oldest unpaid bill reaches its line (15, 30, 45), then the release. Cash in advance is a stage only where the next bill was paid the day it was raised.
+- **Walmart, Kroger, UNFI, KeHE:** a breach stops the build. That is also the stop ruling 2130 asks for on a Walmart pair, on time or in full.
+- **`cause` is worked out:** the hold, where the quarters clear the line with `truth.hold_moves` undone; else the scored misses. Undoing a move leaves the plant's own misses on the re-ordered units where they fell, so it can only understate the hold.
+- **Packaging and freight suppliers read 0 days every day:** no world raises a bill from either, so nothing is late.
+- **Costco's sell-through is units sold by week 10 of a twelve-week rotation over the units that arrived for it,** A10.05's "cases shipped to the rotation". The other reading, all sold over all arrived to date, stays in the `drop_lines` probe. Both read over 100% until Costco's arrivals are fixed, so this line cannot fail today. No Costco chain is written. **A10.05's "not renewed" has no writer anywhere;** it is listed for the owner's close table.
+- **A10.09's cap, one retailer in a consequence state a quarter:** two of 30 worlds, 8 and 11, have both Whole Foods and Sprouts below the line in 2025 with the hold in. A finding for the close table. Review dates are not spaced to avoid it.
+- **The expected-red entry for `test_the_pre_corruption_world_survives` comes off with this commit.** That stands only if one 30-world run is green; a second test takes each chain away on the built world and wants the check red. If the run is not green the entry goes back and this line says so.
+
 ### 2026-12-25 — Walmart's second bad quarter is drawn again: sized before it is built (ruled by the reviewer, for owner review; not merged)
 
 - **The rule** (ruling 20261225-2130, question 1; the registered design, spec DECISIONS U18 Q4). Where two quarters running read below A10.02's on-time drop, the later quarter's months are drawn again, on the same key with an attempt number, until no pair is left. The account and the line are read from A10.02's row. Attempt 0 is today's draw. No seed, quarter or month is named.

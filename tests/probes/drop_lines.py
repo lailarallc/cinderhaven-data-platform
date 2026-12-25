@@ -4,9 +4,7 @@ staging only. Nothing is judged."""
 from collections import defaultdict
 from datetime import date, timedelta
 
-#: On time is A5.15's window at a retailer: the requested ship date, the longest transit, the window's days.
-ARRIVED = """SELECT o.retailer_id, o.requested_ship_date, s.delivery_date FROM raw.retailer_orders o JOIN raw.retailer_shipments s
-    USING (order_id) WHERE s.delivery_date IS NOT NULL AND o.requested_ship_date <= '2025-12-31'"""
+from survivability_series import ARRIVED, arrived, filled, late_after, scored_rows
 
 #: Every supplier invoice, and Costco's units: shipped by day, and sold by week.
 INVOICES = "SELECT supplier_id, due_date, paid_date FROM costing.fct_supplier_invoices"
@@ -60,54 +58,14 @@ def club(shipped, sold) -> dict:
     return out
 
 
-def period(day: date, kind: str) -> tuple[date, date]:
-    """The calendar quarter, or the week from Monday, that `day` is in."""
-    if kind == "week":
-        start = day - timedelta(days=day.weekday())
-        return start, start + timedelta(days=6)
-    start = date(day.year, 3 * ((day.month - 1) // 3) + 1, 1)
-    after = date(start.year + (start.month == 10), (start.month + 2) % 12 + 1, 1)
-    return start, after - timedelta(days=1)
-
-
-def filled(rows, kind: str) -> dict:
-    """{(account, period): scored in-full %}, from (requested ship date, account, asked, cuts, fill failure, reset units, reset increases):
-    scored_terms.scores' arithmetic, one account and period at a time."""
-    sums = defaultdict(lambda: [0.0] * 5)
-    for day, account, *units in rows:
-        for i, n in enumerate(units):
-            sums[account, period(day, kind)][i] += float(n)
-    return {k: 100 * (1 - (cuts + ff - reset) / (a - reset + up)) for k, (a, cuts, ff, reset, up) in sums.items() if a - reset + up > 0}
-
-
-def arrived(rows, late_after) -> dict:
-    """{(account, quarter): % of shipments on time}, from (account, requested ship date, delivery date)."""
-    n, good = defaultdict(int), defaultdict(int)
-    for account, asked, came in rows:
-        k = account, period(asked, "quarter")
-        n[k] += 1
-        good[k] += came <= asked + timedelta(days=late_after[account])
-    return {k: 100 * good[k] / n[k] for k in n}
-
-
 def measure(cur) -> dict:
     import realism_bundle
-    import scored_terms
-    import seed_retailer
     import survivability_check as sc
-    from seed_config import RETAILER_OTIF_WINDOW_DAYS
-    from seed_orders import TRANSIT
     bundle = realism_bundle.load()
     ids = sc.account_ids(bundle)
-    old = "extract(year from o.po_date)::int - (select min(extract(year from po_date))::int from raw.retailer_orders) + 1 as y"
-    if scored_terms.SQL.count(old) != 1:
-        raise RuntimeError("scored_terms.SQL no longer reads its year as this probe expects")
-    cur.execute(scored_terms.SQL.replace(old, "o.requested_ship_date as y"), [list(c) for c in zip(*scored_terms.rules(bundle))])
-    units = [r[:7] for r in cur.fetchall()]
-    keys = seed_retailer.RETAILER_KEY
-    after = {r: TRANSIT[seed_retailer.ACCOUNT_OF_KEY[k]][1] + RETAILER_OTIF_WINDOW_DAYS[k] for r, k in keys.items()}
+    units = scored_rows(cur, bundle)
     cur.execute(ARRIVED)
-    on_time = arrived(cur.fetchall(), after)
+    on_time = arrived(cur.fetchall(), late_after())
     out = {}
     for line in sc.lines(bundle):
         if line.metric not in ("fill", "in-full", "on-time") or line.drop is None:

@@ -1,0 +1,224 @@
+"""truth.consequence_chains: what each missed target leads to (plan U10; A10.02, A10.04, A10.07, A10.12; ruling 20261225-2130, for owner review).
+
+It runs last, on the built world, and writes truth alone: raw holds the orders, the invoices and nothing of a review. A breach is worked out
+here from the built orders and paid dates, never listed. A run of quarters below an account's drop line in A10.02 is one breach:
+
+- Whole Foods and Sprouts: a delist review, the consequence A10.02 prints, dated up to half a year after the breach is complete (A7.10: two
+  reviews a year). It may fall after the window. The orders do not move: A10.04 names the migration to the distributor, already in A5.38.
+- A supplier: A10.07's stages, each on the day its oldest unpaid bill reaches the row's line, then the release on the day that clears it. Cash in
+  advance is a stage only where the first bill after the release was paid the day it was raised.
+- Walmart, Kroger, UNFI and KeHE: no built world crosses their lines, and the pinned trial draws none at Walmart. One that did stops the build.
+
+`cause` is worked out too: the breach is the hold's where its quarters clear the line with truth.hold_moves undone, else the scored misses'.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, timedelta
+from statistics import mean
+
+import psycopg2
+
+import realism_bundle
+from seed_config import DATABASE_URL, PRICE_ACCOUNT, RETAILER_OTIF_WINDOW_DAYS, WINDOW_END, WINDOW_START, keyed_rng
+from seed_ladder import PERCENT
+from seed_orders import TRANSIT
+from seed_retailer import ACCOUNT_OF_KEY, RETAILER_KEY
+from truth_writer import populate_truth
+
+REVIEW_SEED = 1050                  # when an account's review falls: a stream of its own, keyed by the account and the breach
+REVIEWS_A_YEAR = 2                  # A7.10: Whole Foods and Sprouts review twice a year
+YEAR_DAYS, WEEK_DAYS = 365, 7
+QUARTER_MONTHS, PAST_A_QUARTER = 3, 95    # days that carry a quarter's first day into the next one's first month
+SPANS = {"two consecutive quarters": (2, "quarter"), "two quarters": (2, "quarter"), "eight weeks": (8, "week"),
+         "at the annual review": (1, "year")}      # A10.02's words, as periods running
+FAR = 10**6                         # days ahead no change is ever made: it always counts, or never does
+SCORED = ("fill", "in-full")
+REVIEWED = ("Whole Foods", "Sprouts")
+REVIEW = "delist review"
+HOLD, MISSES = "co-packer hold: allocation shortage", "scored misses"
+CASH = "bills paid late: part-held AP runs"
+COLUMNS = ("chain_id", "stage_seq", "account_id", "sku", "metric", "breach_period_start", "breach_period_end", "stage", "stage_date", "cause")
+
+#: A line's units as its account scores them: asked for, cut, never filled, and what a retailer's early change takes out of the count (A5.18).
+LINES = """
+    WITH rules AS (SELECT * FROM unnest(%s::text[], %s::float[], %s::float[]) AS t (account, theirs, ours)),
+    orders AS (SELECT 'retailer' AS channel, order_id, retailer_id AS account, requested_ship_date AS asked_for FROM raw.retailer_orders
+        UNION ALL SELECT 'distributor', order_id, distributor_id, requested_ship_date FROM raw.distributor_orders),
+    rev AS (SELECT r.*, o.account, r.days_before_requested_ship >= CASE r.initiated_by WHEN 'retailer' THEN theirs ELSE ours END AS early
+        FROM public_staging.stg_po_revisions r JOIN orders o USING (channel, order_id) JOIN rules USING (account)),
+    own AS (SELECT channel, order_id, sku, sum(greatest(units_before - units_after, 0)) AS cut,
+            sum(greatest(units_before - units_after, 0)) FILTER (WHERE early) AS cut_early,
+            sum(greatest(units_after - units_before, 0)) FILTER (WHERE early AND initiated_by = 'retailer') AS up_early
+        FROM rev WHERE sku IS NOT NULL GROUP BY 1, 2, 3),
+    called AS (SELECT DISTINCT ON (channel, order_id) channel, order_id, early AND reason_code <> 'late_cancel' AS resets FROM rev
+        WHERE sku IS NULL AND revision_type = 'cancel_order' ORDER BY channel, order_id, revision_number)
+    SELECT o.account, o.asked_for, l.order_id, l.sku, l.units_originally_requested, l.retailer_reduction + l.cinderhaven_reduction, l.fill_failure,
+        coalesce(own.cut_early, 0) + CASE WHEN called.resets THEN l.retailer_reduction + l.cinderhaven_reduction - coalesce(own.cut, 0) ELSE 0 END,
+        coalesce(own.up_early, 0)
+    FROM public_marts.fct_po_line_reconciliation l JOIN orders o USING (channel, order_id) JOIN rules USING (account)
+    LEFT JOIN own USING (channel, order_id, sku) LEFT JOIN called USING (channel, order_id) WHERE o.asked_for <= %s"""
+ARRIVED = """SELECT o.retailer_id, o.requested_ship_date, s.delivery_date FROM raw.retailer_orders o JOIN raw.retailer_shipments s USING (order_id)
+    WHERE s.delivery_date IS NOT NULL AND o.requested_ship_date <= %s"""
+MOVES = "SELECT order_id, sku, units, again_order_id FROM truth.hold_moves WHERE channel <> 'small_account'"
+BILLS = "SELECT supplier_id, invoice_date, due_date, paid_date FROM costing.fct_supplier_invoices"
+
+
+def rules(b) -> list[tuple]:
+    """[(account id, days ahead from which its own change leaves the count, the same for a cut of Cinderhaven's)] (A5.18's readings)."""
+    g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
+    out, read = [], {ident for _w, ident, metric, *_ in drop_lines(b) if metric in SCORED}
+    for ident, a in PRICE_ACCOUNT.items():
+        if ident not in read:
+            continue
+        theirs = float(g10("A518_CUTOFF")[a]) - mean(g10("A506_TRANSIT")[a]) if a in g10("A518_CUTOFF") else -FAR
+        out.append((ident, theirs, g10("A505_LATE_DAYS") + 1 if a in g10("A110_DISTRIBUTORS") else FAR))
+    return out
+
+
+def period(day: date, kind: str) -> tuple[date, date]:
+    """The calendar year or quarter, or the week from Monday, that `day` is in."""
+    if kind == "week":
+        start = day - timedelta(days=day.weekday())
+        return start, start + timedelta(days=WEEK_DAYS - 1)
+    if kind == "year":
+        return date(day.year, 1, 1), date(day.year + 1, 1, 1) - timedelta(days=1)
+    first = day.replace(month=day.month - (day.month - 1) % QUARTER_MONTHS, day=1)
+    return first, (first + timedelta(days=PAST_A_QUARTER)).replace(day=1) - timedelta(days=1)
+
+
+def drop_lines(b) -> list[tuple]:
+    """[(account as A10.02 words it, its id, metric, unit, drop, duration)] of the lines the row gives a drop."""
+    ids = b.constant("group10_floors", "A1002_ACCOUNT_IDS")
+    rows = b.printed("group10_floors", "A10.02", b.constant("group10_floors", "A1002_LINES_LABEL"))
+    return [(who, ids[who], metric, unit, drop, lasts) for who, metric, unit, _t, _tol, drop, lasts, _c in rows if drop is not None]
+
+
+def undone(lines: list, moves: list) -> list:
+    """`lines` with the hold's moves put back: a cut's units off the line's cuts, and off what the later order was asked for."""
+    cut, more = defaultdict(int), defaultdict(int)
+    for order, sku, units, again in moves:
+        cut[order, sku] += units
+        if again is not None:
+            more[again, sku] += units
+    return [(who, day, order, sku, asked - more[order, sku], cuts - cut[order, sku], *rest)
+            for who, day, order, sku, asked, cuts, *rest in lines]
+
+
+def scored(lines: list, account: str, kind: str) -> dict:
+    """{period: % scored in full} at one account, by the ship date it asked for."""
+    sums = defaultdict(lambda: [0, 0])
+    for who, day, _order, _sku, asked, cuts, failed, reset, up in lines:
+        if who == account:
+            total = sums[period(day, kind)]
+            total[0] += cuts + failed - reset
+            total[1] += asked - reset + up
+    return {k: PERCENT * float(1 - missed / of) for k, (missed, of) in sums.items() if of > 0}
+
+
+def on_time(ships: list, account: str, kind: str) -> dict:
+    """{period: % delivered inside the account's window} at one retailer."""
+    window = {r: TRANSIT[ACCOUNT_OF_KEY[k]][1] + RETAILER_OTIF_WINDOW_DAYS[k] for r, k in RETAILER_KEY.items()}
+    n, good = defaultdict(int), defaultdict(int)
+    for who, asked_for, came in ships:
+        if who == account:
+            n[period(asked_for, kind)] += 1
+            good[period(asked_for, kind)] += came <= asked_for + timedelta(days=window[account])
+    return {k: PERCENT * good[k] / n[k] for k in n}
+
+
+def runs(series: dict, drop: float, need: int) -> list[list]:
+    """The runs of periods below the drop, one after another in `series`, at least `need` long."""
+    out, run = [], []
+    for k in [*sorted(series), None]:
+        if k is not None and series[k] < drop:
+            run.append(k)
+            continue
+        if len(run) >= need:
+            out.append(run)
+        run = []
+    return out
+
+
+def review_date(account: str, metric: str, start: date, end: date) -> date:
+    """The account's next review after the breach is complete: any day of the half year that holds one."""
+    return end + timedelta(days=keyed_rng(REVIEW_SEED, account, metric, start).randint(1, YEAR_DAYS // REVIEWS_A_YEAR))
+
+
+def account_chains(b, lines: list, ships: list, moves: list) -> list[tuple]:
+    """[(account, metric, breach start, breach end, [(stage, date)], cause)] for every account's breach, in A10.02's order."""
+    out, plain = [], undone(lines, moves)
+    for who, ident, metric, unit, drop, lasts in drop_lines(b):
+        if lasts not in SPANS or unit != "pct":
+            continue                                   # Costco's sell-through leads to no chain here, and a supplier's days are supplier_chains'
+        need, kind = SPANS[lasts]
+        series = scored(lines, ident, kind) if metric in SCORED else on_time(ships, ident, kind)
+        if not series:
+            raise RuntimeError(f"{who} {metric}: no order to read")
+        for run in runs(series, drop, need):
+            if who not in REVIEWED:
+                raise RuntimeError(f"{who} {metric}: below its drop line long enough to count, and no rule says what follows")
+            start, end = run[0][0], run[-1][1]
+            clear = scored(plain, ident, kind)
+            held = not any(set(r) & set(run) for r in runs({k: clear[k] for k in run if k in clear}, drop, need))
+            out.append((ident, metric, start, end, [(REVIEW, review_date(ident, metric, start, end))], HOLD if held else MISSES))
+    return out
+
+
+def days_past(bills: list) -> dict:
+    """{day of the window: how many days past due the oldest unpaid of one supplier's `bills` is}. `bills` [(raised, due, paid or None)]."""
+    out, day = {}, WINDOW_START
+    while day <= WINDOW_END:
+        out[day] = max(((day - due).days for _raised, due, paid in bills if due < day and (paid is None or paid > day)), default=0)
+        day += timedelta(days=1)
+    return out
+
+
+def supplier_chains(b, bills: list) -> list[tuple]:
+    """account_chains' rows for each supplier whose oldest bill reaches A10.07's hold."""
+    fee, priority, hold = b.constant("group10_floors", "SUPPLIER_DAYS")
+    [(metric, drop)] = [(m, d) for _w, _i, m, unit, d, _l in drop_lines(b) if unit == "days"]
+    if drop != hold:
+        raise RuntimeError("A10.02's supplier line is not A10.07's hold")
+    mine, out = defaultdict(list), []
+    for who, *bill in bills:
+        mine[who].append(tuple(bill))
+    for who in sorted(mine):
+        past = days_past(mine[who])
+        at = [d for d in past if past[d] >= hold]
+        while at:
+            start = at[0]
+            end = next((d - timedelta(days=1) for d in past if d > start and past[d] < hold), WINDOW_END)
+            before = lambda line: next((d + timedelta(days=1) for d in sorted(past, reverse=True)  # noqa: E731
+                                        if d < start and past[d] < line), WINDOW_START)
+            free = end + timedelta(days=1)
+            stages = [("priority loss", before(priority)), ("late fee", before(fee)), ("credit hold", start), ("release", free)]
+            after = min((x for x in mine[who] if x[0] >= free), default=None)
+            if after and after[0] == after[2]:
+                stages.append(("cash in advance", after[0]))
+            out.append((who, metric, start, end, stages, CASH))
+            at = [d for d in at if d > end]
+    return out
+
+
+def chain_rows(chains: list) -> list[tuple]:
+    """COLUMNS' rows, a chain's stages numbered in date order."""
+    return [(n, seq, who, None, metric, start, end, stage, day, cause)
+            for n, (who, metric, start, end, stages, cause) in enumerate(chains, 1)
+            for seq, (stage, day) in enumerate(sorted(stages, key=lambda x: x[1]), 1)]
+
+
+def main():
+    print("Writing what the missed targets lead to...")
+    b = realism_bundle.load()
+    conn = psycopg2.connect(DATABASE_URL)
+    with conn.cursor() as cur:
+        def rows(sql, *args):
+            cur.execute(sql, args)
+            return cur.fetchall()
+        lines = rows(LINES, *(list(c) for c in zip(*rules(b))), WINDOW_END)
+        chains = account_chains(b, lines, rows(ARRIVED, WINDOW_END), rows(MOVES)) + supplier_chains(b, rows(BILLS))
+    populate_truth(conn, "consequence_chains", COLUMNS, chain_rows(chains))
+    conn.commit()
+    conn.close()
+    print("  truth.consequence_chains: written")   # never a count (seed_all.report_truth)

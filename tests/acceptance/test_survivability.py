@@ -137,13 +137,46 @@ def test_the_supplier_line_is_read_per_supplier_and_none_fails():
 
 
 # ---------------------------------------------------------------- the world (U11's pre-corruption split)
+@pytest.fixture(scope="module")
+def judged(db, bundle):
+    """(measured, chains, accounts, suppliers) of the built world, read once."""
+    import survivability_series
+    chains, accounts, suppliers = sc.read_world(db)
+    with db.cursor() as cur:
+        return survivability_series.measured(cur, bundle, suppliers), chains, accounts, suppliers
+
+
 @pytest.mark.db
 @pytest.mark.world("pre_corruption")
-def test_the_pre_corruption_world_survives(db, bundle):
-    """Reads the chains, the account rows and the suppliers from the world. Red by design until the series exist:
-    the scored in-full and on-time series need U10's PO lifecycle tables, so every line with a drop fails "not
-    yet measured" until U10 lands them; nothing here skips."""
-    chains, accounts, suppliers = sc.read_world(db)
-    measured = {}
-    ok, binding, problems = sc.run(bundle, measured, chains, accounts, suppliers)
+def test_the_pre_corruption_world_survives(db, bundle, judged):
+    """Every line of A10.02 with a drop is read off the world, and every breach has a consequence in truth.consequence_chains."""
+    ok, binding, problems = sc.run(bundle, *judged)
     assert ok, f"binding {binding}: " + "; ".join(problems)
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_the_check_fails_on_the_built_world_with_any_one_chain_gone(db, bundle, judged):
+    measured, chains, accounts, suppliers = judged
+    breaches = {c[:4] for c in chains}
+    assert breaches, "the hold's own breaches are in every world"
+    for gone in breaches:
+        ok, _, _ = sc.run(bundle, measured, [c for c in chains if c[:4] != gone], accounts, suppliers)
+        assert not ok, "a breach with no chain left passed"
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days(db, bundle, judged):
+    """The check passes on any stage from the breach's end, so a release alone would answer it: this holds the hold itself (A10.07)."""
+    measured, _, _, suppliers = judged
+    [drop] = [ln.drop for ln in sc.lines(bundle) if ln.unit == "days"]
+    late = {s for s in suppliers if any(v >= drop for *_, v in measured[s, "days past terms"])}
+    held = {tuple(v) for v in bundle.copack_purchases()["hold"].values()} | {tuple(bundle.materials_purchases()["hold"])}
+    assert len(held) == 1 and len(late) == 3
+    with db.cursor() as cur:
+        cur.execute("SELECT account_id, stage, stage_date FROM truth.consequence_chains WHERE metric = 'days past terms'")
+        stages = {(s, stage): day for s, stage, day in cur.fetchall()}
+    days = {(stages.get((s, "credit hold")), stages.get((s, "release"))) for s in late}
+    assert days == held, "a held supplier's stages are not the ledger's days"
+    assert {s for s, _ in stages} == late

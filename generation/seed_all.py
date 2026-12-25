@@ -296,6 +296,9 @@ def main():
     print("\nStep 11: Full dbt build...")
     full_build()
 
+    print("\nStep 11.5: Writing what the missed targets lead to (truth alone)...")
+    run_generator("seed_consequences")
+
     print("\nStep 12: Verifying...")
     conn = psycopg2.connect(DATABASE_URL)
     verify_counts(conn)
