@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Six tests are red in the worlds with disaster 1, outside seed 0 (ruling 20261226-0200, reviewer, for owner review; written before the run that tests the cause)
+
+- **The finding stands.** Run 51850886401 (a7abe8c): in worlds 2, 18, 19 and 25 five tests that hold wholesale to A1.01's ladder and the promotions test are red; world 26 has the five; world 3, which has no disaster 1, has none. Until that run no world but seed 0 had its acceptance tests judged with disaster 1 on.
+- **Cause as read, 1 to 5:** the disaster's cut of Kroger's and Sprouts' lines comes after the orders are settled on the ladder. Seed 0 has no cut. **Cause as read, 6, the weaker half:** a Walmart rollback of the size covers the surge week, so the wrong shelf price is read as a promotion's.
+- **One run first, $0:** worlds 4, 7, 5 and 16 at a7abe8c, on a throwaway branch that changes the job's list of worlds and nothing else. **Tests 1 to 5 must be red in 4 and 7 (lines cut) and green in 5 and 16 (the disaster, no cut).** Test 6 is recorded and predicted for none. Any other result goes back to the reviewer and nothing is built.
+- **As predicted:** each of the six gets a linked check on the world that ships, under the ruling's conditions, and the short-dated record and the pool answer may go on.
+- **Do not:** move the cut before the ladder settles, make Walmart's rollbacks give way, or change a limit.
+
 ### 2026-12-25 — U11 takes the payment rule: no payment below zero, no trade line cut to pay for it (session, for owner review; written before the build)
 
 - **Merged:** `u11-payment-floor` (70733d0) into `u11-build`. On main's code it moves nothing: 30 worlds, 80 tables, equal byte for byte (runs 51850193322 and 51850648093).
