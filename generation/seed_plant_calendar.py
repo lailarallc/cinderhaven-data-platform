@@ -250,13 +250,13 @@ def read(conn, orders=None) -> tuple[dict, set, list]:
     return sales, {r["week_ending"] for r in rows.fetchall()}, seed_costing.slug_sizes(rows)
 
 
-def _drawn(sales: dict, cur) -> dict[str, list[dict]]:
+def _drawn(sales: dict, conn) -> dict[str, list[dict]]:
     """as_drawn()'s, on this run's own moved orders: Amazon's, and with disaster 1 on the own site's too. A world with no such order has none."""
     out, sold = {}, {x["channel"] for v in sales.values() for x in v}
     if AMAZON in sold:
         out = as_drawn(sales, seed_marketplace.days_moved(realism_bundle.load()))
     if SITE in sold and seed_case_pack.active():
-        out |= as_drawn({**sales, **out}, seed_case_pack.site_moved(realism_bundle.load(), cur), SITE)
+        out |= as_drawn({**sales, **out}, seed_case_pack.site_moved(realism_bundle.load(), conn.cursor()), SITE)
     return out
 
 
@@ -264,18 +264,18 @@ def settled(conn, say=lambda _line: None) -> dict[str, dict]:
     """Settle the run's calendar, and with seed_over_ship on the loads that ship over; returns resolve()'s verdicts."""
     if not seed_over_ship.active() and not seed_case_pack.active():
         world = read(conn)
-        return settle(*world, drawn=_drawn(world[0], conn.cursor()))
+        return settle(*world, drawn=_drawn(world[0], conn))
     orders, b = placed(conn), realism_bundle.load()
     world = read(conn, tuple([o for _, o in some] for some in orders))
     who = {seed_over_ship.order_id("retailer", i): ACCOUNT[name] for i, (name, _) in enumerate(orders[0], 1)}
     if not seed_over_ship.active():
-        return settle(*world, who=who, drawn=_drawn(world[0], conn.cursor()))
+        return settle(*world, who=who, drawn=_drawn(world[0], conn))
     lines = over_shipped(orders)
     seed_over_ship.return_rate(b)       # refused here, before any order is written, while no row gives it
     loads = seed_over_ship.draw(lines, b)
     for line in expected(lines, *world):
         say(line)
-    return settle(*world, loads, who, _drawn(world[0]))
+    return settle(*world, loads, who, _drawn(world[0], conn))
 
 
 def expected(lines: list, sales: dict, scan_weeks, slug: list) -> list[str]:

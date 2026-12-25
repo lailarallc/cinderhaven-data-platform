@@ -323,14 +323,14 @@ def test_the_calendar_reads_the_sites_orders_that_moved_and_the_boxes_never_sent
     monkeypatch.setattr(k, "item", lambda: (0, SKU))
     monkeypatch.setattr(k, "lost_on_amazon", lambda *_a: [])
     placed = count(k.own_site(plan())["orders"])
-    cur = type("Cur", (), {"execute": lambda *_a: None, "fetchall": lambda _s: []})()
+    conn = type("Conn", (), {"cursor": lambda s: s, "execute": lambda *_a: None, "fetchall": lambda _s: []})()
     sales = {sku: [dict(sold_on=date(2024, 9, 3), channel="retailer", units=5, order_id="PO")] for sku, _ in planned}
     for (sku, day), n in placed.items():
         sales[sku].append(dict(sold_on=day, channel="dtc", units=n, order_id=""))
-    back = cal._drawn(sales, cur)
+    back = cal._drawn(sales, conn)
     assert SKU in back and planned != placed
     assert Counter({(sku, x["sold_on"]): x["units"] for sku, some in back.items() for x in some if x["channel"] == "dtc"}) == Counter(
         {key: n for key, n in planned.items() if key[0] in back})
     assert all(sum(x["channel"] == "retailer" for x in some) == 1 for some in back.values())
     monkeypatch.setattr(k, "active", lambda: False)
-    assert cal._drawn(sales, cur) == {}
+    assert cal._drawn(sales, conn) == {}
