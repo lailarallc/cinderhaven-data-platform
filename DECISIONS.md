@@ -24,7 +24,7 @@ Each entry:
 - **Was** one typed day. A5.15 and A10.11 both print a 2-day late window, and A5.06 a 2-day delivery window.
 - **What it does:** a Kroger PO's due date, and so every late delivery, falls one day later. The on-time share is drawn from A5.11 and the days past due from A10.11, so neither changes by design.
 - **The other four** (Whole Foods, Sprouts, Costco, Regional) have no registered window. Their typed days stay owed until the owner signs a row.
-- **Seed 0 re-recorded** from GitHub run 51715856683: 11 of 80 tables and 30 of 442 published figures moved. Fill, gross, EBITDA and the hold did not. `costing.fct_lot_shipments` moved because it copies each order's ship date; production, the lots and the balances never read that date and are unchanged.
+- **Seed 0 re-recorded** from GitHub run 51715856683: 11 of 80 tables and 30 of 442 published figures moved. No fill or gross figure moved. The hold's date comes from the ledger, which reads no world. EBITDA is not a published figure and nothing here reads it; the nearest is retailer recoveries, $424,779 to $397,150 over the three years, because the disputes are redrawn. `costing.fct_lot_shipments` moved because it copies each order's ship date; production, the lots and the balances never read that date and are unchanged.
 
 ### 2026-12-24 — A9.12's last six keys and the plant's out-of-stocks row are checked; three keys go to U11 (session, for owner review)
 
