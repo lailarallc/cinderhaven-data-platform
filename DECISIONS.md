@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disaster 1's Amazon leg: ruled, and three checks added before the switch (ruled by the reviewer, for owner review)
+
+Ruling 20261225-1000. The landing days, the empty counts, no leg for a size not sold there, and the listing that gives way are approved. So are the four site checks that leave out `BUSINESS25`.
+
+- **Corrects ruling 20261224-2330, detail 1:** `units_listed` stays empty. That each reseller lists half of the 2,000 is in the script and the close table alone.
+- **Added to the "may move" list:** rows dated before 5 August can differ between off and on where an ordinary listing gave way.
+- **One test of "sold on Amazon".** The ruling read two that could disagree. Both ask for the one-jar pack (`listed_sizes` keeps a size only if it has one), so they cannot. A test now holds them together on every size.
+- **The code is the disaster's alone.** An acceptance test counts the orders on `BUSINESS25`: none with disaster 2 off, the script's own with it on.
+- **The stockout weeks read the own site too** (`seed_case_pack.site_moved`): the orders that landed later, and the boxes never sent. A week decided differently brings the world back, as Amazon's does. This may bring back a world that stood before.
+- **`keystroke_site.py`** names the worlds with the disaster and the worlds with its Amazon leg. If run seed 0 has no Amazon leg, it goes to the owner.
+- **At the close:** the size's Amazon orders run about half again above ordinary from 2 September to 14 October 2024, then stop, the day before Amazon's fees rise.
+
 ### 2026-12-24 — Disaster 1's Amazon leg is built behind the same switch, off; what may move with it on, written before any build (session, for owner review)
 
 `seed_case_pack.CASE_PACK_ON` stays off. No world has been built with this code, on or off. Rulings 20261224-2130, 20261224-2330 (details 1 and 4), 20261224-2230 and 20261225-0200.

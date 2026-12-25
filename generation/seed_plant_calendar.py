@@ -54,7 +54,7 @@ from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS, DATABASE_URL, DISCONTI
 from seed_ladder import SHARE_ACCOUNT
 
 WEEK = timedelta(days=plant.WEEK_DAYS)
-AMAZON = "amazon"                # the channel ONLINE gives its orders
+AMAZON, SITE = "amazon", "dtc"   # the channels ONLINE gives its orders
 ACCOUNT = {name: account for account, name in SHARE_ACCOUNT.items()}
 #: why a drawn week is refused
 STOCK, LOOSE, NO_RUN = REFUSALS = ("stock left at its end", "another week ends empty with it that is no part of its outage",
@@ -169,20 +169,22 @@ def honoured(verdicts: dict) -> dict[str, set]:
     return {sku: {w for w, why in v.items() if why is None} for sku, v in verdicts.items()}
 
 
-def as_drawn(sales: dict, moved: list) -> dict[str, list[dict]]:
-    """{size: its sales with Amazon's orders on the days they were drawn on}, for each size of `moved` (seed_marketplace.days_moved)."""
+def as_drawn(sales: dict, moved: list, channel: str = AMAZON) -> dict[str, list[dict]]:
+    """{size: its sales with the channel's orders on the days they were drawn on}, for each size of `moved`: (size, the day drawn, the day placed on, jars),
+    seed_marketplace.days_moved's or seed_case_pack.site_moved's. Either day may be None."""
     units = defaultdict(Counter)
     for sku, was, day, jars in moved:
-        units[sku][was] += jars
-        units[sku][day] -= jars
+        for on, n in ((was, jars), (day, -jars)):
+            if on:
+                units[sku][on] += n
     out = {}
     for sku, change in units.items():
-        for x in sales[sku]:
-            if x["channel"] == AMAZON:
+        for x in sales.get(sku, []):
+            if x["channel"] == channel:
                 change[x["sold_on"]] += x["units"]
         if min(change.values()) < 0:
-            raise RuntimeError(f"Amazon's orders of {sku} are not the ones the lost weeks moved")
-        out[sku] = [x for x in sales[sku] if x["channel"] != AMAZON] + [dict(sold_on=day, channel=AMAZON, units=n, order_id="")
+            raise RuntimeError(f"the {channel} orders of {sku} are not the ones that moved")
+        out[sku] = [x for x in sales.get(sku, []) if x["channel"] != channel] + [dict(sold_on=day, channel=channel, units=n, order_id="")
                                                                         for day, n in sorted(change.items()) if n]
     return out
 
@@ -203,7 +205,7 @@ def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None, who: 
         if off := sum(len(before.get(sku, set()) ^ now.get(sku, set())) for sku in drawn):
             if seed_case_pack.active():           # built again with disaster 1 off, this same check says whether ordinary moves alone do it
                 raise seed_case_pack.ComesBack("calendar")
-            raise RuntimeError(f"moving Amazon's orders out of the weeks its Buy Box is lost changes {off} of the plant's stockout weeks: it may change none")
+            raise RuntimeError(f"moving online orders out of the weeks they were lost in changes {off} of the plant's stockout weeks: it may change none")
     verdicts, standing_, sales, served = seed_case_pack.move_the_week(
         verdicts, sales, who or {}, lambda sku, mine, out: resolve({sku: mine}, weeks, slug, line, least, out, loads or ())[sku])
     dark = honoured(verdicts)
@@ -246,23 +248,26 @@ def read(conn, orders=None) -> tuple[dict, set, list]:
     return sales, {r["week_ending"] for r in rows.fetchall()}, seed_costing.slug_sizes(rows)
 
 
-def _drawn(sales: dict) -> dict[str, list[dict]]:
-    """as_drawn()'s, on this run's own moved orders. A world with no Amazon order has none."""
-    if not any(x["channel"] == AMAZON for v in sales.values() for x in v):
-        return {}
-    return as_drawn(sales, seed_marketplace.days_moved(realism_bundle.load()))
+def _drawn(sales: dict, cur) -> dict[str, list[dict]]:
+    """as_drawn()'s, on this run's own moved orders: Amazon's, and with disaster 1 on the own site's too. A world with no such order has none."""
+    out, sold = {}, {x["channel"] for v in sales.values() for x in v}
+    if AMAZON in sold:
+        out = as_drawn(sales, seed_marketplace.days_moved(realism_bundle.load()))
+    if SITE in sold and seed_case_pack.active():
+        out |= as_drawn({**sales, **out}, seed_case_pack.site_moved(realism_bundle.load(), cur), SITE)
+    return out
 
 
 def settled(conn, say=lambda _line: None) -> dict[str, dict]:
     """Settle the run's calendar, and with seed_over_ship on the loads that ship over; returns resolve()'s verdicts."""
     if not seed_over_ship.active() and not seed_case_pack.active():
         world = read(conn)
-        return settle(*world, drawn=_drawn(world[0]))
+        return settle(*world, drawn=_drawn(world[0], conn.cursor()))
     orders, b = placed(conn), realism_bundle.load()
     world = read(conn, tuple([o for _, o in some] for some in orders))
     who = {seed_over_ship.order_id("retailer", i): ACCOUNT[name] for i, (name, _) in enumerate(orders[0], 1)}
     if not seed_over_ship.active():
-        return settle(*world, who=who, drawn=_drawn(world[0]))
+        return settle(*world, who=who, drawn=_drawn(world[0], conn.cursor()))
     lines = over_shipped(orders)
     seed_over_ship.return_rate(b)       # refused here, before any order is written, while no row gives it
     loads = seed_over_ship.draw(lines, b)

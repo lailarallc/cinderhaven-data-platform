@@ -102,6 +102,14 @@ CODE_ENDS = date(2025, 7, 28)
 BEFORE, BEFORE_ON_CODE, RESALE, JARS, DOLLARS = 4, 2, 2, 96, 647  # contract: the owner's answer: orders, orders, orders a shop, jars, whole $ an order
 
 
+def code_problems(orders: list[dict], on: bool) -> list[str]:
+    """`orders`: every order that carries the code: email, day. Other checks leave these orders out, so nothing else may carry it: none with the disaster
+    off, and with it on the script's own number, on the code's days, from the shops alone."""
+    want = (BEFORE_ON_CODE + RESALE * SHOPS, SHOPS) if on else (0, 0)
+    bad = ["the orders on the code are not the disaster's"] * ((len(orders), len({o["email"] for o in orders})) != want)
+    return bad + ["the code is used on a day it does not work"] * any(not any(a <= o["day"] <= z for a, z in WINDOWS) for o in orders)
+
+
 def site_problems(orders: list[dict], moved: dict[str, date], flagged: set[tuple]) -> list[str]:
     """`orders`: every order of the business-email shops, and any on the code: order_id, email, day, code, subtotal (cents), lines [(sku, units)].
     `moved`: {a converted shop's address: the day of its wholesale order}. `flagged`: {(order_id, sku)} the price policy raised."""

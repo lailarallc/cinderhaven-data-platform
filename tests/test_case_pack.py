@@ -766,7 +766,8 @@ def test_the_site_check_names_the_seeds_and_what_each_fails(monkeypatch, capsys)
     assert check.fewest(SKU, stores, listed, 2) == min(served) and 0 < min(served) <= 100
     late = [(a, b_, date(2024, 8, 20) if b_ in sorted(ohio)[:60] else c_, d) for a, b_, c_, d in listed] + [(OTHER, s["store_id"], date(2023, 1, 1), None) for s in stores]
     assert check.fewest(SKU, stores, late, 2) <= 40                       # open, and without the size
-    monkeypatch.setattr(check, "read", {0: [], 1: ["cancels"], 2: None}.get)
+    monkeypatch.setattr(check, "read", {0: ([], ["disaster", "amazon"]), 1: (["cancels"], ["disaster"]), 2: None}.get)
     assert (check.main(["0"]), check.main(["0-2"])) == (0, 1)
     out = capsys.readouterr().out
+    assert "worlds with the disaster: 0, 1\n" in out and "worlds with its Amazon leg: 0\n" in out
     assert "cancelled in the week: 1\n" in out and "could not be read: 2\n" in out and "CHP-" not in out
