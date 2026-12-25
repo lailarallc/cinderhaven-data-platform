@@ -259,10 +259,12 @@ def numbered_orders(w: Window) -> list[tuple[str, int]]:
     return [(f"AZ-{num:07d}", i) for num, i in enumerate(sorted(range(len(w.days)), key=lambda i: (w.days[i], *w.drawn[i][1:])), 1)]
 
 
-def days_moved(b) -> list[tuple[str, date, date, int]]:
-    """(size, the day drawn, the day it is placed on, jars) of each order that moves. seed_plant_calendar checks that they change no stockout week."""
+def days_moved(b, by_disaster_1: bool = False) -> list[tuple[str, date, date, int]]:
+    """(size, the day drawn, the day it is placed on, jars) of each order that moves, which seed_plant_calendar reads. `by_disaster_1`: only the disaster's
+    own moves, each from the day it would be on without them."""
     w = window(b, seed_case_pack.on_amazon())
-    return [(sku, was, day, n) for (was, (sku, n), _), day in zip(w.drawn, w.days) if day != was]
+    since = w.ordinary if by_disaster_1 else [day for day, *_ in w.drawn]
+    return [(sku, was, day, n) for (_, (sku, n), _), was, day in zip(w.drawn, since, w.days) if day != was]
 
 
 def orders_drawn(b, types: dict) -> list[tuple]:

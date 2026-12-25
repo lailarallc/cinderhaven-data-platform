@@ -398,6 +398,7 @@ def test_a_stockout_week_decided_differently_stops_the_run(monkeypatch, differs)
     monkeypatch.setattr(cal, "resolve", lambda sales, *_a, **_k: {"A": {week: cal.STOCK if differs and sales is before else None}})
     monkeypatch.setattr(cal.seed_case_pack, "move_the_week", lambda verdicts, sales, *_a: (verdicts, sales, sales, frozenset()))
     monkeypatch.setattr(cal.plant, "settle", lambda *_a: None)
+    monkeypatch.setattr(c, "RUN_SEED", 0)
     if differs:
         with pytest.raises(RuntimeError, match="changes 1 of the plant's stockout weeks"):
             cal.settle(SALES, {week}, [], drawn=before)

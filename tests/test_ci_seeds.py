@@ -76,6 +76,11 @@ def test_a_failed_public_tests_message_leaves_and_no_other(monkeypatch):
     for bad in ({**legs, "why": "because of 7"}, {**legs, "cuts": 3}, {**legs, "center": 2}):
         with pytest.raises(ci_seeds.NotPublic):
             ci_seeds.public_entry({**ok, "disaster_1": bad}, _gates(), {"m"})
+    import harness
+    for word in harness.CALENDAR_WORDS:
+        assert ci_seeds.public_entry({**ok, "plant_calendar": word}, _gates(), {"m"})["plant_calendar"] == word
+    with pytest.raises(ci_seeds.NotPublic):
+        ci_seeds.public_entry({**ok, "plant_calendar": f"{harness.CALENDAR_WORDS[0]}: 2 of CB-001's"}, _gates(), {"m"})
     assert ci_seeds.public_refusal({"guard": "disaster_1", "why": "stores"}) == {"guard": "disaster_1", "why": "stores"}
 
 
