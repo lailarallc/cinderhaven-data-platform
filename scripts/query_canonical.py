@@ -264,12 +264,13 @@ print(f"  Retailer shipped $: ${ret_shipped:,.2f}")
 print(f"  Distributor shipped $: ${dist_shipped:,.2f}")
 
 # Fill rates
+# a line fills no more than it asked for, as the reconciliation marts read it: units shipped over cover no other line's short
 print(f"\n=== FILL RATES ===")
-cur.execute("SELECT SUM(units_shipped)::float / SUM(units_ordered) "
+cur.execute("SELECT SUM(least(units_shipped, units_ordered))::float / SUM(units_ordered) "
             "FROM raw.retailer_shipment_lines")
 ret_fill = f(cur.fetchone()[0])
 print(f"  Retailer portfolio fill: {ret_fill*100:.2f}%")
-cur.execute("SELECT SUM(units_shipped)::float / SUM(units_ordered) "
+cur.execute("SELECT SUM(least(units_shipped, units_ordered))::float / SUM(units_ordered) "
             "FROM raw.distributor_shipment_lines")
 dist_fill = f(cur.fetchone()[0])
 print(f"  Distributor portfolio fill: {dist_fill*100:.2f}%")

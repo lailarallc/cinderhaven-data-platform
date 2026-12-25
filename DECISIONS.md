@@ -19,6 +19,45 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Over-ship: the freight line, the readers and one run for the hold; what still holds the switch (session, for owner review)
+
+Branch `u11-overship-ready`, from `u11-build` at 0c12798. `seed_over_ship.ON` stays off. No registry row, signed value or canonical definition changed.
+
+- **A9.01's freight line reads `raw.wholesale_returns`** (ruling 20261223-1345, point 7). `tests/freight_line.py` adds the hauls back to the ledger's outbound freight, by year. With the switch off the table is empty and the line is A9.01's to the last digit.
+  - **For review:** the platform computes no P&L. The line stands only in the spec's ledger, whose copy here is locked by hash. So the reader is a checked reading of a built world, and the printed A9.01 and A9.02 are restated by the spec at the close.
+  - **For review:** a haul falls in the year the goods were received. One received on 1 or 2 January 2026 is 2026's, which A9.01 does not print. One still out has no row.
+- **The gather's fix from `u11-s10` is in** (f9ecf4c): the seven invoice reads take the smaller of shipped and ordered.
+- **`scripts/query_canonical.py`'s two fill rates now cap each line at its order,** as the marts do. With the switch off no line ships over, so nothing moves.
+- **`docs/sizing/over_ship_return.py` reads the present stock policy,** in both halves. A test doubles the policy and sees both move. Its header said the ledger here was older than the signed one. It is the signed one, by hash. The script now refuses a built world's seed and hands its figures on as its last line.
+- **`docs/sizing/over_ship_hold.py` is new and has not run.** It sizes the loads on made-up run seed 5000, checks the signed line comes back, then adds section 1a's costs in order and both disasters. It exits 1 if a load would leave an online sale unsold.
+  - Seed 5000 is the seed table's for sizings that draw errors. No world is built on it. Every draw behind the orders takes the run seed; the online orders are made up and take none.
+  - **For review:** the figures of 2026-12-23 were sized on run seed 0. The new ones differ by the made-up world as well as by the stock.
+- **Planted breaks, each seen to fail:** a freight line that ignores the table; a fill that counts every unit; two costs out of order; a signed line that does not come back; a shelf that does not read the policy.
+
+**Two questions, nothing changed:**
+
+1. **The gather's fulfilment keys** (`fill_rate_internal_pct`, the Walmart and portfolio scores, `gap_walmart_pts`) add up a shipment's units, so a line shipped over hides another line's short. The definition is `otif-blind-spot`'s. Recommended: cap each line at its order in both repositories, at the close, before the switch.
+2. **`query_canonical.py`'s "SHIPPED WHOLESALE $"** multiplies a shipment's units by every price on its order. It is wrong today, and a fix moves a printed figure with the switch off. Recommended: read `int_invoiced_lines`, or drop the two lines.
+
+**What still holds the switch,** each checked against the code:
+
+| What | Source | Owner | Waits on |
+|---|---|---|---|
+| A5.40 and A5.41 are not in the vendored spec, so the seeders refuse to run | `seed_over_ship.py`, `RETURN_WAIT_DAYS`, `RETURN_CWT` | U11's spec batch | the spec's `u11` branch on its main, then vendoring |
+| The new sizing and hold | `docs/sizing/over_ship_hold.py` | U11 | ready now |
+| The close table signed | `seed_over_ship.py`, above `ON` | Owner | the hold's result; the kept cases in A9.01 or not; A9.01 and A9.02 restated |
+| The two questions above | `sql/canonical_gather.sql`, `scripts/query_canonical.py` | Owner | an answer |
+| `LEDGER_ON` is off: `test_every_line_shipped_over_is_a_row_in_the_ledger` is red with loads | `seed_error_injection.py` | U11 | the last stream, then A6.07 solved once |
+| A receipt with units over has no `discrepancy_reason`, and A6.21 counts it | `seed_retailer.py`, "Generating receipt lines" | U11, slice 6a | a reading |
+| The overage fee is built and off | `seed_assessment.OVERAGE_FEE_ON` | U11 | the hold table; it adds nothing to the hold |
+| `generate_distressed_scenario.py` deducts from every unit shipped | `invoiced_orders` | U11 | ready now |
+| `assert_fill_rate_in_band.sql` fails a partner that ships more than it ordered over the window | its last lines | U11 | a world with loads |
+| The list of what seed 0 may move, then seed 0 and the 30 worlds with it on | this file | U11 | the rows above |
+
+**May move with the switch on:** A9.01's freight line and what hangs on it, and the "SHIPPED WHOLESALE $" lines. The two capped fill rates move only by orders left short.
+
+**Not checked:** no world with loads was built, and no database test ran. The freight reader's own runs in `by-hand.yml`'s `database` job.
+
 ### 2026-12-24 — Slices 11 and 11a on seed 0, recorded: 16 tables, and no key at the precision it prints (session, for owner review)
 
 GitHub run 51710338029 at eeedee1, against run 51706507286. Both recorded copies take that run's file. Disaster 1 is off.
@@ -5821,14 +5860,14 @@ main until the owner signs U11's close table, and the seeders refuse to run with
 - The last ledger step's switch, `seed_error_injection.LEDGER_ON`, off until A6.07 is solved over the whole ledger. Until then no over-shipped line has a ledger row, and
   `test_every_line_shipped_over_is_a_row_in_the_ledger` is red in a world with loads.
 - No row gives the stock a third-party warehouse or Amazon holds. An online order is never late for a plant shortage in any raw table.
-- A9.01's freight line does not read `raw.wholesale_returns` yet. It must before the switch goes on (ruling 20261223-1345, point 7).
+- Done 2026-12-24: A9.01's freight line reads `raw.wholesale_returns` (`tests/freight_line.py`).
 - A load is last in its week. No row orders the shipments inside a week.
 - The cost of the cases partners keep is in the built cost of goods and in no row.
-- Slice 6a: a receipt with units over carries no `discrepancy_reason`, and no overage fee is charged. A6.21 counts these receipts among its discrepancies.
+- Slice 6a: a receipt with units over carries no `discrepancy_reason`. The overage fee is built and off (`OVERAGE_FEE_ON`). A6.21 counts these receipts among its discrepancies.
 - Every over-shipped load returns whole. Each 10% not returned would be about $6K / $12K / $14K a year at cost.
 - A case-pack load is found on the median day. No row gives the spread of a dock's count.
-- `sql/canonical_gather.sql` and `scripts/query_canonical.py`, where they price or count every shipped unit: they move canonical
-  definitions, so they go to the close, before the switch is turned on. `fct_retailer_receipt_lines` compares received with shipped, which is right.
+- `sql/canonical_gather.sql`'s fulfilment keys and `scripts/query_canonical.py`'s "SHIPPED WHOLESALE $": two questions of 2026-12-24, "Over-ship: the freight line".
+  The rest of both is done. `fct_retailer_receipt_lines` compares received with shipped, which is right.
 - PO-date ties in who goes short break by channel name, then order.
 - **Do not:** price a line on `units_shipped` alone, or read `produced_date` to ask whether a unit was sold before it was made.
 

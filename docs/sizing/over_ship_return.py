@@ -1,14 +1,22 @@
 """U11 slice 5: the case-pack slips' goods come back at Cinderhaven's freight (owner, 2026-12-23). What the return costs under each
 freight figure there is, and what the goods' absence does to stock, fill, cash and the supplier hold. Offline.
 
-    python docs/sizing/over_ship_return.py                    about a minute; prints only. A5.41's wait, 3 and 7 days, from the day
+By hand on GitHub, on a made-up run seed: pricing the orders draws setup errors and stale price cells, so on a built world's seed
+nothing it prints may be sent (tests/ci_by_hand.py). Every stream of the made-up world starts from that seed (seed_config.init_rng, keyed_rng).
+
+    seed=5000 docs/sizing/over_ship_return.py                 about a minute; prints only. A5.41's wait, 3 and 7 days, from the day
                                                               a load is found (owner queue 20261223-1415)
-    python docs/sizing/over_ship_return.py --wait 5 14        another wait, at small shops and at retailers and distributors
-    python docs/sizing/over_ship_return.py --wait 0 0 --dock  A6.10's 3 days counted from the dock: ruling 20261223-1330's table
-    python docs/sizing/over_ship_return.py --walk             five to ten minutes: costing's own walk of the shelf, one slip at a
+    seed=5000 docs/sizing/over_ship_return.py --wait 5 14     another wait, at small shops and at retailers and distributors
+    seed=5000 docs/sizing/over_ship_return.py --wait 0 0 --dock
+                                                              A6.10's 3 days counted from the dock: ruling 20261223-1330's table
+    seed=5000 docs/sizing/over_ship_return.py --walk          about a minute: costing's own walk of the shelf, one slip at a
                                                               time, for the close table (close_table)
 
-The hold dates below read the vendored ledger, older than U10's signed rows: the close table's come from the spec, not from here.
+The shelf is seed_costing.simulate's under seed_costing.stock_policy, so both parts read the plant's present stock. The figures of
+2026-12-23 were sized before that policy, on about twice the stock.
+
+The hold dates below read the vendored ledger, the signed one (keystroke_hold.basis checks it by hash), each cost alone and paid on one
+day. The close table's order, every cost on the one before it, is over_ship_hold.py, which starts --walk itself and reads its last line.
 
 Expectations only: A5.13's count, spread over every line by A6.02's and A6.32's rates for its entry channel, times that line's own
 size. No error is drawn, no database is opened and nothing comes from truth. The world is background_errors.py's. Its online
@@ -17,6 +25,7 @@ orders are made up (tests/po_world.py), so the plant's shelf is an estimate.
 No row priced a partner-to-Cinderhaven return, so this printed what each candidate would give; the owner registered A5.40 from it.
 """
 import argparse
+import json
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -33,6 +42,7 @@ import seed_orders
 import seed_over_ship as over_ship
 import seed_plant_calendar as calendar
 import seed_plant_stockouts as plant
+import seed_config
 import seed_small_accounts
 from seed_config import A529_MIN_RUN_UNITS, A610_LAG_DAYS, ALL_PRODUCTS, WINDOW_END
 from seed_costing import cost_path, week_ends
@@ -202,6 +212,13 @@ def _share_days(days: dict) -> None:
     DAY.update(days)
 
 
+def costs(got: dict) -> dict:
+    """The close table's three lines of `got`, close_table's sums, $ by year, and the online units a load would leave unsold."""
+    year = lambda k: [float(got[k, t]) for t in range(N)]  # noqa: E731
+    return {"return freight": [a * r for a, r in zip(year("cwt"), RETURN_CWT)], "cases partners keep, at cost": year("kept, $ at cost"),
+            "sales lost on short orders, a ceiling": year("short, $"), "never sent": sum(year("never sent"))}
+
+
 def close_table(wait: tuple, dock: bool) -> None:
     """The costs of U11's loads that no other table sizes, by year: the cases partners keep, the orders left short, and what the online
     orders at an emptied shelf do. seed_costing.simulate and seed_over_ship.Walk, on the settled orders, with one slip in it at a
@@ -259,6 +276,7 @@ def close_table(wait: tuple, dock: bool) -> None:
     row("  what waiting does to cost of goods, by order date, $", v("waits, goods $"), ",.2f")
     row("online units no later stock fills: a lost sale", v("never sent"), ",.4f")
     print(f"  the longest any slip would make one wait, weeks: {longest}")
+    print(json.dumps(costs(got)))
 
 
 def main() -> None:
@@ -267,6 +285,8 @@ def main() -> None:
     ask.add_argument("--dock", action="store_true")
     ask.add_argument("--walk", action="store_true")
     asked = ask.parse_args()
+    if seed_config.RUN_SEED in range(30):
+        raise SystemExit("a built world's run seed: start it with seed=5000")
     if asked.walk:
         return close_table(tuple(asked.wait), asked.dock)
     out = lambda account: days_out(account, tuple(asked.wait), asked.dock)  # noqa: E731
