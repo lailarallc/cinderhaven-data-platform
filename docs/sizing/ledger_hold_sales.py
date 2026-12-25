@@ -3,7 +3,7 @@ owners' note, old against new. No world, no database; the vendored rows are not 
 
     gh workflow run by-hand.yml --ref <branch> -f jobs="docs/sizing/ledger_hold_sales.py"
 
-MOVED is the 30-world mean with the hold less the mean without it (runs 51812697175 and 51811436452), wholesale and own site. The ledger
+MOVED is the 30-world mean with the hold less the mean without it (runs 51823163926 and 51811436452), wholesale and own site. The ledger
 spreads a year's sales over the whole year, so 2024's loss weighs on the days before the hold as well, which the world's does not: the
 reading of the first hold is on the early side."""
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "generation"))
 
-MOVED = (0.0, -0.128 - 0.0069, 0.262 - 0.0036)      # $M of gross sales, 2023 to 2025
+MOVED = (0.0032 - 0.0, -0.0999 - 0.0071, 0.2178 - 0.0035)      # $M of gross sales, 2023 to 2025
 
 
 def main() -> None:
