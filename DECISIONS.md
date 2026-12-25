@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Costco's clubs are stocked before they open (ruling 20261226-0015, option 1, ruled by the reviewer, for owner review)
+
+Written before any world is built with it. On main, Costco's clubs sell from April 1, 2025 and the four depots' first deliveries land on April 23, April 30, May 8 and May 15; the last orders cover January and February 2026, though A10.05 says the rotation is not renewed after December.
+
+- **Orders start earlier.** The clubs' first day, less the last depot's turn in the monthly cycle, less the longest of A5.06's lead and transit (`seed_orders.reach`, 26 days; the registered figure that leaves room for a late truck). That is February 11, 2025, derived and not typed. Still 36 orders, nine a depot, a month apart, the same dollars.
+- **The last order of each depot covers sales to December 31 and none after** (A10.05).
+- **How an opening order passes the planner's rule** that a size goes on no order arriving before its first selling day: the day compared is never earlier than the account's own first selling day. An account with no shelf yet is ordering its opening stock. The rule names no account. An account already open is untouched by it, so launches elsewhere order as they did.
+- **Launches at the other chains are not covered.** They sell 0.05% (Walmart) to 2.1% (Kroger) of a launch's units before its first delivery. They need another rule (an order carries a size that goes on the shelf before the next order lands), it moves every chain's orders, and it is listed as its own slice, 9c, after the hold.
+- **It does not make sales stay under arrivals in every world.** Costco's sales are its registered dollars at the $11.30 list and its orders the same dollars at the realized price, so orders are 1.062 of sales in every world, and what ships of them is the fill. Moving the built deliveries 45 days ahead left 12 of 30 worlds over at the year's end (run 51850619610). Clubs that run out would have to stop selling; that moves A1.04 and A10.05 and is the owner's.
+- **Checks:** the planner's own test holds every size's stock above zero every week, before any shipment falls short. `carried_problems` lets an account that opens inside the window order its opening sizes one A5.02 cycle further ahead, and nothing else.
+- **For the close table, wording only:** A5.02's and A10.05's "y3's three quarters", with orders dated from February 11.
+
 ### 2026-12-25 — The co-packer hold waits, and is measured with U11's cuts (owner)
 
 - **Owner:** "The co-packer hold: wait. Measure the hold and U11's cuts together, then bring me one restatement of A10.07 and 2025 wholesale to sign. 2025 wholesale stays red as a finding. No width, band or input changes to clear it, and the hold stays unmerged. Tell U11 which branch carries the hold so it can build its cuts on top without a merge to main. Every run stays on GitHub, in the public repo."

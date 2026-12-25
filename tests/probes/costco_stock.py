@@ -13,6 +13,9 @@ SOLD = """SELECT d.sku, d.week_ending, sum(d.units_sold)::float8 FROM raw.scan_d
     WHERE s.retailer_id = 'RET-COSTCO' GROUP BY 1, 2"""
 
 
+DAYS = "SELECT min(po_date), max(po_date), count(*) FROM raw.retailer_orders WHERE retailer_id = 'RET-COSTCO'"
+
+
 def ahead(sold: list, came: list) -> float:
     """The units on hand the clubs would need when they open for sales never to pass arrivals: the most sold to date over arrived to date."""
     worst = total = 0.0
@@ -45,4 +48,12 @@ def measure(cur) -> dict:
             out[f"{what}: {days} days earlier, most sold ahead"] = ahead(gone, moved)
             out[f"{what}: {days} days earlier, weeks ahead"] = sum(
                 sum(n for w, n in gone if w <= week) > sum(n for d, n in moved if d <= week) for week, _ in gone)
+    cur.execute("""SELECT extract(quarter FROM s.ship_date)::int, sum(l.units_shipped * o.unit_price)::float8 FROM raw.retailer_shipments s
+        JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders r USING (order_id)
+        JOIN raw.retailer_order_lines o ON o.order_id = r.order_id AND o.sku = l.sku WHERE r.retailer_id = 'RET-COSTCO'
+        AND s.ship_date <= '2025-12-31' GROUP BY 1""")
+    out |= {f"$ shipped, quarter {q} of 2025": usd for q, usd in cur.fetchall()}
+    cur.execute(DAYS)
+    [(first, last, orders)] = cur.fetchall()
+    out |= {"POs": orders, "first PO, yyyymmdd": int(first.strftime("%Y%m%d")), "last PO, yyyymmdd": int(last.strftime("%Y%m%d"))}
     return {k: round(float(v), 2) for k, v in out.items()}
