@@ -299,9 +299,10 @@ def goods_billed(prices, run):
     return round(run[5] * price_at(prices, run[1], run[4]), 2)
 
 
-def cogs_by_month(issues, lots, runs, prices):
+def cogs_by_month(issues, lots, runs, prices, opened=None):
     """{(sku, month): manufactured cost a unit of that month's units sold}: each unit at the bill of the lot it left
-    from (owner, 2026-12-02). A month with no sale carries the last cost."""
+    from (owner, 2026-12-02). A month with no sale carries the last cost. `opened` {sku: the day its stock was first needed}, where the
+    orders of that day were cut by the hold and are no sale."""
     goods = {r[0]: Decimal(str(goods_billed(prices, r))) / r[5] for r in runs}
     cost = {lc: goods[rid] for lc, _, rid, *_ in lots}
     dollars, units, sold = defaultdict(Decimal), defaultdict(int), defaultdict(set)
@@ -316,7 +317,7 @@ def cogs_by_month(issues, lots, runs, prices):
     out = {}
     for sku in first:
         last = first[sku]
-        for mo in months_of(sku, sold[sku]):
+        for mo in months_of(sku, {*sold[sku], *([opened[sku]] if sku in (opened or {}) else ())}):
             if units[sku, mo]:
                 last = dollars[sku, mo] / units[sku, mo]
             out[sku, mo] = last.quantize(Decimal("0.0001"), ROUND_HALF_UP)
@@ -512,7 +513,9 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             by_week[max(0, (x["sold_on"] - weeks[0]).days + 6) // 7].append(x)
         need = [sum(int(x["units"]) for x in v) for v in by_week]
         shelf_days = SHELF_LIFE_MONTHS[p["product_line"]] * 30
-        opens = opens_on(sku, (x["sold_on"] for x in sold))
+        # with a hold, the day it opened and the runs ordered before the hold are the no-hold plant's (seed_plant_hold.replayed)
+        on, opens, build, ordered = replay.get(sku, (date.min, None, None, {}))
+        opens = opens or opens_on(sku, (x["sold_on"] for x in sold))
         start = next(i for i, w in enumerate(weeks) if w >= opens)
         ends = DISCONTINUED.get(sku)
         stop = next((i for i, w in enumerate(weeks) if ends and w >= ends), len(weeks))   # no run once the size has gone
@@ -605,7 +608,6 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
         # It lasts until the first run ordered from the loop is on the shelf, with the safety days over.
         launch = sized(start - 1, start, 0, [], max(min_run[sku], ahead(start - 1, WEEK_DAYS * (lead_weeks + 1), policy.safety(weeks[start])))
                        ) or min_run[sku]
-        on, build, ordered = replay.get(sku, (date.min, None, {}))
         launch = build or launch
         late = late_for(sku, opens)
         rid = make(opens - lead, late[1] if late else opens, launch, "launch_build", not late)
@@ -613,7 +615,10 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             pipeline.append((late[0], launch, rid))
         # a stockout week too early for the run after it to be ordered in the loop: that run is ordered now, net of what
         # the shelf will hold at that week's end (a launch build or an earlier run raised to the minimum leaves stock)
-        for s in [d for d in dark if d - lead_weeks < start and d + 1 < stop]:
+        for day in sorted(d for d in ordered if d < weeks[start]):        # the no-hold plant's own, as it ordered them
+            arrive, done = late_for(sku, day + lead) or (widx[day + lead], day + lead)
+            pipeline.append((arrive, ordered[day], make(day, done, ordered[day], "reorder_point", False)))
+        for s in [d for d in dark if d - lead_weeks < start and d + 1 < stop and weeks[d] - lead >= on]:
             left = max(0, launch + sum(u for k, u, _ in pipeline if k < s) - sum(need[start:s + 1]))
             size = sized(s, s + 1, left, [x for x in pipeline if x[0] >= s],
                          ahead(s, policy.run_cover(weeks[s]), policy.safety(weeks[s])), restock=True)
@@ -868,7 +873,7 @@ def main():
     path = cost_path(bundle)
     made = bundle.constant("group9_ledger", "COST_MANUFACTURED")
     prices = bill_prices(products, shipped, path)
-    cogs = cogs_by_month(issues, lots, runs, prices)
+    cogs = cogs_by_month(issues, lots, runs, prices, {s: r[1] for s, r in hold.replay.items()} if hold else None)
     unsold = sorted(set(products) - {sku for sku, _ in cogs})
     cogs.update({(s, mo): Decimal(str(prices[s, mo])) for s in unsold for mo in months_of(s)})
     pc, months, units, freight = build_product_costs(products, shipped, ubm, path,

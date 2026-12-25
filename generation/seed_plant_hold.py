@@ -4,7 +4,7 @@
 A run that would complete at a held co-packer completes at the release plus A5.29's lead and is received the week after
 (seed_costing.slip_windows). Until then a co-packed size ships what was made before the hold, line by line, whole cases:
 - online first, as it sells. An online line whose size is gone takes another flavour of the same size, by SKU, that has stock and is not in
-  the order already: its size and name change, nothing else. A line with no such size stops the build: an order not placed is the owner's.
+  the order already: its size and name change, nothing else. An order with a line that finds none is not placed (owner, 2026-12-25).
 - then the week's wholesale lines, the largest account by A5.38's year first (A5.26), the small shops last.
 
 What a line does not get is a Cinderhaven `allocation_shortage` revision, not a fill failure, and is ordered again on the account's next PO
@@ -33,7 +33,7 @@ class Hold:
     slip: dict                                    # {size: (hold, until)}: seed_costing.slip_windows()'s
     first: date                                   # the week that holds the first hold day, by its Saturday
     last: date                                    # the last week before a held run can ship
-    replay: dict = field(default_factory=dict)    # {size: (hold, launch build, {order day: units})} of the no-hold world
+    replay: dict = field(default_factory=dict)    # {size: (hold, opening day, launch build, {order day: units})}: replayed()'s
     cuts: dict = field(default_factory=dict)      # {(channel, order's place, size): units not shipped}
     again: dict = field(default_factory=dict)     # {(channel, order's place, size): units ordered again there}
     lost: list = field(default_factory=list)      # (channel, order's place, size, units) no later PO could take
@@ -118,7 +118,8 @@ def allocate(orders: dict, stock: dict, hold: Hold, rank: dict) -> dict:
 
 def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> tuple[dict, list]:
     """({(channel, order's place, size): units added}, [(channel, place, size, units) lost]): a cut's units go on the account's next PO
-    after the window that carries the size, the same ship-to first on the same day. `fits` limits what a small shop's order takes."""
+    after the window that carries the size, the same ship-to first on the same day. `fits` limits what a small shop's order takes. It is
+    asked for in whole cases: loose units, which only a year's last order carries, are not asked for again and are lost."""
     later = defaultdict(list)
     for channel, those in orders.items():
         for place, (account, o) in enumerate(those):
@@ -129,12 +130,17 @@ def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> tuple[dict, 
     again, lost = defaultdict(int), []
     for (channel, place, sku), units in sorted(cuts.items()):
         account, o = orders[channel][place]
+        loose = units % po.PACK[sku]
+        if loose:
+            lost.append((channel, place, sku, loose))
+            units -= loose
         for _day, _to, at, taker, ln in sorted(later[channel, account, sku], key=lambda x: (x[0], x[1] != o.ship_to, x[2])):
             if channel != SMALL or fits is None or fits(taker, units + again[channel, at, sku], ln.price):
                 again[channel, at, sku] += units
                 break
         else:
-            lost.append((channel, place, sku, units))
+            if units:
+                lost.append((channel, place, sku, units))
     return dict(again), lost
 
 
@@ -204,11 +210,12 @@ def ranks(b) -> dict:
             for place, account in enumerate(sorted(SHARE_ACCOUNT, key=lambda a: (-share[SHARE_ACCOUNT[a]][t], a)))}
 
 
-def replayed(runs: list, sku: str, on: date, weeks: list) -> tuple:
-    """(hold, launch build, {order day: units}) of the no-hold world's runs of `sku` ordered before `on`. A launch build ordered on or after
-    it is None: it is sized with the hold known."""
+def replayed(runs: list, sku: str, on: date) -> tuple:
+    """(hold, the day the size opened, launch build, {order day: units}) of the no-hold world's runs of `sku` ordered before `on`. The day
+    stands though the hold cuts the orders that set it: they were asked for. A launch build ordered on or after `on` is None: it is
+    sized with the hold known."""
     launch = next(r for r in runs if r[6] == "launch_build")
-    return on, launch[5] if launch[3] < on else None, {r[3]: r[5] for r in runs if r is not launch and r[3] < on and r[3] in weeks}
+    return on, launch[4], launch[5] if launch[3] < on else None, {r[3]: r[5] for r in runs if r is not launch and r[3] < on}
 
 
 def stock_at(runs: list, on_hand: dict, first: date) -> int:
