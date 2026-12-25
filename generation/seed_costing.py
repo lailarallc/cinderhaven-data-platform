@@ -608,7 +608,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
         # It lasts until the first run ordered from the loop is on the shelf, with the safety days over.
         launch = sized(start - 1, start, 0, [], max(min_run[sku], ahead(start - 1, WEEK_DAYS * (lead_weeks + 1), policy.safety(weeks[start])))
                        ) or min_run[sku]
-        asked, launch = launch, build or launch
+        launch = build or launch
         late = late_for(sku, opens)
         rid = make(opens - lead, late[1] if late else opens, launch, "launch_build", not late)
         if late:
@@ -618,14 +618,6 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
         for day in sorted(d for d in ordered if d < weeks[start]):        # the no-hold plant's own, as it ordered them
             arrive, done = late_for(sku, day + lead) or (widx[day + lead], day + lead)
             pipeline.append((arrive, ordered[day], make(day, done, ordered[day], "reorder_point", False)))
-        # the hold falls between the launch build's order and the opening: a stockout week it refuses may have cut that build short, so the
-        # rest is ordered as the hold begins, not when the size opens a lead time too late
-        owed = asked - launch - sum(u for _, u, _ in pipeline[1 if late else 0:])
-        day = next((w for w in weeks if w >= on), weeks[start])
-        if build and day < weeks[start] and owed > 0:
-            arrive, done = late_for(sku, day + lead) or (widx[day + lead], day + lead)
-            owed = max(owed, min_run[sku])
-            pipeline.append((arrive, owed, make(day, done, owed, "reorder_point", False)))
         for s in [d for d in dark if d - lead_weeks < start and d + 1 < stop and weeks[d] - lead >= on]:
             left = max(0, launch + sum(u for k, u, _ in pipeline if k < s) - sum(need[start:s + 1]))
             size = sized(s, s + 1, left, [x for x in pipeline if x[0] >= s],
