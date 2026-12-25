@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — A5.45 and A2.24 vendored, both estimates (session, on the owner's signature)
+
+- **Owner:** "Signed: A5.45 and A2.24, dated 2026-12-24, as built and worded in owner\20261224-2300-U10-two-rows-to-sign.md, both marked estimate, not sourced."
+- **Vendored:** spec e5e3b1f. The late windows are split by the row that governs them: Kroger's reads A5.15, and Whole Foods, Sprouts, Costco and Regional read A5.45. `story_trend`'s two pair paths leave the inline list and read A2.24.
+- **No value changes,** so no world does. A pair's old floor of 0.2 went: a path that ends at 0.5 never reached it.
+- **Also in the spec's batch:** A8.06 and A8.09 now say the cycle rates alone give 6.4% churn a month, not the printed 9%. Nothing here reads the 9%.
+
 ### 2026-12-24 — Kroger's on-time window is A5.15's two days (session, for owner review)
 
 - **Was** one typed day. A5.15 and A10.11 both print a 2-day late window, and A5.06 a 2-day delivery window.
