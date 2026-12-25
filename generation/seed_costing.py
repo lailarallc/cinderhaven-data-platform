@@ -80,7 +80,7 @@ PAID_DATES_FROM_LEDGER = True
 
 # A10.07's hold: a co-packed run due during it completes at the release plus A5.29's lead (slip_windows(), below). What the plant
 # can't ship meanwhile is seed_plant_hold's, settled by seed_plant_calendar on this same walk, slip and runs.
-SLIP_HELD_RUNS = True
+SLIP_HELD_RUNS = False
 
 # A5.30: two co-packers, both net 30. The larger runs 70% of co-packed volume (snack bites, both dried lines), the
 # smaller the spice blend. Which sizes are co-packed is A5.22's mode in the catalogue; the line says which co-packer.
