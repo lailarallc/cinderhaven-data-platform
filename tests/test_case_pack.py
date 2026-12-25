@@ -58,13 +58,13 @@ def settle(step=1, sku=SKU, day=date(2024, 8, 7), ship_to=0):
 
 
 # ---------------------------------------------------------------- the switch
-def test_it_ships_off_and_off_moves_nothing(monkeypatch):
+def test_it_ships_on_and_off_moves_nothing(monkeypatch):
     from importlib import util
     spec = util.spec_from_file_location("case_pack_as_shipped", k.__file__)
     shipped = util.module_from_spec(spec)
     sys.modules[spec.name] = shipped
     spec.loader.exec_module(shipped)
-    assert shipped.CASE_PACK_ON is False
+    assert shipped.CASE_PACK_ON is True
     monkeypatch.setattr(k, "CASE_PACK_ON", False)
     settle()                                                             # even a settled world is not read
     plan, events, orders = [("RET-KROGER", object())], [("x",)], {"orders": [], "cancellations": []}
@@ -154,7 +154,7 @@ def _scans(arrives=ARRIVES):
     stores, rows = world()
     center = k.runs(stores, 2)[0]
     dry = k.dry_stores(center)
-    return rows, center, dry, k.scans(rows, center, dry, arrives, 700, 58)
+    return rows, center, dry, k.scans(rows, center, dry, arrives, 700, 58)[0]
 
 
 def scan_faults(rows, center, dry, changed, arrives=ARRIVES):
@@ -401,7 +401,7 @@ def test_the_deduction_is_the_received_units_on_the_one_line():
 
 def test_the_year_deducts_what_it_did_and_no_month_is_emptied(seeded):
     before = pools()
-    after = k.net(before, 20_000.17)
+    after, _ = k.net(before, 20_000.17)
     assert round(total(sum(before, [])) - total(sum(after, [])), 2) == 20_000.17
     outside = lambda ls: [d for rows in ls for d in rows if (d[1], d[7][:4]) != (k.WALMART, "2024")]  # noqa: E731
     left = [total(sum(after, []), at=f"2024-{m:02d}") / total(sum(before, []), at=f"2024-{m:02d}") for m in range(1, 13)]
@@ -412,9 +412,22 @@ def test_the_year_deducts_what_it_did_and_no_month_is_emptied(seeded):
     assert before == pools()                                                     # the lists handed in are left alone
 
 
+def test_the_rows_taken_say_what_would_put_them_back():
+    before = pools()
+    after, taken = k.net(before, 20_000.17)
+    number = {id(d): f"RD-{n}" for n, d in enumerate(sum(after, []))}
+    kept, gone = {number[id(d)]: d for d in sum(after, [])}, k.displaced(taken, number)
+    assert sum(round(100 * r[4]) for r in gone) == 2_000_017 and {r[0] for r in gone} == set(k.POOLS)
+    cut = [r for r in gone if r[5]]
+    assert len(cut) <= 1 and all(r[4] > 0 for r in gone)
+    now = Counter((d[2], d[4], d[7], round(100 * d[6])) for i, d in kept.items() if i not in {r[5] for r in cut})
+    now += Counter((order, kind, day, round(100 * (v + (kept[i][6] if i else 0)))) for _, order, kind, day, v, i in gone)
+    assert now == Counter((d[2], d[4], d[7], round(100 * d[6])) for d in sum(before, []))
+
+
 def test_a_year_too_small_stops_the_build_and_is_never_capped():
     all_of_it = total(sum(pools(), []))
-    assert total(sum(k.net(pools(), all_of_it), [])) == 0
+    assert total(sum(k.net(pools(), all_of_it)[0], [])) == 0
     with pytest.raises(k.ComesBack, match="its year's pool"):
         k.net(pools(), all_of_it + .01)
 

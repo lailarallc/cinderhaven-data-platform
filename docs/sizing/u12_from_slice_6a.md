@@ -11,6 +11,8 @@
 - **Order:** the refresh runs after U11 is on main. A table U12 or Phase 4 adds later means a second refresh.
 - The database role is the control that holds until then: no consumer login has USAGE on `truth`. `tests/test_truth_roles.py` pins the tables the validator may read.
 
+- **2026-12-25:** the list now names **15**. Added since: `lot_errors` (slice 13's), `displaced_deductions` and `surge_sales` (slice 11's, disaster 1).
+
 ## 2. Raw columns and tables that change under a reader
 
 - `raw.retailer_order_lines.po_unit_price` is new and NOT NULL. `stg_retailer_order_lines` carries it from today. `RAW_REFERENCE_COMMIT` has to move to a commit that has it, with the rest of U11's DDL.

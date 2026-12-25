@@ -788,6 +788,7 @@ def _bundle_of(b):
 def test_a_run_with_the_switch_on_settles_the_loads_and_prints_the_expectation_only(monkeypatch):
     """seed_plant_calendar.settled, the whole step, on one size and made-up rates; the log is the same whatever is drawn."""
     orders = [("KeHE", _order(w - timedelta(days=4), 2496)) for w in WEEKS]
+    monkeypatch.setattr(cal.seed_case_pack, "CASE_PACK_ON", False)       # settled on the stores' scans, and there are none here
     monkeypatch.setattr(so, "ON", True)
     monkeypatch.delenv(so.seed_error_injection.WORLD_VAR, raising=False)
     monkeypatch.setattr(so, "lines_over", lambda _y: 20.0)

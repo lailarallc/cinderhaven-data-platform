@@ -57,7 +57,7 @@ HANDS_ON = {
     "seed_trade_claims": ("drawn_marks", "plan", "taken"),
     "seed_retailer": ("stale_price_own_file", "named_stale"),
     "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "lost_on_amazon", "early", "named", "pick",
-                       "move_orders", "own_site", "site_moved", "on_amazon", "resellers", "shortfall", "record"),
+                       "move_orders", "own_site", "site_moved", "on_amazon", "resellers", "shortfall", "record", "displaced", "at_the_wrong_price"),
     "seed_price_inversion": ("converted", "churned", "never_placed", "left_on_the_site", "error", "named"),
     "seed_marketplace": ("days_moved",),
 }

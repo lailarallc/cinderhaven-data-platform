@@ -4047,7 +4047,7 @@ def check_group10_figures(index):
          r"all at the 12 oz shelf they are\s+\$", "A1.04", None),
         ("A1.04 its size term by year, %", PRINTED, 2,
          r"the size term is\s+", "A1.04", None),
-        ("A7.32 the no-sales quarter share by year, %", PRINTED, 1,
+        ("A7.32 the no-sales quarter share by year, %", PRINTED, 2,
          r"DECISIONS#u10-one-table\):\s+", "A7.32", None),
         ("A7.32 stocked pairs selling nothing in a quarter by year, %", PRINTED, 1,
          r"sell nothing in the quarter,\s+", "A7.32", None),

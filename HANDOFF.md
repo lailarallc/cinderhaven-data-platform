@@ -9,6 +9,56 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-25 12:20 (log: U10, trends and lot expiry on main; the hold builds and its table is with the owner)
+
+**Merged:** spec PR 61 (a86e406: A7.32, A1.04, A11.21 signed) and platform PR 124 (6129437: sales trends, lot expiry, the three rows vendored). PR 124 merged on run 51814763638, 30 worlds, with Kentucky's exact words at seed 25 the one red not on the list. Billed total $8.87 of $10; the owner lifted the $9.50 stop and wants the bill after each paid run.
+
+**`u10-copacker-hold`, not merged:** builds in all 30 worlds (run 51812697175). Red with it in: 2025 plant fill, orders shorted and wholesale; the exact checks an order left out or cut moves. The owner's table: `owner/20261225-1730-U10-the-hold-before-and-after.md`. It asks whether to wait and measure the hold with U11's cuts (recommended) or restate now. DECISIONS on that branch has the figures.
+
+**`u10-hold-ruled`, being built off it** (worktree `cinderhaven-data-platform-u10-ruled`): ruling 20261225-1700. No store sells a held launch before its first uncut order arrives; the checks that hold orders to a plan read them with the hold undone, through `truth`.
+
+**Next:** read that branch, one 30-world run, the table again, then the owner's word. Slice 9 (cuts and delistings, writes `truth.consequence_chains`) waits on the hold.
+
+**Watch:** a by-hand job naming `tests/X.py` runs it as a script, not under pytest. For tests use the `fast` and `database` jobs.
+
+**Throwaway branches to delete once the hold is settled:** `u10-hold-sizing` (hold switched off, for the before arm), `u10-hold-trial`, `u10-shelf-wait-sizing`.
+
+---
+
+## 2026-12-25 04:55 (log: U10, three rows signed, the hold does not build yet; PC shut down at the owner's request)
+
+**Nothing merged since the entry below.** The owner answered it: A7.32, A1.04 and A11.21 signed, items 2 to 5 yes, with conditions (owner queue, `owner/done/20261225-2000-U10-trends-expiry-and-the-hold.md`).
+
+**Spec, `u10-trends-signed` (spec PR 61):** the signatures are written. Paid check 51762704134 was red on four findings with two causes; both are fixed and pushed, NOT checked again. Billed total $8.33 of $10, last read 2026-12-25. One of the owner's two paid runs is spent. A second check and the vendoring need the owner's word: `owner/20261225-0500-U10-one-more-paid-check.md`.
+
+**`u10-expiry-and-trends`:** approved to merge. Main is in, the write-off wording is corrected. Next: vendor the three rows, see its four red row tests go green, run fast, database and a close run, then the PR with the 293 of 442 moved world 0 figures. Then tell U11 the merge commit.
+
+**`u10-copacker-hold`:**
+- Unplaced online orders are left out whole (`seed_plant_calendar.leave_out`), with a database test that has never run: world 0 stops first.
+- **It builds no world.** One size launches inside the hold; its cut orders all come back on one PO before a run can serve them. World 0 and all 30: runs 51763384489 and 51764860023, in DECISIONS. Worlds 20 and 25 have a second size with an untraced cause. The fix is a design choice (when a cut may be ordered again, or what the launch build knows): size it, then a question to the reviewer.
+- A8.01's own-site checks are exact to the cent, so any world with an order left out will read red. The owner has said a red is a finding and no width changes: bring it in the before-and-after table.
+- Worlds 5, 7 and 13 are explained: the first sizing sent flavours that had left the catalogue. Not expired stock.
+
+`u10-hold-sizing` holds the two probes (`hold_unplaced`, `hold_walk`) with the hold switched off. Delete it once the hold builds.
+
+---
+
+## 2026-12-25 (log: U10, slices 4, 5 and 7b on main; three branches wait on the owner)
+
+**Merged:** PRs 119, 120 and 121. Kroger's two-day window, A5.45 and A2.24 (spec e5e3b1f).
+
+**Branches, none merged:**
+- `u10-expiry-and-trends`: lot expiry and the sales trends together. 30 worlds in run 51737971913, world 0 in 51737975368; baselines, 13 `shows` and the invoice hash recorded. `u10-lot-expiry` and `u10-sales-trends` are its two halves, kept because either may be approved alone; U11 builds on `u10-lot-expiry` (c64f701).
+- `u10-copacker-hold`: `generation/seed_plant_hold.py`, wired, on top of the branch above. Its worlds stop on purpose where an online order finds no size to take. Its DECISIONS entries hold the sizing and both rulings.
+
+**Waits on the owner:** `owner/20261225-2000-U10-trends-expiry-and-the-hold.md`: sign A7.32, A1.04 and A11.21; lot expiry; the hold's size against A10.07; unplaced online orders; two billed spec runs past $8.50.
+
+**Next, once answered:** write the three rows in one spec batch (`fixtures/built_shelves.json` carries their means and spread), vendor, take main in, open the PR with the 293 of 442 moved world 0 figures listed, merge, and tell U11. Then let the hold leave unplaced orders out, with A8.01's and A1.01's checks, and run its 30 worlds. Then slice 9, which writes `truth.consequence_chains` (U11's slice 14 waits on it).
+
+**Not proved:** why the built hold step finds more unplaced online orders than the first sizing in worlds 5, 7 and 13. Expired stock in the sizing is the likely cause.
+
+---
+
 ## 2026-12-24 (wrap: U11 builds beside U10 on its own branches; nothing of it is on main)
 
 **Started from:** U11 running in slices, the dispute draws keyed once and recorded.

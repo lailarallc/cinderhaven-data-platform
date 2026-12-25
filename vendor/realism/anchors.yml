@@ -213,8 +213,8 @@
     x (1 - A8.01''s DTC share) x A7.28''s measured coverage x A7.29''s wholesale-to-retail markup by banner - the identity
     the door plan and velocity were derived through (owner, 2026-10-05) - with every size sold at its own shelf (owner,
     2026-12-19, DECISIONS#u10-store-sales), on the shelves the generator builds. Measured scan revenue with each size at its own shelf is
-    $45.40M / $56.84M / $61.38M y1 / y2 / y3; the same units all at the 12 oz shelf they are $45.67M / $57.17M / $61.91M,
-    and the size term is -0.59% / -0.58% / -0.86%. A 12 oz unit''s worth of wholesale dollars sells as each of the 39 sizes
+    $45.39M / $56.83M / $61.38M y1 / y2 / y3; the same units all at the 12 oz shelf they are $45.67M / $57.17M / $61.91M,
+    and the size term is -0.60% / -0.58% / -0.86%. A 12 oz unit''s worth of wholesale dollars sells as each of the 39 sizes
     at A3.08''s shelf on A3.30''s list. Which sizes a banner carries is the trial''s draw, so the figure is the mean of
     200 worlds worked out by the platform''s tests/shelf_expectation.py. Printed by group 10 (scan_revenue). Pinned at
     relock from the generated world.'
@@ -225,7 +225,8 @@
     it was $45.49M / $56.88M / $61.49M, every size as likely as any other. The signature is withdrawn with the figures
     it covered. 2026-12-22: figures moved with U10''s one table (DECISIONS#u10-one-table); the signature of 2026-12-19
     is withdrawn and the row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed). Named 2026-12-23 (DECISIONS#u10-a104-name): the row was called the post-regen
-    canonical scan revenue target. No figure moved.'
+    canonical scan revenue target. No figure moved.
+    Restated 2026-12-25. Five typed sizes now fall at A2.09''s rates (DECISIONS#u10-trends-signed), so the 200 worlds were worked out again; the figures were $45.40M / $56.84M / $61.38M and the size term -0.59% / -0.58% / -0.86%. The size term is the gap between the two printed totals and moves with the first; the 12 oz totals stand. The signature of 2026-12-23 is withdrawn; signed again by the owner 2026-12-25.'
   depends_on:
   - A1.01
   - A8.01
@@ -247,10 +248,10 @@
   rationale: Derived by rule so that scan revenue and company revenue are never two independently asserted numbers;
     the v0.6.1 overlay figure is retired because it was computed on the pre-R1 catalog.
   sourcing_note: docs/anchors/sourcing/group-1-revenue.md#a104--store-sales-at-everyday-shelf-prices
-  owner_signed: '2026-12-23'
-  signed_figures: 16:f2dcd236284a
-  signed_value: '2026-12-23|1|45.40|56.84|61.38|12|45.67|57.17|61.91|-0.59|-0.58|-0.86|12|39|200|10'
-  signed_rest: 1:9f14025af006
+  owner_signed: '2026-12-25'
+  signed_figures: '16:27b373b0a505'
+  signed_value: '2026-12-25|1|45.39|56.83|61.38|12|45.67|57.17|61.91|-0.60|-0.58|-0.86|12|39|200|10'
+  signed_rest: '1:9f14025af006'
 - anchor_id: A1.05
   tier: A
   drives:
@@ -1350,6 +1351,36 @@
   rationale: 'A2.07''s caps are on the loaded pallet, and a case ships in a carton; A2.21 carried the product alone,
     so pallets near Walmart''s cap were counted a layer too high.'
   sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a223-corrugated-case-tare-tier-b-u9
+- anchor_id: A2.24
+  tier: B
+  drives:
+  - raw.scan_data
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: pct
+  denominator: share of the pair's own pace at window start (delist-risk) or of its usual pace (borderline)
+  value: 'Sales path of A2.09''s delist-risk and borderline sizes at their own chain, over the window: delist-risk falls
+    in a straight line from 100% to 50% of its starting pace, borderline from 150% to 50% of its usual pace. 19 and 11
+    pairs. ESTIMATE, NOT SOURCED: typed in the generator. At that chain it replaces A2.09''s yearly decline; it is never
+    added to it.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A2.09
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u10-two-rows-signed
+  sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a224-sales-path-of-the-delist-risk-and-borderline-pairs-tier-b-u10
+  owner_signed: '2026-12-24'
+  signed_figures: 6:e2a7aababd18
+  signed_value: 2026-12-24|100|50|150|50|19|11
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A3.01
   tier: D
   drives:
@@ -5093,6 +5124,35 @@
   rationale: The production-demand-forecast demo needs products that run out and a run that lands too late. The story was typed
     in the generator with no row to say so.
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a543-the-co-pack-demos-opening-position-tier-b-u10
+- anchor_id: A5.45
+  tier: B
+  drives:
+  - retailer deliveries
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: count
+  denominator: days past the due date a delivery can land and still count as on time
+  value: 'Late window at the four direct accounts A5.15 gives none for, days past the due date: Whole Foods 1, Sprouts
+    1, Costco 2, Regional 2. ESTIMATE, NOT SOURCED: typed in the generator; no published window was found on 2026-12-24.
+    It sets when a delivery counts as late and no fine of its own.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A5.15
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u10-two-rows-signed
+  sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a545-late-window-at-four-direct-accounts-tier-b-u10
+  owner_signed: '2026-12-24'
+  signed_figures: 4:cc18cbc01357
+  signed_value: 2026-12-24|1|1|2|2
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A6.01
   tier: B
   drives:
@@ -7504,7 +7564,7 @@
   denominator: authorized door-SKU pairs with no unit sold in a calendar quarter / authorized door-SKU pairs, per
     year
   value: 'NO-SALES QUARTER SHARE ON THE SHELVES THE GENERATOR BUILDS (Door Math''s measure (a), owner, 2026-12-02 and 2026-12-05; built shelves, owner, 2026-12-22, DECISIONS#u10-one-table):
-    7.4% / 7.1% / 7.5% y1 / y2 / y3. DERIVED, NO FREE FIGURE: pairs never stocked, A7.14''s void rate of 6%, plus the stocked
+    7.38% / 7.10% / 7.49% y1 / y2 / y3. DERIVED, NO FREE FIGURE: pairs never stocked, A7.14''s void rate of 6%, plus the stocked
     pairs that sell nothing in the quarter, 1.5% / 1.2% / 1.6% of them; the share is 6% + 94% x that. WHICH SIZES A SHELF
     HOLDS IS THE TRIAL''S DRAW, so no closed form states the share: it is the mean of 200 worlds worked out by the platform''s
     tests/shelf_expectation.py, the door and week terms and the dark days taken over their distributions and not drawn.
@@ -7512,10 +7572,10 @@
     of 0.57, A11.27''s door term, A11.28''s week term, A7.35''s lists, the trial''s listings and exits, A7.14''s void rate
     and A7.15''s outages, already under way on the first day. A chain''s pace is A7.03''s over its whole built grid, never-stocked
     pairs included, sold by its stocked, lit shelves. THE SPREAD OF THE CARRIED SETS IS A READING, NOT AN INPUT: A11.21''s
-    own measure on the built sets gives 0.77 / 0.75 / 0.82. A stocked pair sells nothing when it is dark the whole quarter,
+    own measure on the built sets gives 0.80 / 0.76 / 0.82. A stocked pair sells nothing when it is dark the whole quarter,
     or when it sells nothing by chance in the weeks it is not dark; the stocked pairs dark the whole quarter are 0.65%
     / 0.79% / 1.05%. Each quarter takes its own weeks (2023''s run 12 / 13 / 14 / 13); a year is the mean of its quarters.
-    LEFT OUT, NAMED: seasonality, the interim story trends (owed U10), A7.08''s ramp on new authorizations, and went-dark
+    THE WORLDS TAKE IN seasonality, the registry''s sales trends and A7.08''s ramp. LEFT OUT, NAMED: went-dark
     pairs past the quarter they stop in (about 650, all in the window''s last half year); store-caused gaps, which A7.14
     keeps as days inside the weekly rate. TESTED as a cross-seed mean per year under 17(a), centred on this row.'
   source_url: null
@@ -7552,16 +7612,17 @@
     row was signed again by the owner on 2026-12-23 (DECISIONS#u10-one-table-signed). Restated 2026-12-22 (DECISIONS#u10-one-table): on built shelves the share
     is lower than the 9.0% / 9.5% / 10.7% provisional since 2026-12-21, whose stocked pairs sold nothing at 3.2% / 3.7%
     / 5.0% with every size as likely as any other on a shelf. A chain carries its faster sizes, so slow pairs are fewer
-    than that assumed.'
-  decision_ref: DECISIONS.md#u10-warm-start
+    than that assumed.
+    Restated 2026-12-25. Five typed sizes now fall at A2.09''s rates (DECISIONS#u10-trends-signed), so the 200 worlds were worked out again; the share was 7.4% / 7.1% / 7.5% to one place, 7.41% / 7.11% / 7.48% to two. The reading of A11.21''s spread printed here, 0.77 / 0.75 / 0.82, was a first one on 60 other worlds and had not followed A11.21; it prints A11.21''s. Seasonality, the trends and the ramp were named here as left out; the 200 worlds take them in. The signature of 2026-12-23 is withdrawn; signed again by the owner 2026-12-25.'
+  decision_ref: DECISIONS.md#u10-trends-signed
   plausibility_anchor: A7.14 x A7.15
   rationale: Door Math reads the share from the warehouse and needs a registered target to test against; the void
     rate alone is a floor, and the episodes that span a quarter are the rest.
   sourcing_note: docs/anchors/sourcing/group-7-store-universe.md#availability-a714-a715
-  owner_signed: '2026-12-23'
-  signed_figures: 24:fd6a2f38025d
-  signed_value: '2026-12-23|7.4|7.1|7.5|6|1.5|1.2|1.6|6|94|200|0.57|0.77|0.75|0.82|0.65|0.79|1.05|2023|12|13|14|13|650|17'
-  signed_rest: 0:e3b0c44298fc
+  owner_signed: '2026-12-25'
+  signed_figures: '24:8f795faf16bb'
+  signed_value: '2026-12-25|7.38|7.10|7.49|6|1.5|1.2|1.6|6|94|200|0.57|0.80|0.76|0.82|0.65|0.79|1.05|2023|12|13|14|13|650|17'
+  signed_rest: '0:e3b0c44298fc'
 - anchor_id: A7.33
   tier: D
   drives:
@@ -7931,7 +7992,9 @@
     - that is the +2-3 pts above the band. Active own-site subscribers ~2,031 / 2,751 / 3,337; expected life 11.1
     months. Achievable: 5% blended (cycle 1 12%, steady 3%), practitioner. The row''s own levers do not reach it: A8.07''s
     12% of cancellations recoverable and A8.08''s -20% on the 70% voluntary share remove 26% of churn, 9% to about
-    6.7%; the last 1.7 points rest on no registered row (U14 batch 8, DECISIONS#u14).'
+    6.7%; the last 1.7 points rest on no registered row (U14 batch 8, DECISIONS#u14).
+    DISCLOSED 2026-12-24 (DECISIONS#u10-churn-disclosed): the four cycle rates alone do not give 9%. Held steady, one cycle a month,
+    they give 6.4% a month and a life of 15.7 months. The data draws the cycle rates; 9% and 11.1 months stay as the estimate.'
   history: 'On A8.01''s whole 10%, Amazon''s included, the active base was ~2,902 / 4,232 / 5,562; restated onto
     A8.02''s own-site S&S orders in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice).'
   source_url: null
@@ -8022,7 +8085,7 @@
     an S&S order''s share of them is $1.43 at the $22 rate, so after them it contributes $-0.14. The finding is not a point
     value: a free-shipping $28 glass box contributes roughly nothing. LTV is fully determined by repeat, churn, AOV and
     the cost rows - never set independently. Achievable (repeat 50%, churn 5%, a six-jar $45.8 S&S minimum): one-time ~$30,
-    subscriber ~$157.'
+    subscriber ~$157. The 11.1 months is A8.06''s estimate; its cycle rates alone give 15.7 months (DECISIONS#u10-churn-disclosed).'
   history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the parcel is priced on the products'' own weights and the
     3PL on real units. The subscriber figures were $+0.79 / $+0.18 / $-0.43 an order, LTV $+8.78 / $+2.00 / $-4.79, zero-crossing
     $22.59; one-time LTV $24 / $23 / $21; achievable $27 and $115.'
@@ -12420,7 +12483,7 @@
     The door component (A11.27, 0.55) and the week component (A11.28, 0.30) come out first, leaving 0.702 as what a carried
     set spreads AT THE ACCOUNT. THE ACCOUNT FACTOR''S LOG-SD SOLVES TO 0.57 AGAINST THE 0.702 ON THE WINDOW''S OWN y3 CARRIED SETS - launches,
     cuts and decline included, the population the owner ruled on 2026-09-14; it is printed, not signed. At the account,
-    the shelves the generator builds spread 0.80 / 0.75 / 0.82 by year (owner, 2026-12-23, DECISIONS#u10-two-choices): this row''s own measure over 200 worlds, wider than the 0.702 the factor is
+    the shelves the generator builds spread 0.80 / 0.76 / 0.82 by year (owner, 2026-12-25, DECISIONS#u10-trends-signed): this row''s own measure over 200 worlds, wider than the 0.702 the factor is
     solved to, because a built shelf holds the pinned trial''s launches and, by y3, the sizes whose sales fade. The factor
     is not re-solved. On the window-start catalogue alone it solves to 0.44, and at that value the window''s own sets spread
     0.64 - the reading the ruling''s ''about 0.79'' was measured on. Group 10''s generator reads the factor from this draw,
@@ -12477,7 +12540,8 @@
     The row printed the spread of the trial draw the factor is solved on, 0.70, as what a carried set spreads; the built
     shelves are the same quantity and spread 0.80 / 0.75 / 0.82. The factor, the exits and every other figure stand.
     Signed by the owner 2026-12-23
-    (DECISIONS#u10-one-table-signed).'
+    (DECISIONS#u10-one-table-signed).
+    Restated 2026-12-25. Five typed sizes now fall at A2.09''s rates (DECISIONS#u10-trends-signed), so the 200 worlds were worked out again; the built shelves'' spread was 0.80 / 0.75 / 0.82. The factor, the exits and every other figure stand. The signature of 2026-12-23 is withdrawn; signed again by the owner 2026-12-25.'
   source_url: null
   source_date: null
   figure: null
@@ -12521,10 +12585,10 @@
     a carried set. On them only the account factor is solved, against A7.03''s spread: the 24-month share, A7.13''s
     shares, the exits and A1.10''s net all derive and are printed.'
   sourcing_note: docs/anchors/sourcing/group-11-compliance.md#a1121--the-launch-lifecycle
-  owner_signed: '2026-12-23'
-  signed_figures: 140:f8c680aa6abd
-  signed_value: '2026-12-23|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.702|0.80|0.75|0.82|200|0.702|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.43|1|0.941|2.3|3|4|0.80|0.23|6,000|10|33|6.75|32|0.50|35|0.70|29|12|42|54|49|66|46|60|2022|2022|52|59|54|60|1.09|4.22|2.76|8.07|2022|0.37|0.08|0.06|0.61|1.13|1.39|0.02|0.01|0.01|0.03|0.03|0.02|0.07|0.02|0.00|0.02|0.00|2.95|1.27|0.00|0.00|0.00|3.65|2022|0.57|10|5|8|8.07|5|3.00|3.00|5.00|1.91|-1.22|2.24|0.3|8.2|3.9|11.9|14.1|0.31|0.18|0.19|12.88|2.00|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1'
-  signed_rest: 3:f388ef617c66
+  owner_signed: '2026-12-25'
+  signed_figures: '140:0b4d8a9a5549'
+  signed_value: '2026-12-25|0|0.60|90|60|50|90|0|6|4|0.941|0.55|0.30|0.702|0.57|0.702|0.80|0.76|0.82|200|0.702|0.44|0.64|0.79|10|0.941|0.941|2.86|1|3.5|3|4|2.0|11.2|1|0.89|10|3.5|0.941|12|3|1.223|4.43|1|0.941|2.3|3|4|0.80|0.23|6,000|10|33|6.75|32|0.50|35|0.70|29|12|42|54|49|66|46|60|2022|2022|52|59|54|60|1.09|4.22|2.76|8.07|2022|0.37|0.08|0.06|0.61|1.13|1.39|0.02|0.01|0.01|0.03|0.03|0.02|0.07|0.02|0.00|0.02|0.00|2.95|1.27|0.00|0.00|0.00|3.65|2022|0.57|10|5|8|8.07|5|3.00|3.00|5.00|1.91|-1.22|2.24|0.3|8.2|3.9|11.9|14.1|0.31|0.18|0.19|12.88|2.00|14|3|4|2022|2|4|2022|2|3|9|90|6|2022|39|1'
+  signed_rest: '3:f388ef617c66'
 - anchor_id: A11.22
   tier: A
   drives:

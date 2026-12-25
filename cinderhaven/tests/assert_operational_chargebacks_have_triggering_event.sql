@@ -25,7 +25,7 @@ with operational as (
 mabd as (
     select * from (values
         ('RET-WALMART', 3, 0),
-        ('RET-KROGER', 3, 1),
+        ('RET-KROGER', 3, 2),
         ('RET-COSTCO', 5, 2),
         ('RET-WHOLEFOODS', 3, 1),
         ('RET-SPROUTS', 4, 1),

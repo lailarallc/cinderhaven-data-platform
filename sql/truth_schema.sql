@@ -212,6 +212,28 @@ CREATE TABLE truth.lot_errors (
     CHECK (completed_date >= scheduled_date)
 );
 
+-- U11 slice 11, disaster 1: the ordinary deductions its own deduction took the place of inside the year's pool (seed_case_pack.net; ruling 20261225-1300).
+-- None is an error, so none is in deduction_errors or the ledger. Empty until seed_case_pack.CASE_PACK_ON. They add up to the disaster's deduction.
+CREATE TABLE truth.displaced_deductions (
+    displaced_id    SERIAL PRIMARY KEY,
+    pool            TEXT NOT NULL CHECK (pool IN ('structural', 'own')),    -- bucket 3's rows, or the retailer's own mistakes
+    order_id        TEXT NOT NULL,
+    deduction_type  TEXT NOT NULL,
+    deduction_date  DATE NOT NULL,
+    amount          NUMERIC(12,2) NOT NULL CHECK (amount > 0),              -- what was taken out
+    deduction_id    TEXT                        -- raw.retailer_deductions' row that still holds the rest; NULL where the whole row went
+);
+
+-- U11 slice 11, disaster 1: what each of the center's stores sold at the wrong shelf price, the units inside its raw.scan_data row of that week.
+-- Raw's price file keeps the right price and no raw row says which units these were. Empty until seed_case_pack.CASE_PACK_ON.
+CREATE TABLE truth.surge_sales (
+    store_id        TEXT NOT NULL,
+    sku             TEXT NOT NULL,
+    week_ending     DATE NOT NULL,
+    units           INTEGER NOT NULL CHECK (units >= 0),
+    PRIMARY KEY (store_id, sku, week_ending)
+);
+
 -- U18 Q3: one row per chain stage, keyed to the breach.
 CREATE TABLE truth.consequence_chains (
     chain_id            INTEGER NOT NULL,

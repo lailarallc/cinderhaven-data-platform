@@ -285,7 +285,7 @@ def test_seed_independent_tests_run_at_seed_0_only_and_there_with_no_database(mo
     runs = []
 
     class Fake:
-        def __init__(self, seed, marks, vals, may_be_empty=False):
+        def __init__(self, seed, marks, vals, may_be_empty=False, extra=None):
             runs.append((seed, marks, vals["HARNESS_PG_PORT"]))
             self.marks = marks
 

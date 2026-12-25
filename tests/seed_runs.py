@@ -145,12 +145,13 @@ class RunRecord:
 
     @property
     def came_back(self) -> list[int]:
-        """The seeds whose world was built with disaster 1 off because the script could not be carried out there."""
-        return sorted(s for s, at in self.legs.items() if at["why"])
+        """The seeds whose world was built with disaster 1 off because the script could not be carried out there, but for those the owner accepted."""
+        return sorted(s for s, at in self.legs.items() if at["why"] and not _without_disaster_1(s, at["why"]))
 
     @property
     def passed(self) -> bool:
-        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4). Nor does one with a world whose
+        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4), but for the five worlds the owner
+        accepted (2026-12-25). Nor does one with a world whose
         calendar the lost weeks changed by more than two weeks (ruling 20261225-1400, tripwire 1)."""
         import harness
         return not self.came_back and harness.CALENDAR_WORDS[1] not in self.calendar.values() and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
@@ -512,8 +513,10 @@ def run_seed_machinery(rec: RunRecord, baseline: Optional[dict]) -> dict:
             "guard_trips": {str(s): d for s, d in sorted(rec.not_built.items())}}
 
 
-#: Outcomes that are right: a pass, or a listed test failing as listed.
-EXPECTED = ("passed", "xfailed", "seed 0 only")
+#: Outcomes that are right: a pass, a listed test failing as listed, or one that a linked check stands in for in a world with disaster 1
+#: (tests/expected_red.py's WITHOUT; tests/test_disaster_1_lists.py holds the two together).
+JUDGED_WITHOUT = "judged without disaster 1"
+EXPECTED = ("passed", "xfailed", "seed 0 only", JUDGED_WITHOUT)
 
 
 #: The PC's seed-0 run has these; the GitHub record names them as not run there. Test A and its 30-seed check run code
@@ -542,7 +545,8 @@ def acceptance_verdict(rec: RunRecord) -> dict:
         wrong.setdefault(t, {})["not run"] = sorted(by_seed)
     return {"kind": "acceptance", "passed": bool(tests) and not wrong and not not_run, "tests": len(tests),
             "seeds": len(by_seed), "seeds_not_run": not_run, "wrong": wrong,
-            "pc_only": pc_only, "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
+            "pc_only": pc_only, "judged_without_disaster_1": sorted(t for t in tests if any(by_seed[s].get(t) == JUDGED_WITHOUT for s in by_seed)),
+            "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
 
 
 #: Cross-seed gates red until a later unit (owner, 2026-12-18): {gate: {unit, shows, why}}, expected_red.json's rules.
@@ -1136,7 +1140,7 @@ class PytestRun:
     the messages of failed tests that cannot reach truth."""
 
     def __init__(self, seed: int, marks: str, vals: dict, may_be_empty: bool = False,
-                 what: tuple[str, ...] = ("tests",)):
+                 what: tuple[str, ...] = ("tests",), extra: dict[str, str] | None = None):
         import harness
         self.seed, self.marks, self.ok = seed, marks, (0, 5) if may_be_empty else (0,)
         OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1145,7 +1149,7 @@ class PytestRun:
         self.said = Path(self.tmp.name) / "failures.json"
         self.child = subprocess.Popen(
             [sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, *what], cwd=ROOT,
-            env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(self.out),
+            env={**harness.child_env(vals, seed), **(extra or {}), "CINDERHAVEN_OUTCOMES": str(self.out),
                  "CINDERHAVEN_FAILURES": str(self.said),
                  "CINDERHAVEN_WAIT_FOR": str(self.go)}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -1210,13 +1214,23 @@ def _platform_acceptance(seed: int) -> dict[str, str]:
 _COLLECTING: dict[int, list[PytestRun]] = {}
 
 
+def _no_disaster_1(seed: int) -> dict[str, str]:
+    """What this seed's acceptance run is told when its world was built with disaster 1's switch on and has no disaster: it came back, or no size fits."""
+    import expected_red
+    import harness
+    legs = harness.LEGS.get(seed, {}).get("legs")
+    if not legs or legs["disaster 1"]:
+        return {}
+    return {expected_red.NOT_HERE: "1", **({harness.DISASTER_1_OFF: legs["why"]} if legs["why"] else {})}
+
+
 def _collect(seed: int) -> list[PytestRun]:
     import harness
     vals = harness.harness_values()
     harness.guard(vals)
     these = "acceptance and not pages" + (" and not pc_only" if os.environ.get(ON_GITHUB) == "1" else "")
     if seed != 0:
-        return [PytestRun(seed, f"{these} and not seed0 and not seed_independent", vals)]
+        return [PytestRun(seed, f"{these} and not seed0 and not seed_independent", vals, extra=_no_disaster_1(seed))]
     return [PytestRun(0, f"{these} and not seed_independent", vals),
             PytestRun(0, f"{these} and seed_independent",
                       {**vals, "HARNESS_PG_PORT": NO_WORLD_PORT}, may_be_empty=True)]
@@ -1550,6 +1564,13 @@ def _rejudged(progress: Path, retested: Optional[Path] = None) -> RunRecord:
     return rec
 
 
+def _without_disaster_1(seed: int, why: str) -> bool:
+    """Whether the owner accepted this world without disaster 1, for this reason."""
+    sys.path.append(str(ROOT / "generation"))
+    from case_pack_why import ACCEPTED
+    return ACCEPTED.get(seed) == why
+
+
 def legs_table(legs: dict[int, dict]) -> list[str]:
     """Disaster 1's legs by run seed, the worlds it came back from first. Yes or no, and a reason: nothing drawn."""
     if not legs:
@@ -1558,7 +1579,10 @@ def legs_table(legs: dict[int, dict]) -> list[str]:
     from case_pack_why import WHY
     back = {s: WHY[at["why"]] for s, at in sorted(legs.items()) if at["why"]}
     asks = [q for q in next(iter(legs.values())) if q != "why"]
-    return ([f"A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in {len(back)} of {len(legs)} worlds, which are built with it wholly off"] if back else []) + [
+    new = [s for s in back if not _without_disaster_1(s, legs[s]["why"])]
+    said = [f"A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in {len(new)} worlds the owner has not accepted without it"] if new else []
+    said += [f"disaster 1 is wholly off in {len(back)} of {len(legs)} worlds: an average of its figures is over {len(legs) - len(back)} worlds"] if back else []
+    return said + [
         f"  seed {s}: {why}" for s, why in back.items()] + ["disaster 1's legs"] + [
         f"  {q}: seeds {', '.join(str(s) for s, at in sorted(legs.items()) if at[q]) or 'none'}" for q in asks]
 

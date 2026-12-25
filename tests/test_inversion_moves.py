@@ -94,5 +94,5 @@ def test_the_job_builds_this_commit_off_then_on(monkeypatch, capsys, tmp_path, n
 
 
 def test_no_other_switch_is_judged_by_these_rules(capsys):
-    assert ci_seeds.main(["costing", "--switch", "seed_case_pack.CASE_PACK_ON"]) == 1
+    assert ci_seeds.main(["costing", "--switch", "seed_lot_errors.LOT_ERRORS_ON"]) == 1
     assert "VERDICT: PASS" not in capsys.readouterr().out

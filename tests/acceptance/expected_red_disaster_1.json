@@ -1,0 +1,9 @@
+{
+ "tests/acceptance/test_r7_ledger.py::test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_stopped_are_put_back": {
+  "unit": "U11",
+  "shows": "with the boxes never sent put back, off:",
+  "why": "It puts back the boxes that the ledger names, and the ledger has no row of the disaster until its last step is on. Until then disaster_1_linked.py reads the same boxes off the script",
+  "step": "the last ledger step",
+  "switch": "seed_error_injection.LEDGER_ON"
+ }
+}

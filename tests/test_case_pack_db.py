@@ -66,6 +66,8 @@ YEAR_SQL = """SELECT sum(units_sold) FROM raw.scan_data JOIN raw.stores USING (s
 def test_the_step_writes_the_stores_weeks_and_holds_the_year(conn, monkeypatch):
     held, (step, sku) = Held(conn), k.item()
     with conn.cursor() as cur:
+        for table in ("outage_episodes WHERE cause = %s", "surge_sales WHERE %s IS NOT NULL"):
+            cur.execute(f"DELETE FROM truth.{table}", (k.STREAM,))        # the built world's own: the step runs a second time here, on its scans
         before = one(cur, YEAR_SQL, (k.WALMART, sku))
         monkeypatch.setattr(psycopg2, "connect", lambda *_a, **_k: held)
         k.main()
@@ -76,9 +78,22 @@ def test_the_step_writes_the_stores_weeks_and_holds_the_year(conn, monkeypatch):
         rows = cur.fetchall()
         sixty = len(rows) == S.dry and {r[0] for r in rows} == set(found.dry) <= set(found.surged)
         assert sixty and all(r[1:] == (k.SURGE_WEEK + timedelta(days=1), found.arrives - timedelta(days=1), True) for r in rows), "the episodes are not the sixty stores'"
+        cur.execute("SELECT store_id, sku, week_ending, units FROM truth.surge_sales")
+        same_sales = sorted(cur.fetchall()) == sorted(k.at_the_wrong_price(found)) and {s for s, _ in found.paid} == set(found.surged)
+        assert same_sales, "truth's units at the wrong price are not the surged stores'"
         sold = one(cur, "SELECT coalesce(sum(units_sold), 0) FROM raw.scan_data WHERE sku = %s AND store_id = ANY(%s) AND week_ending > %s AND week_ending < %s",
                    (sku, list(found.dry), k.SURGE_WEEK, plant.week_ending(found.arrives)))[0]
         assert not sold, "an empty shelf sold something"
+
+
+def without_its_own(cur, sku):
+    """The built world's own disaster out of the size's rows, where the ledger would read them beside the ones made up here. Rolled back with the rest."""
+    cur.execute("UPDATE raw.retailer_order_lines SET po_unit_price = po_unit_price + 1 WHERE sku = %s AND po_unit_price = %s", (sku, k.wrong_cost(sku)))
+    cur.execute("DELETE FROM raw.promotions WHERE retailer_id = %s AND sku = %s AND start_week = %s", (k.SPROUTS, sku, S.match_from))
+    found = [(table, key) for table, key in k.on_amazon_rows(cur, sku) if table != "raw.amazon_buy_box"]
+    for table, key in reversed(found):        # a reading names its listing, so the listings go last
+        (column, value), = key.items()
+        cur.execute(f"DELETE FROM {table} WHERE {column} = %s", (value,))
 
 
 def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
@@ -91,6 +106,7 @@ def test_the_ledger_reads_its_rows_back(conn, monkeypatch):
             ORDER BY po_date, order_id, sku LIMIT 1""",
                               (k.WALMART, S.ordered_from, S.ordered_from + timedelta(days=30), k.KROGER, S.plant_week - timedelta(days=6), S.plant_week,
                                k.SPROUTS, S.match_from, S.match_from + timedelta(days=13)))      # a match nobody bought at costs nothing, so Sprouts sells the size
+        without_its_own(cur, sku)
         cur.execute("UPDATE raw.retailer_order_lines SET po_unit_price = %s WHERE order_id = %s AND sku = %s", (k.wrong_cost(sku), order, sku))
         cur.execute("INSERT INTO raw.retailer_deductions (deduction_id, retailer_id, order_id, deduction_type, amount, deduction_date) VALUES ('RD-T1', %s, %s, %s, 1000, %s)",
                     (k.WALMART, order, k.DEDUCTED_AS, S.deducted))

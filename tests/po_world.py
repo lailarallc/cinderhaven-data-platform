@@ -91,6 +91,7 @@ def online_sales() -> list[dict]:
 def settle(monkeypatch) -> dict[str, dict]:
     """The plant's calendar on these made-up sales, seed_plant_calendar's own; its verdicts. The one settled before comes
     back with `monkeypatch`."""
+    monkeypatch.setattr(seed_plant_calendar.seed_case_pack, "CASE_PACK_ON", False)      # settled on the stores' scans, and there are none here
     for name in ("_CALENDAR", "_STANDING"):
         monkeypatch.setattr(seed_plant_stockouts, name, None)
     retailers = [o for _, o in seed_retailer.standing_pos(None, seed_retailer.stale_cells())]
@@ -103,6 +104,7 @@ def settle(monkeypatch) -> dict[str, dict]:
 def build(monkeypatch, updates: list | None = None) -> dict[str, list[dict]]:
     """{table: rows} as the two seeders write them, cells as COPY's text. `updates` gets each UPDATE they run: (its SQL, its rows)."""
     monkeypatch.setattr(seed_price_inversion, "INVERSION_ON", False)     # its shops come off the own site's rows, and there is no own site here
+    monkeypatch.setattr(seed_plant_calendar.seed_case_pack, "CASE_PACK_ON", False)      # as settle() has it, for a test with a settle of its own
     cur = Cursor()
     seed_shared.seed_retailer_deduction_codes(cur, init_rng(1))
     seed_shared.seed_retailer_rules(cur, init_rng(2))

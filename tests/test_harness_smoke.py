@@ -537,7 +537,9 @@ U11_MOVED = {
     "raw.map_price_monitor", "raw.marketplace_events", "raw.shopify_subscription_cancellations",
     # slice 12, disaster 2 (DECISIONS 2026-12-25): the shops' orders on the own site, their accounts, and the price policy's flags
     "raw.map_violations", "raw.shopify_chargebacks", "raw.shopify_order_lines", "raw.shopify_orders", "raw.shopify_payouts", "raw.shopify_refunds",
-    "raw.shopify_transactions", "raw.small_accounts"}
+    "raw.shopify_transactions", "raw.small_accounts",
+    # slice 11, disaster 1 (DECISIONS 2026-12-25): the center's stores sell out and sell at 40 times
+    "raw.scan_data"}
 
 
 def test_u11s_baseline_adds_four_tables_and_moves_only_the_tables_it_names():
@@ -615,8 +617,20 @@ def test_a_run_with_such_a_world_says_so_first_and_is_a_rehearsal(monkeypatch, c
     rec = seed_runs.RunRecord(commit="c", seeds=[0, 4], legs=legs)
     assert not rec.passed and rec.came_back == [4] and seed_runs.RunRecord(commit="c", seeds=[0], legs={0: legs[0]}).passed
     lines = seed_runs.legs_table(legs)
-    assert lines[0].startswith("A REHEARSAL, NOT A CLOSE RUN") and lines[1].startswith("  seed 4: fewer subscriptions")
+    assert lines[0].startswith("A REHEARSAL, NOT A CLOSE RUN") and lines[2].startswith("  seed 4: fewer subscriptions")
+    assert lines[1].endswith("is wholly off in 1 of 2 worlds: an average of its figures is over 1 worlds")
     assert "  Kroger: seeds 0" in lines and "  Sprouts: seeds none" in lines and seed_runs.legs_table({}) == []
+
+
+def test_the_five_worlds_the_owner_accepted_do_not_make_a_rehearsal_and_a_new_one_or_a_new_reason_does():
+    off = {1: "cancels", 3: "shelf", 8: "shelf", 12: "cancels", 26: "calendar"}
+    at = lambda gone: {s: {"why": gone.get(s), "disaster 1": s not in gone} for s in range(30)}  # noqa: E731
+    run = lambda gone: seed_runs.RunRecord(commit="c", seeds=list(range(30)), legs=at(gone))  # noqa: E731
+    assert run(off).passed and run(off).came_back == []
+    assert seed_runs.legs_table(at(off))[0] == "disaster 1 is wholly off in 5 of 30 worlds: an average of its figures is over 25 worlds"
+    for gone, back in (({**off, 7: "pool"}, [7]), ({**off, 26: "shelf"}, [26])):
+        assert not run(gone).passed and run(gone).came_back == back
+        assert seed_runs.legs_table(at(gone))[0].startswith("A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in 1 worlds")
 
 
 def test_the_void_guard_message_prints_the_limit_it_enforces():

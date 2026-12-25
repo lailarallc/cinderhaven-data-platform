@@ -99,9 +99,9 @@ def test_a_writer_that_has_landed_leaves_no_owed_arm():
 
 #: The owed arms as U15 registered them (owner, 2026-11-15): a list that only shrinks, each tied to the unit that
 #: creates its columns and turned into SQL when that unit lands. Only ever lower a count.
-OWED_CEILING = {"U7": 0, "U9": 0, "U10": 32, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
+OWED_CEILING = {"U7": 0, "U9": 0, "U10": 26, "U13": 0}   # U9 86 -> 27 -> 0: its close-out's arms (2026-12-15), then
 # A9.16 / A3.01's three as SQL and A10.07 / A10.19's 24 to U10 with the slipped runs (owner, 2026-12-16). U10 67 -> 52: the own site's 12 and the
-# fill figures the 30-seed gates are centred on (2026-12-24); -> 50, A9.11's days to pay; -> 39, bucket 3's mix and amounts, already judged; -> 36, scored fill; -> 32, the trial, first orders and the stock
+# fill figures the 30-seed gates are centred on (2026-12-24); -> 50, A9.11's days to pay; -> 39, bucket 3's mix and amounts, already judged; -> 36, scored fill; -> 32, the trial, first orders and the stock; -> 26, A9.12's cash cycle
 
 
 def test_the_owed_arms_only_shrink():
@@ -111,7 +111,7 @@ def test_the_owed_arms_only_shrink():
             owed[r["writer"]] = owed.get(r["writer"], 0) + 1
     over = {u: (n, OWED_CEILING.get(u, 0)) for u, n in owed.items() if n > OWED_CEILING.get(u, 0)}
     assert over == {}, f"owed arms beyond the ceiling (now, ceiling): {over}; an owed arm leaves as SQL, never joins"
-    assert sum(OWED_CEILING.values()) == 32  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5, U10's 35
+    assert sum(OWED_CEILING.values()) == 26  # contract: not a registry value -- U15's 142, less U7's 8, U9's 62, U13's 5, U10's 35
 
 
 def test_the_paid_date_rule_is_on_once_u9_lands():
@@ -1184,11 +1184,46 @@ def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
-    table, dtc = account_table(_wholesale(db, bundle)), g9("S_DTC")
-    got = [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")
-           + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365 for t in range(len(YEARS))]
+    got = mix_dso(bundle, _wholesale(db, bundle))
     same = got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
     assert same, "a year's DSO is off A9.11's"
+
+
+def mix_dso(bundle, wholesale: dict) -> list[float]:
+    """DSO on gross by window year: `wholesale`'s account mix at A9.11's days; the consumer days and the residual are group 9's."""
+    g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    table, dtc = account_table(wholesale), g9("S_DTC")
+    return [(1 - dtc) * sum(v[t] / 100 * g9("DAYS_TO_PAY")[a] for a, v in table.items()) + dtc * g9("DAYS_DTC")
+            + g9("RESIDUALS")[t] / g9("GROSS")[t] * 365 for t in range(len(YEARS))]
+
+
+def receivable_problems(bundle, wholesale: dict) -> list[str]:
+    """A9.12's receivables, the mean DSO Q4 collects at, and the months the Q4 build sits on the line (DPO plus that DSO), from
+    `wholesale`, {account: [dollars by window year]}. Gross is the wholesale dollars over their share of the ladder."""
+    g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
+    days = mix_dso(bundle, wholesale)
+    mean = sum(days) / len(days)
+    gross = [sum(v[t] for v in wholesale.values()) / (1 - g9("S_DTC")) / 1e6 for t in range(len(YEARS))]
+    got = {"AR on the restated DSO": [g * d / 365 for g, d in zip(gross, days, strict=True)],
+           "A9.12's trough: the mean DSO at which Q4 collects": [mean],
+           "A9.12's build on the line, in months": [(g9("DPO") + mean) / 365 * 12]}
+    want = {label: bundle.printed("group9_ledger", "A9.12", label) for label in got}
+    return [f"{label}: {got[label]} against {want[label]}" for label in got if got[label] != pytest.approx(want[label], abs=1e-5)]
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_receivables_and_the_builds_months_are_a9_12s(db, bundle):
+    """On the built dollars and mix. The days are the world's own by test_the_days_payments_land_on_blend_to_a9_11s, and DPO by
+    test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule."""
+    assert receivable_problems(bundle, _wholesale(db, bundle)) == []
+
+
+def test_a_tenth_of_a_percent_of_one_account_moves_the_receivables(bundle):
+    good = ladder_dollars(bundle)
+    assert receivable_problems(bundle, good) == []
+    off = receivable_problems(bundle, {**good, "Walmart": [v * 1.001 for v in good["Walmart"]]})
+    assert [x.split(":")[0] for x in off] == ["AR on the restated DSO", "A9.12's trough", "A9.12's build on the line, in months"]
 
 
 @pytest.mark.db

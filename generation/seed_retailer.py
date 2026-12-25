@@ -809,7 +809,7 @@ def main():
         spent[order_id] += amount
     own = drawn(seed_assessment.own_errors(init_rng(seed_assessment.OWN_RETAILER_SEED), placed_on, real, spent, pool_base, bundle))
     if keystroke:                # inside its year's pool, not on top of it
-        structural, own = seed_case_pack.net((structural, own), keyed_due[6])
+        (structural, own), displaced = seed_case_pack.net((structural, own), keyed_due[6])
     trade_claims = []            # [(deduction, claim)]: parts of the trade allowance of the payment each is taken from
     chargebacks = ([(c.month, c.account, seed_item_setup.REASON, c.sku, c.amount, c.field, c.order_id, c.shipment_id) for c in seed_lot_errors.beside(label_cb, misprint_cb)]
                    + [(*f.row[:5], None, *f.row[5:]) for f in fines])
@@ -849,6 +849,8 @@ def main():
                       for d, c in behind]
                    + ([(number[id(keyed_due)], "cinderhaven_staff", seed_case_pack.STREAM, str(seed_case_pack.SCRIPTED.keyed), shipment, keystroke[1])]
                       if keystroke else []))
+    if keystroke:                # what it took the place of: no error, so on no other list
+        populate_truth(conn, "displaced_deductions", seed_case_pack.DISPLACED_COLUMNS, seed_case_pack.displaced(displaced, number))
     populate_truth(conn, "uncharged_events", seed_assessment.UNCHARGED_COLUMNS,
                    seed_assessment.uncharged("retailer", loads, fines, counted + overbilled, no_notice, wrong_tier, placed_day))
     copy_rows(cur, "raw.placement_costs", seed_submissions.COST_COLUMNS,
