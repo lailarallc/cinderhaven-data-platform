@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 import sys
+from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
@@ -12,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "generation"))
 import own_site as site  # noqa: E402
 import trial_lists  # noqa: E402
 import realism_bundle  # noqa: E402
+import seed_own_site as own  # noqa: E402
 from channel_mix import days_on_sale  # noqa: E402
 from seed_config import ALL_SKUS, LAUNCH_SKUS  # noqa: E402
 
@@ -246,3 +248,58 @@ def test_a_box_a_cent_off_its_discount_fails(codes_reg):
     o = list(w["orders"]["box"])
     o[6] += 1
     assert site.box_problems({**w, "orders": {**w["orders"], "box": tuple(o)}}, codes_reg)
+
+
+# ---------------------------------------------------------------- a size its subscribers' boxes ask too much of (seed 3177; owner, 2026-12-24)
+SHORT, TWIN = "CHP-PS-004-L", "CHP-PS-002-L"
+DOORS = [(None, "KY", own.WINDOW_START)]
+
+
+def boxes_of(monkeypatch, plant=False):
+    """({year: {sku: its subscriptions' boxes}} before make_room and after it, the plan). `plant` first moves 2023's sales of
+    SHORT onto TWIN until SHORT's boxes hold HELD too many: seed 3177's fault. The two cost the same, so the year's dollars stand."""
+    make_room, was, now = own.make_room, {}, {}
+
+    def spy(rng, sells, ships, earlier, weights, year):
+        was[year] = Counter(s["sku"] for s in ships)
+        if plant and year == 2023:
+            less = sells[SHORT] - own.HELD * (was[year][SHORT] - 1)
+            sells[SHORT], sells[TWIN] = sells[SHORT] - less, sells[TWIN] + less
+        make_room(rng, sells, ships, earlier, weights, year)
+        now[year] = Counter(s["sku"] for s in ships)
+    monkeypatch.setattr(own, "make_room", spy)
+    out = own.plan(realism_bundle.load(), DOORS)
+    monkeypatch.undo()
+    return was, now, out
+
+
+def test_a_year_that_sells_too_little_of_a_size_moves_a_subscription_and_still_closes(monkeypatch):
+    assert own.PRODUCT[SHORT]["msrp"] == own.PRODUCT[TWIN]["msrp"]
+    was, now, plain = boxes_of(monkeypatch)
+    assert was == now                                                       # a world that fits is left alone
+    before, after, out = boxes_of(monkeypatch, plant=True)
+    assert before[2023] == was[2023] and after[2023][SHORT] < before[2023][SHORT]
+    assert sum(after[2023].values()) == sum(before[2023].values())
+    dollars = lambda p, k: {y: sum(o["subtotal"] for o in p["orders"] if o["at"].year == y and bool(o["subscription"]) == k)  # noqa: E731
+                            for y in site.YEARS}
+    assert dollars(out, True) == dollars(plain, True) and dollars(out, False) == dollars(plain, False)
+    size = {r[0]: r[2] for r in out["subscriptions"]}
+    assert all(size[o["subscription"]] in {x for x, _q, _p in o["lines"]} for o in out["orders"] if o["subscription"])
+
+
+def test_only_a_subscription_new_that_year_moves_and_only_to_a_size_with_room():
+    old, new = (dict(sku=SHORT, first=f, end=None) for f in (0, 12))
+    ships, weights = [old] * 3 + [new] * 2, {SHORT: 1.0, TWIN: 1.0, "CHP-AS-001-S": 1.0}
+    sells = {SHORT: 9, TWIN: 3, "CHP-AS-001-S": 4}
+    own.make_room(random.Random(1), sells, ships, {id(old)}, weights, 2024)
+    assert (old["sku"], new["sku"]) == (SHORT, "CHP-AS-001-S")              # TWIN has room for one box, not two
+    new["sku"] = SHORT
+    with pytest.raises(ValueError, match="none can move"):
+        own.make_room(random.Random(1), {**sells, "CHP-AS-001-S": 3}, ships, {id(old)}, weights, 2024)
+
+
+def test_a_year_that_fits_draws_nothing():
+    rng, s = random.Random(1), dict(sku=SHORT, first=0, end=None)
+    state = rng.getstate()
+    own.make_room(rng, {SHORT: 4}, [s] * 2, set(), {SHORT: 1.0, TWIN: 1.0}, 2023)
+    assert rng.getstate() == state and s["sku"] == SHORT

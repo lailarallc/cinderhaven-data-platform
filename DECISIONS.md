@@ -19,6 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Seed 3177 and the own site's subscriber limit: sized and fixed (session, on the owner's instruction)
+
+- **The fault:** a subscriber's box holds two of its own size. In seed 3177, 2023, the 546 boxes of CHP-PS-004-L hold 1,092 and the year sells 1,087 to subscribers: 5 short. `seed_own_site.plan` refuses.
+- **Sized** (`docs/sizing/subscriber_room.py`, GitHub run 51691209414, the step unchanged, no world built): the 105 seeds already drawn, 0-29, 3000-3059 and 3164-3178. One is over. Each seed's fullest size runs from 69% to 100.5% of the limit; six are over 90%.
+- **The tail of something common, not a freak:** in 2023 the large sizes' boxes hold 61 to 69% of what they sell to subscribers, with a spread of 7 to 11 points. CHP-PS-004-L sells least and is nearest: 68.7% on average, over 90% in 4 of 105. Seeds 0 to 29 reach 89.2% (seed 15); seed 0 reaches 85.9%.
+- **The fix:** only where a year is over, a subscription to that size which first ships in that year moves to another size, drawn at the sizes' own weights from those on sale all its life with room for its boxes, one at a time until the year fits. It draws on a stream of its own, as the step's redraw for a size not on sale does.
+- **What it moves:** nothing that builds today. The new code is reached only where the step now refuses, and it takes no draw from the step's own stream.
+- **Built** after U11's confirmation finished (run 51697369478): `make_room` in `generation/seed_own_site.py`, stream 979. A year with no subscription able to move still refuses.
+- **Read again with the fix** (run 51700483511): 3179 to 3193 joined, 120 seeds, none refused. Seven are over 90%, 3188 the new one. Only 3177 moves anything: one subscription, from CHP-PS-004-L to CHP-SB-002-S.
+- **Seed 0 rebuilt** (run 51700480570): 0 of 80 tables and 0 of 442 keys moved. No signed figure moves.
+- **World 3177 built whole** on a throwaway branch (run 51701095733).
+- **Planted** in `tests/test_own_site.py`: a year sold two units short of a size's boxes, through the whole step. It fails with the fix switched off.
+- **Not drawn:** 3060-3089.
+- **Owner:** Shawn.
+
 ### 2026-12-24 — Amended before it restarts: A4.07's confirmation on seeds 3164 to 3193 less 3177 (owner)
 
 It amends "Registered before it runs: A4.07's evidence tiers" of the same day, which stays as written.

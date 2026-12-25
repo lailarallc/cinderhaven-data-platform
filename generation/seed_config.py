@@ -1284,6 +1284,7 @@ COVERAGE_KEYS = {
     "seed_config.QUARTERS_PER_YEAR": {"exempt": "quarters in a year"},
     "seed_config.MONTHS_PER_QUARTER": {"exempt": "months in a quarter"},
     "seed_own_site.REDRAW_SEED": {"exempt": "a random seed"},
+    "seed_own_site.ROOM_SEED": {"exempt": "a random seed"},
     "seed_submissions.REVIEWS_PER_YEAR": {"exempt": "A7.10's twice a year, which the row says as 2x/yr"},
     "seed_config.STORE_ACV_A731": {"key": "A7.31"},
     "seed_config.STORE_ACV_LOG_SD": {"key": "A7.01"},
