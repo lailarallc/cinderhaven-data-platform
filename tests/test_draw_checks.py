@@ -216,7 +216,7 @@ def test_any_evidence_tier_can_turn_the_confirmation_red_and_says_by_how_much(mo
     monkeypatch.setattr(dc, "refuse_start", lambda *a: None)
     asked = []
     monkeypatch.setattr(dc, "_worlds", lambda what, say, seeds: asked.append(seeds) or off(f"dispute_recovery_rate[{tier}]", 0.05))
-    assert dc.one_key("confirm") == 1 and asked == [tuple(range(3164, 3194))]
+    assert dc.one_key("confirm") == 1 and asked == [(*range(3164, 3177), *range(3178, 3194))]
     said = capsys.readouterr().out
     assert f"finding for the owner: dispute_recovery_rate[{tier}]\n" in said and said.count("RED, outside by 0.0") == 1
 
@@ -229,6 +229,48 @@ def test_a_confirmation_with_no_red_tier_is_green_and_the_blend_is_not_judged(mo
     assert "(shown, not judged)" in (said := capsys.readouterr().out) and "CONFIRMATION: GREEN" in said
 
 
+def _confirm(monkeypatch, got) -> int:
+    monkeypatch.setattr(dc.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": ""}))
+    monkeypatch.setattr(dc, "refuse_start", lambda *a: None)
+    monkeypatch.setattr(dc, "_worlds", lambda what, say, seeds: got)
+    return dc.one_key("confirm")
+
+
+def test_a_moderate_tier_above_30_goes_to_the_reviewer_though_it_passes(monkeypatch, capsys):
+    got = off("dispute_recovery_rate[moderate]", 0.03)
+    for s, w in got.items():
+        w["recovery"]["dispute_recovery_rate[moderate]"] += 0.08 if s % 2 else -0.08      # wide enough to pass
+    assert _confirm(monkeypatch, got) == 1
+    said = capsys.readouterr().out
+    assert "moderate ABOVE 0.300: to the reviewer" in said and "CONFIRMATION: GREEN" in said
+    assert "dispute_recovery_rate[moderate]: first run 0.31912, confirmation 0.30500, over 30 worlds" in said
+
+
+def test_worlds_that_cannot_be_built_are_left_out_and_named_and_a_fourth_ends_it(monkeypatch, capsys):
+    got = {**worlds(), 3180: {"not_built": True}, 3181: {"not_built": True}}
+    assert _confirm(monkeypatch, got) == 0
+    assert "[3177, 3180, 3181]" in (said := capsys.readouterr().out) and "over 30 worlds" in said
+    assert _confirm(monkeypatch, {**got, 3182: {"not_built": True}}) == 1
+    assert "NO VERDICT" in (said := capsys.readouterr().out) and "mean" not in said and "first run" not in said
+
+
+def test_only_the_own_sites_own_refusal_leaves_a_world_out(monkeypatch, tmp_path):
+    said = (ROOT / "generation" / "seed_own_site.py").read_text(encoding="utf-8")
+    assert 'raise ValueError(f"{y}: subscribers hold more of a size than the year sells")' in said
+
+    def stops(text):
+        def build(*_a, **_k):
+            raise ValueError(text)
+        monkeypatch.setattr(ci_seeds, "_build_scan_world", build)
+    stops("2024: subscribers hold more of a size than the year sells")
+    dc.child("recovery", 3180, tmp_path / "a.json")
+    assert (tmp_path / "a.json").read_text(encoding="utf-8") == '{"not_built": true}'
+    stops("two customers share an address")
+    with pytest.raises(ValueError):
+        dc.child("recovery", 3180, tmp_path / "b.json")
+    assert not (tmp_path / "b.json").exists()
+
+
 def test_the_first_reading_must_read_as_the_first_run_did(monkeypatch):
     for got, code in ((off("dispute_recovery_rate[moderate]", 0.05), 0), (worlds(), 1), (off("dispute_recovery_rate[weak]", 0.05), 1)):
         monkeypatch.setattr(dc, "_worlds", lambda what, say, seeds, got=got: got)
@@ -236,9 +278,9 @@ def test_the_first_reading_must_read_as_the_first_run_did(monkeypatch):
 
 
 def test_nothing_is_drawn_before_one_entry_on_main_names_the_commit_and_the_seeds():
-    here, seeds = {"GITHUB_ACTIONS": "true"}, "seeds 3164 to 3193"
+    here, seeds = {"GITHUB_ACTIONS": "true"}, "seeds 3164 to 3193 less 3177"
     dc.refuse_start(here, "abc123", f"### one\n### two abc123 {seeds}\n### three")
-    for env, text in ((here, f"abc123\n### other {seeds}"), (here, seeds), (here, "abc123"), ({}, f"abc123 {seeds}")):
+    for env, text in ((here, f"abc123\n### other {seeds}"), (here, seeds), (here, "abc123"), (here, "abc123 seeds 3164 to 3193"), ({}, f"abc123 {seeds}")):
         with pytest.raises(dc.Refused):
             dc.refuse_start(env, "abc123", text)
 

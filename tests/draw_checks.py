@@ -10,7 +10,9 @@ seed-runs.yml, tier `draws`, two jobs side by side:
 Then the standing rule's one confirmation of A4.07's red evidence tier (owner, 2026-12-24), tier `a407`, on this commit alone:
 
     first       seeds 0 to 29 read again. The rule's registration needs the red gate's mean, band, k and z, and `recovery` printed none.
-    confirm     seeds 3164 to 3193, once, and only when main's DECISIONS names this commit and those seeds. No tier red, or a finding.
+    confirm     seeds 3164 to 3193 less 3177, once, and only when main's DECISIONS names this commit and those seeds. No tier red, or a finding.
+                Its first start (run 51689064657) stopped at 3177, which the own site's step cannot build, before any reading. A world that stops for that
+                same reason is left out and named; more than three left out, or any other failure, is no verdict (owner, 2026-12-24).
 
 These two print each tier's reading at full size, by the rule. They read one key only, so nothing compares two.
 
@@ -24,6 +26,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,7 +41,12 @@ import seed_runs  # noqa: E402
 STEPS = (*ci_seeds.TRUTH_STEPS, "seed_disputes", "seed_deduction_types")
 SEEDS = tuple(range(seed_runs.TIERS["close"]))
 CONFIRM = range(3164, 3194)     # contract: not a registry value -- the owner's note of 2026-12-24 names them; 3060 to 3089 stay held for a close run
+UNBUILT = 3177                  # run 51689064657: the first start stopped there
+LEFT_OUT_AT_MOST = 3            # 3177 among them (owner's choice, 2026-12-24)
+NOT_BUILT = re.compile(r"\d{4}: subscribers hold more of a size than the year sells")          # seed_own_site.plan's own words
 RED = {"dispute_recovery_rate[moderate]"}       # run 51670158560, seeds 0 to 29
+FIRST = {"dispute_recovery_rate[moderate]": 0.31912, "dispute_recovery_rate[strong]": 0.63156, "dispute_recovery_rate[weak]": 0.12576}   # run 51684584316
+ASKS_ABOVE = 0.30               # owner, 2026-12-24: moderate above it goes to the reviewer before anything is recorded, green or not
 YEARS = (2023, 2024, 2025)
 CARRIERS = ("retailer", "distributor")
 #: seed_retailer.generate_pack_records' rates, as typed there: no row holds them
@@ -87,7 +95,13 @@ def buckets(cur) -> dict:
 
 
 def child(what: str, seed: int, out: Path) -> None:
-    ci_seeds._build_scan_world(STEPS, keys=False)       # puts generation/ on the path
+    try:
+        ci_seeds._build_scan_world(STEPS, keys=False)       # puts generation/ on the path
+    except ValueError as e:
+        if not NOT_BUILT.fullmatch(str(e)):
+            raise
+        out.write_text(json.dumps({"not_built": True}), encoding="utf-8")
+        return
     if what == "residual":
         import seed_remittance_residual
         if not seed_remittance_residual.RESIDUAL_ON:
@@ -116,27 +130,28 @@ def a407(before: dict, after: dict) -> tuple[list[str], bool]:
     return lines, fine
 
 
-def tiers(worlds: dict) -> tuple[list[str], set[str]]:
-    """(each gate's reading at full size, the evidence tiers that are red). The blend was red before the redeal: shown, not judged."""
-    lines, red, every = [], set(), seed_runs._platform_gates()
+def tiers(worlds: dict) -> tuple[list[str], set[str], dict[str, float]]:
+    """(each gate's reading at full size, the evidence tiers that are red, each gate's mean). The blend was red before the redeal: shown, not judged."""
+    lines, red, means, every = [], set(), {}, seed_runs._platform_gates()
     for g in gates():
         got = seed_runs.judge(g, [{"seed": s, "passed": True, "statistic": w["recovery"][g.name]} for s, w in worlds.items()], k=seed_runs.family_size(every, g))
         judged = g.name.startswith("dispute_recovery_rate[")
         if judged and not got["passed"]:
             red.add(g.name)
+        means[g.name] = got["mean"]
         lo, hi = got["band"]
         out = max(lo - got["mean"], got["mean"] - hi, 0)
         lines.append(f"{g.name}: mean {got['mean']:.5f}, band {lo:.5f} to {hi:.5f}, centre {g.centre:.5f}, k {got['family_k']}, z {got['z']}: "
                      f"{'pass' if got['passed'] else f'RED, outside by {out:.5f}'}{'' if judged else ' (shown, not judged)'}")
-    return lines, red
+    return lines, red, means
 
 
 def refuse_start(env, commit: str, decisions: str) -> None:
     """`decisions` is main's DECISIONS. Its registration names this commit and these seeds, or nothing is drawn."""
     if env.get("GITHUB_ACTIONS") != "true":
         raise Refused("this runs on GitHub only: seed-runs.yml, tier a407")
-    if not any(commit in entry and f"{CONFIRM[0]} to {CONFIRM[-1]}" in entry for entry in decisions.split("\n### ")):
-        raise Refused(f"no registration on main names commit {commit} and seeds {CONFIRM[0]} to {CONFIRM[-1]}")
+    if not any(commit in entry and f"{CONFIRM[0]} to {CONFIRM[-1]} less {UNBUILT}" in entry for entry in decisions.split("\n### ")):
+        raise Refused(f"no registration on main names commit {commit} and seeds {CONFIRM[0]} to {CONFIRM[-1]} less {UNBUILT}")
 
 
 def a402(before: dict, after: dict) -> tuple[list[str], bool]:
@@ -192,13 +207,24 @@ def one_key(what: str) -> int:
         git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout  # noqa: E731
         git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main")
         refuse_start(os.environ, git("rev-parse", "HEAD").strip(), git("show", "origin/main:DECISIONS.md"))
-    lines, red = tiers(_worlds("recovery", "world read", seeds=tuple(CONFIRM) if what == "confirm" else SEEDS))
+    worlds = _worlds("recovery", "world done", seeds=tuple(s for s in CONFIRM if s != UNBUILT) if what == "confirm" else SEEDS)
+    if what == "confirm":
+        left = sorted([UNBUILT, *(s for s, w in worlds.items() if "not_built" in w)])
+        print(f"left out, the own site's step cannot build them: {left}", flush=True)
+        if len(left) > LEFT_OUT_AT_MOST:
+            print("CONFIRMATION: NO VERDICT, too many worlds are left out. To the owner", flush=True)
+            return 1
+        worlds = {s: w for s, w in worlds.items() if s not in left}
+    lines, red, means = tiers(worlds)
     print("\n".join(lines), flush=True)
     if what == "first":
         print(f"first: {'reads as the first run did' if red == RED else 'DOES NOT READ AS THE FIRST RUN DID: stop'}", flush=True)
         return int(red != RED)
+    print("\n".join(f"{name}: first run {was:.5f}, confirmation {means[name]:.5f}, over {len(worlds)} worlds" for name, was in FIRST.items()), flush=True)
+    asks = means["dispute_recovery_rate[moderate]"] > ASKS_ABOVE
+    print(f"moderate {'ABOVE' if asks else 'not above'} {ASKS_ABOVE:.3f}{': to the reviewer before anything is recorded' if asks else ''}", flush=True)
     print(f"CONFIRMATION: {'RED, a finding for the owner: ' + ', '.join(sorted(red)) if red else 'GREEN, no evidence tier is red'}", flush=True)
-    return int(bool(red))
+    return int(bool(red) or asks)
 
 
 def _worlds(what: str, say: str, root: Path = ROOT, seeds: tuple = SEEDS) -> dict:
