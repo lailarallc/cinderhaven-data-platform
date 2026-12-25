@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slices 11 and 11a on seed 0, recorded: 16 tables, and no key at the precision it prints (session, for owner review)
+
+GitHub run 51710338029 at eeedee1, against run 51706507286. Both recorded copies take that run's file. Disaster 1 is off.
+
+- **Moved:** the 16 tables on the list written before the build, and no other.
+- **21 canon keys moved by dollars, none at the digits it prints:** the four families the list names. Cost by at most $4.91, average inventory by at most $108 of $2.75M. No margin, no days of inventory and no scoring key moved.
+- **The plant's calendar held:** no stockout week was decided differently, or the build would have stopped.
+- **One fast test was red** (run 51710331699): `test_check_first.py` had the seeder's first three steps written in, and disaster 1's step makes them four. The runner's own list already had it. The test now names all four.
+- **Next:** one green seed 0 on this record (ruling 20261225-0330, condition 3). Then disaster 1 goes on.
+
 ### 2026-12-24 — Slices 11 and 11a join the build branch; what seed 0 may move, written before the build (session, for owner review)
 
 `u11-s11a` (a14eb64) merges into `u11-build` (4792872). Disaster 1 and its twelve early cancellations stay off (`CASE_PACK_ON`). Against the co-packer invoices' record (run 51706507286).

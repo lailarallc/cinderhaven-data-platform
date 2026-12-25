@@ -1,5 +1,5 @@
 {
- "recorded_at": "U11 on main's stock policy and co-packer invoices from each world's own lots (#103): GitHub run 51706507286, commit d580d13",
+ "recorded_at": "U11 with other sellers on Amazon (slice 11a), on main's stock policy and co-packer invoices: GitHub run 51710338029, commit eeedee1",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "ae641025902e388f994e5bad39319213",
+ "hash": "0ae6963307ba602cdc5fff5dc23f2cf8",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1454,
-   "hash": "44db52ab99a4659d85a5a4a1d7ea597b"
+   "hash": "6ad97cd990910cec87ff2cbda03210eb"
   },
   "costing.fct_production_runs": {
    "rows": 985,
-   "hash": "7ac787259e4b91b081013651df951b41"
+   "hash": "e3a815a995b622408ae7b6cdb4124acc"
   },
   "costing.dim_inventory_lots": {
    "rows": 952,
-   "hash": "67f68cc96a1d6b9a7177b499fdc5bbd9"
+   "hash": "0f38bbe36d3eeeb47e68e04d007dc9c7"
   },
   "costing.fct_lot_balances": {
-   "rows": 8539,
-   "hash": "34569c1e6ce0fa2bae24ed2149ef97f7"
+   "rows": 8540,
+   "hash": "68662d63089a9abf384c3d24b40dc6cc"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7008,
-   "hash": "34e9b05fa75573d9531c5a9e9318a103"
+   "hash": "85e6c5a7c01862a351f78c4a5e38573c"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932078,
-   "hash": "9c80fbba4bbc954ebf178305c603cc15"
+   "rows": 932074,
+   "hash": "b7cea9f4bd7f6df381af25ba7b7a67f2"
   }
  }
 }

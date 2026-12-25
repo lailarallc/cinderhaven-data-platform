@@ -438,5 +438,5 @@ def test_the_worlds_are_built_by_every_step_the_seeder_takes_down_to_the_dispute
     import ci_seeds
     steps = re.findall(r'(?:run|start)_generator\("(\w+)"\)', (ROOT / "generation" / "seed_all.py").read_text(encoding="utf-8"))
     assert "seed_disputes" in steps
-    first = steps[steps.index("seed_plant_calendar"):steps.index("seed_disputes")]          # main()'s own lines, after the first three, come later
-    assert set(ci_seeds.TRUTH_STEPS) == {*steps[:3], *first} and steps[:3] == ["seed_shared", "seed_dtc", "seed_scan_data"]
+    first = steps[steps.index("seed_plant_calendar"):steps.index("seed_disputes")]          # main()'s own lines, after the first four, come later
+    assert set(ci_seeds.TRUTH_STEPS) == {*steps[:4], *first} and steps[:4] == ["seed_shared", "seed_dtc", "seed_scan_data", "seed_case_pack"]
