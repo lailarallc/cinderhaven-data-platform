@@ -19,9 +19,8 @@ Costco out (club shares no POS; its own units over its own door-SKU-weeks set it
 independents weighted at A7.28's 0.60 on both sides, so their per-door rate is the others'. Dollars are units x
 the banner's everyday shelf in the week's window year (R2, A3.08; the promoted shelf is U11's).
 
-STORY TRENDS, INTERIM (owed U10, R3's decline half): at_risk and fading archetypes slide 1.3 -> 0.4 of their rate
-over the window. A retailer's delist-risk and borderline sizes follow A2.24 there. The trend's
-shapes are the pre-U9 generator's; their levels are now relative, so the solve absorbs them.
+STORY TRENDS: at-risk and fading sizes lose A2.09's share of their pace a year. A retailer's delist-risk and borderline sizes follow
+A2.24 there instead. Levels are relative, so the solve absorbs them.
 
 Requires seed_shared.py (stores, distribution_log, product_master).
 """

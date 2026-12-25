@@ -41,6 +41,19 @@ SELECT 'lot balance increased over time', COUNT(*) FROM (
 HAVING COUNT(*) > 0
 
 UNION ALL
+-- A2.12: no unit leaves a lot after its date, and none stays on the shelf past it (U10, 2026-12-24).
+SELECT 'units sold after their lot expired', COUNT(*)
+FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code)
+WHERE s.sold_on > l.expiry_date
+HAVING COUNT(*) > 0
+
+UNION ALL
+SELECT 'an expired lot is still on the shelf', COUNT(*)
+FROM costing.fct_lot_balances b JOIN costing.dim_inventory_lots l USING (lot_code)
+WHERE b.snapshot_date > l.expiry_date
+HAVING COUNT(*) > 0
+
+UNION ALL
 SELECT 'units sold without a lot', COUNT(*) FROM (
     SELECT sku, SUM(units_basis) AS u FROM costing.fct_product_costs GROUP BY 1) c
 FULL JOIN (SELECT sku, SUM(units) AS u FROM costing.fct_lot_shipments GROUP BY 1) s USING (sku)
@@ -48,7 +61,7 @@ WHERE COALESCE(c.u, 0) <> COALESCE(s.u, 0)
 HAVING COUNT(*) > 0
 
 UNION ALL
--- U9 (restated 2026-12-10): every run's lot cost is units sold, stock still held, or a run delivered after the last
+-- U9 (restated 2026-12-10): every run's lot cost is units sold, stock still held or written off, or a run delivered after the last
 -- lot. A run's lot cost, not a supplier bill: co-packers bill finished goods, in-house runs only their materials.
 SELECT 'lot cost is not sold + held + not yet delivered', 1
 FROM (

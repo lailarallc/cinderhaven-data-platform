@@ -57,6 +57,14 @@ Each entry:
 - **U10's owed arms 32 -> 26,** all A10.07 and A10.19: they wait on the co-packer hold.
 - **Slices have no start dates (owner):** every date is a latest-by. A ready slice starts at once; a line that waits names the ruling, signature, run or slice it waits on.
 
+### 2026-12-24 — A lot past its date is written off, never sold (A2.12; session, for owner review)
+
+- **Was:** costing gave each lot an expiry date and nothing read it. Since the stock policy, 5 of 30 worlds sold an expired unit, 1,391 at most.
+- **Built** (`seed_costing.simulate`): a lot sells through the last week that ends on or before its date, then leaves the shelf. A run is planned net of what will date out before the weeks it is for, so every sale is still made.
+- **No new table:** what a dated lot made less what it sold is what was written off. The schema says so, and the unit and dollar checks count it.
+- **Checked in every world:** no unit sold after its lot's date, and none on the shelf past it (`tests/test_costing_integrity.sql`).
+- **Found, for the close table:** A5.21 and A11.12 register write-offs of 1.5 / 2.0 / 2.5% of average stock a year, for short-dated and damaged goods. The built worlds write off 0 / 0.9 / 2.8% (30-world means, run 51718797071: $0K / $17K / $58K; 2025 runs from 0.3 to 7.2% by world). All of it is stock left over when a size was dropped. No size still on sale dates out, and damage is not built. Not tuned.
+
 ### 2026-12-24 — The own site's fix moves to stream 976; A4.07's confirmation goes in the close table (owner)
 
 - **Owner, 2026-12-24:** "Stream 979: tell U10 to give its own-site fix a number of its own; yours stays." U11's `seed_price_inversion.INVERSION_SEED` is 979. PR 117 took the same number because only main was searched.
