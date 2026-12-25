@@ -29,6 +29,9 @@ def planted(monkeypatch):
     cur = conn.cursor()
     for table in ("map_violations", "map_price_monitor", "map_policy", "marketplace_events"):
         cur.execute(f"DELETE FROM raw.{table}")
+    # the built world has the disaster's own three shops and their orders on the code: here they are ordinary ones
+    cur.execute("UPDATE raw.small_accounts SET origin = 'inbound', dtc_customer_id = NULL, rep = NULL WHERE origin = 'converted_from_dtc'")
+    cur.execute("UPDATE raw.shopify_orders SET discount_code = NULL WHERE discount_code = %s", (p.CODE,))
     for i, day in enumerate(("2025-05-25", "2025-05-27"), 1):                # an ordinary refund on each side of the complaint
         cur.execute("INSERT INTO raw.marketplace_events (event_id, marketplace_account_id, event_date, event_type) "
                     "VALUES (%s, 'MKT-AMAZON', %s, 'customer_return_refund')", (f"MKE-{i:05d}", day))

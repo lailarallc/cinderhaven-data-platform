@@ -189,8 +189,9 @@ def _day(x) -> date | None:
     return date.fromisoformat(str(x)) if x else None
 
 
-def problems(rows) -> set[str]:
-    """What is wrong with the three tables, the loss events and Amazon's orders, read as the database would give them back."""
+def problems(rows, sold_under=frozenset()) -> set[str]:
+    """What is wrong with the three tables, the loss events and Amazon's orders, read as the database would give them back. `sold_under`: the ids of the
+    own-site readings a violation names (disaster 2's), which are no ordinary week's."""
     out, live, lost = set(), {}, defaultdict(set)
     ids = [r[0] for r in rows["raw.amazon_3p_listings"]]
     if ids != [f"LST-{i:04d}" for i in range(1, len(ids) + 1)] or [r[2] for r in rows["raw.amazon_3p_listings"]] != [f"Reseller {i[4:]}" for i in ids]:
@@ -224,7 +225,7 @@ def problems(rows) -> set[str]:
     read = [r for r in rows["raw.map_price_monitor"] if r[3] == "3p_vs_dtc"]
     if sorted(want) != sorted((r[6], _day(r[2])) for r in read):
         out.add("not one reading a listing a week")
-    own = [r for r in rows["raw.map_price_monitor"] if r[3] == "dtc_vs_map"]
+    own = [r for r in rows["raw.map_price_monitor"] if r[3] == "dtc_vs_map" and r[0] not in sold_under]
     if sorted((r[1], _day(r[2])) for r in own) != sorted(OWN_SITE):
         out.add("not one own-site reading a size a week from 2025")
     if any(round(100 * float(r[4])) != MSRP[r[1]] or round(100 * float(r[5])) != MINIMUM[r[1]] or r[6] is not None or _day(r[7]) != SINCE[r[1]] for r in own):
@@ -411,5 +412,9 @@ def test_the_built_rows_pass_every_rule(db):
         for table in (LISTINGS, BOX, MONITOR, EVENTS, "raw.amazon_orders", "raw.amazon_order_lines"):
             cur.execute(f"SELECT {', '.join(sm.COLUMNS[table])} FROM {table} ORDER BY 1, 2")
             got[table] = cur.fetchall()
+        cur.execute("SELECT DISTINCT reading_id FROM raw.map_violations")
+        named = {r for (r,) in cur.fetchall()}
     db.rollback()
-    assert problems(got) == ({"two under the brand's price at once"} if cal.seed_case_pack.on_amazon() in SIZES else set())       # disaster 1's two, side by side
+    assert bool(named) == cal.seed_price_inversion.active(), "violations and disaster 2 do not go together"
+    assert named == {r[0] for r in got[MONITOR] if r[3] == "dtc_vs_map" and r[8]}, "an own-site reading in breach that no violation names, or the reverse"
+    assert problems(got, named) == ({"two under the brand's price at once"} if cal.seed_case_pack.on_amazon() in SIZES else set())       # disaster 1's two, side by side
