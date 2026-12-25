@@ -48,6 +48,8 @@ def test_only_the_listed_tests_read_the_world_with_the_moves_undone():
 
 
 @pytest.mark.db
+@pytest.mark.acceptance    # it runs on every world the listed tests run on
+@pytest.mark.world("pre_injection")
 def test_the_built_orders_with_the_moves_undone_are_the_no_hold_builds(db):
     """The same world's orders made again with no hold settled (seed_plant_calendar.accounts_of), beside raw's, every line of every order."""
     import seed_plant_calendar as cal
