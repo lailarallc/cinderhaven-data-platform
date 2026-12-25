@@ -53,7 +53,9 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # over it, off).
     # slice 10 added seed_remittance_residual.py (the part of a payment's lines its advice gave no reason for, off).
     # slice 12 added seed_map_policy.py (the own site's advertised-price policy, off) and seed_price_inversion.py (disaster 2, off).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 40
+    # slice 11 added seed_case_pack.py (disaster 1, off); slice 11a added seed_listings.py (other sellers' listings on Amazon, the Buy Box and
+    # the price monitor).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 42
 
 
 @pytest.fixture
@@ -114,7 +116,9 @@ def test_a_reload_leaves_every_later_test_the_copy_the_seeders_hold(tmp_path, re
 
 
 def test_no_test_forgets_a_module_by_hand():
-    by_hand = [p.name for p in sorted((ROOT / "tests").rglob("*.py")) if p.name not in ("conftest.py", pathlib.Path(__file__).name)
+    # ci_seeds.py is the runner's own program: it rebuilds a world disaster 1 came back from, and no test runs after it (tests/test_ci_seeds.py
+    # always replaces the call)
+    by_hand = [p.name for p in sorted((ROOT / "tests").rglob("*.py")) if p.name not in ("conftest.py", "ci_seeds.py", pathlib.Path(__file__).name)
                and any(w in p.read_text(encoding="utf-8") for w in ("sys.modules.pop(", "del sys.modules[", "importlib.reload("))]
     assert by_hand == [], "load it through the fixture `fresh` (tests/conftest.py)"
 

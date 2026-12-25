@@ -18,6 +18,7 @@ import seed_error_injection as inj  # noqa: E402
 import seed_error_ledger as last  # noqa: E402
 import seed_item_setup  # noqa: E402
 import seed_over_ship  # noqa: E402
+import seed_case_pack  # noqa: E402
 import seed_price_inversion  # noqa: E402
 import seed_retailer  # noqa: E402
 from test_error_injection import FULL, error, fate, many  # noqa: E402
@@ -317,7 +318,7 @@ ON_A_DAY = {"card_dispute": _card_dispute, "over_ship": _over_ship, "item_setup"
             "partner_deduction": _partner_deduction, "wrong_tier": _wrong_tier, "stale_price_retailer_file": _stale_file}
 
 
-@pytest.mark.parametrize("stream", [s for s in inj.STREAMS if s != seed_price_inversion.STREAM])        # its one error is scripted, on its day
+@pytest.mark.parametrize("stream", [s for s in inj.STREAMS if s not in (seed_price_inversion.STREAM, seed_case_pack.STREAM)])        # a disaster's one error is scripted, on its day
 def test_no_stream_plants_an_error_or_a_charge_after_the_ledgers_last_day(stream, monkeypatch):
     monkeypatch.delenv(inj.WORLD_VAR, raising=False)
     monkeypatch.setattr(seed_retailer, "stale_cells", lambda: {(p["sku"], y, q) for p in seed_retailer.ALL_SKUS for y in (2024, 2025) for q in range(1, 5)})

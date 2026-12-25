@@ -64,7 +64,7 @@ def test_the_streams_planted_are_these():
     sys.modules[spec.name] = shipped
     spec.loader.exec_module(shipped)
     assert shipped.STREAMS == ("item_setup", "stale_price_own_file", "over_ship", "late_load", "ship_notice", "partner_deduction",
-                               "wrong_tier", "stale_price_retailer_file", "card_dispute", "price_inversion")
+                               "wrong_tier", "stale_price_retailer_file", "card_dispute", "price_inversion", "case_pack_keystroke")
 
 
 def test_the_never_found_are_a6_07s_two_shares_in_expectation():

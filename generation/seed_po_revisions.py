@@ -391,12 +391,20 @@ def _settle_cancels(orders: list[Order], fits, cap: int) -> None:
                 _run_late(o, cap)
 
 
+def cut_share(rng, who: str, b) -> float:
+    """The share of its line a cut takes (A5.04): half the cuts either side of the median, between the row's ends."""
+    low, median, high = b.constant("group10_floors", "CUT_DEPTH")
+    if who == CINDERHAVEN:
+        median = CINDERHAVEN_CUT / PERCENT
+    return rng.uniform(*rng.choice(((low, median), (median, high))))
+
+
 def _before(rng, row: Row, after: int, b) -> int:
     """The units a cut or an increase started from, in whole cases (A5.04). An increase never becomes a cut: where the
     line is too small for a case inside A5.04's range it is one case, and is marked."""
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
     pack = PACK[row.line.sku]
-    low, median, high = g10("CUT_DEPTH")
+    low, _median, high = g10("CUT_DEPTH")
     if row.kind == "increase":
         least, most = (x / PERCENT for x in g10("A504_INCREASE"))
         up = rng.uniform(least, most)
@@ -406,9 +414,7 @@ def _before(rng, row: Row, after: int, b) -> int:
             cases -= 1
         row.one_case = cases * pack > most * (after - cases * pack)
         return after - cases * pack
-    if row.who == CINDERHAVEN:
-        median = CINDERHAVEN_CUT / PERCENT
-    deep = rng.uniform(*rng.choice(((low, median), (median, high))))        # half the cuts either side of the median
+    deep = cut_share(rng, row.who, b)
     cases = max(1, round(after * deep / (1 - deep) / pack))
     cases += cases * pack < low * (after + cases * pack)
     while cases > 1 and cases * pack > high * (after + cases * pack):

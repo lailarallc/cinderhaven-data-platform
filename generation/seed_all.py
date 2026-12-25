@@ -43,6 +43,7 @@ from pathlib import Path
 import psycopg2
 from psycopg2.extensions import parse_dsn
 
+import seed_case_pack
 import seed_error_injection as injection
 import seed_over_ship
 from seed_config import DATABASE_URL
@@ -62,12 +63,6 @@ COPACK_TABLES = ("co_packers", "production_lines", "sku_production_config", "pro
 # The list only shrinks (owner, 2026-11-15): tests/test_awaiting_writer.py fails on
 # a table added or a writer changed, and on a DONE writer's table still empty.
 AWAITING_WRITER = {
-    "raw.shopify_subscription_cancellations": "U11",
-    "raw.amazon_buy_box": "U11",
-    "raw.amazon_3p_listings": "U11",
-    "raw.marketplace_events": "U11",
-    "raw.map_policy": "U11",
-    "raw.map_price_monitor": "U11",
     "raw.map_violations": "U11",
     "raw.invoices": "U11",
     "raw.store_week_oos": "U11",
@@ -274,6 +269,8 @@ def coverage_gate():
 def main(world: str = "final"):
     start = time.time()
     os.environ[injection.WORLD_VAR] = world      # always set: a stray value in the shell never picks the world
+    if line := seed_case_pack.first_line():
+        print(line, flush=True)
 
     print("=" * 50)
     print(f"CINDERHAVEN SEED: Full rebuild, the {world} world")
@@ -301,6 +298,8 @@ def main(world: str = "final"):
         print("\nStep 6: Seeding scan data (this is the big one)...")
         run_generator("seed_scan_data")
         online()                      # the plant's calendar reads the online orders
+        print("\nStep 2.4: Disaster 1's week in the stores...")
+        run_generator("seed_case_pack")
         seed_wholesale_and_the_rest()
     finally:
         online()
@@ -332,6 +331,8 @@ def main(world: str = "final"):
     verify_counts(conn)
     conn.close()
 
+    if (record := seed_case_pack.record()) and (at := os.environ.get("CINDERHAVEN_LEGS_REPORT")):
+        Path(at).write_text(json.dumps(record))
     elapsed = time.time() - start
     print(f"\nDone in {elapsed:.1f}s")
 
@@ -387,12 +388,14 @@ if __name__ == "__main__":
     world = world_from(sys.argv[1:])
     try:
         main(world)
-    except (DeletionGuardTripped, DbtTestsFailed) as e:
+    except (DeletionGuardTripped, DbtTestsFailed, seed_case_pack.ComesBack) as e:
         # The run still stops. The harness passes CINDERHAVEN_GUARD_REPORT so a
         # multi-seed run can record the trip as that seed's result (owner, 2026-11-14).
         if isinstance(e, DeletionGuardTripped):
             detail = {"guard": "void_deletion", "retailer": e.retailer_id, "loss": round(e.share, 6),
                       "limit": e.limit}
+        elif isinstance(e, seed_case_pack.ComesBack):      # tests/harness.py builds it again with the disaster off, at any run seed but 0
+            detail = {"guard": seed_case_pack.GUARD, "why": e.why}
         else:
             detail = {"guard": "dbt_tests", "tests": e.tests}
         report = os.environ.get("CINDERHAVEN_GUARD_REPORT")

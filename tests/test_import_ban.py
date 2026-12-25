@@ -31,7 +31,7 @@ IMPORT_BAN_EXEMPT: tuple = ("scripts/vendor_realism.py", "scripts/check_anchor_c
 
 #: generation/ holds the seeders, the vendored guard, U15's loader, the truth writer and the PC guard, each named.
 GENERATION_NON_SEEDERS = ("prod_guard.py", "realism_bundle.py", "truth_writer.py", "catalogue_pace.py", "channel_mix.py",
-                          "shelf_plan.py", "deduction_solve.py", "pc_guard.py")
+                          "shelf_plan.py", "deduction_solve.py", "pc_guard.py", "case_pack_why.py")
 
 
 def test_the_scan_roots_do_not_import_the_generators():

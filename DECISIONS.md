@@ -19,6 +19,24 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slices 11 and 11a join the build branch; what seed 0 may move, written before the build (session, for owner review)
+
+`u11-s11a` (a14eb64) merges into `u11-build` (4792872). Disaster 1 and its twelve early cancellations stay off (`CASE_PACK_ON`). Against the co-packer invoices' record (run 51706507286).
+
+- **May move, 16 tables, as on `u11-s11a`** (run 51685435967 against its own record):
+  - filled for the first time: `raw.amazon_3p_listings`, `raw.amazon_buy_box`, `raw.map_price_monitor`, `raw.map_policy`, `raw.marketplace_events`, `raw.shopify_subscription_cancellations`;
+  - orders on other days of the same month: `raw.amazon_orders`, `raw.amazon_order_lines`, `raw.amazon_fees`;
+  - costing's 7, all but `dim_suppliers`. Runs are sized from weeks.
+- **May move, canon keys:** `cogs.loaded_actual`, `cogs.manufactured_actual`, `cost.ppv`, `workingcapital.avg_inventory_value`, by dollars and not at the precision they print. There they moved by at most $3.85, and average inventory by $856 of $5.2M. This branch has half the stock and twice the runs, so its sizes will differ. `margin.loaded_actual_pct`, `margin.ppv_pct_of_standard`, `margin.sku_loaded_max_pct`, `_min_pct`, `sku_scoring.loaded_margin_pct_p25`, `workingcapital.dio_days` and `.dpo_days` read the same costs. One of those that moves at its printed digits comes back before the record.
+- **Must not move:** every other table and key. Every wholesale, dispute and own-site table, and every month's Amazon dollars. The plant's calendar checks itself and stops the build if a stockout week is decided differently.
+- **How the two sides meet, by hand:**
+  - `seed_assessment.errors`: a deduction carries its key, and disaster 1's is left to its own seeder.
+  - `seed_retailer`: slice 10 took `happened`'s refused loads away, so disaster 1's branch reads without them.
+  - `seed_own_site`: U10's move to a size with room comes first, then the cancellations are dated. The twelve that leave early read the finished plan.
+  - `ci_seeds.py compare` is this branch's, a change before and after. Build c's one comparison is now `costing`, tier and command, and its commits are unchanged.
+  - `test_no_test_forgets_a_module_by_hand` leaves out `ci_seeds.py`, which is the runner's program and no test.
+- **After it is recorded:** one green seed 0 (ruling 20261225-0330, condition 3).
+
 ### 2026-12-24 — The co-packer invoices on seed 0, recorded: one table, no canon key (owner)
 
 On the owner's word ("then bring in the co-packer invoices"), under the list written before the build. GitHub runs 51704576566 (ed11daf) and 51706507286 (d580d13, the rest of main on top).
@@ -539,6 +557,127 @@ Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21
 - **Regional's floor binds on 16 of its 34 payments.** On about half its payments, the lines that came with no reason already add up to more than the 2% drawn for what the advice leaves out. There the lump is those lines and not a draw. Regional sends the least backup of the retailers
   (A4.22), on few and small payments, so one untyped line is a large part of one. Its figure is therefore mostly A4.21's and A4.22's doing, and A4.19's 2% sets the other half.
 - `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
+### 2026-12-24 — Slice 11: disaster 1's twelve cancellations leave early, with their later boxes (owner, 2026-12-24; ruling 20261225-0230)
+
+The owner: "Twelve cancellations: leave early. The same product's subscribers who would have left later in 2024 leave that week. Mark it scripted for the disaster, and show the 19 boxes the main dataset loses in the close table." Built behind `CASE_PACK_ON`, which stays off. Written before any world is built with it on.
+
+- **Who leaves.** First the ones the old method can move, nearest first. Then the size's subscribers who began before 12 August and would have left between 19 August and 31 December, nearest first, ties by subscription. Twelve in all.
+- **What stops.** Every box after the day drawn, one inside the week too. Nothing is made up in its place. The 30% of orders the site loses is taken first, on the plan as it was, so no accepted number moves.
+- **Reading, by the builder:** nobody leaves on one of their own box days, since the table's rule puts a cancellation after the last box. The day is drawn from the others.
+- **The mark.** The year's end is `leave_early_to` in `seed_case_pack.SCRIPT`, the one table under "Scripted for the disaster, not measured" that `COVERAGE_KEYS` marks "scripted for disaster 1, not measured". The twelve were there already.
+- **No raw column gives it away.** Orders and cancellations are numbered again with no gap. The reason is the ordinary "cancelled by customer".
+- **The ledger names each box.** Its own row is the subscriber's cancellation, `not_in_raw` holds the box's day and sale, and its margin is a subscription order's at A8.11's rates. `docs/sizing/keystroke_hold.py` counts each on its own day in the deciding line.
+- **The build's own count prints as pass or fail.** A fail stops it. The number, its sales and its margin print in the private repository only (`keystroke_truth.py`).
+- **It may not be 19.** The sizing counted seed 0's boxes after 18 August. The build also drops a box between the day drawn and 18 August, so it can have more. The sizing also let in subscribers who began inside the week, up to 17 August; the ruling's words are "begun before the week", and the build keeps to them. That can swap a subscriber, so it can go either way.
+- **A correction:** the cost over the seeds that reach twelve is 1 to 19 boxes and $1 to $24, seed 0 the largest. The question said 1 to 17 and $1 to $22.
+- **What may move with the switch on**, beyond the entries below: `raw.shopify_orders`, `shopify_order_lines`, `shopify_transactions`, `shopify_payouts`, `shopify_refunds`, `shopify_chargebacks` and `shopify_subscription_cancellations`. The cards, refunds and disputes are drawn on the plan in order, so other orders' can change too. Then what reads the site's orders: the plant's calendar, costing and the marts. `raw.shopify_subscriptions` does not move.
+- **Read with the disaster's link:** A8.02's subscription orders, by year and by month, and the subscription year's dollars. `tests/own_site_linked.py` puts the boxes the ledger names back and asks for the signed figures, on the finished world, pass or fail. The existing checks read the world with no errors, so they do not see the disaster and are unchanged.
+- **These come back if red, and nothing is tuned:** A8.06's monthly churn and A8.07's 30% share, by name, and any other check. A8.07's is in `tests/test_subscription_cancellations.py`. No test of A8.06's monthly rate on the built rows was found, so its reading is owed at the close.
+- **Seed 12 has too few.** It comes back, builds with disaster 1 wholly off and says so. A run that holds it is a rehearsal. `keystroke_site.py 0-29` should name seed 12 alone; it exits 1 for it.
+- **Result, added after the run (GitHub run 51685431557, commit 30fb2c6), and ruled (20261225-0430, for owner review):** four of the 30 worlds have no disaster 1, not one. Seeds 1 and 12 have too few subscribers who began before the week. Seeds 3 and 8 have a shelf that $5.49 is not under, which ruling 20261225-0100 already sends back. Each builds with it wholly off and says so. No check is changed. Seed 0 has it.
+- **The first hold, with the boxes never sent in it:** 2024-11-15 alone and after section 1a's five costs, the date the owner has accepted. Seed 0 with the switch off moved nothing beyond build c's list (run 51685435967).
+- **Ruling 20261225-0230 also approved three readings of ruling 20261225-0100.**
+  - The public log says only whether a center was passed over. Seed 0's private reading is read and recorded before the close.
+  - A one-case line the plant cannot fill ships none, as an ordinary short with no cut row.
+  - Sprouts' match carries the ordinary scan-down, its funding fixed to a billback. If the ordinary rule would have the brand pay the whole cut to $5.49, it comes back.
+- **For the close table:** 2024 subscription orders 33,008 off and, by the sizing's count, 32,989 on; 19 boxes, about $530 of sales, $24 of margin. The world without the disaster keeps all of them.
+
+### 2026-12-24 — Slice 11a, build c: a correction to its list of what may move (ruling 20261225-0330, for owner review)
+
+Seed 0 was built with build c on GitHub (run 51674513396, commit 2d2529f) and read against run 51664173792 (commit 283f97a). The entry below, "Slice 11a, build c", stays as written. Its list was too short.
+
+- **Missed table:** `costing.fct_supplier_invoices`. A co-packed run's surcharge and credit are a share of its goods, so a resized run changes them. `test_seed_costing_moves_nothing_but_due_and_paid_dates` is red on it.
+- **Missed keys, 21 of 448:** `cogs.loaded_actual`, `cogs.manufactured_actual` and `cost.ppv`, each for 2024, 2025 and the trailing 12, 24 and 36 months; and `workingcapital.avg_inventory_value`, those five and 2023. Cost moves $0.06 to $3.85. Average inventory moves -$23.15 to +$855.77, on $4.4M to $5.2M.
+- **"No canon key should move" is replaced by: no key moves at the precision it prints.** That is the ruling's check of the two files.
+- **The cause, as the ruling traces it:** an order moved over a week's edge changes two weeks' totals and no month's. Runs are sized from weeks, so some change by a few jars, and lots then end at other points. It is not yet shown on seed 0's own runs.
+- **What has to show it:** `gh workflow run seed-runs.yml --ref u11-s11a -f tier=compare`. It builds both commits and holds the ruling's four checks (`tests/probes/costing_moves.py`), written before anyone read a result. A check that fails is a defect and comes back. No check is changed after it.
+- **Readings in those checks, by the builder:** a run is its size's nth, so one made in another week is the same run. The job prints how many were ordered on another day. `invoice_amount` differs too: the database adds it up from the surcharge and the credit. A lot's dates are not read, since the damage pass changes one.
+- **The share test's first form failed.** It asked for the build's share on the 12 oz sauces within 0.2 points of the ruling's 5.4%. The build's is 5.14%. The two are not the same quantity: 5.4% is for a size on sale for good, with no whole days, cents or listings. The band was the builder's own. The test now reproduces 5.4% and 2.6% on the ruling's terms and pins the build's own figures to one decimal, 5.1% and 2.7%. No seed was read to choose it.
+- **`costing_world_u9.json` is not recorded again yet.** It waits for the four checks and for the order of records on u11-build.
+- **Result, added after the run (GitHub run 51680003248, both commits built there): all four checks pass.** Orders moved on 36 sizes. 59 runs differ, on 22 of those sizes. None was ordered on another day, so runs were resized only. The reviewer ruled on the "nth run" reading before anyone read this (ruling 20261225-0330, addendum).
+
+### 2026-12-24 — Slice 11a: the monitor reads the own site against its price policy in every world (ruling 20261225-0330, point c; for owner review)
+
+Before this, a `dtc_vs_map` row in `raw.map_price_monitor` meant disaster 2 was on. `seed_map_policy.everyday` now writes ordinary ones, behind no switch. No world has been built with it.
+
+- **No new number.** Each size, each Saturday it is on sale from the policy's first day (A3.12). Saturday is the day the monitor already reads other sellers' listings. The price is the everyday one, MSRP (A3.18). 1,937 readings on 39 sizes, none in breach. The policy's other 9 sizes had left the catalogue by 1 January 2025.
+- **What may move on seed 0, written before any build:** `raw.map_price_monitor` alone, from 6,424 rows to 8,361. Its ids are numbered again from January 2025. No other table and no canon key. Anything else that moves is a defect.
+- **What still sets disaster 2's readings apart:** they fire, and they fall on the day of an order, not on a Saturday. A reading that fires is what the monitor is for. The weekday is for the reviewer.
+- **`raw.map_violations` is unchanged and stays empty with the switch off.** Ruling 20261224-2230, section 5, leaves it to the disaster: no ordinary order goes under the policy. Ruling 20261225-0330 asks for it to be checked against 20261224-2130's test, that a disaster's rows are not picked out by being alone. It fails that test. The two rulings do not agree, so it goes back to the reviewer.
+- **Ruled since (ruling 20261225-0330, addendum, for owner review):** 20261224-2230 holds, so `raw.map_violations` stays empty with the switch off. The weekday stays too: the monitor has two sources, a Saturday reading of every listing and every own-site price, and a reading on the day an order went under the policy. The one that fires is what the monitor is for.
+- **Seed 0, added after the run (GitHub run 51680007140, commit 5ac0682, against run 51674513396):** `raw.map_price_monitor` alone moved, 6,424 rows to 8,361, and no canon key, as listed above.
+
+### 2026-12-24 — Slice 11a, build c: other sellers' listings on Amazon, the Buy Box and the price monitor (owner; ruling 20261225-0200, for owner review)
+
+`generation/seed_listings.py`, in every world, behind no switch. No world has been built with it.
+
+- **Owner's numbers, waiting for vendoring:** 14 days, 7 to 21 (A11.33); 15% under, 10 to 20% (A11.34); and A11.35's 2.2 sellers. They are typed in the module and marked `owed` to U11 in `COVERAGE_KEYS`, because the vendored registry has none of the three rows. When it does, they become keys. The vendored A3.13 still says 10 to 20%. No code reads that share.
+- **Listings under the brand's price** take the Buy Box while they are up. A11.02's 95% sets how many there are, about 1.3 a size a year. One on a size at a time. Length and depth are both read as a peak at the usual value.
+- **Orders move.** A size has no Amazon order in a week its Buy Box is lost from Sunday to Saturday. Those orders go to other days of the same month, on the same side of the peak dates. At run seed 2600 (spent) 6,162 of 213,071 orders change day, and every month's dollars by size and pack, fees by type and refunds are the same to the cent.
+- **The plant's calendar is a stop.** `seed_plant_calendar` works the calendar out again with the orders on the days drawn. If one stockout week is decided differently, the run stops. It needs the store sales, so it has not run: seed 0's build on GitHub is the first look.
+- **The two shares, worked out from the inputs before any draw was read:** 5.1% of listings on the 12 oz sauces under $7.49, and 2.7% on all 38 sizes under their own minimums. The ruling's 5.4% and 2.6% reproduce on its own terms. The build differs because it counts whole days, whole cents and whole listings, and sizes come and go. Pooled draws on seeds 2600 to 2719 (spent) agree inside their own error.
+- **Readings, by the builder:**
+  - Standing listings: 44 on the 38 sizes, on 18 of them, two or three each. 18 is the most that leaves more than half with none. Which 18 is drawn.
+  - A standing listing asks the higher of the brand's Amazon price and its own-site price. On some sizes Amazon's price is the lower, and a listing at that price would set the monitor off every week for nothing.
+  - One reseller a listing, named by its number: "Reseller 0042". No row says how many resellers there are. Disaster 1's two will be named by the same function.
+  - A listing already up when the window opens is listed on the day it is first seen, 2023-01-01. One still up at the end has no end date. Units are empty.
+  - The monitor reads each Saturday, against the own site's everyday price. The Buy Box has a row only for weeks the size is on sale all seven days.
+  - From 2025 a listing under its minimum gets its notice on the first reading that finds it. The notice is in the loss event's `resolution`. None lasts to a delisting request: the longest is 21 days and the cure is 30.
+- **Refused listings.** 1 to 14 January and 1 to 14 October 2023 are each two whole weeks on one side of the peak dates. A listing that covers either leaves its orders no day to go to. It is refused, never made up, and the log counts it. 34 of the 120 spent seeds have one or more, seed 0 has one.
+- **Disaster 2's readings** join these and all are numbered again by day, so its ids say nothing.
+- **Seed 0 moves with no switch.** Filled: the three tables, and more rows in `raw.marketplace_events`. Moved: `raw.amazon_orders`, `amazon_order_lines` and `amazon_fees`, by day, id and row order; and costing's `fct_production_runs`, `dim_inventory_lots`, `fct_lot_balances`, `fct_inventory_snapshot`, `fct_lot_shipments` and `fct_product_costs`. No canon key should move. The margin keys are at risk, since they read costing. Anything else that moves is a defect.
+- **Do not** tune a length, a depth or a seed to pass the calendar's stop. If it stops, it comes back.
+
+### 2026-12-24 — Slice 11: disaster 1 as built, changed by ruling 20261225-0100 (by the reviewer, for owner review)
+
+It changes the entry below where the two differ. The switch stays off, and no world has been built with it on.
+
+- **Cuts are ordinary ones.** Cinderhaven's cut of a Kroger or Sprouts line takes A5.04's drawn share, 10 to 50% either side of 35%, on the disaster's own stream, reason `allocation_shortage`. What is left ships none in the moved week, as any line of a size that is out. The ledger names the revision's row and the shipment's row, and each unit's margin counts once. A line of one case has no case to give up: it is not cut, and it ships none.
+- **When there are no cuts, and when it comes back.** No plant week that year, or a week the plant refuses on the orders as they are: no cuts, as accepted. A week the plant takes, and then cannot short once Walmart is served first: it comes back. It never falls back to a cut to none.
+- **The deduction is netted across Walmart's 2024, not its September.** No month is emptied. The late money is in the hold test's deciding line: all of it on 9 September, taken off the year evenly.
+- **Walmart's shelf is in the $5.49 check.** The match's funding is fixed to a billback. It was drawn by A3.24, so about 3 in 10 would have been off-invoice.
+- **A world that comes back.** Run seed 0 stops. Any other is built again with disaster 1 wholly off, says so in its first lines and in the run's table of legs, and makes the run a rehearsal that cannot pass. The reasons are a closed list in `generation/case_pack_why.py`, with no figure in it. The truth job does the same. This was fixed before any switch-on run.
+- **Which center was taken, and which were passed over, is not in a public log.** The ruling has the run print it, but it is the answer key and these logs are public. The public table says only whether the script's own rule passed a center over. `docs/sizing/keystroke_truth.py` prints the rest in the private repository.
+- **Counted without a build, seeds 0 to 29:** `docs/sizing/keystroke_site.py`, now with the 60 stores and the $5.49. **In every one of the 30, fewer than 12 subscriptions can be cancelled in the week** (run 51664169890). The other three checks of that run fail in none. With the switch on, as the script stands, seed 0 would stop and the other 29 would be built without disaster 1. `docs/sizing/keystroke_cancels.py` sizes five ways to read the 12. No number, week or method is changed.
+- **The reading for seed 0's first switch-on build:** `docs/sizing/keystroke_canon.py` compares two seed 0 runs, off and on: every printed canon figure whose digits differ, the dollars-a-door table, and A4.05's 2024 mix. A4.02's split reads `truth.deduction_errors`, so it is the answer key: `keystroke_truth.py`, private only.
+
+### 2026-12-24 — Slice 11: disaster 1 is built behind its own switch, off, without its Amazon leg (rulings 20261224-2130 and 20261224-2330, for owner review)
+
+`generation/seed_case_pack.py` holds all of it, behind `CASE_PACK_ON = False`. Every scripted value is in its one `SCRIPT` table, beside its source: "scripted for the disaster, not measured". The resellers, the Buy Box and Amazon's lost orders wait for the owner's two listing estimates.
+
+- **It runs where the others already do.** A new step 2.4 writes the stores' weeks after the scans and before any order is planned. After that the ordinary planners, the plant's calendar, the deductions, the disputes, the promotions and the ledger each call one function of the module.
+- **Which order, and when the stores fill again:** the center is the first whose order of the size, on or after 2024-08-06, stands. Its stores are empty until that order arrives. The empty weeks are in the sales the order is planned on, so Walmart's plan is made again until it gives the arrival it was made with. Six tries, then the build stops.
+- **It stops the build and names the run seed, never a silent fallback** (`ComesBack`): fewer than 60 stores with the size; no order that stands, or one that never settles; a deduction larger than its month's pool; too few one-time orders for the 30%; more than 2,000 jars; fewer than 12 subscriptions that can move; a reseller price that is not under every grocery shelf; the promo lift on. No plant week to move, or one the plant's rule refuses, means no cuts, and the log says so. That was ruled.
+- **Readings, by the builder:**
+  - The wrong cost is kept to the cent, since `po_unit_price` holds cents.
+  - A center's stores are the ones with a door open on 2024-08-05.
+  - The cut takes a line to none. That is deeper than A5.04's 10 to 50%. The shipped quantity follows the cut, and the lost margin counts once, on the revision's row.
+  - An ordinary Sprouts promotion of the size that overlaps the match gives way to it, since a size has one price at a time.
+  - The deduction's room in its month comes from Walmart's rows with no event behind them (buckets 1 and 3).
+  - What the surge adds to the chain's units, less what the empty shelves lack, is taken from the size's other rows of the year.
+- **The margin lost on the site is a one-time order's.** `contribution_per_order("one_time")` keeps 35.6% of a 2024 dollar. The 26% in the plan is every own-site order's in 2023, boxes among them, and no box moves. So 2,000 jars at $9.99 is about $7,100, not $5,200.
+- **`docs/sizing/keystroke_hold.py` is written and has not run.** What decides is the ledger's cost, whole on its days. `docs/sizing/keystroke_site.py` says which of seeds 0 to 29 have too few subscriptions or orders. Both run on GitHub.
+- **A scripted outage is not counted** with A7.14's and A7.15's (`truth.outage_episodes.scripted`).
+
+### 2026-12-24 — Slice 11a: ordinary rows before a disaster's, three tables (ruling 20261224-2230, for owner review)
+
+A table that only a disaster fills prints the answer. A mark only the generator makes is refused; a rare event that life would show once is allowed.
+
+- **`raw.shopify_subscription_cancellations`:** one row for each subscription that ends. 30% are a failed payment (A8.07), dated when the next box would be charged. The rest are "cancelled by customer", on any day in the month before it (a reading: no row says which day). No row says why customers leave, so nothing more is written. Its own stream, `CANCEL_SEED`, for each subscription.
+- **`raw.marketplace_events`:** one refund event for each returnless refund in `raw.amazon_fees`, naming the fee. They are one refund: never add them. All events are numbered by day, disaster 2's complaint among them. That complaint stays.
+- **`raw.map_policy`** is written in every world. Disaster 2's $7.17 floor is not in it, and `raw.map_violations` stays the disaster's alone.
+- **Seed 0 changes with no switch,** in these three tables only. No canon key moves. `tests/fixtures/world_hashes_u11.json` is recorded again once, from GitHub's run, with all three in. Until then the seed 0 hash test is red on them.
+- **Not built:** `raw.store_week_oos` (a flag filled from the planted episodes is the answer key), `raw.invoices` (the owner's line at the close), and the Amazon listings, which wait for the owner.
+- **Disaster 2's finder:** the shop that called on 2025-04-07 is the first converted shop, not the Faire shop. `detected_by = consumer` agrees with A6.30 as read; the row does not define its words.
+
+### 2026-12-24 — Slice 11: the order that picks the case-pack disaster's item, written before the count (ruling 20261224-2130)
+
+- **The order:** AS-001 in 12 oz at Walmart, Kroger and Sprouts; another size at all three; Walmart and Kroger; Walmart and Sprouts; Walmart alone; none. The lowest code inside a step. The size packs 12, is made in-house and stays on each list for weeks 32 to 39 of 2024.
+- **Read as:** "AS-001 first wherever it fits" means at all three chains. Where another size is at all three and AS-001 is at fewer, the other size is the item. AS-001 has the lowest code, so it is first inside every later step.
+- **`docs/sizing/keystroke_item.py`** draws the shelf plan alone for seeds 0 to 29 and prints counts and seeds, never the item. It informs the owner's choice. The order is not changed after it runs, and nothing of the disaster is built.
+- **The count** (run 51653774154): AS-001 at all three chains on seed 11; another size at all three on 0, 3, 8, 10, 12, 21 and 22; Walmart and Kroger on the other 22. No other step was used and none could not be read. So every world has the disaster, 8 with a Sprouts leg.
+- **The owner's answer, same day:** the rule stands. One distribution center's record is wrong, and the own site loses this item's orders. Five scripted numbers are accepted, marked "scripted for the disaster, not measured". Still not built.
+- **Tests expect a missing Sprouts leg from the item's own step,** never from a typed list of seeds. The 30-world run prints which legs each world has.
 
 ### 2026-12-24 — Correction, registered before it is drawn: flat's January is read on seeds 2750 to 2779, not on 3060 to 3089 (ruled by the reviewer, for owner review)
 

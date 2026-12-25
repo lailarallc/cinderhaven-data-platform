@@ -233,15 +233,48 @@ def test_the_check_names_seeds_and_no_count_of_theirs():
 
 
 # ---------------------------------------------------------------- the switch
-def test_it_ships_off_and_its_tables_still_wait_for_their_writer(capsys, monkeypatch):
+class Raw:
+    """A connection that answers no question and keeps the names of the tables written."""
+    def __init__(self):
+        self.wrote = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def cursor(self):
+        return self
+
+    def close(self):
+        pass
+
+    def execute(self, sql, *_):
+        pytest.fail(f"it read or changed raw: {sql}")
+
+    def executemany(self, sql, rows):
+        self.wrote[sql.split()[2]] = rows
+
+
+@pytest.mark.parametrize("switch, world", [(False, None), (True, "pre_injection")])
+def test_without_the_disaster_the_policy_is_written_and_nothing_else(monkeypatch, switch, world):
+    raw = Raw()
+    monkeypatch.setattr(p, "INVERSION_ON", switch)
+    if world:
+        monkeypatch.setenv(inj.WORLD_VAR, world)
+    monkeypatch.setattr(p.psycopg2, "connect", lambda *_a, **_k: raw)
+    p.main()
+    assert raw.wrote == {"raw.map_policy": seed_map_policy.policy()}
+    assert p.FLOOR not in {round(price * 100) for *_, price in raw.wrote["raw.map_policy"]}, "the script's floor is in the policy"
+
+
+def test_it_ships_off_and_its_flags_still_wait_for_their_writer(monkeypatch):
     text = (ROOT / "generation" / "seed_price_inversion.py").read_text(encoding="utf-8")
     assert "\nINVERSION_ON = False\n" in text
     monkeypatch.setattr(p, "INVERSION_ON", False)
-    monkeypatch.setattr(p.psycopg2, "connect", lambda *_a, **_k: pytest.fail("it opened a connection"))
-    p.main()
-    assert "nothing written" in capsys.readouterr().out
     assert (p.active(), p.converted(None), p.named(None)) == (False, [], [])
-    assert {"raw.map_policy", "raw.map_price_monitor", "raw.map_violations", "raw.marketplace_events"} <= set(seed_all.AWAITING_WRITER)
+    assert "raw.map_violations" in seed_all.AWAITING_WRITER
 
 
 def test_the_world_with_no_errors_has_no_disaster(monkeypatch):
@@ -271,9 +304,10 @@ def test_the_check_draws_nothing_of_the_answer_key(monkeypatch):
     for m, functions in answer_key.DRAWS.items():
         module = importlib.import_module(m)
         for f in functions:
-            was = getattr(module, f)
-            for holder in [x for x in list(sys.modules.values()) if getattr(x, f, None) is was]:
-                monkeypatch.setattr(holder, f, lambda *a, _w=was, _n=f"{m}.{f}", **k: (called.append(_n), _w(*a, **k))[1])
+            getattr(module, f)
+            # by the module it was written in, not by identity: a test that loads seed_config again leaves two copies about
+            for holder in [x for x in list(sys.modules.values()) if getattr(getattr(x, f, None), "__module__", None) == m]:
+                monkeypatch.setattr(holder, f, lambda *a, _w=getattr(holder, f), _n=f"{m}.{f}", **k: (called.append(_n), _w(*a, **k))[1])
     seed_shared.compute_defect_profile()
     assert "seed_config.compute_defect_profile" in called                        # the watch works
     called.clear()

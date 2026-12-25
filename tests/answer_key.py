@@ -22,6 +22,7 @@ DRAWS = {
     "seed_retailer": ("stale_cells",),
     "seed_error_injection": ("draw", "fate", "setup_errors"),
     "seed_over_ship": ("draw",),
+    "seed_case_pack": ("dry_stores", "scans", "choose"),
     "seed_item_setup": ("charges",),
     "seed_corruption_pass": ("mutations",),
     "seed_trade_claims": ("claims",),
@@ -50,6 +51,7 @@ HANDS_ON = {
     "seed_remittance_residual": ("lumps",),
     "seed_trade_claims": ("drawn_marks", "plan", "taken"),
     "seed_retailer": ("stale_price_own_file", "named_stale"),
+    "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "early", "leave", "named"),
 }
 #: Run seeds whose worlds the seed runs build (seed_runs.TIERS["close"]). A made-up world takes another.
 BUILT = range(30)

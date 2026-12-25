@@ -5,8 +5,11 @@ code's price. The shop goes back to the site and buys by the case to resell; two
 complains that the jars are resold under its own cost, Faire declines, and it stops ordering.
 
 SWITCHED OFF (INVERSION_ON). One switch for all of it: the shops' orders on the site (seed_dtc), their accounts and the Faire shop's lost orders
-(seed_small_accounts), and here A3.12's price policy, the lines that break it, the complaint and the ledger's one error. Printed figures stay "without
+(seed_small_accounts), and here the lines that break A3.12's price policy, the complaint and the ledger's one error. Printed figures stay "without
 the disaster", with the other figures beside them (owner, 2026-12-24).
+
+The policy itself is no part of the disaster: raw.map_policy is written in every world, switch or no switch (ruling 20261224-2230). FLOOR is the
+script's and never goes in it.
 
 SCRIPTED below is the one place a scripted value lives. The spec's A3.18 marks its choices "scripted for the disaster, not measured"."""
 from __future__ import annotations
@@ -21,6 +24,7 @@ import psycopg2
 import realism_bundle
 import seed_error_injection as injection
 import seed_map_policy
+import seed_marketplace
 import seed_own_site as site
 import seed_own_site_after as after
 from seed_config import ALL_SKUS, DATABASE_URL, DTC_SHOPS, LAUNCH_SKUS, keyed_rng, on_sale
@@ -282,17 +286,23 @@ def write(conn) -> None:
         cur.execute("""SELECT o.order_id, l.sku, o.created_at::date, l.line_total * o.subtotal / (o.subtotal + o.discount_amount) / l.quantity
             FROM raw.shopify_orders o JOIN raw.shopify_order_lines l USING (order_id) WHERE o.created_at >= %s""", (seed_map_policy.STARTS,))
         readings, violations = seed_map_policy.breaches([(i, sku, day, cents(float(each))) for i, sku, day, each in cur.fetchall()], policy)
+        cur.execute(f"SELECT {', '.join(seed_map_policy.READING_COLUMNS)} FROM raw.map_price_monitor")
+        readings, violations = seed_map_policy.together(cur.fetchall(), readings, violations)      # beside the readings of other sellers' listings
+        cur.execute("DELETE FROM raw.map_price_monitor")
         cur.execute("SELECT small_account_id, po_date FROM raw.small_account_orders JOIN raw.small_accounts USING (small_account_id) WHERE origin = 'faire'")
-        complaint = ("MKE-00001", "MKT-FAIRE", SCRIPTED.complaint, "channel_conflict_complaint", churned(cur.fetchall()), "declined")
+        complaint = ("MKT-FAIRE", SCRIPTED.complaint, "channel_conflict_complaint", None, churned(cur.fetchall()), None, "declined", None)
+        columns = seed_marketplace.COLUMNS["raw.marketplace_events"]
+        cur.execute(f"SELECT {', '.join(columns[1:])} FROM raw.marketplace_events")
+        events = seed_marketplace.numbered([*cur.fetchall(), complaint])       # it takes its day's number, so later events move up one
+        cur.execute("DELETE FROM raw.marketplace_events")
         _insert(cur, "map_price_monitor", seed_map_policy.READING_COLUMNS, readings)
         _insert(cur, "map_violations", seed_map_policy.VIOLATION_COLUMNS, violations)
-        _insert(cur, "marketplace_events", ("event_id", "marketplace_account_id", "event_date", "event_type", "small_account_id", "resolution"), [complaint])
+        _insert(cur, "marketplace_events", columns, events)
 
 
 def main():
-    if not INVERSION_ON:
-        print("The channel price inversion is off: nothing written.")
-        return
+    if not active():
+        print("The channel price inversion is off: only the price policy is written.")
     conn = psycopg2.connect(DATABASE_URL)
     with conn:
         write(conn)

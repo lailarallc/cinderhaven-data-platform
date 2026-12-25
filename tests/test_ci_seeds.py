@@ -6,7 +6,9 @@ printed line that leaves.
 from __future__ import annotations
 
 import json
+import os
 import re
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -66,6 +68,40 @@ PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_wholesale_list_pr
 def test_a_failed_public_tests_message_leaves_and_no_other():
     ok = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: "AssertionError: WF 2023: 1.01 against 1.0"})
     assert ci_seeds.public_entry(ok, _gates(), {"m"}) == ok
+    legs = {"why": None, "disaster 1": True, "Kroger": True, "Sprouts": False, "cuts": True, "a center passed over by the script's rule": False}
+    for good in (legs, {**legs, "why": "cancels"}):
+        assert ci_seeds.public_entry({**ok, "disaster_1": good}, _gates(), {"m"})["disaster_1"] == good
+    for bad in ({**legs, "why": "because of 7"}, {**legs, "cuts": 3}, {**legs, "center": 2}):
+        with pytest.raises(ci_seeds.NotPublic):
+            ci_seeds.public_entry({**ok, "disaster_1": bad}, _gates(), {"m"})
+    assert ci_seeds.public_refusal({"guard": "disaster_1", "why": "stores"}) == {"guard": "disaster_1", "why": "stores"}
+
+
+def test_a_scan_world_that_comes_back_is_built_again_without_disaster_1_and_run_seed_0_stops(monkeypatch):
+    import harness
+    sys.path.append(str(ROOT / "generation"))
+    import seed_case_pack as k
+    import seed_config
+    ran = []
+
+    def build(modules, keys):
+        ran.append(os.environ.get(harness.DISASTER_1_OFF))
+        if not ran[-1]:
+            raise k.ComesBack("stores")
+    for name, stub in (("harness_values", dict), ("guard", lambda _v: None), ("apply_roles", lambda _v: None), ("dsn", lambda _v: "")):
+        monkeypatch.setattr(harness, name, stub)
+    monkeypatch.setattr(ci_seeds, "_run_modules", build)
+    monkeypatch.setattr(ci_seeds, "_forget_the_seeders", lambda: ran.append("fresh"))
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv(harness.DISASTER_1_OFF, "jars")
+    monkeypatch.setattr(seed_config, "RUN_SEED", 2600)                  # already used up
+    ci_seeds._build_scan_world()
+    assert ran == [None, "fresh", "stores"]
+    ran.clear()
+    monkeypatch.setattr(seed_config, "RUN_SEED", 0)
+    with pytest.raises(k.ComesBack):
+        ci_seeds._build_scan_world()
+    assert ran == [None]
     truths = "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named"
     for acceptance, failures in (({truths: "failed"}, {truths: f"AssertionError: {CANARY}"}),
                                  ({PUBLIC_TEST: "passed"}, {PUBLIC_TEST: f"AssertionError: {CANARY}"}),

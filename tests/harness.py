@@ -49,6 +49,10 @@ class GuardTripped(HarnessError):
 
 
 GUARD_TRIP_EXIT = 3  # generation/seed_all.py's
+#: generation/seed_case_pack.py's OFF and GUARD: the variable that holds disaster 1 off in one world, and what seed_all.py calls a world it came back from
+DISASTER_1_OFF, DISASTER_1 = "CINDERHAVEN_DISASTER_1_OFF", "disaster_1"
+#: {run seed: seed_case_pack.record()'s} for each world this process built with disaster 1's switch on
+LEGS: dict[int, dict] = {}
 
 
 def harness_values() -> dict[str, str]:
@@ -69,7 +73,7 @@ def dsn(vals: dict[str, str]) -> str:
 
 
 def child_env(vals: dict[str, str], run_seed: int = 0) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k not in ("POSTGRES_PASSWORD", "ALLOW_PROD_DB", "PGPASSWORD")}
+    env = {k: v for k, v in os.environ.items() if k not in ("POSTGRES_PASSWORD", "ALLOW_PROD_DB", "PGPASSWORD", DISASTER_1_OFF)}
     env.update(vals)
     env["CINDERHAVEN_RUN_SEED"] = str(run_seed)  # always set: a stray value in the shell never picks the world
     env["DATABASE_URL"] = dsn(vals)
@@ -94,17 +98,21 @@ def dbt_cmd(*args: str) -> list[str]:
 
 
 def _run(label: str, cmd: list[str], vals: dict[str, str], cwd: Path, timings: list,
-         run_seed: int = 0) -> None:
+         run_seed: int = 0, extra: dict[str, str] | None = None) -> None:
     print(f"\n== {label}", flush=True)
     t0 = time.time()
-    env = child_env(vals, run_seed)
+    env = child_env(vals, run_seed) | (extra or {})
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "guard_trip.json"
         env["CINDERHAVEN_GUARD_REPORT"] = str(report)
+        legs = Path(tmp) / "legs.json"
+        env["CINDERHAVEN_LEGS_REPORT"] = str(legs)
         r = subprocess.run(cmd, cwd=cwd, env=env)
         timings.append((label, time.time() - t0))
         if r.returncode == GUARD_TRIP_EXIT and report.exists():
             raise GuardTripped(label, json.loads(report.read_text()))
+        if legs.exists():
+            LEGS[run_seed] = json.loads(legs.read_text())
     if r.returncode != 0:
         raise HarnessError(f"{label} failed (exit {r.returncode})")
 
@@ -137,8 +145,17 @@ def run_seed(run_seed: int = 0, world: str = "final") -> list:
     apply_roles(vals)
     plant_preserved(vals)
     timings.append(("sql/truth_roles.sql", time.time() - t0))
+    LEGS.pop(run_seed, None)
     for label, cmd, cwd in SEED_STEPS:
-        _run(f"{label} (run seed {run_seed}, {world})", cmd + WORLDS[world], vals, cwd, timings, run_seed)
+        said = f"{label} (run seed {run_seed}, {world})"
+        try:
+            _run(said, cmd + WORLDS[world], vals, cwd, timings, run_seed)
+        except GuardTripped as e:
+            # disaster 1 cannot be carried out in this world: it is built again with the disaster wholly off, and says so. Run seed 0 stops
+            # (ruling 20261225-0100, section 4)
+            if e.detail.get("guard") != DISASTER_1 or not run_seed:
+                raise
+            _run(f"{said}, disaster 1 wholly off", cmd + WORLDS[world], vals, cwd, timings, run_seed, {DISASTER_1_OFF: e.detail["why"]})
     return timings
 
 

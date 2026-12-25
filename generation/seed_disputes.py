@@ -39,6 +39,7 @@ from seed_config import (
     PACK_VERIFICATION_TIER, PARTIAL_RECOVERY_RANGE, PROOF_SEED, Q4_FILING_BACKLOG_MULT, Q4_FILING_MONTHS,
     RET_POD_STATE_P, RETAILERS, WINDOW_END, WINDOW_START, compute_defect_profile, keyed_rng,
 )
+from seed_case_pack import filed_on_its_day
 from seed_error_injection import PARTNER_ERRORS
 from seed_ladder import PERCENT
 from seed_retailer import LTL_CARRIERS, copy_rows
@@ -214,7 +215,7 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
             factors[claim] = claim_tier(claim, factors[claim], d["invalid"])
         elif not d["invalid"]:
             factors["claim"] = "weak"      # no paper matters, and a deserved deduction is still one nobody wins (owner, 2026-12-23)
-        queue.append(dict(d, evidence=weakest(*factors.values())))
+        queue.append(dict(filed_on_its_day(d), evidence=weakest(*factors.values())))
 
     filings = []
     for d, filed in file_queue(queue, month_capacity(bundle)):
