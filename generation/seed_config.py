@@ -1176,6 +1176,7 @@ COVERAGE_KEYS = {
     "seed_po_revisions.TIMING_SEED": {"exempt": "a random seed"},
     "seed_po_revisions.REVISION_SEED": {"exempt": "a random seed"},
     "seed_po_revisions.LATE_SEED": {"exempt": "a random seed"},
+    "seed_po_revisions.REDRAWS": {"exempt": "a guard: it stops a run, it shapes nothing"},
     "seed_po_revisions.CINDERHAVEN_CUT": {"key": "A5.04"},
     "seed_po_revisions.PUSH_OUT": {"key": "A5.09"},
     "seed_po_revisions.PULL_IN": {"key": "A5.09"},
