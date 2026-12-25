@@ -27,6 +27,15 @@ Each entry:
 - **May move, and must not move:** the two lists under "slice 6b" below, unchanged. Anything else that moves comes back before the record.
 - **The 30-world runs hold world 19,** so by ruling 20261225-2200 their figures are marked as a rehearsal.
 
+**Read, all 30 worlds (GitHub run 51841086722), and not recorded.** The pool grows by $45.6K / $79.2K / $95.3K on average, against the type's share of $52.6K / $76.9K / $100.8K. Gross and the orders stand still.
+
+**A finding that stands: the list written before the build was broken.** In 25 worlds the dollars of other deduction types moved in 2024. None moved in 2023 or 2025, nor in worlds 1, 3, 8 and 12, which have no disaster 1, nor in 22.
+- **Why:** disaster 1's deduction takes the place of rows of its year's pool, for its own amount. Which rows is dealt on what they say, their order with it, and short-dated moves some rows to other orders. The same dollars give way, of other types.
+- **Ruled by the reviewer, for owner review (20261225-2345):** the list's two halves could not both hold once the disaster was kept inside the year, so the line is replaced by one that can be checked to the cent in every world, year and type (slice 6b's list, below). This is the third rule set changed after a red. The generator is not changed.
+- **The check** is in `tests/probes/short_dated.py`. It reads truth on the runner, and pass or fail alone leaves. The by-type lines are no longer printed: they were made of the rows that gave way. The old red on the pool's built total is gone with them: the owner approved that growth, and the new rule holds it to exactly the new deductions.
+- **Before the record:** one compare run on 30 worlds, all passing; the hold test with both switches on; A4.02's 2024 split off and on. A moved first hold or a changed printed digit goes to the owner first.
+- **For the close table:** switching one mechanism on changes which rows give way to disaster 1 (principle 11, as built). In world 13 short-dated's own line rises by less than the pool does.
+
 ### 2026-12-25 — Main's trends and expiry on seed 0, recorded; world 19 is open (ruling 20261225-2200, reviewer, for owner review)
 
 - **Recorded from GitHub run 51840950037,** one build at e19a35b: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **38 tables moved: the 37 main's own changes moved, and `raw.deduction_type_changes`,** which follows the deductions. The set of tables is the same. All of it is on the list written before the build (the entry below).
@@ -225,6 +234,8 @@ This answers the two checks the entry below says could not be built. `CASE_PACK_
 | marts and canon keys on deductions, A4.01's rate, disputes, recovery and DSO | by dollars |
 
 **Must not move:** every order, revision, shipment, receipt, chargeback, scan and online table, `costing`, `copack`, and the dollars of every other deduction type.
+- **The last item is replaced, 2026-12-25, after the 30-world run 51841086722 and because of it** (ruling 20261225-2345). It is now: for every deduction type but short-dated, the type's dollars with `truth.displaced_deductions`' rows put back are equal off and on, to the cent. For short-dated they differ by exactly the new deductions.
+- **`truth.displaced_deductions` joins the "may move" table.** It was on neither list.
 
 **The sizing, not run:** `tests/probes/short_dated.py`, 30 worlds, each off and on. By year it prints events, deductions expected, deductions and dollars built, the pool's share, what is over it, how much the built pool moves from off to on, A4.01's pool, and any other type whose dollars change. Built deductions go out in tens and dollars in whole thousands.
 - **Left out: the pool's two built totals.** The standing rule keeps A4.01's drawn level on the runner, because less the structural part it is the errors' own. The move between them is printed instead, and equal or not is judged to the cent.

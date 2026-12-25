@@ -254,22 +254,49 @@ def test_it_waits_for_a_caught_cost_with_carrier_damage():
 
 
 # ---------------------------------------------------------------- the sizing
-def side(on, extra=0.0, smaller=0.0):
+ROWS = {2023: [(KIND, 100.10), ("short_ship", 300.25)], 2024: [(KIND, 80.0), ("short_ship", 300.25), ("other", 55.5)]}
+GAVE_WAY = [(2024, "short_ship", 20.05), (2024, KIND, 7.0)]
+
+
+def side(on, extra=0.0, rows=None, gave_way=(), new=()):
     out = {}
     for y in (2023, 2024):
         out |= {f"{y} events": 200, f"{y} deductions expected": 160.0 * on, f"{y} rows": 40 + 158 * on, f"{y} share": 53_000.0, f"{y} gross": 32e6,
-                f"{y} A4.01": 1.4e6, f"{y} type {KIND}": 70_000 + 99_000.0 * on, f"{y} type short_ship": 300_000.0 - smaller * on + extra}
-    return out
+                f"{y} A4.01": 1.4e6, f"{y} type {KIND}": 70_000 + 99_000.0 * on, f"{y} type short_ship": 300_000.0 + extra}
+    return out | {f"{y} {probe.WHOLE}{kind}": probe.fingerprint((y, kind), v) for (y, kind), v in probe.whole(rows or ROWS, gave_way, new).items()}
 
 
-def test_the_sizing_prints_what_the_owner_asked_for_and_is_red_while_the_pool_grows():
+def test_the_sizing_prints_what_moved_and_no_type():
     found, bad = probe.moves(side(0), side(1))
     assert {k[5:]: v for k, v in found.items() if k.startswith("2023")} == {
-        "events": 200, "deductions expected": 160.0, "deductions built, to 10": 160, "built $K": 99.0, "the pool's share $K": 53.0, "over its share $K": 46.0,
-        "pool built, on less off $K": 99.0, "A4.01's pool $K": 1400.0, "of other types, smaller by $K": 0.0}
-    assert bad == ["MOVED: 2023 the pool's built total", "MOVED: 2024 the pool's built total"]
-    found, bad = probe.moves(side(0), side(1, smaller=99_000.0))
-    assert bad == [] and found["2024 of other types, smaller by $K"] == 99.0 and found["2024 short_ship moved $K"] == -99.0
+        "events": 200, "deductions expected": 160.0, "deductions built, to 10": 160, "the pool's share $K": 53.0, "over its share $K": 46.0,
+        "pool built, on less off $K": 99.0, "A4.01's pool $K": 1400.0}
+    assert bad == [] and not any(kind in name for name in found for kind in (KIND, "short_ship", "other", probe.WHOLE))
+
+
+def dealt(short_ship=300.25, kind=80.0, other=55.5, new=0.0):
+    """2024's rows with these dollars left in raw, and the new short-dated ones in it."""
+    return {2023: ROWS[2023], 2024: [(KIND, kind), (KIND, new), ("short_ship", short_ship), ("other", other)]}
+
+
+MOVED = ["MOVED: 2024 a type's dollars, with the rows that gave way put back and the new deductions taken off"]
+
+
+def test_other_rows_giving_way_is_no_move_and_each_fault_is_one():
+    """Ruling 20261225-2345: off, $27.05 of short ships and spoilage gave way; on, the same dollars of another type did, and $40 is new."""
+    new = [(2024, KIND, 40.0)]
+    off = side(0, rows=dealt(short_ship=280.20, kind=73.0), gave_way=GAVE_WAY)
+    on = lambda gave_way=((2024, "other", 27.05),), new=new, **left: probe.moves(off, side(1, rows=dealt(**{"other": 28.45, "new": 40.0, **left}), gave_way=gave_way, new=new))[1]  # noqa: E731
+    assert on() == []
+    assert on(short_ship=299.25) == MOVED                                       # a row of another type gone, and none in the displaced list
+    assert on(other=55.5) == MOVED                                              # a displaced row whose raw row is still there
+    assert on(new=[]) == MOVED and on(kind=79.99) == MOVED                      # a new deduction no error stands behind; a cent
+    assert on(gave_way=((2024, "other", 27.05), (2023, "other", 1.0))) == [MOVED[0].replace("2024", "2023")]
+
+
+def test_gross_and_the_orders_stand_still():
+    for name in ("gross", "events"):
+        assert probe.moves(side(0), side(1) | {f"2023 {name}": 1})[1] == [f"MOVED: 2023 {name}"]
 
 
 def test_no_built_level_is_sent():
@@ -283,7 +310,7 @@ def test_two_worlds_with_the_switch_the_same_way_are_no_sizing():
         assert probe.moves(*sides) == ({}, ["the worlds are not one with the switch off and one with it on"])
 
 
-def test_the_sizing_reads_no_truth_and_only_compare_runs_it():
+def test_the_sizings_figures_read_no_truth_and_only_compare_runs_it():
     assert "truth." not in probe.SQL + probe.COUNT_SQL
     assert "produced_date" not in probe.SQL and "p.completed_date" in probe.SQL       # a damaged lot date must not count its orders as short
     with pytest.raises(ci_seeds.NotPublic):

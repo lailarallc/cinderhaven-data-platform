@@ -470,7 +470,7 @@ WITH_A_PLANT = {
     "dollars_a_door": "a year's scan dollars and doors, the whole company's",
     "deduction_types": "a year's deductions by type, every account's",
     "inversion_moves": "three rules as pass or fail, and counts of rows by year (ruling 20261225-1200)",
-    "short_dated": "what moved in the pool by year and type, in whole thousands and tens of rows (ruling 20261225-1130)",
+    "short_dated": "what moved in the pool by year, in whole thousands and tens of rows, no type named; one rule read off truth as pass or fail (rulings 20261225-1130 and -2345)",
     "case_pack_moves": "four rules as pass or fail, counts of POs of 2023 and 2025, every account's, and of the accounts judged (rulings 20261225-1230, 1300 and 1500)",
 }
 
