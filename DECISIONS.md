@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Online reds with the hold and U11 together: open with the owner, not accepted
+
+- **Seen:** run 51853974283 (11d71ac), worlds 2, 18, 19, 25 and 26. Own-site checks are red in all five, and seven Amazon checks in world 26.
+- **The same tests are red in the same worlds with the hold alone,** U10 says from its 30 worlds (run 51841191108, 1bcfdb6): the nine own-site ones in worlds 18 and 19, the seven Amazon ones in world 26. World 2 has none of the five U10 lists as not red there. Six of U11's are linked checks standing for the originals (ruling 20261225-1230).
+- **Label:** "open, owner to confirm at the joint table". The owner approved leaving online orders unplaced on smaller figures than were built, and Amazon was not in that first table.
+- **What was not compared:** the amounts. A world's log gives names only, and U11's cuts change what is in stock.
+- **New, if seen:** an Amazon red in any world but 5, 7, 13, 16 and 26; or in world 2 the 3PL of A8.13, an order's parcel and 3PL, the codes, the jars or the disputes. That goes to the reviewer.
+
 ### 2026-12-25 — tier=measure: 30 worlds for the joint table, before the spike gates have their centres (ruling 20261226-0230, reviewer, for owner review)
 
 - **Why:** the owner's joint table needs U11 with and without the hold over 30 worlds, U10's close needs that table, and the spike centres are drawn only after U10 closes. No ruling makes the table wait for them.
