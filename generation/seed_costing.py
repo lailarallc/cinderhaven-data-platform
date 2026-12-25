@@ -491,7 +491,7 @@ def slip_windows(bundle, products):
     return out
 
 
-def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=None, weeks=None, over=None, replay=None):
+def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=None, weeks=None, replay=None, over=None):
     """Walk weekly inventory per SKU by stock_policy(). A run is ordered when the stock and the runs on the way fall under
     what sells by the time a run ordered next week would be in, plus the safety stock, and is sized to bring them up to the
     lead time's sales, the safety stock and one run's cover. The sales are read off the demand ahead, so build-ahead emerges from

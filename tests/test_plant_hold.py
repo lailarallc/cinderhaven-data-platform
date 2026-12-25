@@ -197,6 +197,8 @@ def step():
         for module in (po_world.seed_retailer, po_world.seed_distributor):
             mp.setattr(module, "wholesale_orders", lambda _cur, accounts, price: po_world.plans(accounts, price))
         mp.setattr(ph, "_HOLD", None)
+        mp.setattr(cal.seed_price_inversion, "INVERSION_ON", False)     # no own site here, so no shop of disaster 2's
+        mp.setattr(cal.seed_case_pack, "CASE_PACK_ON", False)           # settled on the stores' scans, and there are none here
         bundle, products = cal.realism_bundle.load(), {p["sku"]: p for p in ALL_PRODUCTS}
         orders = cal.accounts_of(type("Conn", (), {"cursor": lambda self: None})())
         # a shopper's basket holds one size: enough for the units, and no size meets another
