@@ -136,10 +136,9 @@ def test_a_deduction_as_built_takes_the_place_of_the_expected_one(parts):
 
 def test_the_built_amount_is_taken_in_the_private_repository_alone(monkeypatch):
     monkeypatch.setattr(c, "RUN_SEED", 0)
-    monkeypatch.setattr(sys, "argv", ["keystroke_hold.py", "vendor/realism", "90000"])
     monkeypatch.setenv("GITHUB_REPOSITORY", "lailarallc/cinderhaven-data-platform")
     with pytest.raises(SystemExit, match="answer key"):
-        h.main()
+        h.main(90_000.0)
 
 
 def test_the_built_deduction_is_the_disasters_rows_alone():
