@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — The built purchase orders beside A5.01, A5.02, A5.07 and A5.37 (session, for owner review; runs 51853980606 with the hold, 51853983270 on main's code, 30 worlds each, $0 billed)
+
+Means of 30 worlds, `tests/probes/po_shapes.py`. Nothing is judged and no row or width changes.
+
+- **A5.07, lines Cinderhaven cancels: on main as registered, with the hold far over.** On main they sit near the row at the accounts checked (Kroger 0.11 / 0.10 / 0.12% against 0.12, Walmart 0.21 / 0.16 / 0.18% against 0.15). With the hold, 2025 reads 1.4 to 2.4% at the chains, UNFI and KeHE, Costco apart. All of the rise has one reason, allocation_shortage: 9 rows to 133 in 2024, 11 to 395 in 2025. It is the hold's rule for a line the plant cuts to nothing (`seed_plant_hold._cut`). Such a line is cancelled, so the rule stays, and **A5.07's Cinderhaven line rate is a finding for the joint table.** No gate reads that rate.
+- **The other rows that count the same revisions move with it:** A5.03's initiator share, A5.08's type mix, A5.10's reasons. They are measured on the four arms, not restated here.
+- **A5.01, POs changed at least once:** 2023 is near the row. On main 2025 reads Walmart 20.4 (row 18), Kroger 24.0 (22), Whole Foods 22.7 (20), UNFI 16.9 (15), small accounts 9.4 (8), from A5.03's growth in Cinderhaven's share. With the hold: 24.9, 30.2, 30.0, 24.2 and 14.3. The row needs a figure a year. Restated once, after U11's cuts.
+- **A5.07, whole orders cancelled:** about 1.0% by the retailer and 0.3 to 0.6% by Cinderhaven, with or without the hold.
+- **A5.37:** lines a PO are under the row at most accounts (Walmart 5.3 to 6.1 against 8, Kroger 8.0 to 8.3 against 10) and cases a line far over (Kroger 122 to 127 against 24, UNFI 25 to 45 against 10). The hold hardly moves either. Known, and on the close table.
+
 ### 2026-12-25 — The hold's full run, and missed targets with and without the hold (for owner review; not merged)
 
 - **Run 51841191108, `u10-copacker-hold` at 1bcfdb6, tier close, $0 billed.** All 30 worlds built. The judge step refused, by design: the hold moves store sales, and WEEK_BIAS and DOOR_BIAS were measured on the old ones. So the verdicts below are a reading, not a registered verdict: the lanes' published files were put through `seed_runs._judged` on the PC, and the week and door sigma gates were left unread. Each version of the joint table needs its own bias run; "once, on the build with both" (this log, 2026-12-25) was too few.
