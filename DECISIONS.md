@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — The own site's fix moves to stream 976; A4.07's confirmation goes in the close table (owner)
+
+- **Owner, 2026-12-24:** "Stream 979: tell U10 to give its own-site fix a number of its own; yours stays." U11's `seed_price_inversion.INVERSION_SEED` is 979. PR 117 took the same number because only main was searched.
+- **Now 976**, used by no generator, test or note on any branch. Only a world whose year is over draws on it, and of the drawn seeds that is 3177 alone.
+- **Checked again** (runs 51704513017, 51704516193, 51704530488): 0 of 80 tables and 0 of 442 keys moved on seed 0; 120 drawn seeds, none refused, only 3177 changed; world 3177 builds whole. On 976 it moves two subscriptions off CHP-PS-004-L, to CHP-PS-007-S and CHP-SC-001-L, where 979 moved one.
+- **Picking a stream number:** search `generation/` on every branch, not main alone, as for a row number.
+- **A4.07's result stands and goes to main with U11** (owner). The final close table shows its three confirmation readings beside the first run's 63.2 / 31.9 / 12.6, each with its band, and the note that strong passed at the low edge and the reviewer ruled chance.
+- **On the final 30-world run:** "If strong sits at the low edge again in the final 30-world run, it goes to the reviewer as a question before the close."
+
 ### 2026-12-24 — Seed 3177 and the own site's subscriber limit: sized and fixed (session, on the owner's instruction)
 
 - **The fault:** a subscriber's box holds two of its own size. In seed 3177, 2023, the 546 boxes of CHP-PS-004-L hold 1,092 and the year sells 1,087 to subscribers: 5 short. `seed_own_site.plan` refuses.
@@ -26,8 +35,8 @@ Each entry:
 - **The tail of something common, not a freak:** in 2023 the large sizes' boxes hold 61 to 69% of what they sell to subscribers, with a spread of 7 to 11 points. CHP-PS-004-L sells least and is nearest: 68.7% on average, over 90% in 4 of 105. Seeds 0 to 29 reach 89.2% (seed 15); seed 0 reaches 85.9%.
 - **The fix:** only where a year is over, a subscription to that size which first ships in that year moves to another size, drawn at the sizes' own weights from those on sale all its life with room for its boxes, one at a time until the year fits. It draws on a stream of its own, as the step's redraw for a size not on sale does.
 - **What it moves:** nothing that builds today. The new code is reached only where the step now refuses, and it takes no draw from the step's own stream.
-- **Built** after U11's confirmation finished (run 51697369478): `make_room` in `generation/seed_own_site.py`, stream 979. A year with no subscription able to move still refuses.
-- **Read again with the fix** (run 51700483511): 3179 to 3193 joined, 120 seeds, none refused. Seven are over 90%, 3188 the new one. Only 3177 moves anything: one subscription, from CHP-PS-004-L to CHP-SB-002-S.
+- **Built** after U11's confirmation finished (run 51697369478): `make_room` in `generation/seed_own_site.py`, stream 976 (979 as first merged; see the entry above). A year with no subscription able to move still refuses.
+- **Read again with the fix** (run 51700483511): 3179 to 3193 joined, 120 seeds, none refused. Seven are over 90%, 3188 the new one. Only 3177 moves anything: one subscription, from CHP-PS-004-L to CHP-SB-002-S (on stream 979; the entry above has 976's).
 - **Seed 0 rebuilt** (run 51700480570): 0 of 80 tables and 0 of 442 keys moved. No signed figure moves.
 - **World 3177 built whole** on a throwaway branch (run 51701095733).
 - **Planted** in `tests/test_own_site.py`: a year sold two units short of a size's boxes, through the whole step. It fails with the fix switched off.
