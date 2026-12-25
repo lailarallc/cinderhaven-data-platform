@@ -162,6 +162,25 @@ def public_legs(legs: dict) -> dict:
     return {**legs, "why": legs["why"] and _reason(legs["why"])}
 
 
+#: The switches that plant an error or a disaster. With one on, a failing test's message can hold the answer key's (ruling 20261225-1230): which test
+#: failed is all that leaves the runner.
+PLANTS = {"seed_case_pack": ("CASE_PACK_ON",), "seed_price_inversion": ("INVERSION_ON",), "seed_lot_errors": ("LOT_ERRORS_ON",), "seed_over_ship": ("ON",),
+          "seed_error_injection": ("LEDGER_ON",), "seed_assessment": ("UNDERBILL_ON", "OVERAGE_FEE_ON"), "seed_over_settlement": ("OVERSETTLE_ON",)}
+
+
+def planted_on(root: Path = ROOT) -> list[str]:
+    """The switches of PLANTS that are on in the code as it stands, committed so or turned on in a runner's copy. One that is not found is a fault."""
+    on = []
+    for module, flags in PLANTS.items():
+        text = (root / "generation" / f"{module}.py").read_text(encoding="utf-8")
+        for flag in flags:
+            found = re.findall(rf"(?m)^{flag} = (True|False)\b", text)
+            if len(found) != 1:
+                raise RuntimeError(f"{module}.{flag} is not one plain True or False")
+            on += [f"{module}.{flag}"] * (found[0] == "True")
+    return on
+
+
 def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
     """A lane's line for one seed, built from named fields. `gates`: the run's, `measures`: the measures' names."""
     if "repeat_of" in entry:
@@ -204,7 +223,7 @@ def public_entry(entry: dict, gates: list, measures: set[str]) -> dict:
                 raise NotPublic("the message of a test that did not fail or can reach truth")
             if not isinstance(said, str) or said != public_failures.short(said) or public_failures.SECRET.search(said):
                 raise NotPublic("a failed test's message that is no short line, or names truth")
-        out["failures"] = dict(entry["failures"])
+        out["failures"] = {} if planted_on() else dict(entry["failures"])
     return out
 
 
@@ -418,8 +437,6 @@ def seed0(probes: list[str]) -> int:
     entry = json.loads((PUBLIC / "lane-1.jsonl").read_text(encoding="utf-8"))
     not_here = [t for t in seed_runs.PC_ONLY if entry.get("acceptance", {}).get(t) == "PC only"]     # named, as in a close run
     judged = {**entry, "acceptance": {t: o for t, o in entry.get("acceptance", {}).items() if t not in not_here}}
-    if switched_on():        # a disaster's size and what it cost would be read off a failing test's message: which test failed is all that is said
-        judged["failures"] = {}
     problems = seed_runs.seed0_problems(judged, [g for g in seed_runs._platform_gates() if not g.truth_side])
     if "not_built" not in entry:
         import harness

@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — With a disaster or an error on, a failing test's message stays on the runner (ruling 20261225-1230, for owner review)
+
+- Failing tests' messages of a run with a disaster on reached a public log. The project's rule is that they are the answer key's.
+- **The rule is in `ci_seeds.public_entry`,** which every lane file and `record.json` pass through. It reads the switches' values in the code, so it holds for a switch a commit turns on as well as one turned on in a runner's copy. Which test failed is all that leaves.
+- `ci_seeds.PLANTS` is the list, and a test fails on a switch that is neither there nor named as planting nothing.
+- **The cost:** once a plant is committed on, no public run says why a test failed. The cause is then found by a private run or a rule written for it.
+- No log was deleted. That is the owner's.
+
 ### 2026-12-24 — Disaster 2 goes on in U11's branch once 2023 and 2024 are explained (ruling 20261225-1200, for owner review)
 
 **The list of what moves was written after a run, not before.** GitHub run 51718852684, seed 0 at b026cd8 with `INVERSION_ON` in the runner's copy, was read against run 51717965264 before this list existed. So the list is the record's, not a test of it: 30 tables and 111 keys, and no check changes because of what that run showed. A table or key outside it, on the recording run, comes back before the record.
@@ -36,6 +44,8 @@ Each entry:
 1. Every size sold the same units in every month of 2023 and 2024.
 2. Every 2023 and 2024 cost difference is one step of the fourth decimal in a size's unit cost or unit freight in a month. The ruling's cause: `bill_prices`' scale effect and the freight scale are set on the whole window's volume. A 2024 run may also change size, because the safety stock reads a year ahead; those are counted, and fail the rule if a month's cost moves by more than a step.
 3. Every 2023 and 2024 retailer payment that moved, moved by its own deduction rows, trade and fines. Their kinds and years are printed.
+
+**It passed** (GitHub run 51722726223, seed 0 at 4abdf20, off and on). All three rules hold. Of 659 runs made in 2023 and 2024, 172 are of another size or day and 26 are at another unit price; no month's unit cost or freight moves by more than a step. One payment of 2023 and 24 of 2024 moved, each by its own rows, every one of them dated 2025. **Why a 2025 row is on an earlier payment:** a deduction comes off the payment of its order's month (`seed_retailer.generate_remittances`), whatever day it is dated, so a claim or a post-audit of 2025 on an older order changes the older payment.
 
 **Corrected, 2026-12-24.** Two sentences below say the small tier's year "is held to A5.38" and "still holds to the cent". That is what is **placed**. What is invoiced moved by $662.04 in 2025 (0.11%): the three shops' orders are never revised, and 2025's other small orders get their revisions, freight and dates dealt again.
 
