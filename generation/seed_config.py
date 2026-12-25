@@ -608,10 +608,10 @@ RECEIVING_DISCREPANCY_MIX = {
     "whole_foods": {"carrier_damage": 0.40, "receiving_miscount": 0.25, "quality_rejection": 0.35},
 }
 
-# Design §2.2 — OTIF timing: retailer on-time window (days past the due date)
+# OTIF timing: retailer on-time window (days past the due date). Walmart's and Kroger's are A5.15's; the other four have no row yet
 RETAILER_OTIF_WINDOW_DAYS = {
     "walmart": 0,
-    "kroger": 1,
+    "kroger": 2,
     "costco": 2,
     "whole_foods": 1,
     "sprouts": 1,
@@ -1320,7 +1320,7 @@ COVERAGE_KEYS = {
 
     # ---- owed: U10, dispersion, lifecycle, PO lifecycle (origin-R3, R4, R6) ----
     "seed_config.SHORTFALL_REASONS": {"key": "A5.10"},
-    "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "on-time windows replaced by registry reads"},
+    "seed_config.RETAILER_OTIF_WINDOW_DAYS": {"owed": "U10", "why": "Whole Foods, Sprouts, Costco and Regional have no registered window: a row to sign"},
     "seed_costing.YEAR_WEEKS": {"exempt": "weeks in a year"},
     "seed_costing.RUNS_AROUND_THE_MEAN": {"exempt": "arithmetic: stock drawn evenly from a run to nothing averages half of it"},
     "seed_costing.BUILD_MONTHS": {"exempt": "A9.12's August-September build, which the row prints as month names"},
