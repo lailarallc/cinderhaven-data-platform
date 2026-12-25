@@ -82,7 +82,7 @@ def test_it_reads_the_two_ruled_commits_no_truth_and_every_invoice_column_but_tw
 @pytest.mark.parametrize("now, code, verdict", [(NOW, 0, "PASS"), (_with("basis", 1, 2, 51), 1, "FAIL")])
 def test_the_job_prints_the_checks_and_is_red_on_a_failure(monkeypatch, capsys, tmp_path, now, code, verdict):
     monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
-    monkeypatch.setattr(ci_seeds, "_built_at", lambda commit, vals: {m.BEFORE: WAS, m.AFTER: now}[commit])
+    monkeypatch.setattr(ci_seeds, "_built_at", lambda commit, vals, reads, on="": {m.BEFORE: WAS, m.AFTER: now}[commit])
     monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
     monkeypatch.setattr("harness.harness_values", lambda: {})
     monkeypatch.setattr("harness.dsn", lambda vals: "")
@@ -114,4 +114,4 @@ def test_the_workflow_starts_it_by_hand_with_every_commit_there():
     flow = yaml.safe_load(ci_seeds.ROOT.joinpath(".github", "workflows", "seed-runs.yml").read_text(encoding="utf-8"))
     job = flow["jobs"]["costing"]
     assert "costing" in flow[True]["workflow_dispatch"]["inputs"]["tier"]["options"] and job["if"] == "inputs.tier == 'costing'"
-    assert job["steps"][0]["with"] == {"fetch-depth": 0} and job["steps"][-1]["run"] == "python tests/ci_seeds.py costing"
+    assert job["steps"][0]["with"] == {"fetch-depth": 0} and job["steps"][-1]["run"] == 'python tests/ci_seeds.py costing --switch "$SWITCH"'

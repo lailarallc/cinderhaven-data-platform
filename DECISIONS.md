@@ -19,6 +19,30 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disaster 2 goes on in U11's branch once 2023 and 2024 are explained (ruling 20261225-1200, for owner review)
+
+**The list of what moves was written after a run, not before.** GitHub run 51718852684, seed 0 at b026cd8 with `INVERSION_ON` in the runner's copy, was read against run 51717965264 before this list existed. So the list is the record's, not a test of it: 30 tables and 111 keys, and no check changes because of what that run showed. A table or key outside it, on the recording run, comes back before the record.
+
+**The 30 tables, each with its cause**
+- The site: `shopify_orders`, `_order_lines`, `_transactions`, `_payouts`, `_refunds`, `_chargebacks`. Eight orders on the code, and orders numbered again after them.
+- The small tier: `small_accounts`, `small_account_orders`, `_order_lines`, `_shipments`, `_shipment_lines`, `_receipt_lines`, `_remittances`, and `po_revisions`. Three shops, their orders, and 2025's other draws dealt again.
+- The price policy: `map_price_monitor`, `map_violations`, `marketplace_events`.
+- The pool: retailers' and distributors' `deductions`, `disputes`, `remittances`. `seed_deductions.pool_base` reads the built own site.
+- Costing: the seven tables of the plant's walk and its bills. 2025 sells more jars.
+
+**The 111 keys, by family:** `revenue` (29), `cogs` (21), `cost` (15), `deductions` (16), `workingcapital` (6), `trade` (7), `volume` (4), `recoveries` (4), `margin` (5), `disputes` (1), `lifecycle` (2), `window` (1); the site's fees and net counted under `revenue`.
+
+**One read before the record,** `tests/probes/inversion_moves.py`, written before its run. Seed 0 is built twice at one commit, off and on (`tier=costing`, `switch=seed_price_inversion.INVERSION_ON`). It passes only if all three hold; none is changed after it.
+1. Every size sold the same units in every month of 2023 and 2024.
+2. Every 2023 and 2024 cost difference is one step of the fourth decimal in a size's unit cost or unit freight in a month. The ruling's cause: `bill_prices`' scale effect and the freight scale are set on the whole window's volume. A 2024 run may also change size, because the safety stock reads a year ahead; those are counted, and fail the rule if a month's cost moves by more than a step.
+3. Every 2023 and 2024 retailer payment that moved, moved by its own deduction rows, trade and fines. Their kinds and years are printed.
+
+**Corrected, 2026-12-24.** Two sentences below say the small tier's year "is held to A5.38" and "still holds to the cent". That is what is **placed**. What is invoiced moved by $662.04 in 2025 (0.11%): the three shops' orders are never revised, and 2025's other small orders get their revisions, freight and dates dealt again.
+
+**The deductions follow the site's $3,962, not the $4,624 in all.** The small tier's built dollars are not in the pool's base.
+
+**Prints and the canon stay on the switch-off build of the same commit** until the owner answers `owner/20261225-1200`. `INVERSION_ON` stays off in this commit.
+
 ### 2026-12-24 — Disaster 1's Amazon leg: ruled, and three checks added before the switch (ruled by the reviewer, for owner review)
 
 Ruling 20261225-1000. The landing days, the empty counts, no leg for a size not sold there, and the listing that gives way are approved. So are the four site checks that leave out `BUSINESS25`.
@@ -826,13 +850,13 @@ Owner queue 20261224-2000, section 5. It replaces "flat's January on the close r
 - **The cost, each shop:** the margin on the wholesale orders it would have placed, less what its orders on the site left. Both are after trade and goods. No floor and no cap. The Faire shop's term is its lost orders alone.
 - **Expected:** about $520 to $810 over the parcel band and the days the later shops may move; $711 with both moving on the first day they can, at a $22 parcel. It was about $1,620.
 - **One row a shop holds its sum,** marked `not_in_raw`. The resale orders are named at no dollars. Two rows, one above zero and one below, would put a gain in `raw.error_events` as what the error cost so far. The frame does take a row below zero; a planted test shows it.
-- **The small tier's year is held to A5.38.** Raw shows four shops that stop ordering, not a lower total.
+- **The small tier's year is held to A5.38, as placed** (corrected 2026-12-24, ruling 20261225-1200: what is invoiced is not held). Raw shows four shops that stop ordering, not a lower total.
 - **With and without the disaster are compared by the code `BUSINESS25`, never by order id.** The site's orders are numbered again when it is on.
 - **Four orders, on seeds 0 to 29,** the worlds the close signs. `docs/sizing/price_inversion_shops.py` draws the site's plan by run seed and names any seed whose first shop placed more than the owner's four orders, or where a shop also orders without the code later. No shop is picked again. A seed over four stops the switch.
 - **`own_site_slice12.py` runs at `seed=5000`.** Without it the by-hand job withheld the output. No printed figure matched anything: the watch names the function it saw run, and at a built world's seed that function draws the answer key.
 - **Do not** add a floor, a sentence that says which jar earns more or less, or a second row for the resale jars' margin.
 
-### 2026-12-24 — Disaster 2's shops in the small accounts: every year still holds to the cent
+### 2026-12-24 — Disaster 2's shops in the small accounts: every year still holds to the cent, as placed
 
 - The three converted shops take the places of the last three accounts the direct channel opened in 2025. Each places one order, three cases at tier 3, and its dollars and its order come out of the channel's own before the rest is drawn.
 - The Faire shop's orders after its complaint go to shops on its own channel, each to the one with the fewest orders that year. No draw is made for it, and the band of three to five holds.
