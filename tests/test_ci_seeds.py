@@ -60,7 +60,7 @@ def test_a_truth_value_planted_in_a_lanes_line_stops_it_and_is_not_quoted(plante
     assert str(CANARY) not in str(e.value)
 
 
-PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_wholesale_gross_by_account_equals_the_ladder"
+PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_the_days_payments_land_on_blend_to_a9_11s"
 
 
 def test_a_failed_public_tests_message_leaves_and_no_other():

@@ -90,13 +90,14 @@ def test_a_fixture_every_test_uses_unasked_keeps_the_whole_file_back(tree):
     assert not is_public(SUITES + "test_auto.py::test_a", tree)
 
 
-def test_the_repos_truth_readers_are_kept_back_and_the_ladder_check_is_not():
+def test_the_repos_truth_readers_are_kept_back_and_the_payment_days_check_is_not():
     for name in ("test_r7_ledger.py", "test_survivability.py", "test_carry_forward_parity.py"):
         assert not is_public(f"{SUITES}{name}::test_any", ROOT), name
     assert {n for n in TRUTH_READING if n.startswith("test_")} == {"test_r7_ledger.py", "test_survivability.py"}
     assert not is_public("tests/test_truth_gate.py::test_any", ROOT) and not is_public(SUITES + "gone.py::test_a", ROOT)
     parity = SUITES + "test_generator_parity.py::"
-    assert is_public(parity + "test_wholesale_gross_by_account_equals_the_ladder", ROOT)
+    assert is_public(parity + "test_the_days_payments_land_on_blend_to_a9_11s", ROOT)
+    assert not is_public(parity + "test_wholesale_gross_by_account_equals_the_ladder", ROOT)    # it reads the hold's moves undone (tests/hold_undone.py)
     assert not is_public(parity + "test_the_scan_draw_estimators_recover_the_sigmas_a_world_was_drawn_at", ROOT)
 
 
