@@ -67,8 +67,8 @@ def _payments(world, done) -> list[rt.Payment]:
 
 
 # ---------------------------------------------------------------- the row, and the made-up payment
-def test_the_switch_is_off_and_the_numbers_are_the_rows():
-    assert rr.RESIDUAL_ON is False
+def test_the_switch_is_on_and_the_numbers_are_the_rows():
+    assert rr.RESIDUAL_ON is True
     assert rt.band() == tuple(Fraction(str(x)) for x in (round(rr.REMITTANCE_RESIDUAL_TARGET - rr.ROOM, 4), round(rr.REMITTANCE_RESIDUAL_TARGET + rr.ROOM, 4)))
     assert rr.FINE_TYPE == CHARGEBACK_TYPE, "a fine counts under another type than the pool's own reading"
 

@@ -155,11 +155,6 @@ def test_no_switch_is_turned_on_outside_a_runner(copy, monkeypatch):
     assert ci_seeds.switched_on() == []
 
 
-def test_the_residuals_switch_is_one_the_job_can_turn_on():
-    text = (ci_seeds.ROOT / "generation" / "seed_remittance_residual.py").read_text(encoding="utf-8")
-    assert text.count("\nRESIDUAL_ON = False") == 1
-
-
 def test_the_compare_tier_covers_the_ruled_seeds_once():
     import yaml
     jobs = yaml.safe_load((ci_seeds.ROOT / ".github" / "workflows" / "seed-runs.yml").read_text(encoding="utf-8"))["jobs"]

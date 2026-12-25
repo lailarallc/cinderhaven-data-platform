@@ -9,7 +9,7 @@ name: seed-runs
 # what moved is printed. Nothing uploaded.
 #   gh workflow run seed-runs.yml --ref <after> -f tier=compare -f before=origin/<before> -f probes=receiving_change
 # draws holds the one record of the dispute draws to what one job must see of all 30 worlds (tests/draw_checks.py): A4.07's gates and A4.02
-# at `before` and at this branch, the pack records' shares, and A4.19 with its switch on in the runner's copy. Pass or fail, nothing uploaded.
+# at `before` and at this branch, the pack records' shares, and A4.19. Pass or fail, nothing uploaded.
 #   gh workflow run seed-runs.yml --ref <after> -f tier=draws -f before=origin/<before>
 # a407 is the standing rule's one confirmation of A4.07's red evidence tier (tests/draw_checks.py). probes=first reads seeds 0 to 29 again;
 # probes=confirm draws the registered seeds once, and refuses a commit whose registration is not on main.
@@ -157,8 +157,6 @@ jobs:
         with: {python-version: "3.13", cache: pip}
       - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
       - run: bash tests/ci_databases.sh 3
-      - if: matrix.check == 'residual'
-        run: python tests/ci_seeds.py switch --name seed_remittance_residual.RESIDUAL_ON
       - run: python tests/draw_checks.py ${{ matrix.check }} --before "$BEFORE"
         env: {BEFORE: "${{ inputs.before }}"}
 

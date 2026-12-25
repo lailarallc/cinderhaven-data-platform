@@ -19,6 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Slice 10 goes on: the residual is a part of the lines, and seed 0 is recorded with it (ruled by the reviewer, for owner review)
+
+Owner queue ruling 20261225-0900. `RESIDUAL_ON` is true on `u11-build`. The record is GitHub run 51715039897's file, the same world without the switch being run 51713112718.
+
+- **Moved: two tables,** both remittance tables. No costing table, no `dso_days` key, and no key of a first-order row.
+- **12 keys moved.** Retailers' net collected, the six periods, up $318,085 over 36 months. `payments.retailer_mean_deduction_rate` 0.2120 to 0.2079. Five `lifecycle.` keys, among them wholesale cents per dollar, 78.93 to 79.34.
+- **The five `lifecycle.` keys were not on the list written before the run,** and the rate was expected to fall a third of a point, not 0.41. They divide the same cash; the ruling accepts them and says so.
+- **Nothing reads the lump as unexplained** (the ruling's second condition). `timing_residual` goes through `int_all_remittances` to one column of each reconciliation mart, `total_timing_residual`, and stops. `tests/test_remittance_residual.py` fails if another line of a mart reads it. `tests/tie_out.py` reads the lines.
+- **`scripts/query_canonical.py` no longer adds the lump on top** (the first condition). Its waterfall was already wrong: `total_deductions` holds trade and chargebacks, and the print added both to it again. Each dollar now counts once, and the leakage comes to gross less net.
+- **Owed before production:** the consumers of `total_timing_residual` are checked, at U12.
+- **The `draws` job** no longer turns the switch on: the commit has it.
+- **Next:** a green seed 0 on this record.
+
 ### 2026-12-24 — Over-ship: the freight line, the readers and one run for the hold; what still holds the switch (session, for owner review)
 
 Branch `u11-overship-ready`, from `u11-build` at 0c12798. `seed_over_ship.ON` stays off. No registry row, signed value or canonical definition changed.

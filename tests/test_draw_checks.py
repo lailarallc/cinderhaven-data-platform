@@ -156,12 +156,11 @@ def test_each_side_is_built_by_its_own_checkout_and_a_failed_world_stops_the_job
         dc.run("recovery", "--force")
 
 
-def test_the_workflow_runs_both_checks_and_turns_the_switch_on_for_one():
+def test_the_workflow_runs_both_checks_on_the_commit_as_it_is():
     flow = yaml.safe_load((ROOT / ".github" / "workflows" / "seed-runs.yml").read_text(encoding="utf-8"))
     job = flow["jobs"]["draws"]
     assert job["strategy"]["matrix"] == {"check": ["recovery", "residual"]} and '"draws"' in flow["concurrency"]["group"]
-    switch, = (s for s in job["steps"] if "switch" in s.get("run", ""))
-    assert switch["if"] == "matrix.check == 'residual'" and switch["run"].endswith("seed_remittance_residual.RESIDUAL_ON")
+    assert not any("switch" in s.get("run", "") for s in job["steps"])          # the residual's is on in the commit since 2026-12-24
     assert not any("upload" in s.get("uses", "") for s in job["steps"])
 
 

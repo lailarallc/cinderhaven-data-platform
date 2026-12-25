@@ -13,7 +13,7 @@ raw flags no line: a line's type is as of latest, and the lump is as of the advi
 **Truth** (truth.remittance_residual) splits the lump by type: the untyped lines' dollars first, under the type each turned out to have, then the
 rest pro rata by type over the payment's other lines and fines.
 
-It costs nothing: A4.01's pool already holds every dollar of it. SWITCHED OFF.
+It costs nothing: A4.01's pool already holds every dollar of it. ON since 2026-12-24 (owner queue ruling 20261225-0900).
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from seed_config import REMITTANCE_RESIDUAL_TARGET, keyed_rng
 from seed_deduction_types import NEVER_NAMED, chances, change_day
 from seed_ladder import CENTS, PERCENT, cents
 
-RESIDUAL_ON = False
+RESIDUAL_ON = True
 RESIDUAL_SEED = 1110                    # each payment's own stream: this seed and its id
 A419_ROOM = -0.5                        # A4.19: points of gross, the lowest move, and as far up: the row prints "+/-0.5", read by the gate as signed
 ROOM = -A419_ROOM / PERCENT             # the draw's spread, and where it stops

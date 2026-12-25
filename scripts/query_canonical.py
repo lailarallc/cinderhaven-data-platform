@@ -186,13 +186,13 @@ print(f"    Net: ${ret_net:,.2f}")
 print(f"    Deductions: ${ret_ded_rem:,.2f}")
 print(f"    Trade allowance, as taken: ${ret_trade_rem:,.2f}")
 print(f"    Chargebacks applied: ${ret_cb_applied:,.2f}")
-print(f"    Timing residual: ${ret_residual:,.2f}")
+print(f"    Of the deductions and chargebacks, came with no reason: ${ret_residual:,.2f}")
 shortfall_ret = ret_gross - ret_net
 classified_ret = shortfall_ret - ret_residual
 if shortfall_ret > 0:
     print(f"    Total shortfall: ${shortfall_ret:,.2f}")
-    print(f"    Classification rate: {classified_ret/shortfall_ret*100:.1f}%")
-    print(f"    Residual rate: {ret_residual/shortfall_ret*100:.1f}%")
+    print(f"    Came with a reason, or is trade: {classified_ret/shortfall_ret*100:.1f}%")
+    print(f"    Came with no reason: {ret_residual/shortfall_ret*100:.1f}%")
     print(f"    Net/Gross: {ret_net/ret_gross*100:.2f} cents per dollar")
 
 cur.execute("SELECT COUNT(*), SUM(gross_amount), SUM(net_amount), "
@@ -209,13 +209,13 @@ print(f"    Net: ${dist_net:,.2f}")
 print(f"    Deductions: ${dist_ded_rem:,.2f}")
 print(f"    Trade allowance, as taken: ${dist_trade_rem:,.2f}")
 print(f"    Chargebacks applied: ${dist_cb_applied:,.2f}")
-print(f"    Timing residual: ${dist_residual:,.2f}")
+print(f"    Of the deductions and chargebacks, came with no reason: ${dist_residual:,.2f}")
 shortfall_dist = dist_gross - dist_net
 classified_dist = shortfall_dist - dist_residual
 if shortfall_dist > 0:
     print(f"    Total shortfall: ${shortfall_dist:,.2f}")
-    print(f"    Classification rate: {classified_dist/shortfall_dist*100:.1f}%")
-    print(f"    Residual rate: {dist_residual/shortfall_dist*100:.1f}%")
+    print(f"    Came with a reason, or is trade: {classified_dist/shortfall_dist*100:.1f}%")
+    print(f"    Came with no reason: {dist_residual/shortfall_dist*100:.1f}%")
     print(f"    Net/Gross: {dist_net/dist_gross*100:.2f} cents per dollar")
 
 combined_gross = ret_gross + dist_gross
@@ -223,16 +223,17 @@ combined_net = ret_net + dist_net
 total_shortfall = (shortfall_ret + shortfall_dist)
 total_residual = ret_residual + dist_residual
 total_trade = ret_trade_rem + dist_trade_rem
-total_ded_applied = ret_ded_rem + dist_ded_rem
 total_cb_applied = ret_cb_applied + dist_cb_applied
+# total_deductions is all a payment lost, trade and chargebacks in it. The residual is a part of the rest, never added (A4.19)
+total_ded_applied = ret_ded_rem + dist_ded_rem - total_trade - total_cb_applied
 
 print(f"\n=== LIFECYCLE (combined wholesale) ===")
 print(f"  Combined gross: ${combined_gross:,.2f}")
 print(f"  Combined net: ${combined_net:,.2f}")
 print(f"  Combined shortfall: ${total_shortfall:,.2f}")
-print(f"  Combined classification: "
+print(f"  Combined, came with a reason or is trade: "
       f"{(total_shortfall - total_residual)/total_shortfall*100:.1f}%")
-print(f"  Combined residual: {total_residual/total_shortfall*100:.1f}%")
+print(f"  Combined, came with no reason: {total_residual/total_shortfall*100:.1f}%")
 print(f"  Wholesale cents per dollar: {combined_net/combined_gross*100:.2f}c")
 
 print(f"\n=== LIFECYCLE WATERFALL (wholesale) ===")
@@ -242,9 +243,9 @@ print(f"  Deductions applied: ${total_ded_applied:,.2f} "
       f"({total_ded_applied/combined_gross*100:.2f}% of gross)")
 print(f"  Chargebacks applied: ${total_cb_applied:,.2f} "
       f"({total_cb_applied/combined_gross*100:.2f}% of gross)")
-print(f"  Timing residual: ${total_residual:,.2f} "
+print(f"  Of those two, came with no reason: ${total_residual:,.2f} "
       f"({total_residual/combined_gross*100:.2f}% of gross)")
-total_leakage = total_trade + total_ded_applied + total_cb_applied + total_residual
+total_leakage = total_trade + total_ded_applied + total_cb_applied
 print(f"  Total leakage: ${total_leakage:,.2f} "
       f"({total_leakage/combined_gross*100:.2f}% of gross)")
 print(f"  Net: ${combined_net:,.2f} "
