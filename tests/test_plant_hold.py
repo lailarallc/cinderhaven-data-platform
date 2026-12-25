@@ -1,0 +1,316 @@
+"""The co-packers' hold (A10.07; rulings 20261225-0130 and 20261225-0530): what a held size can't ship is cut, online first served,
+largest account next, ordered again later, and no unit is shorted twice. Pure functions, then the whole step on tests/po_world.py's
+made-up sales."""
+from __future__ import annotations
+
+import copy
+import sys
+from collections import defaultdict
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
+import po_world  # noqa: E402
+import seed_costing as sc  # noqa: E402
+import seed_plant_calendar as cal  # noqa: E402
+import seed_plant_hold as ph  # noqa: E402
+import seed_plant_stockouts as plant  # noqa: E402
+import seed_po_revisions as po  # noqa: E402
+from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS  # noqa: E402
+
+DAY = date(2024, 12, 10)
+A, B, C = sorted(p["sku"] for p in ALL_PRODUCTS)[:3]
+SLIP = {A: (date(2024, 11, 28), date(2025, 1, 26)), B: (date(2024, 11, 28), date(2025, 1, 26))}
+
+
+def hold() -> ph.Hold:
+    return ph.window(SLIP)
+
+
+def order(day, *lines, ship_to=0) -> po.Order:
+    o = po.Order(day, ship_to, [po.Line(s, n, 500, current=n, original=n, acknowledged=n) for s, n in lines], day + timedelta(days=7), 3)
+    o.requested, o.ship, o.due, o.arrives = o.asked, o.asked, o.asked, o.asked + timedelta(days=3)
+    return o
+
+
+def test_an_online_line_with_no_stock_takes_another_flavour_not_in_its_order():
+    lines = [(DAY, "dtc", "O2", A, 2), (DAY, "dtc", "O1", A, 2), (DAY, "dtc", "O2", B, 1)]
+    sent, swaps, bare = ph.swap(lines, {A: 2, B: 9, C: 9}, {A: [B, C]})
+    assert sent == {A: 2, B: 1, C: 2} and swaps == [("dtc", "O2", A, C, 2)] and not bare
+
+
+def test_an_order_with_no_flavour_in_stock_is_handed_back_whole_and_takes_nothing():
+    lines = [(DAY, "dtc", "O1", A, 1), (DAY, "dtc", "O1", B, 2), (DAY, "dtc", "O1", "not held", 5), (DAY, "dtc", "O2", A, 1)]
+    sent, swaps, unplaced = ph.swap(lines, {A: 1, B: 1}, {A: [], B: []})
+    assert (sent, swaps) == ({A: 1}, []) and sorted(unplaced) == sorted(lines[:3])
+
+
+def test_the_largest_account_is_served_first_and_only_whole_cases_are_cut():
+    case = po.PACK[A]
+    orders = {"retailer": [("small one", order(DAY, (A, 5 * case))), ("large one", order(DAY, (A, 5 * case)))]}
+    cuts = ph.allocate(orders, {A: 7 * case + 1}, hold(), {("large one", 1): 0, ("small one", 1): 1})
+    assert cuts == {("retailer", 0, A): 3 * case}
+
+
+def test_a_cut_is_ordered_again_on_the_accounts_next_po_after_the_window():
+    first, inside, later = order(DAY, (A, 60)), order(DAY + timedelta(7), (A, 60)), order(date(2025, 2, 12), (A, 60))
+    orders = {"retailer": [("x", first), ("x", inside), ("y", order(date(2025, 2, 3), (A, 60))), ("x", later)]}
+    assert ph.order_again(orders, {("retailer", 0, A): 12, ("retailer", 1, A): 24}, hold()) == [
+        ("retailer", 0, A, 12, 3), ("retailer", 1, A, 24, 3)]
+    assert ph.order_again({"retailer": orders["retailer"][:2]}, {("retailer", 0, A): 12}, hold()) == [("retailer", 0, A, 12, None)]
+    case = po.PACK[A]
+    assert ph.order_again(orders, {("retailer", 0, A): case + 1}, hold()) == [
+        ("retailer", 0, A, case, 3), ("retailer", 0, A, 1, None)]
+    assert ph.order_again(orders, {("retailer", 0, A): 1}, hold()) == [("retailer", 0, A, 1, None)]
+
+
+def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled_by_one_row():
+    h = hold()
+    h.cuts, h.again = {("retailer", 0, A): 12, ("retailer", 1, A): 60}, {("retailer", 2, A): 72}
+    some, none, later = ph.apply("retailer", [order(DAY, (A, 60), (B, 24)), order(DAY, (A, 60)), order(date(2025, 2, 12), (A, 60))], h)
+    row, = some.rows
+    assert (row.who, row.kind, row.reason, row.before, row.after) == (po.CINDERHAVEN, "cut", ph.REASON, 60, 48)
+    assert some.lines[0].columns == (60, 48, 48, 1, False) and some.lines[1].columns == (24, 24, 24, 0, False)
+    assert [(r.kind, r.line) for r in none.rows] == [("cancel_order", None)] and none.lines[0].cancelled and none.cancel is none.rows[0]
+    assert later.lines[0].columns == (132, 132, 132, 0, False) and not later.rows
+
+
+# ---------------------------------------------------------------- a launch the hold makes late waits for its opening PO (ruling 20261225-1700)
+BUNDLE = cal.realism_bundle.load()
+PRODUCTS = {p["sku"]: p for p in ALL_PRODUCTS}
+HELD = sc.slip_windows(BUNDLE, PRODUCTS)
+LATE = sorted(ph.late_launches(HELD))
+LISTED = {(a, s): PRODUCTS[s]["available_from"] for a in ph.SHARE_ACCOUNT for s in PRODUCTS}
+
+
+def test_only_a_launch_inside_its_own_co_packers_hold_waits():
+    assert LATE and all(HELD[s][0] <= PRODUCTS[s]["available_from"] < HELD[s][1] for s in LATE)
+    assert {s for _a, s in ph.shelf_waits(LISTED, BUNDLE)} == set(LATE)
+
+
+def test_a_late_launch_waits_for_the_accounts_first_po_after_the_hold():
+    last = ph.window(HELD).last
+    for (account, sku), day in ph.shelf_waits(LISTED, BUNDLE).items():
+        name = ph.SHARE_ACCOUNT[account]
+        dates = sorted(p.day for v in po_world.seed_orders.schedule(None, name, BUNDLE).values() for p in v)
+        after = [d for d in dates if d > last]
+        assert day == (after[0] + timedelta(days=po_world.seed_orders._arrival_days(name)) if after else None), (account, sku)
+
+
+def test_no_size_waits_when_no_run_is_held(monkeypatch):
+    monkeypatch.setattr(sc, "SLIP_HELD_RUNS", False)
+    assert ph.shelf_waits(LISTED, BUNDLE) == {}
+
+
+def test_the_build_stops_when_the_scans_and_costing_disagree_on_what_is_late(monkeypatch):
+    lead = timedelta(weeks=sc.lead_weeks_of(LATE[0]))
+    build = lambda sku, done: ("RUN-1", sku, None, DAY, done, 5000, "launch_build")  # noqa: E731
+    runs = [build(LATE[0], DAY + lead + timedelta(days=25)), build("on time", DAY + timedelta(weeks=sc.lead_weeks_of("on time")))]
+    monkeypatch.setattr(ph, "_WAITED", frozenset(LATE[:1]))
+    ph.check_waited(runs, sc.lead_weeks_of)
+    for waited in (frozenset(), frozenset({LATE[0], "another"}), None):
+        monkeypatch.setattr(ph, "_WAITED", waited)
+        with pytest.raises(RuntimeError):
+            ph.check_waited(runs, sc.lead_weeks_of)
+
+
+def test_a_cancel_never_takes_the_line_the_shelves_wait_on():
+    """The same cancel, line and whole order, with a later PO to take it over: kept when nothing waits, not kept when the shelves do."""
+    for kind in ("cancel_line", "cancel_order"):
+        for opens in (False, True):
+            first, later = order(DAY, (A, 60), (B, 24)), order(DAY + timedelta(days=7), (A, 60), (B, 24))
+            first.lines[0].opens = opens
+            first.rows = [po.Row(DAY, po.RETAILER, kind, "forecast_change", first.lines[0] if kind == "cancel_line" else None)]
+            po._settle_cancels([first, later], None, 10)
+            assert (first.lines[0].cancelled or first.cancel is not None) == (not opens), (kind, opens)
+            assert later.lines[0].planned == (60 if opens else 120)
+
+
+# ---------------------------------------------------------------- the walk: a run ordered before the hold is as it was
+
+WEEKS = [date(2024, 1, 6) + timedelta(weeks=k) for k in range(104)]
+HELD_CO = date(2024, 11, 28), date(2025, 1, 26)
+
+
+def walk(sku, sales, dark=(), hold=None):
+    """costing's runs of `sku` on {day: units}; `hold`: replayed()'s tuple, and then its co-packer holds."""
+    line = next(p["product_line"] for p in ALL_PRODUCTS if p["sku"] == sku)
+    sold = [dict(sold_on=d, channel="", order_id="", units=n) for d, n in sorted(sales.items()) if n]
+    return sc.simulate({sku: {"product_line": line}}, {}, {sku: sold}, {sku: set(dark)}, set(), {sku: 1},
+                       {sku: HELD_CO} if hold else None, WEEKS, {sku: hold} if hold else None)[0]
+
+
+def test_a_size_whose_first_orders_are_cut_still_opens_on_the_day_they_were_placed():
+    """A chain orders ahead of the catalogue date; the hold cuts it, and all of it comes back on one later PO."""
+    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] == date(2025, 1, 1))
+    big = date(2025, 2, 22)                                        # the first week a run ordered on 21 December serves
+    before = {w: 50_000 if w == big else 1000 for w in WEEKS if date(2024, 12, 21) <= w < sc.DISCONTINUED.get(sku, date.max)}
+    cut = [w for w in before if w <= date(2025, 2, 1)]
+    after = {**before, **dict.fromkeys(cut, 0), big: before[big] + 1000 * len(cut)}
+    was = walk(sku, before)
+    kept = ph.replayed(was, sku, HELD_CO[0])
+    assert kept[1] == date(2024, 12, 21) < date(2025, 1, 1)
+    now = walk(sku, after, hold=kept)
+    early = lambda runs: [(r[3], r[5]) for r in runs if r[3] < HELD_CO[0]]  # noqa: E731
+    assert early(now) == early(was) != []
+    late = walk(sku, after, hold=(kept[0], date(2025, 1, 1), *kept[2:]))       # opened at the first order left, as it was built
+    assert early(late) != early(was)
+
+
+def test_a_launch_build_cut_short_by_a_stockout_week_the_hold_refuses_is_made_up_as_the_hold_begins():
+    """The build ran to a stockout week, 25 January, and the run after it was to be ordered on 30 November, inside the hold and before the
+    size opened. The hold refuses the week, so nothing would be ordered until the size opens, for 15 February."""
+    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] == date(2025, 1, 1))
+    before = {w: 6000 for w in WEEKS if date(2024, 12, 21) <= w < sc.DISCONTINUED.get(sku, date.max)}
+    cut = [w for w in before if w <= date(2025, 2, 1)]
+    after = {**before, **dict.fromkeys(cut, 0), date(2025, 2, 8): 6000 * (len(cut) + 1)}
+    was = walk(sku, before, {date(2025, 1, 25)})
+    kept = ph.replayed(was, sku, HELD_CO[0])
+    assert kept[2] == 6000 * 6, "the build ran to the stockout week"
+    now = walk(sku, after, hold=kept)
+    rest = [r for r in now if HELD_CO[0] <= r[3] < date(2024, 12, 21)]
+    assert [r[3] for r in rest] == [date(2024, 11, 30)] and kept[2] + rest[0][5] >= after[date(2025, 2, 8)] + 6000
+    whole = (*kept[:2], 10 ** 6, {})                                         # with the build whole, nothing is owed
+    assert not [r for r in walk(sku, after, hold=whole) if HELD_CO[0] <= r[3] < date(2024, 12, 21)]
+
+
+def test_a_restocking_run_ordered_before_the_size_opened_is_kept_when_a_later_stockout_week_is_refused():
+    sku = next(p["sku"] for p in ALL_PRODUCTS if p["mode"] == "co" and p["available_from"] <= date(2024, 1, 1) and p["sku"] not in sc.DISCONTINUED)
+    sales = {w: 1000 for w in WEEKS[20:]}
+    first, inside = WEEKS[22], date(2024, 12, 14)
+    opens = {sku: WEEKS[20]}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sc, "FROM", {**sc.FROM, **opens})
+        was = walk(sku, sales, {first, inside})
+        now = walk(sku, sales | {w: 0 for w in WEEKS if inside < w <= date(2025, 2, 1)}, {first}, ph.replayed(was, sku, HELD_CO[0]))
+    early = lambda runs: [(r[3], r[5]) for r in runs if r[3] < HELD_CO[0]]  # noqa: E731
+    assert min(d for d, _ in early(was)) < opens[sku] and early(now) == early(was) != []
+
+
+# ---------------------------------------------------------------- the step on made-up orders
+
+@pytest.fixture(scope="module")
+def step():
+    with pytest.MonkeyPatch.context() as mp:
+        for module in (po_world.seed_retailer, po_world.seed_distributor):
+            mp.setattr(module, "wholesale_orders", lambda _cur, accounts, price: po_world.plans(accounts, price))
+        mp.setattr(ph, "_HOLD", None)
+        bundle, products = cal.realism_bundle.load(), {p["sku"]: p for p in ALL_PRODUCTS}
+        orders = cal.accounts_of(type("Conn", (), {"cursor": lambda self: None})())
+        # a shopper's basket holds one size: enough for the units, and no size meets another
+        online = po_world.online_sales()
+        plain = lambda: tuple([o for _, o in orders[c]] for c in plant.WHOLESALE)  # noqa: E731
+        sales = cal.standing(*plain(), online)
+        weeks = sc.week_ends(set(po_world.seed_orders.week_ends()), max(x["sold_on"] for v in sales.values() for x in v))
+        h = ph.window(sc.slip_windows(bundle, products))
+        web = [(x["sold_on"], "dtc", f"O-{i}-{n}", x["sku"], 1) for i, x in enumerate(online) if h.first - timedelta(6) <= x["sold_on"] <= h.last
+               for n in range(x["units"])]
+        line, least = {s: p["product_line"] for s, p in products.items()}, {s: A529_MIN_RUN_UNITS[p["mode"]] for s, p in products.items()}
+        asked = copy.deepcopy(orders)
+        before, bare = cal.settle_hold(orders, web, sales, weeks, [], line, least, h, ph.ranks(bundle), po_world.seed_retailer.seed_small_accounts._fits)
+        for channel in plant.WHOLESALE:
+            ph.apply(channel, [o for _, o in orders[channel]], h)
+        moved = defaultdict(int)
+        for _ch, name, was, now, units in h.swaps:
+            day = next(x[0] for x in web if x[2] == name)
+            moved[was, day] -= units
+            moved[now, day] += units
+        after = cal.standing(*plain(), online + [dict(sold_on=d, sku=s, channel="dtc", units=n) for (s, d), n in moved.items()])
+        held = {s: after[s] for s in h.slip if s in after}
+        verdicts = cal.resolve(held, weeks, [], line, least, hold=h, settled=before)
+        yield dict(hold=h, asked=asked, orders=orders, sales=sales, after=after, weeks=weeks, line=line, least=least, before=before,
+                   verdicts=verdicts, bare=bare, web=web)
+
+
+def test_the_hold_cuts_and_every_cut_unit_is_ordered_again_or_counted_lost(step):
+    h = step["hold"]
+    assert h.cuts, "the made-up sales are not cut: the tests below prove nothing"
+    assert sum(h.cuts.values()) == sum(h.again.values()) + sum(x[3] for x in h.lost)
+    moved = defaultdict(int)
+    for channel, place, sku, units, _at in h.moves:
+        moved[channel, place, sku] += units
+    assert moved == h.cuts and len({(*x[:3], x[4]) for x in h.moves}) == len(h.moves)
+
+
+def test_the_moves_are_written_by_order_number_with_the_price_the_cut_line_was_invoiced_at(monkeypatch):
+    wrote = []
+    monkeypatch.setattr(cal.truth_writer, "populate_truth", lambda _conn, table, cols, rows: wrote.append((table, cols, rows)))
+    orders = {c: [("x", order(DAY, (A, 60))), ("x", order(date(2025, 2, 12), (A, 60)))] for c in plant.WHOLESALE}
+    cal.write_moves(None, [(c, 0, A, 12, at) for c in plant.WHOLESALE for at in (1, None)], orders)
+    (table, cols, rows), = wrote
+    assert table == "hold_moves" and cols == ("channel", "order_id", "sku", "units", "again_order_id", "price_cents")
+    assert {r[1:] for r in rows} == {(f"{x}-000001", A, 12, again, 500) for x in ("RO", "DO", "SAO") for again in (f"{x}-000002", None)}
+
+
+def test_a_run_ordered_before_the_hold_is_the_no_hold_plants_own(step):
+    h, seen = step["hold"], 0
+    for sku in sorted(set(h.slip) & set(step["after"])):
+        on = h.slip[sku][0]
+        args = step["line"][sku], step["weeks"], [], step["least"][sku]
+        dark = lambda v: cal.honoured(v).get(sku, set())  # noqa: E731
+        was, _ = cal.shelf(sku, args[0], cal.weekly(step["sales"][sku]), dark(step["before"]), *args[1:])
+        now, _ = cal.shelf(sku, args[0], cal.weekly(step["after"][sku]), dark(step["verdicts"]), *args[1:], h.slip, h.replay)
+        early = lambda runs: [(r[3], r[5], None if on <= r[4] < h.slip[sku][1] else r[4]) for r in runs if r[3] < on]  # noqa: E731
+        due = lambda runs: [(a, b, None if c is None or c >= on else c) for a, b, c in early(runs)]  # noqa: E731
+        assert due(was) == due(now), sku
+        assert not any(on <= r[4] < h.slip[sku][1] for r in now), f"{sku}: a run completes at a held co-packer"
+        seen += len(early(was))
+    assert seen
+
+
+def test_no_unit_is_shorted_twice(step):
+    """Hold cut with a stockout's fill failure, with a drawn Cinderhaven cut on the same line, and with a cancel."""
+    h = step["hold"]
+    for (channel, place, sku), units in h.cuts.items():
+        (_a, was), (_b, now) = step["asked"][channel][place], step["orders"][channel][place]
+        a, b = (next(x for x in o.lines if x.sku == sku) for o in (was, now))
+        assert plant.week_ending(now.day) not in cal.honoured(step["verdicts"]).get(sku, set())
+        assert not was.cancel and not a.cancelled and a.current - b.current == units
+        row = [r for r in now.rows if r.line is b and r.reason == ph.REASON or r is now.cancel][-1]
+        assert row.line is None or (row.before, row.after) == (a.current, a.current - units)
+
+
+def test_a_pos_rows_stay_in_order_after_a_cut(step):
+    for channel, place, _sku in step["hold"].cuts:
+        o = step["orders"][channel][place][1]
+        assert [r.number for r in o.rows] == list(range(1, len(o.rows) + 1)) and o.rows == sorted(o.rows, key=lambda r: r.day)
+        assert all(x.current == x.planned or x.cancelled for x in o.lines)
+
+
+# ---------------------------------------------------------------- an order left out, on the built world
+
+ORDER_TABLES = ("shopify_orders", "shopify_order_lines", "shopify_transactions", "shopify_refunds", "shopify_chargebacks",
+                "amazon_orders", "amazon_order_lines", "amazon_fees")
+
+
+@pytest.mark.db
+def test_an_order_left_out_leaves_no_row_behind_and_the_payouts_still_add_up(db):
+    def ask(q, *a):
+        cur.execute(q, a)
+        return cur.fetchall()
+    cur = db.cursor()
+    try:
+        (refunded,), = ask("SELECT min(order_id) FROM raw.shopify_refunds")
+        (box, sub, after), = ask("""SELECT o.order_id, s.subscription_id, (SELECT min(x.created_at)::date FROM raw.shopify_orders x
+            WHERE x.subscription_id = s.subscription_id AND x.order_id <> o.order_id) FROM raw.shopify_subscriptions s
+            JOIN raw.shopify_orders o ON o.subscription_id = s.subscription_id AND o.created_at::date = s.started_date
+            WHERE (SELECT count(*) FROM raw.shopify_orders x WHERE x.subscription_id = s.subscription_id) > 1 ORDER BY 1 LIMIT 1""")
+        (single, lone), = ask("""SELECT min(o.order_id), s.subscription_id FROM raw.shopify_subscriptions s JOIN raw.shopify_orders o
+            ON o.subscription_id = s.subscription_id WHERE s.started_date = o.created_at::date AND (SELECT count(*) FROM raw.shopify_orders x
+            WHERE x.subscription_id = s.subscription_id) = 1 GROUP BY 2 ORDER BY 1 LIMIT 1""")
+        (amazon,), = ask("SELECT min(order_id) FROM raw.amazon_fees")
+        before = {t: ask(f"SELECT count(*) FROM raw.{t}")[0][0] for t in ORDER_TABLES}
+        gone = [refunded, box, single, amazon]
+        theirs = {t: ask(f"SELECT count(*) FROM raw.{t} WHERE order_id = ANY(%s)", gone)[0][0] for t in ORDER_TABLES}
+        cal.leave_out(db, [(DAY, "amazon" if i == amazon else "dtc", i, A, 1) for i in gone])
+        for t in ORDER_TABLES:
+            assert ask(f"SELECT count(*), count(*) FILTER (WHERE order_id = ANY(%s)) FROM raw.{t}", gone) == [(before[t] - theirs[t], 0)], t
+        assert ask("SELECT started_date FROM raw.shopify_subscriptions WHERE subscription_id = %s", sub) == [(after,)]
+        assert ask("SELECT 1 FROM raw.shopify_subscriptions WHERE subscription_id = %s", lone) == []
+        assert ask("""SELECT (SELECT sum(order_amount) FROM raw.shopify_transactions) = (SELECT sum(gross_amount) FROM raw.shopify_payouts),
+            (SELECT sum(processing_fee) FROM raw.shopify_transactions) = (SELECT sum(fees_amount) FROM raw.shopify_payouts)""") == [(True, True)]
+    finally:
+        db.rollback()
+        cur.close()

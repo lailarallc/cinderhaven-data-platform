@@ -291,6 +291,12 @@ def test_every_job_that_loads_the_whole_test_folder_installs_what_it_imports():
                 assert "numpy==2.4.6" in runs, f"{name}: {job}"
 
 
+def test_a_failed_step_is_named_by_its_own_traceback_and_no_message():
+    tb = "Traceback (most recent call last):\n"
+    log = f'{tb}  File "generation/a.py", line 7\nRuntimeError: {CANARY}\n{tb}  File "tests/harness.py", line 108\nharness.HarnessError: exit 1\n'
+    assert ci_seeds.where_it_failed(log) == ["a.py:7", "RuntimeError", "harness.py:108", "harness.HarnessError"]
+
+
 def test_a_lane_that_fails_prints_no_message(monkeypatch, tmp_path, capsys):
     private = tmp_path / "private"
     private.mkdir()

@@ -32,17 +32,20 @@ DRAWS = {
     "seed_lot_errors": ("misprinted", "charges"),
     "seed_assessment": ("claim", "size", "late_fines", "notice_fines", "short_pays", "damages", "miscounts", "overage_fees",
                         "wrong_tiers", "overbills", "stale_files", "own_errors", "uncharged"),
+    "seed_plant_hold": ("swap", "order_again"),
 }
 #: {a function: the files that may call it, by name}. Pricing an order reads the stale price cells; what is hidden is the list of them, and its count.
 #: keystroke_hold.py prices disaster 1 at run seed 0 for the hold table and prints one total to the nearest $100: an allowed aggregate (platform DECISIONS).
 MAY_READ = {"seed_retailer.stale_cells": ("seed_retailer", "seed_plant_calendar"),
-            "seed_case_pack.item": ("keystroke_hold",), "seed_case_pack.leave": ("keystroke_hold",)}
+            "seed_case_pack.item": ("keystroke_hold",), "seed_case_pack.leave": ("keystroke_hold",),
+            "seed_plant_hold.swap": ("seed_plant_calendar",), "seed_plant_hold.order_again": ("seed_plant_calendar",)}
 #: Modules that name truth and draw nothing of it, or draw it only through DRAWS: {module: why}.
 REVIEWED = {
     "seed_all": "runs the other seeders",
     "seed_disputes": "its rows go to a database; no hand-started script has one",
     "seed_product_master_history": "its rows go to a database, and its product file is compute_defect_profile's",
     "seed_promo_response": "its rows go to a database, and its marks are seed_promo_calendar.mark's",
+    "seed_plant_calendar": "writes the swapped sizes and the wholesale moves to a database; seed_plant_hold.swap and order_again draw them",
     "seed_distributor": "its rows go to a database",
     "seed_scan_data": "its rows go to a database",
     "seed_shared": "its rows go to a database, and its product file is compute_defect_profile's",

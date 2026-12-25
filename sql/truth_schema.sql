@@ -249,6 +249,30 @@ CREATE TABLE truth.consequence_chains (
     PRIMARY KEY (chain_id, stage_seq)
 );
 
+-- U10 (A10.07): the size an online order asked for, where the hold had emptied it and another flavour of the same size shipped.
+-- An order with no flavour to take was not placed (owner, 2026-12-25): it is here alone, each line with nothing sent.
+CREATE TABLE truth.online_swaps (
+    channel         TEXT NOT NULL,
+    order_id        TEXT NOT NULL,
+    sku_asked       TEXT NOT NULL,
+    sku_sent        TEXT,
+    units           INTEGER NOT NULL CHECK (units > 0),
+    PRIMARY KEY (order_id, sku_asked),
+    UNIQUE (order_id, sku_sent)
+);
+
+-- U10 (A10.07): what the hold cut from a wholesale order, and the account's later order it was asked for on again. NULL there means no
+-- later order could take it, and it was lost. price_cents is what the cut line was invoiced at, which raw does not keep on a line cut to nothing.
+CREATE TABLE truth.hold_moves (
+    channel         TEXT NOT NULL,
+    order_id        TEXT NOT NULL,
+    sku             TEXT NOT NULL,
+    units           INTEGER NOT NULL CHECK (units > 0),
+    again_order_id  TEXT,
+    price_cents     INTEGER NOT NULL CHECK (price_cents > 0),
+    UNIQUE NULLS NOT DISTINCT (order_id, sku, again_order_id)
+);
+
 -- Ownership (owned sequences follow their table) and grants travel with the schema: the generator owns and writes,
 -- the validator reads, nobody else has USAGE.
 DO $$

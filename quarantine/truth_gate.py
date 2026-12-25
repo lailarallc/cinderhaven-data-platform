@@ -37,7 +37,7 @@ from pathlib import Path
 TRUTH_TABLES = ("injection_ledger", "injection_consequences", "corruption_ledger", "promo_events",
                 "outage_episodes", "defect_ledger", "setup_errors", "deduction_errors", "uncharged_events",
                 "remittance_residual", "consequence_chains", "promo_marks", "lot_errors",
-                "displaced_deductions", "surge_sales")
+                "displaced_deductions", "surge_sales", "online_swaps", "hold_moves")
 FORBIDDEN_IMPORTS = ("truth",)
 
 #: `truth.<table>` on word boundaries, and any search_path assignment naming truth.

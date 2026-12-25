@@ -8,7 +8,8 @@ expected units are A7.03's solved velocity for its window year times the terms g
     A11.21 the account factor, SKU x banner, log-normal at A11.21's factor solved on the window's sets (shelf_plan.account_sigma)
     A11.27 the door term, log-normal at SIGMA_DOOR less the part A7.02's ACV term already carries
     A11.28 the week term, log-normal at SIGMA_WEEK, mean one
-    A7.08  60% -> 100% over a new authorization's first 8 weeks on shelf
+    A7.08  60% -> 100% over a new authorization's first 8 weeks on shelf. A launch its co-packer's hold makes late (A10.07) is on no
+           shelf, and sells nothing, until its opening PO arrives at the account (seed_plant_hold.shelf_waits; ruling 20261225-1700)
     A7.14  supplier-caused outage episodes, log-normal at a 5-day median and 25% past two weeks, planted at
            A7.15's count; each one is a truth.outage_episodes row and removes its days from its weeks
     A7.19's season (seed_season), and the story trends below
@@ -193,6 +194,7 @@ def story_trend(sku: str, retailer_id, progress: float) -> float:
 def main():
     import realism_bundle
     import seed_promo_response       # deferred: the calendar it reads loads this module
+    import seed_plant_hold  # deferred: the order planner it loads reads this module's weeks
     b = realism_bundle.load()
     F = lambda name: b.constant("group10_floors", name)      # noqa: E731
     episodes_by_year = F("void_episodes")()
@@ -210,8 +212,10 @@ def main():
     conn.autocommit = False
     cur = conn.cursor()
 
-    cur.execute("SELECT store_id, retailer_id, acv_musd, region, state FROM raw.stores")
+    cur.execute("SELECT store_id, retailer_id, acv_musd, region, state, distributor_id FROM raw.stores")
     rows = cur.fetchall()
+    account = {r[0]: r[1] or r[5] for r in rows}
+    rows = [r[:5] for r in rows]
     stores = {s: (r, float(a)) for s, r, a, _g, _st in rows}
     banner = {s: (RETAILER_BANNER[r] if r else "independents") for s, (r, _a) in stores.items()}
     median = {}
@@ -227,6 +231,11 @@ def main():
     void = never_stocked(rows_, {s: (r, g, st) for s, r, _a, g, st in rows})
     authorized, pairs = pairs, [p for p in pairs if (p[0], p[1]) not in void]
     weeks = get_week_endings(WINDOW_START, WINDOW_END)
+    listed = {}
+    for sku, store, since, _gone in rows_:
+        listed[account[store], sku] = min(since, listed.get((account[store], sku), since))
+    waits = {k: bisect_left(weeks, day) if day else len(weeks) for k, day in seed_plant_hold.shelf_waits(listed, b).items()}
+    seed_plant_hold.scans_waited(sku for _account, sku in waits)
     year_of = [min(2, max(0, w.year - WINDOW_START.year)) for w in weeks]
     n_weeks = len(weeks)
     # looked up once each: the two passes below visit 6.7M door-SKU-weeks apiece
@@ -319,13 +328,14 @@ def main():
         episodes += [(store, sku, start, end, "supplier") for start, end in spans]
         out = days_out(spans, weeks, first, last)
         # A7.08's ramp is a new authorization's; window-start sets were on shelf, but for the launch of that day
-        late = auth > WINDOW_START or sku in launched
-        plan.append((sku, store, first, last, static, out, late))
+        # `on`, the week it starts in, is None where there is none
+        on = max(first, waits.get((account[store], sku), 0)) if auth > WINDOW_START or sku in launched else None
+        plan.append((sku, store, first, last, static, out, on))
         es = array("d")
         seasonal, story = season[sku], trend[sku, rid]
         for i in range(first, last):
             t = year_of[i]
-            ramp = ramps[i - first] if late else 1.0
+            ramp = 1.0 if on is None else ramps[i - on] if i >= on else 0.0
             e = (static * ramp * seasonal[i] * story[i]
                  * (1.0 - out.get(i, 0.0)))
             es.append(e)
@@ -388,7 +398,7 @@ def main():
     lines, n, total_units = [], 0, [0, 0, 0]
     prices, dates, noise_mean = {}, [str(w) for w in weeks], -s_week * s_week / 2
     deleted, kept = {}, {}        # the guard's trailing-52w dollars by retailer
-    for sku, store, first, last, static, out, late in plan:
+    for sku, store, first, last, static, out, on in plan:
         rid, _acv = stores[store]
         club_row = banner[store] == "Costco"
         cutoff = cuts.get((sku, store))
@@ -402,7 +412,7 @@ def main():
         events = response.at.get((rid, sku), {}) if response else {}
         for i in range(first, last):
             t = year_of[i]
-            ramp = ramps[i - first] if late else 1.0
+            ramp = 1.0 if on is None else ramps[i - on] if i >= on else 0.0     # off the shelf at 0: its draws are made all the same
             lam = (levels[t] * real[sku] * static * ramp * seasonal[i] * story[i] * (1.0 - out.get(i, 0.0))
                    * rng.lognormvariate(noise_mean, s_week))
             if ratio is not None:

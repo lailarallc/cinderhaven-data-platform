@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — The co-packers' hold and U11's cuts in one world, for one measurement (owner's word; written before any run)
+
+- **Owner, 2026-12-25:** "wait: the hold and your cuts get measured together and I restate once. You may size your cuts now, on the branch U10 names for the hold." The branch is `u10-copacker-hold` at 1bcfdb6. This one, `u11-joint-hold`, is that and `u11-build`. **It does not merge to main,** and neither does the hold.
+- **U11's own cuts are already built:** A5.10's `data_defect` revisions behind a charged setup error, and disaster 1's cuts of Kroger's and Sprouts' lines. This measures them. No rate, depth, share, width or band is moved to bring them nearer A5.12, or to clear 2025 wholesale, which stays red as a finding.
+- **The measurement:** 30 worlds, seeds 0 to 29, four versions: neither (main), the hold only (`u10-copacker-hold`), U11 only (`u11-build`), both (this branch). Read: own cuts, plant fill, fill failure, orders shorted, the scored in-full, wholesale invoiced. Then one restatement of A10.07 and 2025 wholesale goes to the owner, with the online orders left out at their built figures.
+- **How the two meet in the plant's calendar** (`settled_with_hold`): the online orders U11 moved, and disaster 1's, are judged on the orders before the hold, since the plant had no hold in sight. The hold then cuts, and the calendar is settled once on what is left. Disaster 1's size is made in-house, so it is never a held one.
+- **Not joined:** loads that ship over (off) beside the hold; the build stops if both are on. The misprinted lots (off) are walked without the hold's slip: to be joined before they go on.
+- **May come out red, and is then a finding, not tuned:** a wrong price tier on a line the hold cuts (the undone read adds its units back at the invoiced price); a swapped Amazon line in a week its Buy Box was lost whole.
+
 ### 2026-12-25 — U11 takes main with the sales trends, lot expiry and Kroger's window (session, for owner review; written before the build)
 
 - **Merged:** main a289333 (code at 6129437) and disaster 1, on, into `u11-build`. Checked first: the expiry code on main is the code U11 sized on; fast and database pass at main's merged head (run 51814760665); its 30 worlds (run 51814763638) have one red not on the list, `test_own_site_customers_live_where_a8_20_puts_them` at seed 25. The same red in U11's 30 worlds is U10's, not new.
@@ -27,6 +36,88 @@ Each entry:
 - **May move on seed 0:** what U10's trends, window and expiry moved on main (PRs 120 and 124), and through them the tables U11 derives from orders, scans and shipments: deductions, chargebacks, remittances, disputes, claims, listings, disaster 1's and disaster 2's rows, and costing. No U11 rate, key, stream or switch changes.
 - **Must not move for any other reason:** the schema of every table and the set of tables. Disaster 1 still fits seed 0. A world outside 1, 3, 8, 12 and 26 that loses it goes to the owner before anything is recorded; the five were accepted on the old sales.
 - **Recorded only from GitHub's file,** once, after it is read against main's own world 0. The own-cuts gates' readings in `expected_red_gates.json` are the old ones until a 30-world run replaces them.
+
+### 2026-12-25 — Ruling 20261225-1700 as built: what the runs show (for owner review; not merged)
+
+- **Runs, $0 billed:** 30-world table before the rule 51820912029, after it 51823163926, every world built. World 0: 51823932378. Fast and database: 51823929666.
+- **Question 1 holds in all 30 worlds.** Accounts that sold the held launch before their first PO of it arrived: 5 of 5 before, 0 after. Units sold early: 75,212 a world before, 0 after.
+- **Question 2 holds.** The six listed tests are green on world 0, and so is the proof under them. The proof has run on world 0 only; it is marked to run on every world of a close run. Empty size-weeks no run explains: 11.4 a world before, 0 after, held sizes and any other.
+- **2025, the 30-world means, before to after:** plant fill 94.596 to 94.560; fill failure 5.122 to 5.181; wholesale invoiced $42.277M to $42.233M; Cinderhaven's own cuts 3.533 to 3.051; short-ship 10.34 to 9.93; retailers' in-full score 91.59 to 91.95.
+- **Two of those cross their row's band.** Own cuts had come inside 3.387 to 3.613 and are now below it. The in-full score had come inside 90.907 to 91.798 and is now above it. Both are on the expected-red list as U11's. Nothing was tuned.
+- **Other sizes' units moved by the level solve, 2025 only:** Walmart +0.71%, Whole Foods +0.62%, Kroger +0.57%, UNFI and KeHE +0.14%. Every other account and year is unchanged to the unit.
+- **2023 and 2024 orders move a little, though no scan does** (2023 fill 96.146 to 96.156). The planner ranks sizes by their average week over the whole window, so a changed 2025 average can reorder an earlier line. It is read from the code, not measured apart. No draw moved, and that code is older than this change.
+- **As built, off the rows at the precision they print, for the owner:** DSO 42.20 days in 2024 and 41.48 in 2025 against 42.19 and 41.49; receivables $4.681M and $5.323M against $4.696M and $5.311M; A5.38's shares off by up to 0.22 points. Wholesale moved from 2024 into 2025, at most $146K at one account in one world.
+- **Red on world 0, eleven tests:** nine are the own site's, from orders not placed in the hold, and go to the owner. `test_the_days_payments_land_on_blend_to_a9_11s` is off by up to 0.017 days, as built, and is a finding by the ruling's condition 4. `test_seed_costing_moves_nothing_but_due_and_paid_dates` is pinned to the world before the hold, and is recorded again when the hold is accepted.
+- **Judged against the gates' own bands** (centre as signed, spread from this run): 2025 wholesale, $42.233M against a limit of $42.200M, is the one new red. 2025 fill and fill failure are inside. The own-cuts and in-full gates stay red as listed.
+- **Where 2025's +$218K comes from** (run 51826189427 against 51817853997): $117K more asked for, $54K of stockouts inside the hold that ship later, $63K fewer after it in held sizes, $17K more in the others. **The cash ledger** (run 51826186336): first hold 2024-11-28 still, November peak $3.694M / $6.950M / $10.394M, the note $6.02M, EBITDA's sign unchanged.
+- **Not done:** `WEEK_BIAS` and `DOOR_BIAS` are not measured again. The owner's split of online units swapped or not placed (condition 11) is not printed: it lives in `truth`, and this repository's logs are public.
+
+### 2026-12-25 — Six checks of the order plan read the world with the hold's moves undone (ruling 20261225-1700, question 2, for owner review; written before the run)
+
+- **Why:** these checks hold each order to the plan it was made on, and that plan has no hold in sight. The hold then moves units to later orders, or loses them. Undoing exactly those moves keeps what the check means. It is a definition put right, not a tolerance: `TABLE_ROOM`, `MONTH_TOLERANCE` and Costco's half pack stand.
+- **`truth.hold_moves`** holds each wholesale cut: the channel, the order cut, the size, the units, and the order they were asked for on again, NULL when lost. One column more than the ruling names, `price_cents`: raw puts the list price on a line cut to nothing, so the price it was invoiced at is kept here. Raw carries no marker.
+- **Proven first** (`tests/test_hold_undone.py`): by account, size and year, cut = ordered again + lost; and every line of every order, with the moves undone, is the no-hold build's in units and dollars. Planted: eight wrong moves, and one real move left out on the built world.
+- **The tests that take the undone read, the whole list:**
+  1. `test_small_account_gross_equals_the_ladder`
+  2. `test_wholesale_gross_by_account_equals_the_ladder`
+  3. `test_the_account_table_and_the_accounts_that_decline_are_a5_38s`
+  4. `test_dso_on_the_built_account_mix_is_a9_11s`
+  5. `test_the_receivables_and_the_builds_months_are_a9_12s`
+  6. `test_order_months_follow_the_sales_they_cover`
+- **Every other test reads the world as built,** `test_the_days_payments_land_on_blend_to_a9_11s` among them. The list is `hold_undone.READ_UNDONE`, and a test fails if any other test reads it.
+- **Where it is applied:** `_wholesale` and `order_plan.units_by_month`, nowhere else, and only when a test hands them the moves. The first two tests had their own SQL for the dollars, which the ruling did not say; they now go through `_wholesale`. The season's cross-seed gates call `units_by_month` too and stay as built.
+- **Their failure messages no longer reach the log,** because they are now truth's. `tests/probes/hold_table.py` prints the as-built reading beside each from raw: dollars off the ladder by account and year (over 2024 and 2025 together, what was lost), A5.38's shares, the months, DSO and receivables.
+- **`unrefilled` excuses a held size narrowly:** an empty week inside that size's own window from the ledger, every later week to the window's last also empty with no wholesale unit shipped, and the slipped run completing in that last week. Planted: an empty week inside the hold then stock with no run; an in-house size; a held size empty the week after its run lands; and four more. The register's "Out of stocks -- manufacturer" row reads the same rule.
+- **The own site's checks are untouched.** They stay red where an order was not placed, and go to the owner.
+
+### 2026-12-25 — No store sells a held launch before its opening order arrives (ruling 20261225-1700, question 1, for owner review; written before the run)
+
+- **The rule** (`seed_plant_hold.shelf_waits`): a size that goes on sale while its co-packer is held is on no shelf of an account until that account's opening PO arrives. The opening PO is its first one dated after the hold's last week, since every earlier one is cut to nothing. Its day is the PO date plus A5.06's lead and transit. The dates come from the ledger's hold, A5.29's lead, A5.02's PO dates and A5.06. No size, account or date is typed.
+- **One pass:** an account's PO dates take no draw, so the scans know the day before any order is planned.
+- **Decided here, for review: the opening PO carries the size, first of its lines.** A PO holds A5.37's few lines, picked by what is most owed, and a new size ranks low. Left to that, its first line can fall weeks after the shelf date, and the rule would need a second pass to find it. So the planner puts it on the opening PO, at the usual minimum. Neither that line nor its PO is cancelled: a drawn cancel there becomes a cut, or the PO ships, as already happens to one nobody can take over. The year's dollars and PO counts are solved as before.
+- **What stands:** the listing, the product history, A7.03's grid and the planted episodes. The waiting weeks are rows at zero. A7.08's ramp starts in the first week on shelf. Every draw of every door and size is still made, so no other draw moves. The level solve does move other sizes' units.
+- **One rule, two readers:** the build stops if the sizes the scans hold back are not the ones whose launch build costing finishes late.
+- **The launch-build check is restated before the run** (`trial_and_stock.trial_problems`): one launch build, done by the day the size goes on sale; or, where that day falls in its co-packer's hold by the ledger, done at the slip's end with no unit shipped or scanned before it. No size is named. Planted failures: a late build with no hold, a held build with a scan before it, and a held build later than the slip.
+- **`WEEK_BIAS` and `DOOR_BIAS` will be measured again** by their registered method, since the scan world changes. Not on this branch yet. If either turns a gate from red to green, that is reported, not taken.
+
+### 2026-12-25 — The co-packers' hold is built on its branch, not merged (rulings 20261225-0130 and 20261225-0530, for owner review)
+
+- **Built:** `generation/seed_plant_hold.py`. The plant's calendar works the hold out once, the three wholesale writers apply it to the same orders, and costing walks the same slip and runs. `SLIP_HELD_RUNS` is on, on this branch only.
+- **Order of service:** online first, then the week's wholesale lines by A5.38's year, the largest first, the small shops last. A cut is Cinderhaven's own `allocation_shortage` revision and is ordered again on the account's next PO after the held runs land. What no later PO can take is lost.
+- **Online:** a line whose size is gone takes another flavour of the same size. The size asked for is in `truth.online_swaps` only. An order with no flavour to take is not placed.
+- **Orders not placed (owner, 2026-12-25: "Yes to items 2 to 5"; `seed_plant_calendar.leave_out`):** the whole order is left out, not the one line, so it takes no stock. Its fees, card payment, refund and dispute go with it, and the payouts are worked out again. A subscription that would have begun with it begins with its next box, or not at all. The order is in `truth.online_swaps` alone, with nothing sent. Its number is not used again.
+- **A8.01's own-site check is exact to the cent,** so a world with one order left out reads red. The owner's word: that check judges it on 30 worlds, a red is a finding, no width changes.
+- **Drawn stockout weeks inside the hold's weeks are refused** for the held sizes, with their own reason. The draws and rates are unchanged.
+- **Runs ordered before the hold** are the no-hold plant's own.
+- **The built step read on 30 worlds with no hold in them (run 51743056609):** wholesale cut $168K in 2024 (64 to 448) and $720K in 2025 (442 to 1,147), beside the sizing's $165K and $719K. About $20K a world is never ordered again (9 to 41), $16K of it small shops.
+- **Online orders with no size to take:** 27 of 30 worlds, median $0.4K, mean $4.4K, highest $73K. So the hold's own 30 worlds (run 51740527045) stopped, as built to. The sizing found fewer for one reason, in all 30 worlds (run 51762919025, one rule changed at a time): it sent customers a flavour that had already left the catalogue, from stock left over. Taking those flavours out moves world 5 from 189 units to 1,118, world 7 from 45 to 739 and world 13 from 54 to 1,938. The build then serves online from the first week's Sunday, not from the hold's first day, which brings them to 1,022, 662 and 1,450, the built step's own figures. **The earlier guess, that the sizing counted expired stock, was wrong:** using the built step's stock moves no world by a unit. These are the unplaced lines' units; the build now leaves the whole order out, which is somewhat more.
+- **Found and fixed (runs 51763384489 and 51764860023):** no world built with the hold in. Both causes broke ruling 20261225-0530's own rule, that a run ordered before the hold is the no-hold plant's. (1) In all 30 worlds, chains order one size ahead of its catalogue date of 2025-01-01. The hold cut those orders, so the walk opened the size at its catalogue date, with a launch build sized for the earlier start. It now opens on the day the orders were placed. (2) In worlds 20 and 25, a restocking run ordered before a size opened was sized again without the stockout weeks the hold refuses. It is now kept as it was ordered. This replaces the first reading, that cuts all coming back at once outran the launch build. No figure, rate or draw changed.
+- **A third cause, found on 30 worlds (run 51809953348) and fixed:** in worlds 4, 6, 9, 13 and 22 a stockout week drawn inside the hold had cut the launch build short, and the hold refuses that week, so nobody ordered the rest until the size opened. The rest is ordered as the hold begins. A cut is also ordered again in whole cases only. All 30 worlds build (run 51812697175).
+- **Ruled by the reviewer, for owner review (20261225-1700):** no store scans a held launch before the first uncut order of it arrives at its account, sized first on the 200 worlds; the checks that hold orders to a plan read the world with the hold's moves undone through `truth`, listed by name before the run, with the as-built reading beside each; `unrefilled` excuses a held size only inside its own window; every own-site check moved by an unplaced order stays as it is and goes to the owner. Both are built; the entries above say how. Nothing merges.
+- **Where the 2025 move comes from** (runs 51817845983 with the hold, 51817853997 without, 30 worlds): wholesale +$262K is $151K of 2024 orders ordered again in 2025, $54K of stockouts inside the hold that are cuts now and ship later, and $57K of fewer stockouts after it, because the plant's calendar is worked out again on its new stock. 2024's -$128K is $168K less asked for and $40K less shorted. No size outside the hold moves.
+- **The cash ledger with those sales in it** (run 51814998207, `docs/sizing/ledger_hold_sales.py`): the first hold stays 2024-11-28, EBITDA keeps its sign every year, the November peak reads $3.694M / $6.947M / $10.400M and the owners' note $6.03M. Nothing restates.
+- **The launch rule, sized on the 200 worlds before any code** (run 51817949180, ruling 20261225-1700, condition 1): a held launch that sells nothing for 0, 5 or 9 weeks leaves A1.04's 2025 at $61.38M and takes A7.32's 2025 from 7.488% to 7.489% or 7.519%. A11.21 reads no weeks and does not move.
+- **Accepted by the owner, 2026-12-25:** the cut at the size it comes out, with A10.07 restated in the before-and-after table, which the owner sees before any merge. Worlds 5, 7 and 13 are explained before it too. No row, band or expected-red entry changed.
+
+### 2026-12-25 — The co-packer hold's cut, sized before it is built (ruling 20261225-0130, ruled by the reviewer, for owner review)
+
+- **Ruled:** on the branch only, orders are cut line by line from what the plant holds, the largest account served first (A5.26), with online's own sales kept back. A cut is a Cinderhaven `allocation_shortage` revision and its units are ordered again. No draw, rate or band changes. The merge and every row figure are the owner's.
+- **Sized on 30 worlds (run 51725776310), nothing written.** Mean, low to high:
+
+  | | 2024 | 2025 |
+  |---|---|---|
+  | Wholesale cut, $K | 161 (52 to 487) | 717 (451 to 1,078) |
+  | % of wholesale units first asked for | 0.71 (0.11 to 2.09) | 2.61 (1.42 to 4.14) |
+  | % of wholesale invoiced | 0.42 (0.14 to 1.27) | 1.61 (1.01 to 2.42) |
+  | `allocation_shortage` already drawn, % of units first asked for | 0.19 | 0.24 |
+
+- **Against the rows:** A10.07 says 0 to 1.26% of a year's units, in January. A5.10's budget is 1.05%. The build is over both, and part of it falls in December.
+- **Who is cut:** 8 accounts on average. The three largest take 64% of it, though they are served first: they order the most, and once a size is gone nobody is served.
+- **Not counted twice:** a drawn stockout already shorts 43,516 co-packed units in the window. The figures above read those weeks as refused.
+- **Online:** it takes 60% of a size's stock on average, and more than A5.27's 10% on 9 sizes. On some sizes it takes more than there is, 5,335 units a world with nothing to ship.
+- **The online swap (ruling 20261225-0530, ruled by the reviewer, for owner review), sized in run 51734922202.** An online line whose size is gone takes another flavour of the same size. 5,121 units and $24.9K a world move that way, and the wholesale cut rises $7K. 377 units and $2.5K a world find nothing to move to: none in many worlds, at most $25K on the own site and $22K on Amazon. An order not placed moves A8.01 and A1.01, so it is the owner's; the code does not drop one.
+- **What the plant knew (the same ruling):** a run ordered before the hold is planned on the world with no hold, a later one on the orders as they stand.
+- **In-house sizes,** held 2 or 3 weeks, would be cut $246K or $377K more. The row says none. Measured only.
 
 ### 2026-12-25 — Calibration on the registry's trends: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040 (registered before the close run)
 
@@ -5569,6 +5660,7 @@ This preserves the history of why something is the way it is.
   cent of its room. A 1e-9 tolerance at $M scale had held one materials invoice nine days past its run.
 - **The slip moves to U10's Depends-on** (spec plan), behind `SLIP_HELD_RUNS = False`, under the standing rule: the
   hold's cuts sit inside A5.12's registered share and A1.01 is unmoved.
+  *(Corrected 2026-12-25, U10: built on 30 worlds, neither holds. Cinderhaven's own cuts reach 3.53% in 2025 before U11's are written, against A5.12's 3.5, and wholesale invoiced moves by -$128K in 2024 and +$262K in 2025. Runs 51811436452 and 51812697175.)*
 - **A7.32's gap, looked for and not tuned.** At seed 0 the derivation gives every stocked pair the full 13-week
   chance of selling nothing. Pairs dark for part of a quarter (17 / 25 / 30% of pairs) sell nothing at 2.29 / 3.05 /
   4.19% against 1.35 / 1.55 / 2.20%: +0.16 / +0.37 / +0.61 pt. Whole-quarter dark pairs run below derived (-0.31 /

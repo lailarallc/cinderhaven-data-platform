@@ -86,8 +86,10 @@ def test_orders_are_whole_cases(lines):
 
 def test_order_months_follow_the_sales_they_cover(db):
     """The season reaches orders through the stores' sales, whose own season tests/season.py checks."""
+    import hold_undone
+    undone = hold_undone.read(db)
     with db.cursor() as cur:
-        _none(op.month_problems(*op.units_by_month(cur)))
+        _none(op.month_problems(*op.units_by_month(cur, undone)))
 
 
 def test_nothing_is_authorized_before_it_exists(db):

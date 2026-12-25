@@ -117,8 +117,9 @@ def season_slopes(ordered: dict, sold: dict) -> dict[str, float]:
     return out
 
 
-def units_by_month(cur) -> tuple[dict, dict]:
-    """(ordered, sold) as month_problems takes them, read from the built world."""
+def units_by_month(cur, undone=()) -> tuple[dict, dict]:
+    """(ordered, sold) as month_problems takes them, read from the built world. `undone`: the co-packers' hold's moves to add back, (order,
+    size, units, cents), which only the test of the plan's own months passes (ruling 20261225-1700)."""
     import realism_bundle
     import season
     import seed_orders as so
@@ -127,12 +128,15 @@ def units_by_month(cur) -> tuple[dict, dict]:
     leg, lag = leg_units(realism_bundle.load()), {a: so.lag(n) for a, n in ACCOUNT.items()}
     ordered, sold = defaultdict(float), defaultdict(float)
     cur.execute("""
-        SELECT o.po_date, l.sku, l.units_ordered FROM raw.retailer_order_lines l JOIN raw.retailer_orders o USING (order_id)
+        SELECT order_id, o.po_date, l.sku, l.units_ordered FROM raw.retailer_order_lines l JOIN raw.retailer_orders o USING (order_id)
         UNION ALL
-        SELECT o.po_date, l.sku, l.units_ordered FROM raw.distributor_order_lines l JOIN raw.distributor_orders o USING (order_id)""")
-    for day, sku, n in cur.fetchall():
+        SELECT order_id, o.po_date, l.sku, l.units_ordered FROM raw.distributor_order_lines l JOIN raw.distributor_orders o USING (order_id)""")
+    back = defaultdict(int)
+    for order, sku, units, _cents in undone:
+        back[order, sku] += units
+    for order, day, sku, n in cur.fetchall():
         for what in groups[sku]:
-            ordered[what, day.year, day.month] += n
+            ordered[what, day.year, day.month] += n + back[order, sku]
     cur.execute("SELECT coalesce(s.retailer_id, s.distributor_id), d.sku, d.week_ending, sum(d.units_sold)"
                 " FROM raw.scan_data d JOIN raw.stores s USING (store_id) GROUP BY 1, 2, 3")
     for account, sku, week, n in cur.fetchall():

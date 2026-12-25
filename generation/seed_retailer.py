@@ -28,6 +28,7 @@ from datetime import date, timedelta
 
 import realism_bundle
 import seed_assessment
+import seed_plant_hold
 import seed_plant_stockouts
 import seed_case_pack
 import seed_deductions
@@ -576,8 +577,11 @@ def standing_pos(cur, drift, accounts=None, **planned) -> list:
     """[(account, seed_po_revisions.Order)]: the retailers' POs as they stand after every revision, before any ships. Every retailer by
     default; `planned`: wholesale_orders' `sales` and `surge`, for disaster 1's own step."""
     invoiced = lambda rid, sku, day: invoiced_price(rid, sku, day, drift)  # noqa: E731
-    return po.wholesale(wholesale_orders(cur, accounts or [r["retailer_id"] for r in RETAILERS], invoiced, **planned), invoiced,
+    plan = po.wholesale(wholesale_orders(cur, accounts or [r["retailer_id"] for r in RETAILERS], invoiced, **planned), invoiced,
                         window={rid: RETAILER_OTIF_WINDOW_DAYS[key] for rid, key in RETAILER_KEY.items()})
+    if accounts is None:                                        # the cuts are placed on every retailer's orders
+        seed_plant_hold.apply("retailer", [o for _, o in plan])     # A10.07's cuts, once the plant's calendar has settled them
+    return plan
 
 
 def main():

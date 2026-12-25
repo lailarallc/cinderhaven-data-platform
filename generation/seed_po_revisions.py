@@ -83,6 +83,7 @@ class Line:
     cancelled: bool = False
     placed: int = 0                      # the plan's own units, before any cancelled line was added: what the
                                          # writers' other draws are sized on, so a cancel moves none of them
+    opens: bool = False                  # the shelves wait on it: neither it nor its PO is cancelled
 
     def __post_init__(self):
         self.placed = self.planned
@@ -376,6 +377,7 @@ def _settle_cancels(orders: list[Order], fits, cap: int) -> None:
     for _, whole, i, row in sorted(asks, key=lambda a: a[:3]):
         o = orders[i]
         spare = whole or sum(not x.cancelled for x in o.lines) > 1          # a PO keeps a line
+        spare = spare and not any(x.opens for x in ([row.line] if row.line else o.lines))
         if spare and _rehome(row, o, takers, fits):
             if whole:
                 o.cancel = row
@@ -491,7 +493,7 @@ def wholesale(plan, price, b=None, window=None) -> list[tuple[str, Order]]:
     for e in seed_error_injection.setup_errors(seed_error_injection.setups(first)):
         wrong[e.account][e.sku] = e
     for account, po in plan:
-        o = Order(po.day, po.ship_to, [Line(s, u, cents(price(account, s, po.day))) for s, u in po.lines], wrong=wrong[account])
+        o = Order(po.day, po.ship_to, [Line(s, u, cents(price(account, s, po.day)), opens=s in po.opens) for s, u in po.lines], wrong=wrong[account])
         by_account[account].append(o)
         out.append((account, o))
     for account, orders in by_account.items():
