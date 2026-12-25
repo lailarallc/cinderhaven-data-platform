@@ -63,7 +63,7 @@ Each entry:
 - **Built** (`seed_costing.simulate`): a lot sells through the last week that ends on or before its date, then leaves the shelf. A run is planned net of what will date out before the weeks it is for, so every sale is still made.
 - **No new table:** what a dated lot made less what it sold is what was written off. The schema says so, and the unit and dollar checks count it.
 - **Checked in every world:** no unit sold after its lot's date, and none on the shelf past it (`tests/test_costing_integrity.sql`).
-- **Found, for the close table:** A5.21 and A11.12 register write-offs of 1.5 / 2.0 / 2.5% of average stock a year, for short-dated and damaged goods. The built worlds write off 0 / 0.9 / 2.8% (30-world means, run 51718797071: $0K / $17K / $58K; 2025 runs from 0.3 to 7.2% by world). All of it is stock left over when a size was dropped. No size still on sale dates out, and damage is not built. Not tuned.
+- **Found, for the close table:** A5.21's inventory write-off (that row's second figure, not its stockout share; A11.12 reads it) is 1.5 / 2.0 / 2.5% of average stock a year, for short-dated and damaged goods. The built worlds write off 0 / 0.9 / 2.8% (30-world means, run 51718797071: $0K / $17K / $58K; 2025 runs from 0.3 to 7.2% by world). All of it is stock left over when a size was dropped. No size still on sale dates out, and damage is not built. Not tuned.
 
 ### 2026-12-24 — The own site's fix moves to stream 976; A4.07's confirmation goes in the close table (owner)
 
