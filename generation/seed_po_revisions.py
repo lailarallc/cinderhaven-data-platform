@@ -30,6 +30,8 @@ from seed_orders import LEAD, TRANSIT
 
 #: one stream a mechanism, each keyed by the PO (or the account's month), so no draw here moves another's
 TIMING_SEED, REVISION_SEED, LATE_SEED = 1030, 1031, 1032
+QUARTER_MONTHS, YEAR_QUARTERS = 3, 4    # contract: not a registry value -- the calendar's
+REDRAWS = 100    # contract: not a registry value -- a stop, never reached: a quarter clears the line more often than not
 CINDERHAVEN_CUT = 35                    # A5.04: the median Cinderhaven cut, % of the line; the ends are the retailer's
 PUSH_OUT, PULL_IN = (3, 14), (-5, -1)   # A5.09: days a date change moves the ship date, out or in
 PUSH_SHARE = 80                         # A5.09: % of date changes that push out
@@ -267,22 +269,75 @@ def _run_late(o: Order, days: int) -> None:
     o.ship = o.arrives - timedelta(days=o.transit)
 
 
+def _late_days(key: str, y: int, m: int, attempt: int, pos: list[Order], share: float, spread: float, stop: float) -> dict:
+    """{a PO's place in `pos`: its days late} for one month. Attempt 0 is the month's own draw; a later one is a stream of its own."""
+    rng = keyed_rng(LATE_SEED, key, y, m, *([attempt] if attempt else []))
+    on_time = min(1.0, max(0.0, rng.gauss(share, spread) / PERCENT))
+    late = {}
+    for n in rng.sample(range(len(pos)), _count(rng, len(pos) * (1 - on_time))):
+        late[n] = 1
+        while rng.random() >= stop:
+            late[n] += 1
+    return late
+
+
+def _drop_line(name: str, b) -> float | None:
+    """The on-time share A10.02 has an account act on after two quarters in a row below it, or None where it has no such line."""
+    rows = b.printed("group10_floors", "A10.02", b.constant("group10_floors", "A1002_LINES_LABEL"))
+    return next((drop for who, what, _u, _t, _tol, drop, lasts, _c in rows
+                 if (who, what, lasts) == (name, "on-time", "two consecutive quarters")), None)
+
+
+def _quarter(y: int, m: int) -> int:
+    """A month's calendar quarter, counted on from year 0, so the one before is one less."""
+    return y * YEAR_QUARTERS + (m - 1) // QUARTER_MONTHS
+
+
+def _quarters(months: dict, late: dict, cap: int) -> dict:
+    """{quarter of the requested ship date: % on time} over the POs that arrive inside the window, as the check reads them."""
+    n, good = Counter(), Counter()
+    for k, pos in months.items():
+        for i, o in enumerate(pos):
+            days = late[k].get(i, 0)
+            called = days > cap and o.due + timedelta(days=cap + 1) <= WINDOW_END
+            arrives = o.due + timedelta(days=days) if days else o.arrives
+            if not called and arrives <= WINDOW_END and o.requested <= WINDOW_END:
+                q = _quarter(o.requested.year, o.requested.month)
+                n[q] += 1
+                good[q] += not days
+    return {q: PERCENT * good[q] / n[q] for q in sorted(n)}
+
+
+def _pair(shares: dict, drop: float) -> int | None:
+    """The later of the first two quarters running below the drop."""
+    return next((q for q in shares if shares[q] < drop and shares.get(q - 1, PERCENT) < drop), None)
+
+
 def _lateness(name: str, key: str, orders: list[Order], b) -> None:
-    """Which POs run late, and by how much, on the brand's own shipments. A PO already cancelled is not in the count."""
+    """Which POs run late, and by how much, on the brand's own shipments. A PO already cancelled is not in the count.
+
+    Where A10.02 has the account act on two quarters running below a drop line, the registered trial draws none (U18 Q4), so the later
+    quarter's months are drawn again until none is left. A world with no such pair keeps every draw."""
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
-    cap = g10("LATE_CANCEL_DAYS")
+    cap, drop = g10("LATE_CANCEL_DAYS"), _drop_line(name, b)
     stop = 1 / g10("LATE_MEAN").get(name, g10("LATE_MEAN")["Kroger"])       # A10.11: the rest run at Kroger's
     months = defaultdict(list)
     for o in orders:
         if not any(x.kind == "cancel_order" for x in o.rows):
             months[o.day.year, o.day.month].append(o)
-    for (y, m), pos in sorted(months.items()):
-        rng = keyed_rng(LATE_SEED, key, y, m)
-        on_time = min(1.0, max(0.0, rng.gauss(g10("ONTIME")[y - WINDOW_START.year], g10("SD_ONTIME")) / PERCENT))
-        for o in rng.sample(pos, _count(rng, len(pos) * (1 - on_time))):
-            days = 1
-            while rng.random() >= stop:
-                days += 1
+
+    def draw(k, attempt):
+        return _late_days(key, *k, attempt, months[k], g10("ONTIME")[k[0] - WINDOW_START.year], g10("SD_ONTIME"), stop)
+
+    late, attempt = {k: draw(k, 0) for k in months}, Counter()
+    while drop is not None and (q := _pair(_quarters(months, late, cap), drop)) is not None:
+        attempt[q] += 1
+        if attempt[q] > REDRAWS:
+            raise RuntimeError(f"{name}: two quarters running stay below the drop line after {REDRAWS} draws")
+        late |= {k: draw(k, attempt[q]) for k in months if _quarter(*k) == q}
+    for k, pos in sorted(months.items()):
+        for n, days in late[k].items():
+            o = pos[n]
             _run_late(o, days)
             called = o.due + timedelta(days=cap + 1)
             if days > cap and called <= WINDOW_END:

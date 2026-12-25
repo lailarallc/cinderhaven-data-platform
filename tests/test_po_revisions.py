@@ -428,3 +428,64 @@ def test_an_on_time_shipment_is_never_past_due_and_a_late_one_always_is(world):
 @pytest.mark.world("pre_corruption")
 def test_every_line_of_the_built_world_reconciles_with_the_stored_decomposition(db):
     assert r6.world_problems(db) == []
+
+
+# ---------------------------------------------------------------- two bad quarters running (ruling 20261225-2130)
+def _account(name, key, b=B):
+    """Three years of one account's POs, one every second day, through their life; b sets the registry it reads."""
+    sku = next(iter(po.PACK))
+    orders = [po.Order(date(2023, 1, 2) + timedelta(days=2 * i), 0, [po.Line(sku, 40 * po.PACK[sku], 500)]) for i in range(540)]
+    return po.live(name, orders, b, po.LEAD[name], po.TRANSIT[name], key=key)
+
+
+def _shares(orders):
+    """{quarter of the requested ship date: % on time}, read off the finished POs as the check reads the shipments."""
+    out = defaultdict(list)
+    for o in orders:
+        if not o.cancel and o.arrives <= seed_config.WINDOW_END and o.requested <= seed_config.WINDOW_END:
+            out[po._quarter(o.requested.year, o.requested.month)].append(not o.late)
+    return {q: 100 * sum(v) / len(v) for q, v in sorted(out.items())}
+
+
+KEYS = [f"Walmart {n}" for n in range(12)]
+
+
+def test_the_drop_line_is_a10_02s_and_only_walmart_has_one():
+    assert {n: po._drop_line(n, B) for n in g10("POS") if po._drop_line(n, B) is not None} == {"Walmart": 80}
+
+
+def test_a_pair_is_two_quarters_running_across_a_year_end_too():
+    q4, q1 = po._quarter(2024, 12), po._quarter(2025, 1)
+    assert q1 == q4 + 1 and [po._quarter(2024, m) - po._quarter(2024, 1) for m in (3, 4, 9, 10)] == [0, 1, 2, 3]
+    assert po._pair({q4: 79.9, q1: 79.9}, 80) == q1
+    assert po._pair({q4: 79.9, q1: 80, q1 + 1: 79.9}, 80) is None      # on the line is not below it, and a gap is no pair
+    assert po._pair({q4: 79.9, q1 + 1: 79.9}, 80) is None
+
+
+def test_no_walmart_pair_is_left_and_a_world_without_one_keeps_every_draw(monkeypatch):
+    ruled = {k: _account("Walmart", k) for k in KEYS}
+    monkeypatch.setattr(po, "_drop_line", lambda *_a: None)
+    plain = {k: _account("Walmart", k) for k in KEYS}
+    had = {k for k in KEYS if po._pair(_shares(plain[k]), 80) is not None}
+    assert had and set(KEYS) - had, "the made-up accounts must hold some of each, or this proves nothing"
+    assert [k for k in KEYS if po._pair(_shares(ruled[k]), 80) is not None] == []
+    late = {k: [[(o.late, o.arrives) for o in w[k]] for w in (ruled, plain)] for k in KEYS}
+    assert {k for k in KEYS if late[k][0] != late[k][1]} == had
+
+
+def test_only_the_later_quarters_months_are_drawn_again(monkeypatch):
+    seen = []
+    draw = po._late_days
+    monkeypatch.setattr(po, "_late_days", lambda key, y, m, attempt, *a: seen.append((y, m, attempt)) or draw(key, y, m, attempt, *a))
+    for k in KEYS:
+        seen.clear()
+        _account("Walmart", k)
+        again = [(y, m, n) for y, m, n in seen if n]
+        for q, n in {(po._quarter(y, m), n) for y, m, n in again}:
+            assert sorted(m for y, m, i in again if (po._quarter(y, m), i) == (q, n)) == [3 * (q % 4) + i for i in (1, 2, 3)]
+
+
+def test_a_quarter_that_never_clears_stops_the_build(monkeypatch):
+    monkeypatch.setattr(po, "_drop_line", lambda *_a: 101)
+    with pytest.raises(RuntimeError, match="stay below the drop line"):
+        _account("Walmart", "Walmart")
