@@ -258,7 +258,15 @@ jobs:
           DATABASE_URL: postgresql://cinderhaven_rebuild:${{ inputs.target == 'production' && secrets.CINDERHAVEN_REBUILD_PASSWORD || env.DRY_REBUILD }}@localhost:${{ inputs.target == 'production' && '5432' || '55432' }}/cinderhaven
           # This step, and no other, writes production on purpose (scripts/prod_guard.py). Unset in a dry run: the guard stays on.
           ALLOW_PROD_DB: ${{ inputs.target == 'production' && '1' || '' }}
-        run: python generation/seed_all.py
+        # The log is public and the seeders' own text can name what the disasters planted, so it stays on the runner: a failure says where (tests/where_failed.py)
+        run: |
+          set -euo pipefail
+          if ! python generation/seed_all.py > "$RUNNER_TEMP/seed_all.txt" 2>&1; then
+            echo "::error::seed_all.py stopped (its messages stay on the runner)"
+            python tests/where_failed.py "$RUNNER_TEMP/seed_all.txt"
+            exit 1
+          fi
+          echo "seed_all.py finished: every generator, dbt and verify_counts."
 
       - name: "Preserved tables, after: byte-identical, or stop"
         env:

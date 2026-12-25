@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 import ci_seeds
+import public_failures
 import seed_runs
 from seed_runs import Gate, Outcome
 
@@ -114,21 +115,23 @@ def test_a_scan_world_that_comes_back_is_built_again_without_disaster_1_and_run_
 
 
 PLANTS = ["seed_case_pack.CASE_PACK_ON", "seed_price_inversion.INVERSION_ON", "seed_lot_errors.LOT_ERRORS_ON", "seed_over_ship.ON", "seed_error_injection.LEDGER_ON",
-          "seed_assessment.UNDERBILL_ON", "seed_assessment.OVERAGE_FEE_ON", "seed_over_settlement.OVERSETTLE_ON"]
-NO_PLANT = {"seed_promo_calendar.MARKS_ON", "seed_promo_response.RESPONSE_ON", "seed_remittance_residual.RESIDUAL_ON", "seed_trade_claims.CLAIMS_ON"}
+          "seed_assessment.UNDERBILL_ON", "seed_assessment.OVERAGE_FEE_ON", "seed_over_settlement.OVERSETTLE_ON",
+          "seed_promo_calendar.MARKS_ON", "seed_trade_claims.CLAIMS_ON"]
+NO_PLANT = {"seed_promo_response.RESPONSE_ON": "what shoppers buy on a promotion that ran as planned; it refuses to run without MARKS_ON, a plant",
+            "seed_remittance_residual.RESIDUAL_ON": "how a payment's lines are lumped; every payment has it, and no row of it is an error's"}
 
 
 def test_every_switch_is_a_plant_or_is_named_as_none():
-    assert [f"{m}.{f}" for m, flags in ci_seeds.PLANTS.items() for f in flags] == PLANTS
+    assert [f"{m}.{f}" for m, flags in public_failures.PLANTS.items() for f in flags] == PLANTS
     found = {f"{p.stem}.{f}" for p in (ci_seeds.ROOT / "generation").glob("seed_*.py")
              for f in re.findall(r"(?m)^((?:[A-Z_]+_)?ON) = (?:True|False)\b", p.read_text(encoding="utf-8"))}
-    assert found == set(PLANTS) | NO_PLANT
+    assert found == set(PLANTS) | set(NO_PLANT)
 
 
 def _code(tmp_path, on: str = ""):
     """A checkout's generation/ with one switch on as a commit holds it: there is no diff to read."""
     (tmp_path / "generation").mkdir()
-    for module, flags in ci_seeds.PLANTS.items():
+    for module, flags in public_failures.PLANTS.items():
         (tmp_path / "generation" / f"{module}.py").write_text("".join(f"{f} = {f'{module}.{f}' == on}   # said\n" for f in flags), encoding="utf-8")
     return tmp_path
 
@@ -137,8 +140,8 @@ def _code(tmp_path, on: str = ""):
 def test_no_message_reaches_a_lane_file_with_a_planted_switch_on(monkeypatch, tmp_path, on):
     failed = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: "AssertionError: a size and a count"})
     root = _code(tmp_path, on)
-    assert ci_seeds.planted_on(root) == [on]
-    monkeypatch.setattr(ci_seeds, "planted_on", lambda was=ci_seeds.planted_on: was(root))
+    assert public_failures.planted_on(root) == [on]
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: public_failures.planted_on(root))
     monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path / "public")
     monkeypatch.setattr(ci_seeds, "measure_names", lambda: {"m"})
     monkeypatch.setattr(seed_runs, "OUT_DIR", tmp_path)
@@ -152,12 +155,67 @@ def test_no_message_reaches_a_lane_file_with_a_planted_switch_on(monkeypatch, tm
     assert "a size and a count" not in sent and json.loads(sent)["acceptance"] == {PUBLIC_TEST: "failed"}
 
 
+@pytest.mark.parametrize("on", ["", *PLANTS])
+def test_no_message_reaches_record_json_or_the_verdict_with_a_planted_switch_on(monkeypatch, tmp_path, capsys, on):
+    """The lanes' files hold one, as if a lane had let it by."""
+    said = "AssertionError: a size and a count"
+    (tmp_path / "lanes").mkdir()
+    (tmp_path / "code").mkdir()
+    root = _code(tmp_path / "code", on)
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: public_failures.planted_on(root))
+    monkeypatch.setitem(seed_runs.TIERS, "mid", 1)
+    line = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: said}, outcomes={})
+    (tmp_path / "lanes" / "lane-1.jsonl").write_text(json.dumps({**line, "seed": 0}) + "\n" + json.dumps({"repeat_of": 0, "world": line["world"]}) + "\n")
+    done, _ = ci_seeds.read_lanes("mid", tmp_path / "lanes")
+    rec = seed_runs.RunRecord(commit="c", inputs="i", seeds=[0], outcomes={}, mode="mid")
+    rec.acceptance = {0: done[0]["acceptance"]}
+    rec.failures = {s: e["failures"] for s, e in done.items() if "failures" in e}
+    rec.verdicts["acceptance"] = seed_runs.acceptance_verdict(rec)
+    monkeypatch.setattr(seed_runs, "write_record", lambda r, write=seed_runs.write_record: write(r, tmp_path / "out"))
+    seed_runs._report(rec)
+    record = next((tmp_path / "out").glob("*.json")).read_text(encoding="utf-8")
+    assert (said in record, said in capsys.readouterr().out) == ((False, False) if on else (True, True))
+    assert PUBLIC_TEST in record
+
+
+@pytest.mark.parametrize("on", PLANTS)
+def test_with_a_plant_on_only_a_reviewed_probe_runs(monkeypatch, tmp_path, on):
+    root = _code(tmp_path, on)
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: public_failures.planted_on(root))
+    for run in (lambda: ci_seeds.seed0(["shelf_by_month"]), lambda: ci_seeds.probe([0], ["shelf_by_month", "dollars_a_door"]),
+                lambda: ci_seeds.compare("a" * 40, [0], "receiving_change")):
+        with pytest.raises(ci_seeds.NotPublic, match="with an error or a disaster on"):
+            run()
+    ci_seeds._refuse_levels(["dollars_a_door", "deduction_types"])
+
+
+def test_with_no_plant_on_any_probe_runs_and_the_reviewed_ones_are_there(monkeypatch):
+    monkeypatch.setattr(ci_seeds, "planted_on", list)
+    ci_seeds._refuse_levels(["shelf_by_month"])
+    with pytest.raises(ci_seeds.NotPublic):         # the switch goes on in the other checkout, where planted_on does not look
+        ci_seeds._refuse_with_a_plant(["costing_moves"], "seed_price_inversion.INVERSION_ON")
+    assert all((ci_seeds.ROOT / "tests" / "probes" / f"{n}.py").exists() for n in ci_seeds.WITH_A_PLANT)
+
+
+@pytest.mark.parametrize("job, argv", [("seed0", ["seed0"]), ("probe", ["probe", "--seeds", "0", "--names", "x"]),
+                                       ("judge", ["judge", "--tier", "close", "--folder", "."]), ("compare", ["compare", "--before", "x", "--seeds", "0", "--name", "x"]),
+                                       ("lane", ["lane", "--number", "1", "--seeds", "0", "--repeat", "true"]), ("truth", ["truth", "--tier", "close", "--folder", "."]),
+                                       ("costing", ["costing"]), ("bias", ["bias"]), ("plant", ["plant", "--spec-commit", "x"]), ("switch", ["switch", "--name", "x"])])
+def test_a_job_that_stops_says_where_and_never_the_message(monkeypatch, capfd, job, argv):
+    def stop(*_a, **_k):
+        raise ValueError("a row nobody may see")
+    monkeypatch.setattr(ci_seeds, job, stop)
+    assert ci_seeds.main(argv) == 1
+    said = "".join(capfd.readouterr())
+    assert "ValueError" in said and "nobody" not in said
+
+
 def test_a_switch_that_cannot_be_read_stops_it(tmp_path):
     root = _code(tmp_path)
-    assert ci_seeds.planted_on(root) == []
+    assert public_failures.planted_on(root) == []
     (root / "generation" / "seed_over_ship.py").write_text("ON = bool(1)\n", encoding="utf-8")
     with pytest.raises(RuntimeError, match="seed_over_ship.ON"):
-        ci_seeds.planted_on(root)
+        public_failures.planted_on(root)
 
 
 def test_a_refused_build_sends_the_guards_name_and_no_figure():
