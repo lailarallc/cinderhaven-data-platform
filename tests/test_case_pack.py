@@ -89,7 +89,7 @@ def test_a_world_it_came_back_from_has_none_of_it_and_says_so(monkeypatch):
     monkeypatch.setenv(k.OFF, "cancels")
     assert not k.active() and k.settled() is None and k.own_site(plan := {"orders": []}) is plan and k.match_event([]) == []
     assert "run seed 2600 came back: fewer subscriptions" in k.first_line().replace("Run", "run") and "rehearsal" in k.first_line()
-    assert k.record()["legs"] == {"why": "cancels", "disaster 1": False, "Kroger": False, "Sprouts": False, "cuts": False, "a center passed over by the script's rule": False}
+    assert k.record()["legs"] == {"why": "cancels", "disaster 1": False, "Kroger": False, "Sprouts": False, "cuts": False, "Amazon": False, "a center passed over by the script's rule": False}
     monkeypatch.setattr(c, "RUN_SEED", 0)
     with pytest.raises(RuntimeError, match="never built with the disaster off"):
         k.active()
@@ -108,7 +108,7 @@ def test_a_reader_before_the_step_stops_the_run():
 
 # ---------------------------------------------------------------- the script, the prices
 def test_the_script_is_the_answers_and_the_rulings():
-    assert (S.surge_days, S.online, S.surge, S.order_times, S.dry, S.site_share, S.most_jars, S.match, S.cancels) == (4, .08, 40, 4, 60, .3, 2000, 5.49, 12)
+    assert (S.surge_days, S.online, S.surge, S.order_times, S.dry, S.site_share, S.most_jars, S.resellers, S.match, S.cancels) == (4, .08, 40, 4, 60, .3, 2000, 2, 5.49, 12)
     assert (S.cancel_from, S.cancel_to, S.leave_early_to) == (date(2024, 8, 12), date(2024, 8, 18), date(2024, 12, 31))
     assert (S.keyed, S.found, S.ordered_from) == (date(2024, 8, 5), date(2024, 8, 8), date(2024, 8, 6))
     assert (S.site_from, S.site_to, S.plant_week) == (date(2024, 8, 12), date(2024, 9, 1), date(2024, 8, 17)) and S.plant_week.isoweekday() == 6
@@ -507,7 +507,7 @@ def test_the_sites_limits_come_back(monkeypatch):
     lost = sum(q for o in k.lost_orders(site_plan(), SKU) for s, q, _ in o["lines"] if s == SKU)
     at = lambda n: k.replace(S, most_jars=n)  # noqa: E731
     k.move_orders(site_plan(), SKU, at(lost))
-    with pytest.raises(k.ComesBack, match="loses more jars"):
+    with pytest.raises(k.ComesBack, match="lose more jars"):
         k.move_orders(site_plan(), SKU, at(lost - 1))
     with pytest.raises(k.ComesBack, match="too few one-time"):
         k.move_orders([dict(o, subscription="SUB-1") for o in site_plan()], SKU)
@@ -659,7 +659,8 @@ def test_too_few_to_leave_comes_back():
 
 def test_the_builds_own_count_is_pass_or_fail_and_a_wrong_one_stops_it(monkeypatch, capsys):
     monkeypatch.setattr(k, "item", lambda: (1, SKU))
-    monkeypatch.setattr(k, "move_orders", lambda orders, _sku: orders)
+    monkeypatch.setattr(k, "move_orders", lambda orders, _sku, amazon: orders)
+    monkeypatch.setattr(k, "lost_on_amazon", lambda *_a: [])
     plan = lambda: dict(zip(("cancellations", "subscriptions", "orders"), subscribers()))  # noqa: E731
     before = plan()
     after = k.own_site(plan())
@@ -744,8 +745,17 @@ def test_the_site_check_names_the_seeds_and_what_each_fails(monkeypatch, capsys)
     assert check.failed(whole(), SKU) == []
     assert check.failed(whole(cancellations=rows[:5]), SKU) == ["cancels"]
     assert check.failed(whole(orders=[dict(o, subscription="SUB-1") for o in site_plan()]), SKU) == ["orders"]
+    assert check.failed(whole(), SKU, lambda: [("AZ-1", 1), ("AZ-2", 1999)]) == ["jars"]              # Amazon's count with the site's
+
+    def back(why):
+        raise k.ComesBack(why)
+    assert check.failed(whole(), SKU, lambda: back("landing")) == ["landing"]
+    with monkeypatch.context() as m:
+        m.setattr(k, "printed_periods", lambda: {(date(2024, 7, 1), date(2024, 8, 31))})
+        assert check.failed(whole(), SKU) == ["printed"]
+    assert set(check.ASKS) <= set(k.WHY)
     monkeypatch.setattr(k, "SCRIPTED", k.replace(S, most_jars=1))
-    monkeypatch.setattr(k.move_orders, "__defaults__", (k.SCRIPTED,))
+    monkeypatch.setattr(k.move_orders, "__defaults__", (k.SCRIPTED, 0))
     assert check.failed(whole(), SKU) == ["jars"]
     stores = [dict(store_id=f"S{i:03d}", retailer_id=k.WALMART, region="S", state="TX" if i < 100 else "OH") for i in range(200)]
     listed = [(SKU, s["store_id"], date(2023, 1, 1), None) for s in stores]

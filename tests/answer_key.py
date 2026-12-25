@@ -51,7 +51,7 @@ HANDS_ON = {
     "seed_remittance_residual": ("lumps",),
     "seed_trade_claims": ("drawn_marks", "plan", "taken"),
     "seed_retailer": ("stale_price_own_file", "named_stale"),
-    "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "early", "leave", "named"),
+    "seed_case_pack": ("settled", "surge_order", "lost_on_the_site", "lost_on_amazon", "early", "leave", "named"),
 }
 #: Run seeds whose worlds the seed runs build (seed_runs.TIERS["close"]). A made-up world takes another.
 BUILT = range(30)

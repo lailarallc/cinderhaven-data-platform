@@ -156,7 +156,7 @@ def _reason(why: str) -> str:
 
 def public_legs(legs: dict) -> dict:
     """Disaster 1's legs in one world: yes or no each, and why it came back if it did. Never which center, or which it passed over."""
-    _keys(legs, {"why", "disaster 1", "Kroger", "Sprouts", "cuts", "a center passed over by the script's rule"}, "disaster 1's legs")
+    _keys(legs, {"why", "disaster 1", "Kroger", "Sprouts", "cuts", "Amazon", "a center passed over by the script's rule"}, "disaster 1's legs")
     if any(not isinstance(v, bool) for q, v in legs.items() if q != "why"):
         raise NotPublic("a leg that is not yes or no")
     return {**legs, "why": legs["why"] and _reason(legs["why"])}

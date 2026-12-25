@@ -19,6 +19,47 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disaster 1's Amazon leg is built behind the same switch, off; what may move with it on, written before any build (session, for owner review)
+
+`seed_case_pack.CASE_PACK_ON` stays off. No world has been built with this code, on or off. Rulings 20261224-2130, 20261224-2330 (details 1 and 4), 20261224-2230 and 20261225-0200.
+
+**Built**
+- **Two resellers** list the size at $5.49 from 12 August to 1 September 2024. They take ordinary ids, names, readings and loss events. The Buy Box is lost on those days.
+- **No Amazon order of the size in those three weeks.** Each lands later in 2024, drawn in proportion to every day's own Amazon orders. Orders, jars, dollars and each of the seven fees hold for the year, to the cent.
+- **The own site and Amazon together lose at most 2,000 jars,** counted before the online stores write a row. More, and the world comes back.
+- **The loss is in the ledger's one entry,** a line for each order, and each says the year is held. The listings, readings, events and Buy Box weeks are named at $0.
+- **Two new reasons to come back:** a moved order, the site's or Amazon's, that crosses the edge of a period the canon prints; and a plant stockout week decided differently.
+- **No price policy in 2024:** no notice and no `raw.map_violations` row.
+
+**Readings, for review**
+1. **An ordinary listing of the size under the brand's price that meets those weeks gives way whole,** as an ordinary Sprouts event does to the match. One at or over the brand's price stays. Its days outside the three weeks go back to the brand.
+2. **`units_listed` stays empty.** Detail 1 says each lists half of the 2,000. No ordinary listing gives a count, so one on these two alone would mark them (principle 9).
+3. **Amazon's orders land from 2 September to 14 October, not to 31 December.** Section 5 gives the days to the year's end. From 15 October Amazon charges more to ship, so an order landing there would raise the year's fulfilment fee. The year's cents won. Ordinary moves keep to the same side of that date.
+4. **The monthly fees follow the orders.** Storage, inbound and advertising move between August, September and October. Each year's total holds.
+5. **An order's loss is its margin** after goods, referral, shipping, storage and inbound, before advertising. The own site's stops at the same place. Refunds are left out of both.
+6. **"Prints" means the canon's own SQL.** Its periods are read from `sql/canonical_gather.sql`. None begins or ends inside the days an order can cross, so none should come back.
+7. **A size the brand does not sell on Amazon has no Amazon leg.** The two tubs are such sizes. The run's table of legs now has a line for Amazon, so it is never silent.
+8. **Two listings side by side** break the ordinary rule of one at a time under the brand's price. Detail 1 asks for two. The test allows it with the switch on alone.
+
+**May move with the switch on, beside what the rest of disaster 1 moves**
+- `raw.amazon_orders`, `raw.amazon_order_lines`, `raw.amazon_fees`: days, ids and the three monthly fees. No year.
+- `raw.amazon_3p_listings`, `raw.amazon_buy_box`, `raw.map_price_monitor`, `raw.marketplace_events`: two listings and what follows, less any that gave way. Later ids shift.
+- The ledger tables: more lines in the one entry, and its cost.
+- Costing for the size: runs, lots, balances, snapshots, lot shipments and product costs.
+- **Must not move:** any canon revenue key by this leg; `raw.map_violations`; every stockout week.
+
+**With the switch off nothing moves.** The rows are the same as the old code's at two spent run seeds.
+
+**The sizings, changed and not run**
+- `keystroke_site.py` now counts Amazon's jars with the site's, and asks the printed-period question.
+- `keystroke_hold.py` already took the whole 2,000 jars, at what the own site keeps. It now takes the larger of that and Amazon's best pack, a jar.
+
+**Not checked**
+- Any world. The database tests are written and not run.
+- The 2,000 jars, the landing days and the stockout weeks at run seeds 0 to 29.
+- Whether the own site's moved orders change a stockout week. The check reads Amazon's alone, as before.
+- Consumer pages that may print a month of Amazon or own-site sales. Only the canon is read.
+
 ### 2026-12-24 — Slices 11 and 11a on seed 0, recorded: 16 tables, and no key at the precision it prints (session, for owner review)
 
 GitHub run 51710338029 at eeedee1, against run 51706507286. Both recorded copies take that run's file. Disaster 1 is off.
