@@ -19,6 +19,33 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-24 — Disaster 1's linked checks, its two red tests and the rules for its recording run (ruling 20261225-1230, for owner review)
+
+`CASE_PACK_ON` stays off. Nothing here has run on a built world: the proofs are unit tests on made-up worlds. No limit is changed.
+
+**The linked checks** (`tests/disaster_1_linked.py`, `tests/acceptance/test_disaster_1_linked.py`). They read the finished world with the switch on, use the unlinked tests' own functions and limits, and say which check failed and nothing else.
+- **Own site, six checks:** orders by month and type, orders by type, parcels and 3PL, size shares, dollars, jars. They read raw, plus the boxes never sent, with each order that landed later on its planned day.
+- **Where the link comes from:** the script (`seed_case_pack`), with the site's plan made again. The ledger's entry is not written until its last step is on. **What that proves less of:** the generator says what is missing, so an error in the script itself is not caught here. The put-back test reads the ledger and stays owed for that.
+- **Promo calendar, two checks:** event counts and promoted weeks. They read `raw.promotions` less the Sprouts match, plus any ordinary event that gave way to it.
+
+**Two checks could not be built as ruled. They go back to the reviewer.** With the switch on their unlinked tests stay red, and no list excuses them.
+- **Scan revenue "at the price on raw's own file that day".** No raw table holds the wrong shelf price. `raw.price_history` keeps the right one through the week, and `seed_case_pack` writes the wrong one into `scan_data`'s dollars alone. The retailer's own PO holds the wrong cost, on one order, not the shelf price. Two ways on: a truth-side check that lets the surge's units be at the script's price, name only; or a row in raw for those days, which changes raw.
+- **The deduction mix "once the disaster's deduction is set aside".** The unlinked test does that already: `bucket3.structural_rows` takes out every deduction `truth.deduction_errors` names, and this one is there. It is red because `seed_case_pack.net` takes ordinary rows out of the same pool to make room, and nothing records which. Two ways on: the generator records the rows it took, truth-side; or 2024's retailer pool is read as one total with the disaster's deduction in it, and the other years by type.
+
+**The unlinked tests with the switch on** (`tests/expected_red.py`).
+- Eight are in `judged_without_disaster_1.json`, each beside its linked check. They are judged on the switch-off build, the printed one. With the switch on they still run, and the outcome is "judged without disaster 1", red or green: not a pass, not a skip. One that breaks other than by its assertion fails. A linked check that is red or missing fails the run.
+- Two are in `expected_red_disaster_1.json`, with the step that removes each. The put-back test waits for the last ledger step, and fails if it is red once `LEDGER_ON` is on. The costing test waits for the record. Either one passing also fails the run until it comes off. The file is empty at U11's close.
+- With the switch off neither file is read. A seed whose world came back, or where no size fits, is told so and judged as if the switch were off.
+
+**The recording run's two rules** (`tests/probes/case_pack_moves.py`), written before it. Seed 0 is built twice at one commit, off and on (`tier=costing`, `switch=seed_case_pack.CASE_PACK_ON`). Both must hold, and neither is changed after it.
+1. The dollars placed are the same to the cent for every account and year, but for Walmart, Kroger and Sprouts in 2024. Placed is the units first asked for, at the price the plan was priced at. Raw's own price is not used, because a wrong tier is keyed after the plan.
+2. The POs of 2023 and 2025 are the same ones on the same days. Where an account's lines of such a year differ, one of its POs that year takes another size, or its lines had already moved in an earlier year. `seed_orders.plan_account` is why: it ranks sizes by what is owed over an average week taken on the whole window, fits the year's units again to the same dollars, and carries what is owed.
+- **Its limit:** once Walmart's 2024 has moved, rule 2 accepts any change of size or units in Walmart's 2025, so there rule 1 and the same POs are what is held. What ships and is invoiced otherwise on a PO placed the same is counted, not judged.
+
+**What moves was listed after a run, not before.** The list below was written AFTER GitHub run 51720241450 (seed 0 at 83ba97b, `CASE_PACK_ON` in the runner's copy), read against run 51718821125 (b026cd8, off). It is the record's, not a test of it. The two commits are not the same one; the recording run's are. A table or key family outside it, on that run, comes back before the record.
+- **The 42 tables.** `copack`: `sku_inventory`. `costing`: `dim_inventory_lots`, `fct_inventory_snapshot`, `fct_lot_balances`, `fct_lot_shipments`, `fct_product_costs`, `fct_production_runs`, `fct_supplier_invoices`. `raw`, Amazon and the price policy: `amazon_3p_listings`, `amazon_buy_box`, `amazon_fees`, `amazon_order_lines`, `amazon_orders`, `map_price_monitor`, `marketplace_events`. `raw`, the own site: `shopify_chargebacks`, `shopify_order_lines`, `shopify_orders`, `shopify_payouts`, `shopify_refunds`, `shopify_subscription_cancellations`, `shopify_transactions`. `raw`, the retailers: `retailer_chargebacks`, `retailer_deductions`, `retailer_dispute_evidence`, `retailer_disputes`, `retailer_order_lines`, `retailer_orders`, `retailer_pack_records`, `retailer_post_audit_claims`, `retailer_receipt_lines`, `retailer_remittances`, `retailer_shipment_lines`, `retailer_shipments`. `raw`, the rest: `deduction_type_changes`, `distributor_deductions`, `distributor_disputes`, `distributor_remittances`, `placement_costs`, `po_revisions`, `promotions`, `scan_data`.
+- **The 230 keys, by family:** `revenue` (47), `deductions` (31), `cogs` (24), `trade` (22), `fulfillment` (22), `cost` (18), `volume` (14), `workingcapital` (14), `chargebacks` (14), `recoveries` (6), `window` (5), `deductions_recovery` (4), `lifecycle` (2), `margin` (2), and one each of `disputes`, `price`, `promotions_by_retailer`, `revenue_invoiced`, `sku_scoring`.
+
 ### 2026-12-24 — With a disaster or an error on, a failing test's message stays on the runner (ruling 20261225-1230, for owner review)
 
 - Failing tests' messages of a run with a disaster on reached a public log. The project's rule is that they are the answer key's.
