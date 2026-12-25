@@ -17,6 +17,7 @@ Usage: python generation/seed_all.py (it applies the costing DDL this reads).
 from __future__ import annotations
 
 import functools
+import itertools
 import math
 import os
 import sys
@@ -506,6 +507,9 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
     `slip` is slip_windows()'s: a run at a held co-packer completes at the release plus A5.29's lead, and is
     received the week after.
 
+    A lot sells through the last week that ends on or before its expiry (A2.12), then what is left of it is off the shelf: written
+    off, and in no later balance. A run is planned net of what will date out before the weeks it is for (`dated_out`).
+
     `weeks` are the week ends to walk, the scans' carried to the last sale by default: seed_plant_calendar walks one size
     at a time over every size's weeks.
 
@@ -568,13 +572,31 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
         # run would be raised to the minimum (A5.29) and leave stock, so seed_plant_calendar refuses that week.
         dark = sorted(widx[w] for w in stockout_weeks.get(sku, ()) if w in widx and start <= widx[w] < stop)
 
+        planned = [0, *itertools.accumulate(plan)]
+        last_week = lambda expiry: (expiry - weeks[0]).days // WEEK_DAYS  # noqa: E731  -- the last week a lot sells in
+
+        def dated_out(wi, to, held):
+            """Units on the shelf at week `wi`'s end, or in `held`, that date out unsold at a week's end before `to`'s: oldest lot first,
+            against the sales planned after `wi`."""
+            out = sold_by = 0
+            coming = [x for k, u, rid in held for x in ([(u, k + shelf_days // WEEK_DAYS)] if isinstance(rid, str) else
+                                                        [(n, last_week(expires[lc])) for lc, n in rid])]      # goods coming back keep their lots' dates
+            for units, final in sorted([*((u, last_week(expires[lc])) for lc, u in shelf), *coming], key=lambda x: x[1]):
+                if final >= to:
+                    break
+                used = min(units, max(0, planned[final + 1] - planned[wi + 1] - sold_by))
+                sold_by += used
+                out += units - used
+            return out
+
         def cap(wi, stocked, on_hand, held):
             """The most a run ordered at week `wi` and stocked at week `stocked` may be: what empties the shelf at the
             end of the first stockout week on or after it, or None when none follows. `held`: the pipeline."""
             s = next((d for d in dark if d >= stocked), None)
             if s is None:
                 return None
-            return sum(need[wi + 1:s + 1]) - on_hand - sum(u for k, u, _ in held if k < s)
+            held = [x for x in held if x[0] < s]
+            return sum(need[wi + 1:s + 1]) - on_hand - sum(u for _, u, _ in held) + dated_out(wi, s + 1, held)
 
         def sized(wi, stocked, on_hand, held, size, restock=False):
             c = cap(wi, stocked, on_hand, held)
@@ -583,6 +605,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             return max(size, min_run[sku]) if size > 0 or restock else 0
 
         shelf = []             # [lot_code, units left], oldest first
+        expires = {}           # {lot_code: its expiry}
         pipeline = []          # (arrival week index, units, run_id; for goods coming back, their [lot_code, units])
 
         kept_out = False       # a partner kept a case and no run has been received since
@@ -597,7 +620,8 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
                 else:                    # goods back from a partner: each lot takes its own units again, oldest first
                     lots_here = dict(shelf)
                     for lc, n in rid:
-                        lots_here[lc] = lots_here.get(lc, 0) + n
+                        if last_week(expires[lc]) > k:      # dated out on its way back: written off, as on the shelf
+                            lots_here[lc] = lots_here.get(lc, 0) + n
                     shelf = [list(x) for x in sorted(lots_here.items())]
             pipeline = [x for x in pipeline if x[0] != k]
 
@@ -631,7 +655,8 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
 
         def stock(rid, day, units):
             lc = f"LOT-{len(lots) + 1:05d}"
-            lots.append((lc, sku, rid, day, day + timedelta(days=shelf_days), units))
+            expires[lc] = day + timedelta(days=shelf_days)
+            lots.append((lc, sku, rid, day, expires[lc], units))
             shelf.append([lc, units])
 
         # Launch build: the stocking run before the window opens, or before a later size's first order.
@@ -677,6 +702,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
                     else:
                         issues[at] = (lc, sku, sale, issues[at][3] + n)
 
+            shelf[:] = [x for x in shelf if last_week(expires[x[0]]) > wi]      # written off: no later week can sell it
             on_hand = sum(u for _, u in shelf)
             if not on_hand and (kept_out or any(not isinstance(rid, str) for _, _, rid in pipeline)):
                 over.emptied.add((sku, w))
@@ -685,21 +711,26 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             due = w + lead
             # the reorder point: what sells until a run ordered next week would be in, and the safety stock
             point = ahead(wi, WEEK_DAYS * (lead_weeks + 1), policy.safety(due))
-            fill = ahead(wi, WEEK_DAYS * lead_weeks + policy.run_cover(due), policy.safety(due)) - free - incoming
+            covered = wi + 1 + lead_weeks + math.ceil(policy.run_cover(due) / WEEK_DAYS)
+            fill = (ahead(wi, WEEK_DAYS * lead_weeks + policy.run_cover(due), policy.safety(due)) - free - incoming
+                    + dated_out(wi, covered, pipeline))
             # what has to be here by the week a run ordered now first serves: at nothing over, that week would end empty
-            # goods coming back later than that cannot serve it
-            late = sum(u for k, u, rid in pipeline if k > wi + lead_weeks and not isinstance(rid, str))
-            short = sum(need[wi + 1:wi + lead_weeks + 2]) - free - incoming + late
+            # goods coming back later than that cannot serve it, whether or not they date out
+            back_late = [x for x in pipeline if x[0] > wi + lead_weeks and not isinstance(x[2], str)]
+            late = sum(u for _, u, _ in back_late)
+            going = dated_out(wi, wi + 1 + lead_weeks + 1, [x for x in pipeline if x not in back_late])
+            short = sum(need[wi + 1:wi + lead_weeks + 2]) - free - incoming + late + going
             size = 0
             release = wi + lead_weeks in dark and wi + lead_weeks + 1 < stop   # it serves the week after a stockout week
             if wi >= stop:
                 pass
-            elif release or free + incoming < point or short >= 0:
+            elif release or free + incoming - going < point or short >= 0:
                 size = max(fill, short)
                 if sku in slug_skus and date(2024, 1, 1) <= w <= date(2024, 6, 30):
                     size = int(size * 2.4)      # over-production ahead of a retailer launch that underperformed
                 d = wi + lead_weeks          # the shelf ends that stockout week empty, unless a raised run left stock
-                empty = sum(need[wi + 1:d + 1]) >= free + sum(u for k, u, _ in pipeline if k < d)
+                before = [x for x in pipeline if x[0] < d]
+                empty = sum(need[wi + 1:d + 1]) >= free + sum(u for _, u, _ in before) - dated_out(wi, d + 1, before)
                 size = sized(wi, d + 1, free, pipeline, size, restock=release and empty)
             if size:
                 done, arrive = due, wi + lead_weeks

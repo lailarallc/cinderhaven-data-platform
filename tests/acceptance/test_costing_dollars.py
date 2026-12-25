@@ -23,6 +23,8 @@ from decimal import Decimal
 
 import pytest
 
+from test_costing_reconciliation import WRITTEN_OFF
+
 CENT, UNIT = Decimal("0.005"), Decimal("0.00005")
 
 
@@ -105,7 +107,10 @@ def _q(db, sql):
         return cur.fetchall()
 
 
-RUN_ROWS = "SELECT r.sku, r.completed_date, r.units_produced, r.lot_cost FROM costing.fct_production_runs r"
+#: a run less what of it dated out and was written off, at its lot's cost
+RUN_ROWS = f"""SELECT r.sku, r.completed_date, r.units_produced - coalesce(w.units, 0),
+    r.lot_cost * (r.units_produced - coalesce(w.units, 0)) / r.units_produced
+    FROM costing.fct_production_runs r LEFT JOIN {WRITTEN_OFF} w USING (run_id) WHERE r.units_produced > coalesce(w.units, 0)"""
 COST_ROWS = "SELECT sku, cost_period, units_basis::int, manufactured_cost_per_unit FROM costing.fct_product_costs"
 HELD = ("SELECT sku, (units_on_hand + units_in_transit)::int FROM costing.fct_inventory_snapshot "
         "WHERE snapshot_date = (SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot)")
