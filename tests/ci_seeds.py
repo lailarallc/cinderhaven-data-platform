@@ -55,6 +55,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import public_failures  # noqa: E402
 from public_failures import planted_on  # noqa: E402
 import seed_runs  # noqa: E402
+from where_failed import where_it_failed  # noqa: E402
 
 PUBLIC = ROOT / "output" / "public"         # the only folder the workflow uploads from
 PRIVATE = ROOT / "output" / "runner_only"   # children's logs and the truth-side store
@@ -238,29 +239,6 @@ def truth_file(verdicts: dict[str, dict], worlds: dict[int, dict]) -> dict:
     """The truth job's whole output: a boolean a gate, and the hashes proving which worlds it read."""
     return {"passed": {g: v["passed"] is True for g, v in verdicts.items()},
             "worlds": {str(s): public_world(w) for s, w in worlds.items()}}
-
-
-FRAME = re.compile(r'^\s*File "([^"]+)", line (\d+)')
-RAISED = re.compile(r"^((?:\w+\.)*\w*(?:Error|Exception|Refused|Tripped|Failed|Mismatch|NotPublic|Interrupt|Exit))\b")
-
-
-PYTEST_STOPPED = re.compile(r"\(pytest exit (-?\d+)\)")
-
-
-def where_it_failed(log: str) -> list[str]:
-    """A child's log reduced to its last traceback's files, lines and exception type. No message, no source line. Of a test run that stopped, pytest's
-    exit code too: 2 is a test file that would not load, below 0 a process that was killed."""
-    frames, kind = [], "no exception"
-    for line in log.splitlines():
-        if line.startswith("Traceback "):
-            frames = []
-        f, r = FRAME.match(line), RAISED.match(line)
-        if f:
-            frames.append(f"{Path(f.group(1).replace(chr(92), '/')).name}:{f.group(2)}")
-        elif r:
-            code = PYTEST_STOPPED.search(line)
-            kind = r.group(1) + (f", pytest exit {code.group(1)}" if code else "")
-    return [*frames[-8:], kind]
 
 
 # ── The jobs ────────────────────────────────────────────────────────
@@ -469,10 +447,26 @@ def _module(name: str):
     return importlib.import_module(f"probes.{name}")
 
 
+#: The probes read and allowed on a world with a switch of PLANTS on, each with what it sends. Any other could print a disaster's size or weeks, as the
+#: deleted log did, and no search of its figures would know them. Add one only after a review of what it prints.
+WITH_A_PLANT = {
+    "dollars_a_door": "a year's scan dollars and doors, the whole company's",
+    "deduction_types": "a year's deductions by type, every account's",
+    "inversion_moves": "three rules as pass or fail, and counts of rows by year (ruling 20261225-1200)",
+}
+
+
+def _refuse_with_a_plant(names: list[str], on: str = "") -> None:
+    """`on`: a switch that will be turned on in another checkout."""
+    if (on or planted_on()) and (others := sorted(set(names) - set(WITH_A_PLANT))):
+        raise NotPublic(f"with an error or a disaster on, the figures of {', '.join(others)}")
+
+
 def _refuse_levels(names: list[str]) -> None:
     """A probe with `moves` reads levels that may not be sent: `compare` alone runs it."""
     if any(hasattr(_module(n), "moves") for n in names):
         raise NotPublic("the levels of a probe that sends only what moved")
+    _refuse_with_a_plant(names)
 
 
 def compare(before: str, seeds: list[int], name: str) -> int:
@@ -481,6 +475,7 @@ def compare(before: str, seeds: list[int], name: str) -> int:
     probe_, there = _module(name), PRIVATE / "before"
     if not BRANCH.fullmatch(before):
         raise NotPublic("a branch's name")
+    _refuse_with_a_plant([name])
     PRIVATE.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "worktree", "add", "--detach", str(there), before], cwd=ROOT, check=True, capture_output=True)
     if not (theirs := there / "tests" / "probes" / f"{name}.py").exists():       # written after that commit: it is lent this one's
@@ -531,6 +526,7 @@ def costing(name: str = "") -> int:
     if name not in ("", "seed_price_inversion.INVERSION_ON"):
         raise RuntimeError("no rule is written for that switch")
     reads = inversion_moves if name else costing_moves
+    _refuse_with_a_plant([reads.__name__.split(".")[-1]], name)
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
     here = seed_runs._git("rev-parse", "HEAD").strip() if name else ""
@@ -785,14 +781,8 @@ def main(argv: list[str]) -> int:
     if a.do == "plan":
         print(json.dumps(plan(a.tier)))
         return 0
-    if a.do == "seed0":
-        return seed0(a.probes.split())
-    if a.do == "probe":
-        return probe([int(s) for s in a.seeds.split()], a.names.split())
     if a.do == "probe-child":
         return _probe_child(a.seed, a.out, a.names.split())
-    if a.do == "judge":
-        return judge(a.tier, a.folder)
     if a.do == "truth-child":
         return _truth_child(a.seed, a.out, a.store)
     if a.do == "bias-child":
@@ -800,6 +790,12 @@ def main(argv: list[str]) -> int:
     if a.do == "plant-child":
         return _plant_child(a.seed, a.out, a.rates)
     try:
+        if a.do == "seed0":
+            return seed0(a.probes.split())
+        if a.do == "probe":
+            return probe([int(s) for s in a.seeds.split()], a.names.split())
+        if a.do == "judge":
+            return judge(a.tier, a.folder)
         if a.do == "bias":
             return bias()
         if a.do == "compare":

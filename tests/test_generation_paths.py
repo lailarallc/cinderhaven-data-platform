@@ -5,6 +5,8 @@ Fast tier: reads source files and imports seed_config; no database.
 from __future__ import annotations
 
 import ast
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -125,6 +127,16 @@ def test_deploy_costing_writes_production_only_through_seed_all_with_the_overrid
     assert len(overridden) == 1 and "seed_all.py" in overridden[0], overridden
     runs = "\n".join(s.get("run", "") for s in steps)
     assert "seed_costing.py" not in runs and "costing_schema.sql" not in runs
+
+
+def test_deploy_costing_keeps_what_the_seeders_print_on_the_runner(tmp_path):
+    """Its log is public."""
+    step = next(s["run"] for s in _steps() if "generation/seed_all.py" in s.get("run", ""))
+    assert step.count("seed_all.txt") == 2 and not re.search(r"\b(cat|tail|tee|head)\b", step)
+    log = tmp_path / "log.txt"
+    log.write_text('a size\nTraceback (most recent call last):\n  File "/x/seed_costing.py", line 7, in main\nValueError: a row nobody may see\n', encoding="utf-8")
+    r = subprocess.run([sys.executable, str(ROOT / "tests" / "where_failed.py"), str(log)], capture_output=True, text=True, timeout=60)
+    assert (r.returncode, r.stdout.strip(), r.stderr) == (0, "seed_costing.py:7 > ValueError", "")
 
 
 def test_deploy_costing_runs_the_drop_guard_before_the_rebuild_on_python_3_13():

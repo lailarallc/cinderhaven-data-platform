@@ -26,7 +26,8 @@ LONGEST = 600
 #: The switches that plant an error or a disaster. With one on, a failing test's message can hold the answer key's (ruling 20261225-1230): which test
 #: failed is all that leaves the runner.
 PLANTS = {"seed_case_pack": ("CASE_PACK_ON",), "seed_price_inversion": ("INVERSION_ON",), "seed_lot_errors": ("LOT_ERRORS_ON",), "seed_over_ship": ("ON",),
-          "seed_error_injection": ("LEDGER_ON",), "seed_assessment": ("UNDERBILL_ON", "OVERAGE_FEE_ON"), "seed_over_settlement": ("OVERSETTLE_ON",)}
+          "seed_error_injection": ("LEDGER_ON",), "seed_assessment": ("UNDERBILL_ON", "OVERAGE_FEE_ON"), "seed_over_settlement": ("OVERSETTLE_ON",),
+          "seed_promo_calendar": ("MARKS_ON",), "seed_trade_claims": ("CLAIMS_ON",)}
 
 
 def planted_on(root: Path = Path(__file__).resolve().parent.parent) -> list[str]:
