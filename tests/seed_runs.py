@@ -63,7 +63,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "output" / "seed_runs"
 RULED_SEED_COUNT = 30  # U18, owner, 2026-10-20
 #: Tiers (owner, 2026-12-17): six seeds mid-unit, the ruled thirty at unit close.
-TIERS = {"mid": 6, "close": RULED_SEED_COUNT}
+TIERS = {"mid": 6, "measure": RULED_SEED_COUNT, "close": RULED_SEED_COUNT}
 #: The run stops before it starts when C: has less than this free (owner, 2026-12-17).
 MIN_FREE_BYTES = 40 * 1024 ** 3
 GATE_WORKERS = 8  # a seed's gates at once on its finished world; the slow ones are five queries
@@ -142,6 +142,7 @@ class RunRecord:
     failures: dict[int, dict] = field(default_factory=dict)  # seed -> {failed test: its message}, public tests only
     legs: dict[int, dict] = field(default_factory=dict)  # seed -> disaster 1's legs there (seed_case_pack.record), with its switch on
     calendar: dict[int, str] = field(default_factory=dict)  # seed -> harness.CALENDAR_WORDS, where the lost weeks changed the plant's calendar
+    measurement: bool = False  # tier=measure: figures for a decision, never a close (ruling 20261226-0230)
 
     @property
     def came_back(self) -> list[int]:
@@ -152,9 +153,10 @@ class RunRecord:
     def passed(self) -> bool:
         """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4), but for the five worlds the owner
         accepted (2026-12-25). Nor does one with a world whose
-        calendar the lost weeks changed by more than two weeks (ruling 20261225-1400, tripwire 1)."""
+        calendar the lost weeks changed by more than two weeks (ruling 20261225-1400, tripwire 1). Nor does a measurement, whatever its gates say:
+        `waiting` gates are left out of this verdict, so without that line a run with them unjudged could pass."""
         import harness
-        return not self.came_back and harness.CALENDAR_WORDS[1] not in self.calendar.values() and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
+        return not self.measurement and not self.came_back and harness.CALENDAR_WORDS[1] not in self.calendar.values() and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
 
 
 def _commit() -> str:
@@ -1394,7 +1396,7 @@ def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
     g = p.add_mutually_exclusive_group()
     g.add_argument("--seeds", type=int, default=None)
-    g.add_argument("--tier", choices=sorted(TIERS), help="mid: 6 seeds; close: the ruled 30")
+    g.add_argument("--tier", choices=sorted(TIERS), help="mid: 6 seeds; close: the ruled 30; measure: the same 30, which close nothing")
     g.add_argument("--repeat", type=int, metavar="N",
                    help="N rebuilds of run seed 0 (determinism), recorded as repeats, not seeds")
     for flag, kind in (("--lane-seed", int), ("--lane-out", str), ("--lane-truth", str)):

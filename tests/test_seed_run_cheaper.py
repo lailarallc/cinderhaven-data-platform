@@ -339,7 +339,7 @@ def test_the_listed_tests_are_marked_at_collection():
 # ── Tiers, the disk floor ────────────────────────────────
 
 def test_the_tiers_are_six_mid_unit_and_the_ruled_thirty_at_close():
-    assert seed_runs.TIERS == {"mid": 6, "close": seed_runs.RULED_SEED_COUNT} and seed_runs.RULED_SEED_COUNT == 30
+    assert seed_runs.TIERS == {"mid": 6, "measure": seed_runs.RULED_SEED_COUNT, "close": seed_runs.RULED_SEED_COUNT} and seed_runs.RULED_SEED_COUNT == 30
 
 
 def test_a_repeat_run_stops_before_it_starts_under_forty_gigabytes_and_seed_0_does_not(monkeypatch, capsys):

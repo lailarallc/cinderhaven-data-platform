@@ -231,7 +231,7 @@ def test_the_pass_is_the_last_generator_before_the_marts_and_runs_in_the_final_w
     monkeypatch.setattr(seed_all, "full_build", lambda: steps.append("marts"))
     monkeypatch.setattr(seed_all.seed_case_pack, "record", lambda: None)       # no step ran, so disaster 1 is not settled
     seed_all.main(name)
-    want = ["seed_costing", "seed_corruption_pass", "marts"] if name == "final" else ["seed_costing", "marts"]
+    want = ["seed_costing", *(["seed_corruption_pass"] if name == "final" else []), "marts", "seed_consequences"]      # the last writes truth alone
     assert steps[-len(want):] == want and steps.count("seed_corruption_pass") == (name == "final")
 
 
