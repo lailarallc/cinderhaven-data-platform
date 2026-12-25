@@ -3,21 +3,22 @@ section 4, point 2: they are counted, and their worlds ruled, before any world i
 
     python docs/sizing/keystroke_site.py 0-29                     on a runner, under a minute a seed
 
-Seeds 0 to 29 are the worlds the close builds and signs. The site's plan, the stores and the shelves are drawn by run seed from their own streams: no world
-is built and no database read. Six questions a seed, each one a check a world comes back on:
+Seeds 0 to 29 are the worlds the close builds and signs. The site's plan, Amazon's, the stores and the shelves are drawn by run seed from their own streams: no world
+is built and no database read. Seven questions a seed, each one a check a world comes back on:
 
 1. Are there 12 subscriptions of the size to leave in the week of 12 to 18 August: the ones whose 2024 cancellation can move into it without crossing one of
    their own box days, and the ones begun before it that would have left later in 2024 (owner, 2026-12-24)? Ruling 20261225-0230 expects run seed 12 alone
    to have too few. It then builds with disaster 1 off and says so, and its "1" here is no surprise. Any other seed is one, and comes back.
 2. Does the three weeks' window hold enough one-time orders of the size to make the 30%?
-3. Does the site alone lose no more than the 2,000 jars it shares with Amazon? Amazon's part waits for build c, so this is half the question.
-4. Does each moved order have a later day in the year on which its sizes are still sold?
+3. Do the site and Amazon together lose no more than 2,000 jars?
+4. Does each moved order, on the site and on Amazon, have a later day in the year on which its sizes are still sold?
 5. Has every center 60 stores with the size on the shelf that week? Which center the disaster takes is known only once the orders are planned, so a seed
    named here comes back only if that center is a small one. A store the size never reached (A7.14's void) does not count.
-6. Is the resellers' $5.49 under the size's shelf at Walmart, and at Kroger and Sprouts where they list it?
+6. Is the resellers' $5.49 under the size's shelf at Walmart, at Kroger and Sprouts where they list it, and under the brand's own price on Amazon?
+7. Does no moved order, on the site or on Amazon, cross the first or last day of a period the canon prints? One that does moves a printed figure.
 
 Not counted here, because they need the orders or the plant: whether an order stands and when it arrives, whether the plant can short what is left of the
-cut lines, whether the year's pool holds the deduction, and whether the chain's year holds the surge.
+cut lines, whether the year's pool holds the deduction, whether the chain's year holds the surge, and whether the plant decides a stockout week differently.
 
 It names seeds and prints no count of a seed's own, and never the item. No scripted value is changed after it runs. Exit 1 if a seed fails one, or
 could not be read."""
@@ -36,21 +37,26 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "generation")]
 AT_ONCE = 4
 ASKS = {"cancels": "fewer than 12 subscriptions can be cancelled in the week", "orders": "too few one-time orders of the size to make the 30%",
-        "jars": "the site alone loses more than 2,000 jars", "landing": "a moved order has no later day its sizes are still sold on",
-        "stores": "a center has fewer than 60 stores with the size on the shelf", "shelf": "$5.49 is not under every shelf the size is on"}
+        "jars": "the site and Amazon together lose more than 2,000 jars", "landing": "a moved order has no later day its sizes are still sold on",
+        "stores": "a center has fewer than 60 stores with the size on the shelf", "shelf": "$5.49 is not under every shelf the size is on",
+        "printed": "a moved order crosses the edge of a period the canon prints"}
 
 
-def failed(site: dict, sku: str) -> list[str]:
-    """Which of ASKS this site fails. `site`: seed_own_site.plan's; its orders move."""
+def failed(site: dict, sku: str, on_amazon=lambda: []) -> list[str]:
+    """Which of ASKS this site fails. `site`: seed_own_site.plan's; its orders move. `on_amazon`: gives seed_case_pack.lost_on_amazon's."""
     import seed_case_pack as k
-    out = []
+    out, amazon = [], 0
+    try:
+        amazon = sum(jars for _, jars in on_amazon())
+    except k.ComesBack as e:
+        out.append(e.why)
     try:
         k.lost_orders(site["orders"], sku)
     except k.ComesBack:
         out.append("orders")
     else:
         try:
-            k.move_orders(site["orders"], sku)
+            k.move_orders(site["orders"], sku, amazon=amazon)
         except k.ComesBack as e:
             out.append(e.why)
     try:
@@ -92,7 +98,8 @@ def one() -> list[str]:
     if not sku:
         return []
     centers = seed_orders.ship_tos("Walmart", k.SCRIPTED.keyed.year - k.WINDOW_START.year, b)
-    return [*failed(seed_own_site.plan(b, doors()), sku), *["stores"] * (fewest(sku, *shelves(), centers) < k.SCRIPTED.dry),
+    site = failed(seed_own_site.plan(b, doors()), sku, lambda: k.lost_on_amazon(b, sku))
+    return [*dict.fromkeys(site), *["stores"] * (fewest(sku, *shelves(), centers) < k.SCRIPTED.dry),
             *["shelf"] * (not k.under_the_shelf(sku, step))]
 
 

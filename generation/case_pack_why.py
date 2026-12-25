@@ -15,7 +15,9 @@ WHY = {
     "pool": "the deduction is larger than what its year's pool can give up",
     "lift": "the promo lift is on, and Sprouts' match is deeper than any ordinary cut it was sized on",
     "orders": "the window has too few one-time orders of the size to make the site's share",
-    "jars": "the site alone loses more jars than the script lets it and Amazon lose together",
+    "jars": "the site and Amazon together lose more jars than the script lets them",
     "landing": "a moved order holds a size that is gone from the catalogue on every later day",
+    "printed": "a moved order crosses the first or last day of a month, quarter or year the canon prints",
+    "calendar": "with Amazon's orders moved, the plant decides one of its stockout weeks differently",
     "cancels": "fewer subscriptions of the size can be cancelled in the week than the script moves",
 }

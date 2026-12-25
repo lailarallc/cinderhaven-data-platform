@@ -10,6 +10,9 @@ raw.marketplace_events shows each returnless refund again, as the event behind i
 
 Other sellers' listings, the Buy Box and the price monitor are seed_listings.py's. A size sells nothing here in a week whose Buy Box is lost from Sunday to
 Saturday: those orders are placed on other days of the same month, on the same side of the peak dates, so no month, fee or total moves.
+
+Disaster 1 (seed_case_pack, off): two more listings, and its size's orders of those weeks land later in the year. The monthly fees follow the orders, so the
+months move and the year does not.
 """
 from __future__ import annotations
 
@@ -17,7 +20,9 @@ from calendar import monthrange
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from itertools import combinations_with_replacement
+from typing import NamedTuple
 
+import seed_case_pack
 import seed_listings
 from channel_mix import days_on_sale, jar_shares
 from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, init_rng, on_sale
@@ -224,53 +229,90 @@ def placed_on(placed: list[tuple], sizes: dict, listings) -> list[date]:
     return out
 
 
-def days_moved(b) -> list[tuple[str, date, date, int]]:
-    """(size, the day drawn, the day it is placed on, jars) of each order the lost weeks move. seed_plant_calendar checks that they change no stockout week."""
+class Window(NamedTuple):
+    """Every order and listing of the window. `days`: the day each of `drawn` is placed on. `ordinary`: the day it would be on had disaster 1 moved none."""
+    types: dict
+    sizes: dict
+    listings: list
+    refused: int
+    drawn: list
+    ordinary: list
+    days: list
+
+
+def window(b, item: str | None) -> Window:
+    """`item`: disaster 1's size (seed_case_pack.on_amazon()), or None for the world without it."""
     types = pack_types(b)
-    placed, sizes = orders_drawn(b, types)[0], listed_sizes(b, types)
-    return [(sku, was, day, n) for (was, (sku, n), _), day in zip(placed, placed_on(placed, sizes, seed_listings.draw(sizes, span).listings)) if day != was]
+    drawn, sizes = orders_drawn(b, types), listed_sizes(b, types)
+    found = seed_listings.draw(sizes, span)
+    listings, ours = seed_case_pack.resellers(found.listings, item, sizes)
+    ordinary = placed_on(drawn, sizes, listings)
+    days = ordinary
+    if ours:
+        full = seed_listings.whole_weeks(seed_listings.lost_days(listings, sizes)[item])
+        days = seed_case_pack.land_later(drawn, ordinary, item, [d for d in sizes[item].days if d not in full], in_peak)
+    return Window(types, sizes, [*listings, *ours], found.refused, drawn, ordinary, days)
 
 
-def orders_drawn(b, types: dict) -> tuple[list[tuple], list[tuple]]:
-    """([(day, (size, jars), refunded?)] of every order as drawn, [(day, fee, cents)] of the monthly fees)."""
+def numbered_orders(w: Window) -> list[tuple[str, int]]:
+    """[(order id, its place in w.drawn)], numbered by the day each is placed on."""
+    return [(f"AZ-{num:07d}", i) for num, i in enumerate(sorted(range(len(w.days)), key=lambda i: (w.days[i], *w.drawn[i][1:])), 1)]
+
+
+def days_moved(b) -> list[tuple[str, date, date, int]]:
+    """(size, the day drawn, the day it is placed on, jars) of each order that moves. seed_plant_calendar checks that they change no stockout week."""
+    w = window(b, seed_case_pack.on_amazon())
+    return [(sku, was, day, n) for (was, (sku, n), _), day in zip(w.drawn, w.days) if day != was]
+
+
+def orders_drawn(b, types: dict) -> list[tuple]:
+    """[(day, (size, jars), refunded?)] of every order as drawn."""
     rng = init_rng(AMAZON_SEED)
-    placed, monthly = [], []
+    placed = []
     for t in range(len(b.constant("group9_ledger", "GROSS"))):
-        year = WINDOW_START.year + t
         orders, peak, back = year_counts(b, t, types)
-        jars, value = [0 for _ in MONTHS], [0 for _ in MONTHS]
         for k in sorted(orders):
             inside, outside = sale_days(k[0], t)
             refunded = set(rng.sample(range(orders[k]), back[k]))
             for i in rng.sample(range(orders[k]), orders[k]):     # the first peak[k] drawn fall in the peak window
                 day = rng.choice(inside if i < peak[k] else outside)
                 placed.append((day, k, i in refunded))
+    return placed
+
+
+def monthly_fees(b, w: Window) -> list[tuple]:
+    """[(day, fee, cents)] of the fees no order carries: each year's total over its months, by what was sold in each."""
+    monthly = []
+    for t in range(len(b.constant("group9_ledger", "GROSS"))):
+        year = WINDOW_START.year + t
+        jars, value = [0 for _ in MONTHS], [0 for _ in MONTHS]
+        for (_was, k, _refunded), day in zip(w.drawn, w.days):
+            if day.year == year:
                 jars[day.month - 1] += k[1]
-                value[day.month - 1] += k[1] * types[k]["price"]
+                value[day.month - 1] += k[1] * w.types[k]["price"]
         fees = b.constant("group9_ledger", "marketplace_fees")(t)
         for name, base in (("storage", jars), ("inbound", jars), ("advertising", value), ("plan", [1 for _ in MONTHS])):
             for m, amount in enumerate(_by_month(cents(fees[name] * MILLION), base), 1):
                 monthly.append((date(year, m, monthrange(year, m)[1]), name, amount))
-    return placed, monthly
+    return monthly
 
 
 def plan(b) -> dict[str, list[tuple]]:
     """The rows of raw.marketplace_accounts, amazon_orders, amazon_order_lines, amazon_fees, seed_listings' three tables and marketplace_events."""
-    types = pack_types(b)
-    (placed, monthly), sizes = orders_drawn(b, types), listed_sizes(b, types)
-    found = seed_listings.draw(sizes, span)
-    if found.refused:
-        print(f"  Amazon listings refused: {found.refused}. Each would leave a size no day of a month, on one side of Amazon's peak dates, to sell on")
-    others, losses = seed_listings.rows(found.listings, sizes, ACCOUNT_ID)
+    w = window(b, seed_case_pack.on_amazon())
+    if w.refused:
+        print(f"  Amazon listings refused: {w.refused}. Each would leave a size no day of a month, on one side of Amazon's peak dates, to sell on")
+    others, losses = seed_listings.rows(w.listings, w.sizes, ACCOUNT_ID)
 
     orders, lines, fees = [], [], []
-    for num, (day, (sku, n), refunded) in enumerate(sorted((day, *x[1:]) for day, x in zip(placed_on(placed, sizes, found.listings), placed)), 1):
-        v, oid = types[sku, n], f"AZ-{num:07d}"
+    for oid, i in numbered_orders(w):
+        day, (_was, (sku, n), refunded) = w.days[i], w.drawn[i]
+        v = w.types[sku, n]
         orders.append((oid, ACCOUNT_ID, str(day), n, n * v["price"] / CENTS))
         lines.append((oid, sku, n, v["price"] / CENTS, n * v["price"] / CENTS))
         charged = [("referral", v["referral"]), ("fulfilment", v["fee"] + (v["uplift"] if in_peak(day) else 0))]
         fees += [(oid, name, day, amount) for name, amount in charged + [("returnless", n * v["price"])] * refunded]
-    fees += [(None, name, day, amount) for day, name, amount in monthly]
+    fees += [(None, name, day, amount) for day, name, amount in monthly_fees(b, w)]
     charges = [(f"AZF-{i:07d}", ACCOUNT_ID, oid, FEE_TYPE[name], str(day), amount / CENTS) for i, (oid, name, day, amount) in enumerate(fees, 1)]
     return {"raw.marketplace_accounts": ACCOUNTS, "raw.amazon_orders": orders, "raw.amazon_order_lines": lines, "raw.amazon_fees": charges,
             **others, "raw.marketplace_events": numbered([*refund_events(lines, charges), *losses])}

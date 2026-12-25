@@ -7,7 +7,7 @@ own site's plan, which says whose boxes stop and when. So the cost is seed 0's i
 that the ledger it was given is that commit's, prints the commit, and gives the signed line again first, or stops.
 
 - **What decides:** the ledger's cost, counted whole on its days. The margin on the 2,000 jars the site and Amazon may lose together, spread over the three
-  weeks of the listings, all at what a one-time order on the site keeps; and the margin on Kroger's and Sprouts' cut lines on the first day of their week. The
+  weeks of the listings, all at what a one-time order on the site keeps, or at what an order on Amazon does where one of its packs keeps more a jar; and the margin on Kroger's and Sprouts' cut lines on the first day of their week. The
   boxes the twelve who leave early never get are in it too, each at what a subscription order leaves, whole on the box's own day (owner, 2026-12-24; ruling
   20261225-0230, condition 3). It is run alone and after section 1a's costs. If either run moves the first hold, it is the owner's.
 - **The deduction's timing is in it too** (ruling 20261225-0100, section 3). The dollars are inside A4.01's pool, which the ledger charges in full, so over 2024 it adds
@@ -74,7 +74,8 @@ def expected(b, boxes: list[date]) -> dict:
         raise SystemExit("run seed 0 has no item, so there is nothing to test")
     span = (s.site_to - s.site_from).days + 1
     listed = next(p["msrp"] for p in ALL_SKUS + LAUNCH_SKUS if p["sku"] == sku)
-    margin = s.most_jars * listed * k.site_margin(b, t)
+    # the script does not split the jars between the two, so each is taken at the dearer place to lose it
+    margin = s.most_jars * max(listed * k.site_margin(b, t), *(k.amazon_margin(b, sku, n, t) / n for n in b.constant("group9_ledger", "PACK_MIX")))
     cost = {s.site_from + timedelta(days=i): margin / span for i in range(span)}
 
     speed, quarter = shelf_plan.velocity()[-1], t * 4 + (s.keyed.month - 1) // 3

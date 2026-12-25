@@ -2,11 +2,11 @@
 
 Everything there is priced by the case, so the size's shelf price and its cost on file both come out twelve times too low. Online orders at that center's
 stores run at 40 times for four days, sixty of its stores sell out, and the center orders four times its usual. The plant runs dry the week after and Walmart
-is served first, so Kroger and Sprouts are cut, and what is left on their lines ships short. Buyers flip the jars at $5.49, and the own site loses three weeks of the size's orders. Walmart pays the
+is served first, so Kroger and Sprouts are cut, and what is left on their lines ships short. Buyers flip the jars at $5.49: two resellers take the Buy Box on Amazon
+for three weeks, and the own site loses three weeks of the size's orders. Walmart pays the
 big order at the wrong cost and takes the rest as a deduction.
 
-SWITCHED OFF (CASE_PACK_ON). One switch for all of it. Nothing here writes the Amazon leg (the two resellers, the lost Buy Box, Amazon's own orders): it
-waits for the two listing estimates the owner has been asked for.
+SWITCHED OFF (CASE_PACK_ON). One switch for all of it. seed_marketplace.py writes the Amazon leg's rows, among the ordinary ones.
 
 SCRIPTED below is the one place a scripted value lives, each beside its source. "Accepted" is the owner's word of 2026-12-24: "scripted for the disaster,
 not measured". "Ruled" is ruling 20261224-2330, by the reviewer, for owner review.
@@ -17,10 +17,13 @@ with such a world in it is a rehearsal. The handling was fixed before any world 
 from __future__ import annotations
 
 import os
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from functools import cache
+from pathlib import Path
 
 import seed_config
 import seed_error_injection as injection
@@ -48,6 +51,7 @@ class Script:
     site_to: date
     site_share: float
     most_jars: int
+    resellers: int
     cancels: int
     cancel_from: date
     cancel_to: date
@@ -69,6 +73,7 @@ SCRIPT = {
     "dry": 60,                            # stores that sell out
     "site_share": 0.30,                   # of the own site's orders that hold the size
     "most_jars": 2000,                    # A3.16's 3P sellers: the site and Amazon together lose no more (accepted, 3A)
+    "resellers": 2,                       # ruled, 1: the fewest "3P sellers" allows. Between them they list the 2,000, half each
     "match": 5.49,                        # what they list at, and what Sprouts matches
     # its days
     "keyed": date(2024, 8, 5),            # start-ruling 21
@@ -99,6 +104,7 @@ MATCH_FUNDED = "billback"
 SERVED = "served"                         # Walmart's sales of the moved week as the plant's walk reads them: they leave a shelf that ends empty
 NEVER_ORDERED = "the units were never ordered again"
 BOX_NEVER_SENT = "its subscriber had left, so this box was never sent"        # its day and its cents follow
+CANON = Path(__file__).resolve().parents[1] / "sql" / "canonical_gather.sql"
 YEAR_HELD = "the orders landed later in the year, whose print is held: the loss is what the year would have been above it"
 DEPTH_PLACES = 4                         # a cut is kept to a hundredth of a point
 A_MONTH_ON = timedelta(days=32)          # from a month's first day, always in the next month
@@ -320,6 +326,7 @@ def record() -> dict | None:
     why, found = held_off(), settled()
     at = legs(found.step) if found else {}
     return {"legs": {"why": why, "disaster 1": bool(found), "Kroger": at.get(KROGER, False), "Sprouts": at.get(SPROUTS, False), "cuts": bool(_LINES),
+                     "Amazon": bool(found) and sold_on_amazon(found.sku),
                      "a center passed over by the script's rule": bool(found) and any(w == BY_THE_SURGE for *_, w in found.passed)},
             "kept": {"center": [str(found.order[0]), found.order[1]], "passed": [[str(day), to, w] for day, to, w in found.passed]} if found else {}}
 
@@ -546,6 +553,21 @@ def gives_way(events: Sequence[tuple], sku: str, last: date, s: Script = SCRIPTE
     return [e for e in events if e[0] == sku and e[1] == SPROUTS and e[2] <= last and e[3] >= s.match_from]
 
 
+# ---------------------------------------------------------------- what the moved orders may not cross
+@cache
+def printed_periods() -> frozenset[tuple[date, date]]:
+    """(first day, last day) of every period the canon's figures are read over, from its own SQL."""
+    pairs = re.findall(r"DATE '([0-9-]{10})'(?:,| AND) DATE '([0-9-]{10})'", CANON.read_text(encoding="utf-8"))
+    return frozenset((date.fromisoformat(a), date.fromisoformat(b)) for a, b in pairs)
+
+
+def held(was: date, day: date) -> date:
+    """`day`, where an order of `was` lands. No printed month, quarter or year of the own site or of Amazon may move (slice 11, section 5)."""
+    if any((a <= was <= b) != (a <= day <= b) for a, b in printed_periods()):
+        raise ComesBack("printed")
+    return day
+
+
 # ---------------------------------------------------------------- the own site
 def lost_orders(orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[dict]:
     """The orders the site loses: 30% of those that hold the size, subscriptions counted, taken from the one-time ones, since a subscription ships on its
@@ -562,12 +584,12 @@ def lost_orders(orders: Sequence[dict], sku: str, s: Script = SCRIPTED) -> list[
     return stream("site").sample(sorted(free, key=lambda o: o["at"]), n)
 
 
-def move_orders(orders: list[dict], sku: str, s: Script = SCRIPTED) -> list[dict]:
+def move_orders(orders: list[dict], sku: str, s: Script = SCRIPTED, amazon: int = 0) -> list[dict]:
     """The site's plan with the lost orders placed later in the year, each whole, on days after the window in proportion to each day's own orders, and
     numbered again in time order. None is added or lost. Call it before anything is drawn on the plan: cards, parcels, refunds and disputes follow
-    the day an order was placed."""
+    the day an order was placed. `amazon`: the jars Amazon loses, which share the script's most with the site's."""
     lost, rng = lost_orders(orders, sku, s), stream("landing")
-    if sum(q for o in lost for x, q, *_ in o["lines"] if x == sku) > s.most_jars:
+    if sum(q for o in lost for x, q, *_ in o["lines"] if x == sku) + amazon > s.most_jars:
         raise ComesBack("jars")
     by = defaultdict(int)
     for o in orders:
@@ -578,7 +600,7 @@ def move_orders(orders: list[dict], sku: str, s: Script = SCRIPTED) -> list[dict
         open_ = [d for d in days if all(on_sale(catalogue[x], d) for x, *_ in o["lines"])]
         if not open_:
             raise ComesBack("landing")
-        day = rng.choices(open_, [by[d] for d in open_])[0]
+        day = held(o["at"].date(), rng.choices(open_, [by[d] for d in open_])[0])
         o["at"] = o["at"].replace(year=day.year, month=day.month, day=day.day)
     return numbered(orders)
 
@@ -668,12 +690,81 @@ def own_site(site: dict) -> dict:
     _step, sku = item()
     if not sku:
         return site
-    moved = move_orders(site["orders"], sku)
+    import realism_bundle
+    moved = move_orders(site["orders"], sku, amazon=sum(jars for _, jars in lost_on_amazon(realism_bundle.load(), sku)))
     orders, cancels, gone = leave(site["cancellations"], site["subscriptions"], moved, sku)
     if not boxes_agree(moved, orders, cancels, gone):
         raise RuntimeError("disaster 1's own count of the boxes never sent: fail")
     print("  disaster 1's own count of the boxes never sent: pass")
     return {**site, "orders": orders, "cancellations": cancels}
+
+
+# ---------------------------------------------------------------- Amazon
+def on_amazon() -> str | None:
+    """The size whose Buy Box the resellers take in this world, or None: the switch is off, or no size fits."""
+    return item()[1] if active() else None
+
+
+def sold_on_amazon(sku: str) -> bool:
+    """A size the brand does not sell there has no Amazon leg, and the run's table of legs says so."""
+    import realism_bundle
+    import seed_marketplace
+    return (sku, 1) in seed_marketplace.pack_types(realism_bundle.load())
+
+
+def resellers(found: Sequence, sku: str | None, sizes: Mapping, s: Script = SCRIPTED) -> tuple[list, list]:
+    """(the ordinary listings that stay, the script's). `found`: seed_listings.draw's; `sizes`: every size the brand sells there. A size it does not sell
+    there has no leg. An ordinary listing of the size under the brand's price that is up on any day of the script's gives way to them, whole, as an
+    ordinary Sprouts event does to the match. One at or over the brand's price takes nothing, and stays.
+
+    Each is an ordinary row in form. Raw leaves how many jars it lists empty, as on every other listing: a count on these two alone would mark them."""
+    if sku not in sizes:
+        return list(found), []
+    from seed_listings import Listing
+    price, brand = cents(s.match), sizes[sku].amazon
+    if price >= brand:
+        raise ComesBack("shelf")
+    ours = Listing(s.site_from, sku, price, s.site_to + timedelta(days=1))
+    clash = lambda x: x.sku == sku and x.cents < brand and x.first <= s.site_to and (x.gone is None or x.gone > s.site_from)  # noqa: E731
+    return [x for x in found if not clash(x)], [ours] * s.resellers
+
+
+def land_later(drawn: Sequence[tuple], days: Sequence[date], sku: str, open_: Sequence[date], peak: Callable[[date], bool], s: Script = SCRIPTED) -> list[date]:
+    """The day each of Amazon's orders is placed on. The size sells none while its Buy Box is lost: those orders land after it, in proportion to each day's
+    own orders. `drawn`: [(_, (size, jars), _)]; `days`: where each is without the disaster; `open_`: the size's days outside a week lost whole.
+    `peak`: Amazon charges more to ship on its peak dates, so an order stays on its own side of them, as ordinary moves do, and the year's fees hold."""
+    own, rng, out = Counter(days), stream("amazon"), list(days)
+    for i, ((_, (size, _n), _), was) in enumerate(zip(drawn, days, strict=True)):
+        if size != sku or not s.site_from <= was <= s.site_to:
+            continue
+        to = [d for d in open_ if s.site_to < d <= year_end(s.site_to) and own[d] and peak(d) == peak(was)]
+        if not to:
+            raise ComesBack("landing")
+        out[i] = held(was, rng.choices(to, [own[d] for d in to])[0])
+    return out
+
+
+def lost_on_amazon(b, sku: str) -> list[tuple[str, int]]:
+    """[(order id, its jars)] of the orders Amazon lost, at the ids they have on the days they landed. The plan is made again: no raw row may say which."""
+    import seed_marketplace
+    w = seed_marketplace.window(b, sku)
+    return [(oid, w.drawn[i][1][1]) for oid, i in seed_marketplace.numbered_orders(w) if w.days[i] != w.ordinary[i]]
+
+
+def landed_cost(b, sku: str, t: int) -> float:
+    """What a unit costs, tariff in, in window year t."""
+    g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
+    return next(p["cogs_per_unit"] for p in ALL_SKUS + LAUNCH_SKUS if p["sku"] == sku) * g9("_cost_index")()[t] * (1 + g9("TARIFF")[t])
+
+
+def amazon_margin(b, sku: str, jars: int, t: int) -> float:
+    """What an Amazon order of a pack of `jars` leaves outside the peak dates, after goods, the referral and Amazon's shipping, storage and inbound fees,
+    before advertising. That is where the own site's stops too (site_margin). 0 for a size not sold there."""
+    import seed_marketplace
+    g9, v = (lambda n: b.constant("group9_ledger", n)), seed_marketplace.pack_types(b).get((sku, jars))
+    if not v:
+        return 0.0
+    return (jars * v["price"] - v["referral"] - v["fee"]) / CENTS - jars * (g9("FBA_STORAGE_UNIT") + g9("FBA_INBOUND_UNIT") + landed_cost(b, sku, t))
 
 
 # ---------------------------------------------------------------- the ledger's one error
@@ -691,22 +782,24 @@ def box_margin(b, t: int) -> float:
 def wholesale_margin(b, account: str, sku: str, day: date) -> float:
     """What a unit leaves at an account's list after its rate-card trade and its landed cost that year."""
     from seed_ladder import SHARE_ACCOUNT
-    g9, t = (lambda n: b.constant("group9_ledger", n)), day.year - WINDOW_START.year
-    goods = next(p["cogs_per_unit"] for p in ALL_SKUS + LAUNCH_SKUS if p["sku"] == sku) * g9("_cost_index")()[t] * (1 + g9("TARIFF")[t])
-    return wholesale_price(account, sku, day) * (1 - float(g9("trade_rate_card")(t)[SHARE_ACCOUNT[account]])) - goods
+    t = day.year - WINDOW_START.year
+    kept = 1 - float(b.constant("group9_ledger", "trade_rate_card")(t)[SHARE_ACCOUNT[account]])
+    return wholesale_price(account, sku, day) * kept - landed_cost(b, sku, t)
 
 
 def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | None, moved: Sequence[tuple[str, float]], promo: tuple[str, float] | None,
           cuts: Sequence[tuple[str, dict, float]], silent: Sequence[tuple[str, dict]] = (),
-          boxes: Sequence[tuple[str, date, int, float]] = ()) -> injection.Named:
+          boxes: Sequence[tuple[str, date, int, float]] = (), amazon: Sequence[tuple[str, float]] = ()) -> injection.Named:
     """The keystroke, with one consequence for each raw row it made or moved, and its cost their sum. None is typed.
 
     - `deduction`: what Walmart took, less what the `dispute` won back;
     - `moved`: the margin on the size's units in each order the site lost. The orders are in raw, later: the year is held;
+    - `amazon`: the same for each order Amazon lost, whose year is held as well;
     - `promo`: Sprouts' match at the rate its ordinary cuts are paid, inside the trade;
     - `cuts`: (table, key, margin) of each cut's revision row, on the units it took, and of the short that shipped none of the rest. A unit never ordered
       again is counted once, on the row that lost it;
-    - `silent`: rows that cost Cinderhaven nothing: the surge order, whose loss is the deduction, the stores' weeks and the cancellations;
+    - `silent`: rows that cost Cinderhaven nothing: the surge order, whose loss is the deduction, the stores' weeks, the cancellations,
+      and on Amazon the listings, the weeks the Buy Box was lost, the readings and the loss events. Its margin is on the orders;
     - `boxes`: (cancellation, the box's day, its cents, its margin) of each box never sent. No raw row holds it, so its subscriber's cancellation is
       named, and the box's own day and sale are in the reason."""
     row = injection.Consequence
@@ -714,6 +807,7 @@ def error(sku: str, deduction: tuple[str, float], dispute: tuple[str, float] | N
     if dispute:
         rows.append(row("raw.retailer_disputes", {"dispute_id": dispute[0]}, -dispute[1]))
     rows += [row("raw.shopify_orders", {"order_id": i}, v, not_in_raw=YEAR_HELD) for i, v in moved]
+    rows += [row("raw.amazon_orders", {"order_id": i}, v, not_in_raw=YEAR_HELD) for i, v in amazon]
     rows += [row("raw.promotions", {"promo_id": promo[0]}, promo[1])] if promo else []
     rows += [row(table, key, v, not_in_raw=NEVER_ORDERED) for table, key, v in cuts]
     rows += [row("raw.shopify_subscription_cancellations", {"cancellation_id": i}, v, not_in_raw=f"{BOX_NEVER_SENT}: {day}, {sold} cents") for i, day, sold, v in boxes]
@@ -799,7 +893,25 @@ def named(conn) -> list[injection.Named]:
         cur.execute("SELECT cancellation_id FROM raw.shopify_subscription_cancellations JOIN raw.shopify_subscriptions USING (subscription_id)"
                     " WHERE sku = %s AND cancelled_date BETWEEN %s AND %s ORDER BY 1", (sku, s.cancel_from, s.cancel_to))
         silent += [("raw.shopify_subscription_cancellations", {"cancellation_id": i}) for i, in cur.fetchall()]
-    return [error(sku, (deduction, float(took)), (dispute[0], float(dispute[1])) if dispute else None, moved, promo, cuts, silent, boxes)]
+        silent += on_amazon_rows(cur, sku)
+    amazon = [(i, amazon_margin(b, sku, jars, t)) for i, jars in lost_on_amazon(b, sku)]
+    return [error(sku, (deduction, float(took)), (dispute[0], float(dispute[1])) if dispute else None, moved, promo, cuts, silent, boxes, amazon)]
+
+
+def on_amazon_rows(cur, sku: str, s: Script = SCRIPTED) -> list[tuple[str, dict]]:
+    """(table, key) of the two listings and of what follows from them in raw: their readings, their loss events and the weeks the Buy Box was lost."""
+    cur.execute("SELECT listing_id FROM raw.amazon_3p_listings WHERE sku = %s AND listed_date = %s AND listed_price = %s ORDER BY 1", (sku, s.site_from, s.match))
+    ids = [i for i, in cur.fetchall()]
+    out = [("raw.amazon_3p_listings", {"listing_id": i}) for i in ids]
+    if not ids:
+        return out
+    cur.execute("SELECT reading_id FROM raw.map_price_monitor WHERE listing_id = ANY(%s) ORDER BY 1", (ids,))
+    out += [("raw.map_price_monitor", {"reading_id": i}) for i, in cur.fetchall()]
+    cur.execute("SELECT event_id FROM raw.marketplace_events WHERE event_type = 'buy_box_loss' AND split_part(notes, 'listing ', 2) = ANY(%s) ORDER BY 1", (ids,))
+    out += [("raw.marketplace_events", {"event_id": i}) for i, in cur.fetchall()]
+    cur.execute("SELECT week_ending FROM raw.amazon_buy_box WHERE sku = %s AND week_ending BETWEEN %s AND %s ORDER BY 1",
+                (sku, plant.week_ending(s.site_from), plant.week_ending(s.site_to)))
+    return out + [("raw.amazon_buy_box", {"sku": sku, "week_ending": week}) for week, in cur.fetchall()]
 
 
 # ---------------------------------------------------------------- the step

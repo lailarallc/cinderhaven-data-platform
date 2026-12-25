@@ -201,6 +201,8 @@ def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None, who: 
         before = honoured(resolve(drawn, weeks, slug, line, least, loads=loads or ()))
         now = honoured({sku: v for sku, v in verdicts.items() if sku in drawn})
         if off := sum(len(before.get(sku, set()) ^ now.get(sku, set())) for sku in drawn):
+            if seed_case_pack.active():           # built again with disaster 1 off, this same check says whether ordinary moves alone do it
+                raise seed_case_pack.ComesBack("calendar")
             raise RuntimeError(f"moving Amazon's orders out of the weeks its Buy Box is lost changes {off} of the plant's stockout weeks: it may change none")
     verdicts, standing_, sales, served = seed_case_pack.move_the_week(
         verdicts, sales, who or {}, lambda sku, mine, out: resolve({sku: mine}, weeks, slug, line, least, out, loads or ())[sku])

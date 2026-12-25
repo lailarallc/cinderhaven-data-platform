@@ -319,7 +319,7 @@ def test_an_order_left_in_a_week_lost_whole_is_found(rows):
 
 
 def test_a_made_up_disaster_row_is_no_different_in_form(rows):
-    """Disaster 1's two resellers, when its Amazon leg is built, go through the same function: a listing at $5.49 with its units."""
+    """Disaster 1's two resellers go through the same function (test_case_pack_amazon.py). The count is only this test's way to find them again."""
     ordinary = s.draw(SIZES, sm.span).listings
     planted = [s.Listing(date(2024, 8, 12), SAUCES[0], 549, date(2024, 9, 2), 1000) for _ in range(2)]
     listed = s.numbered([*ordinary, *planted])
@@ -355,7 +355,7 @@ def moved_wrong(drawn, now) -> set[str]:
 
 @pytest.fixture(scope="module")
 def drawn():
-    return sm.orders_drawn(B, sm.pack_types(B))[0]
+    return sm.orders_drawn(B, sm.pack_types(B))
 
 
 def test_an_order_moves_inside_its_month_and_its_side_of_the_peak_dates(drawn):
@@ -412,4 +412,4 @@ def test_the_built_rows_pass_every_rule(db):
             cur.execute(f"SELECT {', '.join(sm.COLUMNS[table])} FROM {table} ORDER BY 1, 2")
             got[table] = cur.fetchall()
     db.rollback()
-    assert problems(got) == set()
+    assert problems(got) == ({"two under the brand's price at once"} if cal.seed_case_pack.on_amazon() in SIZES else set())       # disaster 1's two, side by side

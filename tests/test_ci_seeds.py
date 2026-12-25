@@ -68,7 +68,7 @@ PUBLIC_TEST = "tests/acceptance/test_generator_parity.py::test_wholesale_list_pr
 def test_a_failed_public_tests_message_leaves_and_no_other():
     ok = _entry(acceptance={PUBLIC_TEST: "failed"}, failures={PUBLIC_TEST: "AssertionError: WF 2023: 1.01 against 1.0"})
     assert ci_seeds.public_entry(ok, _gates(), {"m"}) == ok
-    legs = {"why": None, "disaster 1": True, "Kroger": True, "Sprouts": False, "cuts": True, "a center passed over by the script's rule": False}
+    legs = {"why": None, "disaster 1": True, "Kroger": True, "Sprouts": False, "cuts": True, "Amazon": True, "a center passed over by the script's rule": False}
     for good in (legs, {**legs, "why": "cancels"}):
         assert ci_seeds.public_entry({**ok, "disaster_1": good}, _gates(), {"m"})["disaster_1"] == good
     for bad in ({**legs, "why": "because of 7"}, {**legs, "cuts": 3}, {**legs, "center": 2}):

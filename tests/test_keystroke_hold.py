@@ -41,6 +41,16 @@ def test_the_cost_is_whole_on_its_days(parts):
     assert sum(cost.values()) > site and cost[date(2024, 8, 12)] - cost[date(2024, 8, 13)] == pytest.approx(sum(cost.values()) - site)
 
 
+def test_the_jars_are_taken_at_the_dearer_of_the_two_places(parts, monkeypatch):
+    b, day = realism_bundle.load(), date(2024, 8, 13)
+    sku = k.item()[1]
+    listed = next(p["msrp"] for p in c.ALL_SKUS if p["sku"] == sku)
+    amazon = max(k.amazon_margin(b, sku, n, 1) / n for n in b.constant("group9_ledger", "PACK_MIX"))
+    assert parts["untimed"][day] == pytest.approx(2000 * max(amazon, listed * k.site_margin(b, 1)) / 21)
+    monkeypatch.setattr(k, "amazon_margin", lambda _b, _sku, n, _t: 50.0 * n)
+    assert h.expected(b, [])["untimed"][day] == pytest.approx(2000 * 50 / 21)
+
+
 def test_every_box_never_sent_is_in_the_deciding_line_whole_on_its_own_day(parts, monkeypatch):
     b, none = realism_bundle.load(), h.expected(realism_bundle.load(), [])
     box = k.box_margin(b, 1)
