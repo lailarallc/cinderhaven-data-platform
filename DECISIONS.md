@@ -24,6 +24,7 @@ Each entry:
 - **Why:** `keystroke_hold.py` takes the deduction at the rates' expected dollars. The world's own differs, and it is dated cash. The private reading of A4.02 showed it.
 - **What:** the same test, the same basis and rows, with that one amount as built. It is truth's, so it runs in the private repository, inside `keystroke_truth.py`, and `keystroke_hold.py` refuses an amount anywhere else.
 - **Written before it runs:** the year's total is unchanged, so EBITDA must not move. If the first hold moves in either deciding run, it is the owner's (STOP 2). Nothing in the script changes for it. The other parts of the disaster stay expected dollars.
+- **Read (private run 51860739465, c818727):** with the deduction as built, the first hold is 2024-11-15 alone and 2024-11-15 after section 1a's costs. Both are the same with the deduction's timing left out, so its size does not decide the date. After section 1a's costs the disaster moves nothing. Alone it still moves the signed line, as the owner has been told.
 
 ### 2026-12-25 — Five public logs and three seed 0 files deleted; A4.02's print; what its 2024 move is made of (owner)
 
