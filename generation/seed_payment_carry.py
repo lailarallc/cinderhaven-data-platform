@@ -13,6 +13,7 @@ from typing import NamedTuple
 from psycopg2.extras import execute_values
 
 from seed_config import DOOR_DISTRIBUTOR, PRICE_ACCOUNT
+from seed_ladder import CENTS
 from truth_writer import populate_truth
 
 TABLE, COLUMNS = "payment_carries", ("kind", "item", "amount", "raised_against", "taken_by")
@@ -75,7 +76,7 @@ def moved(found: list[Carry], kind: str) -> dict[str, float]:
             out[c.raised] -= c.item.cents
             if c.taken:
                 out[c.taken] += c.item.cents
-    return {k: v / 100 for k, v in out.items()}
+    return {k: v / CENTS for k, v in out.items()}
 
 
 def record(conn, cur, channel: str, found: list[Carry]) -> None:
@@ -86,5 +87,5 @@ def record(conn, cur, channel: str, found: list[Carry]) -> None:
     execute_values(cur, f"UPDATE raw.{channel}_deductions d SET remittance_id = v.taken::text FROM (VALUES %s) v (id, taken) WHERE d.deduction_id = v.id",
                    [(c.item.row[0], c.taken) for c in found if c.item.kind == "deduction"])
     populate_truth(conn, TABLE, COLUMNS, [
-        (c.item.kind, c.item.row[0] if c.item.kind == "deduction" else "|".join(str(v) for v in c.item.row[:4]), c.item.cents / 100, c.raised, c.taken)
+        (c.item.kind, c.item.row[0] if c.item.kind == "deduction" else "|".join(str(v) for v in c.item.row[:4]), c.item.cents / CENTS, c.raised, c.taken)
         for c in found])
