@@ -400,8 +400,9 @@ def write_moves(conn, moves: list, orders: dict) -> None:
 
 
 def leave_out(conn, unplaced: list) -> None:
-    """Take the online orders that were not placed out of every table, with what followed them: fees, card payment, refund, dispute and
-    their share of a payout. A subscription whose first box is one of them starts with its next box, or not at all. The numbers
+    """Take the online orders that were not placed out of every table, with what followed them: fees, card payment, refund, dispute,
+    price policy flag and their share of a payout. A subscription whose first box is one of them starts with its next box, or not at all, and then it is not
+    cancelled either. The numbers
     of the orders left out are not used again."""
     cur, gone = conn.cursor(), {ch: sorted({x[2] for x in unplaced if x[1] == ch}) for ch in ("dtc", "amazon")}
     for table in ("amazon_fees", "amazon_order_lines", "amazon_orders"):
@@ -411,12 +412,13 @@ def leave_out(conn, unplaced: list) -> None:
     cur.execute("SELECT s.subscription_id FROM raw.shopify_subscriptions s JOIN raw.shopify_orders o USING (subscription_id) "
                 "WHERE o.order_id = ANY(%s) AND o.created_at::date = s.started_date", (gone["dtc"],))
     begun = [s for s, in cur.fetchall()]
-    for table in ("transactions", "refunds", "chargebacks", "order_lines", "orders"):
-        cur.execute(f"DELETE FROM raw.shopify_{table} WHERE order_id = ANY(%s)", (gone["dtc"],))
+    for table in ("map_violations", "shopify_transactions", "shopify_refunds", "shopify_chargebacks", "shopify_order_lines", "shopify_orders"):
+        cur.execute(f"DELETE FROM raw.{table} WHERE order_id = ANY(%s)", (gone["dtc"],))
     cur.execute("UPDATE raw.shopify_subscriptions s SET started_date = o.first FROM (SELECT subscription_id, min(created_at)::date AS first "
                 "FROM raw.shopify_orders GROUP BY 1) o WHERE o.subscription_id = s.subscription_id AND s.subscription_id = ANY(%s)", (begun,))
-    cur.execute("DELETE FROM raw.shopify_subscriptions s WHERE subscription_id = ANY(%s) AND NOT EXISTS "
-                "(SELECT 1 FROM raw.shopify_orders o WHERE o.subscription_id = s.subscription_id)", (begun,))
+    for table in ("shopify_subscription_cancellations", "shopify_subscriptions"):
+        cur.execute(f"DELETE FROM raw.{table} s WHERE subscription_id = ANY(%s) AND NOT EXISTS "
+                    "(SELECT 1 FROM raw.shopify_orders o WHERE o.subscription_id = s.subscription_id)", (begun,))
     cur.execute("SELECT transaction_id, order_id, transaction_date::text, order_amount, processing_fee FROM raw.shopify_transactions ORDER BY 1")
     for row in seed_dtc.generate_payouts(cur.fetchall()):
         cur.execute("UPDATE raw.shopify_payouts SET gross_amount = %s, fees_amount = %s, net_amount = %s WHERE payout_id = %s AND payout_date = %s",

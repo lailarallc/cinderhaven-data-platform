@@ -284,7 +284,7 @@ def test_a_pos_rows_stay_in_order_after_a_cut(step):
 # ---------------------------------------------------------------- an order left out, on the built world
 
 ORDER_TABLES = ("shopify_orders", "shopify_order_lines", "shopify_transactions", "shopify_refunds", "shopify_chargebacks",
-                "amazon_orders", "amazon_order_lines", "amazon_fees")
+                "map_violations", "amazon_orders", "amazon_order_lines", "amazon_fees")
 
 
 @pytest.mark.db
@@ -303,14 +303,19 @@ def test_an_order_left_out_leaves_no_row_behind_and_the_payouts_still_add_up(db)
             ON o.subscription_id = s.subscription_id WHERE s.started_date = o.created_at::date AND (SELECT count(*) FROM raw.shopify_orders x
             WHERE x.subscription_id = s.subscription_id) = 1 GROUP BY 2 ORDER BY 1 LIMIT 1""")
         (amazon,), = ask("SELECT min(order_id) FROM raw.amazon_fees")
+        (flagged,), = ask("SELECT min(order_id) FROM raw.map_violations")
+        # planted, and rolled back below: the subscription that goes had ended
+        cur.execute("DELETE FROM raw.shopify_subscription_cancellations WHERE subscription_id = %s", (lone,))
+        cur.execute("INSERT INTO raw.shopify_subscription_cancellations VALUES ('SCN-planted', %s, '2025-12-01', 'planted')", (lone,))
         before = {t: ask(f"SELECT count(*) FROM raw.{t}")[0][0] for t in ORDER_TABLES}
-        gone = [refunded, box, single, amazon]
+        gone = [x for x in (refunded, box, single, amazon, flagged) if x]      # no flag in a world without disaster 2
         theirs = {t: ask(f"SELECT count(*) FROM raw.{t} WHERE order_id = ANY(%s)", gone)[0][0] for t in ORDER_TABLES}
         cal.leave_out(db, [(DAY, "amazon" if i == amazon else "dtc", i, A, 1) for i in gone])
         for t in ORDER_TABLES:
             assert ask(f"SELECT count(*), count(*) FILTER (WHERE order_id = ANY(%s)) FROM raw.{t}", gone) == [(before[t] - theirs[t], 0)], t
         assert ask("SELECT started_date FROM raw.shopify_subscriptions WHERE subscription_id = %s", sub) == [(after,)]
         assert ask("SELECT 1 FROM raw.shopify_subscriptions WHERE subscription_id = %s", lone) == []
+        assert ask("SELECT 1 FROM raw.shopify_subscription_cancellations WHERE subscription_id = %s", lone) == []
         assert ask("""SELECT (SELECT sum(order_amount) FROM raw.shopify_transactions) = (SELECT sum(gross_amount) FROM raw.shopify_payouts),
             (SELECT sum(processing_fee) FROM raw.shopify_transactions) = (SELECT sum(fees_amount) FROM raw.shopify_payouts)""") == [(True, True)]
     finally:
