@@ -40,6 +40,14 @@ Each entry:
 
 **The probe's count of late arrivals was wrong on its first 30 worlds, and its dollars were not** (run 51728364427, 2026-12-25). It took a lot's recorded production date. 2% of the co-packers' are damaged by design (A6.25), and every order such a lot filled looked short. World 0 showed 989 expected against about 830 built. It now reads the run's completion day, which the schema names as the way to tell. Changed after that run was read; only the counts "events" and "expected" can move, and no dollar.
 
+**The 30-world read (GitHub run 51737209473, 2026-12-25): the ruling's condition fails in every world and year.** The built pool's total is not equal off and on.
+- Built, average: $46K / $78K / $93K, against the type's share of $53K / $77K / $101K. Worlds run from $11K to $217K. Seed 0: $46K / $174K / $203K. No other type is smaller by a dollar.
+- The excess sized at $46K and $22K is not there on average: a deduction stops at its line's invoiced value, and averages $333 / $479 / $535.
+- The pool is under A4.01's level either way: 74 / 76 / 77% of it off (run 51737026760, without lot expiry), 77 / 80 / 80% on. No world is over in any year.
+- Seed 0 with the switch on (run 51740981459): the tables that moved are on the list below or are `costing.fct_inventory_snapshot` and `fct_lot_balances`, which are lot expiry's (they move against a record made without it). To be shown on a switch-off run before any record.
+- First hold (run 51741156079): 2024-11-15 after section 1a's costs, and the same with the 30-world average. With seed 0's own excess over the type's share as a cost, 2024-11-14.
+- The switch is the owner's.
+
 **Readings, for review**
 1. **Regional is the one retailer at 66%.** A2.12 names no account. The other five are national.
 2. **Shelf life is read on the day the order arrived,** and "under" is strictly under the cut.
