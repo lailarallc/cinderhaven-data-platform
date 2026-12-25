@@ -38,7 +38,6 @@ from datetime import date, timedelta
 
 import psycopg2
 
-import seed_plant_hold
 import shelf_plan
 import truth_writer
 from catalogue_pace import solve_others
@@ -192,6 +191,7 @@ def story_trend(sku: str, retailer_id, progress: float) -> float:
 
 def main():
     import realism_bundle
+    import seed_plant_hold  # deferred: the order planner it loads reads this module's weeks
     b = realism_bundle.load()
     F = lambda name: b.constant("group10_floors", name)      # noqa: E731
     episodes_by_year = F("void_episodes")()
