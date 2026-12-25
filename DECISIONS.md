@@ -60,6 +60,8 @@ Each entry:
 - **The draws, read on 30 worlds (run 51848996878, this branch against itself with the switch off):** the payments' lump passes everywhere, A4.07's four gates stand as they did, and the pack records keep their typed shares. **A4.02 is red:** in each of the three years, in at least one world, a bucket moves by a printed whole point. That is STOP 1. It goes to the owner with seed 0's own figures, which are read privately. **Nothing is recorded until the owner answers.**
 - **Why it may have been bound to:** the pool grows, and what is added is not split as the rest of the pool is. That is not checked: the figures are the private reading's.
 - **The hold test now has rows with both disasters in,** and prints the date alone for those.
+- **Read (run 51857336832): the first hold moves on the main dataset's own reading,** from 2024-11-15 to 2024-11-14 after section 1a's costs, and the same with both disasters in. Alone on the signed rows it goes from 2024-11-28 to 2024-11-15. On the 30 worlds' average it does not move in any row. **STOP 2: to the owner, with A4.02.**
+- **After section 1a's costs, note and EBITDA:** $6.099M becomes $6.269M; -0.6109 / -1.0270 / -1.2379 becomes -0.6019 / -1.1220 / -1.3429 ($M). On the average: $6.090M; -0.6041 / -1.0293 / -1.2323.
 - **A mistake, 2026-12-25:** a table of averages was pushed here under the wrong run's name (c3a4a8f) and taken out in the next commit (4b553ad).
 - **For the close table:** switching one mechanism on changes which rows give way to disaster 1 (principle 11, as built). In world 13 short-dated's own line rises by less than the pool does.
 
