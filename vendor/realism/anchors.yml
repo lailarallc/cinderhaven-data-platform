@@ -1350,6 +1350,36 @@
   rationale: 'A2.07''s caps are on the loaded pallet, and a case ships in a carton; A2.21 carried the product alone,
     so pallets near Walmart''s cap were counted a layer too high.'
   sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a223-corrugated-case-tare-tier-b-u9
+- anchor_id: A2.24
+  tier: B
+  drives:
+  - raw.scan_data
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: pct
+  denominator: share of the pair's own pace at window start (delist-risk) or of its usual pace (borderline)
+  value: 'Sales path of A2.09''s delist-risk and borderline sizes at their own chain, over the window: delist-risk falls
+    in a straight line from 100% to 50% of its starting pace, borderline from 150% to 50% of its usual pace. 19 and 11
+    pairs. ESTIMATE, NOT SOURCED: typed in the generator. At that chain it replaces A2.09''s yearly decline; it is never
+    added to it.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A2.09
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u10-two-rows-signed
+  sourcing_note: docs/anchors/sourcing/group-2-catalog.md#a224-sales-path-of-the-delist-risk-and-borderline-pairs-tier-b-u10
+  owner_signed: '2026-12-24'
+  signed_figures: 6:e2a7aababd18
+  signed_value: 2026-12-24|100|50|150|50|19|11
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A3.01
   tier: D
   drives:
@@ -5093,6 +5123,35 @@
   rationale: The production-demand-forecast demo needs products that run out and a run that lands too late. The story was typed
     in the generator with no row to say so.
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a543-the-co-pack-demos-opening-position-tier-b-u10
+- anchor_id: A5.45
+  tier: B
+  drives:
+  - retailer deliveries
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: count
+  denominator: days past the due date a delivery can land and still count as on time
+  value: 'Late window at the four direct accounts A5.15 gives none for, days past the due date: Whole Foods 1, Sprouts
+    1, Costco 2, Regional 2. ESTIMATE, NOT SOURCED: typed in the generator; no published window was found on 2026-12-24.
+    It sets when a delivery counts as late and no fine of its own.'
+  source_url: null
+  source_date: null
+  figure: null
+  measured: null
+  depends_on:
+  - A5.15
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: none
+  evidence_class: practitioner-estimate
+  verified_by: null
+  decision_ref: DECISIONS.md#u10-two-rows-signed
+  sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a545-late-window-at-four-direct-accounts-tier-b-u10
+  owner_signed: '2026-12-24'
+  signed_figures: 4:cc18cbc01357
+  signed_value: 2026-12-24|1|1|2|2
+  signed_rest: 0:e3b0c44298fc
 - anchor_id: A6.01
   tier: B
   drives:
@@ -7931,7 +7990,9 @@
     - that is the +2-3 pts above the band. Active own-site subscribers ~2,031 / 2,751 / 3,337; expected life 11.1
     months. Achievable: 5% blended (cycle 1 12%, steady 3%), practitioner. The row''s own levers do not reach it: A8.07''s
     12% of cancellations recoverable and A8.08''s -20% on the 70% voluntary share remove 26% of churn, 9% to about
-    6.7%; the last 1.7 points rest on no registered row (U14 batch 8, DECISIONS#u14).'
+    6.7%; the last 1.7 points rest on no registered row (U14 batch 8, DECISIONS#u14).
+    DISCLOSED 2026-12-24 (DECISIONS#u10-churn-disclosed): the four cycle rates alone do not give 9%. Held steady, one cycle a month,
+    they give 6.4% a month and a life of 15.7 months. The data draws the cycle rates; 9% and 11.1 months stay as the estimate.'
   history: 'On A8.01''s whole 10%, Amazon''s included, the active base was ~2,902 / 4,232 / 5,562; restated onto
     A8.02''s own-site S&S orders in U4''s group-8 slice (2026-10-02, DECISIONS#group8-slice).'
   source_url: null
@@ -8022,7 +8083,7 @@
     an S&S order''s share of them is $1.43 at the $22 rate, so after them it contributes $-0.14. The finding is not a point
     value: a free-shipping $28 glass box contributes roughly nothing. LTV is fully determined by repeat, churn, AOV and
     the cost rows - never set independently. Achievable (repeat 50%, churn 5%, a six-jar $45.8 S&S minimum): one-time ~$30,
-    subscriber ~$157.'
+    subscriber ~$157. The 11.1 months is A8.06''s estimate; its cycle rates alone give 15.7 months (DECISIONS#u10-churn-disclosed).'
   history: 'Restated 2026-12-22 (DECISIONS#u10-one-table): the parcel is priced on the products'' own weights and the
     3PL on real units. The subscriber figures were $+0.79 / $+0.18 / $-0.43 an order, LTV $+8.78 / $+2.00 / $-4.79, zero-crossing
     $22.59; one-time LTV $24 / $23 / $21; achievable $27 and $115.'
