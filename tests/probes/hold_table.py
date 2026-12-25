@@ -68,5 +68,8 @@ def measure(cur) -> dict:
     late = {p["sku"]: (min(builds[p["sku"]]) - p["available_from"]).days for p in LAUNCH_SKUS if builds[p["sku"]]}
     out |= {"launches built after they go on sale": sum(d > 0 for d in late.values()), "the latest, days": max(late.values())}
     ahead = rows(UNSHIPPED)
-    out |= {"sizes stores sold before any shipped": len(ahead), "units of them": sum(x[1] for x in ahead), "weeks, the longest": max([x[2] for x in ahead], default=0)}
+    launched = {p["sku"] for p in LAUNCH_SKUS}
+    for what, some in (("a launch", [x for x in ahead if x[0] in launched]), ("another size", [x for x in ahead if x[0] not in launched])):
+        out |= {f"{what} sold in stores before any shipped: sizes": len(some), f"{what}, units": sum(x[1] for x in some),
+                f"{what}, weeks, the longest": max([x[2] for x in some], default=0)}
     return {k: round(float(v), 4) for k, v in out.items()}

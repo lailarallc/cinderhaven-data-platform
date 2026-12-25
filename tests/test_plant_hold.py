@@ -59,6 +59,9 @@ def test_a_cut_is_ordered_again_on_the_accounts_next_po_after_the_window():
     orders = {"retailer": [("x", first), ("x", inside), ("y", order(date(2025, 2, 3), (A, 60))), ("x", later)]}
     assert ph.order_again(orders, {("retailer", 0, A): 12, ("retailer", 1, A): 24}, hold()) == ({("retailer", 3, A): 36}, [])
     assert ph.order_again({"retailer": orders["retailer"][:2]}, {("retailer", 0, A): 12}, hold()) == ({}, [("retailer", 0, A, 12)])
+    case = po.PACK[A]
+    assert ph.order_again(orders, {("retailer", 0, A): case + 5}, hold()) == ({("retailer", 3, A): case}, [("retailer", 0, A, 5)])
+    assert ph.order_again(orders, {("retailer", 0, A): 5}, hold()) == ({}, [("retailer", 0, A, 5)])
 
 
 def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled_by_one_row():

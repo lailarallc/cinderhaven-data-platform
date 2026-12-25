@@ -118,7 +118,8 @@ def allocate(orders: dict, stock: dict, hold: Hold, rank: dict) -> dict:
 
 def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> tuple[dict, list]:
     """({(channel, order's place, size): units added}, [(channel, place, size, units) lost]): a cut's units go on the account's next PO
-    after the window that carries the size, the same ship-to first on the same day. `fits` limits what a small shop's order takes."""
+    after the window that carries the size, the same ship-to first on the same day. `fits` limits what a small shop's order takes. It is
+    asked for in whole cases: loose units, which only a year's last order carries, are not asked for again and are lost."""
     later = defaultdict(list)
     for channel, those in orders.items():
         for place, (account, o) in enumerate(those):
@@ -129,12 +130,17 @@ def order_again(orders: dict, cuts: dict, hold: Hold, fits=None) -> tuple[dict, 
     again, lost = defaultdict(int), []
     for (channel, place, sku), units in sorted(cuts.items()):
         account, o = orders[channel][place]
+        loose = units % po.PACK[sku]
+        if loose:
+            lost.append((channel, place, sku, loose))
+            units -= loose
         for _day, _to, at, taker, ln in sorted(later[channel, account, sku], key=lambda x: (x[0], x[1] != o.ship_to, x[2])):
             if channel != SMALL or fits is None or fits(taker, units + again[channel, at, sku], ln.price):
                 again[channel, at, sku] += units
                 break
         else:
-            lost.append((channel, place, sku, units))
+            if units:
+                lost.append((channel, place, sku, units))
     return dict(again), lost
 
 

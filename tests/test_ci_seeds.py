@@ -125,6 +125,12 @@ def test_a_failed_childs_log_is_reduced_to_where_never_what():
     assert ci_seeds.where_it_failed(log) == ["scan_draws.py:41", "ValueError"]
 
 
+def test_a_failed_step_is_named_by_its_own_traceback_and_no_message():
+    tb = "Traceback (most recent call last):\n"
+    log = f'{tb}  File "generation/a.py", line 7\nRuntimeError: {CANARY}\n{tb}  File "tests/harness.py", line 108\nharness.HarnessError: exit 1\n'
+    assert ci_seeds.where_it_failed(log) == ["a.py:7", "RuntimeError", "harness.py:108", "harness.HarnessError"]
+
+
 def test_a_lane_that_fails_prints_no_message(monkeypatch, tmp_path, capsys):
     private = tmp_path / "private"
     private.mkdir()

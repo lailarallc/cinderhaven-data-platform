@@ -198,17 +198,18 @@ RAISED = re.compile(r"^((?:\w+\.)*\w*(?:Error|Exception|Refused|Tripped|Failed|M
 
 
 def where_it_failed(log: str) -> list[str]:
-    """A child's log reduced to its last traceback's files, lines and exception type. No message, no source line."""
-    frames, kind = [], "no exception"
+    """A child's log reduced to its last traceback's files, lines and exception type. No message, no source line. Where the last one
+    only says that a step failed (HarnessError), the step's own traceback, the one before it, comes first."""
+    frames, kind, step = [], "no exception", []
     for line in log.splitlines():
         if line.startswith("Traceback "):
-            frames = []
+            step, frames = [*frames[-8:], kind] if frames else [], []
         f, r = FRAME.match(line), RAISED.match(line)
         if f:
             frames.append(f"{Path(f.group(1).replace(chr(92), '/')).name}:{f.group(2)}")
         elif r:
             kind = r.group(1)
-    return [*frames[-8:], kind]
+    return [*(step if kind.endswith("HarnessError") else ()), *frames[-8:], kind]
 
 
 # ── The jobs ────────────────────────────────────────────────────────
