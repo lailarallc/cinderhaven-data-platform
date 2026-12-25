@@ -1,4 +1,4 @@
-"""What dates out unsold at the plant, by year, beside A5.21's share of average stock: in all, and from sizes that had already left the
+"""What dates out unsold at the plant, by year, beside A5.21's inventory write-off (not its stockout share), a share of average stock: in all, and from sizes that had already left the
 catalogue (U10, lot expiry). Nothing is written, nothing is judged."""
 
 SQL = """
