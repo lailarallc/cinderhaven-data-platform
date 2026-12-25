@@ -19,6 +19,24 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — tier=measure: 30 worlds for the joint table, before the spike gates have their centres (ruling 20261226-0230, reviewer, for owner review)
+
+- **Why:** the owner's joint table needs U11 with and without the hold over 30 worlds, U10's close needs that table, and the spike centres are drawn only after U10 closes. No ruling makes the table wait for them.
+- **What:** close's worlds, lanes, truth job and judge. The eight spike gates read no world and print "not judged in this run". It never passes, in code, whatever its gates say; its last line is one fixed sentence, and its last job is always red. It stops once the gates have their centres. `refuse_waiting` is unchanged, and close still stops.
+- **What it will show that is already known:** the six tests of ruling 20261226-0200, in worlds with cut lines: dso_on_the_built_account_mix, account_table_and_accounts_that_decline, days_payments_land_on_blend, receivables_and_builds_months, wholesale_gross_by_account_equals_the_ladder and promotions_lift_and_dip_sales. Any other unlisted red goes back to the reviewer.
+- **Its figures are a rehearsal** while world 19 is open with the owner (ruling 20261225-2200), and are not ready to sign.
+- **Cost:** $0, the public repo.
+- **At the close:** its record is named here once it has run, and the close table lists every gate red in it, what changed since, and under which ruling.
+- **Do not:** draw seeds 1870 to 1933, 3060 to 3089 or 3164 upward for it; add, remove or reword an expected-red entry from it; or edit `tests/spike_expectation.py` after it is read, except by a ruling.
+
+### 2026-12-25 — Six tests are red in the worlds with disaster 1, outside seed 0 (ruling 20261226-0200, reviewer, for owner review; written before the run that tests the cause)
+
+- **The finding stands.** Run 51850886401 (a7abe8c): in worlds 2, 18, 19 and 25 five tests that hold wholesale to A1.01's ladder and the promotions test are red; world 26 has the five; world 3, which has no disaster 1, has none. Until that run no world but seed 0 had its acceptance tests judged with disaster 1 on.
+- **Cause as read, 1 to 5:** the disaster's cut of Kroger's and Sprouts' lines comes after the orders are settled on the ladder. Seed 0 has no cut. **Cause as read, 6, the weaker half:** a Walmart rollback of the size covers the surge week, so the wrong shelf price is read as a promotion's.
+- **One run first, $0:** worlds 4, 7, 5 and 16 at a7abe8c, on a throwaway branch that changes the job's list of worlds and nothing else. **Tests 1 to 5 must be red in 4 and 7 (lines cut) and green in 5 and 16 (the disaster, no cut).** Test 6 is recorded and predicted for none. Any other result goes back to the reviewer and nothing is built.
+- **As predicted:** each of the six gets a linked check on the world that ships, under the ruling's conditions, and the short-dated record and the pool answer may go on.
+- **Do not:** move the cut before the ladder settles, make Walmart's rollbacks give way, or change a limit.
+
 ### 2026-12-25 — Short-dated deductions are on (owner's word; written before the build)
 
 - **Owner, 2026-12-25:** "Short-dated goes on once U10's lot expiry has merged." It has (main a289333). The chance is the owner's 0.80, not moved to fit A4.01's pool. No registry row prints it yet: it is owed a row to sign.

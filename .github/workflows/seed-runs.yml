@@ -1,7 +1,8 @@
 name: seed-runs
 
 # Every world build (owner, 2026-12-19; seed 0 too since 2026-12-24): seed0 is seed 0 alone, mid is 6 seeds, close is the
-# ruled 30. Started by hand only.
+# ruled 30. Started by hand only. measure is close's 30 worlds before the spike gates have their centres: those gates are not
+# judged, and the run never passes and closes nothing, so its last job is always red (ruling 20261226-0230).
 #   gh workflow run seed-runs.yml --ref <branch> -f tier=seed0
 # seed0 sends seed 0's hashes and the canon's keys, so a baseline can be re-recorded.
 # probe puts a sizing question (tests/probes/<name>.py) to 30 worlds, read as a role that cannot read truth. Nothing uploaded.
@@ -36,9 +37,9 @@ on:
   workflow_dispatch:
     inputs:
       tier:
-        description: "seed0, mid (6 seeds), close (30), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), draws (the dispute draws' own checks), costing (seed 0 before and at build c), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
+        description: "seed0, mid (6 seeds), close (30), measure (30, closes nothing), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), draws (the dispute draws' own checks), costing (seed 0 before and at build c), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
         type: choice
-        options: [seed0, worlds, mid, close, probe, compare, draws, a407, costing, bias, plant, states]
+        options: [seed0, worlds, mid, close, measure, probe, compare, draws, a407, costing, bias, plant, states]
         default: mid
       spec_commit:
         description: "plant only: the spec commit the vendored bundle must be at"
@@ -229,7 +230,7 @@ jobs:
       - run: python tests/home_states.py --confirm
 
   plan:
-    if: inputs.tier == 'mid' || inputs.tier == 'close'
+    if: inputs.tier == 'mid' || inputs.tier == 'close' || inputs.tier == 'measure'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
