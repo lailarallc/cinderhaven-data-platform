@@ -18,7 +18,7 @@ chance for is charged every time, as A10.11 computes it (owner queue 20261223-14
 arrived is not charged, and nor is a line that shipped nothing. Nothing that happened after LEDGER_END is an error or draws a charge
 (20261223-1530). Every event draws on its own stream, so one more moves no other's.
 
-Not here: label misprints, which wait for lots on shipment lines (slice 13). Nothing is refused on quality: A6.21 splits every receipt that
+Not here: a misprinted lot's label charges (seed_lot_errors, off). Nothing is refused on quality: A6.21 splits every receipt that
 differs and has no share for one (owner queue 20261224-1235).
 
 `errors` names what stands behind each charge for the last ledger step (seed_error_ledger). It draws no fate and writes nothing.

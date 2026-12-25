@@ -27,6 +27,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import psycopg2
 import psycopg2.extras
 
+import seed_lot_errors
 import seed_over_ship
 import seed_plant_stockouts
 import prod_guard
@@ -907,6 +908,7 @@ def main():
                                           {s: A529_MIN_RUN_UNITS[MODE[s]] for s in products},
                                           slip_windows(bundle, products) if SLIP_HELD_RUNS else None, over=over)
     seed_over_ship.check(over)
+    seed_lot_errors.check(runs, lots, issues)
     runs = [(r[0], r[1], supplier_of(r[1]), r[3], r[4], r[5], r[6]) for r in runs]
 
     print("Building product costs ...")

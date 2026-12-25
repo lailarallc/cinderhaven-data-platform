@@ -45,10 +45,11 @@ def _denied(db, role, sql):
     return False
 
 
-def test_the_truth_ddl_creates_twelve_tables():
+def test_the_truth_ddl_creates_thirteen_tables():
     assert sorted(TRUTH_TABLES) == sorted(["injection_ledger", "injection_consequences", "corruption_ledger", "promo_events",
                                            "outage_episodes", "defect_ledger", "setup_errors", "deduction_errors",
-                                           "uncharged_events", "remittance_residual", "consequence_chains", "promo_marks"])
+                                           "uncharged_events", "remittance_residual", "consequence_chains", "promo_marks",
+                                           "lot_errors"])
 
 
 @pytest.mark.parametrize("role", ["cinderhaven_reader", "cinderhaven_dbt"])

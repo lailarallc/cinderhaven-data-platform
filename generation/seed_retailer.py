@@ -32,6 +32,7 @@ import seed_plant_stockouts
 import seed_case_pack
 import seed_deductions
 import seed_item_setup
+import seed_lot_errors
 import seed_over_settlement
 import seed_remittance_residual
 import seed_over_ship
@@ -690,6 +691,7 @@ def main():
     label_cb = seed_item_setup.charges(seed_item_setup.by_pair(plan), {o[0]: o[1] for o in orders}, shipments, lines_by_shipment,
                                        realism_bundle.load())
     po.name_the_causes(plan, {(c.account, c.sku) for c in label_cb})
+    misprint_cb = seed_lot_errors.charges(loads, {(c.shipment_id, c.sku) for c in label_cb}, bundle)      # off (slice 13)
     revisions = po.table_rows("order_id", [(row[0], o) for row, o in zip(orders, lives)])
     copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
     print(f"  po_revisions, retailers: {len(revisions)} rows")
@@ -794,8 +796,9 @@ def main():
         return [deduction(order_id, kind, None, amount, day) for order_id, kind, amount, day in rows]
     placed_on = [(o[0], date.fromisoformat(o[3]), ship_day[o[0]], billed_value[o[0]], names[o[0]]) for o in orders if o[0] in ship_day]
     charged = ([(d[2], d[4], float(d[6])) for d in others]
-               + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines])
-    real = seed_assessment.happened(loads, spoiled + counted + stale_file, no_notice, fines, wrong_tier)
+               + [(f.load.order_id, seed_assessment.TYPE[f.reason], f.amount) for f in fines]
+               + [(c.order_id, seed_lot_errors.CHARGE_TYPE, c.amount) for c in misprint_cb])
+    real = seed_assessment.happened(loads, spoiled + counted + stale_file, no_notice, fines, wrong_tier) | seed_lot_errors.happened(loads)
     real |= {(keystroke[0], seed_case_pack.DEDUCTED_AS)} if keystroke else set()
     structural = drawn(seed_deductions.structural(init_rng(seed_deductions.DEDUCTION_SEED), placed_on, charged, real, pool_base, bundle))
     for d in structural:
@@ -807,7 +810,7 @@ def main():
     if keystroke:                # inside its year's pool, not on top of it
         structural, own = seed_case_pack.net((structural, own), keyed_due[6])
     trade_claims = []            # [(deduction, claim)]: parts of the trade allowance of the payment each is taken from
-    chargebacks = ([(c.month, c.account, seed_item_setup.REASON, c.sku, c.amount, c.field, c.order_id, c.shipment_id) for c in label_cb]
+    chargebacks = ([(c.month, c.account, seed_item_setup.REASON, c.sku, c.amount, c.field, c.order_id, c.shipment_id) for c in seed_lot_errors.beside(label_cb, misprint_cb)]
                    + [(*f.row[:5], None, *f.row[5:]) for f in fines])
 
     def by_date(rows):
