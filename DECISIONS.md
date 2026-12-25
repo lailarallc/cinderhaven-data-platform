@@ -25,6 +25,13 @@ Each entry:
 - **The same tests are red in the same worlds with the hold alone,** U10 says from its 30 worlds (run 51841191108, 1bcfdb6): the nine own-site ones in worlds 18 and 19, the seven Amazon ones in world 26. World 2 has none of the five U10 lists as not red there. Six of U11's are linked checks standing for the originals (ruling 20261225-1230).
 - **Label:** "open, owner to confirm at the joint table". The owner approved leaving online orders unplaced on smaller figures than were built, and Amazon was not in that first table.
 - **What was not compared:** the amounts. A world's log gives names only, and U11's cuts change what is in stock.
+- **World 3, which has no disaster 1: 16 not as expected, in three groups** (ruling 20261226-0330, reviewer, for owner review). Same label, no acceptance:
+  - nine that are red with the hold alone too (run 51841191108, lane 2). Own site: the 3PL of A8.13, orders by month and type, orders by type, parcels and 3PL by year, each code at its rate, size shares, dollars by year and type, jars by year and type. And the days-payments blend.
+  - the six linked own-site checks, `test_the_own_site_as_it_was_planned_keeps_its_rows`: dollars, jars, orders by month and type, orders by type, parcels and 3PL, size shares.
+  - U11's own `test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_stopped_are_put_back`. The ledger names no box there, so it reads the world alone. With the hold alone, 2025's subscription orders and dollars are already off, the two things it reads.
+- **Written before the 30-world run:** in a world without disaster 1, those seven of U11's are red only where the own-site test they stand beside is red in the same world. A red without it goes to the reviewer.
+- **After that run,** the subscription test's message for world 3 is read from the lane's artifact and recorded here; it names the check and no amount. If it names only the orders of a month, it goes to the reviewer. The joint table shows the seven by name.
+- **The label stays on this branch.** No limit, test or list changes.
 - **New, if seen:** an Amazon red in any world but 5, 7, 13, 16 and 26; or in world 2 the 3PL of A8.13, an order's parcel and 3PL, the codes, the jars or the disputes. That goes to the reviewer.
 
 ### 2026-12-25 — tier=measure: 30 worlds for the joint table, before the spike gates have their centres (ruling 20261226-0230, reviewer, for owner review)
