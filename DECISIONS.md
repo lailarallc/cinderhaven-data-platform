@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Short-dated deductions are on (owner's word; written before the build)
+
+- **Owner, 2026-12-25:** "Short-dated goes on once U10's lot expiry has merged." It has (main a289333). The chance is the owner's 0.80, not moved to fit A4.01's pool. No registry row prints it yet: it is owed a row to sign.
+- **The rule for the record:** the owner asked for the figures to be read again on the merged code first. GitHub run 51841086722 does that, 30 worlds off and on. Nothing is recorded until all 30 are in.
+- **That run ends red, and it was known before it started:** the pool's built total is higher with the switch on, by the short-dated dollars. The probe calls that a move. The owner approved the switch with that stated. Gross and the count of late orders stand still.
+- **May move, and must not move:** the two lists under "slice 6b" below, unchanged. Anything else that moves comes back before the record.
+- **The 30-world runs hold world 19,** so by ruling 20261225-2200 their figures are marked as a rehearsal.
+
 ### 2026-12-25 — Main's trends and expiry on seed 0, recorded; world 19 is open (ruling 20261225-2200, reviewer, for owner review)
 
 - **Recorded from GitHub run 51840950037,** one build at e19a35b: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **38 tables moved: the 37 main's own changes moved, and `raw.deduction_type_changes`,** which follows the deductions. The set of tables is the same. All of it is on the list written before the build (the entry below).

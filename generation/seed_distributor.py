@@ -449,7 +449,7 @@ def main():
         return (None, c.load.account, c.load.order_id, rem_map.get(c.load.order_id), seed_assessment.DEDUCTED_AS[c.reason], amount, str(c.day))
     spoiled = seed_assessment.damages(loads, bundle)
     counted = seed_assessment.miscounts(loads, "distributor", bundle, {(c.load.shipment_id, c.sku) for c in spoiled})
-    aged = seed_assessment.short_dated(loads, seed_lot_errors.filled(), bundle)       # off (slice 6b)
+    aged = seed_assessment.short_dated(loads, seed_lot_errors.filled(), bundle)       # slice 6b
     behind = [(claimed(c, c.amount), c) for c in spoiled + counted + seed_assessment.overage_fees(loads, bundle) + aged if c.amount]      # the claims an error stands behind
     seed_assessment.check_days(fines, shorted + [c for _, c in behind])
     others = kept_deductions + [claimed(c, v) for c, v in zip(shorted, pooled) if v] + [d for d, _ in behind]

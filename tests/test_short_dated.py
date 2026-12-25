@@ -59,11 +59,12 @@ def lot(share, day=ARRIVED, life=1000):
 
 
 # ---------------------------------------------------------------- the switch and the chance
-def test_the_switch_ships_off_and_the_chance_is_the_owners():
-    assert sa.SHORT_DATED_ON is False and sa.SHORT_DATED_CHANCE == 0.80        # contract: owner, 2026-12-24
+def test_the_switch_ships_on_and_the_chance_is_the_owners():
+    assert sa.SHORT_DATED_ON is True and sa.SHORT_DATED_CHANCE == 0.80        # contract: owner, 2026-12-24 (the chance) and 2026-12-25 (on)
 
 
 def test_off_nothing_is_drawn_or_walked(monkeypatch):
+    monkeypatch.setattr(sa, "SHORT_DATED_ON", False)
     monkeypatch.setattr(sa, "keyed_rng", lambda *_k: pytest.fail("it drew"))
     monkeypatch.setattr(lots, "walk", lambda *_a: pytest.fail("it walked the lots"))
     lots.settle({}, [], [])
@@ -168,6 +169,7 @@ def test_an_order_keeps_its_draw_whatever_orders_are_beside_it(on):
 def built():
     """The two seeders' tables with the switch off and on, and the walk; then the misprints as the walk of every size and one of the co-packed alone give them."""
     with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sa, "SHORT_DATED_ON", False)
         off = po_world.build(mp)
     with pytest.MonkeyPatch.context() as mp:
         switch_on(mp)
@@ -288,9 +290,10 @@ def test_the_sizing_reads_no_truth_and_only_compare_runs_it():
         ci_seeds._refuse_levels(["short_dated"])
 
 
-def test_the_sizing_turns_the_shipped_switch_on_and_sets_nothing():
+def test_the_sizing_can_turn_a_shipped_switch_on_and_sets_nothing():
+    """Slice 6b's is on now, so its sizing is compared with a branch from before it, and names no switch."""
     text = (ROOT / "generation" / "seed_assessment.py").read_text(encoding="utf-8")
-    assert re.search(r"(?m)^SHORT_DATED_ON = False\b", text)
+    assert re.search(r"(?m)^SHORT_DATED_ON = True\b", text)
     steps = yaml.safe_load(ci_seeds.ROOT.joinpath(".github/workflows/seed-runs.yml").read_text(encoding="utf-8"))["jobs"]["compare"]["steps"]
     said = [next((w for w in ("switch", "compare") if f"ci_seeds.py {w} " in s.get("run", "")), None) for s in steps]
     assert [w for w in said if w] == ["switch", "compare"]

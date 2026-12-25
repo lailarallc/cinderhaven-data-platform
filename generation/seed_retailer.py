@@ -757,7 +757,7 @@ def main():
     def claimed(c, amount):
         kind = seed_assessment.DEDUCTED_AS[c.reason]
         return deduction(c.load.order_id, kind, next(iter(codes_of(c.load.order_id, kind)), None), amount, c.day)
-    aged = seed_assessment.short_dated(loads, seed_lot_errors.filled(), bundle)       # off (slice 6b)
+    aged = seed_assessment.short_dated(loads, seed_lot_errors.filled(), bundle)       # slice 6b
     overbilled = seed_assessment.overbills(loads, wrong_tier, placed_day)
     behind = [(claimed(c, c.amount), c) for c in spoiled + counted + overbilled + stale_file + seed_assessment.overage_fees(loads, bundle) + aged
               if c.amount]      # the claims an error stands behind

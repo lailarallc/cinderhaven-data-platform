@@ -11,7 +11,7 @@ The two wholesale seeders call it beside their shipments, because the remittance
 - `wrong_tiers` and `overbills`: a line keyed at the price tier next to its account's, and the deduction an overbill draws.
 - `stale_files`: a PO priced, on some of its lines, off the retailer's own file of last year's list, and the difference it short-pays.
 - `overage_fees`: the handling fee on every line that shipped over. SWITCHED OFF (`OVERAGE_FEE_ON`).
-- `short_dated`: an order that arrives with less shelf life left than its partner accepts (A2.12). SWITCHED OFF (`SHORT_DATED_ON`).
+- `short_dated`: an order that arrives with less shelf life left than its partner accepts (A2.12). On (`SHORT_DATED_ON`).
 - `own_errors`: the deductions a partner takes in error with nothing behind them, A4.32's bucket 1.
 
 Whether an event is charged is A6.22's STARTING value, never its bound's edge, and nothing is moved to reach A4.01. A schedule A6.22 names no
@@ -67,8 +67,8 @@ STREAMS = (LATE_LOAD, SHIP_NOTICE, PARTNER, WRONG_TIER, STALE_FILE)     # as the
 UNDERBILL_ON = False
 #: The overage fee's switch, off until its line is in the hold table (owner, 2026-12-23). It acts only when seed_over_ship.ON is on too
 OVERAGE_FEE_ON = False
-#: Short-dated deductions (slice 6b; ruling 20261225-1130), off until the owner has the 30-world figures beside the pool
-SHORT_DATED_ON = False
+#: Short-dated deductions (slice 6b): on by the owner's word, 2026-12-25. They are added to the pool, and nothing shrinks to make room (DECISIONS)
+SHORT_DATED_ON = True
 #: P(deduction | an order arrives short-dated): the owner's, 2026-12-24. A6.22 names none. It is never solved or moved to fit A4.01's pool
 SHORT_DATED_CHANCE = 0.80
 A212_LIFE_LEFT = {"national": 0.75, "regional": 0.66}       # A2.12: the least share of its shelf life a jar may have left at receipt
