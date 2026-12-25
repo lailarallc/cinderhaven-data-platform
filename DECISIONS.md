@@ -25,7 +25,10 @@ Each entry:
 - **U11's own cuts are already built:** A5.10's `data_defect` revisions behind a charged setup error, and disaster 1's cuts of Kroger's and Sprouts' lines. This measures them. No rate, depth, share, width or band is moved to bring them nearer A5.12, or to clear 2025 wholesale, which stays red as a finding.
 - **The measurement:** 30 worlds, seeds 0 to 29, four versions: neither (main), the hold only (`u10-copacker-hold`), U11 only (`u11-build`), both (this branch). Read: own cuts, plant fill, fill failure, orders shorted, the scored in-full, wholesale invoiced. Then one restatement of A10.07 and 2025 wholesale goes to the owner, with the online orders left out at their built figures.
 - **How the two meet in the plant's calendar** (`settled_with_hold`): the online orders U11 moved, and disaster 1's, are judged on the orders before the hold, since the plant had no hold in sight. The hold then cuts, and the calendar is settled once on what is left. Disaster 1's size is made in-house, so it is never a held one.
-- **Not joined:** loads that ship over (off) beside the hold; the build stops if both are on. The misprinted lots (off) are walked without the hold's slip: to be joined before they go on.
+- **Checked, not assumed:** the build stops if disaster 1's size is ever a held one (`seed_case_pack.check_not_held`; U10's suggestion).
+- **Not joined:** loads that ship over (off) beside the hold; the build stops if both are on. Over-shipping cannot come first: A5.40 and A5.41 are not in the vendored spec, and its switch waits on the signed close table. So the joint table is read without it, and says so.
+- **Not printed:** Cinderhaven's cuts by reason, and `tests/probes/hold_table.py`, on a branch with disaster 1 on. Beside main's, a split could give away the disaster's size. The total by year is what the close run's gates already print.
+- The misprinted lots (off) are walked without the hold's slip: to be joined before they go on.
 - **May come out red, and is then a finding, not tuned:** a wrong price tier on a line the hold cuts (the undone read adds its units back at the invoiced price); a swapped Amazon line in a week its Buy Box was lost whole.
 
 ### 2026-12-25 — U11 takes main with the sales trends, lot expiry and Kroger's window (session, for owner review; written before the build)

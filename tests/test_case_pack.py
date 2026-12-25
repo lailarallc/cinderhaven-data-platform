@@ -138,6 +138,18 @@ def test_the_legs_follow_the_items_own_step(seeded):
     assert on_list["Walmart"] and k.legs(step) == {k.KROGER: on_list["Kroger"], k.SPROUTS: on_list["Sprouts"]}
 
 
+def test_the_build_stops_if_the_hold_holds_the_disasters_size(seeded, monkeypatch):
+    held = {p["sku"] for p in c.ALL_PRODUCTS if p["mode"] != "in"}
+    assert held
+    k.check_not_held(held)                                               # a co-packed size is never the disaster's
+    monkeypatch.setattr(k, "item", lambda: (1, SKU))
+    with pytest.raises(RuntimeError) as stop:
+        k.check_not_held(held | {SKU})
+    assert SKU not in str(stop.value)
+    monkeypatch.setattr(k, "CASE_PACK_ON", False)
+    k.check_not_held(held | {SKU})
+
+
 # ---------------------------------------------------------------- the stores
 def world(units=6):
     stores = [("S", "TX", f"S{i:03d}") for i in range(200)]

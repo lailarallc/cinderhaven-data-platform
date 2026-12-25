@@ -443,6 +443,7 @@ def settled_with_hold(conn) -> dict[str, dict]:
     if any(moves := undone(sales, conn).values()):
         judge_moves(work(sales), work, *moves)
     hold = seed_plant_hold.window(seed_costing.slip_windows(bundle, products))
+    seed_case_pack.check_not_held(hold.slip)
     cur = conn.cursor()
     cur.execute(ONLINE_LINES, dict(a=hold.first - WEEK + timedelta(days=1), b=hold.last))
     before, unplaced = settle_hold(orders, cur.fetchall(), sales, weeks, slug, line, least, hold, seed_plant_hold.ranks(bundle),

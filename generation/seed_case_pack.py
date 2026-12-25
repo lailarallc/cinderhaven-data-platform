@@ -186,6 +186,12 @@ def item() -> tuple[int, str | None]:
     return pick({c: on_all_through(shelf_plan.chain_shelf(c)) for c in CHAINS}, fits)
 
 
+def check_not_held(sizes) -> None:
+    """Stop if the disaster's size is one of the co-packers' held `sizes` (A10.07): the two were joined on their never meeting (`item` takes in-house sizes)."""
+    if active() and item()[1] in set(sizes):
+        raise RuntimeError("disaster 1's size is one the co-packers' hold holds: the two are not worked out together")
+
+
 def legs(step: int) -> dict[str, bool]:
     """Which chains the disaster reaches, from the item's own step. No test reads a typed list of seeds."""
     return {KROGER: step in KROGERS, SPROUTS: step in SPROUTS_}
