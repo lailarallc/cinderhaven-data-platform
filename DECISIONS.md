@@ -19,6 +19,42 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The leak search looks for one seed's share by its gate's name, not by its digits (ruling 20261226-0600, reviewer, for owner review; written before the next run)
+
+- **What happened:** the truth jobs of 51877564092 and 51878813777 stopped: "a truth-side value is in a lane's file or this job's". No gate was judged and no verdict was read.
+- **Reading, not proven:** a chance match. `setup_errors_on_the_worst_kept_sizes` is pooled, so one seed's figure is a count over a small count, and the search looks for 8 digits anywhere in the text. On the
+  public lane files alone it finds 97, 76 and 88 of the 127 fractions with a denominator up to 20: the two runs, and U10's 51885702233, which has no such gate and passed. A real leak cannot be ruled out without truth.
+- **Decision:** every plain statistic, and a pooled gate's share across the seeds, is searched as before. One seed's share in a pooled gate is searched in the truth job's own output; in a lane's file the gate's name
+  stops the job. In a job that reads one world, seed 0's or a probe's, the share is one seed's. A stop prints the gate's name and nothing else.
+- **What the search no longer catches:** a single world's share copied into an unrelated public field under another name. `public_entry` refuses the gate and its counts.
+- **If the next run stops:** it is not rerun. The gate's name goes to the reviewer, and the 22 lane files of the two runs are deleted that day. The share across the seeds is a fraction too and can match by chance.
+- **No gate, band, seed or input changes.**
+
+### 2026-12-26 — Three tests red in five worlds: one run with disaster 1 off (ruling 20261226-0615, reviewer, for owner review; written before the run)
+
+- **Red in both rehearsals, with the hold and without:** `test_the_calendar_keeps_its_rows[depths]` in worlds 10, 11, 21 and 22; `test_scan_units_by_category_and_month_follow_the_row` and
+  `test_the_register_row_keeps_parity[Seasonality]` in world 29. U10's 30 worlds have none of them.
+- **The run:** `tier=worlds`, worlds 10, 11, 21, 22 and 29, at 062ab83 with `CASE_PACK_ON` off, branch `u11-disaster-off-worlds`, never merged. Names only: nothing is uploaded, and the line on the plant's calendar is left out.
+- **Predicted:** worlds 10, 11, 21, 22: 0 not as expected, `[depths]` green in all four. World 29: either 0 not as expected, or exactly the two.
+- **All four green:** disaster 1 is the cause, and `depths` gets a linked check beside `counts` and `promoted weeks`: same reader, same one-event limit, pass or fail, a planted wrong depth turns it red.
+- **Back to the reviewer:** any of the four red on depths, any other red, and world 29 either way.
+- **Seed 0** has the event at Sprouts too and passes `[depths]`: the event does not always break a tier.
+- **Read (run 51890510487): 0 not as expected in all five.** Disaster 1 is the cause of the depths reds, and of world 29's two.
+- **Built, before its first run:** the linked check `[depths]`, on the calendar less the disaster's event and with what gave way put back. `[depths]` joins the judged-without list. It must be green in worlds 10, 11, 21 and 22; a red goes to the reviewer.
+
+### 2026-12-26 — The season in world 29, read with the surge at the shelf price (ruling 20261226-0700, reviewer, for owner review; written before the run)
+
+- **Reading, not proven:** where a Walmart event of the size covers the surge week, the season reader takes the wrong shelf price for a promotion's and divides that week by the row's lift.
+- **Built:** two linked checks, beside `test_scan_units_by_category_and_month_follow_the_row` and `test_the_register_row_keeps_parity[Seasonality]`: the same readers and widths, the surge's sales at the shelf price, no unit taken out. Pass or fail only.
+- **They pull two ways.** The division also takes most of the surge's extra units out, and at the shelf price they stay whole, so a linked check could be red in a world that is green today.
+- **The run:** `tier=worlds`, disaster 1 on, on the old streams, names only, $0: worlds 29, 2, 18, 19, 25, 10, 11, 21, 22 and 3.
+- **Predicted:** world 29: the two originals red, both linked checks green. Worlds 2, 18, 19 and 25: both linked checks green, the originals green. Worlds 10, 11, 21 and 22: the linked `[depths]` green, both season checks green (`[depths]` itself is on the
+  judged-without list by now, so its red does not print). World 3: 0 not as expected. No other red than run 51878813777 shows: world 25's customers by state.
+- **As predicted:** both pairs join the judged-without list. Anything else goes to the reviewer and nothing joins. Until then the two originals stay unlisted, and red in world 29.
+- **Refused:** taking the surge's units out of the reading.
+- **Read (run 51893702547): as predicted in all ten.** World 29's two originals are red and nothing else there; world 25 has its known one; the other eight have 0. The linked `[depths]` and both season checks are green in every world.
+  Both pairs are on the judged-without list now.
+
 ### 2026-12-25 — U10's keyed streams (68bde19) are on U11's branch
 - **Taken as U10 wrote them:** the carrier, ship notice, fill reason, payment format and clarity, promo billback, payment residual and the store a lot goes to. **Not taken**, because U11 writes those rows itself: the receipt, event chargeback, event deduction and data-defect chargeback streams (seeds 401, 403, 404, 301).
 - **Gone:** the seeders' two main streams (seeds 100 and 200) and every draw kept only to hold their place, with the old random disputes, evidence and chargebacks nothing was written from.

@@ -29,8 +29,9 @@ The repository is public, so its logs and its files are too. No truth-derived va
 3. `public_entry` writes named fields only, each checked by type, and raises on any other. A gate that reads truth and
    records a boolean (A7.33) sends the boolean. A refused build sends the guard's name and no figure. A failed
    acceptance test sends its assertion message only when it cannot reach truth (tests/public_failures.py).
-4. The truth job, which holds the real values, searches every lane's file and its own for them (`leaked`) and stops
-   the run if one is there.
+4. The truth job, which holds the real values, searches every lane's file and its own for them (`refuse_a_leak`), stops
+   the run if one is there, and names the gate. One seed's share in a pooled gate is a small fraction that turns up by
+   chance: it is looked for in the job's own file, and in the lanes' the gate's name is (ruling 20261226-0600).
 5. Children write to files on the runner, never to the log. After a failure `where_it_failed` prints file, line and
    exception type, never the message, which can quote a row.
 6. The workflow uploads those files by exact name. World dumps hold truth: none is uploaded, none goes to the Actions
@@ -237,12 +238,26 @@ def leaked(text: str, values) -> int:
     return sum(d in text.replace(".", "") for d in digits if d)
 
 
-def searched(gate, stats: list) -> list[float]:
-    """A truth-side gate's figures as `leaked` looks for them: each seed's, and the one across the seeds."""
+def searched(gate, stats: list) -> tuple[list[float], list[float]]:
+    """A truth-side gate's figures as `leaked` looks for them: (each seed's and the one across the seeds, looked for everywhere; those looked for in the
+    truth job's own output alone). A pooled gate's share in one seed is the second kind: a half or two fifths is in any long file by chance, so its digits
+    cannot tell a leak (ruling 20261226-0600). With one seed read, the share across the seeds IS that seed's, and goes the same way."""
     if gate.pooled:
         part, whole = map(sum, zip(*stats))
-        return [p / n for p, n in [*stats, (part, whole)] if n]
-    return [*stats, sum(stats) / len(stats)]
+        return [part / whole] if whole and len(stats) > 1 else [], [p / n for p, n in stats if n]
+    return [*stats, sum(stats) / len(stats)], []
+
+
+def refuse_a_leak(public: str, read: list[tuple], own: str = "") -> None:
+    """Stops the job if a truth-side figure is in `public`, what other jobs or readers wrote, or in `own`, the truth job's output. `read`: (gate, its
+    statistic in each seed). It names the gates and says nothing of a value, a seed or how many."""
+    found = []
+    for gate, stats in read:
+        everywhere, here = searched(gate, stats)
+        if leaked(public + own, everywhere) or leaked(own, here) or (gate.pooled and gate.name in public):
+            found.append(gate.name)
+    if found:
+        raise NotPublic(", ".join(found))
 
 
 def measure_names() -> set[str]:
@@ -345,15 +360,15 @@ def _probed(names: list[str]) -> dict:
     return found
 
 
-def _truth_values(seed: int) -> list[float]:
-    """The truth-side statistics of the world in this process's database, kept on the runner to search what is sent for."""
+def _truth_read(seed: int) -> list[tuple]:
+    """(gate, [its statistic]) for each truth-side gate, off the world in this process's database, kept on the runner to search what is sent for."""
     import truth_store
     PRIVATE.mkdir(parents=True, exist_ok=True)
     store = truth_store.TruthStore(PRIVATE / f"truth-check-{seed}.jsonl", seed_runs._validator_conn)
     gates = [g for g in seed_runs._platform_gates() if g.truth_side and not g.waiting]
     for g in gates:
         store.write(g.name, seed, g.check(seed).statistic)
-    return [v for g in gates for v in searched(g, list(store.read(g.name).values()))]
+    return [(g, list(store.read(g.name).values())) for g in gates]
 
 
 def _canon_keys() -> dict:
@@ -421,8 +436,7 @@ def seed0(probes: list[str]) -> int:
         sent = {"commit": entry["commit"], "switched_on": switched_on(), "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes), "costing": _costing()}
         for line in seed_runs.legs_table({REPEATED: entry["disaster_1"]} if "disaster_1" in entry else {}):
             print(line)
-        if leaked(json.dumps([sent, entry]), _truth_values(REPEATED)):
-            raise NotPublic("a truth-side value is in seed 0's file")
+        refuse_a_leak(json.dumps([sent, entry]), _truth_read(REPEATED))
         (PUBLIC / "seed0.json").write_text(json.dumps(sent, indent=1), encoding="utf-8")
         print(json.dumps(sent["probes"], indent=1))
     for line in problems or ["seed 0: world as the baseline, hard gates and every acceptance test as expected"]:
@@ -467,8 +481,7 @@ def _probe_child(seed: int, out: Path, names: list[str]) -> int:
     try:
         seed_runs._platform_rebuild_fresh(seed)
         found = _probed(names) | _said_of(seed)
-        if leaked(json.dumps(found), _truth_values(seed)):
-            raise NotPublic("a truth-side value is in a probe's figures")
+        refuse_a_leak(json.dumps(found), _truth_read(seed))
     except seed_runs.SeedNotBuilt as e:
         found = {"not_built": public_refusal(e.detail)}
     out.write_text(json.dumps(found), encoding="utf-8")
@@ -613,8 +626,7 @@ def costing(name: str = "") -> int:
     sys.path.insert(0, str(ROOT / "generation"))
     was, now = (_built_at(commit, vals, reads, on) for commit, on in sides)
     found = public_figures(reads.figures(was, now), "costing")
-    if leaked(json.dumps(found), _truth_values(REPEATED)):
-        raise NotPublic("a truth-side value is in the comparison's figures")
+    refuse_a_leak(json.dumps(found), _truth_read(REPEATED))
     failed = [check for check in reads.CHECKS if not found[check]]
     for what, n in found.items():
         print(f"  {('FAIL' if what in failed else 'pass') if what in reads.CHECKS else n}: {what}")
@@ -768,10 +780,8 @@ def truth(tier: str, folder: Path) -> int:
     verdicts = {g.name: seed_runs.judge(g, [{"seed": s} for s in seeds], store, k=seed_runs.family_size(gates, g))
                 for g in gates if g.truth_side and not g.waiting}
     sent = json.dumps(truth_file(verdicts, worlds))
-    values = [v for g in gates if g.truth_side and not g.waiting for v in searched(g, list(store.read(g.name).values()))]
-    public = "".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("lane-*.jsonl"))) + sent
-    if leaked(public, values):
-        raise NotPublic("a truth-side value is in a lane's file or this job's")
+    refuse_a_leak("".join(p.read_text(encoding="utf-8") for p in sorted(folder.rglob("lane-*.jsonl"))),
+                  [(g, list(store.read(g.name).values())) for g in gates if g.truth_side and not g.waiting], sent)
     (PUBLIC / "truth.json").write_text(sent, encoding="utf-8")
     return 0
 
