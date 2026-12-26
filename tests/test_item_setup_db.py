@@ -35,6 +35,12 @@ WHILE_WRONG = """SELECT NOT EXISTS (SELECT 1 FROM raw.{ch}_chargebacks b JOIN ra
     WHERE b.reason = 'label_fine' AND NOT EXISTS (SELECT 1 FROM truth.setup_errors e WHERE e.account_id = b.{ch}_id AND e.sku = b.sku
       AND s.ship_date >= e.live_date AND s.ship_date < e.file_corrected_date
       AND (b.to_field IS NULL OR b.to_field = ANY (e.attributes))) AND NOT """ + MISPRINTED + ")"
+#: the lines the seeders charged for a misprint. They keep the list in memory, and these tests read the world in a process of their own, so it is
+#: read back here. A retailer's names no attribute; a distributor's file never does, so there a setup error wrong that day comes first
+CHARGED = """SELECT b.shipment_id, b.sku FROM raw.{ch}_chargebacks b JOIN raw.{ch}_shipments s USING (shipment_id)
+    WHERE b.reason = 'label_fine' AND {only} AND """ + MISPRINTED
+ONLY = {"retailer": "b.triggered_by_field IS NULL", "distributor": """NOT EXISTS (SELECT 1 FROM truth.setup_errors e WHERE e.account_id = b.distributor_id
+      AND e.sku = b.sku AND s.ship_date >= e.live_date AND s.ship_date < e.file_corrected_date)"""}
 #: {what is wrong when it is false: the check}
 RECORD = {
     "a ledger row and its setup error do not name each other": """SELECT NOT EXISTS (SELECT 1 FROM truth.injection_ledger l
@@ -73,7 +79,21 @@ FILE = {
 
 
 @pytest.fixture
-def ledger(db, monkeypatch):
+def misprints(db, monkeypatch):
+    """seed_lot_errors.charged() as the seeders held it."""
+    lines = set()
+    try:
+        with db.cursor() as cur:
+            for channel, only in ONLY.items():
+                cur.execute(CHARGED.format(ch=channel, only=only))
+                lines |= set(cur.fetchall())
+    except Exception as e:
+        raise RuntimeError(f"the misprints' charges could not be read ({type(e).__name__})") from None
+    monkeypatch.setattr(setup.seed_lot_errors, "charged", lambda: lines)
+
+
+@pytest.fixture
+def ledger(db, monkeypatch, misprints):
     """The last ledger step for item setup alone, run on the built world; the suite rolls it back. Its rows are already there once it
     is switched on. Alone, because with U9's always-hidden entries and no other stream A6.07 cannot hold (DECISIONS 2026-12-23)."""
     if not inj.LEDGER_ON:
@@ -132,7 +152,7 @@ def test_every_drawn_error_is_in_the_record_charged_or_not(db):
     assert same, "truth.setup_errors is not the errors drawn"
 
 
-def test_reading_the_rows_back_finds_each_one_its_error(db):
+def test_reading_the_rows_back_finds_each_one_its_error(db, misprints):
     errors = drawn(db)
     with db.cursor() as cur:
         charged, revised = setup.read(cur, errors)

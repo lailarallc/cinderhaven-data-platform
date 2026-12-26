@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
+
+- **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.
+- **Misprints:** every public 30-world run of U11's code from now on has their switch on, in both of U11's joint arms. A run with it off would be private. No public file says whether a world has one.
+- **A false start, stopped:** runs 51970469833 and 51970472907 (`tier=measure`) began on the commits before the switch, because the pushes ahead of them had failed. They were cancelled before any world was built and left no file.
+- **Started in their place:** 51970592733 (`u11-build` at ca2f58b) and 51970595538 (`u11-joint-hold` at e30e041), $0. A rehearsal, always red at the end.
+- **Do not** start a run after a push without reading the branch's commit back from GitHub.
+
 ### 2026-12-26 — The co-packers' label misprints are switched on, on their own branch (U11 slice 13; ruling 20261225-1100; written before the build)
 
 - **Owner:** "Build the remaining deduction types." The misprint was built and approved on 2026-12-24 and waited on lot expiry and the keyed streams. Both are in this build.
