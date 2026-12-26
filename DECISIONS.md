@@ -24,6 +24,8 @@ Each entry:
 - **Gone:** the seeders' two main streams (seeds 100 and 200) and every draw kept only to hold their place, with the old random disputes, evidence and chargebacks nothing was written from.
 - **U10's stream test** (`tests/test_keyed_draws.py`) runs on U11's seeders, less the mechanisms U11 retired; its list of draws now also reads U11's own modules.
 - **Written before any build.** Beside the list in the entry below, may move: `raw.retailer_shipments` and `raw.distributor_shipments` (carrier, ship notice), both shipment-line tables (the reason of a short line only), pack records if the notice or the carrier feeds them, and `costing.fct_lot_shipments` (the store). May not move: everything the entry below says may not, the units any line shipped, every load's dates, and any other costing table.
+- **Tested:** GitHub run 51887305190 (6f81f5b), fast tier and database tests all pass.
+- **Trial build, GitHub run 51887307596** (6f81f5b): 22 tables moved and every one is on the two lists. No row count of an order, line, shipment, receipt or payment table changed; the plant's stock and every costing table but `costing.fct_lot_shipments` stand. It is red on the unrecorded baseline and on that table's own record.
 - **Not recorded.** The baseline waits for the owner's ruling on U10's two tables and for main. Nothing here goes to main.
 
 ### 2026-12-25 — U11's draws are keyed by what an order is, never by its number (owner, "one account can't move another's draws")
