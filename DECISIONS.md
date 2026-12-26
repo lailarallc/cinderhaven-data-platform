@@ -242,6 +242,8 @@ Each entry:
 - **Shown equal to what the stock step takes off** (`seed_over_ship.refused`) on made-up loads; on each built world the clubs' stock check holds the same reading to Costco's own sales.
 - **One thing raw cannot show:** a load the shelf cut to a case or less, still out at the window's end, looks like a case kept. It stays in, a case at most, and can only make the line read lower.
 - **A breach here after this is real** and goes back to the reviewer and U10, with no figure.
+- **Seed 0 breaches, on U11's side** (question 20261227-0800; private words): the third rotation is under 60, A10.05's "no re-order", on this branch and on U11 without the hold. On-time deliveries do not
+  clear it. The check fails under 60; no check reads the row's 75. The cause is open. Nothing is changed to clear it, seed 0 is not recorded here, and U11's 30-world runs wait.
 
 ### 2026-12-26 — The clubs' sell-through is read over what was shipped to the rotation (ruling 20261227-0600, ruled by the reviewer, for owner review)
 
@@ -252,14 +254,16 @@ delivery that had arrived by week 10, goods for later weeks among them, so it wa
   December 31, and a rotation takes its units by how many of those days are its own. Those are the days `seed_orders.schedule` sizes a PO to.
 - **The depot is worked out from the order of Costco's POs,** every fourth one the same, because raw names none. A PO that never arrives keeps its place and leaves its days to
   the delivery before it. Two arrivals on one day are one.
-- **A rotation is twelve scan weeks,** the first the week ending April 5, 2025. Days before that are the first rotation's. The window's three whole rotations are always judged, sold in or not. The line stays 75.
+- **A rotation is twelve scan weeks,** the first the week ending April 5, 2025. Days before that are the first rotation's. The window's three whole rotations are always judged, sold in or not. The check fails a rotation under the row's lower line, 60 (no re-order); nothing
+  checks its 75.
 - **By design, nothing late** (`docs/sizing/club_sell_through.py`, run 52014463128): 79.2 to 80.3% / 83.5 to 85.8% / 82.7 to 82.9% in the three rotations, on A7.19's months and A7.08's
   ramp from April 1. None is within 3 points of 75.
 - **What reads low is a late delivery,** whose sales are lost while its goods still come. A short one lowers both sides.
 - **No second rule.** A breach on this one is real, changes nothing, and goes to the owner with its cause and whether any rotation is under the row's 60.
 - **If it passes,** the close table says that the measure changed after a red, why, and both results.
 - **Not changed:** the row says "per region"; the check reads the whole chain.
-- **Read once, privately, on 30 worlds of 68c3d10 (hold in, 130 clubs), words only:** no rotation of any world is under 75 on the new measure, none under 60, none over 100; all 90 rotations were judged. On the old
+- **Read once, privately, on 30 worlds of 68c3d10 (hold in, 130 clubs), words only:** no rotation of any world is under 60 on the new measure, and none over 100; all 90 rotations were judged.
+  **Corrected the same day:** this line first said "none under 75". The reading compared with 60 both times. World 0's third rotation is under 75 (private run 52022834142); the count at 75 is being read. On the old
   one a single rotation is, the published world's third. The measure changed after that red; the old one had counted goods meant for later weeks.
 - **Both calibrations read the same** with the hold in (bias run 52014081037), so only their key is re-recorded.
 
