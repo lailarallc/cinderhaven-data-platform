@@ -386,6 +386,49 @@ def test_a_unit_sold_before_its_lot_was_made_is_an_online_order_that_waited(db):
             assert cur.fetchone()[0], what
 
 
+#: Every line that shipped over, as what_no_slip_explains reads it: (size, is it a small shop's, the PO's current quantity, units over, ship date, the day it
+#: reached the partner, the day the goods were back).
+SLIPS = " UNION ALL ".join(f"""
+    SELECT l.sku, {int(c == "small_account")} AS small, ol.units_current, l.units_shipped - ol.units_current, s.ship_date, s.delivery_date, r.received_date
+    FROM raw.{c}_shipment_lines l JOIN raw.{c}_shipments s USING (shipment_id)
+    JOIN raw.{c}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku
+    LEFT JOIN raw.wholesale_returns r ON r.{c}_shipment_id = l.shipment_id AND r.sku = l.sku
+    WHERE l.units_shipped > ol.units_current""" for c in ("retailer", "distributor", "small_account"))
+
+
+def what_no_slip_explains(rows, wait: dict, window_end: date) -> list[str]:
+    """What is wrong with SLIPS' rows, by kind and never by row (ruling 20261227-0010). A line is over by one case, or by no more than its own quantity
+    taken as cases, for the shelf may have held less. More than a case over is the second kind: it is back by the day A5.41's `wait` gives, or
+    that day is past the window. A second-kind load the shelf cut to a case or less reads as a case kept, and raw cannot tell the two apart."""
+    from seed_error_injection import cases_as_eaches
+    from seed_over_ship import PARTNER, PRODUCT, SHOP, returns_on
+    bad = set()
+    for sku, small, current, over, left, door, back in rows:
+        pack = PRODUCT[sku]["case_pack_qty"]
+        if over != pack and over > cases_as_eaches(current, pack) - current:
+            bad.add("a line is over by more than either slip sends")
+        if over > pack:
+            due = returns_on(left, door, wait[SHOP if small else PARTNER]) if door else date.max      # not there by the window's end
+            if back is None and due <= window_end:
+                bad.add("a load of more than a case never came back")
+            if back and back > due:
+                bad.add("a load came back later than A5.41's days")
+    return sorted(bad)
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_every_line_shipped_over_is_a_slip_the_registry_has_and_a_big_one_comes_back(db):
+    """Says pass, or which kind of thing is wrong, and nothing of the lines."""
+    import realism_bundle
+    import seed_config
+    import seed_over_ship
+    with db.cursor() as cur:
+        cur.execute(SLIPS)
+        rows = cur.fetchall()
+    assert what_no_slip_explains(rows, seed_over_ship.wait_days(realism_bundle.load()), seed_config.WINDOW_END) == []
+
+
 @pytest.mark.db
 @pytest.mark.world("final")
 def test_goods_sent_back_are_the_units_shipped_over_at_the_registered_freight(db):

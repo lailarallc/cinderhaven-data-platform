@@ -51,6 +51,11 @@ Each entry:
 - **The spike gates' centres are drawn on worlds that ship over** at A5.13's own rates, by the build's own step (`po_world.settle_loaded`). Chosen over showing that loads do not
   move the statistic: the built worlds have loads, and what goes short after one bunches in time. Settled before the centres are drawn; no seed is drawn for it.
 - **Over-settlement** needs its own world with loads when it goes on. **Do not** switch it on without one.
+- **The fill check's upper limit reads what a partner kept** (ruling 20261227-0010, reviewer, for owner review). Seed 0 stopped on `assert_fill_rate_in_band`. What follows each
+  answer was fixed first; then one build, words only (seed-runs 51993882869, branch `u11-fill-words`, never merged): the 85% limit holds; shipped over ordered fails; the same less
+  the goods sent back holds. So the 100% limit now reads shipped less `raw.wholesale_returns`. It was written on 2026-06-12, before any line shipped over, and no row is behind it.
+  A new acceptance test holds what that could hide: every line over is one of A5.13's slips, and a load of more than a case is back within A5.41's days or the window ended first.
+  **Withdrawn:** the claim in question 2340 that shorts outweigh the extra at every partner. It was never worked out. How far loads move fill is not known until the joint table.
 - **In disaster 1's week, Walmart's line waits last** (ruling 20261227-0010, reviewer, for owner review). After a load had left, the walk could make a line served first wait for
   later stock while its shipment said it left on its day. Now every online order of the size waits before it, in the calendar's walk and in costing's. If it would still wait, the
   world comes back under the existing reason `short`; seed 0 stops. A world of the 30 that comes back by this changes the list of worlds with disaster 1: its number goes to the

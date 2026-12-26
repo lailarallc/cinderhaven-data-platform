@@ -772,6 +772,51 @@ def test_the_shipments_and_the_returns_are_read_from_raw_and_a_case_is_kept(monk
     assert [(b, n) for *_, b, n in loads] == [(None, PACK), (date(2024, 4, 13), 4900), (date.max, 4900)]
 
 
+def test_a_line_over_by_no_slip_and_a_big_load_that_never_comes_back_are_found():
+    """what_no_slip_explains, with a planted break for each thing it says."""
+    left, door, wait, end = date(2024, 3, 7), date(2024, 3, 10), MADE_UP_WAIT, so.WINDOW_END
+    due, big = so.returns_on(left, door, wait[so.PARTNER]), 100 * PACK - 100
+    line = lambda over, back=None, small=0, day=left, to=door: (SKU, small, 100, over, day, to, back)  # noqa: E731
+    told = lambda *rows: rule.what_no_slip_explains(rows, wait, end)  # noqa: E731
+    late, never = ["a load came back later than A5.41's days"], ["a load of more than a case never came back"]
+    assert told(line(PACK), line(PACK - 1), line(big, due), line(big // 2, due)) == []
+    assert told(line(big + 1, due)) == ["a line is over by more than either slip sends"]
+    assert told(line(big)) == told(line(PACK + 1)) == never
+    assert told(line(big, due + timedelta(days=1))) == late
+    shop = so.returns_on(left, door, wait[so.SHOP])
+    assert shop != due and told(line(big, shop, 1)) == [] and told(line(big, shop + timedelta(days=1), 1)) == late
+    assert told(line(big, None, 0, end - timedelta(days=3), end)) == told(line(big, None, 0, end, None)) == [], "the window ended first"
+
+
+def test_the_fill_check_reads_what_a_partner_kept_and_still_stops_what_it_was_written_for():
+    """assert_fill_rate_in_band's own SQL, on sqlite: 100% on what was kept, 85% on what was filled."""
+    import re
+    import sqlite3
+    text = (ROOT / "cinderhaven" / "tests" / "assert_fill_rate_in_band.sql").read_text(encoding="utf-8")
+    text = re.sub(r"\{\{ (?:ref|source)\((?:'raw', )?'(\w+)'\) \}\}", r"\1", text).replace("::numeric", " * 1.0")
+
+    def failing(channel, lines):
+        db = sqlite3.connect(":memory:")
+        db.create_function("least", 2, min)
+        for c in ("retailer", "distributor"):
+            db.executescript(f"""CREATE TABLE stg_{c}_orders (order_id, {c}_id, total_units); CREATE TABLE stg_{c}_shipments (shipment_id, order_id, units_shipped);
+                CREATE TABLE stg_{c}_shipment_lines (shipment_id, sku, units_shipped); CREATE TABLE stg_{c}_order_lines (order_id, sku, units_current);""")
+        db.execute("CREATE TABLE wholesale_returns (retailer_shipment_id, distributor_shipment_id, sku, units_returned)")
+        db.execute(f"INSERT INTO stg_{channel}_orders VALUES ('o', 'P', {sum(x[0] for x in lines)})")
+        db.execute(f"INSERT INTO stg_{channel}_shipments VALUES ('s', 'o', {sum(x[1] for x in lines)})")
+        for i, (ordered, sent, back) in enumerate(lines):
+            db.execute(f"INSERT INTO stg_{channel}_order_lines VALUES ('o', '{i}', {ordered})")
+            db.execute(f"INSERT INTO stg_{channel}_shipment_lines VALUES ('s', '{i}', {sent})")
+            if back:
+                db.execute(f"INSERT INTO wholesale_returns ({channel}_shipment_id, sku, units_returned) VALUES ('s', '{i}', {back})")
+        return bool(db.execute(text).fetchall())
+    for channel in ("retailer", "distributor"):
+        assert not failing(channel, [(100, 90, 0), (100, 1200, 1100)]), "a load that went back"
+        assert failing(channel, [(100, 90, 0), (100, 1200, 0)]), "a load that never went back"
+        assert failing(channel, [(100, 90, 0), (100, 1200, 1000)]), "more kept than ordered"
+        assert failing(channel, [(100, 60, 0), (100, 1200, 1100)]), "a fill under 85%"
+
+
 def _bundle_of(b):
     return lambda *_a: b
 
