@@ -35,6 +35,9 @@ Each entry:
 - **`CALIBRATED_ON` is main's key,** which is not this branch's: a close or a measure refuses until a bias run on this build gives its own.
 - **Seed 0's record is made again from GitHub's run,** when the only red in it is the old record.
 - **The clubs' sell-through is not read here:** its check is on the joint branch.
+- **Recorded once, from GitHub run 52018971697** at 2882c35: `world_hashes_u11.json` and `costing_world_u9.json`. 52 of 84 tables moved, the set of tables is the same. 46 are the
+  46 that moved on main. The other six are `raw.deduction_type_changes`, `raw.map_price_monitor`, `raw.map_violations`, `raw.shopify_subscription_cancellations`, `raw.small_accounts` and
+  `raw.wholesale_returns`: inside "every table", and not traced one by one. The run's one red was the old costing copy. On this branch only (ruling 20261227-0100).
 
 ### 2026-12-26 — Main's Costco clubs that run out join U11's branch, and a load that goes back is not theirs to sell (written before the build)
 
