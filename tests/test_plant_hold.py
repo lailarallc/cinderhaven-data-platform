@@ -119,11 +119,16 @@ def test_the_build_stops_when_the_scans_and_costing_disagree_on_what_is_late(mon
     build = lambda sku, done: ("RUN-1", sku, None, DAY, done, 5000, "launch_build")  # noqa: E731
     runs = [build(LATE[0], DAY + lead + timedelta(days=25)), build("on time", DAY + timedelta(weeks=sc.lead_weeks_of("on time")))]
     monkeypatch.setattr(ph, "_WAITED", frozenset(LATE[:1]))
-    ph.check_waited(runs, sc.lead_weeks_of)
-    for waited in (frozenset(), frozenset({LATE[0], "another"}), None):
+    ph.check_waited(runs, sc.lead_weeks_of, HELD)
+    monkeypatch.setattr(ph, "_WAITED", frozenset({LATE[0], "ordered ahead, and moved past the hold"}))
+    ph.check_waited(runs, sc.lead_weeks_of, HELD)
+    for waited in (frozenset(), None):
         monkeypatch.setattr(ph, "_WAITED", waited)
         with pytest.raises(RuntimeError):
-            ph.check_waited(runs, sc.lead_weeks_of)
+            ph.check_waited(runs, sc.lead_weeks_of, HELD)
+    monkeypatch.setattr(ph, "_WAITED", frozenset({LATE[0], "still late"}))
+    with pytest.raises(RuntimeError):
+        ph.check_waited(runs + [build("still late", DAY + lead + timedelta(days=25))], sc.lead_weeks_of, HELD)
 
 
 def test_a_cancel_never_takes_the_line_the_shelves_wait_on():

@@ -880,7 +880,7 @@ def main():
                                           slip_windows(bundle, products) if SLIP_HELD_RUNS else None,
                                           replay=hold.replay if hold else None)
     if hold:
-        seed_plant_hold.check_waited(runs, lead_weeks_of)
+        seed_plant_hold.check_waited(runs, lead_weeks_of, slip_windows(bundle, products))
     runs = [(r[0], r[1], supplier_of(r[1]), r[3], r[4], r[5], r[6]) for r in runs]
 
     print("Building product costs ...")

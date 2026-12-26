@@ -100,10 +100,11 @@ def scans_waited(sizes) -> None:
     _WAITED = frozenset(sizes)
 
 
-def check_waited(runs: list, lead_weeks) -> None:
-    """One rule, two readers: the sizes the scan writer kept back are the ones whose launch build costing finishes late."""
+def check_waited(runs: list, lead_weeks, slip: dict) -> None:
+    """One rule, two readers: the sizes the scan writer kept back are the ones whose launch build costing finishes late. A size kept back
+    only for an order ahead of its set is not one of them: its first order moves past the hold, and its launch build with it."""
     late = {r[1] for r in runs if r[6] == "launch_build" and r[4] - r[3] > timedelta(weeks=lead_weeks(r[1]))}
-    if _WAITED != late:
+    if _WAITED is None or late != _WAITED & late_launches(slip):
         raise RuntimeError("the sizes the scans keep off the shelves are not the ones whose launch build the hold makes late")
 
 
