@@ -12,8 +12,9 @@ from datetime import timedelta
 WEEK = 7
 
 
-def walk(c, sku, line, orders, weeks, least, factor, late, case, slug) -> dict:
-    """`orders`: [(day, online?, rank, key, units)]. `factor`: None when the plant knows the true sales.
+def walk(c, sku, line, orders, weeks, least, factor, late, case, slug, opens, ends, lead) -> dict:
+    """`orders`: [(day, online?, rank, key, units)]. `factor`: None when the plant knows the true sales. `opens`, `ends` and
+    `lead` are the world's own: seed_config's catalogue dates move with the run seed, so a process of another seed must not read them.
     Returns {"held": [on hand by week], "short": [(week index, day, online?, key, units)], "runs": [(ordered, due, landed, units)],
     "off": {week index: units written off}, "start", "need", "plan"}."""
     policy = c.stock_policy()
@@ -21,11 +22,8 @@ def walk(c, sku, line, orders, weeks, least, factor, late, case, slug) -> dict:
     for o in orders:
         by_week[max(0, (o[0] - weeks[0]).days + WEEK - 1) // WEEK].append(o)
     need = [sum(o[4] for o in v) for v in by_week]
-    opens = c.opens_on(sku, (o[0] for o in orders))
     start = next(i for i, w in enumerate(weeks) if w >= opens)
-    ends = c.DISCONTINUED.get(sku)
     stop = next((i for i, w in enumerate(weeks) if ends and w >= ends), len(weeks))
-    lead = c.lead_weeks_of(sku)
     shelf_weeks = c.SHELF_LIFE_MONTHS[line] * 30 // WEEK
     plan = list(need) if factor is None else [n * factor(w) if n else 0 for w, n in zip(weeks, need)]
     average = sum(plan) / (stop - start)

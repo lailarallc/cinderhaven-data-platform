@@ -76,13 +76,15 @@ def design(conn) -> dict:
     slug = c.slug_sizes(conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor))
     return {"weeks": [str(w) for w in weeks], "slug": list(slug), "lines": lines,
             "sizes": {s: {"line": made[s]["product_line"], "mode": made[s]["mode"], "case": made[s]["case_pack_qty"], "cost": cost[s],
-                          "least": sc.A529_MIN_RUN_UNITS[made[s]["mode"]], "orders": v} for s, v in sorted(orders.items())}}
+                          "least": sc.A529_MIN_RUN_UNITS[made[s]["mode"]], "orders": v, "lead": c.lead_weeks_of(s),
+                          "opens": str(c.opens_on(s, (date.fromisoformat(o[0]) for o in v))), "ends": str(sc.DISCONTINUED.get(s, ""))} for s, v in sorted(orders.items())}}
 
 
 class World:
     def __init__(self, d: dict):
         self.weeks, self.slug, self.lines = [date.fromisoformat(w) for w in d["weeks"]], d["slug"], d["lines"]
-        self.sizes = {s: {**x, "orders": [(date.fromisoformat(o[0]), *o[1:]) for o in x["orders"]]} for s, x in d["sizes"].items()}
+        self.sizes = {s: {**x, "orders": [(date.fromisoformat(o[0]), *o[1:]) for o in x["orders"]],
+                          "opens": date.fromisoformat(x["opens"]), "ends": date.fromisoformat(x["ends"]) if x["ends"] else None} for s, x in d["sizes"].items()}
 
 
 def simulated(c, w: World, sku: str, dark: set) -> dict:
@@ -112,7 +114,6 @@ def simulated(c, w: World, sku: str, dark: set) -> dict:
 # ── what one set of walks says ──────────────────────────────────────
 
 def figures(w: World, walks: dict) -> dict:
-    from seed_config import DISCONTINUED
     f = defaultdict(float)
     n_weeks = defaultdict(int)
     for k in w.weeks:
@@ -130,7 +131,7 @@ def figures(w: World, walks: dict) -> dict:
         f[f"{y} shipped $ {account}"] += units * price / 100 if ships else 0
     for sku, got in walks.items():
         x = w.sizes[sku]
-        cost, mode, gone = x["cost"], x["mode"], DISCONTINUED.get(sku, date.max)
+        cost, mode, gone = x["cost"], x["mode"], x["ends"] or date.max
         for o in x["orders"]:
             f[f"{o[0]:%Y-%m} sold"] += o[4] * cost
             if o[1]:
@@ -245,7 +246,8 @@ def replay(args) -> dict:
             walks = {}
             for sku, x in w.sizes.items():
                 factor, late, drawn = causes(seed, r, sku, x["mode"], sigmas, rates)
-                walks[sku] = walk(c, sku, x["line"], x["orders"], w.weeks, x["least"], factor, late, x["case"], w.slug)
+                walks[sku] = walk(c, sku, x["line"], x["orders"], w.weeks, x["least"], factor, late, x["case"], w.slug,
+                                  x["opens"], x["ends"], x["lead"])
                 for (y, _m), v in drawn.items():
                     if y in YEARS:
                         total[f"{y} built months"] += 1
@@ -281,7 +283,8 @@ def child(conn, seed: int) -> dict:
                 except RuntimeError:
                     out["refused"] += 1
                 if name == "never out" and sku in walks:
-                    ours = walk(c, sku, x["line"], x["orders"], w.weeks, x["least"], None, lambda _w: 0, x["case"], w.slug)
+                    ours = walk(c, sku, x["line"], x["orders"], w.weeks, x["least"], None, lambda _w: 0, x["case"], w.slug,
+                                x["opens"], x["ends"], x["lead"])
                     out["null short"] += sum(s[4] for s in ours["short"])
                     out["apart"] += sum(a != b for a, b in zip(ours["held"], walks[sku]["held"]))
             out[name if build else f"{name}, no 40%"] = figures(w, walks)
@@ -419,6 +422,12 @@ def main(built: list) -> int:
     for n, (t, _s) in tables.items():
         say(f"== {n}\n" + json.dumps(t, indent=1))
     with ProcessPoolExecutor(4) as pool:
+        # the null test again, in the pool's processes: they were started at one seed and replay thirty
+        again = list(pool.map(replay, [(s, False, None, True) for s in SEEDS[:len(built)]]))
+        apart = [s for s, x, y in zip(SEEDS, again, built) if any(abs(x.get(k, 0.0) - v) > 1e-6 * max(1.0, abs(v)) for k, v in y["never out"].items())]
+        say("replayed with no cause, worlds that are not their own never-out world:", apart)
+        if apart:
+            return 1
         for name, (forecast, late) in OPTIONS.items():
             read = lambda rates, build=True: list(pool.map(replay, [(s, forecast, rates, build) for s in SEEDS[:len(built)]]))  # noqa: E731, B023
             rates = None
