@@ -47,6 +47,9 @@ Written before any new stock figure was read. A rehearsal on `u10-ledger-on-stoc
 - **Pass 1, redone (runs 51971840016 with the hold, 51971842518 main; ledger run 51973586248): stopped.** The two expectations held (1.2475; main 1.873 /
   2.390 / 2.649). Month by month the first hold moves from 28 November to 14 December 2024 and the note from 1 December 2024, $6.00M, to 1 January
   2025, $5.05M. The note changes year, so no pass 2 is built: it is the owner's. On the average: 30 November, 1 December 2024, $5.27M.
+- **A measure on the later hold (owner, 2026-12-26: "run 30 more worlds on the later hold, on its own branch, as a measure only"):** `u10-ledger-later-hold`
+  builds on pass 1's month means, so its hold runs 14 December 2024 to 1 January 2025. Nothing is signed or merged from it. The hold date and the
+  owners' note are decided once, at the close, with U11's cuts in.
 - **At the close:** write-offs three ways (planned, held, built); the plant-stock and holiday-build reds move to A9.21, the plan, unchanged; the month
   means become a registered, checked row.
 - **How it gets in:** `generation/ledger_on_stock.py` swaps the vendored functions inside one process and puts them back. No vendored file changes.
