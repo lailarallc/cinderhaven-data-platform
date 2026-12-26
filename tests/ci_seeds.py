@@ -562,6 +562,7 @@ PRIVATE_REPO = "lailarallc/cinderhaven-data-realism"
 #: The probes read and allowed on a world with a switch of PLANTS on, each with what it sends. Any other could print a disaster's size or weeks, as the
 #: deleted log did, and no search of its figures would know them. Add one only after a review of what it prints.
 WITH_A_PLANT = {
+    "table_words": "eight yes or no answers on seed 0's raw tables, no figure (ruling 20261227-0100, point 4)",
     "dollars_a_door": "a year's scan dollars and doors, the whole company's",
     "pool_by_type": "the pool and each type by year, as the average over 30 worlds in whole thousands; `pool` alone runs it, in the private repository (BY_TYPE)",
     "inversion_moves": "three rules as pass or fail, and counts of rows by year (ruling 20261225-1200)",
@@ -641,8 +642,8 @@ def costing(name: str = "") -> int:
     """Seed 0 before and at build c (ruling 20261225-0330, condition 1); or with `name`, a disaster's switch, at this commit with it off and on (rulings
     20261225-1200, condition 2, and 20261225-1230, condition 3). Red unless all the checks hold. No gate is judged and nothing is uploaded."""
     import harness
-    from probes import case_pack_moves, costing_moves, inversion_moves
-    rules = {"": costing_moves, "seed_price_inversion.INVERSION_ON": inversion_moves, "seed_case_pack.CASE_PACK_ON": case_pack_moves}
+    from probes import case_pack_moves, inversion_moves, table_words
+    rules = {"": table_words, "seed_price_inversion.INVERSION_ON": inversion_moves, "seed_case_pack.CASE_PACK_ON": case_pack_moves}
     if name not in rules:
         raise RuntimeError("no rule is written for that switch")
     reads = rules[name]
@@ -650,7 +651,7 @@ def costing(name: str = "") -> int:
     vals = harness.harness_values()
     PRIVATE.mkdir(parents=True, exist_ok=True)
     here = seed_runs._git("rev-parse", "HEAD").strip() if name else ""
-    sides = [(here, ""), (here, name)] if name else [(costing_moves.BEFORE, ""), (costing_moves.AFTER, "")]
+    sides = [(here, ""), (here, name)] if name else [(table_words.BEFORE, ""), (table_words.AFTER, "")]
     os.environ["DATABASE_URL"] = harness.dsn(vals)      # seed_config reads it when a rule or a gate imports it
     sys.path.insert(0, str(ROOT / "generation"))
     was, now = (_built_at(commit, vals, reads, on) for commit, on in sides)
