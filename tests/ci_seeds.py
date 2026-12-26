@@ -427,8 +427,20 @@ def switched_on() -> list[str]:
     return re.findall(r"(?m)^\+([A-Z_]+_ON) = True\b", r.stdout)
 
 
+def _seed0_may_send() -> str:
+    """What seed 0's run sends, by the build's switches (ruling 20261226-1500): "hashes" and pass or fail with a disaster on, "keys" alone with both off
+    in a build that has the misprints, and "all" in any other."""
+    import one_job
+    planted = set(planted_on())
+    return "hashes" if planted & one_job.DISASTERS else "keys" if "seed_lot_errors.LOT_ERRORS_ON" in planted else "all"
+
+
 def seed0(probes: list[str]) -> int:
-    """Seed 0 on one runner. The world's hashes and the canon's keys are sent whether or not they moved."""
+    """Seed 0 on one runner. The world's hashes and the canon's keys are sent whether or not they moved, less what _seed0_may_send holds back."""
+    may = _seed0_may_send()
+    if probes and may != "all":
+        _refuse_with_a_plant(probes)
+        raise NotPublic(f"a probe beside a run that sends its {may} alone")
     _refuse_levels(probes)
     if lane(1, [REPEATED], False):
         return 1
@@ -440,12 +452,21 @@ def seed0(probes: list[str]) -> int:
         import harness
         os.environ["DATABASE_URL"] = harness.dsn(harness.harness_values())   # seed_config reads it when a probe imports it
         sys.path.insert(0, str(ROOT / "generation"))
-        sent = {"commit": entry["commit"], "switched_on": switched_on(), "tables": entry["world"], "keys": _canon_keys(), "probes": _probed(probes), "costing": _costing()}
+        sent = {"commit": entry["commit"], "switched_on": switched_on()}
+        if may != "keys":
+            sent["tables"] = entry["world"]
+        if may != "hashes":
+            sent["keys"] = _canon_keys()
+        if may == "all":
+            sent |= {"probes": _probed(probes), "costing": _costing()}
         for line in seed_runs.legs_table({REPEATED: entry["disaster_1"]} if "disaster_1" in entry else {}):
             print(line)
-        refuse_a_leak(json.dumps([sent, entry]), _truth_read(REPEATED))
+        refuse_a_leak(json.dumps([sent, entry] if may == "all" else sent), _truth_read(REPEATED))
         (PUBLIC / "seed0.json").write_text(json.dumps(sent, indent=1), encoding="utf-8")
-        print(json.dumps(sent["probes"], indent=1))
+        if may == "keys":
+            print("both disasters off: the canon's keys alone; the build with them on is the one judged")
+            return 0
+        print(json.dumps(sent.get("probes", {}), indent=1))
     for line in problems or ["seed 0: world as the baseline, hard gates and every acceptance test as expected"]:
         print(f"  {line}")
     for t in not_here:

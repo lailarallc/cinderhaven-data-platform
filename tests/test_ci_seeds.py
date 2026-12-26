@@ -555,6 +555,30 @@ def test_a_probed_world_says_which_legs_it_has_and_no_other_word(monkeypatch, tm
     assert not out.exists()
 
 
+MISPRINTS, DISASTER = "seed_lot_errors.LOT_ERRORS_ON", "seed_case_pack.CASE_PACK_ON"
+
+
+@pytest.mark.parametrize("planted, sends", [([DISASTER, MISPRINTS], {"tables"}), ([MISPRINTS], {"keys"}), ([], {"tables", "keys", "probes", "costing"})])
+def test_seed_0_sends_its_hashes_with_a_disaster_on_and_its_keys_with_both_off(monkeypatch, tmp_path, capsys, planted, sends):
+    entry = {"seed": 0, "commit": "c", "world": {"raw.stores": {"rows": 1234, "hash": "h"}}, "outcomes": {}, "measures": {}, "acceptance": {"tests/a.py::t": "failed"}}
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path)
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: planted)
+    monkeypatch.setattr(ci_seeds, "lane", lambda *a: (tmp_path / "lane-1.jsonl").write_text(json.dumps(entry)) * 0)
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [])
+    monkeypatch.setattr(ci_seeds, "_canon_keys", lambda: {"k": "987.65"})
+    monkeypatch.setattr(ci_seeds, "_costing", lambda: {})
+    monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [])
+    monkeypatch.setattr("harness.harness_values", lambda: {})
+    monkeypatch.setattr("harness.dsn", lambda vals: "")
+    monkeypatch.setenv("DATABASE_URL", "")
+    code, said, sent = ci_seeds.seed0([]), capsys.readouterr().out, json.loads((tmp_path / "seed0.json").read_text())
+    assert set(sent) - {"commit", "switched_on"} == sends and "987.65" not in said
+    assert (code, "tests/a.py::t: failed" in said) == ((0, False) if sends == {"keys"} else (1, True))
+    if planted:
+        with pytest.raises(ci_seeds.NotPublic):
+            ci_seeds.seed0(["dollars_a_door"])
+
+
 def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_did_not_run(monkeypatch, tmp_path, capsys):
     base = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
     entry = {"seed": 0, "commit": "c", "world": base, "outcomes": {}, "measures": {},
@@ -564,6 +588,7 @@ def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_di
     monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [])
     monkeypatch.setattr(ci_seeds, "_canon_keys", lambda: {})
     monkeypatch.setattr(ci_seeds, "_costing", lambda: {})
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: [])
     monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [(SimpleNamespace(name="g", pooled=False), [0.987654321])])
     monkeypatch.setattr("harness.harness_values", lambda: {})
     monkeypatch.setattr("harness.dsn", lambda vals: "")
