@@ -50,6 +50,38 @@ Each entry:
 - **`otif-blind-spot`** makes the same change on its own branch. It merges at the close, on the owner's line.
 - **Merges at the close,** before over-shipping's switch.
 
+### 2026-12-26 — A 30-world build with a disaster on runs in one job (rulings 20261226-1700 and 20261226-1800, ruled by the reviewer, for owner review; written before its first run)
+
+- **Why.** `tier=measure` and `tier=close` upload each world's own figures. The same worlds without the disaster are public, so beside them those figures give its size. Runs 51970592733 and 51970595538
+  were cancelled for this before a lane with figures finished.
+- **The rule.** With `CASE_PACK_ON` or `INVERSION_ON` on, `plan`, `lane`, `truth` and `judge` refuse. The 30 worlds go through `tests/one_job.py` (`-f tier=whole-measure`, `whole-close`): built side by side on one runner,
+  nothing uploaded. This holds for the joint arms, any rehearsal and the close.
+- **What its log may hold.** A world: built or not, its hard gates and acceptance tests that are not as expected, by name, and one hash of the whole world. Across the worlds: each gate's name and a word, and thirteen
+  means at the gates' precision: `a511_internal_fill`, `a518_scored_in_full_owed_u11`, `a512_short_ship_owed_u11`, `a512_cinderhaven_reduction_owed_u11`, `a521_stockout` and `a101_wholesale_invoiced`, 2023 and 2025, and
+  `order_season_slope[all]`; with how many worlds, and how many have the disaster. All else is refused by a list in code. A 2024 gate says pass or fail, never its figure.
+- **Not in it yet:** the hold's cut for 2025, the season slope as planned, and the two lines "stays in 2024". They need their own reading.
+- **The disasters-off run (ruling 20261226-2100).** The other figures come from the same worlds with both disasters off and the misprints on, through the same job. It sends `OFF_MEANS` alone: no world, no word, no hash. No key is on both lists, so no gap
+  between the runs can be read. A4.01's total, A4.19, anything by deduction type and any account's own are on neither. It judges nothing. It waits for the owner's answer on the old lane files. A gate whose word differs between the two goes in the private close table and to the reviewer.
+- **On that ruling's list and not in the job yet:** trade by line, days to pay, receivables, prices, order changes by who and why, the largest account gap, own site as planned, `short_dated`, `written_off`.
+- **`tier=seed0` sends less in such a build (ruling 20261226-1500):** with a disaster on, the tables' hashes and row counts the record holds, and pass or fail by name; with both off, the canon's keys alone; no probe in either. A build with none of U11's switches sends what it did.
+- **First, one timing run** (`whole-timing`), which sends its length alone and is not run again. Under five hours: go. Between five and six: back to the reviewer. Over six: the private repository, on the owner's word.
+- **Do not:** pass figures between jobs by a file or the Actions cache, both of which anyone can read; add a mean to the list without a ruling; print a difference between two arms.
+
+### 2026-12-26 — A1.11's ceiling is sized once, provisionally (ruling 20261226-1930, ruled by the reviewer, for owner review; written before the run)
+
+- **What.** `docs/sizing/error_ceiling.py`: the largest m at which "passes in year 3" holds, read as "no supplier reaches A10.07's 45 days past terms in 2025". A hold from missed pay runs prints beside it and decides nothing.
+- **Growth.** Lines 2 to 6 of the hold table (order changes, return freight, cases kept, sales lost on short orders, wrong tier billed low) together: 2023 cost x gross in t / gross in 2023 x m^(t - 1).
+- **Headline, fixed now:** with line 5, and with the owners' note sized once with lines 2 to 6 in at their built size, as issued (rounded up to the cent), then fixed. Beside it: today's signed note, no note, and each of the three
+  without line 5 (the same notes).
+- **Before it searches:** the signed line and the hold table's line 6 (2024-11-15, $6.099M, EBITDA -0.6123 / -1.0274 / -1.2355) come back, or it stops.
+- **Range:** 1.00, 1.40, 1.80, 2.20, 2.60 and 3.00 first; if the days ever fall as m rises, it stops. Then halving to 0.01. An answer outside is said and not searched for.
+- **The pool stays as signed** (A4.01), so the ceiling is a high one. No world, no draw, no disaster. One run now; one more at the close on the signed rows; no rerun, no wider range. The value is the owner's to sign.
+
+### 2026-12-26 — The $93,000 of product data chargebacks is gathered, not typed (owner)
+
+- `chargebacks.retailer_data_defect_annualized.all_time` in `sql/canonical_gather.sql` is the figure. The typed `product_data.chargeback_cost_annual.causal_attribution: 93000` was a rounded copy of its old value and goes at the relock (U12).
+- In this build a retailer chargeback names a triggering field only where an item-setup error stands behind it. Misprints' fines name none, and a distributor's chargeback has no such column, so neither is in it.
+
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.

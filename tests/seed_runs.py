@@ -1319,6 +1319,8 @@ def database_lane(i: int, tree: Path, port: str, truth: Path) -> Callable[[int, 
 
 #: "1" on a GitHub lane: the truth-side gates are the workflow's truth job's (tests/ci_seeds.py), the `pc_only` tests the PC's.
 ON_GITHUB = "CINDERHAVEN_ON_GITHUB"
+#: "1" beside it in the one job that builds and judges every world (tests/one_job.py): there the truth-side gates are the lanes'.
+ONE_JOB = "CINDERHAVEN_ONE_JOB"
 
 
 def _lane_child(args) -> int:
@@ -1328,7 +1330,7 @@ def _lane_child(args) -> int:
         entry = repeat_entry(args.lane_seed, _platform_rebuild_fresh, _platform_world)
     else:
         store = truth_store.TruthStore(Path(args.lane_truth), _validator_conn)
-        gates = [g for g in _platform_gates() if not (g.truth_side and os.environ.get(ON_GITHUB) == "1")]
+        gates = [g for g in _platform_gates() if not (g.truth_side and os.environ.get(ON_GITHUB) == "1" and os.environ.get(ONE_JOB) != "1")]
         entry = seed_entry(args.lane_seed, _platform_rebuild, gates, _platform_world,
                            _platform_measures, store, _platform_acceptance, workers=GATE_WORKERS)
         if os.environ.get(ON_GITHUB) != "1" and "not_built" not in entry:      # a reading, no gate: it stays in the truth-side store

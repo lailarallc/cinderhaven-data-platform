@@ -29,6 +29,10 @@ name: seed-runs
 # read, nothing uploaded. It needs spec_commit, the vendored bundle's.
 # states is the one confirmation run of A8.20's state check (tests/home_states.py): no database, no truth, nothing
 # uploaded. It refuses a commit whose registration is not on main.
+# whole-measure and whole-close are measure's and close's 30 worlds in one job, for a build with a disaster on: the lanes above refuse one, because their
+# files hold each world's own figures (rulings 20261226-1700 and -1800). Nothing uploaded; tests/one_job.py says what its log may hold. whole-timing runs
+# the same and sends how long it took.
+#   gh workflow run seed-runs.yml --ref <branch> -f tier=whole-measure
 # This repository is public, so these logs and files are too. What may leave a runner, and how that is kept, is in
 # tests/ci_seeds.py; tests/test_ci_seeds.py holds this file to it. No `services:` (their logs are printed), no Actions
 # cache (a dump holds truth), no secret.
@@ -39,7 +43,7 @@ on:
       tier:
         description: "seed0, mid (6 seeds), close (30), measure (30, closes nothing), probe (a sizing question, 30 worlds), compare (before and after, 30 worlds), draws (the dispute draws' own checks), late (which payment takes a late claim, before and after), costing (seed 0 before and at build c), bias (the two calibrations alone), plant (the stockout rate, solved once) or states (the registered confirmation)"
         type: choice
-        options: [seed0, worlds, mid, close, measure, probe, compare, draws, late, a407, costing, bias, plant, states]
+        options: [seed0, worlds, mid, close, measure, whole-measure, whole-close, whole-timing, probe, compare, draws, late, a407, costing, bias, plant, states]
         default: mid
       spec_commit:
         description: "plant only: the spec commit the vendored bundle must be at"
@@ -281,6 +285,23 @@ jobs:
           path: output/public/lane-${{ matrix.lane }}.jsonl
           if-no-files-found: error
           retention-days: 14
+
+  whole:
+    if: startsWith(inputs.tier, 'whole-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}  # the name scan reads commit messages since its base commit
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
+      - if: inputs.tier != 'whole-timing'
+        run: python tests/ci_seeds.py calibrated --tier "${TIER#whole-}"
+        env: {TIER: "${{ inputs.tier }}"}
+      - run: bash tests/ci_databases.sh 3
+      - run: python tests/ci_seeds.py whole --tier "${TIER#whole-}"
+        env: {TIER: "${{ inputs.tier }}"}
 
   # After the lanes: it counts the seeds they built, so a refused build is left out as on one machine.
   truth:
