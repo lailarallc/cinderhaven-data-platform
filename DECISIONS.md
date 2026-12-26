@@ -73,7 +73,14 @@ Each entry:
   - the six linked own-site checks, `test_the_own_site_as_it_was_planned_keeps_its_rows`: dollars, jars, orders by month and type, orders by type, parcels and 3PL, size shares.
   - U11's own `test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_stopped_are_put_back`. The ledger names no box there, so it reads the world alone. With the hold alone, 2025's subscription orders and dollars are already off, the two things it reads.
 - **Written before the 30-world run:** in a world without disaster 1, those seven of U11's are red only where the own-site test they stand beside is red in the same world. A red without it goes to the reviewer.
-- **After that run,** the subscription test's message for world 3 is read from the lane's artifact and recorded here; it names the check and no amount. If it names only the orders of a month, it goes to the reviewer. The joint table shows the seven by name.
+- **How it is checked** (ruling 20261226-0615, which replaces 0330's third condition, since a world with a disaster on sends no failure message): by name. The seven are red only where the own-site orders by type or dollars of the
+  same world are red; a red without one goes to the reviewer. The joint table shows the seven by name.
+- **Read over 30 worlds (run 51877564092, a rehearsal at 44b0d34; its lanes finished, its truth job stopped, no gate judged):**
+  - The seven keep the rule in worlds 1, 3, 8 and 12. The subscription test is red in 1 and 3 only, the two where the hold alone (51841191108) names the subscription side.
+  - The seven Amazon tests are red in worlds 5, 7, 13, 16 and 26 and in no other. World 2 has none of the five named for it.
+  - **The hold's by test, not by world,** green in all 30 worlds without it (51878813777). `test_own_site_disputes_are_group_8s_by_month_and_network`: 1, 4, 5, 7, 13, 15, 16, 17, 21, 22, 24, 27 here; 0, 1, 4, 6, 13, 15, 16, 17, 21, 22
+    with the hold alone. `test_an_own_site_order_costs_its_parcel_and_3pl`: 0, 1, 4 to 7, 13, 15 to 19, 21 to 24, 26, 27 here; the same less 0 with the hold alone. Either goes to the reviewer only if red in a run without the hold.
+  - Red in all 30, as their originals are with the hold alone: the linked `size shares` and the linked days the payments land on.
 - **The label stays on this branch.** No limit, test or list changes.
 
 ### 2026-12-25 — Disaster 1's wholesale linked checks beside the hold (session, for owner review; written before the run)
