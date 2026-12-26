@@ -238,7 +238,7 @@ Each entry:
 
 - **U10's rule below is taken as it is,** from `u10-arm-hold` at 67d6c52. Its sizing script and its 130 clubs come with U10's own merge. The line is not read here on 60 clubs.
 - **Only what went back comes off its delivery.** What Costco kept of a load stays: it was shipped to the rotation. A delivery sent back whole takes no days and keeps its place, as a PO that never arrives.
-- **One rule for reading raw:** the clubs' stock check's own (`r7_ledger_check.club_arrivals`). A line over by more than a case with no return yet is on its way back, past the window's end. Returns are summed a line before the join.
+- **One rule for reading raw:** the clubs' stock check's own (`r7_ledger_check.club_arrivals`). A line over by more than a case with no return yet is on its way back, past the window's end. Returns are summed a line before the join, and raw refuses a second return of one line.
 - **Shown equal to what the stock step takes off** (`seed_over_ship.refused`) on made-up loads; on each built world the clubs' stock check holds the same reading to Costco's own sales.
 - **One thing raw cannot show:** a load the shelf cut to a case or less, still out at the window's end, looks like a case kept. It stays in, a case at most, and can only make the line read lower.
 - **A breach here after this is real** and goes back to the reviewer and U10, with no figure.

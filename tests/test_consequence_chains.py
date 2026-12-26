@@ -283,14 +283,14 @@ def test_only_what_went_back_comes_off_a_delivery_and_one_sent_back_whole_takes_
 
 
 def test_the_check_takes_off_the_units_the_clubs_stock_step_does(monkeypatch):
-    """seed_club_stock takes off seed_over_ship.refused's units; the check reads raw, where a load back in two parts is two rows."""
+    """seed_club_stock takes off seed_over_ship.refused's units; the check reads raw, where what is back is raw.wholesale_returns' and what is still out is not."""
     from types import SimpleNamespace
     sku, case = club_row("A", None, 0)[1], so.PRODUCT[club_row("A", None, 0)[1]]["case_pack_qty"]
     sent = {("RO-1", sku): 12 * case, ("RO-2", sku): 9 * case, ("RO-3", sku): case}         # back, still out at the window's end, one case kept
     monkeypatch.setattr(so, "ON", True)
     monkeypatch.delenv(so.seed_error_injection.WORLD_VAR, raising=False)
     monkeypatch.setattr(so, "_SETTLED", ((), SimpleNamespace(sent=sent, kept={("RO-3", sku): case})))
-    back, day = {"RO-1": 5 * case + 7 * case}, ss.CLUB_OPENS
+    back, day = {"RO-1": 12 * case}, ss.CLUB_OPENS
     for (order, _), n in sent.items():
         [(_order, _day, units)] = ss.to_sell([club_row(order, day, 50 * case + n, n, back.get(order, 0))])
         assert units == 50 * case + n - so.refused(order, sku), order
@@ -298,8 +298,10 @@ def test_the_check_takes_off_the_units_the_clubs_stock_step_does(monkeypatch):
 
 
 @pytest.mark.db
-def test_two_returns_on_one_line_come_off_once_each(db):
-    """A line of Costco's is sent back in two parts, rolled back after: it leaves the delivery once, and no other PO moves."""
+def test_a_line_sent_back_comes_off_its_delivery_once_and_raw_holds_no_second_return_of_it(db):
+    """One line of Costco's is sent back, rolled back after: it leaves its own delivery and no other PO moves. raw refuses a second row for the same
+    line, so none can double it; CLUB_POS sums them all the same."""
+    import psycopg2
     def read(cur) -> dict:
         cur.execute(ss.CLUB_POS)
         total: dict = {}
@@ -312,11 +314,13 @@ def test_two_returns_on_one_line_come_off_once_each(db):
             cur.execute("""SELECT o.order_id, l.shipment_id, l.sku, l.units_shipped, s.delivery_date FROM raw.retailer_shipments s
                 JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
                 JOIN raw.retailer_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku
-                WHERE o.retailer_id = 'RET-COSTCO' AND l.units_shipped BETWEEN 2 AND ol.units_current AND s.delivery_date IS NOT NULL ORDER BY 1, 3 LIMIT 1""")
+                WHERE o.retailer_id = 'RET-COSTCO' AND l.units_shipped BETWEEN 1 AND ol.units_current AND s.delivery_date IS NOT NULL ORDER BY 1, 3 LIMIT 1""")
             order, shipment, sku, units, day = cur.fetchone()
-            for i, n in enumerate((1, units - 1)):
-                cur.execute("INSERT INTO raw.wholesale_returns (return_id, retailer_shipment_id, sku, units_returned, received_date, weight_lbs, return_freight)"
-                            " VALUES (%s, %s, %s, %s, %s, 1, 1)", (f"TEST-BACK-{i}", shipment, sku, n, day))
+            write = ("INSERT INTO raw.wholesale_returns (return_id, retailer_shipment_id, sku, units_returned, received_date, weight_lbs, return_freight)"
+                     " VALUES (%s, %s, %s, %s, %s, 1, 1)")
+            cur.execute(write, ("TEST-BACK-1", shipment, sku, units, day))
             assert read(cur) == before | {order: before[order] - units}
+            with pytest.raises(psycopg2.errors.UniqueViolation):
+                cur.execute(write, ("TEST-BACK-2", shipment, sku, units, day))
     finally:
         db.rollback()
