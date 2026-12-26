@@ -31,7 +31,7 @@ bring me the before and after. No merge without a line from me naming it."
 - **Costco alone.** Every other account's store sales still do not read its deliveries. Launches elsewhere that sell early are slice 9c.
 - **Answer key:** `truth.sales_lost`, one row for each scan row the step shortens, with what the club wanted and what it sold. Raw shows that a club
   was empty and not what it would have sold (ruling 20261226-1600, for owner review; the first build left this out). The step prints no count.
-- **Held by** `tests/acceptance/test_club_stock.py`: no size sells more than has arrived, and a week is cut only when the last pack has sold, each club
+- **Held by** `tests/acceptance/test_clubs_sell_what_came.py`: no size sells more than has arrived, and a week is cut only when the last pack has sold, each club
   in proportion. Planted: sold early, cut with stock left, truth and raw apart, one club taking it all.
 - **A shipment with no delivery date** has not arrived.
 - For the close: `raw.store_week_oos` is U11's to fill, and Costco's empty weeks must agree with it.
