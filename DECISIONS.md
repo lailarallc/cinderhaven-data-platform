@@ -31,6 +31,8 @@ Each entry:
 - **The proof, once ($0, public):** `errors-on-service` builds world 0 without U11's errors and with them, disasters off and the hold in both. It prints one word for each kind of line. The supplier line's "same" is by construction and proves nothing. One world shows wiring, not chance. "Not the same" on any of the first three goes to the reviewer. If over-shipping is switched on, the proof is void for the fill lines.
 
 - **The proof's result (run 51980545618, world 0 only):** fill or in full "not the same"; on time and sell-through "same"; supplier days the same by construction. It goes to the reviewer (question 20261226-2230). Not rerun.
+- **Ruling 20261226-2230 (reviewer, for owner review): the move stays as built.** A setup error moves a Cinderhaven change that names it onto that size's line; built fill and cuts hold this. The number of such changes comes from A5.10's weight, not from the errors, so the multiplier stays unwired and no search is designed. That a move pushes fill neither up nor down is not shown.
+- **One more reading, fixed before it runs (branch `u11-slice-14-cause`, never merged):** world 0, both disasters off, the hold in; with the errors in, every `data_defect` row stays on its own line. One word for fill or in full. "Same": the move is the whole cause. "Not the same": another path exists, it goes back to the reviewer and the search design is owed. No rerun.
 
 ### 2026-12-26 — The 22 lane files of 51877564092 and 51878813777 are deleted (owner, 2026-12-26)
 
