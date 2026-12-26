@@ -1,0 +1,2561 @@
+== sizing on a probe; chance fitted on the same 30 worlds
+null test: sizes the walk refuses 0 | units short with no cause 0 | size-weeks whose stock is not simulate's 0
+forecast sigma [0.4555, 0.4995, 0.5437] for MAPE [0.38, 0.415, 0.45] and mean 1.08
+A5.11 [96.3633, 95.2823, 94.2014] gate +/- (0.513, 0.465, 0.435)
+== as built
+{
+ "fill, %": [
+  96.15,
+  95.38,
+  94.14
+ ],
+ "fill, worst world": [
+  93.55,
+  93.66,
+  92.55
+ ],
+ "fill's spread over worlds, sd": [
+  1.01,
+  0.92,
+  0.86
+ ],
+ "fill in-house, %": [
+  95.89,
+  95.39,
+  94.22
+ ],
+ "fill co-packed, %": [
+  96.57,
+  95.41,
+  94.03
+ ],
+ "scored in-full, %": [
+  94.35,
+  93.08,
+  91.31
+ ],
+ "finished goods $M": [
+  1.503,
+  1.867,
+  2.051
+ ],
+ "in-house $M": [
+  1.103,
+  1.377,
+  1.459
+ ],
+ "co-packed $M": [
+  0.4,
+  0.49,
+  0.591
+ ],
+ "days of what sold": [
+  36.6,
+  36.7,
+  35.7
+ ],
+ "October's 40% build $M": [
+  0.426,
+  0.467,
+  0.518
+ ],
+ "October's 40% build, days": [
+  10.4,
+  9.2,
+  9.0
+ ],
+ "October less July $M": [
+  0.504,
+  0.456,
+  0.429
+ ],
+ "size-weeks ending empty, %": [
+  3.13,
+  4.41,
+  5.62
+ ],
+ "size-weeks with a wholesale line shorted, %": [
+  3.13,
+  4.41,
+  5.45
+ ],
+ "empty in-house, %": [
+  3.28,
+  4.52,
+  5.68
+ ],
+ "empty co-packed, %": [
+  2.84,
+  4.19,
+  5.48
+ ],
+ "shorted August to October, %": [
+  3.14,
+  4.26,
+  5.59
+ ],
+ "outages a year": [
+  67.4,
+  85.8,
+  110.8
+ ],
+ "weeks an outage lasts": [
+  1.0,
+  1.0,
+  1.03
+ ],
+ "online units short": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "online units short, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "written off $K": [
+  0.0,
+  16.2,
+  55.1
+ ],
+ "written off, % of finished goods held": [
+  0.0,
+  0.87,
+  2.69
+ ],
+ "fill August to October, %": [
+  96.2,
+  95.47,
+  93.86
+ ],
+ "finished goods $M, lowest and highest world": [
+  [
+   1.307,
+   1.598
+  ],
+  [
+   1.742,
+   2.067
+  ],
+  [
+   1.911,
+   2.214
+  ]
+ ],
+ "October's 40% build $M, lowest and highest world": [
+  [
+   0.26,
+   0.532
+  ],
+  [
+   0.282,
+   0.69
+  ],
+  [
+   0.231,
+   0.777
+  ]
+ ],
+ "size-weeks ending empty, %, lowest and highest world": [
+  [
+   2.51,
+   4.04
+  ],
+  [
+   3.35,
+   5.56
+  ],
+  [
+   4.43,
+   6.84
+  ]
+ ],
+ "months whose landed units are within 25% of what was due (lateness, not A5.34), %": [
+  100.0,
+  100.0,
+  100.0
+ ],
+ "runs late, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "wholesale lines short": [
+  555.0,
+  834.0,
+  1211.0
+ ],
+ "short $K retailer": [
+  907.0,
+  1309.0,
+  1908.0
+ ],
+ "short $K distributor": [
+  253.0,
+  424.0,
+  649.0
+ ],
+ "short $K small": [
+  19.0,
+  25.0,
+  37.0
+ ],
+ "wholesale shipped $M": [
+  29.174,
+  36.615,
+  41.494
+ ],
+ "fill by account, %": {
+  "Costco": [
+   null,
+   null,
+   95.9
+  ],
+  "DPI": [
+   96.4,
+   null,
+   null
+  ],
+  "KeHE": [
+   96.0,
+   95.2,
+   94.2
+  ],
+  "Kroger": [
+   96.2,
+   95.0,
+   94.2
+  ],
+  "Regional": [
+   96.4,
+   95.6,
+   94.0
+  ],
+  "Sprouts": [
+   null,
+   95.7,
+   93.7
+  ],
+  "UNFI": [
+   96.3,
+   95.2,
+   94.2
+  ],
+  "WF": [
+   96.4,
+   95.0,
+   94.0
+  ],
+  "Walmart": [
+   95.7,
+   95.8,
+   94.0
+  ],
+  "small": [
+   96.7,
+   95.6,
+   94.4
+  ]
+ },
+ "shipped $M by account": {
+  "Costco": [
+   0.0,
+   0.0,
+   2.355
+  ],
+  "DPI": [
+   0.585,
+   0.0,
+   0.0
+  ],
+  "KeHE": [
+   2.332,
+   3.475,
+   3.73
+  ],
+  "Kroger": [
+   6.419,
+   6.932,
+   6.818
+  ],
+  "Regional": [
+   2.929,
+   3.296,
+   3.321
+  ],
+  "Sprouts": [
+   0.0,
+   1.286,
+   1.642
+  ],
+  "UNFI": [
+   3.508,
+   5.118,
+   6.613
+  ],
+  "WF": [
+   4.098,
+   4.376,
+   4.11
+  ],
+  "Walmart": [
+   8.716,
+   11.581,
+   12.279
+  ],
+  "small": [
+   0.588,
+   0.55,
+   0.625
+  ]
+ }
+}
+== never out
+{
+ "fill, %": [
+  100.0,
+  100.0,
+  99.96
+ ],
+ "fill, worst world": [
+  100.0,
+  100.0,
+  99.68
+ ],
+ "fill's spread over worlds, sd": [
+  0.0,
+  0.0,
+  0.07
+ ],
+ "fill in-house, %": [
+  100.0,
+  100.0,
+  99.96
+ ],
+ "fill co-packed, %": [
+  100.0,
+  100.0,
+  99.95
+ ],
+ "scored in-full, %": [
+  98.14,
+  97.55,
+  96.89
+ ],
+ "finished goods $M": [
+  1.809,
+  2.333,
+  2.717
+ ],
+ "in-house $M": [
+  1.34,
+  1.716,
+  1.926
+ ],
+ "co-packed $M": [
+  0.469,
+  0.617,
+  0.791
+ ],
+ "days of what sold": [
+  42.5,
+  43.9,
+  44.7
+ ],
+ "October's 40% build $M": [
+  0.405,
+  0.579,
+  0.886
+ ],
+ "October's 40% build, days": [
+  9.5,
+  10.9,
+  14.6
+ ],
+ "October less July $M": [
+  0.587,
+  0.489,
+  0.93
+ ],
+ "size-weeks ending empty, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "size-weeks with a wholesale line shorted, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "empty in-house, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "empty co-packed, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "shorted August to October, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "outages a year": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "weeks an outage lasts": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "online units short": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "online units short, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "written off $K": [
+  0.0,
+  15.7,
+  92.5
+ ],
+ "written off, % of finished goods held": [
+  0.0,
+  0.67,
+  3.4
+ ],
+ "fill August to October, %": [
+  100.0,
+  100.0,
+  100.0
+ ],
+ "finished goods $M, lowest and highest world": [
+  [
+   1.782,
+   1.826
+  ],
+  [
+   2.295,
+   2.382
+  ],
+  [
+   2.683,
+   2.749
+  ]
+ ],
+ "October's 40% build $M, lowest and highest world": [
+  [
+   0.34,
+   0.507
+  ],
+  [
+   0.378,
+   0.76
+  ],
+  [
+   0.695,
+   1.036
+  ]
+ ],
+ "size-weeks ending empty, %, lowest and highest world": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0
+  ]
+ ],
+ "months whose landed units are within 25% of what was due (lateness, not A5.34), %": [
+  100.0,
+  100.0,
+  100.0
+ ],
+ "runs late, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "wholesale lines short": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "short $K retailer": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "short $K distributor": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "short $K small": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "wholesale shipped $M": [
+  30.354,
+  38.373,
+  44.048
+ ],
+ "fill by account, %": {
+  "Costco": [
+   null,
+   null,
+   100.0
+  ],
+  "DPI": [
+   100.0,
+   null,
+   null
+  ],
+  "KeHE": [
+   100.0,
+   100.0,
+   99.9
+  ],
+  "Kroger": [
+   100.0,
+   100.0,
+   100.0
+  ],
+  "Regional": [
+   100.0,
+   100.0,
+   99.9
+  ],
+  "Sprouts": [
+   null,
+   100.0,
+   99.8
+  ],
+  "UNFI": [
+   100.0,
+   100.0,
+   100.0
+  ],
+  "WF": [
+   100.0,
+   100.0,
+   99.9
+  ],
+  "Walmart": [
+   100.0,
+   100.0,
+   100.0
+  ],
+  "small": [
+   100.0,
+   100.0,
+   99.9
+  ]
+ },
+ "shipped $M by account": {
+  "Costco": [
+   0.0,
+   0.0,
+   2.455
+  ],
+  "DPI": [
+   0.607,
+   0.0,
+   0.0
+  ],
+  "KeHE": [
+   2.428,
+   3.645,
+   3.955
+  ],
+  "Kroger": [
+   6.678,
+   7.291,
+   7.244
+  ],
+  "Regional": [
+   3.035,
+   3.454,
+   3.54
+  ],
+  "Sprouts": [
+   0.0,
+   1.343,
+   1.749
+  ],
+  "UNFI": [
+   3.642,
+   5.372,
+   7.024
+  ],
+  "WF": [
+   4.25,
+   4.605,
+   4.368
+  ],
+  "Walmart": [
+   9.106,
+   12.087,
+   13.052
+  ],
+  "small": [
+   0.607,
+   0.576,
+   0.662
+  ]
+ }
+}
+replayed with no cause, worlds that are not their own never-out world: []
+== 1 forecast, chance None
+{
+ "fill, %": [
+  99.7,
+  99.68,
+  99.27
+ ],
+ "fill, worst world": [
+  99.46,
+  99.47,
+  98.87
+ ],
+ "fill's spread over worlds, sd": [
+  0.12,
+  0.1,
+  0.19
+ ],
+ "fill in-house, %": [
+  99.97,
+  99.97,
+  99.82
+ ],
+ "fill co-packed, %": [
+  99.26,
+  99.22,
+  98.49
+ ],
+ "scored in-full, %": [
+  97.85,
+  97.24,
+  96.21
+ ],
+ "finished goods $M": [
+  2.124,
+  2.882,
+  3.33
+ ],
+ "in-house $M": [
+  1.553,
+  2.076,
+  2.305
+ ],
+ "co-packed $M": [
+  0.57,
+  0.806,
+  1.025
+ ],
+ "days of what sold": [
+  50.0,
+  54.3,
+  55.1
+ ],
+ "October's 40% build $M": [
+  0.708,
+  0.861,
+  0.924
+ ],
+ "October's 40% build, days": [
+  16.7,
+  16.2,
+  15.3
+ ],
+ "October less July $M": [
+  0.747,
+  0.947,
+  0.82
+ ],
+ "size-weeks ending empty, %": [
+  0.41,
+  0.48,
+  0.84
+ ],
+ "size-weeks with a wholesale line shorted, %": [
+  0.41,
+  0.48,
+  0.89
+ ],
+ "empty in-house, %": [
+  0.12,
+  0.11,
+  0.27
+ ],
+ "empty co-packed, %": [
+  0.97,
+  1.27,
+  2.05
+ ],
+ "shorted August to October, %": [
+  0.12,
+  0.26,
+  0.45
+ ],
+ "outages a year": [
+  6.6,
+  6.7,
+  12.8
+ ],
+ "weeks an outage lasts": [
+  1.4,
+  1.42,
+  1.43
+ ],
+ "online units short": [
+  1171.0,
+  2197.0,
+  3397.0
+ ],
+ "online units short, %": [
+  0.29,
+  0.44,
+  0.6
+ ],
+ "written off $K": [
+  0.0,
+  36.9,
+  163.8
+ ],
+ "written off, % of finished goods held": [
+  0.0,
+  1.28,
+  4.92
+ ],
+ "fill August to October, %": [
+  99.92,
+  99.73,
+  99.68
+ ],
+ "finished goods $M, lowest and highest world": [
+  [
+   2.073,
+   2.219
+  ],
+  [
+   2.76,
+   2.982
+  ],
+  [
+   3.046,
+   3.533
+  ]
+ ],
+ "October's 40% build $M, lowest and highest world": [
+  [
+   0.631,
+   0.772
+  ],
+  [
+   0.769,
+   1.044
+  ],
+  [
+   0.738,
+   1.054
+  ]
+ ],
+ "size-weeks ending empty, %, lowest and highest world": [
+  [
+   0.25,
+   0.6
+  ],
+  [
+   0.31,
+   0.64
+  ],
+  [
+   0.66,
+   1.29
+  ]
+ ],
+ "months whose landed units are within 25% of what was due (lateness, not A5.34), %": [
+  100.0,
+  100.0,
+  100.0
+ ],
+ "runs late, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "wholesale lines short": [
+  45.0,
+  58.0,
+  129.0
+ ],
+ "short $K retailer": [
+  46.0,
+  60.0,
+  184.0
+ ],
+ "short $K distributor": [
+  13.0,
+  18.0,
+  50.0
+ ],
+ "short $K small": [
+  2.0,
+  2.0,
+  4.0
+ ],
+ "wholesale shipped $M": [
+  30.293,
+  38.293,
+  43.816
+ ],
+ "fill by account, %": {
+  "Costco": [
+   null,
+   null,
+   98.5
+  ],
+  "DPI": [
+   99.6,
+   null,
+   null
+  ],
+  "KeHE": [
+   99.7,
+   99.7,
+   99.3
+  ],
+  "Kroger": [
+   99.7,
+   99.7,
+   99.2
+  ],
+  "Regional": [
+   99.5,
+   99.6,
+   99.2
+  ],
+  "Sprouts": [
+   null,
+   99.8,
+   99.3
+  ],
+  "UNFI": [
+   99.7,
+   99.7,
+   99.4
+  ],
+  "WF": [
+   99.8,
+   99.7,
+   99.2
+  ],
+  "Walmart": [
+   99.8,
+   99.7,
+   99.3
+  ],
+  "small": [
+   99.6,
+   99.4,
+   99.1
+  ]
+ },
+ "shipped $M by account": {
+  "Costco": [
+   0.0,
+   0.0,
+   2.418
+  ],
+  "DPI": [
+   0.605,
+   0.0,
+   0.0
+  ],
+  "KeHE": [
+   2.423,
+   3.638,
+   3.937
+  ],
+  "Kroger": [
+   6.661,
+   7.275,
+   7.207
+  ],
+  "Regional": [
+   3.027,
+   3.443,
+   3.523
+  ],
+  "Sprouts": [
+   0.0,
+   1.341,
+   1.742
+  ],
+  "UNFI": [
+   3.636,
+   5.362,
+   6.993
+  ],
+  "WF": [
+   4.243,
+   4.596,
+   4.349
+  ],
+  "Walmart": [
+   9.092,
+   12.064,
+   12.988
+  ],
+  "small": [
+   0.605,
+   0.574,
+   0.658
+  ]
+ },
+ "the forecast's built MAPE, %": [
+  37.93,
+  41.62,
+  45.11
+ ],
+ "the forecast's built bias, %": [
+  8.08,
+  8.24,
+  7.94
+ ],
+ "weeks a year a recipe is without its ingredient": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "recipes hit in the year, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "weeks a year a whole recipe is out, in-house": [
+  0.01,
+  0.03,
+  0.11
+ ],
+ "weeks a year a whole recipe is out, co-packed": [
+  0.15,
+  0.43,
+  0.85
+ ]
+}
+inside A5.11's gate: [False, False, False]
+2 late runs: chance [0.0, 0.0, 0.0] gives fill [100.0, 100.0, 99.957]
+2 late runs: chance [10.0, 10.0, 10.0] gives fill [99.8194, 99.7272, 99.843]
+2 late runs: chance [50.0, 50.0, 50.0] gives fill [99.0738, 98.8662, 99.3651]
+2 late runs: chance [50.0, 50.0, 50.0] gives fill [99.0738, 98.8662, 99.3651]
+== 2 late runs, chance [50.0, 50.0, 50.0]
+{
+ "fill, %": [
+  99.07,
+  98.87,
+  99.37
+ ],
+ "fill, worst world": [
+  98.68,
+  98.46,
+  98.92
+ ],
+ "fill's spread over worlds, sd": [
+  0.16,
+  0.16,
+  0.18
+ ],
+ "fill in-house, %": [
+  99.05,
+  98.87,
+  99.39
+ ],
+ "fill co-packed, %": [
+  99.11,
+  98.86,
+  99.33
+ ],
+ "scored in-full, %": [
+  97.24,
+  96.45,
+  96.23
+ ],
+ "finished goods $M": [
+  1.4,
+  1.803,
+  2.126
+ ],
+ "in-house $M": [
+  1.022,
+  1.31,
+  1.485
+ ],
+ "co-packed $M": [
+  0.378,
+  0.493,
+  0.641
+ ],
+ "days of what sold": [
+  33.2,
+  34.3,
+  35.2
+ ],
+ "October's 40% build $M": [
+  0.589,
+  0.731,
+  0.872
+ ],
+ "October's 40% build, days": [
+  14.0,
+  13.9,
+  14.5
+ ],
+ "October less July $M": [
+  0.666,
+  0.786,
+  0.758
+ ],
+ "size-weeks ending empty, %": [
+  1.66,
+  2.36,
+  1.25
+ ],
+ "size-weeks with a wholesale line shorted, %": [
+  1.67,
+  2.38,
+  1.39
+ ],
+ "empty in-house, %": [
+  1.79,
+  2.52,
+  1.36
+ ],
+ "empty co-packed, %": [
+  1.41,
+  2.02,
+  1.02
+ ],
+ "shorted August to October, %": [
+  0.57,
+  1.52,
+  0.86
+ ],
+ "outages a year": [
+  33.1,
+  45.0,
+  25.8
+ ],
+ "weeks an outage lasts": [
+  1.11,
+  1.05,
+  1.13
+ ],
+ "online units short": [
+  1616.0,
+  2529.0,
+  1891.0
+ ],
+ "online units short, %": [
+  0.4,
+  0.51,
+  0.34
+ ],
+ "written off $K": [
+  0.0,
+  17.1,
+  105.5
+ ],
+ "written off, % of finished goods held": [
+  0.0,
+  0.95,
+  4.96
+ ],
+ "fill August to October, %": [
+  99.65,
+  98.91,
+  99.71
+ ],
+ "finished goods $M, lowest and highest world": [
+  [
+   1.365,
+   1.425
+  ],
+  [
+   1.727,
+   1.879
+  ],
+  [
+   2.077,
+   2.166
+  ]
+ ],
+ "October's 40% build $M, lowest and highest world": [
+  [
+   0.506,
+   0.709
+  ],
+  [
+   0.552,
+   0.895
+  ],
+  [
+   0.68,
+   1.165
+  ]
+ ],
+ "size-weeks ending empty, %, lowest and highest world": [
+  [
+   1.35,
+   1.95
+  ],
+  [
+   2.02,
+   3.02
+  ],
+  [
+   0.95,
+   1.53
+  ]
+ ],
+ "months whose landed units are within 25% of what was due (lateness, not A5.34), %": [
+  74.6,
+  76.7,
+  74.4
+ ],
+ "runs late, %": [
+  44.65,
+  49.48,
+  49.18
+ ],
+ "wholesale lines short": [
+  172.0,
+  233.0,
+  139.0
+ ],
+ "short $K retailer": [
+  206.0,
+  315.0,
+  281.0
+ ],
+ "short $K distributor": [
+  70.0,
+  104.0,
+  43.0
+ ],
+ "short $K small": [
+  5.0,
+  6.0,
+  4.0
+ ],
+ "wholesale shipped $M": [
+  30.074,
+  37.947,
+  43.721
+ ],
+ "fill by account, %": {
+  "Costco": [
+   null,
+   null,
+   94.4
+  ],
+  "DPI": [
+   97.8,
+   null,
+   null
+  ],
+  "KeHE": [
+   98.9,
+   98.7,
+   99.5
+  ],
+  "Kroger": [
+   98.9,
+   98.9,
+   99.5
+  ],
+  "Regional": [
+   99.2,
+   98.8,
+   99.3
+  ],
+  "Sprouts": [
+   null,
+   99.8,
+   99.5
+  ],
+  "UNFI": [
+   99.1,
+   98.9,
+   99.6
+  ],
+  "WF": [
+   99.0,
+   98.6,
+   99.3
+  ],
+  "Walmart": [
+   99.3,
+   98.9,
+   99.5
+  ],
+  "small": [
+   99.2,
+   98.9,
+   99.3
+  ]
+ },
+ "shipped $M by account": {
+  "Costco": [
+   0.0,
+   0.0,
+   2.318
+  ],
+  "DPI": [
+   0.594,
+   0.0,
+   0.0
+  ],
+  "KeHE": [
+   2.402,
+   3.599,
+   3.937
+  ],
+  "Kroger": [
+   6.606,
+   7.213,
+   7.21
+  ],
+  "Regional": [
+   3.011,
+   3.409,
+   3.52
+  ],
+  "Sprouts": [
+   0.0,
+   1.339,
+   1.744
+  ],
+  "UNFI": [
+   3.612,
+   5.314,
+   6.999
+  ],
+  "WF": [
+   4.209,
+   4.538,
+   4.344
+  ],
+  "Walmart": [
+   9.038,
+   11.965,
+   12.992
+  ],
+  "small": [
+   0.602,
+   0.569,
+   0.658
+  ]
+ },
+ "weeks a year a recipe is without its ingredient": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "recipes hit in the year, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "weeks a year a whole recipe is out, in-house": [
+  0.28,
+  0.58,
+  0.29
+ ],
+ "weeks a year a whole recipe is out, co-packed": [
+  0.36,
+  0.8,
+  0.41
+ ]
+}
+inside A5.11's gate: [False, False, False]
+3 both: chance [0.0, 0.0, 0.0] gives fill [99.7032, 99.6842, 99.274]
+3 both: chance [10.0, 10.0, 10.0] gives fill [98.9677, 98.9407, 98.2896]
+3 both: chance [45.411, 50.0, 50.0] gives fill [96.8951, 96.5973, 95.3553]
+3 both: chance [50.0, 50.0, 50.0] gives fill [96.6512, 96.5684, 95.3514]
+3 both: chance [50.0, 50.0, 50.0] gives fill [96.6512, 96.5684, 95.3514]
+== 3 both, chance [50.0, 50.0, 50.0]
+{
+ "fill, %": [
+  96.65,
+  96.57,
+  95.35
+ ],
+ "fill, worst world": [
+  95.73,
+  96.0,
+  94.44
+ ],
+ "fill's spread over worlds, sd": [
+  0.38,
+  0.26,
+  0.4
+ ],
+ "fill in-house, %": [
+  97.05,
+  97.09,
+  96.11
+ ],
+ "fill co-packed, %": [
+  95.99,
+  95.74,
+  94.27
+ ],
+ "scored in-full, %": [
+  94.87,
+  94.22,
+  92.4
+ ],
+ "finished goods $M": [
+  1.761,
+  2.411,
+  2.837
+ ],
+ "in-house $M": [
+  1.262,
+  1.708,
+  1.922
+ ],
+ "co-packed $M": [
+  0.499,
+  0.703,
+  0.915
+ ],
+ "days of what sold": [
+  42.7,
+  46.9,
+  48.8
+ ],
+ "October's 40% build $M": [
+  0.66,
+  0.735,
+  0.829
+ ],
+ "October's 40% build, days": [
+  16.0,
+  14.3,
+  14.3
+ ],
+ "October less July $M": [
+  0.646,
+  0.813,
+  0.72
+ ],
+ "size-weeks ending empty, %": [
+  3.79,
+  4.45,
+  5.35
+ ],
+ "size-weeks with a wholesale line shorted, %": [
+  3.8,
+  4.45,
+  5.54
+ ],
+ "empty in-house, %": [
+  3.59,
+  4.13,
+  4.88
+ ],
+ "empty co-packed, %": [
+  4.19,
+  5.12,
+  6.37
+ ],
+ "shorted August to October, %": [
+  2.44,
+  3.31,
+  4.28
+ ],
+ "outages a year": [
+  47.9,
+  49.8,
+  60.4
+ ],
+ "weeks an outage lasts": [
+  1.75,
+  1.76,
+  1.87
+ ],
+ "online units short": [
+  8994.0,
+  14151.0,
+  20538.0
+ ],
+ "online units short, %": [
+  2.24,
+  2.85,
+  3.64
+ ],
+ "written off $K": [
+  0.0,
+  36.9,
+  175.0
+ ],
+ "written off, % of finished goods held": [
+  0.0,
+  1.53,
+  6.17
+ ],
+ "fill August to October, %": [
+  97.58,
+  97.12,
+  96.74
+ ],
+ "finished goods $M, lowest and highest world": [
+  [
+   1.717,
+   1.862
+  ],
+  [
+   2.291,
+   2.545
+  ],
+  [
+   2.578,
+   3.03
+  ]
+ ],
+ "October's 40% build $M, lowest and highest world": [
+  [
+   0.511,
+   0.784
+  ],
+  [
+   0.46,
+   0.897
+  ],
+  [
+   0.666,
+   0.975
+  ]
+ ],
+ "size-weeks ending empty, %, lowest and highest world": [
+  [
+   3.26,
+   4.33
+  ],
+  [
+   4.03,
+   4.96
+  ],
+  [
+   4.8,
+   6.04
+  ]
+ ],
+ "months whose landed units are within 25% of what was due (lateness, not A5.34), %": [
+  86.9,
+  94.4,
+  94.4
+ ],
+ "runs late, %": [
+  44.01,
+  49.36,
+  49.38
+ ],
+ "wholesale lines short": [
+  517.0,
+  643.0,
+  941.0
+ ],
+ "short $K retailer": [
+  734.0,
+  928.0,
+  1476.0
+ ],
+ "short $K distributor": [
+  216.0,
+  292.0,
+  467.0
+ ],
+ "short $K small": [
+  16.0,
+  19.0,
+  28.0
+ ],
+ "wholesale shipped $M": [
+  29.387,
+  37.134,
+  42.101
+ ],
+ "fill by account, %": {
+  "Costco": [
+   null,
+   null,
+   92.5
+  ],
+  "DPI": [
+   95.3,
+   null,
+   null
+  ],
+  "KeHE": [
+   96.5,
+   96.5,
+   95.4
+  ],
+  "Kroger": [
+   96.4,
+   96.6,
+   95.2
+  ],
+  "Regional": [
+   96.4,
+   96.3,
+   95.0
+  ],
+  "Sprouts": [
+   null,
+   97.4,
+   95.6
+  ],
+  "UNFI": [
+   96.8,
+   96.6,
+   95.6
+  ],
+  "WF": [
+   96.7,
+   96.5,
+   95.2
+  ],
+  "Walmart": [
+   97.0,
+   96.6,
+   95.5
+  ],
+  "small": [
+   97.0,
+   96.3,
+   95.3
+  ]
+ },
+ "shipped $M by account": {
+  "Costco": [
+   0.0,
+   0.0,
+   2.271
+  ],
+  "DPI": [
+   0.581,
+   0.0,
+   0.0
+  ],
+  "KeHE": [
+   2.348,
+   3.524,
+   3.784
+  ],
+  "Kroger": [
+   6.444,
+   7.053,
+   6.927
+  ],
+  "Regional": [
+   2.933,
+   3.331,
+   3.38
+  ],
+  "Sprouts": [
+   0.0,
+   1.31,
+   1.678
+  ],
+  "UNFI": [
+   3.533,
+   5.202,
+   6.735
+  ],
+  "WF": [
+   4.119,
+   4.453,
+   4.181
+  ],
+  "Walmart": [
+   8.839,
+   11.704,
+   12.51
+  ],
+  "small": [
+   0.591,
+   0.557,
+   0.635
+  ]
+ },
+ "the forecast's built MAPE, %": [
+  37.93,
+  41.62,
+  45.11
+ ],
+ "the forecast's built bias, %": [
+  8.08,
+  8.24,
+  7.94
+ ],
+ "weeks a year a recipe is without its ingredient": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "recipes hit in the year, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "weeks a year a whole recipe is out, in-house": [
+  0.36,
+  0.86,
+  1.1
+ ],
+ "weeks a year a whole recipe is out, co-packed": [
+  0.75,
+  1.85,
+  2.56
+ ]
+}
+inside A5.11's gate: [True, False, False]
+== What it would take to reach A5.11. Built after a three-world trial. Its fill is the target by construction, not a finding. An ingredient runs out: nothing ordered for 6 weeks (typed, no row), then the lead; up to 9 weeks in-house, 14 co-packed. A5.10 would restate. Store scans are untouched
+what it would take: chance [0.0, 0.0, 0.0] gives fill [99.7032, 99.6842, 99.274]
+what it would take: chance [3.0, 3.0, 3.0] gives fill [98.9885, 99.0701, 98.5992]
+what it would take: chance [14.02, 21.505, 22.553] gives fill [96.935, 96.4567, 95.4536]
+what it would take: chance [17.089, 29.82, 30.336] gives fill [96.4173, 95.6187, 94.6533]
+what it would take: chance [17.409, 33.158, 34.731] gives fill [96.3493, 95.3082, 94.3383]
+what it would take: chance [17.343, 33.437, 36.0] gives fill [96.3686, 95.2909, 94.283]
+what it would take: chance [17.361, 33.575, 36.0] gives fill [96.3593, 95.2832, 94.2786]
+what it would take: chance [17.36, 33.57, 36.0] gives fill [96.3593, 95.284, 94.2786]
+== what it would take, chance [17.36, 33.57, 36.0]
+{
+ "fill, %": [
+  96.36,
+  95.28,
+  94.28
+ ],
+ "fill, worst world": [
+  95.53,
+  93.98,
+  93.01
+ ],
+ "fill's spread over worlds, sd": [
+  0.5,
+  0.46,
+  0.55
+ ],
+ "fill in-house, %": [
+  96.53,
+  95.32,
+  94.85
+ ],
+ "fill co-packed, %": [
+  96.12,
+  95.26,
+  93.47
+ ],
+ "scored in-full, %": [
+  94.61,
+  92.97,
+  91.38
+ ],
+ "finished goods $M": [
+  1.997,
+  2.669,
+  3.088
+ ],
+ "in-house $M": [
+  1.449,
+  1.909,
+  2.126
+ ],
+ "co-packed $M": [
+  0.548,
+  0.76,
+  0.963
+ ],
+ "days of what sold": [
+  48.6,
+  52.7,
+  53.8
+ ],
+ "October's 40% build $M": [
+  0.664,
+  0.757,
+  0.795
+ ],
+ "October's 40% build, days": [
+  16.1,
+  14.9,
+  13.8
+ ],
+ "October less July $M": [
+  0.707,
+  0.838,
+  0.662
+ ],
+ "size-weeks ending empty, %": [
+  3.67,
+  5.36,
+  6.23
+ ],
+ "size-weeks with a wholesale line shorted, %": [
+  3.67,
+  5.36,
+  6.41
+ ],
+ "empty in-house, %": [
+  3.63,
+  5.3,
+  5.89
+ ],
+ "empty co-packed, %": [
+  3.73,
+  5.5,
+  6.94
+ ],
+ "shorted August to October, %": [
+  2.78,
+  4.79,
+  6.12
+ ],
+ "outages a year": [
+  30.5,
+  41.5,
+  50.6
+ ],
+ "weeks an outage lasts": [
+  2.67,
+  2.56,
+  2.54
+ ],
+ "online units short": [
+  10098.0,
+  19301.0,
+  26882.0
+ ],
+ "online units short, %": [
+  2.51,
+  3.89,
+  4.77
+ ],
+ "written off $K": [
+  0.0,
+  36.9,
+  162.8
+ ],
+ "written off, % of finished goods held": [
+  0.0,
+  1.38,
+  5.27
+ ],
+ "fill August to October, %": [
+  97.05,
+  95.76,
+  94.75
+ ],
+ "finished goods $M, lowest and highest world": [
+  [
+   1.947,
+   2.112
+  ],
+  [
+   2.546,
+   2.797
+  ],
+  [
+   2.819,
+   3.277
+  ]
+ ],
+ "October's 40% build $M, lowest and highest world": [
+  [
+   0.596,
+   0.742
+  ],
+  [
+   0.6,
+   0.897
+  ],
+  [
+   0.663,
+   1.02
+  ]
+ ],
+ "size-weeks ending empty, %, lowest and highest world": [
+  [
+   3.18,
+   4.23
+  ],
+  [
+   4.99,
+   5.94
+  ],
+  [
+   5.57,
+   6.91
+  ]
+ ],
+ "months whose landed units are within 25% of what was due (lateness, not A5.34), %": [
+  100.0,
+  100.0,
+  100.0
+ ],
+ "runs late, %": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "wholesale lines short": [
+  552.0,
+  863.0,
+  1172.0
+ ],
+ "short $K retailer": [
+  822.0,
+  1367.0,
+  1830.0
+ ],
+ "short $K distributor": [
+  238.0,
+  426.0,
+  609.0
+ ],
+ "short $K small": [
+  18.0,
+  25.0,
+  35.0
+ ],
+ "wholesale shipped $M": [
+  29.276,
+  36.554,
+  41.609
+ ],
+ "fill by account, %": {
+  "Costco": [
+   null,
+   null,
+   92.2
+  ],
+  "DPI": [
+   95.4,
+   null,
+   null
+  ],
+  "KeHE": [
+   96.3,
+   95.2,
+   94.2
+  ],
+  "Kroger": [
+   96.1,
+   95.4,
+   94.3
+  ],
+  "Regional": [
+   96.0,
+   95.3,
+   93.9
+  ],
+  "Sprouts": [
+   null,
+   96.1,
+   94.4
+  ],
+  "UNFI": [
+   96.5,
+   95.3,
+   94.4
+  ],
+  "WF": [
+   96.5,
+   95.2,
+   94.3
+  ],
+  "Walmart": [
+   96.7,
+   95.2,
+   94.5
+  ],
+  "small": [
+   96.8,
+   95.4,
+   94.3
+  ]
+ },
+ "shipped $M by account": {
+  "Costco": [
+   0.0,
+   0.0,
+   2.263
+  ],
+  "DPI": [
+   0.579,
+   0.0,
+   0.0
+  ],
+  "KeHE": [
+   2.341,
+   3.47,
+   3.735
+  ],
+  "Kroger": [
+   6.424,
+   6.953,
+   6.849
+  ],
+  "Regional": [
+   2.914,
+   3.29,
+   3.338
+  ],
+  "Sprouts": [
+   0.0,
+   1.29,
+   1.657
+  ],
+  "UNFI": [
+   3.519,
+   5.122,
+   6.646
+  ],
+  "WF": [
+   4.106,
+   4.382,
+   4.134
+  ],
+  "Walmart": [
+   8.803,
+   11.498,
+   12.362
+  ],
+  "small": [
+   0.589,
+   0.55,
+   0.627
+  ]
+ },
+ "the forecast's built MAPE, %": [
+  37.93,
+  41.62,
+  45.11
+ ],
+ "the forecast's built bias, %": [
+  8.08,
+  8.24,
+  7.94
+ ],
+ "weeks a year a recipe is without its ingredient": [
+  10.66,
+  17.93,
+  19.04
+ ],
+ "recipes hit in the year, %": [
+  85.76,
+  95.67,
+  98.6
+ ],
+ "weeks a year a whole recipe is out, in-house": [
+  0.81,
+  1.51,
+  1.7
+ ],
+ "weeks a year a whole recipe is out, co-packed": [
+  0.97,
+  2.07,
+  2.97
+ ]
+}
+inside A5.11's gate: [True, True, True]
+STOCK as built {"held": [1.345067, 1.309451, 1.238751, 1.340933, 1.340855, 1.345531, 1.456419, 1.467636, 1.818801, 1.96062, 1.830331, 1.54157, 1.431454, 1.59017, 1.687001, 1.788858, 1.798981, 1.859083, 1.84364, 1.892065, 2.110477, 2.300062, 2.227173, 1.820027, 1.666806, 1.882557, 1.954243, 2.072248, 2.179387, 2.11303, 1.975544, 1.963788, 2.140522, 2.404836, 2.26174, 1.952858], "sold": [14.974929, 18.553281, 20.960812]}
+STOCK never out {"held": [1.537171, 1.536399, 1.518236, 1.636239, 1.664731, 1.58614, 1.69425, 1.781364, 2.239026, 2.281501, 2.269152, 1.901617, 1.736142, 1.836153, 2.165392, 2.202581, 2.059612, 2.213687, 2.386523, 2.29352, 2.81161, 2.876002, 2.945501, 2.399114, 2.139158, 2.579582, 2.618624, 2.562484, 2.701519, 2.868218, 2.639143, 2.582596, 2.999427, 3.569105, 2.917961, 2.437634], "sold": [15.548606, 19.396324, 22.181925]}
+STOCK 1 forecast {"held": [1.715169, 1.776732, 1.704362, 1.903394, 1.990228, 2.01826, 2.021202, 2.111059, 2.509246, 2.768366, 2.612638, 2.297393, 2.21, 2.354581, 2.525869, 2.662467, 2.764995, 2.805555, 2.776842, 2.858231, 3.416249, 3.723482, 3.405338, 3.065272, 2.910605, 2.967841, 3.066305, 3.181022, 3.257731, 3.27302, 3.251095, 3.260759, 3.714664, 4.071536, 3.72992, 3.275178], "sold": [15.516974, 19.355722, 22.064237]}
+STOCK 2 late runs {"held": [1.537171, 1.13365, 1.030578, 1.218781, 1.294308, 1.219836, 1.228313, 1.298307, 1.643522, 1.894594, 1.782962, 1.519156, 1.357487, 1.437107, 1.544058, 1.60166, 1.666493, 1.682823, 1.696662, 1.7039, 2.201953, 2.482365, 2.329481, 1.923031, 1.758294, 1.873706, 1.99198, 2.059967, 2.102618, 2.053846, 2.023104, 2.003103, 2.311416, 2.780829, 2.480096, 2.055106], "sold": [15.409235, 19.187017, 22.021191]}
+STOCK 3 both {"held": [1.715169, 1.355148, 1.330198, 1.557204, 1.611695, 1.649393, 1.668724, 1.720246, 2.024622, 2.315118, 2.202248, 1.948443, 1.830755, 1.918013, 2.048428, 2.184434, 2.257726, 2.350728, 2.355885, 2.374575, 2.829767, 3.168972, 2.941144, 2.653965, 2.515829, 2.517565, 2.60578, 2.65862, 2.721182, 2.713834, 2.765028, 2.78667, 3.082972, 3.485397, 3.288009, 2.890038], "sold": [15.062359, 18.776009, 21.212341]}
+STOCK what it would take {"held": [1.715169, 1.571162, 1.544554, 1.785272, 1.892304, 1.940116, 1.887856, 1.981789, 2.338951, 2.595291, 2.490138, 2.171385, 2.083261, 2.166501, 2.248876, 2.452449, 2.627392, 2.597329, 2.631368, 2.654863, 3.118794, 3.469498, 3.13224, 2.852893, 2.771102, 2.731709, 2.810317, 2.925413, 3.03867, 3.014648, 3.101687, 2.9887, 3.352386, 3.763377, 3.495305, 3.072645], "sold": [15.005213, 18.485992, 20.961514]}
+== the cash ledger on as built, monthly
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.253,
+  6.032,
+  8.811
+ ],
+ "average stock, the ledger's own $M": [
+  1.871,
+  2.386,
+  2.65
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.084,
+   "2023-11-01"
+  ],
+  [
+   6.881,
+   "2024-11-01"
+  ],
+  [
+   9.307,
+   "2025-11-16"
+  ]
+ ],
+ "first hold, no note": "2024-12-15",
+ "note $M": 5.06,
+ "note date": "2025-01-01",
+ "holds with the note in": [
+  "2024-12-15"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-12-15",
+   "2025-01-01"
+  ],
+  "co-pack smaller": [
+   "2024-12-15",
+   "2025-01-01"
+  ],
+  "materials": [
+   "2024-12-15",
+   "2025-01-01"
+  ]
+ }
+}
+== the cash ledger on as built, average
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.691,
+  6.754,
+  9.532
+ ],
+ "average stock, the ledger's own $M": [
+  1.871,
+  2.386,
+  2.647
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.123,
+   "2023-11-01"
+  ],
+  [
+   7.116,
+   "2024-11-01"
+  ],
+  [
+   9.64,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-11-30",
+ "note $M": 5.34,
+ "note date": "2024-12-01",
+ "holds with the note in": [
+  "2024-11-30"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-11-30",
+   "2024-12-01"
+  ],
+  "co-pack smaller": [
+   "2024-11-30",
+   "2024-12-01"
+  ],
+  "materials": [
+   "2024-11-30",
+   "2024-12-01"
+  ]
+ }
+}
+== the cash ledger on never out, monthly
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.369,
+  6.54,
+  9.963
+ ],
+ "average stock, the ledger's own $M": [
+  2.168,
+  2.851,
+  3.325
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.252,
+   "2023-11-01"
+  ],
+  [
+   7.422,
+   "2024-12-01"
+  ],
+  [
+   10.323,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-11-13",
+ "note $M": 6.01,
+ "note date": "2024-12-01",
+ "holds with the note in": [
+  "2024-11-13"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-11-13",
+   "2024-12-01"
+  ],
+  "co-pack smaller": [
+   "2024-11-13",
+   "2024-12-01"
+  ],
+  "materials": [
+   "2024-11-13",
+   "2024-12-01"
+  ]
+ }
+}
+== the cash ledger on never out, average
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.882,
+  7.242,
+  10.311
+ ],
+ "average stock, the ledger's own $M": [
+  2.167,
+  2.852,
+  3.321
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.243,
+   "2023-11-01"
+  ],
+  [
+   7.495,
+   "2024-11-01"
+  ],
+  [
+   10.265,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-11-14",
+ "note $M": 5.94,
+ "note date": "2024-12-01",
+ "holds with the note in": [
+  "2024-11-14"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-11-14",
+   "2024-12-01"
+  ],
+  "co-pack smaller": [
+   "2024-11-14",
+   "2024-12-01"
+  ],
+  "materials": [
+   "2024-11-14",
+   "2024-12-01"
+  ]
+ }
+}
+== the cash ledger on 1 forecast, monthly
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.732,
+  7.302,
+  10.492
+ ],
+ "average stock, the ledger's own $M": [
+  2.554,
+  3.539,
+  4.095
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.562,
+   "2023-11-01"
+  ],
+  [
+   8.126,
+   "2024-11-01"
+  ],
+  [
+   10.832,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-10-14",
+ "note $M": 6.49,
+ "note date": "2024-11-01",
+ "holds with the note in": [
+  "2024-10-14"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-10-14",
+   "2024-11-01"
+  ],
+  "co-pack smaller": [
+   "2024-10-14",
+   "2024-11-01"
+  ],
+  "materials": [
+   "2024-10-14",
+   "2024-11-01"
+  ]
+ }
+}
+== the cash ledger on 1 forecast, average
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  4.128,
+  8.051,
+  11.076
+ ],
+ "average stock, the ledger's own $M": [
+  2.551,
+  3.537,
+  4.091
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.399,
+   "2023-11-01"
+  ],
+  [
+   8.12,
+   "2024-11-01"
+  ],
+  [
+   10.879,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-10-30",
+ "note $M": 6.52,
+ "note date": "2024-11-01",
+ "holds with the note in": [
+  "2024-10-30"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-10-30",
+   "2024-11-01"
+  ],
+  "co-pack smaller": [
+   "2024-10-30",
+   "2024-11-01"
+  ],
+  "materials": [
+   "2024-10-30",
+   "2024-11-01"
+  ]
+ }
+}
+== the cash ledger on 2 late runs, monthly
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  2.948,
+  5.922,
+  8.841
+ ],
+ "average stock, the ledger's own $M": [
+  1.697,
+  2.233,
+  2.619
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   3.684,
+   "2023-11-01"
+  ],
+  [
+   6.757,
+   "2024-11-16"
+  ],
+  [
+   9.351,
+   "2025-11-16"
+  ]
+ ],
+ "first hold, no note": "2024-12-30",
+ "note $M": 5.08,
+ "note date": "2025-01-01",
+ "holds with the note in": [
+  "2024-12-30"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-12-30",
+   "2025-01-01"
+  ],
+  "co-pack smaller": [
+   "2024-12-30",
+   "2025-01-01"
+  ],
+  "materials": [
+   "2024-12-30",
+   "2025-01-01"
+  ]
+ }
+}
+== the cash ledger on 2 late runs, average
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.58,
+  6.695,
+  9.672
+ ],
+ "average stock, the ledger's own $M": [
+  1.697,
+  2.233,
+  2.615
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.052,
+   "2023-11-01"
+  ],
+  [
+   7.079,
+   "2024-11-01"
+  ],
+  [
+   9.771,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-11-29",
+ "note $M": 5.47,
+ "note date": "2024-12-01",
+ "holds with the note in": [
+  "2024-11-29"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-11-29",
+   "2024-12-01"
+  ],
+  "co-pack smaller": [
+   "2024-11-29",
+   "2024-12-01"
+  ],
+  "materials": [
+   "2024-11-29",
+   "2024-12-01"
+  ]
+ }
+}
+== the cash ledger on 3 both, monthly
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.242,
+  6.611,
+  9.723
+ ],
+ "average stock, the ledger's own $M": [
+  2.183,
+  3.053,
+  3.628
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.012,
+   "2023-11-16"
+  ],
+  [
+   7.457,
+   "2024-11-16"
+  ],
+  [
+   10.198,
+   "2025-11-16"
+  ]
+ ],
+ "first hold, no note": "2024-11-15",
+ "note $M": 5.89,
+ "note date": "2024-12-01",
+ "holds with the note in": [
+  "2024-11-15"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-11-15",
+   "2024-12-01"
+  ],
+  "co-pack smaller": [
+   "2024-11-15",
+   "2024-12-01"
+  ],
+  "materials": [
+   "2024-11-15",
+   "2024-12-01"
+  ]
+ }
+}
+== the cash ledger on 3 both, average
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.89,
+  7.615,
+  10.749
+ ],
+ "average stock, the ledger's own $M": [
+  2.18,
+  3.05,
+  3.624
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.248,
+   "2023-11-01"
+  ],
+  [
+   7.797,
+   "2024-11-01"
+  ],
+  [
+   10.643,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-11-11",
+ "note $M": 6.31,
+ "note date": "2024-12-01",
+ "holds with the note in": [
+  "2024-11-11"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-11-11",
+   "2024-12-01"
+  ],
+  "co-pack smaller": [
+   "2024-11-11",
+   "2024-12-01"
+  ],
+  "materials": [
+   "2024-11-11",
+   "2024-12-01"
+  ]
+ }
+}
+== the cash ledger on what it would take, monthly
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  3.571,
+  7.098,
+  10.235
+ ],
+ "average stock, the ledger's own $M": [
+  2.485,
+  3.435,
+  3.998
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.384,
+   "2023-11-16"
+  ],
+  [
+   7.916,
+   "2024-11-01"
+  ],
+  [
+   10.607,
+   "2025-11-16"
+  ]
+ ],
+ "first hold, no note": "2024-10-30",
+ "note $M": 6.27,
+ "note date": "2024-11-01",
+ "holds with the note in": [
+  "2024-10-30"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-10-30",
+   "2024-11-01"
+  ],
+  "co-pack smaller": [
+   "2024-10-30",
+   "2024-11-01"
+  ],
+  "materials": [
+   "2024-10-30",
+   "2024-11-01"
+  ]
+ }
+}
+== the cash ledger on what it would take, average
+{
+ "A9.14's November peak need, as signed is worked out $M": [
+  4.083,
+  7.943,
+  11.007
+ ],
+ "average stock, the ledger's own $M": [
+  2.481,
+  3.432,
+  3.994
+ ],
+ "A9.13's daily peak need each year $M, and its day": [
+  [
+   4.371,
+   "2023-11-01"
+  ],
+  [
+   8.038,
+   "2024-11-01"
+  ],
+  [
+   10.828,
+   "2025-11-01"
+  ]
+ ],
+ "first hold, no note": "2024-10-30",
+ "note $M": 6.47,
+ "note date": "2024-11-01",
+ "holds with the note in": [
+  "2024-10-30"
+ ],
+ "each supplier's hold and release, the note in": {
+  "co-pack larger": [
+   "2024-10-30",
+   "2024-11-01"
+  ],
+  "co-pack smaller": [
+   "2024-10-30",
+   "2024-11-01"
+  ],
+  "materials": [
+   "2024-10-30",
+   "2024-11-01"
+  ]
+ }
+}
