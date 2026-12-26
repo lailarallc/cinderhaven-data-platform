@@ -32,6 +32,7 @@ from statistics import mean, stdev
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests")]
 import realism_bundle  # noqa: E402
+import seed_case_pack  # noqa: E402
 import seed_disputes as sd  # noqa: E402
 import seed_trade_claims  # noqa: E402
 
@@ -72,6 +73,9 @@ BESIDE = (
     "A smaller deduction is taken to win as often as a larger one on the same evidence: A4.07 gives no odds by size.",
 )
 CLAIMS_NOTE = "The trade claims' switch is on: the right claims are left out of both plans' pile, as the seeder leaves them out."
+DISASTER_NOTE = (
+    "Disaster 1 is on. Its one deduction is in both plans' pile and ready on the script's day. The papers show it as owed, and it is, so check first stops it "
+    "and dispute more files it. It is the same scripted row in every world that has it, so on that one row those worlds are not fully independent.")
 NOT_REPLAYED = "THE QUEUE COULD NOT BE REPLAYED. No plan was computed and there is no word."
 
 # ── The papers ──────────────────────────────────────────────────────
@@ -138,6 +142,11 @@ def hours_by_day(capacity: dict[tuple[int, int], int], level: float, each: Fract
     return out
 
 
+def too_old(day: date, today: date) -> bool:
+    """Not started by the end of March after its year: dropped, in that year and in any after it."""
+    return day.year < today.year - 1 or day.year < today.year and today.month > sd.FILING_BACKLOG_CLEARS
+
+
 def work(pile: Iterable[tuple], hours: dict[date, Fraction], each: Fraction, minutes: int = 0, stop: Callable[[str], bool] | None = None) -> dict:
     """The days of one clerk. `pile` is (id, key, day, dollars, ready) and no more: nothing here says who was wrong. `stop` is the check, or None to
     file without one. A deduction not started by the end of March after its year is dropped, as in the seeder. A late one is still filed."""
@@ -149,7 +158,7 @@ def work(pile: Iterable[tuple], hours: dict[date, Fraction], each: Fraction, min
             heapq.heappush(open_, (-dollars, key, day, i))
         while left > 0:
             if job is None:
-                while open_ and today.month > sd.FILING_BACKLOG_CLEARS and open_[0][2].year < today.year:
+                while open_ and too_old(open_[0][2], today):
                     heapq.heappop(open_)
                 if not open_:
                     idle += left
@@ -247,8 +256,10 @@ FOUR = ("as filed", "not owed", "not owed, filed inside the window", "of those, 
 def before_the_plans(world: dict) -> dict:
     """What says whether the queue can be replayed: checks A and B, one world's part."""
     now, _ = replay(world, 1)
+    world["now"] = now                             # plans_of holds its own replay to it
     written = world["written"]
-    return {"check_a": same_as_written(world), "written": desk(written), "replayed": desk(now),
+    dollars = {d["id"]: d["amount"] for d in rows_of(world)}
+    return {"shown": sum(v for i, v in dollars.items() if owed(world["papers"][i])) / max(sum(dollars.values()), 1), "check_a": same_as_written(world), "written": desk(written), "replayed": desk(now),
             "same": len(now.keys() & written.keys()) / max(len(written), 1), "four": four_rows(world)}
 
 
@@ -301,6 +312,13 @@ def _range(values: Iterable[float], spec: str = ",.0f") -> str:
     return f"{mean(v):{spec}} ({min(v):{spec}} to {max(v):{spec}})"
 
 
+def disaster_beside(plans: list[dict]) -> list[str]:
+    """Disaster 1's note, and the main reading with its deduction out of both piles."""
+    diffs = [a - b for a, b in (p["apart"] for p in plans)]
+    return [DISASTER_NOTE, f"CANNOT CHANGE THE WORD: the main reading with that deduction out of both piles is {mean(diffs):+,.0f} on average, check first ahead in "
+                           f"{sum(d > 0 for d in diffs)} worlds."]
+
+
 def report(firsts: list[dict], plans: list[dict] | None) -> tuple[str | None, str]:
     """(the word, the private table). `plans` is None when check A or B failed."""
     gaps = desk_gaps(firsts)
@@ -313,6 +331,8 @@ def report(firsts: list[dict], plans: list[dict] | None) -> tuple[str | None, st
         worst = max((y / x - 1 if x else math.inf for x, y in zip(a, b)), key=abs)
         say.append(f"| {k} | {mean(a):,.0f} | {mean(b):,.0f} | {gaps[k]:+.1%} | {limit:.0%} | {worst:+.1%} |")
     say.append(f"The same deductions filed: {_range((w['same'] for w in firsts), '.0%')}")
+    say.append(f"Of the pile's dollars, the papers show as owed: {_range((w['shown'] for w in firsts), '.1%')}. The sentence says at most about a fifth. "
+               "If this is far from it, the result goes to the reviewer before the sentence goes anywhere.")
     if plans is None:
         return None, "\n".join([*say, "", NOT_REPLAYED, "The seeder's clerk ranks a whole month at once. This one sees no day ahead.", TITLES])
 
@@ -351,6 +371,7 @@ def report(firsts: list[dict], plans: list[dict] | None) -> tuple[str | None, st
         say.append(f"| {name} | {n / len(firsts):,.0f} | {dollars / len(firsts):,.0f} | {won / max(n, 1):.1%} | {some / max(n, 1):.1%} | {back / max(dollars, 1):.3f} |")
     word = the_word(versus(MAIN))
     say += ["", *BESIDE, *([CLAIMS_NOTE] if seed_trade_claims.CLAIMS_ON else []),
+            *(disaster_beside(plans) if seed_case_pack.CASE_PACK_ON else []),
             "", f"THE MAIN READING (x{MAIN_LEVEL} hours, a {MAIN_MINUTES}-minute check): {word.upper()}", *([HOLDS] if word == "holds" else []),
             "", "For check-first-result.md, and beside the word wherever it goes:", SENTENCE.format(word=word), TITLES]
     return word, "\n".join(say)
@@ -385,7 +406,7 @@ def build(seed: int) -> dict:
     import seed_runs
     ci_seeds._build_scan_world((*ci_seeds.TRUTH_STEPS, "seed_disputes"), keys=False)
     with seed_runs._reader_conn() as conn, conn.cursor() as cur:         # the role that cannot read truth
-        world = {"papers": read_papers(cur), "written": {}}
+        world = {"papers": read_papers(cur), "written": {}, "scripted": seed_case_pack._DEDUCTION}
         for channel in ("retailer", "distributor"):
             cur.execute(WRITTEN.format(channel))
             world["written"].update({r[0]: r[1:] for r in cur.fetchall()})
@@ -394,14 +415,31 @@ def build(seed: int) -> dict:
             world[channel] = sd.read(cur, channel, realism_bundle.load())
     if missing := {d["id"] for d in rows_of(world)} - world["papers"].keys():
         raise RuntimeError(f"{len(missing)} deductions with no papers read")
+    first = before_the_plans(world)
     kept(seed).write_bytes(pickle.dumps(world))
     hashes = ci_seeds.public_world(seed_runs._hash_world())
-    return {"world": {t: hashes[t] for t in READ}, **before_the_plans(world)}
+    return {"world": {t: hashes[t] for t in READ}, **first}
+
+
+def hand_back(world: dict) -> None:
+    """The plans run in a process of their own, where no seeder has said which deduction is disaster 1's. Stops, before any plan, if the desk here is not
+    the one checks A and B read (ruling 20261226-1530)."""
+    if world["scripted"]:
+        seed_case_pack.took_as(world["scripted"])
+    if replay(world, 1)[0] != world["now"]:
+        raise RuntimeError("the plans' process does not replay the desk the checks read: no plan is computed")
+
+
+def apart(world: dict) -> list[float]:
+    """What the main reading's two plans recover with disaster 1's deduction out of both piles."""
+    rest = {**world, **{c: [d for d in world[c] if d["id"] != world["scripted"]] for c in ("retailer", "distributor")}}
+    return [case(rest, *c)["recovered"] for c in (MAIN, RIVAL)]
 
 
 def plans_of(seed: int) -> dict:
     world = pickle.loads(kept(seed).read_bytes())
-    return {str(c): case(world, *c) for c in CASES}
+    hand_back(world)
+    return {**{str(c): case(world, *c) for c in CASES}, "apart": apart(world)}
 
 
 def other_worlds(built: dict[int, dict], close: dict[int, dict], commit: str) -> list[str]:
