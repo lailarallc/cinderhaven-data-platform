@@ -38,7 +38,7 @@ Owner: "size the safety days from my signed forecast error and signed fill. Sizi
 - **Printed as "about N days, more likely low than high":** the walk's plant knows each week's shape, forgets its error every month, and puts a one-month error on eight-week leads. Against
   that, it never expedites.
 - **If the owner takes it:** solved once on seeds 3000 to 3029; over 1 day from the sizing's, stop and bring it.
-- **Result, 30 worlds (run 51991898626): it does not reach.** At 0 days the fill is 96.70 / 96.81 / 95.96, still over A5.11 in 2024 and 2025. No number of days is proposed. 18 days gave option 1's
+- **Result, 30 worlds (run 51991898626): it does not reach.** At 0 days the fill is 96.70 / 96.81 / 95.96: over A5.11 in all three years, outside its gate in 2024 and 2025. No number of days is proposed. 18 days gave option 1's
   fill again. The textbook route gives 2.9 days as one number, also under the 3.5 floor. Raw output: `docs/sizing/shelf/safety-days-51991898626.txt`.
 
 ### 2026-12-26 — Stockouts from a cause: the sizing's rules, before a figure (owner's instruction; ruling 20261226-2200, ruled by the reviewer, for owner review)
