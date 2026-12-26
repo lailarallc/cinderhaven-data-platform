@@ -2645,6 +2645,8 @@ def roster(year):
 A602_FIELDS = dict(mechanical=4, cognitive=2)   # A6.02: fields keyed on a manual order line, by kind
 A602_RATES = dict(character=(0.4, 3.0), disciplined=(0.2, 2.0))   # A6.02: error % per mechanical, cognitive action
 A632_EDI = (0.05, 0.1, 0.5)          # A6.32: EDI line error %, the band's low, the point, the band's high
+RETURN_WAIT_DAYS = dict(small=3, partner=7)     # A5.41: days an over-shipped load waits at a small shop; at a retailer or distributor
+RETURN_CWT = (31.31, 32.05, 33.31)   # A5.40: return freight, $ per hundredweight, by window year
 
 
 def manual_line(desk, selection=False):
