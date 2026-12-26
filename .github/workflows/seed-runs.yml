@@ -122,7 +122,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [2, 3, 18, 19, 25, 26]
+        seed: [10, 11, 21, 22, 29]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}  # the name scan reads commit messages since its base commit

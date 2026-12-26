@@ -445,7 +445,7 @@ def worlds(seeds: list[int]) -> int:
         found = ["not built"] if "not_built" in entry else [
             f"gate failed: {g.name}" for g in each if not entry["outcomes"][g.name]["passed"]] + [
             f"{t}: {o}" for t, o in sorted(entry["acceptance"].items()) if o not in seed_runs.EXPECTED and t not in seed_runs.PC_ONLY]
-        said = f", {entry['plant_calendar']}" if "plant_calendar" in entry else ""
+        said = ""        # names only (ruling 20261226-0615, condition 1)
         print(f"WORLD {entry['seed']}: {len(found)} not as expected, {len(each)} gates and {len(entry.get('acceptance', {}))} tests{said}", flush=True)
         for line in found:
             print(f"  {line}", flush=True)
