@@ -190,6 +190,8 @@ CREATE INDEX idx_retailer_remittances_retailer ON raw.retailer_remittances(retai
 -- deduction_type and code_id are as of latest, here and in raw.distributor_deductions: a deduction that arrived unitemized had
 -- neither on arrival (raw.deduction_type_changes). Once trade claims are written (seed_trade_claims.CLAIMS_ON), a promo_billback row is a part
 -- of its payment's trade_allowance: never add the two.
+-- remittance_id, here and there, is the payment that took it, never one that arrived before deduction_date. NULL while none has: its order is
+-- unpaid, or no payment the account made since had come in by the window's end.
 CREATE TABLE raw.retailer_deductions (
     deduction_id            TEXT PRIMARY KEY,
     retailer_id             TEXT NOT NULL REFERENCES raw.retailers(retailer_id),

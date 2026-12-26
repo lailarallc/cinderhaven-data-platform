@@ -60,6 +60,17 @@ def test_the_last_payments_go_to_the_successor_and_with_none_stay_open():
     assert said(pc.carries(pays[:3], raised)) == [("a", "D", None), ("u", "U", None)]
 
 
+def test_a_claim_dated_after_a_payment_waits_for_the_first_that_arrives_on_or_after_its_day():
+    pays = [pay(f"P{n}", f"2024-0{n}-28", 100) for n in (1, 2, 3)]
+    raised = {"P1": [item("on time", "2024-01-28", 10), item("the day it lands", "2024-02-28", 20), item("a day later", "2024-02-29", 30), item("too late", "2024-05-01", 5)]}
+    assert sorted(said(pc.carries(pays, raised))) == [("a day later", "P1", "P3"), ("the day it lands", "P1", "P2"), ("too late", "P1", None)]
+
+
+def test_a_late_claim_takes_no_room_on_a_payment_it_missed_and_waits_for_the_successor_too():
+    late = [pay("D", "2024-01-15", 50, DPI), pay("K1", "2024-01-31", 500, KEHE), pay("K2", "2024-02-28", 500, KEHE)]
+    assert said(pc.carries(late, {"D": [item("late", "2024-02-10", 40), item("own", "2024-01-10", 50)]})) == [("late", "D", "K2")]
+
+
 def test_the_successor_is_the_stores_own_tag_and_only_dpi_has_one():
     assert {a: pc.successor(a) for a in PRICE_ACCOUNT if pc.successor(a)} == {DPI: KEHE}
 

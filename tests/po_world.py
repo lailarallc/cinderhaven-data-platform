@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
 import seed_deductions  # noqa: E402
 import seed_distributor  # noqa: E402
 import seed_orders  # noqa: E402
+import seed_payment_carry  # noqa: E402
 import seed_plant_calendar  # noqa: E402
 import seed_plant_stockouts  # noqa: E402
 import seed_price_inversion  # noqa: E402
@@ -114,6 +115,9 @@ def build(monkeypatch, updates: list | None = None) -> dict[str, list[dict]]:
         monkeypatch.setattr(module, "wholesale_orders", lambda _cur, accounts, price: plans(accounts, price))
         monkeypatch.setattr(module, "populate_truth", lambda _conn, table, columns, rows: cur.tables[f"truth.{table}"].extend(
             dict(zip(columns, r)) for r in rows))
+    # which payment took a deduction is on its row already (where_taken), so record()'s UPDATE writes nothing new; its truth rows are kept
+    monkeypatch.setattr(seed_payment_carry, "execute_values", lambda *_a, **_k: None)
+    monkeypatch.setattr(seed_payment_carry, "populate_truth", seed_retailer.populate_truth)
     settle(monkeypatch)
     seed_retailer.main()
     seed_distributor.main()

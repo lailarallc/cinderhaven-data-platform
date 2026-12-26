@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — A payment takes no deduction dated after it arrived (owner; ruling 20261226-0930, condition 9; written before the build)
+
+- **Owner:** "The 17-month netting line: noted for the close table. Fix it on your branch and show me the before and after."
+- **The fault:** a deduction was netted on its order's own payment whatever its day. A post-audit claim comes 180 to 540 days after the order ships, so a payment could net a claim made up to about 17 months after it arrived. It is on main, and neither the keyed streams nor Costco made it.
+- **The rule:** a deduction or fine comes off the account's first payment that arrives on or after its day and can hold it whole: its order's own payment where that one is late enough, else the next. Oldest first and never below zero, as before; DPI's go on to KeHE. With no such payment by the window's end it is on none, and raw's `remittance_id` is NULL. No draw is made, and no deduction's day, order, type or amount changes.
+- **Every deduction, not post-audit claims alone:** a compliance fine 90 days after the order can miss its payment too. One rule in `seed_payment_carry.carries`, both channels.
+- **Truth:** `truth.payment_carries` holds each one, as it holds one that did not fit. Raw names only the payment that took it.
+- **May move:** `raw.*_deductions.remittance_id`; `raw.*_remittances`' net, total deductions, chargebacks applied and residual; `truth.payment_carries` and `truth.remittance_residual`; the marts and canon keys read off those (cash collected, the reconciliation marts). Nothing else. The P&L's deductions go by their own day and stand. A fine may wait longer where a late claim now takes its room.
+- **May not move:** any deduction or fine; a payment's day, gross or trade; disputes; the pool; costing.
+- **The checks:** a new gate: no payment nets a deduction dated after it arrived. Before and after, on the 30 worlds: `tests/probes/late_claims.py`. It runs only once the reviewer has passed what it prints: it is not on the list of readings allowed beside a disaster.
+- **Not recorded, not merged:** branch `u11-late-claims`, from `u11-keyed-names`. It takes `u11-keyed-names` on once the owner has seen the figures.
+
 ### 2026-12-25 — Each wholesale draw is on a stream of its own, keyed by the order (owner: "fix first"; rulings 20261226-0500 and -0600, reviewer, for owner review)
 
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge."

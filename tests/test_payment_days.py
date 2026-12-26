@@ -113,11 +113,13 @@ def test_a_charge_on_an_order_not_paid_yet_names_no_payment_and_stops_nothing(mo
     for ch in ("retailer", "distributor"):
         paid = {r["remittance_id"]: r for r in world[f"raw.{ch}_remittances"]}
         rows = world[f"raw.{ch}_deductions"]
-        open_ = {d["order_id"] for d in rows if d["remittance_id"] is None}
+        late = {c["item"] for c in world["truth.payment_carries"] if c["kind"] == "deduction"}       # raised against a payment, so its order is paid
+        assert all(d["deduction_date"] <= paid[d["remittance_id"]]["received_date"] for d in rows if d["remittance_id"]), "no payment nets what came after it"
+        open_ = {d["order_id"] for d in rows if d["remittance_id"] is None and d["deduction_id"] not in late}
         days = {o["order_id"]: o["po_date"] for o in world[f"raw.{ch}_orders"]}
         assert open_ and min(days[o] for o in open_) >= "2025-09-01", "an unpaid order carries a deduction, and it is a late one"
         assert open_ & {c["order_id"] for c in world[f"raw.{ch}_chargebacks"]}, "and one of them a fine"
-        assert not open_ & {d["order_id"] for d in rows if d["remittance_id"]}, "an order is paid or it is not"
+        assert not open_ & {d["order_id"] for d in rows if d["remittance_id"] or d["deduction_id"] in late}, "an order is paid or it is not"
         assert {d["remittance_id"] for d in rows} - {None} <= set(paid)
         claims = [d for d in rows if d["deduction_type"] == tc.KIND]
         assert sorted(float(d["amount"]) for d in claims) == [11.11, 11.11]

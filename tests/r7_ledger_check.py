@@ -301,6 +301,10 @@ def read_uncharged(conn) -> set[tuple]:
 CARRIES_SQL = "SELECT kind, item, amount, raised_against, taken_by FROM truth.payment_carries"
 TAKEN_SQL = " UNION ALL ".join(f"SELECT deduction_id, remittance_id FROM raw.{c}_deductions" for c in ("retailer", "distributor"))
 
+#: [(deduction, its day, its payment's day)] of the deductions a payment took before their day: none may (owner, 2026-12-25)
+EARLY_SQL = " UNION ALL ".join(f"""SELECT d.deduction_id, d.deduction_date, r.received_date FROM raw.{c}_deductions d
+    JOIN raw.{c}_remittances r USING (remittance_id) WHERE d.deduction_date > r.received_date""" for c in ("retailer", "distributor"))
+
 
 def carry_problems(paired: dict, chargebacks: dict, carries: list[tuple], taken: dict) -> list[str]:
     """Payments whose net is not what raw and the carries make together, and carried deductions raw puts on another payment. `paired`:

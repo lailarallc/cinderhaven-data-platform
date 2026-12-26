@@ -234,7 +234,8 @@ CREATE TABLE truth.surge_sales (
     PRIMARY KEY (store_id, sku, week_ending)
 );
 
--- A deduction or chargeback that did not fit on the payment it was raised against (generation/seed_payment_carry.py). Raw shows only the payment
+-- A deduction or chargeback that did not fit on the payment it was raised against, its order's or its month's, or is dated after that payment arrived
+-- (generation/seed_payment_carry.py). Raw shows only the payment
 -- that took it: a chargeback names no payment there at all. taken_by is NULL while it is open.
 CREATE TABLE truth.payment_carries (
     carry_id        SERIAL PRIMARY KEY,
