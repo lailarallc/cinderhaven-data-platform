@@ -6,6 +6,7 @@
     database   seed 0 built, then every database test that is no acceptance test (those run in seed-runs.yml's seed0)
     classify   seed 0 built, then tests/classify_seed_dependence.py. Sends the list it writes, tests/acceptance/seed_independent.json: names and two counts of tests
     rehearse   docs/sizing/check_first.py on two worlds nobody closes on. Says pass, or where it failed, and nothing it read
+    errors-on-service   tests/errors_on_service.py: world 0 without U11's errors and with them. One word for each kind of line the survivability check reads
     a script   one offline script: a sizing, or one that writes a fixture. It has no database. `seed=5000 docs/sizing/NAME.py`
                runs it on that run seed: a script that prices made-up orders draws setup errors too, and at run seed 0 those are
                the published world's
@@ -48,7 +49,7 @@ def plan(jobs: str) -> dict:
     for job in filter(None, (" ".join(j.split()) for j in re.split(r"[;\n]", jobs))):
         if job == "fast":
             out += [{"job": f"fast {i + 1}", "database": "false"} for i in range(FAST_PARTS)]
-        elif job in ("database", "classify", "rehearse"):
+        elif job in ("database", "classify", "rehearse", "errors-on-service"):
             out.append({"job": job, "database": "true"})
         elif (m := SCRIPT.fullmatch(job)) and ".." not in job and (ROOT / m[2]).is_file():
             out.append({"job": job, "database": "false"})
@@ -125,6 +126,22 @@ def rehearse() -> int:
     return 1 if code else 0
 
 
+def errors_on_service() -> int:
+    """Its words alone, one for each kind of line, and only if every one is there."""
+    import errors_on_service as service
+    log = PRIVATE / "errors_on_service.log"
+    code = _run([sys.executable, "tests/errors_on_service.py"], log, {"PYTHONIOENCODING": "utf-8"})
+    said = log.read_text(encoding="utf-8", errors="replace")
+    allowed = {f"{kind}: {word}" for kind in service.KINDS for word in ("same" + service.BY_CONSTRUCTION * (kind == service.SUPPLIERS), "not the same")}
+    found = [line for line in said.splitlines() if line in allowed]
+    if code or len(found) != len(service.KINDS):
+        import ci_seeds
+        print(f"errors-on-service: did not finish: {' > '.join(ci_seeds.where_it_failed(said))} (messages stay on the runner)", flush=True)
+        return 1
+    print("world 0 only, both disasters off, the hold in both:", *found, sep="\n", flush=True)
+    return 0
+
+
 def _written() -> list[Path]:
     """The fixtures the script wrote, and its files in KEPT."""
     r = subprocess.run(["git", "status", "--porcelain", "-uall", "--", FIXTURES], cwd=ROOT, capture_output=True, text=True, check=True)
@@ -166,7 +183,7 @@ def main(argv: list[str]) -> int:
         return 0
     if a.job.split()[0] == "fast":
         return fast(int(a.job.split()[1]) if " " in a.job else None)
-    return {"database": database, "classify": classify, "rehearse": rehearse}.get(a.job, lambda: script(a.job))()
+    return {"database": database, "classify": classify, "rehearse": rehearse, "errors-on-service": errors_on_service}.get(a.job, lambda: script(a.job))()
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ Each entry:
 - **Still a stop:** a breach at Walmart, Kroger, UNFI or KeHE, whatever its cause. It goes to the reviewer with the world's number.
 - **May move:** `truth.consequence_chains`' `cause`, in a world with the disaster and a breach at Whole Foods or Sprouts. Nothing in raw, no other table, no figure.
 - **Judged on `u11-joint-hold` alone.** The arm without the hold has no chain writer and says "not judged".
+- **The proof, once ($0, public):** `errors-on-service` builds world 0 without U11's errors and with them, disasters off and the hold in both. It prints one word for each kind of line. The supplier line's "same" is by construction and proves nothing. One world shows wiring, not chance. "Not the same" on any of the first three goes to the reviewer. If over-shipping is switched on, the proof is void for the fill lines.
 
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 

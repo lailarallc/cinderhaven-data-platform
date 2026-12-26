@@ -215,6 +215,24 @@ def test_the_check_first_rehearsal_says_pass_or_where_it_failed_and_nothing_it_r
         assert capfd.readouterr().out.strip() == said and not (tmp_path / "public").exists()
 
 
+def test_errors_on_service_sends_its_words_and_nothing_else_it_printed(tmp_path, monkeypatch, capfd):
+    import errors_on_service as service
+    assert ci_by_hand.plan("errors-on-service")["include"] == [{"job": "errors-on-service", "database": "true", "number": 1}]
+    good = [f"{kind}: " + ("same" + service.BY_CONSTRUCTION if kind == service.SUPPLIERS else "not the same") for kind in service.KINDS]
+    monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
+    monkeypatch.setattr(ci_by_hand, "PRIVATE", tmp_path / "runner_only")
+    (tmp_path / "tests").mkdir()
+    script = tmp_path / "tests" / "errors_on_service.py"
+    script.write_text(f"print({CANARY})\nprint({chr(10).join(good)!r})")
+    assert ci_by_hand.main(["run", "--job", "errors-on-service"]) == 0
+    assert capfd.readouterr().out.splitlines() == ["world 0 only, both disasters off, the hold in both:", *good]
+    for body in (f"print({chr(10).join(good[1:])!r})", f"print({chr(10).join(good)!r}); raise ValueError({CANARY})"):       # a word missing, or a stop after them
+        script.write_text(body)
+        assert ci_by_hand.main(["run", "--job", "errors-on-service"]) == 1
+        [said] = capfd.readouterr().out.splitlines()
+        assert said.startswith("errors-on-service: did not finish: ") and said.endswith("(messages stay on the runner)")
+
+
 def test_the_workflow_is_started_by_hand_and_sends_only_the_checked_folder():
     flow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     assert list(flow[True]) == ["workflow_dispatch"] and flow["permissions"] == {"contents": "read"}
