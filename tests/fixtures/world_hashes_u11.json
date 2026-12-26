@@ -1,7 +1,7 @@
 {
  "entry_point": "generation/seed_all.py",
- "platform": "U11 slice 6b on: a load whose goods land with under the shelf life a buyer takes can draw a short-dated deduction, at the owner's 0.80. U11 on main's sales trends, late windows and dated stock (A2.09, A2.24, A5.15, A5.45, A2.12). U11 slices 11 and 11a on, disaster 1: a 12 is typed as 144 for one size at one Walmart center, and what follows on the shelves, at the plant, on Amazon and on the own site. U11 slice 12 on, disaster 2: three gift shops buy on the 25% code to resell, and a Faire shop stops ordering. U11 slice 10 on: a payment's residual is a part of its deduction lines (A4.19), nothing on top. U11 slice 11a: other sellers' listings on Amazon, the Buy Box, the price monitor and policy, refund events and subscription cancellations are written in every world, and Amazon orders keep off weeks the Buy Box is lost. U11 on main's co-packer invoices: a year's co-packer bills are its own lots' cost. U11 on main's stock policy: the plant holds A9.12's days, in about twice the runs. U11's dispute draws: a deduction is known by its order, type and day and never its dollars, a year's pool deals only its own type, and an order's pack record is drawn on the order. U11's receiving errors read A6.21: no line is refused on quality and its fine is gone, a line once refused can be damaged or miscounted, and small shops' receipts read A6.04 and A6.21. U11's keyed draws: which order a structural deduction falls on, disputes, type changes, reason codes and post-audit claims each draw on what the deduction is. U11 on U10's closed days to pay: the own site, the co-packers' bills and payment days are main's, and slice 4's promo calendar runs over the year's end. U11 slice 6a: a deduction's day is drawn once and its amounts on a stream of their own. U11 slice 9, every switch off: retailer and distributor orders carry the trade they accrued, and disputes the dollars disputed. U11 slices 6a and 7: real events draw their charges, fines and short payments, partners make their own mistakes, structural deductions keep off orders with a real event of their type, disputes turn on whether the claim was right, and deductions that arrived without a type have the day it was named; every switch is off. U11 slice 6a: the product file holds A2.14's 20 to 25% of sizes wrong, and item-setup errors carry their label charges and data_defect revisions, so orders, what follows them and costing move. U11 slice 3: a data_defect revision with no setup error on its PO takes another of A5.10's reasons and is written, so orders, what follows them and costing move; one with a cause waits for slice 6a. U11 slice 4: A7.18's promo calendar in raw.promotions and the distributors' MCB windows, a calendar month each; no event has a cost yet. U11: A4.01's pool is its rate on every channel's gross (A1.03), so the structural deductions grow and what is drawn or numbered from them moves; no error is planted. U11 slice 2: U10's world, with the empty raw.error_events the injection frame writes to; no error is planted. U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade; the own site sells A8.01's dollars on group 8's orders, with subscriptions and A8.16's codes, each customer in a state, and group 8's disputes, refunds, shipping cost and card fee; A7.19's season; wholesale orders follow each account's sales, Costco buys its club packs, and bucket 3's deductions carry A10.17's amounts; each size's account factor drawn at A11.21's solved factor; outages open the window already under way, on streams of their own; every production run at A5.29's minimum or more; purchase orders revised, cancelled and late at the registry's rates (R6); a size out at the plant at A5.21's share ships none of its lines, in a week its shelf ends empty; orders derived from A1.01's shipped dollars and A5.11's fill; the plant's stockouts at the calibrated rate, orders placed over A5.11's signed fill",
- "proof": "DECISIONS 2026-12-25 (short-dated deductions are on): one build on GitHub, run 51853965769, at commit 4461cc3; 10 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-25 (main's trends and expiry on seed 0, recorded): one build on GitHub, run 51840950037, at commit e19a35b; 38 tables moved, 37 of them the 37 main moved. Before it: DECISIONS 2026-12-25 (disaster 1 on seed 0, recorded): one build on GitHub, run 51740554537, at commit 86054ed with CASE_PACK_ON in the runner's copy; 43 tables moved, all on the list. Before it: DECISIONS 2026-12-25 (disaster 2 on seed 0, recorded): one build on GitHub, run 51728316084, at commit fdfb168 with INVERSION_ON in the runner's copy; 30 tables moved, all on the list. Before it: DECISIONS 2026-12-24 (slice 10 goes on): one build on GitHub, run 51715039897, at commit 0c12798 with RESIDUAL_ON in the runner's copy; 2 tables moved. Before it: DECISIONS 2026-12-24 (slices 11 and 11a on seed 0, recorded): one build on GitHub, run 51710338029, at commit eeedee1; 16 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (the co-packer invoices on seed 0, recorded): one build on GitHub, run 51706507286, at commit d580d13; one table moved, named before the build. Before it: DECISIONS 2026-12-24 (the stock policy on seed 0, recorded): one build on GitHub, run 51702134071, at commit f8a1e31; 22 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (the dispute draws on seed 0, recorded once more): one build on GitHub, run 51670151794, at commit 24685a4; 11 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (A6.21's change on seed 0): one build on GitHub, run 51656866829, at commit 123c90c; 6 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (the keyed draws, built once): one build on GitHub, run 51647920457, at commit d122b8b; the 10 tables named there before the build moved. Before it: DECISIONS 2026-12-24 (seed 0 after main came in): one build on GitHub, run 51632782456, at commit be9a517; 26 tables moved, each explained there. Before it: DECISIONS 2026-12-24 (the day drawn once, on seed 0): one build by tests/seed_runs.py --seeds 1 at commit ced1287; both deduction tables and the eight that read them moved. Before it: DECISIONS 2026-12-24 (slice 9 on seed 0, switches off): one build by tests/seed_runs.py --seeds 1 at commit f8ac863; the two order tables and the two dispute tables moved, each having gained a column. Before it: DECISIONS 2026-12-23 (weak evidence on every deserved deduction): one build by tests/seed_runs.py --seeds 1 at commit 5be6f36; the two dispute tables moved. Before it: DECISIONS 2026-12-23 (slices 6a and 7 on seed 0): one build by tests/seed_runs.py --seeds 1 at commit 1297801; 15 tables moved and one was added, each explained there. Before it: DECISIONS 2026-12-23 (slice 6a on seed 0): one build by tests/seed_runs.py --seeds 1 at commit 82e6e83; 31 tables moved, each explained there. Before it: DECISIONS 2026-12-23 (slice 3 on seed 0): one build by tests/seed_runs.py --seeds 1 at commit 21e6a2d; 36 tables moved from slice 4's world, each explained there; costing.dim_inventory_lots re-recorded once at aa44b19 for slice 8's corruption pass (DECISIONS 2026-12-23, slice 8 on seed 0, switched on)",
+ "platform": "U11 slice 5 on: a line can ship over its order, by a case the partner keeps or by its own quantity taken as cases, which goes back; with it the fee partners charge for it. U11 slice 13 on: a co-packer can mislabel a lot. U11 on main's Costco clubs, which sell no more than has arrived, on the keyed streams and with late claims coming off a later payment. U11 slice 6b on: a load whose goods land with under the shelf life a buyer takes can draw a short-dated deduction, at the owner's 0.80. U11 on main's sales trends, late windows and dated stock (A2.09, A2.24, A5.15, A5.45, A2.12). U11 slices 11 and 11a on, disaster 1: a 12 is typed as 144 for one size at one Walmart center, and what follows on the shelves, at the plant, on Amazon and on the own site. U11 slice 12 on, disaster 2: three gift shops buy on the 25% code to resell, and a Faire shop stops ordering. U11 slice 10 on: a payment's residual is a part of its deduction lines (A4.19), nothing on top. U11 slice 11a: other sellers' listings on Amazon, the Buy Box, the price monitor and policy, refund events and subscription cancellations are written in every world, and Amazon orders keep off weeks the Buy Box is lost. U11 on main's co-packer invoices: a year's co-packer bills are its own lots' cost. U11 on main's stock policy: the plant holds A9.12's days, in about twice the runs. U11's dispute draws: a deduction is known by its order, type and day and never its dollars, a year's pool deals only its own type, and an order's pack record is drawn on the order. U11's receiving errors read A6.21: no line is refused on quality and its fine is gone, a line once refused can be damaged or miscounted, and small shops' receipts read A6.04 and A6.21. U11's keyed draws: which order a structural deduction falls on, disputes, type changes, reason codes and post-audit claims each draw on what the deduction is. U11 on U10's closed days to pay: the own site, the co-packers' bills and payment days are main's, and slice 4's promo calendar runs over the year's end. U11 slice 6a: a deduction's day is drawn once and its amounts on a stream of their own. U11 slice 9, every switch off: retailer and distributor orders carry the trade they accrued, and disputes the dollars disputed. U11 slices 6a and 7: real events draw their charges, fines and short payments, partners make their own mistakes, structural deductions keep off orders with a real event of their type, disputes turn on whether the claim was right, and deductions that arrived without a type have the day it was named; every switch is off. U11 slice 6a: the product file holds A2.14's 20 to 25% of sizes wrong, and item-setup errors carry their label charges and data_defect revisions, so orders, what follows them and costing move. U11 slice 3: a data_defect revision with no setup error on its PO takes another of A5.10's reasons and is written, so orders, what follows them and costing move; one with a cause waits for slice 6a. U11 slice 4: A7.18's promo calendar in raw.promotions and the distributors' MCB windows, a calendar month each; no event has a cost yet. U11: A4.01's pool is its rate on every channel's gross (A1.03), so the structural deductions grow and what is drawn or numbered from them moves; no error is planted. U11 slice 2: U10's world, with the empty raw.error_events the injection frame writes to; no error is planted. U10: each chain sells at its own pace in A7.03's sauce units on A7.04's doors (Regional 198 / 213 / 234), ship notices fail at A5.19's 6%, distributors' proof of delivery drawn, small shops carry A11.29's trade; the own site sells A8.01's dollars on group 8's orders, with subscriptions and A8.16's codes, each customer in a state, and group 8's disputes, refunds, shipping cost and card fee; A7.19's season; wholesale orders follow each account's sales, Costco buys its club packs, and bucket 3's deductions carry A10.17's amounts; each size's account factor drawn at A11.21's solved factor; outages open the window already under way, on streams of their own; every production run at A5.29's minimum or more; purchase orders revised, cancelled and late at the registry's rates (R6); a size out at the plant at A5.21's share ships none of its lines, in a week its shelf ends empty; orders derived from A1.01's shipped dollars and A5.11's fill; the plant's stockouts at the calibrated rate, orders placed over A5.11's signed fill",
+ "proof": "DECISIONS 2026-12-26 (over-shipping, the misprints and Costco's clubs on seed 0, recorded): one build on GitHub, run 52003189154, at commit 3a12365; 36 tables moved, each on a list written before a build or added to one with its date. Before it: DECISIONS 2026-12-25 (short-dated deductions are on): one build on GitHub, run 51853965769, at commit 4461cc3; 10 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-25 (main's trends and expiry on seed 0, recorded): one build on GitHub, run 51840950037, at commit e19a35b; 38 tables moved, 37 of them the 37 main moved. Before it: DECISIONS 2026-12-25 (disaster 1 on seed 0, recorded): one build on GitHub, run 51740554537, at commit 86054ed with CASE_PACK_ON in the runner's copy; 43 tables moved, all on the list. Before it: DECISIONS 2026-12-25 (disaster 2 on seed 0, recorded): one build on GitHub, run 51728316084, at commit fdfb168 with INVERSION_ON in the runner's copy; 30 tables moved, all on the list. Before it: DECISIONS 2026-12-24 (slice 10 goes on): one build on GitHub, run 51715039897, at commit 0c12798 with RESIDUAL_ON in the runner's copy; 2 tables moved. Before it: DECISIONS 2026-12-24 (slices 11 and 11a on seed 0, recorded): one build on GitHub, run 51710338029, at commit eeedee1; 16 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (the co-packer invoices on seed 0, recorded): one build on GitHub, run 51706507286, at commit d580d13; one table moved, named before the build. Before it: DECISIONS 2026-12-24 (the stock policy on seed 0, recorded): one build on GitHub, run 51702134071, at commit f8a1e31; 22 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (the dispute draws on seed 0, recorded once more): one build on GitHub, run 51670151794, at commit 24685a4; 11 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (A6.21's change on seed 0): one build on GitHub, run 51656866829, at commit 123c90c; 6 tables moved, all on the list written before the build. Before it: DECISIONS 2026-12-24 (the keyed draws, built once): one build on GitHub, run 51647920457, at commit d122b8b; the 10 tables named there before the build moved. Before it: DECISIONS 2026-12-24 (seed 0 after main came in): one build on GitHub, run 51632782456, at commit be9a517; 26 tables moved, each explained there. Before it: DECISIONS 2026-12-24 (the day drawn once, on seed 0): one build by tests/seed_runs.py --seeds 1 at commit ced1287; both deduction tables and the eight that read them moved. Before it: DECISIONS 2026-12-24 (slice 9 on seed 0, switches off): one build by tests/seed_runs.py --seeds 1 at commit f8ac863; the two order tables and the two dispute tables moved, each having gained a column. Before it: DECISIONS 2026-12-23 (weak evidence on every deserved deduction): one build by tests/seed_runs.py --seeds 1 at commit 5be6f36; the two dispute tables moved. Before it: DECISIONS 2026-12-23 (slices 6a and 7 on seed 0): one build by tests/seed_runs.py --seeds 1 at commit 1297801; 15 tables moved and one was added, each explained there. Before it: DECISIONS 2026-12-23 (slice 6a on seed 0): one build by tests/seed_runs.py --seeds 1 at commit 82e6e83; 31 tables moved, each explained there. Before it: DECISIONS 2026-12-23 (slice 3 on seed 0): one build by tests/seed_runs.py --seeds 1 at commit 21e6a2d; 36 tables moved from slice 4's world, each explained there; costing.dim_inventory_lots re-recorded once at aa44b19 for slice 8's corruption pass (DECISIONS 2026-12-23, slice 8 on seed 0, switched on)",
  "python": "3.13.14",
  "tables": {
   "copack.co_packers": {
@@ -25,36 +25,36 @@
    "hash": "3c0d9ae6192fedf6958c580f69577c1e"
   },
   "costing.dim_inventory_lots": {
-   "rows": 953,
-   "hash": "96d22a5d10ce95f11df08aef0945815c"
+   "rows": 967,
+   "hash": "b8822cdfe7a3503633b93c0554e7151b"
   },
   "costing.dim_suppliers": {
    "rows": 5,
    "hash": "1cae22229f0ada167baee37fa588e0f3"
   },
   "costing.fct_inventory_snapshot": {
-   "rows": 7008,
-   "hash": "c16726a2348421f06ddf5ef7b72516a2"
+   "rows": 7021,
+   "hash": "0b987f78c40257ccf6ecfbc18289740e"
   },
   "costing.fct_lot_balances": {
-   "rows": 8327,
-   "hash": "a725cecccddd1679bd750f1a1b7f32ed"
+   "rows": 8555,
+   "hash": "f80fe73c5ee6f72ded9546416acb70c4"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932003,
-   "hash": "cb4856b6538d4d6c5b0cba615ca1befc"
+   "rows": 932451,
+   "hash": "8cc1cb2b7a58aafe5c2e8964a9b7a890"
   },
   "costing.fct_product_costs": {
-   "rows": 1454,
-   "hash": "9d175c0934c813b004597b455b5cd3fc"
+   "rows": 1458,
+   "hash": "d886156eeacac8d1a9e562b237ff93b1"
   },
   "costing.fct_production_runs": {
-   "rows": 990,
-   "hash": "0fd0817cd08dc802a9bc70a0d806acf6"
+   "rows": 1005,
+   "hash": "7394523c8d9166e3e96cd5d3dda8950d"
   },
   "costing.fct_supplier_invoices": {
    "rows": 3288,
-   "hash": "8333a93abaaf68e793d8305b00c2921c"
+   "hash": "d1f2fc16691b3345c8d80af156e0e589"
   },
   "raw.amazon_3p_listings": {
    "rows": 179,
@@ -77,24 +77,24 @@
    "hash": "ff0471717c328ecb31057e32edd32c76"
   },
   "raw.deduction_type_changes": {
-   "rows": 1008,
-   "hash": "2133f2ca36e9ade951d0649e401be6e7"
+   "rows": 987,
+   "hash": "6554c018f01449042611c78bffdb7f36"
   },
   "raw.distribution_log": {
    "rows": 96407,
    "hash": "2881163eb0a48d904c8dff2c2864ca46"
   },
   "raw.distributor_chargebacks": {
-   "rows": 709,
-   "hash": "94240cb19daea67d05899972cc4af843"
+   "rows": 668,
+   "hash": "58d878e8a0ce74628f560ece4c334b87"
   },
   "raw.distributor_deductions": {
-   "rows": 3281,
-   "hash": "2cee28c12fdf171b4d501832b88d7f46"
+   "rows": 3303,
+   "hash": "32cc173495dae66fe5f5da2002d53e87"
   },
   "raw.distributor_disputes": {
-   "rows": 251,
-   "hash": "da4c4106a8c7d5d32a3162b444e24c3f"
+   "rows": 249,
+   "hash": "d76d6895b3e1cd44e403619161377d6e"
   },
   "raw.distributor_mcb_windows": {
    "rows": 1635,
@@ -106,19 +106,19 @@
   },
   "raw.distributor_orders": {
    "rows": 1534,
-   "hash": "7fdd71554543217d0873ad2b5d2f8872"
+   "hash": "003677bd3bda3f7e81a786bc6e7e073e"
   },
   "raw.distributor_remittances": {
    "rows": 82,
-   "hash": "04d2da1eb3b9cabf3e357653a8b63f80"
+   "hash": "d47a0d93043a04551717258a604eb0b6"
   },
   "raw.distributor_shipment_lines": {
    "rows": 22542,
-   "hash": "8763d9179230a25ff587bf39f00438ed"
+   "hash": "1854494da9da68a62ea7f46cd96dcc58"
   },
   "raw.distributor_shipments": {
    "rows": 1521,
-   "hash": "8e8eac13f6c82fb06353220fd04d9f65"
+   "hash": "5f2a1014b5dabb5f68fc8c504b62fd34"
   },
   "raw.distributors": {
    "rows": 3,
@@ -162,11 +162,11 @@
   },
   "raw.placement_costs": {
    "rows": 117,
-   "hash": "96d08a6788e8a31463cec604bd289b49"
+   "hash": "df8b9e0e7095c2cc3e0915fc0f99a4fc"
   },
   "raw.po_revisions": {
    "rows": 2839,
-   "hash": "a01cba7b17088f1359d2e347caffbf92"
+   "hash": "d61dc5de43512b3dbf2e0f74b5ff8ca7"
   },
   "raw.price_history": {
    "rows": 602,
@@ -185,24 +185,24 @@
    "hash": "06a0f937df7747bff44b4ac10d8781df"
   },
   "raw.retailer_chargebacks": {
-   "rows": 1342,
-   "hash": "b61793ae3062e9e9a0a3dba1caeb9c86"
+   "rows": 1267,
+   "hash": "2307053bc11eb6c867ff40b47fbd8991"
   },
   "raw.retailer_deduction_codes": {
    "rows": 139,
    "hash": "5fce08c16f8d63725713c36dfd60e755"
   },
   "raw.retailer_deductions": {
-   "rows": 8849,
-   "hash": "adff4b18901b989c914065122e670757"
+   "rows": 8889,
+   "hash": "b969b480098eade623ca5da3cbe47359"
   },
   "raw.retailer_dispute_evidence": {
-   "rows": 4160,
-   "hash": "7db3671fb9ed6c477b735bdee51afd4d"
+   "rows": 4167,
+   "hash": "9a119a0aa37ab021d41c8e7e05896e67"
   },
   "raw.retailer_disputes": {
-   "rows": 940,
-   "hash": "db9dce4ff2b9c66ba806ec4878e4852d"
+   "rows": 942,
+   "hash": "51e0a2265615568b1616446d25cbb1f4"
   },
   "raw.retailer_edi_requirements": {
    "rows": 45,
@@ -210,27 +210,27 @@
   },
   "raw.retailer_order_lines": {
    "rows": 19760,
-   "hash": "f19973c4bfbe66985f374ad130a822e5"
+   "hash": "942ae999e1647dd8701e6fdf339ad681"
   },
   "raw.retailer_orders": {
    "rows": 2974,
-   "hash": "27d206ddf45b1107c1e3b5512e3e77c4"
+   "hash": "facfe380e3ec1371b29a2b0970ec52d6"
   },
   "raw.retailer_pack_records": {
-   "rows": 2923,
-   "hash": "8a4e62c10359bfa401b47989590f53db"
+   "rows": 2924,
+   "hash": "8a35bee59ada850a0ceeb07630196a2e"
   },
   "raw.retailer_post_audit_claims": {
-   "rows": 73,
-   "hash": "ad162738f7b39a3ba5db9259e1677293"
+   "rows": 72,
+   "hash": "076ace8a357e5ffa7ffae4ae0ca13c05"
   },
   "raw.retailer_receipt_lines": {
-   "rows": 19374,
-   "hash": "815c7eb4e8561dcb2be7189e5462e050"
+   "rows": 19375,
+   "hash": "dd6b1fc10e40ce47eef4328c50c18255"
   },
   "raw.retailer_remittances": {
-   "rows": 168,
-   "hash": "5e7eb0fc27de8525a9705a895bb2c77b"
+   "rows": 170,
+   "hash": "b20224a46b918286aa6cdef56a17b3a9"
   },
   "raw.retailer_requirements": {
    "rows": 66,
@@ -241,12 +241,12 @@
    "hash": "4e0252c377599d0715962e0ef39016de"
   },
   "raw.retailer_shipment_lines": {
-   "rows": 19374,
-   "hash": "19fbdd4cc8de364a6fef1ba4894a5e8c"
+   "rows": 19375,
+   "hash": "ab35b1c007d6d769451a2a6283976cde"
   },
   "raw.retailer_shipments": {
-   "rows": 2923,
-   "hash": "af6941c013d85d2afc8d285112a56884"
+   "rows": 2924,
+   "hash": "e73501d05525f0ce7a1d8feb939fa90b"
   },
   "raw.retailers": {
    "rows": 6,
@@ -254,7 +254,7 @@
   },
   "raw.scan_data": {
    "rows": 6712338,
-   "hash": "45747470eb3ba59594c43f29030ce6a7"
+   "hash": "8cb86ce46ee5cf284fb1aa4766e947cc"
   },
   "raw.shopify_chargebacks": {
    "rows": 1907,
@@ -302,23 +302,23 @@
   },
   "raw.small_account_orders": {
    "rows": 3921,
-   "hash": "c93ab2d30ef7d46014f1740de4724c6e"
+   "hash": "2ca058ca9a76c91c61ad2f63522850db"
   },
   "raw.small_account_receipt_lines": {
    "rows": 15195,
-   "hash": "4ca9950864d9eeaba2e74ee1d0667399"
+   "hash": "1ea85f33d9a8be0b13029ee31caf2f05"
   },
   "raw.small_account_remittances": {
    "rows": 3611,
-   "hash": "f2a99e5a18fa1d5c7e1aa82c51c7b6c1"
+   "hash": "174210450739e48dcf509d5c1d75a360"
   },
   "raw.small_account_shipment_lines": {
    "rows": 15280,
-   "hash": "e15230c0e44cc23843c2a289cad0ceb9"
+   "hash": "e0b0a44fcea93160fea6531be116fcdb"
   },
   "raw.small_account_shipments": {
    "rows": 3842,
-   "hash": "31fb42299f81597ead53913a03e94806"
+   "hash": "5a7021633f7bad67fc8e06b2fe20050e"
   },
   "raw.small_accounts": {
    "rows": 506,
@@ -333,8 +333,8 @@
    "hash": "f97bdc8dce82dddc77e9d5c7f9fc959b"
   },
   "raw.wholesale_returns": {
-   "rows": 0,
-   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+   "rows": 47,
+   "hash": "8901d302af4a752ff90a35df2ed8054e"
   },
   "voidfinder.store_addresses": {
    "rows": 6786,

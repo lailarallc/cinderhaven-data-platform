@@ -1,5 +1,5 @@
 {
- "recorded_at": "U11 on main's trends and lot expiry, disasters 1 and 2 on: GitHub run 51840950037, commit e19a35b",
+ "recorded_at": "U11 with over-shipping, the co-packers' misprints and Costco's clubs that run out, disasters 1 and 2 on: GitHub run 52003189154, commit 3a12365",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,35 +19,35 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "7426d3a0c341baaa78f09d594c4db177",
+ "hash": "c86ed254cf131a97264909d6a1b6bbce",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
    "hash": "1cae22229f0ada167baee37fa588e0f3"
   },
   "costing.fct_product_costs": {
-   "rows": 1454,
-   "hash": "9d175c0934c813b004597b455b5cd3fc"
+   "rows": 1458,
+   "hash": "d886156eeacac8d1a9e562b237ff93b1"
   },
   "costing.fct_production_runs": {
-   "rows": 990,
-   "hash": "0fd0817cd08dc802a9bc70a0d806acf6"
+   "rows": 1005,
+   "hash": "7394523c8d9166e3e96cd5d3dda8950d"
   },
   "costing.dim_inventory_lots": {
-   "rows": 953,
-   "hash": "30dfcde20dd409c67255c77907ff2c7d"
+   "rows": 967,
+   "hash": "39f163053eb9da521c7b529428d112e1"
   },
   "costing.fct_lot_balances": {
-   "rows": 8327,
-   "hash": "a725cecccddd1679bd750f1a1b7f32ed"
+   "rows": 8555,
+   "hash": "f80fe73c5ee6f72ded9546416acb70c4"
   },
   "costing.fct_inventory_snapshot": {
-   "rows": 7008,
-   "hash": "c16726a2348421f06ddf5ef7b72516a2"
+   "rows": 7021,
+   "hash": "0b987f78c40257ccf6ecfbc18289740e"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932003,
-   "hash": "cb4856b6538d4d6c5b0cba615ca1befc"
+   "rows": 932451,
+   "hash": "8cc1cb2b7a58aafe5c2e8964a9b7a890"
   }
  }
 }

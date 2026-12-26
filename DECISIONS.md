@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Over-shipping, the misprints and Costco's clubs on seed 0, recorded (rulings 20261227-0100, -0200 and -0300, reviewer, for owner review)
+
+- **Recorded once, from GitHub run 52003189154,** one build at 3a12365: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **36 tables moved** since the last record (51853965769); the set of tables is the same.
+- **What moved them:** the late-claim fix, main's keyed streams and Costco's earlier orders; the misprints; the loads and their fee; Costco's clubs that run out, which move `raw.scan_data` alone. Every table is on one of the four lists written before those builds, or was added to the loads' list with its date.
+- **What the ruling asked for first:** the sold-before-made test and the fulfilment cap are green (51999462810, 51999459922), the table check said yes but for the auditors' claims, and those are proved (52001013234).
+- The run was red on the old costing copy alone. On this branch only: nothing is recorded on main until the owner signs U11's close table.
+- **Not recorded:** any gate reading, close line or average over worlds. `CALIBRATED_ON` still waits for its one bias run on the final build. Costco at 130 clubs, if it is merged, moves seed 0 again.
+
 ### 2026-12-26 — Main's Costco clubs that run out join U11's branch, and a load that goes back is not theirs to sell (written before the build)
 
 - **Taken:** main at 7402180 (PR 130). It walks Costco's clubs on what shipped. With loads on, some of what shipped goes back.
