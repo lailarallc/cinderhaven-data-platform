@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The hold-only arm runs in public (ruling 20261226-2130, ruled by the reviewer, for owner review)
+
+- **The check before the start:** run 51841191108 (`u10-copacker-hold`, 1bcfdb6), a hold-alone run, still has lanes 1 to 11 public, not expired, until 2027-01-08. Read on GitHub 2026-12-26.
+- **The "neither" arm's names** (run 51971401227, lane 1, against main's last close): main's own, and one more, `test_no_payment_nets_a_deduction_dated_after_it_arrived`, a pass or fail word from U11's late-claim fix.
+- **Label:** this arm, like "neither", is **on the present stockout calendar**. The owner asked on 2026-12-26 for stockouts from a cause, so it may be rebuilt.
+- **Do not** print a difference between this arm and U11's for a cell ruling 20261226-1700 withholds.
+
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
 Measured by account on 30 worlds (`tests/probes/by_account.py`). Not merged: built first-order figures move, so the owner sees the table first.
