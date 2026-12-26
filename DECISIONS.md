@@ -47,6 +47,7 @@ Written before any new stock figure was read. A rehearsal on `u10-ledger-on-stoc
 - **Pass 1, redone (runs 51971840016 with the hold, 51971842518 main; ledger run 51973586248): stopped.** The two expectations held (1.2475; main 1.873 /
   2.390 / 2.649). Month by month the first hold moves from 28 November to 14 December 2024 and the note from 1 December 2024, $6.00M, to 1 January
   2025, $5.05M. The note changes year, so no pass 2 is built: it is the owner's. On the average: 30 November, 1 December 2024, $5.27M.
+- **ON THE FAULTY STOCKOUT BUILD (owner, 2026-12-26):** "The later-hold measure may finish, but label its result 'on the faulty stockout build'. It decides nothing." Every figure from this branch carries that label.
 - **A measure on the later hold (owner, 2026-12-26: "run 30 more worlds on the later hold, on its own branch, as a measure only"):** `u10-ledger-later-hold`
   builds on pass 1's month means, so its hold runs 14 December 2024 to 1 January 2025. Nothing is signed or merged from it. The hold date and the
   owners' note are decided once, at the close, with U11's cuts in.
