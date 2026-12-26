@@ -214,6 +214,13 @@ def test_a_delivery_is_shared_over_the_rotations_whose_days_it_serves():
     assert first[2] == pytest.approx(100 * 100 / (100 + 100))
 
 
+def test_a_rotation_that_sells_nothing_is_still_judged():
+    """The three are the calendar's, not the sales': clubs that stop selling in September still have a third rotation, and it reads 0."""
+    sold = [(w, 70 if i < 24 else 0) for i, w in enumerate(SATURDAYS)]
+    assert [round(v) for *_, v in ss.rotations([{ss.CLUB_OPENS: 3000}], sold)][2:] == [0]
+    assert [v for *_, v in ss.rotations([{}], [])] == [0, 0, 0]
+
+
 @pytest.mark.parametrize("sold,arrives,reads", [(50, 0, 100 * 500 / 840), (70, 5, 100 * 350 / 840)], ids=["slow", "late, and the goods pile up"])
 def test_a_slow_rotation_and_a_late_delivery_breach_the_rows_line(sold, arrives, reads):
     opens = ss.CLUB_OPENS

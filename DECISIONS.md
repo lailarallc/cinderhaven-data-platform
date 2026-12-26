@@ -28,14 +28,14 @@ delivery that had arrived by week 10, goods for later weeks among them, so it wa
   December 31, and a rotation takes its units by how many of those days are its own. Those are the days `seed_orders.schedule` sizes a PO to.
 - **The depot is worked out from the order of Costco's POs,** every fourth one the same, because raw names none. A PO that never arrives keeps its place and leaves its days to
   the delivery before it. Two arrivals on one day are one.
-- **A rotation is twelve scan weeks,** the first the week ending April 5, 2025. Days before that are the first rotation's. Only whole rotations are judged. The line stays 75.
+- **A rotation is twelve scan weeks,** the first the week ending April 5, 2025. Days before that are the first rotation's. The window's three whole rotations are always judged, sold in or not. The line stays 75.
 - **By design, nothing late** (`docs/sizing/club_sell_through.py`, run 52014463128): 79.2 to 80.3% / 83.5 to 85.8% / 82.7 to 82.9% in the three rotations, on A7.19's months and A7.08's
   ramp from April 1. None is within 3 points of 75.
 - **What reads low is a late delivery,** whose sales are lost while its goods still come. A short one lowers both sides.
 - **No second rule.** A breach on this one is real, changes nothing, and goes to the owner with its cause and whether any rotation is under the row's 60.
 - **If it passes,** the close table says that the measure changed after a red, why, and both results.
 - **Not changed:** the row says "per region"; the check reads the whole chain.
-- **Read once, privately, on 30 worlds of 68c3d10 (hold in, 130 clubs), words only:** no rotation of any world is under 75 on the new measure, none under 60, none over 100. On the old
+- **Read once, privately, on 30 worlds of 68c3d10 (hold in, 130 clubs), words only:** no rotation of any world is under 75 on the new measure, none under 60, none over 100; all 90 rotations were judged. On the old
   one a single rotation is, the published world's third. The measure changed after that red; the old one had counted goods meant for later weeks.
 - **Both calibrations read the same** with the hold in (bias run 52014081037), so only their key is re-recorded.
 

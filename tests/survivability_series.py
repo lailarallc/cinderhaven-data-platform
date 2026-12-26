@@ -83,9 +83,9 @@ def by_depot(pos, depots: int) -> list[dict]:
 
 
 def rotations(depots, sold) -> list[tuple]:
-    """[(rotation opens, week 10 ends, % of what was shipped to it that had sold)] for each whole rotation, from the first scan week on sale."""
+    """[(rotation opens, week 10 ends, % of what was shipped to it that had sold)] for each whole rotation the window holds, sold in or not.
+    One that nothing was shipped to reads 0."""
     first = CLUB_OPENS
-    last = max(w for w, n in sold if n)
     came = defaultdict(float)                   # {rotation: units}; days before the clubs open are the first one's
     for days in depots:
         arrived_on = sorted(days)
@@ -93,11 +93,10 @@ def rotations(depots, sold) -> list[tuple]:
             for n in range((following - day).days):
                 came[max(0, (day + timedelta(days=n) - first) // ROTATION)] += days[day] / (following - day).days
     out = []
-    for k in range((last - first) // ROTATION + 1):
+    for k in range((WINDOW[1] + timedelta(days=1) - first) // ROTATION):
         opens = first + k * ROTATION
         by = opens + REVIEWED_BY + timedelta(days=6)
-        if opens + ROTATION - timedelta(days=1) <= last:
-            out.append((opens, by, 100 * sum(n for w, n in sold if opens <= w <= by) / came[k]))
+        out.append((opens, by, 100 * sum(n for w, n in sold if opens <= w <= by) / came[k] if came[k] else 0.0))
     return out
 
 
