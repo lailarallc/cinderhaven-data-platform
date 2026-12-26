@@ -102,7 +102,7 @@ def test_an_online_sale_never_sent_stops_the_run_after_its_rows_are_printed(run)
     asked = run(SIGNED, COSTS | {"never sent": 0.01})
     with pytest.raises(SystemExit, match="STOP"):
         h.main()
-    assert len(asked) == 11
+    assert len(asked) == 12
 
 
 def test_the_hold_refuses_a_made_up_seed(monkeypatch):
