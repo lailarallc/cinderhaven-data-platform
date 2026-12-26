@@ -148,6 +148,15 @@ Each entry:
 - `chargebacks.retailer_data_defect_annualized.all_time` in `sql/canonical_gather.sql` is the figure. The typed `product_data.chargeback_cost_annual.causal_attribution: 93000` was a rounded copy of its old value and goes at the relock (U12).
 - In this build a retailer chargeback names a triggering field only where an item-setup error stands behind it. Misprints' fines name none, and a distributor's chargeback has no such column, so neither is in it.
 
+### 2026-12-26 — Worlds 20 and 24 stop on the fill check: the causes to tell apart, written before its rows are read (ruling 20261227-0900, reviewer, for owner review)
+
+- Both stop on `assert_fill_rate_in_band`, one partner each. Its rows are read once, privately. The answer is one of these or "none of them":
+  - **the upper limit, by a case a partner kept** (A5.40's small loads stay by design);
+  - **the upper limit, by a join that counts a line twice;**
+  - **the lower limit, by shorts a load left.**
+- **Nothing is changed on the result, and the check is not widened to pass.** If a kept case is the cause, the check and the signed slip disagree, and which gives way is a question to the reviewer.
+- No 30-world run on a U11 branch until this is answered.
+
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.
