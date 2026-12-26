@@ -284,8 +284,11 @@ def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, l
         gone = seed_over_ship.Walk(over) if over else None
         runs, on_hand = shelf(sku, line[sku], weekly(mine[sku]), dark, weeks, slug, least[sku], over=gone, orders=mine[sku])
         hold.replay[sku] = seed_plant_hold.replayed(runs, sku, hold.slip[sku][0])
-        stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first) + sum(     # and goods back that week end, as a run that completed there
-            gone.sent.get((x.order, sku), 0) for x in over if x.back and plant.week_ending(x.back) == hold.first - WEEK)
+        stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first)
+        if gone:        # and goods back that week end, as a run that completed there, less what online orders a load left short still wait for
+            opens = hold.first - WEEK
+            back = sum(gone.sent.get((x.order, sku), 0) for x in over if x.back and plant.week_ending(x.back) == opens)
+            stock[sku] = max(0, stock[sku] + back - gone.owing.get((sku, opens), 0))
     sent, hold.swaps, unplaced = seed_plant_hold.swap(web, stock, seed_plant_hold.families(set(stock)))
     hold.cuts = seed_plant_hold.allocate(orders, {s: n - sent.get(s, 0) for s, n in stock.items()}, hold, rank)
     seed_plant_hold.note_moves(hold, seed_plant_hold.order_again(orders, hold.cuts, hold, fits))

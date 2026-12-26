@@ -213,6 +213,7 @@ class Walk:
         self.short: Counter = Counter()      # {(order, size): units the shelf could not fill}
         self.emptied: set = set()    # {(size, week end)} the shelf ended empty with goods of the size gone on a load
         self.unserved: set = set()   # {(order, size)} the lines served first that would have to wait: such a world comes back
+        self.owing: dict = {}        # {(size, week end): units online orders still wait for there}, where any do
         self._waiting: dict = {}     # {size: [online sale]} a load left with nothing to ship, oldest first
         self._gone: set = set()
 
@@ -263,6 +264,7 @@ class Walk:
         self.unserved |= {(x["order_id"], sku) for x in served if id(x) in cut}
         if late := [dict(x, units=cut[id(x)]) for x in rest if id(x) in cut]:
             self._waiting[sku] = late
+            self.owing[sku, plant.week_ending(opens)] = self.owed(sku)
         return [y for y in (dict(x, units=int(x["units"]) - cut[id(x)]) if id(x) in cut else x for x in waited + sales) if y["units"]]
 
 
@@ -333,7 +335,7 @@ def check(done: Walk | None) -> None:
     if done is not None:
         _all_sent(done)
         told = _settled()[1]
-        if (done.sent, done.kept, done.short, done.unserved) != (told.sent, told.kept, told.short, told.unserved):
+        if (done.sent, done.kept, done.short, done.unserved, done.owing) != (told.sent, told.kept, told.short, told.unserved, told.owing):
             raise RuntimeError("costing's shelf does not fill the orders the writers wrote: the over-shipped loads were settled on "
                                "another walk")
 

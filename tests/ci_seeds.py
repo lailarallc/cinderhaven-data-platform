@@ -405,6 +405,19 @@ def _costing() -> dict:
         conn.close()
 
 
+def _online_waits() -> dict:
+    """tests/online_waits.py's two words on the world just built."""
+    import harness
+    import online_waits
+    import psycopg2
+    conn = psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5)
+    try:
+        with conn.cursor() as cur:
+            return online_waits.read(cur)
+    finally:
+        conn.close()
+
+
 def switch(name: str, root: Path | None = None) -> int:
     """Turns `seed_module.SOME_ON` on in this checkout, or the one at `root`. For a runner, whose copy goes with it: no commit holds the switch on."""
     module, _, flag = name.partition(".")
@@ -464,6 +477,8 @@ def seed0(probes: list[str]) -> int:
             print(line)
         refuse_a_leak(json.dumps([sent, entry] if may == "all" else sent), _truth_read(REPEATED))
         (PUBLIC / "seed0.json").write_text(json.dumps(sent, indent=1), encoding="utf-8")
+        for what, word in (_online_waits() if may != "keys" else {}).items():
+            print(f"  {what}: {word}")
         if may == "keys":
             print("both disasters off: the canon's keys alone; the build with them on is the one judged")
             return 0

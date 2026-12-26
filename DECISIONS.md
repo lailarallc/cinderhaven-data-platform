@@ -19,12 +19,19 @@ Each entry:
 
 ## Infrastructure & Ops
 
-### 2026-12-26 — How loads that ship over stand beside the co-packers' hold (U11 slice 5 with U10 slice 8; written before a build with both; question 20261227-0500 is with the reviewer)
+### 2026-12-26 — How loads that ship over stand beside the co-packers' hold (U11 slice 5 with U10 slice 8; ruling 20261227-0500, reviewer, for owner review; written before a build with both)
 
 - **Why now.** U10 left a stop where the two switches met: "not worked out beside the co-packers' hold yet". The first build with both hit it (seed-runs 52007642744, by-hand 52007640194). No world was built.
 - **A slip is drawn once,** on the orders as they stood before the hold. The hold draws none. A line it cuts to nothing ships nothing over; cases keyed as eaches follow the quantity the line now has.
 - **The hold finds the shelf the loads left.** The no-hold plant it starts from ships them too, so its runs, its calendar and what it shares out are that plant's. Goods back at the week end before the window count as a run that completed there does.
 - **The shares are set once, as the window opens** (ruling 20261225-0530, unchanged). A load that leaves inside the window takes goods the shares counted on. What follows is A5.13's own rule: the week's last wholesale orders ship short, a fill failure, and an online order goes short last and waits for the first stock after.
+- **What waits is not shared out** (U10's find; the ruling). Units online orders still wait for at the week end before the window, because of an earlier load, come off the shares. They are sold.
+- **Two things left as built, and said:** an own-pack load due back inside the window lands after the shares are set, so its goods can stand on the shelf while lines were cut; and one size can have one online order sent another flavour as the window opens and another, placed later, waiting because of a load.
+- **An own-pack slip grows with a line that takes a re-order,** as it does with any line's current quantity.
+- **A short from a load inside the window** is a fill failure and writes no `allocation_shortage` row: the slip is found at the dock.
+- **A wait across the year end** (the hold sits on one): the order's revenue and its units' cost stay in the month it was placed. The cost is the bill of the lot it left from, a run of the new year, so next year's prices reach that December's cost of goods, for those units alone. `ship_date` says the week they left.
+- **Read before seed 0 is recorded, words only** (`tests/online_waits.py`, on the first build with both): does any online order wait from inside the window; is the longest online wait over the 3 weeks the sizing found (2026-12-23). If the second is yes, nothing is recorded and it goes back to the reviewer; it may be the owner's.
+- **With the over-shipping switch off** the build must be what it was, table for table: checked by hash on GitHub.
 - **Refused:** drawing the slips again after the hold (one cut would move another line's slip); holding goods back from a load inside the window (refused for loads everywhere, owner queue 20261223-1345); sharing out again after each load (the hold is worked out once).
 - **May move, against this branch's last record:** what the entry below lists. With the over-shipping switch off, nothing: the code is then what it was.
 - **A world that stops because a load would leave an online order unsold** goes to the reviewer (ruling 20261226-2340).

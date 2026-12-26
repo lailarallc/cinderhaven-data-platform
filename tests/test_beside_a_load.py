@@ -185,6 +185,15 @@ def test_a_line_served_first_is_never_cut_and_waits_after_every_online_order(cha
         assert over.owed(SKU) == 22 - held
 
 
+def test_a_walk_says_how_many_units_online_orders_wait_for_at_each_week_end():
+    over = so.Walk([_load(3, 5)])
+    over.left(over.loads[SKU][0], 5)
+    over.fill(SKU, _the_week((3, "dtc", 6, "A"), (2, "amazon", 6, "B")), 9, WEEKS[4] - timedelta(days=6))
+    assert over.owing == {(SKU, WEEKS[4]): 3}
+    over.fill(SKU, [], 9, WEEKS[5] - timedelta(days=6))
+    assert over.owing == {(SKU, WEEKS[4]): 3} and not over.owed(SKU)
+
+
 def _served_week():
     """(a load, the first order it leaves short): the order the tests below serve first."""
     held = {s[0]: s[2] for s in _walk([])[1][3]}
@@ -201,8 +210,8 @@ def test_the_calendars_walk_and_costings_agree_in_the_week_a_line_is_served_firs
     unruled, _ = _walk([load], plain)
     monkeypatch.setattr(ps, "_SERVED", frozenset({(order, SKU)}))
     costing, _ = _walk([load], plain)
-    assert [getattr(calendar, x) for x in ("sent", "kept", "short", "emptied", "unserved")] == \
-        [getattr(costing, x) for x in ("sent", "kept", "short", "emptied", "unserved")]
+    assert [getattr(calendar, x) for x in ("sent", "kept", "short", "emptied", "unserved", "owing")] == \
+        [getattr(costing, x) for x in ("sent", "kept", "short", "emptied", "unserved", "owing")]
     assert (order, SKU) in unruled.short and (order, SKU) not in calendar.short, "the case is not exercised"
 
 

@@ -324,6 +324,45 @@ def test_the_hold_shares_out_the_shelf_the_loads_left(step):
         assert {w: n for w, n in was.items() if w <= first} == {w: n for w, n in now.items() if w <= first}, sku
 
 
+def test_what_a_load_leaves_short_inside_the_hold_is_a_fill_failure_and_no_revision(step):
+    """Ruling 20261227-0500, condition 4: a slip is found at the dock. The only allocation rows are the hold's own cuts."""
+    if not step["loads"]:
+        pytest.skip("nothing ships over in this world")
+    h, number, short = step["hold"], {f"{so.ORDER_PREFIX[ch]}-": ch for ch in so.ORDER_PREFIX}, set()
+    for sku in sorted(set(h.slip) & set(step["after"])):
+        if over := gone(step["loads"], sku):
+            cal.shelf(sku, step["line"][sku], {}, cal.honoured(step["verdicts"]).get(sku, set()), step["weeks"], [], step["least"][sku], h.slip, h.replay,
+                      over=over, orders=step["after"][sku])
+            short |= set(over.short)
+    inside = 0
+    for order, sku in short:
+        prefix, n = order.split("-")
+        channel, place = number[f"{prefix}-"], int(n) - 1
+        o, was = step["orders"][channel][place][1], step["asked"][channel][place][1]
+        rows = lambda po_: sum(r.reason == ph.REASON and r.line is not None and r.line.sku == sku for r in po_.rows)  # noqa: E731
+        assert rows(o) - rows(was) == ((channel, place, sku) in h.cuts), (order, sku)
+        inside += h.first <= plant.week_ending(o.day) <= h.last
+    assert inside, "no load leaves a line short inside the hold: the line above proves nothing"
+
+
+def test_units_online_orders_wait_for_as_the_hold_opens_are_not_shared_out(monkeypatch):
+    """Ruling 20261227-0500, condition 1. A load left online orders short the week before; a run lands that week end."""
+    h, opens, case = hold(), hold().first - timedelta(days=plant.WEEK_DAYS), po.PACK[A]
+    stock, waits, asked = 40 * case, 7 * case, 100 * case
+    load = so.Load("RO-000001", A, so.OWN_PACK, opens, opens, date(2025, 6, 1), 1, opens)
+    big = order(h.first - timedelta(days=2), (A, asked))
+    launch = ("RUN-1", A, None, date(2023, 1, 1), date(2023, 2, 1), 1, "launch_build")
+
+    def shelf(*_a, over=None, orders=(), **_k):
+        over.owing[A, opens] = waits
+        return [launch, ("RUN-2", A, None, date(2024, 10, 1), opens, stock, "reorder_point")], {opens: 0}
+    monkeypatch.setattr(cal, "shelf", shelf)
+    monkeypatch.setattr(cal, "resolve", lambda *_a, **_k: {})
+    cal.settle_hold({"retailer": [("x", big)], "distributor": [], "small_account": []}, [],
+                    {A: [dict(sold_on=big.day, channel="retailer", units=asked, order_id="RO-000001")]}, [], [], {A: ""}, {A: 1}, h, {}, None, [load])
+    assert asked - h.cuts["retailer", 0, A] == stock - waits
+
+
 def test_a_run_ordered_before_the_hold_is_the_no_hold_plants_own(step):
     h, seen = step["hold"], 0
     for sku in sorted(set(h.slip) & set(step["after"])):
