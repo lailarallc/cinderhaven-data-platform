@@ -59,9 +59,23 @@ def test_the_check_takes_off_what_came_back_and_a_load_still_on_its_way():
     import r7_ledger_check as r7
     from seed_config import ALL_PRODUCTS
     sku, pack = ALL_PRODUCTS[0]["sku"], ALL_PRODUCTS[0]["case_pack_qty"]
-    line = lambda over, back: r7.club_arrivals([(sku, W1, 100 + over, over, back)])[0][2]  # noqa: E731
+    line = lambda over, back, back_on=W2, small=False: r7.club_arrivals([(sku, W1, W1, 100 + over, over, back)], lambda *_: back_on, small)[0][2]  # noqa: E731
     assert line(0, 0) == line(5 * pack, 5 * pack) == line(5 * pack, 0) == line(pack, pack) == 100
-    assert line(pack, 0) == 100 + pack, "one case over with nothing back is kept"
+    assert line(pack, 0) == line(pack, 0, small=True) == 100 + pack, "one case over with nothing back, and its day past, is kept"
+
+
+def test_a_load_cut_to_a_case_and_still_out_at_the_windows_end_may_be_read_either_way():
+    """U10, 2026-12-26. Raw cannot tell it from a case kept. Before its day it can: a load that was due and is not back was kept."""
+    from datetime import timedelta
+
+    import r7_ledger_check as r7
+    from seed_config import ALL_PRODUCTS, WINDOW_END
+    sku, pack = ALL_PRODUCTS[0]["sku"], ALL_PRODUCTS[0]["case_pack_qty"]
+    line = lambda over, due, small: r7.club_arrivals([(sku, W1, W1, 100 + over, over, 0)], lambda *_: due, small)[0][2]  # noqa: E731
+    after = WINDOW_END + timedelta(days=1)
+    assert (line(pack, after, False), line(pack, after, True)) == (100 + pack, 100)
+    assert line(pack, WINDOW_END, True) == 100 + pack, "due inside the window and not back"
+    assert line(0, after, True) == line(3 * pack, after, False) == 100
 
 
 def test_what_is_refused_is_what_was_sent_and_not_kept(monkeypatch):

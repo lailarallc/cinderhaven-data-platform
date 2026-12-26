@@ -214,9 +214,12 @@ def test_costcos_clubs_sell_what_has_arrived_and_lose_only_what_they_had_to(db):
         with db.cursor() as cur:
             cur.execute(sql)
             return cur.fetchall()
-    sales, arrivals = {tuple(r[:3]): r[3] for r in query(r7.CLUB_SALES_SQL)}, r7.club_arrivals(query(r7.CLUB_ARRIVALS_SQL))
-    assert sales and arrivals, "no club sales or no deliveries to read"
-    assert r7.club_problems(sales, arrivals, query(r7.SALES_LOST_SQL)) == []
+    from seed_over_ship import PARTNER, returns_on, wait_days
+    wait = wait_days(realism_bundle.load())[PARTNER]
+    sales, landed, lost = {tuple(r[:3]): r[3] for r in query(r7.CLUB_SALES_SQL)}, query(r7.CLUB_ARRIVALS_SQL), query(r7.SALES_LOST_SQL)
+    assert sales and landed, "no club sales or no deliveries to read"
+    found = [r7.club_problems(sales, r7.club_arrivals(landed, lambda left, day: returns_on(left, day, wait), small), lost) for small in (False, True)]
+    assert [] in found, found[0]
 
 
 # ---------------------------------------------------------------- the corruption ledger (slice 8; ruling 20261223-1300)

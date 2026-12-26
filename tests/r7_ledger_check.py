@@ -322,7 +322,7 @@ def carry_problems(paired: dict, chargebacks: dict, carries: list[tuple], taken:
 
 CLUB_SALES_SQL = """SELECT d.sku, d.week_ending, d.store_id, d.units_sold FROM raw.scan_data d JOIN raw.stores s USING (store_id)
                     WHERE s.retailer_id = 'RET-COSTCO'"""
-CLUB_ARRIVALS_SQL = """SELECT l.sku, s.delivery_date, l.units_shipped, l.units_shipped - ol.units_current,
+CLUB_ARRIVALS_SQL = """SELECT l.sku, s.ship_date, s.delivery_date, l.units_shipped, l.units_shipped - ol.units_current,
                               (SELECT coalesce(sum(r.units_returned), 0) FROM raw.wholesale_returns r WHERE r.retailer_shipment_id = l.shipment_id AND r.sku = l.sku)
                        FROM raw.retailer_shipment_lines l
                        JOIN raw.retailer_shipments s USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
@@ -331,12 +331,18 @@ CLUB_ARRIVALS_SQL = """SELECT l.sku, s.delivery_date, l.units_shipped, l.units_s
 SALES_LOST_SQL = "SELECT sku, week_ending, store_id, units_wanted, units_sold FROM truth.sales_lost"
 
 
-def club_arrivals(rows) -> list[tuple]:
-    """CLUB_ARRIVALS_SQL's (size, day, units shipped, units over the PO, units back) as [(size, day, units a club could sell)]. Goods over that go back are
-    never sold. A load of more than a case always goes back (A5.13's own-pack slip), so one with no return yet is on its way, past the window's end."""
-    from seed_config import ALL_PRODUCTS
+def club_arrivals(rows, due, small_goes_back: bool = False) -> list[tuple]:
+    """CLUB_ARRIVALS_SQL's (size, day it left, day it landed, units shipped, units over the PO, units back) as [(size, day it landed, units a club could sell)].
+    Goods over that go back are never sold. A load of more than a case always goes back (A5.13's own-pack slip), so one with no return yet is on its way, past
+    the window's end. An own-pack load the shelf cut to a case or less looks like a case kept until it is back: raw cannot tell the two apart where `due`,
+    (day it left, day it landed) -> the day a load is back, is past the window. `small_goes_back` reads those as going back."""
+    from seed_config import ALL_PRODUCTS, WINDOW_END
     pack = {p["sku"]: p["case_pack_qty"] for p in ALL_PRODUCTS}
-    return [(sku, day, n - int(back or (over if over > pack[sku] else 0))) for sku, day, n, over, back in rows]
+
+    def gone(sku, left, day, over, back):
+        still_out = over > pack[sku] or small_goes_back and over > 0 and due(left, day) > WINDOW_END
+        return int(back or (over if still_out else 0))
+    return [(sku, day, n - gone(sku, left, day, over, back)) for sku, left, day, n, over, back in rows]
 
 
 def club_problems(sales: dict, arrivals: list, lost: list) -> list[str]:
