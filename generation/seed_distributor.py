@@ -28,6 +28,7 @@ import realism_bundle
 import seed_plant_stockouts
 import seed_deductions
 import seed_over_settlement
+import seed_payment_carry
 import seed_payment_days
 import seed_po_revisions as po
 from seed_ladder import CENTS, SHARE_ACCOUNT, account_targets, cents
@@ -179,14 +180,17 @@ def finalize_remittances(legacy_rows, rem_meta, deductions, chargebacks):
     Same constraints as retailer finalize_remittances (see seed_retailer.py).
     Distributor deduction amount is at index [5], chargeback amount at [4].
     """
+    raised, cb_of, worked, payments = defaultdict(list), defaultdict(list), [], []
     ded_by_rem = defaultdict(float)
     for d in deductions:
         if d[3]:
             ded_by_rem[d[3]] += float(d[5])
+            raised[d[3]].append(seed_payment_carry.Item(d[6], (d[2], d[4]), cents(float(d[5])), "deduction", d))
 
     cb_by_pm = defaultdict(float)
     for cb in chargebacks:
         cb_by_pm[(cb[1], cb[0])] += float(cb[4])
+        cb_of[cb[1], cb[0]].append(cb)
 
     final = []
     agg_known = 0.0
@@ -211,13 +215,22 @@ def finalize_remittances(legacy_rows, rem_meta, deductions, chargebacks):
         timing_residual = round(known * r / (1.0 - r), 2) if known > 0 else 0.0
         timing_residual = max(0.0, timing_residual)
 
+        worked.append((row, itemized, trade, cb, timing_residual))
+        payments.append(seed_payment_carry.Payment(received_date, rem_id, dist_id, cents(gross) - cents(trade) - cents(timing_residual)))
+        raised[rem_id] += [seed_payment_carry.Item(str(x[0]), (str(x[2]), str(x[3])), cents(float(x[4])), "chargeback", x) for x in cb_of[dist_id, month_str]]
+
+    # what does not fit on a payment goes on the next (seed_payment_carry), and its trade is never the line that gives way
+    carried = seed_payment_carry.carries(payments, raised)
+    more_itemized, more_cb = (seed_payment_carry.moved(carried, kind) for kind in ("deduction", "chargeback"))
+    for row, itemized, trade, cb, timing_residual in worked:
+        rem_id, dist_id, received_date = row[:3]
+        gross = float(row[3])
+        if rem_id in more_itemized:
+            itemized = round(itemized + more_itemized[rem_id], 2)
+        if rem_id in more_cb:
+            cb = round(cb + more_cb[rem_id], 2)
         total_deductions = round(itemized + trade + cb + timing_residual, 2)
         net = round(gross - total_deductions, 2)
-
-        if net < 0:
-            trade = round(max(0.0, trade + net), 2)
-            total_deductions = round(itemized + trade + cb + timing_residual, 2)
-            net = round(gross - total_deductions, 2)
 
         agg_known += (itemized + trade + cb)
         agg_shortfall += total_deductions
@@ -228,7 +241,7 @@ def finalize_remittances(legacy_rows, rem_meta, deductions, chargebacks):
             trade, cb, timing_residual,
         ))
 
-    return final, agg_known, agg_shortfall
+    return final, agg_known, agg_shortfall, carried
 
 
 def generate_deductions(orders, names, remittance_map):
@@ -593,8 +606,9 @@ def main():
 
     # ── Group E: causal remittance reconstruction (§3.3) ────────────
     print("Finalizing remittances (Group E)...")
-    final_remittances, dist_known, dist_shortfall = finalize_remittances(
+    final_remittances, dist_known, dist_shortfall, carried = finalize_remittances(
         legacy_remittances, rem_meta, deductions, chargebacks)
+    seed_payment_carry.record(conn, cur, "distributor", carried)
     # One statement, not one per row (bulk write, owner 2026-12-17); the same values land in the same columns.
     psycopg2.extras.execute_values(cur, """UPDATE raw.distributor_remittances AS r
            SET net_amount = v.net::numeric, total_deductions = v.ded::numeric,

@@ -28,6 +28,7 @@ REVIEWED = {
     "seed_all": "runs the other seeders",
     "seed_disputes": "its rows go to a database; no hand-started script has one",
     "seed_distributor": "its rows go to a database",
+    "seed_payment_carry": "its rows go to a database, and it prints nothing",
     "seed_scan_data": "its rows go to a database",
     "seed_shared": "its rows go to a database, and its product file is compute_defect_profile's",
     "truth_writer": "writes what it is given",
