@@ -35,6 +35,9 @@ delivery that had arrived by week 10, goods for later weeks among them, so it wa
 - **No second rule.** A breach on this one is real, changes nothing, and goes to the owner with its cause and whether any rotation is under the row's 60.
 - **If it passes,** the close table says that the measure changed after a red, why, and both results.
 - **Not changed:** the row says "per region"; the check reads the whole chain.
+- **Read once, privately, on 30 worlds of 68c3d10 (hold in, 130 clubs), words only:** no rotation of any world is under 75 on the new measure, none under 60, none over 100. On the old
+  one a single rotation is, the published world's third. The measure changed after that red; the old one had counted goods meant for later weeks.
+- **Both calibrations read the same** with the hold in (bias run 52014081037), so only their key is re-recorded.
 
 ### 2026-12-26 — The hold-only arm runs in public (ruling 20261226-2130, ruled by the reviewer, for owner review)
 
