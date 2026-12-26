@@ -24,6 +24,7 @@ Each entry:
 - **Recorded once, from GitHub run 52003189154,** one build at 3a12365: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **36 tables moved** since the last record (51853965769); the set of tables is the same.
 - **What moved them:** the late-claim fix, main's keyed streams and Costco's earlier orders; the misprints; the loads and their fee; Costco's clubs that run out, which move `raw.scan_data` alone. Every table is on one of the four lists written before those builds, or was added to the loads' list with its date.
 - **What the ruling asked for first:** the sold-before-made test and the fulfilment cap are green (51999462810, 51999459922), the table check said yes but for the auditors' claims, and those are proved (52001013234).
+- **One test followed the record** (by-hand 52007434178): it said `raw.wholesale_returns` is empty, "nothing ships over yet". Loads do now, so it says the table has rows. The list of tables U11 moves from U10's baseline did not change.
 - The run was red on the old costing copy alone. On this branch only: nothing is recorded on main until the owner signs U11's close table.
 - **Not recorded:** any gate reading, close line or average over worlds. `CALIBRATED_ON` still waits for its one bias run on the final build. Costco at 130 clubs, if it is merged, moves seed 0 again.
 
