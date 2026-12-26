@@ -29,8 +29,12 @@ bring me the before and after. No merge without a line from me naming it."
 - **One pool for all 130 clubs,** because deliveries go to depots and no row says which club a depot serves. Depot by depot a little more would be lost.
 - **Orders stay as planned** on what the clubs would have sold. Nobody re-orders a delivery the plant could not fill.
 - **Costco alone.** Every other account's store sales still do not read its deliveries. Launches elsewhere that sell early are slice 9c.
-- **No answer-key row.** Raw holds both the deliveries and the sales. This departs from ruling 20261226-0015's "cause in truth only", for review.
-- **Held by** `tests/acceptance/test_club_stock.py`: no size sells more than has arrived, in any week.
+- **Answer key:** `truth.sales_lost`, one row for each scan row the step shortens, with what the club wanted and what it sold. Raw shows that a club
+  was empty and not what it would have sold (ruling 20261226-1600, for owner review; the first build left this out). The step prints no count.
+- **Held by** `tests/acceptance/test_club_stock.py`: no size sells more than has arrived, and a week is cut only when the last pack has sold, each club
+  in proportion. Planted: sold early, cut with stock left, truth and raw apart, one club taking it all.
+- **A shipment with no delivery date** has not arrived.
+- For the close: `raw.store_week_oos` is U11's to fill, and Costco's empty weeks must agree with it.
 - A1.04 leaves Costco out and does not move. A10.05's $456 a club-week is worked out from the registry and stays; the built figure sits under it.
 
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)

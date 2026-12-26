@@ -7,7 +7,8 @@ the deliveries go to depots and no row says which club a depot serves. A short w
 have sold, in whole packs, so nothing is drawn and no other row moves. An empty week stays a row at zero, as every authorized week without a
 sale does. Orders were planned on the scans as first written and stay as they were: nobody re-orders a delivery the plant could not fill.
 
-No other account's sales read its deliveries. Nothing here is the answer key's: raw holds both the deliveries and the sales.
+No other account's sales read its deliveries. Raw shows that a club was empty; what it would have sold is truth.sales_lost's, one row for each row
+of the scans this step shortens (ruling 20261226-1600). A shipment with no delivery date has not arrived.
 
 Requires seed_scan_data.py and seed_retailer.py.
 """
@@ -19,13 +20,14 @@ import psycopg2
 from psycopg2.extras import execute_values
 
 from seed_config import DATABASE_URL
+from truth_writer import populate_truth
 
 CLUB = "RET-COSTCO"
 WANTED = """SELECT d.sku, d.week_ending, d.store_id, d.units_sold FROM raw.scan_data d JOIN raw.stores s USING (store_id)
             WHERE s.retailer_id = %s ORDER BY 1, 2, 3"""
-ARRIVED = """SELECT l.sku, coalesce(s.delivery_date, s.ship_date), sum(l.units_shipped) FROM raw.retailer_shipments s
+ARRIVED = """SELECT l.sku, s.delivery_date, sum(l.units_shipped) FROM raw.retailer_shipments s
              JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
-             WHERE o.retailer_id = %s GROUP BY 1, 2 ORDER BY 1, 2"""
+             WHERE o.retailer_id = %s AND s.delivery_date IS NOT NULL GROUP BY 1, 2 ORDER BY 1, 2"""
 
 
 def shared(wanted: dict, units: int) -> dict:
@@ -66,15 +68,16 @@ def main():
     wanted = cur.fetchall()
     cur.execute(ARRIVED, (CLUB,))
     short = sold(wanted, cur.fetchall())
-    lost = sum(n for *_, n in wanted if n) - sum(short.get((s, w, c), n) for s, w, c, n in wanted)
     if short:
         # a row's dollars are its units at one price, so its price is read back off it
         execute_values(cur, """UPDATE raw.scan_data d SET units_sold = v.units, dollars_sold = round(d.dollars_sold / d.units_sold * v.units, 2)
                                FROM (VALUES %s) v (sku, week, club, units)
                                WHERE d.sku = v.sku AND d.week_ending = v.week AND d.store_id = v.club""", [(*k, n) for k, n in short.items()])
+        populate_truth(conn, "sales_lost", ("sku", "week_ending", "store_id", "units_wanted", "units_sold"),
+                       [(s, w, c, n, short[s, w, c]) for s, w, c, n in wanted if (s, w, c) in short])
     conn.commit()
     conn.close()
-    print(f"  Costco's clubs: {lost:,} packs not sold for want of stock, over {len(short):,} rows")
+    print("  Costco's clubs held to what has arrived")   # never how much: an aggregate of truth is truth
 
 
 if __name__ == "__main__":
