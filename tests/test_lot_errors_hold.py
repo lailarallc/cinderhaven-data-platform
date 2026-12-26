@@ -41,7 +41,7 @@ def test_the_cost_is_half_a_percent_of_each_days_co_packer_purchases():
 
 def test_each_deciding_run_has_the_same_costs_without_it_beside_it():
     rows = h.jobs(PARTS, DISASTERS)
-    assert [len(earlier) for _, earlier, _ in rows] == [0, 5, 5, 5, 5, 0, 5]
+    assert [len(earlier) for _, earlier, _ in rows] == [0, 6, 6, 6, 6, 0, 6]
     assert rows[1][2] == {} and rows[3][2] == DISASTERS
     extra = {d: v - DISASTERS.get(d, 0.0) for d, v in rows[4][2].items()}
     assert extra == pytest.approx(PARTS["cost"]) and [n.endswith("DECIDES") for n, *_ in rows] == [True, False, True, False, True, False, False]
