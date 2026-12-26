@@ -19,11 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Four worlds without disaster 1, not five: 1, 3, 8 and 12 (owner)
+
+- **Owner, 2026-12-25:** "four is fine if four is simply what the build now produces, with no seed, input or rule changed to get there."
+- **Read (run 51841089969, all 30 worlds):** 1 and 12, too few subscriptions to cancel; 3 and 8, the shelf's price. The same reasons as before. World 26 has the disaster.
+- **Nothing was changed to reach it.** Five were counted at 79a0c35 (run 51739013271). From there to here the disaster's script, the reasons a world comes back, the plant calendar's check, the online orders' code and the 30 seeds are the same; `seed_case_pack.py` differs by its switch and by words. The calendar check's own change (a9d0fd2) came before that count.
+- **What did change is the sales under it:** U10's merge, for its own reasons and on rows the owner signed (A2.09's yearly decline on five sizes, with Kroger's window and lot expiry). World 26 was out because the disaster's moved online orders decided one of the plant's stockout weeks differently. On the new sales they do not. Which of the merged changes did it was not taken apart.
+- **So:** `case_pack_why.ACCEPTED` holds the four, and an average of the disaster's figures is over 26 worlds and says so. World 26 coming back for its old reason now makes a run a rehearsal, as any other world would.
+- **[close table]** Disaster 1 is in 26 of the 30 worlds. This replaces the 25 of the entry "Disaster 1 on seed 0, recorded".
+
 ### 2026-12-25 — Disaster 1's hold test is read again with the deduction as the main dataset has it (owner told; U11)
 
 - **Why:** `keystroke_hold.py` takes the deduction at the rates' expected dollars. The world's own differs, and it is dated cash. The private reading of A4.02 showed it.
 - **What:** the same test, the same basis and rows, with that one amount as built. It is truth's, so it runs in the private repository, inside `keystroke_truth.py`, and `keystroke_hold.py` refuses an amount anywhere else.
 - **Written before it runs:** the year's total is unchanged, so EBITDA must not move. If the first hold moves in either deciding run, it is the owner's (STOP 2). Nothing in the script changes for it. The other parts of the disaster stay expected dollars.
+- **Read (private run 51860739465, c818727):** with the deduction as built, the first hold is 2024-11-15 alone and 2024-11-15 after section 1a's costs. Both are the same with the deduction's timing left out, so its size does not decide the date. After section 1a's costs the disaster moves nothing. Alone it still moves the signed line, as the owner has been told.
 
 ### 2026-12-25 — Five public logs and three seed 0 files deleted; A4.02's print; what its 2024 move is made of (owner)
 
@@ -81,6 +91,10 @@ Each entry:
 - **Read (run 51857336832): the first hold moves on the main dataset's own reading,** from 2024-11-15 to 2024-11-14 after section 1a's costs, and the same with both disasters in. Alone on the signed rows it goes from 2024-11-28 to 2024-11-15. On the 30 worlds' average it does not move in any row. **STOP 2: to the owner, with A4.02.**
 - **After section 1a's costs, note and EBITDA:** $6.099M becomes $6.269M; -0.6109 / -1.0270 / -1.2379 becomes -0.6019 / -1.1220 / -1.3429 ($M). On the average: $6.090M; -0.6041 / -1.0293 / -1.2323.
 - **A mistake, 2026-12-25:** a table of averages was pushed here under the wrong run's name (c3a4a8f) and taken out in the next commit (4b553ad).
+- **Owner, 2026-12-25, both stops answered:** "the hold table uses the 30-world average. The hold stays 15 November 2024, with my main dataset's own draw (14 November, $6.269M) shown beside it. Record short-dated and start the joint 30-world run." The owner had seen A4.02's split, off and on, before saying so. A4.02 is not restated here: it stays for the pool answer and the close table.
+- **In code:** the average is section 1a's last cost (`price_inversion_hold.EARLIER`), so every later hold test starts from it. `short_dated_hold.py` still prints both readings, on the costs before it.
+- **Recorded from GitHub run 51853965769** (seed 0 at 4461cc3; nothing under generation, sql or vendor has changed since but the words and the list of the four worlds): ten tables, all raw and all on the list. No costing table moved, so `costing_world_u9.json` stands.
+- **Still a rehearsal:** no gate reading, close line or average over worlds is recorded from the 30-world runs, which hold world 19.
 - **For the close table:** switching one mechanism on changes which rows give way to disaster 1 (principle 11, as built). In world 13 short-dated's own line rises by less than the pool does.
 
 ### 2026-12-25 — U11 takes the payment rule: no payment below zero, no trade line cut to pay for it (session, for owner review; written before the build)
