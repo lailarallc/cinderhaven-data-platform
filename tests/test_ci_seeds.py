@@ -529,12 +529,12 @@ def test_a_probe_sends_names_and_numbers_only_and_reads_as_the_reader(monkeypatc
 def test_a_truth_value_in_a_probes_figures_stops_it_before_it_is_written(monkeypatch, tmp_path):
     monkeypatch.setattr(seed_runs, "_platform_rebuild_fresh", lambda seed: None)
     monkeypatch.setattr(ci_seeds, "_probed", lambda names: {"p": {"a": 0.123456789}})
-    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.123456789])
+    monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [(SimpleNamespace(name="g", pooled=False), [0.123456789])])
     out = tmp_path / "out.json"
     with pytest.raises(ci_seeds.NotPublic):
         ci_seeds._probe_child(3, out, ["p"])
     assert not out.exists()
-    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
+    monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [(SimpleNamespace(name="g", pooled=False), [0.987654321])])
     assert ci_seeds._probe_child(3, out, ["p"]) == 0 and json.loads(out.read_text()) == {"p": {"a": 0.123456789}}
 
 
@@ -542,7 +542,7 @@ def test_a_probed_world_says_which_legs_it_has_and_no_other_word(monkeypatch, tm
     import harness
     monkeypatch.setattr(seed_runs, "_platform_rebuild_fresh", lambda seed: None)
     monkeypatch.setattr(ci_seeds, "_probed", lambda names: {"p": {"a": 1}})
-    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [])
+    monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [])
     legs = {"why": None, "disaster 1": True, "Kroger": True, "Sprouts": True, "cuts": False, "Amazon": True, "a center passed over by the script's rule": False}
     out = tmp_path / "out.json"
     monkeypatch.setitem(harness.LEGS, 3, {"legs": legs})
@@ -569,7 +569,7 @@ def test_seed_0s_job_names_the_pc_only_tests_and_fails_on_any_other_test_that_di
     monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [])
     monkeypatch.setattr(ci_seeds, "_canon_keys", lambda: {})
     monkeypatch.setattr(ci_seeds, "_costing", lambda: {})
-    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
+    monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [(SimpleNamespace(name="g", pooled=False), [0.987654321])])
     monkeypatch.setattr("harness.harness_values", lambda: {})
     monkeypatch.setattr("harness.dsn", lambda vals: "")
     monkeypatch.setenv("DATABASE_URL", "")
@@ -779,7 +779,7 @@ def test_the_workflow_checks_the_calibration_before_it_plans_a_seed():
     assert check and check[0] < [i for i, s in enumerate(steps) if "ci_seeds.py plan" in s][0]
 
 def test_the_leak_search_reads_a_pooled_gate_and_passes_over_one_that_waits(monkeypatch, tmp_path):
-    """The real _truth_values: the seed 0 tests above put their own in its place."""
+    """The real _truth_read: the seed 0 tests above put their own in its place."""
     import truth_store
     from seed_runs import Gate, Outcome
 
@@ -801,6 +801,58 @@ def test_the_leak_search_reads_a_pooled_gate_and_passes_over_one_that_waits(monk
         Gate("share", "mean", lambda seed: Outcome(passed=True, statistic=(3, 7)), reads_truth=True, pooled=True, band=lambda n: (0, 1)),
         Gate("plain", "mean", lambda seed: Outcome(passed=True, statistic=.123456789), reads_truth=True, centre=.1),
         Gate("later", "mean", refused, reads_truth=True, waiting="no centres yet", centre=.1)])
-    values = ci_seeds._truth_values(0)
-    assert ci_seeds.leaked("a share of 0.42857142857", values) and ci_seeds.leaked("0.123456789", values)
-    assert not ci_seeds.leaked("0.5551", values)
+    read = ci_seeds._truth_read(0)
+    assert [g.name for g, _ in read] == ["share", "plain"]
+    for text, named in (("0.123456789", "plain"), ('"share": 1', "share")):
+        with pytest.raises(ci_seeds.NotPublic, match=f"^{named}$"):
+            ci_seeds.refuse_a_leak(text, read)
+    ci_seeds.refuse_a_leak("0.5551 and 0.42857142857", read)        # one world's 3 of 7: by the gate's name, not by its digits
+
+
+POOLED = "errors_on_the_kept"
+
+
+@pytest.mark.parametrize("planted, named", [
+    ("0.123456789", "plain"),                       # one seed's plain statistic
+    ("0.1617283945", "plain"),                      # its mean over the seeds
+    (f"{4 / 9:.12f}", POOLED),                      # the pooled share across the seeds
+    (f'"{POOLED}": [1, 2]', POOLED),                # a pooled gate by its name
+    ("0.50000000", None),                           # one seed's 1 of 2, beside a public half
+])
+def test_the_truth_job_names_the_gate_that_is_out_and_passes_over_a_half(monkeypatch, tmp_path, capsys, planted, named):
+    import truth_store
+    from seed_runs import Gate
+    kept = {"plain": {0: .123456789, 1: .2}, POOLED: {0: [3, 7], 1: [1, 2]}}
+    monkeypatch.setattr(truth_store, "TruthStore", lambda path, _conn: SimpleNamespace(path=path, read=kept.__getitem__))
+    monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path / "private")
+    monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path / "public")
+    monkeypatch.setattr(ci_seeds, "read_lanes", lambda *_: ({}, {}))
+    monkeypatch.setattr(ci_seeds, "built_seeds", lambda _: [0, 1])
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda *_: {s: {"raw.stores": {"rows": 2, "hash": HASH}} for s in (0, 1)})
+    monkeypatch.setattr(seed_runs, "_platform_gates", lambda: [
+        Gate("plain", "mean", None, reads_truth=True, centre=.1), Gate(POOLED, "mean", None, reads_truth=True, pooled=True, band=lambda n: (0, 1))])
+    monkeypatch.setattr(seed_runs, "judge", lambda *_, **__: {"passed": True})
+    lanes = tmp_path / "lanes"
+    lanes.mkdir()
+    (lanes / "lane-1.jsonl").write_text(f"[{planted}]")
+    code = ci_seeds.main(["truth", "--tier", "close", "--folder", str(lanes)])
+    said, sent = capsys.readouterr().out.strip(), tmp_path / "public" / "truth.json"
+    if named:
+        assert code == 1 and said == f"stopped, nothing more written: {named}" and not sent.exists()
+    else:
+        assert ci_seeds.leaked(f"[{planted}]", [1 / 2]) == 1, "the digits alone would have stopped it, as they did before the ruling"
+        assert code == 0 and set(json.loads(sent.read_text())["passed"]) == {"plain", POOLED}
+
+
+def test_one_seeds_share_is_still_looked_for_in_the_truth_jobs_own_output():
+    gate = SimpleNamespace(name=POOLED, pooled=True)
+    with pytest.raises(ci_seeds.NotPublic, match=f"^{POOLED}$"):
+        ci_seeds.refuse_a_leak("", [(gate, [[3, 7], [1, 2]])], own=f"{3 / 7:.12f}")
+    ci_seeds.refuse_a_leak("", [(gate, [[3, 7], [1, 2]])], own=json.dumps({"passed": {POOLED: True}}))      # its verdict goes out under its name
+
+
+def test_a_pooled_gates_pair_of_counts_is_refused_in_a_lanes_line():
+    gates = [*_gates(), Gate(POOLED, "mean", None, reads_truth=True, pooled=True, band=lambda n: (0, 1))]
+    for counts in ([1, 2], (1, 2), None):
+        with pytest.raises(ci_seeds.NotPublic):
+            ci_seeds.public_entry(_entry(outcomes={POOLED: {"seed": 1, "passed": True, "statistic": counts}}), gates, {"m"})

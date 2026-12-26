@@ -74,9 +74,10 @@ def test_no_errors_or_a_seed_not_read_fails():
 def test_only_pass_or_fail_leaves_and_the_leak_search_knows_both_shares():
     stats = {0: [7, 11], 1: [6, 10]}
     assert verdict(stats) == {"kind": "mean", "truth_side": True, "passed": True}
-    found = ci_seeds.searched(gate(), list(stats.values()))
-    assert found == pytest.approx([7 / 11, 6 / 10, 13 / 21])
-    assert ci_seeds.leaked(f"x {13 / 21}", found) == 1
+    across, one_seeds = ci_seeds.searched(gate(), list(stats.values()))
+    assert across == pytest.approx([13 / 21]) and one_seeds == pytest.approx([7 / 11, 6 / 10])
+    assert ci_seeds.leaked(f"x {13 / 21}", across) == 1
+    assert ci_seeds.searched(gate(), [[7, 11]]) == ([], [7 / 11])          # seed 0's own run: one world, so its share is one seed's
 
 
 def test_a_pooled_gate_is_truth_side_with_a_fixed_bar():
