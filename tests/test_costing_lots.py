@@ -197,8 +197,8 @@ def test_a_runs_invoice_causes_are_its_own(monkeypatch):
 
 def test_a_shipments_store_does_not_depend_on_the_runs_or_the_causes():
     draw = lambda ship, sku: sc.store_rng(ship, sku).random()  # noqa: E731
-    assert draw("SHP-1", "a") == draw("SHP-1", "a")
-    assert len({draw("SHP-1", "a"), draw("SHP-1", "b"), draw("SHP-2", "a"), sc.cause_rng("a", WEEKS[0]).random()}) == 4
+    assert draw("RET-A:2024-01-02:1", "a") == draw("RET-A:2024-01-02:1", "a")
+    assert len({draw("RET-A:2024-01-02:1", "a"), draw("RET-A:2024-01-02:1", "b"), draw("RET-B:2024-01-02:1", "a"), sc.cause_rng("a", WEEKS[0]).random()}) == 4
 
 
 def small_runs(rows, minimum):

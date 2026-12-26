@@ -27,7 +27,7 @@ def _deductions(per_month=200):
         for m in range(1, 13):
             for i in range(per_month):
                 n = len(out)
-                d = dict(id=f"D-{n:06d}", account="RET-WALMART" if i % 2 else "DIST-UNFI", type="damaged",
+                d = dict(id=f"D-{n:06d}", key=f"K-{n:06d}", account="RET-WALMART" if i % 2 else "DIST-UNFI", type="damaged",
                          amount=10.0 + (n * 7919) % 5000, day=date(y, m, 1 + i % 28), delivered=True, carrier="UPS",
                          sku=sc.ALL_SKUS[n % len(sc.ALL_SKUS)]["sku"])
                 if i % 2:
@@ -83,7 +83,7 @@ def test_a_distributors_proof_of_delivery_is_drawn_at_its_carriers_rates(bundle,
     sku = sc.ALL_SKUS[0]["sku"]
     monkeypatch.setattr(sd, "data_tier", lambda score: "strong")
     monkeypatch.setattr(sd, "filing_tier", lambda days: "strong")
-    rows = [dict(id=f"D-{i:06d}", account="DIST-UNFI", type="damaged", amount=100.0, day=date(2024, 5, 1), delivered=True,
+    rows = [dict(id=f"D-{i:06d}", key=f"K-{i:06d}", account="DIST-UNFI", type="damaged", amount=100.0, day=date(2024, 5, 1), delivered=True,
                  carrier=carrier, sku=sku) for i in range(8000)]
     monkeypatch.setattr(sd, "month_capacity", lambda b: {(2024, m): len(rows) for m in range(5, 13)})
     got = Counter(r[3] for r in sd.plan([], rows, bundle)["raw.distributor_disputes"])
