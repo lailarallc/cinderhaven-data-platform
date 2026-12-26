@@ -220,6 +220,8 @@ RED_GATE_CEILING: dict[str, str] = {f"{g}_owed_u11[y{y}]": "U11" for y in (1, 2,
                                     for g in ("a512_cinderhaven_reduction", "a518_scored_in_full", "a512_short_ship")}
 #: The plant's stock beside the cash ledger's, U10's until the close (owner, 2026-12-24).
 RED_GATE_CEILING |= {f"a912_{g}[y{y}]": "U10" for y in (2, 3) for g in ("finished_goods", "q4_build")}
+#: 2023's holiday build, with Costco at 130 clubs; that one entry only (owner, 2026-12-26). All three q4_build lines go at the close, with A9.12.
+RED_GATE_CEILING["a912_q4_build[y1]"] = "U10"
 
 
 def test_the_red_gate_list_never_gains_a_gate_or_changes_a_unit_and_names_real_gates():
