@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Four worlds without disaster 1, not five: 1, 3, 8 and 12 (owner)
+
+- **Owner, 2026-12-25:** "four is fine if four is simply what the build now produces, with no seed, input or rule changed to get there."
+- **Read (run 51841089969, all 30 worlds):** 1 and 12, too few subscriptions to cancel; 3 and 8, the shelf's price. The same reasons as before. World 26 has the disaster.
+- **Nothing was changed to reach it.** Five were counted at 79a0c35 (run 51739013271). From there to here the disaster's script, the reasons a world comes back, the plant calendar's check, the online orders' code and the 30 seeds are the same; `seed_case_pack.py` differs by its switch and by words. The calendar check's own change (a9d0fd2) came before that count.
+- **What did change is the sales under it:** U10's merge, for its own reasons and on rows the owner signed (A2.09's yearly decline on five sizes, with Kroger's window and lot expiry). World 26 was out because the disaster's moved online orders decided one of the plant's stockout weeks differently. On the new sales they do not. Which of the merged changes did it was not taken apart.
+- **So:** `case_pack_why.ACCEPTED` holds the four, and an average of the disaster's figures is over 26 worlds and says so. World 26 coming back for its old reason now makes a run a rehearsal, as any other world would.
+- **[close table]** Disaster 1 is in 26 of the 30 worlds. This replaces the 25 of the entry "Disaster 1 on seed 0, recorded".
+
 ### 2026-12-25 — Disaster 1's hold test is read again with the deduction as the main dataset has it (owner told; U11)
 
 - **Why:** `keystroke_hold.py` takes the deduction at the rates' expected dollars. The world's own differs, and it is dated cash. The private reading of A4.02 showed it.

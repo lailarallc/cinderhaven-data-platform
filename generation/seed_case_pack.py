@@ -14,7 +14,7 @@ not measured". "Ruled" is ruling 20261224-2330, by the reviewer, for owner revie
 
 What the script cannot do in a world stops that world's build and names its run seed and why (ComesBack, WHY). Run seed 0 stays stopped: it is the printed
 world. Any other is built again with the disaster wholly off (OFF; tests/harness.py), and the run says so in its first lines and in its table of legs. A run
-with such a world in it is a rehearsal, but for the five the owner accepted (case_pack_why.ACCEPTED). The handling was fixed before any world was built with the switch on (ruling 20261225-0100, section 4)."""
+with such a world in it is a rehearsal, but for the four the owner accepted (case_pack_why.ACCEPTED). The handling was fixed before any world was built with the switch on (ruling 20261225-0100, section 4)."""
 from __future__ import annotations
 
 import os
