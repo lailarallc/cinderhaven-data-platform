@@ -19,6 +19,20 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — A Costco club that runs out of a size stops selling it until stock arrives (owner)
+
+Owner: "Costco clubs that run out: yes, they stop selling that product until stock arrives. Build it on its own branch, run 30 worlds on GitHub, and
+bring me the before and after. No merge without a line from me naming it."
+
+- **Built:** `generation/seed_club_stock.py`, after the retailers' shipments. It walks each size's weeks and holds sales to what has arrived by the
+  week's end. What a week could not sell is lost, not carried on. A short week is shared over its clubs in proportion, in whole packs; nothing is drawn.
+- **One pool for all 130 clubs,** because deliveries go to depots and no row says which club a depot serves. Depot by depot a little more would be lost.
+- **Orders stay as planned** on what the clubs would have sold. Nobody re-orders a delivery the plant could not fill.
+- **Costco alone.** Every other account's store sales still do not read its deliveries. Launches elsewhere that sell early are slice 9c.
+- **No answer-key row.** Raw holds both the deliveries and the sales. This departs from ruling 20261226-0015's "cause in truth only", for review.
+- **Held by** `tests/acceptance/test_club_stock.py`: no size sells more than has arrived, in any week.
+- A1.04 leaves Costco out and does not move. A10.05's $456 a club-week is worked out from the registry and stays; the built figure sits under it.
+
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
 Measured by account on 30 worlds (`tests/probes/by_account.py`). The owner saw both tables and approved both merges (2026-12-25): PR 127, then PR 128.
