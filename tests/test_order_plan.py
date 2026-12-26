@@ -41,6 +41,15 @@ def test_a_size_never_carried_not_yet_carried_or_dropped_fails():
     assert [x.split(" ")[3].strip(",") for x in got] == ["b", "c", "d"]
 
 
+def test_only_an_unopened_accounts_opening_sizes_may_be_ordered_a_cycle_further_ahead():
+    reach, line = {v: 10 for v in op.ACCOUNT.values()}, lambda days, k="a": [("RET-COSTCO", "1", DAY - timedelta(days=days), k)]
+    first = {("RET-COSTCO", "a"): DAY, ("RET-COSTCO", "b"): DAY + timedelta(days=1)}
+    opens = {"RET-COSTCO": (DAY, 30)}
+    assert op.carried_problems(line(40), first, {}, reach, opens) == []
+    assert op.carried_problems(line(41), first, {}, reach, opens) and op.carried_problems(line(40), first, {}, reach)
+    assert op.carried_problems(line(10, "b"), first, {}, reach, opens)          # a size that comes later is no opening stock
+
+
 def test_a_size_ordered_out_of_step_with_its_sales_fails():
     sold = {("A", "x"): 1000, ("A", "y"): 100, ("A", "tiny"): 5}
     assert op.size_problems(dict(sold), sold) == []
@@ -221,12 +230,40 @@ def test_decembers_orders_do_not_shrink_because_the_scans_stop(walmart):
     assert units[2025, 12] > 0.8 * units[2025, 11]
 
 
-def test_costco_orders_its_two_packs_from_april():
+def test_costcos_clubs_are_stocked_before_they_open_and_nothing_is_ordered_for_after_the_rotation():
     packs = {p["sku"]: 2600 for p in CLUB_SKUS}
     opens = dict.fromkeys(packs, date(2025, 4, 1))
     plan = _plan(_sales("RET-COSTCO", packs, opens), "RET-COSTCO")
     assert len(plan) == 36 and {s for po in plan for s, _ in po.lines} == set(packs)
-    assert min(po.day for po in plan) >= date(2025, 4, 1)
+    by_depot = {}
+    for po in plan:
+        by_depot.setdefault(po.ship_to, []).append(po)
+    assert {len(pos) for pos in by_depot.values()} == {9} and {po.day.year for po in plan} == {2025}
+    for pos in by_depot.values():
+        assert pos[0].day + timedelta(days=so.reach("Costco")) <= date(2025, 4, 1) < pos[0].until      # in by the day, even on the longest lead
+        assert pos[-1].arrives < date(2025, 12, 31) and pos[-1].until == date(2026, 1, 1)              # to December 31 and no later
+        assert all(a.until == b.arrives for a, b in zip(pos, pos[1:]))
+        assert all(24 <= (b.day - a.day).days <= 37 for a, b in zip(pos, pos[1:]))                      # monthly, moved off weekends
+
+
+def test_costcos_deliveries_stay_ahead_of_its_sales_in_the_plan():
+    """Every size, every week, before any shipment falls short: what is sold to date never passes what has arrived."""
+    packs = {p["sku"]: 2600 for p in CLUB_SKUS}
+    opens = dict.fromkeys(packs, date(2025, 4, 1))
+    sales = _sales("RET-COSTCO", packs, opens)
+    plan = _plan(sales, "RET-COSTCO")
+    for sku in packs:
+        out = 0.0
+        for week in sorted(w for w in sales.units[sku] if w.year == 2025):
+            out += sales.units[sku][week]
+            assert out <= sum(u for po in plan if po.arrives <= week for s, u in po.lines if s == sku), (week, "sold ahead")
+
+
+def test_an_opening_order_is_only_an_unopened_accounts():
+    """A chain already open takes a new size on no order that arrives before the size's day, as before."""
+    late = ALL_SKUS[0]["sku"]
+    plan = _plan(_sales("RET-WALMART", RATES, {late: date(2024, 6, 2)}))
+    assert min(po.arrives for po in plan for s, _ in po.lines if s == late) >= date(2024, 6, 2)
 
 
 def test_the_same_seed_gives_the_same_plan(walmart):
