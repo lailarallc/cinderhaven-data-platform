@@ -108,13 +108,17 @@ def test_the_same_seed_gives_the_same_rows(drawn):
     assert sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, B) == drawn
 
 
-def test_one_order_more_leaves_the_other_deductions_where_they_were(drawn):
-    """Rule 11: a new order, first in the list, wins some deductions and resizes the pool by its own dollars. Every other row keeps its order,
-    type and day."""
-    new = ("O-new", date(2023, 1, 1), date(2023, 1, 4), 9000.0, "N-new")
+@pytest.mark.parametrize("placed", [date(2023, 1, 2), date(2023, 3, 1), date(2024, 6, 3)])
+def test_one_order_more_moves_only_the_deductions_it_wins(drawn, placed):
+    """Rule 11: an order more, on a day others ship too, wins some deductions and resizes the pool by its own dollars. Every other row keeps its
+    order, type and day. (One that opens a day no other order can carry a deduction on gives that day its weight, so the year's days are shared
+    out again: DECISIONS, 2026-12-25.)"""
+    new = ("O-new", placed, placed + timedelta(days=3), 9000.0, "N-new")
     rows = lambda out: Counter((o, k, d) for o, k, _, d in out)  # noqa: E731
     was, now = rows(drawn), rows(sd.bucket3(init_rng(7), [new, *ORDERS], TAKEN, USED, B))
-    assert sum((was - now).values()) <= 0.05 * len(drawn)
+    won = Counter({r: n for r, n in now.items() if r[0] == "O-new"})
+    assert sum((was - now).values()) == sum(won.values())
+    assert now - was == won
 
 
 def test_the_plants_short_ships_are_a405s_short_ship_share_of_a401s_pool_at_a432s_bucket_2():
