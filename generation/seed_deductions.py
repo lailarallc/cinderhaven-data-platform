@@ -7,10 +7,12 @@ and February at 1.4 times the monthly average, on an order invoiced (shipped) A4
 after it, by its dollars, among those that can carry it: the calendar is the day's, so an order that is refused moves no deduction to
 another month (owner queue 20261224-0155). An order may carry several, and never more than its value.
 
-Each deduction picks its order on draws of its own, a race (land; owner, 2026-12-24; ruling 20261224-1830): one order more or fewer that can
-carry it moves only the deductions that order wins or gives up. A deduction or an order is keyed on what it is, never on an id: ids are
-places in a list, and one row more shifts them (order_names, deduction_keys). The dollars stay shared on purpose: a type's
-year is a share of what the whole channel invoiced, so an account that orders more resizes every row of its channel (ruling 20261226-0500).
+Each deduction picks its order on draws of its own, a race (land; ruling 20261224-1830): one order more or fewer that can carry it moves
+the deductions that order wins or gives up, and rarely a later one: an order that loses a deduction keeps the room it would have taken, and may
+then carry one it could not. An order that opens a day no other can carry a type on has the type's days that year dealt again. Nothing else
+moves (ruling 20261226-0600). A deduction or an order is keyed on what it is, never on an id: ids are places in a list,
+and one row more shifts them (order_names, deduction_keys). The dollars stay shared on purpose: a type's year is a share of what the
+whole channel invoiced, so an account that orders more resizes every row of its channel (ruling 20261226-0500).
 
 2022's orders are not in the data, so a type's first-year dollars fall on the days an order can stand behind; the
 first-year spike, which follows Q4 2022's shipments, is not shown. No order takes a bucket-3 row of a type that really went wrong
