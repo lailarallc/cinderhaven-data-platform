@@ -262,18 +262,19 @@ def test_only_a_partners_own_mistake_is_read_as_invalid(channel, monkeypatch):
     asked = []
 
     class Cur:
-        description = [("id",), ("invalid",)]
+        description = [("id",), ("invalid",), ("load",)]
 
         def execute(self, sql, args=None):
             asked.append((sql, args))
 
         def fetchall(self):
-            return [("D-1", True)]
+            return [("D-1", True, "O-1")]
 
         def fetchone(self):
             return (1,)
     monkeypatch.setattr(sd.seed_deductions, "read_keys", lambda _cur, ch: {"D-1": f"{ch} key"})
-    assert sd.read(Cur(), channel) == [{"id": "D-1", "invalid": True, "key": f"{channel} key"}]
+    monkeypatch.setattr(sd.seed_deductions, "read_names", lambda _cur, ch: {"O-1": f"{ch} order"})
+    assert sd.read(Cur(), channel) == [{"id": "D-1", "invalid": True, "load": f"{channel} order", "key": f"{channel} key"}]
     sql, args = asked[0]
     assert args == {"partners": ["retailer", "distributor"]}
     assert "left join (select e.deduction_id" in sql and "from truth.deduction_errors e" in sql and "e.actor = any(%(partners)s)" in sql

@@ -91,7 +91,7 @@ def mutations(seam: str, damage: Damage, records: Sequence[dict]) -> list[tuple]
             continue
         if not isinstance(said, (str, date)):
             raise ValueError(f"{seam}: {damage.column} holds a number, and the pass never moves money or units")
-        able.append((str(r[key]), str(said), says, str(r["sku"])))
+        able.append((str(r[key]), str(said), says, str(r.get("sku", ""))))
     if not able:
         return []
     # drawn on the size, the field as it stood and its place among the lots alike in both: a lot's code is its place among every size's

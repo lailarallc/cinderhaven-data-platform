@@ -1109,7 +1109,7 @@ class Rows:
         ch = "retailer" if "raw.retailer" in query else "distributor"
         ship = {s["shipment_id"]: s for s in w[f"raw.{ch}_shipments"]}
         self.got = [(f"raw.{ch}_chargebacks", i, r["reason"], r["shipment_id"], r["amount"], day(ship[r["shipment_id"]]["ship_date"]),
-                     day(ship[r["shipment_id"]]["delivery_date"])) for i, r in enumerate(w[f"raw.{ch}_chargebacks"], 1)
+                     day(ship[r["shipment_id"]]["delivery_date"]), ship[r["shipment_id"]]["order_id"]) for i, r in enumerate(w[f"raw.{ch}_chargebacks"], 1)
                     if r["reason"] in ("late_delivery", "late_fee", "asn_fine")]
 
     def fetchall(self):

@@ -690,7 +690,10 @@ def test_the_last_step_names_solves_and_settles_the_slips_beside_invented_errors
     after = lambda _c, drawn: [(f, () if f.resolution == "corrected" else n.consequences) for n, f in drawn]  # noqa: E731
 
     class Ships(Rows):                                                             # and no overage fee was charged
-        execute = lambda self, q, *_a: setattr(self, "rows", [] if q == so.FEES_SQL else list(ships.items()))  # noqa: E731
+        def execute(self, q, *_a):
+            self.rows = [] if q == so.FEES_SQL else list(ships.items())
+            if "_orders ORDER BY" in q:                                             # what each order is: one PO an account's day would do
+                self.rows = [(o, "an account", "2024-01-01") for o in sorted(ships) if o.startswith(so.ORDER_PREFIX[q.split("raw.")[1].split("_orders")[0]])]
     last.run(Ships([]), (last.Stream("invented", lambda _c: in_raw(others), settle=after),
                          last.Stream("hidden", lambda _c: [frame.Named(e) for e in never], in_ledger=True),
                          last.Stream(so.STREAM, so.named)))
