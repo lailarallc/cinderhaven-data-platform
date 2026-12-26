@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, Costco's earlier orders on the keyed streams, run 51890364274, 2026-12-25",
+ "recorded_at": "U10, Costco at 130 clubs, run 51994722010, 2026-12-26",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "3cc71e5fc10ccee93327457fce21a8b9",
+ "hash": "81f21c030bf94300f14686d0c6ff0087",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1458,
-   "hash": "91e52c537d5232519b41d6fb189b06b3"
+   "hash": "d0c8120b9b2ba851bea5c54ece2a9dfb"
   },
   "costing.fct_production_runs": {
-   "rows": 989,
-   "hash": "efc46d19c971ad85984b056d96a13614"
+   "rows": 979,
+   "hash": "fe60cce2aafbdf369104984d268315b4"
   },
   "costing.dim_inventory_lots": {
-   "rows": 952,
-   "hash": "39676c6eb740c83de92ff1f4c336ae2a"
+   "rows": 942,
+   "hash": "4734037835d98be098d2ecc8d615e98c"
   },
   "costing.fct_lot_balances": {
-   "rows": 8310,
-   "hash": "53430769ded4581928235fb081df699d"
+   "rows": 8263,
+   "hash": "8840b798b3c2537b685bf233201080c6"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7021,
-   "hash": "9e7730bd9ad9f0cbfd408fcf6d832cac"
+   "hash": "a9ef09d0f4f00b3f6d517f9cec722cee"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932112,
-   "hash": "7c1cb73f37a792e3de691a3fee1f7c94"
+   "rows": 932342,
+   "hash": "e6b36f6b6f51b82be42e94fd9e538d29"
   }
  }
 }
