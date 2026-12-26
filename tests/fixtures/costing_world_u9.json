@@ -1,5 +1,5 @@
 {
- "recorded_at": "U11 on main's trends and lot expiry, disasters 1 and 2 on: GitHub run 51840950037, commit e19a35b",
+ "recorded_at": "U11 and the co-packers' hold together, u11-joint-hold alone: GitHub run 51875643448, commit e326fa2",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,35 +19,35 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "7426d3a0c341baaa78f09d594c4db177",
+ "hash": "79d5f69bd86e678412f140dcbcfe2adc",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
    "hash": "1cae22229f0ada167baee37fa588e0f3"
   },
   "costing.fct_product_costs": {
-   "rows": 1454,
-   "hash": "9d175c0934c813b004597b455b5cd3fc"
+   "rows": 1453,
+   "hash": "7125786a729b61e78f9c6e59e3ee30da"
   },
   "costing.fct_production_runs": {
-   "rows": 990,
-   "hash": "0fd0817cd08dc802a9bc70a0d806acf6"
+   "rows": 987,
+   "hash": "57ef7fbebff19cb77daa977160124aa9"
   },
   "costing.dim_inventory_lots": {
-   "rows": 953,
-   "hash": "30dfcde20dd409c67255c77907ff2c7d"
+   "rows": 955,
+   "hash": "547d2c3509953db1d4573a969f2141ea"
   },
   "costing.fct_lot_balances": {
-   "rows": 8327,
-   "hash": "a725cecccddd1679bd750f1a1b7f32ed"
+   "rows": 8345,
+   "hash": "75c5eb06ff795177fb5ee39219892cdb"
   },
   "costing.fct_inventory_snapshot": {
-   "rows": 7008,
-   "hash": "c16726a2348421f06ddf5ef7b72516a2"
+   "rows": 7006,
+   "hash": "71232d6f41c2094200600dbaae398631"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932003,
-   "hash": "cb4856b6538d4d6c5b0cba615ca1befc"
+   "rows": 931338,
+   "hash": "267bdb09ecfe101c06b726b3d75163ca"
   }
  }
 }

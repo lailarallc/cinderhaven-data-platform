@@ -43,14 +43,14 @@ if _GEN not in sys.path:  # seed_runs.py runs as a script, outside pytest's pyth
     sys.path.append(_GEN)
 
 DOOR_BIAS = -0.0040  # contract: not a registry value -- sigma_door's mean miss on 210 redraws at 0.55 over 30 built worlds'
-#                      layouts, every week in and no truth read: 0.54595 (se 0.00110), tests/door_bias.py, bias run 51844580989 (DECISIONS 2026-12-25)
+#                      layouts, every week in and no truth read: 0.54595 (se 0.00110), tests/door_bias.py, bias run 51855758685 (DECISIONS 2026-12-25)
 WEEK_BIAS = -0.0005  # contract: not a registry value -- sigma_week's mean miss on 210 redraws at 0.30 over 30 built worlds'
-#                      weeks, every week in and no truth read: 0.29949 (se 0.00010), tests/week_bias.py, bias run 51844580989 (DECISIONS 2026-12-25)
+#                      weeks, every week in and no truth read: 0.29949 (se 0.00010), tests/week_bias.py, bias run 51855758685 (DECISIONS 2026-12-25)
 ACCOUNT_BIAS = -0.0035  # contract: not a registry value -- two_way's mean miss on 2,010 redraws at A11.21's solved 0.57 over the
 #                        close run's 30 window-start y1 layouts, no sales or truth read: 0.56651 (se 0.00163), tests/account_bias.py
 #                        (ruling 20261221-0030, DECISIONS 2026-12-21)
 # ci_seeds.calibration_key of the store sales both were measured on; a close run refuses any other
-CALIBRATED_ON = "f787f992e9f383afeffefa6462cfc2ec93c821cb5233a93d5be6b6f01fed8426"
+CALIBRATED_ON = "2093a0739e86c94e01fad9d1668f11ef9fe972d5b407c7b647f2265074976911"
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
