@@ -21,7 +21,8 @@ import promo_cash  # noqa: E402
 #: Section 1a's costs in its order, $ by year, expected (spec DECISIONS#u11-hold-test-per-cost and the close table)
 EARLIER = (("order changes on data errors, a ceiling", (1250, 1250, 1250)), ("return freight", (9496, 17304, 21805)),
            ("cases partners keep, at cost", (716, 1038, 1398)), ("sales lost on short orders, a ceiling", (7300, 18348, 32227)),
-           ("wrong tier billed too low", (443, 609, 661)))
+           ("wrong tier billed too low", (443, 609, 661)),
+           ("short-dated over the pool's share, 30-world average", (-6_800, 2_300, -5_600)))       # the owner's reading, 2026-12-25
 NAME = "disaster 2, the price inversion"
 
 

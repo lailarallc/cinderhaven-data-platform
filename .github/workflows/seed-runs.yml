@@ -15,6 +15,8 @@ name: seed-runs
 # a407 is the standing rule's one confirmation of A4.07's red evidence tier (tests/draw_checks.py). probes=first reads seeds 0 to 29 again;
 # probes=confirm draws the registered seeds once, and refuses a commit whose registration is not on main.
 # switch, with seed0: that switch on in the runner's copy alone. The file it sends names it; it is red, the world moved.
+# switch, with compare: on in the worlds after and not in the worlds before, so before= is this branch:
+#   gh workflow run seed-runs.yml --ref <branch> -f tier=compare -f before=origin/<branch> -f probes=short_dated -f switch=seed_assessment.SHORT_DATED_ON
 # switch, with probe: that switch on in all 30 worlds; with disaster 1's, each world says which of its legs it has and why it came back:
 #   gh workflow run seed-runs.yml --ref <branch> -f tier=probe -f probes=dollars_a_door -f switch=seed_case_pack.CASE_PACK_ON
 # costing builds seed 0 at two fixed commits and says whether build c moved costing only by moving Amazon orders to other days
@@ -52,7 +54,7 @@ on:
         type: string
         default: ""
       switch:
-        description: "seed0, probe or costing: a switch to turn on for this run, as seed_module.NAME_ON"
+        description: "seed0, probe, compare or costing: a switch to turn on for this run, as seed_module.NAME_ON"
         type: string
         default: ""
 
@@ -165,6 +167,9 @@ jobs:
         with: {python-version: "3.13", cache: pip}
       - run: pip install -q -r requirements.txt "dbt-core==1.11.9" "numpy==2.4.6"
       - run: bash tests/ci_databases.sh 1
+      - if: inputs.switch != ''
+        run: python tests/ci_seeds.py switch --name "$SWITCH"
+        env: {SWITCH: "${{ inputs.switch }}"}
       - run: python tests/ci_seeds.py compare --before "$BEFORE" --seeds "${{ matrix.seeds }}" --name "$PROBES"
         env: {BEFORE: "${{ inputs.before }}", PROBES: "${{ inputs.probes }}"}
 

@@ -58,6 +58,7 @@ def test_the_switch_is_off_as_shipped():
 
 
 def test_off_nothing_is_drawn_written_or_printed(monkeypatch, capsys):
+    monkeypatch.setattr(seed_assessment, "SHORT_DATED_ON", False)              # the other reader of the walk
     monkeypatch.setattr(lots, "keyed_rng", lambda *_k: pytest.fail("it drew"))
     monkeypatch.setattr(lots, "walk", lambda *_a: pytest.fail("it walked the lots"))
     monkeypatch.setattr(lots.psycopg2, "connect", lambda *_a, **_k: pytest.fail("it opened a connection"))
@@ -98,7 +99,7 @@ def test_the_rate_is_the_rows():
 
 def many(n=60_000):
     day = date(2023, 1, 7)
-    return [lots.Lot(day + timedelta(days=i % 1000 + 21), f"S{i // 1000}", day + timedelta(days=i % 1000), "reorder_point") for i in range(n)]
+    return [lots.Lot(day + timedelta(days=i % 1000 + 21), LOT.sku, day + timedelta(days=i % 1000), f"run {i // 1000}") for i in range(n)]
 
 
 def test_half_a_percent_of_lots_are_misprinted_and_none_after_the_ledgers_last_day(on, monkeypatch):
@@ -113,6 +114,7 @@ def test_half_a_percent_of_lots_are_misprinted_and_none_after_the_ledgers_last_d
 
 def test_a_lot_keeps_its_draw_whatever_lots_are_beside_it(on):
     some = many(2000)
+    assert lots.misprinted(some[::2])
     assert set(lots.misprinted(some[::2])) == set(lots.misprinted(some)) & set(some[::2])
 
 
@@ -132,7 +134,7 @@ def built():
     with pytest.MonkeyPatch.context() as mp:
         switch_on(mp)
         real = lots.settle
-        mp.setattr(lots, "settle", lambda sales, weeks, slug: (held.update(sales=sales, weeks=weeks, slug=slug), real(sales, weeks, slug))[1])
+        mp.setattr(lots, "settle", lambda sales, weeks, slug, hold=None: (held.update(sales=sales, weeks=weeks, slug=slug), real(sales, weeks, slug, hold))[1])
         yield SimpleNamespace(off=off, on=po_world.build(mp), **held)
 
 
@@ -151,18 +153,18 @@ def costings_walk(built):
 def test_costing_makes_the_lots_the_errors_were_drawn_on(built):
     runs, made, issues = costings_walk(built)
     lots.check(runs, made, issues)
-    assert lots._WALKED.lots and {x.sku for x in lots._WALKED.lots} == {r[1] for r in runs if seed_costing.MODE[r[1]] == "co"}
+    assert lots._WALKED.lots and {x.sku for x in lots._WALKED.lots} == {r[1] for r in runs}
     mine = next(i for i, r in enumerate(runs) if seed_costing.MODE[r[1]] == "co")
     late = [*runs[:mine], (*runs[mine][:4], runs[mine][4] + timedelta(days=7), *runs[mine][5:]), *runs[mine + 1:]]
     filled = next(i for i, x in enumerate(issues) if x[1] == runs[mine][1] and x[2]["channel"] in plant.WHOLESALE)
     for broken in ((late, made, issues), (runs, made, issues[:filled] + issues[filled + 1:])):
-        with pytest.raises(RuntimeError, match="^costing's co-packed lots are not the ones the label errors were drawn on$"):
+        with pytest.raises(RuntimeError, match="^costing's lots are not the ones the lot errors and the short-dated orders were drawn on$"):
             lots.check(*broken)
 
 
 def test_costing_checks_the_lots_and_the_calendar_settles_them():
     assert "seed_lot_errors.check(runs, lots, issues)" in inspect.getsource(seed_costing.main)
-    assert "seed_lot_errors.settle(standing_, scan_weeks, slug)" in inspect.getsource(cal.settle)
+    assert "seed_lot_errors.settle(standing_, scan_weeks, slug, hold)" in inspect.getsource(cal.settle)
 
 
 def test_only_a_co_packed_lot_is_drawn_and_each_wrong_line_is_from_one(built):

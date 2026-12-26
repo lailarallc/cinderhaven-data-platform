@@ -622,13 +622,13 @@ def test_a_run_with_such_a_world_says_so_first_and_is_a_rehearsal(monkeypatch, c
     assert "  Kroger: seeds 0" in lines and "  Sprouts: seeds none" in lines and seed_runs.legs_table({}) == []
 
 
-def test_the_five_worlds_the_owner_accepted_do_not_make_a_rehearsal_and_a_new_one_or_a_new_reason_does():
-    off = {1: "cancels", 3: "shelf", 8: "shelf", 12: "cancels", 26: "calendar"}
+def test_the_four_worlds_the_owner_accepted_do_not_make_a_rehearsal_and_a_new_one_or_a_new_reason_does():
+    off = {1: "cancels", 3: "shelf", 8: "shelf", 12: "cancels"}
     at = lambda gone: {s: {"why": gone.get(s), "disaster 1": s not in gone} for s in range(30)}  # noqa: E731
     run = lambda gone: seed_runs.RunRecord(commit="c", seeds=list(range(30)), legs=at(gone))  # noqa: E731
     assert run(off).passed and run(off).came_back == []
-    assert seed_runs.legs_table(at(off))[0] == "disaster 1 is wholly off in 5 of 30 worlds: an average of its figures is over 25 worlds"
-    for gone, back in (({**off, 7: "pool"}, [7]), ({**off, 26: "shelf"}, [26])):
+    assert seed_runs.legs_table(at(off))[0] == "disaster 1 is wholly off in 4 of 30 worlds: an average of its figures is over 26 worlds"
+    for gone, back in (({**off, 7: "pool"}, [7]), ({**off, 26: "calendar"}, [26]), ({**off, 12: "shelf"}, [12])):
         assert not run(gone).passed and run(gone).came_back == back
         assert seed_runs.legs_table(at(gone))[0].startswith("A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in 1 worlds")
 

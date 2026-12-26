@@ -161,7 +161,7 @@ CREATE TABLE truth.setup_errors (
 CREATE TABLE truth.deduction_errors (
     deduction_id    TEXT NOT NULL,              -- raw.retailer_deductions' or raw.distributor_deductions'
     actor           TEXT NOT NULL CHECK (actor IN ('retailer', 'distributor', 'carrier', 'cinderhaven_staff')),
-    error_type      TEXT NOT NULL,              -- receiving_miscount, carrier_damage, wrong_tier, stale_price_retailer_file or over_ship; phantom_promotion, double_funded_event or
+    error_type      TEXT NOT NULL,              -- receiving_miscount, carrier_damage, wrong_tier, stale_price_retailer_file, short_dated or over_ship; phantom_promotion, double_funded_event or
                                                 -- wrong_rate_claim on a trade claim (A4.31), and one claim can hold two of them, a row each
                                                 -- (seed_trade_claims.parts splits its dollars); on a partner's other mistakes the deduction's type
     occurred_date   DATE NOT NULL,              -- the receipt, or the day a price was keyed; a partner's own mistake, the day it was deducted

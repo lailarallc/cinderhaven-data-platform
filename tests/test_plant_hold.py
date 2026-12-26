@@ -246,6 +246,21 @@ def test_the_moves_are_written_by_order_number_with_the_price_the_cut_line_was_i
     assert {r[1:] for r in rows} == {(f"{x}-000001", A, 12, again, 500) for x in ("RO", "DO", "SAO") for again in (f"{x}-000002", None)}
 
 
+def test_the_lots_a_short_date_is_read_off_are_the_ones_costing_makes_with_the_hold_in(step, monkeypatch):
+    h, lots = step["hold"], cal.seed_lot_errors
+    held, scans = {s: step["after"][s] for s in h.slip if step["after"].get(s)}, set(po_world.seed_orders.week_ends())
+    monkeypatch.setattr(plant, "_CALENDAR", cal.honoured(step["verdicts"]))
+    monkeypatch.setattr(plant, "_SERVED", frozenset())
+    kept = {s: [x for x in v if not (x["channel"] in plant.WHOLESALE and plant.out(s, x["sold_on"], x["order_id"]))] for s, v in held.items()}
+    weeks = sc.week_ends(scans, max(x["sold_on"] for v in kept.values() for x in v))
+    dark = {s: {w for w in weeks if plant.out(s, w)} for s in held}
+    runs, made, _b, _s, issues = sc.simulate({s: {"product_line": step["line"][s]} for s in held}, {}, kept, dark, [], step["least"], h.slip, weeks,
+                                             replay=h.replay)           # as seed_costing.main walks them
+    costings = lots.of(runs, made, issues)
+    assert costings.lines and lots.walk(held, scans, [], h) == costings
+    assert lots.walk(held, scans, []) != costings, "the hold makes no lot late here: the line above proves nothing"
+
+
 def test_a_run_ordered_before_the_hold_is_the_no_hold_plants_own(step):
     h, seen = step["hold"], 0
     for sku in sorted(set(h.slip) & set(step["after"])):

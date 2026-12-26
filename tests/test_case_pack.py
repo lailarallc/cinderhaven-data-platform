@@ -437,6 +437,17 @@ def test_the_rows_taken_say_what_would_put_them_back():
     assert now == Counter((d[2], d[4], d[7], round(100 * d[6])) for d in sum(before, []))
 
 
+def test_any_order_of_the_same_rows_gives_the_same_total_way():
+    """Ruling 20261225-2345: a switch that moves a row to another order deals again which rows give way, never how much."""
+    before, taken = pools(), []
+    renamed = [[(d[0], d[1], f"{d[2]}-moved", *d[3:]) if n % 3 == 0 else d for n, d in enumerate(rows)] for rows in before]
+    for lists in (before, [rows[::-1] for rows in before], renamed):
+        after, gone = k.net(lists, 20_000.17)
+        assert round(total(sum(lists, [])) - total(sum(after, [])), 2) == 20_000.17 and sum(x[2] for x in gone) == 2_000_017
+        taken.append({x[1][2:8] for x in gone})
+    assert taken[0] == taken[1] != taken[2]
+
+
 def test_a_year_too_small_stops_the_build_and_is_never_capped():
     all_of_it = total(sum(pools(), []))
     assert total(sum(k.net(pools(), all_of_it)[0], [])) == 0

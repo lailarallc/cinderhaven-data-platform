@@ -1262,6 +1262,8 @@ COVERAGE_KEYS = {
     "seed_assessment.A604_MISCOUNT": {"key": "A6.04"},
     "seed_assessment.A604_CARRIER_LATE": {"key": "A6.04"},
     "seed_assessment.A604_DAMAGE": {"key": "A6.04"},
+    "seed_assessment.A212_LIFE_LEFT": {"key": "A2.12"},
+    "seed_assessment.SHORT_DATED_CHANCE": {"owed": "U11", "why": "the owner's 0.80, 2026-12-24: A6.22 names no chance for a short-dated order, and no row prints one yet"},
     "seed_assessment.A602_KEYSTROKE": {"key": "A6.02"},
     "seed_assessment.A321_STALE_FILE": {"key": "A3.21"},
     "seed_config.OWN_FILE_SEED": {"exempt": "a random seed"},

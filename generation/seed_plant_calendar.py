@@ -259,7 +259,7 @@ def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None, who: 
         for sku in sorted({x.sku for x in loads}):
             _walk(sku, line[sku], {}, dark.get(sku, set()), weeks, slug, least[sku], over=over, orders=sales[sku])
         seed_over_ship.settle(loads, over)
-    seed_lot_errors.settle(standing_, scan_weeks, slug)       # which co-packed lots are mislabelled, off (slice 13)
+    seed_lot_errors.settle(standing_, scan_weeks, slug, hold)       # which co-packed lots are mislabelled, off (slice 13)
     return verdicts
 
 

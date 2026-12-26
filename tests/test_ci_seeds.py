@@ -121,7 +121,7 @@ def test_a_scan_world_that_comes_back_is_built_again_without_disaster_1_and_run_
 
 
 PLANTS = ["seed_case_pack.CASE_PACK_ON", "seed_price_inversion.INVERSION_ON", "seed_lot_errors.LOT_ERRORS_ON", "seed_over_ship.ON", "seed_error_injection.LEDGER_ON",
-          "seed_assessment.UNDERBILL_ON", "seed_assessment.OVERAGE_FEE_ON", "seed_over_settlement.OVERSETTLE_ON",
+          "seed_assessment.UNDERBILL_ON", "seed_assessment.OVERAGE_FEE_ON", "seed_assessment.SHORT_DATED_ON", "seed_over_settlement.OVERSETTLE_ON",
           "seed_promo_calendar.MARKS_ON", "seed_trade_claims.CLAIMS_ON"]
 NO_PLANT = {"seed_promo_response.RESPONSE_ON": "what shoppers buy on a promotion that ran as planned; it refuses to run without MARKS_ON, a plant",
             "seed_remittance_residual.RESIDUAL_ON": "how a payment's lines are lumped; every payment has it, and no row of it is an error's"}
@@ -192,7 +192,46 @@ def test_with_a_plant_on_only_a_reviewed_probe_runs(monkeypatch, tmp_path, on):
                 lambda: ci_seeds.compare("a" * 40, [0], "receiving_change")):
         with pytest.raises(ci_seeds.NotPublic, match="with an error or a disaster on"):
             run()
-    ci_seeds._refuse_levels(["dollars_a_door", "deduction_types"])
+    ci_seeds._refuse_levels(["dollars_a_door"])
+
+
+@pytest.mark.parametrize("on", [*PLANTS, ""])
+@pytest.mark.parametrize("repo", ["lailarallc/cinderhaven-data-platform", None])
+def test_no_reading_by_type_runs_outside_the_private_repository(monkeypatch, tmp_path, repo, on):
+    """Ruling 20261226-0100: on a commit that has disaster 1's switch, on or off, by each path a reading has."""
+    root = _code(tmp_path, on)
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: public_failures.planted_on(root))
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda *_a, **_k: pytest.fail("it built a world"))
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    if repo:
+        monkeypatch.setenv("GITHUB_REPOSITORY", repo)
+    for run in (ci_seeds.pool, lambda: ci_seeds.probe([0], ["deduction_types"]), lambda: ci_seeds.seed0(["dollars_a_door", "deduction_types"]),
+                lambda: ci_seeds.compare("a" * 40, [0], "deduction_types")):
+        with pytest.raises(ci_seeds.NotPublic, match="the pool by type, .*: it is read in"):
+            run()
+    for run in (lambda: ci_seeds.probe([0], ["pool_by_type"]), lambda: ci_seeds.seed0(["pool_by_type"])):
+        with pytest.raises(ci_seeds.NotPublic):
+            run()
+
+
+def test_a_commit_without_disaster_1_may_be_read_by_type(monkeypatch, tmp_path):
+    monkeypatch.setattr(ci_seeds, "planted_on", list)
+    monkeypatch.setattr(ci_seeds, "DISASTER_1", tmp_path / "seed_case_pack.py")
+    ci_seeds._refuse_levels(["deduction_types"])
+
+
+def test_in_private_the_pool_is_one_average_and_never_with_disaster_1_off(monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_REPOSITORY", ci_seeds.PRIVATE_REPO)
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: ["seed_case_pack.CASE_PACK_ON"])
+    world = lambda s: {"deduction_types": {"2024 pool, $": 1_000_000.0 + 1_111 * s, "2024 other, points": 25.0}, "disaster_1": {"disaster 1": s > 2}}  # noqa: E731
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda seeds, *_a, **_k: {s: world(s) for s in seeds})
+    assert ci_seeds.pool() == 0
+    assert capsys.readouterr().out == 'POOL {"worlds": 30, "of them with disaster 1": 27, "2024 pool, $K": 1016, "2024 other, $K": 254}\n'
+    monkeypatch.setattr(ci_seeds, "_each_world", lambda seeds, *_a, **_k: {s: world(s) if s else {"not_built": {"guard": "x"}} for s in seeds})
+    assert ci_seeds.pool() == 1 and capsys.readouterr().out == "not averaged: seeds [0] did not build\n"
+    monkeypatch.setattr(ci_seeds, "planted_on", lambda: ["seed_assessment.SHORT_DATED_ON"])
+    with pytest.raises(ci_seeds.NotPublic, match="with disaster 1 off"):
+        ci_seeds.pool()
 
 
 def test_with_no_plant_on_any_probe_runs_and_the_reviewed_ones_are_there(monkeypatch):
@@ -206,7 +245,7 @@ def test_with_no_plant_on_any_probe_runs_and_the_reviewed_ones_are_there(monkeyp
 @pytest.mark.parametrize("job, argv", [("seed0", ["seed0"]), ("probe", ["probe", "--seeds", "0", "--names", "x"]),
                                        ("judge", ["judge", "--tier", "close", "--folder", "."]), ("compare", ["compare", "--before", "x", "--seeds", "0", "--name", "x"]),
                                        ("lane", ["lane", "--number", "1", "--seeds", "0", "--repeat", "true"]), ("truth", ["truth", "--tier", "close", "--folder", "."]),
-                                       ("costing", ["costing"]), ("worlds", ["worlds", "--seeds", "2"]), ("bias", ["bias"]), ("plant", ["plant", "--spec-commit", "x"]), ("switch", ["switch", "--name", "x"])])
+                                       ("costing", ["costing"]), ("worlds", ["worlds", "--seeds", "2"]), ("bias", ["bias"]), ("pool", ["pool"]), ("plant", ["plant", "--spec-commit", "x"]), ("switch", ["switch", "--name", "x"])])
 def test_a_job_that_stops_says_where_and_never_the_message(monkeypatch, capfd, job, argv):
     def stop(*_a, **_k):
         raise ValueError("a row nobody may see")

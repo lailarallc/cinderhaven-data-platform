@@ -19,11 +19,30 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — Short-dated beside the hold: the lots are walked with the hold in; what this branch's seed 0 may move (session, for owner review; written before the build)
+
+- **Owner, 2026-12-25:** "Record short-dated and start the joint 30-world run."
+- **Found while merging, before any build:** short-dated reads each order's lots from a walk of the plant made before costing (`seed_lot_errors.walk`). It did not know of the hold, so it would have made the held runs on time, and costing makes them late. Costing's own check would have stopped every world. The walk now takes the hold's late runs and the runs ordered before it, the two things costing is given. Nothing else about short-dated or the hold changes, and with no hold the walk is as it was.
+- **The test** makes the held sizes' lots both ways on made-up sales, and fails when the walk is not given the hold.
+- **This branch's seed 0 has never been recorded.** Run 51853971334 (11d71ac) built it without short-dated; 44 tables differ there from `u11-build`'s, the hold's. **Against that run only short-dated's ten may move:** both deduction tables, both dispute tables, both remittance tables, type changes, placement costs, retailer dispute evidence and post-audit claims. No costing table, no order, no scan. The set of tables is the same. Anything else comes back before the record.
+- **Then:** its hashes are recorded on this branch alone, with costing's, and `CALIBRATED_ON` takes the key of its store sales. The two constants were measured on this branch (bias run 51855758685) and do not change.
+- **The hold table's short-dated line** was sized without the co-packers' hold. The joint run shows what is built with it.
+
+### 2026-12-25 — Four worlds without disaster 1, not five: 1, 3, 8 and 12 (owner)
+
+- **Owner, 2026-12-25:** "four is fine if four is simply what the build now produces, with no seed, input or rule changed to get there."
+- **Read (run 51841089969, all 30 worlds):** 1 and 12, too few subscriptions to cancel; 3 and 8, the shelf's price. The same reasons as before. World 26 has the disaster.
+- **Nothing was changed to reach it.** Five were counted at 79a0c35 (run 51739013271). From there to here the disaster's script, the reasons a world comes back, the plant calendar's check, the online orders' code and the 30 seeds are the same; `seed_case_pack.py` differs by its switch and by words. The calendar check's own change (a9d0fd2) came before that count.
+- **What did change is the sales under it:** U10's merge, for its own reasons and on rows the owner signed (A2.09's yearly decline on five sizes, with Kroger's window and lot expiry). World 26 was out because the disaster's moved online orders decided one of the plant's stockout weeks differently. On the new sales they do not. Which of the merged changes did it was not taken apart.
+- **So:** `case_pack_why.ACCEPTED` holds the four, and an average of the disaster's figures is over 26 worlds and says so. World 26 coming back for its old reason now makes a run a rehearsal, as any other world would.
+- **[close table]** Disaster 1 is in 26 of the 30 worlds. This replaces the 25 of the entry "Disaster 1 on seed 0, recorded".
+
 ### 2026-12-25 — Disaster 1's hold test is read again with the deduction as the main dataset has it (owner told; U11)
 
 - **Why:** `keystroke_hold.py` takes the deduction at the rates' expected dollars. The world's own differs, and it is dated cash. The private reading of A4.02 showed it.
 - **What:** the same test, the same basis and rows, with that one amount as built. It is truth's, so it runs in the private repository, inside `keystroke_truth.py`, and `keystroke_hold.py` refuses an amount anywhere else.
 - **Written before it runs:** the year's total is unchanged, so EBITDA must not move. If the first hold moves in either deciding run, it is the owner's (STOP 2). Nothing in the script changes for it. The other parts of the disaster stay expected dollars.
+- **Read (private run 51860739465, c818727):** with the deduction as built, the first hold is 2024-11-15 alone and 2024-11-15 after section 1a's costs. Both are the same with the deduction's timing left out, so its size does not decide the date. After section 1a's costs the disaster moves nothing. Alone it still moves the signed line, as the owner has been told.
 
 ### 2026-12-25 — Five public logs and three seed 0 files deleted; A4.02's print; what its 2024 move is made of (owner)
 
@@ -76,6 +95,38 @@ Each entry:
 - **Read, 2026-12-25 (run 51856852207, worlds 2, 3, 4, 5, 7, 16, 18, 19, 25 and 26): all seven green in all ten.** No switch-off run is owed. The one red not on a list is A8.20's state check in world 25, U10's and known. World 19's plant calendar is still open with the owner.
 - **Provisional, for the owner's signature in the close table:** in a world with cut lines, the cut accounts' 2024 order dollars sit under A5.38's share of A1.01 by the cut, and the check reads them with it put back; and a Walmart rollback of the size can cover the surge week, where the promotions test is read with the surge at its right price. The prints are the switch-off build's.
 - **Do not:** move the cut before the ladder settles, make Walmart's rollbacks give way, or change a limit.
+
+### 2026-12-25 — Short-dated deductions are on (owner's word; written before the build)
+
+- **Owner, 2026-12-25:** "Short-dated goes on once U10's lot expiry has merged." It has (main a289333). The chance is the owner's 0.80, not moved to fit A4.01's pool. No registry row prints it yet: it is owed a row to sign.
+- **The rule for the record:** the owner asked for the figures to be read again on the merged code first. GitHub run 51841086722 does that, 30 worlds off and on. Nothing is recorded until all 30 are in.
+- **That run ends red, and it was known before it started:** the pool's built total is higher with the switch on, by the short-dated dollars. The probe calls that a move. The owner approved the switch with that stated. Gross and the count of late orders stand still.
+- **May move, and must not move:** the two lists under "slice 6b" below, unchanged. Anything else that moves comes back before the record.
+- **The 30-world runs hold world 19,** so by ruling 20261225-2200 their figures are marked as a rehearsal.
+
+**Read, all 30 worlds (GitHub run 51841086722), and not recorded.** The pool grows by $45.6K / $79.2K / $95.3K on average, against the type's share of $52.6K / $76.9K / $100.8K. Gross and the orders stand still.
+
+**A finding that stands: the list written before the build was broken.** In 25 worlds the dollars of other deduction types moved in 2024. None moved in 2023 or 2025, nor in worlds 1, 3, 8 and 12, which have no disaster 1, nor in 22.
+- **Why:** disaster 1's deduction takes the place of rows of its year's pool, for its own amount. Which rows is dealt on what they say, their order with it, and short-dated moves some rows to other orders. The same dollars give way, of other types.
+- **Ruled by the reviewer, for owner review (20261225-2345):** the list's two halves could not both hold once the disaster was kept inside the year, so the line is replaced by one that can be checked to the cent in every world, year and type (slice 6b's list, below). This is the third rule set changed after a red. The generator is not changed.
+- **The check** is in `tests/probes/short_dated.py`. It reads truth on the runner, and pass or fail alone leaves. The by-type lines are no longer printed: they were made of the rows that gave way. The old red on the pool's built total is gone with them: the owner approved that growth, and the new rule holds it to exactly the new deductions.
+- **Before the record:** one compare run on 30 worlds, all passing; the hold test with both switches on; A4.02's 2024 split off and on. A moved first hold or a changed printed digit goes to the owner first.
+- **"Over its share" is now the pool's move less the share,** not the type's own move less the share. The two differ in 2024, in a world with the disaster, by what gave way of the type.
+- **Run 51846102398 judged nothing.** Its "before" was `u11-build`, whose code has no short-dated names for the probe to read, so all 30 worlds stopped before a comparison. The next run's "before" is this branch with the switch off and nothing else changed, on a branch of its own, `u11-s6b-off`, which never merges. The check is unchanged.
+- **Seed 0 with the switch on** (run 51846615958, not recorded): ten tables moved, all raw and all on the list; no gate and no test is red.
+- **The pool by type is not read in this repository** (ruling 20261226-0100, reviewer, for owner review; it replaces 20261226-0015's first condition). Beside the pool with disaster 1 off, any pool by type with it on shows the disaster, and figures with it off are public for good. So on a commit that has the disaster's switch, on or off, `probe`, `seed0`, `compare` and `pool` refuse `deduction_types` and `pool_by_type` outside the private repository. There `ci_seeds.py pool` prints the 30-world average alone, in whole thousands. DECISIONS says that a reading was taken, its run and where it is kept, and no figure.
+- **Read again on U10's merged code (run 51848976391, 30 worlds, all passing):** the pool grows by $45.6K / $79.2K / $95.3K on average. Over the type's share: -$6.8K / $2.3K / -$5.6K; the main dataset's own: -$9K / $95K / $105K.
+- **The draws, read on 30 worlds (run 51848996878, this branch against itself with the switch off):** the payments' lump passes everywhere, A4.07's four gates stand as they did, and the pack records keep their typed shares. **A4.02 is red:** in each of the three years, in at least one world, a bucket moves by a printed whole point. That is STOP 1. It goes to the owner with seed 0's own figures, which are read privately. **Nothing is recorded until the owner answers.**
+- **Why it may have been bound to:** the pool grows, and what is added is not split as the rest of the pool is. That is not checked: the figures are the private reading's.
+- **The hold test now has rows with both disasters in,** and prints the date alone for those.
+- **Read (run 51857336832): the first hold moves on the main dataset's own reading,** from 2024-11-15 to 2024-11-14 after section 1a's costs, and the same with both disasters in. Alone on the signed rows it goes from 2024-11-28 to 2024-11-15. On the 30 worlds' average it does not move in any row. **STOP 2: to the owner, with A4.02.**
+- **After section 1a's costs, note and EBITDA:** $6.099M becomes $6.269M; -0.6109 / -1.0270 / -1.2379 becomes -0.6019 / -1.1220 / -1.3429 ($M). On the average: $6.090M; -0.6041 / -1.0293 / -1.2323.
+- **A mistake, 2026-12-25:** a table of averages was pushed here under the wrong run's name (c3a4a8f) and taken out in the next commit (4b553ad).
+- **Owner, 2026-12-25, both stops answered:** "the hold table uses the 30-world average. The hold stays 15 November 2024, with my main dataset's own draw (14 November, $6.269M) shown beside it. Record short-dated and start the joint 30-world run." The owner had seen A4.02's split, off and on, before saying so. A4.02 is not restated here: it stays for the pool answer and the close table.
+- **In code:** the average is section 1a's last cost (`price_inversion_hold.EARLIER`), so every later hold test starts from it. `short_dated_hold.py` still prints both readings, on the costs before it.
+- **Recorded from GitHub run 51853965769** (seed 0 at 4461cc3; nothing under generation, sql or vendor has changed since but the words and the list of the four worlds): ten tables, all raw and all on the list. No costing table moved, so `costing_world_u9.json` stands.
+- **Still a rehearsal:** no gate reading, close line or average over worlds is recorded from the 30-world runs, which hold world 19.
+- **For the close table:** switching one mechanism on changes which rows give way to disaster 1 (principle 11, as built). In world 13 short-dated's own line rises by less than the pool does.
 
 ### 2026-12-25 — U10's consequence chains join the branch that holds the hold and U11's cuts (session, for owner review; written before the build)
 
@@ -442,6 +493,75 @@ This answers the two checks the entry below says could not be built. `CASE_PACK_
 - **The 42 tables.** `copack`: `sku_inventory`. `costing`: `dim_inventory_lots`, `fct_inventory_snapshot`, `fct_lot_balances`, `fct_lot_shipments`, `fct_product_costs`, `fct_production_runs`, `fct_supplier_invoices`. `raw`, Amazon and the price policy: `amazon_3p_listings`, `amazon_buy_box`, `amazon_fees`, `amazon_order_lines`, `amazon_orders`, `map_price_monitor`, `marketplace_events`. `raw`, the own site: `shopify_chargebacks`, `shopify_order_lines`, `shopify_orders`, `shopify_payouts`, `shopify_refunds`, `shopify_subscription_cancellations`, `shopify_transactions`. `raw`, the retailers: `retailer_chargebacks`, `retailer_deductions`, `retailer_dispute_evidence`, `retailer_disputes`, `retailer_order_lines`, `retailer_orders`, `retailer_pack_records`, `retailer_post_audit_claims`, `retailer_receipt_lines`, `retailer_remittances`, `retailer_shipment_lines`, `retailer_shipments`. `raw`, the rest: `deduction_type_changes`, `distributor_deductions`, `distributor_disputes`, `distributor_remittances`, `placement_costs`, `po_revisions`, `promotions`, `scan_data`.
 - **The 230 keys, by family:** `revenue` (47), `deductions` (31), `cogs` (24), `trade` (22), `fulfillment` (22), `cost` (18), `volume` (14), `workingcapital` (14), `chargebacks` (14), `recoveries` (6), `window` (5), `deductions_recovery` (4), `lifecycle` (2), `margin` (2), and one each of `disputes`, `price`, `promotions_by_retailer`, `revenue_invoiced`, `sku_scoring`.
 
+### 2026-12-24 — Short-dated deductions are built and switched off; where their dollars go, and what may move, written before any build (U11 slice 6b; session, for owner review)
+
+`seed_assessment.short_dated`, switch `SHORT_DATED_ON`, off. Off, it makes no draw, no row and no log line. Ruling 20261225-1130.
+
+**Built**
+- **The event:** an order that arrives with a lot under A2.12's cut for its partner: 75% of shelf life left at the national retailers, 66% at Regional and the three distributors. One event an order, at the line with the least life left. Every order has one load, so that load carries it; an order in two loads stops the run.
+- **The chance is 0.80, the owner's (2026-12-24),** `SHORT_DATED_CHANCE`. It is not solved and not moved to fit the pool. No registry row prints it yet: it is owed for the close's signing list. A6.22's 1.4 lift at Walmart and Kroger applies, never past 1.
+- **The money:** A10.17's $600 mean and its band, on the shipment's own stream. 20 to 45 days after it ships, as bucket 3's rows of the type are.
+- **Whose:** Cinderhaven's. Nothing is refused and nothing comes back.
+- **The lots:** slice 13's walk now takes every size. A test holds that no co-packed lot, line or misprint draw moves. Costing stops the build if it makes other lots, or gives them other dates.
+
+**Where the dollars go: the pool grows, and nothing shrinks to make room**
+- **In the code,** bucket 3 and the partners' own errors are each a fixed share of the year's gross (`seed_deductions.bucket_rows`). The plant's short-pays are scaled to a fixed share (`in_pool`). None of them reads what the events took. They only choose other orders. Events are added beside them, at their own dollars.
+- **So every short-dated dollar is on top of what is built today,** not only the part over the type's share.
+- **Up to the type's share that fills a gap.** Cinderhaven's part of this type is $53K / $77K / $101K, and today none of it is built.
+- **Above the share it is excess.** At 0.80 without the lift, about $46K in 2023 and $22K in 2024. Nothing takes it back: the type, and the built pool, are higher by that much.
+- **`deduction_solve.py` could tell a type its dollars, but no seeder calls it.**
+- **Ruling 20261225-1130 asks for a built total that is equal off and on. By this code it cannot be.** The sizing will say so and be red. The switch waits for the owner. A test (`tests/test_short_dated.py`) holds the trace, so a later change to it is seen.
+
+**The probe's count of late arrivals was wrong on its first 30 worlds, and its dollars were not** (run 51728364427, 2026-12-25). It took a lot's recorded production date. 2% of the co-packers' are damaged by design (A6.25), and every order such a lot filled looked short. World 0 showed 989 expected against about 830 built. It now reads the run's completion day, which the schema names as the way to tell. Changed after that run was read; only the counts "events" and "expected" can move, and no dollar.
+
+**The 30-world read (GitHub run 51737209473, 2026-12-25): the ruling's condition fails in every world and year.** The built pool's total is not equal off and on.
+- Built, average: $46K / $78K / $93K, against the type's share of $53K / $77K / $101K. Worlds run from $11K to $217K. Seed 0: $46K / $174K / $203K. No other type is smaller by a dollar.
+- The excess sized at $46K and $22K is not there on average: a deduction stops at its line's invoiced value, and averages $333 / $479 / $535.
+- The pool is under A4.01's level either way: 74 / 76 / 77% of it off (run 51737026760, without lot expiry), 77 / 80 / 80% on. No world is over in any year.
+- Seed 0 with the switch on (run 51740981459): the tables that moved are on the list below or are `costing.fct_inventory_snapshot` and `fct_lot_balances`, which are lot expiry's (they move against a record made without it). To be shown on a switch-off run before any record.
+- First hold (run 51741156079): 2024-11-15 after section 1a's costs, and the same with the 30-world average. With seed 0's own excess over the type's share as a cost, 2024-11-14.
+- The switch is the owner's.
+
+**Readings, for review**
+1. **Regional is the one retailer at 66%.** A2.12 names no account. The other five are national.
+2. **Shelf life is read on the day the order arrived,** and "under" is strictly under the cut.
+3. **No deduction is more than its line was invoiced.** That lowers the mean a little where a line is small, and nothing is raised for it, as with damage.
+4. **It is no ledger row yet, charged or not.** A6.26's map gives spoilage a 20% receiving audit. Ruling 20261223-0130 gives no caught cost for goods lost either way, and the ledger refuses one. So it waits with carrier damage. `truth.deduction_errors` names each charged one. When a caught cost comes, its `control` stays unset, so A6.26's 20 / 20 / 60 decides. The two rulings meet here.
+
+**May move with the switch on, written before any build**
+
+| Table | What may move |
+|---|---|
+| `raw.retailer_deductions`, `raw.distributor_deductions` | the new `spoilage_shortdated` rows; the order some bucket 3 rows, partners' own errors and slotting fall on; ids |
+| `raw.retailer_remittances`, `raw.distributor_remittances` | the payments they come off |
+| both channels' disputes and evidence, `raw.deduction_type_changes`, `raw.retailer_post_audit_claims` | they follow the deductions |
+| `raw.placement_costs` | the number of the deduction that took a slot's cost |
+| `truth.deduction_errors`, `truth.remittance_residual` | the new errors; ids; the split |
+| the corruption and ledger tables | only as they follow the rows above |
+| marts and canon keys on deductions, A4.01's rate, disputes, recovery and DSO | by dollars |
+
+**Must not move:** every order, revision, shipment, receipt, chargeback, scan and online table, `costing`, `copack`, and the dollars of every other deduction type.
+- **The last item is replaced, 2026-12-25, after the 30-world run 51841086722 and because of it** (ruling 20261225-2345). It is now: for every deduction type but short-dated, the type's dollars with `truth.displaced_deductions`' rows put back are equal off and on, to the cent. For short-dated they differ by exactly the new deductions.
+- **`truth.displaced_deductions` joins the "may move" table.** It was on neither list.
+
+**The sizing, not run:** `tests/probes/short_dated.py`, 30 worlds, each off and on. By year it prints events, deductions expected, deductions and dollars built, the pool's share, what is over it, how much the built pool moves from off to on, A4.01's pool, and any other type whose dollars change. Built deductions go out in tens and dollars in whole thousands.
+- **Left out: the pool's two built totals.** The standing rule keeps A4.01's drawn level on the runner, because less the structural part it is the errors' own. The move between them is printed instead, and equal or not is judged to the cent.
+- **Left out, because it needs truth:** the built dollars by who was wrong. The code answers it: bucket 1 and bucket 3 are fixed shares, and all of the change is Cinderhaven's.
+- A lot's day is its run's, so A6.25's wrong recorded dates do not reach the count.
+- Events are counted in the year the order arrived, dollars in the year they were deducted.
+
+**For the close table**
+- The misfit by year: about 200 events every year against a share that doubles. No one chance fits all three.
+- $600 a deduction, against jars worth far more, which the partner keeps.
+- Nothing is refused.
+- The two tubs are built at 18 months; A2.12 gives refrigerated tubs 60 to 90 days. For the catalogue's unit.
+
+**Merged first, a commit each:** u11-build, u11-s13-lots, u10-lot-expiry (a315529, not final), then u11-build's one later commit (2ed9941), which mends a crash with over-shipping on. In `seed_costing.simulate` both sides stay: our waiting online orders and goods coming back, U10's write-offs and planning. One thing is new: goods coming back keep their own lots' dates, and one that dated out on the way is written off (`tests/test_costing_lots.py`).
+
+**Slice 13's list gains `truth.remittance_residual`.** Slice 10's residual has been on since that list was written. Nothing was built with slice 13 on.
+
+**Not checked:** no world, no database test, no sizing. The first hold date with the switch on. This switch beside over-shipping or either disaster.
+
 ### 2026-12-25 — The plant calendar's check binds seed 0 only: a check changed after it went red (ruling 20261225-1400, for owner review)
 
 - **What went red:** GitHub run 51734023409, 30 worlds of `u11-build`. Worlds 14 and 19 stopped, because Amazon's orders moved out of lost Buy Box weeks change one or more of the plant's stockout weeks. World 23 stops too with U10's lot expiry in (run 51732263527).
@@ -674,6 +794,7 @@ Its cuts would also lower the fill rate the owner signed (A5.11). Its size:
 | `raw.placement_costs` | the number of the deduction that took a slot's cost |
 | both channels' disputes and evidence, and the lists of deductions typed late | they follow the deductions |
 | `truth.lot_errors`, `truth.deduction_errors` | filled; the partners' own errors |
+
 | `truth.remittance_residual` | it splits a payment's unexplained part over that payment's lines. Added when this met slice 10's switch, before any world with the misprint on was read |
 | marts and canon keys on deductions, chargebacks, disputes and DSO | by dollars |
 

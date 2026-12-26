@@ -22,7 +22,7 @@ def test_every_dollar_falls_on_the_scripts_days_and_costs_something():
 
 def test_the_table_adds_one_cost_a_line_in_the_close_tables_order():
     rows = h.jobs(DATED)
-    assert [len(earlier) for _, earlier, _ in rows] == [0, 0, 0, 1, 2, 3, 4, 5, 5]
-    assert [bool(dated) for *_, dated in rows] == [False, True, True, *[False] * 5, True]
+    assert [len(earlier) for _, earlier, _ in rows] == [0, 0, 0, 1, 2, 3, 4, 5, 6, 6]
+    assert [bool(dated) for *_, dated in rows] == [False, True, True, *[False] * 6, True]
     assert rows[-1][1] == tuple(c for _, c in h.EARLIER)
     assert round(sum(rows[2][2].values()), 6) == round(sum(DATED.values()), 6)

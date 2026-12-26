@@ -23,7 +23,7 @@ import seed_costing  # noqa: E402
 COSTS = {name: [i, i + 1, i + 2] for i, name in zip((10, 20, 30), h.OURS)} | {"never sent": 0.0}      # made up
 ONE, TWO = {date(2024, 8, 12): 5.0, date(2025, 3, 1): 1.0}, {date(2025, 3, 1): 7.0}
 TABLE = ["order changes on data errors, a ceiling", "return freight", "cases partners keep, at cost", "sales lost on short orders, a ceiling",
-         "wrong tier billed too low"]
+         "wrong tier billed too low", "short-dated over the pool's share, 30-world average"]
 
 
 # ---------------------------------------------------------------- the hold
@@ -48,7 +48,7 @@ def test_two_costs_the_other_way_round_are_found():
     assert "the order" in order_problems(rows) and len(order_problems(rows)) > 1
 
 
-def test_the_three_costs_are_this_runs_and_the_other_two_the_tables():
+def test_the_three_costs_are_this_runs_and_the_others_the_tables():
     now, was = dict(h.in_order(COSTS)), dict(h.price_inversion_hold.EARLIER)
     assert list(now) == TABLE
     assert {n for n in now if now[n] == was[n]} == set(TABLE) - set(h.OURS)

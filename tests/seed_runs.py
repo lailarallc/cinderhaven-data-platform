@@ -151,7 +151,7 @@ class RunRecord:
 
     @property
     def passed(self) -> bool:
-        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4), but for the five worlds the owner
+        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4), but for the four worlds the owner
         accepted (2026-12-25). Nor does one with a world whose
         calendar the lost weeks changed by more than two weeks (ruling 20261225-1400, tripwire 1). Nor does a measurement, whatever its gates say:
         `waiting` gates are left out of this verdict, so without that line a run with them unjudged could pass."""

@@ -60,10 +60,10 @@ CHECKS = {
         UNION ALL SELECT deduction_id, deduction_type, 'distributor' FROM raw.distributor_deductions) d USING (deduction_id)
         WHERE d.deduction_type IS DISTINCT FROM CASE p.error_type WHEN 'carrier_damage' THEN 'damaged_unsaleables'
                   WHEN 'wrong_tier' THEN 'pricing_error' WHEN 'stale_price_retailer_file' THEN 'pricing_error'
-                  WHEN 'case_pack_keystroke' THEN 'pricing_error' WHEN 'over_ship' THEN 'overage' WHEN 'phantom_promotion' THEN 'promo_billback' WHEN 'double_funded_event' THEN 'promo_billback'
+                  WHEN 'case_pack_keystroke' THEN 'pricing_error' WHEN 'over_ship' THEN 'overage' WHEN 'short_dated' THEN 'spoilage_shortdated' WHEN 'phantom_promotion' THEN 'promo_billback' WHEN 'double_funded_event' THEN 'promo_billback'
                   WHEN 'wrong_rate_claim' THEN 'promo_billback' ELSE p.error_type END
            OR p.actor <> CASE p.error_type WHEN 'carrier_damage' THEN 'carrier' WHEN 'wrong_tier' THEN 'cinderhaven_staff'
-                  WHEN 'case_pack_keystroke' THEN 'cinderhaven_staff' WHEN 'over_ship' THEN 'cinderhaven_staff' ELSE d.partner END)""",
+                  WHEN 'case_pack_keystroke' THEN 'cinderhaven_staff' WHEN 'over_ship' THEN 'cinderhaven_staff' WHEN 'short_dated' THEN 'cinderhaven_staff' ELSE d.partner END)""",
     "a receipt and its deduction disagree": """SELECT NOT EXISTS (SELECT 1 FROM truth.deduction_errors p
         JOIN raw.retailer_deductions d USING (deduction_id)
         JOIN raw.retailer_shipment_lines l ON l.shipment_id = p.shipment_id AND l.sku = p.sku

@@ -603,9 +603,11 @@ def test_a_charge_of_a_type_the_list_does_not_name_stops_the_seeder(monkeypatch)
 def test_the_spike_gate_leaves_out_each_type_an_event_is_charged_as(monkeypatch):
     rows = [(k, 5.0, date(2024, 1, 1)) for k in G10("A1017_MEAN")]
     left = lambda: {k for k, *_ in b3.calendar_rows(B, rows)}  # noqa: E731
-    assert left() == {"spoilage_shortdated", "other", "post_audit", "overage"}
+    assert left() == {"other", "post_audit", "overage"}
     fee_on(monkeypatch)
-    assert left() == {"spoilage_shortdated", "other", "post_audit"}                  # by rule, with no edit
+    assert left() == {"other", "post_audit"}                                         # by rule, with no edit
+    monkeypatch.setattr(sa, "SHORT_DATED_ON", False)
+    assert left() == {"spoilage_shortdated", "other", "post_audit"}
 
 
 def test_the_world_with_no_errors_has_no_miscount_no_damage_and_no_error_of_a_partners(monkeypatch):
@@ -735,6 +737,9 @@ def world_problems(world) -> set[str]:
                 k = d["order_id"], e["sku"]
                 if abs((price[k] - asked[k]) * min(sent[e["shipment_id"], e["sku"]], keyed[k]) - float(d["amount"])) > 0.01:
                     bad.add("an overbill's deduction is not the difference")
+            elif e["error_type"] == sa.SHORT_DATED:                     # nothing is refused, so its receipt shows nothing wrong
+                if float(d["amount"]) > sent[e["shipment_id"], e["sku"]] * price[d["order_id"], e["sku"]] + 0.01:
+                    bad.add("a short-dated deduction over what its line was invoiced")
             elif e["shipment_id"] and got:
                 line = got[e["shipment_id"], e["sku"]]
                 gone = sent[e["shipment_id"], e["sku"]] - int(line["units_received"])
@@ -804,6 +809,17 @@ def test_a_broken_world_is_caught(built, table, pick, change, want):
         rows = [r for r in world[table] if (r["shipment_id"], r["sku"]) in named]
         pick = lambda r, k=(rows[0]["shipment_id"], rows[0]["sku"]): (r["shipment_id"], r["sku"]) == k  # noqa: E731
     assert want in world_problems(broken(world, table, pick, **change))
+
+
+def test_a_short_dated_deduction_over_its_line_is_caught(built):
+    world = built[0]
+    sent = {(r["shipment_id"], r["sku"]): int(r["units_shipped"]) for ch in ("retailer", "distributor") for r in world[f"raw.{ch}_shipment_lines"]}
+    price = {(r["order_id"], r["sku"]): float(r["unit_price"]) for r in world["raw.retailer_order_lines"]}
+    ded = {r["deduction_id"]: r for r in world["raw.retailer_deductions"]}
+    hit, over = next((d, sent[e["shipment_id"], e["sku"]] * price[ded[d]["order_id"], e["sku"]] + 1) for e in world["truth.deduction_errors"]
+                     if e["error_type"] == sa.SHORT_DATED and (d := e["deduction_id"]) in ded)
+    assert "a short-dated deduction over what its line was invoiced" in world_problems(
+        broken(world, "raw.retailer_deductions", lambda r: r["deduction_id"] == hit, amount=str(over)))
 
 
 def test_a_stale_files_deduction_moved_by_a_dollar_is_caught(built):

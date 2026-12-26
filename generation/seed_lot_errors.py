@@ -14,6 +14,9 @@ SWITCHED OFF (LOT_ERRORS_ON). Off, nothing here draws, writes or prints.
   A line already charged for a setup error is not charged twice. A small shop, the own site and Amazon charge for no label.
 - **The record.** truth.lot_errors holds every misprinted lot, charged or not. A charged lot is one error of the ledger, the supplier's.
 
+The walk takes every size: seed_assessment's short-dated orders (slice 6b, off too) read what each line was filled from (`filled`). A misprint is
+drawn on the co-packed lots alone, each on its own stream, so the other sizes move none.
+
 A lot is known by its size, the day its run was scheduled and why: costing numbers the lots, and U11's corruption pass swaps the days of some.
 What lot expiry will deal again when it lands: which lot each line leaves from, so which lines are charged and for how much. A run keeps its draw
 unless lot expiry moves the day it is scheduled.
@@ -22,7 +25,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 import psycopg2
@@ -43,6 +46,7 @@ A604_MISPRINT = 0.005                     # A6.04: of lots, labelled wrong by th
 CHARGE_TYPE = seed_assessment.TYPE[seed_assessment.NOTICE]      # label_pallet_asn, A4.05's type
 COLUMNS = ("sku", "scheduled_date", "run_reason", "completed_date", "supplier_id", "error_type")
 LINE_OF = {p["sku"]: p["product_line"] for p in ALL_PRODUCTS if p["mode"] == "co"}      # the co-packed sizes
+EVERY = {p["sku"]: p for p in ALL_PRODUCTS}
 
 
 @dataclass(frozen=True, order=True)
@@ -67,9 +71,10 @@ class Charge:
 
 @dataclass(frozen=True)
 class Walked:
-    """The co-packed lots and what they filled: {lot: units}, and {(channel, order, size, lot): units} on the wholesale lines."""
+    """The lots and what they filled: {lot: units}, {(channel, order, size, lot): units} on the wholesale lines, and {lot: (made, expires)}."""
     lots: dict
     lines: dict
+    dates: dict = field(default_factory=dict)
 
 
 #: the run's own, fixed by settle(): the walk, the misprinted lots, {(order, size): the first of them it was filled from}
@@ -83,63 +88,79 @@ def active() -> bool:
     return LOT_ERRORS_ON and injection.injecting()
 
 
+def walking() -> bool:
+    """Whether anything in this run reads the lots before costing makes them."""
+    return active() or seed_assessment.short_dating()
+
+
 # ---------------------------------------------------------------- the lots
 def of(runs: Iterable, lots: Iterable, issues: Iterable) -> Walked:
-    """simulate()'s runs, lots and issues as a Walked, the co-packed sizes alone."""
-    run = {r[0]: Lot(r[4], r[1], r[3], r[6]) for r in runs if r[1] in LINE_OF}
-    named = {code: run[rid] for code, sku, rid, *_ in lots if sku in LINE_OF}
-    units = {named[code]: made for code, sku, _rid, _made_on, _expires, made in lots if sku in LINE_OF}
+    """simulate()'s runs, lots and issues as a Walked."""
+    run = {r[0]: Lot(r[4], r[1], r[3], r[6]) for r in runs}
+    named = {code: run[rid] for code, _sku, rid, *_ in lots}
+    units = {named[code]: made for code, *_, made in lots}
     if len(units) < len(named):
-        raise RuntimeError("two co-packed lots share a size, a schedule day and a reason: they would draw the same error")
+        raise RuntimeError("two lots share a size, a schedule day and a reason: they would draw the same error")
     lines: Counter = Counter()
     for code, sku, sale, n in issues:
-        if code in named and sale["channel"] in plant.WHOLESALE:
+        if sale["channel"] in plant.WHOLESALE:
             lines[sale["channel"], sale["order_id"], sku, named[code]] += n
-    return Walked(units, dict(lines))
+    return Walked(units, dict(lines), {named[code]: (made_on, expires) for code, _sku, _rid, made_on, expires, _made in lots})
 
 
-def walk(sales: dict, scan_weeks, slug: list) -> Walked:
-    """Costing's production walk of the co-packed sizes, before costing runs: `sales` are the orders as they stand, and the calendar is settled."""
+def walk(sales: dict, scan_weeks, slug: list, hold=None) -> Walked:
+    """Costing's production walk of every size, before costing runs: `sales` are the orders as they stand, and the calendar is settled. `hold`:
+    seed_plant_hold's, whose late runs and whose runs ordered before it costing walks too."""
     import seed_costing                   # deferred: it checks its walk against this module's
     from seed_config import A529_MIN_RUN_UNITS
     kept = {sku: [x for x in rows if not (x["channel"] in plant.WHOLESALE and plant.out(sku, x["sold_on"], x["order_id"]))]
             for sku, rows in sales.items()}
     weeks = seed_costing.week_ends(scan_weeks, max(x["sold_on"] for rows in kept.values() for x in rows))
-    mine = {sku: {"product_line": LINE_OF[sku]} for sku in kept if sku in LINE_OF and kept[sku]}
-    if not mine:
-        return Walked({}, {})
+    mine = {sku: {"product_line": EVERY[sku]["product_line"]} for sku in kept if kept[sku]}
     dark = {sku: {w for w in weeks if plant.out(sku, w)} for sku in mine}
     runs, lots, _balances, _snaps, issues = seed_costing.simulate(
-        mine, {}, {sku: kept[sku] for sku in mine}, dark, slug, {sku: A529_MIN_RUN_UNITS["co"] for sku in mine}, weeks=weeks, over=seed_over_ship.walk())
+        mine, {}, {sku: kept[sku] for sku in mine}, dark, slug, {sku: A529_MIN_RUN_UNITS[EVERY[sku]["mode"]] for sku in mine},
+        hold and hold.slip, weeks, replay=hold and hold.replay, over=seed_over_ship.walk())
     return of(runs, lots, issues)
 
 
 def misprinted(lots: Iterable[Lot]) -> tuple[Lot, ...]:
-    """The lots labelled wrong, oldest first, each on its own stream. None is labelled after the ledger's last day."""
-    return tuple(x for x in sorted(lots) if x.completed <= injection.LEDGER_END
+    """The co-packed lots labelled wrong, oldest first, each on its own stream. None is labelled after the ledger's last day."""
+    return tuple(x for x in sorted(lots) if x.sku in LINE_OF and x.completed <= injection.LEDGER_END
                  and keyed_rng(LOT_ERROR_SEED, x.sku, x.scheduled, x.reason).random() < A604_MISPRINT)
 
 
-def settle(sales: dict, scan_weeks, slug: list) -> None:
-    """Fix the run's misprinted lots and the lines they fill. Nothing while the switch is off."""
+def settle(sales: dict, scan_weeks, slug: list, hold=None) -> None:
+    """Fix the run's lots, the misprinted ones and the lines they fill. Nothing while both switches are off."""
     global _WALKED, _WRONG, _FROM, _CHARGED
-    if not active():
+    if not walking():
         return
-    _WALKED, _CHARGED = walk(sales, scan_weeks, slug), {}
-    _WRONG = misprinted(_WALKED.lots)
+    if seed_assessment.short_dating():
+        seed_assessment.short_dated_chance()          # refused here, before any order is written, while nobody has set one
+    _WALKED, _CHARGED = walk(sales, scan_weeks, slug, hold), {}
+    _WRONG = misprinted(_WALKED.lots) if active() else ()
     _FROM = {(order, sku): lot for (_channel, order, sku, lot) in sorted(_WALKED.lines, key=lambda k: k[-1], reverse=True) if lot in _WRONG}
 
 
 def _settled() -> Walked:
     if _WALKED is None:
-        raise RuntimeError("the co-packed lots are not settled: seed_all.py runs seed_plant_calendar before the orders")
+        raise RuntimeError("the lots are not settled: seed_all.py runs seed_plant_calendar before the orders")
     return _WALKED
+
+
+def filled() -> dict[tuple[str, str], list[tuple[date, date, int]]]:
+    """{(order, size): [(made, expires, units)]} of each wholesale line's lots, for seed_assessment.short_dated; nothing while no one reads it."""
+    out = defaultdict(list)
+    if seed_assessment.short_dating():
+        for (_channel, order, sku, lot), units in _settled().lines.items():
+            out[order, sku].append((*_settled().dates[lot], units))
+    return dict(out)
 
 
 def check(runs: Iterable, lots: Iterable, issues: Iterable) -> None:
     """Stop the run unless costing made the lots the errors were drawn on, and filled the same lines from them. It names no lot and no count."""
-    if active() and of(runs, lots, issues) != _settled():
-        raise RuntimeError("costing's co-packed lots are not the ones the label errors were drawn on")
+    if walking() and of(runs, lots, issues) != _settled():
+        raise RuntimeError("costing's lots are not the ones the lot errors and the short-dated orders were drawn on")
 
 
 # ---------------------------------------------------------------- the charges
