@@ -598,7 +598,7 @@ def main():
     label_cb = seed_item_setup.charges(seed_item_setup.by_pair(plan), {o[0]: o[1] for o in orders}, shipments, lines_by_shipment,
                                        realism_bundle.load(), names)
     po.name_the_causes(plan, {(c.account, c.sku) for c in label_cb})
-    misprint_cb = seed_lot_errors.charges(loads, {(c.shipment_id, c.sku) for c in label_cb}, bundle)      # off (slice 13)
+    misprint_cb = seed_lot_errors.charges(loads, {(c.shipment_id, c.sku) for c in label_cb}, bundle)      # slice 13
     revisions = po.table_rows("order_id", [(row[0], o) for row, o in zip(orders, lives)])
     copy_rows(cur, "raw.po_revisions", po.COLUMNS, revisions)
     print(f"  po_revisions, retailers: {len(revisions)} rows")

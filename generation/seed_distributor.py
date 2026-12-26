@@ -395,7 +395,7 @@ def main():
     # what the distributors charge for each load (U11, seed_assessment). None of them has a schedule for a late one
     loads = seed_assessment.loads(shipments, lines_by_shipment, {row[0]: (row[1], o.late) for row, o in zip(orders, lives)}, price_by_order_sku, names)
     fines = seed_assessment.short_fines(loads, bundle)
-    misprint_cb = seed_lot_errors.charges(loads, {(c.shipment_id, c.sku) for c in label_cb}, bundle)      # off (slice 13)
+    misprint_cb = seed_lot_errors.charges(loads, {(c.shipment_id, c.sku) for c in label_cb}, bundle)      # slice 13
     # the plant's short lines, one deduction each, inside A4.01's pool before any other row is placed beside them (owner,
     # 2026-12-21: inside the pool, not on top of it). The fines are not rescaled and take none of this budget (ruling 20261223-1456)
     shorted = seed_assessment.short_pays(loads)

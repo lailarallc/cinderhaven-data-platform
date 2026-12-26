@@ -19,7 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
-### 2026-12-26 — Costco's merge stops: the retailer seeder shares one stream across nine jobs (ruling 20261226-0500, ruled by the reviewer, for owner review)
+### 2026-12-26 — The co-packers' label misprints are switched on, on their own branch (U11 slice 13; ruling 20261225-1100; written before the build)
+
+- **Owner:** "Build the remaining deduction types." The misprint was built and approved on 2026-12-24 and waited on lot expiry and the keyed streams. Both are in this build.
+- **The one sizing** the ruling asks for was run first (run 51968684606). It sizes the co-packed lots out of specification, which are not built. A misprint's charge is inside A4.01's pool and adds no cost beside it.
+- **What may move on seed 0:** `retailer_chargebacks`, `distributor_chargebacks`, the two deductions tables, their keys and types, the disputes and their evidence, the remittances and payments, `truth.lot_errors`,
+  and the canon keys those feed. A year's pool is dealt to the same total, so a label charge takes the place of another of its own type.
+- **What may not move:** orders, shipments, receipts, lots, production, store sales, the own site and Amazon. If one does, it comes back before the record.
+- **Its own file entry is empty:** a misprint's charge names no attribute, for the partner's file was right.
+- **Not said here or in any public file:** whether seed 0, or any world, has one. It is in the private close table.
+- **Still off:** the overage fee and over-shipping, which wait on A5.40 and A5.41.
+- **Do not** add a seed or top a world up so that one appears.
 
 ### 2026-12-26 — The late-claim fix, main's keyed streams and Costco join U11's build (owner; written before the build)
 

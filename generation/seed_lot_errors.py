@@ -4,7 +4,7 @@ A6.04 gives a co-packer two errors. The label misprint, 0.5% of lots, is built h
 no row says what a rework costs or how long it takes, how the releases fall in their five days, or who pays for a lot that is destroyed
 (DECISIONS 2026-12-24, for the owner).
 
-SWITCHED OFF (LOT_ERRORS_ON). Off, nothing here draws, writes or prints.
+SWITCHED ON (LOT_ERRORS_ON; DECISIONS 2026-12-26). Off, nothing here draws, writes or prints.
 
 - **The lots.** Costing makes the lots after the orders are written, and a charge has to be written with the orders. So once the plant's calendar is
   settled, `settle` walks the co-packed sizes with costing's own production walk (seed_costing.simulate) on the same orders, and draws which lots are
@@ -14,12 +14,11 @@ SWITCHED OFF (LOT_ERRORS_ON). Off, nothing here draws, writes or prints.
   A line already charged for a setup error is not charged twice. A small shop, the own site and Amazon charge for no label.
 - **The record.** truth.lot_errors holds every misprinted lot, charged or not. A charged lot is one error of the ledger, the supplier's.
 
-The walk takes every size: seed_assessment's short-dated orders (slice 6b, off too) read what each line was filled from (`filled`). A misprint is
+The walk takes every size: seed_assessment's short-dated orders (slice 6b) read what each line was filled from (`filled`). A misprint is
 drawn on the co-packed lots alone, each on its own stream, so the other sizes move none.
 
 A lot is known by its size, the day its run was scheduled and why: costing numbers the lots, and U11's corruption pass swaps the days of some.
-What lot expiry will deal again when it lands: which lot each line leaves from, so which lines are charged and for how much. A run keeps its draw
-unless lot expiry moves the day it is scheduled.
+Lot expiry has since dealt again which lot each line leaves from. A run keeps its draw unless the day it is scheduled moves.
 """
 from __future__ import annotations
 
@@ -39,7 +38,7 @@ from seed_error_injection import Consequence, Error, Named
 from seed_ladder import CENTS, cents
 from truth_writer import link_truth, populate_truth
 
-LOT_ERRORS_ON = False
+LOT_ERRORS_ON = True
 STREAM = "label_misprint"
 LOT_ERROR_SEED = 1220                     # a lot's own stream, and a line's: this seed and what it is
 A604_MISPRINT = 0.005                     # A6.04: of lots, labelled wrong by the co-packer
