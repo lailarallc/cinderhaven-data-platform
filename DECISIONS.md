@@ -39,6 +39,9 @@ Each entry:
 - **All four green:** disaster 1 is the cause, and `depths` gets a linked check beside `counts` and `promoted weeks`: same reader, same one-event limit, pass or fail, a planted wrong depth turns it red.
 - **Back to the reviewer:** any of the four red on depths, any other red, and world 29 either way.
 - **Seed 0** has the event at Sprouts too and passes `[depths]`: the event does not always break a tier.
+- **Read (run 51890510487): 0 not as expected in all five.** Disaster 1 is the cause of the depths reds, and of world 29's two.
+- **Built, before its first run:** the linked check `[depths]`, on the calendar less the disaster's event and with what gave way put back. `[depths]` joins the judged-without list. It must be green in worlds 10, 11, 21 and 22; a red goes to the reviewer.
+- **World 29** is with the reviewer (question 20261226-0700). Nothing is built for it.
 
 ### 2026-12-25 — The joint 30-world runs are made again on the fixed streams (owner's question; answered by the session)
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge." U10 builds it, from main.

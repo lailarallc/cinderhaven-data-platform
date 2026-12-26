@@ -126,8 +126,8 @@ def calendar(on, monkeypatch):
     return pc.offline(B)
 
 
-def alone(w) -> list[str]:
-    return [name for name, found in zip(linked.CALENDAR, (pc.count_problems(w, B), pc.promoted_week_problems(w, B))) if found]
+def alone(w) -> set[str]:
+    return {name for name, found in pc.problems(w, B).items() if found} & set(linked.CALENDAR)
 
 
 def _is_the_match(e):
@@ -138,8 +138,8 @@ def test_the_calendar_passes_with_the_event_set_aside(calendar):
     assert sum(map(_is_the_match, calendar["events"])) == 1
     assert linked.calendar_failed(calendar, B) == []
     # the same event again on a size that has the row's most: read alone, the event is one too many and its weeks run over
-    full = _with_a_full_year(calendar)
-    assert alone(full) == list(linked.CALENDAR) and linked.calendar_failed(full, B) == []
+    full, spans = _with_a_full_year(calendar), {"counts", "promoted weeks"}
+    assert spans <= alone(full) and not spans & set(linked.calendar_failed(full, B))           # the filler's depths are no draw, so they are not asked about
 
 
 def _with_a_full_year(calendar):
@@ -175,9 +175,34 @@ def test_what_gave_way_is_put_back(calendar, monkeypatch):
 def test_a_fault_of_the_ordinary_calendar_does_not_hide_behind_the_event(calendar):
     size = next(e[1] for e in calendar["events"] if e[2] == "RET-KROGER")
     broken = {**calendar, "events": [e for e in calendar["events"] if (e[1], e[2]) != (size, "RET-KROGER")]}
-    assert linked.calendar_failed(broken, B) == list(linked.CALENDAR)
+    assert {"counts", "promoted weeks"} <= set(linked.calendar_failed(broken, B))
     without = {**calendar, "events": [e for e in calendar["events"] if not _is_the_match(e)]}
     assert linked.EVENT in linked.calendar_failed(without, B)
+
+
+def test_the_disasters_event_can_be_what_puts_a_tier_out_and_the_link_takes_it_out(calendar):
+    """Sprouts' year rewritten on the row's mix, with events added in the match's own tier until the match is the one too many."""
+    match, depths = next(e for e in calendar["events"] if _is_the_match(e)), pc.rows()["depth"]
+    others = [e for e in calendar["events"] if e[2] != k.SPROUTS or pc.year_of(e[3]) != 2024 or e is match]
+    middle = {name: (low + high) / 200 for name, (_, low, high) in depths.items()}
+    even = [name for name, (share, _, _) in depths.items() for _ in range(share // 10)]                # ten events: 6, 3 and 1
+
+    def world(names):
+        first = lambda n: date(2024, 1, 7) + timedelta(weeks=n)  # noqa: E731
+        return {**calendar, "events": [*others, *((f"filler {n}", k.item()[1], k.SPROUTS, first(n), first(n) + timedelta(days=6), middle[name],
+                                                   "feature" if name == "feature" else "TPR", None, "billback") for n, name in enumerate(names))]}
+    tier = pc.tier(float(match[5]))
+    tips = [n for n in range(6 if tier else 1) if "depths" in alone(world(even + [tier] * n)) and "depths" not in linked.calendar_failed(world(even + [tier] * n), B)]
+    assert tips, "the match never makes the difference"
+
+
+@pytest.mark.parametrize("chain", ["RET-KROGER", k.SPROUTS])
+def test_one_wrong_depth_in_the_ordinary_calendar_is_found(calendar, chain):
+    """One TPR at a feature's depth, at the disaster's chain and at another: the reader's own rule, with its limit as it was."""
+    low, high = pc.rows()["depth"]["feature"][1:]
+    n, e = next((n, e) for n, e in enumerate(calendar["events"]) if e[2] == chain and e[6] == "TPR" and pc.year_of(e[3]) == 2024 and not _is_the_match(e))
+    wrong = [*calendar["events"][:n], (*e[:5], (low + high) / 200, *e[6:]), *calendar["events"][n + 1:]]
+    assert linked.calendar_failed({**calendar, "events": wrong}, B) == ["depths"]
 
 
 def test_a_world_without_the_disaster_is_read_alone(calendar, placed, monkeypatch):

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal as D
+from types import SimpleNamespace
 
 import pytest
 

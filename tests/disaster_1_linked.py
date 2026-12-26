@@ -46,7 +46,7 @@ NAMED_SQL = "SELECT count(*) FROM truth.surge_sales"
 TAKEN_SQL = "SELECT pool, deduction_type, amount, deduction_date, deduction_id FROM truth.displaced_deductions"
 DUE_SQL = ("SELECT amount FROM raw.retailer_deductions WHERE deduction_id IN (SELECT deduction_id FROM truth.deduction_errors WHERE error_type = %s)")
 SITE = ("orders by month and type", "orders by type", "parcels and 3PL", "size shares", "dollars", "jars")
-CALENDAR = ("counts", "promoted weeks")
+CALENDAR = ("counts", "promoted weeks", "depths")
 CUTS = "the disaster cut every line it was to cut, or none"
 WHOLESALE = ("dollars by account", "the account table", "DSO", "the days payments land on", "receivables")
 #: each line of the size at the two chains, with the last revision on it
@@ -146,7 +146,7 @@ def calendar_failed(w: dict, b) -> list[str]:
     """The names of the checks that fail on the ordinary calendar. `w`: promo_calendar.built's world."""
     events, bad = ordinary(w["events"])
     w = {**w, "events": events}
-    return bad + [name for name, found in zip(CALENDAR, (pc.count_problems(w, b), pc.promoted_week_problems(w, b)), strict=True) if found]
+    return bad + [name for name, found in zip(CALENDAR, (pc.count_problems(w, b), pc.promoted_week_problems(w, b), pc.depth_problems(w)), strict=True) if found]
 
 
 # ---------------------------------------------------------------- scan revenue

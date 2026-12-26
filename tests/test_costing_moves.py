@@ -4,6 +4,7 @@ from __future__ import annotations
 import inspect
 import re
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 import yaml

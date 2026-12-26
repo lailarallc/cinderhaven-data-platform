@@ -11,6 +11,7 @@
  "tests/acceptance/test_own_site_orders.py::test_own_site_dollars_by_year_and_type_are_a8_01s_to_the_cent": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[dollars]",
  "tests/acceptance/test_own_site_orders.py::test_own_site_jars_by_year_and_type_are_a8_02s": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[jars]",
  "tests/acceptance/test_promo_calendar_in_the_world.py::test_the_calendar_keeps_its_rows[counts]": "tests/acceptance/test_disaster_1_linked.py::test_the_calendar_less_the_disasters_event_keeps_its_rows[counts]",
+ "tests/acceptance/test_promo_calendar_in_the_world.py::test_the_calendar_keeps_its_rows[depths]": "tests/acceptance/test_disaster_1_linked.py::test_the_calendar_less_the_disasters_event_keeps_its_rows[depths]",
  "tests/acceptance/test_promo_calendar_in_the_world.py::test_the_calendar_keeps_its_rows[promoted weeks]": "tests/acceptance/test_disaster_1_linked.py::test_the_calendar_less_the_disasters_event_keeps_its_rows[promoted weeks]",
  "tests/acceptance/test_scan_revenue.py::test_every_authorized_week_is_scanned_never_stocked_or_dark_and_every_dollar_is_a_unit_at_its_sizes_shelf": "tests/acceptance/test_disaster_1_linked.py::test_scan_revenue_keeps_its_checks_with_the_surges_units_at_the_scripts_price",
  "tests/acceptance/test_seasonality.py::test_promotions_lift_and_dip_sales_as_the_row_says": "tests/acceptance/test_disaster_1_linked.py::test_the_promotions_reader_finds_no_price_cut_with_the_surge_at_the_shelf",
