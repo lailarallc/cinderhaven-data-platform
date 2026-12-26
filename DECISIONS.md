@@ -19,6 +19,26 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Stockouts from a cause: the sizing's rules, before a figure (owner's instruction; ruling 20261226-2200, ruled by the reviewer, for owner review)
+
+Owner: "Stockouts should come from a cause, not from holding back runs to empty a shelf. Bring me the options … Build nothing on main and change no signed row." This branch, `u10-stockout-cause`, is a sizing. It never merges. The owner picks the option.
+
+- **Options:** 1, the plant plans on A5.25's forecast. 2, runs come late. 3, both. 4, leave it and disclose.
+- **Worlds:** main's seeds 0 to 29. Each world's standing orders before any short, and its online orders, go through `tests/stockout_walk.py`, costing's walk with the cut before a stockout week removed. Ten redraws of the causes a world. The world's mean is the unit.
+- **R1, R2:** the forecast is a log-normal with mean 1.08 and A5.25's MAPE (38 / 41.5 / 45%). The sigma is solved in code, and `group10_floors.SF` is not used. The built MAPE and bias are printed. Off by more than rounding: stop.
+- **R3, R4:** one draw a size and calendar month (a week belongs to the month it ends in), stream 1070, never revised. +8% on every size. Named, not fixed: runs planned eight weeks out carry a one-month error, and promoted sizes' extra +10-15% is not modelled.
+- **R5:** every read of the real future becomes the forecast: the plan and its year-back extension, the average week, `ahead`, `planned` and `dated_out`, `short`, the launch build. `release`, `cap`, `empty`, `sized`'s cut and the runs placed before the loop go.
+- **R6:** one late draw a size and order week, stream 1071. Launch builds are never late. In-house 3 weeks. Co-packed 3 weeks, **typed estimate, no row**.
+- **R7:** the chance is solved by year to A5.11's fill on common draws, to 0.005 points, rounded to 0.01. The method is `tests/plant_rate.py`'s with two changes made here, before a figure: the step is a secant (a point of late runs costs far less than a point of fill), and ten redraws, not fifty. If an option is chosen, its chance is solved once on seeds **3000 to 3029**.
+- **R8, rule 7:** a year the forecast alone already misses by A5.11's amount or more has a chance of 0. Over 50%, or not reached, is the option's result. No second delay or error is tried. A5.11's gate: 0.513 / 0.465 / 0.435 points either side, from main's last close.
+- **R9:** the co-packer hold's slipped runs are off (`SLIP_HELD_RUNS` False), as on main.
+- **R10, R11, R12:** on each order day, online first, then wholesale by A5.38's revenue rank, whole cases. Online units short are counted. Two shares are read: size-weeks ending empty, and size-weeks with a wholesale line shorted.
+- **R13:** the null test runs in every world: no cause must give no short unit and simulate's own "never out" stock to the unit, or the run stops.
+- **R14:** also read: fill and dollars by account, scored in-full, write-offs, months landed within 25% of due (A5.34, read only), shorted lines and dollars, and the cash ledger month by month and on average. Stock and what sold are both at `raw.sku_costs`' unit cost.
+- **Label:** "sizing on a probe; chance fitted on the same 30 worlds".
+- **A trial on three worlds comes first,** to see the machinery run. It changes no rule.
+- **Not a cause here:** A5.23's destroyed lots, A5.27's online reservation, the co-packer hold.
+
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
 Measured by account on 30 worlds (`tests/probes/by_account.py`). The owner saw both tables and approved both merges (2026-12-25): PR 127, then PR 128.

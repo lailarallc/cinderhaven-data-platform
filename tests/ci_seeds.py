@@ -445,6 +445,23 @@ def bias() -> int:
     return 0
 
 
+def _cause_child(seed: int, out: Path) -> int:
+    """One of main's worlds for tests/stockout_causes.py: the doors, the scans and the online orders, read as the role that cannot read truth."""
+    _build_scan_world(("seed_shared", "seed_scan_data", "seed_dtc"), keys=False)
+    import stockout_causes
+    with seed_runs._reader_conn() as conn:
+        out.write_text(json.dumps(stockout_causes.child(conn, seed)), encoding="utf-8")
+    return 0
+
+
+def cause() -> int:
+    """The sizing of stockouts from a cause (owner, 2026-12-26). No gate is judged and nothing is uploaded."""
+    import stockout_causes
+    seeds = list(stockout_causes.SEEDS)[:int(os.environ.get("SPEC_COMMIT") or 30)]
+    worlds = _each_world(seeds, lambda i: ["cause-child"], "orders read")
+    return 1 if worlds is None else stockout_causes.main([worlds[s] for s in seeds])
+
+
 def plant(spec_commit: str) -> int:
     """Solves the plant's stockout rate and prints it. No gate is judged, nothing is uploaded, no close seed is read."""
     import plant_rate
@@ -553,8 +570,9 @@ def main(argv: list[str]) -> int:
     q.add_argument("--seeds", required=True)
     q.add_argument("--names", required=True)
     sub.add_parser("bias")
+    sub.add_parser("cause")
     sub.add_parser("plant").add_argument("--spec-commit", required=True)
-    for name in ("truth-child", "bias-child", "plant-child", "probe-child"):
+    for name in ("truth-child", "bias-child", "plant-child", "probe-child", "cause-child"):
         q = sub.add_parser(name)
         q.add_argument("--seed", type=int, required=True)
         q.add_argument("--out", type=Path, required=True)
@@ -580,11 +598,15 @@ def main(argv: list[str]) -> int:
         return _truth_child(a.seed, a.out, a.store)
     if a.do == "bias-child":
         return _bias_child(a.seed, a.out)
+    if a.do == "cause-child":
+        return _cause_child(a.seed, a.out)
     if a.do == "plant-child":
         return _plant_child(a.seed, a.out, a.rates)
     try:
         if a.do == "bias":
             return bias()
+        if a.do == "cause":
+            return cause()
         if a.do == "plant":
             return plant(a.spec_commit)
         return truth(a.tier, a.folder) if a.do == "truth" else lane(a.number, [int(s) for s in a.seeds.split()], a.repeat == "true")
