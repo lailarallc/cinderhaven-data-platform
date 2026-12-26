@@ -60,9 +60,24 @@ def window(slip: dict) -> Hold:
     return Hold(slip, week_ending(min(on for on, _ in slip.values())), week_ending(max(until for _, until in slip.values())))
 
 
-def late_launches(slip: dict) -> frozenset:
-    """The sizes whose launch falls while their co-packer is held: the launch build cannot be done by the day they go on sale."""
-    opens = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}
+def ordered_ahead(listed: dict, bundle) -> dict:
+    """{size: the first PO day of any account that carries it}, off `listed` as shelf_waits() reads it. An account with no shelf yet orders
+    from its first PO (seed_orders.plan_account): Costco's first club packs go in weeks before the set (the later hold, 2026-12-26)."""
+    first, out = {}, {}
+    for (account, _sku), since in listed.items():
+        first[account] = min(since, first.get(account, since))
+    for (account, sku), since in listed.items():
+        name = SHARE_ACCOUNT[account]
+        po_ = seed_orders.first_po(name, date.min, date.min if since == first[account] else since, bundle)
+        if po_:
+            out[sku] = min(po_.day, out.get(sku, po_.day))
+    return out
+
+
+def late_launches(slip: dict, ahead: dict | None = None) -> frozenset:
+    """The sizes whose launch build falls due while their co-packer is held: by the day they go on sale, or the first order `ahead` of it, as
+    seed_costing.opens_on reads it off the orders."""
+    opens = {p["sku"]: min(p["available_from"], (ahead or {}).get(p["sku"], date.max)) for p in ALL_PRODUCTS}
     return frozenset(s for s, (on, until) in slip.items() if on <= opens[s] < until)
 
 
@@ -75,7 +90,7 @@ def shelf_waits(listed: dict, bundle) -> dict:
     if not seed_costing.SLIP_HELD_RUNS:
         return {}
     slip = seed_costing.slip_windows(bundle, {p["sku"]: p for p in ALL_PRODUCTS})
-    late, last = late_launches(slip), window(slip).last
+    late, last = late_launches(slip, ordered_ahead(listed, bundle)), window(slip).last
     opening = {k: seed_orders.first_po(SHARE_ACCOUNT[k[0]], last, since, bundle) for k, since in listed.items() if k[1] in late}
     return {k: po_ and po_.arrives for k, po_ in opening.items()}
 

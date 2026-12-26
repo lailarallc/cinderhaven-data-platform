@@ -99,6 +99,16 @@ def test_a_late_launch_waits_for_the_accounts_first_po_after_the_hold():
         assert day == (after[0] + timedelta(days=po_world.seed_orders._arrival_days(name)) if after else None), (account, sku)
 
 
+def test_a_size_ordered_ahead_of_its_set_is_late_when_the_hold_covers_that_order():
+    """Costco's club packs are ordered weeks before they go on sale: a hold over the first order makes the launch build late, though not the
+    day it goes on sale."""
+    club = next(p["sku"] for p in ALL_PRODUCTS if p["size_index"] is None and p["sku"] in HELD)
+    day = ph.ordered_ahead({("RET-COSTCO", club): PRODUCTS[club]["available_from"]}, BUNDLE)[club]
+    assert day < PRODUCTS[club]["available_from"]
+    slip = {club: (day - timedelta(days=1), day + timedelta(days=1))}
+    assert ph.late_launches(slip) == frozenset() and ph.late_launches(slip, {club: day}) == {club}
+
+
 def test_no_size_waits_when_no_run_is_held(monkeypatch):
     monkeypatch.setattr(sc, "SLIP_HELD_RUNS", False)
     assert ph.shelf_waits(LISTED, BUNDLE) == {}
