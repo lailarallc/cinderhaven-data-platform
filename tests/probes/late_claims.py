@@ -73,13 +73,16 @@ def average(before: dict[int, dict], after: dict[int, dict]) -> list[str]:
     """The lines that go out, over every world at once."""
     mean = lambda side, k: sum(w[k] for w in side.values()) / len(side)  # noqa: E731
     k = lambda dollars: f"{round(dollars / THOUSAND):,}"  # noqa: E731
-    years = sorted({x.split()[0] for x in next(iter(after.values())) if x.endswith(f" {CASH}")})
+    paid = [{x.split()[0] for x in w if x.endswith(f" {CASH}")} for side in (before, after) for w in side.values()]
+    years, some = sorted(set.intersection(*paid)), sorted(set.union(*paid) - set.intersection(*paid))
     lines = [f"average of {len(after)} worlds. {LONGEST}, of all of them: before {max(w[LONGEST] for w in before.values())}, after {max(w[LONGEST] for w in after.values())}"]
     for y in years:
         n, v = f"{y} {SOONER}", f"{y} {SOONER} $"
         lines.append(f"{y}, deductions {SOONER}: before {round(mean(before, n), TENS):,.0f} worth ${k(mean(before, v))}K, after {round(mean(after, n), TENS):,.0f} "
                      f"worth ${k(mean(after, v))}K; paid that year, after less before: ${k(mean(after, f'{y} {CASH}') - mean(before, f'{y} {CASH}'))}K")
     lines.append(f"{OPEN[:-2]}, after less before: ${k(mean(after, OPEN) - mean(before, OPEN))}K")
+    if some:        # an average of a few worlds could be read back to one of them, so not even its size is said
+        lines.append(f"{', '.join(some)}: not every world has a payment that year, so it is left out")
     was, now = (round(100 * mean(side, RESIDUAL), 1) for side in (before, after))
     return [*lines, f"A4.19, at a tenth of a point: {'stood still' if was == now else 'MOVED, TO THE OWNER'}"]
 

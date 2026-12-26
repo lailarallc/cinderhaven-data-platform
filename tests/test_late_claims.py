@@ -35,6 +35,17 @@ def test_the_averages_go_out_and_no_worlds_own_figure_does():
     assert lc.moves(BEFORE, AFTER) == ({}, [])          # compare prints a world at a time, so it gets no figure
 
 
+def test_a_year_only_some_worlds_were_paid_in_is_named_and_none_of_its_figures_go_out():
+    """Run 51901681219 stopped here: the first world had a year another did not. Both ways round, and on one side alone."""
+    edge = {"2026 taken before their day": 88, "2026 taken before their day $": 66_000.0, "2026 net": 77_000.0}
+    plain, _ = dc.late(thirty(BEFORE), thirty(AFTER))
+    first = lambda world: {s: world | (edge if s == 0 else {}) for s in range(30)}  # noqa: E731
+    for before, after in ((thirty(BEFORE, **edge), thirty(AFTER, **edge)), (first(BEFORE), first(AFTER)), (first(BEFORE), thirty(AFTER)), (thirty(BEFORE), first(AFTER))):
+        lines = lc.average(before, after)
+        assert "2026: not every world has a payment that year, so it is left out" in lines
+        assert [x for x in lines if not x.startswith("2026")] == plain[30:]
+
+
 def test_each_rule_broken_once_in_one_world_is_red():
     late = "2025 taken before their day"
     said = {**{name: f"MOVED: {name}" for name in lc.STILL}, late: "MOVED: a payment still takes a deduction before its day",
