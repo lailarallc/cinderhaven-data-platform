@@ -26,13 +26,17 @@ for _p in (ROOT / "generation", ROOT / "tests"):
 
 SEEDS = range(30)
 KEPT = ROOT / "output" / "runner_only"
-FORECAST_STREAM, LATE_STREAM = 1070, 1071
+FORECAST_STREAM, LATE_STREAM, INGREDIENT_STREAM = 1070, 1071, 1072
 REDRAWS = 10                    # a world: both causes drawn afresh, the orders held
 SLIP = {"in": 3, "co": 3}       # weeks: A5.29's 5-6 with an ingredient to order, against the 3 planned on; co-packed is a typed estimate, no row
 BIAS = 1.08                     # A5.25's systematic over-forecast
 YEARS = (2023, 2024, 2025)
 LAST_DAY = date(2025, 12, 31)
 CLOSE_ENOUGH, STEP, MOST, TRIALS = 0.005, 0.01, 50.0, 14
+WITHOUT, WITHOUT_MOST = 6, 36.0     # weeks a recipe is without its ingredient: typed, no row; the chance a month at which the solver stops
+MAPE_OFF = 0.005                # how far the built forecast error may sit from A5.25 before the run stops
+WHAT_IT_TAKES = ("What it would take to reach A5.11. Built after a three-world trial. Its fill is the target by construction, not a finding. An ingredient runs out: "
+                 "nothing ordered for 6 weeks (typed, no row), then the lead; up to 9 weeks in-house, 14 co-packed. A5.10 would restate. Store scans are untouched")
 WIDTH = (0.513, 0.465, 0.435)   # A5.11's gate on main's last close (z 2.7729 on 30 worlds), written before the run
 MAKING = (8, 9, 10)
 OPTIONS = {"1 forecast": (True, False), "2 late runs": (False, True), "3 both": (True, True)}
@@ -65,7 +69,7 @@ def design(conn) -> dict:
         for ln in o.lines:
             if ln.current > 0:
                 orders[ln.sku].append([str(o.day), False, rank[account, min(t, 2)], len(lines), ln.current])
-                lines.append([t, account, ln.current, ln.price, o.requested <= LAST_DAY, o.ship <= sc.WINDOW_END, ln.sku])
+                lines.append([t, account, ln.current, ln.price, o.requested <= LAST_DAY, o.ship <= sc.WINDOW_END, ln.sku, o.day.month in MAKING])
     cur.execute(cal.ONLINE)
     for sku, day, _channel, units in cur.fetchall():
         orders[sku].append([str(day), True, -1, -1, int(units)])
@@ -76,7 +80,7 @@ def design(conn) -> dict:
     slug = c.slug_sizes(conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor))
     return {"weeks": [str(w) for w in weeks], "slug": list(slug), "lines": lines,
             "sizes": {s: {"line": made[s]["product_line"], "mode": made[s]["mode"], "case": made[s]["case_pack_qty"], "cost": cost[s],
-                          "least": sc.A529_MIN_RUN_UNITS[made[s]["mode"]], "orders": v, "lead": c.lead_weeks_of(s),
+                          "least": sc.A529_MIN_RUN_UNITS[made[s]["mode"]], "orders": v, "lead": c.lead_weeks_of(s), "recipe": made[s]["base_product_id"],
                           "opens": str(c.opens_on(s, (date.fromisoformat(o[0]) for o in v))), "ends": str(sc.DISCONTINUED.get(s, ""))} for s, v in sorted(orders.items())}}
 
 
@@ -119,12 +123,13 @@ def figures(w: World, walks: dict) -> dict:
     for k in w.weeks:
         n_weeks[k.year] += 1
         n_weeks[k.year, k.month] += 1
-    for t, account, units, price, counts, ships, sku in w.lines:
+    for t, account, units, price, counts, ships, sku, month_in in w.lines:
         y, mode = YEARS[0] + t, w.sizes[sku]["mode"]
         if counts:
             f[f"{y} asked"] += units
             f[f"{y} asked {account}"] += units
             f[f"{y} asked {mode}"] += units
+            f[f"{y} asked Aug-Oct"] += units * month_in
             f[f"{y} missed"] += 0 if ships else units
             f[f"{y} missed {account}"] += 0 if ships else units
             f[f"{y} missed {mode}"] += 0 if ships else units
@@ -143,7 +148,7 @@ def figures(w: World, walks: dict) -> dict:
                 f[f"{day.year} online short"] += units
                 continue
             shorted.add(i)
-            t, account, _u, price, counts, ships, _s = w.lines[key]
+            t, account, _u, price, counts, ships, _s, _m = w.lines[key]
             y = YEARS[0] + t
             if counts and ships:
                 f[f"{y} missed"] += units
@@ -231,9 +236,46 @@ def world(seed: int) -> World:
     return _WORLDS[seed]
 
 
+def without(seed: int, redraw: int, recipe: str, weeks: list, rates: list) -> set:
+    """The week indexes in which `recipe` has no ingredient. One draw a calendar month; an outage starts in the month's first week and lasts
+    WITHOUT weeks; a draw that falls inside one is ignored."""
+    out, free = set(), 0
+    for i, w in enumerate(weeks):
+        if i and (weeks[i - 1].year, weeks[i - 1].month) == (w.year, w.month):
+            continue
+        rate = rates[min(max(w.year - YEARS[0], 0), 2)]
+        if i >= free and 100 * random.Random(f"{INGREDIENT_STREAM}:{seed}:{redraw}:{recipe}:{w.year}-{w.month}").random() < rate:
+            free = i + WITHOUT
+            out |= set(range(i, min(free, len(weeks))))
+    return out
+
+
+def by_recipe(w: World, walks: dict, closed: dict, total: dict) -> None:
+    """Weeks a recipe is without its ingredient, recipes hit, and weeks every size of a recipe being made is out."""
+    sizes = defaultdict(list)
+    for sku in walks:
+        sizes[w.sizes[sku]["recipe"]].append(sku)
+    for recipe, skus in sizes.items():
+        mode, short = w.sizes[skus[0]]["mode"], {s: {x[0] for x in walks[s]["short"] if not x[2]} for s in skus}
+        hit = set()
+        for i, k in enumerate(w.weeks):
+            live = [s for s in skus if walks[s]["start"] <= i and k < (w.sizes[s]["ends"] or date.max)]
+            if not live or k.year not in YEARS:
+                continue
+            total[f"{k.year} recipe-weeks {mode}"] += 1
+            total[f"{k.year} recipe out {mode}"] += all(not walks[s]["held"][i] or i in short[s] for s in live)
+            total[f"{k.year} recipe without"] += i in closed.get(recipe, ())
+            if i in closed.get(recipe, ()):
+                hit.add(k.year)
+        for y in {k.year for i, k in enumerate(w.weeks) if k.year in YEARS and any(walks[s]["start"] <= i and k < (w.sizes[s]["ends"] or date.max) for s in skus)}:
+            total[f"{y} recipes"] += 1
+            total[f"{y} recipes hit"] += y in hit
+
+
 def replay(args) -> dict:
-    """One world's figures, the mean over its redraws, at `rates` (points, by year; None for no late runs)."""
-    seed, forecast, rates, build = args
+    """One world's figures, the mean over its redraws, at `rates` (points, by year; None for none): the chance a run is late, or with
+    `ingredient` the chance a recipe's ingredient runs out in a month."""
+    seed, forecast, rates, build, ingredient = args
     import realism_bundle
     import seed_costing as c
     from stockout_walk import walk
@@ -243,11 +285,13 @@ def replay(args) -> dict:
     policy.build_share = share if build else 0.0
     try:
         for r in range(REDRAWS):
-            walks = {}
+            walks, closed = {}, {}
             for sku, x in w.sizes.items():
-                factor, late, drawn = causes(seed, r, sku, x["mode"], sigmas, rates)
+                if ingredient and x["recipe"] not in closed:
+                    closed[x["recipe"]] = without(seed, r, x["recipe"], w.weeks, rates)
+                factor, late, drawn = causes(seed, r, sku, x["mode"], sigmas, None if ingredient else rates)
                 walks[sku] = walk(c, sku, x["line"], x["orders"], w.weeks, x["least"], factor, late, x["case"], w.slug,
-                                  x["opens"], x["ends"], x["lead"])
+                                  x["opens"], x["ends"], x["lead"], closed.get(x["recipe"], ()))
                 for (y, _m), v in drawn.items():
                     if y in YEARS:
                         total[f"{y} built months"] += 1
@@ -255,6 +299,7 @@ def replay(args) -> dict:
                         total[f"{y} built bias"] += v - 1
             for k, v in figures(w, walks).items():
                 total[k] += v
+            by_recipe(w, walks, closed, total)
     finally:
         policy.build_share = share
     return {k: v / REDRAWS for k, v in total.items()}
@@ -302,29 +347,31 @@ def missed(worlds: list, what: str = "") -> list:
     return [statistics.fmean(100 * x.get(f"{y} missed{what}", 0.0) / x[f"{y} asked{what}"] for x in worlds if x.get(f"{y} asked{what}")) for y in YEARS]
 
 
-def solve(read, want: list, say) -> tuple[list, list]:
+def solve(read, want: list, say, most: float = MOST, first: float = 10.0) -> tuple[list, list]:
     """(rates, worlds at them): each year's late chance, the three years moving together, by secant on common draws. A year whose miss is reached
-    with no late run stays at 0 (R8); one that needs more than MOST stops there (rule 7)."""
+    with no late run stays at 0 (R8); one that needs more than `most` stops there (rule 7)."""
     at = [0.0] * 3
     worlds = read(at)
     got = missed(worlds)
     say(at, got)
     free = [w > g for w, g in zip(want, got)]
-    last, seen = (at, got), [10.0 if f else 0.0 for f in free]
+    last, seen = (at, got), [first if f else 0.0 for f in free]
     for _ in range(TRIALS):
         if not any(free):
             return at, worlds
         got = missed(read(seen))
         say(seen, got)
         off = [w - g if f else 0.0 for w, g, f in zip(want, got, free)]
-        if all(abs(o) <= CLOSE_ENOUGH or (r >= MOST and o > 0) for o, r in zip(off, seen)):
+        if all(abs(o) <= CLOSE_ENOUGH or (r >= most and o > 0) for o, r in zip(off, seen)):
             break
         ahead = []
         for i, o in enumerate(off):
             slope = (got[i] - last[1][i]) / (seen[i] - last[0][i]) if seen[i] != last[0][i] else 0.0
             step = o / slope if slope > 1e-4 else math.copysign(5.0, o)
-            ahead.append(min(MOST, max(0.0, seen[i] + step)) if free[i] and abs(o) > 1e-9 else seen[i])
+            ahead.append(min(most, max(0.0, seen[i] + step)) if free[i] and abs(o) > 1e-9 else seen[i])
         last, seen = (seen, got), ahead
+    else:
+        print("THE SOLVER DID NOT CONVERGE", flush=True)
     seen = [round(round(r / STEP) * STEP, 2) for r in seen]
     worlds = read(seen)
     say(seen, missed(worlds))
@@ -355,7 +402,7 @@ def table(b, worlds: list, bare: list) -> dict:
     fills = [[100 - 100 * x.get(f"{y} missed", 0.0) / x[f"{y} asked"] for x in worlds] for y in YEARS]
     a_day = [sum(mean(worlds, f"{y}-{m:02d} sold") for m in range(1, 13)) / 365 for y in YEARS]
     build = [mean(worlds, f"{y}-10 held") - mean(bare, f"{y}-10 held") for y in YEARS]
-    accounts = sorted({k.split("asked ")[1] for x in worlds for k in x if " asked " in k} - {"in", "co"})
+    accounts = sorted({k.split("asked ")[1] for x in worlds for k in x if " asked " in k} - {"in", "co", "Aug-Oct"})
     within = lambda y: statistics.fmean(100 * statistics.fmean(abs(x.get(f"{y}-{m:02d} landed", 0) - x[f"{y}-{m:02d} due"]) <= 0.25 * x[f"{y}-{m:02d} due"]  # noqa: E731
                                         for m in range(1, 13) if x.get(f"{y}-{m:02d} due")) for x in worlds)
     out = {
@@ -373,7 +420,12 @@ def table(b, worlds: list, bare: list) -> dict:
         "outages a year": each("outages", 1, 1), "weeks an outage lasts": per("outage weeks", "outages", 1.0),
         "online units short": each("online short", 1, 0), "online units short, %": per("online short", "online asked"),
         "written off $K": each("written off", 1e-3, 1), "written off, % of finished goods held": r3(100 * mean(worlds, f"{y} written off") / mean(worlds, f"{y} stock") for y in YEARS),
-        "months landed within 25% of due, %": r3((within(y) for y in YEARS), 1), "runs late, %": per("runs late", "runs"),
+        "fill August to October, %": r3(100 - 100 * sum(x.get(f"{y} missed Aug-Oct", 0.0) for x in worlds) / sum(x[f"{y} asked Aug-Oct"] for x in worlds) for y in YEARS),
+        **{f"{what}, lowest and highest world": [[round(min(v), k), round(max(v), k)] for v in vs] for what, k, vs in (
+            ("finished goods $M", 3, [[x[f"{y} stock"] / 1e6 for x in worlds] for y in YEARS]),
+            ("October's 40% build $M", 3, [[(x[f"{y}-10 held"] - z[f"{y}-10 held"]) / 1e6 for x, z in zip(worlds, bare)] for y in YEARS]),
+            ("size-weeks ending empty, %", 2, [[100 * x.get(f"{y} empty", 0.0) / x[f"{y} size-weeks"] for x in worlds] for y in YEARS]))},
+        "months whose landed units are within 25% of what was due (lateness, not A5.34), %": r3((within(y) for y in YEARS), 1), "runs late, %": per("runs late", "runs"),
         "wholesale lines short": each("short lines", 1, 0),
         **{f"short $K {ch}": each(f"short $ {ch}", 1e-3, 0) for ch in ("retailer", "distributor", "small")},
         "wholesale shipped $M": r3((sum(mean(worlds, f"{y} shipped $ {a}") for a in accounts) / 1e6 for y in YEARS), 3),
@@ -383,6 +435,11 @@ def table(b, worlds: list, bare: list) -> dict:
     if any(x.get("2023 built months") for x in worlds):
         out["the forecast's built MAPE, %"] = per("built error", "built months")
         out["the forecast's built bias, %"] = per("built bias", "built months")
+    if any(x.get("2023 recipes") for x in worlds):
+        out["weeks a year a recipe is without its ingredient"] = r3(52 * sum(x.get(f"{y} recipe without", 0.0) for x in worlds) / sum(x.get(f"{y} recipe-weeks {m}", 0.0) for x in worlds for m in ("in", "co")) for y in YEARS)
+        out["recipes hit in the year, %"] = per("recipes hit", "recipes")
+        for m, words in (("in", "in-house"), ("co", "co-packed")):
+            out[f"weeks a year a whole recipe is out, {words}"] = per(f"recipe out {m}", f"recipe-weeks {m}", 52.0)
     return out
 
 
@@ -423,20 +480,29 @@ def main(built: list) -> int:
         say(f"== {n}\n" + json.dumps(t, indent=1))
     with ProcessPoolExecutor(4) as pool:
         # the null test again, in the pool's processes: they were started at one seed and replay thirty
-        again = list(pool.map(replay, [(s, False, None, True) for s in SEEDS[:len(built)]]))
+        again = list(pool.map(replay, [(s, False, None, True, False) for s in SEEDS[:len(built)]]))
         apart = [s for s, x, y in zip(SEEDS, again, built) if any(abs(x.get(k, 0.0) - v) > 1e-6 * max(1.0, abs(v)) for k, v in y["never out"].items())]
         say("replayed with no cause, worlds that are not their own never-out world:", apart)
         if apart:
             return 1
-        for name, (forecast, late) in OPTIONS.items():
-            read = lambda rates, build=True: list(pool.map(replay, [(s, forecast, rates, build) for s in SEEDS[:len(built)]]))  # noqa: E731, B023
+        for name, (forecast, late) in {**OPTIONS, "what it would take": (True, True)}.items():
+            ingredient = name == "what it would take"
+            if ingredient:
+                say("==", WHAT_IT_TAKES)
+            read = lambda rates, build=True: list(pool.map(replay, [(s, forecast, rates, build, ingredient) for s in SEEDS[:len(built)]]))  # noqa: E731, B023
             rates = None
             if late:
-                rates, worlds = solve(read, want, lambda r, m: say(f"{name}: late chance {[round(x, 3) for x in r]} gives fill {[round(100 - x, 4) for x in m]}"))  # noqa: B023
+                rates, worlds = solve(read, want, lambda r, m: say(f"{name}: chance {[round(x, 3) for x in r]} gives fill {[round(100 - x, 4) for x in m]}"),  # noqa: B023
+                                      *((WITHOUT_MOST, 3.0) if ingredient else ()))
             else:
                 worlds = read(None)
             t = table(b, worlds, read(rates, False))
-            say(f"== {name}, late chance {rates}\n" + json.dumps(t, indent=1))
+            if forecast:
+                off = [abs(m / 100 - a) for m, a in zip(t["the forecast's built MAPE, %"], mapes)] + [abs(m / 100 - (BIAS - 1)) for m in t["the forecast's built bias, %"]]
+                if len(built) == len(SEEDS) and max(off) > MAPE_OFF:
+                    say("the built forecast error is not A5.25's:", t["the forecast's built MAPE, %"], t["the forecast's built bias, %"])
+                    return 1
+            say(f"== {name}, chance {rates}\n" + json.dumps(t, indent=1))
             say("inside A5.11's gate:", [abs(g - f) <= w for g, f, w in zip(t["fill, %"], fill, WIDTH)])
             tables[name] = t, stock_file(worlds)
     for n, (_t, s) in tables.items():

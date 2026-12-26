@@ -12,8 +12,9 @@ from datetime import timedelta
 WEEK = 7
 
 
-def walk(c, sku, line, orders, weeks, least, factor, late, case, slug, opens, ends, lead) -> dict:
-    """`orders`: [(day, online?, rank, key, units)]. `factor`: None when the plant knows the true sales. `opens`, `ends` and
+def walk(c, sku, line, orders, weeks, least, factor, late, case, slug, opens, ends, lead, closed=()) -> dict:
+    """`orders`: [(day, online?, rank, key, units)]. `factor`: None when the plant knows the true sales. `closed`: week indexes in which no run can be
+    ordered. `opens`, `ends` and
     `lead` are the world's own: seed_config's catalogue dates move with the run seed, so a process of another seed must not read them.
     Returns {"held": [on hand by week], "short": [(week index, day, online?, key, units)], "runs": [(ordered, due, landed, units)],
     "off": {week index: units written off}, "start", "need", "plan"}."""
@@ -86,7 +87,7 @@ def walk(c, sku, line, orders, weeks, least, factor, late, case, slug, opens, en
         fill = ahead(wi, WEEK * lead + policy.run_cover(due), policy.safety(due)) - on_hand - incoming + dated_out(wi, covered)
         going = dated_out(wi, wi + 1 + lead + 1)
         gap = total[wi + lead + 2] - total[wi + 1] - on_hand - incoming + going
-        if wi < stop and (on_hand + incoming - going < point or gap >= 0):
+        if wi < stop and wi not in closed and (on_hand + incoming - going < point or gap >= 0):
             size = math.ceil(max(fill, gap))
             if sku in slug and w.year == 2024 and w.month <= 6:
                 size = int(size * 2.4)                # simulate's own over-production ahead of a launch that underperformed

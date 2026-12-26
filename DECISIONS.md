@@ -39,6 +39,20 @@ Owner: "Stockouts should come from a cause, not from holding back runs to empty 
 - **A trial on three worlds comes first,** to see the machinery run. It changes no rule.
 - **Not a cause here:** A5.23's destroyed lots, A5.27's online reservation, the co-packer hold.
 
+### 2026-12-26 — What it would take to reach A5.11: added after the trial (ruling 20261226-2330, ruled by the reviewer, for owner review)
+
+**The trial (worlds 0 to 2, run 51980347625, after the catalogue-date fix a08a173):** fill 99.72 / 99.61 / 99.25% on the forecast alone, 99.16 / 98.87 / 99.36% with half of all runs late, 96.81 / 96.83 / 95.16% with both, against A5.11's 96.36 / 95.28 / 94.20%. **The finding, if 30 worlds agree:** no registered cause reaches A5.11, because the registered stock is too much for it. The ways out are the owner's: restate the fill, register a new cause, or leave it.
+
+- **A block of its own, never "option 5".** Heading: "What it would take to reach A5.11. Built after a three-world trial. Its fill is the target by construction, not a finding."
+- **The cause:** a recipe's ingredient runs out. No run of any of its sizes is ordered for 6 weeks, then the lead: up to 9 weeks in-house, 14 co-packed. **Typed, no row; A5.29 is not its source.** One length only.
+- **The draw:** one a recipe and calendar month, stream 1072. An outage starts in the month's first week. A draw inside an outage is ignored. Launch builds are not held.
+- **The solve:** as R7. It stops at 36% a month, which only stops the solver; it is no measure of "rarely". Weeks a year without the ingredient and recipes hit are printed.
+- **Would restate if chosen:** A5.10 (pinned): `ingredient_shortage` holds 10 of the weights and would carry nearly every short. It would also need a new signed row.
+- **A cause without its consequence:** a whole recipe can be out for weeks while store scans do not move. Named.
+- **Forecast on, hold off, R1 to R14 unchanged. Nothing merges, nothing is registered, no calibration.**
+
+The reviewer's reading of the code, applied before the 30-world run: the run stops if the built forecast error is over 0.5 points from A5.25; the lateness read no longer carries A5.34's name, and **A5.34 is not read**; the lowest and highest world are printed for stock, October's build and the empty share; August to October's fill is printed; a solve that does not converge says so. **The rank built is A5.38's revenue share by year** (UNFI third in 2024 and 2025); A5.26's words put distributors first to be shorted. **Named:** a late run's true landing week is known to the stock-dating rule, and the forecast is zero in weeks with no real sale; both make shorts rarer.
+
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
 Measured by account on 30 worlds (`tests/probes/by_account.py`). The owner saw both tables and approved both merges (2026-12-25): PR 127, then PR 128.
