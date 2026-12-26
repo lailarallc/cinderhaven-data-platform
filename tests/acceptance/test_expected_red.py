@@ -120,9 +120,18 @@ def test_the_list_never_gains_a_test_or_changes_a_unit():
 
 
 def test_every_entry_names_a_unit_of_the_plan_what_it_shows_and_why():
-    step = {"step", "switch"}      # both or neither: an entry that ends when its step's switch goes on
-    assert [t for t, e in LISTED.items() if set(e) - step != {"unit", "shows", "why"} or len(step & set(e)) == 1 or not all(e.values())] == []
+    need, step = {"unit", "shows", "why"}, {"step", "switch"}      # an entry that ends when its step's switch goes on names both
+    assert [t for t, e in LISTED.items() if set(e) not in (need, need | step) or not all(e.values())] == []
     assert sorted({e["unit"] for e in LISTED.values()} - set(UNITS)) == []
+
+
+def test_a_switch_that_names_no_switch_stops_the_run_and_is_never_read_as_off():
+    listed = {"unit": "U11", "shows": "red", "why": "planted", "step": "a step"}
+    for name, stops in (("seed_error_injection.LEDGER_ONN", RuntimeError), ("seed_no_such_module.LEDGER_ON", FileNotFoundError)):
+        with pytest.raises(stops):
+            er.verdict({**listed, "switch": name}, False, True, "red")
+    for e in LISTED.values():
+        assert "switch" not in e or er.is_on(e["switch"]) is False, "the step is built: its entry comes off the list"
 
 
 #: Each suite's list of what later units still owe it; every line opens with the unit, or the whole list is one unit's.

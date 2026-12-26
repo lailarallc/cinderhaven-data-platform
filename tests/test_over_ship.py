@@ -403,6 +403,10 @@ def test_the_empty_week_rule_reads_from_raw_what_the_walk_did(kind, units, sales
 
 
 # ---------------------------------------------------------------- the calendar, the writers and costing together
+def often(i: int) -> dict[str, float]:
+    return {so.ONE_CASE: float(i % 10 == 0), so.OWN_PACK: float(i % 10 == 5)}
+
+
 @pytest.fixture(scope="module")
 def world():
     """po_world with the switch on, every tenth candidate a case-pack slip and every tenth a case over (made up, so that this
@@ -410,25 +414,8 @@ def world():
     from _pytest.monkeypatch import MonkeyPatch
     mp = MonkeyPatch()
     b = _bundle()
-    mp.setattr(so, "ON", True)
-    mp.delenv(so.seed_error_injection.WORLD_VAR, raising=False)
-    mp.setattr(so, "_SETTLED", None)
-
-    def settle(monkeypatch):
-        for name in ("_CALENDAR", "_STANDING"):
-            monkeypatch.setattr(ps, name, None)
-        r = po_world.seed_retailer
-        orders = ([(cal.SHARE_ACCOUNT[a], o) for a, o in r.standing_pos(None, r.stale_cells())],
-                  [(cal.SHARE_ACCOUNT[a], o) for a, o in po_world.seed_distributor.standing_pos(None)],
-                  [("small", o) for _, _, o in r.seed_small_accounts.standing_pos(b)[2]])
-        lines = cal.over_shipped(orders)
-        for i, x in enumerate(lines):
-            x.chance.update({so.ONE_CASE: float(i % 10 == 0), so.OWN_PACK: float(i % 10 == 5)})
-        sales = cal.standing(*([o for _, o in some] for some in orders), po_world.online_sales())
-        cal.settle(sales, set(WEEKS), [], so.draw(lines, b))
-        return sales
     held = {}
-    mp.setattr(po_world, "settle", lambda m: held.update(sales=settle(m)))
+    mp.setattr(po_world, "settle", lambda m: held.update(sales=po_world.settle_loaded(m, b, often)))
     try:
         yield {**po_world.build(mp), "sales": held["sales"], "settled": so._SETTLED}
     finally:

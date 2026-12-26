@@ -45,6 +45,12 @@ Each entry:
   disasters', because they hand the calendar no loads and it refuses to settle without them. `tests/test_over_ship.py` has worlds that do. No limit or expected figure moved.
 - **The pinned expected-red list takes one more test**, by ruling 20261226-2340 and the owner's yes (2026-12-26): `test_every_line_shipped_over_is_a_row_in_the_ledger`.
   **Owner:** "It comes off the list when the ledger's last step is built. Tell me when it does." Its `switch` fails the run if it stays after `LEDGER_ON`.
+- **What nothing tested beside a load, and now does** (ruling 20261226-2350, reviewer, for owner review; asked for by the owner). No check in the made-up worlds is weaker than
+  before the switch went on. Six behaviours had never been built with a load: `tests/test_beside_a_load.py` holds them, on made-up loads. No figure from a build with loads is
+  recorded or put in a table until they pass.
+- **The spike gates' centres are drawn on worlds that ship over** at A5.13's own rates, by the build's own step (`po_world.settle_loaded`). Chosen over showing that loads do not
+  move the statistic: the built worlds have loads, and what goes short after one bunches in time. Settled before the centres are drawn; no seed is drawn for it.
+- **Over-settlement** needs its own world with loads when it goes on. **Do not** switch it on without one.
 
 ### 2026-12-26 — Two readers count no unit shipped over (ruling 20261225-0900, ruled by the reviewer, for owner review; written before the build)
 

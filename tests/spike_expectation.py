@@ -7,7 +7,8 @@ Bucket 3 keeps off every order where its type really happened, and those orders 
 its days, and a right world read off A7.19's multiple. The day is now drawn once (seed_deductions.land), so a centre should sit at the multiple.
 It is still drawn and not assumed. Each world here is the two wholesale seeders' own main() on made-up sales (tests/po_world.py) that
 follow the season, on seeds no close run uses. Their bucket 3 is then drawn again REDRAWS times, on fresh streams, on the orders that
-world left it. A world's reading is the mean of those, so what is left between worlds is the events.
+world left it. A world's reading is the mean of those, so what is left between worlds is the events. Loads ship over in each at A5.13's rates, by the
+step the build takes: the built worlds have them, and what goes short after one bunches in time (ruling 20261226-2350).
 
 What it cannot see: the built world's own sales. Which sizes run out, and when, differ there, and no standard error here covers that.
 Drawn once, last: after U10 closes, on the code the 30-seed run will use, before that run is read, and with FIRST_SEED's block registered in DECISIONS.
@@ -78,6 +79,7 @@ def _replay() -> dict[str, float]:
         return drawn(rng, *args)
     with pytest.MonkeyPatch.context() as mp, contextlib.redirect_stdout(io.StringIO()):
         mp.setattr(po_world, "_plan", seasonal_plan)
+        mp.setattr(po_world, "settle", po_world.settle_loaded)     # loads ship over at the rows' own rates, as in the build (ruling 20261226-2350)
         mp.setattr(seed_deductions, "structural", kept)
         po_world.build(mp)
         got = defaultdict(list)
