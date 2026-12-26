@@ -30,7 +30,8 @@ with retailer_fill as (
         from {{ ref('stg_retailer_shipment_lines') }} l
         join {{ ref('stg_retailer_shipments') }} x on x.shipment_id = l.shipment_id
         join {{ ref('stg_retailer_order_lines') }} ol on ol.order_id = x.order_id and ol.sku = l.sku
-        left join {{ source('raw', 'wholesale_returns') }} r on r.retailer_shipment_id = l.shipment_id and r.sku = l.sku
+        left join (select retailer_shipment_id, sku, sum(units_returned) as units_returned
+                   from {{ source('raw', 'wholesale_returns') }} group by 1, 2) r on r.retailer_shipment_id = l.shipment_id and r.sku = l.sku
         group by x.shipment_id
     ) f on f.shipment_id = s.shipment_id
     group by o.retailer_id
@@ -52,7 +53,8 @@ distributor_fill as (
         from {{ ref('stg_distributor_shipment_lines') }} l
         join {{ ref('stg_distributor_shipments') }} x on x.shipment_id = l.shipment_id
         join {{ ref('stg_distributor_order_lines') }} ol on ol.order_id = x.order_id and ol.sku = l.sku
-        left join {{ source('raw', 'wholesale_returns') }} r on r.distributor_shipment_id = l.shipment_id and r.sku = l.sku
+        left join (select distributor_shipment_id, sku, sum(units_returned) as units_returned
+                   from {{ source('raw', 'wholesale_returns') }} group by 1, 2) r on r.distributor_shipment_id = l.shipment_id and r.sku = l.sku
         group by x.shipment_id
     ) f on f.shipment_id = s.shipment_id
     group by o.distributor_id

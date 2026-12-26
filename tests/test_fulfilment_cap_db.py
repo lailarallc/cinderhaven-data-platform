@@ -24,9 +24,35 @@ def fulfilment(cur, capped: bool = True) -> dict:
     return dict(r[0].split("|") for r in cur.fetchall() if r[0].startswith("fulfillment."))
 
 
-def test_the_cap_moves_no_key_while_nothing_ships_over(db):
-    with db.cursor() as cur:
-        assert fulfilment(cur) == fulfilment(cur, capped=False), "a key moved: a line ships or is received over its order"
+OVER_TAKEN_OFF = ("UPDATE public_marts.fct_retailer_receipt_lines SET units_received = units_ordered WHERE units_received > units_ordered",
+                  "UPDATE public_marts.fct_retailer_shipment_lines SET units_shipped = units_ordered WHERE units_shipped > units_ordered")
+
+
+def moved_by_units_over(cur, capped: bool = True) -> bool:
+    """Whether the gather's keys on the world in hand are not the ones it has once every unit over is taken off its line and none is capped. It takes them off."""
+    as_built = fulfilment(cur, capped)
+    for sql in OVER_TAKEN_OFF:
+        cur.execute(sql)
+    return as_built != fulfilment(cur, capped=False)
+
+
+def test_the_units_over_in_the_built_world_move_no_fulfilment_key(db):
+    """Until 2026-12-26 this was test_the_cap_moves_no_key_while_nothing_ships_over; loads ship over now (ruling 20261227-0100). Rolled back."""
+    try:
+        with db.cursor() as cur:
+            assert not moved_by_units_over(cur), "a key moved: units over are counted somewhere"
+    finally:
+        db.rollback()
+
+
+def test_a_gather_without_the_cap_is_found_on_a_world_with_a_load(db):
+    try:
+        with db.cursor() as cur:
+            for table, column in (("fct_retailer_receipt_lines", "units_received"), ("fct_retailer_shipment_lines", "units_shipped")):
+                cur.execute(OVER.format(table=table, column=column))
+            assert moved_by_units_over(cur, capped=False), "the cap can be taken out and nothing says so"
+    finally:
+        db.rollback()
 
 
 def test_units_over_on_one_line_hide_no_short_on_another(db):

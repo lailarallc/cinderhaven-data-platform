@@ -364,11 +364,22 @@ def test_empty_and_short_weeks_reconcile_in_a_world_with_loads(db):
 
 
 #: Units that left before the lot they came from was made, by the lot's own run: never the lot's produced_date, which slice 8 may
-#: have damaged on its way in. Only an online order that waited for stock may be one, and it left once the run was in.
-SOLD_BEFORE_MADE = """
-    SELECT 1 FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code) JOIN costing.fct_production_runs r USING (run_id)
-    WHERE s.sold_on < r.completed_date AND r.run_reason <> 'launch_build'
-      AND NOT (s.channel IN ('dtc', 'amazon') AND s.ship_date IS NOT NULL AND s.ship_date > r.completed_date)"""
+#: have damaged on its way in. Two may be one, and each left once the run was in: an online order that waited for stock, and a case the partner
+#: kept, which left with its order's truck and is written on the order's day (ruling 20261227-0100): no more on a line than went over on it.
+KEPT = " UNION ALL ".join(f"""
+    SELECT '{c}' AS channel, s.order_id, l.sku, l.units_shipped - ol.units_current AS units_over
+    FROM raw.{c}_shipment_lines l JOIN raw.{c}_shipments s USING (shipment_id)
+    JOIN raw.{c}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku
+    LEFT JOIN raw.wholesale_returns r ON r.{c}_shipment_id = l.shipment_id AND r.sku = l.sku
+    WHERE l.units_shipped > ol.units_current AND r.sku IS NULL""" for c in ("retailer", "distributor", "small_account"))
+SOLD_BEFORE_MADE = f"""
+    SELECT 1 FROM (SELECT s.channel, s.order_id, s.sku, s.ship_date, r.completed_date,
+                          sum(s.units) OVER (PARTITION BY s.channel, s.order_id, s.sku) AS early
+                   FROM costing.fct_lot_shipments s JOIN costing.dim_inventory_lots l USING (lot_code) JOIN costing.fct_production_runs r USING (run_id)
+                   WHERE s.sold_on < r.completed_date AND r.run_reason <> 'launch_build'
+                     AND NOT (s.channel IN ('dtc', 'amazon') AND s.ship_date IS NOT NULL AND s.ship_date > r.completed_date)) e
+    LEFT JOIN ({KEPT}) k ON k.channel = e.channel AND k.order_id = e.order_id AND k.sku = e.sku
+    WHERE k.units_over IS NULL OR e.early > k.units_over OR e.ship_date IS NULL OR e.ship_date <= e.completed_date"""
 #: An online order waits only where a load of its size had left.
 WAITED_WITHOUT_A_LOAD = f"""
     SELECT 1 FROM costing.fct_lot_shipments s
@@ -378,18 +389,26 @@ WAITED_WITHOUT_A_LOAD = f"""
 
 @pytest.mark.db
 @pytest.mark.world("final")
-def test_a_unit_sold_before_its_lot_was_made_is_an_online_order_that_waited(db):
+def test_a_unit_sold_before_its_lot_was_made_waited_online_or_is_a_case_a_partner_kept(db):
+    """One of two readings in a test of their own each, for a public log names the test and not its message (ruling 20261227-0100). Until 2026-12-26
+    both were in test_a_unit_sold_before_its_lot_was_made_is_an_online_order_that_waited."""
     with db.cursor() as cur:
-        for sql, what in ((SOLD_BEFORE_MADE, "a unit left before its lot's run was in"),
-                          (WAITED_WITHOUT_A_LOAD, "an online order waited and no shipment shows why")):
-            cur.execute(f"SELECT NOT EXISTS ({sql})")
-            assert cur.fetchone()[0], what
+        cur.execute(f"SELECT NOT EXISTS ({SOLD_BEFORE_MADE})")
+        assert cur.fetchone()[0], "a unit left before its lot's run was in"
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_an_online_order_that_waited_has_a_load_of_its_size_that_left_before(db):
+    with db.cursor() as cur:
+        cur.execute(f"SELECT NOT EXISTS ({WAITED_WITHOUT_A_LOAD})")
+        assert cur.fetchone()[0], "an online order waited and no shipment shows why"
 
 
 #: Every line that shipped over, as what_no_slip_explains reads it: (size, is it a small shop's, the PO's current quantity, units over, ship date, the day it
-#: reached the partner, the day the goods were back).
+#: reached the partner, the day the goods were back, units back).
 SLIPS = " UNION ALL ".join(f"""
-    SELECT l.sku, {int(c == "small_account")} AS small, ol.units_current, l.units_shipped - ol.units_current, s.ship_date, s.delivery_date, r.received_date
+    SELECT l.sku, {int(c == "small_account")} AS small, ol.units_current, l.units_shipped - ol.units_current, s.ship_date, s.delivery_date, r.received_date, r.units_returned
     FROM raw.{c}_shipment_lines l JOIN raw.{c}_shipments s USING (shipment_id)
     JOIN raw.{c}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku
     LEFT JOIN raw.wholesale_returns r ON r.{c}_shipment_id = l.shipment_id AND r.sku = l.sku
@@ -403,10 +422,12 @@ def what_no_slip_explains(rows, wait: dict, window_end: date) -> list[str]:
     from seed_error_injection import cases_as_eaches
     from seed_over_ship import PARTNER, PRODUCT, SHOP, returns_on
     bad = set()
-    for sku, small, current, over, left, door, back in rows:
+    for sku, small, current, over, left, door, back, came in rows:
         pack = PRODUCT[sku]["case_pack_qty"]
         if over != pack and over > cases_as_eaches(current, pack) - current:
             bad.add("a line is over by more than either slip sends")
+        if (came or 0) > over:
+            bad.add("more came back than went over")
         if over > pack:
             due = returns_on(left, door, wait[SHOP if small else PARTNER]) if door else date.max      # not there by the window's end
             if back is None and due <= window_end:

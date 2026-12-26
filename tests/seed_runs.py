@@ -125,6 +125,11 @@ class SeedNotBuilt(Exception):
         super().__init__(str(detail))
 
 
+#: The worlds whose plant calendar may change by more than harness.WEEKS_IT_MAY_CHANGE. Owner, 2026-12-26: "World 19: accepted by name, with the two-week
+#: limit and the counting unchanged." Any other world past the limit still makes its run a rehearsal.
+CALENDAR_ACCEPTED = frozenset({19})
+
+
 @dataclass
 class RunRecord:
     commit: str
@@ -150,13 +155,18 @@ class RunRecord:
         return sorted(s for s, at in self.legs.items() if at["why"] and not _without_disaster_1(s, at["why"]))
 
     @property
+    def past_the_calendars_limit(self) -> list[int]:
+        """The seeds whose plant calendar the lost weeks changed by more than two weeks, but for the world the owner accepted by name."""
+        import harness
+        return sorted(s for s, said in self.calendar.items() if said == harness.CALENDAR_WORDS[1] and s not in CALENDAR_ACCEPTED)
+
+    @property
     def passed(self) -> bool:
         """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4), but for the four worlds the owner
-        accepted (2026-12-25). Nor does one with a world whose
-        calendar the lost weeks changed by more than two weeks (ruling 20261225-1400, tripwire 1). Nor does a measurement, whatever its gates say:
+        accepted (2026-12-25). Nor does one with a world whose calendar the lost weeks changed by more than two weeks (ruling 20261225-1400,
+        tripwire 1), but for world 19, which the owner accepted by name (2026-12-26). Nor does a measurement, whatever its gates say:
         `waiting` gates are left out of this verdict, so without that line a run with them unjudged could pass."""
-        import harness
-        return not self.measurement and not self.came_back and harness.CALENDAR_WORDS[1] not in self.calendar.values() and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
+        return not self.measurement and not self.came_back and not self.past_the_calendars_limit and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
 
 
 def _commit() -> str:
@@ -1592,7 +1602,8 @@ def legs_table(legs: dict[int, dict]) -> list[str]:
 
 
 def _report(rec: RunRecord) -> int:
-    for line in [*legs_table(rec.legs), *(f"  seed {s}: {said}" for s, said in sorted(rec.calendar.items()))]:
+    for line in [*legs_table(rec.legs), *(f"  seed {s}: {said}" + (" (accepted by the owner, 2026-12-26)" if s in CALENDAR_ACCEPTED else "")
+                                          for s, said in sorted(rec.calendar.items()))]:
         print(line)
     path = write_record(rec)
     print(f"record: {path}  ({rec.mode})")

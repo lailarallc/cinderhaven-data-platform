@@ -91,7 +91,6 @@ def lines_off(sent: dict) -> list[str]:
 
 def gather(rec: seed_runs.RunRecord, gates: list) -> dict:
     """The run in the words the list allows. `check` holds it to them."""
-    import harness
     hard = [g.name for g in gates if g.kind == "hard" and not g.waiting and not g.truth_side]
     worlds, wrong = {}, rec.verdicts["acceptance"]["wrong"]
     for s in rec.seeds:
@@ -101,7 +100,7 @@ def gather(rec: seed_runs.RunRecord, gates: list) -> dict:
     return {"commit": rec.commit, "worlds": worlds, "with disaster 1": sum(bool(at["disaster 1"]) and not at["why"] for at in rec.legs.values()),
             "gates": {n: gate_word(v) for n, v in rec.verdicts.items()},
             "means": {n: round(v["mean"], 4) for n, v in rec.verdicts.items() if n in MEANS and "mean" in v},
-            "tests": rec.verdicts["acceptance"]["tests"], "judged": len(rec.worlds), "waits on the owner": bool(rec.came_back or harness.CALENDAR_WORDS[1] in rec.calendar.values()),
+            "tests": rec.verdicts["acceptance"]["tests"], "judged": len(rec.worlds), "waits on the owner": bool(rec.came_back or rec.past_the_calendars_limit),
             "verdict": VERDICTS[2] if rec.measurement else VERDICTS[0] if rec.passed else VERDICTS[1]}
 
 

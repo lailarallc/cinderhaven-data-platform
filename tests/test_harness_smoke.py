@@ -611,6 +611,14 @@ def test_a_world_whose_calendar_the_lost_weeks_changed_says_so_and_over_two_week
     assert seed_runs.RunRecord(commit="c", seeds=[14], calendar=said).passed is (word != 1)
 
 
+def test_the_owner_accepted_world_19s_calendar_by_name_and_no_other_worlds():
+    past, small = harness.CALENDAR_WORDS[1], harness.CALENDAR_WORDS[0]
+    run = lambda **said: seed_runs.RunRecord(commit="c", seeds=list(range(30)), calendar={int(s[1:]): w for s, w in said.items()})  # noqa: E731
+    assert run(s19=past, s2=small).passed and run(s19=past).past_the_calendars_limit == []
+    assert not run(s19=past, s18=past).passed and run(s19=past, s18=past).past_the_calendars_limit == [18]
+    assert harness.WEEKS_IT_MAY_CHANGE == 2, "the limit did not move for it"
+
+
 def test_a_run_with_such_a_world_says_so_first_and_is_a_rehearsal(monkeypatch, capsys, tmp_path):
     at = {"disaster 1": True, "Kroger": True, "Sprouts": False}
     legs = {0: {"why": None, **at}, 4: {"why": "cancels", **dict.fromkeys(at, False)}}

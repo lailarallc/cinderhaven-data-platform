@@ -36,7 +36,12 @@ Each entry:
 - `truth.*` rows of the loads. The injection ledger holds none until `LEDGER_ON`.
 - figures: freight, fill and in-full, deductions, cash dates.
 
-**Must not move:** what a customer ordered; a price; either disaster's script; which worlds have disaster 1, and which legs. The pre-injection world has no load, so nothing in it moves.
+**Added after the fact, 2026-12-26** (ruling 20261227-0100, reviewer, for owner review). Seed 0 moved six raw tables the list did not name; the session missed them, and so did the reviewer.
+- The three order tables: `trade_allowance`, the card on what the order invoiced. `retailer_post_audit_claims` and `placement_costs`: `deduction_id`, for the fees are numbered among the deductions. `deduction_type_changes`: a row a changed deduction.
+- `retailer_order_lines.po_unit_price`: a retailer's out-of-date file picks its lines by what was invoiced, so a short line changes which carry the old price. It is the retailer's price and not one Cinderhaven bills. Accepted as built; a line in the close table.
+- One free check, words only (branch `u11-table-words`, never merged): with those columns left out, are the tables as they were at 73e6740? That commit is before the misprints too, so a "no" is not shown to be the loads'. A "no" on what a customer ordered comes back, and voids the pool reading.
+
+**Must not move:** what a customer ordered; a price Cinderhaven bills; either disaster's script; which worlds have disaster 1, and which legs. The pre-injection world has no load, so nothing in it moves.
 
 **Runs:** free and public. Seed 0 sends hashes and words. The 30 worlds go through the one job. No pair of runs on worlds 1 to 29 differs by this switch alone. A red is not rerun.
 
@@ -56,6 +61,13 @@ Each entry:
   the goods sent back holds. So the 100% limit now reads shipped less `raw.wholesale_returns`. It was written on 2026-06-12, before any line shipped over, and no row is behind it.
   A new acceptance test holds what that could hide: every line over is one of A5.13's slips, and a load of more than a case is back within A5.41's days or the window ended first.
   **Withdrawn:** the claim in question 2340 that shorts outweigh the extra at every partner. It was never worked out. How far loads move fill is not known until the joint table.
+- **Three checks written before a line could ship over** (ruling 20261227-0100, reviewer, for owner review). Seed 0 built at 4976335 with these red (seed-runs 51996048082, by-hand 51996045122).
+  - **A unit sold before its lot was made.** The reading, from the code and not proved: a case the partner keeps leaves in its order's ship week, off a lot that may have been made since the PO's day, and costing writes it on the PO's day.
+    The rule now also passes a wholesale line's early units when all three hold: the line shipped over and nothing came back; those units, over all their rows, are no more than went over; the truck left after the run was in. Changed once.
+    **If seed 0 is still red after it, the reading is wrong and it comes back.** The old test held two readings and its name could not say which failed: now two tests.
+  - **The cap on the gather's fulfilment keys** was tested on "nothing ships over". It now takes the units over off the built world, rolled back, and the keys must not move.
+  - **The recorded costing tables** are out of date. Red until seed 0 is recorded, once, on this branch, after the other two are green and the table check says yes. Not on the expected-red list.
+  - Also: a return is no bigger than its load, and the fill check adds the returns up before it joins them.
 - **In disaster 1's week, Walmart's line waits last** (ruling 20261227-0010, reviewer, for owner review). After a load had left, the walk could make a line served first wait for
   later stock while its shipment said it left on its day. Now every online order of the size waits before it, in the calendar's walk and in costing's. If it would still wait, the
   world comes back under the existing reason `short`; seed 0 stops. A world of the 30 that comes back by this changes the list of worlds with disaster 1: its number goes to the
@@ -104,6 +116,8 @@ Each entry:
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.
+- **Accepted by the owner, 2026-12-26:** "World 19: accepted by name, with the two-week limit and the counting unchanged. Your 30-world results may now count." And: "My stockout choice is option 4: the calendar stays as built."
+  `seed_runs.CALENDAR_ACCEPTED` holds 19 alone; any other world past the limit still makes its run a rehearsal. What was read before this day as a rehearsal is not recorded for that: the final build is read once.
 - **Misprints:** every public 30-world run of U11's code from now on has their switch on, in both of U11's joint arms. A run with it off would be private. No public file says whether a world has one.
 - **A false start, stopped:** runs 51970469833 and 51970472907 (`tier=measure`) began on the commits before the switch, because the pushes ahead of them had failed. They were cancelled before any world was built and left no file.
 - **Started in their place:** 51970592733 (`u11-build` at ca2f58b) and 51970595538 (`u11-joint-hold` at e30e041), $0. A rehearsal, always red at the end.
@@ -128,7 +142,7 @@ Each entry:
 - **May move against U11's last record (51840950037, before the keyed streams):** every wholesale row drawn on the old shared seeds (shipments, payments, billbacks, deductions, chargebacks, disputes, carriers and their truth); Costco's orders, shipments, stock and cost, and the plant's; which payment takes a claim, and the marts and canon keys read off any of these.
 - **May not move:** store sales, but for what Costco's change moved on main (none); online orders and their paperwork; item setup; prices; scripted days and sizes of the disasters.
 - **Recorded once,** from GitHub's file, on `u11-build` and on `u11-joint-hold`. Anything outside this list comes back before the record.
-- **The joint runs stay a rehearsal** until the owner rules on world 19.
+- **The joint runs stayed a rehearsal** until the owner ruled on world 19. She did, on 2026-12-26.
 
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 

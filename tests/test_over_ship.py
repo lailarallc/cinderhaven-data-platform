@@ -335,6 +335,43 @@ def test_no_online_sale_is_lost_and_one_that_waited_left_from_stock_received_aft
     assert max(rows.values()) == 1, "fct_lot_shipments keys on the lot, the channel and the order"
 
 
+def _raw_lines(db):
+    """The raw tables rule.KEPT reads, on sqlite: one order a channel, of 100, shipped whole."""
+    db.execute("ATTACH ':memory:' AS raw")
+    db.execute("CREATE TABLE raw.wholesale_returns (retailer_shipment_id, distributor_shipment_id, small_account_shipment_id, sku, units_returned)")
+    for c in CHANNELS:
+        db.executescript(f"""CREATE TABLE raw.{c}_shipment_lines (shipment_id, sku, units_shipped); CREATE TABLE raw.{c}_shipments (shipment_id, order_id);
+            CREATE TABLE raw.{c}_order_lines (order_id, sku, units_current); INSERT INTO raw.{c}_shipments VALUES ('S', 'O');
+            INSERT INTO raw.{c}_shipment_lines VALUES ('S', 's', 100); INSERT INTO raw.{c}_order_lines VALUES ('O', 's', 100);""")
+
+
+@pytest.mark.parametrize("channel", ps.WHOLESALE)
+def test_only_a_case_a_partner_kept_may_be_of_a_lot_made_after_its_orders_day(channel):
+    """SOLD_BEFORE_MADE, a break planted for each thing a kept case has to be (ruling 20261227-0100). The run is in on 9 March; the order's day is the 5th."""
+    import sqlite3
+
+    def hits(over=12, units=(12,), left="'2024-03-10'", back=0):
+        db = sqlite3.connect(":memory:").cursor()
+        db.execute("ATTACH ':memory:' AS costing")
+        db.executescript("""CREATE TABLE costing.fct_production_runs (run_id, completed_date, run_reason); CREATE TABLE costing.dim_inventory_lots (lot_code, run_id);
+            CREATE TABLE costing.fct_lot_shipments (lot_code, channel, sold_on, ship_date, order_id, sku, units);
+            INSERT INTO costing.fct_production_runs VALUES ('R', '2024-03-09', 'reorder'), ('Q', '2024-03-02', 'reorder'), ('T', '2024-03-09', 'reorder');
+            INSERT INTO costing.dim_inventory_lots VALUES ('L', 'R'), ('M', 'T'), ('K', 'Q');""")
+        _raw_lines(db)
+        db.execute(f"UPDATE raw.{channel}_shipment_lines SET units_shipped = 100 + {over}")
+        db.execute(f"INSERT INTO costing.fct_lot_shipments VALUES ('K', '{channel}', '2024-03-05', {left}, 'O', 's', 100)")
+        for lot, n in zip("LM", units):
+            db.execute(f"INSERT INTO costing.fct_lot_shipments VALUES ('{lot}', '{channel}', '2024-03-05', {left}, 'O', 's', {n})")
+        if back:
+            db.execute(f"INSERT INTO raw.wholesale_returns ({channel}_shipment_id, sku, units_returned) VALUES ('S', 's', {back})")
+        return len(db.execute(rule.SOLD_BEFORE_MADE).fetchall())
+    assert hits() == hits(units=(6, 6)) == 0, "a case kept, of one lot or two"
+    assert hits(over=0) == 1, "a unit sold before its lot was made, and no load at all"
+    assert hits(units=(13,)) == 1 and hits(units=(7, 6)) == 2, "more than went over"
+    assert hits(left="'2024-03-09'") == hits(left="NULL") == 1, "it left before the run was in, or never"
+    assert hits(back=12) == 1, "the load came back, so no case was kept"
+
+
 def test_a_unit_that_waited_is_never_taken_for_a_damaged_lot_date():
     """The two readings on one small world: SOLD_BEFORE_MADE asks the run, never the lot's produced_date, and slice 8's mark is a lot
     whose date is not its run's."""
@@ -345,16 +382,17 @@ def test_a_unit_that_waited_is_never_taken_for_a_damaged_lot_date():
     db.execute("ATTACH ':memory:' AS costing")
     db.executescript("""CREATE TABLE costing.fct_production_runs (run_id, completed_date, run_reason);
         CREATE TABLE costing.dim_inventory_lots (lot_code, run_id, produced_date);
-        CREATE TABLE costing.fct_lot_shipments (lot_code, channel, sold_on, ship_date);
+        CREATE TABLE costing.fct_lot_shipments (lot_code, channel, sold_on, ship_date, order_id, sku, units);
         INSERT INTO costing.fct_production_runs VALUES ('R', '2024-03-09', 'reorder');
         INSERT INTO costing.dim_inventory_lots VALUES ('L', 'R', '2024-03-09');
-        INSERT INTO costing.fct_lot_shipments VALUES ('L', 'dtc', '2024-03-05', '2024-03-10'), ('L', 'dtc', '2024-03-12', NULL);""")
+        INSERT INTO costing.fct_lot_shipments VALUES ('L', 'dtc', '2024-03-05', '2024-03-10', 'A', 's', 1), ('L', 'dtc', '2024-03-12', NULL, 'B', 's', 1);""")
+    _raw_lines(db)
     hits = lambda sql: len(db.execute(sql).fetchall())  # noqa: E731
     assert (hits(rule.SOLD_BEFORE_MADE), hits(DISAGREE)) == (0, 0), "a unit that waited is neither"
     db.execute("UPDATE costing.dim_inventory_lots SET produced_date = '2024-09-03'")
     assert (hits(rule.SOLD_BEFORE_MADE), hits(DISAGREE)) == (0, 1), "a damaged date is only itself"
     for bad in ("'dtc', '2024-03-05', NULL", "'dtc', '2024-03-05', '2024-03-08'", "'retailer', '2024-03-05', '2024-03-10'"):
-        db.execute(f"INSERT INTO costing.fct_lot_shipments VALUES ('L', {bad})")
+        db.execute(f"INSERT INTO costing.fct_lot_shipments VALUES ('L', {bad}, 'C', 's', 1)")
     assert hits(rule.SOLD_BEFORE_MADE) == 3, "each planted unit left before its lot was made"
 
 
@@ -776,13 +814,14 @@ def test_a_line_over_by_no_slip_and_a_big_load_that_never_comes_back_are_found()
     """what_no_slip_explains, with a planted break for each thing it says."""
     left, door, wait, end = date(2024, 3, 7), date(2024, 3, 10), MADE_UP_WAIT, so.WINDOW_END
     due, big = so.returns_on(left, door, wait[so.PARTNER]), 100 * PACK - 100
-    line = lambda over, back=None, small=0, day=left, to=door: (SKU, small, 100, over, day, to, back)  # noqa: E731
+    line = lambda over, back=None, small=0, day=left, to=door, came=None: (SKU, small, 100, over, day, to, back, came or (over if back else None))  # noqa: E731
     told = lambda *rows: rule.what_no_slip_explains(rows, wait, end)  # noqa: E731
     late, never = ["a load came back later than A5.41's days"], ["a load of more than a case never came back"]
     assert told(line(PACK), line(PACK - 1), line(big, due), line(big // 2, due)) == []
     assert told(line(big + 1, due)) == ["a line is over by more than either slip sends"]
     assert told(line(big)) == told(line(PACK + 1)) == never
     assert told(line(big, due + timedelta(days=1))) == late
+    assert told(line(big, due, came=big + 1)) == ["more came back than went over"] and told(line(big, due, came=big - 1)) == []
     shop = so.returns_on(left, door, wait[so.SHOP])
     assert shop != due and told(line(big, shop, 1)) == [] and told(line(big, shop + timedelta(days=1), 1)) == late
     assert told(line(big, None, 0, end - timedelta(days=3), end)) == told(line(big, None, 0, end, None)) == [], "the window ended first"
@@ -795,7 +834,7 @@ def test_the_fill_check_reads_what_a_partner_kept_and_still_stops_what_it_was_wr
     text = (ROOT / "cinderhaven" / "tests" / "assert_fill_rate_in_band.sql").read_text(encoding="utf-8")
     text = re.sub(r"\{\{ (?:ref|source)\((?:'raw', )?'(\w+)'\) \}\}", r"\1", text).replace("::numeric", " * 1.0")
 
-    def failing(channel, lines):
+    def failing(channel, lines, rows=1):
         db = sqlite3.connect(":memory:")
         db.create_function("least", 2, min)
         for c in ("retailer", "distributor"):
@@ -808,13 +847,15 @@ def test_the_fill_check_reads_what_a_partner_kept_and_still_stops_what_it_was_wr
             db.execute(f"INSERT INTO stg_{channel}_order_lines VALUES ('o', '{i}', {ordered})")
             db.execute(f"INSERT INTO stg_{channel}_shipment_lines VALUES ('s', '{i}', {sent})")
             if back:
-                db.execute(f"INSERT INTO wholesale_returns ({channel}_shipment_id, sku, units_returned) VALUES ('s', '{i}', {back})")
+                db.executemany(f"INSERT INTO wholesale_returns ({channel}_shipment_id, sku, units_returned) VALUES ('s', '{i}', ?)", [(back // rows,)] * rows)
         return bool(db.execute(text).fetchall())
     for channel in ("retailer", "distributor"):
         assert not failing(channel, [(100, 90, 0), (100, 1200, 1100)]), "a load that went back"
         assert failing(channel, [(100, 90, 0), (100, 1200, 0)]), "a load that never went back"
         assert failing(channel, [(100, 90, 0), (100, 1200, 1000)]), "more kept than ordered"
         assert failing(channel, [(100, 60, 0), (100, 1200, 1100)]), "a fill under 85%"
+        assert not failing(channel, [(100, 90, 0), (100, 1200, 1100)], rows=2), "two return rows on one line"
+        assert failing(channel, [(100, 60, 0), (100, 1200, 1100)], rows=2), "two return rows count a line's filled units twice"
 
 
 def _bundle_of(b):
