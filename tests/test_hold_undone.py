@@ -49,10 +49,16 @@ def test_only_the_listed_tests_read_the_world_with_the_moves_undone():
 
 def orders_as_built(db, monkeypatch) -> dict:
     """seed_plant_calendar.accounts_of the world, with disaster 1 (U11) settled in this process as the build settled it: the center's order is the one at the
-    wrong cost, and Kroger's and Sprouts' lines are cut where they shipped none in the script's week. A failure names no order and no size."""
+    wrong cost, and Kroger's and Sprouts' lines are cut where they shipped none in the script's week. A failure names no order and no size.
+
+    Orders are planned on what Costco's members wanted, before any club runs out (seed_club_stock), so its sales are put back first, from the
+    answer key. The test ends rolled back (conftest._rollback_after_db_test)."""
     import seed_case_pack as k
     import seed_plant_calendar as cal
     from seed_plant_stockouts import week_ending
+    with db.cursor() as cur:
+        cur.execute("UPDATE raw.scan_data d SET units_sold = t.units_wanted FROM truth.sales_lost t"
+                    " WHERE (t.sku, t.week_ending, t.store_id) = (d.sku, d.week_ending, d.store_id)")
     if not k.active():
         return cal.accounts_of(db)
     for name, value in (("_SETTLED", None), ("_READY", True), ("_CUTS", None), ("_LINES", {})):

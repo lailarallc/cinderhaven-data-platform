@@ -171,20 +171,22 @@ def new_products(conn) -> list[str]:
                                 gates.read_without_a_run(conn), (gates.launch_floor(), gates.exit_floor(realism_bundle.load())))
 
 
-def plant_stockout_problems(shorted, rule, waiting, hold=None) -> list[str]:
+def plant_stockout_problems(shorted, rule, waiting, hold=None, loaded=()) -> list[str]:
     """The register row's parity: every line the plant shorted falls in a week the shelf ends empty (A5.21), and every empty
-    week has the run that refills it, starts an outage that ends in one, or waits on its co-packer's hold (test_production_runs.unrefilled)."""
+    week has the run that refills it, starts an outage that ends in one, waits on its co-packer's hold (test_production_runs.unrefilled), or was emptied by
+    a load whose shipment shows it (`loaded`: test_production_runs.emptied_by_a_load; owner, 2026-12-23)."""
     if not shorted:
         return ["no line shorted at the plant"]
     return ([f"{x}: shorted with stock on the shelf" for x in plant.unstocked_misses(shorted, rule[0])]
-            + [f"{x}: empty, with no run and no outage" for x in plant.unrefilled(*rule, waiting=waiting, **(hold or {}))])
+            + [f"{x}: empty, with no run and no outage" for x in plant.unrefilled(*rule, waiting=waiting, loaded=loaded, **(hold or {}))])
 
 
 def plant_stockouts(conn) -> list[str]:
     with conn.cursor() as cur:
         rule, waiting = plant.read_rule(cur)
         hold = plant.read_hold(cur)
-    return plant_stockout_problems(rule[5], rule, waiting, hold)
+        loaded = plant.emptied_by_a_load(rule[0], *plant.read_loads(cur))
+    return plant_stockout_problems(rule[5], rule, waiting, hold, loaded)
 
 
 #: (register row, writer unit(s), the row's parity assertion, its check or None while its writer owes it)
