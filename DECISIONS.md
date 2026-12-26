@@ -44,6 +44,9 @@ Written before any new stock figure was read. A rehearsal on `u10-ledger-on-stoc
 - **Settled (L5 to L7):** pass 2 gives pass 1's hold and release for every supplier, its note date, and its note and November peaks to $0.01M. A third
   build would then be the second again, so the stock is settled too. A hold or note that changes year, or vanishes, stops after pass 1. The figures
   that count are pass 2's. No third pass.
+- **Pass 1, redone (runs 51971840016 with the hold, 51971842518 main; ledger run 51973586248): stopped.** The two expectations held (1.2475; main 1.873 /
+  2.390 / 2.649). Month by month the first hold moves from 28 November to 14 December 2024 and the note from 1 December 2024, $6.00M, to 1 January
+  2025, $5.05M. The note changes year, so no pass 2 is built: it is the owner's. On the average: 30 November, 1 December 2024, $5.27M.
 - **At the close:** write-offs three ways (planned, held, built); the plant-stock and holiday-build reds move to A9.21, the plan, unchanged; the month
   means become a registered, checked row.
 - **How it gets in:** `generation/ledger_on_stock.py` swaps the vendored functions inside one process and puts them back. No vendored file changes.
