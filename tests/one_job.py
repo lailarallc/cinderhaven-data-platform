@@ -8,7 +8,9 @@ on those figures would give its size away. Here the worlds are built side by sid
 - a world: whether it was built, its hard gates and acceptance tests that are not as expected, by name, and one hash of all its tables together;
 - across the worlds: each gate's name and a word, and the means of MEANS, with how many worlds they cover and how many have the disaster.
 
-All else is refused in `check`, whoever put it there. What a seeder or a test prints goes to a file on the runner. `timing` runs the same thing and sends
+A build with both disasters off (ruling 20261226-2100) sends OFF_MEANS and nothing else: no world, no word, no hash. It judges nothing; the run with them on does.
+
+All else is refused in `check` and `check_off`, whoever put it there. What a seeder or a test prints goes to a file on the runner. `timing` runs the same thing and sends
 its length alone."""
 from __future__ import annotations
 
@@ -27,6 +29,15 @@ WORKERS = 3
 #: The means that may leave with a disaster on (ruling 20261226-1700): 2023 and 2025, never 2024. A new one needs a ruling.
 MEANS = frozenset({f"{k}[y{y}]" for k in ("a511_internal_fill", "a518_scored_in_full_owed_u11", "a512_short_ship_owed_u11", "a512_cinderhaven_reduction_owed_u11",
                                           "a521_stockout", "a101_wholesale_invoiced") for y in (1, 3)} | {"order_season_slope[all]"})
+#: The means that may leave with both disasters off (ruling 20261226-2100), every year. None is on MEANS: one key, one public basis. A4.01, A4.19, anything by
+#: deduction type and any account's own are on neither.
+OFF_MEANS = frozenset({f"{k}[y{y}]" for k in ("a512_fill_failure", "a512_retailer_increase", "a512_retailer_reduction", "a522_copacked_share", "a912_finished_goods",
+                                              "a912_q4_build", "a703_velocity", "no_sales_share_on_built_shelves", "scan_revenue_on_built_shelves") for y in (1, 2, 3)}
+                      | {f"dispute_recovery_rate[{t}]" for t in ("strong", "moderate", "weak")}
+                      | {f"a719_month_index[{c} {m}]" for c in ("condiments", "flat", "gifting", "sauces")
+                         for m in ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")}
+                      | {"a414_recorded_trade_share", "dispute_recovery_blended", "a507_late_cancels", "a507_retailer_floors_missed", "a211_slowest_quarter_share"})
+DISASTERS = {"seed_case_pack.CASE_PACK_ON", "seed_price_inversion.INVERSION_ON"}
 GATE_WORDS = ("pass", "fail", "red as listed", "red, but not as listed", "listed red, and it passes", "not judged in this run")
 TEST_WORDS = ("failed", "skipped", "not run")
 VERDICTS = ("PASS", "FAIL", "A MEASUREMENT, NOT A CLOSE RUN")
@@ -49,6 +60,33 @@ def gate_word(v: dict) -> str:
 def one_hash(world: dict) -> str:
     """One for the whole world: a line a table, set beside a world without the disaster, says which tables it moved and by how many rows."""
     return hashlib.sha256(json.dumps(world, sort_keys=True).encode()).hexdigest()
+
+
+def disasters_on(planted: list[str]) -> bool:
+    """Which of the two lists a build sends. One disaster alone is on neither."""
+    if (on := DISASTERS & set(planted)) and on != DISASTERS:
+        raise NotAllowed("one disaster without the other")
+    if "seed_lot_errors.LOT_ERRORS_ON" not in planted:      # a run without them, beside one with, gives their size (ruling 20261226-1545)
+        raise NotAllowed("a build without the misprints")
+    return bool(on)
+
+
+def gather_off(rec: seed_runs.RunRecord) -> dict:
+    return {"commit": rec.commit, "judged": len(rec.worlds), "means": {n: round(v["mean"], 4) for n, v in rec.verdicts.items() if n in OFF_MEANS and "mean" in v}}
+
+
+def check_off(sent: dict) -> dict:
+    if set(sent) != {"commit", "judged", "means"} or not re.fullmatch(r"[0-9a-f]{40}|c", sent["commit"]) or type(sent["judged"]) is not int:
+        raise NotAllowed("a field of the run with the disasters off")
+    if not set(sent["means"]) <= OFF_MEANS or not all(isinstance(v, float) for v in sent["means"].values()):
+        raise NotAllowed("a mean that is not on the list with the disasters off")
+    return sent
+
+
+def lines_off(sent: dict) -> list[str]:
+    return [f"both disasters off: commit {sent['commit']}, {sent['judged']} worlds, means alone; the run with them on decides pass or fail",
+            *(f"  mean of {sent['judged']} worlds: {n} {v:.4f}" for n, v in sorted(sent["means"].items())),
+            *(f"  mean on the list, and not read here: {n}" for n in sorted(OFF_MEANS - set(sent["means"])))]
 
 
 def gather(rec: seed_runs.RunRecord, gates: list) -> dict:
@@ -126,17 +164,22 @@ def whole(tier: str, private: Path, run=_run, say=print) -> int:
     """Everything printed while the worlds are built stays in `private`; `say` gets the lines `check` let by, or how long a timing run took."""
     import ci_seeds
     private.mkdir(parents=True, exist_ok=True)
-    t0, sent, failed = time.time(), None, None
+    t0, said, code, failed = time.time(), [], 0, None
     with (private / "one_job.log").open("w", encoding="utf-8") as f, contextlib.redirect_stdout(f), contextlib.redirect_stderr(f):
         try:
+            on = disasters_on(ci_seeds.public_failures.planted_on(ci_seeds.ROOT))
             rec = run(tier, private)
             if tier != "timing":
                 import truth_store
-                ci_seeds.refuse_stale("measure", rec.worlds[0])
                 gates = seed_runs._platform_gates()
-                sent = check(gather(rec, gates), gates, {t for o in rec.acceptance.values() for t in o if t.startswith("tests/acceptance/")})
+                if on:
+                    ci_seeds.refuse_stale("measure", rec.worlds[0])
+                    sent = check(gather(rec, gates), gates, {t for o in rec.acceptance.values() for t in o if t.startswith("tests/acceptance/")})
+                    said, code = lines(sent), int(sent["verdict"] != VERDICTS[0])
+                else:
+                    said = lines_off(check_off(gather_off(rec)))
                 store = truth_store.TruthStore(private / "truth.jsonl", seed_runs._validator_conn)
-                ci_seeds.refuse_a_leak("", [(g, list(store.read(g.name).values())) for g in gates if g.truth_side and not g.waiting], "\n".join(lines(sent)))
+                ci_seeds.refuse_a_leak("", [(g, list(store.read(g.name).values())) for g in gates if g.truth_side and not g.waiting], "\n".join(said))
         except (NotAllowed, ci_seeds.NotPublic) as e:
             failed = f"stopped, nothing sent: {e}"           # names the kind, never the value
         except Exception:  # noqa: BLE001 - reduced to where, the message withheld
@@ -149,6 +192,6 @@ def whole(tier: str, private: Path, run=_run, say=print) -> int:
     if tier == "timing":
         say(f"built and judged in {(time.time() - t0) / 60:.0f} minutes; nothing of it is sent, and it judges nothing")
         return 0
-    for line in lines(sent):
+    for line in said:
         say(line)
-    return 0 if sent["verdict"] == VERDICTS[0] else 1
+    return code

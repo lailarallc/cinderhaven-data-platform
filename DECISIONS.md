@@ -29,6 +29,9 @@ Each entry:
   means at the gates' precision: `a511_internal_fill`, `a518_scored_in_full_owed_u11`, `a512_short_ship_owed_u11`, `a512_cinderhaven_reduction_owed_u11`, `a521_stockout` and `a101_wholesale_invoiced`, 2023 and 2025, and
   `order_season_slope[all]`; with how many worlds, and how many have the disaster. All else is refused by a list in code. A 2024 gate says pass or fail, never its figure.
 - **Not in it yet:** the hold's cut for 2025, the season slope as planned, and the two lines "stays in 2024". They need their own reading.
+- **The disasters-off run (ruling 20261226-2100).** The other figures come from the same worlds with both disasters off and the misprints on, through the same job. It sends `OFF_MEANS` alone: no world, no word, no hash. No key is on both lists, so no gap
+  between the runs can be read. A4.01's total, A4.19, anything by deduction type and any account's own are on neither. It judges nothing. It waits for the owner's answer on the old lane files. A gate whose word differs between the two goes in the private close table and to the reviewer.
+- **On that ruling's list and not in the job yet:** trade by line, days to pay, receivables, prices, order changes by who and why, the largest account gap, own site as planned, `short_dated`, `written_off`.
 - **First, one timing run** (`whole-timing`), which sends its length alone and is not run again. Under five hours: go. Between five and six: back to the reviewer. Over six: the private repository, on the owner's word.
 - **Do not:** pass figures between jobs by a file or the Actions cache, both of which anyone can read; add a mean to the list without a ruling; print a difference between two arms.
 

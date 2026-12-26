@@ -82,8 +82,9 @@ def test_the_list_holds_no_2024_cell_and_only_gates_the_run_has():
     assert one_job.MEANS <= {g.name for g in seed_runs._platform_gates()}
 
 
-def _whole(monkeypatch, tmp_path, tier, run):
+def _whole(monkeypatch, tmp_path, tier, run, planted=(*one_job.DISASTERS, "seed_lot_errors.LOT_ERRORS_ON")):
     said = []
+    monkeypatch.setattr(ci_seeds.public_failures, "planted_on", lambda _root: list(planted))
     monkeypatch.setattr(ci_seeds, "refuse_stale", lambda *_: None)
     monkeypatch.setattr(ci_seeds, "refuse_a_leak", lambda *_: None)
     monkeypatch.setattr(seed_runs, "_platform_gates", _gates)
@@ -117,11 +118,59 @@ def test_a_leak_found_in_the_lines_stops_them_all(monkeypatch, tmp_path):
     def leak(*_):
         raise ci_seeds.NotPublic("a gate's name")
     said = []
+    monkeypatch.setattr(ci_seeds.public_failures, "planted_on", lambda _root: [*one_job.DISASTERS, "seed_lot_errors.LOT_ERRORS_ON"])
     monkeypatch.setattr(ci_seeds, "refuse_stale", lambda *_: None)
     monkeypatch.setattr(ci_seeds, "refuse_a_leak", leak)
     monkeypatch.setattr(seed_runs, "_platform_gates", _gates)
     assert one_job.whole("close", tmp_path / "p", run=lambda *_: _record(), say=said.append) == 1
     assert said == ["stopped, nothing sent: a gate's name"]
+
+
+OFF = "a512_fill_failure[y2]"
+
+
+def _off_record():
+    rec = _record()
+    rec.verdicts[OFF] = {"kind": "mean", "passed": True, "mean": 1.2361924508, "band": [1.0, 2.0]}
+    return rec
+
+
+def test_with_both_disasters_off_the_means_of_its_own_list_leave_and_nothing_else(monkeypatch, tmp_path):
+    code, said = _whole(monkeypatch, tmp_path, "measure", lambda *_: _off_record(), planted=("seed_lot_errors.LOT_ERRORS_ON",))
+    first, *rest = said.splitlines()
+    assert code == 0 and first.startswith("both disasters off: commit c, 2 worlds") and f"  mean of 2 worlds: {OFF} 1.2362" in rest
+    for hidden in (FILL, "world 0", "world 1", "fail", "0.736", TEST, "whole_world"):
+        assert hidden not in "\n".join(rest).replace(OFF, "").replace("a512_fill_failure", ""), hidden
+    assert not re.search(r"[0-9a-f]{64}", said)
+
+
+@pytest.mark.parametrize("key", [f"{FILL}[y1]", f"{FILL}[y2]", "a101_wholesale_invoiced[y3]", "order_season_slope[all]", "a401_operational_share[y1]", "a419_residual_share",
+                                 "deduction_types[labels]", "Walmart 2025, built share, %", f"{OFF} world 0"])
+def test_a_mean_off_the_second_list_is_refused(key):
+    with pytest.raises(one_job.NotAllowed):
+        one_job.check_off({"commit": "c", "judged": 2, "means": {key: FIGURE}})
+
+
+@pytest.mark.parametrize("more", [{"worlds": {"0": {}}}, {"gates": {}}, {"hash": "a" * 64}])
+def test_a_world_a_word_or_a_hash_is_refused_with_the_disasters_off(more):
+    with pytest.raises(one_job.NotAllowed):
+        one_job.check_off({"commit": "c", "judged": 2, "means": {}, **more})
+
+
+def test_the_two_lists_share_no_key_and_name_only_gates_the_run_has():
+    assert not one_job.MEANS & one_job.OFF_MEANS
+    assert one_job.OFF_MEANS <= {g.name for g in seed_runs._platform_gates()}
+
+
+@pytest.mark.parametrize("one", sorted(one_job.DISASTERS))
+def test_one_disaster_without_the_other_is_refused_before_a_world_is_built(monkeypatch, tmp_path, one):
+    code, said = _whole(monkeypatch, tmp_path, "measure", lambda *_: pytest.fail("a world was built"), planted=(one,))
+    assert code == 1 and said == "stopped, nothing sent: one disaster without the other"
+
+
+def test_a_build_without_the_misprints_is_refused(monkeypatch, tmp_path):
+    code, said = _whole(monkeypatch, tmp_path, "measure", lambda *_: pytest.fail("a world was built"), planted=())
+    assert code == 1 and said == "stopped, nothing sent: a build without the misprints"
 
 
 def test_a_world_that_waits_on_the_owner_makes_it_a_rehearsal():
