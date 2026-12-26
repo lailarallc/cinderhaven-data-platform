@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Costco's merge stops: the retailer seeder shares one stream across nine jobs (ruling 20261226-0500, ruled by the reviewer, for owner review)
+
+The owner approved the merge on two conditions: that the shift in deduction, chargeback and dispute draws is no principle 11 breach, and that no signed first-order figure moves. Neither holds.
+
+- **Breach, on main before Costco; Costco shows it.** `seed_retailer.main` opens `init_rng(100)` once and hands it to orders, shipments, remittances, old deductions, disputes, evidence, chargebacks, audit claims and pack records. Written from it: carriers, remittance format and clarity, promo billbacks, data-defect chargebacks' count and amounts, claim details, pack records. `seed_distributor.py` does the same on 200.
+- **Which orders are placed, and when, is drawn apart** (seeds 1010 up). Written disputes are on their own seeds, but in one sequence over both channels' deductions, so one added row moves every later draw.
+- **Why 2023 moves:** `generate_remittances` draws four times a retailer-month with a PO, before any deduction. World 0's written remittances go 167 to 170; the retailer-months themselves are not counted yet.
+- **`tests/test_u9_streams.py` cannot see it:** it compares seeds, not who is handed a generator.
+- **Built figures of first-order rows move in world 0, 2025:** gross invoiced $47,211,542 to $47,169,189, B2B $42,315,278 to $42,272,925 (A1.01), internal fill 95.47 to 95.38 (A5.11). The signed values do not change. 192 of 442 keys move.
+- **Recommended, not built:** each writing job its own stream, keyed by the account and the account's own order number (`RO-` and `RD-` ids are places in a dated list, so they leak); both seeders; measured alone on main, then Costco on top. Merging Costco first is refused by the reviewer. The owner chooses.
+
 ### 2026-12-26 — Costco's clubs are stocked before they open (ruling 20261226-0015, option 1, ruled by the reviewer, for owner review)
 
 Written before any world is built with it. On main, Costco's clubs sell from April 1, 2025 and the four depots' first deliveries land on April 23, April 30, May 8 and May 15; the last orders cover January and February 2026, though A10.05 says the rotation is not renewed after December.
