@@ -1,5 +1,5 @@
 """Over-shipped loads (A5.13; plan U11, slice 5): which wholesale lines ship more than was ordered, by how much, and when the
-extra comes back. SWITCHED OFF (`ON`): nothing here is drawn, read or written, and every table is as it was.
+extra comes back. ON in U11's branches (`ON`). Off, nothing here is drawn, read or written, and every table is as it was.
 
 A line ships over in one of two ways. A5.13's "other 10%" has no size in any row and is not drawn.
 - One case too many. Any line may; the partner keeps the case and Cinderhaven bears its cost.
@@ -42,8 +42,9 @@ from seed_config import A610_LAG_DAYS, ALL_PRODUCTS, DATABASE_URL, WINDOW_END, W
 from seed_deductions import order_names, read_names
 from seed_ladder import CENTS, PERCENT, cents
 
-#: The switch. It stays off until A5.41 and A5.40 are in the bundle and the owner signs U11's close table (DECISIONS, 2026-12-23).
-ON = False
+#: The switch. On in U11's branches for the joint table (owner, 2026-12-26; ruling 20261226-2340). NOT ON MAIN, and nothing recorded or printed there,
+#: until the owner signs U11's close table.
+ON = True
 
 OVER_SHIP_SEED = 1104               # each line's own stream: this seed, what its order is and its size (principle 11)
 A513_LINES = (0.3, 0.5)             # A5.13: % of lines shipped over, y1 and y3; y2 is the midpoint

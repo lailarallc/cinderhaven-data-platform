@@ -7,6 +7,7 @@ failure (xfailed). Everything else fails the run:
 - a listed test that fails another way: in setup, or without its `shows` words;
 - a listed test still red once its unit reads DONE in vendor/realism/unit_status.json;
 - a listed test that passes: it comes off the list in the change that made it pass;
+- a listed test with a `switch`, still red once that switch is on in the code (`step` says which step it is);
 - on a run over all of tests/, a listed name no test has.
 
 With disaster 1's switch on, two more lists hold (ruling 20261225-1230, section 2 and condition 4). With it off neither is read:
@@ -74,7 +75,7 @@ def verdict(entry: dict, done: bool, failed: bool, text: str) -> str | None:
     if done:
         return f"on the expected-red list, and {unit} is DONE: it must pass now"
     if entry.get("switch") and is_on(entry["switch"]):
-        return f"on disaster 1's red list, and {entry['step']} is on: it must pass now"
+        return f"on the list of tests red until a step, and {entry['step']} is on: it must pass now"
     if entry["shows"] not in text:
         return f"on the expected-red list ({unit}), but fails another way: its output does not show {entry['shows']!r}"
     return None

@@ -289,7 +289,7 @@ def test_one_load_in_125_is_spoiled_on_one_line_and_deducted_at_its_chance(monke
     assert "not A6.22's chance" in damage_problems(odd, loads)
 
 
-# ---------------------------------------------------------------- the overage fee, switched off
+# ---------------------------------------------------------------- the overage fee
 OVER = (("A", 100, 112), ("B", 40, 40), ("C", 50, 600))
 
 
@@ -319,7 +319,6 @@ def test_every_line_that_ships_over_draws_one_fee_whatever_its_units(monkeypatch
 
 
 def test_the_fee_needs_its_own_switch_and_the_over_shipped_loads_one(monkeypatch):
-    assert sa.OVERAGE_FEE_ON is False
     loads = made(COSTCO, 50, lines=OVER)
     for fee, slips in ((False, False), (True, False), (False, True)):
         with monkeypatch.context() as mp:

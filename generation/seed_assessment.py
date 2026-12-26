@@ -10,7 +10,7 @@ The two wholesale seeders call it beside their shipments, because the remittance
 - `damages` and `miscounts`: a line spoiled on the road, or counted wrong by the partner. The retailer's receipt line says so.
 - `wrong_tiers` and `overbills`: a line keyed at the price tier next to its account's, and the deduction an overbill draws.
 - `stale_files`: a PO priced, on some of its lines, off the retailer's own file of last year's list, and the difference it short-pays.
-- `overage_fees`: the handling fee on every line that shipped over. SWITCHED OFF (`OVERAGE_FEE_ON`).
+- `overage_fees`: the handling fee on every line that shipped over. On with seed_over_ship.ON (`OVERAGE_FEE_ON`).
 - `short_dated`: an order that arrives with less shelf life left than its partner accepts (A2.12). On (`SHORT_DATED_ON`).
 - `own_errors`: the deductions a partner takes in error with nothing behind them, A4.32's bucket 1.
 
@@ -65,8 +65,8 @@ LATE_LOAD, SHIP_NOTICE, PARTNER = "late_load", "ship_notice", "partner_deduction
 STREAMS = (LATE_LOAD, SHIP_NOTICE, PARTNER, WRONG_TIER, STALE_FILE)     # as the last ledger step names them
 #: The switch on the half of the wrong tiers that underbills: lost revenue, outside A4.01's pool, so it waits for its own hold test
 UNDERBILL_ON = False
-#: The overage fee's switch, off until its line is in the hold table (owner, 2026-12-23). It acts only when seed_over_ship.ON is on too
-OVERAGE_FEE_ON = False
+#: The overage fee's switch, on with the loads it is charged on (ruling 20261226-2340). It acts only when seed_over_ship.ON is on too
+OVERAGE_FEE_ON = True
 #: Short-dated deductions (slice 6b): on by the owner's word, 2026-12-25. They are added to the pool, and nothing shrinks to make room (DECISIONS)
 SHORT_DATED_ON = True
 #: P(deduction | an order arrives short-dated): the owner's, 2026-12-24. A6.22 names none. It is never solved or moved to fit A4.01's pool

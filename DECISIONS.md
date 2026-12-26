@@ -19,6 +19,29 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Over-shipped loads and their fee are switched on in U11's branches (U11 slice 5; owner; ruling 20261226-2340, reviewer, for owner review; written before the build)
+
+- **Owner, 2026-12-26:** A5.40 is signed, and earlier the same day: "so over-shipping can go into the joint table and A10.07 restates once." A5.41 was signed on 2026-12-23. `seed_over_ship.ON` and `seed_assessment.OVERAGE_FEE_ON` go on together.
+- **Not on main.** Nothing is recorded or printed there with them on until the owner signs U11's close table. All of it is on the present stockout calendar.
+- **Before the switch, in both repositories (ruling 20261225-0900):** the gather's fulfilment keys count a line at no more than its order. Here bba07dc; `otif-blind-spot` 820ce8a, a local branch that merges at the close on the owner's line.
+- **One test is red and named first:** `test_every_line_shipped_over_is_a_row_in_the_ledger`, in `expected_red.json`, until `LEDGER_ON`. It must be green once that is on. Passing before then also fails the run.
+- **How A6.21 is read.** Its words: "2.5% of receipts differ from the ASN/shipped quantity - retailer miscount 40% (bucket 1), genuine short 45% (A5.12 fill_failure ...), over-ship 15% (A5.13)". A line shipped over is its over-ship part, and it counts. A reader finds it by the order's line. `discrepancy_reason` stays empty, because the receipt agrees with the shipment, and a made-up reason would point at the cause. Our ship notice says what shipped, so against it these lines do not differ: that goes with A6.21's restatement at the close.
+- **`assert_fill_rate_in_band.sql` stays as it is.** A red goes to the reviewer. So does a world 0 that stops because a load would leave an online order unsold.
+
+**May move, against the same commit with both off**
+- raw: shipments, shipment lines and receipt lines of the three wholesale channels; order lines where the calendar changes; invoices, remittances and payments where a line went short; deductions, both chargeback tables, disputes and recoveries; `wholesale_returns` from empty; online orders that waited for stock, with their parcels.
+- The lot that fills a line: label fines and short-dated deductions with it.
+- costing: runs, lots, allocations, inventory, balances. The plant's calendar, stockout weeks, Cinderhaven's own cuts, and the hold's moves in the joint arm.
+- Which of worlds 1 to 29 carry the line about the plant's calendar. If that list changes it is said before the run is read.
+- `truth.*` rows of the loads. The injection ledger holds none until `LEDGER_ON`.
+- figures: freight, fill and in-full, deductions, cash dates.
+
+**Must not move:** what a customer ordered; a price; either disaster's script; which worlds have disaster 1, and which legs. The pre-injection world has no load, so nothing in it moves.
+
+**Runs:** free and public. Seed 0 sends hashes and words. The 30 worlds go through the one job. No pair of runs on worlds 1 to 29 differs by this switch alone. A red is not rerun.
+
+**Owed again:** slice 14's proof for the fill lines, once loads are in (ruling 20261226-1730).
+
 ### 2026-12-26 — Two readers count no unit shipped over (ruling 20261225-0900, ruled by the reviewer, for owner review; written before the build)
 
 - **The gather's fulfilment keys** cap each line at its order, shipped and received. A5.11 defines fill that way. Before, units over on one line hid another line's short. The definition in `canonical_values.yml` changes with it.

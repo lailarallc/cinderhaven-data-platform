@@ -50,7 +50,8 @@ def _order(day, units, sku=SKU, transit=3):
 
 # ---------------------------------------------------------------- off, and refused
 def test_nothing_ships_over_while_the_switch_is_off(monkeypatch):
-    assert so.ON is False and not so.active()
+    monkeypatch.setattr(so, "ON", False)
+    assert not so.active()
     monkeypatch.setattr(so, "_SETTLED", None)
     assert so.shipped("RO-000001", SKU, 48) == 48 and so.walk() is None and not so.sold_less(SKU)
     so.check(None)
