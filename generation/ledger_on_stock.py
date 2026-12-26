@@ -108,8 +108,11 @@ def put(G, F, built: dict, how: str):
 
 def figures(G, F) -> dict:
     alone, call = F._daily(), F.equity_call()
-    return {"average stock, the ledger's own $M": [round(v, 3) for v in averages(alone)],
-            "peak need each year $M, and its day": [[round(e["peak"], 3), str(e["peak_day"])] for e in G.daily_events(alone)],
+    capital = G.working_capital(G.pnl()["cogs"])
+    walk = G.ledger(G.pnl()["ebitda"], capital, G.borrowing_base(capital))["peak"]
+    return {"A9.14's November peak need, as signed is worked out $M": [round(v, 3) for v in walk],
+            "average stock, the ledger's own $M": [round(v, 3) for v in averages(alone)],
+            "A9.13's daily peak need each year $M, and its day": [[round(e["peak"], 3), str(e["peak_day"])] for e in G.daily_events(alone)],
             "first hold, no note": str(F.hold_day()), "note $M": call["size"], "note date": str(call["date"]),
             "holds with the note in": [str(d) for d in call["holds"]],
             "each supplier's hold and release, the note in":

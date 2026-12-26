@@ -23,6 +23,8 @@ def built(lines: str) -> dict:
 
     def mean(month, what):
         return sum(w.get(f"{month} {made} {what} $", 0.0) for _, w in found for made in ("in", "co")) / 30 / 1e6
+    loaded, lots = (sum(mean(m, what) for m in MONTHS) for what in ("sold loaded", "sold"))
+    print("expected near 1.24: what sold, loaded over the lots' alone", round(loaded / lots, 4))
     return {"held": [round(mean(m, "held"), 6) for m in MONTHS],
             "sold": [round(sum(mean(m, "sold loaded") for m in MONTHS[12 * t:12 * t + 12]), 6) for t in range(3)]}
 
@@ -39,10 +41,14 @@ def main() -> None:
     stock = built((ROOT / f"docs/sizing/shelf/{name}.txt").read_text(encoding="utf-8"))
     print(f"== {name}, {how}")
     print("the ledger's cost of goods $M", [round(c, 3) for c in G.pnl()["cogs"]])
+    months = los.ledger_dollars(stock, G.pnl()["cogs"])
+    print("main expected near 1.84 / 2.34 / 2.63: the built stock in the ledger's dollars $M",
+          [round(sum(months[12 * t:12 * t + 12]) / 12, 3) for t in range(3)])
     with los.put(G, F, stock, how):
         found = los.figures(G, F)
     if how == "planned":
         size = bundle.printed("group10_floors", "A10.19", "A10.19's size and band, group 10's doc")[0]
+        assert found["A9.14's November peak need, as signed is worked out $M"] == [3.694, 6.962, 10.368]
         assert abs(found["note $M"] - size) < 1e-9, (found["note $M"], size)
     print(json.dumps(stock | {"world_reads": how}))
     print(json.dumps(found, indent=1))
