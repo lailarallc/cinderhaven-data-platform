@@ -331,6 +331,20 @@ def check(done: Walk | None) -> None:
                                "another walk")
 
 
+OVER_SQL = " UNION ALL ".join(f"""SELECT s.order_id, l.sku, l.units_shipped - ol.units_current FROM raw.{c}_shipment_lines l
+    JOIN raw.{c}_shipments s USING (shipment_id) JOIN raw.{c}_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku
+    WHERE l.units_shipped > ol.units_current""" for c in ORDER_PREFIX)
+
+
+def check_shipped(over: Iterable[tuple], done: Walk) -> None:
+    """Stop the run unless the lines raw ships over, OVER_SQL's rows, are the lines the settled walk sent over, by the units it sent
+    (ruling 20261227-1100). Asked in the build, not on a finished world: Costco's clubs are held to their stock after the orders are
+    placed, so a finished world cannot be settled again. It names no line and no count."""
+    told = {k: n - done.short.get(k, 0) for k, n in done.sent.items() if n > done.short.get(k, 0)}
+    if {(order, sku): int(n) for order, sku, n in over} != told:
+        raise RuntimeError("the lines shipped over are not the lines the over-shipped loads were settled on")
+
+
 # ---------------------------------------------------------------- what the return costs
 def pounds(sku: str, units: int) -> float:
     """What `units` weigh, to the hundredth of a pound, as raw.wholesale_returns holds it."""
@@ -480,6 +494,8 @@ def main():
     conn = psycopg2.connect(DATABASE_URL)
     with conn, conn.cursor() as cur:
         loads, done = _settled()
+        cur.execute(OVER_SQL)
+        check_shipped(cur.fetchall(), done)
         seed_error_injection.check_charge_days(STREAM, (x.left for x in loads))
         rows = return_rows(returned(loads, done, realism_bundle.load()), shipments(cur))
         if rows:

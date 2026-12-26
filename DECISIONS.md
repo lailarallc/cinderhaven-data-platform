@@ -156,6 +156,13 @@ Each entry:
   - **the lower limit, by shorts a load left.**
 - **Nothing is changed on the result, and the check is not widened to pass.** If a kept case is the cause, the check and the signed slip disagree, and which gives way is a question to the reviewer.
 - No 30-world run on a U11 branch until this is answered.
+- **Answered: the upper limit, by a case a partner kept, in both worlds.** The partner was short nowhere.
+- **The check changes, after a red** (ruling 20261227-1100, reviewer, for owner review; the owner, the same day: worlds 20 and 24 are fixed before U11's 30-world runs). The limit stays 100%. Left out of it, by line,
+  where nothing came back: up to one case of the line's own size over (the owner's rule of 2026-12-23), and more than a case over whose day back is after the window's end. No number is chosen: the case size, A6.10's and
+  A5.41's days and the window are the registry's, held to it by a test. Refused: a limit above 100%, and changing the slip.
+- **What the limit no longer holds is held by** the slip test (a load never back, a line over by more than a slip sends), `seed_over_ship.check_shipped` (raw ships over exactly what was settled) and a test of the draw.
+  The last two stand in for the ledger's own test until `LEDGER_ON`. `check_shipped` runs in the build, for a finished world cannot be settled again: Costco's clubs are held to their stock after the orders are placed.
+- **May move: nothing.** No order, sale or dollar. Every table's hash is as recorded on seed 0. Then worlds 20 and 24 are built again, on this build and the joint one; a stop on anything else comes back.
 
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 

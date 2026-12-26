@@ -131,6 +131,21 @@ def test_a_slip_is_one_case_or_the_line_times_its_own_pack_and_only_the_second_c
     assert pack.wanted == 10 * PACK * (PACK - 1)
 
 
+def _drawn_as_their_chances(lines) -> bool:
+    n, kinds = len(lines), Counter(x.kind for x in so.draw(lines, _bundle()))
+    return all(abs(kinds[k] / n - lines[0].chance[k]) < 0.03 for k in (so.ONE_CASE, so.OWN_PACK))
+
+
+def test_the_lines_drawn_over_are_their_chances_share(monkeypatch):
+    """On made-up lines with made-up chances, and it can fail: every line drawn over, or none. With check_shipped this stands in for the
+    ledger's own test until LEDGER_ON (ruling 20261227-1100)."""
+    lines = [replace(_certain(so.ONE_CASE, order=f"made-up-{i}"), chance={so.ONE_CASE: 0.2, so.OWN_PACK: 0.1}) for i in range(4000)]
+    assert _drawn_as_their_chances(lines)
+    for at in (0.0, 0.25, 0.99):                                 # every line a case over, every line a load, no line
+        monkeypatch.setattr(so, "keyed_rng", lambda *_a, at=at: type("Rng", (), {"random": lambda self: at})())
+        assert not _drawn_as_their_chances(lines), at
+
+
 def test_a_load_waits_its_own_partners_days_from_the_day_it_is_found():
     for buyer, wait in MADE_UP_WAIT.items():
         [x] = so.draw([_certain(so.OWN_PACK, buyer)], _bundle())
@@ -586,11 +601,15 @@ def test_the_returns_are_written_once_the_shipments_are_and_nothing_is_while_the
     wrote = []
     ships = {s["order_id"]: s["shipment_id"] for c in CHANNELS for s in world[f"raw.{c}_shipments"]}
 
+    over = [(order, sku, sent - current) for c in CHANNELS for order, sku, current, sent, *_ in _shipped(world, c) if sent > current]
+
     class Conn:
         __enter__ = cursor = lambda self: self
-        __exit__ = lambda self, *_a: None
-        execute = close = lambda self, *_a: None
-        fetchall = lambda self: list(ships.items())
+        __exit__ = close = lambda self, *_a: None
+
+        def execute(self, sql, *_a):
+            self.rows = over if sql == so.OVER_SQL else list(ships.items())
+        fetchall = lambda self: self.rows
     monkeypatch.setattr(so.psycopg2, "connect", lambda *_a: Conn())
     monkeypatch.setattr(so, "execute_values", lambda _cur, sql, rows: wrote.append((sql, rows)))
     monkeypatch.setattr(realism_bundle, "load", _bundle_of(_bundle()))
@@ -610,6 +629,11 @@ def test_the_returns_are_written_once_the_shipments_are_and_nothing_is_while_the
     assert back and {(keys[r[0]][0], r[4]): r[5] for r in rows} == back and all(len(k) == 1 for k in keys.values())
     assert {i for r in rows for i in (1, 2, 3) if r[i]} == {1, 2, 3}, "every channel sends goods back"
     assert so.freight_problems([r[4:9] for r in rows], realism_bundle.load) == []
+    order, sku, n = over[0]
+    for wrong in (over[1:], [*over, ("RO-999999", sku, n)], [(order, sku, n + 1), *over[1:]]):       # not shipped, not settled, another size
+        with pytest.raises(RuntimeError, match="not the lines") as said:
+            so.check_shipped(wrong, walk)
+        assert order not in str(said.value) and sku not in str(said.value)
 
 
 def test_the_returns_table_may_be_empty_only_while_nothing_ships_over(monkeypatch):
@@ -827,35 +851,85 @@ def test_a_line_over_by_no_slip_and_a_big_load_that_never_comes_back_are_found()
     assert told(line(big, None, 0, end - timedelta(days=3), end)) == told(line(big, None, 0, end, None)) == [], "the window ended first"
 
 
-def test_the_fill_check_reads_what_a_partner_kept_and_still_stops_what_it_was_written_for():
-    """assert_fill_rate_in_band's own SQL, on sqlite: 100% on what was kept, 85% on what was filled."""
+def _fill_check(channel, lines, rows=1, explains=True) -> bool:
+    """Does assert_fill_rate_in_band's own SQL, on sqlite, fail a partner with these lines? A line is (ordered, sent, back) and, for a day of its
+    own, (left, door). Days are counts here; the check's arithmetic is the same. `explains=False` leaves out what the slips explain."""
     import re
     import sqlite3
+    left, end = 0, 1000
+    day_back = "max(x.delivery_date, x.ship_date + 3) + 7 + (x.delivery_date - x.ship_date)"
     text = (ROOT / "cinderhaven" / "tests" / "assert_fill_rate_in_band.sql").read_text(encoding="utf-8")
     text = re.sub(r"\{\{ (?:ref|source)\((?:'raw', )?'(\w+)'\) \}\}", r"\1", text).replace("::numeric", " * 1.0")
+    text = re.sub(r"\{% set .*?%\}\n", "", text).replace("{{ day_back }}", day_back).replace("{{ window_end }}", str(end))
+    assert "{" not in text
+    if not explains:
+        text = text.replace(" - units_explained)", ")")
+    db = sqlite3.connect(":memory:")
+    db.create_function("least", 2, min)
+    for c in ("retailer", "distributor"):
+        db.executescript(f"""CREATE TABLE stg_{c}_orders (order_id, {c}_id, total_units);
+            CREATE TABLE stg_{c}_shipments (shipment_id, order_id, units_shipped, ship_date, delivery_date);
+            CREATE TABLE stg_{c}_shipment_lines (shipment_id, sku, units_shipped); CREATE TABLE stg_{c}_order_lines (order_id, sku, units_current);""")
+    db.executescript("""CREATE TABLE wholesale_returns (retailer_shipment_id, distributor_shipment_id, sku, units_returned);
+        CREATE TABLE stg_product_master (sku, case_pack_qty);""")
+    for i, (ordered, sent, back, *days) in enumerate(lines):          # an order a line, so that each has its days
+        at, door = days or (left, left + 3)
+        db.execute("INSERT INTO stg_product_master VALUES (?, ?)", (str(i), PACK))
+        db.execute(f"INSERT INTO stg_{channel}_orders VALUES ('o{i}', 'P', {ordered})")
+        db.execute(f"INSERT INTO stg_{channel}_shipments VALUES ('s{i}', 'o{i}', {sent}, ?, ?)", (at, door))
+        db.execute(f"INSERT INTO stg_{channel}_order_lines VALUES ('o{i}', '{i}', {ordered})")
+        db.execute(f"INSERT INTO stg_{channel}_shipment_lines VALUES ('s{i}', '{i}', {sent})")
+        if back:
+            db.executemany(f"INSERT INTO wholesale_returns ({channel}_shipment_id, sku, units_returned) VALUES ('s{i}', '{i}', ?)", [(back // rows,)] * rows)
+    return bool(db.execute(text).fetchall())
 
-    def failing(channel, lines, rows=1):
-        db = sqlite3.connect(":memory:")
-        db.create_function("least", 2, min)
-        for c in ("retailer", "distributor"):
-            db.executescript(f"""CREATE TABLE stg_{c}_orders (order_id, {c}_id, total_units); CREATE TABLE stg_{c}_shipments (shipment_id, order_id, units_shipped);
-                CREATE TABLE stg_{c}_shipment_lines (shipment_id, sku, units_shipped); CREATE TABLE stg_{c}_order_lines (order_id, sku, units_current);""")
-        db.execute("CREATE TABLE wholesale_returns (retailer_shipment_id, distributor_shipment_id, sku, units_returned)")
-        db.execute(f"INSERT INTO stg_{channel}_orders VALUES ('o', 'P', {sum(x[0] for x in lines)})")
-        db.execute(f"INSERT INTO stg_{channel}_shipments VALUES ('s', 'o', {sum(x[1] for x in lines)})")
-        for i, (ordered, sent, back) in enumerate(lines):
-            db.execute(f"INSERT INTO stg_{channel}_order_lines VALUES ('o', '{i}', {ordered})")
-            db.execute(f"INSERT INTO stg_{channel}_shipment_lines VALUES ('s', '{i}', {sent})")
-            if back:
-                db.executemany(f"INSERT INTO wholesale_returns ({channel}_shipment_id, sku, units_returned) VALUES ('s', '{i}', ?)", [(back // rows,)] * rows)
-        return bool(db.execute(text).fetchall())
-    for channel in ("retailer", "distributor"):
-        assert not failing(channel, [(100, 90, 0), (100, 1200, 1100)]), "a load that went back"
-        assert failing(channel, [(100, 90, 0), (100, 1200, 0)]), "a load that never went back"
-        assert failing(channel, [(100, 90, 0), (100, 1200, 1000)]), "more kept than ordered"
-        assert failing(channel, [(100, 60, 0), (100, 1200, 1100)]), "a fill under 85%"
-        assert not failing(channel, [(100, 90, 0), (100, 1200, 1100)], rows=2), "two return rows on one line"
-        assert failing(channel, [(100, 60, 0), (100, 1200, 1100)], rows=2), "two return rows count a line's filled units twice"
+
+@pytest.mark.parametrize("channel", ["retailer", "distributor"])
+def test_the_fill_check_reads_what_a_partner_kept_and_still_stops_what_it_was_written_for(channel):
+    """100% on what was kept and no slip explains, 85% on what was filled."""
+    failing = lambda *lines, **how: _fill_check(channel, lines, **how)  # noqa: E731
+    assert not failing((100, 90, 0), (100, 1200, 1100)), "a load that went back"
+    assert failing((100, 90, 0), (100, 1200, 0)), "a load that never went back"
+    assert failing((100, 90, 0), (100, 1200, 1000)), "more kept than ordered"
+    assert failing((100, 60, 0), (100, 1200, 1100)), "a fill under 85%"
+    assert not failing((100, 90, 0), (100, 1200, 1100), rows=2), "two return rows on one line"
+    assert failing((100, 60, 0), (100, 1200, 1100), rows=2), "two return rows count a line's filled units twice"
+
+
+@pytest.mark.parametrize("channel", ["retailer", "distributor"])
+def test_the_fill_check_lets_a_partner_short_nowhere_keep_the_case_a_slip_sent_and_no_more(channel):
+    """Ruling 20261227-1100. The first two failed before it."""
+    n, full = 10 * PACK, (10 * PACK, 10 * PACK, 0)
+    failing = lambda *lines, **how: _fill_check(channel, lines, **how)  # noqa: E731
+    case, late = (n, n + PACK, 0), (n, n * PACK, 0, 990, 993)            # back on day 1003: found on 993, seven days, three days' transit
+    for line in (case, late, (n, n * PACK, 0, 995, None)):
+        assert not failing(full, line) and failing(full, line, explains=False), line
+    assert not failing(full, case, case), "a case on each of two lines"
+    assert failing(full, (n, n + PACK + 1, 0)) and failing(full, (n, n + 2 * PACK, 0)), "two cases on one line"
+    assert failing(full, (n, n * PACK, 0, 987, 990)), "due back on the window's last day, and not back"
+    assert not failing(full, (n, n * PACK, 0, 988, 991)), "due the day after it"
+    assert failing((n, 6 * PACK, 0), case), "a fill under 85%"
+
+
+def test_the_fill_check_and_the_slip_test_explain_the_same_lines_by_the_same_days():
+    """One rule, two readers: on a partner short nowhere, with nothing back, the check stops where what_no_slip_explains speaks."""
+    import yaml
+    b, given = realism_bundle.load(), yaml.safe_load((ROOT / "cinderhaven" / "dbt_project.yml").read_text(encoding="utf-8"))["vars"]
+    assert given["over_ship_days"] == {"found": so.A610_LAG_DAYS["uom_keying"], "wait": so.wait_days(b)} and set(so.wait_days(b)) == {so.SHOP, so.PARTNER}
+    assert given["window_end"] == so.WINDOW_END.isoformat()
+    text = (ROOT / "cinderhaven" / "tests" / "assert_fill_rate_in_band.sql").read_text(encoding="utf-8")
+    assert """"greatest(x.delivery_date, x.ship_date + " ~ days.found ~ ") + " ~ days.wait.partner ~ " + (x.delivery_date - x.ship_date)\"""" in text
+    n, end, seen = 10 * PACK, so.WINDOW_END, set()
+    for over in (1, PACK - 1, PACK, PACK + 1, n * PACK - n):
+        for before in range(0, 30):
+            for transit in (1, 3, 6, None):
+                left = end - timedelta(days=before)
+                door = transit and left + timedelta(days=transit)
+                said = rule.what_no_slip_explains([(SKU, 0, n, over, left, door, None, None)], so.wait_days(b), end)
+                stops = _fill_check("retailer", [(n, n + over, 0, 1000 - before, transit and 1000 - before + transit)])
+                assert stops == bool(said), (over, before, transit)
+                seen.add(stops)
+    assert seen == {True, False}
 
 
 def _bundle_of(b):
