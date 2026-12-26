@@ -41,7 +41,17 @@ Each entry:
 - **Seed 0** has the event at Sprouts too and passes `[depths]`: the event does not always break a tier.
 - **Read (run 51890510487): 0 not as expected in all five.** Disaster 1 is the cause of the depths reds, and of world 29's two.
 - **Built, before its first run:** the linked check `[depths]`, on the calendar less the disaster's event and with what gave way put back. `[depths]` joins the judged-without list. It must be green in worlds 10, 11, 21 and 22; a red goes to the reviewer.
-- **World 29** is with the reviewer (question 20261226-0700). Nothing is built for it.
+
+### 2026-12-26 — The season in world 29, read with the surge at the shelf price (ruling 20261226-0700, reviewer, for owner review; written before the run)
+
+- **Reading, not proven:** where a Walmart event of the size covers the surge week, the season reader takes the wrong shelf price for a promotion's and divides that week by the row's lift.
+- **Built:** two linked checks, beside `test_scan_units_by_category_and_month_follow_the_row` and `test_the_register_row_keeps_parity[Seasonality]`: the same readers and widths, the surge's sales at the shelf price, no unit taken out. Pass or fail only.
+- **They pull two ways.** The division also takes most of the surge's extra units out, and at the shelf price they stay whole, so a linked check could be red in a world that is green today.
+- **The run:** `tier=worlds`, disaster 1 on, on the old streams, names only, $0: worlds 29, 2, 18, 19, 25, 10, 11, 21, 22 and 3.
+- **Predicted:** world 29: the two originals red, both linked checks green. Worlds 2, 18, 19 and 25: both linked checks green, the originals green. Worlds 10, 11, 21 and 22: the linked `[depths]` green, both season checks green (`[depths]` itself is on the
+  judged-without list by now, so its red does not print). World 3: 0 not as expected. No other red than run 51878813777 shows: world 25's customers by state.
+- **As predicted:** both pairs join the judged-without list. Anything else goes to the reviewer and nothing joins. Until then the two originals stay unlisted, and red in world 29.
+- **Refused:** taking the surge's units out of the reading.
 
 ### 2026-12-25 — The joint 30-world runs are made again on the fixed streams (owner's question; answered by the session)
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge." U10 builds it, from main.

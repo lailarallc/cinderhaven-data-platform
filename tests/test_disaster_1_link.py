@@ -212,4 +212,4 @@ def test_a_world_without_the_disaster_is_read_alone(calendar, placed, monkeypatc
 
 
 def test_no_problem_holds_a_figure():
-    assert not any(ch.isdigit() for name in (*linked.CALENDAR, *linked.SITE, linked.LANDED, linked.EVENT) if name != "parcels and 3PL" for ch in name)
+    assert not any(ch.isdigit() for name in (*linked.CALENDAR, *linked.SITE, *linked.SEASON, linked.LANDED, linked.EVENT) if name != "parcels and 3PL" for ch in name)

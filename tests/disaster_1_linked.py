@@ -4,7 +4,7 @@ The own site: the world plus the boxes never sent, and each order that landed la
 the disaster's event, with any ordinary event that gave way to it. Scan revenue: each unit truth.surge_sales says was sold at the wrong price, read at its
 row's right one. The retailers' deduction mix: with the rows of truth.displaced_deductions put back (both, ruling 20261225-1300). Wholesale by account:
 with the units the disaster's cut took from Kroger's and Sprouts' lines put back at the line's right price. Promotions: the reader finds no price cut once the
-surge's sales are at the shelf (both, ruling 20261226-0200). The checks and their limits are the unlinked tests' own; none is changed here.
+surge's sales are at the shelf (both, ruling 20261226-0200). The season: read the same way, no unit removed (ruling 20261226-0700). The checks and their limits are the unlinked tests' own; none is changed here.
 The ledger has no entry of the disaster until its last step is on, so the first two links are made again from the script (seed_case_pack), as lost_on_the_site is.
 In a world without the disaster there is nothing to put back or set aside, and the checks read the world alone.
 
@@ -54,6 +54,7 @@ CUT_LINES_SQL = """SELECT o.order_id, o.po_date, l.units_current, l.unit_price, 
     FROM raw.retailer_orders o JOIN raw.retailer_order_lines l USING (order_id) LEFT JOIN LATERAL (
         SELECT * FROM raw.po_revisions p WHERE p.order_id = o.order_id AND p.sku = l.sku ORDER BY p.revision_number DESC LIMIT 1) r ON true
     WHERE o.retailer_id IN (%s, %s) AND l.sku = %s AND NOT l.is_cancelled"""
+SEASON = ("units by category and month", "the season's register row")
 WALMART_EVENTS_SQL = "SELECT start_week, end_week FROM raw.promotions WHERE retailer_id = %s AND sku = %s"
 #: raw.scan_data with each unit truth says went at the wrong price sold at the shelf: `{more}` is the shelf's price less the wrong one
 AT_THE_SHELF = ("(SELECT x.store_id, x.sku, x.week_ending, x.units_sold, x.dollars_sold + coalesce(t.units, 0) * {more} AS dollars_sold FROM raw.scan_data x"
@@ -269,10 +270,25 @@ def promotions_fail(response: dict) -> bool:
     return bool(response) != seed_promo_response.RESPONSE_ON or bool(everyday_sales.response_problems(response))
 
 
+def at_the_shelf(cur):
+    """`cur`, reading the surge's sales at the shelf price; the cursor itself in a world without the disaster."""
+    sku = k.item()[1] if k.active() else None
+    return AtTheShelf(cur, sku) if sku else cur
+
+
 def promotions_failed(cur) -> bool:
     import season_expectation
-    sku = k.item()[1] if k.active() else None
-    return promotions_fail(season_expectation.built(AtTheShelf(cur, sku) if sku else cur)["response"])
+    return promotions_fail(season_expectation.built(at_the_shelf(cur))["response"])
+
+
+def season_failed(cur) -> list[str]:
+    """The names of the season checks that fail with the surge's sales at the shelf price. No unit is taken out."""
+    import season
+    import season_expectation
+    at = at_the_shelf(cur)
+    built = season_expectation.built(at)
+    found = (season.scan_problems(season.registry(), built["units"], season.month_se(built["units"], built["var"]), season_expectation.tilt()), season.register_row(at))
+    return [name for name, bad in zip(SEASON, found, strict=True) if bad]
 
 
 def covers_the_surge(events: list[tuple[date, date]]) -> bool:

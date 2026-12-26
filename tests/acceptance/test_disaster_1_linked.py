@@ -88,6 +88,19 @@ def test_the_promotions_reader_finds_no_price_cut_with_the_surge_at_the_shelf(db
     assert not off, "with disaster 1's link, off: the promotions reader"
 
 
+@pytest.fixture(scope="module")
+def season_failed(db):
+    with db.cursor() as cur:
+        return linked.season_failed(cur)
+
+
+@built
+@pytest.mark.parametrize("check", linked.SEASON)
+def test_the_season_keeps_its_rows_with_the_surge_at_the_shelf(season_failed, check):
+    """Not on the judged-without list until its first run has read as ruling 20261226-0700 says."""
+    assert check not in season_failed, f"with disaster 1's link, off: {check}"
+
+
 @built
 def test_the_promotions_test_is_red_exactly_where_its_cause_says(db):
     with db.cursor() as cur:
