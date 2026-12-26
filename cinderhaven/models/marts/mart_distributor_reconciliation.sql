@@ -2,7 +2,8 @@
 -- ordered value they would carry every short unit as money owed. A trade claim is part of its remittance's trade_allowance, so
 -- the itemized dollars leave it out once such claims are written (owner queue 20261223-2020, ruled by the reviewer).
 -- An order not yet paid at the window's end is an open receivable: it is in orders_vs_remittance_diff and net_reconciliation_gap
--- until it is paid (owner queue 20261224-0545).
+-- until it is paid (owner queue 20261224-0545). So is a deduction no payment has taken yet. One raised on DPI that KeHE's payment took, once DPI had
+-- made its last, is DPI's here: remittance_vs_deduction_diff and net_reconciliation_gap show it on both, with opposite signs.
 with order_totals as (
     select
         distributor_id,
