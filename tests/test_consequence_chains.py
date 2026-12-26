@@ -174,8 +174,51 @@ def test_the_writer_writes_truth_alone():
     assert not any(f"{verb} " in source.replace("\"", " ") for verb in ("INSERT INTO", "UPDATE RAW", "DELETE FROM", "TRUNCATE", "ALTER TABLE"))
 
 
-def test_a_rotation_is_read_by_its_tenth_week():
-    opens = dt.date(2025, 4, 5)
-    sold = [(opens + dt.timedelta(weeks=n), 10) for n in range(30)]
-    shipped = [(opens + dt.timedelta(weeks=n), 100) for n in (0, 12, 24)]
-    assert [round(v) for *_, v in ss.rotations(shipped, sold)] == [100, 100]
+# ---------------------------------------------------------------- the clubs' sell-through (ruling 20261227-0600)
+DAY, WEEK, AFTER = dt.timedelta(days=1), dt.timedelta(weeks=1), dt.date(2026, 1, 1)
+SATURDAYS = [ss.CLUB_OPENS + 6 * DAY + n * WEEK for n in range(39)]
+
+
+def costco() -> list:
+    import seed_orders
+    return [po for v in seed_orders.schedule(None, "Costco", B).values() for po in v]
+
+
+def test_a_depot_is_every_fourth_po_as_the_schedule_deals_them():
+    pos = costco()
+    assert len(pos) == 36 and [po.ship_to for po in pos] == [i % 4 for i in range(36)]
+    got = ss.by_depot([(i, po.arrives, 1) for i, po in enumerate(pos)], 4)
+    assert [sorted(d) for d in got] == [[po.arrives for po in pos if po.ship_to == j] for j in range(4)]
+
+
+def test_a_po_that_never_arrives_keeps_its_place_and_two_arrivals_on_a_day_are_one():
+    day = ss.CLUB_OPENS
+    pos = [("A", day, 5), ("B", day, 7), ("C", None, 9), ("D", day + 3 * DAY, 0), ("E", day, 1), ("F", AFTER, 4)]
+    assert ss.by_depot(pos, 2) == [{day: 6}, {day: 7}]
+
+
+def test_a_steady_seller_at_four_staggered_depots_reads_ten_weeks_of_twelve():
+    """Ten units a day, and each delivery holds its depot's quarter of the days it serves from the clubs' first."""
+    pos = costco()
+    after = lambda i: next((po.arrives for po in pos[i + 1:] if po.ship_to == pos[i].ship_to), AFTER)  # noqa: E731
+    came = [(i, po.arrives, 2.5 * (after(i) - max(po.arrives, ss.CLUB_OPENS)).days) for i, po in enumerate(pos)]
+    got = ss.rotations(ss.by_depot(came, 4), [(w, 70) for w in SATURDAYS])
+    assert [round(v, 6) for *_, v in got] == [round(100 * 10 / 12, 6)] * 3
+    assert [(a, b) for a, b, _ in got] == [(ss.CLUB_OPENS + 12 * k * WEEK, SATURDAYS[12 * k + 9]) for k in range(3)]
+
+
+def test_a_delivery_is_shared_over_the_rotations_whose_days_it_serves():
+    opens = ss.CLUB_OPENS
+    depots = [{opens - 9 * DAY: 100, opens + 6 * WEEK: 200, opens + 18 * WEEK: 0.5}]      # the second serves six weeks of each of two rotations
+    first = ss.rotations(depots, [(w, 10) for w in SATURDAYS])[0]
+    assert first[2] == pytest.approx(100 * 100 / (100 + 100))
+
+
+@pytest.mark.parametrize("sold,arrives,reads", [(50, 0, 100 * 500 / 840), (70, 5, 100 * 350 / 840)], ids=["slow", "late, and the goods pile up"])
+def test_a_slow_rotation_and_a_late_delivery_breach_the_rows_line(sold, arrives, reads):
+    opens = ss.CLUB_OPENS
+    depots = [{opens + arrives * WEEK: 840, opens + 12 * WEEK: 840, opens + 24 * WEEK: 1100}]
+    got = ss.rotations(depots, [(w, sold if i < 12 else 70) for i, w in enumerate(SATURDAYS) if i >= arrives])
+    line = next(x for x in sc.lines(B) if x.duration == "by week 10")
+    assert got[0][2] == pytest.approx(reads)
+    assert [b.start for b in sc.breaches(line, got)] == [opens]

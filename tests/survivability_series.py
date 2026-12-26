@@ -5,9 +5,10 @@ Raw, staging, marts and costing only. The scored fill is tests/scored_terms.py's
 window at a retailer. A supplier's days are how far past due its oldest unpaid bill is, day by day. A supplier with no bill in the world
 reads 0 every day: it is owed nothing, so nothing is late.
 
-Costco's sell-through is A10.05's: units sold by week 10 of each twelve-week rotation over the units that arrived for that rotation, a delivery up
-to a week before it opens among them. Its stores sell ahead of their first delivery today, so it reads over 100% and cannot fail until Costco's
-arrivals are put right (a slice of its own).
+Costco's sell-through is A10.05's: units sold by week 10 of each twelve-week rotation over the units shipped to that rotation (ruling 20261227-0600).
+A delivery serves the days from its arrival to the next one at its depot, the last to the window's end, and a rotation takes its units by how many of
+those days are the rotation's. Raw names no depot, so it is worked out from the order of Costco's POs: seed_orders.schedule deals them to the
+depots in turn. A PO that never arrives leaves its days to the delivery before it.
 """
 from __future__ import annotations
 
@@ -18,11 +19,13 @@ import survivability_check as sc
 
 WINDOW = date(2023, 1, 1), sc.WINDOW_END
 ROTATION, REVIEWED_BY = timedelta(weeks=12), timedelta(weeks=9)      # A10.05: up to twelve weeks, read by the tenth
+CLUB_OPENS = date(2025, 3, 30)     # the first day of the scan week the club packs go on sale in, April 1 (A7.26)
 ARRIVED = """SELECT o.retailer_id, o.requested_ship_date, s.delivery_date FROM raw.retailer_orders o JOIN raw.retailer_shipments s
     USING (order_id) WHERE s.delivery_date IS NOT NULL AND o.requested_ship_date <= '2025-12-31'"""
 INVOICES = "SELECT supplier_id, due_date, paid_date FROM costing.fct_supplier_invoices"
-CLUB_SHIPPED = """SELECT coalesce(s.delivery_date, s.ship_date), sum(l.units_shipped)::float8 FROM raw.retailer_shipments s
-    JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id) WHERE o.retailer_id = 'RET-COSTCO' GROUP BY 1"""
+CLUB_POS = """SELECT o.order_id, s.delivery_date, coalesce(sum(l.units_shipped), 0)::float8 FROM raw.retailer_orders o
+    LEFT JOIN raw.retailer_shipments s USING (order_id) LEFT JOIN raw.retailer_shipment_lines l USING (shipment_id)
+    WHERE o.retailer_id = 'RET-COSTCO' GROUP BY o.po_date, o.order_id, s.delivery_date ORDER BY o.po_date, o.order_id"""
 CLUB_SOLD = """SELECT d.week_ending, sum(d.units_sold)::float8 FROM raw.scan_data d JOIN raw.stores s USING (store_id)
     WHERE s.retailer_id = 'RET-COSTCO' GROUP BY 1"""
 
@@ -69,15 +72,32 @@ def overdue(invoices, suppliers) -> dict:
             for s in suppliers}
 
 
-def rotations(shipped, sold) -> list[tuple]:
-    """[(rotation opens, week 10 ends, % of what arrived for it that had sold)] from the first week a club sold."""
-    sold = sorted((w, n) for w, n in sold if n)
-    out, opens = [], sold[0][0]
-    while opens + REVIEWED_BY <= sold[-1][0]:
-        by = opens + REVIEWED_BY
-        came = sum(n for d, n in shipped if (not out or d > opens - timedelta(days=7)) and d <= by)
-        out.append((opens - timedelta(days=6), by, 100 * sum(n for w, n in sold if opens <= w <= by) / came))
-        opens += ROTATION
+def by_depot(pos, depots: int) -> list[dict]:
+    """[{the day it arrived: units}] a depot, from every PO's (order, delivery day, units) in PO order: each depot has every `depots`-th PO."""
+    place = {order: i for i, order in enumerate(dict.fromkeys(order for order, *_ in pos))}
+    out = [defaultdict(float) for _ in range(depots)]
+    for order, day, units in pos:
+        if day and units and day <= WINDOW[1]:  # a PO that never arrives keeps its place and takes no days
+            out[place[order] % depots][day] += units
+    return out
+
+
+def rotations(depots, sold) -> list[tuple]:
+    """[(rotation opens, week 10 ends, % of what was shipped to it that had sold)] for each whole rotation, from the first scan week on sale."""
+    first = CLUB_OPENS
+    last = max(w for w, n in sold if n)
+    came = defaultdict(float)                   # {rotation: units}; days before the clubs open are the first one's
+    for days in depots:
+        arrived_on = sorted(days)
+        for day, following in zip(arrived_on, [*arrived_on[1:], WINDOW[1] + timedelta(days=1)]):
+            for n in range((following - day).days):
+                came[max(0, (day + timedelta(days=n) - first) // ROTATION)] += days[day] / (following - day).days
+    out = []
+    for k in range((last - first) // ROTATION + 1):
+        opens = first + k * ROTATION
+        by = opens + REVIEWED_BY + timedelta(days=6)
+        if opens + ROTATION - timedelta(days=1) <= last:
+            out.append((opens, by, 100 * sum(n for w, n in sold if opens <= w <= by) / came[k]))
     return out
 
 
@@ -119,8 +139,8 @@ def measured(cur, bundle, suppliers) -> dict:
             cur.execute(INVOICES)
             out |= {(s, line.metric): v for s, v in overdue(cur.fetchall(), suppliers).items()}
         else:
-            cur.execute(CLUB_SHIPPED)
-            shipped = cur.fetchall()
+            cur.execute(CLUB_POS)
+            depots = by_depot(cur.fetchall(), bundle.constant("group10_floors", "dcs")("Costco", 2))
             cur.execute(CLUB_SOLD)
-            out[ident, line.metric] = rotations(shipped, cur.fetchall())
+            out[ident, line.metric] = rotations(depots, cur.fetchall())
     return out
