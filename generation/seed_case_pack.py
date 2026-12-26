@@ -36,7 +36,7 @@ from case_pack_why import ACCEPTED, WHY
 from seed_config import ALL_SKUS, LAUNCH_SKUS, WINDOW_START, keyed_rng, on_sale, shelf_price, wholesale_price
 from seed_ladder import CENTS, PERCENT, cents
 
-CASE_PACK_ON = True
+CASE_PACK_ON = False
 CASE_PACK_SEED = 1210
 
 
