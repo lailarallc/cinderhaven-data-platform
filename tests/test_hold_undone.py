@@ -52,7 +52,9 @@ def orders_as_built(db, monkeypatch) -> dict:
     wrong cost, and Kroger's and Sprouts' lines are cut where they shipped none in the script's week. A failure names no order and no size.
 
     Orders are planned on what Costco's members wanted, before any club runs out (seed_club_stock), so its sales are put back first, from the
-    answer key. The test ends rolled back (conftest._rollback_after_db_test)."""
+    answer key: truth.sales_lost holds the clubs' rows and no other account's. The test ends rolled back (conftest._rollback_after_db_test), and
+    `db` is the harness's own throwaway database, which harness.guard holds it to. That the undo is still tested is the break below: with one move
+    left out, the same comparison fails."""
     import seed_case_pack as k
     import seed_plant_calendar as cal
     from seed_plant_stockouts import week_ending

@@ -259,12 +259,14 @@ def test_new_products_fail_one_short_of_a_floor_or_without_a_run(launches, exits
 def test_a_plant_stockout_off_its_empty_week_or_never_refilled_fails():
     w = [WINDOW_END - timedelta(weeks=k) for k in (9, 8, 1)]
 
-    def bad(shorted=(("a", w[0]),), empty=(("a", w[0]),), runs=(w[0],)):
-        return plant_stockout_problems(list(shorted), (list(empty), {"a": list(runs)}, w[2], {}, [], list(shorted)), [])
+    def bad(shorted=(("a", w[0]),), empty=(("a", w[0]),), runs=(w[0],), loaded=()):
+        return plant_stockout_problems(list(shorted), (list(empty), {"a": list(runs)}, w[2], {}, [], list(shorted)), [], loaded=loaded)
     assert bad() == []
     assert bad(shorted=()) == ["no line shorted at the plant"]
     assert bad(shorted=[("a", w[0]), ("a", w[1])]) == [f"a {w[1]}: shorted with stock on the shelf"]
     assert bad(runs=()) == [f"a {w[0]}: empty, with no run and no outage"]
+    assert bad(runs=(), loaded={("a", w[0])}) == []                                         # a load whose shipment shows it
+    assert bad(runs=(), loaded={("a", w[1])}) == [f"a {w[0]}: empty, with no run and no outage"]      # another week's load excuses nothing
 
 
 def test_a_scatter_as_large_as_the_cluster_fails():
