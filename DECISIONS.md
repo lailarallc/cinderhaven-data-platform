@@ -19,6 +19,27 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The leak search looks for one seed's share by its gate's name, not by its digits (ruling 20261226-0600, reviewer, for owner review; written before the next run)
+
+- **What happened:** the truth jobs of 51877564092 and 51878813777 stopped: "a truth-side value is in a lane's file or this job's". No gate was judged and no verdict was read.
+- **Reading, not proven:** a chance match. `setup_errors_on_the_worst_kept_sizes` is pooled, so one seed's figure is a count over a small count, and the search looks for 8 digits anywhere in the text. On the
+  public lane files alone it finds 97, 76 and 88 of the 127 fractions with a denominator up to 20: the two runs, and U10's 51885702233, which has no such gate and passed. A real leak cannot be ruled out without truth.
+- **Decision:** every plain statistic, and a pooled gate's share across the seeds, is searched as before. One seed's share in a pooled gate is searched in the truth job's own output; in a lane's file the gate's name
+  stops the job. In a job that reads one world, seed 0's or a probe's, the share is one seed's. A stop prints the gate's name and nothing else.
+- **What the search no longer catches:** a single world's share copied into an unrelated public field under another name. `public_entry` refuses the gate and its counts.
+- **If the next run stops:** it is not rerun. The gate's name goes to the reviewer, and the 22 lane files of the two runs are deleted that day. The share across the seeds is a fraction too and can match by chance.
+- **No gate, band, seed or input changes.**
+
+### 2026-12-26 — Three tests red in five worlds: one run with disaster 1 off (ruling 20261226-0615, reviewer, for owner review; written before the run)
+
+- **Red in both rehearsals, with the hold and without:** `test_the_calendar_keeps_its_rows[depths]` in worlds 10, 11, 21 and 22; `test_scan_units_by_category_and_month_follow_the_row` and
+  `test_the_register_row_keeps_parity[Seasonality]` in world 29. U10's 30 worlds have none of them.
+- **The run:** `tier=worlds`, worlds 10, 11, 21, 22 and 29, at 062ab83 with `CASE_PACK_ON` off, branch `u11-disaster-off-worlds`, never merged. Names only: nothing is uploaded, and the line on the plant's calendar is left out.
+- **Predicted:** worlds 10, 11, 21, 22: 0 not as expected, `[depths]` green in all four. World 29: either 0 not as expected, or exactly the two.
+- **All four green:** disaster 1 is the cause, and `depths` gets a linked check beside `counts` and `promoted weeks`: same reader, same one-event limit, pass or fail, a planted wrong depth turns it red.
+- **Back to the reviewer:** any of the four red on depths, any other red, and world 29 either way.
+- **Seed 0** has the event at Sprouts too and passes `[depths]`: the event does not always break a tier.
+
 ### 2026-12-25 — The joint 30-world runs are made again on the fixed streams (owner's question; answered by the session)
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge." U10 builds it, from main.
 - **Yes, every arm is made again before the joint table counts.** U11's branches still hand seed 100 and seed 200 from job to job. What is still written from them: the carrier, a payment's format and clarity, and the promo billbacks (which order, how much, which day). Billbacks are in the deduction pool and the payments, which the table prints.
