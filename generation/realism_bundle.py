@@ -318,4 +318,7 @@ def load(vendor: Path = VENDOR) -> Bundle:
             raise BundleError(f"{name} imported from {mod.__file__}, not from vendor/realism/")
         modules[name] = mod
     _LOADED[vendor] = Bundle(vendor, m, outputs, modules, gate)
+    if vendor == VENDOR.resolve():
+        import ledger_on_stock        # a rehearsal: the ledger on built stock (owner, 2026-12-26)
+        ledger_on_stock.apply(_LOADED[vendor])
     return _LOADED[vendor]

@@ -19,6 +19,25 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The cash ledger on built stock: the rules, before a figure (owner, 2026-12-26; ruling 20261226-1600, for owner review)
+
+Written before any new stock figure was read. A rehearsal on `u10-ledger-on-stock`, cut from the co-packer hold; U11's cuts are not in it. Not merged.
+
+- **Reading:** month by month. The average is reported beside it. The owner chooses at the close.
+- **Months to days (L1):** a month's 30-world mean is the stock on its 15th, straight lines between. No step on the first of a month.
+- **Dollars (L2):** built stock over the built cost of what sold that year, times the ledger's cost of goods that year: days held, not built dollars.
+- **Edges (L3):** all of 2022 and to 15 January 2023, the first month's mean; from 15 December 2025, the last month's. Raw and packaging stay at
+  20 days on the ledger's own line: the built plant holds none.
+- **Who reads what (L4).** Held stock: `daily_ledger` (purchases, the borrowing base), `working_capital` (finished goods, inventory, the build,
+  working capital, the opening), `borrowing_base`. Planned stock, as signed: `StockPolicy` (what the plant plans on), the write-offs, so EBITDA is
+  held. The cash-cycle print and the +40% print wait for the restatement.
+- **Settled (L5 to L7):** pass 2 gives pass 1's hold and release for every supplier, its note date, and its note and November peaks to $0.01M. A third
+  build would then be the second again, so the stock is settled too. A hold or note that changes year, or vanishes, stops after pass 1. The figures
+  that count are pass 2's. No third pass.
+- **At the close:** write-offs three ways (planned, held, built); the plant-stock and holiday-build reds move to A9.21, the plan, unchanged; the month
+  means become a registered, checked row.
+- **How it gets in:** `generation/ledger_on_stock.py` swaps the vendored functions inside one process and puts them back. No vendored file changes.
+
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
 Measured by account on 30 worlds (`tests/probes/by_account.py`). Not merged: built first-order figures move, so the owner sees the table first.
