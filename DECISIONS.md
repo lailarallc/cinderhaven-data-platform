@@ -74,6 +74,18 @@ Written before any world is built with it. On main, Costco's clubs sell from Apr
 - **Correction to ruling 20261226-0015:** A1.04 leaves Costco out, in the row's identity (`scan_identity`) and in its gate (`scan_draws.revenue_by_year`), so clubs that stop selling when they run out cannot move it.
 - **For the close table, wording only:** A5.02's and A10.05's "y3's three quarters", with orders dated from February 11.
 
+### 2026-12-26 — Costco has 130 clubs, one count for A7.04 and A10.05 (owner; ruling 20261226-1830, reviewer, for owner review)
+
+- **Owner:** "Costco: 130 clubs. Build it on its own branch ... run 30 worlds on GitHub and bring me the before and after." "A7.04 gets signed again at the close, not now."
+- **Why:** A7.04 authorized 60 clubs and A10.05 read the sell-through on 130, so the reason Costco leaves was worked out on clubs the store file did not hold.
+- **What changes here:** the vendored bundle only. The stores, the shelves and the scans read A7.04's count. Costco's dollars are its registered dollars, on more clubs.
+- **Source:** none published. 130 is the practitioner count signed with A10.05 on 2026-09-23; 60 was the door plan of 2026-09-05, marked not measured.
+- **30 worlds (run 51999192873 against main's 51982689399):** averages hold. Wholesale 2025 $42.03M both ways, fill 96.1 / 95.3 / 94.2%, A1.04 $45.37M / $56.83M / $61.39M. A7.15 is 380K gap-weeks and A7.32 7.50% in 2025. Kentucky passes at seed 25.
+- **Store draws share one sequence. Owed.** `seed_shared` draws each store's state and size in turn on one stream, Costco ahead of the independents, so 70 more clubs redraw all 2,285 independent doors and 2023 and 2024 move too. Owner: "Store redraw: accepted once. Record that store draws share one sequence." Each store should have a stream of its own (principle 11). The fix redraws every store once more.
+- **Expected-red list, 13 to 14.** 2023's holiday build is new: $0.6071M against a floor of $0.6073M. World by world it fell $0.011M with a standard error of $0.008M, 15 up and 15 down. It is the held-back runs of option 4, 16% under plan in 2023 where 2024 and 2025 are 40 and 50% under. The 13 already there carry this build's figures. Owner: "The list grows by that one entry only. All three holiday-build entries come off at the close when A9.12 is restated; say so in each text."
+- **Merge:** named by the owner, the spec's main and then this one, after one full spec check with U11's signed rows in and the reviewer's written confirmation of the table. "If anything else is red, stop and bring it to me."
+- **Do not:** print A7.04 or A7.32 as signed; both are provisional until the owner signs them at the close.
+
 ### 2026-12-25 — Each wholesale draw is on a stream of its own, keyed by the order (owner: "fix first"; rulings 20261226-0500 and -0600, reviewer, for owner review)
 
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge."

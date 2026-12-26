@@ -1118,6 +1118,16 @@ def check_price_list(index):
     report(BLOCK, "A3.30's price list holds every price rule", bad)
 
 
+def check_costco_one_count(index):
+    """A10.05's clubs served and A7.04's third-year Costco doors are one count (owner, 2026-12-26, DECISIONS#costco-130). They stood at 130
+    and 60, so the sell-through was read on clubs the store file did not hold."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import group10_floors as F
+    got = F.A704_DOORS["Costco"][2]
+    report(BLOCK, "A7.04 and A10.05 count the same Costco clubs",
+           [] if got == F.CLUBS else ["A7.04 authorizes %s Costco clubs; A10.05 divides by %s" % (got, F.CLUBS)])
+
+
 def check_door_plan_minimum(index):
     """A7.04's plan is the SMALLEST whole-door plan grown from the 2026-09-05 one that clears A5.28's floor.
 
@@ -1760,6 +1770,9 @@ _RECIPE_KIND = (("sauce", r"sauce recipes(?= \d)"), ("condiment jar", r"condimen
                 ("snack", r"snack recipes(?= \d)"))
 
 MIRROR_LOCATORS.update({
+    # A7.04's other Walmart formats: unlocated, the 20 small stores slipped to 21 passed on Costco's %ACV (owner, 2026-12-26, #costco-130)
+    ("group10_floors", "A704_WALMART_OTHER"): (1.0, {"['nm']": _at(r"Supercenters,(?= \d+ Neighborhood)", 0),
+        "['discount']": _at(r"Supercenters,(?= \d+ Neighborhood)", 1), "['small']": _at(r"Supercenters,(?= \d+ Neighborhood)", 2)}, {}),
     # A4.34's factors and A4.07's partial recovery (U13, 2026-12-18)
     ("group10_floors", "A434_DELAY"): (1.0, dict(("[%d]" % j, _at("being ready to file,", j, width=3)) for j in range(3)), {}),
     ("group10_floors", "A434_DAYS"): (1.0, {"[0]": _at("strong filed within"), "[1]": _at("moderate within")}, {}),
@@ -1944,6 +1957,10 @@ MIRROR_LOCATORS.update({
     ("group10_floors", "A602_RATES"): (1.0, dict(
         [("['character'][%d]" % i, _at(r"rushed, untrained:", i, width=2)) for i in range(2)]
         + [("['disciplined'][%d]" % i, _at(r"a disciplined desk \(", i, width=2)) for i in range(2)]), {}),
+    # A5.41's two waits and A5.40's three rates, each at its label (U11): A5.41 prints 3 and 7 beside its band's 5 and 14
+    ("group10_floors", "RETURN_WAIT_DAYS"): (1.0, _keyed([("small", "STARTS BACK:"), ("partner", "at small shops,")]), {}),
+    ("group10_floors", "RETURN_CWT"): (1.0, dict(("[%d]" % i, _at(r"coming back to Cinderhaven \([^)]*\):", i))
+                                                 for i in range(3)), {}),
     # A9.16's weights and its contract's olive share, each beside its input's name (DECISIONS#u14): the row prints
     # 16 twice (fruit and vegetables, spices) and 7 twice (olive oil, freight-in)
     ("group9_ledger", "A916_WEIGHTS"): (1.0, _keyed([
@@ -7047,9 +7064,20 @@ def self_test(rows, index, enums):
                   "the door plan is the minimum that clears A5.28's floor"))
     cases.append(("the door plan the solver's epsilon produced", door_plan_case(
         {"Walmart": [1013, 1575, 2251], "Kroger": [1238, 1294, 1350], "WF": [450, 473, 507],
-         "Regional": [90, 96, 102], "Sprouts": [0, 225, 440], "Costco": [0, 0, 60],
+         "Regional": [90, 96, 102], "Sprouts": [0, 225, 440], "Costco": [0, 0, 130],
          "independents": [1575, 2025, 2476]}), (),
         "the door plan is the minimum that clears A5.28's floor"))
+
+    def costco_at_sixty():
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import group10_floors as F
+        saved = F.A704_DOORS
+        F.A704_DOORS = dict(saved, Costco=[0, 0, 60])
+        try:
+            check_costco_one_count(None)
+        finally:
+            F.A704_DOORS = saved
+    cases.append(("the 60 clubs A7.04 held beside A10.05's 130", costco_at_sixty, (), "A7.04 and A10.05 count the same Costco clubs"))
 
     def closed_form_mixture():
         """The retired single-log-normal Lorenz share, restored exactly (ruled out 2026-09-21)."""
@@ -7506,6 +7534,7 @@ def _run_all(rows, index, enums, exceptions):
     check_closed_forms()
     check_group10_figures(index)
     check_door_plan_minimum(index)
+    check_costco_one_count(index)
     check_price_list(index)
     check_equity_call(index)
     check_daily_dates(index)

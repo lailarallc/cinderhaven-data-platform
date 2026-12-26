@@ -307,7 +307,7 @@ RETAILERS_BAND = (2, 4)                   # A7.09: each launch authorized at 2-4
 RETAILERS_PER_LAUNCH = tuple(range(RETAILERS_BAND[0], RETAILERS_BAND[1] + 1))   # every whole count in the band
 AUTH_ALL = {"Walmart": [6, 7, 8], "Kroger": [10, 11, 11], "WF": [14, 14, 15],
             "Regional": [8, 9, 10], "Sprouts": [12, 12, 12], "Costco": [2, 2, 2],
-            "independents": [6, 7, 7]}   # A7.26: its door-SKU totals, 33,172 / 46,926 / 60,789, put Whole
+            "independents": [6, 7, 7]}   # A7.26: its door-SKU totals, 33,172 / 46,926 / 60,929, put Whole
                                          # Foods' 15 and Regional's 10 in y3, so y2 carries 14 and 9
 A906_DISPUTE_FTE = (0.45, 0.45, 0.50)   # A9.06: the clerk's dispute FTE by window year, the FTE DISPUTE_CAPACITY buys
 DISPUTE_CAPACITY = [394.0, 394.0, 437.0]  # A9.06, disputes a year at A4.12's 1.5 h
@@ -334,7 +334,7 @@ INPUTS = [
     ("A10.16 authorization rule", "forecast-ranked on A5.25's error, sticky",
      "registered in A10.16"),
 ]
-CLUBS = 130                     # A10.05: clubs served across A5.32's 4 depots, owner practitioner
+CLUBS = 130                     # A10.05: clubs served across A5.32's 4 depots, owner practitioner; A7.04's Costco doors, checked
 SELL_THROUGH = (0.75, 0.60)     # A10.05: Costco sell-through, tolerance by week 10, drop
 VIABILITY_CASES = 1.0           # A10.06: cases / DC / week over 13 weeks
 SUPPLIER_DAYS = (30, 15, 45)    # A10.07: late fee from, priority loss at, credit hold at
@@ -1031,7 +1031,7 @@ RUN_FLOOR = {"in": 2 * 2000, "co": 2 * 5000}   # A5.29, two minimum economic run
 # A1.01 fixes put the measured velocity above three registered anchors, A7.28's share cannot close the gap at any
 # value, so the doors were understated. The plan is the SMALLEST WHOLE-DOOR PLAN grown from the 2026-09-05 one
 # that brings A7.03's y3 mean to A5.28's cadence floor, Sprouts capped at its 440-store universe and Costco (not
-# measured) unchanged. CORRECTED 2026-09-22 (DECISIONS#A7.04-exact-integer-search): the rule had been written as
+# measured) outside it: its line is A10.05's clubs served, one count for both (owner, 2026-12-26, DECISIONS#costco-130). CORRECTED 2026-09-22 (DECISIONS#A7.04-exact-integer-search): the rule had been written as
 # "the smallest single FACTOR, each count rounded up", and no such factor exists -- two y3 lines need f > 9/8 and
 # seven lines need f <= 9/8. The registered plan lived only inside math.ceil(d * f - 1e-9). The plan is found by
 # exact integer search over the breakpoints n/d, no tolerance anywhere; the gate re-solves it the same way. The
@@ -1039,7 +1039,7 @@ RUN_FLOOR = {"in": 2 * 2000, "co": 2 * 5000}   # A5.29, two minimum economic run
 # REGIONAL'S LINE IS A PREMISE, NOT A MEASUREMENT (owner, 2026-12-19, DECISIONS#u10-regional-doors): it is the brand's
 # home market and sells at about twice A7.03's average pace. Its base doors are set so, and grow with the rest.
 A704_BASE = {"Walmart": [900, 1400, 2000], "Kroger": [1100, 1150, 1200], "WF": [400, 420, 450],
-             "Regional": [190, 205, 225], "Sprouts": [0, 200, 400], "Costco": [0, 0, 60],
+             "Regional": [190, 205, 225], "Sprouts": [0, 200, 400], "Costco": [0, 0, 130],
              "independents": [1400, 1800, 2200]}          # the 2026-09-05 plan the ruling scales; Regional's line is the
                                       # owner's premise of 2026-12-19 (DECISIONS#u10-regional-doors), 80 / 85 / 90 until then
 A704_UNIVERSE = {"Walmart": 3559, "Kroger": 2722, "WF": 535, "Sprouts": 440, "Costco": 614}   # A7.04's filed store
@@ -1047,7 +1047,7 @@ A704_UNIVERSE = {"Walmart": 3559, "Kroger": 2722, "WF": 535, "Sprouts": 440, "Co
 A704_SCALED = ("Walmart", "Kroger", "WF", "Regional", "Sprouts", "independents")
 A704_DOORS = {"Walmart": [935, 1454, 2077],   # A7.04: authorized doors by banner, y1 / y2 / y3
                "Kroger": [1143, 1194, 1246], "WF": [416, 437, 468],
-              "Regional": [198, 213, 234], "Sprouts": [0, 208, 416], "Costco": [0, 0, 60],
+              "Regional": [198, 213, 234], "Sprouts": [0, 208, 416], "Costco": [0, 0, 130],
               "independents": [1454, 1869, 2285]}
 RETAIL_DOORS = dict((k, A704_DOORS[k]) for k in ("Walmart", "Kroger", "WF", "Sprouts", "Costco", "Regional"))
 CLUB_TWIN_PRICE = 11.30                                                # A3.04
@@ -2645,6 +2645,8 @@ def roster(year):
 A602_FIELDS = dict(mechanical=4, cognitive=2)   # A6.02: fields keyed on a manual order line, by kind
 A602_RATES = dict(character=(0.4, 3.0), disciplined=(0.2, 2.0))   # A6.02: error % per mechanical, cognitive action
 A632_EDI = (0.05, 0.1, 0.5)          # A6.32: EDI line error %, the band's low, the point, the band's high
+RETURN_WAIT_DAYS = dict(small=3, partner=7)     # A5.41: days an over-shipped load waits at a small shop; at a retailer or distributor
+RETURN_CWT = (31.31, 32.05, 33.31)   # A5.40: return freight, $ per hundredweight, by window year
 
 
 def manual_line(desk, selection=False):
