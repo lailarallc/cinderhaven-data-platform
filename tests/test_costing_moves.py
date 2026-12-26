@@ -84,7 +84,7 @@ def test_the_job_prints_the_checks_and_is_red_on_a_failure(monkeypatch, capsys, 
     monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
     monkeypatch.setattr(ci_seeds, "planted_on", list)
     monkeypatch.setattr(ci_seeds, "_built_at", lambda commit, vals, reads, on="": {m.BEFORE: WAS, m.AFTER: now}[commit])
-    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
+    monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [(SimpleNamespace(name="g", pooled=False), [0.987654321])])
     monkeypatch.setattr("harness.harness_values", lambda: {})
     monkeypatch.setattr("harness.dsn", lambda vals: "")
     monkeypatch.setenv("DATABASE_URL", "")

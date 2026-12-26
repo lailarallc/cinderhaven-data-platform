@@ -206,7 +206,7 @@ def test_the_job_builds_this_commit_off_then_on(monkeypatch, capsys, tmp_path, n
     monkeypatch.setattr(m, "planned_at", lambda: price)
     monkeypatch.setattr(ci_seeds, "PRIVATE", tmp_path)
     monkeypatch.setattr(ci_seeds, "_built_at", world)
-    monkeypatch.setattr(ci_seeds, "_truth_values", lambda seed: [0.987654321])
+    monkeypatch.setattr(ci_seeds, "_truth_read", lambda seed: [(SimpleNamespace(name="g", pooled=False), [0.987654321])])
     monkeypatch.setattr("seed_runs._git", lambda *a, **k: "c" * 40)
     monkeypatch.setattr("harness.harness_values", lambda: {})
     monkeypatch.setattr("harness.dsn", lambda vals: "")
