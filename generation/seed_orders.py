@@ -36,6 +36,7 @@ PALLET_CHANNEL = {"Walmart": "walmart", "Costco": "club"}   # A2.07; every other
 DISTRIBUTORS = ("UNFI", "KeHE", "DPI")  # A2.15: one case a line; a direct retailer, a layer
 SEARCH_STEPS = 40                       # halvings to the year's dollars
 SATURDAY = 5
+ROTATION_ENDS = {"Costco": date(WINDOW_END.year, 1, 1)}   # A10.05: not renewed after December y3, so no order covers a day from here on
 
 PRODUCT = {p["sku"]: p for p in ALL_PRODUCTS}
 
@@ -95,11 +96,16 @@ def _year_days(t: int) -> tuple[date, int]:
     return start, (date(start.year + 1, 1, 1) - start).days
 
 
-def _span(name: str, t: int) -> tuple[date, int]:
-    """The days an account orders in: Costco's from the day its packs exist (A7.26), else the year."""
+def _span(name: str, t: int, b) -> tuple[date, int]:
+    """(the first day an account orders, the days its orders are spread over): the year, but for Costco. Its clubs sell from the day its packs
+    exist (A7.26), three quarters of a year, and order as many days ahead of them as the last depot's first order may need: its turn in the
+    cycle, then the longest of A5.06's lead and transit (ruling 20261226-0015: a club cannot sell what has not reached it)."""
     start, days = _year_days(t)
     if name == "Costco":
-        return CLUB_FROM, days - (CLUB_FROM - start).days
+        days -= (CLUB_FROM - start).days
+        depots = ship_tos(name, t, b)
+        turn = days * (depots - 1) / b.constant("group10_floors", "POS")[name][t]
+        return CLUB_FROM - timedelta(days=math.ceil(turn) + reach(name)), days
     return start, days
 
 
@@ -117,7 +123,7 @@ def ship_tos(name: str, t: int, b) -> int:
 
 
 def _cycle(name: str, t: int, b) -> float:
-    return _span(name, t)[1] * ship_tos(name, t, b) / b.constant("group10_floors", "POS")[name][t]
+    return _span(name, t, b)[1] * ship_tos(name, t, b) / b.constant("group10_floors", "POS")[name][t]
 
 
 def leg_units(b) -> list[float]:
@@ -146,7 +152,7 @@ def schedule(rng, name: str, b) -> dict[int, list[PO]]:
         if not count:
             continue
         dcs = ship_tos(name, t, b)
-        start, cycle = _span(name, t)[0], _cycle(name, t, b)
+        start, cycle = _span(name, t, b)[0], _cycle(name, t, b)
         for i in range(count):
             turn, j = divmod(i, dcs)
             day = _weekday(start + timedelta(days=int((turn + j / dcs) * cycle)), start.year)
@@ -161,6 +167,8 @@ def schedule(rng, name: str, b) -> dict[int, list[PO]]:
         for this, following in zip(pos, pos[1:] + [None]):
             if following and following.arrives < this.until + (this.until - this.arrives):
                 this.until = following.arrives
+            if following is None and name in ROTATION_ENDS:
+                this.until = ROTATION_ENDS[name]
             out[this.day.year].append(this)
     return {y: sorted(v, key=lambda p: (p.day, p.ship_to)) for y, v in sorted(out.items())}
 
@@ -206,6 +214,7 @@ def plan_account(rng, account_id: str, sales: Sales, price, b=None) -> list[PO]:
     least = {s: PRODUCT[s]["case_pack_qty"] * (1 if name in DISTRIBUTORS else PRODUCT[s]["pallet"][channel][0])
              for s in sales.units}
     weekly = {s: sum(w.values()) / max(1, sum(1 for n in w.values() if n)) or 1 for s, w in sales.units.items()}
+    opens = min(sales.first.values())                           # before it an account has no shelf: its orders are its opening stock
     owed = defaultdict(float)                                   # (ship-to, size): units of sales not yet ordered
     out = []
     for s in sales.waited & sales.units.keys():
@@ -224,7 +233,7 @@ def plan_account(rng, account_id: str, sales: Sales, price, b=None) -> list[PO]:
                     left[po.ship_to, s] += n
                 open_ = []
                 for s in need:
-                    if sales.first[s] > po.arrives:
+                    if sales.first[s] > max(po.arrives, opens):
                         continue
                     if s in sales.closes and po.day > sales.closes[s]:
                         left[po.ship_to, s] = 0.0

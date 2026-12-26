@@ -8,7 +8,7 @@ import pytest
 import order_plan as op
 import realism_bundle
 import seed_orders as so
-from seed_config import ALL_PRODUCTS
+from seed_config import ALL_PRODUCTS, WINDOW_START
 
 pytestmark = [pytest.mark.db, pytest.mark.world("pre_injection")]
 PRODUCT = {p["sku"]: p for p in ALL_PRODUCTS}
@@ -68,7 +68,10 @@ def test_every_size_ordered_is_one_the_account_carries(db, lines):
         if a == "RET-WHOLEFOODS":                              # UNFI stocks what it delivers to Whole Foods
             first["DIST-UNFI", sku] = min(since, first.get(("DIST-UNFI", sku), since))
     reach = {k: so.reach(k) for k in op.ACCOUNT.values()}
-    _none(op.carried_problems([x[:4] for x in lines], first, last, reach))
+    cycle = realism_bundle.load().constant("group10_floors", "A502_CYCLE_DAYS")
+    opened = {a: min(d for (x, _), d in first.items() if x == a) for a in {a for a, _ in first}}
+    opens = {a: (d, cycle[op.ACCOUNT[a]]) for a, d in opened.items() if d > WINDOW_START and op.ACCOUNT.get(a) in cycle}
+    _none(op.carried_problems([x[:4] for x in lines], first, last, reach, opens))
 
 
 def test_units_ordered_by_size_follow_units_sold(lines, sold):

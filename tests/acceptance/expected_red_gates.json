@@ -11,7 +11,7 @@
  },
  "a512_cinderhaven_reduction_owed_u11[y3]": {
   "unit": "U11",
-  "shows": "mean 1.0582 in 3.38665..3.61335",
+  "shows": "mean 1.0573 in 3.38694..3.61306",
   "why": "Cinderhaven's own cuts in window year 3 are 1.07% of originally ordered units against A5.12's 3.50%: U11 writes A5.10's data_defect cuts. U11's close lands them on the row with no tuning, or brings the owner a restatement (owner, 2026-12-22)"
  },
  "a518_scored_in_full_owed_u11[y1]": {
@@ -26,7 +26,7 @@
  },
  "a518_scored_in_full_owed_u11[y3]": {
   "unit": "U11",
-  "shows": "mean 92.9829 in 90.90732..91.79759",
+  "shows": "mean 92.9878 in 90.90870..91.79621",
   "why": "The retailers' in-full score in window year 3 is 92.96% against A5.11's 91.35%, a gap of +1.61 points. It comes off only when U11's cuts and over-shipping are built and it passes (owner, 2026-12-24)"
  },
  "a512_short_ship_owed_u11[y1]": {
@@ -41,27 +41,27 @@
  },
  "a512_short_ship_owed_u11[y3]": {
   "unit": "U11",
-  "shows": "mean 8.4265 in 9.65240..10.64760",
+  "shows": "mean 8.4209 in 9.65297..10.64703",
   "why": "The aggregate short-ship in window year 3 is 8.42% against A5.12's 10.15%, a gap of -1.73 points. It comes off only when U11's cuts and over-shipping are built and it passes (owner, 2026-12-24)"
  },
  "a912_finished_goods[y2]": {
   "unit": "U10",
-  "shows": "mean 2.3563 in 2.45078..2.54490",
+  "shows": "mean 2.3563 in 2.45077..2.54490",
   "why": "Finished goods, the year's average, in window year 2 is $2.364M against $2.498M on the cash ledger read the same way, a gap of -0.134 (-5.4%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
  },
  "a912_q4_build[y2]": {
   "unit": "U10",
-  "shows": "mean 0.5738 in 0.77540..1.17418",
+  "shows": "mean 0.5738 in 0.77540..1.17419",
   "why": "The Q4 build, October's average less July's, in window year 2 is $0.599M against $0.975M on the cash ledger read the same way, a gap of -0.376 (-38.6%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
  },
  "a912_finished_goods[y3]": {
   "unit": "U10",
-  "shows": "mean 2.6022 in 3.08267..3.18825",
+  "shows": "mean 2.6151 in 3.08451..3.18641",
   "why": "Finished goods, the year's average, in window year 3 is $2.656M against $3.135M on the cash ledger read the same way, a gap of -0.480 (-15.3%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
  },
  "a912_q4_build[y3]": {
   "unit": "U10",
-  "shows": "mean 0.5270 in 0.88575..1.34815",
+  "shows": "mean 0.5449 in 0.87643..1.35747",
   "why": "The Q4 build, October's average less July's, in window year 3 is $0.565M against $1.117M on the cash ledger read the same way, a gap of -0.552 (-49.5%). Stands until the close, where the ledger reads built stock and A9.12 restates once (owner, 2026-12-24)"
  }
 }

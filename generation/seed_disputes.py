@@ -8,6 +8,10 @@ denied automatically and still takes labor. The filing rate is what comes out: n
 
 It runs after seed_retailer.py and seed_distributor.py and reads their rows back, because the two channels share the
 capacity.
+
+Each thing drawn about a dispute is on the deduction's own stream (rule 11), keyed by seed_deductions.deduction_keys. Two things stay
+shared on purpose, so another account's deductions can move them (ruling 20261226-0500): the clerk's month, which one deduction more can
+push another out of, and labor's hours, scaled so that a year's mean is A4.12's.
 """
 from __future__ import annotations
 
@@ -19,12 +23,13 @@ from statistics import NormalDist
 import psycopg2
 
 import realism_bundle
+import seed_deductions
 from seed_config import (
     DATABASE_URL, DISPUTE_CLOSE_DAYS, DISPUTE_METHOD_PHONE_P, DISPUTE_WINDOW_DAYS, EVIDENCE_DQ_STRONG_MIN,
     EVIDENCE_DQ_WEAK_MAX, EVIDENCE_FILING_MODERATE_DAYS, EVIDENCE_FILING_STRONG_DAYS, EVIDENCE_OUTCOME_WEIGHTS,
     EVIDENCE_SEED, FILING_BACKLOG_CLEARS, FILING_DELAY_BUCKET_DAYS, FILING_DELAY_P, LABOR_HOURS_BY_TIER,
     PACK_VERIFICATION_TIER, PARTIAL_RECOVERY_RANGE, Q4_FILING_BACKLOG_MULT, Q4_FILING_MONTHS, RET_POD_STATE_P,
-    RETAILERS, WINDOW_END, WINDOW_START, compute_defect_profile, init_rng,
+    RETAILERS, WINDOW_END, WINDOW_START, compute_defect_profile, keyed_rng,
 )
 from seed_ladder import PERCENT
 from seed_retailer import LTL_CARRIERS, copy_rows
@@ -109,11 +114,16 @@ def close_days(u: float) -> int:
     return round(middle * math.exp(math.log(hi / middle) / top * NormalDist().inv_cdf(u)))
 
 
-def outcome_of(rng, tier: str, amount: float, late: bool) -> tuple[str, float | None]:
+def draws(d: dict, what: str):
+    """The deduction's own stream for one thing about its dispute."""
+    return keyed_rng(EVIDENCE_SEED, d["key"], what)
+
+
+def outcome_of(d: dict, tier: str, late: bool) -> tuple[str, float | None]:
     """A4.07's outcome for the tier, its dollars on A6.20's range; a late filing is denied whatever its evidence."""
-    weights = EVIDENCE_OUTCOME_WEIGHTS[tier]
-    outcome = rng.choices(list(weights), weights=list(weights.values()))[0]
-    share = rng.uniform(*PARTIAL_RECOVERY_RANGE[tier])
+    amount, weights = d["amount"], EVIDENCE_OUTCOME_WEIGHTS[tier]
+    outcome = draws(d, "outcome").choices(list(weights), weights=list(weights.values()))[0]
+    share = draws(d, "share").uniform(*PARTIAL_RECOVERY_RANGE[tier])
     if late:
         return "lost", 0.0
     return outcome, {"won": amount, "partial": round(amount * share, CENT_PLACES), "lost": 0.0, "pending": None}[outcome]
@@ -149,14 +159,13 @@ def evidence_rows(rng, dispute_id: str, d: dict) -> list[tuple]:
 
 
 def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
-    """Every row of COLUMNS' tables. Each input deduction is a dict: id, account, type, amount, day, delivered, score,
+    """Every row of COLUMNS' tables. Each input deduction is a dict: id, key, account, type, amount, day, delivered, score,
     carrier, and for a retailer asn_sent, asn_late and pack_ver. Proof of delivery is drawn in both channels at its
     carrier's rates (A4.34)."""
     quality = compute_defect_profile()
-    ready_rng, work_rng = init_rng(EVIDENCE_SEED), init_rng(EVIDENCE_SEED + 1)
     queue = []
     for d in sorted(retailer, key=lambda d: d["id"]) + sorted(distributor, key=lambda d: d["id"]):
-        u_pod, u_delay = ready_rng.random(), ready_rng.random()
+        u_pod, u_delay = draws(d, "proof").random(), draws(d, "delay").random()
         d = dict(d, ready=d["day"] + timedelta(days=filing_delay(u_delay)))
         factors = [data_tier(quality[d["sku"]]["quality_score"])]
         clean, partial, _ = RET_POD_STATE_P["ltl" if d["carrier"] in LTL_CARRIERS else "parcel"]
@@ -172,11 +181,11 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
     for d, filed in file_queue(queue, month_capacity(bundle)):
         days = (filed - d["day"]).days
         tier, late = weakest(d["evidence"], filing_tier(days)), is_late(d["account"], days)
-        outcome, recovered = outcome_of(work_rng, tier, d["amount"], late)
-        closed = filed + timedelta(days=close_days(work_rng.random()))
+        outcome, recovered = outcome_of(d, tier, late)
+        closed = filed + timedelta(days=close_days(draws(d, "close").random()))
         filings.append(dict(d, filed=filed, tier=tier, late=late, outcome=outcome, recovered=recovered,
                             closed=closed if outcome != "pending" and closed <= WINDOW_END else None,
-                            hours=work_rng.uniform(*LABOR_HOURS_BY_TIER[tier]), phone=work_rng.random()))
+                            hours=draws(d, "hours").uniform(*LABOR_HOURS_BY_TIER[tier]), phone=draws(d, "phone").random()))
     hours = labor_by_year(filings, bundle.constant("group9_ledger", "DISPUTE_HOURS"))
 
     method = {r["retailer_id"]: r["dispute_method"] for r in RETAILERS}
@@ -187,7 +196,7 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
             dispute_id = f"RDISP-{len(out['raw.retailer_disputes']) + 1:05d}"
             how = "phone" if f["phone"] < DISPUTE_METHOD_PHONE_P else method[f["account"]]
             out["raw.retailer_disputes"].append((dispute_id, f["id"], f["filed"], how, f["tier"]) + tail)
-            out["raw.retailer_dispute_evidence"] += evidence_rows(work_rng, dispute_id, f)
+            out["raw.retailer_dispute_evidence"] += evidence_rows(draws(f, "evidence"), dispute_id, f)
         else:
             dispute_id = f"DDISP-{len(out['raw.distributor_disputes']) + 1:05d}"
             out["raw.distributor_disputes"].append((dispute_id, f["id"], f["filed"], f["tier"]) + tail)
@@ -225,7 +234,8 @@ def read(cur, channel: str) -> list[dict]:
     want = cur.fetchone()[0]
     if len(rows) != want or len({r["id"] for r in rows}) != want:
         raise RuntimeError(f"{channel}: {want} deductions, {len(rows)} read with their order's shipment")
-    return rows
+    keys = seed_deductions.read_keys(cur, channel)
+    return [dict(r, key=keys[r["id"]]) for r in rows]
 
 
 def main():

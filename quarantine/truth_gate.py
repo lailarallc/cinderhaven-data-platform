@@ -35,7 +35,7 @@ from pathlib import Path
 #: Every table sql/truth_schema.sql creates. A test pins this to the DDL, so the
 #: banned names and the real names cannot diverge.
 TRUTH_TABLES = ("injection_ledger", "corruption_ledger", "promo_events", "outage_episodes",
-                "defect_ledger", "consequence_chains", "online_swaps", "hold_moves")
+                "defect_ledger", "payment_carries", "consequence_chains", "online_swaps", "hold_moves")
 FORBIDDEN_IMPORTS = ("truth",)
 
 #: `truth.<table>` on word boundaries, and any search_path assignment naming truth.

@@ -2,7 +2,6 @@
 (DECISIONS 2026-12-20)."""
 from __future__ import annotations
 
-import random
 import sys
 from collections import Counter
 from pathlib import Path
@@ -15,7 +14,7 @@ from seed_config import ALL_SKUS, RETAILERS, compute_defect_profile  # noqa: E40
 
 
 def _drawn(lines):
-    rows = sr.generate_chargebacks(random.Random(3), {r["retailer_id"]: dict(lines) for r in RETAILERS})
+    rows = sr.generate_chargebacks({r["retailer_id"]: dict(lines) for r in RETAILERS})
     return Counter(r[3] for r in rows)
 
 

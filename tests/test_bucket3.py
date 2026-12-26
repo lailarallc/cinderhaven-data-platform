@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -16,7 +16,7 @@ from seed_config import init_rng  # noqa: E402
 
 B = realism_bundle.load()
 ORDERS = [(f"O{i:05d}", date(2023, 1, 2) + timedelta(days=i * 1090 // 3000), date(2023, 1, 5) + timedelta(
-    days=i * 1090 // 3000), 9000.0 + i % 7 * 1000) for i in range(3000)]
+    days=i * 1090 // 3000), 9000.0 + i % 7 * 1000, f"N{i:05d}") for i in range(3000)]
 USED = {o[0]: 4000.0 for o in ORDERS[::3]}
 TAKEN = {(o[0], "short_ship") for o in ORDERS[::5]}
 
@@ -32,7 +32,7 @@ def _rows(drawn):
 
 def _gross():
     out = defaultdict(float)
-    for _, d, _, v in ORDERS:
+    for _, d, _, v, _ in ORDERS:
         out[d.year] += v
     return out
 
@@ -106,6 +106,18 @@ def test_a_deduction_no_order_can_carry_is_refused():
 
 def test_the_same_seed_gives_the_same_rows(drawn):
     assert sd.bucket3(init_rng(7), ORDERS, TAKEN, USED, B) == drawn
+
+
+@pytest.mark.parametrize("placed", [date(2023, 1, 2), date(2023, 3, 1), date(2024, 6, 3)])
+def test_one_order_more_moves_only_the_deductions_it_wins(drawn, placed):
+    """Rule 11: an order more, on a day others ship too, wins some deductions and resizes the pool by its own dollars, which may add a row.
+    Every other row keeps its order, type and day. Two knock-ons are shared on purpose and do not arise in this plan (ruling 20261226-0600): an order
+    that loses a row keeps the room it would have taken, and may then carry a later one; and an order that opens a day no other order can carry a
+    deduction on gives that day its weight, so the type's days that year are dealt again."""
+    new = ("O-new", placed, placed + timedelta(days=3), 9000.0, "N-new")
+    rows = lambda out: Counter((o, k, d) for o, k, _, d in out)  # noqa: E731
+    was, now = rows(drawn), rows(sd.bucket3(init_rng(7), [new, *ORDERS], TAKEN, USED, B))
+    assert sum((was - now).values()) <= sum(n for r, n in now.items() if r[0] == "O-new")
 
 
 def test_the_plants_short_ships_are_a405s_short_ship_share_of_a401s_pool_at_a432s_bucket_2():

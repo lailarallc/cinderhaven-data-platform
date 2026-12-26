@@ -319,6 +319,7 @@
   "tests/acceptance/test_r6_reconciliation.py::test_split_shipments_sum_so_the_second_erases_no_fill_failure",
   "tests/acceptance/test_r6_reconciliation.py::test_the_original_never_changes_across_a_regen",
   "tests/acceptance/test_r7_ledger.py::test_a_band_over_one_seed_is_refused",
+  "tests/acceptance/test_r7_ledger.py::test_a_carry_truth_does_not_hold_and_one_raw_puts_elsewhere_are_caught",
   "tests/acceptance/test_r7_ledger.py::test_a_cell_with_exposure_and_no_error_makes_the_spread_infinite",
   "tests/acceptance/test_r7_ledger.py::test_a_censored_row_leaves_both_sides",
   "tests/acceptance/test_r7_ledger.py::test_a_dimension_the_world_did_not_measure_fails",
