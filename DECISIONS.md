@@ -34,6 +34,13 @@ Each entry:
 - **Ruling 20261226-2230 (reviewer, for owner review): the move stays as built.** A setup error moves a Cinderhaven change that names it onto that size's line; built fill and cuts hold this. The number of such changes comes from A5.10's weight, not from the errors, so the multiplier stays unwired and no search is designed. That a move pushes fill neither up nor down is not shown.
 - **One more reading, fixed before it runs (branch `u11-slice-14-cause`, never merged):** world 0, both disasters off, the hold in; with the errors in, every `data_defect` row stays on its own line. One word for fill or in full. "Same": the move is the whole cause. "Not the same": another path exists, it goes back to the reviewer and the search design is owed. No rerun.
 
+### 2026-12-26 — What the public may read about the two disasters (owner)
+
+- **Printed figures leave the two disasters out, and the dataset says so plainly** on the canon page and in the README. The data holds them, so a count from the data differs from the printed one.
+- **The signed hold date lets disaster 1's cost be worked out roughly.** Accepted. The other hold-table lines print no finer than the rows.
+- **Which rows are the disaster's, and its size, stay private.** Written with the final figures, at the close.
+- **World 19 waits** for the owner's choice on plant stockouts. Until then a 30-world run that holds it is a rehearsal.
+
 ### 2026-12-26 — The 22 lane files of 51877564092 and 51878813777 are deleted (owner, 2026-12-26)
 
 - **Checked first:** no code, workflow, test, registry row or signature reads them; only notes name the runs. All 22 private copies equalled GitHub's files, byte for byte, and hold all 30 worlds of each run.
