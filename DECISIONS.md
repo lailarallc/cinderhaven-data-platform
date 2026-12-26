@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — The joint 30-world runs are made again on the fixed streams (owner's question; answered by the session)
+- **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge." U10 builds it, from main.
+- **Yes, every arm is made again before the joint table counts.** U11's branches still hand seed 100 and seed 200 from job to job. What is still written from them: the carrier, a payment's format and clarity, and the promo billbacks (which order, how much, which day). Billbacks are in the deduction pool and the payments, which the table prints.
+- Runs 51877564092 (with the hold) and 51878813777 (without) finish as rehearsals: read for reds not on the lists, for the worlds without disaster 1 and for ruling 20261226-0330's world 3. No figure of theirs goes into the table.
+- **U11's own leak, fixed on U11's branches:** `seed_assessment`, `seed_over_ship`, `seed_item_setup`, the proof of delivery, the lot's store and the payment residual key their streams by a shipment, order or payment id. Those ids are places in a date-ordered list, so one account's added order re-draws another's. They are to be keyed by what the order is. Fill reasons and ship notices are one sequence over all orders, and go with U10's fix.
+- **Do not:** key a stream by an id that is numbered across accounts (`RO-`, `DO-`, `RS-`, `DS-`, `RREM-`, `DREM-`); choose a key or a seed after reading a figure.
+
 ### 2026-12-25 — Four worlds without disaster 1, not five: 1, 3, 8 and 12 (owner)
 
 - **Owner, 2026-12-25:** "four is fine if four is simply what the build now produces, with no seed, input or rule changed to get there."
