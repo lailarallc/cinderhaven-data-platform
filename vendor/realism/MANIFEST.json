@@ -1,23 +1,23 @@
 {
   "files": {
     "anchor_enums.yml": "45f4c01ef4fdd08f492fb77deb76c61e3dc2f619306a82f833117aa3723df250",
-    "anchors.yml": "0a825b49fd9c69993189ff2d7f749c20a2b01cb7620e85c9f8043f350dd9e4b3",
-    "check_anchors.py": "3edec400a88308ece67285d09ad06940f8214c9d7d790550bdef7fad65177fc3",
-    "fixtures/built_shelves.json": "deaab0547e48848d381b0c63d734d1c05316b4e8b0bd9895b129ced98b65d6f9",
+    "anchors.yml": "5e83f9e2425a0d5154268f85650820846c83264a30ea27c3028358fe1400990a",
+    "check_anchors.py": "f2aafc280491fc53f66493d40cd2cc41d2cb8c92942c968b947b40fb4aa8dab5",
+    "fixtures/built_shelves.json": "edcad5e5420f012988114fd2ea01306ffaf1353b9b45f84838b9291c6c0300fc",
     "fixtures/u9_real_units.json": "2f76e8bc137940451a86468c1577923014f59635b0995b7e2778690185b09ea1",
-    "group10_floors.py": "e46479c806ee633306c90d28a6c056beb7bd1e106a25dd5dd20fac86fa1f1aab",
+    "group10_floors.py": "de21624db88a4f465db34f4e3015bd63ba6f1734969f3bdb61a07847805efec9",
     "group11_compliance.py": "4dfa98278862dde55be64281066ec57cfc43dd8499b5f27e11c8beb7d01c315a",
     "group8_dtc.py": "f7a005198940fc037af77996184359f1bd1ac8714d8138d2f58118c76aef09eb",
     "group9_ledger.py": "bea7c4c274ed5783caf08708f4bce17abbe8da85a7125b00ea8bc651785fbd89",
-    "outputs.json": "733a4964fb5a18207387e50ddc376834c3a269ba25fddf1d44c2cabb62d4af48",
+    "outputs.json": "9713401d43ffd86021ccc6c27661ed36a0269c4f9283d587a66d1c8a3dad767c",
     "unit_status.json": "ecf91a667dffcabdb09997d77d0a711b77c8f5e1ba22076161efa914bf8c839d"
   },
-  "memo_sha256": "b5697b4bb1a5f97e22d087c6714a3cd282b7dd42aef3b3ecccea018ad120ca2f",
+  "memo_sha256": "df8a481cd8af69c8026da108c141541a2f44dcce264818bf0f6a1b54065e9f4d",
   "pinned_trial": {
     "digest": "2e5ae4a137ec4efc64c43ae2e7803272f1d5cc16e616319d84470d1ff19a0c79",
     "index": 0
   },
-  "spec_commit": "8ebf0d46a9b2e6b686e4464b0fe50d6230441a79",
+  "spec_commit": "122f14445fc1bd7dc1106925bec2f8df0de11d56",
   "spec_gate": {
     "blocking_findings": 0,
     "checks": [
@@ -82,7 +82,7 @@
         "name": "Tier D carries its reasoning"
       },
       {
-        "findings": 0,
+        "findings": 1,
         "level": "INFO",
         "name": "numeric Tier D rows not yet owner-signed, so not pinnable"
       },
@@ -245,6 +245,11 @@
         "findings": 0,
         "level": "BLOCK",
         "name": "the door plan is the minimum that clears A5.28's floor"
+      },
+      {
+        "findings": 0,
+        "level": "BLOCK",
+        "name": "A7.04 and A10.05 count the same Costco clubs"
       },
       {
         "findings": 0,
