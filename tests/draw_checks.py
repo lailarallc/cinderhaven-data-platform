@@ -14,9 +14,11 @@ Then the standing rule's one confirmation of A4.07's red evidence tier (owner, 2
                 Its first start (run 51689064657) stopped at 3177, which the own site's step cannot build, before any reading. A world that stops for that
                 same reason is left out and named; more than three left out, or any other failure, is no verdict (owner, 2026-12-24).
 
-These two print each tier's reading at full size, by the rule. They read one key only, so nothing compares two.
+Tier `late` (ruling 20261226-1000): `late --before origin/NAME`, the payment that takes a late claim, before and after (tests/probes/late_claims.py).
 
-Neither of the first two can print its figures. A4.02's buckets are read from truth, the lump's floor is drawn beside the answer key, and nobody may compare what two
+`first` and `confirm` print each tier's reading at full size, by the rule. They read one key only, so nothing compares two.
+
+Neither `recovery` nor `residual` can print its figures. A4.02's buckets are read from truth, the lump's floor is drawn beside the answer key, and nobody may compare what two
 keys recover. So each says pass or fail, and its figures stay in output/runner_only. The pack records' shares are typed rates and raw's own columns: they
 are printed. A world is built as far as its deductions' types, with no costing and no dbt.
 """
@@ -102,7 +104,12 @@ def child(what: str, seed: int, out: Path) -> None:
             raise
         out.write_text(json.dumps({"not_built": True}), encoding="utf-8")
         return
-    if what == "residual":
+    if what == "late":
+        from probes import late_claims
+        late_claims.refuse_off(ci_seeds.planted_on())       # this side's own checkout
+        with seed_runs._reader_conn() as conn, conn.cursor() as cur:
+            found = late_claims.measure(cur)
+    elif what == "residual":
         import seed_remittance_residual
         if not seed_remittance_residual.RESIDUAL_ON:
             raise RuntimeError("A4.19's switch is off")
@@ -196,6 +203,13 @@ def a419(worlds: dict) -> tuple[list[str], bool]:
     return lines, fine
 
 
+def late(before: dict, after: dict) -> tuple[list[str], bool]:
+    """Each world in words alone, then the averages over all of them."""
+    from probes import late_claims
+    found = {s: late_claims.problems(before[s], after[s]) for s in after}
+    return [f"world {s}: {'; '.join(bad) or 'the rest stood still'}" for s, bad in found.items()] + late_claims.average(before, after), not any(found.values())
+
+
 # ---------------------------------------------------------------- the jobs
 class Refused(RuntimeError):
     """The confirmation may not start. Its message is ours and is printed."""
@@ -244,8 +258,16 @@ def run(what: str, before: str) -> int:
         ci_seeds.PRIVATE.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "worktree", "add", "--detach", str(there), before], cwd=ROOT, check=True, capture_output=True)
         shutil.copy(__file__, there / "tests")          # written after that commit: it is lent this one's
+        if what == "late":
+            from probes import late_claims
+            try:
+                for root in (there, ROOT):
+                    late_claims.refuse_off(ci_seeds.planted_on(root))
+            except ValueError as e:
+                raise ci_seeds.NotPublic(str(e)) from None
+            shutil.copy(late_claims.__file__, there / "tests" / "probes")
         sides = _worlds(what, "world before", there), _worlds(what, "world after")
-        results = [check(*sides) for check in (a407, a402, pack_shares)]
+        results = [check(*sides) for check in ((late,) if what == "late" else (a407, a402, pack_shares))]
     for lines, _ in results:
         print("\n".join(lines), flush=True)
     good = all(fine for _, fine in results)
@@ -255,9 +277,9 @@ def run(what: str, before: str) -> int:
 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("do", choices=("recovery", "residual", "first", "confirm", "child"))
+    p.add_argument("do", choices=("recovery", "residual", "late", "first", "confirm", "child"))
     p.add_argument("--before", default="")
-    p.add_argument("--what", choices=("recovery", "residual"))
+    p.add_argument("--what", choices=("recovery", "residual", "late"))
     p.add_argument("--seed", type=int)
     p.add_argument("--out", type=Path)
     a = p.parse_args(argv)
