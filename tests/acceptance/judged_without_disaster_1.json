@@ -1,4 +1,5 @@
 {
+ "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Seasonality]": "tests/acceptance/test_disaster_1_linked.py::test_the_season_keeps_its_rows_with_the_surge_at_the_shelf[the season's register row]",
  "tests/acceptance/test_generator_parity.py::test_dso_on_the_built_account_mix_is_a9_11s": "tests/acceptance/test_disaster_1_linked.py::test_wholesale_keeps_its_rows_with_the_cuts_units_put_back[DSO]",
  "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_month_and_type_follow_group_8s": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[orders by month and type]",
  "tests/acceptance/test_generator_parity.py::test_own_site_orders_by_type_equal_group_8s_counts": "tests/acceptance/test_disaster_1_linked.py::test_the_own_site_as_it_was_planned_keeps_its_rows[orders by type]",
@@ -14,6 +15,7 @@
  "tests/acceptance/test_promo_calendar_in_the_world.py::test_the_calendar_keeps_its_rows[depths]": "tests/acceptance/test_disaster_1_linked.py::test_the_calendar_less_the_disasters_event_keeps_its_rows[depths]",
  "tests/acceptance/test_promo_calendar_in_the_world.py::test_the_calendar_keeps_its_rows[promoted weeks]": "tests/acceptance/test_disaster_1_linked.py::test_the_calendar_less_the_disasters_event_keeps_its_rows[promoted weeks]",
  "tests/acceptance/test_scan_revenue.py::test_every_authorized_week_is_scanned_never_stocked_or_dark_and_every_dollar_is_a_unit_at_its_sizes_shelf": "tests/acceptance/test_disaster_1_linked.py::test_scan_revenue_keeps_its_checks_with_the_surges_units_at_the_scripts_price",
+ "tests/acceptance/test_seasonality.py::test_scan_units_by_category_and_month_follow_the_row": "tests/acceptance/test_disaster_1_linked.py::test_the_season_keeps_its_rows_with_the_surge_at_the_shelf[units by category and month]",
  "tests/acceptance/test_seasonality.py::test_promotions_lift_and_dip_sales_as_the_row_says": "tests/acceptance/test_disaster_1_linked.py::test_the_promotions_reader_finds_no_price_cut_with_the_surge_at_the_shelf",
  "tests/acceptance/test_structural_deductions.py::test_each_types_dollars_sit_on_the_mix[retailer]": "tests/acceptance/test_disaster_1_linked.py::test_the_retailers_mix_keeps_its_dollars_with_the_rows_taken_put_back"
 }

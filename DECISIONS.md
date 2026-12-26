@@ -52,6 +52,8 @@ Each entry:
   judged-without list by now, so its red does not print). World 3: 0 not as expected. No other red than run 51878813777 shows: world 25's customers by state.
 - **As predicted:** both pairs join the judged-without list. Anything else goes to the reviewer and nothing joins. Until then the two originals stay unlisted, and red in world 29.
 - **Refused:** taking the surge's units out of the reading.
+- **Read (run 51893702547): as predicted in all ten.** World 29's two originals are red and nothing else there; world 25 has its known one; the other eight have 0. The linked `[depths]` and both season checks are green in every world.
+  Both pairs are on the judged-without list now.
 
 ### 2026-12-25 — The joint 30-world runs are made again on the fixed streams (owner's question; answered by the session)
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge." U10 builds it, from main.

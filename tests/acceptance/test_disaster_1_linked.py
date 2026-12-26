@@ -97,7 +97,6 @@ def season_failed(db):
 @built
 @pytest.mark.parametrize("check", linked.SEASON)
 def test_the_season_keeps_its_rows_with_the_surge_at_the_shelf(season_failed, check):
-    """Not on the judged-without list until its first run has read as ruling 20261226-0700 says."""
     assert check not in season_failed, f"with disaster 1's link, off: {check}"
 
 
