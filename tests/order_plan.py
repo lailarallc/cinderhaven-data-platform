@@ -42,13 +42,16 @@ def count_problems(got: dict, want: dict, start: int = 2023) -> list[str]:
             if got.get((a, y), 0) != want[ACCOUNT[a]][y - start]]
 
 
-def carried_problems(lines, first: dict, last: dict, reach: dict) -> list[str]:
+def carried_problems(lines, first: dict, last: dict, reach: dict, opens=None) -> list[str]:
     """`lines` [(account, order, PO date, size)]. The size is on the account's shelf by the PO's latest arrival, and no PO
-    for it follows the day its last door closed."""
-    bad = []
+    for it follows the day its last door closed. `opens` {account: (the day its first door opens inside the window, its order cycle's days)}:
+    what such an account sells from that day is its opening stock, which its depots order in turn, so a cycle more ahead."""
+    bad, opens = [], opens or {}
     for a, order, day, sku in lines:
         since = first.get((JOIN.get(a, a), sku))
-        if since is None or since > day + timedelta(days=reach[ACCOUNT[a]]):
+        opened, cycle = opens.get(a, (None, 0))
+        ahead = reach[ACCOUNT[a]] + (cycle if since == opened else 0)
+        if since is None or since > day + timedelta(days=ahead):
             bad.append(f"{order}: {a} orders {sku}, " + ("never carried" if since is None else f"carried from {since}"))
         elif last.get((JOIN.get(a, a), sku)) and day > last[JOIN.get(a, a), sku]:
             bad.append(f"{order}: {a} orders {sku} after its last door closed")

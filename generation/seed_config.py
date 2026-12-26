@@ -581,9 +581,13 @@ def _trade_card(t: int) -> dict:
 # Phase 3 seeder groups B-E; isolated RNG streams so they cannot
 # disturb the SEED=42 / DEFECT_SEED=300 generation paths.
 
-FULFILLMENT_SEED = 400   # shortfall allocation
+FULFILLMENT_SEED = 400   # the plant's reason for a short line
 EVIDENCE_SEED = 500      # evidence assembly, outcome conditioning
-PROOF_SEED = 1108        # the one proof of delivery a load has, by shipment (seed_disputes)
+PROOF_SEED = 1108        # the one proof of delivery a load has, by its order's name (seed_disputes)
+# Rule 11 (owner, 2026-12-25): one stream a mechanism, keyed by the order's name (seed_deductions.order_names) or the account's month
+CARRIER_SEED = 1060      # who carries a load
+PAYMENT_SEED = 1061      # a payment's format and how clear its remittance is
+BILLBACK_SEED = 1062     # the promo billbacks an order carries
 
 # The typed fill targets and Q4 dip are retired (U10): fill fails only where a size is out at the plant
 # (generation/seed_plant_stockouts.py, A5.21), and A5.12's fill_failure and A5.11's internal fill are what follows.
@@ -1076,6 +1080,9 @@ COVERAGE_KEYS = {
     "seed_config.FULFILLMENT_SEED": {"exempt": "a random seed"},
     "seed_config.EVIDENCE_SEED": {"exempt": "a random seed"},
     "seed_config.PROOF_SEED": {"exempt": "a random seed"},
+    "seed_config.CARRIER_SEED": {"exempt": "a random seed"},
+    "seed_config.PAYMENT_SEED": {"exempt": "a random seed"},
+    "seed_config.BILLBACK_SEED": {"exempt": "a random seed"},
     "seed_config.REMITTANCE_SEED": {"exempt": "a random seed"},
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},

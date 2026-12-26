@@ -56,7 +56,7 @@ def _on_the_ladder(got, want):
 def retailer():
     drift = seed_retailer.stale_cells()
     price = lambda a, s, d: seed_retailer.invoiced_price(a, s, d, drift)  # noqa: E731
-    orders, lines = seed_retailer.generate_orders_and_lines(seed_config.init_rng(100), seed_po_revisions.wholesale(
+    orders, lines = seed_retailer.generate_orders_and_lines(seed_po_revisions.wholesale(
         _plan([r["retailer_id"] for r in seed_config.RETAILERS], price), price))
     return seed_retailer.stale_price_own_file(orders, lines)
 

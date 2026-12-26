@@ -251,9 +251,10 @@ def label(world, table, misprint):
 
 
 MAY_MOVE = {f"raw.{ch}_{t}" for ch in ("retailer", "distributor") for t in ("chargebacks", "remittances", "deductions", "disputes", "dispute_evidence")} | {
-    "raw.placement_costs", "truth.deduction_errors", "truth.remittance_residual"}           # the residual: since slice 10. placement_costs: the number of the deduction that took it, and nothing else
+    "raw.placement_costs", "truth.deduction_errors", "truth.remittance_residual", "truth.payment_carries"}           # the residual: since slice 10. placement_costs: the number of the deduction that took it, and nothing else
 
 
+#: truth.payment_carries, since a late claim waits for a later payment (2026-12-25): it names deductions by number, and a fine more leaves a payment less room
 def test_the_switch_moves_only_the_tables_named_before_the_build(built):
     moved = {t for t in built.off.keys() | built.on.keys() if built.off.get(t) != built.on.get(t)}
     assert set(CHARGEBACKS) <= moved

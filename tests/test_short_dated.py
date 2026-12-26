@@ -205,7 +205,8 @@ def test_costing_stops_the_build_unless_it_made_these_lots(built, monkeypatch):
 
 # ---------------------------------------------------------------- the two seeders, off and on
 MAY_MOVE = {f"raw.{ch}_{t}" for ch in CHANNELS for t in ("deductions", "remittances", "disputes", "dispute_evidence")} | {
-    "raw.placement_costs", "raw.retailer_post_audit_claims", "raw.deduction_type_changes", "truth.deduction_errors", "truth.remittance_residual"}
+    "raw.placement_costs", "raw.retailer_post_audit_claims", "raw.deduction_type_changes", "truth.deduction_errors", "truth.remittance_residual",
+    "truth.payment_carries"}       # since a late claim waits for a later payment (2026-12-25): it names deductions by number, and a new one can be late
 
 
 def dollars(world) -> Counter:

@@ -257,7 +257,7 @@ def _item_setup(day):
     wrong = {(a, sku): inj.SetupError(a, sku, live, ("dimensions",), date(2026, 6, 1)) for a, sku, live in made}
     lines = {f"S{i}": [("a size", 12, 12)] for i in range(400)}
     return made, seed_item_setup.charges(wrong, {f"O{i}": "DIST-KEHE" for i in range(400)}, [(s, f"O{s[1:]}", day, day) for s in lines], lines,
-                                         seed_retailer.realism_bundle.load())
+                                         seed_retailer.realism_bundle.load(), {f"O{i}": f"O{i}" for i in range(400)})
 
 
 def _stale(day):
@@ -273,7 +273,7 @@ def _loads(day, account="RET-WALMART", shipped=None):
 
 
 def _fined(fines):
-    return [seed_assessment.fine_error(f.reason, f.load.shipment_id, f.amount, f.load.shipped, f.load.arrived) for f in fines], fines
+    return [seed_assessment.fine_error(f.reason, f.load.shipment_id, f.amount, f.load.shipped, f.load.arrived, name=f.load.drawn_on) for f in fines], fines
 
 
 def _late_load(day):

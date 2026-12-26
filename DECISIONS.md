@@ -19,6 +19,82 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The late-claim fix, main's keyed streams and Costco join U11's build (owner; written before the build)
+
+- **Owner:** "take the late-claim fix into your build, keep Costco on main, take main and start the joint runs on GitHub." And: "On the final build, read A4.01, A4.02, A4.07, A9.11 and A9.12 directly, not by inference. If any moves, stop and bring it to me."
+- **Taken:** `u11-late-claims` into `u11-keyed-names`, then main at 3a667ac (PRs 127, 128 and 129). Both sides' code stands. The gate texts with a new number are main's where U11 had not changed them. `a512_cinderhaven_reduction_owed_u11[y3]`, the costing record and `world_hashes_u11.json` stay U11's until the new build is recorded.
+- **May move against U11's last record (51840950037, before the keyed streams):** every wholesale row drawn on the old shared seeds (shipments, payments, billbacks, deductions, chargebacks, disputes, carriers and their truth); Costco's orders, shipments, stock and cost, and the plant's; which payment takes a claim, and the marts and canon keys read off any of these.
+- **May not move:** store sales, but for what Costco's change moved on main (none); online orders and their paperwork; item setup; prices; scripted days and sizes of the disasters.
+- **Recorded once,** from GitHub's file, on `u11-build` and on `u11-joint-hold`. Anything outside this list comes back before the record.
+- **The joint runs stay a rehearsal** until the owner rules on world 19.
+
+### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
+
+Measured by account on 30 worlds (`tests/probes/by_account.py`). The owner saw both tables and approved both merges (2026-12-25): PR 127, then PR 128.
+
+- **Billbacks move at Costco only; no distributor's deduction or chargeback moves; no account's 2023 or 2024 ones do.**
+- **Other chains' 2025 figures move through what is shared on purpose:** the channel's yearly pool (`bucket3`), plant shorts held to a share of invoiced dollars (`in_pool`), and the clerk's one queue.
+- **Other chains' 2023 and 2024 residuals move too:** a 2025 post-audit claim is netted on the payment of the order it sits on. Confirmed on 30 worlds with and without Costco (51899614082, 51899616541): all post-audit, same orders, different dollars.
+- **For the close, owner U11:** a payment can net a deduction dated up to about 17 months after it arrived. It is on main already.
+
+### 2026-12-26 — Costco's merge stops (settled the same day by PRs 127 and 128): the retailer seeder shares one stream across nine jobs (ruling 20261226-0500, ruled by the reviewer, for owner review)
+
+The owner approved the merge on two conditions: that the shift in deduction, chargeback and dispute draws is no principle 11 breach, and that no signed first-order figure moves. Neither holds.
+
+- **Breach, on main before Costco; Costco shows it.** `seed_retailer.main` opens `init_rng(100)` once and hands it to orders, shipments, remittances, old deductions, disputes, evidence, chargebacks, audit claims and pack records. Written from it: carriers, remittance format and clarity, promo billbacks, data-defect chargebacks' count and amounts, claim details, pack records. `seed_distributor.py` does the same on 200.
+- **Which orders are placed, and when, is drawn apart** (seeds 1010 up). Written disputes are on their own seeds, but in one sequence over both channels' deductions, so one added row moves every later draw.
+- **Why 2023 moves:** `generate_remittances` draws four times a retailer-month with a PO, before any deduction. World 0's written remittances go 167 to 170; the retailer-months themselves are not counted yet.
+- **`tests/test_u9_streams.py` cannot see it:** it compares seeds, not who is handed a generator.
+- **Built figures of first-order rows move in world 0, 2025:** gross invoiced $47,211,542 to $47,169,189, B2B $42,315,278 to $42,272,925 (A1.01), internal fill 95.47 to 95.38 (A5.11). The signed values do not change. 192 of 442 keys move.
+- **Recommended, not built:** each writing job its own stream, keyed by the account and the account's own order number (`RO-` and `RD-` ids are places in a dated list, so they leak); both seeders; measured alone on main, then Costco on top. Merging Costco first is refused by the reviewer. The owner chooses.
+
+### 2026-12-26 — Costco's clubs are stocked before they open (ruling 20261226-0015, option 1, ruled by the reviewer, for owner review)
+
+Written before any world is built with it. On main, Costco's clubs sell from April 1, 2025 and the four depots' first deliveries land on April 23, April 30, May 8 and May 15; the last orders cover January and February 2026, though A10.05 says the rotation is not renewed after December.
+
+- **Orders start earlier.** The clubs' first day, less the last depot's turn in the monthly cycle, less the longest of A5.06's lead and transit (`seed_orders.reach`, 26 days; the registered figure that leaves room for a late truck). That is February 11, 2025, derived and not typed. Still 36 orders, nine a depot, a month apart, the same dollars.
+- **The last order of each depot covers sales to December 31 and none after** (A10.05).
+- **How an opening order passes the planner's rule** that a size goes on no order arriving before its first selling day: the day compared is never earlier than the account's own first selling day. An account with no shelf yet is ordering its opening stock. The rule names no account. An account already open is untouched by it, so launches elsewhere order as they did.
+- **Launches at the other chains are not covered.** They sell 0.05% (Walmart) to 2.1% (Kroger) of a launch's units before its first delivery. They need another rule (an order carries a size that goes on the shelf before the next order lands), it moves every chain's orders, and it is listed as its own slice, 9c, after the hold.
+- **It does not make sales stay under arrivals in every world.** Costco's sales are its registered dollars at the $11.30 list and its orders the same dollars at the realized price, so orders are 1.062 of sales in every world, and what ships of them is the fill. Moving the built deliveries 45 days ahead left 12 of 30 worlds over at the year's end (run 51850619610). Clubs that run out would have to stop selling; that moves A1.04 and A10.05 and is the owner's.
+- **Checks:** the planner's own test holds every size's stock above zero every week, before any shipment falls short. `carried_problems` lets an account that opens inside the window order its opening sizes one A5.02 cycle further ahead, and nothing else.
+- **Measured, 30 worlds, before (51853139447) and after (51853142527):** the most sold ahead of arrivals falls from 23,390 units to 1,947 with both sizes together, and the weeks ahead from 77 to 4 of 78. **It is not finished:** size by size, 28 of 30 worlds still sell some ahead, world 0 the most (16,392 units). The 45-day estimate above added the two sizes together. Every other account's orders and every scan row are identical in all 30 worlds.
+- **Close run 51853145841 against main's code (51814763638), $0 billed:** no gate that passed fails. Fill 2025 94.166 to 94.183, wholesale 2025 42.015 to 42.034, finished goods 2025 2.602 to 2.615, the season slope 0.864 to 0.848 (floor 0.832). The exact checks on A5.38, A9.11 and A9.12's receivables pass in all 30 worlds. A10.05's figure and A10.07's peak and hold day come from the registry's ledger, which reads no built order; they were not read again. Red besides the list: Kentucky at seed 25 in the owner's covered words; world 0's costing pin, which is re-recorded with the merge; and seven list entries whose printed figures moved. The merge and those seven wait for the owner's word.
+- **Why a size still sells ahead (ruling 20261226-0015's addendum; runs 51858369979 with the change, 51858375661 without):** 2.2 lines a world ship nothing because the plant is out, 8,835 units, and no later PO makes them up. Had they come, 4,858 units a world ahead would be 1,690, and with drawn cancels delivered too, 946. World 0's size 1 loses 6,552 and 4,230 units. The opening weeks are covered there, so neither the plant's first run nor the new dates is the cause. A re-order rule for ordinary stockouts is not built: no account has one, and it would lift Costco's ordered dollars over A5.38's share.
+- **World 0, main's code (51858378632) against this branch (51858372942):** invoiced 2025 $47,211,541.55 to $47,169,189.15, fill 95.47 to 95.38, retailer recovery 0.1285 to 0.1440. Chargebacks, deductions and disputes move in 2023 too: Costco's orders shift their draws. Every key that moved goes in the merge note.
+- **Correction to ruling 20261226-0015:** A1.04 leaves Costco out, in the row's identity (`scan_identity`) and in its gate (`scan_draws.revenue_by_year`), so clubs that stop selling when they run out cannot move it.
+- **For the close table, wording only:** A5.02's and A10.05's "y3's three quarters", with orders dated from February 11.
+
+### 2026-12-25 — A payment takes no deduction dated after it arrived (owner; ruling 20261226-0930, condition 9; written before the build)
+
+- **Owner:** "The 17-month netting line: noted for the close table. Fix it on your branch and show me the before and after."
+- **The fault:** a deduction was netted on its order's own payment whatever its day. A post-audit claim comes 180 to 540 days after the order ships, so a payment could net a claim made up to about 17 months after it arrived (the reviewer's estimate; the run gives the figure). It is on main, and neither the keyed streams nor Costco made it.
+- **The rule (ruling 20261226-1000, reviewer, for owner review):** a deduction by its day, a fine by its month (raw puts a chargeback on no payment, and its day is its month's first), comes off the account's first payment that arrives on or after it and can hold it whole: its order's own payment where that one is late enough, else the next. Oldest first and never below zero, as before; DPI's go on to KeHE. With no such payment by the window's end it is on none, and raw's `remittance_id` is NULL. No draw is made, and no deduction's day, order, type or amount changes.
+- **Every deduction, not post-audit claims alone:** a compliance fine 90 days after the order can miss its payment too. One rule in `seed_payment_carry.carries`, both channels.
+- **DPI and KeHE:** a claim on DPI that comes after its last payment is taken on KeHE's. The row stays DPI's, so the distributor reconciliation mart shows those dollars as a gap on both, with opposite signs. They net to nothing.
+- **Truth:** `truth.payment_carries` holds each one, as it holds one that did not fit. Raw names only the payment that took it.
+- **May move:** `raw.*_deductions.remittance_id`; `raw.*_remittances`' net, total deductions, chargebacks applied and residual; `truth.payment_carries` and `truth.remittance_residual`; the marts and canon keys read off those (cash collected, the reconciliation marts). Nothing else. The P&L's deductions go by their own day and stand. A fine may wait longer where a late claim now takes its room.
+- **Two lists grow by one table:** `truth.payment_carries` was empty, and now holds late claims by their numbers. So the misprints' switch and short-dated's may move it too (`test_lot_errors.py`, `test_short_dated.py`; both went red on it in run 51899227533). Nothing else on either list changes.
+- **May not move:** any deduction or fine; a payment's day, gross or trade; disputes; the pool; costing.
+- **The checks:** a new gate, on deductions alone: no payment nets one dated after it arrived. Before and after, on the 30 worlds: `seed-runs.yml`, tier `late`. Disaster 1's own deduction can be a late one, so each world says pass or what moved, and the figures are averages over the 30. It refuses a build with disaster 1 off. Red comes back and is not rerun.
+- **One run crashed (51901681219):** it built all sixty worlds, then stopped in the averages with no verdict and no figure printed. The probe took its years from the first world, and another world was paid in fewer. Fixed at aa719d8: a year only some worlds were paid in is named and left out. The same worlds are read once more, once (ruling 20261226-1300, reviewer, for owner review); that verdict stands.
+- **The verdict (51911880440, aa719d8): pass.** In all 30 worlds the rest stood still. The longest wait was 518 days and is now 0. Averages, by the year of the payment: 990 / 1,530 / 1,910 deductions worth $485K / $642K / $722K were taken before their day, and now none. Paid in the year, after less before: +$137K / +$33K / -$125K; on no payment, +$37K. 2026 is left out, because not every world has a payment that year, so the years shown do not add up. A4.19 stood still at a tenth of a point.
+- **Not recorded, not merged:** branch `u11-late-claims`, from `u11-keyed-names`. It takes `u11-keyed-names` on once the owner has seen the figures.
+
+### 2026-12-25 — Each wholesale draw is on a stream of its own, keyed by the order (owner: "fix first"; rulings 20261226-0500 and -0600, reviewer, for owner review)
+
+- **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge."
+- **The fault:** seed 100 went, in turn, to orders, shipments, payments, billbacks, chargebacks, claims and pack records; seed 200 the same for distributors. One account ordering in another month moved every account's rows. Costco's earlier orders showed it.
+- **The fix:** 14 seeds, one a mechanism, listed with their keys in `tests/test_keyed_draws.py` (`MECHANISMS`). Each draw is keyed by the order's name (its account, its day, its number that day), the account's month, or the deduction. Never by a row's id: ids shift when a row joins. The names, the deduction keys, the numbered amounts and the race for an order are U11's, copied, so the two units draw alike.
+- **The order's name, not its number:** the reviewer asked for the account's own order number. The day and the number that day is used: an added order renames only that account's later orders of the day.
+- **Gone:** draws that wrote nothing, and the old dispute and evidence generators.
+- **Shared on purpose:** a type's dollars and number of rows in a year (a share of what the channel invoiced); the plant short-ships' scale; the filing queue; a year's mean labor hours; and two rare knock-ons in the structural deductions, named in `seed_deductions.py`.
+- **Red first:** the stream test fails 10 of 10 on main's code (run 51884744520) and passes on the fix (51886080561). No seed or key was chosen on a figure: nothing was built when they were set, and none was changed when world 28 went red.
+- **What moved, streams alone (run 51885702233 against 51814763638):** eight 30-world readings, dispute recovery and the early-year spikes, all inside their bands. No gate changes sides and no expected-red text moves. World 0: 18 of 80 tables, 123 of 442 published keys. Orders, invoices, scans and fill do not move.
+- **World 28:** a payment to DPI is smaller than what is taken off it, so its trade line went to nothing. That is the next entry's fault, already on main; its fix comes with this branch. Written before the run: it moves world 28 and no other, and no raw table in world 0.
+- **Not in this change:** `seed_small_accounts.py` draws one shop after another in one sequence. Nothing outside that channel can move it and it moves nothing outside. A line for U10's close, keyed or accepted there.
+- **Do not:** pass one generator to a second mechanism, or key a draw on a row's id.
+
 ### 2026-12-26 — The leak search looks for one seed's share by its gate's name, not by its digits (ruling 20261226-0600, reviewer, for owner review; written before the next run)
 
 - **What happened:** the truth jobs of 51877564092 and 51878813777 stopped: "a truth-side value is in a lane's file or this job's". No gate was judged and no verdict was read.
@@ -54,6 +130,26 @@ Each entry:
 - **Refused:** taking the surge's units out of the reading.
 - **Read (run 51893702547): as predicted in all ten.** World 29's two originals are red and nothing else there; world 25 has its known one; the other eight have 0. The linked `[depths]` and both season checks are green in every world.
   Both pairs are on the judged-without list now.
+
+### 2026-12-25 — U10's keyed streams (68bde19) are on U11's branch
+- **Taken as U10 wrote them:** the carrier, ship notice, fill reason, payment format and clarity, promo billback, payment residual and the store a lot goes to. **Not taken**, because U11 writes those rows itself: the receipt, event chargeback, event deduction and data-defect chargeback streams (seeds 401, 403, 404, 301).
+- **Gone:** the seeders' two main streams (seeds 100 and 200) and every draw kept only to hold their place, with the old random disputes, evidence and chargebacks nothing was written from.
+- **U10's stream test** (`tests/test_keyed_draws.py`) runs on U11's seeders, less the mechanisms U11 retired; its list of draws now also reads U11's own modules.
+- **Written before any build.** Beside the list in the entry below, may move: `raw.retailer_shipments` and `raw.distributor_shipments` (carrier, ship notice), both shipment-line tables (the reason of a short line only), pack records if the notice or the carrier feeds them, and `costing.fct_lot_shipments` (the store). May not move: everything the entry below says may not, the units any line shipped, every load's dates, and any other costing table.
+- **Tested:** GitHub run 51887305190 (6f81f5b), fast tier and database tests all pass.
+- **Trial build, GitHub run 51887307596** (6f81f5b): 22 tables moved and every one is on the two lists. No row count of an order, line, shipment, receipt or payment table changed; the plant's stock and every costing table but `costing.fct_lot_shipments` stand. It is red on the unrecorded baseline and on that table's own record.
+- **Not recorded.** The baseline waits for the owner's ruling on U10's two tables and for main. Nothing here goes to main.
+
+### 2026-12-25 — U11's draws are keyed by what an order is, never by its number (owner, "one account can't move another's draws")
+- **Was:** the partners' fines and claims, the over-shipped lines, the label charges, a load's proof of delivery, a payment's residual and the corruption pass were keyed by `RS-`, `RO-`, `RREM-` or `LOT-` numbers. Those are places in a list every account shares, so one account's added order re-drew the others'.
+- **Now:** `seed_deductions.order_names` (account, day, its number that day), as U10 uses on `u10-keyed-streams`. A payment is its account and month. A lot in the corruption pass is its size, its date and its place among those alike. The ledger's fates of a fine, a price and an over-shipped line follow the same names.
+- **Written before any build.** May move, in every world: the retailers' and distributors' chargebacks and deductions, disputes and evidence, receipts, `po_unit_price` on lines a stale file priced, wrong-tier prices and so invoiced dollars and trade, payments, placement costs' deduction numbers, small accounts' receipts, truth's tables of these, which lots' dates arrive damaged, and `raw.po_revisions` through a label charge. May not move: orders placed and their units, scans, the plant's calendar, runs and lots made, the own site, Amazon. Anything else that moves is looked into before a record.
+- **Still joint, for a cause:** the pool's dollars, a stale file's chance (a registered number over the year's POs), the case-pack lean's mean, the corruption pass's share. An added order moves those chances a little; it opens no other account's stream.
+- **Limit:** the small accounts are one account here, as they are where their orders are drawn. The store a lot goes to (`LOT_STORE_SEED`), carriers, payment formats, promo billbacks, fill reasons and ship notices come with U10's fix.
+- **Held by** `tests/test_keyed_names.py`: a key that is a numbered id fails off the source, and an order more for one account may open no other stream for another's; the same check on numbered names must fail.
+- **Trial build, GitHub run 51884042652** (f4d1f51): 17 tables moved and every one is on the list above; no order's units, scan, run or lot made moved, and no costing record. It is red on the unrecorded baseline alone.
+- **Not recorded.** The seed 0 record waits for U10's fix, so both land in one change. Branch `u11-keyed-names`.
+- **Do not:** choose a key or a seed after reading a figure; key a new draw by an id that is numbered across accounts or sizes.
 
 ### 2026-12-25 — The joint 30-world runs are made again on the fixed streams (owner's question; answered by the session)
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge." U10 builds it, from main.
@@ -395,14 +491,14 @@ Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with 
 ### 2026-12-25 — A payment never goes below zero, and never pays for it with its trade line (U11; ruling 20261225-2345, reviewer, for owner review; written before the build)
 
 - **The rule:** a payment nets its trade, A11.29's rate on its own gross, always; its residual, as it is given; and its deductions and chargebacks, oldest first, each one that leaves the net at or above zero. One that does not fit is taken whole on the account's next payment, by the same rule. With no next payment and a successor, it is taken on the successor's next. With neither, it stays open and names no payment.
-- **One that does not fit does not stop a smaller, newer one that does.** Ties go by the row's own cells: order and type, or reason and size, then dollars. No draw is made, and the residual's draws stay one a payment, in the same order.
+- **One that does not fit does not stop a smaller, newer one that does.** Ties go by the row's own cells: order and type, or reason and size, then dollars. No draw is made, and the residual's draw is untouched: one a payment, keyed on the account's month since the entry above (corrected, ruling 20261226-0600).
 - **The successor is read:** `seed_config.DOOR_DISTRIBUTOR` sends DPI's doors to KeHE (A5.38). DPI's are the only ones that move. This is the reviewer's reading of the row, not a sentence in it.
 - **Why:** both seeders took a month's deductions off that month's payment whatever its size, and cut the trade line to nothing first. No payment on main shows it in 30 worlds. One does with the co-packer hold in, and U11's deductions can make more.
 - **Truth holds every carry** (`truth.payment_carries`): the item, the payment it was raised against, the one that took it. Raw shows only where a deduction was taken. A chargeback names no payment in raw, so a payment that took a carried one does not add up from raw alone. That is how it looks in life.
 - **The check gets stricter:** the trade test's allowance for a line cut to a floor is gone, and a payment below zero is red by name. A new check adds each payment up with its carries.
 - **May move:** nothing on main, in any of 30 worlds, to the byte; one empty truth table is new. A world where something moves goes back to the reviewer.
 - **A chargeback whose month has no payment** was never netted and still is not. This does not change it.
-- **Scope:** `seed_payment_carry.py`, both seeders. One commit that stands on main by itself, carried on U11's branch, and not merged before U10 closes.
+- **Scope:** `seed_payment_carry.py`, both seeders. It stands on main by itself. It goes there with U10's keyed streams, whose world 28 needs it (ruling 20261226-0600); "not merged before U10 closes" was the session's own addition and is lifted.
 
 ### 2026-12-25 — The co-packer hold waits, and is measured with U11's cuts (owner)
 

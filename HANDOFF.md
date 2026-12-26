@@ -9,6 +9,20 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-26 (log: U10, separate streams and Costco's earlier orders on main)
+
+**Merged, by the owner's word:** PR 127 (ce12b29: each wholesale draw on its own stream, and U11's payment fix as its own commit) and PR 128 (212b1c1: Costco's clubs stocked before they open). Both notes list every figure that moves. No signed value changed. Seven expected-red texts changed; none was added.
+
+**Close run 51899609290, 30 worlds:** the one red off the list is Kentucky at seed 25, the text the owner accepted. No bill.
+
+**U11's joint 30-world runs are rerun on this main,** all four arms, once. U11 has been told. No figure from the earlier runs goes in the joint table.
+
+**Next:** bring `u10-copacker-hold` up to main (it conflicts in seed_costing, truth_gate, two tests and DECISIONS), then `u10-retailer-cuts` on top of it, and send U11 both commits.
+
+**Waits on the owner:** Costco clubs that run out, Walmart's reduced orders, the season check beside the hold, the online orders left out, and U11's world 19. The list is `owner/20261224-1900-U10-what-is-left.md`.
+
+---
+
 ## 2026-12-25 (log: U10, the hold waits for U11's cuts)
 
 **The owner ruled:** wait, and measure the hold with U11's cuts. DECISIONS has the words. Nothing about the hold merges before that table is signed.

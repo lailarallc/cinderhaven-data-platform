@@ -21,6 +21,7 @@ import seed_config as c  # noqa: E402
 import seed_deductions  # noqa: E402
 import seed_error_injection as inj  # noqa: E402
 import seed_orders  # noqa: E402
+import seed_payment_carry  # noqa: E402
 import seed_plant_calendar as cal  # noqa: E402
 import seed_plant_stockouts as plant  # noqa: E402
 import seed_retailer as r  # noqa: E402
@@ -97,6 +98,8 @@ def build(mp) -> dict:
     mp.setattr(r.psycopg2, "connect", lambda *_a, **_k: w.Connection(cur))
     mp.setattr(r.psycopg2.extras, "execute_values", lambda *_a, **_k: None)
     mp.setattr(r, "populate_truth", lambda _conn, table, columns, rows_: cur.tables[f"truth.{table}"].extend(dict(zip(columns, x)) for x in rows_))
+    mp.setattr(seed_payment_carry, "execute_values", lambda *_a, **_k: None)      # as po_world.build: the rows name their payment already
+    mp.setattr(seed_payment_carry, "populate_truth", r.populate_truth)
     r.main()
     short, billed, year = defaultdict(list), defaultdict(float), {o["order_id"]: int(o["po_date"][:4]) for o in cur.tables["raw.retailer_orders"]}
     price = {(x["order_id"], x["sku"]): float(x["unit_price"]) for x in cur.tables["raw.retailer_order_lines"]}

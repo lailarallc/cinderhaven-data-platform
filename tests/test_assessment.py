@@ -1109,7 +1109,7 @@ class Rows:
         ch = "retailer" if "raw.retailer" in query else "distributor"
         ship = {s["shipment_id"]: s for s in w[f"raw.{ch}_shipments"]}
         self.got = [(f"raw.{ch}_chargebacks", i, r["reason"], r["shipment_id"], r["amount"], day(ship[r["shipment_id"]]["ship_date"]),
-                     day(ship[r["shipment_id"]]["delivery_date"])) for i, r in enumerate(w[f"raw.{ch}_chargebacks"], 1)
+                     day(ship[r["shipment_id"]]["delivery_date"]), ship[r["shipment_id"]]["order_id"]) for i, r in enumerate(w[f"raw.{ch}_chargebacks"], 1)
                     if r["reason"] in ("late_delivery", "late_fee", "asn_fine")]
 
     def fetchall(self):
@@ -1216,6 +1216,6 @@ def test_a_charge_for_a_january_event_stops_the_run():
 
 def test_a_carrier_is_behind_three_late_loads_in_ten():
     day = date(2024, 5, 1)
-    who = Counter(sa.fine_error(sa.LATE, f"S{i}", 1.0, day, day).actor for i in range(6000))
+    who = Counter(sa.fine_error(sa.LATE, f"S{i}", 1.0, day, day, name=f"S{i}").actor for i in range(6000))
     assert set(who) == {"carrier", "cinderhaven_staff"} and not off_rate(who["carrier"], 6000, 0.30)
     assert off_rate(who["carrier"], 6000, 0.04)

@@ -166,11 +166,13 @@ def test_a10_13s_tie_out_reads_the_lines_and_would_fail_on_the_lump():
 
 
 def _totals(world, done, ch, account) -> dict[str, float]:
-    """The marts' own totals for an account, every payment made: what was invoiced is what the payments are struck on."""
+    """The marts' own totals for an account, every payment made: what was invoiced is what the payments are struck on. A line counts for the account whose
+    payment took it: DPI's claims that came after its last payment are on KeHE's (seed_payment_carry), and the mart shows those dollars as a gap on each."""
     mine = [r for r in world[f"raw.{ch}_remittances"] if r[f"{ch}_id"] == account]
     paid = [done[r["remittance_id"]] for r in mine]
     gross = sum(Fraction(r["gross_amount"]) for r in mine)
-    lines = sum(v for _, a, p, _, v, _ in _lines(world) if a == account and p)
+    own = {r["remittance_id"] for r in mine}
+    lines = sum(v for _, _, p, _, v, _ in _lines(world) if p in own)
     return {"total_invoiced_value": gross, "total_remittance_gross": gross, "total_remittance_net": sum(p[0] for p in paid), "total_remittance_deductions": sum(p[1] for p in paid),
             "total_trade_taken": sum(p[2] for p in paid), "total_chargeback_amount": sum(p[3] for p in paid), "total_deduction_amount": lines,
             "total_timing_residual": sum(p[4] for p in paid)}

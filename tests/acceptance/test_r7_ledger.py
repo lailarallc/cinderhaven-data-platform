@@ -140,6 +140,14 @@ def test_every_payment_adds_up_with_its_carries(db):
 
 
 @pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_no_payment_nets_a_deduction_dated_after_it_arrived(db):
+    with db.cursor() as cur:
+        cur.execute(r7.EARLY_SQL)
+        assert cur.fetchone() is None, "a payment took a deduction that was not made yet"
+
+
+@pytest.mark.db
 @pytest.mark.world("pre_corruption")
 def test_the_ledger_has_injected_rows_and_every_one_carries_r10s_columns(db):
     rows = r7.injected(r7.read_ledger(db))

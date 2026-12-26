@@ -1,7 +1,8 @@
-"""What a payment nets when an account's deductions pass what it pays (owner queue 20261225-2345, ruled by the reviewer, for owner review).
+"""Which payment nets a deduction or a chargeback (owner queue 20261225-2345, ruled by the reviewer, for owner review; the day, owner, 2026-12-25).
 
 A payment nets its trade, A11.29's rate on its own gross, always; its residual, as it is given; and its deductions and chargebacks, oldest first,
-each one that leaves the net at or above zero. One that does not fit is taken whole on the account's next payment, by the same rule. With no next
+each one that leaves the net at or above zero. One dated after the payment arrived was not known when it was paid: like one that does not fit, it is
+taken whole on the account's next payment, by the same rule. So a post-audit claim comes off a later payment, never an earlier one. With no next
 payment and a successor, it is taken on the successor's next: DPI's go to KeHE, where seed_config.DOOR_DISTRIBUTOR sends its doors (A5.38). With
 neither, it stays open. No draw is made and no dollar changes. Which payment took an item is the answer key's to say: raw carries no marker.
 """
@@ -58,7 +59,7 @@ def carries(payments: list[Payment], raised: dict[str, list[Item]], after=succes
         room = p.room
         next_ = next((q.rem_id for who in (p.account, after(p.account)) if who for q in line[n + 1:] if q.account == who), None)
         for x, first in sorted(waiting[p.rem_id], key=lambda w: (w[0][:4], w[1])):
-            if x.cents <= room:
+            if x.day <= p.received and x.cents <= room:
                 room -= x.cents
                 if first != p.rem_id:
                     out.append(Carry(x, first, p.rem_id))

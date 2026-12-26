@@ -66,10 +66,11 @@ def fine(rng, b) -> float:
     return cents(rng.lognormvariate(math.log(g10("A1017_MEAN")[CHARGE_TYPE]) - sigma * sigma * injection.HALF, sigma)) / CENTS
 
 
-def charges(errors: dict[tuple[str, str], SetupError], account_of: dict[str, str], shipments, lines, b) -> list[Charge]:
+def charges(errors: dict[tuple[str, str], SetupError], account_of: dict[str, str], shipments, lines, b, names: dict[str, str]) -> list[Charge]:
     """The label charges on `shipments`, whose first four fields are the id, the order, the ship day and the day it arrived. `lines`
     {shipment: [(size, ordered, shipped, ...)]}, `account_of` {order: account}, `errors` {(account, size): error}. A line is charged at
-    most once. A load that has not arrived is not charged. Each line draws on its own stream."""
+    most once. A load that has not arrived is not charged. Each line draws on its own stream, keyed by what its order is: `names`,
+    seed_deductions.order_names'."""
     out = []
     for shipment_id, order_id, shipped_on, arrived in (s[:4] for s in shipments):
         account = account_of[order_id]
@@ -77,7 +78,7 @@ def charges(errors: dict[tuple[str, str], SetupError], account_of: dict[str, str
             e = errors.get((account, sku))
             if not e or not units or arrived is None or not e.uncorrected(date.fromisoformat(str(shipped_on))):
                 continue
-            rng = keyed_rng(SETUP_CHARGE_SEED, shipment_id, sku)
+            rng = keyed_rng(SETUP_CHARGE_SEED, names[order_id], sku)
             if rng.random() < chance(account):
                 day = date.fromisoformat(str(arrived))
                 out.append(Charge(account, sku, str(day.replace(day=1)), fine(rng, b), rng.choice(e.attributes), order_id, shipment_id))

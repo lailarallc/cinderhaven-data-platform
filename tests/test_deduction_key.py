@@ -181,7 +181,7 @@ def asked(rows, monkeypatch, keys=sd.deduction_keys) -> Counter:
     with monkeypatch.context() as m:
         for module in (seed_disputes, types, sd, sr, inj):
             m.setattr(module, "keyed_rng", watch)
-        seed_disputes.plan([dict(id=i, key=key[i], account=account, type=k, amount=a, day=d, delivered=True, carrier="UPS", shipment=f"S {o}", invalid=False,
+        seed_disputes.plan([dict(id=i, key=key[i], account=account, type=k, amount=a, day=d, delivered=True, carrier="UPS", load=f"S {o}", invalid=False,
                                  sku=sc.ALL_SKUS[0]["sku"], asn_sent=True, asn_late=False, pack_ver="scan_verified") for i, o, k, d, a in written if k != "slotting"], [], bundle)
         types.plan([(i, account, k, a, d) for i, _, k, d, a in written], bundle, key)
         for i, *_ in written:

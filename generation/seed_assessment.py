@@ -91,6 +91,12 @@ class Load:
     late: int
     lines: tuple
     price: dict
+    name: str = ""       # what its order is (seed_deductions.order_names): loads() always gives it, a test's made-up load need not
+
+    @property
+    def drawn_on(self) -> str:
+        """What every draw about the load is keyed on. Never its numbers where it has a name: they are its place among every account's."""
+        return self.name or self.shipment_id
 
     def sent(self) -> list[tuple[str, int]]:
         return [(sku, units) for sku, _ordered, units in self.lines if units]
@@ -145,14 +151,15 @@ def claim(load: Load, sku: str, reason: str, units: int, dollars: float, charged
     return Claim(load, sku, reason, units, cents(dollars) / CENTS if charged and day <= injection.LEDGER_END else None, day, occurred)
 
 
-def loads(shipments, lines, orders: dict[str, tuple], price: dict) -> list[Load]:
-    """The seeders' rows as loads. `orders` {order: (account, days past due)}, `price` {(order, size): dollars}."""
+def loads(shipments, lines, orders: dict[str, tuple], price: dict, names: dict[str, str]) -> list[Load]:
+    """The seeders' rows as loads. `orders` {order: (account, days past due)}, `price` {(order, size): dollars}, `names`
+    seed_deductions.order_names' of the channel's orders."""
     out = []
     for shipment_id, order_id, shipped, arrived in (s[:4] for s in shipments):
         account, late = orders[order_id]
         mine = tuple(ln[:3] for ln in lines[shipment_id])
         out.append(Load(account, order_id, shipment_id, date.fromisoformat(shipped), date.fromisoformat(arrived) if arrived else None,
-                        late, mine, {sku: price[order_id, sku] for sku, *_ in mine}))
+                        late, mine, {sku: price[order_id, sku] for sku, *_ in mine}, names[order_id]))
     return out
 
 
@@ -187,7 +194,7 @@ def late_fines(loads: Iterable[Load], b) -> list[Fine]:
     for load in loads:
         if not load.chargeable() or load.late <= 0:
             continue
-        rng = keyed_rng(ASSESSMENT_SEED, LATE, load.shipment_id)
+        rng = keyed_rng(ASSESSMENT_SEED, LATE, load.drawn_on)
         if SHARE_ACCOUNT[load.account] == "Regional":     # A5.15's $100 to $250 a late PO. A6.22 names no chance here, so every one
             out.append(Fine(load, LATE_FEE, cents(rng.uniform(*b.constant("group10_floors", "REGIONAL_LATE"))) / CENTS))
         elif (dollars := schedule(load, b)) and rng.random() < chance("late_shipment", load.account):
@@ -214,7 +221,7 @@ def notice_fines(loads: Iterable[Load], failed: set[str], b) -> list[Fine]:
     for load in loads:
         if load.shipment_id not in failed or not load.chargeable():
             continue
-        rng = keyed_rng(ASSESSMENT_SEED, NOTICE, load.shipment_id)
+        rng = keyed_rng(ASSESSMENT_SEED, NOTICE, load.drawn_on)
         if rng.random() < chance("asn_error", load.account):
             out.append(Fine(load, NOTICE, cents(size(rng, "label_pallet_asn", b)) / CENTS))
     return out
@@ -227,7 +234,7 @@ def short_pays(loads: Iterable[Load]) -> list[Claim]:
     for load in loads:
         left = sum(load.value(sku, seed_over_ship.invoiced(units, ordered)) for sku, ordered, units in load.lines)
         for sku, units in load.short():
-            rng = keyed_rng(ASSESSMENT_SEED, SHORT, load.shipment_id, sku)
+            rng = keyed_rng(ASSESSMENT_SEED, SHORT, load.drawn_on, sku)
             c = claim(load, sku, SHORT, units, min(left, load.value(sku, units)), rng.random() < chance("short_line", load.account), rng,
                       load.shipped)
             if c.amount:
@@ -254,7 +261,7 @@ def damages(loads: Iterable[Load], b) -> list[Claim]:
         return []
     out = []
     for load in loads:
-        rng = keyed_rng(ASSESSMENT_SEED, DAMAGE, load.shipment_id)
+        rng = keyed_rng(ASSESSMENT_SEED, DAMAGE, load.drawn_on)
         if not load.chargeable() or rng.random() >= A604_DAMAGE or not (lines := countable(load, ())):
             continue
         sku, came = rng.choices(lines, weights=[units for _, units in lines])[0]
@@ -272,7 +279,7 @@ def miscounts(loads: Iterable[Load], channel: str, b, spoken_for=frozenset()) ->
     out = []
     for load in loads:
         for sku, came in countable(load, spoken_for) if load.chargeable() else ():
-            rng = keyed_rng(ASSESSMENT_SEED, MISCOUNT, load.shipment_id, sku)
+            rng = keyed_rng(ASSESSMENT_SEED, MISCOUNT, load.drawn_on, sku)
             if rng.random() >= A604_MISCOUNT[channel]:
                 continue
             charged = rng.random() < chance("miscount", load.account)
@@ -291,7 +298,7 @@ def overage_fees(loads: Iterable[Load], b) -> list[Claim]:
     for load in loads:
         for sku, ordered, units in load.lines:
             if units > ordered and load.chargeable():
-                rng = keyed_rng(ASSESSMENT_SEED, SLIP, load.shipment_id, sku)
+                rng = keyed_rng(ASSESSMENT_SEED, SLIP, load.drawn_on, sku)
                 out.append(claim(load, sku, SLIP, units - ordered, size(rng, DEDUCTED_AS[SLIP], b), True, rng, load.shipped))
     return out
 
@@ -334,7 +341,7 @@ def short_dated(loads: Iterable[Load], filled: dict, b) -> list[Claim]:
         if not under:
             continue
         sku = min(under)[1]
-        rng = keyed_rng(ASSESSMENT_SEED, SHORT_DATED, load.shipment_id)
+        rng = keyed_rng(ASSESSMENT_SEED, SHORT_DATED, load.drawn_on)
         charged = rng.random() < chance(SHORT_DATED, load.account)
         billed = next(seed_over_ship.invoiced(units, ordered) for size_, ordered, units in load.lines if size_ == sku)
         out.append(claim(load, sku, SHORT_DATED, sum(units for _, size_, units in under if size_ == sku),
@@ -363,11 +370,12 @@ def wrong_tiers(orders, lines) -> dict[tuple[str, str], tuple[float, float]]:
         return {}
     rate, out = A602_KEYSTROKE / PERCENT * A619_KEYED_PRICE["tier_confusion"] / PERCENT, {}
     placed = {o[0]: (o[1], date.fromisoformat(o[3])) for o in orders}
+    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
     for order_id, sku, units, price, _total in lines:
         account, day = placed[order_id]
         if not units or day > injection.LEDGER_END or not hand_keyed(account, day) or price != wholesale_price(account, sku, day):
             continue
-        rng = keyed_rng(ASSESSMENT_SEED, WRONG_TIER, order_id, sku)
+        rng = keyed_rng(ASSESSMENT_SEED, WRONG_TIER, names[order_id], sku)
         if rng.random() >= rate:
             continue
         under, over = next_tiers(account, sku, day)
@@ -398,7 +406,7 @@ def overbills(loads: Iterable[Load], wrong: dict, placed: dict[str, date]) -> li
         for sku, ordered, units in load.lines:
             right, keyed = wrong.get((load.order_id, sku), (0, 0))
             if keyed > right and units and load.chargeable():
-                rng = keyed_rng(ASSESSMENT_SEED, "overbill", load.shipment_id, sku)
+                rng = keyed_rng(ASSESSMENT_SEED, "overbill", load.drawn_on, sku)
                 billed = seed_over_ship.invoiced(units, ordered)
                 out.append(claim(load, sku, WRONG_TIER, billed, billed * (keyed - right), rng.random() < chance("price_mismatch", load.account),
                                  rng, placed[load.order_id], seed_deductions.COMPLIANCE))
@@ -445,7 +453,7 @@ def stale_files(loads: Iterable[Load], placed: dict[str, date], b) -> list[Claim
         lines = [(sku, old, cents(billed * (load.price[sku] - old))) for sku, ordered, units in load.lines
                  if (billed := seed_over_ship.invoiced(units, ordered)) and load.price[sku] == wholesale_price(load.account, sku, day)
                  and (old := last_years_price(load.account, sku, day))]
-        rng = keyed_rng(ASSESSMENT_SEED, STALE_FILE, load.order_id)
+        rng = keyed_rng(ASSESSMENT_SEED, STALE_FILE, load.drawn_on)
         deducted = load.shipped + timedelta(days=rng.randint(*seed_deductions.COMPLIANCE))
         if lines and load.chargeable() and deducted <= injection.LEDGER_END:
             may[window_year(day)].append((load, day, deducted, lines, rng))
@@ -505,8 +513,9 @@ def own_errors(rng, orders, taken: set, used: dict, base: dict, b) -> list[tuple
     return seed_deductions.bucket_rows(rng, orders, taken, used, base, b, "b1", NOT_OWN) if injection.injecting() else []
 
 
-def late_by(shipment_id: str) -> str:
-    return "carrier" if keyed_rng(ASSESSMENT_SEED, "who", shipment_id).random() < A604_CARRIER_LATE else "cinderhaven_staff"
+def late_by(drawn_on: str) -> str:
+    """Who made a load late, on the load's own draw (Load.drawn_on)."""
+    return "carrier" if keyed_rng(ASSESSMENT_SEED, "who", drawn_on).random() < A604_CARRIER_LATE else "cinderhaven_staff"
 
 
 def uncharged(channel: str, loads: Iterable[Load], fines: Iterable[Fine], claims: Iterable[Claim], failed=frozenset(), wrong: dict | None = None,
@@ -525,7 +534,7 @@ def uncharged(channel: str, loads: Iterable[Load], fines: Iterable[Fine], claims
     for load in loads:
         s = load.shipment_id
         if load.late > 0 and load.arrived and load.arrived <= injection.LEDGER_END and not fined & {(LATE, s), (LATE_FEE, s)}:
-            event("late_shipment", late_by(s), load.arrived, "shipments", shipment_id=s)
+            event("late_shipment", late_by(load.drawn_on), load.arrived, "shipments", shipment_id=s)
         if s in failed and load.shipped <= injection.LEDGER_END and (NOTICE, s) not in fined:
             event("asn_error", "cinderhaven_staff", load.shipped, "shipments", shipment_id=s)
     paid_short = {(c.load.order_id, c.sku) for c in claims if c.reason == WRONG_TIER and c.amount}
@@ -541,7 +550,7 @@ def uncharged(channel: str, loads: Iterable[Load], fines: Iterable[Fine], claims
 # ---------------------------------------------------------------- the errors behind them, for the last ledger step
 #: both channels' fines an error stands behind, one a shipment, with the days the error and the charge turn on. A short load is the plant's
 #: stockout and no error; Regional's late load is one like the others
-FINES_SQL = """SELECT 'raw.{ch}_chargebacks', c.chargeback_id, c.reason, c.shipment_id, c.amount, s.ship_date, s.delivery_date
+FINES_SQL = """SELECT 'raw.{ch}_chargebacks', c.chargeback_id, c.reason, c.shipment_id, c.amount, s.ship_date, s.delivery_date, s.order_id
     FROM raw.{ch}_chargebacks c JOIN raw.{ch}_shipments s USING (shipment_id)
     WHERE c.reason IN ('late_delivery', 'late_fee', 'asn_fine') ORDER BY 2"""
 DEDUCTIONS_SQL = """SELECT e.deduction_id, d.channel, e.actor, e.error_type, e.occurred_date, e.shipment_id, e.sku, d.order_id, d.amount
@@ -562,27 +571,28 @@ def check_days(fines: Iterable[Fine], claims: Iterable[Claim]) -> None:
                                                *(c.occurred for c in claims if c.amount)])
 
 
-def fine_error(reason: str, shipment_id: str, amount: float, shipped: date, arrived: date) -> Error:
+def fine_error(reason: str, shipment_id: str, amount: float, shipped: date, arrived: date, *, name: str) -> Error:
+    """The error behind one fine. `name` is its order's, in seed_deductions.order_names, which its draws are made on."""
     if reason == NOTICE:
         return Error(SHIP_NOTICE, shipped, "cinderhaven_staff", "asn_error", "shipment", shipment_id, amount, "label_pallet_asn",
-                     "asn_label", "cinderhaven")
+                     "asn_label", "cinderhaven", drawn_on=name)
     # PROVISIONAL: the 45 days are borrowed from A6.10's ASN/label class. The row names no lag for a late fine (owner queue 20261223-1456)
-    return Error(LATE_LOAD, arrived, late_by(shipment_id), "late_shipment", "shipment", shipment_id, amount,
-                 "late_otif", "asn_label", "cinderhaven")
+    return Error(LATE_LOAD, arrived, late_by(name), "late_shipment", "shipment", shipment_id, amount,
+                 "late_otif", "asn_label", "cinderhaven", drawn_on=name)
 
 
 def deduction_error(deduction_id: str, channel: str, actor: str, reason: str, occurred: date, shipment_id, sku, order_id: str,
                     amount: float, old: Iterable[str] = (), *, key: str) -> Named:
-    """The error behind one deduction. `key` is its key in seed_deductions.deduction_keys, which a partner's own error is drawn on."""
+    """The error behind one deduction. `key` is its key in seed_deductions.deduction_keys, which every one of them is drawn on."""
     rows = [Consequence(f"raw.{channel}_deductions", {"deduction_id": deduction_id}, amount)]
     if reason == WRONG_TIER:
         rows.append(Consequence(f"raw.{channel}_order_lines", {"order_id": order_id, "sku": sku}))
         return Named(Error(WRONG_TIER, occurred, actor, "price_tier", "order_line", f"{order_id}|{sku}", amount, DEDUCTED_AS[WRONG_TIER], "pricing",
-                     "cinderhaven"), tuple(rows))
+                     "cinderhaven", drawn_on=key), tuple(rows))
     if reason == STALE_FILE:       # one PO, one error, whatever its lines: A3.21 counts deductions, and the retailer takes one a PO
         rows += [Consequence("raw.retailer_order_lines", {"order_id": order_id, "sku": s}) for s in old]
         return Named(Error(STALE_FILE, occurred, actor, STALE_FILE, "retailer_order", order_id, amount, DEDUCTED_AS[STALE_FILE], "pricing",
-                           "cinderhaven"), tuple(rows))
+                           "cinderhaven", drawn_on=key), tuple(rows))
     if reason == MISCOUNT and channel == "retailer":
         rows.append(Consequence("raw.retailer_receipt_lines", {"shipment_id": shipment_id, "sku": sku}))
     kind = seed_trade_claims.KIND if reason in seed_trade_claims.REASONS else reason       # a trade claim says what went wrong, not its type
@@ -609,9 +619,10 @@ def errors(cur) -> list[Named]:
         return []
     out = []
     for channel in ("retailer", "distributor"):
+        names = seed_deductions.read_names(cur, channel)
         cur.execute(FINES_SQL.format(ch=channel))
-        for table, i, reason, shipment_id, amount, shipped, arrived in cur.fetchall():
-            out.append(Named(fine_error(reason, shipment_id, float(amount), shipped, arrived),
+        for table, i, reason, shipment_id, amount, shipped, arrived, order_id in cur.fetchall():
+            out.append(Named(fine_error(reason, shipment_id, float(amount), shipped, arrived, name=names[order_id]),
                              (Consequence(table, {"chargeback_id": i}, float(amount)),)))
     cur.execute(DEDUCTIONS_SQL)
     deductions, old = by_error(cur.fetchall(), realism_bundle.load()), defaultdict(list)

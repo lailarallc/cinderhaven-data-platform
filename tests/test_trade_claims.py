@@ -104,7 +104,7 @@ def test_the_disputes_are_the_same_whether_or_not_the_right_claims_are_in_raw():
     """What raw's disputes would give away if a right claim took the clerk's hours or moved a wrong one's draws."""
     day, sku = date(2024, 5, 1), seed_config.ALL_SKUS[0]["sku"]
     ded = lambda i, errors, kind, amount: dict(id=f"DD-{i:06d}", key=f"K{i}", account="DIST-UNFI", type=kind, amount=amount, day=day, delivered=True,  # noqa: E731
-                                               shipment=f"S{i}", carrier="UPS", sku=sku, invalid=errors is not None, errors=errors)
+                                               load=f"S{i}", carrier="UPS", sku=sku, invalid=errors is not None, errors=errors)
     wrong = [ded(i, [tc.WRONG], tc.KIND, 200.0 + i) for i in range(40)] + [ded(i, None, "short_ship", 90.0) for i in range(40, 80)]
     right = [ded(i, None, tc.KIND, 5000.0) for i in range(100, 180)]
     one, other = (seed_disputes.plan([], tc.argued(rows, B), B) for rows in (wrong, sorted(wrong + right, key=lambda d: d["amount"])))
@@ -166,9 +166,10 @@ def test_claims_over_their_payments_allowance_stop_the_run():
 @pytest.mark.parametrize("module,rem,ded", [
     (seed_retailer, [("R-1", "RET-KROGER", "2024-04-20", "PDF", 1000.0, 0, 0, "clear")], lambda v, i: (i, "RET-KROGER", "O1", "R-1", "x", None, v, "", "", False)),
     (seed_distributor, [("R-1", "DIST-KEHE", "2024-04-20", 1000.0, 0, 0)], lambda v, i: (i, "DIST-KEHE", "O1", "R-1", "x", v, ""))])
-def test_a_payment_is_the_same_to_the_cent_with_and_without_the_claims_inside_it(module, rem, ded):
+def test_a_payment_is_the_same_to_the_cent_with_and_without_the_claims_inside_it(module, rem, ded, monkeypatch):
     """As the seeders call it: the claims are left out of what the payment takes. Counted again, they move the net."""
-    run = lambda rows: module.finalize_remittances(SimpleNamespace(gauss=lambda *_: 0.02), rem, {"R-1": (rem[0][1], 2024, 3)}, rows, [])[0]  # noqa: E731
+    monkeypatch.setattr(module, "keyed_rng", lambda *_: SimpleNamespace(gauss=lambda *_: 0.02))
+    run = lambda rows: module.finalize_remittances(rem, {"R-1": (rem[0][1], 2024, 3)}, rows, [])[0]  # noqa: E731
     other, claim = ded(30.0, "D1"), ded(12.34, "D2")
     assert run([d for d in (other, claim) if d[0] != "D2"]) == run([other]) != run([other, claim])
 
@@ -179,7 +180,8 @@ def test_a_payment_is_the_same_to_the_cent_with_and_without_the_claims_inside_it
 def test_on_both_carriers_claims_that_do_not_fit_one_payment_go_on_the_next(module, channel, account, remittance, meta, monkeypatch):
     """As the seeder calls it: the room is the allowance the payment itself will carry, and the check that stops the run passes."""
     rows = [remittance("R-1", "2024-04-20"), remittance("R-2", "2024-05-20")]
-    settled = module.finalize_remittances(SimpleNamespace(gauss=lambda *_: 0.02), rows, {"R-1": (account, 2024, 3), "R-2": (account, 2024, 4)}, [], [])[0]
+    monkeypatch.setattr(module, "keyed_rng", lambda *_: SimpleNamespace(gauss=lambda *_: 0.02))
+    settled = module.finalize_remittances(rows, {"R-1": (account, 2024, 3), "R-2": (account, 2024, 4)}, [], [])[0]
     room = {r[0]: r[meta] for r in settled}
     assert room["R-1"] > 0 == round(room["R-1"] - room["R-2"], 2)
     big = round(room["R-1"] * 0.7, 2)
