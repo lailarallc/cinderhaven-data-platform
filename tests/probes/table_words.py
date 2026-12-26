@@ -1,38 +1,43 @@
-"""Did the misprints and the over-shipped loads move anything a customer ordered, on seed 0 (ruling 20261227-0100, point 4)? Seed 0 built twice, at the last commit
-before both and at the one with both, read as the role that cannot read truth. Words only. A branch never merged.
+"""Did each post-audit deduction keep its claim (ruling 20261227-0200)? Seed 0 built twice, at the last commit before the misprints and the over-shipped loads and at the
+one with both, read as the role that cannot read truth. Words only; the rule was fixed before the run. A branch never merged.
 
-The first commit is before the misprints as well, so a table that moved is not shown to be the loads' alone."""
+The first commit is before the misprints as well, so what moved is not shown to be the loads' alone."""
 from __future__ import annotations
 
+from collections import Counter, defaultdict
+
 BEFORE, AFTER = "73e6740", "4976335"
-#: {table: the columns left out, each ruled free to move}
-LESS = {"raw.retailer_orders": ("trade_allowance",), "raw.distributor_orders": ("trade_allowance",), "raw.small_account_orders": ("trade_allowance",),
-        "raw.retailer_post_audit_claims": ("deduction_id",), "raw.placement_costs": ("deduction_id",),
-        "raw.retailer_order_lines": ("po_unit_price", "units_current")}
-CURRENT = "raw.retailer_order_lines: units_current is the same (it may move with the calendar)"
-ORPHANS = "raw.deduction_type_changes: every row points at a deduction that exists"
-SAME = {t: f"{t}: the same with {' and '.join(less)} left out" for t, less in LESS.items()}
-CHECKS = (*SAME.values(), CURRENT, ORPHANS)
-
-
-def _hash(cur, table: str, row: str) -> tuple:
-    cur.execute(f"SELECT count(*), md5(string_agg(r, '|' ORDER BY r)) FROM (SELECT ({row})::text r FROM {table} t) s")
-    return tuple(cur.fetchone())
+A = "(a) every post-audit deduction in both worlds has the same claim"
+B = "(b) every claim with no match in the other world is of a deduction with no match there"
+C = "(c) claims and post-audit deductions are one to one in both worlds"
+D = "(d) the claims are the same with the claim's number and deduction_id left out (1 yes, 0 no)"
+CHECKS = (A, B, C)
 
 
 def read(cur) -> dict:
-    found = {t: _hash(cur, t, "to_jsonb(t)" + "".join(f" - '{c}'" for c in less)) for t, less in LESS.items()}
-    for t, less in LESS.items():
-        for c in less:
-            cur.execute(f"SELECT {c} FROM {t} LIMIT 0")        # a column that is not there would be left out in silence
-    found["current"] = _hash(cur, "raw.retailer_order_lines", "jsonb_build_array(t.order_id, t.sku, t.units_current)")
-    cur.execute("""SELECT (SELECT count(*) FROM raw.deduction_type_changes), (SELECT count(*) FROM raw.deduction_type_changes c WHERE c.deduction_id NOT IN
-        (SELECT deduction_id FROM raw.retailer_deductions UNION ALL SELECT deduction_id FROM raw.distributor_deductions))""")
-    found["changes"], found["orphans"] = cur.fetchone()
-    return found
+    cur.execute("SELECT deduction_id, order_id, deduction_date, amount FROM raw.retailer_deductions WHERE deduction_type = 'post_audit' ORDER BY deduction_id")
+    deductions = cur.fetchall()
+    cur.execute("SELECT deduction_id, auditor_name, audit_period_start, audit_period_end, claim_type, lookback_months FROM raw.retailer_post_audit_claims")
+    return {"deductions": deductions, "claims": cur.fetchall()}
+
+
+def keys(deductions) -> dict:
+    """{deduction id: (order, day, its rank among the rows alike in those, the largest first)}: seed_deductions.deduction_keys', which the draws are made on."""
+    alike = defaultdict(list)
+    for i, order, day, dollars in deductions:
+        alike[order, day].append((-dollars, i))
+    return {i: (*what, rank) for what, twins in alike.items() for rank, (_, i) in enumerate(sorted(twins, key=lambda t: t[0]), 1)}
 
 
 def figures(was: dict, now: dict) -> dict[str, int]:
-    if not all(w["changes"] and all(w[t][0] for t in LESS) for w in (was, now)):
+    if not all(w["deductions"] and w["claims"] for w in (was, now)):
         raise ValueError("a table that is compared is empty")
-    return {**{SAME[t]: int(was[t] == now[t]) for t in LESS}, CURRENT: int(was["current"] == now["current"]), ORPHANS: int(not now["orphans"])}
+    keyed = [keys(w["deductions"]) for w in (was, now)]
+    one = all(Counter(c[0] for c in w["claims"]) == Counter(k) for w, k in zip((was, now), keyed))
+    # a claim on no post-audit deduction has no key: it is left under its own id, so it matches nothing and (c) says so
+    claims = [{k.get(c[0], c[0]): c[1:] for c in w["claims"]} for w, k in zip((was, now), keyed)]
+    held = [set(k.values()) for k in keyed]
+    return {A: int(all(claims[0].get(k, 0) == claims[1].get(k, 1) for k in held[0] & held[1])),
+            B: int(all(k not in held[1 - i] for i in (0, 1) for k in claims[i].keys() - claims[1 - i].keys())),
+            C: int(one),
+            D: int(Counter(c[1:] for c in was["claims"]) == Counter(c[1:] for c in now["claims"]))}

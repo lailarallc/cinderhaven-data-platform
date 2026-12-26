@@ -562,7 +562,7 @@ PRIVATE_REPO = "lailarallc/cinderhaven-data-realism"
 #: The probes read and allowed on a world with a switch of PLANTS on, each with what it sends. Any other could print a disaster's size or weeks, as the
 #: deleted log did, and no search of its figures would know them. Add one only after a review of what it prints.
 WITH_A_PLANT = {
-    "table_words": "eight yes or no answers on seed 0's raw tables, no figure (ruling 20261227-0100, point 4)",
+    "table_words": "four yes or no answers on seed 0's audit claims, no figure (ruling 20261227-0200)",
     "dollars_a_door": "a year's scan dollars and doors, the whole company's",
     "pool_by_type": "the pool and each type by year, as the average over 30 worlds in whole thousands; `pool` alone runs it, in the private repository (BY_TYPE)",
     "inversion_moves": "three rules as pass or fail, and counts of rows by year (ruling 20261225-1200)",
