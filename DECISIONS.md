@@ -19,6 +19,11 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — "Low edge", for A4.07's strong tier in the final run (ruling 20261226-1500, for owner review)
+
+Written before the final run. **Low edge: the lowest tenth of a check's band.** If strong passes there again in the final 30-world run, it goes to the
+reviewer as a question before the close (owner, 2026-12-24). Under the band is a red, and goes to the owner.
+
 ### 2026-12-26 — The cash ledger on built stock: the rules, before a figure (owner, 2026-12-26; ruling 20261226-1600, for owner review)
 
 Written before any new stock figure was read. A rehearsal on `u10-ledger-on-stock`, cut from the co-packer hold; U11's cuts are not in it. Not merged.
