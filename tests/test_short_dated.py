@@ -65,6 +65,7 @@ def test_the_switch_ships_on_and_the_chance_is_the_owners():
 
 def test_off_nothing_is_drawn_or_walked(monkeypatch):
     monkeypatch.setattr(sa, "SHORT_DATED_ON", False)
+    monkeypatch.setattr(lots, "LOT_ERRORS_ON", False)          # the misprints walk the lots too
     monkeypatch.setattr(sa, "keyed_rng", lambda *_k: pytest.fail("it drew"))
     monkeypatch.setattr(lots, "walk", lambda *_a: pytest.fail("it walked the lots"))
     lots.settle({}, [], [])
