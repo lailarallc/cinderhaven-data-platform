@@ -138,7 +138,7 @@ def errors_on_service() -> int:
         import ci_seeds
         print(f"errors-on-service: did not finish: {' > '.join(ci_seeds.where_it_failed(said))} (messages stay on the runner)", flush=True)
         return 1
-    print("world 0 only, both disasters off, the hold in both:", *found, sep="\n", flush=True)
+    print("world 0 only, both disasters off, the hold in both, every row left on its own line:", found[0], sep="\n", flush=True)
     return 0
 
 

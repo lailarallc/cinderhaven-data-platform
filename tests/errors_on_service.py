@@ -54,6 +54,8 @@ def read(world: str) -> dict:
     import realism_bundle
     import survivability_check as sc
     import survivability_series
+    if world == WORLDS[1]:                         # the world with the errors: every row on its own line (ruling 20261226-2230). Never merged
+        harness.SEED_STEPS = [(label, [sys.executable, "tests/errors_in_place.py"], cwd) for label, _cmd, cwd in harness.SEED_STEPS]
     harness.run_seed(0, world)
     conn = psycopg2.connect(harness.dsn(harness.harness_values()), connect_timeout=5)
     try:

@@ -225,7 +225,7 @@ def test_errors_on_service_sends_its_words_and_nothing_else_it_printed(tmp_path,
     script = tmp_path / "tests" / "errors_on_service.py"
     script.write_text(f"print({CANARY})\nprint({chr(10).join(good)!r})")
     assert ci_by_hand.main(["run", "--job", "errors-on-service"]) == 0
-    assert capfd.readouterr().out.splitlines() == ["world 0 only, both disasters off, the hold in both:", *good]
+    assert capfd.readouterr().out.splitlines() == ["world 0 only, both disasters off, the hold in both, every row left on its own line:", good[0]]
     for body in (f"print({chr(10).join(good[1:])!r})", f"print({chr(10).join(good)!r}); raise ValueError({CANARY})"):       # a word missing, or a stop after them
         script.write_text(body)
         assert ci_by_hand.main(["run", "--job", "errors-on-service"]) == 1
