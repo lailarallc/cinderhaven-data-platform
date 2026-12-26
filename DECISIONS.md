@@ -31,6 +31,7 @@ Each entry:
 - **Two lists grow by one table:** `truth.payment_carries` was empty, and now holds late claims by their numbers. So the misprints' switch and short-dated's may move it too (`test_lot_errors.py`, `test_short_dated.py`; both went red on it in run 51899227533). Nothing else on either list changes.
 - **May not move:** any deduction or fine; a payment's day, gross or trade; disputes; the pool; costing.
 - **The checks:** a new gate, on deductions alone: no payment nets one dated after it arrived. Before and after, on the 30 worlds: `seed-runs.yml`, tier `late`. Disaster 1's own deduction can be a late one, so each world says pass or what moved, and the figures are averages over the 30. It refuses a build with disaster 1 off. Red comes back and is not rerun.
+- **One run crashed (51901681219):** it built all sixty worlds, then stopped in the averages with no verdict and no figure printed. The probe took its years from the first world, and another world was paid in fewer. Fixed at aa719d8: a year only some worlds were paid in is named and left out. The same worlds are read once more, once (ruling 20261226-1300, reviewer, for owner review); that verdict stands.
 - **Not recorded, not merged:** branch `u11-late-claims`, from `u11-keyed-names`. It takes `u11-keyed-names` on once the owner has seen the figures.
 
 ### 2026-12-25 — Each wholesale draw is on a stream of its own, keyed by the order (owner: "fix first"; rulings 20261226-0500 and -0600, reviewer, for owner review)
