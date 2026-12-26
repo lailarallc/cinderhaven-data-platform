@@ -62,7 +62,7 @@ jobs:
       - run: pip install -q -r requirements.txt "dbt-core==1.11.9"
       - run: bash tests/ci_databases.sh 3
       - run: python tests/ci_seeds.py cause   # this branch only: a sizing, never merged
-        env: {SPEC_COMMIT: "${{ inputs.spec_commit }}"}
+        env: {SPEC_COMMIT: "${{ inputs.spec_commit }}", STOCKOUT_SIZING: safety-days}
 
   seed0:
     if: inputs.tier == 'seed0'

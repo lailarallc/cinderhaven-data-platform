@@ -11,6 +11,7 @@ import contextlib
 import io
 import json
 import math
+import os
 import random
 import statistics
 import sys
@@ -39,6 +40,12 @@ WHAT_IT_TAKES = ("What it would take to reach A5.11. Built after a three-world t
                  "nothing ordered for 6 weeks (typed, no row), then the lead; up to 9 weeks in-house, 14 co-packed. A5.10 would restate. Store scans are untouched")
 WIDTH = (0.513, 0.465, 0.435)   # A5.11's gate on main's last close (z 2.7729 on 30 worlds), written before the run
 MAKING = (8, 9, 10)
+# The safety days worked out from A5.25 and A5.11 (owner, 2026-12-26; ruling 20261227-0010): every line below was written before a figure
+DAYS_TARGET = 4.7177            # points: the plain mean of A5.11's three yearly misses, 3.6367 / 4.7177 / 5.7986
+DAYS_CURVE = range(0, 19, 2)    # the bounds are its ends, 0 and A5.42's own 18
+DAYS_AT_18 = (99.70, 99.68, 99.27)      # option 1 as printed in run 51982602980
+BOOK_DRAWS, BOOK_SEED = 40_000, 1       # the textbook route's own draws; no stream of the world's
+DAYS_NAME = "safety days worked out"
 OPTIONS = {"1 forecast": (True, False), "2 late runs": (False, True), "3 both": (True, True)}
 SAID = "sizing on a probe; chance fitted on the same 30 worlds"
 
@@ -141,6 +148,7 @@ def figures(w: World, walks: dict) -> dict:
             f[f"{o[0]:%Y-%m} sold"] += o[4] * cost
             if o[1]:
                 f[f"{o[0].year} online asked"] += o[4]
+                f[f"{o[0].year} online asked {mode}"] += o[4]
         shorted = set()
         for i, day, online, key, units in got["short"]:
             f[f"{day:%Y-%m} sold"] -= units * cost
@@ -275,14 +283,17 @@ def by_recipe(w: World, walks: dict, closed: dict, total: dict) -> None:
 def replay(args) -> dict:
     """One world's figures, the mean over its redraws, at `rates` (points, by year; None for none): the chance a run is late, or with
     `ingredient` the chance a recipe's ingredient runs out in a month."""
-    seed, forecast, rates, build, ingredient = args
+    seed, forecast, rates, build, ingredient, *days = args          # days: the plant's safety days, 18 (A5.42) when not given
     import realism_bundle
     import seed_costing as c
     from stockout_walk import walk
     w, policy = world(seed), c.stock_policy()
     sigmas = [forecast_sigma(m) for m in realism_bundle.load().constant("group10_floors", "MAPE")] if forecast else None
-    share, total = policy.build_share, defaultdict(float)
+    share, total, was = policy.build_share, defaultdict(float), (c.SAFETY_DAYS, policy.cover)
     policy.build_share = share if build else 0.0
+    if days:
+        c.SAFETY_DAYS = days[0]
+        policy.cover = [c.RUNS_AROUND_THE_MEAN * (d - days[0]) for d in policy.goods]      # A9.12's days still aimed at, by StockPolicy's own rule
     try:
         for r in range(REDRAWS):
             walks, closed = {}, {}
@@ -301,7 +312,7 @@ def replay(args) -> dict:
                 total[k] += v
             by_recipe(w, walks, closed, total)
     finally:
-        policy.build_share = share
+        policy.build_share, (c.SAFETY_DAYS, policy.cover) = share, was
     return {k: v / REDRAWS for k, v in total.items()}
 
 
@@ -468,6 +479,109 @@ def ledger(args) -> dict:
         return los.figures(G, F)
 
 
+def textbook(b, worlds: list) -> dict:
+    """The safety days by the reorder-point rule, with no walk read: a run is ordered to last the lead and one week on the forecast, plus the
+    safety days at the forecast's average, and what the true sales then lack is lost, per run cover sold. The error is the walk's log-normal:
+    weeks of a month share it, months are apart. Minimum runs are left out, which makes the days a little high. Decides nothing (S6)."""
+    import seed_costing as c
+    policy, mapes = c.stock_policy(), b.constant("group10_floors", "MAPE")
+    span = {"in": 4, "co": 9}       # weeks: A5.29's lead and one planning week
+    if any(c.A529_LEAD_WEEKS[m] + 1 != n for m, n in span.items()):
+        raise RuntimeError(f"A5.29's leads are {c.A529_LEAD_WEEKS}, not the ones the ruling names")
+    rng, ratio, spread = random.Random(BOOK_SEED), {}, {}
+    for mode, n in span.items():
+        shares = []
+        for _ in range(BOOK_DRAWS):
+            at, months = rng.random() * 365 / 12, defaultdict(int)
+            for i in range(n):
+                months[int((at + 7 * i) // (365 / 12))] += 1
+            shares.append([v / n for v in months.values()])
+        spread[mode] = round(math.sqrt(statistics.fmean(sum(x * x for x in v) for v in shares)), 3)
+        gauss = [[rng.gauss(0, 1) for _ in v] for v in shares]
+        for t, m in enumerate(mapes):
+            sig = forecast_sigma(m)
+            ratio[mode, t] = [BIAS * sum(x * math.exp(sig * g - sig * sig / 2) for x, g in zip(v, gs)) for v, gs in zip(shares, gauss)]
+    asked = {(m, t): sum(x[f"{y} asked {m}"] for x in worlds) for t, y in enumerate(YEARS) for m in span}
+    online = {(m, t): sum(x.get(f"{y} online asked {m}", 0.0) for x in worlds) for t, y in enumerate(YEARS) for m in span}
+
+    def miss(days, mode, t):
+        need = 7 * span[mode]
+        short = statistics.fmean(max(0.0, need - need * a - BIAS * days) for a in ratio[mode, t])
+        cover = c.RUNS_AROUND_THE_MEAN * (policy.goods[t] - days)
+        return 100 * short / cover * (asked[mode, t] + online[mode, t]) / asked[mode, t]
+
+    def over(days, modes):
+        return statistics.fmean(sum(miss(days, m, t) * asked[m, t] for m in modes) / sum(asked[m, t] for m in modes) for t in range(3))
+
+    def days_for(modes):
+        if over(0.0, modes) <= DAYS_TARGET:
+            return "does not reach at 0 days"
+        lo, hi = 0.0, min(policy.goods) - 1
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if over(mid, modes) > DAYS_TARGET else (lo, mid)
+        return round(hi, 1)
+    return {"spread left of a month's": spread, "in-house days": days_for(["in"]), "co-packed days": days_for(["co"]), "both, one number": days_for(["in", "co"]),
+            "its fill by year at 0, 7 and 18 days, %": {d: [round(100 - sum(miss(d, m, t) * asked[m, t] for m in span) / sum(asked[m, t] for m in span), 2) for t in range(3)] for d in (0, 7, 18)}}
+
+
+def safety_days(b, built: list, fill: list, say) -> int:
+    """One number of safety days for every size and year at which the forecast error alone gives A5.11's average miss (S1 to S8)."""
+    import seed_costing as c
+    seeds, policy, seen = SEEDS[:len(built)], c.stock_policy(), {}
+    if abs(statistics.fmean(100 - f for f in fill) - DAYS_TARGET) > 5e-5:
+        raise RuntimeError("the target written before the run is not A5.11's average miss")
+    with ProcessPoolExecutor(4) as pool:
+        def at(tenths, build=True):
+            if (tenths, build) not in seen:
+                seen[tenths, build] = list(pool.map(replay, [(s, True, None, build, False, tenths / 10) for s in seeds]))
+                if build:
+                    m = missed(seen[tenths, build])
+                    say(f"{tenths / 10} days: fill {[round(100 - x, 4) for x in m]}, average miss {statistics.fmean(m):.4f}")
+            return seen[tenths, build]
+        off = lambda tenths: statistics.fmean(missed(at(tenths))) - DAYS_TARGET  # noqa: E731
+        first = table(b, at(180), at(180, False))
+        say("18 days, option 1 again:", first["fill, %"], first["finished goods $M"])
+        if len(built) == len(SEEDS) and max(abs(a - z) for a, z in zip(first["fill, %"], DAYS_AT_18)) > 0.0051:
+            say("18 days does not give option 1's printed fill again: stopped")
+            return 1
+        curve = [off(10 * d) for d in DAYS_CURVE]
+        steady = all(x > y for x, y in zip(curve, curve[1:]))
+        crossings = sum((x > 0) != (y > 0) for x, y in zip(curve, curve[1:]))
+        say(f"the curve is steady: {steady}; it crosses the target {crossings} times")
+        book = textbook(b, at(0))
+        say("== the textbook route, which decides nothing\n" + json.dumps(book, indent=1))
+        if curve[0] <= 0:
+            say("DOES NOT REACH: at 0 safety days the fill is still above A5.11's")
+            solved = 0
+        elif not steady or crossings != 1:
+            say("NOTHING SOLVED: the curve is not steady, or it does not cross the target once")
+            return 0
+        else:
+            i = next(i for i, x in enumerate(curve) if x <= 0)
+            lo, hi = 10 * DAYS_CURVE[i - 1], 10 * DAYS_CURVE[i]
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                lo, hi = (mid, hi) if off(mid) > 0 else (lo, mid)
+            solved = min((lo, hi), key=lambda x: abs(off(x)))
+        off(10 * round(solved / 10))
+        worlds, t = at(solved), table(b, at(solved), at(solved, False))
+        cover = [c.RUNS_AROUND_THE_MEAN * (g - solved / 10) for g in policy.goods]
+        fills = [[100 - 100 * x.get(f"{y} missed", 0.0) / x[f"{y} asked"] for x in worlds] for y in YEARS]
+        say(f"== {DAYS_NAME}: {solved / 10} days, one number, more likely low than high\n" + json.dumps(t, indent=1))
+        say("inside A5.11's gate:", [abs(g - f) <= w for g, f, w in zip(t["fill, %"], fill, WIDTH)])
+        say("runs a year:", [round(mean(worlds, f"{y} runs"), 1) for y in YEARS], "at 18 days", [round(mean(at(180), f"{y} runs"), 1) for y in YEARS])
+        say("a run covers, days:", [round(x, 1) for x in cover], "half the shortest shelf life", min(c.SHELF_LIFE_MONTHS.values()) * 30 / 2)
+        say("a world furthest from its year's average fill, points:", [round(max(abs(v - statistics.fmean(vs)) for v in vs), 2) for vs in fills])
+        say("co-packed miss over in-house miss:", [round(a / z, 2) for a, z in zip(missed(worlds, " co"), missed(worlds, " in"))])
+        stock = stock_file(worlds)
+    say(f"STOCK {DAYS_NAME} {json.dumps(stock)}")
+    with ProcessPoolExecutor(2, max_tasks_per_child=1) as pool:
+        for how, got in zip(("monthly", "average"), pool.map(ledger, [(stock, how) for how in ("monthly", "average")])):
+            say(f"== the cash ledger on {DAYS_NAME}, {how}\n" + json.dumps(got, indent=1))
+    return 0
+
+
 def main(built: list) -> int:
     """`built`: each seed's child(), in order."""
     import realism_bundle
@@ -486,6 +600,8 @@ def main(built: list) -> int:
     tables = {n: (table(b, [x[n] for x in built], [x[f"{n}, no 40%"] for x in built]), stock_file([x[n] for x in built])) for n in ("as built", "never out")}
     for n, (t, _s) in tables.items():
         say(f"== {n}\n" + json.dumps(t, indent=1))
+    if os.environ.get("STOCKOUT_SIZING") == "safety-days":
+        return safety_days(b, built, fill, say)
     with ProcessPoolExecutor(4) as pool:
         # the null test again, in the pool's processes: they were started at one seed and replay thirty
         again = list(pool.map(replay, [(s, False, None, True, False) for s in SEEDS[:len(built)]]))

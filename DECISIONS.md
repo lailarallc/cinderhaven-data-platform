@@ -19,6 +19,26 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The plant's safety days, worked out from A5.25 and A5.11: rules before a figure (owner; ruling 20261227-0010, ruled by the reviewer, for owner review)
+
+Owner: "size the safety days from my signed forecast error and signed fill. Sizing only, nothing built."
+
+- **The ruling:** a derivation under rule 1, on conditions. It becomes tuning under rule 5 if: a number a year, size or mode is solved after one number fails (F1); a bound, step, target
+  or stream changes after a figure is seen (F2); a second lever moves (F3); a number that fails a test below is taken anyway (F4); the registered number comes from the close's 30 worlds, or
+  is solved twice on the calibration worlds (F5); the textbook and solved figures are over 3 days apart and the gap is not explained (F6). The reviewer proposed the idea and says so.
+- **Cause:** the forecast error alone, option 1's draws, 30 worlds, 10 redraws. 18 days must give option 1's fill again (99.70 / 99.68 / 99.27) or the run stops.
+- **Unknown:** one number for every size and year. **Target 4.7177 points**, the plain mean of A5.11's yearly misses. Each year's fill is then a result, read against its gate.
+- **The run's cover follows,** 2 x (A9.12's goods days - safety days), as the policy has it. `safety()` and `cover` both move.
+- **Bounds 0 to 18, steps of 0.1.** Curve every 2 days first. Not steady, or crossing the target other than once: nothing is solved. Still above the target at 0: "does not reach". No negative days.
+- **Textbook route,** printed beside and deciding nothing: a reorder point over 4 weeks in-house and 9 co-packed, on the walk's log-normal, weeks of a month sharing one error, the bias on both
+  terms, the policy's cover, divided by wholesale units. Minimum runs left out, so a little high.
+- **Believable only if all hold:** (1) strictly between 0 and 18; (2) 7 days or more; 3.5 to 7 is thin and must be said; under 3.5 is not believable; (3) each year inside its gate, and two or
+  more outside means it does not derive; (4) within 3 days of the textbook figure; (5) run cover under half the shortest shelf life, and 2025 write-offs not over 4.9% of stock; (6) co-packed
+  missing over twice as often as in-house is said, not failed; (7) no world's fill over 2 points from its year's average.
+- **Printed as "about N days, more likely low than high":** the walk's plant knows each week's shape, forgets its error every month, and puts a one-month error on eight-week leads. Against
+  that, it never expedites.
+- **If the owner takes it:** solved once on seeds 3000 to 3029; over 1 day from the sizing's, stop and bring it.
+
 ### 2026-12-26 — Stockouts from a cause: the sizing's rules, before a figure (owner's instruction; ruling 20261226-2200, ruled by the reviewer, for owner review)
 
 Owner: "Stockouts should come from a cause, not from holding back runs to empty a shelf. Bring me the options … Build nothing on main and change no signed row." This branch, `u10-stockout-cause`, is a sizing. It never merges. The owner picks the option.
