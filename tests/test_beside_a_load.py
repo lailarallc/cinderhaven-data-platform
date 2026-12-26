@@ -68,7 +68,7 @@ def shipped(world):
 
 # ---------------------------------------------------------------- 4: a line the partner or Cinderhaven changed first
 def test_a_revised_line_ships_over_on_its_current_quantity_and_is_billed_for_that(loaded):
-    lines = {(x["order_id"], x["sku"]): (int(x["units_ordered"]), int(x["units_current"])) for ch in CHANNELS for x in loaded.world[f"raw.{ch}_order_lines"]}
+    lines = {(x["order_id"], x["sku"]): (int(x["units_originally_requested"]), int(x["units_current"])) for ch in CHANNELS for x in loaded.world[f"raw.{ch}_order_lines"]}
     wanted, seen = {(x.order, x.sku): x for x in loaded.loads}, Counter()
     for _ch, _s, order, sku, ordered, sent in shipped(loaded.world):
         first, current = lines[order, sku]
@@ -171,7 +171,7 @@ def test_disaster_1s_week_stands_beside_a_load_on_its_size_or_the_run_comes_back
 
 # ---------------------------------------------------------------- 3: online orders that moved, on the real resolve
 def test_a_load_alone_adds_nothing_to_the_weeks_an_online_move_decides_otherwise(monkeypatch):
-    """The three calendars settle() works out carry the same loads. The load is one that does decide a week otherwise, so a calendar without it would show."""
+    """The three calendars settle() works out carry the same loads: one that empties the shelf before a week that is honoured."""
     placed = {SKU: _sales(1200, online=1300)}
     drawn = {SKU: [dict(x, sold_on=x["sold_on"] - timedelta(days=1)) if x["channel"] == "dtc" and i % 20 == 1 else x for i, x in enumerate(placed[SKU])]}
     assert drawn != placed
@@ -185,12 +185,15 @@ def test_a_load_alone_adds_nothing_to_the_weeks_an_online_move_decides_otherwise
     for i in range(20, 100):
         for back in (1, 2, 3):
             load = _load(i - back, 10 ** 6, weeks_out=12)
-            with_, without = (cal.honoured(real(placed, weeks, [], line, least, at(WEEKS[i]), loads)) for loads in ([load], ()))
-            if with_ != without:
+            if not cal.honoured(real(placed, weeks, [], line, least, at(WEEKS[i]), [load]))[SKU]:
+                continue
+            over = so.Walk([load])
+            cal.shelf(SKU, line[SKU], {}, {WEEKS[i]}, weeks, [], least[SKU], over=over, orders=placed[SKU])
+            if over.emptied:
                 kept.append((WEEKS[i], load))
         if kept:
             break
-    assert kept, "no load decides a week otherwise: the case is not exercised"
+    assert kept, "no load empties the shelf before a week that is honoured: the case is not exercised"
     week, load = kept[0]
     monkeypatch.setattr(real, "__defaults__", (at(week), *others))
     seen = []
