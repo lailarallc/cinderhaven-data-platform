@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — U10's keyed streams (68bde19) are on U11's branch
+- **Taken as U10 wrote them:** the carrier, ship notice, fill reason, payment format and clarity, promo billback, payment residual and the store a lot goes to. **Not taken**, because U11 writes those rows itself: the receipt, event chargeback, event deduction and data-defect chargeback streams (seeds 401, 403, 404, 301).
+- **Gone:** the seeders' two main streams (seeds 100 and 200) and every draw kept only to hold their place, with the old random disputes, evidence and chargebacks nothing was written from.
+- **U10's stream test** (`tests/test_keyed_draws.py`) runs on U11's seeders, less the mechanisms U11 retired; its list of draws now also reads U11's own modules.
+- **Written before any build.** Beside the list in the entry below, may move: `raw.retailer_shipments` and `raw.distributor_shipments` (carrier, ship notice), both shipment-line tables (the reason of a short line only), pack records if the notice or the carrier feeds them, and `costing.fct_lot_shipments` (the store). May not move: everything the entry below says may not, the units any line shipped, every load's dates, and any other costing table.
+- **Not recorded.** The baseline waits for the owner's ruling on U10's two tables and for main. Nothing here goes to main.
+
 ### 2026-12-25 — U11's draws are keyed by what an order is, never by its number (owner, "one account can't move another's draws")
 - **Was:** the partners' fines and claims, the over-shipped lines, the label charges, a load's proof of delivery, a payment's residual and the corruption pass were keyed by `RS-`, `RO-`, `RREM-` or `LOT-` numbers. Those are places in a list every account shares, so one account's added order re-drew the others'.
 - **Now:** `seed_deductions.order_names` (account, day, its number that day), as U10 uses on `u10-keyed-streams`. A payment is its account and month. A lot in the corruption pass is its size, its date and its place among those alike. The ledger's fates of a fine, a price and an over-shipped line follow the same names.

@@ -28,6 +28,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import psycopg2
 import psycopg2.extras
 
+import seed_deductions
 import seed_lot_errors
 import seed_over_ship
 import seed_plant_stockouts
@@ -860,10 +861,10 @@ def cause_rng(sku, sched):
     return keyed_rng(INVOICE_CAUSE_SEED, sku, sched)
 
 
-def store_rng(shipment_id, sku):
-    """The store one shipment's size went to, keyed by the pair (principle 11): the lots a run makes decide which lot it
-    came from, never where it went. A line split across two lots goes to one store."""
-    return keyed_rng(LOT_STORE_SEED, shipment_id, sku)
+def store_rng(order, sku):
+    """The store one order's size went to, keyed by the order's name (seed_deductions.order_names) and the size (principle 11): the
+    lots a run makes decide which lot it came from, never where it went, and another account's orders decide neither. A line split across two lots goes to one store."""
+    return keyed_rng(LOT_STORE_SEED, order, sku)
 
 
 def copack_invoices(bundle, runs, prices, share):
@@ -1001,10 +1002,12 @@ def main():
     stores_by_ret = defaultdict(list)
     for sid_, rid_ in stores:
         stores_by_ret[rid_].append(sid_)
+    cur.execute("SELECT order_id, retailer_id, po_date FROM raw.retailer_orders ORDER BY order_id")
+    names = seed_deductions.order_names((r["order_id"], r["retailer_id"], r["po_date"]) for r in cur.fetchall())
     ls = []
     for lc, sku, x, u in issues:
         st = stores_by_ret.get(x["retailer_id"]) if x["shipment_id"] else None
-        ls.append((lc, x["channel"], x["order_id"], x["shipment_id"], store_rng(x["shipment_id"], sku).choice(st) if st else None, sku, u,
+        ls.append((lc, x["channel"], x["order_id"], x["shipment_id"], store_rng(names[x["order_id"]], sku).choice(st) if st else None, sku, u,
                    x["sold_on"], x["ship_date"]))
     psycopg2.extras.execute_values(cur, """
         INSERT INTO costing.fct_lot_shipments (lot_code, channel, order_id, shipment_id, store_id, sku, units,

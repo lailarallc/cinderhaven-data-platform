@@ -30,8 +30,6 @@ import seed_remittance_residual as residual  # noqa: E402
 
 B = realism_bundle.load()
 NUMBERED = {"shipment_id", "order_id", "remittance_id", "deduction_id", "chargeback_id", "lot_code", "run_id", "pk"}
-#: still keyed by a number: the store a lot goes to, which comes keyed by the order's name with U10's change to main
-WAITING = {("seed_costing.py", "LOT_STORE_SEED")}
 ACCOUNTS = ("RET-SPROUTS", "RET-WALMART", "RET-REGIONAL")
 FIRST = date(2024, 5, 6)
 SKUS = [p["sku"] for p in c.ALL_SKUS if p["pack_format"] != "club"][:4]
@@ -52,7 +50,7 @@ def numbered_keys(source: str) -> list[str]:
 
 def test_no_stream_is_keyed_by_a_number_every_account_shares():
     found = {(p.name, seed) for p in sorted(GEN.glob("*.py")) for seed in numbered_keys(p.read_text(encoding="utf-8"))}
-    assert found == WAITING
+    assert found == set()
     assert numbered_keys("keyed_rng(A, load.shipment_id, sku)\nkeyed_rng(B, names[order_id])\nkeyed_rng(C, 'x', order_id)") == ["A", "C"]
 
 

@@ -75,15 +75,13 @@ def test_the_seeders_day_is_this_one():
 
 def test_an_account_month_that_shipped_nothing_or_is_due_late_writes_no_payment():
     """generate_remittances, both channels: ids keep their place, so a payment left out renames no other."""
-    import random
-
     import seed_distributor
     import seed_retailer
     for module, account in ((seed_retailer, "RET-WALMART"), (seed_distributor, "DIST-UNFI")):
         orders = [(f"O{mo}", account, f"PO{mo}", f"2025-{mo:02d}-03") for mo in range(1, 13)]
         shipped = {f"O{mo}": f"2025-{mo:02d}-10" for mo in range(1, 13) if mo != 2}
         billed = {o: 1000.0 for o in shipped}
-        rows, order_map, meta = module.generate_remittances(random.Random(1), orders, billed, shipped)
+        rows, order_map, meta = module.generate_remittances(orders, billed, shipped)
         days = DAYS[pd.ACCOUNTS[account]]
         want = [mo for mo in range(1, 13) if mo != 2 and date(2025, mo, 10) + days * DAY <= WINDOW_END]
         assert [int(r[0].split("-")[1]) for r in rows] == want and set(order_map) == {f"O{mo}" for mo in want}

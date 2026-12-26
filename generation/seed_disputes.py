@@ -15,7 +15,8 @@ about it shows the same one.
 
 Each dispute draws for itself (owner, 2026-12-24; ruling 20261224-1745): a stream of its own for each of its delay, outcome, partial share,
 closing day, hours, phone and evidence, keyed on what the deduction is (seed_deductions.deduction_keys). One deduction more redraws no other
-dispute. The clerk's queue is still shared: a larger deduction can take another's place in a month.
+dispute. Two things stay shared on purpose (ruling 20261226-0500): the clerk's queue, where a larger deduction can take
+another's place in a month, and labor's hours, scaled so that a year's mean is A4.12's.
 
 It runs after seed_retailer.py and seed_distributor.py and reads their rows back, because the two channels share the
 capacity.
