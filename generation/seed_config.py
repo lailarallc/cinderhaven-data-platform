@@ -581,8 +581,16 @@ def _trade_card(t: int) -> dict:
 # Phase 3 seeder groups B-E; isolated RNG streams so they cannot
 # disturb the SEED=42 / DEFECT_SEED=300 generation paths.
 
-FULFILLMENT_SEED = 400   # shortfall allocation, receiving discrepancies
+FULFILLMENT_SEED = 400   # the plant's reason for a short line
 EVIDENCE_SEED = 500      # evidence assembly, outcome conditioning
+# Rule 11 (owner, 2026-12-25): one stream a mechanism, keyed by the order's name (seed_deductions.order_names) or the account's month
+CARRIER_SEED = 1060      # who carries a load
+PAYMENT_SEED = 1061      # a payment's format and how clear its remittance is
+BILLBACK_SEED = 1062     # the promo billbacks an order carries
+RECEIPT_SEED = 401       # what the retailer counts at its dock, by line
+EVENT_CHARGEBACK_SEED = 403   # whether a short, late or damaged load is charged back
+EVENT_DEDUCTION_SEED = 404    # whether it is deducted, and when
+DEFECT_CHARGEBACK_SEED = 301  # an account's data-defect chargebacks, by month
 
 # The typed fill targets and Q4 dip are retired (U10): fill fails only where a size is out at the plant
 # (generation/seed_plant_stockouts.py, A5.21), and A5.12's fill_failure and A5.11's internal fill are what follows.
@@ -1143,6 +1151,13 @@ COVERAGE_KEYS = {
     "seed_config.SEED": {"exempt": "a random seed"},
     "seed_config.FULFILLMENT_SEED": {"exempt": "a random seed"},
     "seed_config.EVIDENCE_SEED": {"exempt": "a random seed"},
+    "seed_config.CARRIER_SEED": {"exempt": "a random seed"},
+    "seed_config.PAYMENT_SEED": {"exempt": "a random seed"},
+    "seed_config.BILLBACK_SEED": {"exempt": "a random seed"},
+    "seed_config.RECEIPT_SEED": {"exempt": "a random seed"},
+    "seed_config.EVENT_CHARGEBACK_SEED": {"exempt": "a random seed"},
+    "seed_config.EVENT_DEDUCTION_SEED": {"exempt": "a random seed"},
+    "seed_config.DEFECT_CHARGEBACK_SEED": {"exempt": "a random seed"},
     "seed_config.REMITTANCE_SEED": {"exempt": "a random seed"},
     "seed_config.DEFECT_SEED": {"exempt": "a random seed"},
     "seed_config.CHECK_DIGIT_SEED": {"exempt": "a random seed"},
@@ -1168,11 +1183,12 @@ COVERAGE_KEYS = {
     "seed_deductions.DEDUCTION_SEED": {"exempt": "a random seed"},
     "seed_deductions.DISTRIBUTOR_SEED": {"exempt": "a random seed"},
     "seed_deductions.CODE_SEED": {"exempt": "a random seed"},
+    "seed_retailer.PACK_SEED": {"exempt": "a random seed"},
     "seed_deductions.SHORTAGE": {"key": "A4.24"},
     "seed_deductions.COMPLIANCE": {"key": "A4.24"},
     "seed_deductions.POST_AUDIT": {"key": "A4.24"},
     "seed_deductions.SPIKE_MONTHS": {"exempt": "the calendar months A7.19 names"},
-    "seed_deductions.TRIES": {"exempt": "a guard: it stops a run, it shapes nothing"},
+    "seed_deductions.WAIT_BYTES": {"exempt": "how many bytes of a hash make one random draw"},
     "seed_po_revisions.TIMING_SEED": {"exempt": "a random seed"},
     "seed_po_revisions.REVISION_SEED": {"exempt": "a random seed"},
     "seed_po_revisions.LATE_SEED": {"exempt": "a random seed"},
