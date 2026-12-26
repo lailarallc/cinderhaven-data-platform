@@ -6,7 +6,7 @@ the owners' note (A9.14, A10.07, A10.19) are worked out again by the registry's 
 that follow. What the plant PLANS on does not change, nor do the write-offs' dollars, so EBITDA is held. At the close this is a restatement in the
 spec's own generator, and this module goes.
 
-A reading is `how`, over `built`: {"held": 36 month means of finished goods, "sold": 3 years' cost of what sold}, built dollars.
+A reading is `how`, over `built`: {"held": 36 month means of finished goods, "sold": 3 years' cost of what sold}, built dollars, both loaded.
 - "monthly": the built means month by month, the built Q4 build in them;
 - "average": A9.12's days scaled until the ledger's own daily average is the built one in each year; its shape and +40% build stay.
 """

@@ -26,7 +26,12 @@ Written before any new stock figure was read. A rehearsal on `u10-ledger-on-stoc
 - **Reading:** month by month. The average is reported beside it. The owner chooses at the close.
 - **Months to days (L1):** a month's 30-world mean is the stock on its 15th, straight lines between. No step on the first of a month.
 - **Dollars (L2):** built stock over the built cost of what sold that year, times the ledger's cost of goods that year: days held, not built dollars.
-- **Edges (L3):** all of 2022 and to 15 January 2023, the first month's mean; from 15 December 2025, the last month's. Raw and packaging stay at
+- **L2's first measurement was wrong (ruling 20261226-1800, for owner review).** The shelf is at loaded cost (`seed_costing`: the lots, plus the
+  month's freight and overhead). What sold was read at the lots' cost alone, so days came out about 24% too long. The rule stands; what sold is now
+  read at loaded cost too. Pass 1 (run 51971023401) and the pass 2 started on it (51971289108, cancelled) are void; the loop was never tested on them.
+  The two A9.12 checks compare loaded with loaded: "2 / 5 / 15% short" stands. **Expected, written before the new runs:** loaded cost of what sold
+  over the lots' alone, near 1.24; main's stock in the ledger's dollars, near $1.84M / 2.34 / 2.63. If either is off, stop.
+- **Edges (L3):** all of 2022 and to 15 January 2023, the first month's mean; from 15 December 2025, the last month's (the plan draws its build to nothing by the 31st). Raw and packaging stay at
   20 days on the ledger's own line: the built plant holds none.
 - **Who reads what (L4).** Held stock: `daily_ledger` (purchases, the borrowing base), `working_capital` (finished goods, inventory, the build,
   working capital, the opening), `borrowing_base`. Planned stock, as signed: `StockPolicy` (what the plant plans on), the write-offs, so EBITDA is
