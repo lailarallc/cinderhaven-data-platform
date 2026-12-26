@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — A breach's chain can name the case-pack disaster (U11 slice 14; ruling 20261226-1730, reviewer, for owner review; written before the build)
+
+- **What.** `seed_consequences.py` undoes two things: the hold's moves, and the lines disaster 1 cut. The breach is the one's whose undoing alone clears it. Both are named where either would clear it, or only the two together. Where nothing does, "scored misses".
+- **Where the disaster's lines come from:** the script, in the same process (`seed_case_pack.took()`). Never `reason_code`, which says `allocation_shortage` for both. No new truth table.
+- **A line the disaster cut also ships none of what is left.** Undoing it puts back both.
+- **"Either would clear it" names both.** The design did not say. Without either one there is no breach, so both made it.
+- **Still a stop:** a breach at Walmart, Kroger, UNFI or KeHE, whatever its cause. It goes to the reviewer with the world's number.
+- **May move:** `truth.consequence_chains`' `cause`, in a world with the disaster and a breach at Whole Foods or Sprouts. Nothing in raw, no other table, no figure.
+- **Judged on `u11-joint-hold` alone.** The arm without the hold has no chain writer and says "not judged".
+
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.

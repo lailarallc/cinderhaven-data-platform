@@ -11,7 +11,9 @@ here from the built orders and paid dates, never listed. A run of quarters below
   advance is a stage only where the first bill after the release was paid the day it was raised.
 - Walmart, Kroger, UNFI and KeHE: no built world crosses their lines, and the pinned trial draws none at Walmart. One that did stops the build.
 
-`cause` is worked out too: the breach is the hold's where its quarters clear the line with truth.hold_moves undone, else the scored misses'.
+`cause` is worked out too (ruling 20261226-1730). Two things are undone, each alone and then together: truth.hold_moves, and the lines disaster 1 cut and left
+unshipped, which the script names (raw's reason code is the same for both). The breach is the one's whose undoing alone clears its quarters; both are named where
+either would clear it, or only the two together; where nothing does, it is the scored misses'.
 """
 from __future__ import annotations
 
@@ -22,6 +24,7 @@ from statistics import mean
 import psycopg2
 
 import realism_bundle
+import seed_case_pack
 from seed_config import DATABASE_URL, PRICE_ACCOUNT, RETAILER_OTIF_WINDOW_DAYS, WINDOW_END, WINDOW_START, keyed_rng
 from seed_ladder import PERCENT, SHARE_ACCOUNT
 from seed_orders import TRANSIT
@@ -41,6 +44,8 @@ SCORED = ("fill", "in-full")
 REVIEWED = ("Whole Foods", "Sprouts")
 REVIEW = "delist review"
 HOLD, MISSES = "co-packer hold: allocation shortage", "scored misses"
+DISASTER = "case-pack disaster: allocation shortage"
+BOTH = f"{HOLD}; {DISASTER}"
 CASH = "bills paid late: part-held AP runs"
 COLUMNS = ("chain_id", "stage_seq", "account_id", "sku", "metric", "breach_period_start", "breach_period_end", "stage", "stage_date", "cause")
 
@@ -98,15 +103,26 @@ def drop_lines(b) -> list[tuple]:
     return [(who, ids[who], metric, unit, drop, lasts) for who, metric, unit, _t, _tol, drop, lasts, _c in rows if drop is not None]
 
 
-def undone(lines: list, moves: list) -> list:
-    """`lines` with the hold's moves put back: a cut's units off the line's cuts, and off what the later order was asked for."""
+def undone(lines: list, moves: list, disaster: dict) -> list:
+    """`lines` with the hold's moves put back: a cut's units off the line's cuts, and off what the later order was asked for. And with `disaster`'s lines put
+    back, {(order, size): units cut}: the cut's units off the line's cuts, and what was left of the line shipped, since the disaster shipped none of it."""
     cut, more = defaultdict(int), defaultdict(int)
     for order, sku, units, again in moves:
         cut[order, sku] += units
         if again is not None:
             more[again, sku] += units
-    return [(who, day, order, sku, asked - more[order, sku], cuts - cut[order, sku], *rest)
-            for who, day, order, sku, asked, cuts, *rest in lines]
+    return [(who, day, order, sku, asked - more[order, sku], cuts - cut[order, sku] - disaster.get((order, sku), 0), 0 if (order, sku) in disaster else failed, *rest)
+            for who, day, order, sku, asked, cuts, failed, *rest in lines]
+
+
+def cause(clears) -> str:
+    """`clears(hold, disaster)`: is the breach gone with the hold's moves undone, the disaster's lines, or both?"""
+    alone = clears(True, False), clears(False, True)
+    if alone == (True, False):
+        return HOLD
+    if alone == (False, True):
+        return DISASTER
+    return BOTH if all(alone) or clears(True, True) else MISSES
 
 
 def scored(lines: list, account: str, kind: str) -> dict:
@@ -149,9 +165,9 @@ def review_date(account: str, metric: str, start: date, end: date) -> date:
     return end + timedelta(days=keyed_rng(REVIEW_SEED, account, metric, start).randint(1, YEAR_DAYS // REVIEWS_A_YEAR))
 
 
-def account_chains(b, lines: list, ships: list, moves: list) -> list[tuple]:
+def account_chains(b, lines: list, ships: list, moves: list, disaster: dict) -> list[tuple]:
     """[(account, metric, breach start, breach end, [(stage, date)], cause)] for every account's breach, in A10.02's order."""
-    out, plain = [], undone(lines, moves)
+    out = []
     for who, ident, metric, unit, drop, lasts in drop_lines(b):
         if lasts not in SPANS or unit != "pct":
             continue                                   # Costco's sell-through leads to no chain here, and a supplier's days are supplier_chains'
@@ -163,9 +179,11 @@ def account_chains(b, lines: list, ships: list, moves: list) -> list[tuple]:
             if who not in REVIEWED:
                 raise RuntimeError(f"{who} {metric}: below its drop line long enough to count, and no rule says what follows")
             start, end = run[0][0], run[-1][1]
-            clear = scored(plain, ident, kind)
-            held = not any(set(r) & set(run) for r in runs({k: clear[k] for k in run if k in clear}, drop, need))
-            out.append((ident, metric, start, end, [(REVIEW, review_date(ident, metric, start, end))], HOLD if held else MISSES))
+
+            def clears(hold, script):
+                was = scored(undone(lines, moves if hold else [], disaster if script else {}), ident, kind)
+                return not runs({k: was[k] for k in run if k in was}, drop, need)
+            out.append((ident, metric, start, end, [(REVIEW, review_date(ident, metric, start, end))], cause(clears)))
     return out
 
 
@@ -232,7 +250,7 @@ def main():
             cur.execute(sql, args)
             return cur.fetchall()
         lines = rows(LINES, *(list(c) for c in zip(*rules(b))), LAST_DAY)
-        chains = account_chains(b, lines, rows(ARRIVED, LAST_DAY), rows(MOVES)) + supplier_chains(b, rows(BILLS))
+        chains = account_chains(b, lines, rows(ARRIVED, LAST_DAY), rows(MOVES), seed_case_pack.took()) + supplier_chains(b, rows(BILLS))
     populate_truth(conn, "consequence_chains", COLUMNS, chain_rows(chains))
     conn.commit()
     conn.close()

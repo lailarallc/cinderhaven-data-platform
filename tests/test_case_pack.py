@@ -40,7 +40,7 @@ def on(monkeypatch):
     monkeypatch.setattr(k, "CASE_PACK_ON", True)
     monkeypatch.delenv(inj.WORLD_VAR, raising=False)
     monkeypatch.setattr(c, "RUN_SEED", SPENT[0])
-    for name, value in (("_SETTLED", None), ("_READY", False), ("_CUTS", None), ("_DEDUCTION", None), ("_LINES", {})):
+    for name, value in (("_SETTLED", None), ("_READY", False), ("_CUTS", None), ("_DEDUCTION", None), ("_LINES", {}), ("_TOOK", {})):
         monkeypatch.setattr(k, name, value)
     fresh()
     yield
@@ -381,6 +381,7 @@ def test_the_cuts_are_the_two_chains_lines_of_the_moved_week():
     assert (row.who, row.kind, row.reason, row.before, row.after, row.number) == (po.CINDERHAVEN, "cut", "allocation_shortage", 480, left, 1)
     assert o.lines[0].revisions == 1 and o.lines[0].planned == o.lines[0].current == left
     assert k._LINES == dict.fromkeys(("RO-000006", "RO-000007", "RO-000010", "RO-000011"), 1)
+    assert set(k.took()) == {(o, k.settled().sku) for o in k._LINES} and all(u > 0 and u % k.PACK == 0 for u in k.took().values())
 
 
 def test_a_line_served_first_is_not_out(monkeypatch):

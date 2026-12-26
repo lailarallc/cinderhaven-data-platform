@@ -60,8 +60,8 @@ def orders(short: dict) -> list:
 SHIPS = [(a, day, day) for a in RETAILERS for day in QUARTERS]
 
 
-def chains(short, moves=()):
-    return sq.account_chains(B, orders(short), SHIPS, list(moves))
+def chains(short, moves=(), disaster=None):
+    return sq.account_chains(B, orders(short), SHIPS, list(moves), disaster or {})
 
 
 def test_a_sound_world_has_no_chain_and_one_quarter_below_is_no_breach():
@@ -85,16 +85,50 @@ def test_a_breach_the_hold_made_is_the_holds():
     assert [c[-1] for c in chains(short, [(order, "S", 10, "RET-SPROUTS 8")])] == [sq.MISSES]
 
 
+#: Two quarters below at one account, 50 units past the line in each: what is undone in the first, by the hold and by the disaster, and who made the breach.
+CAUSES = {"the hold's": (60, 10, sq.HOLD), "the disaster's": (10, 60, sq.DISASTER), "it takes both": (30, 30, sq.BOTH), "either would clear it": (60, 60, sq.BOTH),
+          "neither, with both there": (10, 10, sq.MISSES), "nothing to undo": (0, 0, sq.MISSES)}
+
+
+@pytest.mark.parametrize("held, took, cause", CAUSES.values(), ids=CAUSES)
+def test_a_breach_names_what_made_it(held, took, cause):
+    order = "RET-SPROUTS 7"
+    moves, disaster = [(order, "S", held, None)] * bool(held), {(order, "S"): took} if took else {}
+    short = {("RET-SPROUTS", 7): 150, ("RET-SPROUTS", 8): 150}
+    assert [c[-1] for c in chains(short, moves, disaster)] == [cause]
+
+
+def test_what_the_disaster_left_of_a_line_and_never_shipped_is_undone_with_it():
+    """The plant ships none of what a cut leaves, so half the miss is a fill failure and no cut."""
+    lines = [(a, day, o, s, asked, 30, 120, *rest) if (a, day) in (("RET-SPROUTS", QUARTERS[7]), ("RET-SPROUTS", QUARTERS[8])) else (a, day, o, s, asked, cuts, *more)
+             for a, day, o, s, asked, cuts, *more in orders({}) for rest in [more[1:]]]
+    found = lambda disaster: [c[-1] for c in sq.account_chains(B, lines, SHIPS, [], disaster)]  # noqa: E731
+    assert found({("RET-SPROUTS 7", "S"): 0}) == [sq.DISASTER] and found({}) == [sq.MISSES]
+
+
+def test_kroger_below_its_line_stops_the_build_whatever_made_it():
+    """Naming the disaster does not pass it: it goes to the reviewer with the world's number (ruling 20261226-1730, condition 3)."""
+    short = {("RET-KROGER", n): 900 for n in range(12)}
+    with pytest.raises(RuntimeError, match="Kroger fill"):
+        chains(short, disaster={(f"RET-KROGER {n}", "S"): 900 for n in range(12)})
+
+
+def test_the_writer_never_tells_a_cut_by_its_reason():
+    """raw says allocation_shortage for the hold's cuts and the disaster's alike. The one reason the writer reads is a cancelled order's."""
+    source = Path(sq.__file__).read_text(encoding="utf-8")
+    assert source.count("reason_code") == 1 and "reason_code <> 'late_cancel'" in source and "allocation_shortage" not in source
+
+
 def test_a_breach_no_rule_answers_stops_the_build():
     for account in ("RET-WALMART", "DIST-UNFI"):
         short = {(account, n): 300 for n in (7, 8)}
         lines = orders(short) if account == "RET-WALMART" else orders({}) + [
             (account, QUARTERS[7] + dt.timedelta(weeks=w), f"w{w}", "S", 5000, 1500, 0, 0, 0) for w in range(1, 9)]
         with pytest.raises(RuntimeError, match="no rule says what follows"):
-            sq.account_chains(B, lines, SHIPS, [])
+            sq.account_chains(B, lines, SHIPS, [], {})
     late = [(a, day, day + dt.timedelta(days=30 * (a == "RET-WALMART" and n in (7, 8)))) for a in RETAILERS for n, day in enumerate(QUARTERS)]
     with pytest.raises(RuntimeError, match="Walmart on-time"):
-        sq.account_chains(B, orders({}), late, [])
+        sq.account_chains(B, orders({}), late, [], {})
 
 
 def test_the_writer_and_the_check_read_the_same_periods():

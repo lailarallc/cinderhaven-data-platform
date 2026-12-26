@@ -313,6 +313,7 @@ _SETTLED: Settled | None = None
 _READY = False                           # main() has run, whether or not this world has an item
 _CUTS: date | None = None                # the moved stockout week, once the plant's calendar has taken it
 _LINES: dict[str, int | None] = {}       # {the id of each order of Kroger's or Sprouts' with the size in that week: the number of its cut's revision row}
+_TOOK: dict[str, int] = {}               # {an order of _LINES: the units its cut took}
 _DEDUCTION: str | None = None            # the deduction's id, once the retailers' step has numbered it
 
 
@@ -320,6 +321,7 @@ def settle_on(found: Settled | None) -> None:
     global _SETTLED, _READY, _CUTS, _DEDUCTION
     _SETTLED, _READY, _CUTS, _DEDUCTION = found, True, None, None
     _LINES.clear()
+    _TOOK.clear()
 
 
 def settled() -> Settled | None:
@@ -466,6 +468,13 @@ def move_the_week(verdicts: dict, sales: dict, who: Mapping[str, str], again: Ca
     return verdicts, sales, sales, frozenset()
 
 
+def took() -> dict[tuple[str, str], int]:
+    """{(order, size): the units the disaster's cut took} for every line it left unshipped, 0 where the line had no case to give up. The script's own, for truth:
+    raw calls these cuts what it calls any other."""
+    found = settled()
+    return {(order_id, found.sku): _TOOK.get(order_id, 0) for order_id in _LINES} if found else {}
+
+
 def cut(plan: Sequence[tuple[str, object]]) -> int:
     """Cinderhaven cuts Kroger's and Sprouts' lines of the size in the moved week, on the orders as they stand, by `cut_to`. One revision row a line, the last
     on it. What is left stays on the PO, and the retailers' step ships none of it, as in any week the size is out. Returns how many are cut."""
@@ -493,7 +502,7 @@ def cut(plan: Sequence[tuple[str, object]]) -> int:
             x.number, x.days_before = number, (in_force - x.day).days
             if x.line is None and x.kind == "date_change":
                 in_force = x.ship_after
-        _LINES[order_id] = row.number
+        _LINES[order_id], _TOOK[order_id] = row.number, row.before - left
         n += 1
     return n
 
