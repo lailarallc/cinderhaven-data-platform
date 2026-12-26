@@ -46,23 +46,25 @@ def expected(b, G) -> dict[date, float]:
     return out
 
 
+def with_costs(G, F, signed, more) -> None:
+    """The ledger with `more`, $M a year, on top of `signed`, its own opex, spread as the freight line is."""
+    def opex():
+        o = signed()
+        total = [a + x for a, x in zip(o["total"], more)]
+        return dict(o, lines=[(k, [a + x for a, x in zip(v, more)] if k == "freight" else v) for k, v in o["lines"]], total=total,
+                    pct=[x / g * 100 for x, g in zip(total, G.GROSS)])
+    G.opex = opex
+    F._CACHE.clear()
+
+
 def case(job):
     """(name, first hold, the note and its day, EBITDA) with `earlier` spread as the freight line is and `dated` on its own days."""
     name, earlier, dated = job
     G, F = promo_cash.setup()
     signed, extra = G.opex, [sum(c[t] for c in earlier) / 1e6 for t in range(3)]
-
-    def with_costs(more):
-        def opex():
-            o = signed()
-            total = [a + x for a, x in zip(o["total"], more)]
-            return dict(o, lines=[(k, [a + x for a, x in zip(v, more)] if k == "freight" else v) for k, v in o["lines"]], total=total,
-                        pct=[x / g * 100 for x, g in zip(total, G.GROSS)])
-        G.opex = opex
-        F._CACHE.clear()
-    with_costs(extra)
+    with_costs(G, F, signed, extra)
     holds = F.holds(G.daily_ledger(call=promo_cash.Paid({d: v / 1e6 for d, v in dated.items()}))) if dated else [F.hold_day()]
-    with_costs([x + sum(v for d, v in dated.items() if d.year == 2023 + t) / 1e6 for t, x in enumerate(extra)])
+    with_costs(G, F, signed, [x + sum(v for d, v in dated.items() if d.year == 2023 + t) / 1e6 for t, x in enumerate(extra)])
     when = F.call_date()
     return name, holds[0] if holds else None, f"{F.call_size(when):.3f} on {when}", " / ".join(f"{x:.4f}" for x in G.pnl()["ebitda"])
 

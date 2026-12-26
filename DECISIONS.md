@@ -32,6 +32,16 @@ Each entry:
 - **First, one timing run** (`whole-timing`), which sends its length alone and is not run again. Under five hours: go. Between five and six: back to the reviewer. Over six: the private repository, on the owner's word.
 - **Do not:** pass figures between jobs by a file or the Actions cache, both of which anyone can read; add a mean to the list without a ruling; print a difference between two arms.
 
+### 2026-12-26 — A1.11's ceiling is sized once, provisionally (ruling 20261226-1930, ruled by the reviewer, for owner review; written before the run)
+
+- **What.** `docs/sizing/error_ceiling.py`: the largest m at which "passes in year 3" holds, read as "no supplier reaches A10.07's 45 days past terms in 2025". A hold from missed pay runs prints beside it and decides nothing.
+- **Growth.** Lines 2 to 6 of the hold table (order changes, return freight, cases kept, sales lost on short orders, wrong tier billed low) together: 2023 cost x gross in t / gross in 2023 x m^(t - 1).
+- **Headline, fixed now:** with line 5, and with the owners' note sized once with lines 2 to 6 in at their built size, as issued (rounded up to the cent), then fixed. Beside it: today's signed note, no note, and each of the three
+  without line 5 (the same notes).
+- **Before it searches:** the signed line and the hold table's line 6 (2024-11-15, $6.099M, EBITDA -0.6123 / -1.0274 / -1.2355) come back, or it stops.
+- **Range:** 1.00, 1.40, 1.80, 2.20, 2.60 and 3.00 first; if the days ever fall as m rises, it stops. Then halving to 0.01. An answer outside is said and not searched for.
+- **The pool stays as signed** (A4.01), so the ceiling is a high one. No world, no draw, no disaster. One run now; one more at the close on the signed rows; no rerun, no wider range. The value is the owner's to sign.
+
 ### 2026-12-26 — The $93,000 of product data chargebacks is gathered, not typed (owner)
 
 - `chargebacks.retailer_data_defect_annualized.all_time` in `sql/canonical_gather.sql` is the figure. The typed `product_data.chargeback_cost_annual.causal_attribution: 93000` was a rounded copy of its old value and goes at the relock (U12).
