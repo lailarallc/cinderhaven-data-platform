@@ -28,7 +28,9 @@ def moved_rows(before: dict, after: dict, moved: str) -> dict[str, tuple[int, in
 
 
 def handed_on(path: Path) -> list[str]:
-    """The generators made by init_rng in one function of a source file and passed to more than one mechanism there."""
+    """The generators made by init_rng in one function of a source file and passed to more than one mechanism there. It sees
+    only calls named generate_* or seed_*: one generator used through helpers of other names, as seed_small_accounts does (roster,
+    orders_per_account, draw_order), is not seen."""
     out = []
     for fn in (n for n in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(n, ast.FunctionDef)):
         made = {t.id for n in ast.walk(fn) if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)

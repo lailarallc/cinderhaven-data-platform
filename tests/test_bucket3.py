@@ -111,8 +111,9 @@ def test_the_same_seed_gives_the_same_rows(drawn):
 @pytest.mark.parametrize("placed", [date(2023, 1, 2), date(2023, 3, 1), date(2024, 6, 3)])
 def test_one_order_more_moves_only_the_deductions_it_wins(drawn, placed):
     """Rule 11: an order more, on a day others ship too, wins some deductions and resizes the pool by its own dollars, which may add a row.
-    Every other row keeps its order, type and day. (One that opens a day no other order can carry a deduction on gives that day its weight, so the year's days are shared
-    out again: DECISIONS, 2026-12-25.)"""
+    Every other row keeps its order, type and day. Two knock-ons are shared on purpose and do not arise in this plan (ruling 20261226-0600): an order
+    that loses a row keeps the room it would have taken, and may then carry a later one; and an order that opens a day no other order can carry a
+    deduction on gives that day its weight, so the type's days that year are dealt again."""
     new = ("O-new", placed, placed + timedelta(days=3), 9000.0, "N-new")
     rows = lambda out: Counter((o, k, d) for o, k, _, d in out)  # noqa: E731
     was, now = rows(drawn), rows(sd.bucket3(init_rng(7), [new, *ORDERS], TAKEN, USED, B))

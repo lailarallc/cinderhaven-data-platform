@@ -208,6 +208,9 @@ MECHANISMS = {
     "EVIDENCE_SEED": ("proof, filing delay, outcome, share, close, hours, phone, papers", "deduction, what is drawn"),
     "LOT_STORE_SEED": ("the store a size went to", "order, size"),
 }
+#: the structural deductions' two streams, by channel: init_rng makes one draw off each, and every row is keyed from that draw, its type, its year
+#: and its number (seed_deductions.bucket3; tests/test_bucket3.py)
+STRUCTURAL = {"DEDUCTION_SEED": "seed_retailer", "DISTRIBUTOR_SEED": "seed_distributor"}
 SEEDERS = ("seed_retailer", "seed_distributor", "seed_deductions", "seed_disputes")
 
 
@@ -217,6 +220,34 @@ def _keyed_by(module: str) -> set[str]:
     first = [c.args[0] for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "keyed_rng"]
     names = {getattr(a, "id", getattr(a, "attr", "")) for a in first}
     return {n for n in names if n.endswith("_SEED")}
+
+
+def _opened(module: str) -> list[str]:
+    tree = ast.parse((ROOT / "generation" / f"{module}.py").read_text(encoding="utf-8"))
+    return [getattr(c.args[0], "attr", getattr(c.args[0], "id", "")) for c in ast.walk(tree)
+            if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "init_rng"]
+
+
+def test_the_structural_streams_are_the_only_ones_not_keyed_from_the_start():
+    """A stream init_rng opens on the way to a wholesale row's paperwork is one of these two. STALE_PRICE_SEED's is the price file's, before any order."""
+    for seed, module in STRUCTURAL.items():
+        assert sorted(set(_opened(module)) - {"STALE_PRICE_SEED"}) == [seed]
+
+
+def test_a_reason_code_stays_when_another_account_orders_more():
+    codes = [f"C{i}" for i in range(9)]
+    orders = [(f"RO-{n}", account, "2024-03-01") for n, account in enumerate(["RET-A", "RET-B"] * 20)]
+    more = [("RO-new", "RET-A", "2024-03-01"), *orders]
+
+    def coded(plan):
+        rows = [(f"RD-{n}", order, "short_ship", "2024-04-01", 100.0 + n) for n, (order, _, _) in enumerate(plan)]
+        keys = seed_deductions.deduction_keys(seed_deductions.order_names(plan), rows)
+        return {order: seed_deductions.reason_code(keys[i], codes) for i, order, *_ in rows}
+    was, now = coded(orders), coded(more)
+    others = [o for o, account, _ in orders if account == "RET-B"]
+    assert [was[o] for o in others] == [now[o] for o in others]
+    assert {was[o] for o in others} != {was[others[0]]}         # the codes do differ, so a shift would show
+    assert was != {o: c for o, c in now.items() if o in was}    # RET-A's own later orders of the day do move
 
 
 def test_the_list_of_draws_is_the_seeders_own():
