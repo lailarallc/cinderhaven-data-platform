@@ -47,7 +47,7 @@ Six things you may notice in the data, and what they are:
 - **A co-packer's bill is not dated the day a run finished.** Its date is a day the cash plan buys from that co-packer. Over a year, a co-packer's bills add up to what its own runs cost. The materials supplier bills the rest of that year's supplier spend.
 - **Shelf lists change on the first day of a quarter.** Real chains change their lists at review dates that differ by retailer. Here, every change falls on the first day of a quarter, and each year's added sizes arrive on 1 January.
 - **Orders ship once.** Split shipments are not modelled.
-- **Plant stockouts are drawn, not caused.** Each year, sizes run out at the plant at a set rate, and production runs are held back so the shelf empties in those weeks. The brand's own forecast error would explain about a tenth of the units missed. The rest has no cause in the data. It also means the plant holds less stock than it plans, most of all before the holidays.
+- **Plant stockouts are drawn, not caused.** Each year, sizes run out at the plant at a set rate, and production runs are held back so the shelf empties in those weeks. The brand's own forecast error would explain about a tenth of the units missed. The rest has no cause behind it. The reason code on a short line is drawn from a fixed mix. It also means the plant holds less stock than it plans, most of all before the holidays.
 - **The co-pack demo's stock and booked runs** (schema `copack`, 1 November 2025) were written for the production-demand-forecast demo. They are not measured from the rest of the data.
 
 ## Quick start

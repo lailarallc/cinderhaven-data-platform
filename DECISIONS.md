@@ -23,7 +23,7 @@ Each entry:
 
 Owner: "Stockouts: option 4. They stay as built and the data's notes say runs are held back to empty a shelf. Draft the close wording: forecast error explains about a tenth of the misses and the rest has no registered cause. A9.12 becomes what is held, with the planned days in a row of their own. The hold and the note are settled once, at the close. No further stockout sizing."
 
-- **Why no cause was built:** four were sized on 30 worlds (branch `u10-stockout-cause`, runs 51982602980 and 51991898626). A5.25's forecast error alone misses 0.45 of A5.11's 4.72 points of fill at A5.42's 18 safety days, and 3.51 at none.
+- **Why no cause was built:** forecast error, late runs, both together and a missing ingredient were sized on 30 worlds (branch `u10-stockout-cause`, runs 51982602980 and 51991898626). A5.25's forecast error alone misses 0.45 of A5.11's 4.72 points of fill at A5.42's 18 safety days, and 3.51 at none.
 - **No number of safety days reaches A5.11,** so A5.42 stands (ruling 20261227-0010, ruled by the reviewer, for owner review).
 - **Now:** README, "Notes on the data". No figure, input or signed row changes.
 - **At the close, for signature:** the new words in A5.21, A9.12 restated to what is held, and the planned days in A9.21. The first hold and the owners' note are settled there, once.
