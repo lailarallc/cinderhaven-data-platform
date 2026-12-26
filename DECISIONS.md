@@ -37,7 +37,7 @@ delivery that had arrived by week 10, goods for later weeks among them, so it wa
 - **If it passes,** the close table says that the measure changed after a red, why, and both results.
 - **Not changed:** the row says "per region"; the check reads the whole chain.
 - **Read once, privately, on 30 worlds of 68c3d10 (hold in, 130 clubs), words only:** no rotation of any world is under 60 on the new measure, and none over 100; all 90 rotations were judged.
-  **Corrected the same day:** this line first said "none under 75". The reading compared with 60 both times. World 0's third rotation is under 75 (private run 52022834142); the count at 75 is being read. On the old
+  **Corrected the same day:** this line first said "none under 75". The reading compared with 60 both times. World 0's third rotation is under 75 (private run 52022834142); at 75, 8 of 30 worlds have a rotation under it: the first in 1, the second in 5, the third in 3 (private run 52024140146, on 9909af3). On the old
   one a single rotation is, the published world's third. The measure changed after that red; the old one had counted goods meant for later weeks.
 - **Both calibrations read the same** with the hold in (bias run 52014081037), so only their key is re-recorded.
 
