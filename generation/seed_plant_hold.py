@@ -7,6 +7,9 @@ A run that would complete at a held co-packer completes at the release plus A5.2
   the order already: its size and name change, nothing else. An order with a line that finds none is not placed (owner, 2026-12-25).
 - then the week's wholesale lines, the largest account by A5.38's year first (A5.26), the small shops last.
 
+With loads shipping over (U11, seed_over_ship), the shares are set once, on what the shelf holds as the window opens. A load that leaves inside the window
+takes goods the shares counted on, as anywhere: the week's last wholesale orders then ship short, a fill failure, and an online order goes short last.
+
 What a line does not get is a Cinderhaven `allocation_shortage` revision, not a fill failure, and is ordered again on the account's next PO
 after the held runs land that carries the size. Units no later PO can take are lost, and counted.
 

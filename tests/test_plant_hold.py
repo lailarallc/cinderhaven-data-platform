@@ -16,6 +16,7 @@ import po_world  # noqa: E402
 import seed_costing as sc  # noqa: E402
 import seed_plant_calendar as cal  # noqa: E402
 import seed_plant_hold as ph  # noqa: E402
+import seed_over_ship as so  # noqa: E402
 import seed_plant_stockouts as plant  # noqa: E402
 import seed_po_revisions as po  # noqa: E402
 from seed_config import A529_MIN_RUN_UNITS, ALL_PRODUCTS  # noqa: E402
@@ -191,9 +192,20 @@ def test_a_restocking_run_ordered_before_the_size_opened_is_kept_when_a_later_st
 
 # ---------------------------------------------------------------- the step on made-up orders
 
-@pytest.fixture(scope="module")
-def step():
+def _pick(lines: list) -> None:
+    """Made-up chances, so that nothing here says anything of a built world: a tenth of the lines ship over, one way or the other. A size that leaves the
+    catalogue ships none over: an online order its load left short could find no later stock, and the build stops there."""
+    for i, x in enumerate(lines):
+        stays = x.sku not in sc.DISCONTINUED
+        x.chance.update({so.ONE_CASE: float(stays and i % 20 == 0), so.OWN_PACK: float(stays and i % 20 == 10)})
+
+
+@pytest.fixture(scope="module", params=[False, True], ids=["no loads", "loads ship over"])
+def step(request):
     with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(so, "ON", request.param)
+        mp.delenv(so.seed_error_injection.WORLD_VAR, raising=False)
+        mp.setattr(so, "_SETTLED", None)
         for module in (po_world.seed_retailer, po_world.seed_distributor):
             mp.setattr(module, "wholesale_orders", lambda _cur, accounts, price: po_world.plans(accounts, price))
         mp.setattr(ph, "_HOLD", None)
@@ -210,8 +222,13 @@ def step():
         web = [(x["sold_on"], "dtc", f"O-{i}-{n}", x["sku"], 1) for i, x in enumerate(online) if h.first - timedelta(6) <= x["sold_on"] <= h.last
                for n in range(x["units"])]
         line, least = {s: p["product_line"] for s, p in products.items()}, {s: A529_MIN_RUN_UNITS[p["mode"]] for s, p in products.items()}
-        asked = copy.deepcopy(orders)
-        before, bare = cal.settle_hold(orders, web, sales, weeks, [], line, least, h, ph.ranks(bundle), po_world.seed_retailer.seed_small_accounts._fits)
+        asked, loads = copy.deepcopy(orders), []
+        if request.param:
+            lines = cal.over_shipped(cal.named(orders))
+            _pick(lines)
+            loads = so.draw(lines, bundle)
+        before, bare = cal.settle_hold(orders, web, sales, weeks, [], line, least, h, ph.ranks(bundle), po_world.seed_retailer.seed_small_accounts._fits,
+                                       loads)
         for channel in plant.WHOLESALE:
             ph.apply(channel, [o for _, o in orders[channel]], h)
         moved = defaultdict(int)
@@ -219,10 +236,19 @@ def step():
             day = next(x[0] for x in web if x[2] == name)
             moved[was, day] -= units
             moved[now, day] += units
-        after = cal.standing(*plain(), online + [dict(sold_on=d, sku=s, channel="dtc", units=n) for (s, d), n in moved.items()])
+        after = {}
+        for s, rows in cal.standing(*plain(), online + [dict(sold_on=d, sku=s, channel="dtc", units=n) for (s, d), n in moved.items()]).items():
+            web_days = defaultdict(int)            # a swap is a row taken off its size here; the build writes it on the order
+            for x in rows:
+                if x["channel"] not in plant.WHOLESALE:
+                    web_days[x["sold_on"], x["channel"]] += x["units"]
+            assert min(web_days.values(), default=0) >= 0
+            after[s] = [x for x in rows if x["channel"] in plant.WHOLESALE] + [
+                dict(sold_on=day, channel=channel, units=n, order_id="") for (day, channel), n in sorted(web_days.items()) if n]
         held = {s: after[s] for s in h.slip if s in after}
-        verdicts = cal.resolve(held, weeks, [], line, least, hold=h, settled=before)
-        yield dict(hold=h, asked=asked, orders=orders, sales=sales, after=after, weeks=weeks, line=line, least=least, before=before,
+        drawn, loads = loads, so.after_the_hold(loads, cal.over_shipped(cal.named(orders))) if loads else []
+        verdicts = cal.resolve(held, weeks, [], line, least, loads=loads, hold=h, settled=before)
+        yield dict(drawn=drawn, loads=loads, hold=h, asked=asked, orders=orders, sales=sales, after=after, weeks=weeks, line=line, least=least, before=before,
                    verdicts=verdicts, bare=bare, web=web)
 
 
@@ -248,25 +274,54 @@ def test_the_moves_are_written_by_order_number_with_the_price_the_cut_line_was_i
 
 def test_the_lots_a_short_date_is_read_off_are_the_ones_costing_makes_with_the_hold_in(step, monkeypatch):
     h, lots = step["hold"], cal.seed_lot_errors
-    held, scans = {}, set(po_world.seed_orders.week_ends())
-    for s in sorted(set(h.slip) & set(step["after"])):          # `after` holds a swap as a row taken off its size; the build writes it on the order
-        web = defaultdict(int)
-        for x in step["after"][s]:
-            if x["channel"] not in plant.WHOLESALE:
-                web[x["sold_on"], x["channel"]] += x["units"]
-        assert min(web.values(), default=0) >= 0
-        held[s] = [x for x in step["after"][s] if x["channel"] in plant.WHOLESALE] + [
-            dict(sold_on=day, channel=channel, units=n, order_id="") for (day, channel), n in sorted(web.items()) if n]
+    scans = set(po_world.seed_orders.week_ends())
+    held = {s: step["after"][s] for s in sorted(set(h.slip) & set(step["after"]))}
     monkeypatch.setattr(plant, "_CALENDAR", cal.honoured(step["verdicts"]))
     monkeypatch.setattr(plant, "_SERVED", frozenset())
+    monkeypatch.setattr(so, "_SETTLED", (step["loads"], None))
     kept = {s: [x for x in v if not (x["channel"] in plant.WHOLESALE and plant.out(s, x["sold_on"], x["order_id"]))] for s, v in held.items()}
     weeks = sc.week_ends(scans, max(x["sold_on"] for v in kept.values() for x in v))
     dark = {s: {w for w in weeks if plant.out(s, w)} for s in held}
     runs, made, _b, _s, issues = sc.simulate({s: {"product_line": step["line"][s]} for s in held}, {}, kept, dark, [], step["least"], h.slip, weeks,
-                                             replay=h.replay)           # as seed_costing.main walks them
+                                             replay=h.replay, over=so.walk())           # as seed_costing.main walks them
     costings = lots.of(runs, made, issues)
     assert costings.lines and lots.walk(held, scans, [], h) == costings
     assert lots.walk(held, scans, []) != costings, "the hold makes no lot late here: the line above proves nothing"
+
+
+def gone(loads, sku):
+    mine = [x for x in loads if x.sku == sku]
+    return so.Walk(mine) if mine else None
+
+
+def test_a_slip_is_drawn_once_and_the_hold_only_takes_it_away_or_sizes_it(step):
+    if not step["loads"]:
+        pytest.skip("nothing ships over in this world")
+    key, h = lambda x: (x.order, x.sku), step["hold"]  # noqa: E731
+    was, now = {key(x): x for x in step["drawn"]}, {key(x): x for x in step["loads"]}
+    line = lambda k: next((ln.current, o.cancel) for ch, prefix in so.ORDER_PREFIX.items() if k[0].startswith(f"{prefix}-")  # noqa: E731
+                          for o in [step["orders"][ch][int(k[0].split("-")[1]) - 1][1]] for ln in o.lines if ln.sku == k[1])
+    assert set(now) <= set(was) and was.keys() - now.keys() == {k for k in was if line(k)[1] or not line(k)[0]}
+    assert was.keys() - now.keys(), "the hold cut no loaded line to nothing: the line above proves half"
+    for k, x in now.items():
+        pack = so.PRODUCT[k[1]]["case_pack_qty"]
+        assert x.wanted == (pack if x.kind == so.ONE_CASE else so.seed_error_injection.cases_as_eaches(line(k)[0], pack) - line(k)[0])
+        assert (x.kind, x.sold_on, x.left, x.back, x.found) == (was[k].kind, was[k].sold_on, was[k].left, was[k].back, was[k].found)
+    assert any(now[k].wanted != was[k].wanted for k in now), "no slip changed size with its line"
+    assert any(h.first <= plant.week_ending(x.left) <= h.last for x in now.values() if x.sku in h.slip), "no load leaves inside the hold"
+
+
+def test_the_hold_shares_out_the_shelf_the_loads_left(step):
+    """Up to the window's first day the plant with the hold is the plant without it, loads and all, so what was shared out is what is there."""
+    h, first = step["hold"], step["hold"].first - timedelta(days=plant.WEEK_DAYS)
+    for sku in sorted(set(h.slip) & set(step["after"])):
+        args = sku, step["line"][sku]
+        dark = lambda v: cal.honoured(v).get(sku, set())  # noqa: E731
+        _r, was = cal.shelf(*args, cal.weekly(step["sales"][sku]), dark(step["before"]), step["weeks"], [], step["least"][sku],
+                            over=gone(step["drawn"], sku), orders=step["sales"][sku])
+        _r, now = cal.shelf(*args, cal.weekly(step["after"][sku]), dark(step["verdicts"]), step["weeks"], [], step["least"][sku], h.slip, h.replay,
+                            over=gone(step["loads"], sku), orders=step["after"][sku])
+        assert {w: n for w, n in was.items() if w <= first} == {w: n for w, n in now.items() if w <= first}, sku
 
 
 def test_a_run_ordered_before_the_hold_is_the_no_hold_plants_own(step):
@@ -275,8 +330,10 @@ def test_a_run_ordered_before_the_hold_is_the_no_hold_plants_own(step):
         on = h.slip[sku][0]
         args = step["line"][sku], step["weeks"], [], step["least"][sku]
         dark = lambda v: cal.honoured(v).get(sku, set())  # noqa: E731
-        was, _ = cal.shelf(sku, args[0], cal.weekly(step["sales"][sku]), dark(step["before"]), *args[1:])
-        now, _ = cal.shelf(sku, args[0], cal.weekly(step["after"][sku]), dark(step["verdicts"]), *args[1:], h.slip, h.replay)
+        was, _ = cal.shelf(sku, args[0], cal.weekly(step["sales"][sku]), dark(step["before"]), *args[1:],
+                           over=gone(step["drawn"], sku), orders=step["sales"][sku])
+        now, _ = cal.shelf(sku, args[0], cal.weekly(step["after"][sku]), dark(step["verdicts"]), *args[1:], h.slip, h.replay,
+                           over=gone(step["loads"], sku), orders=step["after"][sku])
         early = lambda runs: [(r[3], r[5], None if on <= r[4] < h.slip[sku][1] else r[4]) for r in runs if r[3] < on]  # noqa: E731
         due = lambda runs: [(a, b, None if c is None or c >= on else c) for a, b, c in early(runs)]  # noqa: E731
         assert due(was) == due(now), sku

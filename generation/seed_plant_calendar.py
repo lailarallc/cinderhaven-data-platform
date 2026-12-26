@@ -248,7 +248,8 @@ def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None, who: 
     least = {p["sku"]: A529_MIN_RUN_UNITS[p["mode"]] for p in ALL_PRODUCTS}
     held = {s: v for s, v in sales.items() if s in hold.slip} if hold else {}
     work = lambda those: resolve(those, weeks, slug, line, least, loads=loads or ())  # noqa: E731
-    verdicts = work({s: v for s, v in sales.items() if s not in held}) | (resolve(held, weeks, slug, line, least, hold=hold, settled=before) if held else {})
+    verdicts = work({s: v for s, v in sales.items() if s not in held}) | (
+        resolve(held, weeks, slug, line, least, loads=loads or (), hold=hold, settled=before) if held else {})
     judge_moves(verdicts, work, drawn, ordinary)
     verdicts, standing_, sales, served = seed_case_pack.move_the_week(
         verdicts, sales, who or {}, lambda sku, mine, out: resolve({sku: mine}, weeks, slug, line, least, out, loads or ())[sku])
@@ -257,7 +258,7 @@ def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None, who: 
     if loads is not None:
         over = seed_over_ship.Walk(loads)
         for sku in sorted({x.sku for x in loads}):
-            _walk(sku, line[sku], {}, dark.get(sku, set()), weeks, slug, least[sku], over=over, orders=sales[sku])
+            _walk(sku, line[sku], {}, dark.get(sku, set()), weeks, slug, least[sku], hold and hold.slip, hold and hold.replay, over=over, orders=sales[sku])
         if over.unserved:        # a line served first would wait, and its shipment says it left on its day (ruling 20261227-0010)
             raise seed_case_pack.ComesBack("short")
         seed_over_ship.settle(loads, over)
@@ -271,16 +272,20 @@ def over_shipped(orders: tuple) -> list:
                                       for i, (account, o) in enumerate(some, 1)], realism_bundle.load())
 
 
-def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, line: dict, least: dict, hold, rank: dict, fits) -> tuple:
+def settle_hold(orders: dict, web: list, sales: dict, weeks: list, slug: list, line: dict, least: dict, hold, rank: dict, fits, loads=()) -> tuple:
     """Work out what the co-packers' hold does to the sizes it holds, and note it in `hold`. Returns (no-hold verdicts of those sizes,
-    the lines of the online orders not placed). `orders` {channel: [(account, Order)]}, `web` the window's online lines."""
+    the lines of the online orders not placed). `orders` {channel: [(account, Order)]}, `web` the window's online lines,
+    `loads` what ships over on these orders: the shelf the hold finds is the one they left."""
     mine = {s: sales[s] for s in hold.slip if s in sales}
-    before, stock = resolve(mine, weeks, slug, line, least), {}
+    before, stock = resolve(mine, weeks, slug, line, least, loads=loads), {}
     for sku in mine:
         dark = honoured(before).get(sku, set())
-        runs, on_hand = shelf(sku, line[sku], weekly(mine[sku]), dark, weeks, slug, least[sku])
+        over = [x for x in loads if x.sku == sku]
+        gone = seed_over_ship.Walk(over) if over else None
+        runs, on_hand = shelf(sku, line[sku], weekly(mine[sku]), dark, weeks, slug, least[sku], over=gone, orders=mine[sku])
         hold.replay[sku] = seed_plant_hold.replayed(runs, sku, hold.slip[sku][0])
-        stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first)
+        stock[sku] = seed_plant_hold.stock_at(runs, on_hand, hold.first) + sum(     # and goods back that week end, as a run that completed there
+            gone.sent.get((x.order, sku), 0) for x in over if x.back and plant.week_ending(x.back) == hold.first - WEEK)
     sent, hold.swaps, unplaced = seed_plant_hold.swap(web, stock, seed_plant_hold.families(set(stock)))
     hold.cuts = seed_plant_hold.allocate(orders, {s: n - sent.get(s, 0) for s, n in stock.items()}, hold, rank)
     seed_plant_hold.note_moves(hold, seed_plant_hold.order_again(orders, hold.cuts, hold, fits))
@@ -370,6 +375,11 @@ def accounts_of(conn) -> dict[str, list]:
                 seed_plant_hold.SMALL: [(d[2], o) for d, (_, _, o) in zip(drafts, lives)]}
 
 
+def named(orders: dict) -> tuple:
+    """accounts_of()'s orders as over_shipped() takes them: each channel's, by the registry's name for the account."""
+    return tuple([("small" if channel == seed_plant_hold.SMALL else SHARE_ACCOUNT[a], o) for a, o in orders[channel]] for channel in plant.WHOLESALE)
+
+
 def write_swaps(conn, swaps: list, unplaced: list) -> None:
     """Each swapped online line's size and name, nothing else of it; the size asked for is kept in truth only, and there alone is an order
     that was not placed, with nothing sent."""
@@ -433,9 +443,8 @@ def settled_with_hold(conn) -> dict[str, dict]:
     """Settle the run's calendar with the co-packers' hold in it (A10.07), and write what the hold does online and to truth.
 
     The orders moved out of lost weeks, and disaster 1's, are judged on the orders before the hold: the plant had no hold in sight. The hold then cuts, and
-    the calendar is settled once, on what is left. Disaster 1's size is made in-house, so it is never a held one."""
-    if seed_over_ship.active():
-        raise RuntimeError("loads that ship over are not worked out beside the co-packers' hold yet: one of the two switches has to be off")
+    the calendar is settled once, on what is left. Disaster 1's size is made in-house, so it is never a held one. Loads that ship over are drawn on the
+    orders before the hold too, which finds the shelf they left (seed_over_ship.after_the_hold)."""
     bundle, products = realism_bundle.load(), {p["sku"]: p for p in ALL_PRODUCTS}
     line = {s: p["product_line"] for s, p in products.items()}
     least = {s: A529_MIN_RUN_UNITS[p["mode"]] for s, p in products.items()}
@@ -443,7 +452,14 @@ def settled_with_hold(conn) -> dict[str, dict]:
     plain = lambda: tuple([o for _, o in orders[c]] for c in plant.WHOLESALE)  # noqa: E731
     sales, scan_weeks, slug = read(conn, plain())
     weeks = seed_costing.week_ends(scan_weeks, max(x["sold_on"] for v in sales.values() for x in v))
-    work = lambda those: resolve(those, weeks, slug, line, least)  # noqa: E731
+    loads = None
+    if seed_over_ship.active():
+        lines = over_shipped(named(orders))
+        seed_over_ship.return_rate(bundle)      # refused here, before any order is written, while no row gives it
+        loads = seed_over_ship.draw(lines, bundle)
+        for said in expected(lines, sales, scan_weeks, slug):
+            print(said)
+    work = lambda those: resolve(those, weeks, slug, line, least, loads=loads or ())  # noqa: E731
     if any(moves := undone(sales, conn).values()):
         judge_moves(work(sales), work, *moves)
     hold = seed_plant_hold.window(seed_costing.slip_windows(bundle, products))
@@ -451,14 +467,16 @@ def settled_with_hold(conn) -> dict[str, dict]:
     cur = conn.cursor()
     cur.execute(ONLINE_LINES, dict(a=hold.first - WEEK + timedelta(days=1), b=hold.last))
     before, unplaced = settle_hold(orders, cur.fetchall(), sales, weeks, slug, line, least, hold, seed_plant_hold.ranks(bundle),
-                                   seed_small_accounts._fits)
+                                   seed_small_accounts._fits, loads or ())
     write_swaps(conn, hold.swaps, unplaced)
     write_moves(conn, hold.moves, orders)
     leave_out(conn, unplaced)                      # owner, 2026-12-25
     for channel in plant.WHOLESALE:
         seed_plant_hold.apply(channel, [o for _, o in orders[channel]], hold)
     who = {seed_over_ship.order_id(seed_plant_hold.RETAILER, i): a for i, (a, _) in enumerate(orders[seed_plant_hold.RETAILER], 1)}
-    verdicts = settle(*read(conn, plain()), who=who, hold=hold, before=before)
+    if loads is not None:
+        loads = seed_over_ship.after_the_hold(loads, over_shipped(named(orders)))
+    verdicts = settle(*read(conn, plain()), loads, who, hold=hold, before=before)
     seed_plant_hold.settle(hold)
     return verdicts
 

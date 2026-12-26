@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 import psycopg2
@@ -191,6 +191,13 @@ def draw(lines: Iterable[Candidate], b) -> list[Load]:
             back, found = (returns_on(x.left, x.door, wait[x.buyer]), found_on(x.left, x.door)) if kind == OWN_PACK else (None, None)
             out.append(Load(x.order, x.sku, kind, x.sold_on, x.left, back, x.extra(kind), found))
     return out
+
+
+def after_the_hold(loads: Iterable[Load], lines: Iterable[Candidate]) -> list[Load]:
+    """`loads`, drawn on the orders as they stood before the co-packers' hold, on the lines it left (`lines`): a slip is drawn once and the hold draws none.
+    A line it cut to nothing ships nothing over, and cases keyed as eaches follow the quantity the line now has."""
+    now = {(x.order, x.sku): x for x in lines}
+    return [replace(x, wanted=now[x.order, x.sku].extra(x.kind)) for x in loads if (x.order, x.sku) in now]
 
 
 # ---------------------------------------------------------------- the shelf they leave

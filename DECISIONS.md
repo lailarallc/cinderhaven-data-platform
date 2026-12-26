@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — How loads that ship over stand beside the co-packers' hold (U11 slice 5 with U10 slice 8; written before a build with both; question 20261227-0500 is with the reviewer)
+
+- **Why now.** U10 left a stop where the two switches met: "not worked out beside the co-packers' hold yet". The first build with both hit it (seed-runs 52007642744, by-hand 52007640194). No world was built.
+- **A slip is drawn once,** on the orders as they stood before the hold. The hold draws none. A line it cuts to nothing ships nothing over; cases keyed as eaches follow the quantity the line now has.
+- **The hold finds the shelf the loads left.** The no-hold plant it starts from ships them too, so its runs, its calendar and what it shares out are that plant's. Goods back at the week end before the window count as a run that completed there does.
+- **The shares are set once, as the window opens** (ruling 20261225-0530, unchanged). A load that leaves inside the window takes goods the shares counted on. What follows is A5.13's own rule: the week's last wholesale orders ship short, a fill failure, and an online order goes short last and waits for the first stock after.
+- **Refused:** drawing the slips again after the hold (one cut would move another line's slip); holding goods back from a load inside the window (refused for loads everywhere, owner queue 20261223-1345); sharing out again after each load (the hold is worked out once).
+- **May move, against this branch's last record:** what the entry below lists. With the over-shipping switch off, nothing: the code is then what it was.
+- **A world that stops because a load would leave an online order unsold** goes to the reviewer (ruling 20261226-2340).
+
 ### 2026-12-26 — Over-shipping, the misprints and Costco's clubs that run out join the hold on the joint branch (written before the build)
 
 - **Taken:** `u11-costco-loads` at aec09af, the U11 build whose seed 0 is recorded. This branch never goes to main.
