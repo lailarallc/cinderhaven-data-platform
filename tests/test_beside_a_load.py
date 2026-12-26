@@ -25,7 +25,7 @@ import seed_plant_calendar as cal  # noqa: E402
 import seed_plant_stockouts as ps  # noqa: E402
 import test_case_pack_world as disaster  # noqa: E402
 import test_remittance_residual as payments  # noqa: E402
-from test_over_ship import SKU, WEEKS, _load, _sales, often  # noqa: E402
+from test_over_ship import SKU, WEEKS, _load, _sales, _walk, often  # noqa: E402
 
 CHANNELS = ("retailer", "distributor")
 WEEK = timedelta(days=7)
@@ -169,9 +169,61 @@ def test_disaster_1s_week_stands_beside_a_load_on_its_size_or_the_run_comes_back
             stands(world)
 
 
+def _the_week(*sales):
+    return [dict(sold_on=WEEKS[4] - timedelta(days=d), channel=ch, units=n, order_id=oid) for d, ch, n, oid in sales]
+
+
+@pytest.mark.parametrize("channel", (ps.SERVED, "retailer"))        # as the calendar's walk reads the line, and as costing's does
+def test_a_line_served_first_is_never_cut_and_waits_after_every_online_order(channel, monkeypatch):
+    monkeypatch.setattr(ps, "_SERVED", frozenset({("RO-W", SKU)} if channel == "retailer" else ()))
+    week = _the_week((4, channel, 10, "RO-W"), (4, "retailer", 10, "RO-K"), (3, "dtc", 6, "A"), (2, "amazon", 6, "B"))
+    for held, left, unserved in ((22, [10, 6, 6], False), (13, [10, 3], False), (10, [10], False), (9, [9], True)):
+        over = so.Walk([_load(3, 5)])
+        over.left(over.loads[SKU][0], 5)
+        assert [x["units"] for x in over.fill(SKU, week, held, WEEKS[4] - timedelta(days=6))] == left
+        assert over.short == {("RO-K", SKU): 10} and over.unserved == ({("RO-W", SKU)} if unserved else set())
+        assert over.owed(SKU) == 22 - held
+
+
+def _served_week():
+    """(a load, the first order it leaves short): the order the tests below serve first."""
+    held = {s[0]: s[2] for s in _walk([])[1][3]}
+    at = max(range(20, 60), key=lambda i: held[WEEKS[i]])
+    load = _load(at, 10 ** 6, weeks_out=12)
+    order = min(o for o, _ in _walk([load])[0].short)
+    return load, order
+
+
+def test_the_calendars_walk_and_costings_agree_in_the_week_a_line_is_served_first(monkeypatch):
+    (load, order), plain = _served_week(), _sales()
+    monkeypatch.setattr(ps, "_SERVED", frozenset())
+    calendar, _ = _walk([load], [dict(x, channel=ps.SERVED) if x["order_id"] == order else x for x in plain])
+    unruled, _ = _walk([load], plain)
+    monkeypatch.setattr(ps, "_SERVED", frozenset({(order, SKU)}))
+    costing, _ = _walk([load], plain)
+    assert [getattr(calendar, x) for x in ("sent", "kept", "short", "emptied", "unserved")] == \
+        [getattr(costing, x) for x in ("sent", "kept", "short", "emptied", "unserved")]
+    assert (order, SKU) in unruled.short and (order, SKU) not in calendar.short, "the case is not exercised"
+
+
+def test_a_world_where_a_line_served_first_would_wait_comes_back(monkeypatch):
+    load, order = _served_week()
+    sales = {SKU: _sales()}
+    walked = {SKU: [dict(x, channel=ps.SERVED) if x["order_id"] == order else x for x in sales[SKU]]}
+    for module, name in ((ps, "_CALENDAR"), (ps, "_STANDING"), (ps, "_SERVED"), (so, "_SETTLED")):
+        monkeypatch.setattr(module, name, getattr(module, name))
+    monkeypatch.setattr(ps, "_SERVED", frozenset())
+    monkeypatch.setattr(cal.resolve, "__defaults__", (lambda _s, _w: False, *cal.resolve.__defaults__[1:]))
+    monkeypatch.setattr(k, "move_the_week", lambda verdicts, *_a: (verdicts, sales, walked, frozenset({(order, SKU)})))
+    with pytest.raises(k.ComesBack) as stopped:
+        cal.settle(sales, set(WEEKS), [], [load])
+    assert stopped.value.why == "short"
+
+
 # ---------------------------------------------------------------- 3: online orders that moved, on the real resolve
 def test_a_load_alone_adds_nothing_to_the_weeks_an_online_move_decides_otherwise(monkeypatch):
-    """The three calendars settle() works out carry the same loads: one that empties the shelf before a week that is honoured."""
+    """The three calendars settle() works out carry the same loads: one that empties the shelf before a week that is honoured. No load found in this
+    made-up world changes which week is honoured, so this shows the loads reach all three calendars, and not that a load that did change one adds nothing."""
     placed = {SKU: _sales(1200, online=1300)}
     drawn = {SKU: [dict(x, sold_on=x["sold_on"] - timedelta(days=1)) if x["channel"] == "dtc" and i % 20 == 1 else x for i, x in enumerate(placed[SKU])]}
     assert drawn != placed

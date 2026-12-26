@@ -34,6 +34,7 @@ WEEK_DAYS = 7
 PLANT_CAUSES = tuple(SHORTFALL_REASONS)
 #: the channels whose lines a plant stockout shorts: every other sale is made as it was sold
 WHOLESALE = ("retailer", "distributor", "small_account")
+SERVED = "served"               # the channel the calendar's walk reads a line served first in; costing's walk reads its own and _SERVED
 
 #: The rate a size-week is drawn out at, by window year, printed in A5.21: set once, from what
 #: `tests/ci_seeds.py plant` prints, never adjusted after (owner, 2026-12-22; tests/plant_rate.py). The calibration's
@@ -111,6 +112,11 @@ def out(sku: str, day: date, order_id: str = "") -> bool:
     if _CALENDAR is None:
         raise RuntimeError("the plant's calendar is not settled: seed_all.py runs seed_plant_calendar before the orders")
     return week_ending(day) in _CALENDAR.get(sku, ()) and (order_id, sku) not in _SERVED
+
+
+def first(sale: dict, sku: str) -> bool:
+    """Is this sale a line served first? By its channel while the calendar is worked out, by the settled lines after."""
+    return sale["channel"] == SERVED or (sale["order_id"], sku) in _SERVED
 
 
 def reason(rng) -> str:

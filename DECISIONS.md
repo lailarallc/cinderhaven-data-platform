@@ -51,6 +51,10 @@ Each entry:
 - **The spike gates' centres are drawn on worlds that ship over** at A5.13's own rates, by the build's own step (`po_world.settle_loaded`). Chosen over showing that loads do not
   move the statistic: the built worlds have loads, and what goes short after one bunches in time. Settled before the centres are drawn; no seed is drawn for it.
 - **Over-settlement** needs its own world with loads when it goes on. **Do not** switch it on without one.
+- **In disaster 1's week, Walmart's line waits last** (ruling 20261227-0010, reviewer, for owner review). After a load had left, the walk could make a line served first wait for
+  later stock while its shipment said it left on its day. Now every online order of the size waits before it, in the calendar's walk and in costing's. If it would still wait, the
+  world comes back under the existing reason `short`; seed 0 stops. A world of the 30 that comes back by this changes the list of worlds with disaster 1: its number goes to the
+  reviewer first. In that one week this puts a Walmart line ahead of online orders already waiting; everywhere else an online order still ships before any wholesale line.
 
 ### 2026-12-26 — Two readers count no unit shipped over (ruling 20261225-0900, ruled by the reviewer, for owner review; written before the build)
 

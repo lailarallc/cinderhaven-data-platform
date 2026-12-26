@@ -205,6 +205,7 @@ class Walk:
         self.kept: dict = {}         # the part of `sent` that never comes back
         self.short: Counter = Counter()      # {(order, size): units the shelf could not fill}
         self.emptied: set = set()    # {(size, week end)} the shelf ended empty with goods of the size gone on a load
+        self.unserved: set = set()   # {(order, size)} the lines served first that would have to wait: such a world comes back
         self._waiting: dict = {}     # {size: [online sale]} a load left with nothing to ship, oldest first
         self._gone: set = set()
 
@@ -228,13 +229,14 @@ class Walk:
         """The week's sales as the shelf can fill them, `opens` its first day. Online orders ship first, those that waited before
         the rest, and a unit that waited carries `opens` as the day it left. Only wholesale lines go short, the last ordered
         first, and each ships what is there. What online orders still lack waits, the last ordered first, an order whole where
-        the count allows. No size goes short here before a load of it has left."""
+        the count allows. A line served first (disaster 1's Walmart) is never cut, and is the last to wait: `unserved` names one
+        that would. No size goes short here before a load of it has left."""
         waited = [dict(x, ship_date=opens) for x in self._waiting.pop(sku, ())]
         over = sum(int(x["units"]) for x in (*waited, *sales)) - held
         if over <= 0 or sku not in self._gone:
             return waited + sales
         cut = {}
-        for x in sorted((x for x in sales if x["channel"] in plant.WHOLESALE),
+        for x in sorted((x for x in sales if x["channel"] in plant.WHOLESALE and not plant.first(x, sku)),
                         key=lambda x: (x["sold_on"], x["channel"], x["order_id"]), reverse=True):
             take = min(over, int(x["units"]))
             if not take:
@@ -242,14 +244,17 @@ class Walk:
             cut[id(x)] = take
             self.short[x["order_id"], sku] += take
             over -= take
-        online = waited + [x for x in sales if x["channel"] not in plant.WHOLESALE]
-        for whole in (True, False):
-            for x in reversed(online):
-                n = int(x["units"])
-                if over and id(x) not in cut and (n <= over or not whole):
-                    cut[id(x)] = min(n, over)
-                    over -= cut[id(x)]
-        if late := [dict(x, units=cut[id(x)]) for x in online if id(x) in cut]:
+        rest = waited + [x for x in sales if x["channel"] not in plant.WHOLESALE or plant.first(x, sku)]
+        served = [x for x in rest if plant.first(x, sku)]
+        for some in ([x for x in rest if not plant.first(x, sku)], served):
+            for whole in (True, False):
+                for x in reversed(some):
+                    n = int(x["units"])
+                    if over and id(x) not in cut and (n <= over or not whole):
+                        cut[id(x)] = min(n, over)
+                        over -= cut[id(x)]
+        self.unserved |= {(x["order_id"], sku) for x in served if id(x) in cut}
+        if late := [dict(x, units=cut[id(x)]) for x in rest if id(x) in cut]:
             self._waiting[sku] = late
         return [y for y in (dict(x, units=int(x["units"]) - cut[id(x)]) if id(x) in cut else x for x in waited + sales) if y["units"]]
 
@@ -313,7 +318,7 @@ def check(done: Walk | None) -> None:
     if done is not None:
         _all_sent(done)
         told = _settled()[1]
-        if (done.sent, done.kept, done.short) != (told.sent, told.kept, told.short):
+        if (done.sent, done.kept, done.short, done.unserved) != (told.sent, told.kept, told.short, told.unserved):
             raise RuntimeError("costing's shelf does not fill the orders the writers wrote: the over-shipped loads were settled on "
                                "another walk")
 
