@@ -26,6 +26,7 @@ MAY_READ = {"seed_retailer.stale_cells": ("seed_retailer", "seed_plant_calendar"
 #: Modules that name truth and draw nothing of it, or draw it only through DRAWS: {module: why}.
 REVIEWED = {
     "seed_all": "runs the other seeders",
+    "seed_club_stock": "its rows go to a database, and it prints no count",
     "seed_disputes": "its rows go to a database; no hand-started script has one",
     "seed_distributor": "its rows go to a database",
     "seed_payment_carry": "its rows go to a database, and it prints nothing",

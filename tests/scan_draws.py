@@ -50,7 +50,7 @@ ACCOUNT_BIAS = -0.0035  # contract: not a registry value -- two_way's mean miss 
 #                        close run's 30 window-start y1 layouts, no sales or truth read: 0.56651 (se 0.00163), tests/account_bias.py
 #                        (ruling 20261221-0030, DECISIONS 2026-12-21)
 # ci_seeds.calibration_key of the store sales both were measured on; a close run refuses any other
-CALIBRATED_ON = "b1200d7885d2004f9d97f6660f94760a8c29ae0ef9f13cbf12fbaaf9baddf2b5"
+CALIBRATED_ON = "e5c223d7ec2482a132efad47793f0b76664dfcc7c54964c1bcd25aefca82b506"
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 
