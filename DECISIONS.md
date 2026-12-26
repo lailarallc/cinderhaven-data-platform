@@ -1088,6 +1088,14 @@ Built in `docs/sizing/check_first.py`. **Nothing has been run on seeds 0 to 29**
 - The close run's hash files are committed to the private repository before the run. GitHub's documentation limits a job's own token to its own repository, so the job cannot fetch them, and no new secret is made.
 - If the trade claims' switch is on at the close, the output says so.
 
+**Added before the run, 2026-12-26 (ruling 20261226-1530, by the reviewer, for owner review).** No registered number, rule or limit changes, and no plan has been tried on seeds 0 to 29.
+
+- **The keys** are no longer "frozen at d122b8b". A dispute's draws are on `seed_deductions.deduction_keys` (its order's name, type, day and rank), its proof on its load's name. Neither the plan nor the filing day is in either.
+- **Two faults mended.** The plans' own process did not know which deduction is disaster 1's, so it was ready on its drawn day there and on the script's day in the checks. It is handed on now, and the
+  process stops before any plan if its desk is not the one the checks read. And a deduction two or more years old could be started in January to March; it is dropped, as the rule above says.
+- **Two lines printed beside the result, private:** disaster 1's note, with the main reading without its deduction, which cannot change the word; and the share of the pile's dollars the papers show as owed.
+- **The rehearsal passes again at the close commit** before the one run.
+
 **The rehearsal** (`by-hand.yml`, job `rehearse`) takes the whole path, but the close run's hashes, on world seeds 3090 and 3091, entered in the seed table. It says pass, or where it failed. It tells neither check B nor the word, so it is no trial of the test.
 
 - **Passed** (GitHub run 51657800945, at bbcb1db): both worlds built, the papers read, check A exact on both, every plan computed and the table written. The fast tier on that commit is green too.

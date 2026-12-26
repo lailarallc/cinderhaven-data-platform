@@ -3,9 +3,12 @@ Each rule has a broken version that must go red. No database and no built world.
 from __future__ import annotations
 
 import copy
+import inspect
 import json
+import pickle
 import re
 import sys
+from dataclasses import replace
 from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
@@ -15,7 +18,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "docs" / "sizing"), str(ROOT / "tests"), str(ROOT / "generation")]
 import check_first as cf  # noqa: E402
+import seed_case_pack as pack  # noqa: E402
 import seed_config as sc  # noqa: E402
+import seed_deductions  # noqa: E402
 import seed_disputes as sd  # noqa: E402
 
 EACH = Fraction(3, 2)
@@ -106,6 +111,13 @@ def test_last_years_deduction_not_started_by_the_end_of_march_is_dropped():
     assert [i for i, _ in got] == ["started", "this year"]
 
 
+def test_a_deduction_two_years_old_is_not_started_in_january():
+    """The pile above it clears only in the first quarter of 2025, before March's rule for 2024's own."""
+    pile = [("small", "1", date(2023, 12, 1), 1, date(2023, 12, 1)), ("last year's", "2", date(2024, 12, 2), 9, date(2024, 12, 2))]
+    got = cf.work(pile, {date(2025, 1, 6): Fraction(3), date(2025, 2, 3): Fraction(3)}, EACH)["filed"]
+    assert [i for i, _ in got] == ["last year's"]
+
+
 def test_what_is_not_finished_by_the_last_day_is_not_filed():
     assert cf.work(_pile(("a", 1, MON)), _days(1, 1), EACH)["filed"] == []
 
@@ -123,7 +135,7 @@ KINDS = [*cf.SHOWN_BY, "other", "spoilage_shortdated"]
 
 def _world(n=260, salt=""):
     """Deductions from both channels, a partner's mistake behind every third, and papers that show about a third as owed."""
-    out = {"retailer": [], "distributor": [], "papers": {}, "written": {}}
+    out = {"retailer": [], "distributor": [], "papers": {}, "written": {}, "scripted": None}
     for i in range(n):
         retail, kind = i % 3 > 0, KINDS[i % len(KINDS)]
         d = dict(id=f"D-{i:04d}", key=f"K{salt}-{i:04d}", account="RET-WALMART" if retail else "DIST-UNFI", type=kind,
@@ -195,6 +207,45 @@ def test_the_papers_are_read_from_the_three_papers_tables_and_never_from_truth_o
         assert not re.search(r"truth|dispute|evidence|outcome|invalid", sql)
     code = (ROOT / "docs" / "sizing" / "check_first.py").read_text(encoding="utf-8")
     assert "_reader_conn() as conn, conn.cursor() as cur:         # the role that cannot read truth\n        world = {\"papers\": read_papers(cur)" in code
+
+
+def test_every_raw_table_the_replay_reads_is_held_to_the_close_runs_hashes():
+    said = " ".join([*cf.PAPERS.values(), *sd.READ.values(), cf.WRITTEN, *(inspect.getsource(f) for f in (sd.read, seed_deductions.read_names, seed_deductions.read_keys))])
+    named = {t.replace("{channel}", c).replace("{}", c) for t in re.findall(r"raw\.[\w{}]+", said) for c in ("retailer", "distributor")}
+    assert {"raw.retailer_orders", "raw.distributor_disputes", "raw.retailer_pack_records"} <= named and named <= set(cf.READ)
+
+
+# ── Disaster 1's deduction, in a process of its own ─────────────────
+
+@pytest.fixture
+def scripted(world, monkeypatch):
+    """A world as the plans' process gets it: disaster 1's deduction had a filing day of its own where it was built, and nothing here remembers it."""
+    monkeypatch.setattr(pack, "_DEDUCTION", None)
+    one = max((d for d in world["retailer"] if d["day"] < date(2023, 6, 1)), key=lambda d: d["amount"])
+    w = {**copy.deepcopy(world), "scripted": one["id"]}
+    monkeypatch.setattr(pack, "SCRIPTED", replace(pack.SCRIPTED, filed=one["day"] + timedelta(days=200)))
+    pack.took_as(one["id"])
+    cf.before_the_plans(w)
+    monkeypatch.setattr(pack, "_DEDUCTION", None)
+    return pickle.loads(pickle.dumps(w))
+
+
+def test_the_scripted_filing_day_survives_the_second_process(scripted):
+    cf.hand_back(scripted)
+    assert cf.replay(scripted, 1)[0] == scripted["now"] and scripted["now"][scripted["scripted"]][0] >= pack.SCRIPTED.filed
+
+
+def test_without_the_hand_back_the_guard_stops_it_before_any_plan(scripted, monkeypatch):
+    monkeypatch.setattr(pack, "took_as", lambda _i: None)
+    with pytest.raises(RuntimeError, match="no plan is computed"):
+        cf.hand_back(scripted)
+
+
+def test_the_side_reading_leaves_the_scripted_deduction_out_of_both_piles(scripted, monkeypatch):
+    seen = []
+    monkeypatch.setattr(cf, "case", lambda w, *c: seen.append({d["id"] for d in cf.rows_of(w)}) or {"recovered": 1.0})
+    assert cf.apart(scripted) == [1.0, 1.0]
+    assert all(ids == {d["id"] for d in cf.rows_of(scripted)} - {scripted["scripted"]} for ids in seen) and len(seen) == 2
 
 
 # ── The same luck under both plans ──────────────────────────────────
@@ -294,14 +345,14 @@ def test_the_written_disputes_come_back_to_the_cent_and_one_moved_cent_is_seen(w
 def _firsts(gap=None):
     """30 worlds' first readings where the replay is the written desk, but for `gap`: {line: its size}."""
     now = {k: 1000.0 for k in cf.DESK_LIMITS}
-    one = {"check_a": True, "written": now, "replayed": {k: v * (1 + (gap or {}).get(k, 0)) for k, v in now.items()}, "same": 1.0,
+    one = {"check_a": True, "written": now, "replayed": {k: v * (1 + (gap or {}).get(k, 0)) for k, v in now.items()}, "same": 1.0, "shown": 0.2,
            "four": [[4, 400.0, 2, 3, 100.0]] * 4}
     return [copy.deepcopy(one) for _ in cf.SEEDS]
 
 
 def _plans(gain=100.0):
     row = {"checked": 5, "filed": 4, "hours": 6.0, "recovered": 1000.0, "stopped": 1, "stopped wrongly": 0, "passed": 4, "passed though owed": 1}
-    return [{str(c): dict(row, recovered=1000.0 + (gain + s if c[0] == cf.CHECK else 0)) for c in cf.CASES} for s in cf.SEEDS]
+    return [{**{str(c): dict(row, recovered=1000.0 + (gain + s if c[0] == cf.CHECK else 0)) for c in cf.CASES}, "apart": [990.0, 1000.0]} for s in cf.SEEDS]
 
 
 @pytest.fixture
@@ -328,6 +379,8 @@ def test_a_sound_replay_computes_the_plans_and_says_the_word_with_its_sentence(d
     said = capsys.readouterr().out
     assert code == 0 and asked == [("build", 1), ("build", 29), ("plans", 30)]
     assert cf.SENTENCE.format(word="holds") in said and cf.TITLES in said and cf.HOLDS in said and all(line in said for line in cf.BESIDE)
+    assert cf.DISASTER_NOTE in said and "CANNOT CHANGE THE WORD" in said and "-10 on average, check first ahead in 0 worlds" in said
+    assert "the papers show as owed: 20.0%" in said
     assert "assumed by the request, no source" in said and "none up to 90 minutes; check first is ahead" in said
 
 
@@ -401,7 +454,7 @@ def test_the_four_rows_each_sit_inside_the_one_before(world):
 
 def test_a_whole_made_up_world_goes_through_every_case(world):
     w = _written(world)
-    first, plans = cf.before_the_plans(w), json.loads(json.dumps({str(c): cf.case(w, *c) for c in cf.CASES}))
+    first, plans = cf.before_the_plans(w), json.loads(json.dumps({**{str(c): cf.case(w, *c) for c in cf.CASES}, "apart": cf.apart(w)}))
     a = plans[str(cf.MAIN)]
     assert first["check_a"] and a["checked"] == a["stopped"] + a["passed"] and 0 < a["stopped wrongly"] < a["stopped"] and a["passed though owed"] > 0
     ceiling = plans[str(cf.CEILING)]
