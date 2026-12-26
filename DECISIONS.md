@@ -244,6 +244,9 @@ Each entry:
 - **A breach here after this is real** and goes back to the reviewer and U10, with no figure.
 - **Seed 0 breaches, on U11's side** (question 20261227-0800; private words): the third rotation is under 60, A10.05's "no re-order", on this branch and on U11 without the hold. On-time deliveries do not
   clear it. The check fails under 60; no check reads the row's 75. The cause is open. Nothing is changed to clear it, seed 0 is not recorded here, and U11's 30-world runs wait.
+- **The causes to tell apart, written before the one private reading with figures** (seed 0, U11 without the hold and the hold without U11; ruling 20261227-0800, third addendum): the measure
+  gives a PO to the wrong depot; goods held in slow clubs, or in one pack, while others are empty; orders sized over what the clubs' members want, or on sales the clubs could not make; goods inside the
+  transit allowance but after the weeks they were for, a ship date moved later among them; whole POs cancelled; the case Costco kept. What comes out is one or more of these in words, or "none of them".
 
 ### 2026-12-26 — The clubs' sell-through is read over what was shipped to the rotation (ruling 20261227-0600, ruled by the reviewer, for owner review)
 
