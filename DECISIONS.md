@@ -30,6 +30,14 @@ Each entry:
 - **Judged on `u11-joint-hold` alone.** The arm without the hold has no chain writer and says "not judged".
 - **The proof, once ($0, public):** `errors-on-service` builds world 0 without U11's errors and with them, disasters off and the hold in both. It prints one word for each kind of line. The supplier line's "same" is by construction and proves nothing. One world shows wiring, not chance. "Not the same" on any of the first three goes to the reviewer. If over-shipping is switched on, the proof is void for the fill lines.
 
+- **The proof's result (run 51980545618, world 0 only):** fill or in full "not the same"; on time and sell-through "same"; supplier days the same by construction. It goes to the reviewer (question 20261226-2230). Not rerun.
+
+### 2026-12-26 — The 22 lane files of 51877564092 and 51878813777 are deleted (owner, 2026-12-26)
+
+- **Checked first:** no code, workflow, test, registry row or signature reads them; only notes name the runs. All 22 private copies equalled GitHub's files, byte for byte, and hold all 30 worlds of each run.
+- **Kept:** both runs' pages and logs, and the 18 other files built with the disaster on.
+- **It answers ruling 20261226-2100, condition "the old files come first".**
+
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.
