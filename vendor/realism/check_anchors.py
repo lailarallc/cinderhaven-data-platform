@@ -1957,6 +1957,10 @@ MIRROR_LOCATORS.update({
     ("group10_floors", "A602_RATES"): (1.0, dict(
         [("['character'][%d]" % i, _at(r"rushed, untrained:", i, width=2)) for i in range(2)]
         + [("['disciplined'][%d]" % i, _at(r"a disciplined desk \(", i, width=2)) for i in range(2)]), {}),
+    # A5.41's two waits and A5.40's three rates, each at its label (U11): A5.41 prints 3 and 7 beside its band's 5 and 14
+    ("group10_floors", "RETURN_WAIT_DAYS"): (1.0, _keyed([("small", "STARTS BACK:"), ("partner", "at small shops,")]), {}),
+    ("group10_floors", "RETURN_CWT"): (1.0, dict(("[%d]" % i, _at(r"coming back to Cinderhaven \([^)]*\):", i))
+                                                 for i in range(3)), {}),
     # A9.16's weights and its contract's olive share, each beside its input's name (DECISIONS#u14): the row prints
     # 16 twice (fruit and vegetables, spices) and 7 twice (olive oil, freight-in)
     ("group9_ledger", "A916_WEIGHTS"): (1.0, _keyed([
