@@ -119,6 +119,13 @@ def refuse_measured(tier: str) -> None:
         raise RuntimeError("the spike gates have their centres, and a measurement may not read them: run close")
 
 
+def refuse_lanes(root: Path = ROOT) -> None:
+    """The lanes send every world's own figures to public files. With a disaster on, beside the same world without it, they are the disaster's size
+    (rulings 20261226-1700 and 20261226-1800): those builds go through tests/one_job.py. A world alone (`seed0`, `worlds`) uploads no lane file."""
+    if on := sorted({"seed_case_pack.CASE_PACK_ON", "seed_price_inversion.INVERSION_ON"} & set(public_failures.planted_on(root))):
+        raise NotPublic(f"each world's figures, with {', '.join(on)}: run -f tier=whole-measure or whole-close")
+
+
 def plan(tier: str) -> dict:
     seeds, n = list(range(seed_runs.TIERS[tier])), SEEDS_A_LANE[tier]
     lanes = [{"lane": i // n + 1, "seeds": " ".join(map(str, seeds[i:i + n])), "repeat": "false"}
@@ -841,6 +848,7 @@ def judge(tier: str, folder: Path) -> int:
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="do", required=True)
+    sub.add_parser("whole").add_argument("--tier", choices=("timing", "measure", "close"), required=True)
     for name in ("calibrated", "plan", "truth", "judge"):
         sub.add_parser(name).add_argument("--tier", choices=sorted(seed_runs.TIERS), required=True)
     for name in ("truth", "judge"):
@@ -876,6 +884,15 @@ def main(argv: list[str]) -> int:
         refuse_measured(a.tier)
         refuse_stale(a.tier, json.loads(seed_runs.U2_BASELINE.read_text(encoding="utf-8"))["tables"])
         return 0
+    if a.do in ("plan", "lane", "truth", "judge"):
+        try:
+            refuse_lanes()
+        except NotPublic as e:
+            print(f"refused: {e}", file=sys.stderr)
+            return 1
+    if a.do == "whole":
+        import one_job
+        return one_job.whole(a.tier, PRIVATE)
     if a.do == "plan":
         print(json.dumps(plan(a.tier)))
         return 0

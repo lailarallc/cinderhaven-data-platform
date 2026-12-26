@@ -249,6 +249,7 @@ def test_with_no_plant_on_any_probe_runs_and_the_reviewed_ones_are_there(monkeyp
 def test_a_job_that_stops_says_where_and_never_the_message(monkeypatch, capfd, job, argv):
     def stop(*_a, **_k):
         raise ValueError("a row nobody may see")
+    monkeypatch.setattr(ci_seeds, "refuse_lanes", lambda: None)        # its own test is in test_one_job.py
     monkeypatch.setattr(ci_seeds, job, stop)
     assert ci_seeds.main(argv) == 1
     said = "".join(capfd.readouterr())
@@ -829,6 +830,7 @@ def test_the_truth_job_names_the_gate_that_is_out_and_passes_over_a_half(monkeyp
     lanes = tmp_path / "lanes"
     lanes.mkdir()
     (lanes / "lane-1.jsonl").write_text(f"[{planted}]")
+    monkeypatch.setattr(ci_seeds, "refuse_lanes", lambda: None)
     code = ci_seeds.main(["truth", "--tier", "close", "--folder", str(lanes)])
     said, sent = capsys.readouterr().out.strip(), tmp_path / "public" / "truth.json"
     if named:

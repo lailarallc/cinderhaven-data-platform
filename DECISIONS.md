@@ -19,6 +19,24 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — A 30-world build with a disaster on runs in one job (rulings 20261226-1700 and 20261226-1800, ruled by the reviewer, for owner review; written before its first run)
+
+- **Why.** `tier=measure` and `tier=close` upload each world's own figures. The same worlds without the disaster are public, so beside them those figures give its size. Runs 51970592733 and 51970595538
+  were cancelled for this before a lane with figures finished.
+- **The rule.** With `CASE_PACK_ON` or `INVERSION_ON` on, `plan`, `lane`, `truth` and `judge` refuse. The 30 worlds go through `tests/one_job.py` (`-f tier=whole-measure`, `whole-close`): built side by side on one runner,
+  nothing uploaded. This holds for the joint arms, any rehearsal and the close.
+- **What its log may hold.** A world: built or not, its hard gates and acceptance tests that are not as expected, by name, and one hash of the whole world. Across the worlds: each gate's name and a word, and thirteen
+  means at the gates' precision: `a511_internal_fill`, `a518_scored_in_full_owed_u11`, `a512_short_ship_owed_u11`, `a512_cinderhaven_reduction_owed_u11`, `a521_stockout` and `a101_wholesale_invoiced`, 2023 and 2025, and
+  `order_season_slope[all]`; with how many worlds, and how many have the disaster. All else is refused by a list in code. A 2024 gate says pass or fail, never its figure.
+- **Not in it yet:** the hold's cut for 2025, the season slope as planned, and the two lines "stays in 2024". They need their own reading.
+- **First, one timing run** (`whole-timing`), which sends its length alone and is not run again. Under five hours: go. Between five and six: back to the reviewer. Over six: the private repository, on the owner's word.
+- **Do not:** pass figures between jobs by a file or the Actions cache, both of which anyone can read; add a mean to the list without a ruling; print a difference between two arms.
+
+### 2026-12-26 — The $93,000 of product data chargebacks is gathered, not typed (owner)
+
+- `chargebacks.retailer_data_defect_annualized.all_time` in `sql/canonical_gather.sql` is the figure. The typed `product_data.chargeback_cost_annual.causal_attribution: 93000` was a rounded copy of its old value and goes at the relock (U12).
+- In this build a retailer chargeback names a triggering field only where an item-setup error stands behind it. Misprints' fines name none, and a distributor's chargeback has no such column, so neither is in it.
+
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.
