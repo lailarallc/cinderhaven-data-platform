@@ -8,8 +8,8 @@ Judged in parts, the card's each exact; nothing here is an allowance but the hal
 - every retailer and distributor order, paid or not, records the card for its year on what it invoiced, to the cent, and its
   month's orders add up to the month's card (owner queue 20261224-0545, ruled by the reviewer, for owner review);
 - every retailer and distributor remittance pays one account's orders of one month, and its trade is the card's rate for
-  the ORDER year on what those orders invoiced. A floored row must prove its floor, and a month with no remittance must be
-  due after the window (tests/payment_days.py);
+  the ORDER year on what those orders invoiced. No line is ever under the card and no payment is
+  below zero: what does not fit goes on the next (seed_payment_carry). A month with no remittance must be due after the window (tests/payment_days.py);
 - every small-account order, paid or not, records the card for its year on what it invoiced, and every payment takes exactly
   its order's trade (ruled by the reviewer, 2026-12-19, for owner review). The order holds what is owed, the payment what
   was taken: one fact in two places, never added together;
@@ -25,7 +25,7 @@ ACCOUNTS = {"RET-WALMART": "Walmart", "RET-KROGER": "Kroger", "RET-WHOLEFOODS": 
             "RET-SPROUTS": "Sprouts", "RET-COSTCO": "Costco", "DIST-UNFI": "UNFI", "DIST-KEHE": "KeHE", "DIST-DPI": "DPI"}
 YEARS = (2023, 2024, 2025)
 HALF_CENT = Fraction(1, 200)  # contract: not a registry value -- a dollar figure stored to the cent
-CENT = Fraction(1, 100)  # contract: not a registry value -- the cent a floored row's remainder is stored to
+CENT = Fraction(1, 100)  # contract: not a registry value -- the cent an order's own figure may be off by
 
 #: each order's invoiced dollars: its shipped units at their order line's price; none where it shipped nothing
 INVOICED = """(SELECT o.order_id, o.{acct} acct, o.po_date, coalesce(sum(l.units_shipped * ol.unit_price), 0) v
@@ -123,20 +123,15 @@ def order_problems(w: dict, reg: dict) -> list[str]:
                   for (a, m), t in sorted(months.items()) if abs(t - rate(reg, ACCOUNTS[a], m.year) * seen[a, m]) > HALF_CENT]
 
 
-def remittance_problems(w: dict, reg: dict) -> tuple[list[str], list[tuple]]:
-    """(what is wrong, the floored rows as (account, month, dollars under the card))."""
+def remittance_problems(w: dict, reg: dict) -> list[str]:
     paired, bad = pair(w)
-    floored = []
-    for (a, m), (rid, _, _, gross, trade, net, residual, deducted) in sorted(paired.items()):
+    for (a, m), (rid, _, _, gross, trade, net, *_) in sorted(paired.items()):
         want = rate(reg, ACCOUNTS[a], m.year) * gross
-        if abs(trade - want) <= HALF_CENT:
-            continue
-        left = max(Fraction(0), gross - deducted - w["chargebacks"].get((a, m), Fraction(0)) - residual)
-        if trade < want and net == 0 and abs(trade - left) <= CENT:
-            floored.append((a, m, want - trade))
-        else:
+        if net < 0:
+            bad.append(f"{rid} ({a}, {m:%Y-%m}): pays ${float(net):,.2f}")
+        if abs(trade - want) > HALF_CENT:
             bad.append(f"{rid} ({a}, {m:%Y-%m}): trade ${float(trade):,.2f} against the card's ${float(want):,.2f}")
-    return bad, floored
+    return bad
 
 
 def small_due(w: dict, reg: dict) -> Fraction:
@@ -183,10 +178,10 @@ def recorded(w: dict) -> Fraction:
 def terms(w: dict, reg: dict) -> dict[str, float]:
     """The bridge, in shares of all gross: findings with no pass mark. The last is an explanation only: it holds at any
     direct share, so it never judges A4.14."""
-    g, (_, floored) = gross(w), remittance_problems(w, reg)
+    g = gross(w)
     card = sum((rate(reg, ACCOUNTS[a], m.year) * v for (a, m), v in w["orders"].items()), Fraction(0)) + small_due(w, reg)
     explained = reg["trade"] * (1 - sum(w["direct"].values()) / g) / (1 - reg["direct"])
     out = {"card on all wholesale": card / g, "less small accounts": (small_trade(w) - small_due(w, reg)) / g,
            "recorded trade": recorded(w) / g,
-           "floored rows": len(floored), "explained by the direct share": explained}
+           "explained by the direct share": explained}
     return {k: float(v) for k, v in out.items()}

@@ -42,7 +42,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # and seed_plant_stockouts.py with seed_plant_calendar.py (A5.21's plant stockout weeks: the draw and the one calendar the
     # order seeders and costing share, and the step that settles it), seed_payment_days.py (the day an account pays) and
     # seed_over_settlement.py (what an order accrues in trade), and seed_plant_hold.py (what the co-packers' hold cuts, A10.07).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 28
+    # U11 added seed_payment_carry.py (what does not fit on a payment).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 29
 
 
 @pytest.fixture
