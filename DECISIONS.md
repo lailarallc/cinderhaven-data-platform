@@ -26,6 +26,7 @@ Each entry:
 - **Still joint, for a cause:** the pool's dollars, a stale file's chance (a registered number over the year's POs), the case-pack lean's mean, the corruption pass's share. An added order moves those chances a little; it opens no other account's stream.
 - **Limit:** the small accounts are one account here, as they are where their orders are drawn. The store a lot goes to (`LOT_STORE_SEED`), carriers, payment formats, promo billbacks, fill reasons and ship notices come with U10's fix.
 - **Held by** `tests/test_keyed_names.py`: a key that is a numbered id fails off the source, and an order more for one account may open no other stream for another's; the same check on numbered names must fail.
+- **Trial build, GitHub run 51884042652** (f4d1f51): 17 tables moved and every one is on the list above; no order's units, scan, run or lot made moved, and no costing record. It is red on the unrecorded baseline alone.
 - **Not recorded.** The seed 0 record waits for U10's fix, so both land in one change. Branch `u11-keyed-names`.
 - **Do not:** choose a key or a seed after reading a figure; key a new draw by an id that is numbered across accounts or sizes.
 
