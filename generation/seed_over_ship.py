@@ -291,6 +291,14 @@ def shipped(order: str, sku: str, units: int) -> int:
     return units + walk.sent.get((order, sku), 0) - walk.short.get((order, sku), 0)
 
 
+def refused(order: str, sku: str) -> int:
+    """The units of a load on this line that go back, by the window's end or after it."""
+    if not active():
+        return 0
+    done = _settled()[1]
+    return done.sent.get((order, sku), 0) - done.kept.get((order, sku), 0)
+
+
 def invoiced(sent: int, ordered: int) -> int:
     """The units a line bills: never more than the PO's current quantity."""
     return min(sent, ordered)

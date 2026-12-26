@@ -57,7 +57,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # the price monitor).
     # slice 13 added seed_lot_errors.py (the co-packer's mislabelled lots).
     # and U11 added seed_payment_carry.py (what does not fit on a payment).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 44
+    # U10 added seed_club_stock.py (a Costco club sells no more than has arrived).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 45
 
 
 @pytest.fixture

@@ -320,6 +320,55 @@ def carry_problems(paired: dict, chargebacks: dict, carries: list[tuple], taken:
                   if kind == "deduction" and taken.get(item, "no such row") != by]
 
 
+CLUB_SALES_SQL = """SELECT d.sku, d.week_ending, d.store_id, d.units_sold FROM raw.scan_data d JOIN raw.stores s USING (store_id)
+                    WHERE s.retailer_id = 'RET-COSTCO'"""
+CLUB_ARRIVALS_SQL = """SELECT l.sku, s.delivery_date, l.units_shipped, l.units_shipped - ol.units_current,
+                              (SELECT coalesce(sum(r.units_returned), 0) FROM raw.wholesale_returns r WHERE r.retailer_shipment_id = l.shipment_id AND r.sku = l.sku)
+                       FROM raw.retailer_shipment_lines l
+                       JOIN raw.retailer_shipments s USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
+                       JOIN raw.retailer_order_lines ol ON ol.order_id = s.order_id AND ol.sku = l.sku
+                       WHERE o.retailer_id = 'RET-COSTCO' AND s.delivery_date IS NOT NULL"""
+SALES_LOST_SQL = "SELECT sku, week_ending, store_id, units_wanted, units_sold FROM truth.sales_lost"
+
+
+def club_arrivals(rows) -> list[tuple]:
+    """CLUB_ARRIVALS_SQL's (size, day, units shipped, units over the PO, units back) as [(size, day, units a club could sell)]. Goods over that go back are
+    never sold. A load of more than a case always goes back (A5.13's own-pack slip), so one with no return yet is on its way, past the window's end."""
+    from seed_config import ALL_PRODUCTS
+    pack = {p["sku"]: p["case_pack_qty"] for p in ALL_PRODUCTS}
+    return [(sku, day, n - int(back or (over if over > pack[sku] else 0))) for sku, day, n, over, back in rows]
+
+
+def club_problems(sales: dict, arrivals: list, lost: list) -> list[str]:
+    """`sales` {(size, week, club): units} as raw has them, `arrivals` [(size, day, units)], `lost` [(size, week, club, wanted, sold)] as truth
+    has them. No size sells more than has come. A shortened row is in raw at what truth says it sold, a week that has one has sold the last pack
+    there was, and its clubs share what there was in proportion to what they wanted, to a pack."""
+    came, weeks, short, bad = defaultdict(list), defaultdict(lambda: defaultdict(dict)), defaultdict(dict), []
+    for sku, day, n in arrivals:
+        came[sku].append((day, n))
+    for (sku, week, club), n in sales.items():
+        weeks[sku][week][club] = n
+    for sku, week, club, wanted, sold in lost:
+        short[sku, week][club] = wanted
+        if sales.get((sku, week, club)) != sold:
+            bad.append(f"{sku} {week}: raw does not sell what truth says it sold")
+    for sku in sorted(weeks):
+        gone = 0
+        for week, clubs in sorted(weeks[sku].items()):
+            before, gone = gone, gone + sum(clubs.values())
+            have = sum(n for day, n in came[sku] if day <= week)
+            if gone > have:
+                bad.append(f"{sku} {week}: sold more than has arrived")
+            if (sku, week) in short:
+                if gone != have:
+                    bad.append(f"{sku} {week}: sales were cut with stock left")
+                asked = {c: short[sku, week].get(c, n) for c, n in clubs.items()}
+                part = (have - before) / sum(asked.values())
+                if any(abs(n - asked[c] * part) >= 1 for c, n in clubs.items()):
+                    bad.append(f"{sku} {week}: a club's part is not its share of what there was")
+    return bad
+
+
 def defect_ledger(conn) -> set[tuple[str, str, str]]:
     """truth.defect_ledger as (sku, defect_type, field_name): every defect product_master was planted with."""
     with conn.cursor() as cur:

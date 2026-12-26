@@ -71,7 +71,7 @@ TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
 SCAN_WORLD = ("raw.distribution_log", "raw.scan_data", "raw.stores")
 #: seed_all's steps down to the setup errors, in its order: all the truth-side gates need (no dbt, no costing).
 TRUTH_STEPS = ("seed_shared", "seed_scan_data", "seed_dtc", "seed_case_pack", "seed_plant_calendar", "seed_retailer",
-               "seed_distributor", "seed_over_ship", "seed_item_setup")
+               "seed_club_stock", "seed_distributor", "seed_over_ship", "seed_item_setup")
 #: What those gates read of a world, beside truth. `judge` holds its hashes to the lanes' full builds; no later step changes it.
 TRUTH_WORLD = (*SCAN_WORLD, "raw.distributor_deductions", "raw.retailer_deductions")
 WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")

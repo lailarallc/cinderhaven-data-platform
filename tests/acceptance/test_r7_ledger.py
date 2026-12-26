@@ -125,6 +125,17 @@ def test_a_carry_truth_does_not_hold_and_one_raw_puts_elsewhere_are_caught():
     assert r7.carry_problems(paired, charged, [carry, ("deduction", "D1", 5, "P1", None)], {"D1": None}) == []
 
 
+def test_the_clubs_check_passes_a_right_cut_and_fails_each_wrong_one():
+    sales, arrivals, lost = good = ({("A", 1, "x"): 6, ("A", 1, "y"): 3, ("A", 2, "x"): 2, ("A", 2, "y"): 1}, [("A", 1, 9), ("A", 2, 3)],
+                                    [("A", 2, "x", 6, 2), ("A", 2, "y", 3, 1)])
+    assert r7.club_problems(*good) == []
+    assert r7.club_problems({**sales, ("A", 1, "x"): 7}, arrivals, lost), "sold early"
+    assert r7.club_problems({**sales, ("A", 2, "x"): 0, ("A", 2, "y"): 0}, arrivals,
+                            [("A", 2, "x", 6, 0), ("A", 2, "y", 3, 0)]), "cut with stock left"
+    assert r7.club_problems(sales, arrivals, [("A", 2, "x", 6, 1), ("A", 2, "y", 3, 1)]), "truth and raw differ"
+    assert r7.club_problems({**sales, ("A", 2, "x"): 0, ("A", 2, "y"): 3}, arrivals, [("A", 2, "x", 6, 0)]), "one club took it all"
+
+
 # ---------------------------------------------------------------- the world (U11's pre-corruption split)
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
@@ -193,6 +204,19 @@ def test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_st
     b = realism_bundle.load()
     bad = own_site_linked.linked_problems(*own_site_linked.read_linked(query), b, own_site.registry(b, ALL_SKUS + LAUNCH_SKUS)["dollars"])
     assert not bad, f"with the boxes never sent put back, off: {', '.join(bad)}"
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_costcos_clubs_sell_what_has_arrived_and_lose_only_what_they_had_to(db):
+    """Owner, 2026-12-26; ruling 20261226-1600."""
+    def query(sql):
+        with db.cursor() as cur:
+            cur.execute(sql)
+            return cur.fetchall()
+    sales, arrivals = {tuple(r[:3]): r[3] for r in query(r7.CLUB_SALES_SQL)}, r7.club_arrivals(query(r7.CLUB_ARRIVALS_SQL))
+    assert sales and arrivals, "no club sales or no deliveries to read"
+    assert r7.club_problems(sales, arrivals, query(r7.SALES_LOST_SQL)) == []
 
 
 # ---------------------------------------------------------------- the corruption ledger (slice 8; ruling 20261223-1300)

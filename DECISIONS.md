@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Main's Costco clubs that run out join U11's branch, and a load that goes back is not theirs to sell (written before the build)
+
+- **Taken:** main at 7402180 (PR 130). It walks Costco's clubs on what shipped. With loads on, some of what shipped goes back.
+- **Changed:** the step takes off what a load sent and the partner does not keep, from the day it lands, whether it is back by the window's end or not. A kept case is stock. With no load the step is main's.
+- **The check on raw** takes off the units returned. A load of more than a case with no return yet is on its way back, for only A5.13's own-pack slip sends more than a case.
+- **May move against the last build:** Costco's store sales, the marts and canon keys read off them, `truth.sales_lost`, and costing's demand shape by size and week. **May not move:** any order, shipment, payment or deduction; any other account's sales.
+- **Not done here:** `CALIBRATED_ON` is this branch's old key, so a close or a measure refuses until one bias run on the final build. `raw.store_week_oos` is still to be filled and must agree with Costco's empty weeks.
+- U10 checks this change before it joins the final build.
+
 ### 2026-12-26 — Over-shipped loads and their fee are switched on in U11's branches (U11 slice 5; owner; ruling 20261226-2340, reviewer, for owner review; written before the build)
 
 - **Owner, 2026-12-26:** A5.40 is signed, and earlier the same day: "so over-shipping can go into the joint table and A10.07 restates once." A5.41 was signed on 2026-12-23. `seed_over_ship.ON` and `seed_assessment.OVERAGE_FEE_ON` go on together.
@@ -143,6 +152,24 @@ Each entry:
 - **May not move:** store sales, but for what Costco's change moved on main (none); online orders and their paperwork; item setup; prices; scripted days and sizes of the disasters.
 - **Recorded once,** from GitHub's file, on `u11-build` and on `u11-joint-hold`. Anything outside this list comes back before the record.
 - **The joint runs stayed a rehearsal** until the owner ruled on world 19. She did, on 2026-12-26.
+
+### 2026-12-26 — A Costco club that runs out of a size stops selling it until stock arrives (owner)
+
+Owner: "Costco clubs that run out: yes, they stop selling that product until stock arrives. Build it on its own branch, run 30 worlds on GitHub, and
+bring me the before and after. No merge without a line from me naming it."
+
+- **Built:** `generation/seed_club_stock.py`, after the retailers' shipments. It walks each size's weeks and holds sales to what has arrived by the
+  week's end. What a week could not sell is lost, not carried on. A short week is shared over its clubs in proportion, in whole packs; nothing is drawn.
+- **One pool for all 130 clubs,** because deliveries go to depots and no row says which club a depot serves. Depot by depot a little more would be lost.
+- **Orders stay as planned** on what the clubs would have sold. Nobody re-orders a delivery the plant could not fill.
+- **Costco alone.** Every other account's store sales still do not read its deliveries. Launches elsewhere that sell early are slice 9c.
+- **Answer key:** `truth.sales_lost`, one row for each scan row the step shortens, with what the club wanted and what it sold. Raw shows that a club
+  was empty and not what it would have sold (ruling 20261226-1600, for owner review; the first build left this out). The step prints no count.
+- **Held by** `tests/acceptance/test_r7_ledger.py`: no size sells more than has arrived, and a week is cut only when the last pack has sold, each club
+  in proportion. Planted: sold early, cut with stock left, truth and raw apart, one club taking it all.
+- **A shipment with no delivery date** has not arrived.
+- For the close: `raw.store_week_oos` is U11's to fill, and Costco's empty weeks must agree with it.
+- A1.04 leaves Costco out and does not move. A10.05's $456 a club-week is worked out from the registry and stays; the built figure sits under it.
 
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
