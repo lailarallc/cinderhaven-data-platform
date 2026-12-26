@@ -248,7 +248,15 @@ def test_the_moves_are_written_by_order_number_with_the_price_the_cut_line_was_i
 
 def test_the_lots_a_short_date_is_read_off_are_the_ones_costing_makes_with_the_hold_in(step, monkeypatch):
     h, lots = step["hold"], cal.seed_lot_errors
-    held, scans = {s: step["after"][s] for s in h.slip if step["after"].get(s)}, set(po_world.seed_orders.week_ends())
+    held, scans = {}, set(po_world.seed_orders.week_ends())
+    for s in sorted(set(h.slip) & set(step["after"])):          # `after` holds a swap as a row taken off its size; the build writes it on the order
+        web = defaultdict(int)
+        for x in step["after"][s]:
+            if x["channel"] not in plant.WHOLESALE:
+                web[x["sold_on"], x["channel"]] += x["units"]
+        assert min(web.values(), default=0) >= 0
+        held[s] = [x for x in step["after"][s] if x["channel"] in plant.WHOLESALE] + [
+            dict(sold_on=day, channel=channel, units=n, order_id="") for (day, channel), n in sorted(web.items()) if n]
     monkeypatch.setattr(plant, "_CALENDAR", cal.honoured(step["verdicts"]))
     monkeypatch.setattr(plant, "_SERVED", frozenset())
     kept = {s: [x for x in v if not (x["channel"] in plant.WHOLESALE and plant.out(s, x["sold_on"], x["order_id"]))] for s, v in held.items()}
