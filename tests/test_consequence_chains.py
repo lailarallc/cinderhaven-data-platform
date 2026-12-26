@@ -43,6 +43,7 @@ def test_the_count_sees_a_breach_whose_delist_falls_after_the_window():
 import datetime as dt  # noqa: E402
 
 import seed_consequences as sq  # noqa: E402
+import seed_over_ship as so  # noqa: E402
 import survivability_check as sc  # noqa: E402
 import survivability_series as ss  # noqa: E402
 
@@ -208,28 +209,114 @@ def test_the_writer_writes_truth_alone():
     assert not any(f"{verb} " in source.replace("\"", " ") for verb in ("INSERT INTO", "UPDATE RAW", "DELETE FROM", "TRUNCATE", "ALTER TABLE"))
 
 
-def test_a_rotation_is_read_by_its_tenth_week():
-    opens = dt.date(2025, 4, 5)
-    sold = [(opens + dt.timedelta(weeks=n), 10) for n in range(30)]
-    shipped = [(opens + dt.timedelta(weeks=n), 100) for n in (0, 12, 24)]
-    assert [round(v) for *_, v in ss.rotations(shipped, sold)] == [100, 100]
+# ---------------------------------------------------------------- the clubs' sell-through (ruling 20261227-0600)
+DAY, WEEK, AFTER = dt.timedelta(days=1), dt.timedelta(weeks=1), dt.date(2026, 1, 1)
+SATURDAYS = [ss.CLUB_OPENS + 6 * DAY + n * WEEK for n in range(39)]
+
+
+def costco() -> list:
+    import seed_orders
+    return [po for v in seed_orders.schedule(None, "Costco", B).values() for po in v]
+
+
+def test_a_depot_is_every_fourth_po_as_the_schedule_deals_them():
+    pos = costco()
+    assert len(pos) == 36 and [po.ship_to for po in pos] == [i % 4 for i in range(36)]
+    got = ss.by_depot([(i, po.arrives, 1) for i, po in enumerate(pos)], 4)
+    assert [sorted(d) for d in got] == [[po.arrives for po in pos if po.ship_to == j] for j in range(4)]
+
+
+def test_a_po_that_never_arrives_keeps_its_place_and_two_arrivals_on_a_day_are_one():
+    day = ss.CLUB_OPENS
+    pos = [("A", day, 5), ("B", day, 7), ("C", None, 9), ("D", day + 3 * DAY, 0), ("E", day, 1), ("F", AFTER, 4)]
+    assert ss.by_depot(pos, 2) == [{day: 6}, {day: 7}]
+
+
+def test_a_steady_seller_at_four_staggered_depots_reads_ten_weeks_of_twelve():
+    """Ten units a day, and each delivery holds its depot's quarter of the days it serves from the clubs' first."""
+    pos = costco()
+    after = lambda i: next((po.arrives for po in pos[i + 1:] if po.ship_to == pos[i].ship_to), AFTER)  # noqa: E731
+    came = [(i, po.arrives, 2.5 * (after(i) - max(po.arrives, ss.CLUB_OPENS)).days) for i, po in enumerate(pos)]
+    got = ss.rotations(ss.by_depot(came, 4), [(w, 70) for w in SATURDAYS])
+    assert [round(v, 6) for *_, v in got] == [round(100 * 10 / 12, 6)] * 3
+    assert [(a, b) for a, b, _ in got] == [(ss.CLUB_OPENS + 12 * k * WEEK, SATURDAYS[12 * k + 9]) for k in range(3)]
+
+
+def test_a_delivery_is_shared_over_the_rotations_whose_days_it_serves():
+    opens = ss.CLUB_OPENS
+    depots = [{opens - 9 * DAY: 100, opens + 6 * WEEK: 200, opens + 18 * WEEK: 0.5}]      # the second serves six weeks of each of two rotations
+    first = ss.rotations(depots, [(w, 10) for w in SATURDAYS])[0]
+    assert first[2] == pytest.approx(100 * 100 / (100 + 100))
+
+
+def test_a_rotation_that_sells_nothing_is_still_judged():
+    """The three are the calendar's, not the sales': clubs that stop selling in September still have a third rotation, and it reads 0."""
+    sold = [(w, 70 if i < 24 else 0) for i, w in enumerate(SATURDAYS)]
+    assert [round(v) for *_, v in ss.rotations([{ss.CLUB_OPENS: 3000}], sold)][2:] == [0]
+    assert [v for *_, v in ss.rotations([{}], [])] == [0, 0, 0]
+
+
+@pytest.mark.parametrize("sold,arrives,reads", [(50, 0, 100 * 500 / 840), (70, 5, 100 * 350 / 840)], ids=["slow", "late, and the goods pile up"])
+def test_a_slow_rotation_and_a_late_delivery_breach_the_rows_line(sold, arrives, reads):
+    opens = ss.CLUB_OPENS
+    depots = [{opens + arrives * WEEK: 840, opens + 12 * WEEK: 840, opens + 24 * WEEK: 1100}]
+    got = ss.rotations(depots, [(w, sold if i < 12 else 70) for i, w in enumerate(SATURDAYS) if i >= arrives])
+    line = next(x for x in sc.lines(B) if x.duration == "by week 10")
+    assert got[0][2] == pytest.approx(reads)
+    assert [b.start for b in sc.breaches(line, got)] == [opens]
+
+
+# ---------------------------------------------------------------- loads that Costco sends back (U11; ruling 20261227-0600's addition)
+def club_row(order, day, units, over=0, back=0) -> tuple:
+    sku = next(p["sku"] for p in so.ALL_PRODUCTS if p["pack_format"] == "club")
+    return order, sku, day, day, units, over, back
+
+
+def test_only_what_went_back_comes_off_a_delivery_and_one_sent_back_whole_takes_no_days():
+    day, case = ss.CLUB_OPENS, so.PRODUCT[club_row("A", None, 0)[1]]["case_pack_qty"]
+    rows = [club_row("A", day, 100 * case, 40 * case, 40 * case), club_row("B", day + WEEK, 30 * case, 30 * case, 30 * case),
+            club_row("C", day + 2 * WEEK, 50 * case, case, 0), club_row("D", day + 3 * WEEK, 80 * case, 20 * case, 0), ("E", None, None, None, 0, 0, 0)]
+    got = ss.to_sell(rows)
+    assert got == [("A", day, 60 * case), ("B", day + WEEK, 0), ("C", day + 2 * WEEK, 50 * case), ("D", day + 3 * WEEK, 60 * case), ("E", None, 0)]
+    assert ss.by_depot(got, 1) == [{day: 60 * case, day + 2 * WEEK: 50 * case, day + 3 * WEEK: 60 * case}]
+    assert ss.by_depot(got, 4)[1] == {} and ss.by_depot(got, 4)[2] == {day + 2 * WEEK: 50 * case}      # B keeps its place
+
+
+def test_the_check_takes_off_the_units_the_clubs_stock_step_does(monkeypatch):
+    """seed_club_stock takes off seed_over_ship.refused's units; the check reads raw, where a load back in two parts is two rows."""
+    from types import SimpleNamespace
+    sku, case = club_row("A", None, 0)[1], so.PRODUCT[club_row("A", None, 0)[1]]["case_pack_qty"]
+    sent = {("RO-1", sku): 12 * case, ("RO-2", sku): 9 * case, ("RO-3", sku): case}         # back, still out at the window's end, one case kept
+    monkeypatch.setattr(so, "ON", True)
+    monkeypatch.delenv(so.seed_error_injection.WORLD_VAR, raising=False)
+    monkeypatch.setattr(so, "_SETTLED", ((), SimpleNamespace(sent=sent, kept={("RO-3", sku): case})))
+    back, day = {"RO-1": 5 * case + 7 * case}, ss.CLUB_OPENS
+    for (order, _), n in sent.items():
+        [(_order, _day, units)] = ss.to_sell([club_row(order, day, 50 * case + n, n, back.get(order, 0))])
+        assert units == 50 * case + n - so.refused(order, sku), order
+    assert {o: so.refused(o, sku) for o in ("RO-1", "RO-2", "RO-3")} == {"RO-1": 12 * case, "RO-2": 9 * case, "RO-3": 0}
 
 
 @pytest.mark.db
-def test_goods_costco_sent_back_did_not_arrive_to_be_sold(db):
-    """A10.05's sell-through is over what arrived for the rotation. One line of Costco's is sent back, rolled back after."""
+def test_two_returns_on_one_line_come_off_once_each(db):
+    """A line of Costco's is sent back in two parts, rolled back after: it leaves the delivery once, and no other PO moves."""
+    def read(cur) -> dict:
+        cur.execute(ss.CLUB_POS)
+        total: dict = {}
+        for order, _day, units in ss.to_sell(cur.fetchall()):
+            total[order] = total.get(order, 0) + units
+        return total
     try:
         with db.cursor() as cur:
-            cur.execute(ss.CLUB_SHIPPED)
-            before = dict(cur.fetchall())
-            cur.execute("""SELECT l.shipment_id, l.sku, l.units_shipped, coalesce(s.delivery_date, s.ship_date) FROM raw.retailer_shipments s
+            before = read(cur)
+            cur.execute("""SELECT o.order_id, l.shipment_id, l.sku, l.units_shipped, s.delivery_date FROM raw.retailer_shipments s
                 JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
-                LEFT JOIN raw.wholesale_returns r ON r.retailer_shipment_id = l.shipment_id AND r.sku = l.sku
-                WHERE o.retailer_id = 'RET-COSTCO' AND l.units_shipped > 0 AND r.return_id IS NULL ORDER BY 1, 2 LIMIT 1""")
-            shipment, sku, units, day = cur.fetchone()
-            cur.execute("INSERT INTO raw.wholesale_returns (return_id, retailer_shipment_id, sku, units_returned, received_date, weight_lbs, return_freight)"
-                        " VALUES ('TEST-BACK', %s, %s, %s, %s, 1, 1)", (shipment, sku, units, day))
-            cur.execute(ss.CLUB_SHIPPED)
-            assert dict(cur.fetchall()) == before | {day: before[day] - units}
+                JOIN raw.retailer_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku
+                WHERE o.retailer_id = 'RET-COSTCO' AND l.units_shipped BETWEEN 2 AND ol.units_current AND s.delivery_date IS NOT NULL ORDER BY 1, 3 LIMIT 1""")
+            order, shipment, sku, units, day = cur.fetchone()
+            for i, n in enumerate((1, units - 1)):
+                cur.execute("INSERT INTO raw.wholesale_returns (return_id, retailer_shipment_id, sku, units_returned, received_date, weight_lbs, return_freight)"
+                            " VALUES (%s, %s, %s, %s, %s, 1, 1)", (f"TEST-BACK-{i}", shipment, sku, n, day))
+            assert read(cur) == before | {order: before[order] - units}
     finally:
         db.rollback()

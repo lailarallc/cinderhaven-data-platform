@@ -226,6 +226,35 @@ Each entry:
 - **Recorded once,** from GitHub's file, on `u11-build` and on `u11-joint-hold`. Anything outside this list comes back before the record.
 - **The joint runs stayed a rehearsal** until the owner ruled on world 19. She did, on 2026-12-26.
 
+### 2026-12-26 — Goods Costco sends back come off the clubs' sell-through (U11; ruling 20261227-0600's addition, reviewer, for owner review; written before the line is read on this branch)
+
+- **U10's rule below is taken as it is,** from `u10-arm-hold` at 67d6c52. Its sizing script and its 130 clubs come with U10's own merge. The line is not read here on 60 clubs.
+- **Only what went back comes off its delivery.** What Costco kept of a load stays: it was shipped to the rotation. A delivery sent back whole takes no days and keeps its place, as a PO that never arrives.
+- **One rule for reading raw:** the clubs' stock check's own (`r7_ledger_check.club_arrivals`). A line over by more than a case with no return yet is on its way back, past the window's end. Returns are summed a line before the join.
+- **Shown equal to what the stock step takes off** (`seed_over_ship.refused`) on made-up loads; on each built world the clubs' stock check holds the same reading to Costco's own sales.
+- **One thing raw cannot show:** a load the shelf cut to a case or less, still out at the window's end, looks like a case kept. It stays in, a case at most, and can only make the line read lower.
+- **A breach here after this is real** and goes back to the reviewer and U10, with no figure.
+
+### 2026-12-26 — The clubs' sell-through is read over what was shipped to the rotation (ruling 20261227-0600, ruled by the reviewer, for owner review)
+
+Written before the line is read again. The survivability check went red on it once Costco's clubs could run out (U11's private reading, words only). The old measure counted every
+delivery that had arrived by week 10, goods for later weeks among them, so it was never A10.05's: "cases sold / cases shipped to the rotation", 100% by week 12.
+
+- **The rule:** units sold in a rotation's weeks 1 to 10 over the units shipped to it. A delivery serves the days from its arrival to the next at its depot, the last to
+  December 31, and a rotation takes its units by how many of those days are its own. Those are the days `seed_orders.schedule` sizes a PO to.
+- **The depot is worked out from the order of Costco's POs,** every fourth one the same, because raw names none. A PO that never arrives keeps its place and leaves its days to
+  the delivery before it. Two arrivals on one day are one.
+- **A rotation is twelve scan weeks,** the first the week ending April 5, 2025. Days before that are the first rotation's. The window's three whole rotations are always judged, sold in or not. The line stays 75.
+- **By design, nothing late** (`docs/sizing/club_sell_through.py`, run 52014463128): 79.2 to 80.3% / 83.5 to 85.8% / 82.7 to 82.9% in the three rotations, on A7.19's months and A7.08's
+  ramp from April 1. None is within 3 points of 75.
+- **What reads low is a late delivery,** whose sales are lost while its goods still come. A short one lowers both sides.
+- **No second rule.** A breach on this one is real, changes nothing, and goes to the owner with its cause and whether any rotation is under the row's 60.
+- **If it passes,** the close table says that the measure changed after a red, why, and both results.
+- **Not changed:** the row says "per region"; the check reads the whole chain.
+- **Read once, privately, on 30 worlds of 68c3d10 (hold in, 130 clubs), words only:** no rotation of any world is under 75 on the new measure, none under 60, none over 100; all 90 rotations were judged. On the old
+  one a single rotation is, the published world's third. The measure changed after that red; the old one had counted goods meant for later weeks.
+- **Both calibrations read the same** with the hold in (bias run 52014081037), so only their key is re-recorded.
+
 ### 2026-12-26 — A Costco club that runs out of a size stops selling it until stock arrives (owner)
 
 Owner: "Costco clubs that run out: yes, they stop selling that product until stock arrives. Build it on its own branch, run 30 worlds on GitHub, and
