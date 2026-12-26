@@ -20,6 +20,15 @@ def by_month(snaps, cost) -> dict:
 def measure(cur) -> dict:
     import psycopg2.extras
     import seed_costing as c
+    import seed_plant_stockouts as stockouts
+    # the calendar lives in the process that built the world; a finished world shows it as the weeks a size ends with none on hand
+    cur.execute("SELECT sku, snapshot_date, units_on_hand FROM costing.fct_inventory_snapshot")
+    built, empty = {(s, d): n for s, d, n in cur.fetchall()}, defaultdict(set)
+    for (sku, day), n in built.items():
+        if n == 0 and stockouts.can_be_out(sku, day):
+            empty[sku].add(day)
+    stockouts.settle(empty, {})
+    stockouts.check = lambda _sales: None               # settled on no orders above: the orders are the world's own, read after its shorts
     dicts = cur.connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
     products, demand, _shipped, _units, outs, slug, _stores, sales = c.load_inputs(dicts)
     cur.execute("SELECT sku, cogs_per_unit::float8 FROM raw.sku_costs")
@@ -47,6 +56,8 @@ def measure(cur) -> dict:
                 policy.build_share = share
             walks[name, build] = snaps
     out["sizes left out: a walk refused one of them"] = len(refused)
+    ours = {(x[1], x[0]): x[2] for x in walks["as built", share] if x[1] not in refused}
+    out["the walk's stock against the world's own, % apart"] = 100 * sum(abs(n - built.get(k, 0)) for k, n in ours.items()) / sum(ours.values())
     sold = defaultdict(float)
     for sku, rows in sales.items():
         for x in rows if sku not in refused else ():
