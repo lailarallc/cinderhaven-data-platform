@@ -558,7 +558,7 @@ def test_a_probed_world_says_which_legs_it_has_and_no_other_word(monkeypatch, tm
 MISPRINTS, DISASTER = "seed_lot_errors.LOT_ERRORS_ON", "seed_case_pack.CASE_PACK_ON"
 
 
-@pytest.mark.parametrize("planted, sends", [([DISASTER, MISPRINTS], {"tables"}), ([MISPRINTS], {"keys"}), ([], {"tables", "keys", "probes", "costing"})])
+@pytest.mark.parametrize("planted, sends", [([DISASTER, MISPRINTS], {"tables", "costing"}), ([MISPRINTS], {"keys"}), ([], {"tables", "keys", "probes", "costing"})])
 def test_seed_0_sends_its_hashes_with_a_disaster_on_and_its_keys_with_both_off(monkeypatch, tmp_path, capsys, planted, sends):
     entry = {"seed": 0, "commit": "c", "world": {"raw.stores": {"rows": 1234, "hash": "h"}}, "outcomes": {}, "measures": {}, "acceptance": {"tests/a.py::t": "failed"}}
     monkeypatch.setattr(ci_seeds, "PUBLIC", tmp_path)

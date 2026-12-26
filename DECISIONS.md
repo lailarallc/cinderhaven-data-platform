@@ -26,7 +26,11 @@ Each entry:
 - **The check on raw** takes off the units returned. A load of more than a case with no return yet is on its way back, for only A5.13's own-pack slip sends more than a case.
 - **May move against the last build:** Costco's store sales, the marts and canon keys read off them, `truth.sales_lost`, and costing's demand shape by size and week. **May not move:** any order, shipment, payment or deduction; any other account's sales.
 - **Not done here:** `CALIBRATED_ON` is this branch's old key, so a close or a measure refuses until one bias run on the final build. `raw.store_week_oos` is still to be filled and must agree with Costco's empty weeks.
-- U10 checks this change before it joins the final build.
+- **U10 checked it by reading,** 2026-12-26: the data side is right. On the same branch it moves `raw.scan_data` and no other table (seed 0, runs 51999462810 and 51999721301).
+- **One gap U10 found, in the check alone.** A load that goes back can be cut by the shelf to a case or less, and raw does not show it until it is back. For a line over by a case or less whose return would be due after the window, the check tries both readings, for all such lines together, and passes if either holds. A world with both kinds near the window's end may go red wrongly: it comes back, and the check is not loosened ahead of it.
+- **Ruling 20261227-0300** (reviewer, for owner review) asked that a line over by less than a case always be read as going back, unless a cut load of under a case does not always go back. It does not: `seed_costing` sends the smaller of what the slip asks and what the shelf holds, for both slips, and the partner keeps what comes of a one-case slip. So that condition and its twin in `what_no_slip_explains` fall away, as the ruling says.
+- **The check's `pre_injection` mark** names the first of U11's worlds it holds in. No load ships over there. The seed runs read it in the final world, where loads do.
+- **Seed 0's public file sends the costing fixture's hashes again** with a disaster on, rows and MD5s alone (the same ruling): the record is made from it. Keys, probes and gate figures stay out.
 
 ### 2026-12-26 — Over-shipped loads and their fee are switched on in U11's branches (U11 slice 5; owner; ruling 20261226-2340, reviewer, for owner review; written before the build)
 
@@ -49,6 +53,8 @@ Each entry:
 - The three order tables: `trade_allowance`, the card on what the order invoiced. `retailer_post_audit_claims` and `placement_costs`: `deduction_id`, for the fees are numbered among the deductions. `deduction_type_changes`: a row a changed deduction.
 - `retailer_order_lines.po_unit_price`: a retailer's out-of-date file picks its lines by what was invoiced, so a short line changes which carry the old price. It is the retailer's price and not one Cinderhaven bills. Accepted as built; a line in the close table.
 - One free check, words only (branch `u11-table-words`, never merged): with those columns left out, are the tables as they were at 73e6740? That commit is before the misprints too, so a "no" is not shown to be the loads'. A "no" on what a customer ordered comes back, and voids the pool reading.
+  **Read (51999237886):** seven yes, one no, `retailer_post_audit_claims`. Nothing a customer ordered moved, nor `units_current`. A claim's number is its place in the list, and its draws are its deduction's.
+  **Proved by run 52001013234** (ruling 20261227-0200, rule fixed before it): every post-audit deduction in both worlds has the same claim, every claim without a match is of a deduction without one, and the two are one to one. Deductions moved and took their claims with them. Accepted as built; a line in the close table.
 
 **Must not move:** what a customer ordered; a price Cinderhaven bills; either disaster's script; which worlds have disaster 1, and which legs. The pre-injection world has no load, so nothing in it moves.
 

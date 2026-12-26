@@ -428,8 +428,8 @@ def switched_on() -> list[str]:
 
 
 def _seed0_may_send() -> str:
-    """What seed 0's run sends, by the build's switches (ruling 20261226-1500): "hashes" and pass or fail with a disaster on, "keys" alone with both off
-    in a build that has the misprints, and "all" in any other."""
+    """What seed 0's run sends, by the build's switches (ruling 20261226-1500): "hashes" and pass or fail with a disaster on, the costing fixture's hashes
+    among them (ruling 20261227-0300), "keys" alone with both off in a build that has the misprints, and "all" in any other."""
     import one_job
     planted = set(planted_on())
     return "hashes" if planted & one_job.DISASTERS else "keys" if "seed_lot_errors.LOT_ERRORS_ON" in planted else "all"
@@ -455,10 +455,11 @@ def seed0(probes: list[str]) -> int:
         sent = {"commit": entry["commit"], "switched_on": switched_on()}
         if may != "keys":
             sent["tables"] = entry["world"]
+            sent["costing"] = _costing()
         if may != "hashes":
             sent["keys"] = _canon_keys()
         if may == "all":
-            sent |= {"probes": _probed(probes), "costing": _costing()}
+            sent["probes"] = _probed(probes)
         for line in seed_runs.legs_table({REPEATED: entry["disaster_1"]} if "disaster_1" in entry else {}):
             print(line)
         refuse_a_leak(json.dumps([sent, entry] if may == "all" else sent), _truth_read(REPEATED))
