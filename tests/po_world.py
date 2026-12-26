@@ -99,6 +99,8 @@ def build(monkeypatch) -> dict[str, list[dict]]:
         monkeypatch.setattr(module.psycopg2.extras, "execute_values", lambda *_a, **_k: None)
         monkeypatch.setattr(module, "wholesale_orders", lambda _cur, accounts, price: plans(accounts, price))
     monkeypatch.setattr(seed_retailer, "populate_truth", lambda *_a, **_k: None)
+    # what a payment carries is written with a database call; tests/test_payment_carry_db.py proves those two writes
+    monkeypatch.setattr(seed_retailer.seed_payment_carry, "record", lambda *_a, **_k: None)
     settle(monkeypatch)
     seed_retailer.main()
     seed_distributor.main()
