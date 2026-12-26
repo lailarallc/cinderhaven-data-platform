@@ -53,11 +53,13 @@ def on(monkeypatch):
 
 
 # ---------------------------------------------------------------- off
-def test_the_switch_is_off_as_shipped():
-    assert lots.LOT_ERRORS_ON is False and not lots.active()
+def test_the_switch_is_on_as_shipped(monkeypatch):
+    monkeypatch.delenv(inj.WORLD_VAR, raising=False)
+    assert lots.LOT_ERRORS_ON is True and lots.active()
 
 
 def test_off_nothing_is_drawn_written_or_printed(monkeypatch, capsys):
+    monkeypatch.setattr(lots, "LOT_ERRORS_ON", False)
     monkeypatch.setattr(seed_assessment, "SHORT_DATED_ON", False)              # the other reader of the walk
     monkeypatch.setattr(lots, "keyed_rng", lambda *_k: pytest.fail("it drew"))
     monkeypatch.setattr(lots, "walk", lambda *_a: pytest.fail("it walked the lots"))
@@ -81,6 +83,7 @@ def test_the_pre_injection_world_has_no_lot_error(on, monkeypatch):
 def test_the_step_and_its_line_in_the_log_run_only_with_the_switch(monkeypatch, capsys):
     ran = []
     monkeypatch.setattr(seed_all, "run_generator", ran.append)
+    monkeypatch.setattr(lots, "LOT_ERRORS_ON", False)
     seed_all.seed_wholesale_and_the_rest()
     assert "seed_lot_errors" not in ran and "lot error" not in capsys.readouterr().out
     switch_on(monkeypatch)

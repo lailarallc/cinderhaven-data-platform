@@ -318,9 +318,10 @@ models:
     description: >
       Compliance chargebacks. Each is triggered by an actual shipment
       or receipt event; label_fine is a line
-      shipped while the size was set up wrong at the retailer, and
-      carries triggered_by_field (what was wrong), the order and the
-      shipment (U11 slice 6a). late_delivery is a published schedule's
+      whose label did not match the retailer's file, and carries the
+      order and the shipment. Where the size was set up wrong at the
+      retailer, triggered_by_field says what was wrong; where no
+      attribute was wrong it is empty (U11 slices 6a and 13). late_delivery is a published schedule's
       fine at Walmart and Kroger, late_fee Regional's flat fee,
       short_case_fine a published rate on what a load left out, and
       asn_fine a ship notice that never came or came late; all name their
@@ -492,8 +493,8 @@ models:
       Distributor chargebacks. short_case_fine is UNFI's and KeHE's
       published rate on what a load left out; no registered schedule fines
       a late load here, so there is no late_delivery; label_fine is a
-      line shipped while the size was set up wrong at the distributor
-      (U11 slice 6a). Distributors have no receipt lines.
+      line whose label did not match the distributor's file (U11
+      slices 6a and 13). Distributors have no receipt lines.
     columns:
       - name: chargeback_id
         tests: [unique, not_null]
