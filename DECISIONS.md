@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
+
+Measured by account on 30 worlds (`tests/probes/by_account.py`). Not merged: built first-order figures move, so the owner sees the table first.
+
+- **Billbacks move at Costco only; no distributor's deduction or chargeback moves; no account's 2023 or 2024 ones do.**
+- **Other chains' 2025 figures move through what is shared on purpose:** the channel's yearly pool (`bucket3`), plant shorts held to a share of invoiced dollars (`in_pool`), and the clerk's one queue.
+- **Other chains' 2023 and 2024 residuals move too:** a 2025 post-audit claim is netted on the payment of the order it sits on. Read from code; one read confirms it in the next run.
+- **For the close, owner U11:** a payment can net a deduction dated up to about 17 months after it arrived. It is on main already.
+
 ### 2026-12-26 — Costco's merge stops: the retailer seeder shares one stream across nine jobs (ruling 20261226-0500, ruled by the reviewer, for owner review)
 
 The owner approved the merge on two conditions: that the shift in deduction, chargeback and dispute draws is no principle 11 breach, and that no signed first-order figure moves. Neither holds.
