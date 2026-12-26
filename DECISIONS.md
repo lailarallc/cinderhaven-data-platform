@@ -93,6 +93,9 @@ Each entry:
 - **`CALIBRATED_ON` is main's key,** which is not this branch's: a close or a measure refuses until a bias run on this build gives its own.
 - **Seed 0's record is made again from GitHub's run,** when the only red in it is the old record.
 - **The clubs' sell-through is not read here:** its check is on the joint branch.
+- **Recorded once, from GitHub run 52018971697** at 2882c35: `world_hashes_u11.json` and `costing_world_u9.json`. 52 of 84 tables moved, the set of tables is the same. 46 are the
+  46 that moved on main. The other six are `raw.deduction_type_changes`, `raw.map_price_monitor`, `raw.map_violations`, `raw.shopify_subscription_cancellations`, `raw.small_accounts` and
+  `raw.wholesale_returns`: inside "every table", and not traced one by one. The run's one red was the old costing copy. On this branch only (ruling 20261227-0100).
 
 ### 2026-12-26 — Main's Costco clubs that run out join U11's branch, and a load that goes back is not theirs to sell (written before the build)
 
@@ -202,6 +205,22 @@ Each entry:
 
 - `chargebacks.retailer_data_defect_annualized.all_time` in `sql/canonical_gather.sql` is the figure. The typed `product_data.chargeback_cost_annual.causal_attribution: 93000` was a rounded copy of its old value and goes at the relock (U12).
 - In this build a retailer chargeback names a triggering field only where an item-setup error stands behind it. Misprints' fines name none, and a distributor's chargeback has no such column, so neither is in it.
+
+### 2026-12-26 — Worlds 20 and 24 stop on the fill check: the causes to tell apart, written before its rows are read (ruling 20261227-0900, reviewer, for owner review)
+
+- Both stop on `assert_fill_rate_in_band`, one partner each. Its rows are read once, privately. The answer is one of these or "none of them":
+  - **the upper limit, by a case a partner kept** (A5.40's small loads stay by design);
+  - **the upper limit, by a join that counts a line twice;**
+  - **the lower limit, by shorts a load left.**
+- **Nothing is changed on the result, and the check is not widened to pass.** If a kept case is the cause, the check and the signed slip disagree, and which gives way is a question to the reviewer.
+- No 30-world run on a U11 branch until this is answered.
+- **Answered: the upper limit, by a case a partner kept, in both worlds.** The partner was short nowhere.
+- **The check changes, after a red** (ruling 20261227-1100, reviewer, for owner review; the owner, the same day: worlds 20 and 24 are fixed before U11's 30-world runs). The limit stays 100%. Left out of it, by line,
+  where nothing came back: up to one case of the line's own size over (the owner's rule of 2026-12-23), and more than a case over whose day back is after the window's end. No number is chosen: the case size, A6.10's and
+  A5.41's days and the window are the registry's, held to it by a test. Refused: a limit above 100%, and changing the slip.
+- **What the limit no longer holds is held by** the slip test (a load never back, a line over by more than a slip sends), `seed_over_ship.check_shipped` (raw ships over exactly what was settled) and a test of the draw.
+  The last two stand in for the ledger's own test until `LEDGER_ON`. `check_shipped` runs in the build, for a finished world cannot be settled again: Costco's clubs are held to their stock after the orders are placed.
+- **May move: nothing.** No order, sale or dollar. Every table's hash is as recorded on seed 0. Then worlds 20 and 24 are built again, on this build and the joint one; a stop on anything else comes back.
 
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
