@@ -44,7 +44,8 @@ def test_every_seeder_lives_in_generation_and_none_in_scripts():
     # seed_over_settlement.py (what an order accrues in trade), and seed_plant_hold.py (what the co-packers' hold cuts, A10.07),
     # and seed_consequences.py (what a missed target leads to, A10.02).
     # U11 added seed_payment_carry.py (what does not fit on a payment).
-    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 30
+    # U10 added seed_club_stock.py (a Costco club sells no more than has arrived).
+    assert len(list((ROOT / "generation").glob("seed_*.py"))) == 31
 
 
 @pytest.fixture

@@ -51,10 +51,16 @@ def test_only_the_listed_tests_read_the_world_with_the_moves_undone():
 @pytest.mark.acceptance    # it runs on every world the listed tests run on
 @pytest.mark.world("pre_injection")
 def test_the_built_orders_with_the_moves_undone_are_the_no_hold_builds(db):
-    """The same world's orders made again with no hold settled (seed_plant_calendar.accounts_of), beside raw's, every line of every order."""
+    """The same world's orders made again with no hold settled (seed_plant_calendar.accounts_of), beside raw's, every line of every order.
+
+    Orders are planned on what Costco's members wanted, before any club runs out (seed_club_stock), so its sales are put back first, from the
+    answer key (U11's fix). The test ends rolled back (conftest._rollback_after_db_test)."""
     import seed_plant_calendar as cal
     import seed_plant_hold
     assert seed_plant_hold.settled() is None
+    with db.cursor() as cur:
+        cur.execute("UPDATE raw.scan_data d SET units_sold = t.units_wanted FROM truth.sales_lost t"
+                    " WHERE (t.sku, t.week_ending, t.store_id) = (d.sku, d.week_ending, d.store_id)")
     plain, whose = {}, {}
     for channel, those in cal.accounts_of(db).items():
         for place, (account, o) in enumerate(those, 1):

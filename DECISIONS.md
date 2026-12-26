@@ -26,16 +26,34 @@ Each entry:
 - **Label:** this arm, like "neither", is **on the present stockout calendar**. The owner asked on 2026-12-26 for stockouts from a cause, so it may be rebuilt.
 - **Do not** print a difference between this arm and U11's for a cell ruling 20261226-1700 withholds.
 
+### 2026-12-26 — A Costco club that runs out of a size stops selling it until stock arrives (owner)
+
+Owner: "Costco clubs that run out: yes, they stop selling that product until stock arrives. Build it on its own branch, run 30 worlds on GitHub, and
+bring me the before and after. No merge without a line from me naming it."
+
+- **Built:** `generation/seed_club_stock.py`, after the retailers' shipments. It walks each size's weeks and holds sales to what has arrived by the
+  week's end. What a week could not sell is lost, not carried on. A short week is shared over its clubs in proportion, in whole packs; nothing is drawn.
+- **One pool for all 130 clubs,** because deliveries go to depots and no row says which club a depot serves. Depot by depot a little more would be lost.
+- **Orders stay as planned** on what the clubs would have sold. Nobody re-orders a delivery the plant could not fill.
+- **Costco alone.** Every other account's store sales still do not read its deliveries. Launches elsewhere that sell early are slice 9c.
+- **Answer key:** `truth.sales_lost`, one row for each scan row the step shortens, with what the club wanted and what it sold. Raw shows that a club
+  was empty and not what it would have sold (ruling 20261226-1600, for owner review; the first build left this out). The step prints no count.
+- **Held by** `tests/acceptance/test_r7_ledger.py`: no size sells more than has arrived, and a week is cut only when the last pack has sold, each club
+  in proportion. Planted: sold early, cut with stock left, truth and raw apart, one club taking it all.
+- **A shipment with no delivery date** has not arrived.
+- For the close: `raw.store_week_oos` is U11's to fill, and Costco's empty weeks must agree with it.
+- A1.04 leaves Costco out and does not move. A10.05's $456 a club-week is worked out from the registry and stays; the built figure sits under it.
+
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
-Measured by account on 30 worlds (`tests/probes/by_account.py`). Not merged: built first-order figures move, so the owner sees the table first.
+Measured by account on 30 worlds (`tests/probes/by_account.py`). The owner saw both tables and approved both merges (2026-12-25): PR 127, then PR 128.
 
 - **Billbacks move at Costco only; no distributor's deduction or chargeback moves; no account's 2023 or 2024 ones do.**
 - **Other chains' 2025 figures move through what is shared on purpose:** the channel's yearly pool (`bucket3`), plant shorts held to a share of invoiced dollars (`in_pool`), and the clerk's one queue.
-- **Other chains' 2023 and 2024 residuals move too:** a 2025 post-audit claim is netted on the payment of the order it sits on. Read from code; one read confirms it in the next run.
+- **Other chains' 2023 and 2024 residuals move too:** a 2025 post-audit claim is netted on the payment of the order it sits on. Confirmed on 30 worlds with and without Costco (51899614082, 51899616541): all post-audit, same orders, different dollars.
 - **For the close, owner U11:** a payment can net a deduction dated up to about 17 months after it arrived. It is on main already.
 
-### 2026-12-26 — Costco's merge stops: the retailer seeder shares one stream across nine jobs (ruling 20261226-0500, ruled by the reviewer, for owner review)
+### 2026-12-26 — Costco's merge stops (settled the same day by PRs 127 and 128): the retailer seeder shares one stream across nine jobs (ruling 20261226-0500, ruled by the reviewer, for owner review)
 
 The owner approved the merge on two conditions: that the shift in deduction, chargeback and dispute draws is no principle 11 breach, and that no signed first-order figure moves. Neither holds.
 
@@ -62,6 +80,18 @@ Written before any world is built with it. On main, Costco's clubs sell from Apr
 - **World 0, main's code (51858378632) against this branch (51858372942):** invoiced 2025 $47,211,541.55 to $47,169,189.15, fill 95.47 to 95.38, retailer recovery 0.1285 to 0.1440. Chargebacks, deductions and disputes move in 2023 too: Costco's orders shift their draws. Every key that moved goes in the merge note.
 - **Correction to ruling 20261226-0015:** A1.04 leaves Costco out, in the row's identity (`scan_identity`) and in its gate (`scan_draws.revenue_by_year`), so clubs that stop selling when they run out cannot move it.
 - **For the close table, wording only:** A5.02's and A10.05's "y3's three quarters", with orders dated from February 11.
+
+### 2026-12-26 — Costco has 130 clubs, one count for A7.04 and A10.05 (owner; ruling 20261226-1830, reviewer, for owner review)
+
+- **Owner:** "Costco: 130 clubs. Build it on its own branch ... run 30 worlds on GitHub and bring me the before and after." "A7.04 gets signed again at the close, not now."
+- **Why:** A7.04 authorized 60 clubs and A10.05 read the sell-through on 130, so the reason Costco leaves was worked out on clubs the store file did not hold.
+- **What changes here:** the vendored bundle only. The stores, the shelves and the scans read A7.04's count. Costco's dollars are its registered dollars, on more clubs.
+- **Source:** none published. 130 is the practitioner count signed with A10.05 on 2026-09-23; 60 was the door plan of 2026-09-05, marked not measured.
+- **30 worlds (run 51999192873 against main's 51982689399):** averages hold. Wholesale 2025 $42.03M both ways, fill 96.1 / 95.3 / 94.2%, A1.04 $45.37M / $56.83M / $61.39M. A7.15 is 380K gap-weeks and A7.32 7.50% in 2025. Kentucky passes at seed 25.
+- **Store draws share one sequence. Owed.** `seed_shared` draws each store's state and size in turn on one stream, Costco ahead of the independents, so 70 more clubs redraw all 2,285 independent doors and 2023 and 2024 move too. Owner: "Store redraw: accepted once. Record that store draws share one sequence." Each store should have a stream of its own (principle 11). The fix redraws every store once more.
+- **Expected-red list, 13 to 14.** 2023's holiday build is new: $0.6071M against a floor of $0.6073M. World by world it fell $0.011M with a standard error of $0.008M, 15 up and 15 down. It is the held-back runs of option 4, 16% under plan in 2023 where 2024 and 2025 are 40 and 50% under. The 13 already there carry this build's figures. Owner: "The list grows by that one entry only. All three holiday-build entries come off at the close when A9.12 is restated; say so in each text."
+- **Merge:** named by the owner, the spec's main and then this one, after one full spec check with U11's signed rows in and the reviewer's written confirmation of the table. "If anything else is red, stop and bring it to me."
+- **Do not:** print A7.04 or A7.32 as signed; both are provisional until the owner signs them at the close.
 
 ### 2026-12-25 — Each wholesale draw is on a stream of its own, keyed by the order (owner: "fix first"; rulings 20261226-0500 and -0600, reviewer, for owner review)
 

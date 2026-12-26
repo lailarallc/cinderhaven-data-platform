@@ -54,8 +54,8 @@ PRIVATE = ROOT / "output" / "runner_only"   # children's logs and the truth-side
 SEEDS_A_LANE = {"mid": 2, "close": 3}
 REPEATED = 0
 TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
-#: What the truth-side gates read of a world, beside truth. Built alone (no orders, no dbt), and its hashes are held to
-#: the lanes' full builds by `judge`.
+#: What the truth-side gates read of a world, beside truth. Built with no dbt and no order but the retailers', which the clubs' stock step
+#: reads before it shortens the scans; its hashes are held to the lanes' full builds by `judge`.
 SCAN_WORLD = ("raw.distribution_log", "raw.scan_data", "raw.stores")
 WORLD_TABLE = re.compile(r"(raw|costing|copack|voidfinder)\.\w+")
 PROBE = re.compile(r"[a-z][a-z0-9_]*")
@@ -381,7 +381,7 @@ def _plant_child(seed: int, out: Path, rates: str | None) -> int:
 def _truth_child(seed: int, out: Path, store_path: Path) -> int:
     """One seed's scan world and its truth-side statistics, on this process's database."""
     import truth_store
-    _build_scan_world()
+    _build_scan_world(("seed_shared", "seed_dtc", "seed_scan_data", "seed_plant_calendar", "seed_retailer", "seed_club_stock"), keys=False)
     world = seed_runs._hash_world()
     store = truth_store.TruthStore(store_path, seed_runs._validator_conn)
     for g in seed_runs._platform_gates():
