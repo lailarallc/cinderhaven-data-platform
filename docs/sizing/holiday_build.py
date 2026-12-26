@@ -8,11 +8,9 @@ from __future__ import annotations
 
 import random
 import sys
-
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "generation"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import seed_costing as sc  # noqa: E402
 from seed_config import A529_MIN_RUN_UNITS  # noqa: E402
 from stock_gap import A_WEEK, OUT, SOLD, WEEKS, YEARS  # noqa: E402
