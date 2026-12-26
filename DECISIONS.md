@@ -19,6 +19,8 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Costco's merge stops: the retailer seeder shares one stream across nine jobs (ruling 20261226-0500, ruled by the reviewer, for owner review)
+
 ### 2026-12-26 — The late-claim fix, main's keyed streams and Costco join U11's build (owner; written before the build)
 
 - **Owner:** "take the late-claim fix into your build, keep Costco on main, take main and start the joint runs on GitHub." And: "On the final build, read A4.01, A4.02, A4.07, A9.11 and A9.12 directly, not by inference. If any moves, stop and bring it to me."
@@ -94,6 +96,37 @@ Written before any world is built with it. On main, Costco's clubs sell from Apr
 - **World 28:** a payment to DPI is smaller than what is taken off it, so its trade line went to nothing. That is the next entry's fault, already on main; its fix comes with this branch. Written before the run: it moves world 28 and no other, and no raw table in world 0.
 - **Not in this change:** `seed_small_accounts.py` draws one shop after another in one sequence. Nothing outside that channel can move it and it moves nothing outside. A line for U10's close, keyed or accepted there.
 - **Do not:** pass one generator to a second mechanism, or key a draw on a row's id.
+
+### 2026-12-25 — A payment never goes below zero, and never pays for it with its trade line (U11; ruling 20261225-2345, reviewer, for owner review; written before the build)
+
+- **The rule:** a payment nets its trade, A11.29's rate on its own gross, always; its residual, as it is given; and its deductions and chargebacks, oldest first, each one that leaves the net at or above zero. One that does not fit is taken whole on the account's next payment, by the same rule. With no next payment and a successor, it is taken on the successor's next. With neither, it stays open and names no payment.
+- **One that does not fit does not stop a smaller, newer one that does.** Ties go by the row's own cells: order and type, or reason and size, then dollars. No draw is made, and the residual's draw is untouched: one a payment, keyed on the account's month since the entry above (corrected, ruling 20261226-0600).
+- **The successor is read:** `seed_config.DOOR_DISTRIBUTOR` sends DPI's doors to KeHE (A5.38). DPI's are the only ones that move. This is the reviewer's reading of the row, not a sentence in it.
+- **Why:** both seeders took a month's deductions off that month's payment whatever its size, and cut the trade line to nothing first. No payment on main shows it in 30 worlds. One does with the co-packer hold in, and U11's deductions can make more.
+- **Truth holds every carry** (`truth.payment_carries`): the item, the payment it was raised against, the one that took it. Raw shows only where a deduction was taken. A chargeback names no payment in raw, so a payment that took a carried one does not add up from raw alone. That is how it looks in life.
+- **The check gets stricter:** the trade test's allowance for a line cut to a floor is gone, and a payment below zero is red by name. A new check adds each payment up with its carries.
+- **May move:** nothing on main, in any of 30 worlds, to the byte; one empty truth table is new. A world where something moves goes back to the reviewer.
+- **A chargeback whose month has no payment** was never netted and still is not. This does not change it.
+- **Scope:** `seed_payment_carry.py`, both seeders. It stands on main by itself. It goes there with U10's keyed streams, whose world 28 needs it (ruling 20261226-0600); "not merged before U10 closes" was the session's own addition and is lifted.
+
+### 2026-12-25 — The co-packer hold waits, and is measured with U11's cuts (owner)
+
+- **Owner:** "The co-packer hold: wait. Measure the hold and U11's cuts together, then bring me one restatement of A10.07 and 2025 wholesale to sign. 2025 wholesale stays red as a finding. No width, band or input changes to clear it, and the hold stays unmerged. Tell U11 which branch carries the hold so it can build its cuts on top without a merge to main. Every run stays on GitHub, in the public repo."
+- **The branch:** `u10-copacker-hold`, 1bcfdb6. U11 builds its cuts on a branch cut from it, behind a switch.
+- **The measure:** one 30-world run, four arms on the same seeds: neither, the hold only, U11's cuts only, both. The two store-sales constants (`WEEK_BIAS`, `DOOR_BIAS`) are measured again once, on the build with both.
+- **Still open, for that table:** whether online orders with nothing left to ship stay left out at the built figures.
+- **Session's call, for review:** the retailer cuts and delistings (U10's slice 9) are built now, on a branch of their own on top of the hold. They merge after it.
+- **Do not:** merge the hold, or list, widen or tune anything to clear 2025 wholesale.
+
+### 2026-12-25 — The built purchase orders beside A5.01, A5.02, A5.07 and A5.37 (session, for owner review; runs 51853980606 with the hold, 51853983270 on main's code, 30 worlds each, $0 billed)
+
+Means of 30 worlds, `tests/probes/po_shapes.py`. Nothing is judged and no row or width changes.
+
+- **A5.07, lines Cinderhaven cancels: on main as registered, with the hold far over.** On main they sit near the row at the accounts checked (Kroger 0.11 / 0.10 / 0.12% against 0.12, Walmart 0.21 / 0.16 / 0.18% against 0.15). With the hold, 2025 reads 1.4 to 2.4% at the chains, UNFI and KeHE, Costco apart. All of the rise has one reason, allocation_shortage: 9 rows to 133 in 2024, 11 to 395 in 2025. It is the hold's rule for a line the plant cuts to nothing (`seed_plant_hold._cut`). Such a line is cancelled, so the rule stays, and **A5.07's Cinderhaven line rate is a finding for the joint table.** No gate reads that rate.
+- **The other rows that count the same revisions move with it:** A5.03's initiator share, A5.08's type mix, A5.10's reasons. They are measured on the four arms, not restated here.
+- **A5.01, POs changed at least once:** 2023 is near the row. On main 2025 reads Walmart 20.4 (row 18), Kroger 24.0 (22), Whole Foods 22.7 (20), UNFI 16.9 (15), small accounts 9.4 (8), from A5.03's growth in Cinderhaven's share. With the hold: 24.9, 30.2, 30.0, 24.2 and 14.3. The row needs a figure a year. Restated once, after U11's cuts.
+- **A5.07, whole orders cancelled:** about 1.0% by the retailer and 0.3 to 0.6% by Cinderhaven, with or without the hold.
+- **A5.37:** lines a PO are under the row at most accounts (Walmart 5.3 to 6.1 against 8, Kroger 8.0 to 8.3 against 10) and cases a line far over (Kroger 122 to 127 against 24, UNFI 25 to 45 against 10). The hold hardly moves either. Known, and on the close table.
 
 ### 2026-12-26 — The leak search looks for one seed's share by its gate's name, not by its digits (ruling 20261226-0600, reviewer, for owner review; written before the next run)
 
@@ -378,6 +411,7 @@ Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with 
 - **Costco's sell-through is units sold by week 10 of a twelve-week rotation over the units that arrived for it,** A10.05's "cases shipped to the rotation". The other reading, all sold over all arrived to date, stays in the `drop_lines` probe. Both read over 100% until Costco's arrivals are fixed, so this line cannot fail today. No Costco chain is written. **A10.05's "not renewed" has no writer anywhere;** it is listed for the owner's close table.
 - **A10.09's cap, one retailer in a consequence state a quarter:** two of 30 worlds, 8 and 11, have both Whole Foods and Sprouts below the line in 2025 with the hold in. A finding for the close table. Review dates are not spaced to avoid it.
 - **The expected-red entry for `test_the_pre_corruption_world_survives` comes off with this commit.** Run 51849757470 at 5457362, $0 billed: it passes in all 30 worlds, and so does the test that takes each chain away and wants the check red. The entry stays off.
+- **The gates across the 30 worlds, read by hand.** Run 51849757470's judge refused, as expected: WEEK_BIAS and DOOR_BIAS are not registered for the hold's store sales, and are not until the joint table is settled. Its truth job passed as a job. Read from the run's own files with the judge's own code (`seed_runs._judged`), the same 14 gates miss as on the hold alone (51841191108), and no other: wholesale 2025, the reduction gate in all three years, short-ship in 2023 and 2024, scored in-full in all three years, finished goods and the Q4 build in 2024 and 2025, and the season slope. World 0's store-sales key is the hold's own.
 - **Nothing else moved.** Set beside the hold's own run (51841191108), the same tests fail in the same worlds with the same words. Published tables are equal in 28 worlds; in 15 and 16 only the Walmart rule's own shipments and what hangs off them move.
 - **A bug found on the way:** the first version read to January 2, 2026, so two days of orders counted as a Kroger year, and worlds 7 and 9 stopped. It now stops at December 31, 2025.
 - **A10.03's reduced orders at Walmart, sized and not built (run 51850622313, 30 worlds):** 25% off two sizes for one quarter of 2025 takes $7,000 to $40,000 off wholesale for the slowest sellers, $85,000 to $135,000 for the middle ones and $316,000 to $426,000 for the best. No row says which sizes. With the owner.
@@ -487,27 +521,6 @@ Ruling 20261225-2130, questions 2 to 4. Written before any world is judged with 
 - **The online swap (ruling 20261225-0530, ruled by the reviewer, for owner review), sized in run 51734922202.** An online line whose size is gone takes another flavour of the same size. 5,121 units and $24.9K a world move that way, and the wholesale cut rises $7K. 377 units and $2.5K a world find nothing to move to: none in many worlds, at most $25K on the own site and $22K on Amazon. An order not placed moves A8.01 and A1.01, so it is the owner's; the code does not drop one.
 - **What the plant knew (the same ruling):** a run ordered before the hold is planned on the world with no hold, a later one on the orders as they stand.
 - **In-house sizes,** held 2 or 3 weeks, would be cut $246K or $377K more. The row says none. Measured only.
-
-### 2026-12-25 — A payment never goes below zero, and never pays for it with its trade line (U11; ruling 20261225-2345, reviewer, for owner review; written before the build)
-
-- **The rule:** a payment nets its trade, A11.29's rate on its own gross, always; its residual, as it is given; and its deductions and chargebacks, oldest first, each one that leaves the net at or above zero. One that does not fit is taken whole on the account's next payment, by the same rule. With no next payment and a successor, it is taken on the successor's next. With neither, it stays open and names no payment.
-- **One that does not fit does not stop a smaller, newer one that does.** Ties go by the row's own cells: order and type, or reason and size, then dollars. No draw is made, and the residual's draw is untouched: one a payment, keyed on the account's month since the entry above (corrected, ruling 20261226-0600).
-- **The successor is read:** `seed_config.DOOR_DISTRIBUTOR` sends DPI's doors to KeHE (A5.38). DPI's are the only ones that move. This is the reviewer's reading of the row, not a sentence in it.
-- **Why:** both seeders took a month's deductions off that month's payment whatever its size, and cut the trade line to nothing first. No payment on main shows it in 30 worlds. One does with the co-packer hold in, and U11's deductions can make more.
-- **Truth holds every carry** (`truth.payment_carries`): the item, the payment it was raised against, the one that took it. Raw shows only where a deduction was taken. A chargeback names no payment in raw, so a payment that took a carried one does not add up from raw alone. That is how it looks in life.
-- **The check gets stricter:** the trade test's allowance for a line cut to a floor is gone, and a payment below zero is red by name. A new check adds each payment up with its carries.
-- **May move:** nothing on main, in any of 30 worlds, to the byte; one empty truth table is new. A world where something moves goes back to the reviewer.
-- **A chargeback whose month has no payment** was never netted and still is not. This does not change it.
-- **Scope:** `seed_payment_carry.py`, both seeders. It stands on main by itself. It goes there with U10's keyed streams, whose world 28 needs it (ruling 20261226-0600); "not merged before U10 closes" was the session's own addition and is lifted.
-
-### 2026-12-25 — The co-packer hold waits, and is measured with U11's cuts (owner)
-
-- **Owner:** "The co-packer hold: wait. Measure the hold and U11's cuts together, then bring me one restatement of A10.07 and 2025 wholesale to sign. 2025 wholesale stays red as a finding. No width, band or input changes to clear it, and the hold stays unmerged. Tell U11 which branch carries the hold so it can build its cuts on top without a merge to main. Every run stays on GitHub, in the public repo."
-- **The branch:** `u10-copacker-hold`, 1bcfdb6. U11 builds its cuts on a branch cut from it, behind a switch.
-- **The measure:** one 30-world run, four arms on the same seeds: neither, the hold only, U11's cuts only, both. The two store-sales constants (`WEEK_BIAS`, `DOOR_BIAS`) are measured again once, on the build with both.
-- **Still open, for that table:** whether online orders with nothing left to ship stay left out at the built figures.
-- **Session's call, for review:** the retailer cuts and delistings (U10's slice 9) are built now, on a branch of their own on top of the hold. They merge after it.
-- **Do not:** merge the hold, or list, widen or tune anything to clear 2025 wholesale.
 
 ### 2026-12-25 — Calibration on the registry's trends: WEEK_BIAS -0.0005, DOOR_BIAS -0.0040 (registered before the close run)
 
