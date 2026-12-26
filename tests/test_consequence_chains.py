@@ -40,6 +40,7 @@ def test_the_count_sees_a_breach_whose_delist_falls_after_the_window():
 
 
 # ---------------------------------------------------------------- the writer, on made-up orders and bills
+import dataclasses  # noqa: E402
 import datetime as dt  # noqa: E402
 
 import seed_consequences as sq  # noqa: E402
@@ -174,6 +175,11 @@ def test_the_writer_writes_truth_alone():
     assert not any(f"{verb} " in source.replace("\"", " ") for verb in ("INSERT INTO", "UPDATE RAW", "DELETE FROM", "TRUNCATE", "ALTER TABLE"))
 
 
+def test_the_writer_writes_one_truth_table():
+    source = Path(sq.__file__).read_text(encoding="utf-8")
+    assert source.count("populate_truth(") == 1 == source.count('populate_truth(conn, "consequence_chains"')
+
+
 # ---------------------------------------------------------------- the clubs' sell-through (ruling 20261227-0600)
 DAY, WEEK, AFTER = dt.timedelta(days=1), dt.timedelta(weeks=1), dt.date(2026, 1, 1)
 SATURDAYS = [ss.CLUB_OPENS + 6 * DAY + n * WEEK for n in range(39)]
@@ -229,3 +235,91 @@ def test_a_slow_rotation_and_a_late_delivery_breach_the_rows_line(sold, arrives,
     line = next(x for x in sc.lines(B) if x.duration == "by week 10")
     assert got[0][2] == pytest.approx(reads)
     assert [b.start for b in sc.breaches(line, got)] == [opens]
+
+
+# ---------------------------------------------------------------- Costco did not renew (ruling 20261227-1100)
+CLUB_LINE = next(x for x in sc.lines(B) if x.duration == "by week 10")
+THIRD = (dt.date(2025, 9, 14), dt.date(2025, 11, 22))
+END = dt.date(2025, 12, 31)
+
+
+def clubs(*sells, dollars=2_000_000, last_po=dt.date(2025, 11, 5)):
+    """(CLUB_POS's rows, CLUB_SOLD's) of a year whose three rotations sell `sells` % by week 10 of the 12,000 units each is shipped."""
+    pos = [(4 * k + d, last_po if (k, d) == (2, 3) else ss.CLUB_OPENS + k * ss.ROTATION, ss.CLUB_OPENS + k * ss.ROTATION, 3000, dollars / 12)
+           for k in range(3) for d in range(4)]
+    pos[8:] = [(n, raised, day, units * (END + DAY - day).days / 84, d) for n, raised, day, units, d in pos[8:]]   # these serve to the window's end
+    sold = [(ss.CLUB_OPENS + 6 * DAY + (12 * k + w) * WEEK, 12000 * s / 100 / 10 if w < 10 else 0) for k, s in enumerate(sells) for w in range(12)]
+    return pos, sold
+
+
+def judged(pos, sold):
+    """What the check reads off the same rows, in its own code."""
+    return ss.rotations(ss.by_depot([(n, day, units) for n, _r, day, units, _d in pos], 4), sold)
+
+
+def passes(world, chains) -> bool:
+    answers = [(who, metric, start, end, max(d for _, d in stages)) for who, metric, start, end, stages, _cause in chains]
+    line = dataclasses.replace(CLUB_LINE, account=sq.CLUB)
+    return sc.evaluate([line], {(sq.CLUB, line.metric): judged(*world)}, answers)[0]
+
+
+def test_every_world_records_that_costco_did_not_renew():
+    [chain] = sq.club_chains(B, *clubs(80, 80, 80))
+    assert chain[:5] == ("RET-COSTCO", "dollars per club-week", dt.date(2025, 4, 1), END, [("not renewed", END)])
+
+
+def test_a_weak_last_rotation_alone_is_answered_with_the_rows_own_words():
+    world = clubs(80, 80, 55)
+    renewal, answer = sq.club_chains(B, *world)
+    assert answer[:5] == ("RET-COSTCO", "sell-through", *THIRD, [("no re-order", END)]) and "not renewed" in answer[5]
+    assert passes(world, [renewal, answer]) and not passes(world, [renewal]), "only the second chain answers the check"
+    assert [stage for *_, stages, _c in (renewal, answer) for stage, _d in stages].count("not renewed") == 1
+
+
+@pytest.mark.parametrize("sells", [(55, 80, 80), (80, 55, 80), (55, 80, 55), (80, 55, 55), (55, 55, 80), (55, 55, 55)], ids=str)
+def test_a_weak_first_or_second_rotation_gets_no_answer_and_fails(sells):
+    """Even with the last rotation's chain planted: the second and third together are one breach, and it starts in June."""
+    world = clubs(*sells)
+    chains = sq.club_chains(B, *world)
+    assert len(chains) == 1 and not passes(world, chains)
+    planted = sq.club_chains(B, *clubs(80, 80, 55))
+    assert not passes(world, planted)
+
+
+def test_the_writer_and_the_check_part_at_the_same_line():
+    over, under = clubs(80, 80, 60.001), clubs(80, 80, 59.999)
+    assert [round(v, 2) for *_, v in judged(*over)] == [80, 80, 60]
+    assert len(sq.club_chains(B, *over)) == 1 and passes(over, [])
+    assert len(sq.club_chains(B, *under)) == 2 and not passes(under, [])
+
+
+def test_no_line_of_a10_02_carries_the_every_world_chains_metric():
+    assert sq.CLUB_WEEK not in {line.metric for line in sc.lines(B)}
+
+
+def test_a_po_after_the_last_rotation_stops_the_build():
+    sq.club_chains(B, *clubs(80, 80, 80, last_po=dt.date(2025, 12, 6)))
+    with pytest.raises(RuntimeError, match="without a re-order"):
+        sq.club_chains(B, *clubs(80, 80, 80, last_po=dt.date(2025, 12, 7)))
+
+
+def test_a_costco_worth_renewing_stops_the_build():
+    """$500 a club-week over the row's 39 weeks and 130 clubs."""
+    sq.club_chains(B, *clubs(80, 80, 80, dollars=499 * 39 * 130))
+    with pytest.raises(RuntimeError, match="not under the band"):
+        sq.club_chains(B, *clubs(80, 80, 80, dollars=501 * 39 * 130))
+
+
+def test_the_writer_and_the_check_read_one_sell_through():
+    """Two codes, one rule: late, split, early, missing and past-the-window deliveries, drawn at random."""
+    rng = random.Random(7)
+    for _ in range(40):
+        pos = []
+        for place in range(36):
+            for _part in range(rng.choice((1, 1, 1, 2))):
+                day = dt.date(2025, 3, 1) + rng.randrange(320) * DAY
+                pos.append((place, dt.date(2025, 2, 11), rng.choice((day, day, day, None)), rng.choice((0, 500, 900, 1400)), 1))
+        sold = [(w, rng.randrange(900)) for w in SATURDAYS]
+        mine, theirs = sq.club_rotations(pos, sold, 4), judged(pos, sold)
+        assert [r[:2] for r in mine] == [r[:2] for r in theirs]
+        assert [r[3] for r in mine] == pytest.approx([r[2] for r in theirs])

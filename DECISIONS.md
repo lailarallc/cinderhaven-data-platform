@@ -19,6 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Costco's non-renewal is recorded (owner; design: ruling 20261227-1100, ruled by the reviewer, for owner review)
+
+Owner: "record the non-renewal, as A10.05 says. Change nothing else. ... A first or second rotation under 60% must still fail. ... Neither row changes." On the joint build
+the published world's third rotation is under A10.05's 60% (private run 52023757764, words only; 1 of the 28 worlds read, worlds 20 and 24 not built).
+
+- **In every world:** `truth.consequence_chains` holds one "not renewed" for Costco, December 31, 2025, for A10.05's reason: dollars a club-week under $500. A world at or over
+  it stops the build. No line of A10.02 carries that metric, so the record answers no check.
+- **Where the third rotation alone is under 60:** a second chain, A10.02's own words "no re-order", the same day and event. It is what answers the check.
+- **A first or second rotation under 60 gets no chain and fails,** and so do a second and third together: the check reads those as one breach from June. A test plants the third's chain and still fails.
+- **A Costco PO dated after December 6 stops the build,** so "no re-order" is true in raw.
+- **The writer works out sell-through in its own code,** and a test holds it equal to the check's in every built world.
+- **Truth alone.** No order, sale, dollar or raw row moves, and a reader of raw cannot see the event. The close table says so.
+- **This check is not changed again.** It was changed once after a red, and this answers a second one. A first or second rotation under 60 goes to the owner and never gets a chain.
+- **Disclosed, not changed:** A5.38's dollar share takes more units than A10.05's clubs buy, so some weak sell-through is built in.
+
 ### 2026-12-26 — The clubs' sell-through is read over what was shipped to the rotation (ruling 20261227-0600, ruled by the reviewer, for owner review)
 
 Written before the line is read again. The survivability check went red on it once Costco's clubs could run out (U11's private reading, words only). The old measure counted every
