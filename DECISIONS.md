@@ -48,6 +48,7 @@ Written before any new stock figure was read. A rehearsal on `u10-ledger-on-stoc
   2.390 / 2.649). Month by month the first hold moves from 28 November to 14 December 2024 and the note from 1 December 2024, $6.00M, to 1 January
   2025, $5.05M. The note changes year, so no pass 2 is built: it is the owner's. On the average: 30 November, 1 December 2024, $5.27M.
 - **ON THE FAULTY STOCKOUT BUILD (owner, 2026-12-26):** "The later-hold measure may finish, but label its result 'on the faulty stockout build'. It decides nothing." Every figure from this branch carries that label.
+- **Second pass, ON THE FAULTY STOCKOUT BUILD, decides nothing (worlds 51976977799, ledger 51978868000):** built on a December 14, 2024 hold. Month by month the ledger then puts the hold at December 15 and the note at $5.06M on January 1, 2025 (pass 1: December 14, $5.05M); average stock 1.873 / 2.383 / 2.565, November peak 3.242 / 6.032 / 8.827. On the average: November 30, $5.21M on December 1. So the hold lands one day later and the note $0.01M higher. Fill 96.15 / 95.46 / 94.63%; Cinderhaven's own cuts 0.89 / 1.18 / 5.19%; 2025 wholesale $42.203M.
 - **A measure on the later hold (owner, 2026-12-26: "run 30 more worlds on the later hold, on its own branch, as a measure only"):** `u10-ledger-later-hold`
   builds on pass 1's month means, so its hold runs 14 December 2024 to 1 January 2025. Nothing is signed or merged from it. The hold date and the
   owners' note are decided once, at the close, with U11's cuts in.
