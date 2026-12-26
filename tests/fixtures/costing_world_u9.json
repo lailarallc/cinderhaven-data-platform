@@ -1,5 +1,5 @@
 {
- "recorded_at": "U10, the plant's stock, and co-packer invoices from each world's own lots, 2026-12-24",
+ "recorded_at": "U10, the lot-to-store draw keyed by the order (rule 11), run 51884806485, 2026-12-25",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -47,7 +47,7 @@
   },
   "costing.fct_lot_shipments": {
    "rows": 932114,
-   "hash": "25e0a8379c034b1862414465f085a9f1"
+   "hash": "581bbde8907843b64cf6721add83f558"
   }
  }
 }
