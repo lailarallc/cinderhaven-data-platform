@@ -56,6 +56,14 @@ Written before any world is built with it. On main, Costco's clubs sell from Apr
 - **Correction to ruling 20261226-0015:** A1.04 leaves Costco out, in the row's identity (`scan_identity`) and in its gate (`scan_draws.revenue_by_year`), so clubs that stop selling when they run out cannot move it.
 - **For the close table, wording only:** A5.02's and A10.05's "y3's three quarters", with orders dated from February 11.
 
+### 2026-12-26 — Costco has 130 clubs, one count for A7.04 and A10.05 (owner; ruling 20261226-1830, reviewer, for owner review)
+
+- **Owner:** "Costco: 130 clubs. Build it on its own branch ... run 30 worlds on GitHub and bring me the before and after." "A7.04 gets signed again at the close, not now."
+- **Why:** A7.04 authorized 60 clubs and A10.05 read the sell-through on 130, so the reason Costco leaves was worked out on clubs the store file did not hold.
+- **What changes here:** the vendored bundle only. The stores, the shelves and the scans read A7.04's count. Costco's dollars are its registered dollars, on more clubs.
+- **Source:** none published. 130 is the practitioner count signed with A10.05 on 2026-09-23; 60 was the door plan of 2026-09-05, marked not measured.
+- **Do not:** merge without the owner naming the merge; print A7.04 as signed.
+
 ### 2026-12-25 — Each wholesale draw is on a stream of its own, keyed by the order (owner: "fix first"; rulings 20261226-0500 and -0600, reviewer, for owner review)
 
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge."
