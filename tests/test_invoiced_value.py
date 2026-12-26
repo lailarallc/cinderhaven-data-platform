@@ -64,12 +64,12 @@ def _baseline() -> sqlite3.Cursor:
     cur = sqlite3.connect(":memory:").cursor()
     cur.executescript("""
         CREATE TABLE orders (order_id, retailer_id, po_date, requested_ship_date, total_units, total_value);
-        CREATE TABLE order_lines (order_id, sku, unit_price);
+        CREATE TABLE order_lines (order_id, sku, units_ordered, unit_price);
         CREATE TABLE shipments (shipment_id, order_id);
         CREATE TABLE shipment_lines (shipment_id, sku, units_shipped);
         INSERT INTO orders VALUES ('O2', 'R', '2024-02-01', '2024-02-05', 10, 20.0), ('O1', 'R', '2024-01-01', '2024-01-05', 30, 70.0),
                                   ('O3', 'R', '2024-03-01', '2024-03-05', 10, 20.0), ('O4', 'R', '2024-04-01', '2024-04-05', 10, 20.0);
-        INSERT INTO order_lines VALUES ('O1', 'A', 2.0), ('O1', 'B', 3.0), ('O2', 'A', 2.0), ('O3', 'A', 2.0), ('O4', 'A', 2.0);
+        INSERT INTO order_lines VALUES ('O1', 'A', 20, 2.0), ('O1', 'B', 10, 3.0), ('O2', 'A', 10, 2.0), ('O3', 'A', 10, 2.0), ('O4', 'A', 10, 2.0);
         INSERT INTO shipments VALUES ('S1', 'O1'), ('S2', 'O2'), ('S3', 'O3');
         INSERT INTO shipment_lines VALUES ('S1', 'A', 20), ('S1', 'B', 0), ('S2', 'A', 10), ('S3', 'A', 0);""")
     return cur
@@ -79,3 +79,10 @@ def test_the_distressed_scenario_deducts_from_the_invoice():
     """O1's second size was out, O3 shipped nothing and O4 never shipped: neither of the last two has an invoice."""
     from generate_distressed_scenario import invoiced_orders
     assert [(o[0], o[4], o[5]) for o in invoiced_orders(_baseline())] == [("O1", 20, 40.0), ("O2", 10, 20.0)]
+
+
+def test_the_distressed_scenario_deducts_from_no_unit_shipped_over():
+    from generate_distressed_scenario import invoiced_orders
+    cur = _baseline()
+    cur.execute("UPDATE shipment_lines SET units_shipped = 14 WHERE shipment_id = 'S2'")
+    assert [(o[0], o[4], o[5]) for o in invoiced_orders(cur)] == [("O1", 20, 40.0), ("O2", 10, 20.0)]

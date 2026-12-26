@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Two readers count no unit shipped over (ruling 20261225-0900, ruled by the reviewer, for owner review; written before the build)
+
+- **The gather's fulfilment keys** cap each line at its order, shipped and received. A5.11 defines fill that way. Before, units over on one line hid another line's short. The definition in `canonical_values.yml` changes with it.
+- **`generate_distressed_scenario.py`** deducts from what an order was invoiced, so never from units over.
+- **May move: nothing.** Over-shipping is off, so no line ships over. Every canon key must be the same to the last digit on seed 0; the database test reads the old query beside the new one.
+- **`otif-blind-spot`** makes the same change on its own branch. It merges at the close, on the owner's line.
+- **Merges at the close,** before over-shipping's switch.
+
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.

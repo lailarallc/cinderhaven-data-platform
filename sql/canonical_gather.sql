@@ -376,7 +376,9 @@ ORDER BY 1;
 --                      (otif_config.py), else is_on_time; in full = units
 --                      received >= units ordered, received falling back to
 --                      shipped and ordered to the PO's total_units when the
---                      line aggregate is missing or zero; each rate rounded
+--                      line aggregate is missing or zero. A line counts no
+--                      more than its order, shipped or received: units over on
+--                      one hide no short on another (A5.11). Each rate rounded
 --                      to four places, then x100.
 --   trade.all_in_total.trailing_36m
 --                      3 x (structural + operational waste): 10669827.87.
@@ -396,9 +398,9 @@ mabd(retailer_id, days) AS (VALUES
   ('RET-WALMART', 3), ('RET-KROGER', 5), ('RET-COSTCO', 7), ('RET-WHOLEFOODS', 4), ('RET-SPROUTS', 5),
   ('RET-REGIONAL', 4)
 ),
-sl AS (SELECT shipment_id, SUM(units_ordered) uo, SUM(units_shipped) us
+sl AS (SELECT shipment_id, SUM(units_ordered) uo, SUM(least(units_shipped, units_ordered)) us
        FROM public_marts.fct_retailer_shipment_lines GROUP BY 1),
-rl AS (SELECT shipment_id, SUM(units_received) ur FROM public_marts.fct_retailer_receipt_lines GROUP BY 1),
+rl AS (SELECT shipment_id, SUM(least(units_received, units_ordered)) ur FROM public_marts.fct_retailer_receipt_lines GROUP BY 1),
 ship AS (
   SELECT s.retailer_id, o.po_date,
          COALESCE(NULLIF(sl.uo, 0), NULLIF(o.total_units, 0), 0) AS uo,
