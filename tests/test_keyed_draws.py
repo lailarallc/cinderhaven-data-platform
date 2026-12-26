@@ -116,7 +116,7 @@ def _retailer(plan) -> dict[str, list[tuple]]:
     audited = [(f"RD-{i:06d}", o[1], o[0], None, "post_audit", None, 10.0, o[3]) for i, o in enumerate(orders, 1)]
     claims = sr.generate_post_audit_claims(audited, seed_deductions.deduction_keys(keyed, [(d[0], d[2], d[4], d[7], d[6]) for d in audited]))
     of = {d[0]: name[d[2]] for d in audited}
-    settled, _, _ = sr.finalize_remittances(paid, months, [], [])
+    settled, *_ = sr.finalize_remittances(paid, months, [], [])
     pack = sr.generate_pack_records(keyed, orders, ships, {o[0]: sum(ln.placed for ln in p.lines) for o, p in zip(orders, lives)})
     return {"carrier": [(*name[s[1]], s[4]) for s in ships], "ship notice": [(*name[s[1]], s[8], s[9]) for s in ships],
             "fill reason": [(*name[order[l[0]]], *l[1:5]) for l in slines], "receipt": [(*name[order[r[0]]], *r[1:]) for r in receipts],
@@ -142,7 +142,7 @@ def _distributor(plan) -> dict[str, list[tuple]]:
     for l in lines:
         ordered[name[l[0]][0]].add(l[1])
     defects = [r for r in sdist.generate_chargebacks({a: sorted(s) for a, s in ordered.items()}) if r[2] in ("damaged", "pricing_error")]
-    settled, _, _ = sdist.finalize_remittances(paid, months, [], [])
+    settled, *_ = sdist.finalize_remittances(paid, months, [], [])
     return {"carrier": [(*name[s[1]], s[4]) for s in ships], "fill reason": [(*name[order[l[0]]], *l[1:5]) for l in slines],
             "payment residual": [(*months[r[0]], r[8]) for r in settled],
             "promo billback": [(*name[d[2]], *d[5:]) for d in billbacks], "event deduction": [(*name[d[2]], *d[4:]) for d in events],

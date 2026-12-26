@@ -95,6 +95,17 @@ CREATE TABLE truth.defect_ledger (
     effective_to    DATE
 );
 
+-- A deduction or chargeback that did not fit on the payment it was raised against (generation/seed_payment_carry.py). Raw shows only the payment
+-- that took it: a chargeback names no payment there at all. taken_by is NULL while it is open.
+CREATE TABLE truth.payment_carries (
+    carry_id        SERIAL PRIMARY KEY,
+    kind            TEXT NOT NULL CHECK (kind IN ('deduction', 'chargeback')),
+    item            TEXT NOT NULL,              -- a deduction's id; a chargeback's month|account|reason|size, which twins share
+    amount          NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+    raised_against  TEXT NOT NULL,
+    taken_by        TEXT CHECK (taken_by <> raised_against)
+);
+
 -- U18 Q3: one row per chain stage, keyed to the breach.
 CREATE TABLE truth.consequence_chains (
     chain_id            INTEGER NOT NULL,
