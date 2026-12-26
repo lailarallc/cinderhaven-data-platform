@@ -93,6 +93,7 @@ def settle(monkeypatch) -> dict[str, dict]:
     """The plant's calendar on these made-up sales, seed_plant_calendar's own; its verdicts. The one settled before comes
     back with `monkeypatch`."""
     monkeypatch.setattr(seed_plant_calendar.seed_case_pack, "CASE_PACK_ON", False)      # settled on the stores' scans, and there are none here
+    monkeypatch.setattr(seed_plant_calendar.seed_over_ship, "ON", False)      # these worlds ship nothing over: tests/test_over_ship.py has its own that does
     for name in ("_CALENDAR", "_STANDING"):
         monkeypatch.setattr(seed_plant_stockouts, name, None)
     retailers = [o for _, o in seed_retailer.standing_pos(None, seed_retailer.stale_cells())]

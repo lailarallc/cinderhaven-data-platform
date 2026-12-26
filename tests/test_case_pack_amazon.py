@@ -284,6 +284,7 @@ def settled_with(monkeypatch, seed, on, own, plain):
     out = {1: None, 2: cal.STOCK if own else None}
     out[3] = out[2] if not plain else cal.STOCK if out[2] is None else None
     monkeypatch.setattr(cal, "resolve", lambda some, *_a, **_k: {SKU: {WEEK: out[some[SKU][0]["units"]]}})
+    monkeypatch.setattr(cal.seed_over_ship, "ON", False)      # online orders alone here: no load to ship over
     monkeypatch.setattr(cal.seed_case_pack, "move_the_week", lambda verdicts, sales, *_a: (verdicts, sales, sales, frozenset()))
     monkeypatch.setattr(cal.plant, "settle", lambda *_a: None)
     monkeypatch.setattr(cal.seed_lot_errors, "settle", lambda *_a: None)

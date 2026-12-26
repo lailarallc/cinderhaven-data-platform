@@ -41,6 +41,9 @@ Each entry:
 **Runs:** free and public. Seed 0 sends hashes and words. The 30 worlds go through the one job. No pair of runs on worlds 1 to 29 differs by this switch alone. A red is not rerun.
 
 **Owed again:** slice 14's proof for the fill lines, once loads are in (ruling 20261226-1730).
+- **The tests' made-up worlds ship nothing over** (by-hand run 51989130709): `po_world.py` and three tests with a calendar of their own turn the switch off, as they do the
+  disasters', because they hand the calendar no loads and it refuses to settle without them. `tests/test_over_ship.py` has worlds that do. No limit or expected figure moved.
+- **The pinned expected-red list takes one more test**, by ruling 20261226-2340: `test_every_line_shipped_over_is_a_row_in_the_ledger`, until `LEDGER_ON`.
 
 ### 2026-12-26 — Two readers count no unit shipped over (ruling 20261225-0900, ruled by the reviewer, for owner review; written before the build)
 

@@ -409,6 +409,7 @@ def test_a_stockout_week_decided_differently_stops_the_run(monkeypatch, differs)
     week, before = date(2024, 5, 11), {"A": [dict(SALES["A"][0])]}
     monkeypatch.setattr(cal, "resolve", lambda sales, *_a, **_k: {"A": {week: cal.STOCK if differs and sales is before else None}})
     monkeypatch.setattr(cal.seed_case_pack, "move_the_week", lambda verdicts, sales, *_a: (verdicts, sales, sales, frozenset()))
+    monkeypatch.setattr(cal.seed_over_ship, "ON", False)      # no load here to ship over
     monkeypatch.setattr(cal.plant, "settle", lambda *_a: None)
     monkeypatch.setattr(cal.seed_lot_errors, "settle", lambda *_a: None)       # the lots' walk needs a settled calendar, and none is here
     monkeypatch.setattr(c, "RUN_SEED", 0)

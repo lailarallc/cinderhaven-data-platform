@@ -89,6 +89,7 @@ def build(mp) -> dict:
     retailers = r.standing_pos(None, drift)
     who = {cal.seed_over_ship.order_id("retailer", i): a for i, (a, _) in enumerate(retailers, 1)}
     standing = cal.standing([o for _, o in retailers], [], [], w.online_sales())
+    mp.setattr(cal.seed_over_ship, "ON", False)      # disaster 1 alone, as po_world's worlds: nothing ships over
     verdicts = cal.settle(standing, set(seed_orders.week_ends()), [], who=who)
 
     mp.setattr(r.seed_price_inversion, "INVERSION_ON", False)     # no own site here, so no shop of disaster 2's
