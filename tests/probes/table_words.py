@@ -33,7 +33,7 @@ def figures(was: dict, now: dict) -> dict[str, int]:
     if not all(w["deductions"] and w["claims"] for w in (was, now)):
         raise ValueError("a table that is compared is empty")
     keyed = [keys(w["deductions"]) for w in (was, now)]
-    one = all(Counter(c[0] for c in w["claims"]) == Counter(k) for w, k in zip((was, now), keyed))
+    one = all(Counter(c[0] for c in w["claims"]) == Counter(list(k)) for w, k in zip((was, now), keyed))
     # a claim on no post-audit deduction has no key: it is left under its own id, so it matches nothing and (c) says so
     claims = [{k.get(c[0], c[0]): c[1:] for c in w["claims"]} for w, k in zip((was, now), keyed)]
     held = [set(k.values()) for k in keyed]
