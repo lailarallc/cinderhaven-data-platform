@@ -86,7 +86,7 @@ def check(sent: dict, gates: list, tests: set[str]) -> dict:
     need(all(isinstance(v, float) for v in sent["means"].values()), "a mean that is no number")
     for s, w in sent["worlds"].items():
         need(re.fullmatch(r"\d+", s) and set(w) == WORLD_FIELDS, "a field of a world")
-        need(isinstance(w["built"], bool) and (w["hash"] is None or re.fullmatch(r"[0-9a-f]{64}", w["hash"])), "a world's hash")
+        need(isinstance(w["built"], bool) and (w["hash"] is None or re.fullmatch(r"[0-9a-f]{64}", str(w["hash"]))), "a world's hash")
         need(set(w["gates failed"]) <= names, "a world's gate")
         need(set(w["tests not as expected"]) <= tests and set(w["tests not as expected"].values()) <= set(TEST_WORDS), "a world's test")
     return sent
