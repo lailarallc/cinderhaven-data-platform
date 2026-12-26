@@ -99,10 +99,12 @@ def _retailer(plan) -> dict[str, list[tuple]]:
     ships, slines, key = sr.generate_shipments(main, orders, lives, init_rng(FULFILLMENT_SEED), None, None)
     receipts = sr.generate_receipt_lines(init_rng(FULFILLMENT_SEED + 1), slines, key)
     price, by_ship, billed, order = _joined(lines, slines, ships)
+    left = [s for s in ships if s[6]]            # a load with every size out never leaves, as the seeder's main has it
+    here = {s[0] for s in left}
     paid, rem_of, months = sr.generate_remittances(main, orders, billed, {s[1]: s[2] for s in ships})
     billbacks = [d for d in sr.generate_deductions(main, orders, rem_of, {}) if d[4] == "promo_billback"]
-    events, _ = sr.generate_event_deductions(init_rng(FULFILLMENT_SEED + 4), orders, ships, by_ship, receipts, key, price, rem_of, {}, 0)
-    fines = sr.generate_operational_chargebacks(init_rng(FULFILLMENT_SEED + 3), orders, ships, by_ship, receipts, key, price, {})
+    events, _ = sr.generate_event_deductions(init_rng(FULFILLMENT_SEED + 4), orders, left, by_ship, [r for r in receipts if r[0] in here], key, price, rem_of, {}, 0)
+    fines = sr.generate_operational_chargebacks(init_rng(FULFILLMENT_SEED + 3), orders, left, by_ship, [r for r in receipts if r[0] in here], key, price, {})
     ordered = defaultdict(Counter)
     for l in lines:
         ordered[name[l[0]][0]][l[1]] += 1
