@@ -21,8 +21,10 @@ ROTATION, REVIEWED_BY = timedelta(weeks=12), timedelta(weeks=9)      # A10.05: u
 ARRIVED = """SELECT o.retailer_id, o.requested_ship_date, s.delivery_date FROM raw.retailer_orders o JOIN raw.retailer_shipments s
     USING (order_id) WHERE s.delivery_date IS NOT NULL AND o.requested_ship_date <= '2025-12-31'"""
 INVOICES = "SELECT supplier_id, due_date, paid_date FROM costing.fct_supplier_invoices"
-CLUB_SHIPPED = """SELECT coalesce(s.delivery_date, s.ship_date), sum(l.units_shipped)::float8 FROM raw.retailer_shipments s
-    JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id) WHERE o.retailer_id = 'RET-COSTCO' GROUP BY 1"""
+#: What a load brought and Costco sent back was never there to sell
+CLUB_SHIPPED = """SELECT coalesce(s.delivery_date, s.ship_date), sum(l.units_shipped - coalesce(r.units_returned, 0))::float8 FROM raw.retailer_shipments s
+    JOIN raw.retailer_shipment_lines l USING (shipment_id) LEFT JOIN raw.wholesale_returns r ON r.retailer_shipment_id = l.shipment_id AND r.sku = l.sku
+    JOIN raw.retailer_orders o USING (order_id) WHERE o.retailer_id = 'RET-COSTCO' GROUP BY 1"""
 CLUB_SOLD = """SELECT d.week_ending, sum(d.units_sold)::float8 FROM raw.scan_data d JOIN raw.stores s USING (store_id)
     WHERE s.retailer_id = 'RET-COSTCO' GROUP BY 1"""
 

@@ -38,9 +38,8 @@ def problems(line, bundle, rows) -> list[int]:
     return [y for y, a, w in zip(f.YEARS, line(bundle, Raw(*rows)), want, strict=True) if abs(a - w) > 0.005]
 
 
-def test_with_the_switch_off_the_line_is_the_registrys_to_the_last_digit():
+def test_with_nothing_sent_back_the_line_is_the_registrys_to_the_last_digit():
     b = realism_bundle.load()
-    assert seed_over_ship.ON is False
     assert f.freight_line(b, Raw()) == f.outbound(b) == [x * f.MILLION for x in b.printed(*PRINTED)]
 
 

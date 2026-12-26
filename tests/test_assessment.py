@@ -289,7 +289,7 @@ def test_one_load_in_125_is_spoiled_on_one_line_and_deducted_at_its_chance(monke
     assert "not A6.22's chance" in damage_problems(odd, loads)
 
 
-# ---------------------------------------------------------------- the overage fee, switched off
+# ---------------------------------------------------------------- the overage fee
 OVER = (("A", 100, 112), ("B", 40, 40), ("C", 50, 600))
 
 
@@ -319,7 +319,6 @@ def test_every_line_that_ships_over_draws_one_fee_whatever_its_units(monkeypatch
 
 
 def test_the_fee_needs_its_own_switch_and_the_over_shipped_loads_one(monkeypatch):
-    assert sa.OVERAGE_FEE_ON is False
     loads = made(COSTCO, 50, lines=OVER)
     for fee, slips in ((False, False), (True, False), (False, True)):
         with monkeypatch.context() as mp:
@@ -603,6 +602,7 @@ def test_a_charge_of_a_type_the_list_does_not_name_stops_the_seeder(monkeypatch)
 def test_the_spike_gate_leaves_out_each_type_an_event_is_charged_as(monkeypatch):
     rows = [(k, 5.0, date(2024, 1, 1)) for k in G10("A1017_MEAN")]
     left = lambda: {k for k, *_ in b3.calendar_rows(B, rows)}  # noqa: E731
+    monkeypatch.setattr(sa, "OVERAGE_FEE_ON", False)
     assert left() == {"other", "post_audit", "overage"}
     fee_on(monkeypatch)
     assert left() == {"other", "post_audit"}                                         # by rule, with no edit

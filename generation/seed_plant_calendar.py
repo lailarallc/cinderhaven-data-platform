@@ -258,6 +258,8 @@ def settle(sales: dict, scan_weeks, slug: list, loads: list | None = None, who: 
         over = seed_over_ship.Walk(loads)
         for sku in sorted({x.sku for x in loads}):
             _walk(sku, line[sku], {}, dark.get(sku, set()), weeks, slug, least[sku], over=over, orders=sales[sku])
+        if over.unserved:        # a line served first would wait, and its shipment says it left on its day (ruling 20261227-0010)
+            raise seed_case_pack.ComesBack("short")
         seed_over_ship.settle(loads, over)
     seed_lot_errors.settle(standing_, scan_weeks, slug, hold)       # which co-packed lots are mislabelled, off (slice 13)
     return verdicts

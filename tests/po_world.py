@@ -93,6 +93,7 @@ def settle(monkeypatch) -> dict[str, dict]:
     """The plant's calendar on these made-up sales, seed_plant_calendar's own; its verdicts. The one settled before comes
     back with `monkeypatch`."""
     monkeypatch.setattr(seed_plant_calendar.seed_case_pack, "CASE_PACK_ON", False)      # settled on the stores' scans, and there are none here
+    monkeypatch.setattr(seed_plant_calendar.seed_over_ship, "ON", False)      # these worlds ship nothing over: tests/test_over_ship.py has its own that does
     for name in ("_CALENDAR", "_STANDING"):
         monkeypatch.setattr(seed_plant_stockouts, name, None)
     retailers = [o for _, o in seed_retailer.standing_pos(None, seed_retailer.stale_cells())]
@@ -100,6 +101,26 @@ def settle(monkeypatch) -> dict[str, dict]:
     small = [o for _, _, o in seed_retailer.seed_small_accounts.standing_pos(seed_retailer.realism_bundle.load())[2]]
     return seed_plant_calendar.settle(seed_plant_calendar.standing(retailers, distributors, small, online_sales()),
                                       set(seed_orders.week_ends()), [])
+
+
+def settle_loaded(monkeypatch, b=None, chance=None) -> dict[str, list[dict]]:
+    """settle() with loads shipping over, by the build's own step. `chance(n)` {kind: chance} is the nth line's that may ship over, made up; None: the rows'
+    own rates, at this process's run seed. Returns the sales the calendar was settled on. A test puts it in settle()'s place, before build()."""
+    so, cal, b = seed_plant_calendar.seed_over_ship, seed_plant_calendar, b or seed_retailer.realism_bundle.load()
+    monkeypatch.setattr(cal.seed_case_pack, "CASE_PACK_ON", False)
+    monkeypatch.setattr(so, "ON", True)
+    monkeypatch.delenv(so.seed_error_injection.WORLD_VAR, raising=False)
+    for module, name in ((seed_plant_stockouts, "_CALENDAR"), (seed_plant_stockouts, "_STANDING"), (so, "_SETTLED")):
+        monkeypatch.setattr(module, name, None)
+    orders = ([(cal.SHARE_ACCOUNT[a], o) for a, o in seed_retailer.standing_pos(None, seed_retailer.stale_cells())],
+              [(cal.SHARE_ACCOUNT[a], o) for a, o in seed_distributor.standing_pos(None)],
+              [("small", o) for _, _, o in seed_retailer.seed_small_accounts.standing_pos(b)[2]])
+    lines = cal.over_shipped(orders)
+    for i, x in enumerate(lines if chance else ()):
+        x.chance.update(chance(i))
+    sales = cal.standing(*([o for _, o in some] for some in orders), online_sales())
+    cal.settle(sales, set(seed_orders.week_ends()), [], so.draw(lines, b))
+    return sales
 
 
 def build(monkeypatch, updates: list | None = None) -> dict[str, list[dict]]:

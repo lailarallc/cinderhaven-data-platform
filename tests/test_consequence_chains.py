@@ -213,3 +213,23 @@ def test_a_rotation_is_read_by_its_tenth_week():
     sold = [(opens + dt.timedelta(weeks=n), 10) for n in range(30)]
     shipped = [(opens + dt.timedelta(weeks=n), 100) for n in (0, 12, 24)]
     assert [round(v) for *_, v in ss.rotations(shipped, sold)] == [100, 100]
+
+
+@pytest.mark.db
+def test_goods_costco_sent_back_did_not_arrive_to_be_sold(db):
+    """A10.05's sell-through is over what arrived for the rotation. One line of Costco's is sent back, rolled back after."""
+    try:
+        with db.cursor() as cur:
+            cur.execute(ss.CLUB_SHIPPED)
+            before = dict(cur.fetchall())
+            cur.execute("""SELECT l.shipment_id, l.sku, l.units_shipped, coalesce(s.delivery_date, s.ship_date) FROM raw.retailer_shipments s
+                JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
+                LEFT JOIN raw.wholesale_returns r ON r.retailer_shipment_id = l.shipment_id AND r.sku = l.sku
+                WHERE o.retailer_id = 'RET-COSTCO' AND l.units_shipped > 0 AND r.return_id IS NULL ORDER BY 1, 2 LIMIT 1""")
+            shipment, sku, units, day = cur.fetchone()
+            cur.execute("INSERT INTO raw.wholesale_returns (return_id, retailer_shipment_id, sku, units_returned, received_date, weight_lbs, return_freight)"
+                        " VALUES ('TEST-BACK', %s, %s, %s, %s, 1, 1)", (shipment, sku, units, day))
+            cur.execute(ss.CLUB_SHIPPED)
+            assert dict(cur.fetchall()) == before | {day: before[day] - units}
+    finally:
+        db.rollback()

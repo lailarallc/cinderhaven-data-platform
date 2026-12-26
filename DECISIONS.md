@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Over-shipping, the misprints and Costco's clubs that run out join the hold on the joint branch (written before the build)
+
+- **Taken:** `u11-costco-loads` at aec09af, the U11 build whose seed 0 is recorded. This branch never goes to main.
+- **May move against this branch's last record (51875643448, e326fa2):** what the late-claim fix, the keyed streams, the misprints, the loads, their fee and Costco's clubs move without the hold (the entries below), and the hold's own moves and `truth.consequence_chains`, which are worked out on the orders and stock those leave.
+- **May not move:** what a customer ordered, the own site as planned, a price Cinderhaven bills, either disaster's script. A breach at Walmart, Kroger, UNFI or KeHE stops the build and goes to the reviewer (ruling 20261226-1730).
+- **Costco's sell-through (A10.05) now reads what arrived less what Costco sent back,** in `survivability_series.py`, written before it was read on a world with loads. With no load it is the same number. The other lines need no change: the scored fill counts what was never filled, which stops at zero.
+- **Its two records are the old ones and red until seed 0 is recorded here, once,** from GitHub's file.
+
 ### 2026-12-26 — A breach's chain can name the case-pack disaster (U11 slice 14; ruling 20261226-1730, reviewer, for owner review; written before the build)
 
 - **What.** `seed_consequences.py` undoes two things: the hold's moves, and the lines disaster 1 cut. The breach is the one's whose undoing alone clears it. Both are named where either would clear it, or only the two together. Where nothing does, "scored misses".
@@ -48,9 +56,128 @@ Each entry:
 - **Kept:** both runs' pages and logs, and the 18 other files built with the disaster on.
 - **It answers ruling 20261226-2100, condition "the old files come first".**
 
+### 2026-12-26 — Over-shipping, the misprints and Costco's clubs on seed 0, recorded (rulings 20261227-0100, -0200 and -0300, reviewer, for owner review)
+
+- **Recorded once, from GitHub run 52003189154,** one build at 3a12365: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **36 tables moved** since the last record (51853965769); the set of tables is the same.
+- **What moved them:** the late-claim fix, main's keyed streams and Costco's earlier orders; the misprints; the loads and their fee; Costco's clubs that run out, which move `raw.scan_data` alone. Every table is on one of the four lists written before those builds, or was added to the loads' list with its date.
+- **What the ruling asked for first:** the sold-before-made test and the fulfilment cap are green (51999462810, 51999459922), the table check said yes but for the auditors' claims, and those are proved (52001013234).
+- The run was red on the old costing copy alone. On this branch only: nothing is recorded on main until the owner signs U11's close table.
+- **Not recorded:** any gate reading, close line or average over worlds. `CALIBRATED_ON` still waits for its one bias run on the final build. Costco at 130 clubs, if it is merged, moves seed 0 again.
+
+### 2026-12-26 — Main's Costco clubs that run out join U11's branch, and a load that goes back is not theirs to sell (written before the build)
+
+- **Taken:** main at 7402180 (PR 130). It walks Costco's clubs on what shipped. With loads on, some of what shipped goes back.
+- **Changed:** the step takes off what a load sent and the partner does not keep, from the day it lands, whether it is back by the window's end or not. A kept case is stock. With no load the step is main's.
+- **The check on raw** takes off the units returned. A load of more than a case with no return yet is on its way back, for only A5.13's own-pack slip sends more than a case.
+- **May move against the last build:** Costco's store sales, the marts and canon keys read off them, `truth.sales_lost`, and costing's demand shape by size and week. **May not move:** any order, shipment, payment or deduction; any other account's sales.
+- **Not done here:** `CALIBRATED_ON` is this branch's old key, so a close or a measure refuses until one bias run on the final build. `raw.store_week_oos` is still to be filled and must agree with Costco's empty weeks.
+- **U10 checked it by reading,** 2026-12-26: the data side is right. On the same branch it moves `raw.scan_data` and no other table (seed 0, runs 51999462810 and 51999721301).
+- **One gap U10 found, in the check alone.** A load that goes back can be cut by the shelf to a case or less, and raw does not show it until it is back. For a line over by a case or less whose return would be due after the window, the check tries both readings, for all such lines together, and passes if either holds. A world with both kinds near the window's end may go red wrongly: it comes back, and the check is not loosened ahead of it.
+- **Ruling 20261227-0300** (reviewer, for owner review) asked that a line over by less than a case always be read as going back, unless a cut load of under a case does not always go back. It does not: `seed_costing` sends the smaller of what the slip asks and what the shelf holds, for both slips, and the partner keeps what comes of a one-case slip. So that condition and its twin in `what_no_slip_explains` fall away, as the ruling says.
+- **The check's `pre_injection` mark** names the first of U11's worlds it holds in. No load ships over there. The seed runs read it in the final world, where loads do.
+- **Seed 0's public file sends the costing fixture's hashes again** with a disaster on, rows and MD5s alone (the same ruling): the record is made from it. Keys, probes and gate figures stay out.
+
+### 2026-12-26 — Over-shipped loads and their fee are switched on in U11's branches (U11 slice 5; owner; ruling 20261226-2340, reviewer, for owner review; written before the build)
+
+- **Owner, 2026-12-26:** A5.40 is signed, and earlier the same day: "so over-shipping can go into the joint table and A10.07 restates once." A5.41 was signed on 2026-12-23. `seed_over_ship.ON` and `seed_assessment.OVERAGE_FEE_ON` go on together.
+- **Not on main.** Nothing is recorded or printed there with them on until the owner signs U11's close table. All of it is on the present stockout calendar.
+- **Before the switch, in both repositories (ruling 20261225-0900):** the gather's fulfilment keys count a line at no more than its order. Here bba07dc; `otif-blind-spot` 820ce8a, a local branch that merges at the close on the owner's line.
+- **One test is red and named first:** `test_every_line_shipped_over_is_a_row_in_the_ledger`, in `expected_red.json`, until `LEDGER_ON`. It must be green once that is on. Passing before then also fails the run.
+- **How A6.21 is read.** Its words: "2.5% of receipts differ from the ASN/shipped quantity - retailer miscount 40% (bucket 1), genuine short 45% (A5.12 fill_failure ...), over-ship 15% (A5.13)". A line shipped over is its over-ship part, and it counts. A reader finds it by the order's line. `discrepancy_reason` stays empty, because the receipt agrees with the shipment, and a made-up reason would point at the cause. Our ship notice says what shipped, so against it these lines do not differ: that goes with A6.21's restatement at the close.
+- **`assert_fill_rate_in_band.sql` stays as it is.** A red goes to the reviewer. So does a world 0 that stops because a load would leave an online order unsold.
+
+**May move, against the same commit with both off**
+- raw: shipments, shipment lines and receipt lines of the three wholesale channels; order lines where the calendar changes; invoices, remittances and payments where a line went short; deductions, both chargeback tables, disputes and recoveries; `wholesale_returns` from empty; online orders that waited for stock, with their parcels.
+- The lot that fills a line: label fines and short-dated deductions with it.
+- costing: runs, lots, allocations, inventory, balances. The plant's calendar, stockout weeks, Cinderhaven's own cuts, and the hold's moves in the joint arm.
+- Which of worlds 1 to 29 carry the line about the plant's calendar. If that list changes it is said before the run is read.
+- `truth.*` rows of the loads. The injection ledger holds none until `LEDGER_ON`.
+- figures: freight, fill and in-full, deductions, cash dates.
+
+**Added after the fact, 2026-12-26** (ruling 20261227-0100, reviewer, for owner review). Seed 0 moved six raw tables the list did not name; the session missed them, and so did the reviewer.
+- The three order tables: `trade_allowance`, the card on what the order invoiced. `retailer_post_audit_claims` and `placement_costs`: `deduction_id`, for the fees are numbered among the deductions. `deduction_type_changes`: a row a changed deduction.
+- `retailer_order_lines.po_unit_price`: a retailer's out-of-date file picks its lines by what was invoiced, so a short line changes which carry the old price. It is the retailer's price and not one Cinderhaven bills. Accepted as built; a line in the close table.
+- One free check, words only (branch `u11-table-words`, never merged): with those columns left out, are the tables as they were at 73e6740? That commit is before the misprints too, so a "no" is not shown to be the loads'. A "no" on what a customer ordered comes back, and voids the pool reading.
+  **Read (51999237886):** seven yes, one no, `retailer_post_audit_claims`. Nothing a customer ordered moved, nor `units_current`. A claim's number is its place in the list, and its draws are its deduction's.
+  **Proved by run 52001013234** (ruling 20261227-0200, rule fixed before it): every post-audit deduction in both worlds has the same claim, every claim without a match is of a deduction without one, and the two are one to one. Deductions moved and took their claims with them. Accepted as built; a line in the close table.
+
+**Must not move:** what a customer ordered; a price Cinderhaven bills; either disaster's script; which worlds have disaster 1, and which legs. The pre-injection world has no load, so nothing in it moves.
+
+**Runs:** free and public. Seed 0 sends hashes and words. The 30 worlds go through the one job. No pair of runs on worlds 1 to 29 differs by this switch alone. A red is not rerun.
+
+**Owed again:** slice 14's proof for the fill lines, once loads are in (ruling 20261226-1730).
+- **The tests' made-up worlds ship nothing over** (by-hand run 51989130709): `po_world.py` and three tests with a calendar of their own turn the switch off, as they do the
+  disasters', because they hand the calendar no loads and it refuses to settle without them. `tests/test_over_ship.py` has worlds that do. No limit or expected figure moved.
+- **The pinned expected-red list takes one more test**, by ruling 20261226-2340 and the owner's yes (2026-12-26): `test_every_line_shipped_over_is_a_row_in_the_ledger`.
+  **Owner:** "It comes off the list when the ledger's last step is built. Tell me when it does." Its `switch` fails the run if it stays after `LEDGER_ON`.
+- **What nothing tested beside a load, and now does** (ruling 20261226-2350, reviewer, for owner review; asked for by the owner). No check in the made-up worlds is weaker than
+  before the switch went on. Six behaviours had never been built with a load: `tests/test_beside_a_load.py` holds them, on made-up loads. No figure from a build with loads is
+  recorded or put in a table until they pass.
+- **The spike gates' centres are drawn on worlds that ship over** at A5.13's own rates, by the build's own step (`po_world.settle_loaded`). Chosen over showing that loads do not
+  move the statistic: the built worlds have loads, and what goes short after one bunches in time. Settled before the centres are drawn; no seed is drawn for it.
+- **Over-settlement** needs its own world with loads when it goes on. **Do not** switch it on without one.
+- **The fill check's upper limit reads what a partner kept** (ruling 20261227-0010, reviewer, for owner review). Seed 0 stopped on `assert_fill_rate_in_band`. What follows each
+  answer was fixed first; then one build, words only (seed-runs 51993882869, branch `u11-fill-words`, never merged): the 85% limit holds; shipped over ordered fails; the same less
+  the goods sent back holds. So the 100% limit now reads shipped less `raw.wholesale_returns`. It was written on 2026-06-12, before any line shipped over, and no row is behind it.
+  A new acceptance test holds what that could hide: every line over is one of A5.13's slips, and a load of more than a case is back within A5.41's days or the window ended first.
+  **Withdrawn:** the claim in question 2340 that shorts outweigh the extra at every partner. It was never worked out. How far loads move fill is not known until the joint table.
+- **Three checks written before a line could ship over** (ruling 20261227-0100, reviewer, for owner review). Seed 0 built at 4976335 with these red (seed-runs 51996048082, by-hand 51996045122).
+  - **A unit sold before its lot was made.** The reading, from the code and not proved: a case the partner keeps leaves in its order's ship week, off a lot that may have been made since the PO's day, and costing writes it on the PO's day.
+    The rule now also passes a wholesale line's early units when all three hold: the line shipped over and nothing came back; those units, over all their rows, are no more than went over; the truck left after the run was in. Changed once.
+    **If seed 0 is still red after it, the reading is wrong and it comes back.** The old test held two readings and its name could not say which failed: now two tests.
+  - **The cap on the gather's fulfilment keys** was tested on "nothing ships over". It now takes the units over off the built world, rolled back, and the keys must not move.
+  - **The recorded costing tables** are out of date. Red until seed 0 is recorded, once, on this branch, after the other two are green and the table check says yes. Not on the expected-red list.
+  - Also: a return is no bigger than its load, and the fill check adds the returns up before it joins them.
+- **In disaster 1's week, Walmart's line waits last** (ruling 20261227-0010, reviewer, for owner review). After a load had left, the walk could make a line served first wait for
+  later stock while its shipment said it left on its day. Now every online order of the size waits before it, in the calendar's walk and in costing's. If it would still wait, the
+  world comes back under the existing reason `short`; seed 0 stops. A world of the 30 that comes back by this changes the list of worlds with disaster 1: its number goes to the
+  reviewer first. In that one week this puts a Walmart line ahead of online orders already waiting; everywhere else an online order still ships before any wholesale line.
+
+### 2026-12-26 — Two readers count no unit shipped over (ruling 20261225-0900, ruled by the reviewer, for owner review; written before the build)
+
+- **The gather's fulfilment keys** cap each line at its order, shipped and received. A5.11 defines fill that way. Before, units over on one line hid another line's short. The definition in `canonical_values.yml` changes with it.
+- **`generate_distressed_scenario.py`** deducts from what an order was invoiced, so never from units over.
+- **May move: nothing.** Over-shipping is off, so no line ships over. Every canon key must be the same to the last digit on seed 0; the database test reads the old query beside the new one.
+- **`otif-blind-spot`** makes the same change on its own branch. It merges at the close, on the owner's line.
+- **Merges at the close,** before over-shipping's switch.
+
+### 2026-12-26 — A 30-world build with a disaster on runs in one job (rulings 20261226-1700 and 20261226-1800, ruled by the reviewer, for owner review; written before its first run)
+
+- **Why.** `tier=measure` and `tier=close` upload each world's own figures. The same worlds without the disaster are public, so beside them those figures give its size. Runs 51970592733 and 51970595538
+  were cancelled for this before a lane with figures finished.
+- **The rule.** With `CASE_PACK_ON` or `INVERSION_ON` on, `plan`, `lane`, `truth` and `judge` refuse. The 30 worlds go through `tests/one_job.py` (`-f tier=whole-measure`, `whole-close`): built side by side on one runner,
+  nothing uploaded. This holds for the joint arms, any rehearsal and the close.
+- **What its log may hold.** A world: built or not, its hard gates and acceptance tests that are not as expected, by name, and one hash of the whole world. Across the worlds: each gate's name and a word, and thirteen
+  means at the gates' precision: `a511_internal_fill`, `a518_scored_in_full_owed_u11`, `a512_short_ship_owed_u11`, `a512_cinderhaven_reduction_owed_u11`, `a521_stockout` and `a101_wholesale_invoiced`, 2023 and 2025, and
+  `order_season_slope[all]`; with how many worlds, and how many have the disaster. All else is refused by a list in code. A 2024 gate says pass or fail, never its figure.
+- **Not in it yet:** the hold's cut for 2025, the season slope as planned, and the two lines "stays in 2024". They need their own reading.
+- **The disasters-off run (ruling 20261226-2100).** The other figures come from the same worlds with both disasters off and the misprints on, through the same job. It sends `OFF_MEANS` alone: no world, no word, no hash. No key is on both lists, so no gap
+  between the runs can be read. A4.01's total, A4.19, anything by deduction type and any account's own are on neither. It judges nothing. It waits for the owner's answer on the old lane files. A gate whose word differs between the two goes in the private close table and to the reviewer.
+- **On that ruling's list and not in the job yet:** trade by line, days to pay, receivables, prices, order changes by who and why, the largest account gap, own site as planned, `short_dated`, `written_off`.
+- **`tier=seed0` sends less in such a build (ruling 20261226-1500):** with a disaster on, the tables' hashes and row counts the record holds, and pass or fail by name; with both off, the canon's keys alone; no probe in either. A build with none of U11's switches sends what it did.
+- **First, one timing run** (`whole-timing`), which sends its length alone and is not run again. Under five hours: go. Between five and six: back to the reviewer. Over six: the private repository, on the owner's word.
+- **Do not:** pass figures between jobs by a file or the Actions cache, both of which anyone can read; add a mean to the list without a ruling; print a difference between two arms.
+
+### 2026-12-26 — A1.11's ceiling is sized once, provisionally (ruling 20261226-1930, ruled by the reviewer, for owner review; written before the run)
+
+- **What.** `docs/sizing/error_ceiling.py`: the largest m at which "passes in year 3" holds, read as "no supplier reaches A10.07's 45 days past terms in 2025". A hold from missed pay runs prints beside it and decides nothing.
+- **Growth.** Lines 2 to 6 of the hold table (order changes, return freight, cases kept, sales lost on short orders, wrong tier billed low) together: 2023 cost x gross in t / gross in 2023 x m^(t - 1).
+- **Headline, fixed now:** with line 5, and with the owners' note sized once with lines 2 to 6 in at their built size, as issued (rounded up to the cent), then fixed. Beside it: today's signed note, no note, and each of the three
+  without line 5 (the same notes).
+- **Before it searches:** the signed line and the hold table's line 6 (2024-11-15, $6.099M, EBITDA -0.6123 / -1.0274 / -1.2355) come back, or it stops.
+- **Range:** 1.00, 1.40, 1.80, 2.20, 2.60 and 3.00 first; if the days ever fall as m rises, it stops. Then halving to 0.01. An answer outside is said and not searched for.
+- **The pool stays as signed** (A4.01), so the ceiling is a high one. No world, no draw, no disaster. One run now; one more at the close on the signed rows; no rerun, no wider range. The value is the owner's to sign.
+
+### 2026-12-26 — The $93,000 of product data chargebacks is gathered, not typed (owner)
+
+- `chargebacks.retailer_data_defect_annualized.all_time` in `sql/canonical_gather.sql` is the figure. The typed `product_data.chargeback_cost_annual.causal_attribution: 93000` was a rounded copy of its old value and goes at the relock (U12).
+- In this build a retailer chargeback names a triggering field only where an item-setup error stands behind it. Misprints' fines name none, and a distributor's chargeback has no such column, so neither is in it.
+
 ### 2026-12-26 — World 19's calendar, and the public runs with the misprints on (rulings 20261226-1600 and 20261226-1545, ruled by the reviewer, for owner review)
 
 - **World 19: no defect is shown.** The reviewer set one private proof before it ran: refuse the first week the two calendars do not share, in the calendar that keeps it, and work the rest out again. Nothing was left over, so it is one moved week and its knock-ons. The reviewer recommends the owner accept the world by name, with the limit and its counting unchanged. Only the owner clears it; until then a 30-world run that holds it is a rehearsal. The private count is not written here.
+- **Accepted by the owner, 2026-12-26:** "World 19: accepted by name, with the two-week limit and the counting unchanged. Your 30-world results may now count." And: "My stockout choice is option 4: the calendar stays as built."
+  `seed_runs.CALENDAR_ACCEPTED` holds 19 alone; any other world past the limit still makes its run a rehearsal. What was read before this day as a rehearsal is not recorded for that: the final build is read once.
 - **Misprints:** every public 30-world run of U11's code from now on has their switch on, in both of U11's joint arms. A run with it off would be private. No public file says whether a world has one.
 - **A false start, stopped:** runs 51970469833 and 51970472907 (`tier=measure`) began on the commits before the switch, because the pushes ahead of them had failed. They were cancelled before any world was built and left no file.
 - **Started in their place:** 51970592733 (`u11-build` at ca2f58b) and 51970595538 (`u11-joint-hold` at e30e041), $0. A rehearsal, always red at the end.
@@ -75,7 +202,25 @@ Each entry:
 - **May move against U11's last record (51840950037, before the keyed streams):** every wholesale row drawn on the old shared seeds (shipments, payments, billbacks, deductions, chargebacks, disputes, carriers and their truth); Costco's orders, shipments, stock and cost, and the plant's; which payment takes a claim, and the marts and canon keys read off any of these.
 - **May not move:** store sales, but for what Costco's change moved on main (none); online orders and their paperwork; item setup; prices; scripted days and sizes of the disasters.
 - **Recorded once,** from GitHub's file, on `u11-build` and on `u11-joint-hold`. Anything outside this list comes back before the record.
-- **The joint runs stay a rehearsal** until the owner rules on world 19.
+- **The joint runs stayed a rehearsal** until the owner ruled on world 19. She did, on 2026-12-26.
+
+### 2026-12-26 — A Costco club that runs out of a size stops selling it until stock arrives (owner)
+
+Owner: "Costco clubs that run out: yes, they stop selling that product until stock arrives. Build it on its own branch, run 30 worlds on GitHub, and
+bring me the before and after. No merge without a line from me naming it."
+
+- **Built:** `generation/seed_club_stock.py`, after the retailers' shipments. It walks each size's weeks and holds sales to what has arrived by the
+  week's end. What a week could not sell is lost, not carried on. A short week is shared over its clubs in proportion, in whole packs; nothing is drawn.
+- **One pool for all 130 clubs,** because deliveries go to depots and no row says which club a depot serves. Depot by depot a little more would be lost.
+- **Orders stay as planned** on what the clubs would have sold. Nobody re-orders a delivery the plant could not fill.
+- **Costco alone.** Every other account's store sales still do not read its deliveries. Launches elsewhere that sell early are slice 9c.
+- **Answer key:** `truth.sales_lost`, one row for each scan row the step shortens, with what the club wanted and what it sold. Raw shows that a club
+  was empty and not what it would have sold (ruling 20261226-1600, for owner review; the first build left this out). The step prints no count.
+- **Held by** `tests/acceptance/test_r7_ledger.py`: no size sells more than has arrived, and a week is cut only when the last pack has sold, each club
+  in proportion. Planted: sold early, cut with stock left, truth and raw apart, one club taking it all.
+- **A shipment with no delivery date** has not arrived.
+- For the close: `raw.store_week_oos` is U11's to fill, and Costco's empty weeks must agree with it.
+- A1.04 leaves Costco out and does not move. A10.05's $456 a club-week is worked out from the registry and stays; the built figure sits under it.
 
 ### 2026-12-26 — Costco on the keyed streams is no rule 11 breach (ruling 20261226-0930, ruled by the reviewer, for owner review)
 
@@ -1339,6 +1484,14 @@ Built in `docs/sizing/check_first.py`. **Nothing has been run on seeds 0 to 29**
 - "Fails" or "not settled": locked titles 9 and 10 go back to the owner. **So they do with no word, when the queue could not be replayed** (added before the run): a question with no answer does not support them.
 - The close run's hash files are committed to the private repository before the run. GitHub's documentation limits a job's own token to its own repository, so the job cannot fetch them, and no new secret is made.
 - If the trade claims' switch is on at the close, the output says so.
+
+**Added before the run, 2026-12-26 (ruling 20261226-1530, by the reviewer, for owner review).** No registered number, rule or limit changes, and no plan has been tried on seeds 0 to 29.
+
+- **The keys** are no longer "frozen at d122b8b". A dispute's draws are on `seed_deductions.deduction_keys` (its order's name, type, day and rank), its proof on its load's name. Neither the plan nor the filing day is in either.
+- **Two faults mended.** The plans' own process did not know which deduction is disaster 1's, so it was ready on its drawn day there and on the script's day in the checks. It is handed on now, and the
+  process stops before any plan if its desk is not the one the checks read. And a deduction two or more years old could be started in January to March; it is dropped, as the rule above says.
+- **Two lines printed beside the result, private:** disaster 1's note, with the main reading without its deduction, which cannot change the word; and the share of the pile's dollars the papers show as owed.
+- **The rehearsal passes again at the close commit** before the one run.
 
 **The rehearsal** (`by-hand.yml`, job `rehearse`) takes the whole path, but the close run's hashes, on world seeds 3090 and 3091, entered in the seed table. It says pass, or where it failed. It tells neither check B nor the word, so it is no trial of the test.
 

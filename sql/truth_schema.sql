@@ -246,6 +246,18 @@ CREATE TABLE truth.payment_carries (
     taken_by        TEXT CHECK (taken_by <> raised_against)
 );
 
+-- What a Costco club would have sold in a week and did not, because nothing was left of what had arrived (generation/seed_club_stock.py).
+-- Raw shows only what sold and what was delivered.
+CREATE TABLE truth.sales_lost (
+    lost_id         SERIAL PRIMARY KEY,
+    sku             TEXT NOT NULL,
+    week_ending     DATE NOT NULL,
+    store_id        TEXT NOT NULL,
+    units_wanted    INTEGER NOT NULL,
+    units_sold      INTEGER NOT NULL CHECK (units_sold >= 0 AND units_sold < units_wanted),
+    UNIQUE (sku, week_ending, store_id)
+);
+
 -- U18 Q3: one row per chain stage, keyed to the breach.
 CREATE TABLE truth.consequence_chains (
     chain_id            INTEGER NOT NULL,

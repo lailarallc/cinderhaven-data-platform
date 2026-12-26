@@ -5063,6 +5063,114 @@
   decision_ref: DECISIONS.md#u9-closeout
   rationale: A SKU's freight share follows its density class; the classes are a published scale, so the row cites it rather than choosing them.
   sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a539-freight-class-by-density-tier-b-u9
+- anchor_id: A5.40
+  tier: B
+  drives:
+  - A9.01
+  - A9.02
+  status: decided
+  owner: shawn
+  two_endpoint: false
+  unit: usd-curve
+  denominator: dollars per 100 lb of goods hauled, one way
+  value: 'RETURN FREIGHT, over-shipped goods coming back to Cinderhaven (owner, 2026-12-23): $31.31 / $32.05 / $33.31 per
+    hundredweight, 2023 / 2024 / 2025, a national LTL carrier''s published average revenue per hundredweight, fuel surcharges
+    and accessorials included. Charged on the weight that comes back, ON TOP OF A5.24''s outbound freight, in A9.01''s
+    freight line. ONE CARRIER''S AVERAGE, AND LIKELY LOW FOR A SMALL SHIPPER (owner, at signing, 2026-12-26): it is over all
+    that carrier''s customers, not a quoted price and not Cinderhaven''s lanes. One rate for every load. The partner''s
+    handling fee is A10.17''s and is not in it. The carrier is named in this row''s sourcing only, never in data or on a page
+    (owner, 2026-12-23).'
+  source_url: https://www.sec.gov/Archives/edgar/data/878927/000095017024020176/odfl-20231231.htm
+  source_date: '2024-02-26'
+  figure: 'LTL revenue per hundredweight, 2023: $31.31 (2022: $30.24)'
+  measured: Old Dominion Freight Line, Form 10-K for fiscal 2023, Item 7 operating metrics; the printed line read on the page 2026-12-23. Revenue
+    over weight hauled, all customers, full year; a yield measure, not a quoted price.
+  sources:
+  - source_url: https://www.sec.gov/Archives/edgar/data/878927/000095017024020176/odfl-20231231.htm
+    figure: 'LTL revenue per hundredweight, 2023: $31.31'
+    measured: Form 10-K for fiscal 2023, Item 7; the printed line read on the page 2026-12-23
+    independence: sec-filing
+  - source_url: https://www.sec.gov/Archives/edgar/data/878927/000095017025026661/odfl-20241231.htm
+    figure: 'LTL revenue per hundredweight, 2024: $32.05; 2023: $31.31'
+    measured: Form 10-K for fiscal 2024, Item 7; the printed line read on the page 2026-12-23
+    independence: sec-filing
+  - source_url: https://www.sec.gov/Archives/edgar/data/878927/000119312526067161/odfl-20251231.htm
+    figure: 'LTL revenue per hundredweight, 2025: $33.31; 2024: $32.05'
+    measured: Form 10-K for fiscal 2025, Item 7; read by the reviewer 2026-12-23 through a page extract
+    independence: sec-filing
+  depends_on: []
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: sec-filing
+  evidence_class: derived-from-adjacent
+  verified_by: null
+  owner_signed: '2026-12-26'
+  signed_figures: 14:51a5169a8c99
+  signed_value: '2026-12-26|31.31|32.05|33.31|2023|2024|2025'
+  signed_rest: 8:28bf398784b7
+  decision_ref: DECISIONS.md#u11-return-freight
+  rationale: No registered freight row prices goods coming back from a partner; a return costs what its weight costs to haul.
+  sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a540-return-freight-by-weight-tier-b-u11
+- anchor_id: A5.41
+  tier: B
+  drives:
+  - A5.12
+  - A5.21
+  status: practitioner
+  owner: shawn
+  two_endpoint: false
+  unit: count
+  denominator: calendar days from the day a partner finds an over-shipped load (A6.10) to the day it leaves the partner, per load, by
+    partner class
+  value: 'WAIT BEFORE AN OVER-SHIPPED LOAD STARTS BACK: 3 days at small shops, 7 days at retailers and distributors. ESTIMATE,
+    NOT SOURCED: half the longest wait published (owner, 2026-12-23). Band: from no wait up to the published limits, 0 to 5 days
+    and 0 to 14. Published policies give only the longest wait allowed: 5 days at a supplier to small shops, two weeks at broadline
+    and natural distributors. Half is the mean if a load is equally likely to leave on any day up to the limit; 2.5 is rounded up
+    to 3. That reading has no source. NO LIMIT WAS FOUND FOR ANY RETAILER CINDERHAVEN SELLS TO: retailers take the distributors''
+    figure, and they carry most of the units - at 1 day for retailers the loss of fill is about two fifths smaller. OTHER WEAK POINTS:
+    small shops rest on one supplier''s page, which asks and does not require, and counts from the return label - the time to issue
+    the label is not in it; the wait is fixed, not a spread; every load comes back whole - none is dumped, donated or kept (owed).
+    It sits between A6.10''s days to find and A5.06''s transit home; A5.40 prices the haul. Fixed before the 30-world run and not
+    moved after it.'
+  source_url: https://static1.squarespace.com/static/5581a7cbe4b0f48ec46afcdd/t/6077bb64e9b8d92c7a6db9df/1618459494976/SOP+Logistics_Shipping++Handling_03.12.2021.pdf
+  source_date: '2021-03-12'
+  figure: 'UNFI: supplier contacted on excess shipments within 24 hours of receiving and answers within 24 hours; else donation, dumping
+    or a Freight Collect return within 15 days'
+  measured: A limit, not a usual wait. Text of the PDF read 2026-12-23; the file sits on a third party's site.
+  sources:
+  - source_url: https://wholesalezum.com/pages/shipping
+    figure: shipping errors reported within 72 hours; goods requested back within 5 days of the call tag
+    measured: a supplier's wholesale page, read 2026-12-23 through a page extract; a request
+    independence: company-published
+  - source_url: https://gfs.com/wp-content/uploads/2025/07/NA-Product-Return-Policy.pdf
+    figure: vendor removes returned product within ten (10) business days; overages not among the listed reasons
+    measured: policy effective 2025-05-01; text of the PDF read 2026-12-23
+    independence: company-published
+  - source_url: https://www.spscommerce.com/community/articles/sysco-shipping-compliance
+    figure: mis-shipped product picked up within two weeks, else permission to destroy
+    measured: a third party's summary, read 2026-12-23; the distributor's manual was not read
+    independence: vendor
+  - source_url: https://s3-us-west-2.amazonaws.com/suppliergatewayresources/portalimages/88d0ddfc88f24f6c9125eaaf28ea7fdc202206130957178847.pdf
+    figure: notice of a rejected overage within two days; units not retrieved within 48 hours may be disposed of
+    measured: manual updated 2022-05-18; text of the PDF read 2026-12-23; a limit, at a retailer Cinderhaven does not sell to
+    independence: company-published
+  depends_on:
+  - A6.10
+  - A5.06
+  - A5.13
+  effective_from: '2023-01-01'
+  effective_to: '2025-12-31'
+  independence: company-published
+  evidence_class: practitioner-estimate
+  verified_by: null
+  owner_signed: '2026-12-23'
+  signed_figures: 14:6c641bd97115
+  signed_value: '2026-12-23|3|7|0|5|0|14|5|2.5|3|1|30'
+  signed_rest: 3:9bfae991cf83
+  decision_ref: DECISIONS.md#u11-return-wait
+  rationale: The owner refused "no wait counted" as a silent low estimate. Only ceilings are published, so the row is half the ceiling
+    and says so.
+  sourcing_note: docs/anchors/sourcing/group-5-po-lifecycle.md#a541-the-wait-before-an-over-shipped-load-starts-back-tier-b-u11
 - anchor_id: A5.42
   tier: B
   drives:

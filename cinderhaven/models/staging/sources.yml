@@ -184,6 +184,9 @@ sources:
       - name: small_account_shipment_lines
         description: N37. What each small-account shipment carried, by SKU.
 
+      - name: wholesale_returns
+        description: Goods a wholesale partner sent back because more was shipped than ordered. One row a shipment and size.
+
       - name: po_revisions
         description: >
           R6 (spec 05). Every change to a purchase order after it was placed: who made it, what it moved, why, and how

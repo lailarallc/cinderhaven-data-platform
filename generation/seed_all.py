@@ -350,6 +350,9 @@ def seed_wholesale_and_the_rest():
     print("\nStep 3: Seeding retailer pipeline...")
     run_generator("seed_retailer")
 
+    print("\nStep 3.5: Holding Costco's clubs to what has arrived...")
+    run_generator("seed_club_stock")
+
     print("\nStep 4: Seeding distributor pipeline...")
     run_generator("seed_distributor")
 

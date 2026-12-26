@@ -43,7 +43,8 @@ def made_up(accounts) -> dict:
     return out
 
 
-def build(mp) -> dict:
+def build(mp, pick=None) -> dict:
+    """`pick`: the loads that ship over beside the disaster, chosen from every line that may; none without it."""
     mp.setattr(c, "RUN_SEED", SPENT)
     mp.setattr(k, "CASE_PACK_ON", True)
     mp.delenv(inj.WORLD_VAR, raising=False)
@@ -89,7 +90,10 @@ def build(mp) -> dict:
     retailers = r.standing_pos(None, drift)
     who = {cal.seed_over_ship.order_id("retailer", i): a for i, (a, _) in enumerate(retailers, 1)}
     standing = cal.standing([o for _, o in retailers], [], [], w.online_sales())
-    verdicts = cal.settle(standing, set(seed_orders.week_ends()), [], who=who)
+    mp.setattr(cal.seed_over_ship, "ON", bool(pick))
+    mp.setattr(cal.seed_over_ship, "_SETTLED", None)
+    loads = pick(cal.over_shipped(([(cal.SHARE_ACCOUNT[a], o) for a, o in retailers], [], []))) if pick else None
+    verdicts = cal.settle(standing, set(seed_orders.week_ends()), [], loads, who=who)
 
     mp.setattr(r.seed_price_inversion, "INVERSION_ON", False)     # no own site here, so no shop of disaster 2's
     cur = w.Cursor()
