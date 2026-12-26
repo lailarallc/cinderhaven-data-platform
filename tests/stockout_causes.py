@@ -352,9 +352,10 @@ def solve(read, want: list, say, most: float = MOST, first: float = 10.0) -> tup
     with no late run stays at 0 (R8); one that needs more than `most` stops there (rule 7)."""
     at = [0.0] * 3
     worlds = read(at)
-    got = missed(worlds)
+    got = floor = missed(worlds)
     say(at, got)
     free = [w > g for w, g in zip(want, got)]
+    best = None
     last, seen = (at, got), [first if f else 0.0 for f in free]
     for _ in range(TRIALS):
         if not any(free):
@@ -362,16 +363,23 @@ def solve(read, want: list, say, most: float = MOST, first: float = 10.0) -> tup
         got = missed(read(seen))
         say(seen, got)
         off = [w - g if f else 0.0 for w, g, f in zip(want, got, free)]
+        worst = max(abs(o) for o in off)
+        if best is None or worst < best[0]:
+            best = worst, seen
         if all(abs(o) <= CLOSE_ENOUGH or (r >= most and o > 0) for o, r in zip(off, seen)):
             break
         ahead = []
         for i, o in enumerate(off):
             slope = (got[i] - last[1][i]) / (seen[i] - last[0][i]) if seen[i] != last[0][i] else 0.0
+            chord = (got[i] - floor[i]) / seen[i] if seen[i] else 0.0      # from no chance at all: steady where two near trials are only noise apart
+            if chord > 1e-4 and not chord / 3 < slope < chord * 3:
+                slope = chord
             step = o / slope if slope > 1e-4 else math.copysign(5.0, o)
             ahead.append(min(most, max(0.0, seen[i] + step)) if free[i] and abs(o) > 1e-9 else seen[i])
         last, seen = (seen, got), ahead
     else:
-        print("THE SOLVER DID NOT CONVERGE", flush=True)
+        seen = best[1]
+        print(f"THE SOLVER DID NOT CONVERGE to {CLOSE_ENOUGH}: its nearest trial is off by {best[0]:.4f} points of fill at most", flush=True)
     seen = [round(round(r / STEP) * STEP, 2) for r in seen]
     worlds = read(seen)
     say(seen, missed(worlds))
