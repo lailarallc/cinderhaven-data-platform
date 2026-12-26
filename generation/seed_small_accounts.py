@@ -19,6 +19,7 @@ from seed_config import (
 )
 from seed_ladder import CENTS, cents, close_exactly, order_dollars, order_days
 import seed_assessment
+import seed_deductions
 import seed_over_settlement
 import seed_over_ship
 import seed_plant_stockouts
@@ -249,12 +250,12 @@ def _over_settle(orders: list[tuple], payments: list[tuple]) -> None:
         payments[i] = (*row, (cents(trade) + extra) / CENTS, (cents(net) - extra) / CENTS)
 
 
-def _received(shipment: str, order: str, ship: date, door: date, shipped: list[tuple], b) -> list[tuple]:
+def _received(name: str, shipment: str, order: str, ship: date, door: date, shipped: list[tuple], b) -> list[tuple]:
     """What the shop's dock counted, by A6.21 as at a retailer: the carrier spoils a line of 0.8% of shipments and 1.0% of lines are miscounted, each on
     its own stream and sized as the retailers' are (seed_assessment). No line is refused on quality. The tier takes no deduction, so what would have
     been one is dropped and the shop is out of pocket (DECISIONS, 2026-12-24: owed)."""
     load = seed_assessment.Load("small", order, shipment, ship, door, 0, tuple((ln.sku, ln.planned, sent) for ln, sent, _ in shipped),
-                                {ln.sku: ln.price / CENTS for ln, *_ in shipped})
+                                {ln.sku: ln.price / CENTS for ln, *_ in shipped}, name)
     spoiled = seed_assessment.damages([load], b)
     counted = seed_assessment.miscounts([load], "retailer", b, {(shipment, c.sku) for c in spoiled})
     return seed_assessment.receipts([(shipment, ln.sku, sent, None) for ln, sent, _ in shipped], spoiled + counted)
@@ -269,6 +270,8 @@ def plan(b, shops=()) -> dict[str, list[tuple]]:
     faire_from = date(WINDOW_START.year, 1, 1) + timedelta(days=g9("FAIRE_TERMS_FROM"))
     card = [g9("trade_rate_card")(t)["small"] for t in range(len(g9("GROSS")))]   # A11.29's, on what the order invoiced
     revised = []
+    # the tier is one account here, as it is where its orders are drawn
+    names = seed_deductions.order_names((n, "small", d[0]) for n, d in enumerate(drafts, 1))
     for num, ((day, channel, account, _, _), (a_case, carrier, o)) in enumerate(zip(drafts, lives), 1):
         oid, sid = f"SAO-{num:06d}", f"SAS-{num:06d}"
         revised.append((oid, o))
@@ -308,7 +311,7 @@ def plan(b, shops=()) -> dict[str, list[tuple]]:
         out["raw.small_account_shipment_lines"] += [(sid, ln.sku, ln.original, sent, reason)
                                                     for ln, sent, reason in shipped if ln.sku in kept]
         if door <= WINDOW_END:
-            out["raw.small_account_receipt_lines"] += _received(sid, oid, ship, door, [x for x in shipped if x[0].sku in kept], b)
+            out["raw.small_account_receipt_lines"] += _received(names[num], sid, oid, ship, door, [x for x in shipped if x[0].sku in kept], b)
         on_faire = channel != "direct"
         wait = g9("FAIRE_DAYS_BEFORE") if on_faire and ship < faire_from else g9("DAYS_TO_PAY")["small"]
         paid = ship + timedelta(days=wait)

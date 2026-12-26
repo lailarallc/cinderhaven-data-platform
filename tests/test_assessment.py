@@ -1216,6 +1216,6 @@ def test_a_charge_for_a_january_event_stops_the_run():
 
 def test_a_carrier_is_behind_three_late_loads_in_ten():
     day = date(2024, 5, 1)
-    who = Counter(sa.fine_error(sa.LATE, f"S{i}", 1.0, day, day).actor for i in range(6000))
+    who = Counter(sa.fine_error(sa.LATE, f"S{i}", 1.0, day, day, name=f"S{i}").actor for i in range(6000))
     assert set(who) == {"carrier", "cinderhaven_staff"} and not off_rate(who["carrier"], 6000, 0.30)
     assert off_rate(who["carrier"], 6000, 0.04)

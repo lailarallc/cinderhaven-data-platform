@@ -127,7 +127,7 @@ def _world(n=260, salt=""):
     for i in range(n):
         retail, kind = i % 3 > 0, KINDS[i % len(KINDS)]
         d = dict(id=f"D-{i:04d}", key=f"K{salt}-{i:04d}", account="RET-WALMART" if retail else "DIST-UNFI", type=kind,
-                 amount=round(20 + (i * 7919) % 900 + i / 100, 2), day=date(2023, 1, 9) + timedelta(days=i * 1000 // n), shipment=f"S-{i}", delivered=True,
+                 amount=round(20 + (i * 7919) % 900 + i / 100, 2), day=date(2023, 1, 9) + timedelta(days=i * 1000 // n), load=f"S-{i}", delivered=True,
                  carrier="UPS", sku=sc.ALL_SKUS[i % len(sc.ALL_SKUS)]["sku"], invalid=i % 7 < 3, errors=None)
         if retail:
             d.update(asn_sent=True, asn_late=False, pack_ver="scan_verified")

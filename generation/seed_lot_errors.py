@@ -173,7 +173,7 @@ def charges(loads: Iterable[seed_assessment.Load], already: set[tuple[str, str]]
             lot = _FROM.get((load.order_id, sku))
             if lot is None or (load.shipment_id, sku) in already:
                 continue
-            rng = keyed_rng(LOT_ERROR_SEED, CHARGE_TYPE, load.shipment_id, sku)
+            rng = keyed_rng(LOT_ERROR_SEED, CHARGE_TYPE, load.drawn_on, sku)
             if rng.random() < seed_assessment.chance("label_fault", load.account):
                 out.append(Charge(load.account, sku, str(load.arrived.replace(day=1)),
                                   cents(seed_assessment.size(rng, CHARGE_TYPE, b)) / CENTS, load.order_id, load.shipment_id))

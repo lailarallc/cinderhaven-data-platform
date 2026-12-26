@@ -677,7 +677,8 @@ def main():
 
     # what the retailers charge for each load (U11, seed_assessment), and the receipts its miscounts are written on
     bundle = realism_bundle.load()
-    loads = seed_assessment.loads(shipments, lines_by_shipment, {row[0]: (row[1], o.late) for row, o in zip(orders, lives)}, price_by_order_sku)
+    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
+    loads = seed_assessment.loads(shipments, lines_by_shipment, {row[0]: (row[1], o.late) for row, o in zip(orders, lives)}, price_by_order_sku, names)
     placed_day = {o[0]: date.fromisoformat(o[3]) for o in orders}
     stale_file = seed_assessment.stale_files(loads, placed_day, bundle)     # it sets a PO's own prices, so the lines are written after it
     stale_file = [c for c in stale_file if not keystroke or c.load.order_id != keystroke[0]]
@@ -703,7 +704,7 @@ def main():
 
     # the lines shipped under a setup error, charged on their own streams; then the revisions, whose data_defect rows need a charged error
     label_cb = seed_item_setup.charges(seed_item_setup.by_pair(plan), {o[0]: o[1] for o in orders}, shipments, lines_by_shipment,
-                                       realism_bundle.load())
+                                       realism_bundle.load(), names)
     po.name_the_causes(plan, {(c.account, c.sku) for c in label_cb})
     misprint_cb = seed_lot_errors.charges(loads, {(c.shipment_id, c.sku) for c in label_cb}, bundle)      # off (slice 13)
     revisions = po.table_rows("order_id", [(row[0], o) for row, o in zip(orders, lives)])
@@ -805,7 +806,6 @@ def main():
                          seed_case_pack.shortfall(keystroke[1], price_by_order_sku[keystroke], received), seed_case_pack.SCRIPTED.deducted)
         event_deductions.append(keyed_due)
     others = kept_deductions + event_deductions + slotting
-    names = seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
 
     def drawn(rows):                 # their reason codes are drawn once every row is in hand: a key ranks a row among all that are alike
         return [deduction(order_id, kind, None, amount, day) for order_id, kind, amount, day in rows]

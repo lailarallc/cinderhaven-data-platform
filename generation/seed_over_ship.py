@@ -39,12 +39,13 @@ import realism_bundle
 import seed_error_injection
 import seed_plant_stockouts as plant
 from seed_config import A610_LAG_DAYS, ALL_PRODUCTS, DATABASE_URL, WINDOW_END, WINDOW_START, keyed_rng
+from seed_deductions import order_names, read_names
 from seed_ladder import CENTS, PERCENT, cents
 
 #: The switch. It stays off until A5.41 and A5.40 are in the bundle and the owner signs U11's close table (DECISIONS, 2026-12-23).
 ON = False
 
-OVER_SHIP_SEED = 1104               # each line's own stream: this seed, its order and its size (principle 11)
+OVER_SHIP_SEED = 1104               # each line's own stream: this seed, what its order is and its size (principle 11)
 A513_LINES = (0.3, 0.5)             # A5.13: % of lines shipped over, y1 and y3; y2 is the midpoint
 A513_MIX = {"one_case": 60, "own_pack": 30, "other": 10}    # A5.13, %; "other" is never drawn
 ONE_CASE, OWN_PACK = "one_case", "own_pack"
@@ -120,6 +121,7 @@ class Candidate:
     units: int                       # the PO's current quantity
     price: int                       # cents
     chance: dict = field(hash=False)
+    name: str = ""                   # what its order is (order_names); candidates() always gives it
 
     def extra(self, kind: str) -> int:
         pack = PRODUCT[self.sku]["case_pack_qty"]
@@ -144,7 +146,8 @@ def candidates(orders: Iterable[tuple], b) -> list[Candidate]:
     2026 is no year of it, so no line that leaves on the window's two January days ships over. A size out at the plant ships none of its line, over or not: that is the walk's to say (`Walk.leaving`)."""
     keyed = b.constant("group10_floors", "manual_line")(DESK)
     edi_rate = b.constant("group10_floors", "A632_EDI")[1]
-    found, weight = [], defaultdict(list)
+    orders, found, weight = list(orders), [], defaultdict(list)
+    names = order_names((oid, account, o.day) for account, oid, o in orders)
     for account, oid, o in orders:
         if o.cancel or o.ship > seed_error_injection.LEDGER_END:
             continue
@@ -160,7 +163,7 @@ def candidates(orders: Iterable[tuple], b) -> list[Candidate]:
         year, edi = row[2:4]
         rate = lines_over(year) / PERCENT
         out.append(Candidate(*row, {ONE_CASE: rate * A513_MIX[ONE_CASE] / PERCENT,
-                                    OWN_PACK: rate * A513_MIX[OWN_PACK] / PERCENT * (edi_rate if edi else keyed) / mean[year]}))
+                                    OWN_PACK: rate * A513_MIX[OWN_PACK] / PERCENT * (edi_rate if edi else keyed) / mean[year]}, names[row[0]]))
     return out
 
 
@@ -181,7 +184,7 @@ def draw(lines: Iterable[Candidate], b) -> list[Load]:
     """The slips. One draw a line on its own stream, so another order or line moves none; a line ships over one way or not at all."""
     wait, out = wait_days(b), []
     for x in lines:
-        at = keyed_rng(OVER_SHIP_SEED, x.order, x.sku).random()
+        at = keyed_rng(OVER_SHIP_SEED, x.name or x.order, x.sku).random()
         kind = ONE_CASE if at < x.chance[ONE_CASE] else OWN_PACK if at < x.chance[ONE_CASE] + x.chance[OWN_PACK] else None
         if kind:
             back, found = (returns_on(x.left, x.door, wait[x.buyer]), found_on(x.left, x.door)) if kind == OWN_PACK else (None, None)
@@ -374,14 +377,15 @@ def unit_cost(sku: str, day: date, b) -> float:
     return float(PRODUCT[sku]["cogs_per_unit"]) * cost_path(b)[_year(day)]
 
 
-def slips(loads: Iterable[Load], done: Walk, shipment: dict, b, fees: dict | None = None) -> list[seed_error_injection.Named]:
+def slips(loads: Iterable[Load], done: Walk, shipment: dict, b, fees: dict | None = None, names: dict | None = None) -> list[seed_error_injection.Named]:
     """Every slip that shipped something, as the last ledger step takes an error. `shipment` is {order: its shipment}.
 
     It happens the day it ships and Cinderhaven bears it. A kept case costs the case (ruling 20261223-0030), and its shipment
     line shows it. A load that comes back costs its return freight, which its row in raw.wholesale_returns carries; it is always
     found, on found_on's day. A load still out at the window's end has no such row: its shipment line stands for it, at the
     freight to come at 2025's rate, marked as in no raw row (ruling 20261223-1700). `fees` {(shipment, size): (deduction, dollars)}: what
-    the partner charged for the overage (seed_assessment.overage_fees), one more cost of the same slip."""
+    the partner charged for the overage (seed_assessment.overage_fees), one more cost of the same slip. `names` {order: what it is}: what becomes of a slip is
+    drawn on it."""
     frame, out = seed_error_injection, []
     returns = {(order, sku): (f"WR-{i:06d}", freight)
                for i, (order, sku, _units, _day, _lbs, freight) in enumerate(returned(loads, done, b), 1)}
@@ -404,13 +408,20 @@ def slips(loads: Iterable[Load], done: Walk, shipment: dict, b, fees: dict | Non
             cost = cents(cost + fee[1]) / CENTS
             shows += (frame.Consequence(f"raw.{channel}_deductions", {"deduction_id": fee[0]}, fee[1]),)
         out.append(frame.Named(frame.Error(STREAM, x.left, "cinderhaven_staff", STREAM, "order_line", f"{x.order}/{x.sku}", cost,
-                                           "overage", "uom_keying", "cinderhaven", magnitude=units, always_found=x.found), shows))
+                                           "overage", "uom_keying", "cinderhaven", magnitude=units, always_found=x.found,
+                                           drawn_on=f"{(names or {}).get(x.order, x.order)}/{x.sku}"), shows))
     return out
 
 
 FEES_SQL = """SELECT e.shipment_id, e.sku, d.deduction_id, d.amount FROM truth.deduction_errors e
     JOIN (SELECT deduction_id, amount FROM raw.retailer_deductions UNION ALL SELECT deduction_id, amount FROM raw.distributor_deductions) d
     USING (deduction_id) WHERE e.error_type = %s"""
+
+
+def _names(cur) -> dict:
+    """{order: what it is} of every wholesale channel, the small accounts as the one account they are drawn as."""
+    cur.execute("SELECT order_id, 'small', po_date FROM raw.small_account_orders ORDER BY order_id")
+    return order_names(cur.fetchall()) | read_names(cur, "retailer") | read_names(cur, "distributor")
 
 
 def named(conn) -> list[seed_error_injection.Named]:
@@ -420,7 +431,7 @@ def named(conn) -> list[seed_error_injection.Named]:
     with conn.cursor() as cur:
         cur.execute(FEES_SQL, (STREAM,))
         fees = {(shipment, sku): (number, float(amount)) for shipment, sku, number, amount in cur.fetchall()}
-        return slips(*_settled(), shipments(cur), realism_bundle.load(), fees)
+        return slips(*_settled(), shipments(cur), realism_bundle.load(), fees, _names(cur))
 
 
 # ---------------------------------------------------------------- printing

@@ -11,12 +11,14 @@ never a table's key, and never a lot code or a run. Only two of A6.25's seams ar
   never arrives wrong. The lot's run still has the true date, which is how the damage can be found;
 - ERP to EDI translator, refused here: it waits on U10's 855 and 856 documents.
 
-Each record draws on its own stream, keyed by the seam and its own key, so the pass moves no other draw. Nothing here
+Each record draws on its own stream, keyed by the seam and what the record is (never its code: that is its place among every size's lots), so
+the pass moves no other draw. Nothing here
 prints, or puts in a message, a count, a key or a value.
 """
 from __future__ import annotations
 
 import os
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -89,14 +91,19 @@ def mutations(seam: str, damage: Damage, records: Sequence[dict]) -> list[tuple]
             continue
         if not isinstance(said, (str, date)):
             raise ValueError(f"{seam}: {damage.column} holds a number, and the pass never moves money or units")
-        able.append((str(r[key]), str(said), says))
+        able.append((str(r[key]), str(said), says, str(r["sku"])))
     if not able:
         return []
+    # drawn on the size, the field as it stood and its place among the lots alike in both: a lot's code is its place among every size's
+    seen, drawn = Counter(), {}
+    for pk, said, _, sku in sorted(able):
+        seen[sku, said] += 1
+        drawn[pk] = sku, said, seen[sku, said]
     chance = A625_SEAM_LOSS[seam] / PERCENT * len(records) / len(able)
     if chance > 1:
         raise ValueError(f"{seam}: too few records can be damaged this way to carry A6.25's share")
     return [(seam, damage.root_cause, damage.defect_type, damage.dama_dimension, table, pk, damage.column, said, says, "value")
-            for pk, said, says in able if keyed_rng(CORRUPTION_SEED, seam, pk).random() < chance]
+            for pk, said, says, _ in able if keyed_rng(CORRUPTION_SEED, seam, *drawn[pk]).random() < chance]
 
 
 def change_one(cur, table: str, key: str, column: str, pk: str, said: str, says: str) -> None:

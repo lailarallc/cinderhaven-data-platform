@@ -104,7 +104,7 @@ def test_the_disputes_are_the_same_whether_or_not_the_right_claims_are_in_raw():
     """What raw's disputes would give away if a right claim took the clerk's hours or moved a wrong one's draws."""
     day, sku = date(2024, 5, 1), seed_config.ALL_SKUS[0]["sku"]
     ded = lambda i, errors, kind, amount: dict(id=f"DD-{i:06d}", key=f"K{i}", account="DIST-UNFI", type=kind, amount=amount, day=day, delivered=True,  # noqa: E731
-                                               shipment=f"S{i}", carrier="UPS", sku=sku, invalid=errors is not None, errors=errors)
+                                               load=f"S{i}", carrier="UPS", sku=sku, invalid=errors is not None, errors=errors)
     wrong = [ded(i, [tc.WRONG], tc.KIND, 200.0 + i) for i in range(40)] + [ded(i, None, "short_ship", 90.0) for i in range(40, 80)]
     right = [ded(i, None, tc.KIND, 5000.0) for i in range(100, 180)]
     one, other = (seed_disputes.plan([], tc.argued(rows, B), B) for rows in (wrong, sorted(wrong + right, key=lambda d: d["amount"])))

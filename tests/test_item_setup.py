@@ -274,7 +274,7 @@ def loads(day=0, units=12, arrived=3, account="RET-KROGER", n=1, e=SETUP):
     left = LIVE + timedelta(days=day)
     ships = [(f"SH{i}", f"PO{i}", str(left), None if arrived is None else str(left + timedelta(days=arrived)), "x") for i in range(n)]
     lines = {sh[0]: [("S", 12, units, None), ("OTHER", 12, 12, None)] for sh in ships}
-    return charge.charges({(e.account, e.sku): e}, {sh[1]: account for sh in ships}, ships, lines, B)
+    return charge.charges({(e.account, e.sku): e}, {sh[1]: account for sh in ships}, ships, lines, B, {sh[1]: sh[1] for sh in ships})
 
 
 @pytest.fixture

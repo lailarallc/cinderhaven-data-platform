@@ -32,7 +32,7 @@ def _deductions(per_month=200):
                 n = len(out)
                 d = dict(id=f"D-{n:06d}", key=f"K-{n:06d}", account="RET-WALMART" if i % 2 else "DIST-UNFI", type="damaged",
                          amount=10.0 + (n * 7919) % 5000, day=date(y, m, 1 + i % 28), delivered=True, carrier="UPS",
-                         shipment=f"S-{n:06d}", invalid=False, sku=sc.ALL_SKUS[n % len(sc.ALL_SKUS)]["sku"])
+                         load=f"S-{n:06d}", invalid=False, sku=sc.ALL_SKUS[n % len(sc.ALL_SKUS)]["sku"])
                 if i % 2:
                     d.update(asn_sent=True, asn_late=False, pack_ver="scan_verified")
                 out.append(d)
@@ -87,7 +87,7 @@ def test_a_distributors_proof_of_delivery_is_drawn_at_its_carriers_rates(bundle,
     monkeypatch.setattr(sd, "data_tier", lambda score: "strong")
     monkeypatch.setattr(sd, "filing_tier", lambda days: "strong")
     rows = [dict(id=f"D-{i:06d}", key=f"K-{i:06d}", account="DIST-UNFI", type="damaged", amount=100.0, day=date(2024, 5, 1), delivered=True,
-                 shipment=f"S-{i:06d}", carrier=carrier, invalid=True, sku=sku) for i in range(8000)]
+                 load=f"S-{i:06d}", carrier=carrier, invalid=True, sku=sku) for i in range(8000)]
     monkeypatch.setattr(sd, "month_capacity", lambda b: {(2024, m): len(rows) for m in range(5, 13)})
     got = Counter(r[3] for r in sd.plan([], rows, bundle)["raw.distributor_disputes"])
     want = bundle.constant("group10_floors", "A434_POD")[kind]
@@ -126,7 +126,7 @@ def one_dispute(bundle, monkeypatch):
         monkeypatch.setattr(sd, "data_tier", lambda score: data)
         monkeypatch.setattr(sd, "filing_tier", lambda days: "strong")
         d = dict(id="D-1", key="K-1", account="RET-WALMART" if retail else "DIST-UNFI", type=kind, amount=100.0, day=date(2024, 5, 1),
-                 shipment="S-1", delivered=delivered, carrier="UPS", sku=sc.ALL_SKUS[0]["sku"], invalid=invalid)
+                 load="S-1", delivered=delivered, carrier="UPS", sku=sc.ALL_SKUS[0]["sku"], invalid=invalid)
         if retail:
             d.update({"asn_sent": True, "asn_late": False, "pack_ver": "scan_verified", **papers})
         out = sd.plan([d] if retail else [], [] if retail else [d], bundle)
@@ -202,13 +202,13 @@ def test_a_load_that_has_not_arrived_has_no_proof_on_file_whoever_was_wrong(one_
 
 def test_every_dispute_about_one_load_shows_its_one_proof(bundle, monkeypatch):
     """Four disputes a load. The planted broken draw, one a deduction, is caught."""
-    rows = [dict(d, shipment=f"S-{n // 8:06d}", type=("short_ship", "other", "pricing_error", "label_pallet_asn")[n // 2 % 4],
+    rows = [dict(d, load=f"S-{n // 8:06d}", type=("short_ship", "other", "pricing_error", "label_pallet_asn")[n // 2 % 4],
                  invalid=n % 3 == 0) for n, d in enumerate(_deductions(4)) if "asn_sent" in d]
     monkeypatch.setattr(sd, "month_capacity", lambda b: {(y, m): len(rows) for y in (2023, 2024, 2025) for m in range(1, 13)})
 
     def torn():
         out = _plan(rows, bundle)
-        load = {r[0]: next(d["shipment"] for d in rows if d["id"] == r[1]) for r in out["raw.retailer_disputes"]}
+        load = {r[0]: next(d["load"] for d in rows if d["id"] == r[1]) for r in out["raw.retailer_disputes"]}
         proofs = {}
         for r in out["raw.retailer_dispute_evidence"]:
             if r[1] == "POD":
@@ -313,9 +313,9 @@ def redrawn(rows, extra, bundle, keyed=True) -> tuple[int, int, int]:
     mean, so they count as moved past a twentieth and two
     hundredths of an hour, the rounding."""
     def filed(deductions):
-        named = [dict(d, id=f"D-{i:06d}") for i, d in enumerate(sorted(deductions, key=lambda d: (d["day"], d["shipment"])))]
-        back = {d["id"]: d["shipment"] for d in named}
-        keys = deduction_keys({s: s for s in back.values()}, ((d["id"], d["shipment"], d["type"], d["day"], d["amount"]) for d in named))
+        named = [dict(d, id=f"D-{i:06d}") for i, d in enumerate(sorted(deductions, key=lambda d: (d["day"], d["load"])))]
+        back = {d["id"]: d["load"] for d in named}
+        keys = deduction_keys({s: s for s in back.values()}, ((d["id"], d["load"], d["type"], d["day"], d["amount"]) for d in named))
         named = [dict(d, key=keys[d["id"]] if keyed else d["id"]) for d in named]
         out = _plan(named, bundle)
         papers = {}
@@ -331,7 +331,7 @@ def redrawn(rows, extra, bundle, keyed=True) -> tuple[int, int, int]:
 def _extra(amount, channel="retailer"):
     """A deduction of `channel`'s early in the window. At a cent it is never filed, the queue being full; at the top it is filed first."""
     one = next(d for d in _deductions(2) if ("asn_sent" in d) == (channel == "retailer"))
-    return dict(one, day=date(2023, 1, 1), shipment="S-extra", amount=amount)
+    return dict(one, day=date(2023, 1, 1), load="S-extra", amount=amount)
 
 
 def _claims():

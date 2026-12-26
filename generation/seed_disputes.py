@@ -163,13 +163,13 @@ def labor_by_year(filings, hours_each: float) -> dict[str, float]:
     return out
 
 
-def proof_of(shipment_id: str, carrier: str, delivered: bool) -> str:
-    """A load's proof of delivery at its carrier's rates (A4.34): clean is strong, partial moderate, missing weak. One a shipment, whoever
-    disputes it. A load that has not arrived has none."""
+def proof_of(load: str, carrier: str, delivered: bool) -> str:
+    """A load's proof of delivery at its carrier's rates (A4.34): clean is strong, partial moderate, missing weak. One a load, whoever
+    disputes it, drawn on what its order is (seed_deductions.order_names; an order ships once). A load that has not arrived has none."""
     if not delivered:
         return "weak"
     clean, partial, _ = RET_POD_STATE_P["ltl" if carrier in LTL_CARRIERS else "parcel"]
-    u = keyed_rng(PROOF_SEED, shipment_id).random()
+    u = keyed_rng(PROOF_SEED, load).random()
     return "strong" if u < clean else "moderate" if u < clean + partial else "weak"
 
 
@@ -198,7 +198,7 @@ def evidence_rows(rng, dispute_id: str, d: dict) -> list[tuple]:
 
 
 def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
-    """Every row of COLUMNS' tables. Each input deduction is a dict: id, key, account, type, amount (what is disputed of it), day, shipment, delivered,
+    """Every row of COLUMNS' tables. Each input deduction is a dict: id, key, account, type, amount (what is disputed of it), day, load (its order's name), delivered,
     sku, carrier, invalid (the partner's own mistake), and for a retailer asn_sent, asn_late and pack_ver. Proof of delivery is
     its shipment's, in both channels (A4.34)."""
     quality = compute_defect_profile()
@@ -206,7 +206,7 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
     for d in (*retailer, *distributor):
         d = dict(d, ready=d["day"] + timedelta(days=filing_delay(draws(d, "delay").random())))
         factors = {"data": data_tier(quality[d["sku"]]["quality_score"])}
-        factors["pod"] = d["pod"] = proof_of(d["shipment"], d["carrier"], d["delivered"])
+        factors["pod"] = d["pod"] = proof_of(d["load"], d["carrier"], d["delivered"])
         if "asn_sent" in d:
             factors["asn"] = "weak" if not d["asn_sent"] else "moderate" if d["asn_late"] else "strong"
             factors["pack"] = PACK_VERIFICATION_TIER.get(d["pack_ver"], "weak")
@@ -248,7 +248,7 @@ def plan(retailer, distributor, bundle) -> dict[str, list[tuple]]:
 READ = {
     "retailer": """
         select d.deduction_id as id, d.retailer_id as account, d.deduction_type as type, d.amount::float as amount,
-               d.deduction_date as day, s.shipment_id as shipment, s.delivery_date is not null as delivered, s.carrier, s.asn_sent,
+               d.deduction_date as day, d.order_id as load, s.delivery_date is not null as delivered, s.carrier, s.asn_sent,
                coalesce(s.asn_sent_late, false) as asn_late, p.pack_verification as pack_ver, l.sku,
                m.errors is not null as invalid, m.errors
         from raw.retailer_deductions d
@@ -261,7 +261,7 @@ READ = {
         where d.deduction_type <> 'slotting'""",
     "distributor": """
         select d.deduction_id as id, d.distributor_id as account, d.deduction_type as type, d.amount::float as amount,
-               d.deduction_date as day, s.shipment_id as shipment, s.delivery_date is not null as delivered, s.carrier, l.sku,
+               d.deduction_date as day, d.order_id as load, s.delivery_date is not null as delivered, s.carrier, l.sku,
                m.errors is not null as invalid, m.errors
         from raw.distributor_deductions d
         left join (select e.deduction_id, array_agg(e.error_type) as errors from truth.deduction_errors e
@@ -283,8 +283,9 @@ def read(cur, channel: str, bundle=None) -> list[dict]:
     want = cur.fetchone()[0]
     if len(rows) != want or len({r["id"] for r in rows}) != want:
         raise RuntimeError(f"{channel}: {want} deductions, {len(rows)} read with their order's shipment")
+    names = seed_deductions.read_names(cur, channel)
     keys = seed_deductions.read_keys(cur, channel)      # on the deduction as it was written, before a claim comes down to what is argued of it
-    rows = [dict(r, key=keys[r["id"]]) for r in rows]
+    rows = [dict(r, key=keys[r["id"]], load=names[r["load"]]) for r in rows]
     return seed_trade_claims.argued(rows, bundle) if seed_trade_claims.CLAIMS_ON else rows
 
 

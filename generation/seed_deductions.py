@@ -150,10 +150,15 @@ def deduction_keys(names: dict[str, str], rows: Iterable[tuple]) -> dict[str, st
     return {i: f"{what}:{rank}" for what, twins in alike.items() for rank, (_, i) in enumerate(sorted(twins, key=lambda t: t[0]), 1)}
 
 
+def read_names(cur, channel: str) -> dict[str, str]:
+    """order_names off raw's own rows in id order: the names the seeder drew on."""
+    cur.execute(f"SELECT order_id, {channel}_id, po_date FROM raw.{channel}_orders ORDER BY order_id")
+    return order_names(cur.fetchall())
+
+
 def read_keys(cur, channel: str) -> dict[str, str]:
     """{deduction id: its key}, off raw's own rows in id order."""
-    cur.execute(f"SELECT order_id, {channel}_id, po_date FROM raw.{channel}_orders ORDER BY order_id")
-    names = order_names(cur.fetchall())
+    names = read_names(cur, channel)
     cur.execute(f"SELECT deduction_id, order_id, deduction_type, deduction_date, amount FROM raw.{channel}_deductions ORDER BY deduction_id")
     return deduction_keys(names, cur.fetchall())
 

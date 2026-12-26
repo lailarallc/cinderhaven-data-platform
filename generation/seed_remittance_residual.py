@@ -28,7 +28,7 @@ from seed_deduction_types import NEVER_NAMED, chances, change_day
 from seed_ladder import CENTS, PERCENT, cents
 
 RESIDUAL_ON = True
-RESIDUAL_SEED = 1110                    # each payment's own stream: this seed and its id
+RESIDUAL_SEED = 1110                    # each payment's own stream: this seed, its account and the month it pays
 A419_ROOM = -0.5                        # A4.19: points of gross, the lowest move, and as far up: the row prints "+/-0.5", read by the gate as signed
 ROOM = -A419_ROOM / PERCENT             # the draw's spread, and where it stops
 #: a fine's reason, as A4.05's type
@@ -36,9 +36,9 @@ FINE_TYPE = seed_assessment.TYPE | {seed_item_setup.REASON: "label_pallet_asn"}
 TRUTH_TABLE, TRUTH_COLUMNS = "remittance_residual", ["remittance_id", "deduction_type", "amount"]
 
 
-def drawn(remittance_id: str, gross: float) -> int:
+def drawn(account: str, month: str, gross: float) -> int:
     """The payment's draw, in cents, before its own lines bound it."""
-    share = keyed_rng(RESIDUAL_SEED, remittance_id).gauss(REMITTANCE_RESIDUAL_TARGET, ROOM)
+    share = keyed_rng(RESIDUAL_SEED, account, month).gauss(REMITTANCE_RESIDUAL_TARGET, ROOM)
     return cents(gross * min(REMITTANCE_RESIDUAL_TARGET + ROOM, max(REMITTANCE_RESIDUAL_TARGET - ROOM, share)))
 
 
@@ -76,7 +76,7 @@ def lumps(payments: Iterable[tuple], deductions: Iterable[tuple], fines: Iterabl
     for i, account, month, gross in payments:
         for kind, amount in fined[account, month]:
             lines[i][kind] += amount
-        lump = min(max(drawn(i, gross), sum(untyped[i].values())), sum(lines[i].values()))
+        lump = min(max(drawn(account, month, gross), sum(untyped[i].values())), sum(lines[i].values()))
         out[i] = lump / CENTS
         truth += [(i, kind, v / CENTS) for kind, v in sorted(by_type(lump, lines[i], untyped[i]).items()) if v]
     return out, truth

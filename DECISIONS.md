@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-25 — U11's draws are keyed by what an order is, never by its number (owner, "one account can't move another's draws")
+- **Was:** the partners' fines and claims, the over-shipped lines, the label charges, a load's proof of delivery, a payment's residual and the corruption pass were keyed by `RS-`, `RO-`, `RREM-` or `LOT-` numbers. Those are places in a list every account shares, so one account's added order re-drew the others'.
+- **Now:** `seed_deductions.order_names` (account, day, its number that day), as U10 uses on `u10-keyed-streams`. A payment is its account and month. A lot in the corruption pass is its size, its date and its place among those alike. The ledger's fates of a fine, a price and an over-shipped line follow the same names.
+- **Written before any build.** May move, in every world: the retailers' and distributors' chargebacks and deductions, disputes and evidence, receipts, `po_unit_price` on lines a stale file priced, wrong-tier prices and so invoiced dollars and trade, payments, placement costs' deduction numbers, small accounts' receipts, truth's tables of these, which lots' dates arrive damaged, and `raw.po_revisions` through a label charge. May not move: orders placed and their units, scans, the plant's calendar, runs and lots made, the own site, Amazon. Anything else that moves is looked into before a record.
+- **Still joint, for a cause:** the pool's dollars, a stale file's chance (a registered number over the year's POs), the case-pack lean's mean, the corruption pass's share. An added order moves those chances a little; it opens no other account's stream.
+- **Limit:** the small accounts are one account here, as they are where their orders are drawn. The store a lot goes to (`LOT_STORE_SEED`), carriers, payment formats, promo billbacks, fill reasons and ship notices come with U10's fix.
+- **Held by** `tests/test_keyed_names.py`: a key that is a numbered id fails off the source, and an order more for one account may open no other stream for another's; the same check on numbered names must fail.
+- **Not recorded.** The seed 0 record waits for U10's fix, so both land in one change. Branch `u11-keyed-names`.
+- **Do not:** choose a key or a seed after reading a figure; key a new draw by an id that is numbered across accounts or sizes.
+
 ### 2026-12-25 — The joint 30-world runs are made again on the fixed streams (owner's question; answered by the session)
 - **Owner:** "Fix first. Give each job its own stream on its own branch, so one account can't move another's draws, and fix the stream test so it catches this. Costco goes on top afterwards. Bring me both tables before either merge." U10 builds it, from main.
 - **Yes, every arm is made again before the joint table counts.** U11's branches still hand seed 100 and seed 200 from job to job. What is still written from them: the carrier, a payment's format and clarity, and the promo billbacks (which order, how much, which day). Billbacks are in the deduction pool and the payments, which the table prints.
