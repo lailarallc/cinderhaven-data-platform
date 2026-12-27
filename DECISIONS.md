@@ -19,6 +19,28 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The build is frozen for the close (owner), and the rulings behind it that had no entry here
+
+Owner: "The build is frozen. The 30-world runs going now are the close runs. Make no further change to the build or any check unless a run shows a real fault, and bring that to me before rerunning."
+
+- **The close runs:** 52034195055 (both units' builds, 2a05244) and 52034200807 (U11 without the hold, 18c6217). This branch's own two are 52029819383 (hold only) and 52018770661 (neither).
+- **Left as built, and disclosed in the close table:** new products at other chains that sell some units before their first delivery; one shared draw sequence for the stores and one for the small accounts;
+  Walmart's reduced orders; Costco's two unit counts.
+
+Ruled by the reviewer, each for owner review:
+
+| Ruling | What it settled |
+|---|---|
+| 20261226-1100, -1200 | The stream fix's and Costco's before-and-after tables are right. A5.38's test holds the table as ordered, at the registered fill, not as shipped |
+| 20261226-1500 | The close table's layout: which rows are signed where, and every figure blank until its run is in |
+| 20261226-1800 | The plant's stock is at loaded cost, so what sold must be too. Two rehearsal passes on the wrong basis are void, and none of their figures were used |
+| 20261226-2200, -2330, -2355 | How stockouts from a cause were sized, and what the options table had to say. The owner chose option 4: stockouts stay as built |
+| 20261227-0010 | Safety days worked out from the signed fill would be a derivation only on tests fixed first. No number of days reached the fill (run 51991898626), so none was adopted |
+| 20261227-0100 | Option 4's wording: a short line's reason code is drawn from a fixed mix and names no mechanism |
+| 20261226-2358, 20261227-0200, -0300 | Costco's clubs that run out, and Costco at 130 clubs: both tables are right. 2023 and 2024 move only because the stores share one draw sequence |
+
+- **Do not** read a branch's later commit as the frozen build: the frozen commits are the ones named here.
+
 ### 2026-12-26 — Costco's non-renewal is recorded (owner; design: ruling 20261227-1100, ruled by the reviewer, for owner review)
 
 Owner: "record the non-renewal, as A10.05 says. Change nothing else. ... A first or second rotation under 60% must still fail. ... Neither row changes." On the joint build
