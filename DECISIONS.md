@@ -81,6 +81,9 @@ Each entry:
   **Proved by run 52001013234** (ruling 20261227-0200, rule fixed before it): every post-audit deduction in both worlds has the same claim, every claim without a match is of a deduction without one, and the two are one to one. Deductions moved and took their claims with them. Accepted as built; a line in the close table.
 
 **Must not move:** what a customer ordered; a price Cinderhaven bills; either disaster's script; which worlds have disaster 1, and which legs. The pre-injection world has no load, so nothing in it moves.
+**Corrected (ruling 20261227-1300):** "which worlds have disaster 1" does move once loads ship over. World 19 comes back by ruling 20261227-0010's own stop, on this unit's build with the hold and without it: a load has
+taken the shelf, and a Walmart line the script serves first would have to wait. It is the first world where over-shipping removes the disaster; the four accepted before came back for reasons inside its own script.
+`ACCEPTED` is not changed before the owner answers. The 30-world runs name every other such world.
 
 **Runs:** free and public. Seed 0 sends hashes and words. The 30 worlds go through the one job. No pair of runs on worlds 1 to 29 differs by this switch alone. A red is not rerun.
 
