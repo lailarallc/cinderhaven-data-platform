@@ -1,5 +1,5 @@
 {
- "recorded_at": "U11 and the co-packers' hold together, on Costco at 130 clubs, u11-joint-hold alone: GitHub run 52029997613, commit ee01a8c",
+ "recorded_at": "U11 and the co-packers' hold together, on Costco at 130 clubs, u11-joint-hold alone: GitHub run 52055695227, commit a8ea662",
  "table": "costing.fct_supplier_invoices",
  "excluded": [
   "paid_date",
@@ -19,7 +19,7 @@
   "invoice_amount"
  ],
  "rows": 3288,
- "hash": "33a31a7bde67432d9787176abfa434a8",
+ "hash": "1cfde48ae0b30366c831d2d2f3a07804",
  "tables": {
   "costing.dim_suppliers": {
    "rows": 5,
@@ -27,27 +27,27 @@
   },
   "costing.fct_product_costs": {
    "rows": 1457,
-   "hash": "7e0da4b20e8c6e8661b1d38ce8c039e9"
+   "hash": "5acfac4b57f0ac62dd0e9b2edb10b920"
   },
   "costing.fct_production_runs": {
-   "rows": 994,
-   "hash": "ad55b39bc14b6eb0f4e5c66927a1ed7b"
+   "rows": 984,
+   "hash": "a9e70773c3e2d12941a7e0a7e4658c77"
   },
   "costing.dim_inventory_lots": {
-   "rows": 958,
-   "hash": "68130a031ec5ebea44696f464d4ab6d8"
+   "rows": 951,
+   "hash": "37c85baf6d28d3870c7967de7f060939"
   },
   "costing.fct_lot_balances": {
-   "rows": 8476,
-   "hash": "bcede72d948bdd361a9d10476c3de8ce"
+   "rows": 8321,
+   "hash": "a028d3351cf51bbec65780b19f34d34e"
   },
   "costing.fct_inventory_snapshot": {
    "rows": 7019,
-   "hash": "b1879a731c2b0c3d40518a0103b377cb"
+   "hash": "67a644c901d0ce1030857a876b3be159"
   },
   "costing.fct_lot_shipments": {
-   "rows": 932092,
-   "hash": "a47e6723ea56b8c5f8e6fa4e04ff75fc"
+   "rows": 931618,
+   "hash": "522270f504e7442e55fdb137b4af5594"
   }
  }
 }

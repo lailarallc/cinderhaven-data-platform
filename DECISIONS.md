@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Seed 0 with no run for a loss just before a stockout week, recorded (ruling 20261227-1600, reviewer, for owner review)
+
+- **Recorded once, from GitHub run 52055695227** at a8ea662: `world_hashes_u11.json` and `costing_world_u9.json`, on this branch only. 37 of 84 tables moved; the set of tables is the same.
+- **Store sales did not move,** nor did the stores or the distribution log, so the calibration key stands and no bias run is needed.
+- **Eleven acceptance tests are red,** the same eleven as in the record before (run 52029997613): ten beside the hold, and the old costing copy, which this record answers.
+- **Read first, words only:** an online order waits from inside the hold, yes; the longest online wait is over 3 weeks, no. Both as before.
+
 ### 2026-12-26 — A loss just before a plant stockout week starts no run (owner; ruling 20261227-1600, for owner review)
 
 - **Owner, on the frozen build:** "Kept-case fault: fix it. The reviewer rules on the design in writing first. Change nothing else in the build or its checks. Then rerun the two close runs, the two runs with the disasters off, slice 14's proof and the shared private read."
