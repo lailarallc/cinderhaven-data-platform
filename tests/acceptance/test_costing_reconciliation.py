@@ -3,6 +3,9 @@
 PYTEST_DONT_REWRITE. Exact, SKU by SKU, in units; `test_costing_dollars.py` is the dollars arm. It does not close in
 today's world (platform DECISIONS 2026-12-02), so the world test is red until U9 regenerates costing. Units leave the
 cost out of it: if the units do not close, no cost basis can.
+
+Widened 2026-12-27 after a red, at the owner's word (ruling 20261227-1700): an online order that waits for stock is sold, and costed, on its
+order's day, and is still held until it leaves. What waits at the last snapshot is taken off the stock held, here and in the dollars arm.
 """
 from __future__ import annotations
 
@@ -21,6 +24,21 @@ def unit_gaps(made: dict, sold: dict, held: dict) -> dict:
     stock is zero: the launch build is the window's first run."""
     gaps = {s: made.get(s, 0) - sold.get(s, 0) - held.get(s, 0) for s in set(made) | set(sold) | set(held)}
     return {s: g for s, g in sorted(gaps.items()) if g}
+
+
+#: Units sold online by the last snapshot that leave after it. Online alone: a wholesale line has a ship_date too, and left the shelf in the week
+#: it was ordered.
+WAITING = """SELECT sku, sum(units)::int FROM costing.fct_lot_shipments,
+    (SELECT max(snapshot_date) AS day FROM costing.fct_inventory_snapshot) l
+    WHERE channel IN ('dtc', 'amazon') AND sold_on <= l.day AND ship_date > l.day GROUP BY 1"""
+
+
+def not_yet_sold(held: dict, waiting: dict) -> dict:
+    """{sku: units held that no order is waiting for}. More waiting than held, for any one size, is an error and never a pass."""
+    over = sorted(s for s, n in waiting.items() if n > held.get(s, 0))
+    if over:
+        raise ValueError(f"{over}: more units wait than are held")
+    return {s: n - waiting.get(s, 0) for s, n in held.items()}
 
 
 def test_a_balanced_sku_closes_and_one_unit_off_does_not():
@@ -42,5 +60,5 @@ def test_goods_made_equal_goods_sold_plus_the_change_in_stock(db):
     held = q("SELECT sku, units_on_hand + units_in_transit FROM costing.fct_inventory_snapshot "
              "WHERE snapshot_date = (SELECT max(snapshot_date) FROM costing.fct_inventory_snapshot)")
     assert made and sold and held, "not yet generated: costing"
-    gaps = unit_gaps(made, sold, held)
+    gaps = unit_gaps(made, sold, not_yet_sold(held, q(WAITING)))
     assert not gaps, f"{len(gaps)} SKUs do not close, {sum(gaps.values())} units in all"

@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "generation"), str(ROOT / "tests" / "acceptance")]
 
 import seed_costing as sc  # noqa: E402
-from test_costing_dollars import dollar_gaps  # noqa: E402
-from test_costing_reconciliation import unit_gaps  # noqa: E402
+from test_costing_dollars import COSTS, RUNS, M, dollar_gaps  # noqa: E402
+from test_costing_reconciliation import WAITING, not_yet_sold, unit_gaps  # noqa: E402
 
 WEEKS = [date(2023, 1, 7) + timedelta(days=7 * i) for i in range(156)]
 PRODUCTS = {s: {"product_line": "Artisan Sauces", "cogs_per_unit": 2.10} for s in ("a", "b")}
@@ -73,6 +73,81 @@ def test_goods_billed_are_cogs_plus_stock_at_cost(w):
     assert dollar_gaps(runs, costs, _held(w)) == {}
     month_cost = [(s, mo, u, str(w["prices"][s, mo])) for (s, mo), u in basis.items()]
     assert dollar_gaps(runs, month_cost, _held(w)), "costed at the month's own price, it must not close"
+
+
+# ---------------------------------------------------------------- an online order still waiting at the last snapshot (ruling 20261227-1700)
+#: The dollars suite's own small world, and two more of February's units sold in March that have not left: 15 made, 13 sold, 4 held, 2 waiting.
+SOLD_WAITING = [*COSTS[:2], ("a", M, 3, "2.20")]
+
+
+def _gaps(costs=SOLD_WAITING, held=4, waiting=2):
+    """(units, dollars): does each check find a gap."""
+    stays = not_yet_sold({"a": held}, {"a": waiting} if waiting else {})
+    return bool(unit_gaps({"a": 15}, {"a": sum(c[2] for c in costs)}, stays)), bool(dollar_gaps(RUNS, costs, stays))
+
+
+def test_units_an_order_waits_for_are_sold_and_are_not_stock():
+    assert _gaps() == (False, False)
+    assert _gaps(costs=COSTS, waiting=0) == (False, False), "nothing waiting: as it was"
+
+
+@pytest.mark.parametrize("what,change,found", [
+    ("a unit neither sold, held nor waiting", dict(held=3), (True, True)),
+    ("stock nobody made", dict(held=5), (True, True)),
+    ("the waiting order left out", dict(waiting=0), (True, True)),
+    ("one unit more counted as waiting", dict(waiting=3), (True, True)),
+    ("a waiting unit costed at the older lot", dict(costs=[*COSTS[:2], ("a", M, 3, "2.1333")]), (False, True)),
+])
+def test_a_break_beside_a_waiting_order_is_still_found(what, change, found):
+    assert _gaps(**change) == found, what
+
+
+def test_more_waiting_than_held_is_an_error_for_any_one_size():
+    for held in ({"a": 1, "b": 9}, {"b": 9}):
+        with pytest.raises(ValueError, match="more units wait than are held"):
+            not_yet_sold(held, {"a": 2})
+
+
+def _waiting_at_the_end():
+    """A walk whose last snapshot has an online order waiting, nothing on hand, and stock on its way: (runs, issues, held, waiting)."""
+    from test_over_ship import SKU, WEEKS as ALL, _load, _online_sales, _walk
+    for at in range(len(ALL) - 2, len(ALL) - 14, -1):
+        _over, (runs, _lots, _balances, snaps, issues) = _walk([_load(at, 10 ** 6, weeks_out=20)], _online_sales())
+        day, _sku, on_hand, in_transit, _rate = snaps[-1]
+        waiting = sum(n for _lc, _s, x, n in issues if x["channel"] == "dtc" and x.get("ship_date") and x["ship_date"] > day)
+        if waiting and not on_hand:
+            return runs, issues, {SKU: on_hand + in_transit}, {SKU: waiting}
+    pytest.fail("no load left an order waiting at the end: the case is not exercised")
+
+
+def test_a_walk_that_ends_with_an_order_waiting_closes_and_a_unit_gone_does_not():
+    runs, issues, held, waiting = _waiting_at_the_end()
+    (sku, n), = held.items()
+    made, sold = {sku: sum(r[5] for r in runs)}, {sku: sum(i[3] for i in issues)}
+    assert unit_gaps(made, sold, held) == {sku: -waiting[sku]}, "as the check was: the waiting units counted twice"
+    assert unit_gaps(made, sold, not_yet_sold(held, waiting)) == {}
+    assert unit_gaps(made, sold, not_yet_sold({sku: n - 1}, waiting)) == {sku: 1}
+
+
+@pytest.mark.db
+def test_only_an_online_unit_sold_by_the_last_snapshot_and_gone_after_it_waits(db):
+    """On the built world, in a transaction that is rolled back: one row planted for each side of each term."""
+    def waiting(cur):
+        cur.execute(WAITING)
+        return dict(cur.fetchall())
+    with db.cursor() as cur:
+        cur.execute("SELECT lot_code, sku FROM costing.dim_inventory_lots ORDER BY 1 LIMIT 1")
+        lot, sku = cur.fetchone()
+        was = waiting(cur).get(sku, 0)
+        for channel, sold, left, counts in (
+                ("dtc", 0, 1, True), ("amazon", -9, 1, True), ("dtc", -9, 0, False), ("dtc", 1, 8, False), ("dtc", 0, None, False),
+                ("retailer", 0, 1, False), ("distributor", 0, 1, False), ("small_account", 0, 1, False)):
+            cur.execute("SAVEPOINT one")
+            cur.execute("INSERT INTO costing.fct_lot_shipments (lot_code, channel, order_id, sku, units, sold_on, ship_date) "
+                        "SELECT %s, %s, 'PLANTED', %s, 7, max(snapshot_date) + %s, max(snapshot_date) + %s FROM costing.fct_inventory_snapshot",
+                        (lot, channel, sku, sold, left))
+            assert (waiting(cur).get(sku, 0) - was == 7) is counts, (channel, sold, left)
+            cur.execute("ROLLBACK TO SAVEPOINT one")
 
 
 def test_every_unit_sold_has_a_lot_made_by_then(w):

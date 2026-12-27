@@ -9,7 +9,8 @@ cost is `fct_production_runs.lot_cost`, not a supplier bill: co-packers bill fin
 only their materials, so the identity "goods billed = COGS + change in stock" was retired (owner, 2026-12-10); the
 bills reconcile to the daily ledger's purchases instead (test_generator_parity). Units leave oldest first, so closing
 stock (on hand and in transit) is the newest lots' units at their cost. Opening stock is zero: the launch build is the
-first run. Room: half a cent a lot, and half of COGS's fourth decimal a unit sold. The helpers keep their names: a
+first run. A unit an online order is waiting for is in COGS already, so it is no closing stock (ruling 20261227-1700).
+Room: half a cent a lot, and half of COGS's fourth decimal a unit sold. The helpers keep their names: a
 "bill" below is a lot's cost.
 
 A version that revalued stock at each month's cost closed on today's bills, but it took up any wrong cost in a month
@@ -23,7 +24,7 @@ from decimal import Decimal
 
 import pytest
 
-from test_costing_reconciliation import WRITTEN_OFF
+from test_costing_reconciliation import WAITING, WRITTEN_OFF, not_yet_sold
 
 CENT, UNIT = Decimal("0.005"), Decimal("0.00005")
 
@@ -121,6 +122,6 @@ HELD = ("SELECT sku, (units_on_hand + units_in_transit)::int FROM costing.fct_in
 def test_production_at_lot_cost_equals_cogs_plus_the_change_in_stock(db):
     runs, costs, held = _q(db, RUN_ROWS), _q(db, COST_ROWS), dict(_q(db, HELD))
     assert runs and costs and held, "not yet generated: costing"
-    gaps = dollar_gaps(runs, costs, held)
+    gaps = dollar_gaps(runs, costs, not_yet_sold(held, dict(_q(db, WAITING))))
     assert not gaps, f"{len(gaps)} SKUs do not close, ${sum(gaps.values()):,.2f} in all"
 
