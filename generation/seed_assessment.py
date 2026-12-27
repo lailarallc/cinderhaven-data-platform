@@ -508,7 +508,7 @@ def event_types() -> set[str]:
 
 
 def own_errors(rng, orders, taken: set, used: dict, base: dict, b) -> list[tuple]:
-    """[(order id, type, dollars, day)]: A4.32's bucket-1 dollars of each type but NOT_OWN, drawn as bucket 3 is. The error is the
+    """[(order id, type, dollars, day)]: A4.32's bucket-1 dollars of each type but NOT_OWN and seed_deductions.EVENTS_ONLY, drawn as bucket 3 is. The error is the
     deduction, so no chance is drawn (owner queue 20261222-2300). It falls on no order in `taken`, where the thing charged for is real."""
     return seed_deductions.bucket_rows(rng, orders, taken, used, base, b, "b1", NOT_OWN) if injection.injecting() else []
 

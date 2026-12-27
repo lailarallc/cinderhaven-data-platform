@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "generation"))
 import realism_bundle  # noqa: E402
 import seed_assessment  # noqa: E402
+import seed_deductions  # noqa: E402
 import seed_trade_claims  # noqa: E402
 from company_character import CHANNELS, WINDOW as YEARS  # noqa: E402
 
@@ -41,20 +42,21 @@ def carried(by_channel: dict) -> dict:
 
 def want(bundle, gross: dict, own=()) -> dict:
     """{(year, type): dollars} for a channel's {year: dollars it carries}, carried()'s. In a world with errors in it, `own` names the
-    types whose bucket-1 dollars, the partner's own errors, sit in the same rows (seed_assessment.own_errors)."""
+    types whose bucket-1 dollars, the partner's own errors, sit in the same rows (seed_assessment.own_errors). A type real events carry whole
+    (seed_deductions.EVENTS_ONLY) has none."""
     g10 = lambda n: bundle.constant("group10_floors", n)  # noqa: E731
     mix, part = g10("within_bucket_mix")()["mix"], g10("bucket_split")()["operational"]
-    return {(2023 + t, k): gross[2023 + t] * rate * (part[2] * m + (part[0] * mix["b1"][k] if k in own else 0)) / 10_000
+    return {(2023 + t, k): 0.0 if k in seed_deductions.EVENTS_ONLY else gross[2023 + t] * rate * (part[2] * m + (part[0] * mix["b1"][k] if k in own else 0)) / 10_000
             for t, rate in enumerate(g10("OPDED")) for k, m in mix["b3"].items()}
 
 
 def mix_problems(bundle, gross, rows, own=()) -> list[str]:
-    """`rows` [(type, dollars, day)]: each type's dollars within one deduction of its own."""
+    """`rows` [(type, dollars, day)]: each type's dollars within one deduction of its own, and not one row of a type that has none."""
     got = defaultdict(list)
     for kind, amount, day in rows:
         got[day.year, kind].append(float(amount))
     return [f"{k}: not its dollars" for k, v in want(bundle, gross, own).items()
-            if abs(sum(got[k]) - v) > max(got[k], default=0)]
+            if abs(sum(got[k]) - v) > (max(got[k], default=0) if v else 0)]
 
 
 def amount_problems(bundle, rows) -> list[str]:
@@ -64,6 +66,8 @@ def amount_problems(bundle, rows) -> list[str]:
         got[kind].append(float(amount))
     bad = []
     for kind, mean in g10("A1017_MEAN").items():
+        if kind in seed_deductions.EVENTS_ONLY:
+            continue
         x, (lo, hi) = got[kind], g10("A1017_BAND")[kind]
         if len(x) < 2:
             bad.append(f"{kind}: too few rows")

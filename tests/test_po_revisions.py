@@ -456,7 +456,9 @@ def test_bucket_3_alone_is_on_the_mix_once_the_errors_rows_are_taken_out(world):
         assert amounts(named) == set(), f"{c}: a type of bucket 3's is off A10.17"
         stale = {e["deduction_id"] for e in world["truth.deduction_errors"] if e["error_type"] == "stale_price_retailer_file"}
         assert amounts(named - stale) == ({"pricing_error"} if c == "retailer" else set())                     # a PO caps the stale file's deductions
-        for kind in ("pricing_error", "receiving_miscount", "late_otif", "damaged_unsaleables"):       # the mix broken with the errors in
+        other = next(r for r in ours if r[0] == "other")
+        assert exact(c, [*ours, ("late_otif", *other[1:])]) == {str((other[2].year, "late_otif"))}, f"{c}: a late fine with no late load passed"
+        for kind in ("pricing_error", "receiving_miscount", "damaged_unsaleables"):       # the mix broken with the errors in
             moved = [("spoilage_shortdated" if k == kind and d.year == 2024 else k, v, d) for k, v, d in ours]
             assert exact(c, moved) == {str((2024, kind)), str((2024, "spoilage_shortdated"))}, f"{c} {kind}: a broken mix passed"
         assert not any(ch.isdigit() for x in b3.mix_problems(B, built[c], []) for ch in x.split(":")[1]), "a problem prints a figure"
