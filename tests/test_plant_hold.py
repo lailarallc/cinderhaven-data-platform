@@ -295,8 +295,10 @@ def gone(loads, sku):
 
 
 def test_a_slip_is_drawn_once_and_the_hold_only_takes_it_away_or_sizes_it(step):
-    if not step["loads"]:
-        pytest.skip("nothing ships over in this world")
+    if not so.ON:
+        assert not step["loads"] and not step["drawn"], "a load with the switch off"
+        return
+    assert step["loads"], "nothing ships over in this world: the lines below prove nothing"
     key, h = lambda x: (x.order, x.sku), step["hold"]  # noqa: E731
     was, now = {key(x): x for x in step["drawn"]}, {key(x): x for x in step["loads"]}
     line = lambda k: next((ln.current, o.cancel) for ch, prefix in so.ORDER_PREFIX.items() if k[0].startswith(f"{prefix}-")  # noqa: E731
@@ -326,8 +328,10 @@ def test_the_hold_shares_out_the_shelf_the_loads_left(step):
 
 def test_what_a_load_leaves_short_inside_the_hold_is_a_fill_failure_and_no_revision(step):
     """Ruling 20261227-0500, condition 4: a slip is found at the dock. The only allocation rows are the hold's own cuts."""
-    if not step["loads"]:
-        pytest.skip("nothing ships over in this world")
+    if not so.ON:
+        assert not step["loads"] and not step["drawn"], "a load with the switch off"
+        return
+    assert step["loads"], "nothing ships over in this world: the lines below prove nothing"
     h, number, short = step["hold"], {f"{so.ORDER_PREFIX[ch]}-": ch for ch in so.ORDER_PREFIX}, set()
     for sku in sorted(set(h.slip) & set(step["after"])):
         if over := gone(step["loads"], sku):
