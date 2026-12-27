@@ -519,7 +519,8 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
     lots; until then it is in transit, so the plan counts it. A case the partner keeps goes to its order's lot. An online order
     the load left nothing for waits, and leaves from the first stock received after: its sale then carries a `ship_date`, the first
     day of the week it left in, and is still sold, and costed, on its order date. One still waiting after the last week leaves from
-    the next stock due.
+    the next stock due. What the loads took starts no run before a stockout week that would not have been made without them, unless it is a
+    minimum run or more (`lost`; owner, 2026-12-26, ruling 20261227-1600).
 
     Returns runs, lots, balances, snaps and issues: (lot, sku, sale, units), one a sale and lot."""
     slip = slip or {}
@@ -599,8 +600,21 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
             held = [x for x in held if x[0] < s]
             return sum(need[wi + 1:s + 1]) - on_hand - sum(u for _, u, _ in held) + dated_out(wi, s + 1, held)
 
+        ordered_in = []        # (week index, arrival week index) of each run the loop ordered
+        taken, cut = [], []    # (week index, units, arrival week index or None) a load took; (week index, units) of wholesale lines that went short
+
+        def lost(s):
+            """What loads leave the shelf short of at stockout week `s`: the units they took since the last run that lands before it was ordered, but
+            for goods back by then, less what orders have gone short. Units an online order waits for are off `free` already."""
+            since = max((k for k, arrive in ordered_in if arrive < s), default=-1)
+            return (sum(n for k, n, back in taken if k > since and (back is None or back >= s)) - sum(n for k, n in cut if k > since))
+
         def sized(wi, stocked, on_hand, held, size, restock=False):
             c = cap(wi, stocked, on_hand, held)
+            if c is not None and not restock and 0 < c < min_run[sku]:
+                s = next(d for d in dark if d >= stocked)
+                if c <= lost(s) and s + 1 < stop:       # with nothing lost no run would be owed: the week's restock serves what waits
+                    return 0
             if c is not None and c - size < min_run[sku]:
                 size = c                     # the rest up to the stockout week, so no run under the minimum is owed
             return max(size, min_run[sku]) if size > 0 or restock else 0
@@ -676,8 +690,13 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
 
         for wi, w in list(enumerate(weeks))[start:]:
             receive(wi - 1)
-            issue(by_week[wi] if over is None else
-                  over.fill(sku, by_week[wi], sum(u for _, u in shelf), week_opens(weeks[0], wi)))
+            filled = by_week[wi]
+            if over is not None:
+                asked_for = need[wi] + over.owed(sku)
+                filled = over.fill(sku, filled, sum(u for _, u in shelf), week_opens(weeks[0], wi))
+                if missed := asked_for - over.owed(sku) - sum(int(x["units"]) for x in filled):
+                    cut.append((wi, missed))
+            issue(filled)
 
             for load in over.leaving(sku, w, stockout_weeks.get(sku, ())) if over is not None else ():
                 gone, left = [], min(load.wanted, sum(u for _, u in shelf))
@@ -691,8 +710,10 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
                 if not gone:                 # it met an empty shelf: nothing extra left the dock
                     continue
                 over.left(load, sum(n for _, n in gone))
+                back = week_after(weeks[0], load.back) if load.back else None
+                taken.append((wi, sum(n for _, n in gone), back))
                 if load.back:
-                    pipeline.append((week_after(weeks[0], load.back), sum(n for _, n in gone), gone))
+                    pipeline.append((back, sum(n for _, n in gone), gone))
                     continue
                 kept_out = True
                 sale = next(x for x in sold if x["order_id"] == load.order)
@@ -742,6 +763,7 @@ def simulate(products, demand, sales, stockout_weeks, slug_skus, min_run, slip=N
                 rid = make(w, done, size,
                            "build_ahead" if policy.safety(due) > SAFETY_DAYS and due.month < BUILD_MONTHS[1] else "reorder_point", False)
                 pipeline.append((arrive, size, rid))
+                ordered_in.append((wi, arrive))
                 incoming += size
 
             for lc, u in shelf:
