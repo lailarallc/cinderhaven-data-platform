@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — A loss just before a plant stockout week starts no run (owner; ruling 20261227-1600, for owner review)
+
+- **Owner, on the frozen build:** "Kept-case fault: fix it. The reviewer rules on the design in writing first. Change nothing else in the build or its checks. Then rerun the two close runs, the two runs with the disasters off, slice 14's proof and the shared private read."
+- **The fault, found after the figures were seen.** The plant plans its last run before a drawn stockout week so the shelf ends that week empty. A partner keeps one extra case, the plan is a few jars short, and the run made for them is raised to A5.29's minimum. The shelf ends the week with stock, so the calendar refuses the stockout.
+- **The rule.** A run before a stockout week is decided as if no load had taken anything. If none would be owed without the loss, and the shortfall is under a minimum run, none is started, provided stock is due after the week.
+- **What counts as lost:** what loads took that is not on the shelf and not due back before the week, since the last run that lands before the week was ordered, less what wholesale orders have gone short. What an online order waits for is off the shelf's count already.
+- **What follows:** in the usual case an online order of the stockout week waits for the next run. A wholesale order goes short only where the loss shows before that week.
+- **As now:** a loss of a minimum run or more still starts a run; so does one before a size leaves the catalogue; the restock run of a stockout week is always made.
+- **Unchanged:** every rate, seed, band, row, drawn week and slip, and the calendar's own rule, no short unless the shelf is empty. With no load the walk is the one there was. No number is typed.
+- **Read again on the fixed build:** the two words on online waits, the list of worlds without disaster 1, and whether the calibration key moved.
+
 ### 2026-12-26 — U11 without the hold: its store sales have their own calibration key (ruling 20261227-0700, reviewer, for owner review)
 
 - **Registered** from this branch's recorded seed 0. Bias run 52019154223 gives DOOR_BIAS -0.0038 and WEEK_BIAS -0.0005, main's own, so neither number changes. The ruling fixed that test before the run. This arm's figures from that run are quoted nowhere else, and the close table says n/a for it.
