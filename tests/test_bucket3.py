@@ -69,6 +69,27 @@ def test_every_deduction_follows_its_order_by_a4_24s_days(drawn):
         assert lo <= (day - shipped[o]).days <= hi, (o, k)
 
 
+def test_no_late_deduction_is_drawn_and_one_with_no_late_load_behind_it_fails(drawn):
+    """Ruling 20261227-2200: A10.11's schedules on real late and short loads are the whole of the type. One planted row, however small, is seen."""
+    rows = _rows(drawn)
+    assert "late_otif" in B.constant("group10_floors", "A1017_MEAN") and not any(k == "late_otif" for k, *_ in rows)
+    assert b3.mix_problems(B, BASE, [*rows, ("late_otif", 0.01, date(2024, 5, 1))]) == ["(2024, 'late_otif'): not its dollars"]
+
+
+@pytest.mark.parametrize("bucket", ("b1", "b3"))
+def test_leaving_the_late_type_out_moves_no_other_types_dollars(monkeypatch, bucket):
+    """The share it had is not dealt to the others: every amount of every other type is the one drawn beside it before."""
+    def amounts():
+        out = defaultdict(list)
+        for _, k, a, d in sd.bucket_rows(init_rng(7), ORDERS, TAKEN, USED, BASE, B, bucket):
+            out[k, d.year].append(a)
+        return {k: sorted(v) for k, v in out.items()}
+    now = amounts()
+    monkeypatch.setattr(sd, "EVENTS_ONLY", ())
+    was = amounts()
+    assert {k for k, _ in was} - {k for k, _ in now} == {"late_otif"} and now == {k: v for k, v in was.items() if k[0] != "late_otif"}
+
+
 def test_a_type_on_another_types_dollars_fails(drawn):
     rows = [("other" if k == "spoilage_shortdated" else k, a, d) for k, a, d in _rows(drawn)]
     assert len(b3.mix_problems(B, BASE, rows)) == 6
@@ -272,7 +293,7 @@ def test_a_deduction_that_finds_no_order_on_its_day_moves_no_other_day(monkeypat
 
 # ---------------------------------------------------------------- a type and year's own streams (ruling 20261225-0030)
 #: two type-years, one dealt early and one later
-TIPS = [(2023, "late_otif"), (2024, "short_ship")]
+TIPS = [(2023, "label_pallet_asn"), (2024, "short_ship")]
 
 
 def _a_row_more_at(year: int, kind: str) -> float:
@@ -330,7 +351,8 @@ def test_a_type_and_years_dollars_are_its_pools_to_the_cent(drawn):
     """So A4.01's yearly rate cannot move when the amounts are dealt again: a type's rows add up to its share of the year's pool, and every one falls in the year."""
     g10 = lambda n: B.constant("group10_floors", n)  # noqa: E731
     mix, share = g10("within_bucket_mix")()["mix"]["b3"], g10("bucket_split")()["operational"][2]
-    want = {(k, y): round(BASE[y] * 100 * rate * share / 100 * part / 100) for y, rate in zip(sorted(BASE), g10("OPDED")) for k, part in mix.items()}
+    want = {(k, y): round(BASE[y] * 100 * rate * share / 100 * part / 100) for y, rate in zip(sorted(BASE), g10("OPDED")) for k, part in mix.items()
+            if k not in sd.EVENTS_ONLY}
     for rows in (drawn, sd.bucket3(init_rng(8), ORDERS, TAKEN, USED, BASE, B)):
         got = defaultdict(int)
         for _, k, a, d in rows:

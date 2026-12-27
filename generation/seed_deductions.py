@@ -23,6 +23,7 @@ The pool is A4.01's rate on gross invoiced of every channel (A1.03; ruling 20261
 are invoiced; small accounts, own site and Amazon carry none (pool_base).
 The plant's short-pays are inside it (in_pool): A4.05's short_ship share of the pool at A4.32's Cinderhaven-caused weight, whatever the
 number of shorts. The fines on a short load are late_otif, and are not rescaled (ruling 20261223-1456).
+No late_otif is drawn here, in either bucket (EVENTS_ONLY): every one is a fine on a load that was late or short.
 """
 from __future__ import annotations
 
@@ -51,6 +52,9 @@ MONTHS = range(1, 13)
 
 #: the old draw's type that stays until its own writer lands: U11's trade claims
 KEPT = ("promo_billback",)
+#: types real events carry whole, so bucket_rows draws none (owner, 2026-12-27; ruling 20261227-2200): A10.11's schedules on late and short loads come to
+#: all of A4.05's late share, and A4.32's other 43% of it was drawn on top. The other types' dollars are not made larger for it
+EVENTS_ONLY = ("late_otif",)
 TERMS = (*KEPT, "slotting")              # agreed charges: no event stands behind them
 #: built before the wholesale seeders run (seed_all.py), A8.01's dollars by year: own site after its codes, Amazon
 ONLINE_SQL = """select y, sum(v) from (select extract(year from created_at)::int as y, subtotal as v from raw.shopify_orders
@@ -212,7 +216,7 @@ def land(rng, weight, span, value, fits, row: tuple, names) -> tuple[int, int] |
 
 def bucket_rows(rng, orders, taken, used, base, b, bucket: str, skip=()) -> list[tuple]:
     """bucket3's rows for either bucket whose dollars come from the pool and not from events: "b3", or "b1", a partner's own errors
-    (seed_assessment.own_errors), less the types in `skip`. A row is told by its stream (`rng`'s only draw), type, year and number in the
+    (seed_assessment.own_errors), less the types in `skip` and EVENTS_ONLY. A row is told by its stream (`rng`'s only draw), type, year and number in the
     draw of the type's amounts that year. The amounts are on a stream for each type and year and the day on the row's own, so a pool that
     makes one row more touches its own type and year (ruling 20261225-0030)."""
     g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
@@ -228,7 +232,7 @@ def bucket_rows(rng, orders, taken, used, base, b, bucket: str, skip=()) -> list
         days = [date(y, 1, 1) + timedelta(days=i) for i in range((min(date(y + 1, 1, 1), WINDOW_END + timedelta(days=1))
                                                                   - date(y, 1, 1)).days)]
         for kind, part in mix.items():
-            if kind in skip:
+            if kind in skip or kind in EVENTS_ONLY:
                 continue
             lo, hi = LAG.get(kind, SHORTAGE)
             span = [(bisect_left(shipped, d - timedelta(days=hi)), bisect_right(shipped, d - timedelta(days=lo)))

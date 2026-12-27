@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-27 — Late fines come from late and short loads alone (owner; ruling 20261227-2200, reviewer, for owner review; written before the build)
+
+- **Owner:** "Fix, then restate." The late-fine overlap is approved; nothing else in the build changes. The reviewer approved the list with this one item.
+- **The overlap:** A10.11 derives the fines on real late and short loads to the whole of A4.05's late share. A4.32 has 57% of that share caused by Cinderhaven and 43% not, and the 43% was drawn on top with no load behind it.
+- **The rule:** `seed_deductions.bucket_rows` draws no `late_otif`, for a partner's own error (3%) or a structural charge (40%). `EVENTS_ONLY` names the type.
+- **What goes with it:** no retailer in the data ever wrongly fines a load that was on time.
+- **Not moved:** every other type's dollars, row by row. Its share is not dealt to them. The day or order of another row can move, because an order has more room.
+- **May move:** both deduction tables, disputes, remittances, payments and what is read from them. The pool is smaller, and further under A4.01, which the owner restates once on 30 datasets.
+- **The vendored rows are not edited here:** A4.32's late weights still say 3 / 57 / 40 until the owner signs.
+- **Found by the tests:** one planted late charge with no late or short load, in either bucket and in both channels.
+
 ### 2026-12-27 — Both costing checks count an online order still waiting at the last snapshot (owner; ruling 20261227-1700, for owner review)
 
 - **Owner, on the frozen build:** the two checks are widened, both builds run once more, and nothing else in the build or its checks changes. Changed after a red, and the close table says so, with both results.

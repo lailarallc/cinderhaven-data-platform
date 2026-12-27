@@ -531,7 +531,7 @@ def own_problems(rows) -> set[str]:
     for _, kind, amount, day in rows:
         got[day.year, kind] += amount
     want = {(y, k): BASE[y] * rate * share / 100 * G10("A432_WEIGHTS")[k][0] / 100 for y, rate in zip(BASE, G10("OPDED"))
-            for k, share in G10("A405_SHARE").items() if k not in ("receiving_miscount", "pricing_error")}
+            for k, share in G10("A405_SHARE").items() if k not in ("receiving_miscount", "pricing_error", "late_otif")}     # late: real loads carry all of it
     if set(got) != set(want) or any(abs(got[k] - v) > 0.02 for k, v in want.items()):
         bad.add("not A4.32's bucket-1 dollars")
     return bad
@@ -543,6 +543,7 @@ def test_a_partners_own_errors_carry_bucket_1s_dollars_on_orders_with_nothing_wr
     assert own_problems(rows) == set()
     assert own_problems(draw(taken=set())) == {"an error where the thing really happened"}
     assert own_problems(rows[1:]) == {"not A4.32's bucket-1 dollars"}
+    assert own_problems([*rows, (ORDERS[1][0], "late_otif", 0.05, date(2024, 5, 1))]) == {"not A4.32's bucket-1 dollars"}       # a fine for a load on time
     assert own_problems(sd.bucket_rows(c.init_rng(9), ORDERS, TAKEN, {}, BASE, B, "b1")) == {"not A4.32's bucket-1 dollars"}   # pricing too
 
 
@@ -582,8 +583,10 @@ def test_no_structural_row_and_no_error_of_a_partners_stands_beside_a_real_event
     """Owner queue 20261223-2015. Told of the charged events alone, as bucket 3 was before, or not of the damage, the draws land on them."""
     real, want = planted()
     assert real == want and beside_problems(real) == set()
-    assert beside_problems(planted(charged_only=True)[0]) == {k for _, k in want}
-    for kind in {k for _, k in want}:
+    drawn = {k for _, k in want} - set(sd.EVENTS_ONLY)
+    assert "late_otif" in {k for _, k in want} - drawn
+    assert beside_problems(planted(charged_only=True)[0]) == drawn
+    for kind in drawn:
         assert beside_problems({x for x in real if x[1] != kind}) == {kind}
 
 
@@ -867,7 +870,10 @@ def test_a_structural_row_moved_beside_a_real_event_is_caught(built):
     ships = {s["shipment_id"]: s["order_id"] for s in world["raw.retailer_shipments"]}
     listed = lambda kind: next(e["row_key"][0] for e in world["truth.uncharged_events"] if e["event_type"] == kind and e["target_table"].startswith("raw.retailer"))  # noqa: E731
     hurt = next(e["shipment_id"] for e in world["truth.deduction_errors"] if e["error_type"] == sa.DAMAGE and e["shipment_id"] in ships)
-    for order, kind in ((ships[listed("late_shipment")], "late_otif"), (ships[listed("asn_error")], "label_pallet_asn"),
+    late = broken(world, "raw.retailer_deductions", lambda r: r["deduction_type"] == "other" and r["deduction_id"] not in events,
+                  order_id=ships[listed("late_shipment")], deduction_type="late_otif")                # none is drawn, so one is made of another
+    assert beside_real_events(late, "retailer") == {"late_otif"}
+    for order, kind in ((ships[listed("asn_error")], "label_pallet_asn"),
                         (listed("price_tier"), "pricing_error"), (ships[hurt], "damaged_unsaleables")):
         moved = broken(world, "raw.retailer_deductions", lambda r: r["deduction_type"] == kind and r["deduction_id"] not in events, order_id=order)
         assert beside_real_events(world, "retailer") == set() and beside_real_events(moved, "retailer") == {kind}
@@ -881,11 +887,11 @@ def test_a_good_notice_fined_is_caught(built):
 
 
 def test_a_late_load_draws_no_deduction_and_no_distributor_is_paid_for_one(built):
-    """One event, one row, one table: the only late_otif deductions are bucket 3's and the partners' own errors."""
+    """One event, one row, one table: a late or short load is fined, and nothing else is ever late_otif (ruling 20261227-2200)."""
     world = built[0]
     for ch in ("retailer", "distributor"):
         fined = {r["order_id"] for r in world[f"raw.{ch}_chargebacks"] if r["reason"] in ("late_delivery", "late_fee")}
-        assert not fined & {r["order_id"] for r in world[f"raw.{ch}_deductions"] if r["deduction_type"] == "late_otif"}
+        assert not [r for r in world[f"raw.{ch}_deductions"] if r["deduction_type"] == "late_otif"]
         assert ch == "retailer" or not fined
     assert [n for n in vars(c) if n.startswith(("LATE_CB", "LATE_DED", "DIST_LATE", "SHORT_SHIP_", "DIST_SHORT_SHIP_"))] == []
 
