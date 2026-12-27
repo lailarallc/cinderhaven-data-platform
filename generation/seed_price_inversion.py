@@ -30,7 +30,7 @@ import seed_own_site_after as after
 from seed_config import ALL_SKUS, DATABASE_URL, DTC_SHOPS, LAUNCH_SKUS, keyed_rng, on_sale
 from seed_ladder import CENTS, cents
 
-INVERSION_ON = True
+INVERSION_ON = False
 INVERSION_SEED = 979
 
 
