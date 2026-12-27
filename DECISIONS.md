@@ -19,6 +19,12 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Seed 0 with no run for a loss just before a stockout week, recorded (ruling 20261227-1600, reviewer, for owner review)
+
+- **Recorded once, from GitHub run 52055698654** at 4eae60b: `world_hashes_u11.json` and `costing_world_u9.json`, on this branch only. 33 of 84 tables moved; the set of tables is the same.
+- **Store sales did not move,** nor did the stores or the distribution log, so the calibration key stands and no bias run is needed.
+- **One acceptance test is red,** the old costing copy, which this record answers.
+
 ### 2026-12-26 — A loss just before a plant stockout week starts no run (owner; ruling 20261227-1600, for owner review)
 
 - **Owner, on the frozen build:** "Kept-case fault: fix it. The reviewer rules on the design in writing first. Change nothing else in the build or its checks. Then rerun the two close runs, the two runs with the disasters off, slice 14's proof and the shared private read."

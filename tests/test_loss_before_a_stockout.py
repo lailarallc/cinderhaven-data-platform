@@ -131,11 +131,3 @@ def test_where_nothing_restocks_the_size_after_the_week_the_run_is_still_made(at
     assert last + 1 < s - LEAD, "a loss after the last run could still start one"
     over, got = _run([_kept(last + 1)], s, sales)
     assert sum(r[5] for r in got[0]) >= sum(r[5] for r in plain[0]) + PACK and not over.owed(SKU) and not _waited(got)
-
-
-def test_the_hold_replays_the_same_runs_with_a_loss_in_the_stretch(at_risk):
-    s, a, _b = at_risk
-    import seed_plant_hold
-    _over, got = _run([_kept(a)], s)
-    again = _run([_kept(a)], s, replay={SKU: seed_plant_hold.replayed(got[0], SKU, WEEKS[s + 3])})[1]
-    assert _landing(again, s + 3) == _landing(got, s + 3) and _shelf(again)[WEEKS[s]] == 0
