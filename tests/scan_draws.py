@@ -49,8 +49,8 @@ WEEK_BIAS = -0.0005  # contract: not a registry value -- sigma_week's mean miss 
 ACCOUNT_BIAS = -0.0035  # contract: not a registry value -- two_way's mean miss on 2,010 redraws at A11.21's solved 0.57 over the
 #                        close run's 30 window-start y1 layouts, no sales or truth read: 0.56651 (se 0.00163), tests/account_bias.py
 #                        (ruling 20261221-0030, DECISIONS 2026-12-21)
-# ci_seeds.calibration_key of the store sales both were measured on; a close run refuses any other
-CALIBRATED_ON = "9b19fbfb2719d0c43149c15ed665e44cb421e248cba9cfe130f462342cc1a710"
+# ci_seeds.calibration_key of the store sales both were measured on; a close run refuses any other. This branch's own: bias run 52019154223 read both the same (DECISIONS 2026-12-26)
+CALIBRATED_ON = "0368cce627ae27689f949af1e3991a40890f42ce1b818682b5b37ea890513ff6"
 YEAR0 = 2023  # contract: not a registry value -- window year 1 (seed_config.WINDOW_START's year)
 
 

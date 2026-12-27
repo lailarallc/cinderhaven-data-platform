@@ -19,6 +19,10 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — U11 without the hold: its store sales have their own calibration key (ruling 20261227-0700, reviewer, for owner review)
+
+- **Registered** from this branch's recorded seed 0. Bias run 52019154223 gives DOOR_BIAS -0.0038 and WEEK_BIAS -0.0005, main's own, so neither number changes. The ruling fixed that test before the run. This arm's figures from that run are quoted nowhere else, and the close table says n/a for it.
+
 ### 2026-12-26 — Over-shipping, the misprints and Costco's clubs on seed 0, recorded (rulings 20261227-0100, -0200 and -0300, reviewer, for owner review)
 
 - **Recorded once, from GitHub run 52003189154,** one build at 3a12365: `world_hashes_u11.json` and `costing_world_u9.json`, each equal to the run's file hash for hash. **36 tables moved** since the last record (51853965769); the set of tables is the same.
