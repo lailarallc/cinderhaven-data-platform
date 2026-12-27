@@ -9,6 +9,7 @@ import yaml
 
 import ci_seeds
 import one_job
+import online_waits
 import seed_runs
 from seed_runs import Gate, Outcome
 
@@ -32,6 +33,7 @@ def _record(**more) -> seed_runs.RunRecord:
     rec.measures = {s: {"band": {"2024": [FIGURE]}} for s in (0, 1)}
     rec.acceptance = {0: {TEST: "failed"}, 1: {TEST: "passed"}}
     rec.failures = {0: {TEST: f"AssertionError: {FIGURE}"}}
+    rec.online_waits = {s: {online_waits.INSIDE: "yes", online_waits.OVER: "no"} for s in (0, 1)}
     rec.legs = {0: LEGS, 1: {**LEGS, "disaster 1": False}}
     rec.verdicts = {g.name: seed_runs.judge(g, rec.outcomes[g.name]) for g in gates}
     rec.verdicts["acceptance"] = seed_runs.acceptance_verdict(rec)
@@ -49,6 +51,7 @@ def test_names_words_one_hash_and_the_listed_means_leave_and_no_worlds_figure():
     assert "mean of 2 worlds, 1 with disaster 1: a511_internal_fill[y1] 1.2362" in said and "a511_internal_fill[y3] 1.2362" in said
     assert "gate failed: whole_world" in said and f"{TEST}: failed" in said and said.endswith(one_job.VERDICTS[2])
     assert f"{FILL}[y2]: fail" in said and not re.search(rf"\[y2\].*\d\.\d", said)          # 2024 in a word, never a figure
+    assert said.count(f"  {online_waits.INSIDE}: yes") == said.count(f"  {online_waits.OVER}: no") == 2
     for hidden in ("0.736", "1.736", "1234", "raw.stores", "AssertionError", "a" * 32, "band"):
         assert hidden not in said, "a figure of one world is out"
     assert len(re.findall(r"world \d+: built [0-9a-f]{64}$", said, re.M)) == 2
@@ -66,6 +69,9 @@ def test_names_words_one_hash_and_the_listed_means_leave_and_no_worlds_figure():
     ("a test's message for its word", lambda s: s["worlds"]["0"]["tests not as expected"].update({TEST: f"failed: {FIGURE}"})),
     ("a test nobody ran", lambda s: s["worlds"]["0"]["tests not as expected"].update({f"{FIGURE}": "failed"})),
     ("a gate nobody has", lambda s: s["worlds"]["0"]["gates failed"].append(f"{FIGURE}")),
+    ("how many orders waited", lambda s: s["worlds"]["0"]["online waits"].update({online_waits.INSIDE: 7})),
+    ("which week they waited to", lambda s: s["worlds"]["0"]["online waits"].update({"until": "2025-01-04"})),
+    ("one of the two words alone", lambda s: s["worlds"]["0"]["online waits"].pop(online_waits.OVER)),
     ("a figure for a count", lambda s: s.update(judged=FIGURE)),
     ("a figure in the verdict", lambda s: s.update(verdict=f"PASS {FIGURE}")),
 ])

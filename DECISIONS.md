@@ -183,6 +183,8 @@ Each entry:
 - **What its log may hold.** A world: built or not, its hard gates and acceptance tests that are not as expected, by name, and one hash of the whole world. Across the worlds: each gate's name and a word, and thirteen
   means at the gates' precision: `a511_internal_fill`, `a518_scored_in_full_owed_u11`, `a512_short_ship_owed_u11`, `a512_cinderhaven_reduction_owed_u11`, `a521_stockout` and `a101_wholesale_invoiced`, 2023 and 2025, and
   `order_season_slope[all]`; with how many worlds, and how many have the disaster. All else is refused by a list in code. A 2024 gate says pass or fail, never its figure.
+- **Added 2026-12-26, before the first run with loads (ruling 20261227-0500, condition 2):** a world also says yes or no to `tests/online_waits.py`'s two questions, whether an online order waited from inside the hold and
+  whether the longest wait is over 3 weeks. No count and no week.
 - **Not in it yet:** the hold's cut for 2025, the season slope as planned, and the two lines "stays in 2024". They need their own reading.
 - **The disasters-off run (ruling 20261226-2100).** The other figures come from the same worlds with both disasters off and the misprints on, through the same job. It sends `OFF_MEANS` alone: no world, no word, no hash. No key is on both lists, so no gap
   between the runs can be read. A4.01's total, A4.19, anything by deduction type and any account's own are on neither. It judges nothing. It waits for the owner's answer on the old lane files. A gate whose word differs between the two goes in the private close table and to the reviewer.

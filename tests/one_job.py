@@ -5,7 +5,8 @@
 The lanes of seed-runs.yml send every world's own figures to files anyone can read. U10's worlds without the disaster are public too, so with a disaster
 on those figures would give its size away. Here the worlds are built side by side on one runner, nothing is uploaded, and the log gets what `check` allows:
 
-- a world: whether it was built, its hard gates and acceptance tests that are not as expected, by name, and one hash of all its tables together;
+- a world: whether it was built, its hard gates and acceptance tests that are not as expected, by name, one hash of all its tables together, and yes or no to
+  tests/online_waits.py's two questions (ruling 20261227-0500, condition 2);
 - across the worlds: each gate's name and a word, and the means of MEANS, with how many worlds they cover and how many have the disaster.
 
 A build with both disasters off (ruling 20261226-2100) sends OFF_MEANS and nothing else: no world, no word, no hash. It judges nothing; the run with them on does.
@@ -23,6 +24,7 @@ import time
 import traceback
 from pathlib import Path
 
+import online_waits
 import seed_runs
 
 WORKERS = 3
@@ -41,7 +43,7 @@ DISASTERS = {"seed_case_pack.CASE_PACK_ON", "seed_price_inversion.INVERSION_ON"}
 GATE_WORDS = ("pass", "fail", "red as listed", "red, but not as listed", "listed red, and it passes", "not judged in this run")
 TEST_WORDS = ("failed", "skipped", "not run")
 VERDICTS = ("PASS", "FAIL", "A MEASUREMENT, NOT A CLOSE RUN")
-WORLD_FIELDS = {"built", "gates failed", "tests not as expected", "hash"}
+WORLD_FIELDS = {"built", "gates failed", "tests not as expected", "hash", "online waits"}
 RUN_FIELDS = {"commit", "worlds", "with disaster 1", "gates", "means", "tests", "judged", "verdict", "waits on the owner"}
 
 
@@ -96,7 +98,8 @@ def gather(rec: seed_runs.RunRecord, gates: list) -> dict:
     for s in rec.seeds:
         tests = {t: o for t, at in wrong.items() for o, seeds in at.items() if s in seeds}
         worlds[str(s)] = {"built": s in rec.worlds, "gates failed": [g for g in hard if any(o["seed"] == s and not o["passed"] for o in rec.outcomes[g])],
-                          "tests not as expected": tests, "hash": one_hash(rec.worlds[s]) if s in rec.worlds else None}
+                          "tests not as expected": tests, "hash": one_hash(rec.worlds[s]) if s in rec.worlds else None,
+                          "online waits": rec.online_waits.get(s, {})}
     return {"commit": rec.commit, "worlds": worlds, "with disaster 1": sum(bool(at["disaster 1"]) and not at["why"] for at in rec.legs.values()),
             "gates": {n: gate_word(v) for n, v in rec.verdicts.items()},
             "means": {n: round(v["mean"], 4) for n, v in rec.verdicts.items() if n in MEANS and "mean" in v},
@@ -126,6 +129,7 @@ def check(sent: dict, gates: list, tests: set[str]) -> dict:
         need(isinstance(w["built"], bool) and (w["hash"] is None or re.fullmatch(r"[0-9a-f]{64}", str(w["hash"]))), "a world's hash")
         need(set(w["gates failed"]) <= names, "a world's gate")
         need(set(w["tests not as expected"]) <= tests and set(w["tests not as expected"].values()) <= set(TEST_WORDS), "a world's test")
+        need(set(w["online waits"]) in (set(), {online_waits.INSIDE, online_waits.OVER}) and set(w["online waits"].values()) <= {"yes", "no"}, "a world's two words")
     return sent
 
 
@@ -138,6 +142,7 @@ def lines(sent: dict) -> list[str]:
     out += ["  every other figure: not shown with disaster 1 on"]
     for s, w in sent["worlds"].items():
         out += [f"world {s}: {'built' if w['built'] else 'NOT BUILT'} {w['hash'] or ''}".rstrip()]
+        out += [f"  {what}: {word}" for what, word in w["online waits"].items()]
         out += [f"  gate failed: {g}" for g in w["gates failed"]] + [f"  {t}: {o}" for t, o in sorted(w["tests not as expected"].items())]
     if sent["waits on the owner"]:
         out += ["A REHEARSAL: a world here waits on the owner"]

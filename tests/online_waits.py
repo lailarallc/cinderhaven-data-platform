@@ -6,8 +6,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from seed_plant_stockouts import WEEK_DAYS, week_ending
-
 LONGEST = 3         # weeks: the longest wait DECISIONS records from the sizing that ruling 20261223-1345 let the loads' rule stand on
 WAITED = "SELECT sku, sold_on, ship_date FROM costing.fct_lot_shipments WHERE channel IN ('dtc', 'amazon') AND ship_date IS NOT NULL"
 INSIDE, OVER = "an online order waits from inside the hold", f"the longest online wait is over {LONGEST} weeks"
@@ -16,6 +14,7 @@ INSIDE, OVER = "an online order waits from inside the hold", f"the longest onlin
 def words(rows, slip: dict, first, last) -> dict[str, str]:
     """`rows` WAITED's. `slip` the held sizes, `first` and `last` the hold's weeks (seed_plant_hold.window). From inside: a held size's order was still
     waiting at the end of one of those weeks, whenever it was placed."""
+    from seed_plant_stockouts import WEEK_DAYS, week_ending         # here, for tests/one_job.py reads the words alone and must load no seeder
     waits = [(sku, week_ending(sold), week_ending(left)) for sku, sold, left in rows]
     return {INSIDE: "yes" if any(sku in slip and sold <= last and left > first for sku, sold, left in waits) else "no",
             OVER: "yes" if any(left - sold > timedelta(days=LONGEST * WEEK_DAYS) for _sku, sold, left in waits) else "no"}

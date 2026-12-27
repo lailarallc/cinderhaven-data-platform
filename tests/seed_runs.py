@@ -147,6 +147,7 @@ class RunRecord:
     failures: dict[int, dict] = field(default_factory=dict)  # seed -> {failed test: its message}, public tests only
     legs: dict[int, dict] = field(default_factory=dict)  # seed -> disaster 1's legs there (seed_case_pack.record), with its switch on
     calendar: dict[int, str] = field(default_factory=dict)  # seed -> harness.CALENDAR_WORDS, where the lost weeks changed the plant's calendar
+    online_waits: dict[int, dict] = field(default_factory=dict)  # seed -> online_waits.py's two words, in the one job alone
     measurement: bool = False  # tier=measure: figures for a decision, never a close (ruling 20261226-0230)
 
     @property
@@ -438,6 +439,7 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.failures = {e["seed"]: e["failures"] for e in results if "failures" in e}
     rec.legs = {e["seed"]: e["disaster_1"] for e in results if "disaster_1" in e}
     rec.calendar = {e["seed"]: e["plant_calendar"] for e in results if "plant_calendar" in e}
+    rec.online_waits = {e["seed"]: e["online_waits"] for e in results if "online_waits" in e}
     rec.repeat = repeat
     for g in gates:
         if g.waiting:
@@ -1346,6 +1348,9 @@ def _lane_child(args) -> int:
         if os.environ.get(ON_GITHUB) != "1" and "not_built" not in entry:      # a reading, no gate: it stays in the truth-side store
             import a402_split
             a402_split.record(args.lane_seed, _validator_conn, store)
+        if os.environ.get(ONE_JOB) == "1" and "not_built" not in entry:         # yes or no twice, for this job's log alone
+            import ci_seeds
+            entry["online_waits"] = ci_seeds._online_waits()
     import harness
     if args.lane_seed in harness.LEGS:                   # disaster 1 is on. Which center, and which it passed over, stay on the runner
         entry["disaster_1"] = harness.LEGS[args.lane_seed]["legs"]
