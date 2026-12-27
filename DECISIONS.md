@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-27 — Both costing checks count an online order still waiting at the last snapshot (owner; ruling 20261227-1700, for owner review)
+
+- **Owner, on the frozen build:** the two checks are widened, both builds run once more, and nothing else in the build or its checks changes. Changed after a red, and the close table says so, with both results.
+- **The gap:** an online order that waits for stock is sold, and costed, on its order's day (ruling 20261223-1345), and is in stock until it leaves. At the last snapshot its units were counted as sold and as held.
+- **The rule.** Waiting: units sold online by the last snapshot that leave after it, from `costing.fct_lot_shipments`. Units: made = sold + held - waiting, size by size. Dollars: closing stock is held less waiting, at the newest lots' cost. More waiting than held for a size is an error. Neither room moved.
+- **Still found, each planted** (`tests/test_costing_lots.py`): a unit neither sold, held nor waiting; stock nobody made; a waiting order left out; a waiting unit at the wrong lot's cost; a wholesale line, or an online one that has left, taken for waiting.
+- **What it can't see:** a sold unit wrongly dated after the snapshot and also missing from stock.
+- **Two ways it can still be red, named before the runs:** goods on their way back at the last snapshot are old lots, and the dollars check prices them as the newest; and an order that took from one lot before the snapshot and from the same lot after it shows one row, at the later day.
+- **Do not:** change either check again after its 30-world result. A red that is left is the owner's.
+
 ### 2026-12-26 — Seed 0 with no run for a loss just before a stockout week, recorded (ruling 20261227-1600, reviewer, for owner review)
 
 - **Recorded once, from GitHub run 52055698654** at 4eae60b: `world_hashes_u11.json` and `costing_world_u9.json`, on this branch only. 33 of 84 tables moved; the set of tables is the same.
