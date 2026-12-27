@@ -144,7 +144,7 @@ def test_only_an_online_unit_sold_by_the_last_snapshot_and_gone_after_it_waits(d
                 ("retailer", 0, 1, False), ("distributor", 0, 1, False), ("small_account", 0, 1, False)):
             cur.execute("SAVEPOINT one")
             cur.execute("INSERT INTO costing.fct_lot_shipments (lot_code, channel, order_id, sku, units, sold_on, ship_date) "
-                        "SELECT %s, %s, 'PLANTED', %s, 7, max(snapshot_date) + %s, max(snapshot_date) + %s FROM costing.fct_inventory_snapshot",
+                        "SELECT %s, %s, 'PLANTED', %s, 7, max(snapshot_date) + %s::int, max(snapshot_date) + %s::int FROM costing.fct_inventory_snapshot",
                         (lot, channel, sku, sold, left))
             assert (waiting(cur).get(sku, 0) - was == 7) is counts, (channel, sold, left)
             cur.execute("ROLLBACK TO SAVEPOINT one")
