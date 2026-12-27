@@ -33,6 +33,9 @@ the published world's third rotation is under A10.05's 60% (private run 52023757
 - **Truth alone.** No order, sale, dollar or raw row moves, and a reader of raw cannot see the event. The close table says so.
 - **This check is not changed again.** It was changed once after a red, and this answers a second one. A first or second rotation under 60 goes to the owner and never gets a chain.
 - **Disclosed, not changed:** A5.38's dollar share takes more units than A10.05's clubs buy, so some weak sell-through is built in.
+- **Run on 30 worlds of the hold build** (52029819383, cea75ec against 9909af3): every world builds, no public table moves, and the built-world test passes in all 30.
+- **The count, one measure on three builds:** under 60, main 0 of 30, hold only 0 of 30, both in 1 of 30 (the published world, third rotation). Under 75, the same 8 worlds on all three. No first or second
+  rotation is under 60 (private runs 52027761163, 52024140146, 52034264451, words only).
 
 ### 2026-12-26 — The clubs' sell-through is read over what was shipped to the rotation (ruling 20261227-0600, ruled by the reviewer, for owner review)
 
