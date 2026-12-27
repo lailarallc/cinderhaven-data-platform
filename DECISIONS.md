@@ -35,6 +35,9 @@ Each entry:
 - **As now:** a loss of a minimum run or more still starts a run; so does one before a size leaves the catalogue; the restock run of a stockout week is always made.
 - **Unchanged:** every rate, seed, band, row, drawn week and slip, and the calendar's own rule, no short unless the shelf is empty. With no load the walk is the one there was. No number is typed.
 - **Read again on the fixed build:** the two words on online waits, the list of worlds without disaster 1, and whether the calibration key moved.
+- **Read privately on seed 0, once.** With no load, and with loads that send nothing, every walk is the same, hash for hash, as before the fix. The plant's stockouts in the three full years are the ones there are with no load.
+- **Not reached by the fix:** a stockout week that is the last week a size is made, or the calendar's own last. Nothing restocks the size after it, so the run is still made there. The reading's terms, fixed before it, had left that week out; the reviewer amended them after it (second amendment). The close table says so, with how many such weeks the 30 worlds hold. If they move a printed figure, it comes back.
+- **On this branch** the test that the hold replays the same runs is left out: there is no hold here (`seed_plant_hold.py` is on `u11-joint-hold`).
 
 ### 2026-12-26 — U11 without the hold: its store sales have their own calibration key (ruling 20261227-0700, reviewer, for owner review)
 
