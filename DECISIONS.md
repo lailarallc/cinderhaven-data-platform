@@ -19,6 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — Seed 0 on the build with both, recorded (rulings 20261227-0500 and -1100, reviewer, for owner review)
+
+- **Recorded once, from GitHub run 52029997613** at ee01a8c: `world_hashes_u11.json` and `costing_world_u9.json`. On this branch only, which never goes to main. 54 of 84 tables moved since the last record (51875643448,
+  short-dated beside the hold), the set of tables is the same, and against U10's record the moved tables are exactly the ones `U11_MOVED` names.
+- **Nothing moved since 8340a68** (run 52018978068), the build before Costco's non-renewal and the fill check's change: every table is the same. The survivability test is green; it was the only red that was new there.
+- **Read first, words only:** an online order waits from inside the hold, yes; the longest online wait is over 3 weeks, no. So it is recorded.
+- **Eleven acceptance tests are red,** the ones already red at 8340a68: seven linked checks of disaster 1, the own site's 3PL, parcels and codes, and the old costing copy, which this record answers.
+
 ### 2026-12-26 — Costco's non-renewal is recorded (owner; design: ruling 20261227-1100, ruled by the reviewer, for owner review)
 
 Owner: "record the non-renewal, as A10.05 says. Change nothing else. ... A first or second rotation under 60% must still fail. ... Neither row changes." On the joint build
