@@ -19,6 +19,10 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-26 — The build with both: its store sales have their own calibration key (ruling 20261227-0700, reviewer, for owner review)
+
+- **Registered** from this branch's recorded seed 0. Bias run 52018997653 gives DOOR_BIAS -0.0038 and WEEK_BIAS -0.0005, main's own, so neither number changes. The ruling fixed that test before the run.
+
 ### 2026-12-26 — Seed 0 on the build with both, recorded (rulings 20261227-0500 and -1100, reviewer, for owner review)
 
 - **Recorded once, from GitHub run 52029997613** at ee01a8c: `world_hashes_u11.json` and `costing_world_u9.json`. On this branch only, which never goes to main. 54 of 84 tables moved since the last record (51875643448,
