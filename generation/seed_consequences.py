@@ -9,6 +9,9 @@ here from the built orders and paid dates, never listed. A run of quarters below
   on the ledger's days, the ones production stops on: "the hold falls on every supplier the same day". Costing bills by the run, so a supplier's own
   bill may reach the hold's line a day or two into it; one that never does, or does outside it, stops the build. Cash in
   advance is a stage only where the first bill after the release was paid the day it was raised.
+- Costco (A10.05, A10.09; ruling 20261227-1100): "not renewed" at the window's end, in every world, because its dollars a club-week are under the
+  band. That chain is A10.05's own: no line of A10.02 carries its metric, so it answers no check. Where the last rotation alone is under A10.02's
+  sell-through line, a second chain says "no re-order", the same event. An earlier rotation under the line gets no chain, and the check fails.
 - Walmart, Kroger, UNFI and KeHE: no built world crosses their lines, and the pinned trial draws none at Walmart. One that did stops the build.
 
 `cause` is worked out too (ruling 20261226-1730). Two things are undone, each alone and then together: truth.hold_moves, and the lines disaster 1 cut and left
@@ -25,7 +28,7 @@ import psycopg2
 
 import realism_bundle
 import seed_case_pack
-from seed_config import DATABASE_URL, PRICE_ACCOUNT, RETAILER_OTIF_WINDOW_DAYS, WINDOW_END, WINDOW_START, keyed_rng
+from seed_config import CLUB_FROM, DATABASE_URL, PRICE_ACCOUNT, RETAILER_OTIF_WINDOW_DAYS, WINDOW_END, WINDOW_START, keyed_rng
 from seed_ladder import PERCENT, SHARE_ACCOUNT
 from seed_orders import TRANSIT
 from seed_retailer import RETAILER_KEY
@@ -47,6 +50,10 @@ HOLD, MISSES = "co-packer hold: allocation shortage", "scored misses"
 DISASTER = "case-pack disaster: allocation shortage"
 BOTH = f"{HOLD}; {DISASTER}"
 CASH = "bills paid late: part-held AP runs"
+CLUB = "RET-COSTCO"
+ROTATION_WEEKS, REVIEW_WEEK = 12, 10        # A10.05: a rotation's length, and the week its sell-through is read by
+CLUB_BAND_LOW = 500                         # A10.05: the least a club should bring in a week, in dollars, to be renewed
+CLUB_WEEK, NOT_RENEWED = "dollars per club-week", "not renewed"
 COLUMNS = ("chain_id", "stage_seq", "account_id", "sku", "metric", "breach_period_start", "breach_period_end", "stage", "stage_date", "cause")
 
 #: A line's units as its account scores them: asked for, cut, never filled, and what a retailer's early change takes out of the count (A5.18).
@@ -70,6 +77,17 @@ LINES = """
 ARRIVED = """SELECT o.retailer_id, o.requested_ship_date, s.delivery_date FROM raw.retailer_orders o JOIN raw.retailer_shipments s USING (order_id)
     WHERE s.delivery_date IS NOT NULL AND o.requested_ship_date <= %s"""
 MOVES = "SELECT order_id, sku, units, again_order_id FROM truth.hold_moves WHERE channel <> 'small_account'"
+#: Costco's POs, each with its place in the order they were raised: (place, PO date, day it landed, units shipped, dollars invoiced).
+#: Units and dollars less what Costco sent back: its return, or more than a case over with none yet, which is on its way past the window's end.
+CLUB_KEPT = """(l.units_shipped - coalesce(r.units_returned, CASE WHEN l.units_shipped - ol.units_current > p.case_pack_qty
+                                                                 THEN l.units_shipped - ol.units_current ELSE 0 END))"""
+CLUB_POS = f"""SELECT dense_rank() OVER (ORDER BY o.po_date, o.order_id) - 1, o.po_date, s.delivery_date, coalesce(sum({CLUB_KEPT}), 0),
+        coalesce(sum({CLUB_KEPT} * ol.unit_price), 0)
+    FROM raw.retailer_orders o LEFT JOIN raw.retailer_shipments s USING (order_id) LEFT JOIN raw.retailer_shipment_lines l USING (shipment_id)
+    LEFT JOIN raw.retailer_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku LEFT JOIN raw.product_master p ON p.sku = l.sku
+    LEFT JOIN raw.wholesale_returns r ON r.retailer_shipment_id = l.shipment_id AND r.sku = l.sku
+    WHERE o.retailer_id = %s GROUP BY o.po_date, o.order_id, s.shipment_id, s.delivery_date ORDER BY 1, 3"""
+CLUB_SOLD = """SELECT d.week_ending, sum(d.units_sold) FROM raw.scan_data d JOIN raw.stores s USING (store_id) WHERE s.retailer_id = %s GROUP BY 1"""
 BILLS = "SELECT supplier_id, invoice_date, due_date, paid_date FROM costing.fct_supplier_invoices"
 
 
@@ -170,7 +188,7 @@ def account_chains(b, lines: list, ships: list, moves: list, disaster: dict) -> 
     out = []
     for who, ident, metric, unit, drop, lasts in drop_lines(b):
         if lasts not in SPANS or unit != "pct":
-            continue                                   # Costco's sell-through leads to no chain here, and a supplier's days are supplier_chains'
+            continue                                   # Costco's sell-through is club_chains', and a supplier's days are supplier_chains'
         need, kind = SPANS[lasts]
         series = scored(lines, ident, kind) if metric in SCORED else on_time(ships, ident, kind)
         if not series:
@@ -184,6 +202,52 @@ def account_chains(b, lines: list, ships: list, moves: list, disaster: dict) -> 
                 was = scored(undone(lines, moves if hold else [], disaster if script else {}), ident, kind)
                 return not runs({k: was[k] for k in run if k in was}, drop, need)
             out.append((ident, metric, start, end, [(REVIEW, review_date(ident, metric, start, end))], cause(clears)))
+    return out
+
+
+def club_rotations(pos: list, sold: list, depots: int) -> list[tuple]:
+    """[(first day, the day week 10 ends, last day, % sold by week 10 of what was shipped to it)] of each rotation, from CLUB_POS's and CLUB_SOLD's rows.
+    A delivery serves its depot until the next one there, the last until the window's end, and a rotation takes the part of its units that the days they
+    share are of the days it serves (ruling 20261227-0600). tests/survivability_series.py reads the same rule in its own code, and the two are held equal."""
+    after, long = LAST_DAY + timedelta(days=1), timedelta(weeks=ROTATION_WEEKS)
+    opens = CLUB_FROM - timedelta(days=(CLUB_FROM.weekday() + 1) % WEEK_DAYS)     # a scan week starts on a Sunday
+    served = []                                                                   # [(from, to, units)]
+    for depot in range(depots):
+        landed = defaultdict(float)
+        for place, _raised, day, units, _dollars in pos:
+            if place % depots == depot and day and units and day <= LAST_DAY:
+                landed[day] += float(units)
+        days = sorted(landed)
+        served += [(day, to, landed[day]) for day, to in zip(days, [*days[1:], after])]
+    out = []
+    while opens + long <= after:
+        ends, by = opens + long, opens + timedelta(weeks=REVIEW_WEEK) - timedelta(days=1)
+        early = WINDOW_START if not out else opens                                # what came before the clubs open is the first rotation's
+        came = sum(units * max((min(to, ends) - max(day, early)).days, 0) / (to - day).days for day, to, units in served)
+        went = sum(float(n) for week, n in sold if opens <= week <= by)
+        out.append((opens, by, ends - timedelta(days=1), PERCENT * went / came if came else 0.0))
+        opens = ends
+    return out
+
+
+def club_chains(b, pos: list, sold: list) -> list[tuple]:
+    """account_chains' rows for Costco: not renewed in every world, and "no re-order" where its last rotation alone is under A10.02's line."""
+    g10 = lambda n: b.constant("group10_floors", n)  # noqa: E731
+    club_weeks = g10("costco_annual_units")()[0] * g10("CLUB_TWIN_PRICE") / g10("club_week_dollars")()       # the row's own divisor
+    if sum(float(dollars) for *_, dollars in pos) / club_weeks >= CLUB_BAND_LOW:
+        raise RuntimeError("Costco's dollars a club-week are not under the band, and no rule says why it did not renew")
+    [(metric, drop, lasts, leads_to)] = [(m, d, t, c) for _w, m, _u, _t, _tol, d, t, c in b.printed(
+        "group10_floors", "A10.02", g10("A1002_LINES_LABEL")) if g10("A1002_ACCOUNT_IDS")[_w] == CLUB]
+    if lasts != f"by week {REVIEW_WEEK}":
+        raise RuntimeError("A10.02's Costco line is not read by A10.05's week")
+    read = club_rotations(pos, sold, g10("dcs")("Costco", LAST_DAY.year - WINDOW_START.year))
+    if any(raised > read[-1][2] for _place, raised, *_ in pos):
+        raise RuntimeError("Costco raised a PO after its last rotation ended, so it did not go without a re-order")
+    out = [(CLUB, CLUB_WEEK, CLUB_FROM, LAST_DAY, [(NOT_RENEWED, LAST_DAY)], "dollars per club-week under the band")]
+    under = [r for r in read if r[3] < drop]
+    if under == read[-1:]:
+        start, by, _ends, _value = read[-1]
+        out.append((CLUB, metric, start, by, [(leads_to, LAST_DAY)], f"under {drop}% {lasts}: the same event as {NOT_RENEWED}"))
     return out
 
 
@@ -250,7 +314,8 @@ def main():
             cur.execute(sql, args)
             return cur.fetchall()
         lines = rows(LINES, *(list(c) for c in zip(*rules(b))), LAST_DAY)
-        chains = account_chains(b, lines, rows(ARRIVED, LAST_DAY), rows(MOVES), seed_case_pack.took()) + supplier_chains(b, rows(BILLS))
+        chains = account_chains(b, lines, rows(ARRIVED, LAST_DAY), rows(MOVES), seed_case_pack.took()) + supplier_chains(b, rows(BILLS)) \
+            + club_chains(b, rows(CLUB_POS, CLUB), rows(CLUB_SOLD, CLUB))
     populate_truth(conn, "consequence_chains", COLUMNS, chain_rows(chains))
     conn.commit()
     conn.close()

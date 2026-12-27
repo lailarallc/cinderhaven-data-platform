@@ -40,6 +40,7 @@ def test_the_count_sees_a_breach_whose_delist_falls_after_the_window():
 
 
 # ---------------------------------------------------------------- the writer, on made-up orders and bills
+import dataclasses  # noqa: E402
 import datetime as dt  # noqa: E402
 
 import seed_consequences as sq  # noqa: E402
@@ -209,6 +210,11 @@ def test_the_writer_writes_truth_alone():
     assert not any(f"{verb} " in source.replace("\"", " ") for verb in ("INSERT INTO", "UPDATE RAW", "DELETE FROM", "TRUNCATE", "ALTER TABLE"))
 
 
+def test_the_writer_writes_one_truth_table():
+    source = Path(sq.__file__).read_text(encoding="utf-8")
+    assert source.count("populate_truth(") == 1 == source.count('populate_truth(conn, "consequence_chains"')
+
+
 # ---------------------------------------------------------------- the clubs' sell-through (ruling 20261227-0600)
 DAY, WEEK, AFTER = dt.timedelta(days=1), dt.timedelta(weeks=1), dt.date(2026, 1, 1)
 SATURDAYS = [ss.CLUB_OPENS + 6 * DAY + n * WEEK for n in range(39)]
@@ -300,8 +306,14 @@ def test_the_check_takes_off_the_units_the_clubs_stock_step_does(monkeypatch):
 @pytest.mark.db
 def test_a_line_sent_back_comes_off_its_delivery_once_and_raw_holds_no_second_return_of_it(db):
     """One line of Costco's is sent back, rolled back after: it leaves its own delivery and no other PO moves. raw refuses a second row for the same
-    line, so none can double it; CLUB_POS sums them all the same."""
+    line, so none can double it; CLUB_POS sums them all the same. seed_consequences takes off the same units in its own SQL, and those of a load still out."""
     import psycopg2
+    def writers(cur) -> list:
+        cur.execute(sq.CLUB_POS, (sq.CLUB,))
+        total: dict = {}
+        for place, _raised, _day, units, _dollars in cur.fetchall():
+            total[place] = total.get(place, 0) + units
+        return [total[k] for k in sorted(total)]
     def read(cur) -> dict:
         cur.execute(ss.CLUB_POS)
         total: dict = {}
@@ -311,6 +323,7 @@ def test_a_line_sent_back_comes_off_its_delivery_once_and_raw_holds_no_second_re
     try:
         with db.cursor() as cur:
             before = read(cur)
+            assert writers(cur) == list(before.values())
             cur.execute("""SELECT o.order_id, l.shipment_id, l.sku, l.units_shipped, s.delivery_date FROM raw.retailer_shipments s
                 JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
                 JOIN raw.retailer_order_lines ol ON ol.order_id = o.order_id AND ol.sku = l.sku
@@ -319,8 +332,105 @@ def test_a_line_sent_back_comes_off_its_delivery_once_and_raw_holds_no_second_re
             write = ("INSERT INTO raw.wholesale_returns (return_id, retailer_shipment_id, sku, units_returned, received_date, weight_lbs, return_freight)"
                      " VALUES (%s, %s, %s, %s, %s, 1, 1)")
             cur.execute(write, ("TEST-BACK-1", shipment, sku, units, day))
-            assert read(cur) == before | {order: before[order] - units}
+            assert read(cur) == before | {order: before[order] - units} and writers(cur) == list(read(cur).values())
             with pytest.raises(psycopg2.errors.UniqueViolation):
                 cur.execute(write, ("TEST-BACK-2", shipment, sku, units, day))
+            db.rollback()
+            out = "UPDATE raw.retailer_shipment_lines SET units_shipped = units_shipped + %s WHERE shipment_id = %s AND sku = %s"
+            case = so.PRODUCT[sku]["case_pack_qty"]
+            cur.execute("UPDATE raw.retailer_shipment_lines l SET units_shipped = ol.units_current FROM raw.retailer_order_lines ol"
+                        " WHERE l.shipment_id = %s AND l.sku = %s AND ol.order_id = %s AND ol.sku = l.sku", (shipment, sku, order))
+            whole = read(cur)
+            for over, kept in ((case, case), (4 * case, 0)):                 # a case kept, then a load over a case with no return yet
+                cur.execute(out, (over, shipment, sku))
+                assert read(cur) == whole | {order: whole[order] + kept} and writers(cur) == list(read(cur).values())
     finally:
         db.rollback()
+
+
+# ---------------------------------------------------------------- Costco did not renew (ruling 20261227-1100)
+CLUB_LINE = next(x for x in sc.lines(B) if x.duration == "by week 10")
+THIRD = (dt.date(2025, 9, 14), dt.date(2025, 11, 22))
+END = dt.date(2025, 12, 31)
+
+
+def clubs(*sells, dollars=2_000_000, last_po=dt.date(2025, 11, 5)):
+    """(CLUB_POS's rows, CLUB_SOLD's) of a year whose three rotations sell `sells` % by week 10 of the 12,000 units each is shipped."""
+    pos = [(4 * k + d, last_po if (k, d) == (2, 3) else ss.CLUB_OPENS + k * ss.ROTATION, ss.CLUB_OPENS + k * ss.ROTATION, 3000, dollars / 12)
+           for k in range(3) for d in range(4)]
+    pos[8:] = [(n, raised, day, units * (END + DAY - day).days / 84, d) for n, raised, day, units, d in pos[8:]]   # these serve to the window's end
+    sold = [(ss.CLUB_OPENS + 6 * DAY + (12 * k + w) * WEEK, 12000 * s / 100 / 10 if w < 10 else 0) for k, s in enumerate(sells) for w in range(12)]
+    return pos, sold
+
+
+def judged(pos, sold):
+    """What the check reads off the same rows, in its own code."""
+    return ss.rotations(ss.by_depot([(n, day, units) for n, _r, day, units, _d in pos], 4), sold)
+
+
+def passes(world, chains) -> bool:
+    answers = [(who, metric, start, end, max(d for _, d in stages)) for who, metric, start, end, stages, _cause in chains]
+    line = dataclasses.replace(CLUB_LINE, account=sq.CLUB)
+    return sc.evaluate([line], {(sq.CLUB, line.metric): judged(*world)}, answers)[0]
+
+
+def test_every_world_records_that_costco_did_not_renew():
+    [chain] = sq.club_chains(B, *clubs(80, 80, 80))
+    assert chain[:5] == ("RET-COSTCO", "dollars per club-week", dt.date(2025, 4, 1), END, [("not renewed", END)])
+
+
+def test_a_weak_last_rotation_alone_is_answered_with_the_rows_own_words():
+    world = clubs(80, 80, 55)
+    renewal, answer = sq.club_chains(B, *world)
+    assert answer[:5] == ("RET-COSTCO", "sell-through", *THIRD, [("no re-order", END)]) and "not renewed" in answer[5]
+    assert passes(world, [renewal, answer]) and not passes(world, [renewal]), "only the second chain answers the check"
+    assert [stage for *_, stages, _c in (renewal, answer) for stage, _d in stages].count("not renewed") == 1
+
+
+@pytest.mark.parametrize("sells", [(55, 80, 80), (80, 55, 80), (55, 80, 55), (80, 55, 55), (55, 55, 80), (55, 55, 55)], ids=str)
+def test_a_weak_first_or_second_rotation_gets_no_answer_and_fails(sells):
+    """Even with the last rotation's chain planted: the second and third together are one breach, and it starts in June."""
+    world = clubs(*sells)
+    chains = sq.club_chains(B, *world)
+    assert len(chains) == 1 and not passes(world, chains)
+    planted = sq.club_chains(B, *clubs(80, 80, 55))
+    assert not passes(world, planted)
+
+
+def test_the_writer_and_the_check_part_at_the_same_line():
+    over, under = clubs(80, 80, 60.001), clubs(80, 80, 59.999)
+    assert [round(v, 2) for *_, v in judged(*over)] == [80, 80, 60]
+    assert len(sq.club_chains(B, *over)) == 1 and passes(over, [])
+    assert len(sq.club_chains(B, *under)) == 2 and not passes(under, [])
+
+
+def test_no_line_of_a10_02_carries_the_every_world_chains_metric():
+    assert sq.CLUB_WEEK not in {line.metric for line in sc.lines(B)}
+
+
+def test_a_po_after_the_last_rotation_stops_the_build():
+    sq.club_chains(B, *clubs(80, 80, 80, last_po=dt.date(2025, 12, 6)))
+    with pytest.raises(RuntimeError, match="without a re-order"):
+        sq.club_chains(B, *clubs(80, 80, 80, last_po=dt.date(2025, 12, 7)))
+
+
+def test_a_costco_worth_renewing_stops_the_build():
+    """$500 a club-week over the row's 39 weeks and 130 clubs."""
+    sq.club_chains(B, *clubs(80, 80, 80, dollars=499 * 39 * 130))
+    with pytest.raises(RuntimeError, match="not under the band"):
+        sq.club_chains(B, *clubs(80, 80, 80, dollars=501 * 39 * 130))
+
+
+def test_the_writer_and_the_check_read_one_sell_through():
+    """Two codes, one rule: late, split, early, missing and past-the-window deliveries, drawn at random."""
+    rng = random.Random(7)
+    for _ in range(40):
+        pos = []
+        for place in range(36):
+            for _part in range(rng.choice((1, 1, 1, 2))):
+                day = dt.date(2025, 3, 1) + rng.randrange(320) * DAY
+                pos.append((place, dt.date(2025, 2, 11), rng.choice((day, day, day, None)), rng.choice((0, 500, 900, 1400)), 1))
+        sold = [(w, rng.randrange(900)) for w in SATURDAYS]
+        mine, theirs = sq.club_rotations(pos, sold, 4), judged(pos, sold)
+        assert [r[:2] for r in mine] == [r[:2] for r in theirs]
+        assert [r[3] for r in mine] == pytest.approx([r[2] for r in theirs])

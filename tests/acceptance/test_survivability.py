@@ -158,11 +158,37 @@ def test_the_pre_corruption_world_survives(db, bundle, judged):
 @pytest.mark.world("pre_corruption")
 def test_the_check_fails_on_the_built_world_with_any_one_chain_gone(db, bundle, judged):
     measured, chains, accounts, suppliers = judged
-    breaches = {c[:4] for c in chains}
+    lines = {line.metric for line in sc.lines(bundle)}
+    breaches = {c[:4] for c in chains if c[1] in lines}         # Costco's non-renewal is A10.05's own and answers no line
     assert breaches, "the hold's own breaches are in every world"
     for gone in breaches:
         ok, _, _ = sc.run(bundle, measured, [c for c in chains if c[:4] != gone], accounts, suppliers)
         assert not ok, "a breach with no chain left passed"
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_corruption")
+def test_costcos_record_is_one_event_and_its_answer_is_the_last_rotations_alone(db, bundle, judged):
+    """Ruling 20261227-1100. The messages name no reading: which world has the second chain is the answer key's."""
+    import seed_consequences as sq
+    measured, *_ = judged
+    with db.cursor() as cur:
+        cur.execute("SELECT metric, stage, breach_period_start, breach_period_end FROM truth.consequence_chains WHERE account_id = %s", (sq.CLUB,))
+        rows = cur.fetchall()
+        cur.execute(sq.CLUB_POS, (sq.CLUB,))
+        pos = cur.fetchall()
+        cur.execute(sq.CLUB_SOLD, (sq.CLUB,))
+        mine = sq.club_rotations(pos, cur.fetchall(), bundle.constant("group10_floors", "dcs")("Costco", 2))
+    [line] = [x for x in sc.lines(bundle) if x.duration == "by week 10"]
+    theirs = measured[sq.CLUB, line.metric]
+    same = len(mine) == len(theirs) and all(a[:2] == b[:2] and abs(a[3] - b[2]) < 1e-6 for a, b in zip(mine, theirs))
+    assert same, "the writer and the check read two sell-throughs"
+    once = [stage for _, stage, *_ in rows].count(sq.NOT_RENEWED) == 1
+    assert once, "Costco's non-renewal is not recorded once"
+    under = [v < line.drop for *_, v in theirs]
+    answers = [tuple(r[2:]) for r in rows if r[0] == line.metric]
+    right = answers == ([tuple(theirs[-1][:2])] if under == [False, False, True] else [])
+    assert right, "a sell-through chain stands where the last rotation alone is not under the line, or is missing where it is"
 
 
 @pytest.mark.db
