@@ -739,6 +739,19 @@ def test_only_the_later_quarters_months_are_drawn_again(monkeypatch):
             assert sorted(m for y, m, i in again if (po._quarter(y, m), i) == (q, n)) == [3 * (q % 4) + i for i in (1, 2, 3)]
 
 
+def test_the_log_counts_the_quarters_drawn_again(monkeypatch, capsys):
+    seen = set()
+    draw = po._late_days
+    monkeypatch.setattr(po, "_late_days", lambda key, y, m, attempt, *a: (attempt and seen.add(po._quarter(y, m))) or draw(key, y, m, attempt, *a))
+    counts = []
+    for k in KEYS:
+        seen.clear()
+        _account("Walmart", k)
+        counts.append(len(seen))
+        assert f"Walmart: quarters drawn again: {counts[-1]}\n" in capsys.readouterr().out
+    assert min(counts) == 0 < max(counts)
+
+
 def test_a_quarter_that_never_clears_stops_the_build(monkeypatch):
     monkeypatch.setattr(po, "_drop_line", lambda *_a: 101)
     with pytest.raises(RuntimeError, match="stay below the drop line"):

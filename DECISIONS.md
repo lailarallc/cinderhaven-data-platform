@@ -28,6 +28,23 @@ Each entry:
 - **Read, 2026-12-28:** 52193128683 (as it is) and 52194234877 (the names present) are equal in all 84 tables and fail the same checks. The planted break, 52194238191, differs in 45 tables, and the source test fails on it (52194244988) and passes here (52194241251).
 - **The answer key was not compared:** seed 0's public file leaves it out while a disaster is on. It holds without: no generator file changes here, and the proof's only added branch runs for a name nothing in the build asks for (addendum to the ruling).
 - **Not decided here:** which row keeps the old key is the owner's, and no row is written until then. It changes nothing the build reads.
+
+### 2026-12-28 — The build's log counts Walmart's quarters drawn again (ruling 20261228-0010, conditions 2 and 3, reviewer, for owner review)
+
+- **The rule:** one log line a dataset, how many of Walmart's quarters were drawn again. It stays on the runner with the rest of the log. The redraw itself does not change, and no row of any table moves.
+- **At the close:** how many of the 30 datasets redrew one, beside A10.03's 9.8%, and A5.11's on time at print precision, read from the final build.
+
+### 2026-12-27 — The plant's plan reads A9.21, the planned days, and no longer A9.12 (owner; ruling 20261227-2355, reviewer, for owner review; written before its runs were read)
+
+- **Owner:** "Move the plant's plan to the planned-days row, proven on the published dataset with a planted break first."
+- **The rule:** `seed_costing.StockPolicy` reads `PLANNED_GOODS_DAYS` (38 / 40 / 42) and `PLANNED_BUILD_SHARE` (40%), typed in `seed_costing` until A9.21 is signed and vendored. They are the signed A9.12's own figures (58 / 60 / 62 less 20), so nothing built moves today.
+- **Why:** A9.12 becomes the stock the plant holds. A plan that read it would plan lower.
+- **The proof, seed 0 only, four builds:** e0721303 as it is, this change, this change with A9.12 read three days and ten points lower, and the old plan with the same lowering. The first three must have one fingerprint and the fourth another. If not, stop and bring it; no rerun.
+- **Read, 2026-12-28:** runs 52193128683, 52193131910 and 52193134989 have one hash in each of 84 tables and the same failing checks; the planted break, 52193138202, differs in 37.
+- **The answer key was not compared** (a build with a disaster on sends no hash of it). It holds because no generator code runs on a different value: the plan's figures are equal, and nothing in `generation/` reads the three constants (ruling 20261227-2355, addendum).
+- **What it does not cover:** the ledger's own series (supplier invoices, co-pack purchases, materials) are sized from A9.12 too, and move when the row is restated. The proof cannot see that. It is sized in the next short ledger run.
+- **The coverage table** cannot carry `"row": "A9.21"`: the gate refuses a row that is not vendored. When it is, the entry becomes a key.
+
 - **Not merged.**
 
 ### 2026-12-27 — Late fines come from late and short loads alone (owner; ruling 20261227-2200, reviewer, for owner review; written before the build)

@@ -1,7 +1,8 @@
-"""The plant's stock policy (owner's ruling 1, 2026-12-24): what it holds reads A9.12, how long a run takes reads A5.29. Fast
+"""The plant's stock policy (owner's ruling 1, 2026-12-24): what it plans to hold is A9.21, how long a run takes reads A5.29. Fast
 tier, no database: seed_costing.simulate on a flat made-up demand."""
 from __future__ import annotations
 
+import re
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -30,16 +31,56 @@ def _made(monkeypatch, mode, stop=None):
     return runs, {w: on_hand for w, _s, on_hand, *_ in snaps}
 
 
-def test_the_goods_held_are_a912s_days_less_its_raw_and_packaging():
+def test_the_plan_is_a921s_days():
+    policy = sc.stock_policy()
+    assert (policy.goods, policy.build_share) == ([38, 40, 42], 0.40)
+    assert [sc.SAFETY_DAYS + c / 2 for c in policy.cover] == policy.goods
+
+
+class ReadsTheHeldStock(sc.StockPolicy):
+    """The planted break: a plan that reads A9.12, as it did before 2026-12-27."""
+
+    def __init__(self, bundle):
+        super().__init__(bundle)
+        self.goods = [d - bundle.constant("group9_ledger", "DAYS_RAW_PACK") for d in bundle.constant("group9_ledger", "DIO")]
+        self.build_share = bundle.constant("group9_ledger", "BUILD_PCT")
+
+
+class Held:
+    """The bundle once A9.12 is the stock held: made-up figures, three days and ten points lower."""
+
+    def constant(self, module, name):
+        found = realism_bundle.load().constant(module, name)
+        return [d - 3 for d in found] if name == "DIO" else found - 0.10 if name == "BUILD_PCT" else found
+
+
+def test_the_plan_does_not_move_when_a912_becomes_the_stock_held():
+    plan = lambda policy: (policy.goods, policy.build_share)  # noqa: E731
+    now = plan(sc.StockPolicy(realism_bundle.load()))
+    assert plan(sc.StockPolicy(Held())) == now
+    assert plan(ReadsTheHeldStock(realism_bundle.load())) == now != plan(ReadsTheHeldStock(Held()))      # the planted break moves
+
+
+def test_the_plan_is_still_a912s_days_less_its_raw_and_packaging():
+    """Goes when A9.12 is restated to what the plant holds."""
     b, policy = realism_bundle.load(), sc.stock_policy()
     raw = b.constant("group9_ledger", "DAYS_RAW_PACK")
     assert [g + raw for g in policy.goods] == b.constant("group9_ledger", "DIO")
-    assert [sc.SAFETY_DAYS + c / 2 for c in policy.cover] == policy.goods
+    assert policy.build_share == b.constant("group9_ledger", "BUILD_PCT")
+
+
+READS_A912 = re.compile(r"""["'.](DIO|DAYS_RAW_PACK|BUILD_PCT)\b""")
+
+
+def test_no_generator_reads_a912s_days():
+    """The plan was the one reader (ruling 20261227-2355). The ledger's own series still carry A9.12 to the supplier's invoices."""
+    found = [p.name for p in sorted((ROOT / "generation").glob("*.py")) if READS_A912.search(p.read_text(encoding="utf-8"))]
+    assert not found and READS_A912.search('g9("DIO")') and READS_A912.search("ledger.DIO[0]")
 
 
 def test_the_q4_build_is_the_ledgers_ramp():
     """Nothing before August, all of it at the end of September, none left on 31 December."""
-    policy, share = sc.stock_policy(), realism_bundle.load().constant("group9_ledger", "BUILD_PCT")
+    policy, share = sc.stock_policy(), sc.PLANNED_BUILD_SHARE
     for t, year in enumerate((2023, 2024, 2025)):
         held = lambda m, d: policy.safety(date(year, m, d)) - sc.SAFETY_DAYS  # noqa: E731
         assert held(7, 31) == 0 < held(8, 1) < held(9, 1) < held(9, 30)
