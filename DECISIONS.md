@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-27 — The plant's plan reads A9.21, the planned days, and no longer A9.12 (owner; ruling 20261227-2355, reviewer, for owner review; written before its runs were read)
+
+- **Owner:** "Move the plant's plan to the planned-days row, proven on the published dataset with a planted break first."
+- **The rule:** `seed_costing.StockPolicy` reads `PLANNED_GOODS_DAYS` (38 / 40 / 42) and `PLANNED_BUILD_SHARE` (40%), typed in `seed_costing` until A9.21 is signed and vendored. They are the signed A9.12's own figures (58 / 60 / 62 less 20), so nothing built moves today.
+- **Why:** A9.12 becomes the stock the plant holds. A plan that read it would plan lower.
+- **The proof, seed 0 only, four builds:** e0721303 as it is, this change, this change with A9.12 read three days and ten points lower, and the old plan with the same lowering. The first three must have one fingerprint and the fourth another. If not, stop and bring it; no rerun.
+- **What it does not cover:** the ledger's own series (supplier invoices, co-pack purchases, materials) are sized from A9.12 too, and move when the row is restated. The proof cannot see that. It is sized in the next short ledger run.
+- **The coverage table** cannot carry `"row": "A9.21"`: the gate refuses a row that is not vendored. When it is, the entry becomes a key.
+- **Not merged.**
+
 ### 2026-12-27 — Late fines come from late and short loads alone (owner; ruling 20261227-2200, reviewer, for owner review; written before the build)
 
 - **Owner:** "Fix, then restate." The late-fine overlap is approved; nothing else in the build changes. The reviewer approved the list with this one item.

@@ -2,6 +2,7 @@
 tier, no database: seed_costing.simulate on a flat made-up demand."""
 from __future__ import annotations
 
+import re
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -65,7 +66,16 @@ def test_the_plan_is_still_a912s_days_less_its_raw_and_packaging():
     b, policy = realism_bundle.load(), sc.stock_policy()
     raw = b.constant("group9_ledger", "DAYS_RAW_PACK")
     assert [g + raw for g in policy.goods] == b.constant("group9_ledger", "DIO")
-    assert [sc.SAFETY_DAYS + c / 2 for c in policy.cover] == policy.goods
+    assert policy.build_share == b.constant("group9_ledger", "BUILD_PCT")
+
+
+READS_A912 = re.compile(r"""["'](DIO|DAYS_RAW_PACK|BUILD_PCT)["']""")
+
+
+def test_no_generator_reads_a912s_days():
+    """The plan was the one reader (ruling 20261227-2355). The ledger's own series still carry A9.12 to the supplier's invoices."""
+    found = [p.name for p in sorted((ROOT / "generation").glob("*.py")) if READS_A912.search(p.read_text(encoding="utf-8"))]
+    assert not found and READS_A912.search('g9("DIO")')
 
 
 def test_the_q4_build_is_the_ledgers_ramp():
