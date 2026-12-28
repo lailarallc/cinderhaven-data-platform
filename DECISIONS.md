@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-27 — The build aims at the plan for wholesale and fill, never at what the data shows (owner; ruling 20261227-2358, reviewer, for owner review; written before its runs were read)
+
+- **Owner:** 2025 fill and wholesale are restated once, after the final build, and "the plan rows are proven on the published dataset with a planted break before any 30-dataset run."
+- **The rule:** `GROSS` and `A511_INTERNAL` keep their names and values: they are the plan, and all the build and the ledger read. What the data shows gets names of its own, `GROSS_SHOWN` and `A511_SHOWN`, which nothing in `generation/` and no vendored module may read. The orders are sized from the plan and the stockout rate was solved to it, so nothing is calibrated again.
+- **Kept:** a source test that looks for the two names as text (the bundle is read by name). It is shown failing on two planted readers.
+- **The proof, seed 0 only:** e0721303 as it is; the same with the two new names present at made-up figures; and the planted break, orders sized from them. The first two must have one fingerprint and the third another. If the first two differ, stop and bring it; no rerun. The equal pair proves little by itself, since nothing reads them: the planted break is the proof.
+- **Not decided here:** which row keeps the old key is the owner's, and no row is written until then. It changes nothing the build reads.
+- **Not merged.**
+
 ### 2026-12-27 — Late fines come from late and short loads alone (owner; ruling 20261227-2200, reviewer, for owner review; written before the build)
 
 - **Owner:** "Fix, then restate." The late-fine overlap is approved; nothing else in the build changes. The reviewer approved the list with this one item.
