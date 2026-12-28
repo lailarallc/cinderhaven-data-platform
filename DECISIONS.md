@@ -25,6 +25,8 @@ Each entry:
 - **The rule:** `GROSS` and `A511_INTERNAL` keep their names and values: they are the plan, and all the build and the ledger read. What the data shows gets names of its own, `GROSS_SHOWN` and `A511_SHOWN`, which nothing in `generation/` and no vendored module may read. The orders are sized from the plan and the stockout rate was solved to it, so nothing is calibrated again.
 - **Kept:** a source test that looks for the two names as text (the bundle is read by name). It is shown failing on two planted readers.
 - **The proof, seed 0 only:** e0721303 as it is; the same with the two new names present at made-up figures; and the planted break, orders sized from them. The first two must have one fingerprint and the third another. If the first two differ, stop and bring it; no rerun. The equal pair proves little by itself, since nothing reads them: the planted break is the proof.
+- **Read, 2026-12-28:** 52193128683 (as it is) and 52194234877 (the names present) are equal in all 84 tables and fail the same checks. The planted break, 52194238191, differs in 45 tables, and the source test fails on it (52194244988) and passes here (52194241251).
+- **The answer key was not compared:** seed 0's public file leaves it out while a disaster is on. It holds without: no generator file changes here, and the proof's only added branch runs for a name nothing in the build asks for (addendum to the ruling).
 - **Not decided here:** which row keeps the old key is the owner's, and no row is written until then. It changes nothing the build reads.
 - **Not merged.**
 
