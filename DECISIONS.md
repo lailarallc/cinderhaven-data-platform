@@ -19,6 +19,11 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-28 — The build's log counts Walmart's quarters drawn again (ruling 20261228-0010, conditions 2 and 3, reviewer, for owner review)
+
+- **The rule:** one log line a dataset, how many of Walmart's quarters were drawn again. It stays on the runner with the rest of the log. The redraw itself does not change, and no row of any table moves.
+- **At the close:** how many of the 30 datasets redrew one, beside A10.03's 9.8%, and A5.11's on time at print precision, read from the final build.
+
 ### 2026-12-27 — The plant's plan reads A9.21, the planned days, and no longer A9.12 (owner; ruling 20261227-2355, reviewer, for owner review; written before its runs were read)
 
 - **Owner:** "Move the plant's plan to the planned-days row, proven on the published dataset with a planted break first."

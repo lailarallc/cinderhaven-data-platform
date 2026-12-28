@@ -381,6 +381,8 @@ def _lateness(name: str, key: str, orders: list[Order], b) -> None:
         if attempt[q] > REDRAWS:
             raise RuntimeError(f"{name}: two quarters running stay below the drop line after {REDRAWS} draws")
         late |= {k: draw(k, attempt[q]) for k in months if _quarter(*k) == q}
+    if drop is not None:
+        print(f"  {name}: quarters drawn again: {len(attempt)}")      # ruling 20261228-0010, condition 3
     for k, pos in sorted(months.items()):
         for n, days in late[k].items():
             o = pos[n]
