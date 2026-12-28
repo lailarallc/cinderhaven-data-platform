@@ -179,7 +179,9 @@ class Bundle:
         key = ("constant", module, name)
         if key in self._overrides:
             return self._overrides[key]
-        return getattr(self._m[module], name)
+        found = getattr(self._m[module], name)
+        # PROOF ONLY, never merges: A9.12 read as if restated lower, by made-up amounts
+        return [d - 3 for d in found] if name == "DIO" else found - 0.10 if name == "BUILD_PCT" else found
 
     def supplier_terms(self, supplier: str) -> int:
         """A9.11's supplier terms in days, by group 10's supplier class (ingredients, glass, co-packers)."""
