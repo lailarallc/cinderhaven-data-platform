@@ -7,8 +7,10 @@ here from the built orders and paid dates, never listed. A run of quarters below
   reviews a year). It may fall after the window. The orders do not move: A10.04 names the migration to the distributor, already in A5.38.
 - A supplier: A10.07's priority loss and late fee, each on the day its own oldest unpaid bill reaches the line, then the credit hold and the release
   on the ledger's days, the ones production stops on: "the hold falls on every supplier the same day". Costing bills by the run, so a supplier's own
-  bill may reach the hold's line a day or two into it; one that never does, or does outside it, stops the build. Cash in
-  advance is a stage only where the first bill after the release was paid the day it was raised.
+  bill may reach the hold's line a day or two into it; one that never does, or does outside it, stops the build. A payment run that pays part can take
+  its bills back under the line; if they reach it again inside the same hold, that breach gets a chain of its own, which ends in the same release and names
+  the same hold (owner, 2026-12-28), so a hold is recorded once a supplier. Cash in advance is a stage only where the first
+  bill after the release was paid the day it was raised.
 - Costco (A10.05, A10.09; ruling 20261227-1100): "not renewed" at the window's end, in every world, because its dollars a club-week are under the
   band. That chain is A10.05's own: no line of A10.02 carries its metric, so it answers no check. Where the last rotation alone is under A10.02's
   sell-through line, a second chain says "no re-order", the same event. An earlier rotation under the line gets no chain, and the check fails.
@@ -50,6 +52,7 @@ HOLD, MISSES = "co-packer hold: allocation shortage", "scored misses"
 DISASTER = "case-pack disaster: allocation shortage"
 BOTH = f"{HOLD}; {DISASTER}"
 CASH = "bills paid late: part-held AP runs"
+SAME_HOLD = f"{CASH}; the same hold as this supplier's breach before"
 CLUB = "RET-COSTCO"
 ROTATION_WEEKS, REVIEW_WEEK = 12, 10        # A10.05: a rotation's length, and the week its sell-through is read by
 CLUB_BAND_LOW = 500                         # A10.05: the least a club should bring in a week, in dollars, to be renewed
@@ -268,12 +271,12 @@ def holds(b) -> dict:
 
 
 def supplier_chains(b, bills: list) -> list[tuple]:
-    """account_chains' rows for each supplier whose oldest bill reaches A10.07's hold."""
+    """account_chains' rows for each supplier whose oldest bill reaches A10.07's hold: one for each run of days at the line, the hold itself on the first."""
     fee, priority, hold = b.constant("group10_floors", "SUPPLIER_DAYS")
     [(metric, drop)] = [(m, d) for _w, _i, m, unit, d, _l in drop_lines(b) if unit == "days"]
     if drop != hold:
         raise RuntimeError("A10.02's supplier line is not A10.07's hold")
-    mine, out, held = defaultdict(list), [], holds(b)
+    mine, out, held, recorded = defaultdict(list), [], holds(b), set()
     for who, *bill in bills:
         mine[who].append(tuple(bill))
     for who in sorted(mine):
@@ -284,17 +287,21 @@ def supplier_chains(b, bills: list) -> list[tuple]:
             end = next((d - timedelta(days=1) for d in past if d > start and past[d] < hold), LAST_DAY)
             before = lambda line: next((d + timedelta(days=1) for d in sorted(past, reverse=True)  # noqa: E731
                                         if d < start and past[d] < line), WINDOW_START)
-            on, free = held.pop(who, (None, None))
+            on, free = held.get(who, (None, None))
             if on is None or not on <= start <= end < free:
                 raise RuntimeError(f"{who}: its bills pass the hold's line outside the ledger's hold")
+            at = [d for d in at if d > end]
+            if who in recorded:
+                out.append((who, metric, start, end, [("release", free)], SAME_HOLD))
+                continue
+            recorded.add(who)
             stages = [("priority loss", before(priority)), ("late fee", before(fee)), ("credit hold", on), ("release", free)]
             after = min((x for x in mine[who] if x[0] >= free), default=None)
             if after and after[0] == after[2]:
                 stages.append(("cash in advance", after[0]))
             out.append((who, metric, start, end, stages, CASH))
-            at = [d for d in at if d > end]
-    if held:
-        raise RuntimeError(f"{sorted(held)}: on hold in the ledger, with no bill that reaches the line")
+    if held.keys() - recorded:
+        raise RuntimeError(f"{sorted(held.keys() - recorded)}: on hold in the ledger, with no bill that reaches the line")
     return out
 
 

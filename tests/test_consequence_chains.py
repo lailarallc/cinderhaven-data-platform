@@ -176,6 +176,47 @@ def test_a_bill_a_day_into_the_hold_keeps_the_ledgers_day_and_one_outside_it_sto
             sq.supplier_chains(B, bills)
 
 
+#: A made-up hold with a payment run inside it, December 1: the run pays the oldest bill and leaves the next, which reaches the line on December 12.
+LONG = dt.date(2024, 11, 28), dt.date(2024, 12, 16)
+FIRST = ("SUP-1", dt.date(2024, 9, 14), dt.date(2024, 10, 14), dt.date(2024, 12, 1))
+AGAIN = ("SUP-1", dt.date(2024, 9, 28), dt.date(2024, 10, 28), dt.date(2024, 12, 16))
+
+
+def test_a_second_crossing_inside_the_hold_gets_its_own_chain_and_the_hold_is_recorded_once(monkeypatch):
+    monkeypatch.setattr(sq, "holds", lambda b: {"SUP-1": LONG})
+    alone, (first, second) = sq.supplier_chains(B, [FIRST]), sq.supplier_chains(B, [FIRST, AGAIN])
+    assert [first] == alone, "the first breach's chain is the one it has with no second"
+    assert first[2:4] == (dt.date(2024, 11, 28), dt.date(2024, 11, 30)) and first[5] == sq.CASH
+    assert second == ("SUP-1", "days past terms", dt.date(2024, 12, 12), dt.date(2024, 12, 15), [("release", LONG[1])], sq.SAME_HOLD)
+    assert [stage for c in (first, second) for stage, _ in c[4]].count("credit hold") == 1
+
+
+@pytest.mark.parametrize("bill", [
+    ("SUP-1", dt.date(2024, 8, 2), dt.date(2024, 9, 1), dt.date(2024, 10, 20)),        # at the line in October, before the hold
+    AGAIN[:3] + (dt.date(2024, 12, 17),),                                               # the second crossing, still at the line on the release day
+    ("SUP-1", dt.date(2024, 11, 20), dt.date(2024, 12, 20), dt.date(2025, 2, 10))],      # at the line in February, after the release
+    ids=["before the hold", "open on the release day", "after the release"])
+def test_a_second_crossing_outside_the_hold_still_stops_the_build(monkeypatch, bill):
+    monkeypatch.setattr(sq, "holds", lambda b: {"SUP-1": LONG})
+    with pytest.raises(RuntimeError, match="outside the ledger's hold"):
+        sq.supplier_chains(B, [FIRST, bill])
+
+
+def test_the_check_catches_a_second_crossing_with_no_chain_of_its_own(monkeypatch):
+    """The planted break: with both chains the check passes; with either gone, or one stretched over both breaches, it fails."""
+    monkeypatch.setattr(sq, "holds", lambda b: {"SUP-1": LONG})
+    line = next(x for x in sc.lines(B) if x.unit == "days")
+    line = sc.Line("SUP-1", *sc.astuple_rest(line))
+    found = sc.breaches(line, ss.overdue([(who, due, paid) for who, _, due, paid in (FIRST, AGAIN)], ["SUP-1"])["SUP-1"])
+    assert len(found) == 2
+
+    def missed(chains):
+        return len(sc.unanswered(found, [(r[2], r[4], r[5], r[6], r[8]) for r in sq.chain_rows(chains)]))
+    first, second = sq.supplier_chains(B, [FIRST, AGAIN])
+    assert [missed(c) for c in ([first, second], [first], [second])] == [0, 1, 1]
+    assert missed([first[:3] + (second[3],) + first[4:]]) == 2
+
+
 def test_cash_in_advance_is_a_stage_only_where_the_next_bill_shows_it():
     after, terms = dt.date(2024, 12, 5), dt.timedelta(days=30)
     for paid, want in ((after, True), (after + terms, False)):
