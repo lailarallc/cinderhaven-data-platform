@@ -179,6 +179,9 @@ class Bundle:
         key = ("constant", module, name)
         if key in self._overrides:
             return self._overrides[key]
+        # PROOF ONLY, never merges: the rows for what the data shows, at made-up figures
+        if name.endswith("_SHOWN"):
+            return [v * 1.005 if name.startswith("GROSS") else v - 0.5 for v in getattr(self._m[module], name.replace("SHOWN", "INTERNAL") if name.startswith("A511") else "GROSS")]
         return getattr(self._m[module], name)
 
     def supplier_terms(self, supplier: str) -> int:
