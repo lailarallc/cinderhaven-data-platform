@@ -32,7 +32,7 @@ def account_dollars(name: str, t: int, b) -> float:
     """A5.38's account `name`, as group 9's SHARE names it, on A1.01's ladder less direct-to-consumer, window year t: the
     dollars it is shipped and invoiced."""
     g9 = lambda n: b.constant("group9_ledger", n)  # noqa: E731
-    return g9("GROSS")[t] * (1 - g9("S_DTC")) * g9("SHARE")[name][t] / PERCENT * MILLION
+    return g9("GROSS_SHOWN")[t] * (1 - g9("S_DTC")) * g9("SHARE")[name][t] / PERCENT * MILLION
 
 
 def order_dollars(name: str, t: int, b) -> float:
@@ -49,7 +49,7 @@ def order_dollars(name: str, t: int, b) -> float:
     move: seed_orders keeps every PO and grows its lines (units ordered a unit sold), so only the size of an order
     grows. Where the realised fill misses A5.11's, shipped dollars miss the ladder by the same share: a finding, not
     tuned. Each sale stays on its own stream (principle 11): the order plan's, the stockout draw's and the fill's."""
-    return account_dollars(name, t, b) / (b.constant("group10_floors", "A511_INTERNAL")[t] / PERCENT)
+    return account_dollars(name, t, b) / (b.constant("group10_floors", "A511_SHOWN")[t] / PERCENT)
 
 
 def account_targets(account_id: str, bundle=None) -> dict[int, int]:
