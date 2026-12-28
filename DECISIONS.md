@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-28 — A supplier whose bills reach the hold's line again inside the same hold gets a second chain, and the hold is recorded once (owner; ruling 20261229-0145, reviewer, for owner review)
+
+- **Owner:** yes, on condition that the reviewer agrees in writing first, that the build on the signed figures comes back the same with the same ten known failures, and that a planted break shows the second crossing is caught.
+- **Why:** a payment run that pays part can take a supplier's bills back under the 45-day line, and they can reach it again before the release. The survivability check reads each run of days at the line as a breach of its own and wants a chain with those days. `supplier_chains` allowed one run a supplier and stopped at any other, inside the hold or not.
+- **The rule:** the first breach's chain is as before, every stage on it. A later one inside the same hold gets its own days, the release, and a cause that names the same hold.
+- **Still stops the build:** a run of days that starts before the hold or is still open on the release day or later, a supplier the ledger does not hold, and a held supplier with no bill that reaches the line.
+- **The planted break is on made-up bills** (`tests/test_consequence_chains.py`): with either chain gone, or one stretched over both breaches, the check fails.
+- **Scope:** `generation/seed_consequences.py`, the last writer. It writes the answer key alone, so a public comparison of tables cannot show it: the chains table is compared privately, same or different.
+- **Do not** fold two breaches into one chain, or loosen the check's match on a breach's days.
+
 ### 2026-12-27 — The build aims at the plan for wholesale and fill, never at what the data shows (owner; ruling 20261227-2358, reviewer, for owner review; written before its runs were read)
 
 - **Owner:** 2025 fill and wholesale are restated once, after the final build, and "the plan rows are proven on the published dataset with a planted break before any 30-dataset run."
