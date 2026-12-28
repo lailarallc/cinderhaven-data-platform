@@ -30,6 +30,8 @@ Each entry:
 - **The rule:** `seed_costing.StockPolicy` reads `PLANNED_GOODS_DAYS` (38 / 40 / 42) and `PLANNED_BUILD_SHARE` (40%), typed in `seed_costing` until A9.21 is signed and vendored. They are the signed A9.12's own figures (58 / 60 / 62 less 20), so nothing built moves today.
 - **Why:** A9.12 becomes the stock the plant holds. A plan that read it would plan lower.
 - **The proof, seed 0 only, four builds:** e0721303 as it is, this change, this change with A9.12 read three days and ten points lower, and the old plan with the same lowering. The first three must have one fingerprint and the fourth another. If not, stop and bring it; no rerun.
+- **Read, 2026-12-28:** runs 52193128683, 52193131910 and 52193134989 have one hash in each of 84 tables and the same failing checks; the planted break, 52193138202, differs in 37.
+- **The answer key was not compared** (a build with a disaster on sends no hash of it). It holds because no generator code runs on a different value: the plan's figures are equal, and nothing in `generation/` reads the three constants (ruling 20261227-2355, addendum).
 - **What it does not cover:** the ledger's own series (supplier invoices, co-pack purchases, materials) are sized from A9.12 too, and move when the row is restated. The proof cannot see that. It is sized in the next short ledger run.
 - **The coverage table** cannot carry `"row": "A9.21"`: the gate refuses a row that is not vendored. When it is, the entry becomes a key.
 - **Not merged.**

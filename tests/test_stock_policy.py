@@ -69,13 +69,13 @@ def test_the_plan_is_still_a912s_days_less_its_raw_and_packaging():
     assert policy.build_share == b.constant("group9_ledger", "BUILD_PCT")
 
 
-READS_A912 = re.compile(r"""["'](DIO|DAYS_RAW_PACK|BUILD_PCT)["']""")
+READS_A912 = re.compile(r"""["'.](DIO|DAYS_RAW_PACK|BUILD_PCT)\b""")
 
 
 def test_no_generator_reads_a912s_days():
     """The plan was the one reader (ruling 20261227-2355). The ledger's own series still carry A9.12 to the supplier's invoices."""
     found = [p.name for p in sorted((ROOT / "generation").glob("*.py")) if READS_A912.search(p.read_text(encoding="utf-8"))]
-    assert not found and READS_A912.search('g9("DIO")')
+    assert not found and READS_A912.search('g9("DIO")') and READS_A912.search("ledger.DIO[0]")
 
 
 def test_the_q4_build_is_the_ledgers_ramp():
