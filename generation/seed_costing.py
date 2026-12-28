@@ -95,8 +95,12 @@ MATERIALS_ID = "SUP-ING-01"
 MODE = {p["sku"]: p["mode"] for p in ALL_PRODUCTS}
 FROM = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}   # a club pack or a launch is made and costed from its first month
 
-# Inventory policy (owner, 2026-12-24: cover reads A9.12, lead time reads A5.29). See StockPolicy.
+# Inventory policy (owner, 2026-12-24: lead time reads A5.29). See StockPolicy.
 SAFETY_DAYS = 18
+# A9.21, the planned stock days (owner, 2026-12-27): days of finished goods the plant plans to hold, 2023 to 2025, and the Q4 build's share of them.
+# Typed until the row is signed and vendored. A9.12 becomes what the plant holds, so the plan does not read it.
+PLANNED_GOODS_DAYS = (38, 40, 42)
+PLANNED_BUILD_SHARE = 0.40
 YEAR_WEEKS = 52
 WEEK_DAYS = seed_plant_stockouts.WEEK_DAYS
 RUNS_AROUND_THE_MEAN = 2       # a run is drawn down to nothing, so half of one is held on average
@@ -436,17 +440,16 @@ def week_after(first, day):
 
 
 class StockPolicy:
-    """What the plant means to hold, in A9.12's days: days of a year's cost of goods.
+    """What the plant means to hold, in days of a year's cost of goods: A9.21, the plan. What it does hold is A9.12's.
 
-    Finished goods are A9.12's days of inventory less its raw and packaging: by year, `goods`. A shelf refilled a run at a
+    Finished goods by year are `goods`. A shelf refilled a run at a
     time holds its safety stock and half a run on average, so a run covers twice what the goods are over the safety days.
-    The Q4 build adds A9.12's share of the goods over August and September and is drawn down to nothing by 31 December, the
+    The Q4 build adds A9.21's share of the goods over August and September and is drawn down to nothing by 31 December, the
     daily ledger's own ramp (group 9). No row says which sizes carry it, so every size does, in proportion."""
 
     def __init__(self, bundle):
-        g9 = lambda name: bundle.constant("group9_ledger", name)  # noqa: E731
-        self.goods = [d - g9("DAYS_RAW_PACK") for d in g9("DIO")]
-        self.build_share = g9("BUILD_PCT")
+        self.goods = list(PLANNED_GOODS_DAYS)
+        self.build_share = PLANNED_BUILD_SHARE
         self.cover = [RUNS_AROUND_THE_MEAN * (d - SAFETY_DAYS) for d in self.goods]
 
     def _year(self, day):

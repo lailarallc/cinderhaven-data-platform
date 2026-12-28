@@ -1395,6 +1395,8 @@ COVERAGE_KEYS = {
     "seed_costing.YEAR_WEEKS": {"exempt": "weeks in a year"},
     "seed_costing.RUNS_AROUND_THE_MEAN": {"exempt": "arithmetic: stock drawn evenly from a run to nothing averages half of it"},
     "seed_costing.BUILD_MONTHS": {"exempt": "A9.12's August-September build, which the row prints as month names"},
+    "seed_costing.PLANNED_GOODS_DAYS": {"owed": "U10", "why": "A9.21, the planned stock days: the owner's yes of 2026-12-27, signed at the close, not vendored yet"},
+    "seed_costing.PLANNED_BUILD_SHARE": {"owed": "U10", "why": "A9.21's 40% Q4 build: the owner's yes of 2026-12-27, signed at the close, not vendored yet"},
     "seed_costing.SAFETY_DAYS": {"key": "A5.42"},       # an estimate with no source, signed 2026-12-24
 
     # ---- owed: U11, promo migration, error injection (origin-R8, R7) ----
