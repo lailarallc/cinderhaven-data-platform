@@ -19,13 +19,14 @@ Each entry:
 
 ## Infrastructure & Ops
 
-### 2026-12-29 — The days-to-pay check undoes the hold's moves in the accounts' mix, and still reads every payment as built (owner; written before its runs)
+### 2026-12-29 — The days-to-pay check undoes the hold's moves in the accounts' mix, and still reads every payment as built (owner; ruling 20261230-2100, reviewer, for owner review; written before its runs)
 
 - **Owner:** "Payment-day tests: put the hold's cuts back, the way the four sister checks work. Payments stay checked to the exact day. Prove it on GitHub with a planted payment-day error that the changed check catches, and have the reviewer confirm in writing. Change no row and merge nothing."
-- **The change:** `test_the_days_payments_land_on_blend_to_a9_11s` and its linked twin take the accounts' mix with the hold's moves undone, as the DSO check beside them does. Both join `hold_undone.READ_UNDONE`. No tolerance, row or generator file changes.
+- **The change:** `test_the_days_payments_land_on_blend_to_a9_11s` and its linked twin take the accounts' mix with the hold's moves undone, as the DSO check beside them does. The plain test and `days_missed` join `hold_undone.READ_UNDONE`; the twin's reader was already there. No tolerance, row or generator file changes.
 - **Not changed:** `payment_days.problems` reads the payments and invoices in raw. A payment a day off fails here, as in `test_every_payment_lands_on_its_accounts_day_and_none_is_written_past_the_window`.
-- **What the check no longer shows:** what the hold's moves do to the blended days. The built figure stays printed beside A9.11's in the close table.
+- **What the check no longer shows:** what the hold's moves do to the blended days. `tests/probes/hold_table.py` prints the days as built beside the row's.
 - **Planted on the built world** (`disaster_1_linked.days_missed`): the check passes as it stands, then fails with one payment a day late, with one account's share a tenth of a percent up, and with the hold's largest move left out.
+- **Expected, written before the runs:** the planted test passes in all seven datasets run (0, 2, 3, 18, 19, 25, 26); the plain test passes where there is no disaster and is judged by its linked twin elsewhere; the twin passes in all seven; every other red is one already red at 4f61950.
 - **This ends** "red on purpose, open with the owner" in the entries of 2026-12-25.
 - **Not merged.**
 
