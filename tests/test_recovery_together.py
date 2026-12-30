@@ -12,8 +12,20 @@ import recovery_together as r
 
 
 SIGNED = realism_bundle.load()
-#: Two of the constants the run was made on, A4.34's products and A4.08's rate: both were signed on its result since. Others it reads were restated too.
-BEFORE = SIGNED.patched(("constant", "group10_floors", "A434_DATA"), [63.7, 34.6, 1.7]).patched(("constant", "group10_floors", "B2_SETTLE"), 0.15)
+#: Every restated constant `tally` reads, and A4.08's rate that `basis` checks, as they stood when the run was made (spec 122f144). A mix of old and new
+#: is no world anybody signed.
+WAS = {
+    "A434_DATA": [63.7, 34.6, 1.7], "B2_SETTLE": 0.15, "OPDED": [0.045, 0.0525, 0.060],
+    "A405_SHARE": {"short_ship": 26, "late_otif": 5, "damaged_unsaleables": 15, "spoilage_shortdated": 9, "receiving_miscount": 8, "label_pallet_asn": 10,
+                   "pricing_error": 11, "post_audit": 6, "overage": 1, "other": 9},
+    "A432_WEIGHTS": {"short_ship": (5, 45, 50), "late_otif": (3, 57, 40), "damaged_unsaleables": (8, 22, 70), "spoilage_shortdated": (5, 40, 55),
+                     "receiving_miscount": (40, 20, 40), "label_pallet_asn": (3, 67, 30), "pricing_error": (35, 40, 25), "post_audit": (25, 25, 50),
+                     "overage": (20, 60, 20), "other": (10, 15, 75)},
+    "A1017_BAND": SIGNED.constant("group10_floors", "A1017_BAND") | {"late_otif": (400, 2500)},
+    "A1017_MEAN": SIGNED.constant("group10_floors", "A1017_MEAN") | {"late_otif": 1291.2388442586182}}       # that band's log-normal mean
+BEFORE = SIGNED
+for _name, _value in WAS.items():
+    BEFORE = BEFORE.patched(("constant", "group10_floors", _name), _value)
 
 
 @pytest.fixture(scope="module")
