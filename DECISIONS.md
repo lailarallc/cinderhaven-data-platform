@@ -27,6 +27,8 @@ Each entry:
 - **What the check no longer shows:** what the hold's moves do to the blended days. `tests/probes/hold_table.py` prints the days as built beside the row's.
 - **Planted on the built world** (`disaster_1_linked.days_missed`): the check passes as it stands, then fails with one payment a day late, with one account's share a tenth of a percent up, and with the hold's largest move left out.
 - **Expected, written before the runs:** the planted test passes in all seven datasets run (0, 2, 3, 18, 19, 25, 26); the plain test passes where there is no disaster and is judged by its linked twin elsewhere; the twin passes in all seven; every other red is one already red at 4f61950.
+- **Read, 2026-12-29:** as expected in all seven. Runs 52655368187 and 52655372687 with the change, 52659230355 and 52659234358 at 4f61950: the days checks are the only failures gone, none is new, and seed 0's 84 table hashes are the same.
+- **Not shown yet:** the same on the signed rows, at the clean run before any merge.
 - **This ends** "red on purpose, open with the owner" in the entries of 2026-12-25.
 - **Not merged.**
 
