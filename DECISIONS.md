@@ -31,10 +31,19 @@ Each entry:
 - **Not shown yet:** the same on the signed rows, at the clean run before any merge.
 - **This ends** "red on purpose, open with the owner" in the entries of 2026-12-25.
 
-### 2026-12-29 — Three stock tests read A9.12 as the stock held and the plan as A9.21 (ruling 20261230-2300, reviewer, for owner review)
+### 2026-12-29 — Three stock tests read A9.12 as the stock held and the plan as A9.21 (ruling 20261230-2300, reviewer; the $0.02M accepted by the owner)
 
 - **The rule:** A9.12's finished goods sit within $0.02M of the ledger's own average, and the build's plan is A9.21's, as the vendored ledger holds it. Each has a planted break in the test.
-- **The $0.02M was chosen after the gaps were seen.** It is the neighbouring test's room for the same reading. It is never widened to pass.
+- **Owner, 2026-12-29:** "Stock test: I accept the $0.02M allowance between A9.12's row and the ledger's average, the same as the neighbouring test. Write it down with the gaps it was set against. It is never widened without my line."
+- **The gaps it was set against,** $M, chosen after they were seen:
+
+| Year | A9.12's row | The ledger's average | Gap |
+|---|---|---|---|
+| 2023 | 1.872 | 1.873 | 0.001 |
+| 2024 | 2.392 | 2.387 | 0.005 |
+| 2025 | 2.617 | 2.624 | 0.007 |
+
+- **Where they come from:** the row is the mean of twelve months' days; the average is every day of the year, straight lines between mid-months. Worked from the ledger run's stock (52577754106) and A9.12's signed months.
 - **What is looser:** the old test pinned the row's three figures and the average's three. The new one compares the two and pins neither. The spec's gate holds the row, and the weekly test holds the reading.
 - **Retired:** `test_the_plan_is_still_a912s_days_less_its_raw_and_packaging`, as its own docstring said.
 - **Lands with** the commit that vendors the signed rows, not before: all three fail on the bundle before it. Its run shows all three passing by name.
