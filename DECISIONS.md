@@ -19,6 +19,15 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-30 — The label list matches the signed rows, and no owed test is added (for owner review; the reviewer is asked)
+
+- **What:** `tests/acceptance/parity_routes.json` on the generators at spec 7857280: 11 labels gone, 24 new, 683 to 696. No other entry changes. Eleven of the new are old labels reworded and keep their route.
+- **The owed list stays at its ceiling, 26,** and the ceiling is not touched. Four of A10.07's and A10.19's owed labels were reworded and stay owed.
+- **Three A10.07 labels are new, and none joins the owed list.** The third year's days and the hold's own days go to `test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days`, which holds the hold and the release exactly. The first two days of that year are not read by themselves. The materials' cut at its longest is unread: it is an end of the ledger's own range, and the cut in the data is owed already.
+- **A4.08's structural part is unread:** no test reads it alone.
+- **Lands with** the commit that vendors the signed rows, not before.
+- **Not merged.**
+
 ### 2026-12-29 — The days-to-pay check undoes the hold's moves in the accounts' mix, and still reads every payment as built (owner; ruling 20261230-2100, reviewer, for owner review; written before its runs)
 
 - **Owner:** "Payment-day tests: put the hold's cuts back, the way the four sister checks work. Payments stay checked to the exact day. Prove it on GitHub with a planted payment-day error that the changed check catches, and have the reviewer confirm in writing. Change no row and merge nothing."
