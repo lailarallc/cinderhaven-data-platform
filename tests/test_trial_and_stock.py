@@ -14,7 +14,10 @@ import seed_config as c  # noqa: E402
 import trial_and_stock as t  # noqa: E402
 import trial_lists  # noqa: E402
 
-B = realism_bundle.load()
+#: The hold as it was signed until 2026-12-29: a launch falls inside it. None falls inside the signed one, so on its days the plants below prove nothing.
+SIGNED = realism_bundle.load()
+B = SIGNED.patched(("printed", *realism_bundle.COPACK_PURCHASES),
+                   {**SIGNED.copack_purchases(), "hold": dict.fromkeys(("larger", "smaller"), [date(2024, 11, 28), date(2024, 12, 1)])})
 SPANS = trial_lists.spans(B, c.ALL_SKUS + c.LAUNCH_SKUS)
 HELD = t.held_builds(B, c, {s: SPANS[s] for s in c.LAUNCH_CODE.values()})   # launches due inside their co-packer's hold: {size: build done}
 SOLD_OUT, STAYS = "CHP-AS-009-S", "CHP-SB-006-S"   # a launch that leaves the catalogue, and one that stays
@@ -33,6 +36,10 @@ def clean():
 
 def test_a_held_launchs_build_is_late_or_the_plants_below_prove_nothing():
     assert HELD and all(done > SPANS[s][0] for s, done in HELD.items())
+
+
+def test_no_launch_falls_inside_the_signed_hold():
+    assert t.held_builds(SIGNED, c, {s: SPANS[s] for s in c.LAUNCH_CODE.values()}) == {}
 
 
 def test_the_trial_written_as_drawn_passes():

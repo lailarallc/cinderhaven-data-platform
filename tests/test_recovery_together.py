@@ -11,9 +11,16 @@ import realism_bundle
 import recovery_together as r
 
 
+SIGNED = realism_bundle.load()
+#: Two of the constants the run was made on, A4.34's products and A4.08's rate: both were signed on its result since. Others it reads were restated too.
+BEFORE = SIGNED.patched(("constant", "group10_floors", "A434_DATA"), [63.7, 34.6, 1.7]).patched(("constant", "group10_floors", "B2_SETTLE"), 0.15)
+
+
 @pytest.fixture(scope="module")
 def window():
-    return r.tally(0, (promo_claims.FLOW, promo_claims.EVENTS))
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(realism_bundle, "load", lambda *_a: BEFORE)
+        return r.tally(0, (promo_claims.FLOW, promo_claims.EVENTS))
 
 
 def rate(window, case, what):
@@ -68,7 +75,9 @@ def test_not_filing_structural_ones_gives_the_clerks_time_to_the_rest(window):
     assert other["$", "not filed", r.PARTNER] > other["$", "lost", r.PARTNER]
 
 
-def test_the_settlement_is_the_one_a408_is_signed_on():
-    import re
-    source = (ROOT / "vendor" / "realism" / "group10_floors.py").read_text(encoding="utf-8")
-    assert re.search(rf"0\.35 \* d \* {r.SETTLES} for d in by_dollar", source)
+def test_the_run_is_of_the_rows_before_its_own_result_was_signed():
+    r.basis(BEFORE)
+    one = lambda name: BEFORE.patched(("constant", "group10_floors", name), SIGNED.constant("group10_floors", name))  # noqa: E731
+    for signed_since in (SIGNED, one("A434_DATA"), one("B2_SETTLE")):
+        with pytest.raises(SystemExit, match="nothing is run"):
+            r.basis(signed_since)

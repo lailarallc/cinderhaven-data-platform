@@ -19,6 +19,18 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-30 — Twenty fast tests follow the signed rows (ruling 20261230-0930, reviewer, for owner review; written before its run)
+
+- **Why:** the clean run on the signed bundle (private, 52685485922) failed 20 fast tests. Nineteen still held a figure, a date or a ledger from before the signing. One was the private runner's own setting, fixed there.
+- **Figures that follow a row:** the stale-price counts, the plant over A10.13's tolerance, and the residual's share of A4.01's pool. The dollars the owner ruled on for the residual are still checked.
+- **Nothing left to break on the signed rows, so made-up inputs, and a new test holds the signed ones:** A6.22's solve runs on A4.32's weights from before; the late launch runs on the hold's days from before. No launch waits on the signed hold.
+- **Finished sizings refuse the signed ledger.** `keystroke_hold.py` did already, and its test now requires it; `recovery_together.py` does now. They record what was sized and are not run again.
+- **One comment in the build,** `seed_costing.py`: a freight density break equals a new registry figure by chance. No code in the build changes.
+- **Keys and gates taken in with the rows:** 21 first-order rows; `PLANNED_GOODS_DAYS` and `PLANNED_BUILD_SHARE` on A9.21; `seed_listings.OFFERS` on A11.35; five stock averages off the expected-failure list.
+- **Expected, written before the run:** the 20 pass, the new tests pass, and no other test changes its outcome.
+- **Lands with** the commit that vendors the signed rows, not before.
+- **Not merged.**
+
 ### 2026-12-30 — The label list matches the signed rows, and no owed test is added (ruling 20261230-0930, reviewer, for owner review)
 
 - **What:** `tests/acceptance/parity_routes.json` on the generators at spec 7857280: 11 labels gone, 24 new, 683 to 696. No other entry changes. Eleven of the new are old labels reworded and keep their route.

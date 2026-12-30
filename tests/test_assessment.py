@@ -468,7 +468,7 @@ def stale_problems(got, placed, due, goal=None) -> set[str]:
 def test_a_stale_file_covers_whole_lines_and_deducts_their_real_difference(monkeypatch):
     loads, placed = priced_loads(4000, units=lambda i: 400)
     due = sa.stale_deductions(B)
-    assert due[0] == 0 and [round(x) for x in due] == [0, 183, 240]              # the middle of 2 to 4%, on the owner's own count
+    assert due[0] == 0 and [round(x) for x in due] == [0, 141, 184]              # the middle of 2 to 4%, on the owner's own count
     got = sa.stale_files(loads, placed, B)
     assert stale_problems(got, placed, due[1]) == set()
     assert stale_problems(got + got[:1], placed, due[1]) == {"one PO is two errors"}

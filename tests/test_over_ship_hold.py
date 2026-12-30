@@ -77,6 +77,7 @@ def run(monkeypatch):
         monkeypatch.setattr(h, "sized", lambda: ("the table", costs))
         monkeypatch.setattr(h.promo_cash, "setup", lambda: (None, None))
         monkeypatch.setattr(h.promo_cash, "SPEC", str(ROOT / "vendor" / "realism"))
+        monkeypatch.setattr(h.keystroke_hold, "basis", lambda _folder: None)         # test_keystroke_hold.py's: it refuses the ledger signed since
         monkeypatch.setattr(h.keystroke_hold, "unsent", lambda _b: [])
         monkeypatch.setattr(h.keystroke_hold, "expected", lambda _b, _d: {"cost": ONE})
         monkeypatch.setattr(h.price_inversion_hold, "expected", lambda _b, _g: TWO)

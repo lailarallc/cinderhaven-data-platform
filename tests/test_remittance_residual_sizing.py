@@ -21,10 +21,11 @@ def test_the_base_and_the_tolerance_are_the_rows():
 
 
 def test_the_registrys_dollars_are_the_ones_the_owner_ruled_on():
-    """Spec DECISIONS, 2026-11-24: $585K / $731K / $841K, small shops in; about 40 / 34 / 30% of the pool."""
+    """Spec DECISIONS, 2026-11-24: $585K / $731K / $841K, small shops in; about 40 / 34 / 30% of the pool as
+    signed that day. The dollars are the ruling's still. A4.01's pool was signed smaller on 2026-12-29, so they are a larger share of it."""
     e, small = sized.expected(), sized.g9("SHARE")["small"]
     assert [round(x / (1 - s / 100), -3) for x, s in zip(e["new"], small)] == [585_000, 731_000, 841_000]
-    assert [round(100 * x / (1 - s / 100) / p) for x, s, p in zip(e["new"], small, e["signed pool"])] == [40, 34, 30]
+    assert [round(100 * x / (1 - s / 100) / p) for x, s, p in zip(e["new"], small, e["signed pool"])] == [53, 44, 39]
 
 
 def test_a_payment_keeps_no_more_residual_than_its_operational_lines():

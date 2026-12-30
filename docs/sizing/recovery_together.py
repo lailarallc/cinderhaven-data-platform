@@ -63,6 +63,12 @@ class Scored:
         return SCORE if name == "A434_DATA" else self._b.constant(module, name)
 
 
+def basis(b) -> None:
+    """Stop on a ledger signed since: the run is of A4.08's rate and A4.34's products before 2026-12-29."""
+    if b.constant("group10_floors", "A434_DATA") == SCORE or b.constant("group10_floors", "B2_SETTLE") != SETTLES:
+        raise SystemExit("A4.08 and A4.34 are signed on this run's own result: nothing is run")
+
+
 def flow():
     """promo_claims' FLOW and EVENTS, the mean of the run seeds promo_response.py's headline uses."""
     def headline(seed):
@@ -175,7 +181,9 @@ def rows(case):
 
 
 def main():
-    b, flows = realism_bundle.load(), flow()
+    b = realism_bundle.load()
+    basis(b)
+    flows = flow()
     print(f"billback and MCB $ and MCB's part, by year: {[tuple(round(x) for x in v) for v in flows[0]]}; events and windows {[tuple(round(x, 1) for x in v) for v in flows[1]]}")
     with ProcessPoolExecutor(AT_ONCE) as pool:
         found = list(pool.map(tally, range(QUEUES), [flows] * QUEUES))

@@ -13,7 +13,13 @@ import realism_bundle  # noqa: E402
 import seed_deductions as sd  # noqa: E402
 from seed_config import A622_START  # noqa: E402
 
-B = realism_bundle.load()
+SIGNED = realism_bundle.load()
+#: A4.32 as it stood before 2026-12-28, when every part carried dollars: the made-up weights that let each trigger be broken here. On the signed
+#: weights pricing_error has no Cinderhaven-caused part (the last test).
+B = SIGNED.patched(("constant", "group10_floors", "A432_WEIGHTS"), {
+    "short_ship": (5, 45, 50), "late_otif": (3, 57, 40), "damaged_unsaleables": (8, 22, 70), "spoilage_shortdated": (5, 40, 55),
+    "receiving_miscount": (40, 20, 40), "label_pallet_asn": (3, 67, 30), "pricing_error": (35, 40, 25), "post_audit": (25, 25, 50),
+    "overage": (20, 60, 20), "other": (10, 15, 75)})
 G10 = lambda n: B.constant("group10_floors", n)  # noqa: E731
 INVOICED = [32_500_000.37, 40_624_999.91, 46_718_750.13]     # made up, near A1.03's gross on every channel, with cents
 YEARS = (2023, 2024, 2025)
@@ -114,3 +120,18 @@ def test_parts_with_no_trigger_come_back_with_their_dollars():
     assert {k for k, _ in left} >= {"spoilage_shortdated", "post_audit", "overage", "other"}
     assert ("receiving_miscount", 2) in left and ("pricing_error", 1) in left
     assert all(r.dollars > 0 for r in ds.solve(at(), INVOICED, B))
+
+
+def test_on_the_signed_weights_a_part_with_no_dollars_solves_nothing_and_stops_nothing():
+    """A4.32 as signed 2026-12-29: no pricing_error dollar is Cinderhaven's, so its trigger is left with no event to carry; the others still solve."""
+    weights = SIGNED.constant("group10_floors", "A432_WEIGHTS")
+    empty = {part for part in ds.TRIGGERS if not weights[part[0]][part[1] - 1]}
+    assert empty == {("pricing_error", 2)}
+    events = {}
+    for part, triggers in ds.TRIGGERS.items():
+        for k in triggers:
+            events[k] = [n[part] / 100 / SIGNED.constant("group10_floors", "A1017_MEAN")[part[0]] / sum(A622_START[x] for x in triggers)
+                         for n in ds.needed(INVOICED, SIGNED)]
+    rows = ds.solve(events, INVOICED, SIGNED)
+    assert all(r.dollars == 0 and not r.probability for r in rows if (r.kind, r.bucket) in empty)
+    assert all(r.dollars > 0 and r.probability for r in rows if r.triggered and (r.kind, r.bucket) not in empty)

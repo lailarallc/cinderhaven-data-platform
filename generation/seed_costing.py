@@ -65,7 +65,7 @@ SHELF_LIFE_MONTHS = {
 # Until 2026-12-16 the breaks from 13.5 down sat one class high and stopped at 6, with a flat 250 below (retired).
 NMFC_BREAKS = [
     (50.0, 50), (35.0, 55), (30.0, 60), (22.5, 65), (15.0, 70), (13.5, 77.5),  # mirror-exempt: NMFTA's 13.5 lb a cubic foot (A5.39); A8.12's achievable 13.5% is a coincidence
-    (12.0, 85), (10.5, 92.5), (9.0, 100), (8.0, 110), (7.0, 125), (6.0, 150),
+    (12.0, 85), (10.5, 92.5), (9.0, 100), (8.0, 110), (7.0, 125), (6.0, 150),  # mirror-exempt: NMFTA's 10.5 lb a cubic foot (A5.39); A4.07's 10.5% is a coincidence
     (5.0, 175), (4.0, 200), (3.0, 250), (2.0, 300), (1.0, 400),
 ]
 NMFC_UNDER_ONE_CLASS = 500    # A5.39's last row: less than 1 lb/cuft

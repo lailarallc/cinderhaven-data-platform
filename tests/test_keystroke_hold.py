@@ -99,8 +99,13 @@ def test_what_is_beside_it_never_decides(parts):
     assert all(dated is parts["cost"] for n, _, dated in rows if n.endswith("DECIDES"))
 
 
-def test_the_ledger_is_the_basis_or_nothing_runs(tmp_path):
-    h.basis(str(ROOT / "vendor" / "realism"))
+def test_the_ledger_is_the_basis_or_nothing_runs(tmp_path, monkeypatch):
+    """The sizing is of the rows signed at BASIS. The vendored ledger was signed again on 2026-12-29, so the sizing refuses it too."""
+    signed = ROOT / "vendor" / "realism"
+    with pytest.raises(SystemExit, match="not the one at spec commit"):
+        h.basis(str(signed))
+    monkeypatch.setattr(h, "LEDGER", h.hashlib.sha256((signed / "group9_ledger.py").read_bytes().replace(b"\r\n", b"\n")).hexdigest())
+    h.basis(str(signed))
     (tmp_path / "group9_ledger.py").write_text("GROSS = 0\n")
     with pytest.raises(SystemExit, match="not the one at spec commit"):
         h.basis(str(tmp_path))

@@ -79,7 +79,10 @@ def test_a_cut_is_cinderhavens_own_revision_and_a_po_cut_to_nothing_is_cancelled
 
 
 # ---------------------------------------------------------------- a launch the hold makes late waits for its opening PO (ruling 20261225-1700)
-BUNDLE = cal.realism_bundle.load()
+#: The hold as it was signed until 2026-12-29, SLIP's days: a launch falls inside it, so there is one to wait. None falls inside the signed one.
+SIGNED = cal.realism_bundle.load()
+BUNDLE = SIGNED.patched(("printed", *cal.realism_bundle.COPACK_PURCHASES),
+                        {**SIGNED.copack_purchases(), "hold": dict.fromkeys(("larger", "smaller"), [date(2024, 11, 28), date(2024, 12, 1)])})
 PRODUCTS = {p["sku"]: p for p in ALL_PRODUCTS}
 HELD = sc.slip_windows(BUNDLE, PRODUCTS)
 LATE = sorted(ph.late_launches(HELD))
@@ -89,6 +92,10 @@ LISTED = {(a, s): PRODUCTS[s]["available_from"] for a in ph.SHARE_ACCOUNT for s 
 def test_only_a_launch_inside_its_own_co_packers_hold_waits():
     assert LATE and all(HELD[s][0] <= PRODUCTS[s]["available_from"] < HELD[s][1] for s in LATE)
     assert {s for _a, s in ph.shelf_waits(LISTED, BUNDLE)} == set(LATE)
+
+
+def test_on_the_signed_hold_no_launch_waits():
+    assert not ph.late_launches(sc.slip_windows(SIGNED, PRODUCTS)) and ph.shelf_waits(LISTED, SIGNED) == {}
 
 
 def test_a_late_launch_waits_for_the_accounts_first_po_after_the_hold():

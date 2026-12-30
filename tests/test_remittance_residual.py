@@ -159,7 +159,7 @@ def test_a10_13s_tie_out_reads_the_lines_and_would_fail_on_the_lump():
     row = next(" ".join(r["value"].split()) for r in yaml.safe_load((realism_bundle.VENDOR / "anchors.yml").read_text(encoding="utf-8")) if r["anchor_id"] == "A10.13")
     assert f"to within {100 * to.tolerance(B):.2f}% OF POOL DOLLARS" in row
     assert to.unexplained(lines, end, POOL) == pytest.approx(.12) and to.ties_out(lines, end, B)
-    assert not to.ties_out([*lines, ("other", 10, march, None)], end, B), "a pool over the tolerance passes"
+    assert not to.ties_out([*lines, ("other", 20, march, None)], end, B), "a pool over the tolerance passes"
     assert "timing_residual" not in to.LINES_SQL and "remittances" not in to.LINES_SQL
     lump = [("other", 400, march, None), ("spoilage_shortdated", 600, march, None)]      # the plant: the lump read as what nobody explained
     assert not to.ties_out(lump, end, B)
