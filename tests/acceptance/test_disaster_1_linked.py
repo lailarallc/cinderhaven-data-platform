@@ -82,6 +82,14 @@ def test_wholesale_keeps_its_rows_with_the_cuts_units_put_back(wholesale_failed,
 
 
 @built
+def test_the_days_check_catches_a_late_payment_a_moved_share_and_a_move_left_out(db):
+    """Planted on the built world, with the hold's moves undone in the days check (owner, 2026-12-29)."""
+    with db.cursor() as cur:
+        missed = linked.days_missed(db, realism_bundle.load(), _ask(cur))
+    assert not missed, f"the days check is wrong on: {', '.join(missed)}"
+
+
+@built
 def test_the_promotions_reader_finds_no_price_cut_with_the_surge_at_the_shelf(db):
     with db.cursor() as cur:
         off = linked.promotions_failed(cur)

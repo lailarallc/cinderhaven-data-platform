@@ -1246,9 +1246,11 @@ def test_a_tenth_of_a_percent_of_one_account_moves_the_receivables(bundle):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
-    """A9.11's mix-weighted wholesale days, their blend with direct sales, and DSO on net sales: the world's mix, at the days its
-    own payments land on. The days are the row's only while every payment is on its day (payment_days.problems)."""
-    days_blend_to_a9_11s(db, bundle, _wholesale(db, bundle))
+    """A9.11's mix-weighted wholesale days, their blend with direct sales, and DSO on net sales: the world's mix with the hold's moves undone, as in
+    the DSO test above, at the days its own payments land on. The days are the row's only while every payment is on its day (payment_days.problems),
+    and the payments are read as they are built (owner, 2026-12-29)."""
+    import hold_undone
+    days_blend_to_a9_11s(db, bundle, _wholesale(db, bundle, hold_undone.read(db)))
 
 
 def days_blend_to_a9_11s(db, bundle, wholesale: dict) -> None:

@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-29 — The days-to-pay check undoes the hold's moves in the accounts' mix, and still reads every payment as built (owner; written before its runs)
+
+- **Owner:** "Payment-day tests: put the hold's cuts back, the way the four sister checks work. Payments stay checked to the exact day. Prove it on GitHub with a planted payment-day error that the changed check catches, and have the reviewer confirm in writing. Change no row and merge nothing."
+- **The change:** `test_the_days_payments_land_on_blend_to_a9_11s` and its linked twin take the accounts' mix with the hold's moves undone, as the DSO check beside them does. Both join `hold_undone.READ_UNDONE`. No tolerance, row or generator file changes.
+- **Not changed:** `payment_days.problems` reads the payments and invoices in raw. A payment a day off fails here, as in `test_every_payment_lands_on_its_accounts_day_and_none_is_written_past_the_window`.
+- **What the check no longer shows:** what the hold's moves do to the blended days. The built figure stays printed beside A9.11's in the close table.
+- **Planted on the built world** (`disaster_1_linked.days_missed`): the check passes as it stands, then fails with one payment a day late, with one account's share a tenth of a percent up, and with the hold's largest move left out.
+- **This ends** "red on purpose, open with the owner" in the entries of 2026-12-25.
+- **Not merged.**
+
 ### 2026-12-28 — A supplier whose bills reach the hold's line again inside the same hold gets a second chain, and the hold is recorded once (owner; ruling 20261229-0145, reviewer, for owner review)
 
 - **Owner:** yes, on condition that the reviewer agrees in writing first, that the build on the signed figures comes back the same with the same ten known failures, and that a planted break shows the second crossing is caught.
@@ -654,7 +664,7 @@ Means of 30 worlds, `tests/probes/po_shapes.py`. Nothing is judged and no row or
 ### 2026-12-25 — Disaster 1's wholesale linked checks beside the hold (session, for owner review; written before the run)
 
 - **Two things now stand between the built orders and the plan:** the hold's moves and the disaster's cut. The linked checks undo the hold's where the unlinked test already does (ruling 20261225-1700), and the disaster's as ruling 20261226-0200 says. `hold_undone.READ_UNDONE` gains the one reader. A line is never both: the build stops if the disaster's size is a held one.
-- **The days payments land on are not undone,** as in U10's own test, so that red stays red in the linked check too. It is the hold's, open with the owner. A linked check that undid it would have hidden it.
+- **The days payments land on are not undone,** as in U10's own test, so that red stays red in the linked check too. It is the hold's, open with the owner. A linked check that undid it would have hidden it. **Superseded 2026-12-29:** the owner ruled that the mix is read with the moves undone, and the payments as built.
 - **To be seen:** the other four and the promotions pair green in the six worlds. A red in any of those goes to the reviewer.
 - **Read (run 51859293770, worlds 2, 3, 18, 19, 25 and 26): as written.** The other four and the promotions pair are green in all six, and the days the payments land on are red in all six, the hold's. The online reds are the names already listed above and no others; world 25's customers by state is the known one.
 - **New, if seen:** an Amazon red in any world but 5, 7, 13, 16 and 26; or in world 2 the 3PL of A8.13, an order's parcel and 3PL, the codes, the jars or the disputes. That goes to the reviewer.

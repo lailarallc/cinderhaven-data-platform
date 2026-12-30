@@ -49,6 +49,9 @@ SITE = ("orders by month and type", "orders by type", "parcels and 3PL", "size s
 CALENDAR = ("counts", "promoted weeks", "depths")
 CUTS = "the disaster cut every line it was to cut, or none"
 WHOLESALE = ("dollars by account", "the account table", "DSO", "the days payments land on", "receivables")
+#: what the days check must catch with the hold's moves undone (owner, 2026-12-29), after the check it is planted in passes
+DAYS_PLANTED = ("the check with nothing planted", "a payment a day late", "one account's share moved", "one of the hold's moves left out")
+A_DAY_LATE_SQL = "UPDATE raw.retailer_remittances SET received_date = received_date + 1 WHERE remittance_id = (SELECT min(remittance_id) FROM raw.retailer_remittances)"
 #: each line of the size at the two chains, with the last revision on it
 CUT_LINES_SQL = """SELECT o.order_id, o.po_date, l.units_current, l.unit_price, r.initiated_by, r.revision_type, r.reason_code, r.units_before, r.units_after
     FROM raw.retailer_orders o JOIN raw.retailer_order_lines l USING (order_id) LEFT JOIN LATERAL (
@@ -228,27 +231,57 @@ def cut_back(ask, right: dict) -> tuple[list[tuple], list[str]]:
 
 
 def wholesale_failed(db, b, ask) -> list[str]:
-    """The names of the checks that fail with the cut's units put back. The co-packers' hold's moves are undone too where the unlinked test undoes them
-    (hold_undone.READ_UNDONE), and only there: the days payments land on are read as built, so what the hold does to them stays red."""
+    """The names of the checks that fail with the cut's units put back. The co-packers' hold's moves are undone too, as in the unlinked tests
+    (hold_undone.READ_UNDONE). The days payments land on take the accounts' mix that way, and read every payment as it is built (owner, 2026-12-29)."""
     import hold_undone
     import right_price
     import test_generator_parity as parity
     undone, bad = cut_back(ask, right_price.built(db, "retailer").right)
     plan = [*undone, *hold_undone.read(db)]
     at_fill, orders = (parity._wholesale(db, b, plan, at_fill=x) for x in (True, False))
-    with_the_hold = parity._wholesale(db, b, undone)
     by_year = {(a, y): v for a, vs in orders.items() if a != "small" for y, v in zip(parity.YEARS, vs)}
 
     def none(problems: list) -> None:
         assert problems == []
     checks = (lambda: none(parity.wholesale_gross_problems(b, by_year)), lambda: parity.accounts_are_a5_38s(b, at_fill), lambda: parity.dso_is_a9_11s(db, b, at_fill),
-              lambda: parity.days_blend_to_a9_11s(db, b, with_the_hold), lambda: none(parity.receivable_problems(b, at_fill)))
+              lambda: parity.days_blend_to_a9_11s(db, b, at_fill), lambda: none(parity.receivable_problems(b, at_fill)))
     for name, check in zip(WHOLESALE, checks, strict=True):
         try:
             check()
         except AssertionError:
             bad.append(name)
     return bad
+
+
+def days_missed(db, b, ask) -> list[str]:
+    """Which of DAYS_PLANTED the days check does not answer rightly on this world: it passes as it stands, and fails with each fault alone. The late payment
+    is written in raw and taken back; the move left out is the hold's largest in dollars."""
+    import hold_undone
+    import right_price
+    import test_generator_parity as parity
+    undone, _bad = cut_back(ask, right_price.built(db, "retailer").right)
+    moves = hold_undone.read(db)
+    largest = max(range(len(moves)), key=lambda i: abs(moves[i][3]), default=0)
+    good, short = (parity._wholesale(db, b, [*undone, *m]) for m in (moves, moves[:largest] + moves[largest + 1:]))
+
+    def passes(wholesale: dict) -> bool:
+        try:
+            parity.days_blend_to_a9_11s(db, b, wholesale)
+        except AssertionError:
+            return False
+        return True
+
+    def a_day_late() -> bool:
+        with db.cursor() as cur:
+            cur.execute("SAVEPOINT planted")
+            cur.execute(A_DAY_LATE_SQL)
+            moved = cur.rowcount
+            try:
+                return moved != 1 or passes(good)
+            finally:
+                cur.execute("ROLLBACK TO SAVEPOINT planted")
+    missed = (not passes(good), a_day_late(), passes({**good, "Walmart": [v * 1.001 for v in good["Walmart"]]}), passes(short))
+    return [name for name, bad in zip(DAYS_PLANTED, missed, strict=True) if bad]
 
 
 # ---------------------------------------------------------------- the promotions reader

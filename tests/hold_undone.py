@@ -16,8 +16,9 @@ from collections import defaultdict
 READ_UNDONE = {
     "test_generator_parity.py": ("test_small_account_gross_equals_the_ladder", "test_wholesale_gross_by_account_equals_the_ladder",
                                  "test_the_account_table_and_the_accounts_that_decline_are_a5_38s",
-                                 "test_dso_on_the_built_account_mix_is_a9_11s", "test_the_receivables_and_the_builds_months_are_a9_12s"),
-    "disaster_1_linked.py": ("wholesale_failed",),          # disaster 1's linked checks (U11, ruling 20261226-0200): the same tests, its cut put back as well
+                                 "test_dso_on_the_built_account_mix_is_a9_11s", "test_the_receivables_and_the_builds_months_are_a9_12s",
+                                 "test_the_days_payments_land_on_blend_to_a9_11s"),       # its account mix alone: the payments are read as built
+    "disaster_1_linked.py": ("wholesale_failed", "days_missed"),          # disaster 1's linked checks (U11, ruling 20261226-0200): the same tests, its cut put back as well
     "test_orders_follow_sales.py": ("test_order_months_follow_the_sales_they_cover",)}
 
 MOVES = "SELECT channel, order_id, sku, units, again_order_id, price_cents FROM truth.hold_moves"
