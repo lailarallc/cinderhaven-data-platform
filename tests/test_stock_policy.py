@@ -38,7 +38,7 @@ def test_the_plan_is_a921s_days():
 
 
 class ReadsTheHeldStock(sc.StockPolicy):
-    """The planted break: a plan that reads A9.12, as it did before 2026-12-27."""
+    """The planted break: a plan that reads A9.12, the stock held, as it did before 2026-12-27."""
 
     def __init__(self, bundle):
         super().__init__(bundle)
@@ -47,26 +47,27 @@ class ReadsTheHeldStock(sc.StockPolicy):
 
 
 class Held:
-    """The bundle once A9.12 is the stock held: made-up figures, three days and ten points lower."""
+    """The bundle with A9.12's stock held at other figures, made up: three days and ten points lower."""
 
     def constant(self, module, name):
         found = realism_bundle.load().constant(module, name)
-        return [d - 3 for d in found] if name == "DIO" else found - 0.10 if name == "BUILD_PCT" else found
+        return [d - {"DIO": 3, "BUILD_PCT": 0.10}[name] for d in found] if name in ("DIO", "BUILD_PCT") else found
 
 
-def test_the_plan_does_not_move_when_a912_becomes_the_stock_held():
+def test_the_plan_does_not_move_with_the_stock_held():
     plan = lambda policy: (policy.goods, policy.build_share)  # noqa: E731
     now = plan(sc.StockPolicy(realism_bundle.load()))
     assert plan(sc.StockPolicy(Held())) == now
-    assert plan(ReadsTheHeldStock(realism_bundle.load())) == now != plan(ReadsTheHeldStock(Held()))      # the planted break moves
+    reads = plan(ReadsTheHeldStock(realism_bundle.load()))
+    assert reads != now and plan(ReadsTheHeldStock(Held())) != reads      # the planted break is off the plan, and moves
 
 
-def test_the_plan_is_still_a912s_days_less_its_raw_and_packaging():
-    """Goes when A9.12 is restated to what the plant holds."""
-    b, policy = realism_bundle.load(), sc.stock_policy()
-    raw = b.constant("group9_ledger", "DAYS_RAW_PACK")
-    assert [g + raw for g in policy.goods] == b.constant("group9_ledger", "DIO")
-    assert policy.build_share == b.constant("group9_ledger", "BUILD_PCT")
+def test_the_plan_is_the_ledgers_a921():
+    """The plan the build works to is the one the spec prints under A9.21; the planted break reads A9.12 and is not."""
+    b = realism_bundle.load()
+    a921 = (b.constant("group9_ledger", "PLAN_GOODS_DAYS"), b.constant("group9_ledger", "PLAN_BUILD_PCT"))
+    plan = lambda policy: (policy.goods, policy.build_share)  # noqa: E731
+    assert plan(sc.StockPolicy(b)) == a921 != plan(ReadsTheHeldStock(b))
 
 
 READS_A912 = re.compile(r"""["'.](DIO|DAYS_RAW_PACK|BUILD_PCT)\b""")

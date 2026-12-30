@@ -1,9 +1,10 @@
 """The plant's finished goods and Q4 build beside the cash ledger's, across seeds (owner, 2026-12-24). PYTEST_DONT_REWRITE
 
-LIKE FOR LIKE: A9.12 prints finished goods as the level the ledger reaches at each year's end, before the build, so an average is
-never set beside it. Both sides are read the same way: the year's average of the shelf, and October's average less July's. The
-ledger's are its own daily finished goods on A9.12's days (group 9); the world's are costing's weekly shelf at what its lots cost.
-October less July was chosen after the figures were seen (DECISIONS, 2026-12-24); the ledger, on plan, gives it the same reading.
+LIKE FOR LIKE: A9.12 prints finished goods as the mean of the months held, a little off the ledger's own daily average, so the
+gates read the ledger and not the row. Both sides are read the same way: the year's average of the shelf, and October's average
+less July's. The ledger's are its own daily finished goods on A9.12's days (group 9); the world's are costing's weekly shelf at
+what its lots cost.
+October less July was chosen after the figures were seen (DECISIONS, 2026-12-24); the ledger is read the same way.
 
 THE TOLERANCE RULE is 17(a)'s, as po_terms: one seed's reading is recorded and never failed, and the mean over a run's seeds sits
 within z sd / sqrt(n) of the ledger's, the six legs a family of their own.
