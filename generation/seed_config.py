@@ -1232,9 +1232,9 @@ COVERAGE_KEYS = {
     "seed_listings.STANDING_SEED": {"exempt": "a random seed"},
     "seed_listings.MOVED_SEED": {"exempt": "a random seed"},
     "seed_listings.HELD": {"key": "A11.02"},
-    "seed_listings.LASTS": {"owed": "U11", "why": "A11.33, the owner's estimate of 2026-12-24: on the spec's u11 branch, unsigned, not vendored yet"},
-    "seed_listings.UNDER": {"owed": "U11", "why": "A11.34, the owner's estimate of 2026-12-24: on the spec's u11 branch, unsigned, not vendored yet"},
-    "seed_listings.OFFERS": {"owed": "U11", "why": "A11.35, a working paper's average: on the spec's u11 branch, unsigned, not vendored yet"},
+    "seed_listings.LASTS": {"owed": "U11", "why": "A11.33, the owner's estimate of 2026-12-24, signed 2026-12-29: the row prints 14, range 7 to 21, and the gate keys a list only in its typed order"},
+    "seed_listings.UNDER": {"owed": "U11", "why": "A11.34, the owner's estimate of 2026-12-24, signed 2026-12-29: the row prints 15%, range 10 to 20%, and the gate keys a list only in its typed order"},
+    "seed_listings.OFFERS": {"key": "A11.35"},
     "seed_listings.CURE_DAYS": {"key": "A3.13"},
     "seed_listings.HALVES": {"exempt": "halves in a whole"},
     "seed_listings.SHARE_PLACES": {"exempt": "rounding places"},
@@ -1395,8 +1395,8 @@ COVERAGE_KEYS = {
     "seed_costing.YEAR_WEEKS": {"exempt": "weeks in a year"},
     "seed_costing.RUNS_AROUND_THE_MEAN": {"exempt": "arithmetic: stock drawn evenly from a run to nothing averages half of it"},
     "seed_costing.BUILD_MONTHS": {"exempt": "A9.12's August-September build, which the row prints as month names"},
-    "seed_costing.PLANNED_GOODS_DAYS": {"owed": "U10", "why": "A9.21, the planned stock days: the owner's yes of 2026-12-27, signed at the close; the gate takes no row that is not vendored, so it is named here only"},
-    "seed_costing.PLANNED_BUILD_SHARE": {"owed": "U10", "why": "A9.21's 40% Q4 build: the owner's yes of 2026-12-27, signed at the close; the gate takes no row that is not vendored, so it is named here only"},
+    "seed_costing.PLANNED_GOODS_DAYS": {"key": "A9.21"},
+    "seed_costing.PLANNED_BUILD_SHARE": {"key": "A9.21"},
     "seed_costing.SAFETY_DAYS": {"key": "A5.42"},       # an estimate with no source, signed 2026-12-24
 
     # ---- owed: U11, promo migration, error injection (origin-R8, R7) ----

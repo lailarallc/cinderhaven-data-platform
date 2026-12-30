@@ -101,7 +101,7 @@ def test_an_entry_for_a_constant_that_no_longer_exists_fails_naming_it(base):
 
 def test_an_owed_entry_without_its_reason_fails(base):
     cfg = base["sources"]["seed_config"].replace(
-        '"seed_listings.LASTS": {"owed": "U11", "why": "A11.33, the owner\'s estimate of 2026-12-24: on the spec\'s u11 branch, unsigned, not vendored yet"}',
+        '"seed_listings.LASTS": {"owed": "U11", "why": "A11.33, the owner\'s estimate of 2026-12-24, signed 2026-12-29: the row prints 14, range 7 to 21, and the gate keys a list only in its typed order"}',
         '"seed_listings.LASTS": {"owed": "U11", "why": ""}')
     keys, consts = _keys_and_consts(base, dict(base["sources"], seed_config=cfg))
     report = cov.Report()
@@ -173,10 +173,10 @@ def _first_order(base, index, level="BLOCK"):
     return report
 
 
-def test_the_seventeen_signed_rows_pass(base):
+def test_the_twenty_one_signed_rows_pass(base):
     report = _first_order(base, base["index"])
     assert report.blocking.get("first-order") == []
-    assert "17 first-order rows" in report.printed["first-order"]
+    assert "21 first-order rows" in report.printed["first-order"]
 
 
 @pytest.mark.parametrize("break_, expect", [
