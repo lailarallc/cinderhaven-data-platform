@@ -151,7 +151,7 @@
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the materials' cut at the longer lead, then both together at their longest": {
   "route": "unread",
-  "why": "the ends of the ledger's own range, printed for the spec gate's figure checks; no seeder reads it. The cut the world shows is the owed arms on the co-packers' and the materials' shares"
+  "why": "printed for the spec gate's figure checks; no seeder reads it. The built data holds the co-packed runs alone and no in-house cut, as A10.07's row says, so nothing built can be held to it. The co-packers' net cut's ends are an owed arm of their own"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the materials' gross slip": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
@@ -196,7 +196,7 @@
   "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's y3 days, the note in it: priority loss, the late fee, the hold": {
-  "assertion": "tests/acceptance/test_survivability.py: test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days holds the hold and its release to the ledger's days, supplier by supplier; the two earlier days follow from the bills' dates and the paid dates, which test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule holds exactly, and are not read by themselves",
+  "assertion": "tests/acceptance/test_survivability.py: test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days holds the hold and its release to the ledger's days, supplier by supplier; the two earlier days, priority loss and the late fee, stay owed under the arm on the dates U16's daily ledger derives, whose dates include each year's three",
   "route": "suite",
   "suite": "survivability",
   "writer": "U10"

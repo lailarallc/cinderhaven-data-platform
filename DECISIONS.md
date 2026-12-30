@@ -19,11 +19,11 @@ Each entry:
 
 ## Infrastructure & Ops
 
-### 2026-12-30 — The label list matches the signed rows, and no owed test is added (for owner review; the reviewer is asked)
+### 2026-12-30 — The label list matches the signed rows, and no owed test is added (ruling 20261230-0930, reviewer, for owner review)
 
 - **What:** `tests/acceptance/parity_routes.json` on the generators at spec 7857280: 11 labels gone, 24 new, 683 to 696. No other entry changes. Eleven of the new are old labels reworded and keep their route.
-- **The owed list stays at its ceiling, 26,** and the ceiling is not touched. Four of A10.07's and A10.19's owed labels were reworded and stay owed.
-- **Three A10.07 labels are new, and none joins the owed list.** The third year's days and the hold's own days go to `test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days`, which holds the hold and the release exactly. The first two days of that year are not read by themselves. The materials' cut at its longest is unread: it is an end of the ledger's own range, and the cut in the data is owed already.
+- **The owed list stays at its ceiling, 26,** and the ceiling is not touched. Four of A10.07's and A10.19's owed labels changed and stay owed: the gross slip is reworded; both edges are the same entry read on the hold's year, now 2025; the first year's is **widened** from the priority-loss day to all three days.
+- **Three A10.07 labels are new and would have been owed if the list could grow. None was added.** The third year's days and the hold's own days go to `test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days`, which holds the hold and the release exactly. That year's priority-loss and late-fee days stay owed, under the arm on the dates U16's daily ledger derives. The materials' cut is unread: the built data holds the co-packed runs alone, so nothing built can be held to it.
 - **A4.08's structural part is unread:** no test reads it alone.
 - **Lands with** the commit that vendors the signed rows, not before.
 - **Not merged.**
