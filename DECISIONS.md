@@ -30,6 +30,14 @@ Each entry:
 - **Read, 2026-12-29:** as expected in all seven. Runs 52655368187 and 52655372687 with the change, 52659230355 and 52659234358 at 4f61950: the days checks are the only failures gone, none is new, and seed 0's 84 table hashes are the same.
 - **Not shown yet:** the same on the signed rows, at the clean run before any merge.
 - **This ends** "red on purpose, open with the owner" in the entries of 2026-12-25.
+
+### 2026-12-29 — Three stock tests read A9.12 as the stock held and the plan as A9.21 (ruling 20261230-2300, reviewer, for owner review)
+
+- **The rule:** A9.12's finished goods sit within $0.02M of the ledger's own average, and the build's plan is A9.21's, as the vendored ledger holds it. Each has a planted break in the test.
+- **The $0.02M was chosen after the gaps were seen.** It is the neighbouring test's room for the same reading. It is never widened to pass.
+- **What is looser:** the old test pinned the row's three figures and the average's three. The new one compares the two and pins neither. The spec's gate holds the row, and the weekly test holds the reading.
+- **Retired:** `test_the_plan_is_still_a912s_days_less_its_raw_and_packaging`, as its own docstring said.
+- **Lands with** the commit that vendors the signed rows, not before: all three fail on the bundle before it. Its run shows all three passing by name.
 - **Not merged.**
 
 ### 2026-12-28 — A supplier whose bills reach the hold's line again inside the same hold gets a second chain, and the hold is recorded once (owner; ruling 20261229-0145, reviewer, for owner review)

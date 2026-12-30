@@ -20,7 +20,8 @@ def test_the_ledger_read_a_week_at_a_time_is_the_ledger():
 
 def test_the_rows_level_is_the_ledgers_average():
     """A9.12 is the stock held, so its row is a year's mean, as the ledger's average is: a month's days at mid-month and straight
-    lines between leave them a little apart. The planted break is the same row on A9.21's planned days, off in every year."""
+    lines between leave them a little apart. The 0.02 is the test above's, taken after the gaps were seen (ruling 20261230-2300). The
+    planted break is the same row on A9.21's planned days, off in every year."""
     g9 = lambda n: BUNDLE.constant("group9_ledger", n)  # noqa: E731
     row = BUNDLE.printed("group9_ledger", "A9.12", "A9.12's finished goods, the row")
     average = [CENTRES[st.name("finished_goods", y)] for y in st.YEARS]
