@@ -257,8 +257,6 @@ OWED_BY_U11 = ("A6.08: whom each error costs (no ledger column carries it)",
                "dispute's outcome now depends on whether the deduction was valid (owner, 2026-12-20). Its red-list entry needs 30 seeds",
                "A6.17: repeat_share reads 0 against 45%: the world plants no repeat; errors strike independently (owner queues 20261223-2358, "
                "20261224-0150). Over-shipped lines and wrong tiers are planted after LEDGER_ON has passed once; setup errors are read (charged_again)",
-               "the eight bucket3_alone_spike gates wait for their centres (tests/spike_expectation.py, seeds 1870 to 1933): drawn once, after U10 closes, "
-               "on the code the 30-seed run will use, before that run is read",
                "A2.14's wrong case pack (5%) and wrong net content (4%) are not planted: no row gives the size of the error, and the "
                "readers of `case_pack_qty` are not all sized",
                "A8.04's $15 fee on a lost card dispute is in no raw row (raw.shopify_chargebacks has no fee column), about $26,680 over the window at the "

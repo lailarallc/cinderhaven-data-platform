@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-30 — The eight deduction-spike checks have their expected values (owner's order; ruling 20261230-1840, reviewer, for owner review)
+
+Owner: "Then draw the eight expected values on GitHub." Drawn once, in private run 52841961583, after the registration landed on main (PR 133).
+
+- **What was drawn:** 64 datasets, seeds 1870 to 1933, 30 redraws in each. The eight values run from 1.3976 to 1.4033, against A7.19's 1.4; the largest standard error is 0.0020.
+- **The file** is `tests/fixtures/spike_expectation.json` as the run wrote it, sha256 92cdb55ba7d74ee6cb3ef975133da6ff9539445b427ca7160d79c4fcfea4ce06.
+- **The order of things changed:** the rule was to draw after U10 closed. The draw came before U10's close table was signed, on the owner's order of 2026-12-30.
+- **Nothing has been judged yet.** The eight checks stop waiting with this commit, but have read no built dataset. The next full run is the first that does.
+- **Do not** draw again. If the build changes before the close run, the drawn values go back to the owner. The script changes only by a ruling; here only its docstring did.
+
 ### 2026-12-30 — The store-sales calibration is registered for the signed rows' store sales (owner's run; rulings 20261230-1420 C and 20261230-1800, reviewer, for owner review)
 
 Owner: "Run the store-sales calibration on GitHub now, privately." Private run 52838398469, on datasets 0 to 29, 210 redraws in all for each constant.

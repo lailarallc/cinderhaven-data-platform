@@ -13,8 +13,8 @@ step the build takes: the built worlds have them, and what goes short after one 
 What it cannot see: the built world's own sales. Which sizes run out, and when, differ there, and no standard error here covers that.
 Drawn once, last: after U10 closes, on the code the 30-seed run will use, before that run is read, and with FIRST_SEED's block registered in DECISIONS.
 Which orders carry a real event, and the room left on each, still change until then. Never drawn again after a gate has read a built world.
-Until then the gates wait (`waiting`): they read no world and neither pass nor fail. The fixture still holds seeds 3100 to 3163, whose worlds drew
-the day again (owner queue 20261224-0155). They are spent and judge nothing.
+Until then the gates wait (`waiting`): they read no world and neither pass nor fail. The fixture holds seeds 1870 to 1933, drawn once on
+2026-12-30 (DECISIONS), before U10's close table was signed, on the owner's order.
 """
 from __future__ import annotations
 
