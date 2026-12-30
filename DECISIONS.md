@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-30 — The store-sales calibration is registered for the signed rows' store sales (owner's run; rulings 20261230-1420 C and 20261230-1800, reviewer, for owner review)
+
+Owner: "Run the store-sales calibration on GitHub now, privately." Private run 52838398469, on datasets 0 to 29, 210 redraws in all for each constant.
+
+- **Both constants read the same at four decimals, so only the key moves:** `WEEK_BIAS` -0.0005 (mean 0.29953, se 0.00012) and `DOOR_BIAS` -0.0038 (mean 0.54615, se 0.00109).
+  All four planted door spreads were caught.
+- **The door reading sits on the rounding edge:** -0.00385 before rounding, as it did when it was registered. The step to -0.0039 is about a tenth of its standard error.
+- **`CALIBRATED_ON`** (`tests/scan_draws.py`) is now the key of the published dataset's store tables on the signed rows. Neither constant changes.
+- **Do not** register a key from a run where either constant reads another value: that goes back to the reviewer.
+
 ### 2026-12-30 — A4.01 is judged on the average of the datasets (owner)
 
 Owner: "the A4.01 test judges the 30-dataset average, within 0.125 of a point, as the signed row says. Take it off the expected-failure list."
