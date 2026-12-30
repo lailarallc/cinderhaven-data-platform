@@ -19,6 +19,17 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-30 — Registered before it is drawn: the eight deduction-spike checks' expected values, on seeds 1870 to 1933 (owner)
+
+- **What it reads:** how much heavier January and February's deductions are than an average month's when a dataset is built right, by channel (retailer, distributor) and year (2024, 2025), on two readings: every type, and the types that follow an event. Eight values, each with its standard error. No dataset is built: the wholesale seeders run on made-up sales.
+- **Why:** the eight `bucket3_alone_spike` checks compare the built datasets with these values. The values they hold now came from seeds 3100 to 3163, drawn on 2026-12-24 without being registered and before a deduction's day was drawn once. They judge nothing, so the checks wait and a close run refuses to start.
+- **The run:** seeds 1870 to 1933, never drawn, 64 made-up datasets with 30 draws each, once, on GitHub in the private repository, with `tests/spike_expectation.py` as it is at commit cc76e743a988883d395e7af71b054afbb78d1cb3 (branch `u11-payment-days`), on the build the close run will use.
+- **How it is read:** the values are taken as drawn, whatever they are. No built dataset has been read by these checks.
+- **Stop:** a value 0.1 or more from A7.19's multiple comes back as a question, and nothing is drawn again. `tests/test_bucket3.py` on that branch holds the file to it.
+- **Known before the run:** the script does not see a built dataset's own sales, so which sizes run out, and when, can differ there. No standard error here covers that.
+- **Seeds:** 1870 to 1933 are spent once drawn. No other block changes.
+- **This entry registers the seeds and nothing else.** The script, the checks and the values are not on main.
+
 ### 2026-12-26 — Plant stockouts stay as built, and the data says so (owner)
 
 Owner: "Stockouts: option 4. They stay as built and the data's notes say runs are held back to empty a shelf. Draft the close wording: forecast error explains about a tenth of the misses and the rest has no registered cause. A9.12 becomes what is held, with the planned days in a row of their own. The hold and the note are settled once, at the close. No further stockout sizing."
