@@ -1,4 +1,5 @@
-"""A4.01's level check (tests/rate_queries.a401_gaps) can pass and can fail: planted years, no database. And what it reads:
+"""A4.01's level is judged on the average of the datasets (seed_runs.py's a401_deduction_rate gates): the gates can pass and can fail, on planted datasets and
+no database. And what a dataset's rate reads:
 both deduction and both chargeback tables, every reason typed, over every channel's gross (ruling 20261223-0015)."""
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import pytest
 
 import rate_queries as rq
 import realism_bundle
+import seed_runs
 
 B = realism_bundle.load()
 ROW = B.constant("group10_floors", "OPDED")
@@ -17,37 +19,91 @@ FIRST = 2023  # contract: not a registry value -- the planted world's first year
 KIND = sorted(TYPES)[0]
 
 
+YEARS_READ = len(ROW)
+N = seed_runs.RULED_SEED_COUNT
+
+
 def world(rates):
     gross = {FIRST + t: 1_000_000.0 for t in range(len(rates))}
     return {y: [(KIND, g * r)] for (y, g), r in zip(gross.items(), rates)}, gross
 
 
-def test_a_world_on_a4_01_passes():
-    assert rq.a401_gaps(*world(ROW), ROW, TYPES, FIRST) == []
+def read(rates) -> dict:
+    return rq.a401_rates(*world(rates), TYPES, FIRST, YEARS_READ)
 
 
-def test_a_world_just_inside_the_room_passes_and_just_outside_fails():
-    assert rq.a401_gaps(*world([r - rq.ROOM * 0.99 for r in ROW]), ROW, TYPES, FIRST) == []
-    assert len(rq.a401_gaps(*world([r + rq.ROOM * 1.01 for r in ROW]), ROW, TYPES, FIRST)) == len(ROW)
+class Store:
+    def __init__(self, stats):
+        self.stats = stats
+
+    def read(self, gate):
+        return {seed: rates[gate] for seed, rates in self.stats.items()}
+
+
+def judged(datasets: list) -> list[bool]:
+    """The run's own three gates, as a run judges them, over planted datasets (each a list of the three years' rates, shares of gross)."""
+    store, seeds = Store({i: read(r) for i, r in enumerate(datasets)}), [{"seed": i} for i in range(len(datasets))]
+    gates = {g.name: g for g in seed_runs._platform_gates() if g.name in rq.a401_bands(ROW)}
+    assert list(gates) == [rq.a401_name(t) for t in range(YEARS_READ)]
+    verdicts = [seed_runs.judge(g, seeds, store) for g in gates.values()]
+    assert all(v == {"kind": "mean", "truth_side": True, "passed": v["passed"]} for v in verdicts), "more than pass or fail leaves"
+    return [v["passed"] for v in verdicts]
+
+
+def apart(by: float, wide: float = 0.0) -> list:
+    """N datasets whose average is A4.01's row and `by`, each `wide` over or under that average, turn about."""
+    return [[r + by + (wide if i % 2 else -wide) for r in ROW] for i in range(N)]
+
+
+def test_datasets_that_average_a4_01_pass_though_each_alone_is_outside_the_room():
+    assert judged(apart(0.0, wide=4 * rq.ROOM)) == [True] * YEARS_READ
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_an_average_just_inside_the_room_passes_and_just_outside_fails(side):
+    assert judged(apart(side * rq.ROOM * 0.99)) == [True] * YEARS_READ
+    assert judged(apart(side * rq.ROOM * 1.01)) == [False] * YEARS_READ
 
 
 @pytest.mark.parametrize("year", range(3))
 def test_each_year_is_judged_on_its_own(year):
-    rates = list(ROW)
-    rates[year] = ROW[year] / 2
-    assert [g.split(":")[0] for g in rq.a401_gaps(*world(rates), ROW, TYPES, FIRST)] == [f"y{year + 1}"]
+    datasets = apart(0.0)
+    for d in datasets:
+        d[year] *= 1.1
+    assert judged(datasets) == [t != year for t in range(YEARS_READ)]
 
 
-def test_a_year_with_no_gross_fails():
+def test_the_room_is_an_eighth_of_a_point_whatever_the_datasets_spread_or_number():
+    """It is the row's own, never the datasets' width: a wide scatter buys no room, and more datasets take none away."""
+    bands = rq.a401_bands(ROW)
+    for g in (g for g in seed_runs._platform_gates() if g.name in bands):
+        assert g.centre is None and all(g.band(n) == bands[g.name] for n in (2, N)) and g.band(N)[1] - g.band(N)[0] == pytest.approx(0.25)
+    assert judged(apart(rq.ROOM * 1.01, wide=4 * rq.ROOM)) == [False] * YEARS_READ
+
+
+def test_a_dataset_the_store_does_not_hold_fails_the_average():
+    g = next(g for g in seed_runs._platform_gates() if g.name == rq.a401_name(0))
+    assert not seed_runs.judge(g, [{"seed": 0}, {"seed": 1}], Store({0: read(ROW)}))["passed"]
+
+
+def test_a_year_with_no_gross_or_no_deduction_stops_the_reading():
     rows, gross = world(ROW)
     del gross[FIRST + 1]
-    assert rq.a401_gaps(rows, gross, ROW, TYPES, FIRST) == ["y2: no gross"]
+    with pytest.raises(RuntimeError, match="y2: no gross"):
+        rq.a401_rates(rows, gross, TYPES, FIRST, YEARS_READ)
+    with pytest.raises(RuntimeError, match="y3: no deduction"):
+        read([*ROW[:2], 0.0])
 
 
 def test_a_type_outside_a4_05_is_not_counted():
     rows, gross = world(ROW)
     rows = {y: r + [("slotting", gross[y])] for y, r in rows.items()}
-    assert rq.a401_gaps(rows, gross, ROW, TYPES, FIRST) == []
+    assert rq.a401_rates(rows, gross, TYPES, FIRST, YEARS_READ) == read(ROW)
+
+
+def test_the_line_a_dataset_prints_says_it_is_read_and_names_the_published_one():
+    assert rq.a401_line(0, {rq.a401_name(0): 1.23456}) == "A4.01 READ, NOT JUDGED, dataset 0 (the published one), % of gross: y1 1.235"
+    assert "published" not in rq.a401_line(7, read(ROW))
 
 
 # ---------------------------------------------------------------- what the check reads

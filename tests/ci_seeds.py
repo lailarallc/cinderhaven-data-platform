@@ -69,7 +69,8 @@ REPEATED = 0
 TRUTH_WORKERS = 3   # databases, and builds at once, on the truth job's runner
 #: The store sales, which the two calibrations are measured on.
 SCAN_WORLD = ("raw.distribution_log", "raw.scan_data", "raw.stores")
-#: seed_all's steps down to the setup errors, in its order: all the truth-side gates need (no dbt, no costing).
+#: seed_all's steps down to the setup errors, in its order: all the truth-side gates need (no dbt, no costing), but for A4.01's rate, which reads every
+#: channel's sales and every fine and stops on a world built this far. It is judged in the one job alone (tests/one_job.py), where a build with a disaster goes.
 TRUTH_STEPS = ("seed_shared", "seed_scan_data", "seed_dtc", "seed_case_pack", "seed_plant_calendar", "seed_retailer",
                "seed_club_stock", "seed_distributor", "seed_over_ship", "seed_item_setup")
 #: What those gates read of a world, beside truth. `judge` holds its hashes to the lanes' full builds; no later step changes it.

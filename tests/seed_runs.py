@@ -908,6 +908,11 @@ def _platform_gates() -> list[Gate]:
             return Outcome(passed=True, statistic=setup_error_share.measure(cur))
     ruled += [Gate(setup_error_share.GATE, "mean", setup_share, reads_truth=True, pooled=True, band=lambda n: setup_error_share.BAR)]
 
+    import rate_queries
+    deducted = once_a_seed(lambda: _with(_validator_conn, rate_queries.a401_measure))
+    ruled += [Gate(k, "mean", lambda seed, k=k: Outcome(passed=True, statistic=deducted(seed)[k]), reads_truth=True, band=lambda n, b=b: b)
+              for k, b in rate_queries.a401_bands(bundle.constant("group10_floors", "OPDED")).items()]  # A4.01's rate, on the average alone (owner, 2026-12-30)
+
     import copack_terms
     copacked = once_a_seed(read(copack_terms.measure))
     ruled += [Gate(k, "mean", lambda seed, k=k: Outcome(passed=True, statistic=copacked(seed)[k]), centre=c,
@@ -1257,6 +1262,11 @@ def _stop_collecting() -> None:
             r.stop()
 
 
+def _with(connect: Callable, of: Callable):
+    with connect() as conn:
+        return of(conn)
+
+
 def _validator_conn():
     """A harness connection running as the validator role: the only role the truth-side store answers."""
     import truth_store
@@ -1351,6 +1361,9 @@ def _lane_child(args) -> int:
         if os.environ.get(ONE_JOB) == "1" and "not_built" not in entry:         # yes or no twice, for this job's log alone
             import ci_seeds
             entry["online_waits"] = ci_seeds._online_waits()
+    if "outcomes" in entry:      # this child's output is the lane's log, which stays on the runner
+        import rate_queries
+        print(rate_queries.a401_line(args.lane_seed, _with(_reader_conn, rate_queries.a401_measure)), flush=True)
     import harness
     if args.lane_seed in harness.LEGS:                   # disaster 1 is on. Which center, and which it passed over, stay on the runner
         entry["disaster_1"] = harness.LEGS[args.lane_seed]["legs"]

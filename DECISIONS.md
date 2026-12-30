@@ -19,6 +19,21 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-30 — A4.01 is judged on the average of the datasets (owner)
+
+Owner: "the A4.01 test judges the 30-dataset average, within 0.125 of a point, as the signed row says. Take it off the expected-failure list."
+
+- **Three gates, `a401_deduction_rate` by window year** (`tests/rate_queries.py`, `tests/seed_runs.py`): the average over a round's built datasets, inside the row
+  give or take an eighth of a point. The room is the one the test always had. It does not widen with the datasets' scatter, and no other gate's width moves.
+- **One dataset is read, not judged.** Its test fails on a year with no gross, a year with no deduction of the row's types, or a reason nobody mapped.
+- **Every dataset's rate is printed on every run, in the runner's own log.** It never reaches a public log: less the structural part, it is the drawn errors' own.
+  So the gates are truth-side, and only pass or fail leaves.
+- **Known limit:** between full rounds nothing checks the rate, and no test fails on the published dataset alone.
+- **The lanes cannot judge it.** Their truth job stops a world before the fines are written, so the reading stops there with an error. A build with a disaster on never goes that way.
+- **Do not:** put the room to one dataset again, or print a dataset's rate where the public can read it.
+- **Lands with** the commit that vendors the signed rows, not before.
+- **Not merged.**
+
 ### 2026-12-30 — Twenty fast tests follow the signed rows (ruling 20261230-0930, reviewer, for owner review; written before its run)
 
 - **Why:** the clean run on the signed bundle (private, 52685485922) failed 20 fast tests. Nineteen still held a figure, a date or a ledger from before the signing. One was the private runner's own setting, fixed there.
@@ -4118,6 +4133,7 @@ Offline only: the registry, both seeders on made-up sales, and close run 5089765
 - **A5.18 re-derived** (`docs/sizing/a512_restated.py 1.87,1.66,1.76 0.11,0.11,0.11`), Cinderhaven's term and fill failure held at the signed row: scored in-full 94.58 / 92.97 / 91.35%, against the signed 94.50 / 92.79 / 91.08. A5.11's internal fill reads 96.36 / 95.28 / 94.20, against 96.34 / 95.23 / 94.12.
 - **What reads scored fill or A5.12's levels:** `tests/po_terms.py` (A5.12's six retailer legs, and Cinderhaven's three, as cross-seed gates in `tests/seed_runs.py`); `docs/sizing/po_lifecycle.py` (prints them). `parity_routes.json` routes A5.11's two fill series, A5.12's fill, short-ship and increase figures to generator parity as owed by U10. It routes A5.12's scored in-full readings to the survivability suite, whose `test_the_pre_corruption_world_survives` is red for U11. `seed_config.RETAILER_FILL_TARGET` and `DISTRIBUTOR_FILL_TARGET` (typed, owed by U10) are what the seeders, and `seed_small_accounts`, draw fill from today. No test reads A5.18's series yet.
 - **A4.01 is judged on the built world, and listed red for U11** by the owner's word: `test_the_operational_deduction_rate_is_a4_01s_in_every_window_year`, each year within half of the row's printed quarter point. No check read A4.01's level before; `company_character.OWED` only named it. The 2.4 / 2.8 / 3.2% are read from raw deductions and raw order gross, not truth.
+  (2026-12-30: judged on the average of the datasets and off the list; see "A4.01 is judged on the average of the datasets".)
 - **The whole-order cancel split is A5.07's.** The generator already read 1.0 and 0.5% of POs (66.7 / 33.3). A test now plants `A503_ORDER_CANCEL_RETAILER` and finds nothing moves. At 70 / 30 the retailer would gain 1.27 / 1.35 / 1.59 cancel_order rows a year, and lose the same number of cuts and date changes. `_a512_ri` on 66.7 / 33.3 gives 42/65 (0.6462) and 56/55 (1.0182). The spec's `group10_floors.py` line 60, `A503_ORDER_CANCEL_RETAILER = 70`, is the coordinator's to correct.
 - **Do not** tune depth, breadth, rate or line placement to A5.12's endpoints. Do not sign A5.12 or A5.18 here.
 

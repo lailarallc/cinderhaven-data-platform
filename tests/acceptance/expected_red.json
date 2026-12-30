@@ -76,11 +76,6 @@
   "unit": "U11",
   "why": "inputs owed by U11"
  },
- "tests/acceptance/test_rate_queries.py::test_the_operational_deduction_rate_is_a4_01s_in_every_window_year": {
-  "shows": "A4.01's operational deduction rate, owed by U11: y1: ",
-  "unit": "U11",
-  "why": "operational deductions and chargebacks are expected at 3.37 / 4.07 / 4.62% of every channel's gross, from registry rates, against A4.01's 4.50 / 5.25 / 6.00%: the real errors drawn at their registered rates do not fill the row. U11 lands it on the signed values with no tuning, or stops (owner, 2026-12-21)"
- },
  "tests/acceptance/test_scan_revenue.py::test_the_share_of_measured_units_sold_on_promotion_is_a7_16s": {
   "shows": "A7.16's share on promotion, owed by U11: y1 ",
   "unit": "U11",

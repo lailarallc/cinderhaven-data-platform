@@ -79,22 +79,46 @@ def read_gross(conn) -> float:
     return sum(read_by_year(conn)[1].values())
 
 
-# ---------------------------------------------------------------- A4.01's level, year by year (owner, 2026-12-21)
-#: THE TOLERANCE RULE, set before any world was read with it: half of A4.01's own printed step. The row prints quarter
-#: points (5.25%), so a year passes within an eighth of a point of it. One world, read on its own: A4.01 is first-order.
+# ---------------------------------------------------------------- A4.01's level, on the average of the datasets (owner, 2026-12-30)
+#: THE TOLERANCE RULE, half of A4.01's first printed step and never moved since: an eighth of a point. Until 2026-12-30 it was put to each dataset alone. The
+#: signed row says the check is on the average of the datasets, so seed_runs.py's three gates judge that average, a year each, and one dataset is read.
 ROOM = 0.00125  # contract: not a registry value -- half of A4.01's printed quarter point
+PCT = 100.0  # contract: not a registry value -- a share as a percent
 
 
-def a401_gaps(rows: dict, gross: dict, row: list, types, first: int) -> list[str]:
-    """Each window year whose operational deduction rate sits more than ROOM from A4.01's `row` (shares of gross). A year
-    with no gross is a gap, never a pass."""
-    out = []
-    for t, want in enumerate(row):
+def a401_name(t: int) -> str:
+    return f"a401_deduction_rate[y{t + 1}]"
+
+
+def a401_bands(row) -> dict[str, tuple[float, float]]:
+    """{gate: (low, high)}, % of gross: A4.01's `row` (shares of gross), ROOM either side."""
+    return {a401_name(t): (PCT * (want - ROOM), PCT * (want + ROOM)) for t, want in enumerate(row)}
+
+
+def a401_rates(rows: dict, gross: dict, types, first: int, years: int) -> dict[str, float]:
+    """{gate: the dataset's operational deduction rate, % of gross}. A year with no gross, or none of the row's deductions, is an error and never a reading."""
+    out = {}
+    for t in range(years):
         y = first + t
         if not gross.get(y):
-            out.append(f"y{t + 1}: no gross")
-            continue
-        got = deduction_rate(rows.get(y, []), gross[y], types)
-        if abs(got - want) > ROOM:
-            out.append(f"y{t + 1}: off {100 * want:.2f}%")      # never the drawn rate: less the structural part, it is the errors' own
+            raise RuntimeError(f"A4.01, y{t + 1}: no gross")
+        rate = deduction_rate(rows.get(y, []), gross[y], types)
+        if not rate > 0:
+            raise RuntimeError(f"A4.01, y{t + 1}: no deduction of its types")
+        out[a401_name(t)] = PCT * rate
     return out
+
+
+def a401_measure(conn) -> dict[str, float]:
+    """a401_rates() of the dataset `conn` reads."""
+    import realism_bundle
+    import seed_config
+    ledger = realism_bundle.load()
+    return a401_rates(*read_by_year(conn), frozenset(ledger.constant("group10_floors", "A405_SHARE")), seed_config.WINDOW_START.year,
+                      len(ledger.constant("group10_floors", "OPDED")))
+
+
+def a401_line(seed: int, rates: dict[str, float]) -> str:
+    """One dataset's rate, for the runner's own log and never a public one: less the structural part, it is the drawn errors' own."""
+    return (f"A4.01 READ, NOT JUDGED, dataset {seed}{' (the published one)' if not seed else ''}, % of gross: "
+            + ", ".join(f"{k[k.index('[') + 1:-1]} {v:.3f}" for k, v in rates.items()))
