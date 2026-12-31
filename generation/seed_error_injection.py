@@ -2,7 +2,7 @@
 
 A stream (short ships, chargebacks, pricing, a disaster) decides which errors happen and writes their consequences in its
 own tables. This module decides what becomes of each one, and writes the record. Only seed_error_ledger.py, the last ledger step,
-calls it, once, for every stream together: A6.07 is a share of the whole ledger. It stays off until U11's last stream is in (LEDGER_ON).
+calls it, once, for every stream together: A6.07 is a share of the whole ledger. It is on since U11's last stream came in (LEDGER_ON).
 
     fates = draw(errors)                     # what became of each error; nothing is written
     ... each stream whose fate decides what raw holds writes its rows ...

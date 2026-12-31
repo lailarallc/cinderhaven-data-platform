@@ -90,7 +90,7 @@ def test_a_listed_name_no_test_has_fails_a_run_over_all_the_tests(tmp_path):
 #: built, and the test is retired for the cross-seed a521_stockout gates, which are red (2026-12-22, for owner review).
 #: One more by the owner's word: A4.01's operational deduction rate by window year, U11 (2026-12-21). Off by the owner's word: it is
 #: judged on the average of the datasets, as the row says (2026-12-30).
-#: One more by the owner's word: the over-shipped lines' ledger rows, until the last ledger step (2026-12-26; ruling 20261226-2340).
+#: One more by the owner's word: the over-shipped lines' ledger rows, until the last ledger step (2026-12-26; ruling 20261226-2340). Off since that step (2026-12-31).
 CEILING = {
     "tests/acceptance/test_trade_claims_in_the_world.py::test_the_wrong_trade_claims_come_to_a4_31s_dollars": "U11",
     "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": "U12",

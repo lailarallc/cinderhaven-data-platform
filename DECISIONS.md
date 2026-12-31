@@ -24,7 +24,7 @@ Each entry:
 Owner: "Build the ledger's last step and prove it on GitHub, on the published dataset, with a planted break first. Change no signed row." And: "A6.17 repeat errors: don't plant them. Ask me separately."
 
 - `seed_error_injection.LEDGER_ON` is True. It fills `raw.error_events`, `truth.injection_ledger`, `truth.injection_consequences` and the ledger ids of `truth.setup_errors` and `truth.lot_errors`. No other table changes.
-- `test_every_line_shipped_over_is_a_row_in_the_ledger` is off `expected_red.json`, and the put-back test is off `expected_red_disaster_1.json`, which is empty now. The last line of `OWED_BY_U11` on the step and `price_invariants.OWED`'s line on the retailer's stale file go with it.
+- `test_every_line_shipped_over_is_a_row_in_the_ledger` is off `expected_red.json`, and the put-back test is off `expected_red_disaster_1.json`, which is empty now. The last line of `OWED_BY_U11` on the step goes with it. `price_invariants.OWED` keeps its line on the retailer's stale file: the row is written, and invariant 10 does not read it yet.
 - **Do not** plant A6.17's repeats, merge this or run the 30 datasets on it before the owner has settled A6.11, A4.02 and A6.26, which the ledger is read against.
 
 ### 2026-12-31 — The close's averages: 29 of 30, dataset 1 stopped; six accepted out of range, by name, for this close only (owner)

@@ -326,6 +326,8 @@ ORDER_PRICES_SQL = ("select l.order_id, l.sku, o.retailer_id, o.po_date, l.unit_
 OWED = ("U11: promo retail and the promoted club wholesale on A3.08's shelf series (invariant 4)",
         "U10/U11: the DTC effective price by SKU and week, after promotion and shipping",
         "U11: N37's small-account landed cost per unit (A3.17), and Amazon's listed price",
+        "U11: stale_price_retailer_file's ledger row, one a PO, is written since 2026-12-31 (seed_error_injection.LEDGER_ON), and invariant 10 does not "
+        "read it yet",
         "U11: the ledger key of every other price violation, (invariant, sku, account, week), and the registered "
         "exception's")
 

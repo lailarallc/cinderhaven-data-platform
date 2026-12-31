@@ -256,7 +256,7 @@ OWED_BY_U11 = ("A6.08: whom each error costs (no ledger column carries it)",
                "the cross-seed gate dispute_recovery_blended fails until A4.07 is restated and signed: its centre is the row's 32.8%, and a "
                "dispute's outcome now depends on whether the deduction was valid (owner, 2026-12-20). Its red-list entry needs 30 seeds",
                "A6.17: repeat_share reads 0 against 45%: the world plants no repeat; errors strike independently (owner queues 20261223-2358, "
-               "20261224-0150). Over-shipped lines and wrong tiers are planted on the owner's own word (2026-12-31); setup errors are read (charged_again)",
+               "20261224-0150). Over-shipped lines and wrong tiers are not planted: the owner is asked separately (2026-12-31); setup errors are read (charged_again)",
                "A2.14's wrong case pack (5%) and wrong net content (4%) are not planted: no row gives the size of the error, and the "
                "readers of `case_pack_qty` are not all sized",
                "A8.04's $15 fee on a lost card dispute is in no raw row (raw.shopify_chargebacks has no fee column), about $26,680 over the window at the "
