@@ -24,4 +24,5 @@ WHY = {
 
 #: The worlds of the close's 30 the owner accepted without the disaster, each for this reason and no other (2026-12-25). Any other world, or one of these
 #: for a new reason, still makes its run a rehearsal and goes to the owner. World 26 was a fifth, until the sales trends the owner signed for U10.
-ACCEPTED = {1: "cancels", 3: "shelf", 8: "shelf", 12: "cancels"}
+#: Worlds 4, 11 and 19 joined on the owner's word (2026-12-27).
+ACCEPTED = {1: "cancels", 3: "shelf", 4: "short", 8: "shelf", 11: "short", 12: "cancels", 19: "short"}
