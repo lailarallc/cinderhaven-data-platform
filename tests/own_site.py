@@ -4,6 +4,8 @@
   order type, to the cent;
 - identity: lines at list, less `discount_amount`, is `subtotal`; plus shipping and tax is `total`; on every order;
 - price: every line sells at its product's MSRP (A3.18), so a discount is never hidden in a price;
+- the disaster's own orders are left out of every check here, A8.02's jar count with them: they carry its code, and printed figures
+  are "without the disaster" (owner, 2026-12-24);
 - jars: an order type's quantities, each counted as 12 oz sauces by its size's MSRP over the sauce's, are A8.02's jars;
 - codes: A8.16's two codes, at its rates, each on its own kind of order; the win-back at its use, and the welcome code at
   the use A8.02's dollars leave room for, worked out here from the registered figures, never typed;
@@ -26,10 +28,13 @@ YEARS = (2023, 2024, 2025)
 KINDS = ("one_time", "subscription")
 HALF_JAR = Fraction(1, 2)  # contract: not a registry value -- jars are whole, so half a jar a year is the room
 ORDERS_SQL = """SELECT order_id, extract(year FROM created_at)::int, CASE WHEN subscription_id IS NULL THEN 'one_time'
-    ELSE 'subscription' END, subtotal, shipping_cost, total_tax, total, discount_amount FROM raw.shopify_orders"""
-CODES_SQL = """SELECT order_id, discount_code, email, created_at FROM raw.shopify_orders ORDER BY created_at, order_number"""
+    ELSE 'subscription' END, subtotal, shipping_cost, total_tax, total, discount_amount FROM raw.shopify_orders
+    WHERE discount_code IS DISTINCT FROM 'BUSINESS25'"""
+CODES_SQL = """SELECT order_id, discount_code, email, created_at FROM raw.shopify_orders
+    WHERE discount_code IS DISTINCT FROM 'BUSINESS25' ORDER BY created_at, order_number"""
 CHANCE = 4  # contract: not a registry value -- standard errors; chance alone passes it about once in 16,000 looks
-LINES_SQL = "SELECT order_id, sku, quantity, unit_price, line_total FROM raw.shopify_order_lines"
+LINES_SQL = """SELECT order_id, sku, quantity, unit_price, line_total FROM raw.shopify_order_lines JOIN raw.shopify_orders USING (order_id)
+    WHERE discount_code IS DISTINCT FROM 'BUSINESS25'"""
 
 
 def whole(x) -> int:

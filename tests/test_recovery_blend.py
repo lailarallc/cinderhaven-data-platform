@@ -49,7 +49,7 @@ class Cursor:
         return self.row
 
 
-@pytest.mark.parametrize("row", [None, (0, None), (0, 0)], ids=["a dispute with no deduction", "no disputes", "no dollars"])
+@pytest.mark.parametrize("row", [None, (0, None), (0, 0)], ids=["no row", "no disputes", "no dollars"])
 def test_a_world_with_nothing_to_measure_is_an_error(row):
     with pytest.raises(RuntimeError):
         rb.measure(Cursor(row))
@@ -62,8 +62,7 @@ def test_late_filings_count_at_zero(db):
         got = rb.measure(cur)
         on_time = all_dollars = late = 0.0
         for ch in ("retailer", "distributor"):
-            cur.execute(f"select p.filed_late, coalesce(p.recovered_amount, 0), d.amount from raw.{ch}_disputes p "
-                        f"join raw.{ch}_deductions d using (deduction_id)")
+            cur.execute(f"select p.filed_late, coalesce(p.recovered_amount, 0), p.disputed_amount from raw.{ch}_disputes p")
             for is_late, recovered, amount in cur.fetchall():
                 all_dollars += float(amount)
                 late += float(amount) if is_late else 0.0

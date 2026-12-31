@@ -1,13 +1,15 @@
-"""What a payment nets when an account's deductions pass what it pays (owner queue 20261225-2345, ruled by the reviewer, for owner review).
+"""Which payment nets a deduction or a chargeback (owner queue 20261225-2345, ruled by the reviewer, for owner review; the day, owner, 2026-12-25).
 
 A payment nets its trade, A11.29's rate on its own gross, always; its residual, as it is given; and its deductions and chargebacks, oldest first,
-each one that leaves the net at or above zero. One that does not fit is taken whole on the account's next payment, by the same rule. With no next
+each one that leaves the net at or above zero. One dated after the payment arrived was not known when it was paid: like one that does not fit, it is
+taken whole on the account's next payment, by the same rule. So a post-audit claim comes off a later payment, never an earlier one. With no next
 payment and a successor, it is taken on the successor's next: DPI's go to KeHE, where seed_config.DOOR_DISTRIBUTOR sends its doors (A5.38). With
 neither, it stays open. No draw is made and no dollar changes. Which payment took an item is the answer key's to say: raw carries no marker.
 """
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 from typing import NamedTuple
 
 from psycopg2.extras import execute_values
@@ -57,7 +59,7 @@ def carries(payments: list[Payment], raised: dict[str, list[Item]], after=succes
         room = p.room
         next_ = next((q.rem_id for who in (p.account, after(p.account)) if who for q in line[n + 1:] if q.account == who), None)
         for x, first in sorted(waiting[p.rem_id], key=lambda w: (w[0][:4], w[1])):
-            if x.cents <= room:
+            if x.day <= p.received and x.cents <= room:
                 room -= x.cents
                 if first != p.rem_id:
                     out.append(Carry(x, first, p.rem_id))
@@ -77,6 +79,32 @@ def moved(found: list[Carry], kind: str) -> dict[str, float]:
             if c.taken:
                 out[c.taken] += c.item.cents
     return {k: v / CENTS for k, v in out.items()}
+
+
+def numbered(found: list[Carry], number: dict[int, str]) -> list[Carry]:
+    """`found` with each deduction's id on its row. `number`: {id(the seeder's row): its id}, given once every source is in."""
+    return [c._replace(item=c.item._replace(row=(number[id(c.item.row)], *c.item.row[1:]))) if c.item.kind == "deduction" else c for c in found]
+
+
+def where_taken(deductions: list[tuple], found: list[Carry]) -> list[tuple]:
+    """The numbered rows, each on the payment that took it (its fourth cell, in both channels): None while it is open."""
+    to = {c.item.row[0]: c.taken for c in found if c.item.kind == "deduction"}
+    return [(*d[:3], to[d[0]], *d[4:]) if d[0] in to else d for d in deductions]
+
+
+def fines(chargebacks: list[tuple], found: list[Carry], rem_meta: dict) -> list[tuple]:
+    """[(account, month, reason, $)]: each chargeback under the account and month of the payment that nets it. One still open is on none."""
+    to = {id(c.item.row): c.taken for c in found if c.item.kind == "chargeback"}
+    out = []
+    for c in chargebacks:
+        account, month = c[1], c[0]
+        if id(c) in to:
+            if not to[id(c)]:
+                continue
+            account, *first = rem_meta[to[id(c)]]
+            month = str(date(*first, 1))
+        out.append((account, month, c[2], c[4]))
+    return out
 
 
 def record(conn, cur, channel: str, found: list[Carry]) -> None:

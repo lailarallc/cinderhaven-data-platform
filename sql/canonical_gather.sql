@@ -36,19 +36,20 @@ scanned AS (
   FROM p JOIN raw.scan_data s ON s.week_ending BETWEEN p.d0 AND p.d1
   GROUP BY 1,2,3
 ),
--- each wholesale order's invoiced units and dollars; an order that shipped nothing has no row
+-- each wholesale order's invoiced units and dollars, a line never above what its order asked: nobody is billed for units shipped
+-- over (int_invoiced_lines). An order that shipped nothing has no row
 inv_retailer AS (
-  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
   JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_distributor AS (
-  SELECT o.order_id, o.distributor_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.distributor_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.distributor_orders AS o JOIN raw.distributor_shipments AS s ON s.order_id = o.order_id
   JOIN raw.distributor_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.distributor_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_small_account AS (
-  SELECT o.order_id, o.small_account_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.small_account_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.small_account_orders AS o JOIN raw.small_account_shipments AS s ON s.order_id = o.order_id
   JOIN raw.small_account_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
@@ -243,24 +244,37 @@ SELECT 'workingcapital.dso_days.'||p.period||'|'||COALESCE((
 FROM p
 
 -- ── DEDUCTIONS AND TRADE ───────────────────────────────────────────
+-- Once trade claims are written (int_all_deductions.inside_trade_allowance), a promo billback or MCB claim is a part of its payment's
+-- trade allowance: every deductions.* total and count leaves claims out, deductions.promo_billback.* is not printed, and
+-- trade.claims_inside_allowance_*.* prints them: inside the allowance, never added to it.
+-- trade.structural_allowance.* is the retailers' card, accrued, by PO date; trade.allowance_taken_retailer.* is what their
+-- payments took, by the day received (owner queue 20261223-2140, ruled by the reviewer). Two quantities: never add them.
 UNION ALL
-SELECT 'deductions.retailer_total.'||p.period||'|'||COALESCE(SUM(d.amount),0)::numeric(16,2)
-FROM p LEFT JOIN raw.retailer_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+SELECT 'deductions.retailer_total.'||p.period||'|'||COALESCE(SUM(d.deduction_amount),0)::numeric(16,2)
+FROM p LEFT JOIN public_intermediate.int_all_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 AND d.channel_type='retailer' AND NOT d.inside_trade_allowance GROUP BY p.period
 UNION ALL
 SELECT 'deductions.retailer_rows.'||p.period||'|'||COALESCE(COUNT(d.deduction_id),0)::text
-FROM p LEFT JOIN raw.retailer_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+FROM p LEFT JOIN public_intermediate.int_all_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 AND d.channel_type='retailer' AND NOT d.inside_trade_allowance GROUP BY p.period
 UNION ALL
-SELECT 'deductions.distributor_total.'||p.period||'|'||COALESCE(SUM(d.amount),0)::numeric(16,2)
-FROM p LEFT JOIN raw.distributor_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+SELECT 'deductions.distributor_total.'||p.period||'|'||COALESCE(SUM(d.deduction_amount),0)::numeric(16,2)
+FROM p LEFT JOIN public_intermediate.int_all_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 AND d.channel_type='distributor' AND NOT d.inside_trade_allowance GROUP BY p.period
 UNION ALL
 SELECT 'deductions.promo_billback.'||p.period||'|'||COALESCE(SUM(d.amount) FILTER (WHERE d.deduction_type='promo_billback'),0)::numeric(16,2)
-FROM p LEFT JOIN raw.retailer_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+FROM p LEFT JOIN raw.retailer_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1
+WHERE NOT EXISTS (SELECT 1 FROM public_intermediate.int_all_deductions WHERE inside_trade_allowance) GROUP BY p.period
+UNION ALL
+SELECT 'trade.claims_inside_allowance_'||c.channel_type||'.'||p.period||'|'||COALESCE(SUM(d.deduction_amount),0)::numeric(16,2)
+FROM p CROSS JOIN (SELECT DISTINCT channel_type FROM public_intermediate.int_all_deductions WHERE inside_trade_allowance) c
+LEFT JOIN public_intermediate.int_all_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 AND d.channel_type=c.channel_type AND d.inside_trade_allowance GROUP BY p.period, c.channel_type
 UNION ALL
 SELECT 'deductions.operational_waste_ex_billback.'||p.period||'|'||COALESCE(SUM(d.amount) FILTER (WHERE d.deduction_type<>'promo_billback'),0)::numeric(16,2)
 FROM p LEFT JOIN raw.retailer_deductions d ON d.deduction_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
 SELECT 'trade.structural_allowance.'||p.period||'|'||COALESCE(SUM(o.trade_allowance),0)::numeric(16,2)
 FROM p LEFT JOIN raw.retailer_orders o ON o.po_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
+UNION ALL
+SELECT 'trade.allowance_taken_retailer.'||p.period||'|'||COALESCE(SUM(r.trade_allowance),0)::numeric(16,2)
+FROM p LEFT JOIN raw.retailer_remittances r ON r.received_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
 SELECT 'trade.promotional_spend.'||p.period||'|'||COALESCE(SUM(pr.promo_cost),0)::numeric(16,2)
 FROM p LEFT JOIN raw.promotions pr ON pr.start_week BETWEEN p.d0 AND p.d1 GROUP BY p.period
@@ -362,7 +376,9 @@ ORDER BY 1;
 --                      (otif_config.py), else is_on_time; in full = units
 --                      received >= units ordered, received falling back to
 --                      shipped and ordered to the PO's total_units when the
---                      line aggregate is missing or zero; each rate rounded
+--                      line aggregate is missing or zero. A line counts no
+--                      more than its order, shipped or received: units over on
+--                      one hide no short on another (A5.11). Each rate rounded
 --                      to four places, then x100.
 --   trade.all_in_total.trailing_36m
 --                      3 x (structural + operational waste): 10669827.87.
@@ -382,9 +398,9 @@ mabd(retailer_id, days) AS (VALUES
   ('RET-WALMART', 3), ('RET-KROGER', 5), ('RET-COSTCO', 7), ('RET-WHOLEFOODS', 4), ('RET-SPROUTS', 5),
   ('RET-REGIONAL', 4)
 ),
-sl AS (SELECT shipment_id, SUM(units_ordered) uo, SUM(units_shipped) us
+sl AS (SELECT shipment_id, SUM(units_ordered) uo, SUM(least(units_shipped, units_ordered)) us
        FROM public_marts.fct_retailer_shipment_lines GROUP BY 1),
-rl AS (SELECT shipment_id, SUM(units_received) ur FROM public_marts.fct_retailer_receipt_lines GROUP BY 1),
+rl AS (SELECT shipment_id, SUM(least(units_received, units_ordered)) ur FROM public_marts.fct_retailer_receipt_lines GROUP BY 1),
 ship AS (
   SELECT s.retailer_id, o.po_date,
          COALESCE(NULLIF(sl.uo, 0), NULLIF(o.total_units, 0), 0) AS uo,
@@ -462,13 +478,13 @@ UNION ALL SELECT 'fulfillment.shipments.all_retailers_full_corpus|'||n_all::text
 -- distributor, and wholesale: both plus the small accounts). Each data_windows row count is also
 -- a figure: verify_canonical.py reads it from that table's window line as
 -- rows.<table>.all_time.
-SELECT 'deductions.retailer_total.all_time|'||(SELECT SUM(amount) FROM raw.retailer_deductions)::numeric(16,2)
+SELECT 'deductions.retailer_total.all_time|'||(SELECT SUM(deduction_amount) FROM public_intermediate.int_all_deductions WHERE channel_type='retailer' AND NOT inside_trade_allowance)::numeric(16,2)
 UNION ALL
-SELECT 'deductions.retailer_rows.all_time|'||(SELECT COUNT(*) FROM raw.retailer_deductions)::text
+SELECT 'deductions.retailer_rows.all_time|'||(SELECT COUNT(*) FROM public_intermediate.int_all_deductions WHERE channel_type='retailer' AND NOT inside_trade_allowance)::text
 UNION ALL
-SELECT 'deductions.cross_channel_total.all_time|'||(SELECT SUM(deduction_amount) FROM public_intermediate.int_all_deductions)::numeric(16,2)
+SELECT 'deductions.cross_channel_total.all_time|'||(SELECT SUM(deduction_amount) FROM public_intermediate.int_all_deductions WHERE NOT inside_trade_allowance)::numeric(16,2)
 UNION ALL
-SELECT 'deductions.cross_channel_rows.all_time|'||(SELECT COUNT(*) FROM public_intermediate.int_all_deductions)::text
+SELECT 'deductions.cross_channel_rows.all_time|'||(SELECT COUNT(*) FROM public_intermediate.int_all_deductions WHERE NOT inside_trade_allowance)::text
 UNION ALL
 SELECT 'lifecycle.retailer_cents_per_dollar.all_time|'||
   (SELECT ROUND(100.0 * SUM(net_amount) / SUM(gross_amount), 2) FROM public_marts.fct_retailer_payments)::text
@@ -562,14 +578,15 @@ UNION ALL SELECT 'trade.op_waste_retailer_rate_pct.trailing_52w|'||ROUND(100 * a
 -- of fct_retailer_payments.gross_amount; CINDERHAVEN_CANONICAL.md documents
 -- it, the yml had no key), which contract-to-cash restates to.
 WITH inv_retailer AS (
-  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
   JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 rev AS (SELECT retailer_id, SUM(value) AS v FROM inv_retailer GROUP BY retailer_id)
 SELECT 'concentration.top_retailer_share_of_orders.all_time|'||ROUND(MAX(v) / SUM(v), 4)::text FROM rev
 UNION ALL SELECT 'deductions_recovery.retailer_recovery_rate.all_time|'||
-  ROUND(SUM(recovered_amount) / NULLIF(SUM(deduction_amount), 0), 4)::text FROM public_marts.fct_retailer_deductions
+  ROUND(SUM(f.recovered_amount) / NULLIF(SUM(f.deduction_amount), 0), 4)::text FROM public_marts.fct_retailer_deductions f
+  JOIN public_intermediate.int_all_deductions a USING (deduction_id) WHERE NOT a.inside_trade_allowance
 UNION ALL SELECT 'shipments.asn_late_rate.all_time|'||
   ROUND(SUM(CASE WHEN asn_sent_late THEN 1 ELSE 0 END)::numeric / COUNT(*), 4)::text FROM public_marts.fct_retailer_shipments
 UNION ALL SELECT 'payments.retailer_mean_deduction_rate.all_time|'||
@@ -627,20 +644,22 @@ UNION ALL SELECT 'trade.all_in_retailer_rate_pct.trailing_52w|'||ROUND(100 * (st
 -- retailer-deduction-recovery's summary (scripts/20_export_json.py
 -- build_summary), retailer and distributor together: int_all_deductions and
 -- int_all_disputes. Uncontested: deductions no dispute names. Recovered per
--- disputed dollar: recovered / (all deduction dollars - uncontested
--- dollars). Recovered per deduction dollar: recovered / all deduction
--- dollars. Dispute rate: disputes filed / deduction rows. Annualized: all
+-- disputed dollar: recovered / disputed_amount, every dispute. Recovered per deduction dollar: recovered / all deduction
+-- dollars. Dispute rate: disputes filed / deduction rows. Trade claims, once written, are out of both sides of these two,
+-- and of every deduction total and count here. Annualized: all
 -- deduction dollars x 12 / the window's inclusive calendar months (37 on
 -- the first and last deduction_date). And every chargeback, retailer and
 -- distributor (2,873 + 484), as four consumers print it.
 WITH d AS (SELECT SUM(deduction_amount) AS amt, COUNT(*) AS n,
                   MIN(deduction_date) AS d0, MAX(deduction_date) AS d1
-           FROM public_intermediate.int_all_deductions),
+           FROM public_intermediate.int_all_deductions WHERE NOT inside_trade_allowance),
 u AS (SELECT SUM(d.deduction_amount) AS amt, COUNT(*) AS n
       FROM public_intermediate.int_all_deductions d
       LEFT JOIN public_intermediate.int_all_disputes disp ON disp.deduction_id = d.deduction_id
-      WHERE disp.dispute_id IS NULL),
-s AS (SELECT COUNT(*) AS n, SUM(recovered_amount) AS rec FROM public_intermediate.int_all_disputes),
+      WHERE disp.dispute_id IS NULL AND NOT d.inside_trade_allowance),
+s AS (SELECT COUNT(*) AS n, SUM(disp.recovered_amount) AS rec, SUM(disp.disputed_amount) AS amt,
+             COUNT(*) FILTER (WHERE NOT d.inside_trade_allowance) AS n_out, SUM(disp.recovered_amount) FILTER (WHERE NOT d.inside_trade_allowance) AS rec_out
+      FROM public_intermediate.int_all_disputes disp JOIN public_intermediate.int_all_deductions d ON d.deduction_id = disp.deduction_id),
 m AS (SELECT (EXTRACT(YEAR FROM d1) - EXTRACT(YEAR FROM d0)) * 12 + EXTRACT(MONTH FROM d1) - EXTRACT(MONTH FROM d0) + 1 AS months FROM d)
 SELECT 'deductions.cross_channel_uncontested_total.all_time|'||ROUND(u.amt, 2)::text FROM u
 UNION ALL SELECT 'deductions.cross_channel_uncontested_rows.all_time|'||u.n::text FROM u
@@ -648,11 +667,11 @@ UNION ALL SELECT 'deductions.cross_channel_annualized.all_time|'||ROUND(d.amt * 
 UNION ALL SELECT 'disputes.cross_channel_filed.all_time|'||s.n::text FROM s
 UNION ALL SELECT 'disputes.cross_channel_recovered.all_time|'||ROUND(s.rec, 2)::text FROM s
 UNION ALL SELECT 'deductions_recovery.cross_channel_recovered_per_disputed_pct.all_time|'||
-  ROUND(100 * s.rec / (d.amt - u.amt), 2)::text FROM s, d, u
+  ROUND(100 * s.rec / s.amt, 2)::text FROM s
 UNION ALL SELECT 'deductions_recovery.cross_channel_recovered_per_deduction_pct.all_time|'||
-  ROUND(100 * s.rec / d.amt, 2)::text FROM s, d
+  ROUND(100 * s.rec_out / d.amt, 2)::text FROM s, d
 UNION ALL SELECT 'deductions_recovery.cross_channel_dispute_rate_pct.all_time|'||
-  ROUND(100.0 * s.n / d.n, 2)::text FROM s, d
+  ROUND(100.0 * s.n_out / d.n, 2)::text FROM s, d
 UNION ALL SELECT 'chargebacks.all_count.all_time|'||
   ((SELECT COUNT(*) FROM raw.retailer_chargebacks) + (SELECT COUNT(*) FROM raw.distributor_chargebacks))::text;
 
@@ -692,7 +711,8 @@ SELECT 'sku_scoring.velocity_uspw_p25.all_time|'||ROUND((SELECT percentile_cont(
   FROM (SELECT sku, AVG(units_sold) AS uspw FROM raw.scan_data GROUP BY sku) t)::numeric, 4)::text
 UNION ALL SELECT 'sku_scoring.loaded_margin_pct_p25.all_time|'||ROUND(100 * (SELECT percentile_cont(0.25) WITHIN GROUP
   (ORDER BY loaded_margin_pct) FROM public_intermediate.int_loaded_contribution_by_sku WHERE loaded_margin_pct IS NOT NULL)::numeric, 2)::text
-UNION ALL SELECT 'deductions.retailer_types.all_time|'||COUNT(DISTINCT deduction_type)::text FROM raw.retailer_deductions;
+UNION ALL SELECT 'deductions.retailer_types.all_time|'||COUNT(DISTINCT deduction_type)::text
+  FROM public_intermediate.int_all_deductions WHERE channel_type='retailer' AND NOT inside_trade_allowance;
 
 -- ── KEYS BATCH 8: WAREHOUSE FIGURES THE READ MAP LISTS (U19, 2026-11-30) ─
 -- Each on its consumer's own definition, reproduced on the harness first.
@@ -706,17 +726,17 @@ UNION ALL SELECT 'deductions.retailer_types.all_time|'||COUNT(DISTINCT deduction
 -- where-the-money-comes-from: Walmart's realized wholesale price per unit,
 -- all invoiced. decompose-sales-penetration: doors per scan retailer.
 WITH inv_retailer AS (
-  SELECT o.order_id, o.retailer_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.retailer_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.retailer_orders AS o JOIN raw.retailer_shipments AS s ON s.order_id = o.order_id
   JOIN raw.retailer_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.retailer_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_distributor AS (
-  SELECT o.order_id, o.distributor_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.distributor_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.distributor_orders AS o JOIN raw.distributor_shipments AS s ON s.order_id = o.order_id
   JOIN raw.distributor_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.distributor_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),
 inv_small_account AS (
-  SELECT o.order_id, o.small_account_id, o.po_date, SUM(l.units_shipped) AS units, SUM(l.units_shipped * ol.unit_price) AS value
+  SELECT o.order_id, o.small_account_id, o.po_date, SUM(least(l.units_shipped, ol.units_current)) AS units, SUM(least(l.units_shipped, ol.units_current) * ol.unit_price) AS value
   FROM raw.small_account_orders AS o JOIN raw.small_account_shipments AS s ON s.order_id = o.order_id
   JOIN raw.small_account_shipment_lines AS l ON l.shipment_id = s.shipment_id
   JOIN raw.small_account_order_lines AS ol ON ol.order_id = o.order_id AND ol.sku = l.sku GROUP BY 1, 2, 3),

@@ -25,6 +25,7 @@ select
     p.dispute_filed_date,
     p.dispute_outcome,
     p.recovered_amount,
+    p.disputed_amount,
     p.dispute_closed_date,
     p.dispute_labor_hours,
     p.net_deduction_amount,

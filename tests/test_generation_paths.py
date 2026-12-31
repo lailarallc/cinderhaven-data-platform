@@ -5,6 +5,8 @@ Fast tier: reads source files and imports seed_config; no database.
 from __future__ import annotations
 
 import ast
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -127,6 +129,16 @@ def test_deploy_costing_writes_production_only_through_seed_all_with_the_overrid
     assert "seed_costing.py" not in runs and "costing_schema.sql" not in runs
 
 
+def test_deploy_costing_keeps_what_the_seeders_print_on_the_runner(tmp_path):
+    """Its log is public."""
+    step = next(s["run"] for s in _steps() if "generation/seed_all.py" in s.get("run", ""))
+    assert step.count("seed_all.txt") == 2 and not re.search(r"\b(cat|tail|tee|head)\b", step)
+    log = tmp_path / "log.txt"
+    log.write_text('a size\nTraceback (most recent call last):\n  File "/x/seed_costing.py", line 7, in main\nValueError: a row nobody may see\n', encoding="utf-8")
+    r = subprocess.run([sys.executable, str(Path(__file__).with_name("where_failed.py")), str(log)], capture_output=True, text=True, timeout=60)
+    assert (r.returncode, r.stdout.strip(), r.stderr) == (0, "seed_costing.py:7 > ValueError", "")
+
+
 def test_deploy_costing_runs_the_drop_guard_before_the_rebuild_on_python_3_13():
     steps = _steps()
     names = [s.get("name", s.get("uses", "")) for s in steps]
@@ -139,26 +151,23 @@ def test_deploy_costing_runs_the_drop_guard_before_the_rebuild_on_python_3_13():
 
 # -- seed_all.py hands dbt the instance it seeded (plan U2) -------------------
 
-def _seed_all(monkeypatch):
-    import importlib
+def _seed_all(monkeypatch, fresh):
     monkeypatch.setenv("DATABASE_URL", "host=localhost port=5999 dbname=world user=gen password=x")
     for k in ("CINDERHAVEN_PG_HOST", "CINDERHAVEN_PG_PORT", "CINDERHAVEN_PG_DB", "CINDERHAVEN_PG_USER"):
         monkeypatch.delenv(k, raising=False)
     sys.path.insert(0, str(GEN))
-    for m in ("seed_config", "seed_all"):
-        sys.modules.pop(m, None)
-    return importlib.import_module("seed_all")
+    return fresh("seed_config", "seed_all")
 
 
-def test_seed_all_gives_dbt_the_seeded_instance(monkeypatch):
-    env = _seed_all(monkeypatch).dbt_env()
+def test_seed_all_gives_dbt_the_seeded_instance(monkeypatch, fresh):
+    env = _seed_all(monkeypatch, fresh).dbt_env()
     assert (env["CINDERHAVEN_PG_HOST"], env["CINDERHAVEN_PG_PORT"], env["CINDERHAVEN_PG_DB"]) == \
         ("localhost", "5999", "world")
 
 
-def test_seed_all_refuses_a_dbt_target_naming_another_instance(monkeypatch):
+def test_seed_all_refuses_a_dbt_target_naming_another_instance(monkeypatch, fresh):
     import pytest
-    seed_all = _seed_all(monkeypatch)
+    seed_all = _seed_all(monkeypatch, fresh)
     monkeypatch.setenv("CINDERHAVEN_PG_PORT", "5432")  # e.g. a fly tunnel left in the shell
     with pytest.raises(seed_all.SeedError, match="CINDERHAVEN_PG_PORT"):
         seed_all.dbt_env()
@@ -166,13 +175,11 @@ def test_seed_all_refuses_a_dbt_target_naming_another_instance(monkeypatch):
 
 # -- the run seed (plan U2) ---------------------------------------------------
 
-def _seed_config(monkeypatch, run_seed: str):
-    import importlib
+def _seed_config(monkeypatch, fresh, run_seed: str):
     monkeypatch.setenv("DATABASE_URL", "host=localhost port=5999 dbname=world user=gen password=x")
     monkeypatch.setenv("CINDERHAVEN_RUN_SEED", run_seed)
     sys.path.insert(0, str(GEN))
-    sys.modules.pop("seed_config", None)
-    return importlib.import_module("seed_config")
+    return fresh("seed_config")
 
 
 def test_no_generator_builds_a_random_stream_but_through_seed_config():
@@ -185,32 +192,32 @@ def test_no_generator_builds_a_random_stream_but_through_seed_config():
     assert direct == [], f"random.Random built outside init_rng and keyed_rng: {direct}"
 
 
-def test_run_seed_zero_reproduces_every_stream_constant(monkeypatch):
+def test_run_seed_zero_reproduces_every_stream_constant(monkeypatch, fresh):
     import random
-    c = _seed_config(monkeypatch, "0")
+    c = _seed_config(monkeypatch, fresh, "0")
     for n in (42, 100, 200, 300, 301, 302, 400, 401, 450, 500, 600, 700, 800):
         assert c.init_rng(n).random() == random.Random(n).random(), n
 
 
-def test_another_run_seed_moves_every_stream_and_keeps_them_distinct(monkeypatch):
+def test_another_run_seed_moves_every_stream_and_keeps_them_distinct(monkeypatch, fresh):
     import random
     constants = (42, 100, 200, 300, 301, 302, 400, 401, 450, 500, 600, 700, 800)
-    c = _seed_config(monkeypatch, "1")
+    c = _seed_config(monkeypatch, fresh, "1")
     firsts = [c.init_rng(n).random() for n in constants]
     assert all(f != random.Random(n).random() for f, n in zip(firsts, constants))
     assert len(set(firsts)) == len(constants)
 
 
-def test_a_malformed_run_seed_refuses(monkeypatch):
+def test_a_malformed_run_seed_refuses(monkeypatch, fresh):
     import pytest
     with pytest.raises(ValueError, match="CINDERHAVEN_RUN_SEED"):
-        _seed_config(monkeypatch, "-1")
+        _seed_config(monkeypatch, fresh, "-1")
 
 
-def test_a_generator_failure_stops_the_run_before_any_later_step_reads_its_schema(monkeypatch):
+def test_a_generator_failure_stops_the_run_before_any_later_step_reads_its_schema(monkeypatch, fresh):
     import types
     import pytest
-    seed_all = _seed_all(monkeypatch)
+    seed_all = _seed_all(monkeypatch, fresh)
     ran = []
 
     def generator(name):
@@ -242,11 +249,11 @@ def test_a_tripped_guard_crosses_back_from_the_scan_datas_own_process():
     assert (e.retailer_id, e.share, e.limit) == ("RET-KROGER", 0.05, 0.03) and "5.00%" in str(e)
 
 
-def test_a_refusing_coverage_gate_stops_the_run_before_the_ddl(monkeypatch):
+def test_a_refusing_coverage_gate_stops_the_run_before_the_ddl(monkeypatch, fresh):
     # Plan U5: exit 1 from scripts/check_anchor_coverage.py stops seed_all.py before anything is dropped.
     import types
     import pytest
-    seed_all = _seed_all(monkeypatch)
+    seed_all = _seed_all(monkeypatch, fresh)
     ran = []
     monkeypatch.setattr(seed_all.subprocess, "run", lambda cmd, **k: (ran.append(Path(cmd[1]).name),
                                                                      types.SimpleNamespace(returncode=1))[1])

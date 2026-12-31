@@ -88,3 +88,31 @@ def test_every_stream_on_the_generation_path_has_a_seed_of_its_own():
         by_seed[seed].append(where)
     shared = {s: w for s, w in by_seed.items() if len(w) > 1 and {x.split(":")[0] for x in w} != SAME_DRAW}
     assert not shared, f"streams sharing a seed: {shared}"
+
+
+def seed_constants() -> dict[str, int]:
+    """{module.NAME: value} of every module-level seed constant under generation/. The run's own seed is no stream's."""
+    out = {}
+    for path in sorted(GEN.glob("*.py")):
+        names = [t.id for node in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(node, (ast.Assign, ast.AnnAssign))
+                 for t in (node.targets if isinstance(node, ast.Assign) else [node.target])
+                 if isinstance(t, ast.Name) and t.id.split("_")[-1] == "SEED" and t.id != "RUN_SEED"]
+        if names:
+            module = importlib.import_module(path.stem)
+            out.update({f"{path.stem}.{n}": getattr(module, n) for n in names})
+    return out
+
+
+def shared_numbers(constants: dict[str, int]) -> dict[int, list[str]]:
+    by_number = collections.defaultdict(list)
+    for name, seed in constants.items():
+        by_number[seed].append(name)
+    return {s: names for s, names in by_number.items() if len(names) > 1}
+
+
+def test_no_two_seed_constants_share_a_number():
+    """The test above reads init_rng's calls. A stream keyed by record (seed_config.keyed_rng) is held here, by its constant."""
+    found = seed_constants()
+    assert {"seed_over_ship.OVER_SHIP_SEED", "seed_config.SETUP_CHARGE_SEED", "seed_config.CORRUPTION_SEED"} <= set(found)
+    assert not shared_numbers(found), f"seed constants sharing a number: {shared_numbers(found)}"
+    assert shared_numbers({**found, "planted": found["seed_config.SETUP_CHARGE_SEED"]}), "a shared number passes"

@@ -8,7 +8,8 @@ have sold, in whole packs, so nothing is drawn and no other row moves. An empty 
 sale does. Orders were planned on the scans as first written and stay as they were: nobody re-orders a delivery the plant could not fill.
 
 No other account's sales read its deliveries. Raw shows that a club was empty; what it would have sold is truth.sales_lost's, one row for each row
-of the scans this step shortens (ruling 20261226-1600). A shipment with no delivery date has not arrived.
+of the scans this step shortens (ruling 20261226-1600). A shipment with no delivery date has not arrived. Goods over the order that Costco sends back are not the clubs' to sell,
+from the day they land (A5.13's over-shipped loads; seed_over_ship.refused).
 
 Requires seed_scan_data.py and seed_retailer.py.
 """
@@ -19,15 +20,21 @@ from collections import defaultdict
 import psycopg2
 from psycopg2.extras import execute_values
 
+import seed_over_ship
 from seed_config import DATABASE_URL
 from truth_writer import populate_truth
 
 CLUB = "RET-COSTCO"
 WANTED = """SELECT d.sku, d.week_ending, d.store_id, d.units_sold FROM raw.scan_data d JOIN raw.stores s USING (store_id)
             WHERE s.retailer_id = %s ORDER BY 1, 2, 3"""
-ARRIVED = """SELECT l.sku, s.delivery_date, sum(l.units_shipped) FROM raw.retailer_shipments s
+ARRIVED = """SELECT l.sku, s.delivery_date, s.order_id, l.units_shipped FROM raw.retailer_shipments s
              JOIN raw.retailer_shipment_lines l USING (shipment_id) JOIN raw.retailer_orders o USING (order_id)
-             WHERE o.retailer_id = %s AND s.delivery_date IS NOT NULL GROUP BY 1, 2 ORDER BY 1, 2"""
+             WHERE o.retailer_id = %s AND s.delivery_date IS NOT NULL ORDER BY 1, 2, 3"""
+
+
+def landed(lines: list, refused) -> list:
+    """`sold`'s arrivals of ARRIVED's rows: what shipped, less what of it goes back."""
+    return [(sku, day, int(n) - refused(order, sku)) for sku, day, order, n in lines]
 
 
 def shared(wanted: dict, units: int) -> dict:
@@ -67,7 +74,7 @@ def main():
     cur.execute(WANTED, (CLUB,))
     wanted = cur.fetchall()
     cur.execute(ARRIVED, (CLUB,))
-    short = sold(wanted, cur.fetchall())
+    short = sold(wanted, landed(cur.fetchall(), seed_over_ship.refused))
     if short:
         # a row's dollars are its units at one price, so its price is read back off it
         execute_values(cur, """UPDATE raw.scan_data d SET units_sold = v.units, dollars_sold = round(d.dollars_sold / d.units_sold * v.units, 2)

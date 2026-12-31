@@ -4,27 +4,27 @@
 -- Cinderhaven is built to sit at the bad end of normal, not outside it.
 --
 -- Invoiced revenue is A1.01's wholesale gross: what shipped and was
--- invoiced, each shipped unit at its order line's price (owner,
+-- invoiced, each shipped unit the line ordered at its price (owner,
 -- 2026-12-21), not what was ordered. A regen that 10x-es deduction generation, zeroes it, or breaks the
 -- order-value linkage moves this ratio out of band. Structural trade
 -- (rate x scan revenue) is intentionally excluded: it is validated
 -- against seed_config rates by check_canonical.py, while this test
--- guards the generated dollar flows.
+-- guards the generated dollar flows. Trade claims, once written, are part
+-- of that trade, so they are left out with it.
 --
 -- DTC is excluded: deductions and chargebacks are wholesale phenomena.
 
 with leakage as (
     select
-        (select sum(deduction_amount) from {{ ref('fct_retailer_deductions') }})
-      + (select sum(deduction_amount) from {{ ref('fct_distributor_deductions') }})
+        (select sum(deduction_amount) from {{ ref('int_all_deductions') }} where not inside_trade_allowance)
       + (select sum(chargeback_amount) from {{ ref('stg_retailer_chargebacks') }})
       + (select sum(chargeback_amount) from {{ ref('stg_distributor_chargebacks') }})
         as total_leakage,
-        (select sum(l.units_shipped * ol.unit_price)
+        (select sum(least(l.units_shipped, ol.units_current) * ol.unit_price)
          from {{ ref('stg_retailer_shipment_lines') }} l
          join {{ ref('stg_retailer_shipments') }} s using (shipment_id)
          join {{ ref('stg_retailer_order_lines') }} ol on ol.order_id = s.order_id and ol.sku = l.sku)
-      + (select sum(l.units_shipped * ol.unit_price)
+      + (select sum(least(l.units_shipped, ol.units_current) * ol.unit_price)
          from {{ ref('stg_distributor_shipment_lines') }} l
          join {{ ref('stg_distributor_shipments') }} s using (shipment_id)
          join {{ ref('stg_distributor_order_lines') }} ol on ol.order_id = s.order_id and ol.sku = l.sku)

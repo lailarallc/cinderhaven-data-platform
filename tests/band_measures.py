@@ -63,18 +63,16 @@ MEASURES: dict[str, tuple[str, str]] = {
     "dispute_recovery_rate": ("cinderhaven/tests/assert_dispute_recovery_rates_in_band.sql", f"""
         with band(tier, lo, hi) as (values {_values_sql("dispute_recovery_rate")}),
         disputed as (
-            select disp.evidence_quality, disp.recovered_amount, ded.deduction_amount
+            select disp.evidence_quality, disp.recovered_amount, disp.disputed_amount
             from public_staging.stg_retailer_disputes disp
-            join public_staging.stg_retailer_deductions ded on ded.deduction_id = disp.deduction_id
             where not disp.filed_late
             union all
-            select disp.evidence_quality, disp.recovered_amount, ded.deduction_amount
+            select disp.evidence_quality, disp.recovered_amount, disp.disputed_amount
             from public_staging.stg_distributor_disputes disp
-            join public_staging.stg_distributor_deductions ded on ded.deduction_id = disp.deduction_id
             where not disp.filed_late)
         select b.tier, b.rate, c.lo, c.hi
         from (select evidence_quality as tier,
-                     sum(coalesce(recovered_amount, 0)) / nullif(sum(deduction_amount), 0) as rate
+                     sum(coalesce(recovered_amount, 0)) / nullif(sum(disputed_amount), 0) as rate
               from disputed group by evidence_quality) b
         join band c on c.tier = b.tier"""),
     "channel_contribution_margin": ("cinderhaven/tests/assert_channel_contribution_margin_in_band.sql", """
@@ -84,14 +82,20 @@ MEASURES: dict[str, tuple[str, str]] = {
         from public_marts.mart_channel_contribution where gross_revenue > 0"""),
     "fill_rate": ("cinderhaven/tests/assert_fill_rate_in_band.sql", """
         with f as (
-            select o.retailer_id as partner_id, sum(o.total_units) as ordered, sum(s.units_shipped) as shipped
+            select o.retailer_id as partner_id, sum(o.total_units) as ordered, sum(f.units_filled) as filled
             from public_staging.stg_retailer_orders o
-            join public_staging.stg_retailer_shipments s on o.order_id = s.order_id group by o.retailer_id
+            join public_staging.stg_retailer_shipments s on o.order_id = s.order_id
+            left join (select l.shipment_id, sum(least(l.units_shipped, ol.units_current)) as units_filled from public_staging.stg_retailer_shipment_lines l
+                       join public_staging.stg_retailer_shipments x using (shipment_id) join public_staging.stg_retailer_order_lines ol
+                       on ol.order_id = x.order_id and ol.sku = l.sku group by 1) f on f.shipment_id = s.shipment_id group by o.retailer_id
             union all
-            select o.distributor_id, sum(o.total_units), sum(s.units_shipped)
+            select o.distributor_id, sum(o.total_units), sum(f.units_filled)
             from public_staging.stg_distributor_orders o
-            join public_staging.stg_distributor_shipments s on o.order_id = s.order_id group by o.distributor_id)
-        select partner_id, shipped::numeric / ordered, 0.85, 1.0 from f where ordered > 0"""),
+            join public_staging.stg_distributor_shipments s on o.order_id = s.order_id
+            left join (select l.shipment_id, sum(least(l.units_shipped, ol.units_current)) as units_filled from public_staging.stg_distributor_shipment_lines l
+                       join public_staging.stg_distributor_shipments x using (shipment_id) join public_staging.stg_distributor_order_lines ol
+                       on ol.order_id = x.order_id and ol.sku = l.sku group by 1) f on f.shipment_id = s.shipment_id group by o.distributor_id)
+        select partner_id, filled::numeric / ordered, 0.85, 1.0 from f where ordered > 0"""),
     "sku_loaded_margin": ("cinderhaven/tests/assert_sku_loaded_margin_in_band.sql", """
         select sku, loaded_margin_pct, -0.50, 0.90
         from public_intermediate.int_loaded_contribution_by_sku where loaded_margin_pct is not null"""),
@@ -102,14 +106,13 @@ MEASURES: dict[str, tuple[str, str]] = {
         group by c.sku having sum(c.units_basis) > 0"""),
     "trade_leakage_rate": ("cinderhaven/tests/assert_trade_leakage_rate_in_band.sql", """
         with l as (
-            select (select sum(deduction_amount) from public_marts.fct_retailer_deductions)
-                 + (select sum(deduction_amount) from public_marts.fct_distributor_deductions)
+            select (select sum(deduction_amount) from public_intermediate.int_all_deductions where not inside_trade_allowance)
                  + (select sum(chargeback_amount) from public_staging.stg_retailer_chargebacks)
                  + (select sum(chargeback_amount) from public_staging.stg_distributor_chargebacks) as leakage,
-                   (select sum(l.units_shipped * ol.unit_price) from public_staging.stg_retailer_shipment_lines l
+                   (select sum(least(l.units_shipped, ol.units_current) * ol.unit_price) from public_staging.stg_retailer_shipment_lines l
                     join public_staging.stg_retailer_shipments s using (shipment_id)
                     join public_staging.stg_retailer_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku)
-                 + (select sum(l.units_shipped * ol.unit_price) from public_staging.stg_distributor_shipment_lines l
+                 + (select sum(least(l.units_shipped, ol.units_current) * ol.unit_price) from public_staging.stg_distributor_shipment_lines l
                     join public_staging.stg_distributor_shipments s using (shipment_id)
                     join public_staging.stg_distributor_order_lines ol on ol.order_id = s.order_id and ol.sku = l.sku)
                    as invoiced)

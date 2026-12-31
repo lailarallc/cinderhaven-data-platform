@@ -12,7 +12,8 @@ a key with none fails (the coverage test). A route is one of:
 - `unread`: read by no seeder, with why.
 Each key is classed as exact or a draw by the generator's own form, never by
 what generation produces. The keys that land in truth stay with the R7 ledger
-suite, so this file never reads truth.
+suite, so this file never reads truth. The four ladder checks ask the generator which lines it keyed at a wrong
+tier (tests/right_price.py), which truth holds too: their problems name an account and a year and never a gap.
 
 Perturbation: every bundle output a seeder reads, moved one unit in a patched
 bundle, must change that seeder's planned rows (the probe method).
@@ -491,21 +492,21 @@ def wholesale_gross_problems(bundle, got: dict) -> list[str]:
     beat."""
     c = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     want = {(a, y): ordered(bundle, a, t) for a in c("SHARE") if a != "small" for t, y in enumerate(YEARS)}
-    return sorted(f"{a} {y}: {got.get((a, y))} against {want.get((a, y))}" for a, y in set(want) | set(got)
+    return sorted(f"{a} {y}: off" for a, y in set(want) | set(got)          # never by how much: see right_price
                   if (a, y) not in want or abs(cents(got.get((a, y), 0)) - cents(want[(a, y)]))
                   > (cents(c("PRICE_CLUB")) // 2 if a == "Costco" and want[(a, y)] else 0))
 
 
-def cent_evidence(target: int, got: int, prices: set) -> str:
+def cent_evidence(target: int, prices: set) -> str:
     """What says whether an account-year's miss, in cents, is its price list's: the greatest common divisor of the year's
-    line prices, what it leaves of the target, and the gap. Whole units can only make a multiple of the divisor, so a
-    remainder is a miss no plan avoids, and the nearest it can land is the smaller of the remainder and the rest."""
+    right prices and what it leaves of the target. Whole units can only make a multiple of the divisor, so a
+    remainder is a miss no plan avoids, and the nearest it can land is the smaller of the remainder and the rest. The gap itself
+    is not told: it can be the world's drawn overbills."""
     step = math.gcd(*prices)
     if not step:
-        return f"gap {got - target} cents, no line stands"
+        return "no line stands"
     left = target % step
-    return (f"gap {got - target} cents; {len(prices)} line prices share a divisor of {step} cents, which leaves {left} of the "
-            f"target; nearest reachable {min(left, step - left)} away")
+    return f"the line prices share a divisor of {step} cents, which leaves {left} of the target; nearest reachable {min(left, step - left)} away"
 
 
 def order_type_problems(bundle, got: dict) -> list[str]:
@@ -557,11 +558,19 @@ def test_an_empty_or_moved_small_account_channel_fails(bundle):
 
 
 def test_a_failing_account_years_message_says_whether_its_price_list_is_the_cause():
-    even = cent_evidence(425054927, 425054928, {436, 548, 770})
-    assert "gap 1 cents" in even and "divisor of 2 cents, which leaves 1 of" in even and "reachable 1 away" in even
-    other = cent_evidence(425054927, 425054928, {436, 547, 770})
+    even = cent_evidence(425054927, {436, 548, 770})
+    assert "divisor of 2 cents, which leaves 1 of" in even and "reachable 1 away" in even
+    other = cent_evidence(425054927, {436, 547, 770})
     assert "divisor of 1 cents, which leaves 0 of" in other and "reachable 0 away" in other
-    assert cent_evidence(100, 0, set()) == "gap -100 cents, no line stands"
+    assert cent_evidence(100, set()) == "no line stands"
+
+
+def test_no_problem_of_the_four_ladder_checks_says_by_how_much(bundle):
+    """A gap can be the world's drawn overbills, and the logs are public (owner queue 20261223-1930)."""
+    assert set(wholesale_gross_problems(bundle, {("Walmart", 2023): 123456.78})) >= {"Walmart 2023: off", "Sprouts 2024: off"}
+    good = ladder_dollars(bundle)
+    moved = account_table_problems({**good, "Sprouts": [v + 98765 for v in good["Sprouts"]]}, account_table(good), account_tolerance(bundle))
+    assert moved and all(p.split(" column ")[1] in "123456" for p in moved)
 
 
 def test_an_account_a_cent_off_the_ladder_or_missing_fails(bundle):
@@ -1021,7 +1030,8 @@ def test_amazons_fee_a_jar_is_its_share_of_the_price(db, bundle):
 def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
     """Each size counts as its MSRP over the 12 oz sauce's (ruled by the reviewer, 2026-12-19, for owner review); the
     real units are judged by size in test_own_site_orders.py. Red until U10 writes group 8's orders."""
-    one_time = "o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31'"
+    one_time = ("o.subscription_id IS NULL AND o.created_at::date BETWEEN '2023-01-01' AND '2025-12-31' "
+                "AND o.discount_code IS DISTINCT FROM 'BUSINESS25'")          # less disaster 2's orders, as tests/own_site.py reads the site
     n = dict(_grouped(db, "SELECT extract(year FROM o.created_at)::int, count(*)::int FROM raw.shopify_orders o "
                           f"WHERE {one_time} GROUP BY 1"))
     sold = defaultdict(list)
@@ -1037,46 +1047,62 @@ def test_own_site_one_time_orders_cost_the_3pl_a8_13_prints(db, bundle):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_small_account_gross_equals_the_ladder(db, bundle):
-    rows = _grouped(db, "SELECT extract(year FROM po_date)::int, sum(total_value) FROM raw.small_account_orders GROUP BY 1")
-    assert rows, "not yet generated: raw.small_account_orders (U13)"
-    assert small_account_problems(bundle, dict(rows)) == []
+    import hold_undone
+    got = _wholesale(db, bundle, hold_undone.read(db), at_fill=False)
+    assert "small" in got, "not yet generated: raw.small_account_orders (U13)"
+    assert _grouped(db, "SELECT 1 FROM raw.small_account_orders WHERE po_date NOT BETWEEN '2023-01-01' AND '2025-12-31' LIMIT 1") == []
+    assert small_account_problems(bundle, dict(zip(YEARS, got["small"]))) == []
 
 
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_wholesale_gross_by_account_equals_the_ladder(db, bundle):
-    """Owner, 2026-12-10: the wholesale-revenue parity arm (A1.01 through A5.38), red until U13 sets the volume."""
-    rows = _grouped(db, "SELECT o.retailer_id, extract(year FROM o.po_date)::int, sum(o.total_value) "
-                        "FROM raw.retailer_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2 "
-                        "UNION ALL SELECT o.distributor_id, extract(year FROM o.po_date)::int, sum(o.total_value) "
-                        "FROM raw.distributor_orders o WHERE o.po_date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
-    got = {(WHOLESALE_ACCOUNT[a], y): float(v) for a, y, v in rows}
+    """Owner, 2026-12-10: the wholesale-revenue parity arm (A1.01 through A5.38), red until U13 sets the volume. PROVISIONAL, for the owner's
+    signature in U11's close table: it reads gross at the right price (right_price.py), as the three below do, with the
+    co-packers' hold's moves undone."""
+    import hold_undone
+    slips = _slips(db)
+    got = {(a, y): v for a, vs in _wholesale(db, bundle, hold_undone.read(db), at_fill=False).items() if a != "small"
+           for y, v in zip(YEARS, vs)}
     bad = wholesale_gross_problems(bundle, got)
     told = []
     if bad:                      # the check is the line above; this says why, in the run's record
-        prices = defaultdict(set)
-        for a, y, p in _grouped(db, " UNION ALL ".join(
-                f"SELECT DISTINCT o.{c}_id, extract(year FROM o.po_date)::int, l.unit_price FROM raw.{c}_orders o "
-                f"JOIN raw.{c}_order_lines l USING (order_id) WHERE l.units_current > 0" for c in ("retailer", "distributor"))):
-            prices[WHOLESALE_ACCOUNT[a], y].add(cents(p))
-        told = [f"{line} ({cent_evidence(cents(ordered(bundle, a, y - YEARS[0])), cents(got.get((a, y), 0)), prices[a, y])})"
+        prices = {(WHOLESALE_ACCOUNT[a], y): p for (a, y), p in slips.prices.items()}
+        told = [f"{line} ({cent_evidence(cents(ordered(bundle, a, y - YEARS[0])), prices.get((a, y), set()))})"
                 for line in bad[:4] for a, y in [(line.split(" ")[0], int(line.split(" ")[1].rstrip(":")))]]
     assert bad == [], "off A1.01's ladder through A5.38's shares, by account and year: " + "; ".join(told)
 
 
+def _slips(db):
+    """Both channels' wrong price tiers. Refused if any other line is not at the price the ladder gave it."""
+    import right_price      # it reads the wrong price tiers, so what a test here says of a failure is not public
+    parts = [right_price.built(db, c) for c in right_price.CHANNELS]
+    off = sorted(f"{WHOLESALE_ACCOUNT[a]} {y}" for p in parts for a, y in p.off)
+    assert off == [], "a line is not at its ladder price, nor at a wrong tier the generator names: " + ", ".join(off)
+    return right_price.Slips(set(), {k: v for p in parts for k, v in p.cents.items()}, {k: v for p in parts for k, v in p.prices.items()})
+
+
 # ---------------------------------------------------------------- U13's five owed arms, read off the built world
-def _wholesale(db, bundle) -> dict:
-    """{group 9's account: [dollars by window year]}, the small-account channel included: each account's orders at
-    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them."""
-    rows = _grouped(db, "SELECT retailer_id, po_date, total_value FROM raw.retailer_orders UNION ALL "
-                        "SELECT distributor_id, po_date, total_value FROM raw.distributor_orders UNION ALL "
-                        "SELECT 'small', po_date, total_value FROM raw.small_account_orders")
-    fill = bundle.constant("group10_floors", "A511_INTERNAL")
+def _wholesale(db, bundle, undone=(), at_fill=True) -> dict:
+    """{group 9's account: [dollars at the right price by window year]}, the small-account channel included: each account's orders at
+    A5.11's registered fill, which are its A1.01 dollars when the orders are derived as `ordered` has them. With `at_fill` off, the
+    orders themselves.
+
+    The world as it is built, unless a test passes the co-packers' hold's moves to undo, (order, size, units, cents): the listed tests
+    alone, whose checks are of the plan the orders were made on (ruling 20261225-1700), and disaster 1's linked checks."""
+    import right_price      # it reads the wrong price tiers, so what a test here says of a failure is not public
+    rows = _grouped(db, "SELECT retailer_id, po_date, total_value, order_id FROM raw.retailer_orders UNION ALL "
+                        "SELECT distributor_id, po_date, total_value, order_id FROM raw.distributor_orders UNION ALL "
+                        "SELECT 'small', po_date, total_value, order_id FROM raw.small_account_orders")
+    fill = bundle.constant("group10_floors", "A511_INTERNAL") if at_fill else [100.0] * len(YEARS)
+    back = defaultdict(int)
+    for order, _sku, _units, moved in undone:
+        back[order] += moved
     out: dict = {}
-    for acct, day, v in rows:
+    for acct, day, v, order in rows + [(a, date(y, 1, 1), -v / right_price.CENTS, "") for (a, y), v in _slips(db).cents.items()]:
         if day.year in YEARS:
             t = day.year - YEARS[0]
-            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += float(v) * fill[t] / 100.0
+            out.setdefault(WHOLESALE_ACCOUNT.get(acct, acct), [0.0] * len(YEARS))[t] += (float(v) + back[order] / 100.0) * fill[t] / 100.0
     return out
 
 
@@ -1115,7 +1141,7 @@ def account_table_problems(got: dict, want: dict, tol: dict) -> list[str]:
     """Every cell of A5.38's table off by more than its own tolerance, shares and index alike."""
     table = account_table(got)
     bad = [f"{a}: in one table only" for a in sorted(set(table) ^ set(want))]
-    return bad + [f"{a} column {i + 1}: {x} against {w}, over {t}" for a in want if a in table
+    return bad + [f"{a} column {i + 1}" for a in want if a in table
                   for i, (x, w, t) in enumerate(zip(table[a], want[a], tol[a], strict=True)) if abs(x - w) > t]
 
 
@@ -1128,13 +1154,18 @@ def declines(got: dict, order) -> list[float]:
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_the_account_table_and_the_accounts_that_decline_are_a5_38s(db, bundle):
-    got = _wholesale(db, bundle)
+    import hold_undone
+    accounts_are_a5_38s(bundle, _wholesale(db, bundle, hold_undone.read(db)))
+
+
+def accounts_are_a5_38s(bundle, got: dict) -> None:
     want = bundle.printed("group10_floors", "A5.38", "A5.38's account table in group 5's doc: shares, then dollars on "
                                                      "A1.01's index, by account")
     assert account_table_problems(got, want, account_tolerance(bundle)) == []
     falls = bundle.printed("group10_floors", "A5.38", "A5.38's surviving accounts that decline: small accounts in y2, "
                                                       "then Whole Foods direct in y3")
-    assert declines(got, bundle.constant("group9_ledger", "SHARE")) == pytest.approx(falls, abs=1e-5)
+    same = declines(got, bundle.constant("group9_ledger", "SHARE")) == pytest.approx(falls, abs=1e-5)
+    assert same, "the accounts that decline, or by how much"
 
 
 @pytest.mark.db
@@ -1144,7 +1175,8 @@ def test_the_first_years_growth_held_takes_the_built_2023_to_a1_01s_band_top(db,
     start = bundle.constant("group9_ledger", "GROSS_PRE")
     first = sum(v[0] for v in _wholesale(db, bundle).values()) / (1 - bundle.constant("group9_ledger", "S_DTC")) / 1e6
     top = bundle.printed("group10_floors", "A1.01", "A1.01 the second endpoint's band top, sustained y1 growth, $M")
-    assert first * (first / start) ** (len(YEARS) - 1) == pytest.approx(top[0], abs=1e-5)
+    same = first * (first / start) ** (len(YEARS) - 1) == pytest.approx(top[0], abs=1e-5)
+    assert same, "2023 is off A1.01's band top"
 
 
 @pytest.mark.db
@@ -1160,11 +1192,17 @@ def test_the_fees_the_pnl_reads_are_amazons_referral_and_plan_rows(db, bundle):
 def test_dso_on_the_built_account_mix_is_a9_11s(db, bundle):
     """A9.11's blend with the world's wholesale mix and the days each small-account order took to pay; the consumer
     days and the open residual are group 9's own."""
+    import hold_undone
+    dso_is_a9_11s(db, bundle, _wholesale(db, bundle, hold_undone.read(db)))
+
+
+def dso_is_a9_11s(db, bundle, wholesale: dict) -> None:
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     paid = _grouped(db, "SELECT DISTINCT payment_terms_days FROM raw.small_accounts")
     assert [d for d, in paid] == [g9("DAYS_TO_PAY")["small"]]
-    got = mix_dso(bundle, _wholesale(db, bundle))
-    assert got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
+    got = mix_dso(bundle, wholesale)
+    same = got == pytest.approx(bundle.printed("group9_ledger", "A11.04", "DSO, A9.11 at the ruled 60 days"), abs=1e-5)
+    assert same, "a year's DSO is off A9.11's"
 
 
 def mix_dso(bundle, wholesale: dict) -> list[float]:
@@ -1194,7 +1232,8 @@ def receivable_problems(bundle, wholesale: dict) -> list[str]:
 def test_the_receivables_and_the_builds_months_are_a9_12s(db, bundle):
     """On the built dollars and mix. The days are the world's own by test_the_days_payments_land_on_blend_to_a9_11s, and DPO by
     test_every_copack_invoice_is_paid_on_the_daily_ledgers_schedule."""
-    assert receivable_problems(bundle, _wholesale(db, bundle)) == []
+    import hold_undone
+    assert receivable_problems(bundle, _wholesale(db, bundle, hold_undone.read(db))) == []
 
 
 def test_a_tenth_of_a_percent_of_one_account_moves_the_receivables(bundle):
@@ -1207,8 +1246,14 @@ def test_a_tenth_of_a_percent_of_one_account_moves_the_receivables(bundle):
 @pytest.mark.db
 @pytest.mark.world("pre_injection")
 def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
-    """A9.11's mix-weighted wholesale days, their blend with direct sales, and DSO on net sales: the world's mix, at the days its
-    own payments land on. The days are the row's only while every payment is on its day (payment_days.problems)."""
+    """A9.11's mix-weighted wholesale days, their blend with direct sales, and DSO on net sales: the world's mix with the hold's moves undone, as in
+    the DSO test above, at the days its own payments land on. The days are the row's only while every payment is on its day (payment_days.problems),
+    and the payments are read as they are built (owner, 2026-12-29)."""
+    import hold_undone
+    days_blend_to_a9_11s(db, bundle, _wholesale(db, bundle, hold_undone.read(db)))
+
+
+def days_blend_to_a9_11s(db, bundle, wholesale: dict) -> None:
     import payment_days
     g9 = lambda n: bundle.constant("group9_ledger", n)  # noqa: E731
     days, dtc = g9("DAYS_TO_PAY"), g9("S_DTC")
@@ -1217,7 +1262,7 @@ def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
                          "ON substr(o.order_id, 5) = substr(r.remittance_id, 5) JOIN raw.small_account_shipments s USING (order_id) "
                          "WHERE o.po_date >= '2024-01-01'")    # by then Faire's old terms are behind every order (FAIRE_DAYS_BEFORE)
     assert shops == [(days["small"],)]
-    table = account_table(_wholesale(db, bundle))
+    table = account_table(wholesale)
     whole = [sum(v[t] / 100 * days[a] for a, v in table.items()) for t in range(len(YEARS))]
     blend = [(1 - dtc) * w + dtc * g9("DAYS_DTC") for w in whole]
     assert whole + blend == pytest.approx(
@@ -1231,7 +1276,7 @@ def test_the_days_payments_land_on_blend_to_a9_11s(db, bundle):
 def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
     rows = _grouped(db, "SELECT extract(year FROM created_at)::int, CASE WHEN subscription_id IS NULL THEN 'one_time' "
                         "ELSE 'subscription' END, count(*) FROM raw.shopify_orders "
-                        "WHERE created_at::date BETWEEN '2023-01-01' AND '2025-12-31' GROUP BY 1, 2")
+                        "WHERE created_at::date BETWEEN '2023-01-01' AND '2025-12-31' AND discount_code IS DISTINCT FROM 'BUSINESS25' GROUP BY 1, 2")
     assert any(k == "subscription" for _, k, _ in rows), "not yet generated: subscription orders (U10)"
     assert order_type_problems(bundle, {(y, k): n for y, k, n in rows}) == []
 
@@ -1240,7 +1285,8 @@ def test_own_site_orders_by_type_equal_group_8s_counts(db, bundle):
 @pytest.mark.world("pre_injection")
 def test_own_site_orders_by_month_and_type_follow_group_8s(db, bundle):
     rows = _grouped(db, "SELECT CASE WHEN subscription_id IS NULL THEN 'one_time' ELSE 'subscription' END, "
-                        "to_char(created_at, 'YYYY-MM'), count(*) FROM raw.shopify_orders GROUP BY 1, 2")
+                        "to_char(created_at, 'YYYY-MM'), count(*) FROM raw.shopify_orders "
+                        "WHERE discount_code IS DISTINCT FROM 'BUSINESS25' GROUP BY 1, 2")
     assert order_month_problems(bundle, {(k, ym): n for k, ym, n in rows}) == []
 
 
@@ -1580,25 +1626,5 @@ def test_a_scan_draw_off_its_sigma_moves_its_estimate(term):
     assert off[which] > at[which] * 1.25, (at, off)
 
 
-# ---------------------------------------------------------------- characterization (U15 step 5)
-@pytest.mark.db
-@pytest.mark.seed0
-def test_seed_costing_moves_nothing_but_due_and_paid_dates(db):
-    """On the same raw input, seed_costing writes the rows U9's oldest-lot-first costing writes (recorded in
-    costing_world_u9.json; re-recorded only by a unit that means to move them), except paid dates (and the
-    days_vs_terms they generate) once the ledger's rule is on: a moved surcharge, MOQ fee, credit or lot shipment
-    means the stream moved. Due dates do not move: A9.11's co-packer terms are the 30 days the seeder typed. With
-    the rule off the whole world is unchanged, which the baseline check proves."""
-    from psycopg2 import sql
-    before = json.loads((ROOT / "tests" / "fixtures" / "costing_world_u9.json").read_text(encoding="utf-8"))
-    with db.cursor() as cur:
-        cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(r, '|' ORDER BY r), '')) FROM "
-                            "(SELECT ROW({})::text r FROM costing.fct_supplier_invoices t) s").format(
-            sql.SQL(", ").join(sql.SQL("t.") + sql.Identifier(c) for c in before["columns"])))
-        assert cur.fetchone() == (before["rows"], before["hash"])
-        world = before["tables"]
-        for t in ("dim_suppliers", "fct_product_costs", "fct_production_runs", "dim_inventory_lots",
-                  "fct_lot_balances", "fct_inventory_snapshot", "fct_lot_shipments"):
-            cur.execute(sql.SQL("SELECT count(*), md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "
-                                "FROM costing.{} t").format(sql.Identifier(t)))
-            assert cur.fetchone() == (world[f"costing.{t}"]["rows"], world[f"costing.{t}"]["hash"]), t
+# The costing characterization (U15 step 5) is in test_r7_ledger.py: it takes the corruption ledger back, and this file
+# never reads truth.

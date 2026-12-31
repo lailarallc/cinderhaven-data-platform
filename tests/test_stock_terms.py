@@ -18,10 +18,16 @@ def test_the_ledger_read_a_week_at_a_time_is_the_ledger():
     assert st.readings(weekly) == pytest.approx(CENTRES, abs=0.02)
 
 
-def test_the_rows_level_is_not_the_ledgers_average():
+def test_the_rows_level_is_the_ledgers_average():
+    """A9.12 is the stock held, so its row is a year's mean, as the ledger's average is: a month's days at mid-month and straight
+    lines between leave them a little apart. The 0.02 is the test above's, taken after the gaps were seen (0.001, 0.005 and 0.007) and
+    accepted by the owner, 2026-12-29: never widened without the owner's line. The planted break is the same row on A9.21's planned days, off in every year."""
+    g9 = lambda n: BUNDLE.constant("group9_ledger", n)  # noqa: E731
     row = BUNDLE.printed("group9_ledger", "A9.12", "A9.12's finished goods, the row")
     average = [CENTRES[st.name("finished_goods", y)] for y in st.YEARS]
-    assert [round(x, 2) for x in row] == [1.94, 2.60, 3.12] and [round(x, 3) for x in average] == [1.875, 2.498, 3.135]
+    assert row == pytest.approx(average, abs=0.02)
+    planned = [x * plan / (held - g9("DAYS_RAW_PACK")) for x, plan, held in zip(row, g9("PLAN_GOODS_DAYS"), g9("DIO"), strict=True)]
+    assert all(abs(p - a) > 0.02 for p, a in zip(planned, average, strict=True))
 
 
 def test_a_tenth_less_stock_is_a_tenth_less_on_every_gate():

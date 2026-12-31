@@ -2,6 +2,9 @@
 
 A made-up plan of three accounts is put through the seeders' own functions twice: as it is, and with one account's orders moved, one order
 added, or an order in a month it had none. Every row written for the other accounts must be the same. No database.
+
+U11 writes the charges a load draws, the errors and the lots' damage (seed_assessment and its neighbours): test_keyed_names.py puts those
+through the same change.
 """
 from __future__ import annotations
 
@@ -22,7 +25,9 @@ import realism_bundle  # noqa: E402
 import seed_deductions  # noqa: E402
 import seed_disputes  # noqa: E402
 import seed_distributor as sdist  # noqa: E402
+import seed_over_ship  # noqa: E402
 import seed_plant_stockouts  # noqa: E402
+import seed_remittance_residual  # noqa: E402
 import seed_retailer as sr  # noqa: E402
 from seed_config import (  # noqa: E402
     ALL_SKUS, WINDOW_END, WINDOW_START,
@@ -71,8 +76,11 @@ CHANGES = {"its orders come earlier": _earlier,
 
 @pytest.fixture(autouse=True)
 def calendar(monkeypatch):
-    """A quarter of the size-weeks are out at the plant, whoever orders."""
-    monkeypatch.setattr(seed_plant_stockouts, "out", lambda sku, day: _pick(sku, day.isocalendar()[:2]) % 4 == 0)
+    """A quarter of the size-weeks are out at the plant, whoever orders; nothing ships over; and a payment's residual is an amount beside its
+    lines, so that finalize_remittances draws one (once A4.19's is on, seed_remittance_residual does: test_keyed_names.py)."""
+    monkeypatch.setattr(seed_plant_stockouts, "out", lambda sku, day, _order="": _pick(sku, day.isocalendar()[:2]) % 4 == 0)
+    monkeypatch.setattr(seed_over_ship, "shipped", lambda _order, _sku, units: units)
+    monkeypatch.setattr(seed_remittance_residual, "RESIDUAL_ON", False)
 
 
 def _names(orders) -> dict[str, tuple]:
@@ -99,31 +107,19 @@ def _retailer(plan) -> dict[str, list[tuple]]:
     lives = [o for _, o in plan]
     orders, lines = sr.generate_orders_and_lines(plan)
     name, keyed = _names(orders), seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
-    ships, slines, key = sr.generate_shipments(orders, lives, keyed, None, None)
-    receipts = sr.generate_receipt_lines(slines, key, {s[0]: keyed[s[1]] for s in ships})
+    ships, slines = sr.generate_shipments(orders, lives, keyed, None, None)
     price, by_ship, billed, order = _joined(lines, slines, ships)
-    left = [s for s in ships if s[6]]            # a load with every size out never leaves, as the seeder's main has it
-    here = {s[0] for s in left}
     paid, rem_of, months = sr.generate_remittances(orders, billed, {s[1]: s[2] for s in ships})
     billbacks = sr.generate_deductions(orders, keyed, rem_of, {})
-    events, _ = sr.generate_event_deductions(keyed, orders, left, by_ship, [r for r in receipts if r[0] in here], key, price, rem_of, {})
-    fines = sr.generate_operational_chargebacks(keyed, orders, left, by_ship, [r for r in receipts if r[0] in here], key, price, {})
-    ordered = defaultdict(Counter)
-    for l in lines:
-        ordered[name[l[0]][0]][l[1]] += 1
-    rows = {**{r["retailer_id"]: {ALL_SKUS[0]["sku"]: 1} for r in sr.RETAILERS}, **{a: dict(sorted(n.items())) for a, n in ordered.items()}}
-    defects = [r for r in sr.generate_chargebacks(rows) if r[5]]
     audited = [(f"RD-{i:06d}", o[1], o[0], None, "post_audit", None, 10.0, o[3]) for i, o in enumerate(orders, 1)]
     claims = sr.generate_post_audit_claims(audited, seed_deductions.deduction_keys(keyed, [(d[0], d[2], d[4], d[7], d[6]) for d in audited]))
     of = {d[0]: name[d[2]] for d in audited}
-    settled, *_ = sr.finalize_remittances(paid, months, [], [])
+    settled = sr.finalize_remittances(paid, months, [], [])[0]
     pack = sr.generate_pack_records(keyed, orders, ships, {o[0]: sum(ln.placed for ln in p.lines) for o, p in zip(orders, lives)})
     return {"carrier": [(*name[s[1]], s[4]) for s in ships], "ship notice": [(*name[s[1]], s[8], s[9]) for s in ships],
-            "fill reason": [(*name[order[l[0]]], *l[1:5]) for l in slines], "receipt": [(*name[order[r[0]]], *r[1:]) for r in receipts],
+            "fill reason": [(*name[order[l[0]]], *l[1:5]) for l in slines],
             "payment format": [(*months[r[0]], r[3]) for r in paid], "payment clarity": [(*months[r[0]], r[7]) for r in paid],
-            "payment residual": [(*months[r[0]], r[10]) for r in settled],
-            "promo billback": [(*name[d[2]], *d[6:]) for d in billbacks], "event deduction": [(*name[d[2]], d[4], *d[6:]) for d in events],
-            "event chargeback": [(r[1], r[0], *r[2:]) for r in fines], "data-defect chargeback": [(r[1], r[0], *r[2:]) for r in defects],
+            "payment residual": [(*months[r[0]], r[-1]) for r in settled], "promo billback": [(*name[d[2]], *d[6:]) for d in billbacks],
             "post-audit claim": [(*of[c[1]], *c[2:]) for c in claims], "pack record": [(*name[r[0]], *r[2:]) for r in pack]}
 
 
@@ -133,20 +129,11 @@ def _distributor(plan) -> dict[str, list[tuple]]:
     name, keyed = _names(orders), seed_deductions.order_names((o[0], o[1], o[3]) for o in orders)
     ships, slines = sdist.generate_shipments(orders, lives, keyed, None, None)
     price, by_ship, billed, order = _joined(lines, slines, ships)
-    due = {o[0]: p.due for o, p in zip(orders, lives)}
     paid, rem_of, months = sdist.generate_remittances(orders, billed, {s[1]: s[2] for s in ships})
     billbacks = sdist.generate_deductions(orders, keyed, rem_of)
-    events = sdist.generate_event_deductions(keyed, orders, ships, by_ship, price, rem_of, due)
-    fines = sdist.generate_operational_chargebacks(keyed, orders, ships, by_ship, price, due)
-    ordered = defaultdict(set)
-    for l in lines:
-        ordered[name[l[0]][0]].add(l[1])
-    defects = [r for r in sdist.generate_chargebacks({a: sorted(s) for a, s in ordered.items()}) if r[2] in ("damaged", "pricing_error")]
-    settled, *_ = sdist.finalize_remittances(paid, months, [], [])
+    settled = sdist.finalize_remittances(paid, months, [], [])[0]
     return {"carrier": [(*name[s[1]], s[4]) for s in ships], "fill reason": [(*name[order[l[0]]], *l[1:5]) for l in slines],
-            "payment residual": [(*months[r[0]], r[8]) for r in settled],
-            "promo billback": [(*name[d[2]], *d[5:]) for d in billbacks], "event deduction": [(*name[d[2]], *d[4:]) for d in events],
-            "event chargeback": [(r[1], r[0], *r[2:]) for r in fines], "data-defect chargeback": [(r[1], r[0], *r[2:]) for r in defects]}
+            "payment residual": [(*months[r[0]], r[-1]) for r in settled], "promo billback": [(*name[d[2]], *d[5:]) for d in billbacks]}
 
 
 WRITTEN = {"retailer": _retailer, "distributor": _distributor}
@@ -171,6 +158,7 @@ def _disputes(days, monkeypatch) -> dict[str, list[tuple]]:
         name = seed_deductions.order_names((i, a, o.day) for i, (a, o) in enumerate(plan, 1))
         for i, (account, o) in enumerate(plan, 1):
             d = dict(id=f"{letter}D-{i:06d}", key=f"{name[i]}:short_ship:1", account=account, type="short_ship", amount=100.0, day=o.day, delivered=True,
+                     load=name[i], invalid=_pick(o.day, account) % 2 == 0,
                      carrier="UPS" if _pick(account, o.day) % 2 else "LTL Freight", sku=o.lines[0].sku)
             if channel == "retailer":
                 d.update(asn_sent=True, asn_late=False, pack_ver="scan_verified")
@@ -196,22 +184,29 @@ MECHANISMS = {
     "CARRIER_SEED": ("who carries the load", "order"),
     "ASN_SEED": ("the ship notice sent, late or never", "order"),
     "FULFILLMENT_SEED": ("why the plant shorted a line", "order, size"),
-    "RECEIPT_SEED": ("what the dock counts", "order, size"),
     "PACK_SEED": ("the pack record", "order, what is drawn"),
     "BILLBACK_SEED": ("the promo billbacks, their dollars, day and audit flag", "order"),
-    "EVENT_DEDUCTION_SEED": ("a deduction for a short, late or miscounted load", "order, event, size"),
-    "EVENT_CHARGEBACK_SEED": ("a chargeback for a short, late or damaged load", "order, event, size"),
-    "DEFECT_CHARGEBACK_SEED": ("the data-defect chargebacks: how many, then each one", "account, month, its number"),
+    "ASSESSMENT_SEED": ("a charge or an error on a load: fine, short pay, damage, miscount, short-dated, wrong tier, stale file", "order, what is drawn, size"),
+    "SETUP_CHARGE_SEED": ("a label fine on a line shipped under a setup error", "order, size"),
+    "OVER_SHIP_SEED": ("a line that ships over", "order, size"),
+    "LOT_ERROR_SEED": ("a misprinted run; a charge for it", "size, day of the run; order, size"),
+    "TYPE_CHANGE_SEED": ("a deduction whose type is changed later", "deduction"),
+    "OVERSETTLE_SEED": ("trade taken past what accrued", "account, month"),
+    "RESIDUAL_SEED": ("a payment's unexplained part", "account, month"),
+    "CLAIM_SEED": ("the day a trade claim is taken", "promotion"),
+    "WRONG_RATE_SEED": ("a trade claim at the wrong rate", "promotion"),
     "PAYMENT_SEED": ("a payment's format and clarity", "account, month"),
     "REMITTANCE_SEED": ("a payment's residual", "account, month"),
     "CODE_SEED": ("a structural deduction's reason code, a post-audit claim", "deduction"),
-    "EVIDENCE_SEED": ("proof, filing delay, outcome, share, close, hours, phone, papers", "deduction, what is drawn"),
+    "PROOF_SEED": ("a load's proof of delivery", "order"),
+    "EVIDENCE_SEED": ("filing delay, outcome, share, close, hours, phone, papers", "deduction, what is drawn"),
     "LOT_STORE_SEED": ("the store a size went to", "order, size"),
 }
-#: the structural deductions' two streams, by channel: init_rng makes one draw off each, and every row is keyed from that draw, its type, its year
-#: and its number (seed_deductions.bucket3; tests/test_bucket3.py)
-STRUCTURAL = {"DEDUCTION_SEED": "seed_retailer", "DISTRIBUTOR_SEED": "seed_distributor"}
-SEEDERS = ("seed_retailer", "seed_distributor", "seed_deductions", "seed_disputes")
+#: the structural deductions' streams and those of the partners' own errors, by channel: init_rng makes one draw off each, and every row is keyed from
+#: that draw, its type, its year and its number (seed_deductions.bucket_rows; tests/test_bucket3.py)
+STRUCTURAL = {"seed_retailer": ["DEDUCTION_SEED", "OWN_RETAILER_SEED"], "seed_distributor": ["DISTRIBUTOR_SEED", "OWN_DISTRIBUTOR_SEED"]}
+SEEDERS = ("seed_retailer", "seed_distributor", "seed_deductions", "seed_disputes", "seed_assessment", "seed_item_setup", "seed_over_ship", "seed_lot_errors",
+           "seed_deduction_types", "seed_over_settlement", "seed_remittance_residual", "seed_trade_claims")
 
 
 def _keyed_by(module: str) -> set[str]:
@@ -229,9 +224,9 @@ def _opened(module: str) -> list[str]:
 
 
 def test_the_structural_streams_are_the_only_ones_not_keyed_from_the_start():
-    """A stream init_rng opens on the way to a wholesale row's paperwork is one of these two. STALE_PRICE_SEED's is the price file's, before any order."""
-    for seed, module in STRUCTURAL.items():
-        assert sorted(set(_opened(module)) - {"STALE_PRICE_SEED"}) == [seed]
+    """A stream init_rng opens on the way to a wholesale row's paperwork is one of these. STALE_PRICE_SEED's is the price file's, before any order."""
+    for module, seeds in STRUCTURAL.items():
+        assert sorted(set(_opened(module)) - {"STALE_PRICE_SEED"}) == seeds
 
 
 def test_a_reason_code_stays_when_another_account_orders_more():

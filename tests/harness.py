@@ -6,6 +6,7 @@ the harness instance's host and port, so no step reaches production through a
 fly tunnel.
 
     python tests/harness.py seed      # generation/seed_all.py, the one entry point (dbt build included)
+    python tests/harness.py seed pre_injection    # or pre_corruption: plan U11's other two worlds
     python tests/harness.py build     # dbt build again (all models and tests)
     python tests/harness.py rebuild   # seed; seed_all.py builds every model since U2
     python tests/harness.py characterize  # U2: seed, then sql/world_hashes.sql
@@ -48,6 +49,15 @@ class GuardTripped(HarnessError):
 
 
 GUARD_TRIP_EXIT = 3  # generation/seed_all.py's
+#: generation/seed_case_pack.py's OFF and GUARD: the variable that holds disaster 1 off in one world, and what seed_all.py calls a world it came back from
+DISASTER_1_OFF, DISASTER_1 = "CINDERHAVEN_DISASTER_1_OFF", "disaster_1"
+#: What a public log may say of a world where the orders the lost weeks move change the plant's stockout weeks (ruling 20261225-1400): not how many, which
+#: size or which week. Over WEEKS_IT_MAY_CHANGE it goes back to the reviewer before anything is recorded.
+WEEKS_IT_MAY_CHANGE = 2
+CALENDAR_WORDS = ("the lost weeks changed the plant's calendar", "the lost weeks changed the plant's calendar by more than two weeks: back to the reviewer")
+CALENDAR: dict[int, str] = {}            # run seed -> which of the words, for a world where they did
+#: {run seed: seed_case_pack.record()'s} for each world this process built with disaster 1's switch on
+LEGS: dict[int, dict] = {}
 
 
 def harness_values() -> dict[str, str]:
@@ -68,7 +78,7 @@ def dsn(vals: dict[str, str]) -> str:
 
 
 def child_env(vals: dict[str, str], run_seed: int = 0) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k not in ("POSTGRES_PASSWORD", "ALLOW_PROD_DB", "PGPASSWORD")}
+    env = {k: v for k, v in os.environ.items() if k not in ("POSTGRES_PASSWORD", "ALLOW_PROD_DB", "PGPASSWORD", DISASTER_1_OFF)}
     env.update(vals)
     env["CINDERHAVEN_RUN_SEED"] = str(run_seed)  # always set: a stray value in the shell never picks the world
     env["DATABASE_URL"] = dsn(vals)
@@ -93,17 +103,26 @@ def dbt_cmd(*args: str) -> list[str]:
 
 
 def _run(label: str, cmd: list[str], vals: dict[str, str], cwd: Path, timings: list,
-         run_seed: int = 0) -> None:
+         run_seed: int = 0, extra: dict[str, str] | None = None) -> None:
     print(f"\n== {label}", flush=True)
     t0 = time.time()
-    env = child_env(vals, run_seed)
+    env = child_env(vals, run_seed) | (extra or {})
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "guard_trip.json"
         env["CINDERHAVEN_GUARD_REPORT"] = str(report)
+        legs = Path(tmp) / "legs.json"
+        env["CINDERHAVEN_LEGS_REPORT"] = str(legs)
+        weeks = Path(tmp) / "weeks"
+        env["CINDERHAVEN_CALENDAR_REPORT"] = str(weeks)
         r = subprocess.run(cmd, cwd=cwd, env=env)
         timings.append((label, time.time() - t0))
         if r.returncode == GUARD_TRIP_EXIT and report.exists():
             raise GuardTripped(label, json.loads(report.read_text()))
+        if legs.exists():
+            LEGS[run_seed] = json.loads(legs.read_text())
+        if weeks.exists():
+            CALENDAR[run_seed] = CALENDAR_WORDS[int(weeks.read_text()) > WEEKS_IT_MAY_CHANGE]
+            print(CALENDAR[run_seed], flush=True)
     if r.returncode != 0:
         raise HarnessError(f"{label} failed (exit {r.returncode})")
 
@@ -118,11 +137,17 @@ SEED_STEPS = [
 BUILD_STEPS = [("dbt build: all", dbt_cmd("build"), ROOT / "cinderhaven")]
 
 
-def run_seed(run_seed: int = 0) -> list:
+#: Plan U11's three worlds, by the switches seed_all.py takes. The worlds share the harness database: one at a time.
+WORLDS = {"final": [], "pre_corruption": ["--skip-r7b"], "pre_injection": ["--skip-r7a", "--skip-r7b"]}
+
+
+def run_seed(run_seed: int = 0, world: str = "final") -> list:
     """Rebuild the world at `run_seed` (plan U2: seed_all.py reads CINDERHAVEN_RUN_SEED).
     Run seed 0 is today's world, the one the U2 baseline hashes."""
     if not isinstance(run_seed, int) or run_seed < 0:
         raise HarnessError(f"run seed {run_seed!r}: a whole number >= 0")
+    if world not in WORLDS:
+        raise HarnessError(f"world {world!r}: one of {', '.join(WORLDS)}")
     vals = harness_values()
     guard(vals)
     timings: list = []
@@ -130,8 +155,18 @@ def run_seed(run_seed: int = 0) -> list:
     apply_roles(vals)
     plant_preserved(vals)
     timings.append(("sql/truth_roles.sql", time.time() - t0))
+    LEGS.pop(run_seed, None)
+    CALENDAR.pop(run_seed, None)
     for label, cmd, cwd in SEED_STEPS:
-        _run(f"{label} (run seed {run_seed})", cmd, vals, cwd, timings, run_seed)
+        said = f"{label} (run seed {run_seed}, {world})"
+        try:
+            _run(said, cmd + WORLDS[world], vals, cwd, timings, run_seed)
+        except GuardTripped as e:
+            # disaster 1 cannot be carried out in this world: it is built again with the disaster wholly off, and says so. Run seed 0 stops
+            # (ruling 20261225-0100, section 4)
+            if e.detail.get("guard") != DISASTER_1 or not run_seed:
+                raise
+            _run(f"{said}, disaster 1 wholly off", cmd + WORLDS[world], vals, cwd, timings, run_seed, {DISASTER_1_OFF: e.detail["why"]})
     return timings
 
 
@@ -221,7 +256,7 @@ def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "help"
     try:
         if cmd == "seed":
-            _report(run_seed())
+            _report(run_seed(world=argv[1] if argv[1:] else "final"))
         elif cmd == "build":
             _report(run_build())
         elif cmd == "rebuild":

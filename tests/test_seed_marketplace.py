@@ -97,3 +97,66 @@ def test_close_never_takes_a_count_past_its_ceiling():
 
 def test_the_same_seed_writes_the_same_rows(bundle, rows):
     assert sm.plan(bundle) == rows
+
+
+def event_problems(rows) -> set[str]:
+    """raw.marketplace_events against the fee rows: one refund event a returnless fee, and the same refund. The Buy Box losses are test_listings'."""
+    fees = {f[0]: f for f in rows["raw.amazon_fees"] if f[3] == "returnless_refund"}
+    size = {line[0]: line[1] for line in rows["raw.amazon_order_lines"]}
+    out, seen = set(), Counter()
+    for _, account, day, kind, sku, shop, amount, _, notes in rows["raw.marketplace_events"]:
+        if kind == "buy_box_loss" and notes.rpartition(" ")[2].startswith("LST-"):
+            continue
+        fee = fees.get(notes.rpartition(" ")[2])
+        if fee is None:
+            out.add("an event with no fee")
+            continue
+        seen[fee[0]] += 1
+        if (account, fee[2] in notes, sku, day, _cents(amount)) != (fee[1], True, size[fee[2]], fee[4], _cents(fee[5])):
+            out.add("not its fee's refund")
+        if (kind, shop) != ("customer_return_refund", None):
+            out.add("not a refund")
+    if set(seen) != set(fees) or max(seen.values()) > 1:
+        out.add("not one event a fee")
+    ids, days = [e[0] for e in rows["raw.marketplace_events"]], [e[2] for e in rows["raw.marketplace_events"]]
+    if ids != [f"MKE-{i:05d}" for i in range(1, len(ids) + 1)] or days != sorted(days):
+        out.add("not numbered by day")
+    return out
+
+
+def test_every_returnless_refund_has_its_event(rows):
+    assert event_problems(rows) == set() and rows["raw.marketplace_events"]
+
+
+COL = {name: i for i, name in enumerate(sm.COLUMNS["raw.marketplace_events"])}
+
+
+@pytest.mark.parametrize("column, change, said", [
+    ("amount", lambda v: v + 0.01, "not its fee's refund"),
+    ("event_date", lambda v: str(date.fromisoformat(v).replace(year=2022)), "not its fee's refund"),
+    ("sku", lambda v: "another", "not its fee's refund"),
+    ("notes", lambda v: v[:-1] + "x", "an event with no fee"),
+    ("event_type", lambda v: "buy_box_loss", "not a refund"),
+    ("event_id", lambda v: "EV-1", "not numbered by day")])
+def test_an_event_that_is_not_its_fee_is_found(rows, column, change, said):
+    events = rows["raw.marketplace_events"]
+    at = next(i for i, e in enumerate(events) if e[COL["event_type"]] == "customer_return_refund")
+    changed = tuple(change(v) if i == COL[column] else v for i, v in enumerate(events[at]))
+    assert said in event_problems({**rows, "raw.marketplace_events": [*events[:at], changed, *events[at + 1:]]})
+
+
+def test_a_refund_with_no_event_and_one_with_two_are_found(rows):
+    events = rows["raw.marketplace_events"]
+    last = max(i for i, e in enumerate(events) if e[COL["event_type"]] == "customer_return_refund")
+    assert "not one event a fee" in event_problems({**rows, "raw.marketplace_events": [*events[:last], *events[last + 1:]]})
+    assert "not one event a fee" in event_problems({**rows, "raw.marketplace_events": [*events, events[last]]})
+
+
+def test_the_complaint_takes_its_days_number_among_the_refunds(rows):
+    """Disaster 2's one event: read back from the database its fields are dates and Decimals, and its id is like any other."""
+    from decimal import Decimal
+    plain = [(e[1], date.fromisoformat(e[2]), *e[3:6], e[6] and Decimal(str(e[6])), *e[7:]) for e in rows["raw.marketplace_events"]]
+    complaint = ("MKT-FAIRE", date(2025, 5, 26), "channel_conflict_complaint", None, "SA-1", None, "declined", None)
+    got = sm.numbered([*plain, complaint])
+    at = next(i for i, e in enumerate(got) if e[3] == "channel_conflict_complaint")
+    assert 0 < at < len(got) - 1 and got[at][0] == f"MKE-{at + 1:05d}" and got[at - 1][2] <= date(2025, 5, 26) <= got[at + 1][2]

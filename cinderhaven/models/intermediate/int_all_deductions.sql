@@ -17,7 +17,9 @@ select
     deduction_amount,
     deduction_date,
     dispute_deadline,
-    is_post_audit
+    is_post_audit,
+    -- once trade claims are written, a promo billback or MCB claim is a part of its payment's trade allowance: never add the two
+    {% if var('trade_claims_on') %}deduction_type = 'promo_billback'{% else %}false{% endif %} as inside_trade_allowance
 from retailer_deductions
 
 union all
@@ -33,5 +35,6 @@ select
     deduction_amount,
     deduction_date,
     null::date as dispute_deadline,
-    null::boolean as is_post_audit
+    null::boolean as is_post_audit,
+    {% if var('trade_claims_on') %}deduction_type = 'promo_billback'{% else %}false{% endif %} as inside_trade_allowance
 from distributor_deductions

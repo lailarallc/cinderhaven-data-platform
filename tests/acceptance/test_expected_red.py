@@ -88,8 +88,11 @@ def test_a_listed_name_no_test_has_fails_a_run_over_all_the_tests(tmp_path):
 #: Two more by the owner's word: trade on small accounts and as a share of all gross, U10 (2026-12-18).
 #: One more by the owner's word: A5.21's plant stockout share, U10, until the manufacturer's outages (2026-12-21). They are
 #: built, and the test is retired for the cross-seed a521_stockout gates, which are red (2026-12-22, for owner review).
-#: One more by the owner's word: A4.01's operational deduction rate by window year, U11 (2026-12-21).
+#: One more by the owner's word: A4.01's operational deduction rate by window year, U11 (2026-12-21). Off by the owner's word: it is
+#: judged on the average of the datasets, as the row says (2026-12-30).
+#: One more by the owner's word: the over-shipped lines' ledger rows, until the last ledger step (2026-12-26; ruling 20261226-2340).
 CEILING = {
+    "tests/acceptance/test_trade_claims_in_the_world.py::test_the_wrong_trade_claims_come_to_a4_31s_dollars": "U11",
     "tests/acceptance/test_canonical_provenance.py::test_every_canonical_figure_has_provenance_in_the_vendored_registry_and_a_citability_state": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Canonical lock and drift gate]": "U12",
     "tests/acceptance/test_carry_forward_parity.py::test_the_register_row_keeps_parity[Causal fulfillment]": "U11",
@@ -103,8 +106,9 @@ CEILING = {
     "tests/acceptance/test_pre_registered_gates.py::test_what_the_gates_read_is_named_until_it_lands": "U11",
     "tests/acceptance/test_price_invariants.py::test_invariants_8_and_10_hold_or_are_ledgered": "U11",
     "tests/acceptance/test_price_invariants.py::test_what_the_other_invariants_read_is_named_until_it_lands": "U11",
-    "tests/acceptance/test_rate_queries.py::test_the_operational_deduction_rate_is_a4_01s_in_every_window_year": "U11",  # owner, 2026-12-21
+    "tests/acceptance/test_r7_ledger.py::test_every_line_shipped_over_is_a_row_in_the_ledger": "U11",
     "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": "U11",
+    "tests/acceptance/test_scan_revenue.py::test_the_share_of_measured_units_sold_on_promotion_is_a7_16s": "U11",
     "tests/acceptance/test_survivability.py::test_the_pre_corruption_world_survives": "U11",
     "tests/acceptance/test_truth_leak.py::test_no_public_seed_run_file_carries_a_truth_side_value": "U11",
 }
@@ -116,8 +120,18 @@ def test_the_list_never_gains_a_test_or_changes_a_unit():
 
 
 def test_every_entry_names_a_unit_of_the_plan_what_it_shows_and_why():
-    assert [t for t, e in LISTED.items() if set(e) != {"unit", "shows", "why"} or not all(e.values())] == []
+    need, step = {"unit", "shows", "why"}, {"step", "switch"}      # an entry that ends when its step's switch goes on names both
+    assert [t for t, e in LISTED.items() if set(e) not in (need, need | step) or not all(e.values())] == []
     assert sorted({e["unit"] for e in LISTED.values()} - set(UNITS)) == []
+
+
+def test_a_switch_that_names_no_switch_stops_the_run_and_is_never_read_as_off():
+    listed = {"unit": "U11", "shows": "red", "why": "planted", "step": "a step"}
+    for name, stops in (("seed_error_injection.LEDGER_ONN", RuntimeError), ("seed_no_such_module.LEDGER_ON", FileNotFoundError)):
+        with pytest.raises(stops):
+            er.verdict({**listed, "switch": name}, False, True, "red")
+    for e in LISTED.values():
+        assert "switch" not in e or er.is_on(e["switch"]) is False, "the step is built: its entry comes off the list"
 
 
 #: Each suite's list of what later units still owe it; every line opens with the unit, or the whole list is one unit's.

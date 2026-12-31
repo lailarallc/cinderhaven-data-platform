@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 import public_failures
+from expected_red import WITHOUT
 
 _seen: dict[str, str] = {}
 _said: dict[str, str] = {}
@@ -56,7 +57,9 @@ def pytest_runtest_makereport(item, call):
 
 
 def pytest_runtest_logreport(report):
-    if hasattr(report, "wasxfail"):
+    if judged := getattr(report, "judged", None):        # red or green, it is not this world's test (tests/expected_red.py)
+        out = judged
+    elif hasattr(report, "wasxfail"):
         out = "xfailed" if report.skipped else "failed"  # an unexpected pass is a failure
     elif report.failed:
         out = "failed"
@@ -64,7 +67,7 @@ def pytest_runtest_logreport(report):
         out = "skipped"
     else:
         out = "passed"
-    order = ("passed", "xfailed", "skipped", "failed")  # a test's worst phase is its outcome
+    order = ("passed", "xfailed", WITHOUT, "skipped", "failed")  # a test's worst phase is its outcome
     _seen[report.nodeid] = max(out, _seen.get(report.nodeid, "passed"), key=order.index)
 
 

@@ -34,6 +34,7 @@ WEEK_DAYS = 7
 PLANT_CAUSES = tuple(SHORTFALL_REASONS)
 #: the channels whose lines a plant stockout shorts: every other sale is made as it was sold
 WHOLESALE = ("retailer", "distributor", "small_account")
+SERVED = "served"               # the channel the calendar's walk reads a line served first in; costing's walk reads its own and _SERVED
 
 #: The rate a size-week is drawn out at, by window year, printed in A5.21: set once, from what
 #: `tests/ci_seeds.py plant` prints, never adjusted after (owner, 2026-12-22; tests/plant_rate.py). The calibration's
@@ -45,6 +46,7 @@ STOCKOUT_RATE: tuple | None = (0.0391, 0.0504, 0.0618)
 _SHARE: list | None = None
 _CALENDAR: dict | None = None    # {size: the weeks it is out}, settled once a run
 _STANDING: dict | None = None    # by_week() of the orders it was settled on
+_SERVED: frozenset = frozenset()  # (order id, size): the lines served first in a week the size is out (seed_case_pack, off)
 #: a size's first day in the catalogue; a chain may order it ahead (seed_costing.opens_on), before the plant has made any
 _FROM = {p["sku"]: p["available_from"] for p in ALL_PRODUCTS}
 
@@ -89,10 +91,10 @@ def by_week(sales: dict) -> dict:
     return {k: n for k, n in units.items() if n}
 
 
-def settle(calendar: dict, sales: dict) -> None:
-    """Fix the run's calendar, {size: weeks out}, and the orders as they stand that it was worked out on."""
-    global _CALENDAR, _STANDING
-    _CALENDAR, _STANDING = {s: frozenset(w) for s, w in calendar.items()}, by_week(sales)
+def settle(calendar: dict, sales: dict, served: frozenset = frozenset()) -> None:
+    """Fix the run's calendar, {size: weeks out}, the orders as they stand that it was worked out on, and the lines served first."""
+    global _CALENDAR, _STANDING, _SERVED
+    _CALENDAR, _STANDING, _SERVED = {s: frozenset(w) for s, w in calendar.items()}, by_week(sales), served
 
 
 def check(sales: dict) -> None:
@@ -105,11 +107,16 @@ def check(sales: dict) -> None:
         raise RuntimeError(f"the plant's calendar was settled on other orders: {len(off)} size-weeks differ, {off[:3]}")
 
 
-def out(sku: str, day: date) -> bool:
-    """Is `sku` out at the plant in the week that holds `day`? The settled calendar's answer: the shelf ends it empty."""
+def out(sku: str, day: date, order_id: str = "") -> bool:
+    """Is `sku` out at the plant in the week that holds `day`? The settled calendar's answer: the shelf ends it empty. A line served first is not out."""
     if _CALENDAR is None:
         raise RuntimeError("the plant's calendar is not settled: seed_all.py runs seed_plant_calendar before the orders")
-    return week_ending(day) in _CALENDAR.get(sku, ())
+    return week_ending(day) in _CALENDAR.get(sku, ()) and (order_id, sku) not in _SERVED
+
+
+def first(sale: dict, sku: str) -> bool:
+    """Is this sale a line served first? By its channel while the calendar is worked out, by the settled lines after."""
+    return sale["channel"] == SERVED or (sale["order_id"], sku) in _SERVED
 
 
 def reason(rng) -> str:

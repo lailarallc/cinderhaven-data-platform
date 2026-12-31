@@ -13,12 +13,9 @@ ANCHORS = Path(__file__).resolve().parent.parent / "vendor" / "realism" / "ancho
 GATE = "dispute_recovery_blended"
 
 SQL = """
-    select sum(coalesce(p.recovered_amount, 0)), sum(d.amount)
-    from (select deduction_id, recovered_amount from raw.retailer_disputes
-          union all select deduction_id, recovered_amount from raw.distributor_disputes) p
-    left join (select deduction_id, amount from raw.retailer_deductions
-               union all select deduction_id, amount from raw.distributor_deductions) d using (deduction_id)
-    having count(*) = count(d.amount)"""
+    select sum(coalesce(recovered_amount, 0)), sum(disputed_amount)
+    from (select recovered_amount, disputed_amount from raw.retailer_disputes
+          union all select recovered_amount, disputed_amount from raw.distributor_disputes) p"""
 
 
 def centre(value: str) -> float:
@@ -39,5 +36,5 @@ def measure(cur) -> float:
     cur.execute(SQL)
     row = cur.fetchone()
     if row is None or not row[1]:
-        raise RuntimeError("no disputed dollars, or a dispute whose deduction is missing")
+        raise RuntimeError("no disputed dollars")
     return float(row[0]) / float(row[1])

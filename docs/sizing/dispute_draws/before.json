@@ -1,0 +1,827 @@
+{
+ "commit": "123c90c3f3ce9a37735306c2205abf5737811018",
+ "switched_on": [],
+ "tables": {
+  "copack.co_packers": {
+   "rows": 1,
+   "hash": "a0f63b760d79bad57accfc9c300d4bae"
+  },
+  "copack.production_lines": {
+   "rows": 2,
+   "hash": "663b1407950fd1a4f8aad264935e314d"
+  },
+  "copack.production_schedule": {
+   "rows": 11,
+   "hash": "2bb527a5f4f9e6f6051dc3844451364f"
+  },
+  "copack.sku_inventory": {
+   "rows": 37,
+   "hash": "b241362da91f5fdcef224eb0e9fab6a2"
+  },
+  "copack.sku_production_config": {
+   "rows": 50,
+   "hash": "3c0d9ae6192fedf6958c580f69577c1e"
+  },
+  "costing.dim_inventory_lots": {
+   "rows": 400,
+   "hash": "56702648a5d2fea476706a4c6d0ea252"
+  },
+  "costing.dim_suppliers": {
+   "rows": 5,
+   "hash": "1cae22229f0ada167baee37fa588e0f3"
+  },
+  "costing.fct_inventory_snapshot": {
+   "rows": 7008,
+   "hash": "0a5074ef32546b4457004b5c2be512b5"
+  },
+  "costing.fct_lot_balances": {
+   "rows": 7409,
+   "hash": "3b0620ad79557b406b2b5fa4e589315f"
+  },
+  "costing.fct_lot_shipments": {
+   "rows": 931520,
+   "hash": "6cd32be4ae041cfbf9037d5885fd7e6c"
+  },
+  "costing.fct_product_costs": {
+   "rows": 1454,
+   "hash": "ec1e906dc56e09a762edad7d28ef83bd"
+  },
+  "costing.fct_production_runs": {
+   "rows": 437,
+   "hash": "c1d72b9585fdcd2eba9d7f43eaa4dea0"
+  },
+  "costing.fct_supplier_invoices": {
+   "rows": 3288,
+   "hash": "1877dbbf10ba148b9389baa719f9dddf"
+  },
+  "raw.amazon_3p_listings": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.amazon_buy_box": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.amazon_fees": {
+   "rows": 430554,
+   "hash": "c2ad6408488b034a91646eb0b4ae4574"
+  },
+  "raw.amazon_order_lines": {
+   "rows": 213077,
+   "hash": "f55d40235ff7bd1c3490b9d4eb73b8b8"
+  },
+  "raw.amazon_orders": {
+   "rows": 213077,
+   "hash": "a0ec90a7743c1abbe12fba29c9857c4e"
+  },
+  "raw.deduction_type_changes": {
+   "rows": 903,
+   "hash": "de9bda83e7a34ae1911361ecf829d55e"
+  },
+  "raw.distribution_log": {
+   "rows": 96407,
+   "hash": "5581f759f664181e1239f3a26f722069"
+  },
+  "raw.distributor_chargebacks": {
+   "rows": 668,
+   "hash": "1e2d71358a781d194e40fb2ab2c39a33"
+  },
+  "raw.distributor_deductions": {
+   "rows": 3143,
+   "hash": "fe9e45f1093f1631c45b50de071e1e3a"
+  },
+  "raw.distributor_disputes": {
+   "rows": 289,
+   "hash": "cd206fffa2654df7284a49c16c7eb244"
+  },
+  "raw.distributor_mcb_windows": {
+   "rows": 1635,
+   "hash": "c71a7ba3f5681c6aae098f38f303d089"
+  },
+  "raw.distributor_order_lines": {
+   "rows": 22781,
+   "hash": "c94aa4ecb739bb67e8a4de0a2977db7d"
+  },
+  "raw.distributor_orders": {
+   "rows": 1534,
+   "hash": "940fe458cbc763f9bb441105d0a842d1"
+  },
+  "raw.distributor_remittances": {
+   "rows": 82,
+   "hash": "8cd30dbdfc437049b3ea017b5706050f"
+  },
+  "raw.distributor_shipment_lines": {
+   "rows": 22514,
+   "hash": "c45171914e520f5d3ec97bba9249b6f2"
+  },
+  "raw.distributor_shipments": {
+   "rows": 1521,
+   "hash": "8b06debbaef390af7d70b8d332488701"
+  },
+  "raw.distributors": {
+   "rows": 3,
+   "hash": "f3e9f95ce2fc065e2690f18261395af6"
+  },
+  "raw.error_events": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.invoices": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.item_submission_lines": {
+   "rows": 57,
+   "hash": "97082c3b415f2066ef2491efe2a4235e"
+  },
+  "raw.item_submissions": {
+   "rows": 18,
+   "hash": "90b4f16c733bc279b2df121d1f33c129"
+  },
+  "raw.map_policy": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.map_price_monitor": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.map_violations": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.marketplace_accounts": {
+   "rows": 2,
+   "hash": "442f41cc7a2011158b2c86b6c2d6cd54"
+  },
+  "raw.marketplace_events": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.placement_costs": {
+   "rows": 117,
+   "hash": "936bac3a57aa1e2b011ce51f56edd327"
+  },
+  "raw.po_revisions": {
+   "rows": 2840,
+   "hash": "b4c604561f9295918499a0745dd4d2bd"
+  },
+  "raw.price_history": {
+   "rows": 602,
+   "hash": "25a8032403193cc46256fd4680080f5e"
+  },
+  "raw.product_master": {
+   "rows": 50,
+   "hash": "964408f2efebfdd09c1a74cfb42ea78a"
+  },
+  "raw.product_master_history": {
+   "rows": 1941,
+   "hash": "ed76a34a98da4a30052426435d70d185"
+  },
+  "raw.promotions": {
+   "rows": 874,
+   "hash": "be8cee55e2751f213615f006eac9c359"
+  },
+  "raw.retailer_chargebacks": {
+   "rows": 1349,
+   "hash": "a8441888cc5379a99a1c20c61049de30"
+  },
+  "raw.retailer_deduction_codes": {
+   "rows": 139,
+   "hash": "5fce08c16f8d63725713c36dfd60e755"
+  },
+  "raw.retailer_deductions": {
+   "rows": 8360,
+   "hash": "84a0b29bb0123d443d403db3d578ea3d"
+  },
+  "raw.retailer_dispute_evidence": {
+   "rows": 4007,
+   "hash": "6b3cd723c114908daee7f20743b5c3fb"
+  },
+  "raw.retailer_disputes": {
+   "rows": 901,
+   "hash": "f2f3638825f4d2b54736642565f8936a"
+  },
+  "raw.retailer_edi_requirements": {
+   "rows": 45,
+   "hash": "75e87dfd9faea6e930164b45b778ecaa"
+  },
+  "raw.retailer_order_lines": {
+   "rows": 19762,
+   "hash": "5d6be7726f626a87b38f1f4db46657dd"
+  },
+  "raw.retailer_orders": {
+   "rows": 2974,
+   "hash": "28e5b9c4903000aa3f92dcb5a0bbefbf"
+  },
+  "raw.retailer_pack_records": {
+   "rows": 2923,
+   "hash": "00b5d8b94593c650bef63fb4fc28f71b"
+  },
+  "raw.retailer_post_audit_claims": {
+   "rows": 73,
+   "hash": "e6eb2f01d81fc61c1460ab86de0899a3"
+  },
+  "raw.retailer_receipt_lines": {
+   "rows": 19374,
+   "hash": "d2227d10fca733d3ba479b1b51d6cead"
+  },
+  "raw.retailer_remittances": {
+   "rows": 168,
+   "hash": "ef6a89e9bf9aabd4ca1ec6a5a2016674"
+  },
+  "raw.retailer_requirements": {
+   "rows": 66,
+   "hash": "0e6f27c4a96ac7585143167b50f89733"
+  },
+  "raw.retailer_rules": {
+   "rows": 72,
+   "hash": "4e0252c377599d0715962e0ef39016de"
+  },
+  "raw.retailer_shipment_lines": {
+   "rows": 19374,
+   "hash": "1f4c197c1b99e679e79ecfd744abf832"
+  },
+  "raw.retailer_shipments": {
+   "rows": 2923,
+   "hash": "49038d934c5ebe97bc103c8fcfd859e3"
+  },
+  "raw.retailers": {
+   "rows": 6,
+   "hash": "a8785b0ce7e9ce07fdf8f0dd1ab9e32b"
+  },
+  "raw.scan_data": {
+   "rows": 6714069,
+   "hash": "2443f410faa3c7080a384e5c787f2cea"
+  },
+  "raw.shopify_chargebacks": {
+   "rows": 1907,
+   "hash": "a49ad2d84998da4c95cdb3de7b4ea403"
+  },
+  "raw.shopify_order_lines": {
+   "rows": 663490,
+   "hash": "0d61195306f4220fede8aaa80bc8e7ef"
+  },
+  "raw.shopify_orders": {
+   "rows": 216257,
+   "hash": "ae7b6ee58ce7d3c8aa1fd4eed58789bf"
+  },
+  "raw.shopify_payouts": {
+   "rows": 90,
+   "hash": "671e4575cc4f8dff08d8de931269e5a1"
+  },
+  "raw.shopify_refunds": {
+   "rows": 9405,
+   "hash": "136d5326e6e8d8ca1a6869a5f8bae711"
+  },
+  "raw.shopify_subscription_cancellations": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.shopify_subscriptions": {
+   "rows": 9870,
+   "hash": "7f0fca6219b66f99b0ef30bc2c661ffc"
+  },
+  "raw.shopify_transactions": {
+   "rows": 216257,
+   "hash": "12043007185aa382bde708e9456af127"
+  },
+  "raw.sku_costs": {
+   "rows": 50,
+   "hash": "255fc576afa2dad1621bd03c0424725b"
+  },
+  "raw.sku_distributors": {
+   "rows": 138,
+   "hash": "aa2d09b5d9f935b7022982e9773d31c2"
+  },
+  "raw.small_account_order_lines": {
+   "rows": 15699,
+   "hash": "febe21fcf26226cf41b10f50d68049e8"
+  },
+  "raw.small_account_orders": {
+   "rows": 3921,
+   "hash": "c2e3a2bb1eba76a99b6c71d566e0baae"
+  },
+  "raw.small_account_receipt_lines": {
+   "rows": 15200,
+   "hash": "1f359692f890a756c2ae3d1daf3a7ac3"
+  },
+  "raw.small_account_remittances": {
+   "rows": 3612,
+   "hash": "1e773b9d7caf9afb2319a18f98e54107"
+  },
+  "raw.small_account_shipment_lines": {
+   "rows": 15268,
+   "hash": "0ee63d4d4a4f42213d4e26c76ef04447"
+  },
+  "raw.small_account_shipments": {
+   "rows": 3836,
+   "hash": "81c68b6850f2ffa967257eb96192cfe8"
+  },
+  "raw.small_accounts": {
+   "rows": 506,
+   "hash": "2cb8a137ff961d8f6b4a3815a70cffe7"
+  },
+  "raw.store_week_oos": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "raw.stores": {
+   "rows": 6786,
+   "hash": "f97bdc8dce82dddc77e9d5c7f9fc959b"
+  },
+  "raw.wholesale_returns": {
+   "rows": 0,
+   "hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "voidfinder.store_addresses": {
+   "rows": 6786,
+   "hash": "89727fc20402cb65a7d4514e98e0b3ec"
+  }
+ },
+ "keys": {
+  "chargebacks.distributor_count.all_time": "668",
+  "chargebacks.retailer_amount.cy2023": "115851.53",
+  "chargebacks.retailer_amount.cy2024": "137443.21",
+  "chargebacks.retailer_amount.cy2025": "137866.10",
+  "chargebacks.retailer_amount.trailing_12m": "137866.10",
+  "chargebacks.retailer_amount.trailing_24m": "275309.31",
+  "chargebacks.retailer_amount.trailing_36m": "391160.84",
+  "chargebacks.retailer_count.all_time": "1349",
+  "chargebacks.retailer_count.cy2023": "400",
+  "chargebacks.retailer_count.cy2024": "405",
+  "chargebacks.retailer_count.cy2025": "544",
+  "chargebacks.retailer_count.trailing_12m": "544",
+  "chargebacks.retailer_count.trailing_24m": "949",
+  "chargebacks.retailer_count.trailing_36m": "1349",
+  "cogs.loaded_actual.cy2023": "18608160.74",
+  "cogs.loaded_actual.cy2024": "23551410.85",
+  "cogs.loaded_actual.cy2025": "26782355.13",
+  "cogs.loaded_actual.trailing_12m": "26782355.13",
+  "cogs.loaded_actual.trailing_24m": "50333765.98",
+  "cogs.loaded_actual.trailing_36m": "68941926.72",
+  "cogs.loaded_standard.cy2023": "18892703.73",
+  "cogs.loaded_standard.cy2024": "23472893.66",
+  "cogs.loaded_standard.cy2025": "26358674.05",
+  "cogs.loaded_standard.trailing_12m": "26358674.05",
+  "cogs.loaded_standard.trailing_24m": "49831567.71",
+  "cogs.loaded_standard.trailing_36m": "68724271.44",
+  "cogs.manufactured_actual.cy2023": "14871071.16",
+  "cogs.manufactured_actual.cy2024": "18861415.18",
+  "cogs.manufactured_actual.cy2025": "21505525.09",
+  "cogs.manufactured_actual.trailing_12m": "21505525.09",
+  "cogs.manufactured_actual.trailing_24m": "40366940.27",
+  "cogs.manufactured_actual.trailing_36m": "55238011.42",
+  "cogs.standard.cy2023": "15155614.15",
+  "cogs.standard.cy2024": "18782897.99",
+  "cogs.standard.cy2025": "21081844.00",
+  "cogs.standard.trailing_12m": "21081844.00",
+  "cogs.standard.trailing_24m": "39864741.99",
+  "cogs.standard.trailing_36m": "55020356.14",
+  "cost.freight_in.cy2023": "1139163.12",
+  "cost.freight_in.cy2024": "1369194.41",
+  "cost.freight_in.cy2025": "1520872.33",
+  "cost.freight_in.trailing_12m": "1520872.33",
+  "cost.freight_in.trailing_24m": "2890066.74",
+  "cost.freight_in.trailing_36m": "4029229.87",
+  "cost.overhead.cy2023": "2597926.46",
+  "cost.overhead.cy2024": "3320801.26",
+  "cost.overhead.cy2025": "3755957.72",
+  "cost.overhead.trailing_12m": "3755957.72",
+  "cost.overhead.trailing_24m": "7076758.97",
+  "cost.overhead.trailing_36m": "9674685.43",
+  "cost.ppv.cy2023": "-284542.99",
+  "cost.ppv.cy2024": "78517.19",
+  "cost.ppv.cy2025": "423681.09",
+  "cost.ppv.trailing_12m": "423681.09",
+  "cost.ppv.trailing_24m": "502198.28",
+  "cost.ppv.trailing_36m": "217655.28",
+  "deductions.distributor_total.cy2023": "240973.91",
+  "deductions.distributor_total.cy2024": "385603.76",
+  "deductions.distributor_total.cy2025": "529012.31",
+  "deductions.distributor_total.trailing_12m": "529012.31",
+  "deductions.distributor_total.trailing_24m": "914616.07",
+  "deductions.distributor_total.trailing_36m": "1155589.98",
+  "deductions.operational_waste_ex_billback.cy2023": "864143.83",
+  "deductions.operational_waste_ex_billback.cy2024": "1240168.87",
+  "deductions.operational_waste_ex_billback.cy2025": "1576102.98",
+  "deductions.operational_waste_ex_billback.trailing_12m": "1576102.98",
+  "deductions.operational_waste_ex_billback.trailing_24m": "2816271.85",
+  "deductions.operational_waste_ex_billback.trailing_36m": "3680415.68",
+  "deductions.promo_billback.cy2023": "82227.15",
+  "deductions.promo_billback.cy2024": "46887.84",
+  "deductions.promo_billback.cy2025": "58469.56",
+  "deductions.promo_billback.trailing_12m": "58469.56",
+  "deductions.promo_billback.trailing_24m": "105357.40",
+  "deductions.promo_billback.trailing_36m": "187584.55",
+  "deductions.retailer_rows.cy2023": "1808",
+  "deductions.retailer_rows.cy2024": "2809",
+  "deductions.retailer_rows.cy2025": "3743",
+  "deductions.retailer_rows.trailing_12m": "3743",
+  "deductions.retailer_rows.trailing_24m": "6552",
+  "deductions.retailer_rows.trailing_36m": "8360",
+  "deductions.retailer_total.cy2023": "946370.98",
+  "deductions.retailer_total.cy2024": "1287056.71",
+  "deductions.retailer_total.cy2025": "1634572.54",
+  "deductions.retailer_total.trailing_12m": "1634572.54",
+  "deductions.retailer_total.trailing_24m": "2921629.25",
+  "deductions.retailer_total.trailing_36m": "3868000.23",
+  "distribution.authorizations.cy2023": "40686",
+  "distribution.authorizations.cy2024": "26282",
+  "distribution.authorizations.cy2025": "29439",
+  "distribution.authorizations.trailing_12m": "29439",
+  "distribution.authorizations.trailing_24m": "55721",
+  "distribution.authorizations.trailing_36m": "96407",
+  "distribution.authorized_store_skus_active.cy2023": "33172",
+  "distribution.authorized_store_skus_active.cy2024": "46926",
+  "distribution.authorized_store_skus_active.cy2025": "60789",
+  "distribution.authorized_store_skus_active.trailing_12m": "60789",
+  "distribution.authorized_store_skus_active.trailing_24m": "60789",
+  "distribution.authorized_store_skus_active.trailing_36m": "60789",
+  "distribution.deauthorizations.cy2023": "7514",
+  "distribution.deauthorizations.cy2024": "12528",
+  "distribution.deauthorizations.cy2025": "15576",
+  "distribution.deauthorizations.trailing_12m": "15576",
+  "distribution.deauthorizations.trailing_24m": "28104",
+  "distribution.deauthorizations.trailing_36m": "35618",
+  "distribution.pct_authorized_selling.cy2023": "94.00",
+  "distribution.pct_authorized_selling.cy2024": "90.43",
+  "distribution.pct_authorized_selling.cy2025": "90.39",
+  "distribution.pct_authorized_selling.trailing_12m": "90.39",
+  "distribution.pct_authorized_selling.trailing_24m": "91.60",
+  "distribution.pct_authorized_selling.trailing_36m": "93.99",
+  "distribution.voids_authorized_not_scanned.cy2023": "2442",
+  "distribution.voids_authorized_not_scanned.cy2024": "5691",
+  "distribution.voids_authorized_not_scanned.cy2025": "7336",
+  "distribution.voids_authorized_not_scanned.trailing_12m": "7336",
+  "distribution.voids_authorized_not_scanned.trailing_24m": "7465",
+  "distribution.voids_authorized_not_scanned.trailing_36m": "5796",
+  "margin.contribution_commercial_pct.all_time": "43.83",
+  "margin.gross_at_landed_pct.all_time": "43.73",
+  "margin.gross_at_standard_pct.all_time": "54.73",
+  "margin.loaded_actual_pct.cy2023": "43.58",
+  "margin.loaded_actual_pct.cy2024": "43.07",
+  "margin.loaded_actual_pct.cy2025": "43.22",
+  "margin.loaded_actual_pct.trailing_12m": "43.22",
+  "margin.loaded_actual_pct.trailing_24m": "43.15",
+  "margin.loaded_actual_pct.trailing_36m": "43.27",
+  "margin.loaded_standard_pct.cy2023": "42.72",
+  "margin.loaded_standard_pct.cy2024": "43.26",
+  "margin.loaded_standard_pct.cy2025": "44.11",
+  "margin.loaded_standard_pct.trailing_12m": "44.11",
+  "margin.loaded_standard_pct.trailing_24m": "43.72",
+  "margin.loaded_standard_pct.trailing_36m": "43.44",
+  "margin.ppv_pct_of_standard.cy2023": "-1.88",
+  "margin.ppv_pct_of_standard.cy2024": "0.42",
+  "margin.ppv_pct_of_standard.cy2025": "2.01",
+  "margin.ppv_pct_of_standard.trailing_12m": "2.01",
+  "margin.ppv_pct_of_standard.trailing_24m": "1.26",
+  "margin.ppv_pct_of_standard.trailing_36m": "0.40",
+  "margin.sku_loaded_max_pct.all_time": "52.43",
+  "margin.sku_loaded_min_pct.all_time": "29.80",
+  "recoveries.retailer_amount.cy2023": "48450.09",
+  "recoveries.retailer_amount.cy2024": "75146.73",
+  "recoveries.retailer_amount.cy2025": "87795.44",
+  "recoveries.retailer_amount.trailing_12m": "87795.44",
+  "recoveries.retailer_amount.trailing_24m": "162942.17",
+  "recoveries.retailer_amount.trailing_36m": "211392.26",
+  "revenue.b2b_invoiced.cy2023": "29518536.17",
+  "revenue.b2b_invoiced.cy2024": "37078081.11",
+  "revenue.b2b_invoiced.cy2025": "42268237.46",
+  "revenue.b2b_invoiced.trailing_12m": "42268237.46",
+  "revenue.b2b_invoiced.trailing_24m": "79346318.57",
+  "revenue.b2b_invoiced.trailing_36m": "108864854.74",
+  "revenue.combined_invoiced.cy2023": "32981262.27",
+  "revenue.combined_invoiced.cy2024": "41370447.41",
+  "revenue.combined_invoiced.cy2025": "47164501.21",
+  "revenue.combined_invoiced.trailing_12m": "47164501.21",
+  "revenue.combined_invoiced.trailing_24m": "88534948.62",
+  "revenue.combined_invoiced.trailing_36m": "121516210.89",
+  "revenue.dtc_gross.cy2023": "2487726.10",
+  "revenue.dtc_gross.cy2024": "2870491.30",
+  "revenue.dtc_gross.cy2025": "3027513.75",
+  "revenue.dtc_gross.trailing_12m": "3027513.75",
+  "revenue.dtc_gross.trailing_24m": "5898005.05",
+  "revenue.dtc_gross.trailing_36m": "8385731.15",
+  "revenue.gross_payments_distributor.cy2023": "5840797.61",
+  "revenue.gross_payments_distributor.cy2024": "8557037.06",
+  "revenue.gross_payments_distributor.cy2025": "10422129.41",
+  "revenue.gross_payments_distributor.trailing_12m": "10422129.41",
+  "revenue.gross_payments_distributor.trailing_24m": "18979166.47",
+  "revenue.gross_payments_distributor.trailing_36m": "24819964.08",
+  "revenue.gross_payments_retailer.cy2023": "18871432.82",
+  "revenue.gross_payments_retailer.cy2024": "27029979.14",
+  "revenue.gross_payments_retailer.cy2025": "31139315.83",
+  "revenue.gross_payments_retailer.trailing_12m": "31139315.83",
+  "revenue.gross_payments_retailer.trailing_24m": "58169294.97",
+  "revenue.gross_payments_retailer.trailing_36m": "77040727.79",
+  "revenue.net_collected_retailer.cy2023": "14735964.08",
+  "revenue.net_collected_retailer.cy2024": "21252569.81",
+  "revenue.net_collected_retailer.cy2025": "24483945.67",
+  "revenue.net_collected_retailer.trailing_12m": "24483945.67",
+  "revenue.net_collected_retailer.trailing_24m": "45736515.48",
+  "revenue.net_collected_retailer.trailing_36m": "60472479.56",
+  "revenue.retail_scan.cy2023": "50478030.17",
+  "revenue.retail_scan.cy2024": "62939519.19",
+  "revenue.retail_scan.cy2025": "70752925.44",
+  "revenue.retail_scan.trailing_12m": "70752925.44",
+  "revenue.retail_scan.trailing_24m": "133692444.63",
+  "revenue.retail_scan.trailing_36m": "184170474.80",
+  "revenue.wholesale_distributor.cy2023": "6488200.27",
+  "revenue.wholesale_distributor.cy2024": "8654801.62",
+  "revenue.wholesale_distributor.cy2025": "10492365.19",
+  "revenue.wholesale_distributor.trailing_12m": "10492365.19",
+  "revenue.wholesale_distributor.trailing_24m": "19147166.81",
+  "revenue.wholesale_distributor.trailing_36m": "25635367.08",
+  "revenue.wholesale_retailer.cy2023": "22442398.53",
+  "revenue.wholesale_retailer.cy2024": "27871386.31",
+  "revenue.wholesale_retailer.cy2025": "31151601.15",
+  "revenue.wholesale_retailer.trailing_12m": "31151601.15",
+  "revenue.wholesale_retailer.trailing_24m": "59022987.46",
+  "revenue.wholesale_retailer.trailing_36m": "81465385.99",
+  "revenue.wholesale_small.cy2023": "587937.37",
+  "revenue.wholesale_small.cy2024": "551893.18",
+  "revenue.wholesale_small.cy2025": "624271.12",
+  "revenue.wholesale_small.trailing_12m": "624271.12",
+  "revenue.wholesale_small.trailing_24m": "1176164.30",
+  "revenue.wholesale_small.trailing_36m": "1764101.67",
+  "trade.allowance_taken_retailer.cy2023": "2960007.61",
+  "trade.allowance_taken_retailer.cy2024": "4242124.22",
+  "trade.allowance_taken_retailer.cy2025": "4883902.56",
+  "trade.allowance_taken_retailer.trailing_12m": "4883902.56",
+  "trade.allowance_taken_retailer.trailing_24m": "9126026.78",
+  "trade.allowance_taken_retailer.trailing_36m": "12086034.39",
+  "trade.promotional_spend.cy2023": "0.00",
+  "trade.promotional_spend.cy2024": "0.00",
+  "trade.promotional_spend.cy2025": "0.00",
+  "trade.promotional_spend.trailing_12m": "0.00",
+  "trade.promotional_spend.trailing_24m": "0.00",
+  "trade.promotional_spend.trailing_36m": "0.00",
+  "trade.structural_allowance.cy2023": "3522596.60",
+  "trade.structural_allowance.cy2024": "4371720.76",
+  "trade.structural_allowance.cy2025": "4882346.83",
+  "trade.structural_allowance.trailing_12m": "4882346.83",
+  "trade.structural_allowance.trailing_24m": "9254067.59",
+  "trade.structural_allowance.trailing_36m": "12776664.19",
+  "universe.distributors.all_time": "3",
+  "universe.product_lines.all_time": "5",
+  "universe.retailers.all_time": "6",
+  "universe.skus_selling.cy2023": "42",
+  "universe.skus_selling.cy2024": "39",
+  "universe.skus_selling.cy2025": "41",
+  "universe.skus_selling.trailing_12m": "41",
+  "universe.skus_selling.trailing_24m": "44",
+  "universe.skus_selling.trailing_36m": "50",
+  "universe.skus_total.all_time": "50",
+  "universe.store_sku_pairs_selling.cy2023": "38244",
+  "universe.store_sku_pairs_selling.cy2024": "53763",
+  "universe.store_sku_pairs_selling.cy2025": "69029",
+  "universe.store_sku_pairs_selling.trailing_12m": "69029",
+  "universe.store_sku_pairs_selling.trailing_24m": "81428",
+  "universe.store_sku_pairs_selling.trailing_36m": "90611",
+  "universe.stores_selling.cy2023": "4146",
+  "universe.stores_selling.cy2024": "5375",
+  "universe.stores_selling.cy2025": "6786",
+  "universe.stores_selling.trailing_12m": "6786",
+  "universe.stores_selling.trailing_24m": "6786",
+  "universe.stores_selling.trailing_36m": "6786",
+  "universe.stores_total.all_time": "6786",
+  "volume.cases_b2b.cy2023": "484488",
+  "volume.cases_b2b.cy2024": "595067",
+  "volume.cases_b2b.cy2025": "650226",
+  "volume.cases_b2b.trailing_12m": "650226",
+  "volume.cases_b2b.trailing_24m": "1245293",
+  "volume.cases_b2b.trailing_36m": "1729781",
+  "volume.orders_b2b.cy2023": "1248",
+  "volume.orders_b2b.cy2024": "1482",
+  "volume.orders_b2b.cy2025": "1778",
+  "volume.orders_b2b.trailing_12m": "1778",
+  "volume.orders_b2b.trailing_24m": "3260",
+  "volume.orders_b2b.trailing_36m": "4508",
+  "volume.orders_dtc.cy2023": "62292",
+  "volume.orders_dtc.cy2024": "73875",
+  "volume.orders_dtc.cy2025": "80090",
+  "volume.orders_dtc.trailing_12m": "80090",
+  "volume.orders_dtc.trailing_24m": "153965",
+  "volume.orders_dtc.trailing_36m": "216257",
+  "volume.scan_weeks.cy2023": "52",
+  "volume.scan_weeks.cy2024": "52",
+  "volume.scan_weeks.cy2025": "52",
+  "volume.scan_weeks.trailing_12m": "52",
+  "volume.scan_weeks.trailing_24m": "104",
+  "volume.scan_weeks.trailing_36m": "156",
+  "volume.units_b2b.cy2023": "7385935",
+  "volume.units_b2b.cy2024": "9778501",
+  "volume.units_b2b.cy2025": "11442169",
+  "volume.units_b2b.trailing_12m": "11442169",
+  "volume.units_b2b.trailing_24m": "21220670",
+  "volume.units_b2b.trailing_36m": "28606605",
+  "volume.units_scan.cy2023": "7113209",
+  "volume.units_scan.cy2024": "9287975",
+  "volume.units_scan.cy2025": "10791794",
+  "volume.units_scan.trailing_12m": "10791794",
+  "volume.units_scan.trailing_24m": "20079769",
+  "volume.units_scan.trailing_36m": "27192978",
+  "workingcapital.avg_inventory_value.cy2023": "4379776.57",
+  "workingcapital.avg_inventory_value.cy2024": "5107744.92",
+  "workingcapital.avg_inventory_value.cy2025": "5187301.63",
+  "workingcapital.avg_inventory_value.trailing_12m": "5187301.63",
+  "workingcapital.avg_inventory_value.trailing_24m": "5147523.27",
+  "workingcapital.avg_inventory_value.trailing_36m": "4891607.70",
+  "workingcapital.dio_days.cy2023": "85.9",
+  "workingcapital.dio_days.cy2024": "79.4",
+  "workingcapital.dio_days.cy2025": "70.7",
+  "workingcapital.dio_days.trailing_12m": "70.7",
+  "workingcapital.dio_days.trailing_24m": "74.8",
+  "workingcapital.dio_days.trailing_36m": "77.8",
+  "workingcapital.dpo_days.cy2023": "37.1",
+  "workingcapital.dpo_days.cy2024": "46.0",
+  "workingcapital.dpo_days.cy2025": "31.8",
+  "workingcapital.dpo_days.trailing_12m": "31.8",
+  "workingcapital.dpo_days.trailing_24m": "38.9",
+  "workingcapital.dpo_days.trailing_36m": "38.3",
+  "workingcapital.dso_days.cy2023": "57.31",
+  "workingcapital.dso_days.cy2024": "57.68",
+  "workingcapital.dso_days.cy2025": "57.00",
+  "workingcapital.dso_days.trailing_12m": "57.00",
+  "workingcapital.dso_days.trailing_24m": "57.35",
+  "workingcapital.dso_days.trailing_36m": "57.34",
+  "window.costing_inventory_snapshot": "2023-01-07|2026-01-03|7008",
+  "window.costing_product_costs": "2023-01-01|2026-01-01|1454",
+  "window.costing_supplier_invoices": "2023-01-01|2025-12-31|3288",
+  "window.distribution_authorized": "2023-01-01|2025-10-01|96407",
+  "window.distribution_deauthorized": "2023-04-01|2025-10-01|35618",
+  "window.distributor_deductions": "2023-01-29|2025-12-31|3143",
+  "window.distributor_orders": "2023-01-02|2025-12-30|1534",
+  "window.distributor_remittances": "2023-02-24|2025-12-27|82",
+  "window.promotions": "2023-01-01|2026-02-07|874",
+  "window.retailer_chargebacks": "2023-01-01|2025-12-01|1349",
+  "window.retailer_deductions": "2023-01-27|2025-12-31|8360",
+  "window.retailer_disputes": "2023-01-29|2025-12-29|901",
+  "window.retailer_orders": "2023-01-02|2025-12-31|2974",
+  "window.retailer_remittances": "2023-03-06|2026-01-02|168",
+  "window.scan_data": "2023-01-07|2025-12-27|6714069",
+  "window.shopify_orders": "2023-01-01|2025-12-31|216257",
+  "window.tail_orders": "2025-12-31||",
+  "window.tail_scan": "2025-12-27||",
+  "window.tail_supplier_invoices": "2025-12-31||",
+  "price_history.row_count": "602",
+  "price_history.baseline.rows": "200",
+  "revenue.retail_scan.ttm_through_2025_12_27": "72080922.71",
+  "trade.structural_annual.trailing_52w": "8380156.79",
+  "trade.op_waste_annual.trailing_365d": "1586553.68",
+  "trade.all_in_annual.trailing_52w": "9966710.47",
+  "trade.all_in_total.trailing_36m": "29900131.40",
+  "trade.structural_rate_pct.trailing_52w": "15.62",
+  "trade.op_waste_rate_pct.trailing_52w": "2.96",
+  "trade.all_in_rate_pct.trailing_52w": "18.58",
+  "fulfillment.fill_rate_internal_pct.cy2025": "95.28",
+  "fulfillment.fill_rate_internal_pct.trailing_24m": "96.00",
+  "fulfillment.fill_rate_internal_pct.full_corpus": "96.19",
+  "fulfillment.fill_rate_internal_pct.trailing_36m": "96.19",
+  "fulfillment.fill_rate_internal_pct.cy2024": "96.83",
+  "fulfillment.fill_rate_internal_pct.trailing_12m": "95.28",
+  "fulfillment.fill_rate_internal_pct.cy2023": "96.75",
+  "fulfillment.otif_walmart_pct.cy2025": "49.26",
+  "fulfillment.otif_walmart_pct.trailing_24m": "55.83",
+  "fulfillment.otif_walmart_pct.full_corpus": "60.22",
+  "fulfillment.otif_walmart_pct.trailing_36m": "60.22",
+  "fulfillment.otif_walmart_pct.cy2024": "65.26",
+  "fulfillment.otif_walmart_pct.trailing_12m": "49.26",
+  "fulfillment.otif_walmart_pct.cy2023": "75.06",
+  "fulfillment.on_time_walmart_pct.cy2025": "79.61",
+  "fulfillment.on_time_walmart_pct.trailing_24m": "81.46",
+  "fulfillment.on_time_walmart_pct.full_corpus": "82.85",
+  "fulfillment.on_time_walmart_pct.trailing_36m": "82.85",
+  "fulfillment.on_time_walmart_pct.cy2024": "84.13",
+  "fulfillment.on_time_walmart_pct.trailing_12m": "79.61",
+  "fulfillment.on_time_walmart_pct.cy2023": "87.53",
+  "fulfillment.in_full_walmart_pct.cy2025": "63.27",
+  "fulfillment.in_full_walmart_pct.trailing_24m": "68.72",
+  "fulfillment.in_full_walmart_pct.full_corpus": "72.68",
+  "fulfillment.in_full_walmart_pct.trailing_36m": "72.68",
+  "fulfillment.in_full_walmart_pct.cy2024": "76.54",
+  "fulfillment.in_full_walmart_pct.trailing_12m": "63.27",
+  "fulfillment.in_full_walmart_pct.cy2023": "86.06",
+  "fulfillment.otif_portfolio_pct.cy2025": "51.10",
+  "fulfillment.otif_portfolio_pct.trailing_24m": "55.89",
+  "fulfillment.otif_portfolio_pct.full_corpus": "59.73",
+  "fulfillment.otif_portfolio_pct.trailing_36m": "59.73",
+  "fulfillment.otif_portfolio_pct.cy2024": "62.05",
+  "fulfillment.otif_portfolio_pct.trailing_12m": "51.10",
+  "fulfillment.otif_portfolio_pct.cy2023": "71.02",
+  "fulfillment.gap_walmart_pts.cy2025": "46.02",
+  "fulfillment.gap_walmart_pts.trailing_24m": "40.17",
+  "fulfillment.gap_walmart_pts.full_corpus": "35.97",
+  "fulfillment.gap_walmart_pts.trailing_36m": "35.97",
+  "fulfillment.gap_walmart_pts.cy2024": "31.57",
+  "fulfillment.gap_walmart_pts.trailing_12m": "46.02",
+  "fulfillment.gap_walmart_pts.cy2023": "21.69",
+  "fulfillment.shipments.walmart_full_corpus": "1790",
+  "fulfillment.shipments.all_retailers_full_corpus": "2923",
+  "deductions.retailer_total.all_time": "3868000.23",
+  "deductions.retailer_rows.all_time": "8360",
+  "deductions.cross_channel_total.all_time": "5023590.21",
+  "deductions.cross_channel_rows.all_time": "11503",
+  "lifecycle.retailer_cents_per_dollar.all_time": "78.52",
+  "lifecycle.distributor_cents_per_dollar.all_time": "79.62",
+  "lifecycle.wholesale_cents_per_dollar.all_time": "78.93",
+  "revenue.defect_sku_ttm.ttm_through_2025_12_27": "28987661.20",
+  "trade.op_waste_retailer.trailing_365d": "1572822.46",
+  "trade.op_waste_retailer_events.trailing_365d": "3687",
+  "trade.op_waste_retailer_rate_pct.trailing_52w": "2.22",
+  "retailer_requirements.required.all_time": "44",
+  "retailer_requirements.rows.all_time": "66",
+  "payments.retailer_mean_deduction_rate.all_time": "0.2108",
+  "products.distinct_unit_weights.artisan_sauces.all_time": "3",
+  "products.distinct_unit_weights.dried_goods.all_time": "2",
+  "products.distinct_unit_weights.pantry_staples.all_time": "7",
+  "products.distinct_unit_weights.snack_bites.all_time": "3",
+  "products.distinct_unit_weights.specialty_condiments.all_time": "4",
+  "promotions_by_retailer.regional_group.all_time": "246",
+  "promotions_by_retailer.costco.all_time": "0",
+  "promotions_by_retailer.whole_foods.all_time": "212",
+  "promotions_by_retailer.walmart.all_time": "72",
+  "promotions_by_retailer.kroger.all_time": "222",
+  "promotions_by_retailer.sprouts.all_time": "122",
+  "shipments.asn_late_rate.all_time": "0.0233",
+  "deductions_recovery.retailer_recovery_rate.all_time": "0.0547",
+  "concentration.top_retailer_share_of_orders.all_time": "0.4080",
+  "revenue_invoiced.gross_invoiced_retailer.all_time": "81465385.99",
+  "trade.op_waste_retailer_3yr_avg.trailing_36m": "1226805.23",
+  "trade.op_waste_distributor_3yr_avg.trailing_36m": "359748.45",
+  "trade.all_in_retailer_annual.trailing_52w": "9952979.25",
+  "trade.all_in_retailer_rate_pct.trailing_52w": "18.55",
+  "deductions.cross_channel_uncontested_total.all_time": "3056994.89",
+  "deductions.cross_channel_uncontested_rows.all_time": "10313",
+  "deductions.cross_channel_annualized.all_time": "1674530.07",
+  "disputes.cross_channel_filed.all_time": "1190",
+  "disputes.cross_channel_recovered.all_time": "284177.95",
+  "deductions_recovery.cross_channel_recovered_per_disputed_pct.all_time": "14.45",
+  "deductions_recovery.cross_channel_recovered_per_deduction_pct.all_time": "5.66",
+  "deductions_recovery.cross_channel_dispute_rate_pct.all_time": "10.35",
+  "chargebacks.all_count.all_time": "2017",
+  "revenue.dtc_processing_fees.trailing_36m": "231595.02",
+  "revenue.dtc_refunds.trailing_36m": "315381.53",
+  "revenue.dtc_chargebacks_lost.trailing_36m": "65405.81",
+  "revenue.dtc_net.trailing_36m": "7773348.79",
+  "lifecycle.retailer_dtc_gross.trailing_36m": "85426458.94",
+  "lifecycle.retailer_dtc_net.trailing_36m": "68245828.35",
+  "lifecycle.retailer_dtc_cents_per_dollar.trailing_36m": "79.89",
+  "sku_scoring.velocity_uspw_p25.all_time": "1.0219",
+  "sku_scoring.loaded_margin_pct_p25.all_time": "47.58",
+  "deductions.retailer_types.all_time": "12",
+  "chargebacks.retailer_amount.all_time": "391160.84",
+  "chargebacks.retailer_data_defect_annualized.all_time": "35204.48",
+  "chargebacks.retailer_non_data_annualized.all_time": "95182.51",
+  "trade.rate_card_sprouts_pct.all_time": "15.23",
+  "revenue.combined_invoiced.q1_2025": "10007971.09",
+  "revenue.combined_invoiced.q2_2025": "13062203.69",
+  "revenue.combined_invoiced.q3_2025": "11893119.52",
+  "revenue.combined_invoiced.q4_2025": "12201206.91",
+  "revenue.combined_invoiced.fy2025_apr_mar": "42558415.32",
+  "price.retail_avg_unit.cy2025": "6.56",
+  "price.walmart_realized_wholesale.all_time": "3.8667",
+  "universe.stores_by_retailer.regional_group.all_time": "234",
+  "universe.stores_by_retailer.costco.all_time": "60",
+  "universe.stores_by_retailer.whole_foods.all_time": "468",
+  "universe.stores_by_retailer.walmart.all_time": "2077",
+  "universe.stores_by_retailer.kroger.all_time": "1246",
+  "universe.stores_by_retailer.sprouts.all_time": "416"
+ },
+ "probes": {},
+ "costing": {
+  "costing.fct_supplier_invoices": {
+   "rows": 3288,
+   "hash": "75314eb4a31e1445629d6e2a43faeb01"
+  },
+  "costing.dim_suppliers": {
+   "rows": 5,
+   "hash": "1cae22229f0ada167baee37fa588e0f3"
+  },
+  "costing.fct_product_costs": {
+   "rows": 1454,
+   "hash": "ec1e906dc56e09a762edad7d28ef83bd"
+  },
+  "costing.fct_production_runs": {
+   "rows": 437,
+   "hash": "c1d72b9585fdcd2eba9d7f43eaa4dea0"
+  },
+  "costing.dim_inventory_lots": {
+   "rows": 400,
+   "hash": "8586a096572d8e1f5646c373c36f5d18"
+  },
+  "costing.fct_lot_balances": {
+   "rows": 7409,
+   "hash": "3b0620ad79557b406b2b5fa4e589315f"
+  },
+  "costing.fct_inventory_snapshot": {
+   "rows": 7008,
+   "hash": "0a5074ef32546b4457004b5c2be512b5"
+  },
+  "costing.fct_lot_shipments": {
+   "rows": 931520,
+   "hash": "6cd32be4ae041cfbf9037d5885fd7e6c"
+  }
+ }
+}

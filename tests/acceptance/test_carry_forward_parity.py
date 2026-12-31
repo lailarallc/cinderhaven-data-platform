@@ -28,7 +28,7 @@ import realism_bundle  # noqa: E402
 import sales_trends  # noqa: E402
 import season  # noqa: E402
 import test_production_runs as plant  # noqa: E402  -- the plant's stockout rule
-from seed_config import ALL_SKUS, LAUNCH_SKUS, MISSING_RATES, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
+from seed_config import ALL_SKUS, LAUNCH_SKUS, OWN_FILE_FIELDS, SKU_PACKAGING, WINDOW_END, _gtin14_check_digit  # noqa: E402
 from seed_void_patterns import WENT_DARK_MIN_WEEKS  # noqa: E402
 
 
@@ -94,6 +94,10 @@ def shelf_voids(conn) -> list[str]:
         return shelf_void_problems(void_counts(cur.fetchall()))
 
 
+#: every product_master field an A2.14 class can blank
+BLANKED = {f for fields in OWN_FILE_FIELDS.values() for f in fields}
+
+
 def defect_floor() -> float:
     """A10.14's invisibility floor for product-data defects, the target A11.16 points at, as a share of SKUs."""
     rows = yaml.safe_load((ROOT / "vendor" / "realism" / "anchors.yml").read_text(encoding="utf-8"))
@@ -125,7 +129,7 @@ def defect_problems(skus, observed, ledger, floor) -> list[str]:
 
 
 def product_defects(conn) -> list[str]:
-    fields = sorted(MISSING_RATES)
+    fields = sorted(BLANKED)
     with conn.cursor() as cur:
         cur.execute(f"SELECT sku, gtin14, {', '.join(fields)} FROM raw.product_master")
         rows = [(r[0], r[1], dict(zip(fields, r[2:]))) for r in cur.fetchall()]
@@ -142,11 +146,8 @@ def dtc_returns(conn) -> list[str]:
 
 
 def seasonality(conn) -> list[str]:
-    def query(sql, args=()):
-        with conn.cursor() as cur:
-            cur.execute(sql, args)
-            return cur.fetchall()
-    return season.register_row(query)
+    with conn.cursor() as cur:
+        return season.register_row(cur)
 
 
 def peaks_and_valleys(conn) -> list[str]:
@@ -170,19 +171,22 @@ def new_products(conn) -> list[str]:
                                 gates.read_without_a_run(conn), (gates.launch_floor(), gates.exit_floor(realism_bundle.load())))
 
 
-def plant_stockout_problems(shorted, rule, waiting) -> list[str]:
+def plant_stockout_problems(shorted, rule, waiting, hold=None, loaded=()) -> list[str]:
     """The register row's parity: every line the plant shorted falls in a week the shelf ends empty (A5.21), and every empty
-    week has the run that refills it, or starts an outage that ends in one (test_production_runs.unrefilled)."""
+    week has the run that refills it, starts an outage that ends in one, waits on its co-packer's hold (test_production_runs.unrefilled), or was emptied by
+    a load whose shipment shows it (`loaded`: test_production_runs.emptied_by_a_load; owner, 2026-12-23)."""
     if not shorted:
         return ["no line shorted at the plant"]
     return ([f"{x}: shorted with stock on the shelf" for x in plant.unstocked_misses(shorted, rule[0])]
-            + [f"{x}: empty, with no run and no outage" for x in plant.unrefilled(*rule, waiting=waiting)])
+            + [f"{x}: empty, with no run and no outage" for x in plant.unrefilled(*rule, waiting=waiting, loaded=loaded, **(hold or {}))])
 
 
 def plant_stockouts(conn) -> list[str]:
     with conn.cursor() as cur:
         rule, waiting = plant.read_rule(cur)
-    return plant_stockout_problems(rule[5], rule, waiting)
+        hold = plant.read_hold(cur)
+        loaded = plant.emptied_by_a_load(rule[0], *plant.read_loads(cur))
+    return plant_stockout_problems(rule[5], rule, waiting, hold, loaded)
 
 
 #: (register row, writer unit(s), the row's parity assertion, its check or None while its writer owes it)
@@ -255,12 +259,14 @@ def test_new_products_fail_one_short_of_a_floor_or_without_a_run(launches, exits
 def test_a_plant_stockout_off_its_empty_week_or_never_refilled_fails():
     w = [WINDOW_END - timedelta(weeks=k) for k in (9, 8, 1)]
 
-    def bad(shorted=(("a", w[0]),), empty=(("a", w[0]),), runs=(w[0],)):
-        return plant_stockout_problems(list(shorted), (list(empty), {"a": list(runs)}, w[2], {}, [], list(shorted)), [])
+    def bad(shorted=(("a", w[0]),), empty=(("a", w[0]),), runs=(w[0],), loaded=()):
+        return plant_stockout_problems(list(shorted), (list(empty), {"a": list(runs)}, w[2], {}, [], list(shorted)), [], loaded=loaded)
     assert bad() == []
     assert bad(shorted=()) == ["no line shorted at the plant"]
     assert bad(shorted=[("a", w[0]), ("a", w[1])]) == [f"a {w[1]}: shorted with stock on the shelf"]
     assert bad(runs=()) == [f"a {w[0]}: empty, with no run and no outage"]
+    assert bad(runs=(), loaded={("a", w[0])}) == []                                         # a load whose shipment shows it
+    assert bad(runs=(), loaded={("a", w[1])}) == [f"a {w[0]}: empty, with no run and no outage"]      # another week's load excuses nothing
 
 
 def test_a_scatter_as_large_as_the_cluster_fails():
@@ -277,25 +283,25 @@ _BAD = "0" * 13 + str((int(_gtin14_check_digit("0" * 13)) + 1) % 10)
 
 
 def _catalogue():
-    rows = [(f"S{i}", _GOOD, dict.fromkeys(MISSING_RATES, 1)) for i in range(10)]
+    rows = [(f"S{i}", _GOOD, dict.fromkeys(BLANKED, 1)) for i in range(10)]
     rows[0] = ("S0", _BAD, rows[0][2])
-    rows[1] = ("S1", _GOOD, dict(rows[1][2], subcategory=None))
+    rows[1] = ("S1", _GOOD, dict(rows[1][2], case_width_in=None))
     return rows
 
 
 def test_defects_the_ledger_records_at_the_floor_pass():
     rows = _catalogue()
     seen = observed_defects(rows)
-    assert seen == {("S0", "check_digit", "gtin14"), ("S1", "missing_field", "subcategory")}
+    assert seen == {("S0", "check_digit", "gtin14"), ("S1", "missing_field", "case_width_in")}
     assert defect_problems([r[0] for r in rows], seen, set(seen), 0.2) == []
 
 
 def test_a_defect_the_ledger_misses_or_invents_fails():
     rows = _catalogue()
     seen = observed_defects(rows)
-    got = defect_problems([r[0] for r in rows], seen, (seen - {("S1", "missing_field", "subcategory")})
+    got = defect_problems([r[0] for r in rows], seen, (seen - {("S1", "missing_field", "case_width_in")})
                           | {("S2", "missing_field", "brand_owner")}, 0.2)
-    assert got == ["S1 missing_field subcategory: in product_master, not in the ledger",
+    assert got == ["S1 missing_field case_width_in: in product_master, not in the ledger",
                    "S2 missing_field brand_owner: in the ledger, not in product_master"]
 
 

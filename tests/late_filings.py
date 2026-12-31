@@ -14,10 +14,10 @@ ACCOUNTS = {"Kroger": "RET-KROGER", "KeHE": "DIST-KEHE", "Walmart": "RET-WALMART
             "Sprouts": "RET-SPROUTS", "Regional": "RET-REGIONAL"}
 
 SQL = """SELECT d.dispute_id, x.retailer_id, d.filed_date, x.deduction_date, d.filed_late, d.outcome,
-       coalesce(d.recovered_amount, 0), d.labor_hours, x.amount, d.evidence_quality
+       coalesce(d.recovered_amount, 0), d.labor_hours, d.disputed_amount, d.evidence_quality
 FROM raw.retailer_disputes d JOIN raw.retailer_deductions x USING (deduction_id)
 UNION ALL SELECT d.dispute_id, x.distributor_id, d.filed_date, x.deduction_date, d.filed_late, d.outcome,
-       coalesce(d.recovered_amount, 0), d.labor_hours, x.amount, d.evidence_quality
+       coalesce(d.recovered_amount, 0), d.labor_hours, d.disputed_amount, d.evidence_quality
 FROM raw.distributor_disputes d JOIN raw.distributor_deductions x USING (deduction_id)"""
 
 

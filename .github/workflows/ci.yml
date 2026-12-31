@@ -178,7 +178,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements.txt "numpy==2.4.6"  # the promotion sizings' tests use it; nothing that is deployed does
           # Pinned to the versions the Dagster guard test's faked manifest is
           # proven on; unpinned, dagster-dbt 0.29.29 + dbt-core 1.12 reject it.
           pip install ./orchestration "dagster==1.13.4" "dagster-dbt==0.29.4" "dbt-core==1.11.9"

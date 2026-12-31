@@ -41,29 +41,16 @@ SCAN_SQL = """
 def scan_cells(rows, category_of, trend, week_sigma: float):
     """({category: {week: units, trends divided out}}, {category: {week: their variance}}) from SCAN_SQL's rows.
     `trend(sku, retailer_id, week)` is the story trend the generator multiplied in. A door-SKU-week's units are Poisson on a
-    rate carrying a mean-one log-normal week term, so their variance is u + expm1(sigma^2) u^2, read off the counts."""
+    rate carrying a mean-one log-normal week term, so their variance is u + expm1(sigma^2) u^2, read off the counts. A sixth
+    column is what taking the promotions out adds to it (everyday_sales.cells)."""
     k = math.expm1(week_sigma ** 2)
     units, var = defaultdict(lambda: defaultdict(float)), defaultdict(lambda: defaultdict(float))
-    for sku, rid, week, n, n2 in rows:
+    for sku, rid, week, n, n2, *more in rows:
         t = trend(sku, rid, week)
         cat = category_of[sku]
         units[cat][week] += float(n) / t
-        var[cat][week] += (float(n) + k * float(n2)) / (t * t)
+        var[cat][week] += (float(n) + k * float(n2) + sum(more)) / (t * t)
     return units, var
-
-
-def scan_units(query):
-    """scan_cells() of the built world, story trends divided out. `query(sql, args)` returns the rows."""
-    import realism_bundle
-    from seed_config import ALL_PRODUCTS, LAUNCH_SKUS, WINDOW_END, WINDOW_START
-    from seed_scan_data import get_week_endings, story_trend
-    weeks = get_week_endings(WINDOW_START, WINDOW_END)
-
-    def trend(sku, rid, week):
-        return story_trend(sku, rid, (week - weeks[0]).days // 7 / len(weeks))
-    rows = query(SCAN_SQL, ([p["sku"] for p in LAUNCH_SKUS], WINDOW_START, date(WINDOW_START.year + 3, 1, 1)))
-    return scan_cells(rows, {p["sku"]: category(p) for p in ALL_PRODUCTS}, trend,
-                      realism_bundle.load().constant("group10_floors", "SIGMA_WEEK"))
 
 
 def month_se(units: dict, var: dict) -> dict:
@@ -137,6 +124,11 @@ def by_month(rates: dict[date, float]) -> dict[int, float]:
     return {m: sum(v) / len(v) for m, v in got.items()}
 
 
+def q4_over_q1(months: dict[int, float]) -> float:
+    """The last quarter's units over the first's, off a month index: its rates a week, over the days the quarters have."""
+    return sum(months[m] for m in (10, 11, 12)) / sum(months[m] for m in (1, 2, 3)) * 92 / 90.25
+
+
 def scan_problems(reg, units, se: dict | None = None, centre: dict | None = None) -> list[str]:
     """`units` is {category: {week ending: units, story trends divided out}} over full window years; `se` is month_se's,
     which widens a month past SCAN_TOLERANCE where the category is thin (ruling 20261221-0400). `centre` is
@@ -158,17 +150,18 @@ def scan_problems(reg, units, se: dict | None = None, centre: dict | None = None
             if not lo <= got[m] <= hi:
                 bad.append(f"{cat} {calendar.month_abbr[m]}: index {got[m]:.3f} outside {lo}-{hi}")
         if cat == "gifting":
-            ratio = sum(got[m] for m in (10, 11, 12)) / sum(got[m] for m in (1, 2, 3)) * 92 / 90.25
+            ratio = q4_over_q1(got)
             if not reg["gift_band"][0] <= ratio <= reg["gift_band"][1]:
                 bad.append(f"gifting Q4/Q1 {ratio:.3f} outside {reg['gift_band']}")
     return bad
 
 
-def register_row(query) -> list[str]:
-    """The Seasonality row of 03's register: each category's months on A7.19's index, and gifting's Q4/Q1 in its band."""
+def register_row(cur) -> list[str]:
+    """The Seasonality row of 03's register: each category's months on A7.19's index, and gifting's Q4/Q1 in its band, on everyday sales
+    (owner, DECISIONS#u11-everyday-season): Cinderhaven's own promotions are taken out first."""
     import season_expectation
-    units, var = scan_units(query)
-    return scan_problems(registry(), units, month_se(units, var), season_expectation.tilt())
+    built = season_expectation.built(cur)
+    return scan_problems(registry(), built["units"], month_se(built["units"], built["var"]), season_expectation.tilt())
 
 
 def mean_lift(reg, products, month: int) -> float:

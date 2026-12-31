@@ -95,14 +95,12 @@ def test_readers_can_select_each_recreated_copack_table(cur, role, table):
 
 # -- the DDL step leaves other repos' tables alone ------------------------------
 
-def test_the_ddl_step_keeps_copack_and_edi_stand_ins_byte_identical(db, monkeypatch):
+def test_the_ddl_step_keeps_copack_and_edi_stand_ins_byte_identical(db, monkeypatch, fresh):
     """seed_all's DDL step is the only step that drops; run it in a transaction over
     stand-ins for production-demand-forecast's snapshot tables and the edi_* schemas."""
     monkeypatch.setenv("DATABASE_URL", db.dsn)
     sys.path.insert(0, str(ROOT / "generation"))
-    for m in ("seed_config", "seed_all"):
-        sys.modules.pop(m, None)
-    import seed_all
+    seed_all = fresh("seed_config", "seed_all")
 
     class NoCommit:  # execute_ddl commits; the test rolls the whole step back instead
         def cursor(self):
@@ -141,12 +139,10 @@ def test_the_ddl_step_keeps_copack_and_edi_stand_ins_byte_identical(db, monkeypa
 
 # -- truth: a boolean, never a count -------------------------------------------
 
-def test_verify_counts_reports_truth_as_populated_and_prints_no_truth_count(db, monkeypatch, capsys):
+def test_verify_counts_reports_truth_as_populated_and_prints_no_truth_count(db, monkeypatch, capsys, fresh):
     monkeypatch.setenv("DATABASE_URL", db.dsn)
     sys.path.insert(0, str(ROOT / "generation"))
-    for m in ("seed_config", "seed_all"):
-        sys.modules.pop(m, None)
-    import seed_all
+    seed_all = fresh("seed_config", "seed_all")
     cur = db.cursor()
     try:
         cur.execute("CREATE TABLE truth.dg_fixture (x int)")

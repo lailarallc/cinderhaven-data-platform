@@ -3,9 +3,11 @@ The total against A1.04's identity is judged across seeds (tests/seed_runs.py, a
 from __future__ import annotations
 
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 
 import scan_revenue as sr
 
@@ -111,11 +113,60 @@ def test_a_closed_shelf_ends_its_weeks_and_a_scan_after_it_fails():
 def test_a_shelf_a_step_off_or_a_size_priced_as_the_12_oz_fails_the_price_check(ident):
     shelf = seed_config.shelf_price
     right = shelf("Kroger", SIZE, 0)
-    assert sr.price_problems([(SIZE, "Kroger", 0, 700, 700 * right)], shelf) == []
-    assert sr.price_problems([(SIZE, "Kroger", 0, 700, 700 * (right - 0.50))], shelf) != []
+    assert sr.price_problems([(SIZE, "Kroger", 0, None, 700, 700 * right)], shelf) == []
+    assert sr.price_problems([(SIZE, "Kroger", 0, None, 700, 700 * (right - 0.50))], shelf) != []
     other = next(k for k, b, t in seed_config.SHELF_BY_YEAR if (b, t) == ("Kroger", 0)
                  and shelf(b, k, t) != shelf(b, SAUCE_12, t))
-    assert sr.price_problems([(other, "Kroger", 0, 700, 700 * shelf("Kroger", SAUCE_12, 0))], shelf) != []
+    assert sr.price_problems([(other, "Kroger", 0, None, 700, 700 * shelf("Kroger", SAUCE_12, 0))], shelf) != []
+
+
+DEAL = date(2023, 3, 4)
+CUT = {(SIZE, "Kroger", DEAL): 3.21}       # contract: not a registry value -- a made-up promoted price
+
+
+def _week(units, price, week=DEAL):
+    return SIZE, "Kroger", 0, week, units, units * price
+
+
+def test_a_promoted_price_passes_on_its_events_week_and_nowhere_else():
+    shelf = seed_config.shelf_price
+    everyday = shelf("Kroger", SIZE, 0)
+    sold = [_week(700, everyday), _week(300, 3.21), _week(500, everyday, DEAL + timedelta(7))]
+    assert sr.price_problems(sold, shelf, CUT) == [] and sr.bridge_problems(sold, shelf, CUT) == []
+    assert sr.price_problems([_week(300, 3.21, DEAL + timedelta(7))], shelf, CUT) != []
+    assert sr.price_problems([_week(300, 3.20)], shelf, CUT) != [] and sr.price_problems(sold, shelf) != []
+
+
+def test_the_bridge_misses_a_dollar_no_price_cut_explains():
+    shelf = seed_config.shelf_price
+    assert sr.bridge_problems([_week(300, 3.21), _week(300, 3.20)], shelf, CUT) != []
+    assert sr.bridge_problems([_week(300, 3.21, DEAL + timedelta(7))], shelf, CUT) != []
+
+
+def test_an_event_sells_at_the_shelf_less_its_depth_and_never_under_wholesale():
+    weeks, prices = [DEAL, DEAL + timedelta(7)], (lambda b, sku, t: 10.0, lambda a, sku, w: 7.0)
+    event = lambda depth: [(SIZE, "RET-KROGER", DEAL - timedelta(6), DEAL, depth)]  # noqa: E731
+    at = lambda depth: sr.promoted_prices(event(depth), *prices, weeks, seed_config.RETAILER_BANNER, [0, 0])  # noqa: E731
+    assert at(0.2) == {(SIZE, "Kroger", DEAL): 8.0} and at(0.4) == {(SIZE, "Kroger", DEAL): 7.0}
+
+
+def _a716():
+    rows = yaml.safe_load((realism_bundle.VENDOR / "anchors.yml").read_text(encoding="utf-8"))
+    return next(r["value"] for r in rows if r["anchor_id"] == "A7.16")
+
+
+def test_a7_16s_check_passes_its_own_shares_and_fails_none_on_promotion_or_a_few_points_more():
+    at = [int(sr.a716_printed(_a716()).get(t, 30)) / 100 for t in sr.YEARS]  # contract: not a registry value -- y2, which is not judged
+    assert sr.share_problems(at, _a716()) == []
+    for moved in ([0.0] * 3, [v + 0.04 for v in at], [at[0], at[1], at[2] + 0.01]):
+        assert sr.share_problems(moved, _a716()) != []
+
+
+def test_a_unit_under_the_everyday_shelf_counts_as_promoted_with_the_independents_at_their_reporting():
+    price = lambda b, sku, t: 10.0  # noqa: E731
+    rows = [("a", b, t, None, u, d) for t in sr.YEARS
+            for b, u, d in (("Kroger", 30, 240.0), ("Kroger", 40, 400.0), ("independents", 50, 500.0), ("Costco", 99, 1.0))]
+    assert sr.on_promotion(rows, price, 0.6) == pytest.approx([0.3] * 3)   # contract: not a registry value -- a made-up reporting share
 
 
 @pytest.mark.db
@@ -124,3 +175,12 @@ def test_every_authorized_week_is_scanned_never_stocked_or_dark_and_every_dollar
     with db.cursor() as cur:
         bad = sr.world_problems(sr.read(cur, realism_bundle.load()))
     assert bad == [], f"{len(bad)}; first: " + "; ".join(bad[:3])
+
+
+@pytest.mark.db
+@pytest.mark.world("pre_injection")
+def test_the_share_of_measured_units_sold_on_promotion_is_a7_16s(db):
+    with db.cursor() as cur:
+        w = sr.read(cur, realism_bundle.load())
+    bad = sr.share_problems(sr.on_promotion(w["sold"], w["shelf"], w["report"]), _a716())
+    assert bad == [], "A7.16's share on promotion, owed by U11: " + "; ".join(bad)

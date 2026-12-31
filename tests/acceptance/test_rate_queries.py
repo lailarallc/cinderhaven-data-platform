@@ -71,14 +71,27 @@ def test_a_slotting_row_planted_in_the_table_moves_neither_rate(db, a405, table)
     assert rq.trade_rate(rows, gross, rq.TRADE_TYPES | {"slotting"}) > before[1]
 
 
-# ---------------------------------------------------------------- A4.01's level on the built world (owner, 2026-12-21)
+# ---------------------------------------------------------------- A4.01 on the built world: read here, judged on the average of the datasets
+# (owner, 2026-12-30: the row says so; seed_runs.py's a401_deduction_rate gates, held by tests/test_a401_level.py)
 @pytest.mark.db
 @pytest.mark.world("final")
-def test_the_operational_deduction_rate_is_a4_01s_in_every_window_year(db, a405):
-    """A4.01 is first-order: each window year's rate on retailer and distributor gross, within rate_queries.ROOM."""
+def test_the_operational_deduction_rate_is_read_in_every_window_year(db):
+    """A year with no gross, no deduction of the row's types, or a reason nobody mapped is an error here, in each dataset. The level is not this test's."""
+    assert len(rq.a401_measure(db)) == len(rq.a401_bands(_opded())), "a window year of A4.01 was not read"
+
+
+@pytest.mark.db
+@pytest.mark.world("final")
+def test_deductions_written_twice_move_every_years_rate_by_more_than_the_room(db):
+    """The planted error, on this dataset's own rows: every retailer deduction at twice its dollars. Rolled back after the test."""
+    before = rq.a401_measure(db)
+    with db.cursor() as cur:
+        cur.execute("UPDATE raw.retailer_deductions SET amount = 2 * amount")
+    after = rq.a401_measure(db)
+    small = [k for k in before if not after[k] - before[k] > rq.PCT * rq.ROOM]
+    assert not small, f"the planted error moves these by no more than the room: {small}"
+
+
+def _opded():
     import realism_bundle
-    import seed_config
-    rows, gross = rq.read_by_year(db)
-    row = realism_bundle.load().constant("group10_floors", "OPDED")
-    gaps = rq.a401_gaps(rows, gross, row, a405, seed_config.WINDOW_START.year)
-    assert not gaps, "A4.01's operational deduction rate, owed by U11: " + "; ".join(gaps)
+    return realism_bundle.load().constant("group10_floors", "OPDED")

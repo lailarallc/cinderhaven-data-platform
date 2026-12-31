@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "by-hand.yml"
 CANARY = "0.7361924508"
 
-CONFIG = f'''RUN_SEED = 0
+CONFIG = f'''import os
+RUN_SEED = int(os.environ.get("CINDERHAVEN_RUN_SEED", "0"))
 def compute_defect_profile():
     return {{"planted": {CANARY}}}
 def spend():
@@ -45,6 +46,9 @@ def runner(tmp_path, monkeypatch):
         path = tmp_path / "tests" / name
         path.parent.mkdir(exist_ok=True)
         path.write_text((ROOT / "tests" / name).read_text(encoding="utf-8"), encoding="utf-8")
+    key = tmp_path / "tests" / "answer_key.py"                       # the made-up generator has these two draws alone
+    key.write_text(key.read_text(encoding="utf-8").replace("MAY_READ = {", 'DRAWS = {"seed_config": ("compute_defect_profile",), '
+                                                          '"seed_retailer": ("stale_cells",)}\nMAY_READ = {'), encoding="utf-8")
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
     monkeypatch.setattr(ci_by_hand, "PUBLIC", tmp_path / "output" / "public" / "by_hand")
@@ -87,12 +91,29 @@ def test_no_drawn_value_leaves_a_script(runner, capfd, body):
     assert not (runner / "output" / "public").exists()
 
 
+@pytest.mark.parametrize("name, code", [("keystroke_hold", 0), ("planted", 1)])
+def test_only_the_hold_sizing_may_read_the_disasters_size(runner, capfd, name, code):
+    """Its rounded total is an allowed aggregate. Any other script that asks for the size sends nothing."""
+    (runner / "generation" / "seed_case_pack.py").write_text(f"def item():\n    return {CANARY}\n")
+    key = runner / "tests" / "answer_key.py"
+    key.write_text(key.read_text(encoding="utf-8").replace('"seed_retailer": ("stale_cells",)}', '"seed_retailer": ("stale_cells",), "seed_case_pack": ("item",)}'), encoding="utf-8")
+    (runner / "docs" / "sizing" / f"{name}.py").write_text(HEAD + "import seed_case_pack\nseed_case_pack.item()\nprint('a total')\n")
+    assert ci_by_hand.script(f"docs/sizing/{name}.py") == code
+    assert ("a total" in "".join(capfd.readouterr())) is (code == 0)
+
+
 def test_a_script_that_drew_nothing_hidden_is_sent_with_its_fixture(runner, capfd):
     """Also one that priced an order, and one on a made-up world's run seed."""
     body = ("import seed_retailer\nc.RUN_SEED = 5000\nprint('a sizing', seed_retailer.order(), 'quiet', len(c.compute_defect_profile()))\n"
             "(ROOT / 'tests/fixtures/x.json').write_text('a fixture')")
     code, said = sent(runner, body, capfd)
     assert code == 0 and "a sizing 1" in said and "a fixture" in said
+
+
+def test_a_script_told_to_run_on_a_made_up_seed_does(runner, capfd):
+    (runner / "docs" / "sizing" / "planted.py").write_text(HEAD + "print('on', c.RUN_SEED, len(c.compute_defect_profile()))")
+    assert ci_by_hand.script("seed=2750 docs/sizing/planted.py") == 0 and "on 2750 1" in capfd.readouterr().out
+    assert ci_by_hand.script("seed=7 docs/sizing/planted.py") == 1 and "on 7" not in capfd.readouterr().out
 
 
 def test_a_script_whose_watch_did_not_start_sends_nothing(runner, capfd):
@@ -139,7 +160,7 @@ def test_every_generator_module_that_names_truth_is_on_a_list():
         if any(re.search(r"\btruth\.\w|^truth(_writer)?$|defect_profile", w) for w in words):
             named.add(p.stem)
     assert named <= set(answer_key.DRAWS) | set(answer_key.REVIEWED), named - set(answer_key.DRAWS) - set(answer_key.REVIEWED)
-    for module, functions in answer_key.DRAWS.items():
+    for module, functions in [*answer_key.DRAWS.items(), *answer_key.HANDS_ON.items()]:
         tree = ast.parse((ROOT / "generation" / f"{module}.py").read_text(encoding="utf-8"))
         assert set(functions) <= {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}, module
 
@@ -147,7 +168,7 @@ def test_every_generator_module_that_names_truth_is_on_a_list():
 def test_a_public_test_that_names_a_draw_has_no_message(tmp_path):
     suite = tmp_path / "tests" / "acceptance"
     suite.mkdir(parents=True)
-    (suite / "test_x.py").write_text("import seed_retailer\ndef test_a(): assert not seed_retailer.stale_cells()\ndef test_b(): assert 0\n")
+    (suite / "test_x.py").write_text("import seed_retailer as r\ndef test_a(): assert not r.stale_cells()\ndef test_b(): assert 0\n")
     assert not public_failures.is_public("tests/acceptance/test_x.py::test_a", tmp_path)
     assert public_failures.is_public("tests/acceptance/test_x.py::test_b", tmp_path)
 
@@ -159,6 +180,57 @@ def test_the_plan_takes_the_named_jobs_and_no_shell():
     for bad in ("", "rm -rf x", "tests/../x.py", "tests/season_expectation.py $(id)", "tests/no_such_file.py", "fast; x"):
         with pytest.raises(SystemExit):
             ci_by_hand.plan(bad)
+
+
+def test_the_list_of_tests_that_read_no_world_is_made_again_on_a_built_seed_0_and_sent_alone(tmp_path, monkeypatch, capfd):
+    assert ci_by_hand.plan("classify")["include"] == [{"job": "classify", "database": "true", "number": 1}]
+    monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
+    monkeypatch.setattr(ci_by_hand, "PRIVATE", tmp_path / "runner_only")
+    monkeypatch.setattr(ci_by_hand, "PUBLIC", tmp_path / "public")
+    (tmp_path / "tests" / "acceptance").mkdir(parents=True)
+    (tmp_path / "tests" / "acceptance" / "seed_independent.json").write_text("the old list")
+    (tmp_path / "tests" / "harness.py").write_text("")
+    script = tmp_path / "tests" / "classify_seed_dependence.py"
+    script.write_text(f"print({CANARY}); raise SystemExit(1)")
+    assert ci_by_hand.main(["run", "--job", "classify"]) == 1 and not (tmp_path / "public").exists()      # a run that failed sends no old list
+    script.write_text(f"print({CANARY}); open('tests/acceptance/seed_independent.json', 'w').write('the new list')")
+    assert ci_by_hand.main(["run", "--job", "classify"]) == 0
+    assert [p.read_text() for p in (tmp_path / "public").iterdir()] == ["the new list"]
+    assert CANARY not in capfd.readouterr().out
+
+
+def test_the_check_first_rehearsal_says_pass_or_where_it_failed_and_nothing_it_read(tmp_path, monkeypatch, capfd):
+    assert ci_by_hand.plan("rehearse")["include"] == [{"job": "rehearse", "database": "true", "number": 1}]
+    monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
+    monkeypatch.setattr(ci_by_hand, "PRIVATE", tmp_path / "runner_only")
+    monkeypatch.setattr(ci_by_hand, "PUBLIC", tmp_path / "public")
+    (tmp_path / "docs" / "sizing").mkdir(parents=True)
+    script = tmp_path / "docs" / "sizing" / "check_first.py"
+    for body, code, said in ((f"print({CANARY})", 0, "rehearse: pass"),
+                             (f"print('seed 3090 failed: check_first.py:9 > KeyError (messages stay on the runner)', {CANARY}); raise SystemExit(1)", 1,
+                              "rehearse: fail: seed 3090 failed: check_first.py:9 > KeyError"),
+                             (f"raise ValueError({CANARY})", 1, "rehearse: fail: check_first.py:1 > ValueError")):
+        script.write_text(body)
+        assert ci_by_hand.main(["run", "--job", "rehearse"]) == code
+        assert capfd.readouterr().out.strip() == said and not (tmp_path / "public").exists()
+
+
+def test_errors_on_service_sends_its_words_and_nothing_else_it_printed(tmp_path, monkeypatch, capfd):
+    import errors_on_service as service
+    assert ci_by_hand.plan("errors-on-service")["include"] == [{"job": "errors-on-service", "database": "true", "number": 1}]
+    good = [f"{kind}: " + ("same" + service.BY_CONSTRUCTION if kind == service.SUPPLIERS else "not the same") for kind in service.KINDS]
+    monkeypatch.setattr(ci_by_hand, "ROOT", tmp_path)
+    monkeypatch.setattr(ci_by_hand, "PRIVATE", tmp_path / "runner_only")
+    (tmp_path / "tests").mkdir()
+    script = tmp_path / "tests" / "errors_on_service.py"
+    script.write_text(f"print({CANARY})\nprint({chr(10).join(good)!r})")
+    assert ci_by_hand.main(["run", "--job", "errors-on-service"]) == 0
+    assert capfd.readouterr().out.splitlines() == ["world 0 only, both disasters off, the hold in both:", *good]
+    for body in (f"print({chr(10).join(good[1:])!r})", f"print({chr(10).join(good)!r}); raise ValueError({CANARY})"):       # a word missing, or a stop after them
+        script.write_text(body)
+        assert ci_by_hand.main(["run", "--job", "errors-on-service"]) == 1
+        [said] = capfd.readouterr().out.splitlines()
+        assert said.startswith("errors-on-service: did not finish: ") and said.endswith("(messages stay on the runner)")
 
 
 def test_the_workflow_is_started_by_hand_and_sends_only_the_checked_folder():

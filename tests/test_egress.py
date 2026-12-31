@@ -83,6 +83,13 @@ def test_the_print_rule_catches_a_formatted_truth_count(tmp_path):
     assert any(not isinstance(a, ast.Constant) for a in call.args) and "truth" in seg
 
 
+def test_the_corruption_pass_prints_constants_only():
+    # Its counts and shares are truth's even where a print never says so, so no print there formats anything.
+    f = ROOT / "generation" / "seed_corruption_pass.py"
+    calls = _prints_in(f)
+    assert calls and all(isinstance(a, ast.Constant) for c in calls for a in c.args)
+
+
 # ── path 8 ──
 
 @pytest.mark.parametrize("path", ["output/seed_runs/x.json", "output/harness/hashes.json", "tests/harness.env"])

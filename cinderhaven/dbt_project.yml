@@ -11,6 +11,14 @@ seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
+# Mirrors CLAIMS_ON in generation/seed_trade_claims.py; tests/test_trade_claims.py holds the two equal.
+vars:
+  trade_claims_on: false
+  # An over-shipped load's day back, for tests/assert_fill_rate_in_band.sql: A6.10's days to find it, A5.41's days it waits by kind of
+  # partner, and the window's last day. tests/test_over_ship.py holds each to the registry and to the generator.
+  over_ship_days: {found: 3, wait: {small: 3, partner: 7}}
+  window_end: '2026-01-02'
+
 clean-targets:
   - "target"
   - "dbt_packages"

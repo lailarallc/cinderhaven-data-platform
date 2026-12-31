@@ -1,6 +1,7 @@
 """The order volume writer (plan U13): every account lands on the ladder to the cent, in both pipelines."""
 from __future__ import annotations
 
+import re
 import sys
 from collections import defaultdict
 from datetime import date
@@ -65,6 +66,20 @@ def retailer():
 def distributor():
     return seed_distributor.generate_orders_and_lines(seed_po_revisions.wholesale(
         _plan([d["distributor_id"] for d in seed_config.DISTRIBUTORS], wholesale_price), wholesale_price))
+
+
+def test_every_underbilled_line_has_its_row_and_carries_its_file_entrys_key(retailer):
+    """One row a line (owner, 2026-12-02), one key an entry. Pass or fail only: the entries are drawn."""
+    _, _, ledger = retailer
+    rows = [dict(zip(seed_retailer.LEDGER_COLUMNS, r, strict=True)) for r in ledger]
+    own_row = len({r["entity_id"] for r in rows}) == len(rows)
+    assert own_row, "two rows for one line, or a line with no row of its own"
+    keyed = all(r["error_key"] == f"stale_price_own_file|{r['entity_id'].split('|')[1]}|{r['occurred_date'].year}-Q{(r['occurred_date'].month + 2) // 3}"
+                for r in rows)
+    assert keyed, "a row's key is not its size and quarter"
+    drawn = {f"stale_price_own_file|{s}|{y}-Q{q}" for s, y, q in seed_retailer.stale_cells()}
+    known = {r["error_key"] for r in rows} <= drawn
+    assert known, "a key names an entry that was not drawn"
 
 
 def test_every_retailer_year_is_on_the_ladder_after_the_underbilled_lines(retailer):
@@ -145,3 +160,28 @@ def test_an_accounts_orders_are_its_a1_01_dollars_over_a5_11s_internal_fill():
     assert [lv.order_dollars("small", t, moved) for t in range(3)] == pytest.approx(
         [lv.account_dollars("small", t, b) for t in range(3)], rel=1e-12)
     assert lv.account_targets("RET-KROGER")[2025] == lv.cents(lv.order_dollars("Kroger", 2, b))
+
+
+#: what the data shows, once 2025 is restated: total gross (A1.01's unit) and internal fill (A5.11's). GROSS and A511_INTERNAL stay the plan
+SHOWN = re.compile(r"\b(GROSS_SHOWN|A511_SHOWN)\b")
+MODULES = ("group8_dtc", "group9_ledger", "group10_floors", "group11_compliance")
+
+
+def _readers(files) -> list[str]:
+    """The files that name what the data shows, by text: the bundle is read by name, as a string. A module's own first line
+    for the constant is where it is written, not a reader."""
+    return [p.name for p in files if any(SHOWN.search(re.sub(r"^(GROSS_SHOWN|A511_SHOWN)\s*=", "", line))
+                                         for line in p.read_text(encoding="utf-8").splitlines())]
+
+
+def test_nothing_the_build_reads_names_what_the_data_shows(tmp_path):
+    """The build aims at the plan (ruling 20261227-2358). If the orders or the ledger read what the last build showed, the next would aim
+    at it, and miss again."""
+    root = Path(__file__).resolve().parents[1]
+    files = sorted((root / "generation").glob("*.py")) + [root / "vendor" / "realism" / f"{m}.py" for m in MODULES]
+    assert len(files) > len(MODULES) and _readers(files) == []
+    for said, reads in (('b.constant("group9_ledger", "GROSS_SHOWN")[t]', True), ("w = GROSS * F.A511_SHOWN[2]", True),
+                        ("GROSS_SHOWN = [1.0, 2.0, 3.0]", False), ('b.constant("group9_ledger", "GROSS")[t]', False)):
+        planted = tmp_path / "planted.py"
+        planted.write_text(said + "\n", encoding="utf-8")
+        assert bool(_readers([planted])) is reads

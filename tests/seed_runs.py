@@ -63,7 +63,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "output" / "seed_runs"
 RULED_SEED_COUNT = 30  # U18, owner, 2026-10-20
 #: Tiers (owner, 2026-12-17): six seeds mid-unit, the ruled thirty at unit close.
-TIERS = {"mid": 6, "close": RULED_SEED_COUNT}
+TIERS = {"mid": 6, "measure": RULED_SEED_COUNT, "close": RULED_SEED_COUNT}
 #: The run stops before it starts when C: has less than this free (owner, 2026-12-17).
 MIN_FREE_BYTES = 40 * 1024 ** 3
 GATE_WORKERS = 8  # a seed's gates at once on its finished world; the slow ones are five queries
@@ -96,6 +96,8 @@ class Gate:
     apart: bool = False  # 17(a) gates that count the whole family in their own width and widen no other gate's
     alone: bool = False  # `apart` gates that also widen no other `apart` gate's width (ruling 20261221-0700, condition 5)
     family: str = ""  # 17(a) gates judged as a family of their own: they widen no other gate's (ruling 20261221-1500, condition 5)
+    pooled: bool = False  # truth-side gates whose statistic is (part, whole): the band holds every seed's parts over every seed's wholes
+    waiting: str = ""  # why this gate may read no world yet: it is not checked, and it neither passes nor fails
     centre_se: float = 0.0  # 17(a) gates whose centre is itself a mean: its standard error joins the seeds' (ruling 20261220-2200)
 
     def __post_init__(self):
@@ -105,6 +107,8 @@ class Gate:
             raise ValueError(f"gate {self.name}: a draw gate needs its registered min_pass_rate")
         if self.kind == "mean" and (self.band is None) == (self.centre is None):
             raise ValueError(f"gate {self.name}: a mean gate needs its band rule or its registry centre, not both")
+        if self.pooled and not (self.truth_side and self.band):
+            raise ValueError(f"gate {self.name}: a pooled gate is truth-side and has a band rule")
 
     @property
     def truth_side(self) -> bool:
@@ -119,6 +123,11 @@ class SeedNotBuilt(Exception):
     def __init__(self, detail: dict):
         self.detail = detail
         super().__init__(str(detail))
+
+
+#: The worlds whose plant calendar may change by more than harness.WEEKS_IT_MAY_CHANGE. Owner, 2026-12-26: "World 19: accepted by name, with the two-week
+#: limit and the counting unchanged." Any other world past the limit still makes its run a rehearsal.
+CALENDAR_ACCEPTED = frozenset({19})
 
 
 @dataclass
@@ -136,10 +145,29 @@ class RunRecord:
     measures: dict[int, dict] = field(default_factory=dict)  # seed -> band_measures.measure(), seeds whose models built
     acceptance: dict[int, dict] = field(default_factory=dict)  # seed -> {test: outcome}, seeds whose models built
     failures: dict[int, dict] = field(default_factory=dict)  # seed -> {failed test: its message}, public tests only
+    legs: dict[int, dict] = field(default_factory=dict)  # seed -> disaster 1's legs there (seed_case_pack.record), with its switch on
+    calendar: dict[int, str] = field(default_factory=dict)  # seed -> harness.CALENDAR_WORDS, where the lost weeks changed the plant's calendar
+    online_waits: dict[int, dict] = field(default_factory=dict)  # seed -> online_waits.py's two words, in the one job alone
+    measurement: bool = False  # tier=measure: figures for a decision, never a close (ruling 20261226-0230)
+
+    @property
+    def came_back(self) -> list[int]:
+        """The seeds whose world was built with disaster 1 off because the script could not be carried out there, but for those the owner accepted."""
+        return sorted(s for s, at in self.legs.items() if at["why"] and not _without_disaster_1(s, at["why"]))
+
+    @property
+    def past_the_calendars_limit(self) -> list[int]:
+        """The seeds whose plant calendar the lost weeks changed by more than two weeks, but for the world the owner accepted by name."""
+        import harness
+        return sorted(s for s, said in self.calendar.items() if said == harness.CALENDAR_WORDS[1] and s not in CALENDAR_ACCEPTED)
 
     @property
     def passed(self) -> bool:
-        return all(v["passed"] for v in self.verdicts.values())
+        """A run that holds a world that came back is a rehearsal: it never passes (ruling 20261225-0100, section 4), but for the four worlds the owner
+        accepted (2026-12-25). Nor does one with a world whose calendar the lost weeks changed by more than two weeks (ruling 20261225-1400,
+        tripwire 1), but for world 19, which the owner accepted by name (2026-12-26). Nor does a measurement, whatever its gates say:
+        `waiting` gates are left out of this verdict, so without that line a run with them unjudged could pass."""
+        return not self.measurement and not self.came_back and not self.past_the_calendars_limit and all(v["passed"] for v in self.verdicts.values() if "waiting" not in v)
 
 
 def _commit() -> str:
@@ -338,6 +366,7 @@ def seed_entry(seed: int, rebuild, gates: list[Gate], fingerprint=None, measure=
             _accepted(entry, accept(seed))
         return entry
     clock.mark("build")
+    gates = [g for g in gates if not g.waiting]
     if workers > 1:
         with ThreadPoolExecutor(workers) as pool:
             checked = list(pool.map(lambda g: g.check(seed), gates))
@@ -399,7 +428,7 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
         if "outcomes" not in e:
             continue
         for g in gates:
-            if truth_verdicts is None or not g.truth_side:
+            if not g.waiting and (truth_verdicts is None or not g.truth_side):
                 rec.outcomes[g.name].append(e["outcomes"][g.name])
         if "world" in e:
             rec.worlds[e["seed"]] = e["world"]
@@ -408,9 +437,14 @@ def _judged(rec: RunRecord, results: list[dict], repeat: Optional[dict], gates: 
     rec.measures = {e["seed"]: e["measures"] for e in results if "measures" in e}
     rec.acceptance = {e["seed"]: e["acceptance"] for e in results if "acceptance" in e}
     rec.failures = {e["seed"]: e["failures"] for e in results if "failures" in e}
+    rec.legs = {e["seed"]: e["disaster_1"] for e in results if "disaster_1" in e}
+    rec.calendar = {e["seed"]: e["plant_calendar"] for e in results if "plant_calendar" in e}
+    rec.online_waits = {e["seed"]: e["online_waits"] for e in results if "online_waits" in e}
     rec.repeat = repeat
     for g in gates:
-        if truth_verdicts is not None and g.truth_side:
+        if g.waiting:
+            rec.verdicts[g.name] = {"kind": "mean", "truth_side": True, "passed": None, "waiting": g.waiting}
+        elif truth_verdicts is not None and g.truth_side:
             rec.verdicts[g.name] = {"kind": "mean", "truth_side": True, "passed": truth_verdicts[g.name] is True}
         else:
             rec.verdicts[g.name] = judge(g, rec.outcomes[g.name], truth_store, k=family_size(gates, g))
@@ -493,8 +527,10 @@ def run_seed_machinery(rec: RunRecord, baseline: Optional[dict]) -> dict:
             "guard_trips": {str(s): d for s, d in sorted(rec.not_built.items())}}
 
 
-#: Outcomes that are right: a pass, or a listed test failing as listed.
-EXPECTED = ("passed", "xfailed", "seed 0 only")
+#: Outcomes that are right: a pass, a listed test failing as listed, or one that a linked check stands in for in a world with disaster 1
+#: (tests/expected_red.py's WITHOUT; tests/test_disaster_1_lists.py holds the two together).
+JUDGED_WITHOUT = "judged without disaster 1"
+EXPECTED = ("passed", "xfailed", "seed 0 only", JUDGED_WITHOUT)
 
 
 #: The PC's seed-0 run has these; the GitHub record names them as not run there. Test A and its 30-seed check run code
@@ -523,7 +559,8 @@ def acceptance_verdict(rec: RunRecord) -> dict:
         wrong.setdefault(t, {})["not run"] = sorted(by_seed)
     return {"kind": "acceptance", "passed": bool(tests) and not wrong and not not_run, "tests": len(tests),
             "seeds": len(by_seed), "seeds_not_run": not_run, "wrong": wrong,
-            "pc_only": pc_only, "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
+            "pc_only": pc_only, "judged_without_disaster_1": sorted(t for t in tests if any(by_seed[s].get(t) == JUDGED_WITHOUT for s in by_seed)),
+            "expected_red": sorted(t for t in tests if any(by_seed[s].get(t) == "xfailed" for s in by_seed))}
 
 
 #: Cross-seed gates red until a later unit (owner, 2026-12-18): {gate: {unit, shows, why}}, expected_red.json's rules.
@@ -570,7 +607,13 @@ def judge_truth_side(gate: Gate, outcomes: list[dict], truth_store, k: int = 1) 
     seeds = [o["seed"] for o in outcomes]
     if not seeds or any(s not in stats for s in seeds):
         return {"kind": "mean", "truth_side": True, "passed": False}
-    return {"kind": "mean", "truth_side": True, "passed": bool(judge_mean(gate, [stats[s] for s in seeds], k)["passed"])}
+    got = [stats[s] for s in seeds]
+    if gate.pooled:
+        part, whole = map(sum, zip(*got))
+        if not whole:
+            return {"kind": "mean", "truth_side": True, "passed": False}
+        got = [part / whole]
+    return {"kind": "mean", "truth_side": True, "passed": bool(judge_mean(gate, got, k)["passed"])}
 
 
 def family_z(k: int) -> float:
@@ -625,6 +668,8 @@ def write_record(rec: RunRecord, out_dir: Path = OUT_DIR) -> Path:
                                 "measures": {str(s): m for s, m in rec.measures.items()},
                                 "acceptance": {str(s): a for s, a in rec.acceptance.items()},
                                 "failures": {str(s): f for s, f in rec.failures.items()},
+                                "disaster_1": {str(s): at for s, at in rec.legs.items()},
+                                "plant_calendar": {str(s): said for s, said in rec.calendar.items()},
                                 "band_spread": band_spread(rec)}, indent=2))
     return path
 
@@ -663,6 +708,10 @@ def _print_scan_terms(rec: RunRecord) -> None:
     accounts = [m["invoiced_account_terms"] for m in rec.measures.values() if "invoiced_account_terms" in m]
     for key in accounts[0] if accounts else ():
         print(f"  invoiced by account, {key:36s} {statistics.fmean(m[key][0] for m in accounts):,.3f}")
+    season = [m["season_as_scanned"] for m in rec.measures.values() if "season_as_scanned" in m]
+    for key in season[0] if season else ():
+        seen = [m[key][0] for m in season]
+        print(f"  {key:44s} {statistics.fmean(seen):.3f}  ({min(seen):.3f}..{max(seen):.3f})")
 
 
 def band_spread(rec: RunRecord) -> dict:
@@ -764,7 +813,8 @@ def _platform_gates() -> list[Gate]:
     import order_plan
     import order_slopes
     import pre_registered_gates
-    b3_rows = once_a_seed(read(lambda cur: {c: bucket3.own_rows(bundle, bucket3.read_rows(cur, c)) for c in SPIKE_CHANNELS}))
+    # bucket 3 with the partners' own errors, on the types no event is charged as: this login cannot read which rows are errors. bucket3_alone_spike can
+    b3_rows = once_a_seed(read(lambda cur: {c: bucket3.calendar_rows(bundle, bucket3.read_rows(cur, c)) for c in SPIKE_CHANNELS}))
     slopes = once_a_seed(read(lambda cur: order_plan.season_slopes(*order_plan.units_by_month(cur))))
 
     def spike(channel: str, year: int):  # a channel's single year scatters too far to judge at one seed (17(a))
@@ -834,6 +884,34 @@ def _platform_gates() -> list[Gate]:
     ruled += [Gate(k, "mean", lambda seed, k=k: Outcome(passed=True, statistic=traded(seed)[k]), centre=c,
                    family=trade_terms.FAMILY)  # A4.14's share: recorded at one seed, never failed (17(a); owner, 2026-12-21)
               for k, c in trade_terms.centres(bundle).items()]
+
+    import spike_expectation
+    alone = once_a_seed(read(lambda cur: bucket3.alone_spikes(bundle, {c: bucket3.structural_rows(cur, c) for c in SPIKE_CHANNELS}),
+                             _validator_conn))
+
+    wait = spike_expectation.waiting()
+
+    def alone_spike(name: str):  # what the four bucket3_spike gates cannot see from raw: recorded in the truth-side store
+        def check(seed: int) -> Outcome:
+            if wait:
+                raise RuntimeError(f"{name} may read no world: {wait}")
+            return Outcome(passed=True, statistic=alone(seed)[name])
+        return check
+    ruled += [Gate(k, "mean", alone_spike(k), reads_truth=True, waiting=wait, centre=c, centre_se=se, family=spike_expectation.FAMILY)
+              for k, (c, se) in spike_expectation.centres().items()]       # owner queue 20261223-2358, for owner review
+
+    import setup_error_share
+
+    def setup_share(seed: int) -> Outcome:  # A6.16 on the setup errors: recorded in the truth-side store, judged over every seed
+        own_trends(seed)                    # the worst-kept sizes are this seed's file's
+        with _validator_conn() as conn, conn.cursor() as cur:
+            return Outcome(passed=True, statistic=setup_error_share.measure(cur))
+    ruled += [Gate(setup_error_share.GATE, "mean", setup_share, reads_truth=True, pooled=True, band=lambda n: setup_error_share.BAR)]
+
+    import rate_queries
+    deducted = once_a_seed(lambda: _with(_validator_conn, rate_queries.a401_measure))
+    ruled += [Gate(k, "mean", lambda seed, k=k: Outcome(passed=True, statistic=deducted(seed)[k]), reads_truth=True, band=lambda n, b=b: b)
+              for k, b in rate_queries.a401_bands(bundle.constant("group10_floors", "OPDED")).items()]  # A4.01's rate, on the average alone (owner, 2026-12-30)
 
     import copack_terms
     copacked = once_a_seed(read(copack_terms.measure))
@@ -998,9 +1076,12 @@ def _platform_measures(seed: int) -> dict:
             produced = production_terms(cur)
             import invoiced_terms
             by_account = invoiced_terms.accounts(cur, bundle)
+            import season_expectation
+            season = {k: v for k, v in season_expectation.measure(cur).items() if k.startswith(season_expectation.SCANNED)}
         return {**band_measures.measure(conn), "scan_revenue_terms": {k: [v, None, None] for k, v in found.items()},
                 "trade_share_terms": trade, "production_terms": produced,
-                "invoiced_account_terms": {k: [v, None, None] for k, v in by_account.items()}}
+                "invoiced_account_terms": {k: [v, None, None] for k, v in by_account.items()},
+                "season_as_scanned": {k: [v, None, None] for k, v in season.items()}}
 
 
 #: What A5.29's minimum moves, by seed (ruling 20261221-0230, condition 10). Costing tables only.
@@ -1078,7 +1159,7 @@ class PytestRun:
     the messages of failed tests that cannot reach truth."""
 
     def __init__(self, seed: int, marks: str, vals: dict, may_be_empty: bool = False,
-                 what: tuple[str, ...] = ("tests",)):
+                 what: tuple[str, ...] = ("tests",), extra: dict[str, str] | None = None):
         import harness
         self.seed, self.marks, self.ok = seed, marks, (0, 5) if may_be_empty else (0,)
         OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1087,7 +1168,7 @@ class PytestRun:
         self.said = Path(self.tmp.name) / "failures.json"
         self.child = subprocess.Popen(
             [sys.executable, "-m", "pytest", "-q", "-p", "acceptance_outcomes", "-m", marks, *what], cwd=ROOT,
-            env={**harness.child_env(vals, seed), "CINDERHAVEN_OUTCOMES": str(self.out),
+            env={**harness.child_env(vals, seed), **(extra or {}), "CINDERHAVEN_OUTCOMES": str(self.out),
                  "CINDERHAVEN_FAILURES": str(self.said),
                  "CINDERHAVEN_WAIT_FOR": str(self.go)}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -1152,13 +1233,23 @@ def _platform_acceptance(seed: int) -> dict[str, str]:
 _COLLECTING: dict[int, list[PytestRun]] = {}
 
 
+def _no_disaster_1(seed: int) -> dict[str, str]:
+    """What this seed's acceptance run is told when its world was built with disaster 1's switch on and has no disaster: it came back, or no size fits."""
+    import expected_red
+    import harness
+    legs = harness.LEGS.get(seed, {}).get("legs")
+    if not legs or legs["disaster 1"]:
+        return {}
+    return {expected_red.NOT_HERE: "1", **({harness.DISASTER_1_OFF: legs["why"]} if legs["why"] else {})}
+
+
 def _collect(seed: int) -> list[PytestRun]:
     import harness
     vals = harness.harness_values()
     harness.guard(vals)
     these = "acceptance and not pages" + (" and not pc_only" if os.environ.get(ON_GITHUB) == "1" else "")
     if seed != 0:
-        return [PytestRun(seed, f"{these} and not seed0 and not seed_independent", vals)]
+        return [PytestRun(seed, f"{these} and not seed0 and not seed_independent", vals, extra=_no_disaster_1(seed))]
     return [PytestRun(0, f"{these} and not seed_independent", vals),
             PytestRun(0, f"{these} and seed_independent",
                       {**vals, "HARNESS_PG_PORT": NO_WORLD_PORT}, may_be_empty=True)]
@@ -1169,6 +1260,11 @@ def _stop_collecting() -> None:
     for runs in _COLLECTING.values():  # a seed that stopped before its tests leaves no pytest waiting
         for r in runs:
             r.stop()
+
+
+def _with(connect: Callable, of: Callable):
+    with connect() as conn:
+        return of(conn)
 
 
 def _validator_conn():
@@ -1245,6 +1341,8 @@ def database_lane(i: int, tree: Path, port: str, truth: Path) -> Callable[[int, 
 
 #: "1" on a GitHub lane: the truth-side gates are the workflow's truth job's (tests/ci_seeds.py), the `pc_only` tests the PC's.
 ON_GITHUB = "CINDERHAVEN_ON_GITHUB"
+#: "1" beside it in the one job that builds and judges every world (tests/one_job.py): there the truth-side gates are the lanes'.
+ONE_JOB = "CINDERHAVEN_ONE_JOB"
 
 
 def _lane_child(args) -> int:
@@ -1254,9 +1352,23 @@ def _lane_child(args) -> int:
         entry = repeat_entry(args.lane_seed, _platform_rebuild_fresh, _platform_world)
     else:
         store = truth_store.TruthStore(Path(args.lane_truth), _validator_conn)
-        gates = [g for g in _platform_gates() if not (g.truth_side and os.environ.get(ON_GITHUB) == "1")]
+        gates = [g for g in _platform_gates() if not (g.truth_side and os.environ.get(ON_GITHUB) == "1" and os.environ.get(ONE_JOB) != "1")]
         entry = seed_entry(args.lane_seed, _platform_rebuild, gates, _platform_world,
                            _platform_measures, store, _platform_acceptance, workers=GATE_WORKERS)
+        if os.environ.get(ON_GITHUB) != "1" and "not_built" not in entry:      # a reading, no gate: it stays in the truth-side store
+            import a402_split
+            a402_split.record(args.lane_seed, _validator_conn, store)
+        if os.environ.get(ONE_JOB) == "1" and "not_built" not in entry:         # yes or no twice, for this job's log alone
+            import ci_seeds
+            entry["online_waits"] = ci_seeds._online_waits()
+    if "outcomes" in entry:      # this child's output is the lane's log, which stays on the runner
+        import rate_queries
+        print(rate_queries.a401_line(args.lane_seed, _with(_reader_conn, rate_queries.a401_measure)), flush=True)
+    import harness
+    if args.lane_seed in harness.LEGS:                   # disaster 1 is on. Which center, and which it passed over, stay on the runner
+        entry["disaster_1"] = harness.LEGS[args.lane_seed]["legs"]
+    if args.lane_seed in harness.CALENDAR:
+        entry["plant_calendar"] = harness.CALENDAR[args.lane_seed]
     Path(args.lane_out).write_text(json.dumps(entry), encoding="utf-8")
     return 0
 
@@ -1281,7 +1393,7 @@ def _check_lane_databases(ports: list[str]) -> None:
 
 # Seed 0 as U10's store sales leave it (DECISIONS 2026-12-19). Each earlier unit's fixture stays, held to the one
 # before it by a fast test.
-U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_u10.json"
+U2_BASELINE = ROOT / "tests" / "fixtures" / "world_hashes_u11.json"
 
 
 DISK = Path(ROOT.anchor or "C:\\")
@@ -1314,7 +1426,7 @@ def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
     g = p.add_mutually_exclusive_group()
     g.add_argument("--seeds", type=int, default=None)
-    g.add_argument("--tier", choices=sorted(TIERS), help="mid: 6 seeds; close: the ruled 30")
+    g.add_argument("--tier", choices=sorted(TIERS), help="mid: 6 seeds; close: the ruled 30; measure: the same 30, which close nothing")
     g.add_argument("--repeat", type=int, metavar="N",
                    help="N rebuilds of run seed 0 (determinism), recorded as repeats, not seeds")
     for flag, kind in (("--lane-seed", int), ("--lane-out", str), ("--lane-truth", str)):
@@ -1350,7 +1462,8 @@ def seed0_problems(entry: dict, gates: list[Gate]) -> list[str]:
     """What one seed can show: its world against the baseline, the hard gates, every acceptance test. A cross-seed mean
     is judged on GitHub."""
     if "not_built" in entry:
-        return [f"not built: {entry['not_built'].get('guard')} {', '.join(entry['not_built'].get('tests', []))}".strip()]
+        why = entry["not_built"]
+        return [f"not built: {why.get('guard')} {why.get('why', '')}{', '.join(why.get('tests', []))}".strip()]
     base = json.loads(U2_BASELINE.read_text())["tables"]
     moved = sorted(t for t in set(base) | set(entry["world"]) if base.get(t) != entry["world"].get(t))
     return ([f"moved from the baseline: {', '.join(moved)}"] if moved else []) + [
@@ -1378,6 +1491,9 @@ def _main_run(args) -> int:
     path.write_text(json.dumps(entry), encoding="utf-8")
     problems = seed0_problems(entry, _platform_gates())
     print(f"record: {path}")
+    for g in _platform_gates():
+        if g.waiting:
+            print(f"  {g.name}: {g.waiting}")
     for line in problems or ["seed 0: world as the baseline, hard gates and every acceptance test as expected"]:
         print(f"  {line}")
     return 1 if problems else 0
@@ -1480,12 +1596,38 @@ def _rejudged(progress: Path, retested: Optional[Path] = None) -> RunRecord:
     return rec
 
 
+def _without_disaster_1(seed: int, why: str) -> bool:
+    """Whether the owner accepted this world without disaster 1, for this reason."""
+    sys.path.append(str(ROOT / "generation"))
+    from case_pack_why import ACCEPTED
+    return ACCEPTED.get(seed) == why
+
+
+def legs_table(legs: dict[int, dict]) -> list[str]:
+    """Disaster 1's legs by run seed, the worlds it came back from first. Yes or no, and a reason: nothing drawn."""
+    if not legs:
+        return []
+    sys.path.append(str(ROOT / "generation"))
+    from case_pack_why import WHY
+    back = {s: WHY[at["why"]] for s, at in sorted(legs.items()) if at["why"]}
+    asks = [q for q in next(iter(legs.values())) if q != "why"]
+    new = [s for s in back if not _without_disaster_1(s, legs[s]["why"])]
+    said = [f"A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in {len(new)} worlds the owner has not accepted without it"] if new else []
+    said += [f"disaster 1 is wholly off in {len(back)} of {len(legs)} worlds: an average of its figures is over {len(legs) - len(back)} worlds"] if back else []
+    return said + [
+        f"  seed {s}: {why}" for s, why in back.items()] + ["disaster 1's legs"] + [
+        f"  {q}: seeds {', '.join(str(s) for s, at in sorted(legs.items()) if at[q]) or 'none'}" for q in asks]
+
+
 def _report(rec: RunRecord) -> int:
+    for line in [*legs_table(rec.legs), *(f"  seed {s}: {said}" + (" (accepted by the owner, 2026-12-26)" if s in CALENDAR_ACCEPTED else "")
+                                          for s, said in sorted(rec.calendar.items()))]:
+        print(line)
     path = write_record(rec)
     print(f"record: {path}  ({rec.mode})")
     for name, v in rec.verdicts.items():
         fam = f"  ({shown(v)}; family k={v['family_k']}, z={v['z']})" if "family_k" in v else ""
-        word = "FAIL" if not v["passed"] else f"RED until {v['red_until']}" if v.get("gate_failed") else "PASS"
+        word = v["waiting"] if "waiting" in v else "FAIL" if not v["passed"] else f"RED until {v['red_until']}" if v.get("gate_failed") else "PASS"
         print(f"  {name:30s} {word}{fam}" + (f": {v['why']}" if "why" in v else ""))
     m = rec.verdicts.get("u2_run_seed")
     if m:

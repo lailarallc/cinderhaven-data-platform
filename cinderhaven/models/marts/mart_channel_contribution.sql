@@ -1,6 +1,8 @@
 -- Wholesale gross is what shipped and was invoiced (int_invoiced_lines; A1.01, owner 2026-12-21), and its COGS is on
 -- the same units. Small accounts' trade is on that gross too. A size with no cost keeps its revenue here and leaves its
 -- channel's COGS null, which the not_null test on total_cogs fails: neither is dropped in silence.
+-- Wholesale trade is the rate card as the remittances took it (A11.29), once trade claims are written: an event's cost and a
+-- trade claim are both parts of it, so neither is added to it (owner queue 20261223-2020, ruled by the reviewer).
 with invoiced as (
     select
         i.channel_type,
@@ -17,10 +19,10 @@ retailer as (
         'Retailer' as channel,
         (select gross_revenue from invoiced where channel_type = 'retailer') as gross_revenue,
         (select total_cogs from invoiced where channel_type = 'retailer') as total_cogs,
-        (select sum(deduction_amount) from {{ ref('int_retailer_payments') }}) as total_deductions,
+        (select sum(deduction_amount) from {{ ref('int_retailer_payments') }}{% if var('trade_claims_on') %} where deduction_type <> 'promo_billback'{% endif %}) as total_deductions,
         (select sum(coalesce(recovered_amount, 0)) from {{ ref('int_retailer_payments') }}) as total_recovered,
         (select sum(chargeback_amount) from {{ ref('stg_retailer_chargebacks') }}) as total_chargebacks,
-        (select sum(promo_cost) from {{ ref('stg_promotions') }}) as total_trade_spend,
+        {% if var('trade_claims_on') %}(select sum(trade_allowance) from {{ ref('stg_retailer_remittances') }}){% else %}(select sum(promo_cost) from {{ ref('stg_promotions') }}){% endif %} as total_trade_spend,
         0::numeric as total_fulfillment,
         0::numeric as total_platform_fees
 ),
@@ -30,10 +32,10 @@ distributor as (
         'Distributor' as channel,
         (select gross_revenue from invoiced where channel_type = 'distributor') as gross_revenue,
         (select total_cogs from invoiced where channel_type = 'distributor') as total_cogs,
-        (select sum(deduction_amount) from {{ ref('stg_distributor_deductions') }}) as total_deductions,
+        (select sum(deduction_amount) from {{ ref('stg_distributor_deductions') }}{% if var('trade_claims_on') %} where deduction_type <> 'promo_billback'{% endif %}) as total_deductions,
         (select sum(coalesce(recovered_amount, 0)) from {{ ref('stg_distributor_disputes') }}) as total_recovered,
         (select sum(chargeback_amount) from {{ ref('stg_distributor_chargebacks') }}) as total_chargebacks,
-        0::numeric as total_trade_spend,
+        {% if var('trade_claims_on') %}(select sum(trade_allowance) from {{ ref('stg_distributor_remittances') }}){% else %}0::numeric{% endif %} as total_trade_spend,
         0::numeric as total_fulfillment,
         0::numeric as total_platform_fees
 ),
@@ -63,8 +65,10 @@ small_account as (
         0::numeric as total_deductions,
         0::numeric as total_recovered,
         0::numeric as total_chargebacks,
-        -- A4.14's brand-wide accrual: no row gives the tier a rate of its own (plan U13)
-        (select 0.14 * gross_revenue from invoiced where channel_type = 'small_account') as total_trade_spend,
+        -- A4.14's brand-wide accrual: no row gives the tier a rate of its own (plan U13), and what its payments took above
+        -- their orders' accrual (A4.15; owner queue 20261223-2140, ruled by the reviewer)
+        (select 0.14 * gross_revenue from invoiced where channel_type = 'small_account')
+            + (select coalesce(sum(trade_allowance - order_trade_allowance), 0) from {{ ref('stg_small_account_remittances') }}) as total_trade_spend,
         0::numeric as total_fulfillment,
         (select sum(fees_amount) from {{ ref('stg_small_account_remittances') }}) as total_platform_fees
 ),

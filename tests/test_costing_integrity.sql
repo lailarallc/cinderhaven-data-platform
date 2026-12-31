@@ -33,11 +33,14 @@ WHERE b.units_remaining > l.units_produced
 HAVING COUNT(*) > 0
 
 UNION ALL
+-- a lot gains only what a wholesale customer sent back: received in one week, on the shelf the next
 SELECT 'lot balance increased over time', COUNT(*) FROM (
-    SELECT lot_code, units_remaining,
+    SELECT lot_code, sku, snapshot_date, units_remaining,
            LAG(units_remaining) OVER (PARTITION BY lot_code ORDER BY snapshot_date) AS prev
     FROM costing.fct_lot_balances
-) z WHERE prev IS NOT NULL AND units_remaining > prev
+) z WHERE prev IS NOT NULL AND units_remaining - prev > (
+    SELECT COALESCE(SUM(r.units_returned), 0) FROM raw.wholesale_returns r
+    WHERE r.sku = z.sku AND r.received_date > z.snapshot_date - 14 AND r.received_date <= z.snapshot_date - 7)
 HAVING COUNT(*) > 0
 
 UNION ALL

@@ -61,6 +61,14 @@ def cohort_delists(b=None) -> dict:
             for chain, _q0, left, why in x["listings"] if left is not None and left >= 0}
 
 
+def cohort_setups(b=None) -> dict:
+    """{(chain, size): the day it was set up there} for the 2022 launches still on that chain's shelf when the window opens."""
+    b = b or _bundle()
+    name = {i: ALL_SKUS[k]["sku"] for i, _r, _m, k in b.trial()["window_start"]["skus"]}
+    return {(chain, name[x["id"]]): quarter_start(q0) for x in b.trial()["listings"] if x["id"] in name
+            for chain, q0, left, _why in x["listings"] if q0 < 0 and (left is None or left >= 0)}
+
+
 @lru_cache(maxsize=None)
 def velocity():
     """(multiplier, factor, speed). multiplier: {size: its national velocity, before any trend}. factor: {(size, chain): its

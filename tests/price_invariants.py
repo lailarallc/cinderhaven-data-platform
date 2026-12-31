@@ -326,8 +326,8 @@ ORDER_PRICES_SQL = ("select l.order_id, l.sku, o.retailer_id, o.po_date, l.unit_
 OWED = ("U11: promo retail and the promoted club wholesale on A3.08's shelf series (invariant 4)",
         "U10/U11: the DTC effective price by SKU and week, after promotion and shipping",
         "U11: N37's small-account landed cost per unit (A3.17), and Amazon's listed price",
-        "U10: stale_price_retailer_file, the PO price beside the invoice price, its ledger row and its pricing_error "
-        "deduction; the rate is U10's start ruling (A3.21 against A4.05)",
+        "U11: stale_price_retailer_file's ledger row, one a PO: the PO price beside the invoice price and its pricing_error deduction are in the "
+        "world (raw.retailer_order_lines.po_unit_price), and the row waits for seed_error_injection.LEDGER_ON",
         "U11: the ledger key of every other price violation, (invariant, sku, account, week), and the registered "
         "exception's")
 

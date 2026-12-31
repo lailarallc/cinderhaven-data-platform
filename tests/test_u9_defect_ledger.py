@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "generation"))
 
 import seed_config  # noqa: E402
 
-MISSING = tuple(seed_config.MISSING_RATES)
+MISSING = tuple(f for fields in seed_config.OWN_FILE_FIELDS.values() for f in fields)
 
 
 def _gtin_ok(g: str) -> bool:
@@ -37,9 +37,9 @@ def test_the_planted_check_digits_are_the_failing_ones(db):
 
 
 def test_the_check_digit_count_is_a214s_share():
-    n = len(seed_config.ALL_SKUS)
+    n = len(seed_config.ALL_PRODUCTS)
     k = sum(not d["gtin_valid"] for d in seed_config.compute_defect_profile().values())
-    assert k == max(1, round(seed_config.GTIN_INVALID_RATE * n)), f"{k} planted on {n} SKUs"
+    assert k == round(seed_config.A214_MIX["check_digit"] / 100 * n), f"{k} planted on {n} SKUs"
 
 
 def test_every_null_field_is_a_ledger_row_and_nothing_else_is(db):

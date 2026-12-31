@@ -386,3 +386,21 @@ def test_the_seeder_writes_no_refund_after_the_window(planned):
     assert got["refunds"] and max(r["at"].date() for r in got["refunds"]) <= WINDOW_END
     due = len(orders) * 0.045 - len(got["refunds"])
     assert 200 < due < 500, due   # about half of the last month's, which are not squeezed in
+
+
+def test_only_the_disasters_code_is_left_out():
+    """Three orders alike: one with no code, one with a shopper's code, one with disaster 2's. The first two are read, whole."""
+    row = (date(2025, 3, 20), "a@mail.example", "VT", False, "30.00", "0", "35.00", "paid", "fulfilled", "9.00", "35.00", "0.90", "0", "34.10", "shopify_payments", "visa")
+    said = {after.ORDERS_SQL: [("A", None, *row), ("B", "WELCOME10", *row), ("C", after.CODE, *row)], after.LINES_SQL: [(i, "S", 3, "30.00") for i in "ABC"],
+            after.REFUNDS_SQL: [(i, row[0], "5.00", "wrong_item") for i in "BC"], after.CHARGEBACKS_SQL: [(i, row[0], "5.00", "fraudulent", "lost") for i in "AC"], after.DOORS_SQL: []}
+    got = after.read(said.__getitem__)
+    assert set(got["orders"]) == {"A", "B"} and all(o["lines"] == [("S", 3, 3000)] and o["day"] == row[0] for o in got["orders"].values())
+    assert [r[0] for r in got["refunds"]] == ["B"] and [r[0] for r in got["chargebacks"]] == ["A"]
+
+
+def test_the_code_is_the_disasters_and_every_reader_says_the_same():
+    import own_site
+    import seed_price_inversion
+    assert after.CODE == seed_price_inversion.CODE
+    parity = (after.ROOT / "tests" / "acceptance" / "test_generator_parity.py").read_text(encoding="utf-8")
+    assert parity.count(f"discount_code IS DISTINCT FROM '{after.CODE}'") == 3 and all(after.CODE in s for s in (own_site.ORDERS_SQL, own_site.CODES_SQL, own_site.LINES_SQL))

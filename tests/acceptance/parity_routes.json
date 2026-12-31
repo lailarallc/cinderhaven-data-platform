@@ -108,11 +108,24 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group10_floors|printed|A10.07|A10.07's edge in the hold's year: the run before, then the run after": {
+  "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
+  "class": "exact",
+  "route": "owed",
+  "suite": "generator parity",
+  "writer": "U10"
+ },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the co-pack lead it slips by": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
   "suite": "generator parity",
+  "writer": "U10"
+ },
+ "group10_floors|printed|A10.07|A10.07's hold-cut fit: the co-pack slip in days, then the hold's own days": {
+  "assertion": "tests/acceptance/test_survivability.py: test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days holds the hold and its release to the ledger's days, supplier by supplier, which fixes the hold's own days; the slip is those days and A5.29's lead",
+  "route": "suite",
+  "suite": "survivability",
   "writer": "U10"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the cover in days, then the net cut's ends": {
@@ -122,7 +135,7 @@
   "suite": "generator parity",
   "writer": "U10"
  },
- "group10_floors|printed|A10.07|A10.07's hold-cut fit: the gross co-pack slip the cover absorbed": {
+ "group10_floors|printed|A10.07|A10.07's hold-cut fit: the gross co-pack slip, before the cover": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
@@ -135,6 +148,10 @@
   "route": "owed",
   "suite": "generator parity",
   "writer": "U10"
+ },
+ "group10_floors|printed|A10.07|A10.07's hold-cut fit: the materials' cut at the longer lead, then both together at their longest": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it. The built data holds the co-packed runs alone and no in-house cut, as A10.07's row says, so nothing built can be held to it. The co-packers' net cut's ends are an owed arm of their own"
  },
  "group10_floors|printed|A10.07|A10.07's hold-cut fit: the materials' gross slip": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
@@ -164,7 +181,7 @@
   "suite": "generator parity",
   "writer": "U10"
  },
- "group10_floors|printed|A10.07|A10.07's y1 priority-loss day": {
+ "group10_floors|printed|A10.07|A10.07's y1 days: priority loss, the late fee, the hold": {
   "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
   "class": "exact",
   "route": "owed",
@@ -178,11 +195,10 @@
   "suite": "generator parity",
   "writer": "U10"
  },
- "group10_floors|printed|A10.07|A10.07's y2 edge: the run before, then the run after": {
-  "assertion": "days past co-packer terms by year on costing.fct_supplier_invoices reproduce A10.07's ladder exactly: invoice dollars and dates equal U16's daily ledger (U18 Q8); needs U9's COGS and A5.30's co-packers; U9 turns on U15's paid-date rule, and no invoice runs past the ledger's worst days (owner, 2026-11-15)",
-  "class": "exact",
-  "route": "owed",
-  "suite": "generator parity",
+ "group10_floors|printed|A10.07|A10.07's y3 days, the note in it: priority loss, the late fee, the hold": {
+  "assertion": "tests/acceptance/test_survivability.py: test_each_supplier_past_the_line_is_held_and_released_on_the_ledgers_days holds the hold and its release to the ledger's days, supplier by supplier; the two earlier days, priority loss and the late fee, stay owed under the arm on the dates U16's daily ledger derives, whose dates include each year's three",
+  "route": "suite",
+  "suite": "survivability",
   "writer": "U10"
  },
  "group10_floors|printed|A10.08|A10.08 Walmart in-full below its tolerance line, share of months": {
@@ -466,7 +482,7 @@
   "suite": "structural deductions",
   "writer": "U10"
  },
- "group10_floors|printed|A10.17|A10.17's three moved means, late/OTIF, pricing_error and overage, each its band's log-normal mean": {
+ "group10_floors|printed|A10.17|A10.17's three moved means, late/OTIF off the built fines, pricing_error and overage at their band's mean": {
   "assertion": "tests/acceptance/test_structural_deductions.py: each type's mean and width at A10.17's, on bucket 3 before injection; short_ship and late_otif on the draw (tests/test_bucket3.py). Every bucket, before corruption, is U11's half",
   "route": "suite",
   "suite": "structural deductions",
@@ -518,7 +534,7 @@
   "suite": "generator parity",
   "writer": "U10"
  },
- "group10_floors|printed|A10.19|A10.19's edge: y2's worst at the run before, the date and size it gives, then the run after": {
+ "group10_floors|printed|A10.19|A10.19's edge: the worst of the hold's year at the run before, the date and size it gives, then the run after": {
   "assertion": "runs at the held co-packer complete no earlier than the release plus A5.29's lead time (green when U9 builds A5.30's co-packers)",
   "class": "exact",
   "route": "owed",
@@ -749,11 +765,23 @@
   "suite": "company character",
   "writer": "U13"
  },
+ "group10_floors|printed|A4.07|A4.07 on deductions Cinderhaven owed: the rate, then won and partly won": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it"
+ },
+ "group10_floors|printed|A4.07|A4.07 on the partner's errors: the mix, won and partly won, the rate, then with no queue": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it"
+ },
+ "group10_floors|printed|A4.07|A4.07's blend by year, then the partner's share of disputed dollars": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it"
+ },
  "group10_floors|printed|A4.07|A4.07's derived blend, the row and group 4's doc": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it. The runner's dispute_recovery_blended gate reads the blend off the row; off the red list 2026-12-19, having passed narrowly at 30 seeds"
  },
- "group10_floors|printed|A4.07|A4.07's derived evidence mix, then won and partly won, the row and group 4's doc": {
+ "group10_floors|printed|A4.07|A4.07's evidence mix, then won and partly won, from the sizing, the row and group 4's doc": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it. The runner's dispute_recovery_blended gate reads the blend off the row; off the red list 2026-12-19, having passed narrowly at 30 seeds"
  },
@@ -792,6 +820,10 @@
   "route": "suite",
   "suite": "company character",
   "writer": "U13"
+ },
+ "group10_floors|printed|A4.08|A4.08's structural part, then what the cash ledger reads, the row and group 4's doc": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it"
  },
  "group10_floors|printed|A4.08|A4.08's y3 deltas and the pool, group 9's doc": {
   "assertion": "the filing cascade and the write-off",
@@ -927,7 +959,7 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
- "group10_floors|printed|A4.34|A4.34's hand-count estimate: A4.07's blend at one pack in four, then one in two, the row and group 4's doc": {
+ "group10_floors|printed|A4.34|A4.34's hand-count estimate from the sizing: A4.07's blend at one pack in four, two and three, then the partner's errors at one in four and two, the row and group 4's doc": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it"
  },
@@ -1693,7 +1725,7 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
- "group10_floors|printed|A9.08|A9.08's hire-me return: the analyst's hourly cost, the bucket-1 recovery, the multiple": {
+ "group10_floors|printed|A9.08|A9.08's hire-me return: the analyst's hourly cost, then the return on all disputes and on bucket-1 work": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
@@ -1705,11 +1737,11 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
- "group10_floors|printed|A9.08|A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, group 9's doc": {
+ "group10_floors|printed|A9.08|A9.08's recovery per dispute-hour, bucket-1, no queue, achievable, each beside the rate it reads, group 9's doc": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
- "group10_floors|printed|A9.08|A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, the row": {
+ "group10_floors|printed|A9.08|A9.08's recovery per dispute-hour, bucket-1, no queue, achievable, each beside the rate it reads, the row": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
@@ -1733,6 +1765,10 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group10_floors|printed|A9.13|A9.13's first spring at the ends of D0's band, the daily ledger": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
  "group10_floors|printed|A9.13|A9.13's fixed-charge ratio on the daily interest": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
@@ -1746,6 +1782,14 @@
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
  "group10_floors|printed|A9.13|A9.13's spring days": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group10_floors|printed|A9.13|A9.13's y1 need on the daily ledger, the most it is over a day's base, then its peak and that day's base": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
+ "group10_floors|printed|A9.13|A9.13's y1 need on the daily ledger: days over the line, the first of them, days over the base": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
@@ -2834,6 +2878,10 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
+ "group9_ledger|printed|A3.02|A3.02's overall COGS as a share of net sales, y1 -> y3, its plausibility anchor, its verification record and the review packet's page 7": {
+  "route": "unread",
+  "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
+ },
  "group9_ledger|printed|A3.04|A3.04's back-cast unit uplift, whole then to one decimal, the correction marker": {
   "class": "exact",
   "note": "raw.price_history's list is A3.04's by SKU, account and year to the cent; the back-cast uplift keys are that list's y1 and y2 against y3 (U9 close-out, 2026-12-15)",
@@ -3038,6 +3086,12 @@
   "suite": "U12's canonical restatement",
   "writer": "U12"
  },
+ "group9_ledger|printed|A9.02|A9.02's EBITDA as a percent of net, the review packet's page 13": {
+  "assertion": "A9.02's derived EBITDA restates the canonical figures",
+  "route": "suite",
+  "suite": "U12's canonical restatement",
+  "writer": "U12"
+ },
  "group9_ledger|printed|A9.02|A9.02's EBITDA share of gross, group 9's headline": {
   "assertion": "A9.02's derived EBITDA restates the canonical figures",
   "route": "suite",
@@ -3117,6 +3171,12 @@
   "writer": "U12"
  },
  "group9_ledger|printed|A9.02|A9.02's wholesale COGS ratio, the row and A3.02's copy": {
+  "assertion": "A9.02's derived EBITDA restates the canonical figures",
+  "route": "suite",
+  "suite": "U12's canonical restatement",
+  "writer": "U12"
+ },
+ "group9_ledger|printed|A9.02|A9.02's y3 EBITDA with settlement at accrual alone, % of gross": {
   "assertion": "A9.02's derived EBITDA restates the canonical figures",
   "route": "suite",
   "suite": "U12's canonical restatement",
@@ -3311,7 +3371,7 @@
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },
- "group9_ledger|printed|A9.13|A9.13's y1 commitment shortfall: the peak need, the base, the collateral unused": {
+ "group9_ledger|printed|A9.13|A9.13's y1 peak on the yearly ledger: the need, how far it is under the base, the base": {
   "route": "unread",
   "why": "printed for the spec gate's figure checks; no seeder reads it (plan U15's landings table)"
  },

@@ -27,7 +27,7 @@ select
     ol.units_current,
     l.units_ordered,
     l.units_shipped,
-    l.units_ordered - l.units_shipped as units_short,
+    greatest(l.units_ordered - l.units_shipped, 0) as units_short,  -- a line may ship over: that is no short
     l.units_shipped < l.units_ordered as is_short,
     l.shortfall_reason
 

@@ -1,7 +1,7 @@
 """A4.14's 14% of all gross, across seeds (owner, 2026-12-21: a 17(a) cross-seed gate on the share). PYTEST_DONT_REWRITE
 
 The share is recorded trade over all gross, over the whole window, both read as tests/trade_share.py reads them. Trade is
-A11.29's card on what each account's orders invoiced, as those orders accrued it, paid or not, and gross is what shipped, so which accounts' lines short at the
+A11.29's card on what each account's orders invoiced, as those orders accrued it, paid or not (what is taken above it is A4.15's, tests/trade_share.py), and gross is what shipped, so which accounts' lines short at the
 plant moves the share a little in every world. No one world can be held to the cent, which is why the share is judged
 here; the card itself stays exact, row by row, in tests/acceptance/test_trade_on_the_card.py.
 

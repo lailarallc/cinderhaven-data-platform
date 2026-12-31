@@ -1,0 +1,26 @@
+{
+ "over_ship": {
+  "found": 172.3,
+  "share": 0.2654
+ },
+ "at partners": {
+  "found": 98.2,
+  "share": 0.4422
+ },
+ "at small shops": {
+  "found": 74.0,
+  "share": 0.0308
+ },
+ "price_tier": {
+  "found": 2.6,
+  "share": 0.4296
+ },
+ "both planted": {
+  "found": 174.9,
+  "share": 0.2678
+ },
+ "item_setup": {
+  "found": 8.8,
+  "share": 0.5042
+ }
+}

@@ -265,6 +265,19 @@ def test_classify_keeps_only_tests_that_passed_both_ways_and_never_read_the_seed
     assert c.classify(with_db, without, lambda mod: mod == "s.py") == ["m.py::a"]
 
 
+def _not_tests(listed: list[str]) -> list[str]:
+    """The listed names no collected test has, but for their parameters: GitHub's pytest is newer than this PC's and names a long one another way."""
+    have = {t.partition("[")[0] for t in seed_runs.acceptance_suite()}
+    return sorted(t for t in set(listed) if t.partition("[")[0] not in have)
+
+
+def test_every_name_on_the_proven_list_is_a_test():
+    """A renamed test falls off the list unseen, and a later test could take its old name. Red: start by-hand.yml's `classify` job and commit
+    what it sends."""
+    listed = json.loads((seed_runs.ROOT / "tests" / "acceptance" / "seed_independent.json").read_text(encoding="utf-8"))["tests"]
+    assert _not_tests([*listed, "tests/acceptance/test_canonical_channels.py::test_renamed"]) == ["tests/acceptance/test_canonical_channels.py::test_renamed"]
+
+
 def test_seed_independent_tests_run_at_seed_0_only_and_there_with_no_database(monkeypatch):
     import harness
     monkeypatch.setattr(harness, "harness_values", lambda: {"HARNESS_PG_PORT": "55432"})
@@ -272,7 +285,7 @@ def test_seed_independent_tests_run_at_seed_0_only_and_there_with_no_database(mo
     runs = []
 
     class Fake:
-        def __init__(self, seed, marks, vals, may_be_empty=False):
+        def __init__(self, seed, marks, vals, may_be_empty=False, extra=None):
             runs.append((seed, marks, vals["HARNESS_PG_PORT"]))
             self.marks = marks
 
@@ -326,7 +339,7 @@ def test_the_listed_tests_are_marked_at_collection():
 # ── Tiers, the disk floor ────────────────────────────────
 
 def test_the_tiers_are_six_mid_unit_and_the_ruled_thirty_at_close():
-    assert seed_runs.TIERS == {"mid": 6, "close": seed_runs.RULED_SEED_COUNT} and seed_runs.RULED_SEED_COUNT == 30
+    assert seed_runs.TIERS == {"mid": 6, "measure": seed_runs.RULED_SEED_COUNT, "close": seed_runs.RULED_SEED_COUNT} and seed_runs.RULED_SEED_COUNT == 30
 
 
 def test_a_repeat_run_stops_before_it_starts_under_forty_gigabytes_and_seed_0_does_not(monkeypatch, capsys):

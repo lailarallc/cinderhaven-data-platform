@@ -41,7 +41,7 @@ GROSS = [32.500, 40.625, 46.71875]        # A1.01 ladder, exact (owner, 2026-09-
 GROSS_PRE = 25.0                         # A1.01 window start
 S_DTC = 0.10                              # A8.01
 TRADE = 0.14                              # A4.14 rate-card accrual
-OPDED = [0.045, 0.0525, 0.060]            # A4.01
+OPDED = [0.0341, 0.0410, 0.0466]         # A4.01
 OVERSETTLE = 0.115                        # A4.15 midpoint, owner-signed; band 0.08-0.15
 OVERSETTLE_ACHIEVABLE = 0.0               # A4.15 achievable: settlements within +/-2% of accrual, accrued at the
                                           # event. The band's midpoint, as OVERSETTLE is the current band's.
@@ -342,10 +342,18 @@ ACOS = 0.25                               # A11.30 Amazon advertising, share of 
                                           # carries beside the point.
 ACOS_BAND = (0.20, 0.30)                  # A11.30's ACoS band, share of Amazon sales: A11.32's window band runs both
                                           # ends (U21: typed here, was read from A11.30's prose)
-DIO = [58, 60, 62]                        # A9.12
 DAYS_RAW_PACK = 20                        # A9.12 raw and packaging
+# A9.12, what the plant holds (owner, 2026-12-27: month by month, its own opening): finished goods by month of 2023 to 2025, in days of
+# that year's cost of goods, both at loaded cost. The mean of the platform's 30 worlds, run 52061728272 at d48297c. NOT SIGNED.
+HELD_DAYS = [[32.99, 31.95, 30.39, 32.81, 32.66, 32.77, 35.36, 35.89, 44.38, 47.64, 44.60, 37.51],
+             [27.86, 31.62, 33.46, 35.10, 36.00, 37.00, 36.21, 36.70, 42.94, 46.16, 44.94, 32.73],
+             [21.28, 31.80, 34.36, 36.47, 38.21, 37.19, 34.64, 34.41, 37.81, 42.30, 39.92, 34.46]]
+HELD_MIDDLE = 15                          # A9.12: a month's mean is the stock on its 15th, straight lines between (DECISIONS 2026-12-26, L1)
+DIO = [DAYS_RAW_PACK + sum(m) / 12 for m in HELD_DAYS]                       # A9.12, DERIVED: the held mean over raw and packaging
+PLAN_GOODS_DAYS = [38, 40, 42]            # A9.21, what the plant plans to hold: finished goods, days. No line of the ledger reads it
+PLAN_BUILD_PCT = 0.40                     # A9.21, the planned Q4 build, share of finished goods
 DPO = 32                                  # A9.11
-BUILD_PCT = 0.40                          # A9.12, owner-signed
+BUILD_PCT = [12 * max(m) / sum(m) - 1 for m in HELD_DAYS]                    # A9.12, DERIVED: the held build, the highest month over the mean
 RESIDUALS = [0.20, 0.29, 0.38]            # A9.15 open deduction residuals
 BILLBACK_MCB = 0.090                      # A4.31 share of gross deducted from remittances
 
@@ -424,7 +432,7 @@ INPUTS = [
     ("D0, net standing draw at window start", "1.0 (band 0.5-1.5)", "owner-signed 2026-09-11"),
     ("maintenance capex", "0.30", "owner-signed 2026-09-11"),
     ("owner tax distribution rate", "0.35 of positive pre-tax income", "owner-signed 2026-09-11"),
-    ("Q4 build, share of finished goods", "0.40", "owner-signed on A9.12"),
+    ("Q4 build, share of finished goods", "the highest month held over the year's mean", "DERIVED from A9.12's held months"),
     ("peak month", "first half of November", "DERIVED: DPO after the last build receipt, DSO before the first Q4 collection"),
     ("finished-goods share of DIO", "(DIO - 20) / DIO", "DERIVED from A9.12"),
 ]
@@ -1080,18 +1088,34 @@ def dso():
     return whole, resid_days, blended
 
 
+def held_on(cogs):
+    """A9.12's finished goods on a day, $M, as the plant holds them. Flat before the first month's middle, all of 2022 with it, and after the last's."""
+    mids = [date(2023 + t, m + 1, HELD_MIDDLE) for t in range(3) for m in range(12)]
+    held = [HELD_DAYS[t][m] * cogs[t] / 365 for t in range(3) for m in range(12)]
+
+    def at(d):
+        if d <= mids[0]:
+            return held[0]
+        for k in range(len(mids) - 1):
+            if d < mids[k + 1]:
+                return held[k] + (held[k + 1] - held[k]) * (d - mids[k]).days / (mids[k + 1] - mids[k]).days
+        return held[-1]
+    return at
+
+
 def working_capital(cogs):
     import group10_floors as F           # F imports this module at load; imported here so load order holds
     # A4.08's current recovery per bucket-pool dollar, exact: the series group10_floors.recovery() publishes. It was
     # typed here as RECOVERY = [0.053, 0.043, 0.039] and was left behind when A4.08 moved on 2026-09-21 (U4)
-    recovery = F.filing_cascade()["current"]
+    # and, from A4.07's restatement (DECISIONS#a407-restated), all three buckets: the ledger counts cash
+    recovery = F.filing_cascade()["cash"]
     _, _, d = dso()
     ar = [GROSS[t] * d[t] / 365 for t in range(3)]
     inv = [cogs[t] * DIO[t] / 365 for t in range(3)]
     ap = [cogs[t] * DPO / 365 for t in range(3)]
     fg_share = [(DIO[t] - DAYS_RAW_PACK) / DIO[t] for t in range(3)]
     fg = [fg_share[t] * inv[t] for t in range(3)]
-    build = [BUILD_PCT * fg[t] for t in range(3)]
+    build = [BUILD_PCT[t] * fg[t] for t in range(3)]
     accrual = [(BILLBACK_MCB + OPDED[t]) * GROSS[t] * (d[t] - RESIDUALS[t] / GROSS[t] * 365) / 365
                for t in range(3)]
     resid_net = [RESIDUALS[t] * (1 - recovery[t]) for t in range(3)]
@@ -1104,12 +1128,14 @@ def working_capital(cogs):
     # from one of its two parts.
     on_faire = FAIRE_SPLIT["marketplace"] + FAIRE_SPLIT["direct_program"]
     d_pre = d[0] - (1 - S_DTC) * SHARE["small"][0] / 100.0 * on_faire * (DAYS_TO_PAY["small"] - FAIRE_DAYS_BEFORE)
-    nwc_pre = (GROSS_PRE * d_pre / 365 + c0 * DIO[0] / 365 - c0 * DPO / 365
+    # the stock's own opening: the first month held, flat before its middle, and raw and packaging on 2022's cost of goods
+    inv_pre = held_on(cogs)(date(2022, 12, 31)) + c0 * DAYS_RAW_PACK / 365
+    nwc_pre = (GROSS_PRE * d_pre / 365 + inv_pre - c0 * DPO / 365
                - (BILLBACK_MCB + OPDED[0]) * GROSS_PRE * (d_pre - RESIDUALS[0] / GROSS[0] * 365) / 365
                - RESIDUALS[0] * (1 - recovery[0]))
     return dict(ar=ar, inv=inv, ap=ap, fg_share=fg_share, fg=fg, build=build,
                 accrual=accrual, resid_net=resid_net, nwc=nwc, nwc_pre=nwc_pre, dso=d,
-                inv_pre=c0 * DIO[0] / 365)   # A9.12's start value at 31 Dec 2022 (DECISIONS#pre-window-2022)
+                inv_pre=inv_pre)             # A9.12's start value at 31 Dec 2022 (DECISIONS#pre-window-2022)
 
 
 def borrowing_base(wc):
@@ -1117,7 +1143,7 @@ def borrowing_base(wc):
     adv = [0.85 - (dil[t] - 0.05) for t in range(3)]
     dtc_ar = [S_DTC * GROSS[t] * DAYS_DTC / 365 for t in range(3)]
     elig = [(wc["ar"][t] - RESIDUALS[t] - dtc_ar[t]) * (1 - INELIGIBLE_90D) for t in range(3)]
-    fg_peak = [(1 + BUILD_PCT) * wc["fg"][t] for t in range(3)]
+    fg_peak = [wc["fg"][t] + wc["build"][t] for t in range(3)]
     inv_leg = [min(0.5 * fg_peak[t], INV_SUBLIMIT) for t in range(3)]
     return dict(dilution=dil, advance=adv, eligible=elig, inv_leg=inv_leg,
                 base=[adv[t] * elig[t] + inv_leg[t] for t in range(3)])
@@ -1199,13 +1225,16 @@ def handoff(base, L, cogs):
     y1 is short against the COMMITMENT only - the base carries it - so the remedy is a
     bigger commitment and the gap until it lands is payment timing. From y2 the need
     passes the BASE as well, and no upsize is a remedy.
+
+    A year inside its line has no shortfall to fund: its days are None, an empty place the rows say in words, and its
+    DPO is A9.11's own, never a negative stretch (reviewer, 2026-12-28, ruling 20261228-0700).
     """
     short = [-a for a in L["avail"]]
+    days = [short[t] / (cogs[t] / 365) if short[t] > 0 else None for t in range(3)]
     return dict(short=short,
                 binds=["commitment" if COMMITMENT[t] < base["base"][t] else "base" for t in range(3)],
                 vs_base=[L["peak"][t] - base["base"][t] for t in range(3)],
-                dpo_days=[short[t] / (cogs[t] / 365) for t in range(3)],
-                dpo_to=[DPO + short[t] / (cogs[t] / 365) for t in range(3)],
+                dpo_days=days, dpo_to=[DPO + (x or 0.0) for x in days],
                 ap_run=[c / 24 for c in cogs])
 
 
@@ -1238,7 +1267,7 @@ DAILY_INPUTS = [
     ("flow reconciliation", "$1K on EBITDA, capex, distributions", "owner-signed 2026-10-20 (U18); flows only, 2026-10-21"),
     ("AP timing", "the run nearest each invoice's 32nd day", "owner-signed 2026-10-21: DERIVED from A9.11's DPO 32"),
     ("payroll phase", "first payday Friday 7 January 2022", "owner-signed 2026-10-21"),
-    ("inventory ramp", "base linear to DIO; build up Aug-Sep, down Oct-Dec", "owner-signed 2026-10-21"),
+    ("inventory", "finished goods as held, month by month; raw and packaging 20 days", "owner, 2026-12-27; not signed"),
     ("seasonal shapes", "wholesale and Amazon A7.19; own site A8.17", "owner-signed 2026-10-21"),
 ]
 
@@ -1277,15 +1306,15 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
     hold. The pre-window year runs on GROSS_PRE only to give 31 December y0 its balances; the draw is set to D0 there.
     Invoices collect at each account's days to pay (A9.11), Faire's on-platform half at 30 days before 2023-07-05
     (A3.20); deductions leave at remittance (A4.31 + A4.01); residuals stay open for A9.15's days of gross. Inventory
-    holds A9.12's DIO, its base moving across the year to the year's level, with the +40% finished-goods build in
-    August-September sold through Q4. Purchases invoice daily and are scheduled to the AP run nearest DPO 32; a run
+    is A9.12's: finished goods as the plant holds them month by month, the Q4 build in them, and raw and packaging at 20
+    days, moving across the year to the year's level. Purchases invoice daily and are scheduled to the AP run nearest DPO 32; a run
     pays oldest first up to the line (U18). Payroll pays every 14 days. Interest accrues daily at the month's prime
     plus 1.5% (A9.14) and is paid at month end."""
     import group10_floors as F           # F imports this module at load; imported here so load order holds
     from group8_dtc import MONTH as A817  # group 8 imports this module; read lazily (U16)
     P = pnl()
     wc = working_capital(P["cogs"])
-    rec = F.filing_cascade()["current"]
+    rec = F.filing_cascade()["cash"]                                 # all three buckets, as working_capital() reads it
     pay = payroll()
     # A5.22's co-packed share split by A5.30; glass is not split from materials, because no row registers its share
     # of COGS, so materials carry net 30 (U16's scope names the simplification)
@@ -1346,24 +1375,15 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
     shape = [gross_day[i] / gross_of(i) for i in range(n)]
     # ---- inventory, purchases, payroll accrual
     cogs_y = lambda y: c0 if y < 0 else P["cogs"][y]
-    inv, fg = [0.0] * n, [0.0] * n
+    inv, fg, held = [0.0] * n, [0.0] * n, held_on(P["cogs"])
     for i in range(n):
         y, t, d = yi[i], t_of(i), days[i]
-        start = cogs_y(y - 1) * DIO[max(y - 1, 0)] / 365 if y > -1 else c0 * DIO[0] / 365
-        end = cogs_y(y) * DIO[t] / 365
+        start = cogs_y(y - 1) * DAYS_RAW_PACK / 365 if y > -1 else c0 * DAYS_RAW_PACK / 365
+        end = cogs_y(y) * DAYS_RAW_PACK / 365
         ny = 366 if calendar.isleap(d.year) else 365
         frac = (d - date(d.year, 1, 1)).days / float(ny - 1)
-        base = start + frac * (end - start) if y > -1 else end
-        fgs = (DIO[t] - DAYS_RAW_PACK) / float(DIO[t])
-        b = BUILD_PCT * fgs * base
-        if 8 <= d.month <= 9:
-            build = b * ((d - date(d.year, 8, 1)).days + 1) / 61.0
-        elif d.month >= 10:
-            build = b * (1 - ((d - date(d.year, 10, 1)).days + 1) / 92.0)
-        else:
-            build = 0.0
-        inv[i] = base + build
-        fg[i] = fgs * base + build
+        fg[i] = held(d)
+        inv[i] = fg[i] + (start + frac * (end - start) if y > -1 else end)
     relief = [cogs_y(yi[i]) * shape[i] for i in range(n)]
     purchase = [relief[i] + inv[i] - (inv[i - 1] if i else inv[0]) for i in range(n)]
     payday = set()
@@ -1398,7 +1418,7 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
     draw, accrued = d0, 0.0
     sprung, spring_day, bump_from = [False] * 3, [None] * 3, [None] * 3
     cert = None
-    out = dict(day=[], draw=[], avail=[], line=[], ap=[], late=[], past=[], late_fee=[0.0, 0.0, 0.0], run_detail=[],
+    out = dict(day=[], draw=[], avail=[], line=[], base=[], ap=[], late=[], past=[], late_fee=[0.0, 0.0, 0.0], run_detail=[],
                interest=[0.0, 0.0, 0.0], held=[], runs=[], copack=[], materials=[],
                supplier={}, eb=[0.0, 0.0, 0.0], capex=[0.0, 0.0, 0.0], fees=[0.0, 0.0, 0.0], over_line=0.0)
     cia_until = {}
@@ -1507,6 +1527,7 @@ def daily_ledger(call=None, d0=D0, capex=CAPEX, ap_timing=None):
         if (d + timedelta(1)).month != d.month or (sprung[t] and d.weekday() == 4):
             cert = base_on(i)
         out["day"].append(d); out["draw"].append(draw); out["avail"].append(avail); out["line"].append(line)
+        out["base"].append(base_on(i))       # the day's own base, beside the certificate the line reads
         out["ap"].append(sum(q[3] for q in queue))
         out["late"].append(sum(q[3] for q in queue if q[1] <= d))     # held past its run: the stretch
         # A10.07's late fee, 1.5% a month from 30 days past due: a READING, not charged (no P&L line carries it)
@@ -1597,10 +1618,12 @@ def _values():
         collateral=bb["base"][0] - Lg["peak"][0],
         dpo_days=H["dpo_days"],
         dpo_to=H["dpo_to"],
-        short=H["short"],
-        run_share=H["short"][0] / H["ap_run"][0] * 100,
-        ap_run=H["ap_run"][0],
-        invoice_days=H["short"][0] / (GROSS[0] / 365),
+        # y1's exceedance and its three measures, empty together when the line carries y1's need
+        short_y1=H["short"][0] if H["short"][0] > 0 else None,
+        run_share=H["short"][0] / H["ap_run"][0] * 100 if H["short"][0] > 0 else None,
+        ap_run=H["ap_run"][0] if H["short"][0] > 0 else None,
+        invoice_days=H["short"][0] / (GROSS[0] / 365) if H["short"][0] > 0 else None,
+        dpo_y1=H["dpo_to"][0] if H["short"][0] > 0 else None,
         upsize=COMMITMENT[1] / bb["base"][0] * 100,
         vs_base=H["vs_base"],
         y3_zero=(lo + hi) / 2,
@@ -1742,6 +1765,8 @@ def _printed_restated_21(V):
          P["ratio"]),
         ('A9.02', "A9.02's wholesale COGS ratio, group 9's P&L block",
          P["ratio"]),
+        ('A3.02', "A3.02's overall COGS as a share of net sales, y1 -> y3, its plausibility anchor, its verification record and the review packet's page 7",
+         [P["cogs"][t] / P["net"][t] * 100 for t in range(3)]),
         ('A9.02', "A9.02's price band, EBITDA % of gross at the low corner then the high, the row and group 9's doc",
          band),
         ('A9.02', "y3 EBITDA at every point of the price band, A9.02 and group 9's doc",
@@ -1753,6 +1778,8 @@ def _printed_restated_21(V):
         ('A9.02', "A9.02's achievable, settlement then own-site DTC, then the total at each tier against y3 EBITDA",
          [pf["settlement"], tf["settlement"], dtc[1], dtc[0], own, own / GROSS[2] * 100, pf["dtc"], tf["dtc"],
           S_DTC * 100, Af["ebitda"], Af["pct"], Ac["ebitda"], Ac["pct"], abs(eb3), ebp[2]]),
+        ('A9.02', "A9.02's y3 EBITDA with settlement at accrual alone, % of gross",
+         [pnl(oversettle=OVERSETTLE_ACHIEVABLE)["ebitda"][2] / GROSS[2] * 100]),
         ('A9.02', "A9.02's achievable, owed: A4.31's residual, the full tier if A4.31 sits in A4.15's excess, and A6.15's recovery on A4.31",
          [res, Af["pct_if_excess"], Af["a431_recovery"]]),
         ('A9.13', "A9.02's achievable against current, then its deduction and settlement points of all its points, A9.13 and group 9's doc",
@@ -1766,9 +1793,9 @@ def _printed_restated_21(V):
         ('A9.13', "the y3 funding gap and its band, A9.13 and group 9's doc",
          [V["gap"]] + V["gap_band"]),
         ('A9.13', 'the y1 exceedance absorbed by payment timing: $M, days of COGS, share of an AP run, the run, days of invoicing',
-         [V["short"][0], V["dpo_days"][0], V["run_share"], V["ap_run"], V["invoice_days"]]),
+         [V["short_y1"], V["dpo_days"][0], V["run_share"], V["ap_run"], V["invoice_days"]]),
         ('A9.13', "the ladder group 10 inherits: days of COGS, then DPO, A9.13 and group 9's doc",
-         V["dpo_days"] + V["dpo_to"]),
+         V["dpo_days"] + [V["dpo_y1"]] + V["dpo_to"][1:]),
         ('A9.13', 'the peak need over the base in y2 and y3, A9.13',
          V["vs_base"][1:]),
         ('A9.13', "the loan under the base at the y1 peak, A9.13 and group 9's doc",
@@ -1835,7 +1862,7 @@ def _printed_restated_21(V):
         ('A9.12', "A9.12's build on the line, in months",
          [Lg["on_line"] * 12]),
         ('A9.14', "A9.14's finished goods at the November peak",
-         [(1 + BUILD_PCT) * x for x in wc["fg"]]),
+         [f + b for f, b in zip(wc["fg"], wc["build"])]),
         ('A9.14', "A9.14's sizing: the projected y2 base, and the margin the $4.5M commitment clears it by",
          [bb["base"][1], (bb["base"][1] - COMMITMENT[1]) / bb["base"][1] * 100]),
         ('A9.14', "A9.14's sizing, the November y1 amendment's present note: the y2 base, the margin, the upsize against the base examined, that base",
@@ -1862,10 +1889,12 @@ def _printed_restated_21(V):
          Lg["peak"]),
         ('A9.13', "A9.13's excess availability",
          Lg["avail"]),
-        ('A9.13', "A9.13's y1 commitment shortfall: the peak need, the base, the collateral unused",
-         [Lg["peak"][0], bb["base"][0], bb["base"][0] - Lg["peak"][0]]),
+        ('A9.13', "A9.13's y1 peak on the yearly ledger: the need, how far it is under the base, the base",
+         [Lg["peak"][0], bb["base"][0] - Lg["peak"][0], bb["base"][0]]),
         ('A9.02', "A9.02's EBITDA as a percent of gross, the row",
          ebp),
+        ('A9.02', "A9.02's EBITDA as a percent of net, the review packet's page 13",
+         [V["ebitda"][t] / P["net"][t] * 100 for t in range(3)]),
         ('A9.02', "A9.02's copy of A9.01's opex",
          P["opex"]),
         ('A9.02', "A9.02's gross profit as a share of gross, y1 -> y3",
@@ -1953,13 +1982,13 @@ def _printed_group11(V):
         ('A4.15', "the y3 zero crossing in A4.15's band",
          [V["y3_zero"] * 100]),
         ('A9.13', 'the y1 exceedance in $M',
-         [V["short"][0]]),
+         [V["short_y1"]]),
         ('A9.13', 'the collateral in $K, the marker',
          [V["collateral"] * 1000]),
         ('A9.13', 'the ladder, DPO, and the base passed from y2, the marker',
-         V["dpo_days"] + V["dpo_to"] + V["vs_base"][1:]),
+         V["dpo_days"] + [V["dpo_y1"]] + V["dpo_to"][1:] + V["vs_base"][1:]),
         ('A9.14', "the gap, its band, then y1's exceedance and days, the A9.14 fees marker",
-         [V["gap"]] + V["gap_band"] + [V["short"][0] * 1000, V["dpo_days"][0]]),
+         [V["gap"]] + V["gap_band"] + [V["short_y1"] and V["short_y1"] * 1000, V["dpo_days"][0]]),
         ('A10.17', 'the gap and its band, the A10.17 bands marker',
          [V["gap"]] + V["gap_band"]),
         ('A11.25', 'A11.25 revenue test, 2024 gross $M',
@@ -2222,9 +2251,10 @@ def main():
     print("   what binds                     %s" % " / ".join(H["binds"]))
     print("   peak need less the base        %s   (negative = collateral to spare)" % _f(H["vs_base"]))
     print("   DPO stretch that funds it      %s days  -> DPO %d becomes %s"
-          % (_f(H["dpo_days"], 2), DPO, _f(H["dpo_to"], 1)))
-    print("   one semi-monthly AP run        %s   (y1 shortfall is %.1f%% of one run, %.2f days of invoicing)"
-          % (_f(H["ap_run"]), 100 * H["short"][0] / H["ap_run"][0], H["short"][0] / (GROSS[0] / 365)))
+          % (" / ".join("none" if x is None else "%.2f" % x for x in H["dpo_days"]), DPO, _f(H["dpo_to"], 1)))
+    print("   one semi-monthly AP run        %s   (%s)"
+          % (_f(H["ap_run"]), "y1 has no shortfall" if H["short"][0] <= 0 else "y1 shortfall is %.1f%% of one run, %.2f days "
+             "of invoicing" % (100 * H["short"][0] / H["ap_run"][0], H["short"][0] / (GROSS[0] / 365))))
     print("   springing trigger y1 / from the Q1 y2 upsize   %.2f / %.2f" % (L["trigger"][0], L["trigger"][1]))
 
     if "--bands" in sys.argv:

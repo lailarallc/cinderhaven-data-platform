@@ -225,7 +225,7 @@ def test_the_record_is_written_with_commit_seeds_and_verdicts(tmp_path):
     rec = seed_runs.run([0, 1, 2], lambda s: None, _stub_gates())
     data = json.loads(seed_runs.write_record(rec, tmp_path).read_text())
     assert set(data) == {"commit", "inputs", "built_at", "mode", "seeds", "passed", "outcomes", "verdicts", "not_built", "measures", "acceptance", "failures",
-                         "band_spread"}
+                         "disaster_1", "plant_calendar", "band_spread"}
     assert data["seeds"] == [0, 1, 2]
 
 
@@ -511,9 +511,45 @@ U10_MOVED = {
 def test_u10s_baseline_moves_only_the_tables_it_names():
     fx = seed_runs.ROOT / "tests" / "fixtures"
     old = json.loads((fx / "world_hashes_u13.json").read_text())["tables"]
-    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    new = json.loads((fx / "world_hashes_u10.json").read_text())["tables"]
     assert set(new) - set(old) == U10_ADDED and not set(old) - set(new)
     assert {t for t in old if new[t] != old[t]} == U10_MOVED
+
+
+#: The tables U11 moves on seed 0, against U10's baseline. Slice 2 planted nothing and moved none. A4.01's pool on every
+#: channel's gross (DECISIONS 2026-12-22, "A4.01's base on seed 0", which says why each one follows) moves twelve; slice 4's promo calendar
+#: moves raw.promotions; slice 3's written revisions move the orders, what follows them and costing; slice 6a corrects
+#: the product file and its history and plants the setup errors (DECISIONS 2026-12-23).
+U11_MOVED = {
+    "copack.sku_inventory", "costing.dim_inventory_lots", "costing.fct_inventory_snapshot", "costing.fct_lot_balances",
+    "costing.fct_lot_shipments", "costing.fct_product_costs", "costing.fct_production_runs",
+    "costing.fct_supplier_invoices", "raw.distributor_chargebacks", "raw.distributor_deductions",
+    "raw.distributor_disputes", "raw.distributor_order_lines", "raw.distributor_orders", "raw.distributor_remittances",
+    "raw.distributor_shipment_lines", "raw.distributor_shipments", "raw.placement_costs", "raw.po_revisions", "raw.product_master", "raw.product_master_history",
+    "raw.promotions", "raw.retailer_chargebacks", "raw.retailer_deductions", "raw.retailer_dispute_evidence",
+    "raw.retailer_disputes", "raw.retailer_order_lines", "raw.retailer_orders", "raw.retailer_pack_records",
+    "raw.retailer_post_audit_claims", "raw.retailer_receipt_lines", "raw.retailer_remittances",
+    "raw.retailer_shipment_lines", "raw.retailer_shipments", "raw.small_account_order_lines", "raw.small_account_orders",
+    "raw.small_account_receipt_lines", "raw.small_account_remittances", "raw.small_account_shipment_lines",
+    "raw.small_account_shipments",
+    # slices 11 and 11a (DECISIONS 2026-12-24): other sellers on Amazon, the price policy and monitor, and subscriptions that end
+    "raw.amazon_3p_listings", "raw.amazon_buy_box", "raw.amazon_fees", "raw.amazon_order_lines", "raw.amazon_orders", "raw.map_policy",
+    "raw.map_price_monitor", "raw.marketplace_events", "raw.shopify_subscription_cancellations",
+    # slice 12, disaster 2 (DECISIONS 2026-12-25): the shops' orders on the own site, their accounts, and the price policy's flags
+    "raw.map_violations", "raw.shopify_chargebacks", "raw.shopify_order_lines", "raw.shopify_orders", "raw.shopify_payouts", "raw.shopify_refunds",
+    "raw.shopify_transactions", "raw.small_accounts",
+    # slice 11, disaster 1 (DECISIONS 2026-12-25): the center's stores sell out and sell at 40 times
+    "raw.scan_data"}
+
+
+def test_u11s_baseline_adds_four_tables_and_moves_only_the_tables_it_names():
+    fx = seed_runs.ROOT / "tests" / "fixtures"
+    old = json.loads((fx / "world_hashes_u10.json").read_text())["tables"]
+    new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
+    assert set(new) - set(old) == {"raw.error_events", "raw.distributor_mcb_windows", "raw.wholesale_returns", "raw.deduction_type_changes"} and not set(old) - set(new)
+    assert new["raw.error_events"]["rows"] == 0  # no stream is planted yet
+    assert new["raw.wholesale_returns"]["rows"]      # loads ship over (slice 5), and a case-pack slip comes back
+    assert {t for t in old if new[t] != old[t]} == U11_MOVED
 
 
 def test_seed_all_exit_3_with_a_report_becomes_guard_tripped(monkeypatch):
@@ -524,6 +560,85 @@ def test_seed_all_exit_3_with_a_report_becomes_guard_tripped(monkeypatch):
     with pytest.raises(harness.GuardTripped) as e:
         harness._run("seed_all.py", ["x"], {k: "v" for k in harness.KEYS}, ROOT, [], 9)
     assert e.value.detail == TRIP
+
+
+CAME_BACK = {"guard": harness.DISASTER_1, "why": "cancels"}
+
+
+def came_back(monkeypatch, seed):
+    """run_seed with every process stubbed: each build's (disaster 1 held off?, what seed_all.py then does)."""
+    ran = []
+
+    def fake_run(cmd, cwd=None, env=None):
+        off = env.get(harness.DISASTER_1_OFF)
+        ran.append(off)
+        if not off:
+            Path(env["CINDERHAVEN_GUARD_REPORT"]).write_text(json.dumps(CAME_BACK))
+            return subprocess.CompletedProcess(cmd, harness.GUARD_TRIP_EXIT)
+        Path(env["CINDERHAVEN_LEGS_REPORT"]).write_text(json.dumps({"legs": {"why": off}}))
+        return subprocess.CompletedProcess(cmd, 0)
+    for name, stub in (("harness_values", lambda: {k: "v" for k in harness.KEYS}), ("guard", lambda _v: None), ("apply_roles", lambda _v: None),
+                       ("plant_preserved", lambda _v: None), ("LEGS", {})):
+        monkeypatch.setattr(harness, name, stub)
+    monkeypatch.setattr(harness.subprocess, "run", fake_run)
+    monkeypatch.setenv(harness.DISASTER_1_OFF, "jars")                 # a stray value in the shell never reaches a build
+    try:
+        harness.run_seed(seed)
+        return ran, harness.LEGS
+    except harness.GuardTripped as e:
+        return ran, e.detail
+
+
+def test_a_world_disaster_1_comes_back_from_is_built_again_without_it_and_run_seed_0_stops(monkeypatch):
+    assert came_back(monkeypatch, 7) == ([None, "cancels"], {7: {"legs": {"why": "cancels"}}})
+    # seed 12 has too few of the size to leave (ruling 20261225-0230, condition 5; the owner's yes of 2026-12-24)
+    assert came_back(monkeypatch, 12) == ([None, "cancels"], {12: {"legs": {"why": "cancels"}}})
+    assert came_back(monkeypatch, 0) == ([None], CAME_BACK)
+
+
+@pytest.mark.parametrize("weeks, word", [(None, None), (1, 0), (2, 0), (3, 1)])
+def test_a_world_whose_calendar_the_lost_weeks_changed_says_so_and_over_two_weeks_the_run_fails(monkeypatch, capsys, weeks, word):
+    def fake_run(cmd, cwd=None, env=None):
+        if weeks:
+            Path(env["CINDERHAVEN_CALENDAR_REPORT"]).write_text(str(weeks))
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(harness, "CALENDAR", {})
+    monkeypatch.setattr(harness.subprocess, "run", fake_run)
+    monkeypatch.setattr(harness, "child_env", lambda *_a: {})
+    harness._run("seed_all.py", ["x"], {}, Path("."), [], 14)
+    said = {} if word is None else {14: harness.CALENDAR_WORDS[word]}
+    assert harness.CALENDAR == said and str(weeks) not in "".join(said.values())
+    assert seed_runs.RunRecord(commit="c", seeds=[14], calendar=said).passed is (word != 1)
+
+
+def test_the_owner_accepted_world_19s_calendar_by_name_and_no_other_worlds():
+    past, small = harness.CALENDAR_WORDS[1], harness.CALENDAR_WORDS[0]
+    run = lambda **said: seed_runs.RunRecord(commit="c", seeds=list(range(30)), calendar={int(s[1:]): w for s, w in said.items()})  # noqa: E731
+    assert run(s19=past, s2=small).passed and run(s19=past).past_the_calendars_limit == []
+    assert not run(s19=past, s18=past).passed and run(s19=past, s18=past).past_the_calendars_limit == [18]
+    assert harness.WEEKS_IT_MAY_CHANGE == 2, "the limit did not move for it"
+
+
+def test_a_run_with_such_a_world_says_so_first_and_is_a_rehearsal(monkeypatch, capsys, tmp_path):
+    at = {"disaster 1": True, "Kroger": True, "Sprouts": False}
+    legs = {0: {"why": None, **at}, 4: {"why": "cancels", **dict.fromkeys(at, False)}}
+    rec = seed_runs.RunRecord(commit="c", seeds=[0, 4], legs=legs)
+    assert not rec.passed and rec.came_back == [4] and seed_runs.RunRecord(commit="c", seeds=[0], legs={0: legs[0]}).passed
+    lines = seed_runs.legs_table(legs)
+    assert lines[0].startswith("A REHEARSAL, NOT A CLOSE RUN") and lines[2].startswith("  seed 4: fewer subscriptions")
+    assert lines[1].endswith("is wholly off in 1 of 2 worlds: an average of its figures is over 1 worlds")
+    assert "  Kroger: seeds 0" in lines and "  Sprouts: seeds none" in lines and seed_runs.legs_table({}) == []
+
+
+def test_the_four_worlds_the_owner_accepted_do_not_make_a_rehearsal_and_a_new_one_or_a_new_reason_does():
+    off = {1: "cancels", 3: "shelf", 8: "shelf", 12: "cancels"}
+    at = lambda gone: {s: {"why": gone.get(s), "disaster 1": s not in gone} for s in range(30)}  # noqa: E731
+    run = lambda gone: seed_runs.RunRecord(commit="c", seeds=list(range(30)), legs=at(gone))  # noqa: E731
+    assert run(off).passed and run(off).came_back == []
+    assert seed_runs.legs_table(at(off))[0] == "disaster 1 is wholly off in 4 of 30 worlds: an average of its figures is over 26 worlds"
+    for gone, back in (({**off, 7: "pool"}, [7]), ({**off, 26: "calendar"}, [26]), ({**off, 12: "shelf"}, [12])):
+        assert not run(gone).passed and run(gone).came_back == back
+        assert seed_runs.legs_table(at(gone))[0].startswith("A REHEARSAL, NOT A CLOSE RUN: disaster 1 came back in 1 worlds")
 
 
 def test_the_void_guard_message_prints_the_limit_it_enforces():
@@ -537,13 +652,10 @@ def test_the_void_guard_message_prints_the_limit_it_enforces():
     assert "(limit 1.5%)" in msg and "1.63%" in msg, msg
 
 
-def _seed_all_with_build_results(monkeypatch, tmp_path, statuses):
-    import importlib
+def _seed_all_with_build_results(monkeypatch, fresh, tmp_path, statuses):
     monkeypatch.setenv("DATABASE_URL", "host=localhost port=5999 dbname=w user=g password=x")
     sys.path.insert(0, str(ROOT / "generation"))
-    for m in ("seed_config", "seed_all"):
-        sys.modules.pop(m, None)
-    seed_all = importlib.import_module("seed_all")
+    seed_all = fresh("seed_config", "seed_all")
     monkeypatch.setattr(seed_all, "DBT_PROJECT", tmp_path)
     (tmp_path / "target").mkdir()
 
@@ -555,15 +667,15 @@ def _seed_all_with_build_results(monkeypatch, tmp_path, statuses):
     return seed_all
 
 
-def test_a_dbt_build_whose_tests_fail_is_a_recorded_refusal(monkeypatch, tmp_path):
-    seed_all = _seed_all_with_build_results(monkeypatch, tmp_path, ["pass", "fail", "skipped"])
+def test_a_dbt_build_whose_tests_fail_is_a_recorded_refusal(monkeypatch, fresh, tmp_path):
+    seed_all = _seed_all_with_build_results(monkeypatch, fresh, tmp_path, ["pass", "fail", "skipped"])
     with pytest.raises(seed_all.DbtTestsFailed) as e:
         seed_all.full_build()
     assert e.value.tests == ["node.1"]
 
 
-def test_a_dbt_build_with_an_error_fails_loudly(monkeypatch, tmp_path):
-    seed_all = _seed_all_with_build_results(monkeypatch, tmp_path, ["fail", "error"])
+def test_a_dbt_build_with_an_error_fails_loudly(monkeypatch, fresh, tmp_path):
+    seed_all = _seed_all_with_build_results(monkeypatch, fresh, tmp_path, ["fail", "error"])
     with pytest.raises(seed_all.SeedError) as e:
         seed_all.full_build()
     assert not isinstance(e.value, seed_all.DbtTestsFailed)

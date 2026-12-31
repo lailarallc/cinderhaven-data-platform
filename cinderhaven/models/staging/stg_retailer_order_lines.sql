@@ -13,5 +13,6 @@ select
     revision_count,
     is_cancelled,
     unit_price,
+    po_unit_price,
     line_total
 from source

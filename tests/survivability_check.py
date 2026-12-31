@@ -73,8 +73,8 @@ class Line:
         return cls(*row)
 
     def below(self, value: float) -> bool:
-        """Below the drop: a lower score for a percentage, more days for a day count."""
-        return value > self.drop if self.unit == "days" else value < self.drop
+        """Past the drop: a score under it for a percentage; for a day count the day itself, since A10.07 holds "at 45 days past due"."""
+        return value >= self.drop if self.unit == "days" else value < self.drop
 
 
 @dataclass(frozen=True)
