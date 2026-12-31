@@ -78,6 +78,7 @@ Owner: "the A4.01 test judges the 30-dataset average, within 0.125 of a point, a
 - **Known limit:** between full rounds nothing checks the rate, and no test fails on the published dataset alone.
 - **The lanes cannot judge it.** Their truth job stops a world before the fines are written, so the reading stops there with an error. A build with a disaster on never goes that way.
 - **Do not:** put the room to one dataset again, or print a dataset's rate where the public can read it.
+  One exception (owner, 2026-12-31): the published dataset's own rate is printed in A4.01's signed row. No other dataset's rate is published.
 - **Lands with** the commit that vendors the signed rows, not before.
 - **Not merged.**
 
