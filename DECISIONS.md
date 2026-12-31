@@ -19,6 +19,26 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-31 — The close's averages: 29 of 30, dataset 1 stopped; six accepted out of range, by name, for this close only (owner)
+
+Owner: "Six averages: accepted by name for this close only, shown at full size, no range widened, no row changed." And: "Dataset 1: left out of this close. Say '29 of 30, dataset 1 stopped' wherever the averages appear. Keep the 85% floor."
+
+Read in private run 52903808310, 29 of 30, dataset 1 stopped. The platform's own verdict there is FAIL, and accepting the six does not change it.
+
+| Average | Reads | Allowed |
+|---|---|---|
+| `a511_internal_fill[y3]`, 2025 fill, % | 94.8385 | 93.801 to 94.602 |
+| `a512_fill_failure[y3]`, 2025 units shipped short, % | 4.7936 | 5.137 to 5.863 |
+| `a912_finished_goods[y3]`, 2025, $M | 2.5424 | 2.574 to 2.674 |
+| `a912_q4_build[y3]`, 2025, $M | 0.7367 | 0.239 to 0.735 |
+| `a101_wholesale_invoiced[y3]`, 2025, $M | 42.2594 | 41.916 to 42.178 |
+| `a414_recorded_trade_share`, % | 14.0029 | 13.997 to 14.0026 |
+
+- **The eight deduction-spike checks** read built datasets there for the first time, and pass.
+- **Seven more averages are out of range** and already on the list until U11: own cuts in all three years, short-shipped in 2023 and 2024, scored in full in 2024 and 2025.
+- **None of the six joins `expected_red_gates.json`.** An entry holds the words of 30 datasets, and 29 built.
+- **Do not** read this as an answer for a later run: the acceptance ends with this close.
+
 ### 2026-12-31 — Seed 0 recorded on the rows signed for the close (ruling 20261228-1600, reviewer, for owner review)
 
 - **Recorded from private GitHub runs** 52685485922 and 52903808310, which agree table for table, as does the second run's repeat: `world_hashes_u11.json` and `costing_world_u9.json`. 44 of 84 tables moved; the set of tables is the same.
@@ -81,6 +101,17 @@ Owner: "the A4.01 test judges the 30-dataset average, within 0.125 of a point, a
 - **A4.08's structural part is unread:** no test reads it alone.
 - **Lands with** the commit that vendors the signed rows, not before.
 - **Not merged.**
+
+### 2026-12-30 — Registered before it is drawn: the eight deduction-spike checks' expected values, on seeds 1870 to 1933 (owner)
+
+- **What it reads:** how much heavier January and February's deductions are than an average month's when a dataset is built right, by channel (retailer, distributor) and year (2024, 2025), on two readings: every type, and the types that follow an event. Eight values, each with its standard error. No dataset is built: the wholesale seeders run on made-up sales.
+- **Why:** the eight `bucket3_alone_spike` checks compare the built datasets with these values. The values they hold now came from seeds 3100 to 3163, drawn on 2026-12-24 without being registered and before a deduction's day was drawn once. They judge nothing, so the checks wait and a close run refuses to start.
+- **The run:** seeds 1870 to 1933, never drawn, 64 made-up datasets with 30 draws each, once, on GitHub in the private repository, with `tests/spike_expectation.py` as it is at commit cc76e743a988883d395e7af71b054afbb78d1cb3 (branch `u11-payment-days`), on the build the close run will use.
+- **How it is read:** the values are taken as drawn, whatever they are. No built dataset has been read by these checks.
+- **Stop:** a value 0.1 or more from A7.19's multiple comes back as a question, and nothing is drawn again. `tests/test_bucket3.py` on that branch holds the file to it.
+- **Known before the run:** the script does not see a built dataset's own sales, so which sizes run out, and when, can differ there. No standard error here covers that.
+- **Seeds:** 1870 to 1933 are spent once drawn. No other block changes.
+- **This entry registers the seeds and nothing else.** The script, the checks and the values are not on main.
 
 ### 2026-12-29 — The days-to-pay check undoes the hold's moves in the accounts' mix, and still reads every payment as built (owner; ruling 20261230-2100, reviewer, for owner review; written before its runs)
 
@@ -495,6 +526,14 @@ delivery that had arrived by week 10, goods for later weeks among them, so it wa
   **Corrected the same day:** this line first said "none under 75". The reading compared with 60 both times. World 0's third rotation is under 75 (private run 52022834142); the count at 75 is being read. On the old
   one a single rotation is, the published world's third. The measure changed after that red; the old one had counted goods meant for later weeks.
 - **Both calibrations read the same** with the hold in (bias run 52014081037), so only their key is re-recorded.
+### 2026-12-26 — Plant stockouts stay as built, and the data says so (owner)
+
+Owner: "Stockouts: option 4. They stay as built and the data's notes say runs are held back to empty a shelf. Draft the close wording: forecast error explains about a tenth of the misses and the rest has no registered cause. A9.12 becomes what is held, with the planned days in a row of their own. The hold and the note are settled once, at the close. No further stockout sizing."
+
+- **Why no cause was built:** forecast error, late runs, both together and a missing ingredient were sized on 30 worlds (branch `u10-stockout-cause`, runs 51982602980 and 51991898626). A5.25's forecast error alone misses 0.45 of A5.11's 4.72 points of fill at A5.42's 18 safety days, and 3.51 at none.
+- **No number of safety days reaches A5.11,** so A5.42 stands (ruling 20261227-0010, ruled by the reviewer, for owner review).
+- **Now:** README, "Notes on the data". No figure, input or signed row changes.
+- **At the close, for signature:** the new words in A5.21, A9.12 restated to what is held, and the planned days in A9.21. The first hold and the owners' note are settled there, once.
 
 ### 2026-12-26 — A Costco club that runs out of a size stops selling it until stock arrives (owner)
 
