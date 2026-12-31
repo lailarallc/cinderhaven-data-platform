@@ -186,7 +186,7 @@ OVER_UNRECORDED = " UNION ALL ".join(f"""
 @pytest.mark.db
 @pytest.mark.world("pre_corruption")
 def test_every_line_shipped_over_is_a_row_in_the_ledger(db):
-    """Red in a world with loads until the last ledger step is on (seed_error_injection.LEDGER_ON; owner queue 20261223-1700). Pass or fail only: a count is truth's."""
+    """Written by the last ledger step (seed_error_injection.LEDGER_ON; owner queue 20261223-1700). Pass or fail only: a count is truth's."""
     with db.cursor() as cur:
         cur.execute(f"SELECT NOT EXISTS ({OVER_UNRECORDED})")
         assert cur.fetchone()[0], "a line shipped over and the ledger does not say so"

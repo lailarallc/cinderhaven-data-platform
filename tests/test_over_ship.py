@@ -137,7 +137,7 @@ def _drawn_as_their_chances(lines) -> bool:
 
 
 def test_the_lines_drawn_over_are_their_chances_share(monkeypatch):
-    """On made-up lines with made-up chances, and it can fail: every line drawn over, or none. With check_shipped this stands in for the
+    """On made-up lines with made-up chances, and it can fail: every line drawn over, or none. With check_shipped this stood in for the
     ledger's own test until LEDGER_ON (ruling 20261227-1100)."""
     lines = [replace(_certain(so.ONE_CASE, order=f"made-up-{i}"), chance={so.ONE_CASE: 0.2, so.OWN_PACK: 0.1}) for i in range(4000)]
     assert _drawn_as_their_chances(lines)

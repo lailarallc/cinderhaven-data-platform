@@ -225,12 +225,13 @@ def test_the_streams_here_are_the_frames():
     assert tuple(s.name for s in last.STREAMS) == inj.STREAMS
 
 
-def test_the_step_is_off_opens_nothing_and_is_owed(monkeypatch, capsys):
+def test_the_step_is_on_and_owed_no_more_and_off_it_opens_nothing(monkeypatch, capsys):
+    owed = any("LEDGER_ON" in line for line in r7_ledger_check.OWED_BY_U11)
+    assert owed != inj.LEDGER_ON, "the owed line and the switch change together"
+    monkeypatch.setattr(inj, "LEDGER_ON", False)
     monkeypatch.setattr(last.psycopg2, "connect", lambda *_a, **_k: pytest.fail("it opened a connection"))
     last.main()
     assert "nothing written" in capsys.readouterr().out
-    owed = any("LEDGER_ON" in line for line in r7_ledger_check.OWED_BY_U11)
-    assert owed != inj.LEDGER_ON, "the owed line and the switch change together"
 
 
 def test_the_step_stays_off_in_the_pre_injection_world(monkeypatch):

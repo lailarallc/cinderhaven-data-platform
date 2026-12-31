@@ -108,13 +108,9 @@ def test_a_test_on_two_lists_stops_the_run(tmp_path):
 
 
 # ---------------------------------------------------------------- the lists themselves
-def test_the_red_list_names_its_one_test_and_nothing_else():
-    """Only ever remove a line: it is gone at U11's close."""
-    r7 = "tests/acceptance/test_r7_ledger.py::"
-    assert {t: (e["step"], e["switch"]) for t, e in RED.items()} == {
-        r7 + "test_subscription_orders_and_dollars_are_a8_02s_once_the_boxes_disaster_1_stopped_are_put_back": ("the last ledger step", LEDGER)}
-    assert all(set(e) == {"unit", "shows", "why", "step", "switch"} and e["unit"] == "U11" and e["why"] for e in RED.values())
-    assert not er.is_on(LEDGER)
+def test_the_red_list_is_empty_now_the_last_ledger_step_is_on():
+    """No line is ever added. Its last one, the put-back test, left it with the step (2026-12-31)."""
+    assert RED == {} and er.is_on(LEDGER)
 
 
 def test_every_test_judged_without_the_disaster_has_a_linked_check_of_its_own():
