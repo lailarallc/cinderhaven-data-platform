@@ -2195,6 +2195,18 @@ Owner queue 20261224-2000, section 5. It replaces "flat's January on the close r
 - **If the calendar or the shelf plan changes before it runs,** -6.6 is worked out again from the new code and registered again before the block is drawn.
 - **Seeds:** 2750 to 2779 are held for this. Offline sets go from 2780 upward afterwards.
 
+### 2026-12-24 — Registered before it is drawn: flat's January on the close run's block, seeds 3060 to 3089 (ruled by the reviewer, for owner review)
+
+Owner queue 20261224-1200, item 5. The promotion calendar is accepted as built and red on promoted weeks (owner, 2026-12-24). This is a watch on one figure. It is not a gate and not a third run.
+
+- **What is read:** flat's promoted weeks in January without 2023: January's promoted share of flat's store-weeks over its year's, less one, the mean over the seeds. It is the "January without the window's first year, recorded and not judged" line of `docs/sizing/promo_months.py` (branch `u11-build`), unchanged since it ran on 2600 to 2719.
+- **On:** seeds 3060 to 3089, the close run's own block, at the commit the close run builds. `python docs/sizing/promo_months.py output/by_hand/flat 3060-3089`, once, on GitHub. No other block is drawn for it.
+- **Against:** -6.6%, what the calendar's own rules give by arithmetic (`docs/sizing/promo_january.py`). That figure is the blend's, not flat's own: gifting's is the same.
+- **The rule:** the reading less -6.6, over the reading's own standard error. Below -2 comes back as a question. Anything else is recorded and nothing follows. One side only: a reading above -6.6 is not news.
+- **Its power, said now:** on 30 seeds the standard error is about 5.6 points, so it goes off at about -17.8% or lower. It catches only a large flat effect. Not going off is no proof that flat is explained: "accounted for to about two thirds; the rest is 1.2 standard errors, compared after the run, not tested".
+- **The script's other lines on this block are not judged.** It prints verdicts for all 48 months; they were settled on 2600 to 2719.
+- **If the calendar or the shelf plan changes before the close run,** -6.6 is worked out again from the new code and registered again before the block is drawn.
+
 ### 2026-12-24 — Disaster 2's cost is one sum a shop, and nothing is said about which jar earns more (ruled by the reviewer, for owner review)
 
 - **Ruling 20261224-1930.** It corrects ruling 1215, section 4. Nothing the owner accepted changes.
