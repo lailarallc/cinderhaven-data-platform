@@ -3245,6 +3245,8 @@ bring it":** that rule assumed one reading. One line is $55 / $81 and a whole PO
 Owner queue 20261223-1456 and 20261223-1530, **ruled by the reviewer, for owner review.** Built and tested offline. No database has been built from it. Figures are 2023 / 2024 / 2025, expected, on
 made-up sales (`docs/sizing/assessment.py`, which now prints each table as it is ready). **Nothing was moved to reach A4.01.**
 
+**Accepted by the owner, 2026-12-31:** short-ship chargebacks are booked as `short_case_fine` at the four partners: Walmart, Costco, UNFI and KeHE. This signs no row.
+
 - **A short line** draws one `short_ship` deduction at A6.22's 0.65, lifted, and nothing else on that table. `seed_deductions.in_pool` rescales these rows to the plant's share of A4.01, as before.
   One load is never short-paid past what it was invoiced. The short-ship chargeback and the twelve typed short-ship constants are retired.
 - **The fines, in the same commit.** `short_case_fine`: 3% at Walmart, Costco and KeHE, 2% at UNFI, of the value that did not ship. $13K / $24K / $43K. `late_fee`: Regional's $100 to $250 a late load.
