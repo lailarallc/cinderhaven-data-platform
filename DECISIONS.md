@@ -2062,7 +2062,7 @@ Rulings 20261224-1235 (section 3) and 20261224-1730 (condition 2) ask what A6.21
 - `seed_deduction_types.arrives_untyped` is that step's own draw, given a name. Its table does not move.
 ### 2026-12-24 — Slice 11: disaster 1's twelve cancellations leave early, with their later boxes (owner, 2026-12-24; ruling 20261225-0230)
 
-The owner: "Twelve cancellations: leave early. The same product's subscribers who would have left later in 2024 leave that week. Mark it scripted for the disaster, and show the 19 boxes the main dataset loses in the close table." Built behind `CASE_PACK_ON`, which stays off. Written before any world is built with it on.
+The owner: "Twelve cancellations: leave early. The same product's subscribers who would have left later in 2024 leave that week. Mark it scripted for the disaster, and show the [count removed, 2026-12-31] boxes the main dataset loses in the close table." Built behind `CASE_PACK_ON`, which stays off. Written before any world is built with it on.
 
 - **Who leaves.** First the ones the old method can move, nearest first. Then the size's subscribers who began before 12 August and would have left between 19 August and 31 December, nearest first, ties by subscription. Twelve in all.
 - **What stops.** Every box after the day drawn, one inside the week too. Nothing is made up in its place. The 30% of orders the site loses is taken first, on the plan as it was, so no accepted number moves.
@@ -2071,8 +2071,8 @@ The owner: "Twelve cancellations: leave early. The same product's subscribers wh
 - **No raw column gives it away.** Orders and cancellations are numbered again with no gap. The reason is the ordinary "cancelled by customer".
 - **The ledger names each box.** Its own row is the subscriber's cancellation, `not_in_raw` holds the box's day and sale, and its margin is a subscription order's at A8.11's rates. `docs/sizing/keystroke_hold.py` counts each on its own day in the deciding line.
 - **The build's own count prints as pass or fail.** A fail stops it. The number, its sales and its margin print in the private repository only (`keystroke_truth.py`).
-- **It may not be 19.** The sizing counted seed 0's boxes after 18 August. The build also drops a box between the day drawn and 18 August, so it can have more. The sizing also let in subscribers who began inside the week, up to 17 August; the ruling's words are "begun before the week", and the build keeps to them. That can swap a subscriber, so it can go either way.
-- **A correction:** the cost over the seeds that reach twelve is 1 to 19 boxes and $1 to $24, seed 0 the largest. The question said 1 to 17 and $1 to $22.
+- **The build's count may differ from the sizing's.** The sizing counted seed 0's boxes after 18 August. The build also drops a box between the day drawn and 18 August, so it can have more. The sizing also let in subscribers who began inside the week, up to 17 August; the ruling's words are "begun before the week", and the build keeps to them. That can swap a subscriber, so it can go either way.
+- **A correction:** the question's ranges for the cost over the seeds that reach twelve were too low at the top. The figures were removed on 2026-12-31 (owner): no count of these boxes, and no sales or margin for them, is written here.
 - **What may move with the switch on**, beyond the entries below: `raw.shopify_orders`, `shopify_order_lines`, `shopify_transactions`, `shopify_payouts`, `shopify_refunds`, `shopify_chargebacks` and `shopify_subscription_cancellations`. The cards, refunds and disputes are drawn on the plan in order, so other orders' can change too. Then what reads the site's orders: the plant's calendar, costing and the marts. `raw.shopify_subscriptions` does not move.
 - **Read with the disaster's link:** A8.02's subscription orders, by year and by month, and the subscription year's dollars. `tests/own_site_linked.py` puts the boxes the ledger names back and asks for the signed figures, on the finished world, pass or fail. The existing checks read the world with no errors, so they do not see the disaster and are unchanged.
 - **These come back if red, and nothing is tuned:** A8.06's monthly churn and A8.07's 30% share, by name, and any other check. A8.07's is in `tests/test_subscription_cancellations.py`. No test of A8.06's monthly rate on the built rows was found, so its reading is owed at the close.
@@ -2083,7 +2083,7 @@ The owner: "Twelve cancellations: leave early. The same product's subscribers wh
   - The public log says only whether a center was passed over. Seed 0's private reading is read and recorded before the close.
   - A one-case line the plant cannot fill ships none, as an ordinary short with no cut row.
   - Sprouts' match carries the ordinary scan-down, its funding fixed to a billback. If the ordinary rule would have the brand pay the whole cut to $5.49, it comes back.
-- **For the close table:** 2024 subscription orders 33,008 off and, by the sizing's count, 32,989 on; 19 boxes, about $530 of sales, $24 of margin. The world without the disaster keeps all of them.
+- **For the close table:** 2024's subscription orders with the disaster off and on, and the boxes' count, sales and margin. The figures were removed on 2026-12-31 (owner). The world without the disaster keeps all of the boxes.
 
 ### 2026-12-24 — Slice 11a, build c: a correction to its list of what may move (ruling 20261225-0330, for owner review)
 
