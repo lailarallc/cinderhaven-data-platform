@@ -131,7 +131,7 @@ CLUB_ACCEPTED = 2                     # A7.26 Costco rotation, from Q2 y3
 ACTIVE_SKUS = [39, 39, 41]            # A10.08: the catalogue actually live, by window year
 VELOCITY_INDEX = [85.0, 77.5, 70.0]   # A7.12 grocery and mass, y2 the midpoint
 VELOCITY_FLOOR = {"Kroger": 60.0, "WF": 50.0, "Sprouts": 55.0}   # A7.12, % of category avg
-OPDED = [0.045, 0.0525, 0.060]        # A4.01
+OPDED = [0.0341, 0.0410, 0.0466]     # A4.01
 # A4.31, DERIVED from 2026-10-19 (owner, DECISIONS#u18-rulings Q6): invalid trade claims as a share of billback and
 # MCB dollars are A4.18's phantom and double-funded events at their band midpoints, dollar-weighted as events, plus
 # A4.33's wrong-rate billbacks, each overbilling by A4.13's spread between the billed and the authorized rate type.
@@ -144,7 +144,7 @@ WRONG_RATE = 0.02                     # A4.33: share of billbacks billed at a ra
 INVALID_SHARE = (sum(A418_PHANTOM) / 2 + sum(A418_DOUBLE) / 2
                  + WRONG_RATE * (sum(A413_BILLBACK) - sum(A413_MCB)) / sum(A413_MCB))
 INVALID_TRADE = INVALID_SHARE * G.BILLBACK_MCB   # A4.31's invalid share of gross, per A4.08's pool
-A405_OTIF_SHARE = 0.05                # A4.05, late/OTIF share AFTER the 2026-09-12 rebalance
+A405_OTIF_SHARE = 0.06                # A4.05, late/OTIF share, as restated (UNSIGNED, 2026-12-28)
 # SIGMA_VELOCITY -- A10.16's catalogue multiplier, read from A7.03's distribution: the spread WITHIN a carried set
 # (ruled 2026-09-14) -- is DERIVED at the foot of this module, from A7.03's EXACT y3 velocity (owner, 2026-09-22):
 # scan_identity() has to exist before it can be read. It was a literal 0.953, solved from a rounded 2.94.
@@ -186,19 +186,20 @@ SEED = 20260912                       # mirror-exempt: the RNG seed, not a figur
 # (owner, 2026-10-13, DECISIONS#u18-rulings): a signed mean must lie inside its own signed p10-p90. Seven do and are
 # typed here; late/OTIF, pricing_error and overage did not (their signed $300, $900 and $400 are history in A10.17) and
 # take their band's log-normal mean, computed below A1017_BAND as A1017_MEAN.
-A1017_SIGNED = {"short_ship": 450, "damaged_unsaleables": 350,
+# UNSIGNED, 2026-12-28: late/OTIF is the mean and band read off the built fines, so it is typed here too.
+A1017_SIGNED = {"late_otif": 195, "short_ship": 450, "damaged_unsaleables": 350,
                 "spoilage_shortdated": 600, "receiving_miscount": 150,
                 "label_pallet_asn": 250, "post_audit": 3000, "other": 400}
 # A4.05's dollar shares after the 2026-09-12 rebalance.
-A405_SHARE = {"short_ship": 26, "late_otif": 5, "damaged_unsaleables": 15,
-              "spoilage_shortdated": 9, "receiving_miscount": 8, "label_pallet_asn": 10,
-              "pricing_error": 11, "post_audit": 6, "overage": 1, "other": 9}
+A405_SHARE = {"short_ship": 34, "late_otif": 6, "damaged_unsaleables": 15,
+              "spoilage_shortdated": 11, "receiving_miscount": 5, "label_pallet_asn": 7,
+              "pricing_error": 5, "post_audit": 6, "overage": 1, "other": 10}
 # A4.32, the three-bucket split WITHIN each A4.05 deduction type, as % of that type's dollars:
 # b1 retailer error, b2 Cinderhaven-caused, b3 structural. Registered starting weights.
-A432_WEIGHTS = {"short_ship": (5, 45, 50), "late_otif": (3, 57, 40), "damaged_unsaleables": (8, 22, 70),
-                "spoilage_shortdated": (5, 40, 55), "receiving_miscount": (40, 20, 40),
-                "label_pallet_asn": (3, 67, 30), "pricing_error": (35, 40, 25),
-                "post_audit": (25, 25, 50), "overage": (20, 60, 20), "other": (10, 15, 75)}
+A432_WEIGHTS = {"short_ship": (5, 45, 50), "late_otif": (0, 100, 0), "damaged_unsaleables": (10, 1, 89),
+                "spoilage_shortdated": (5, 39, 56), "receiving_miscount": (20, 0, 80),
+                "label_pallet_asn": (6, 37, 57), "pricing_error": (27, 0, 73),
+                "post_audit": (33, 0, 67), "overage": (35, 33, 32), "other": (12, 0, 88)}
 
 
 def bucket_split():
@@ -265,7 +266,7 @@ A919_SIGMA_HELD = 1.0108                  # the sigma held until A10.17's bands 
 # signed mean where that mean lies inside the band. Until 2026-10-13 location never moved, and three signed means sat
 # outside their own bands; a mean below its p10 or above its p90 is impossible for the log-normal the row claims, so
 # those three take the band's log-normal mean (owner, 2026-10-13). Reading all ten bands as absolute stays rejected.
-A1017_BAND = {"short_ship": (150, 1500), "late_otif": (400, 2500),
+A1017_BAND = {"short_ship": (150, 1500), "late_otif": (10, 550),
               "damaged_unsaleables": (150, 600), "spoilage_shortdated": (200, 800),
               "receiving_miscount": (50, 400), "label_pallet_asn": (250, 1500),
               "pricing_error": (150, 400), "post_audit": (1000, 8000),
@@ -559,9 +560,23 @@ def deduction_mixture():
 # filing_cascade wrote 0.20, 0.35, 0.5125 and 0.15 inline; the names are added here without
 # changing its arithmetic, so A4.09 and A4.08 cannot drift apart. A6.15's prevention is no longer
 # a constant here: prevention() derives it below (2026-09-18).
-B1_SHARE, B2_SHARE = 0.20, 0.35           # A4.02
-R1_CURRENT, B2_SETTLE = 0.5125, 0.15      # A4.07 current; A4.08 bucket-2 settlement
-R1_ACHIEVABLE = 0.568                     # A4.07 achievable
+B1_SHARE, B2_SHARE = 0.22, 0.25           # A4.02
+# A4.07 restated on the validity rule (DECISIONS#a407-restated, UNSIGNED): the sizing's own figures, private run
+# 52570522287 (validity on, A4.34's product shares restated, trade claims off). Signed: 0.5125, 0.15, 0.0 and 0.568.
+R1_CURRENT, B2_SETTLE, B3_SETTLE = 0.3926, 0.1172, 0.1172  # A4.07 on the partner's errors; A4.08 bucket 2; structural deductions
+R1_ACHIEVABLE = 0.539                     # A4.07 achievable
+R1_NO_QUEUE = 0.4189                      # A4.07 with no queue, A9.08's analyst
+A407_BLEND = 0.146                        # A4.07 blended, to the decimal the row prints (14.62%)
+# What the same run prints beside those rates. dispute_mix() cannot give them: it has no validity rule.
+A407_MIX = [3.1, 3.3, 93.6]               # A4.07, % of disputes by number: strong, moderate, weak
+A407_WON = [6.1, 14.6]                    # A4.07, % by number: won, partly won
+A407_YEARS = [14.75, 14.51, 14.63]        # A4.07, the blend by window year, %
+A407_PARTNER = 10.5                       # A4.07, the partner's own errors, % of disputed dollars
+A407_B1_MIX = [37.9, 39.4, 22.7]          # A4.07, the partner's errors: strong, moderate, weak
+A407_B1_WON = [23.7, 25.3]                # A4.07, the partner's errors: won, partly won
+A407_OWED_WON = [4.6, 13.7]               # A4.07, deductions Cinderhaven owed: won, partly won
+A434_BACK = [14.75, 14.37, 14.62]         # A4.34, the blend at one pack in four, in two and in three counted by hand
+A434_BACK_B1 = [40.46, 36.86]             # A4.34, the partner's errors at one pack in four, then in two
 F_ACHIEVABLE = 0.90                       # A4.06 achievable, dollar-weighted on bucket 1
 
 # A6.26's type -> control mapping: % of each type's BUCKET-2 dollars a control could have caught.
@@ -706,14 +721,16 @@ def filing_cascade(sigma=None):
     M = deduction_mixture()
     by_dollar = [top_dollar_share(q, M) if sigma is None
                  else NORM.cdf(sigma - NORM.inv_cdf(1 - q)) for q in by_count]
-    current = [0.20 * d * 0.5125 + 0.35 * d * 0.15 for d in by_dollar]
-    return dict(count=cnt, by_count=by_count, by_dollar=by_dollar, current=current)
+    current = [B1_SHARE * d * R1_CURRENT + B2_SHARE * d * B2_SETTLE for d in by_dollar]      # A4.08's two buckets
+    structural = [(1 - B1_SHARE - B2_SHARE) * d * B3_SETTLE for d in by_dollar]
+    return dict(count=cnt, by_count=by_count, by_dollar=by_dollar, current=current, structural=structural,
+                cash=[a + b for a, b in zip(current, structural)])       # all three buckets: what the ledger reads
 
 
 # A4.34's factors and A4.07's outcome weights, read by dispute_mix() (owner, 2026-12-18, DECISIONS#a407-derived).
 A434_DELAY = [78, 16, 6]              # A4.34, % of disputes whose evidence is ready inside each 30-day bucket
 A434_DAYS = (30, 60)                  # A4.34, filed within: strong, then moderate; the first is also the delay's bucket
-A434_DATA = [63.7, 34.6, 1.7]         # A4.34, % of products by product-data strength, unrounded
+A434_DATA = [87.4, 12.1, 0.5]         # A4.34, % of products by product-data strength, unrounded
 A434_POD = dict(parcel=[92, 5, 3], ltl=[80, 12, 8])   # A4.34, % of shipments: clean, partial, missing
 A434_LTL = 40                         # A4.34, % of shipments by LTL; the rest go by parcel
 A434_ASN = (2, 4)                     # A4.34, % of shipments whose ship notice is late, then never sent: A5.19's 6%
@@ -780,8 +797,46 @@ def weakest_mix(*factors):
     return strong, not_weak - strong, 1 - not_weak
 
 
+# What A4.07's sizing (run 52570522287, on the platform's own sizing scripts and dispute rules at commit 4f61950, which
+# nothing here watches) stood on. The figures typed above are void the moment one of these moves: the gate
+# compares this record with the generators' own (check_a407_sizing; ruling 20261230-0800-U11).
+A407_SIZED_ON = dict(   # mirror-exempt: a record of other constants, each published by its own row; check_a407_sizing compares them
+    A434_DELAY=[78, 16, 6], A434_DAYS=(30, 60), A434_DATA=[87.4, 12.1, 0.5],
+    A434_POD=dict(parcel=[92, 5, 3], ltl=[80, 12, 8]), A434_LTL=40, A434_ASN=(2, 4), A434_HAND=(1, 3),
+    A407_WEIGHTS=dict(strong=[45, 35, 10, 10], moderate=[15, 25, 40, 20], weak=[5, 15, 55, 25]), A407_PARTIAL=50,
+    A410_WINDOW=dict(Kroger=180, KeHE=180, Walmart=60, WF=60, Sprouts=90, Regional=120), A410_UNFI_MONTHS=12,
+    A411_Q4=0.3, A411_CLEARS=3, A719_SPIKE=1.4,
+    A405_SHARE={"short_ship": 34, "late_otif": 6, "damaged_unsaleables": 15, "spoilage_shortdated": 11,
+                "receiving_miscount": 5, "label_pallet_asn": 7, "pricing_error": 5, "post_audit": 6, "overage": 1, "other": 10},
+    A432_WEIGHTS={"short_ship": (5, 45, 50), "late_otif": (0, 100, 0), "damaged_unsaleables": (10, 1, 89),
+                  "spoilage_shortdated": (5, 39, 56), "receiving_miscount": (20, 0, 80), "label_pallet_asn": (6, 37, 57),
+                  "pricing_error": (27, 0, 73), "post_audit": (33, 0, 67), "overage": (35, 33, 32), "other": (12, 0, 88)},
+    DISPUTE_CAPACITY=[394.0, 394.0, 437.0],
+    pool=[1339325, 1954469, 2509264],                   # the bucket pool by window year, $
+    amounts=[("short_ship", 0.26868, 5.7057, 0.8984), ("late_otif", 0.10942, 4.0508, 1.5635),
+             ("damaged_unsaleables", 0.1524, 5.7117, 0.5409), ("spoilage_shortdated", 0.06519, 6.2507, 0.5409),
+             ("receiving_miscount", 0.11853, 4.6815, 0.8113), ("label_pallet_asn", 0.09957, 5.2771, 0.6991),
+             ("pricing_error", 0.06746, 5.501, 0.3827), ("post_audit", 0.00711, 7.6773, 0.8113),
+             ("overage", 0.02274, 4.8079, 0.6991), ("other", 0.0889, 5.3084, 1.1688)],     # type, share by count, log-mean, log-sd
+    accounts={"Walmart": [30, 31.5, 29.5], "Kroger": [22, 19, 16.5], "WF": [14, 12, 10], "Regional": [10, 9, 8],
+              "UNFI": [12, 14, 16], "KeHE": [8, 9.5, 9], "DPI": [2, 0, 0], "small": [2, 1.5, 1.5], "Sprouts": [0, 3.5, 4],
+              "Costco": [0, 0, 5.5]})
+
+
+def a407_inputs():
+    """What A407_SIZED_ON records, as the generators hold it now."""
+    now = dict((k, globals()[k]) for k in A407_SIZED_ON if k not in ("pool", "amounts", "accounts"))
+    now["pool"] = [round(pool(t) * 1e6) for t in range(3)]
+    now["amounts"] = [(p[0], round(p[1], 5), round(p[2], 4), round(p[3], 4)) for p in deduction_mixture()["parts"]]
+    now["accounts"] = dict((k, list(v)) for k, v in G.SHARE.items())
+    return now
+
+
 def dispute_mix(hand=A434_HAND[0] / A434_HAND[1]):
-    """A4.07's current evidence mix, won, partly won and blended recovery, %, DERIVED from A4.34's whole rule set.
+    """A4.07's evidence mix, won, partly won and blended recovery, %, DERIVED from A4.34's whole rule set.
+
+    NO VALIDITY RULE: every dispute is priced as if the deduction were wrong. Once A407_BLEND is set, A4.07's blend no
+    longer reads this, and the row takes its mix and won shares from the sizing (DECISIONS#a407-restated).
 
     Registered rows alone, never a generated world: A9.06's disputes and capacity, A10.17's amounts, A5.38's accounts,
     A7.19's months, A4.10's windows. Every dispute counts, by number in the mix and by dollar in the recovery; a late
@@ -819,6 +874,11 @@ def dispute_mix(hand=A434_HAND[0] / A434_HAND[1]):
     return _MIX[hand]
 
 
+def a407_blend():
+    """A4.07's blended recovery, a share of disputed dollars."""
+    return dispute_mix()["blended"] / 100.0 if A407_BLEND is None else A407_BLEND
+
+
 def fte_for_count_rate(rate=0.25):
     """A4.06: the dispute FTE a count filing rate needs on A9.06's capacity -- the rate over the rate the capacity files,
     times the FTE that files it. 25% is the vendor band's midpoint A4.06 tests. Moved here from the gate 2026-09-23 (owner:
@@ -837,7 +897,7 @@ def write_off(sigma=None):
 
     CURRENT reads A4.06's derived dollar filing rate through A4.07's recovery, which is the same
     path A4.08's current takes, so the two cannot drift. ACHIEVABLE takes A4.08's achievable pair
-    the same way: bucket 1 at A4.06's 90% filing on A4.07's 0.568, and bucket 2 reduced by A6.15's
+    the same way: bucket 1 at A4.06's 90% filing on A4.07's 0.539, and bucket 2 reduced by A6.15's
     prevention rather than recovered - prevented dollars never arise, so they never write off.
     """
     f = filing_cascade(sigma)["by_dollar"]
@@ -2725,7 +2785,9 @@ def hire_return():
     hourly = loaded / G.ANALYST[1]
     mean = deduction_mixture()["mean"]
     rate = dict(bucket1=mean * R1_CURRENT / G.DISPUTE_HOURS, achievable=mean * R1_ACHIEVABLE / G.DISPUTE_HOURS,
-                blended=mean * dispute_mix()["blended"] / 100.0 / G.DISPUTE_HOURS)
+                blended=mean * a407_blend() / G.DISPUTE_HOURS)
+    if R1_NO_QUEUE is not None:
+        rate["no_queue"] = mean * R1_NO_QUEUE / G.DISPUTE_HOURS
     return dict(loaded=loaded, hourly=hourly, rate=rate, multiple=rate["bucket1"] / hourly)
 
 
@@ -2941,6 +3003,23 @@ def equity_call(d0=None, timing=None, when=None):
                 fccr=[fixed[t] / after["interest"][t] for t in range(3)])
 
 
+def daily_y1_need(L):
+    """A9.13's y1 on the daily ledger: days the need is over the commitment, the first of them, days it is over that
+    day's own base, the most it is over it by, the need and the base at the peak."""
+    ks = [k for k, d in enumerate(L["day"]) if d.year == 2023]
+    need = dict((k, L["draw"][k] + L["late"][k]) for k in ks)
+    over = [k for k in ks if need[k] > G.COMMITMENT[0] + 1e-9]
+    past = [k for k in ks if need[k] > L["base"][k] + 1e-9]
+    peak = max(ks, key=lambda k: need[k])
+    return [float(len(over)), float(L["day"][over[0]].day), float(len(past)),
+            max(need[k] - L["base"][k] for k in ks), need[peak], L["base"][peak]]
+
+
+def chain_y1_short():
+    """Whether A9.13's annual ledger has a y1 shortfall for a DPO stretch to fund."""
+    return supplier_chain()[0][0]["stretch"] > 0
+
+
 def ap_schedule_table():
     """The AP-run schedule U15's seeders read (U16): every run of the window on the data's own cash, A10.19's note in
     it - the run, what fell due, what it paid and what it held, $K. Printed in group 9's sourcing doc between its
@@ -2952,9 +3031,16 @@ def ap_schedule_table():
     return "\n".join(rows)
 
 
+def _dated_note(d0=None, timing=None):
+    """(date, size) of A10.19's note at a D0 and an AP timing; the size is None where the hold is so late that the note
+    would land after the ledger's last day, and nothing of the window is left to finance."""
+    when = call_date(d0, timing)
+    return when, note(call_size(when, d0, timing)) if when <= _daily(d0, timing)["day"][-1] else None
+
+
 def equity_call_band():
     """A10.19 over D0's signed band, low then high: (date, size) at each end."""
-    return [(call_date(d0), note(call_size(call_date(d0), d0))) for d0 in D0_BAND]
+    return [_dated_note(d0) for d0 in D0_BAND]
 
 
 CALL_COST_POINTS = 1.5                # A10.19: the move in A9.16's 2023 cost level the band's sensitivity term reads,
@@ -3028,6 +3114,12 @@ def daily_chain(L=None):
             for t in range(3)]
 
 
+def chain_first():
+    """A10.07's first consequences by year: the line's own cash for y1 and y2, the note's for y3."""
+    ch = daily_chain()
+    return [ch[0]["first"], ch[1]["first"], daily_chain(equity_call()["after"])[2]["first"]]
+
+
 INHOUSE_LEAD_WEEKS = (2, 3)           # A5.29: in-house, ingredients on hand; a materials hold slips in-house runs
 ALLOCATION_SHARE = 0.30               # A5.10: allocation_shortage's share of the Cinderhaven-initiated rows
 
@@ -3035,10 +3127,12 @@ ALLOCATION_SHARE = 0.30               # A5.10: allocation_shortage's share of th
 def hold_cut_fit(L=None):
     """The hold's allocation_shortage cuts against the year's share of A5.12's cinderhaven_reduction (U18, owner,
     2026-10-20; net of cover, owner, 2026-10-22; on units, owner, 2026-12-23). At the first hold the held co-packers' A5.22 share of units slips by the
-    co-pack lead and the materials' share by the in-house lead; finished goods on hand that day absorb the first days
-    of each slip, and what is left is cut. Shares of a year's units."""
+    co-pack lead and the materials' share by the in-house lead, each counted from the note's release, so the days the
+    hold itself lasts are in the slip (2026-12-29, DECISIONS#u10-a1007-from-the-release); finished goods on hand at the
+    hold absorb the first days of each slip, and what is left is cut. Shares of a year's units."""
     L = _daily() if L is None else L
     h = hold_day()
+    held = (call_date() - h).days
     P = G.pnl()
     cover = L["fg"][h] / (P["cogs"][h.year - 2023] / 365.0)
     budget = ALLOCATION_SHARE * A512_Y3["cr"] / 100.0
@@ -3046,15 +3140,16 @@ def hold_cut_fit(L=None):
     for name, share, weeks in (("co-packers", G.COPACK_UNITS[h.year - 2023], PROD_LEAD_WEEKS),
                                ("materials", 1 - G.COPACK_UNITS[h.year - 2023], INHOUSE_LEAD_WEEKS)):
         for w in weeks:
-            rows.append(dict(supplier=name, weeks=w, gross=share * w * 7 / 365.0,
-                             net=share * max(0.0, w * 7 - cover) / 365.0))
-    return dict(hold=h, cover=cover, budget=budget, rows=rows,
+            rows.append(dict(supplier=name, weeks=w, days=w * 7 + held, gross=share * (w * 7 + held) / 365.0,
+                             net=share * max(0.0, w * 7 + held - cover) / 365.0))
+    return dict(hold=h, held=held, cover=cover, budget=budget, rows=rows,
                 fits=all(r["net"] <= budget for r in rows))
 
 
 def hold_edge():
-    """y2's worst days past terms under the three AP timings, run before / nearest / after the 32nd day."""
-    return [daily_chain(_daily(timing=k))[1]["past"] for k in ("before", "nearest", "after")]
+    """Worst days past terms under the three AP timings, run before / nearest / after the 32nd day, in the year of the
+    first hold at the signed point (nearest), the one year for all three."""
+    return [daily_chain(_daily(timing=k))[hold_day().year - 2023]["past"] for k in ("before", "nearest", "after")]
 
 
 # --------------------------------------------------------------------- the report
@@ -3286,12 +3381,13 @@ def _printed_restated_21(V):
     CFD = counterfactual_date()
     ECQ = equity_call(when=CFD)
     ECB = equity_call_band()
-    EDD = call_date(timing="before")
-    ECE = note(call_size(EDD, timing="before"))
+    EDD, ECE = _dated_note(timing="before")
     EDGE = hold_edge()
     DL = _daily()
     DEV = G.daily_events(DL)
     DCH = daily_chain()
+    CFS = chain_first()
+    _days = lambda f: [float(f[k].day) if f[k] else None for k in ("priority", "fee", "hold")]   # None: not reached
     HCF = hold_cut_fit()
     HOLD = hold_day()
     k31 = [max(k for k, d in enumerate(DL["day"]) if d.year == 2023 + t) for t in range(3)]
@@ -3317,7 +3413,6 @@ def _printed_restated_21(V):
     z, sv = NORM.inv_cdf(0.9), SIGMA_VELOCITY
     M = deduction_mixture()
     H = hire_return()
-    DM = dispute_mix()
     rost = [roster(t) for t in range(3)]
     ret, dis, par = ([r[k] for r in rost] for k in ("retailers", "distributors", "partners"))
     lc = [late_cancels(t) for t in range(3)]
@@ -3351,7 +3446,7 @@ def _printed_restated_21(V):
         ('A9.13', "the y1 stub, dated on the daily ledger, $K, A9.13 and group 9's doc",
          [DL["stub"] * 1000]),
         ('A9.13', "y1's DPO and its days past the co-packers' net 30, A9.13 and group 9's doc",
-         [V["dpo_y1"], V["past_y1"]]),
+         [V["dpo_y1"], V["past_y1"]] if chain_y1_short() else [None, None]),
         ('A4.06', "A4.06's count rate at 25%: the FTE of filing it needs, then the FTE registered, A4.06 and group 4's doc",
          need + [fte[0], fte[2]]),
         ('A9.06', "A4.06's count rate at 25%: the FTE of filing it needs, A9.06 and group 9's doc",
@@ -3380,18 +3475,27 @@ def _printed_restated_21(V):
          at600),
         ('A10.17', "A10.17's by-count filing rate at the derived mean",
          cnt),
-        ('A10.17', "A10.17's three moved means, late/OTIF, pricing_error and overage, each its band's log-normal mean",
+        ('A10.17', "A10.17's three moved means, late/OTIF off the built fines, pricing_error and overage at their band's mean",
          [A1017_MEAN[k] for k in ("late_otif", "pricing_error", "overage")]),
         ('A10.17', "A10.17's bands read as absolute: the mean, then sigma read as width and read as absolute",
          [ab["mean"], deduction_mixture()["sigma"], ab["sigma"]]),
-        ('A4.07', "A4.07's derived evidence mix, then won and partly won, the row and group 4's doc",
-         [DM[k] for k in ("strong", "moderate", "weak", "won", "partial")]),
+        ('A4.07', "A4.07's evidence mix, then won and partly won, from the sizing, the row and group 4's doc",
+         A407_MIX + A407_WON),
+        ('A4.07', "A4.07's blend by year, then the partner's share of disputed dollars",
+         A407_YEARS + [A407_PARTNER]),
+        ('A4.07', "A4.07 on the partner's errors: the mix, won and partly won, the rate, then with no queue",
+         A407_B1_MIX + A407_B1_WON + [R1_CURRENT, R1_NO_QUEUE]),
+        ('A4.07', "A4.07 on deductions Cinderhaven owed: the rate, then won and partly won",
+         [B2_SETTLE] + A407_OWED_WON),
         ('A4.07', "A4.07's derived blend, the row and group 4's doc",
-         [DM["blended"]]),
+         [a407_blend() * 100.0]),
         ('A4.34', "A4.34's missing proof of delivery at its LTL share, the row and group 4's doc",
          [(A434_LTL * A434_POD["ltl"][2] + (100 - A434_LTL) * A434_POD["parcel"][2]) / 100.0]),
-        ('A4.34', "A4.34's hand-count estimate: A4.07's blend at one pack in four, then one in two, the row and group 4's doc",
-         [dispute_mix(1 / 4)["blended"], dispute_mix(1 / 2)["blended"]]),
+        ('A4.34', "A4.34's hand-count estimate from the sizing: A4.07's blend at one pack in four, two and three, then the"
+         " partner's errors at one in four and two, the row and group 4's doc",
+         A434_BACK + A434_BACK_B1),
+        ('A4.08', "A4.08's structural part, then what the cash ledger reads, the row and group 4's doc",
+         filing_cascade()["structural"] + filing_cascade()["cash"]),
         ('A4.08', "A4.08's current per bucket-pool dollar, with its formula's inputs, group 4's doc",
          [B1_SHARE, R1_CURRENT, B2_SHARE, B2_SETTLE] + R["current"]),
         ('A4.08', "A4.08's achievable pair at each tier's prevention, with its formula's inputs, group 4's doc",
@@ -3472,7 +3576,7 @@ def _printed_restated_21(V):
          [float(HOLD.day)]),
         ('A10.19', "A10.19's cost-index term, $M for CALL_COST_POINTS of A9.16's 2023 cost level",
          [call_cost_sensitivity()]),
-        ('A10.19', "A10.19's edge: y2's worst at the run before, the date and size it gives, then the run after",
+        ('A10.19', "A10.19's edge: the worst of the hold's year at the run before, the date and size it gives, then the run after",
          [float(EDGE[0]), float(EDD.day), ECE, float(EDGE[2])]),
         ('A10.19', "A10.19's release: the held invoices it pays, then the cash-in-advance orders",
          [EC["held"], EC["cia"]]),
@@ -3491,25 +3595,29 @@ def _printed_restated_21(V):
          [EC["coupon"][1] * 1000, EC["coupon"][2] * 1000, ECQ["coupon"][1] * 1000, ECQ["coupon"][2] * 1000]),
         ('A10.07', "A10.07's oldest unpaid invoice at worst, y1 / y2 / y3, the line's own cash",
          [float(c["past"]) for c in DCH]),
-        ('A10.07', "A10.07's y1 priority-loss day",
-         [float(DCH[0]["first"]["priority"].day)]),
-        ('A10.07', "A10.07's y2 days: priority loss, the late fee, the hold",
-         [float(DCH[1]["first"][k].day) for k in ("priority", "fee", "hold")]),
-        ('A10.07', "A10.07's y2 edge: the run before, then the run after",
+        ('A10.07', "A10.07's y1 days: priority loss, the late fee, the hold", _days(CFS[0])),
+        ('A10.07', "A10.07's y2 days: priority loss, the late fee, the hold", _days(CFS[1])),
+        ('A10.07', "A10.07's y3 days, the note in it: priority loss, the late fee, the hold", _days(CFS[2])),
+        ('A10.07', "A10.07's edge in the hold's year: the run before, then the run after",
          [float(EDGE[0]), float(EDGE[2])]),
         ('A10.07', "A10.07's release: the held invoices the note pays, then the cash-in-advance orders",
          [EC["held"], EC["cia"]]),
         ('A10.07', "A10.07's hold-cut fit: the co-pack lead it slips by",
          [tuple(float(w) for w in PROD_LEAD_WEEKS)]),
+        ('A10.07', "A10.07's hold-cut fit: the co-pack slip in days, then the hold's own days",
+         [float(cuts[("co-packers", w)]["days"]) for w in PROD_LEAD_WEEKS] + [float(HCF["held"])]),
         ('A10.07', "A10.07's hold-cut fit: the cover in days, then the net cut's ends",
          [HCF["cover"], cuts[("co-packers", PROD_LEAD_WEEKS[0])]["net"] * 100,
           cuts[("co-packers", PROD_LEAD_WEEKS[1])]["net"] * 100]),
         ('A10.07', "A10.07's hold-cut fit: y3's allocation_shortage budget, then A5.10's share and A5.12's rate",
          [HCF["budget"] * 100, ALLOCATION_SHARE * 100, A512_Y3["cr"]]),
-        ('A10.07', "A10.07's hold-cut fit: the gross co-pack slip the cover absorbed",
+        ('A10.07', "A10.07's hold-cut fit: the gross co-pack slip, before the cover",
          [cuts[("co-packers", w)]["gross"] * 100 for w in PROD_LEAD_WEEKS]),
         ('A10.07', "A10.07's hold-cut fit: the in-house lead the materials slip by",
          [tuple(float(w) for w in INHOUSE_LEAD_WEEKS)]),
+        ('A10.07', "A10.07's hold-cut fit: the materials' cut at the longer lead, then both together at their longest",
+         [cuts[("materials", INHOUSE_LEAD_WEEKS[1])]["net"] * 100,
+          (cuts[("materials", INHOUSE_LEAD_WEEKS[1])]["net"] + cuts[("co-packers", PROD_LEAD_WEEKS[1])]["net"]) * 100]),
         ('A10.07', "A10.07's hold-cut fit: the materials' gross slip",
          [cuts[("materials", w)]["gross"] * 100
           for w in INHOUSE_LEAD_WEEKS]),
@@ -3519,6 +3627,12 @@ def _printed_restated_21(V):
          [x["ar"] for x in DL["dec31"]] + [x["ap"] for x in DL["dec31"]]),
         ('A9.13', "A9.13's daily need at its peak run",
          [e["peak"] for e in DEV]),
+        ('A9.13', "A9.13's y1 need on the daily ledger: days over the line, the first of them, days over the base",
+         daily_y1_need(DL)[:3]),
+        ('A9.13', "A9.13's y1 need on the daily ledger, the most it is over a day's base, then its peak and that day's base",
+         daily_y1_need(DL)[3:]),
+        ('A9.13', "A9.13's first spring at the ends of D0's band, the daily ledger",
+         [float(_daily(d)["springs"][0].day) for d in D0_BAND]),
         ('A9.13', "A9.13's daily line interest and fees",
          DL["interest"]),
         ('A9.13', "A9.13's fixed-charge ratio on the daily interest",
@@ -3566,15 +3680,15 @@ def _printed_restated_21(V):
         ('A9.08', "A9.08's loaded analyst: the wage share, then the loaded cost",
          [G.WAGE_SHARE, H["loaded"]]),
         ('A9.08', "A9.08's blended recovery per dispute-hour, beside A4.07's blend, the row",
-         [DM["blended"] / 100.0, H["rate"]["blended"]]),
+         [a407_blend(), H["rate"]["blended"]]),
         ('A9.08', "A9.08's blended recovery per dispute-hour, beside A4.07's blend, group 9's doc",
-         [H["rate"]["blended"], DM["blended"] / 100.0]),
-        ('A9.08', "A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, the row",
-         [R1_CURRENT, H["rate"]["bucket1"], R1_ACHIEVABLE, H["rate"]["achievable"]]),
-        ('A9.08', "A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, group 9's doc",
-         [H["rate"]["bucket1"], R1_CURRENT, H["rate"]["achievable"], R1_ACHIEVABLE]),
-        ('A9.08', "A9.08's hire-me return: the analyst's hourly cost, the bucket-1 recovery, the multiple",
-         [H["hourly"], H["rate"]["bucket1"], H["multiple"]]),
+         [H["rate"]["blended"], a407_blend()]),
+        ('A9.08', "A9.08's recovery per dispute-hour, bucket-1, no queue, achievable, each beside the rate it reads, the row",
+         [R1_CURRENT, H["rate"]["bucket1"], H["rate"]["no_queue"], R1_NO_QUEUE, R1_ACHIEVABLE, H["rate"]["achievable"]]),
+        ('A9.08', "A9.08's recovery per dispute-hour, bucket-1, no queue, achievable, each beside the rate it reads, group 9's doc",
+         [H["rate"]["bucket1"], R1_CURRENT, H["rate"]["no_queue"], R1_NO_QUEUE, H["rate"]["achievable"], R1_ACHIEVABLE]),
+        ('A9.08', "A9.08's hire-me return: the analyst's hourly cost, then the return on all disputes and on bucket-1 work",
+         [H["hourly"], H["rate"]["blended"] / H["hourly"], H["multiple"]]),
         ('A9.15', "A9.15's deductions per invoice, y1 -> y3",
          [deductions_per_invoice(0), deductions_per_invoice(2)]),
         ('A9.19', "A9.19's mean, median and sigma, group 9's doc",
@@ -3653,8 +3767,8 @@ def _printed_group11(V):
         ('A10.16', "A10.16's floor delists, group 11's owner list",
          [V["delists"][2]]),
         ('A9.13', 'the y1 exceedance: $K, days, share of a run, the run, days of invoicing, DPO, days past terms',
-         [V["short"][0] * 1000, V["dpo_days"][0], V["run_share"], V["ap_run"] * 1000, V["invoice_days"], V["dpo_y1"],
-          V["past_y1"]]),
+         [V["short_y1"] * 1000, V["dpo_days"][0], V["run_share"], V["ap_run"] * 1000, V["invoice_days"], V["dpo_y1"],
+          V["past_y1"]] if V["short_y1"] else [None] * 7),
         ('A11.05', "A11.05's KeHE DCs, the row and group 11's doc",
          [float(dcs("KeHE", t)) for t in range(3)]),
         ('A10.16', "A10.16's tail-band check: the bottom quintile at the catalogue multiplier",
@@ -3951,15 +4065,16 @@ def _derived_dates():
     """The dates U16's daily ledger derives, as the rows print them (owner, 2026-10-22): A10.19's date, the first hold,
     the counterfactual, the band's two dates and the AP-timing edge's; the springs and first part-held run on the
     line's own cash; each year's peak day and trough run; A10.07's first consequences by year (the line's own for y1
-    and y2, the note's for y3); y2's worst days past terms at the three AP timings, and the hold line they meet."""
+    and y2, the note's for y3); the hold's year's worst days past terms at the three AP timings, and the hold line they meet."""
     L = _daily()
-    ch = daily_chain()
     ev = G.daily_events(L)
     return dict(call=CALL_DATE, hold=hold_day(), counterfactual=counterfactual_date(),
                 band=[d for d, _ in equity_call_band()], edge=call_date(timing="before"),
                 springs=L["springs"], first_held=L["held"][0][0],
+                first_over=next((d for k, d in enumerate(L["day"])
+                                 if d.year == 2023 and L["draw"][k] + L["late"][k] > G.COMMITMENT[0] + 1e-9), None),
                 peak_days=[e["peak_day"] for e in ev], trough_runs=[e["trough_run"] for e in ev],
-                chain_first=[ch[0]["first"], ch[1]["first"], daily_chain(equity_call()["after"])[2]["first"]],
+                chain_first=chain_first(),
                 hold_edge=hold_edge(), hold_line=SUPPLIER_DAYS[2])
 
 
@@ -4073,7 +4188,7 @@ def main():
         print("   y%d  oldest invoice at worst %d d past terms | priority %s, fee %s, hold %s | held: %s"
               % (year + 1, c["past"], c["first"]["priority"], c["first"]["fee"], c["first"]["hold"],
                  ", ".join(c["held"]) or "none"))
-    print("   y2's worst days past terms, AP at the run before / nearest / after the 32nd day: %s  (the hold at 45)"
+    print("   the hold's year's worst days past terms, AP at the run before / nearest / after the 32nd day: %s  (the hold at 45)"
           % " / ".join(str(x) for x in hold_edge()))
     print("   A9.13's annual ladder beside it (the annual-mean reading):")
     for year, c in enumerate(supplier_chain()[0]):
@@ -4087,9 +4202,9 @@ def main():
     print("")
     print("A10.19  the equity call on the daily ledger: %s, $%.4fM; pays off %.4f held, CIA %.4f; tightest after it %.4f"
           % (E["date"], E["size"], E["held"], E["cia"], E["tightest"]))
-    print("   band over D0: %s; the AP edge (run before): %s, $%.4fM; counterfactual %s"
-          % ("; ".join("%s $%.4fM" % b for b in equity_call_band()), call_date(timing="before"),
-             call_size(call_date(timing="before"), timing="before"), counterfactual_date()))
+    sized = lambda b: "%s %s" % (b[0], "after the window" if b[1] is None else "$%.2fM" % b[1])
+    print("   band over D0: %s; the AP edge (run before): %s; counterfactual %s"
+          % ("; ".join(sized(b) for b in equity_call_band()), sized(_dated_note(timing="before")), counterfactual_date()))
     print("   PIK by year %s | interest+fees with the note %s | FCCR %s"
           % (" / ".join("%.4f" % x for x in E["coupon"]), " / ".join("%.4f" % x for x in E["after"]["interest"]),
              " / ".join("%.2f" % x for x in E["fccr"])))
@@ -4217,6 +4332,8 @@ def main():
           " on A4.07's %.3f, bucket 2 reduced by A6.15 prevention rather than recovered"
           % (W["achievable"]["controls"] * 100, W["achievable"]["full"] * 100,
              F_ACHIEVABLE * 100, R1_ACHIEVABLE))
+    print("   FOR THE RECORD, read by no row: dispute_mix(), which prices every dispute as if the deduction were wrong,"
+          " gives a blend of %.2f%%" % dispute_mix()["blended"])
     print("   RETIRED: a recovered bucket-1 share of %.2f, which implies a %.1f%% dollar filing rate --"
           " the first-draft figure that never followed A4.08's restatement of 2026-09-12"
           % (W["retired_recovered_b1"], W["retired_recovered_b1"] / R1_CURRENT * 100))

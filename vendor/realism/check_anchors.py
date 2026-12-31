@@ -1778,7 +1778,17 @@ MIRROR_LOCATORS.update({
     ("group10_floors", "A434_DAYS"): (1.0, {"[0]": _at("strong filed within"), "[1]": _at("moderate within")}, {}),
     ("group10_floors", "A434_ASN"): (1.0, {"[0]": _at("the split is an ESTIMATE"), "[1]": _at("the split is an ESTIMATE", 1)}, {}),
     ("group10_floors", "A434_HAND"): (1.0, {"[0]": _at("Packs counted by hand are an ESTIMATE"), "[1]": _at("Packs counted by hand are an ESTIMATE", 1)}, {}),
-    ("group10_floors", "A407_PARTIAL"): (1.0, {"": _at("partials recover")}, {}),
+    ("group10_floors", "A407_PARTIAL"): (1.0, {"": _at("partial recovers")}, {}),
+    # A4.07's typed figures, each read in its own clause (#a407-restated)
+    ("group10_floors", "A407_MIX"): (1.0, dict(("[%d]" % j, _at("by number of disputes: strong", j)) for j in range(3)), {}),
+    ("group10_floors", "A407_WON"): (1.0, dict(("[%d]" % j, _at("by number of disputes: strong", 3 + j)) for j in range(2)), {}),
+    ("group10_floors", "A407_YEARS"): (1.0, dict(("[%d]" % j, _at("By year", j, width=3)) for j in range(3)), {}),
+    ("group10_floors", "A407_PARTNER"): (1.0, {"": _at("partner's own errors are")}, {}),
+    ("group10_floors", "A407_B1_MIX"): (1.0, dict(("[%d]" % j, _at(r"\(bucket 1\): strong", j)) for j in range(3)), {}),
+    ("group10_floors", "A407_B1_WON"): (1.0, dict(("[%d]" % j, _at(r"\(bucket 1\): strong", 3 + j)) for j in range(2)), {}),
+    ("group10_floors", "A407_OWED_WON"): (1.0, dict(("[%d]" % j, _at(r"on weak evidence \(won", j)) for j in range(2)), {}),
+    ("group10_floors", "A434_BACK"): (1.0, dict(("[%d]" % j, _at("the blended recovery is", j)) for j in range(3)), {}),
+    ("group10_floors", "A434_BACK_B1"): (1.0, dict(("[%d]" % j, _at("on the partner's errors,", j)) for j in range(2)), {}),
     # A3.30 and A3.31 (U9, 2026-12-03)
     ("group10_floors", "A330_LIST"): (1.0, dict(("[%r][%d]" % (k, j), _at(r"%s(?= \d+\.\d\d)" % p, j))
         for k, p, n in (("sauce", "sauce", 2), ("condiment jar", "condiment jar", 2),
@@ -1854,6 +1864,8 @@ MIRROR_LOCATORS.update({
     ("group9_ledger", "SPREAD"): (100.0, {"": _at("Rate: prime +")}, {}),
     ("group9_ledger", "INV_SUBLIMIT"): (1.0, {"": _at("at the November peak", 3)}, {}),
     ("group9_ledger", "DPO"): (1.0, {"": _at(r"DPO(?= \d)")}, {}),
+    ("group9_ledger", "HELD_MIDDLE"): (1.0, {"": _at("mean standing on day")}, {}),
+    ("group10_floors", "B1_SHARE"): (100.0, {"": _at("bucket 1 retailer-error/invalid")}, {}),
     ("group10_floors", "DPO"): (1.0, {"": _at(r"DPO(?= \d)")}, {}),
     ("group9_ledger", "BROKER_RATE"): (100.0, {"": _at("Commission")}, {}),
     # a lone arithmetic result may take any scale, and 2 x 2,500 x 11 = 55,000 read x0.001 as the broker share's 55
@@ -2450,6 +2462,24 @@ def constant_drift(index, sources=None):
 DRIFT_CHECK = "no typed value survives a one-unit drift: each is printed as itself"
 
 
+A407_SIZING_CHECK = "A4.07's sizing still stands on the generators' inputs"
+
+
+def check_a407_sizing(index):
+    """A4.07's mix, its rates and A4.34's hand count are typed from a sizing (DECISIONS#a407-restated), and a typed figure
+    does not move with its inputs. So any input that differs from the sizing's record blocks, and the blend at two decimals
+    must round to the blend the generators hold (ruling 20261230-0800-U11)."""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import group10_floors as F
+    now = F.a407_inputs()
+    bad = ["A4.07's sizing stood on other inputs: run it again (%s was %s, is %s)" % (k, v, now[k])
+           for k, v in F.A407_SIZED_ON.items() if now[k] != v]
+    if F.A407_BLEND is None or round(F.A434_BACK[2] / 100.0, 3) != F.A407_BLEND:
+        bad.append("A4.07's blend: the sizing's %s%% does not round to the %s the generators hold"
+                   % (F.A434_BACK[2], F.A407_BLEND))
+    report(BLOCK, A407_SIZING_CHECK, bad)
+
+
 def check_constant_drift(index, sources=None):
     """The probe's survivors. Printed as a warning from option C (owner, 2026-09-28), when 280 of 1,622 moves passed,
     each onto a figure its row printed for another quantity. The identity sitting (2026-09-29) closed them -- the
@@ -2528,7 +2558,8 @@ def check_pinned_records(index, record=None):
 
 
 U14_FIRST_ORDER = frozenset("A1.01 A1.02 A8.01 A5.38 A1.05 A3.04 A3.02 A4.14 A4.01 A4.02 A4.07 "
-                            "A9.11 A9.02 A9.14 A10.19 A5.11 A9.04".split())   # R16 of the regen plan
+                            "A9.11 A9.02 A9.14 A10.19 A5.11 A9.04 "   # R16 of the regen plan
+                            "A1.13 A5.48 A5.49 A5.50".split())        # built, beside the plan (owner, 2026-12-29)
 FIRST_ORDER_FLAG_CHECK = "the rows flagged first_order are R16's ruled rows, by id"
 
 
@@ -3663,7 +3694,8 @@ def check_pnl_foots(texts=None):
 
 PACKET_FIGURES_CHECK = "the owner's review packet prints only what its rows and the generators print (DECISIONS#u17-start)"
 PACKET_PAGES = ("A1.01 A1.02 A8.01 A5.38 A1.05 A3.04 A3.02 A4.14 A4.01 A4.02 A4.07 "
-                "A9.11 A9.02 A9.14 A10.19 A5.11 A9.04").split()          # page n is R16's row n, in the packet's order
+                "A9.11 A9.02 A9.14 A10.19 A5.11 A9.04 "          # page n is R16's row n, in the packet's order
+                "A1.13 A5.48 A5.49 A5.50").split()          # then the four built rows (owner, DECISIONS#u11-four-pages)
 # A figure a page takes from somewhere other than its own row, with that source: another row (its figures and its
 # outputs()), or a row's section of the desk-review record. Each is checked against its source, not waved through.
 PACKET_CREDITS = {
@@ -3769,6 +3801,8 @@ def check_packet_figures(index, text=None, credits=None):
     if sorted(pages) != list(range(1, len(PACKET_PAGES) + 1)) or set(PACKET_PAGES) != U14_FIRST_ORDER:
         bad.append("%s's pages are %s; the check reads %d, one per first-order row"
                    % (PACKET_DOC, sorted(pages), len(PACKET_PAGES)))
+    bad += ["%s is flagged first_order and has no page in the packet" % rid for rid, r in sorted(index.items())
+            if r.get("first_order") is True and rid not in PACKET_PAGES]
     for n, anchor in enumerate(PACKET_PAGES, 1):
         if n not in pages:
             continue
@@ -3871,6 +3905,8 @@ def check_daily_dates(index, doc10=None):
             "A10.07": ["note lands %s" % D(call), "the same note on %s" % D(cf)],
             "A9.13": ["dates the springs to %s, %s and %s" % tuple(D(s) for s in springs),
                       "the first on %s" % D(DT["first_held"]), "ceiling touch, on %s" % D(springs[0]),
+                      "days from %s and over the collateral base" % D(DT["first_over"]).rsplit(" ", 1)[0]
+                      if DT["first_over"] else "no day over the line in y1",
                       "dated %s, the first of the month after the daily ledger's first credit hold on %s" % (D(call), D(hold)),
                       "a call on %s is the counterfactual" % D(cf),
                       "first hold lands %s, so A10.19 lands %s" % (D(hold), D(call))],
@@ -3904,7 +3940,7 @@ def check_daily_dates(index, doc10=None):
     edge, line = DT["hold_edge"], DT["hold_line"]
     at_edge, every = edge[0] < line <= edge[1], all(e >= line for e in edge)
     if not (at_edge or every):
-        bad.append("y2's worst days past terms at the three AP timings are %s against the %d-day line: the hold "
+        bad.append("the hold's year's worst days past terms at the three AP timings are %s against the %d-day line: the hold "
                    "reaches at none of them, a state the rows have no words for" % (edge, line))
     texts = dict((rid, " ".join(norm(index[rid]["value"]).split())) for rid in want)
     for rid, phrases in want.items():
@@ -3913,11 +3949,11 @@ def check_daily_dates(index, doc10=None):
                 bad.append("%s does not say %r" % (rid, p))
     for rid in ("A10.07", "A10.19"):
         if at_edge and "HOLD IS AT THE EDGE" not in texts[rid]:
-            bad.append("%s does not say the y2 hold is at the edge" % rid)
+            bad.append("%s does not say the hold is at the edge" % rid)
         if every and "HOLD REACHES AT EVERY AP TIMING" not in texts[rid]:
-            bad.append("%s does not say the y2 hold reaches at every AP timing" % rid)
+            bad.append("%s does not say the hold reaches at every AP timing" % rid)
         if every and "HOLD IS AT THE EDGE" in texts[rid]:
-            bad.append("%s still calls the y2 hold at the edge; it reaches at every AP timing, %s against %d"
+            bad.append("%s still calls the hold at the edge; it reaches at every AP timing, %s against %d"
                        % (rid, edge, line))
     d10 = " ".join(norm(doc10 if doc10 is not None else rd(GROUP10_DOC)).split()).replace("**", "")
     for p in ["DATE: %s" % D(call)] + want["A10.07"][2:]:
@@ -4548,6 +4584,87 @@ def _pv(label):
     return P[label][2]
 
 
+# A printed list the gate reads by place keeps every place; None is a figure that does not exist (reviewer, 2026-12-28,
+# ruling 20261228-0300). label -> {place: the words its row or doc prints there when it is empty, and only then}
+_NO_NOTE = "the %s gives no note inside the window"
+_BAND_WORDS = {1: _NO_NOTE % "low end", 2: _NO_NOTE % "high end"}
+
+
+def _short_of(y):
+    """A10.07's words for a year that stops before priority loss, the late fee, the hold."""
+    none, fee = r"y%d carries no supplier consequence" % y, r"y%d reaches PRIORITY LOSS on [^.]*stops short of the late fee" % y
+    return {0: none, 1: none + "|" + fee,
+            2: none + "|" + fee + r"|y%d reaches PRIORITY LOSS on [^.]*stops short of the hold" % y}
+
+
+EMPTY_WORDS = {
+    "A10.19's size at the signed D0, then its band over D0, and the day each band end dates the note": _BAND_WORDS,
+    "A10.19's size and band, group 10's doc": _BAND_WORDS,
+    "A10.19's edge: the worst of the hold's year at the run before, the date and size it gives, then the run after":
+        {2: _NO_NOTE % "run before"},
+    "A10.07's y1 days: priority loss, the late fee, the hold": _short_of(1),
+    "A10.07's y2 days: priority loss, the late fee, the hold": _short_of(2),
+    "A10.07's y3 days, the note in it: priority loss, the late fee, the hold": _short_of(3),
+}
+# A year inside its line has no shortfall for payment timing to fund (ruling 20261228-0300): each place its figures
+# leave says so, and fails if a shortfall comes back while the words stand
+_NO_SHORT = "no shortfall to absorb"
+EMPTY_WORDS.update({
+    "the y1 exceedance absorbed by payment timing: $M, days of COGS, share of an AP run, the run, days of invoicing":
+        dict.fromkeys(range(5), _NO_SHORT),
+    "the y1 shortfall in days, share of an AP run, the run, days of invoicing": dict.fromkeys(range(4), _NO_SHORT),
+    "y1's DPO and its days past the co-packers' net 30, A9.13 and group 9's doc": dict.fromkeys(range(2), _NO_SHORT),
+    "the ladder group 10 inherits: days of COGS, then DPO, A9.13 and group 9's doc": dict.fromkeys((0, 3), _NO_SHORT),
+    "the y1 exceedance in $M": {0: _NO_SHORT},
+    "the y1 exceedance: $K, days, share of a run, the run, days of invoicing, DPO, days past terms":
+        dict.fromkeys(range(7), _NO_SHORT),
+    "the ladder, DPO, and the base passed from y2, the marker": dict.fromkeys((0, 3), _NO_SHORT),
+    "the gap, its band, then y1's exceedance and days, the A9.14 fees marker": dict.fromkeys((3, 4), _NO_SHORT),
+})
+_PLACES = []   # (label, place, where, words or None, empty), filled with the entries
+
+
+def _placed(entries):
+    """The entries with their empty places taken out beside their precisions, each empty place recorded for
+    check_empty_places; an entry with no figure left is all words and leaves the list."""
+    out = []
+    del _PLACES[:]
+    for e in entries:
+        vals = e[1]
+        if isinstance(vals, (list, tuple)) and (e[0] in EMPTY_WORDS or any(v is None for v in vals)):
+            words = EMPTY_WORDS.get(e[0], {})
+            for p, v in enumerate(vals):
+                if v is None or p in words:
+                    _PLACES.append((e[0], p, e[2], words.get(p), v is None))
+            each = list(e[3]) if isinstance(e[3], (list, tuple)) else [e[3]] * len(vals)
+            kept = [(v, n) for v, n in zip(vals, each) if v is not None]
+            if not kept:
+                continue
+            e = (e[0], [v for v, _ in kept], e[2], [n for _, n in kept]) + tuple(e[4:])
+        out.append(e)
+    return out
+
+
+EMPTY_PLACE_CHECK = "an empty place in a printed list has its words, and a filled one does not"
+
+
+def check_empty_places(index):
+    group11_figures()
+    bad = []
+    for label, p, where, words, empty in _PLACES:
+        if words is None:
+            bad.append("%s: place %d is empty and no words are registered for it (EMPTY_WORDS)" % (label, p))
+            continue
+        for w in where:
+            text = decision_entry(rd("DECISIONS.md"), w.split("#", 1)[1]) if w.startswith("DECISIONS.md#") else (
+                rd(w) if w.endswith(".md") else index[w]["value"])
+            text = " ".join(norm(text).split()).replace("**", "")
+            if bool(re.search(words, text)) != empty:
+                bad.append("%s: place %d is %s, and %s %s %r"
+                           % (label, p, "empty" if empty else "a figure", w, "does not say" if empty else "says", words))
+    report(BLOCK, EMPTY_PLACE_CHECK, bad)
+
+
 def _resolved(entries):
     """Entries with PRINTED replaced by the printed value under their label; an entry whose label no generator prints
     is dropped here and reported by check_entry_outputs, never checked against nothing."""
@@ -4677,9 +4794,10 @@ def _a6_chain_figures(E):
     A6.26 went stale on A6.06's restatement of 2026-09-17 in the same commit, because A6.06 was watched and A6.26
     was not (DECISIONS#check-downstream-of-your-own-fix); the sweep that restated it found A6.06's own paragraph
     in the group-6 doc and A4.08's y3 deltas there stale since 2026-09-12. `E` builds a DECISIONS target.
-    NOT CHECKED, named so the gap is visible: A6.11's sums (~5.6 / ~4.8), which add A6.11's own non-deduction
-    residuals to A6.15's pools in prose; the requirements documents' ~41%; and the retired figures each
-    RESTATED passage names.
+    A6.11's sums, which add its own non-deduction parts to A4.01, A4.31 and A6.15's pools, are read in
+    _restated_21_figures (DECISIONS#four-figures-read).
+    NOT CHECKED, named so the gap is visible: A6.11's 1.7 -> 2.4 pts, its non-deduction part alone; the requirements
+    documents' ~41%; and the retired figures each RESTATED passage names.
     """
     D6, D9, D10 = GROUP6_DOC, GROUP9_DOC, GROUP10_DOC
     table_p = []           # the block's places: coverage, rate, their product, by control in the doc's order
@@ -4818,10 +4936,33 @@ def _restated_21_figures(E):
         raise AssertionError("A7.16 or A7.19 no longer prints the figure 03's gate copies; re-anchor the watch")
     promo03 = [float(m16.group(1)), float(m16.group(2))]
     season03 = (float(m19.group(1)), float(m19.group(2)))
+    # The four figures a restatement left behind with nothing reading them (owner, 2026-12-27, DECISIONS#four-figures-read).
+    # Each is worked out from what the generators print; the inputs no generator prints are read in their own signed rows
+    said = dict((k, " ".join(norm(str(reg[k]["value"])).split())) for k in ("A4.01", "A5.24", "A6.11"))
+    N = r"(\d+(?:\.\d+)?)"
+    m401 = re.search(r"y1 / y2 / y3: %s%% / [\d.]+%% / [\d.]+%% of gross" % N, said["A4.01"])
+    m524 = re.search(r"warehousing %s;" % N, said["A5.24"])
+    m611 = re.search(r"wasted freight {0} -> {0} \+ internal rework and dispute labor {0} -> {0} \+ inventory written off to"
+                     r" error {0} -> {0} \+ lost sales from data-caused outages {0} -> {0} =".format(N), said["A6.11"])
+    m611r = re.search(r"non-deduction residual {0} = .*?full \(with A6\.31\) = {0} \+ {0} =".format(N), said["A6.11"])
+    if not (m401 and m524 and m611 and m611r):
+        raise AssertionError("A4.01, A5.24 or A6.11 no longer prints an input of the four figures; re-anchor the watch")
+    _, ded3, inv = _pv("A10.14's deduction floor: the bucket pool, A4.01's y3 line, A4.31's invalid share, the row and"
+                       " group 10's doc")
+    ded1, parts = float(m401.group(1)), [float(x) for x in m611.groups()]
+    budget = [ded1 + inv + sum(parts[0::2]), ded3 + inv + sum(parts[1::2])]
+    left = dict(controls=float(m611r.group(1)), full=float(m611r.group(3)))
+    pool611 = dict(controls=_pv("A6.15's controls-only pool in A6.11, row")[0], full=_pv("A6.15's full pool in A6.11, row")[0])
     # A10.19 and A10.07 on U16's daily ledger (owner, 2026-10-22, DECISIONS#u16-daily-ledger): the months the locators
     # name are the derived dates' own, read from group 10's outputs like the figures
     DT = _pv("the dates U16's daily ledger derives")
     MON = calendar.month_name
+
+    def reached(y):
+        """A10.07's locator for a year's first consequence; a year that reaches none has no figure to locate, and
+        check_empty_places reads its words."""
+        first = DT["chain_first"][y - 1]["priority"]
+        return r"y%d reaches (?i:priority loss) on %s\s+" % (y, MON[first.month] if first else "no day")
     D8 = GROUP8_DOC
     out = [
         # ---- A9.02: the P&L lines the restatement moved
@@ -4863,6 +5004,11 @@ def _restated_21_figures(E):
         ("A9.02's wholesale COGS ratio, the row and A3.02's copy", PRINTED, ("A9.02", "A3.02"), 2, False,
          r"wholesale COGS ratio\s+(?:of\s+)?"),
         ("A9.02's wholesale COGS ratio, group 9's P&L block", PRINTED, (D9,), 1, False, r"wholesale ratio\s+"),
+        # net sales are after deductions, so A4.01 moves this share and nothing read it: it stood at 72.4 where the
+        # ledger gave 72.45, then a whole restatement behind (owner, 2026-12-23: a check against the ledger)
+        ("A3.02's overall COGS as a share of net sales, y1 -> y3, its plausibility anchor, its verification record and the review packet's page 7",
+         PRINTED, ("A3.02:plausibility_anchor", TIER_A_RECORD, PACKET_DOC), 1, False,
+         r"[Oo]verall COGS is\s+\**|All COGS, share of net sales \|\s+"),
         ("A9.02's price band, EBITDA % of gross at the low corner then the high, the row and group 9's doc", PRINTED,
          ("A9.02", D9), 2, False, r"give-back\) EBITDA is\s+|low corner EBITDA is\s+"),
         ("y3 EBITDA at every point of the price band, A9.02 and group 9's doc", PRINTED, ("A9.02", D9), 2, False,
@@ -4874,10 +5020,12 @@ def _restated_21_figures(E):
         ("A9.02's achievable, the deduction term: A4.01's line, the bucket pool, A4.31's residual, then each tier's"
          " pool less it, the line, the points and $M",
          PRINTED,
-         ("A9.02",), [1, 2, 3, 3, 3, 3, 1, 3, 3, 3, 3, 3, 3, 3], False, r"charges # alone,\s+"),
+         ("A9.02",), [2, 2, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3], False, r"charges # alone,\s+"),
         ("A9.02's achievable, settlement then own-site DTC, then the total at each tier against y3 EBITDA",
          PRINTED,
          ("A9.02",), [3, 3, 0, 0, 3, 1, 3, 3, 0, 3, 2, 3, 2, 3, 2], False, r"over-settlement goes,\s+"),
+        ("A9.02's y3 EBITDA with settlement at accrual alone, % of gross", PRINTED, ("A9.02",), 2, False,
+         r"nothing else fixed:\s+\+?"),
         # The OWED sentence's reading of A4.31 in A4.15's excess and A6.15's recovery on it, both from achievable()
         ("A9.02's achievable, owed: A4.31's residual, the full tier if A4.31 sits in A4.15's excess, and A6.15's"
          " recovery on A4.31", PRINTED, ("A9.02",), [3, 2, 3], False,
@@ -4885,7 +5033,7 @@ def _restated_21_figures(E):
         ("A9.02's achievable, group 9's doc: the residual, the pool, the line, the three terms, then both tiers"
          " against y3 EBITDA",
          PRINTED,
-         (D9,), [3, 3, 3, 1, 3, 3, 0, 0, 1, 3, 2, 3, 3, 2, 3], False, r"#'s bucket-1 residual \("),
+         (D9,), [3, 3, 3, 2, 3, 3, 0, 0, 1, 3, 2, 3, 3, 2, 3], False, r"#'s bucket-1 residual \("),
         ("A9.02's achievable against current, then its deduction and settlement points of all its points, A9.13 and"
          " group 9's doc", PRINTED,
          ("A9.13", D9), 2, False, r"#'s achievable(?:,| is)\s+"),
@@ -4907,11 +5055,11 @@ def _restated_21_figures(E):
         ("y1's DPO and its days past the co-packers' net 30, A9.13 and group 9's doc", PRINTED,
          ("A9.13", D9), 1, False, r"DPO runs [\d.]+ -> \**"),
         ("the ladder group 10 inherits: days of COGS, then DPO, A9.13 and group 9's doc",
-         PRINTED, ("A9.13", D9), [2, 2, 2, 1, 1, 1], False, r"shortfall in\s+\**"),
+         PRINTED, ("A9.13", D9), [2, 2, 2, 1, 1, 1], False, r"shortfalls in\s+\**"),
         ("the peak need over the base in y2 and y3, A9.13", PRINTED, ("A9.13",), 3, False,
          r"BASE as well \(\+"),
         ("the loan under the base at the y1 peak, A9.13 and group 9's doc", PRINTED, ("A9.13", D9), 3,
-         False, r"loan sits\s+"),
+         False, r"peak need of \$[\d.]+M is\s+\$"),   # one sentence, three entries: this, A9.13's y1 peak and the collateral unused
         # ---- A9.14's rate and A9.13's FCCR, watched 2026-09-30. Until the owner's ruling of that day the all-in rates
         # built on the annual prime means were typed into PRIME_PLUS, and two of those means were wrong (8.36 and 7.38,
         # the latter September 2025's month). The ledger now reads the published months and COMPUTES the all-in rate, so the constants check no
@@ -5018,16 +5166,17 @@ def _restated_21_figures(E):
         ("A10.17's by-count filing rate at the derived mean", PRINTED, ("A10.17",), 1, False,
          r"puts the by-count filing rate at\s+"),
         # A10.17's three means that sat outside their own bands, moved to the band's log-normal mean (owner,
-        # 2026-10-13, DECISIONS#u18-rulings Q1): computed by group10_floors.band_mean, so watched here, not typed
-        ("A10.17's three moved means, late/OTIF, pricing_error and overage, each its band's log-normal mean",
+        # 2026-10-13, DECISIONS#u18-rulings Q1): computed by group10_floors.band_mean, so watched here, not typed;
+        # late/OTIF's is read off the built fines since 2026-12-28 (A1017_SIGNED), and is watched with them
+        ("A10.17's three moved means, late/OTIF off the built fines, pricing_error and overage at their band's mean",
          PRINTED, ("A10.17",), 2, False,
-         r"take their band's log-normal mean: late/OTIF \$"),
+         r"As this row now carries those three:\s+late/OTIF \$"),
         ("A10.17's bands read as absolute: the mean, then sigma read as width and read as absolute",
          PRINTED, ("A10.17", D10), [0, 4, 3], False,
          r"overall mean to \$"),
         # ---- A4.08, A4.09, A4.32 in group 4's doc, which the chain entries read in the rows only
         ("A4.08's current per bucket-pool dollar, with its formula's inputs, group 4's doc",
-         PRINTED, (D4,), [2, 4, 2, 2, 3, 3, 3], False,
+         PRINTED, (D4,), [2, 4, 2, 4, 3, 3, 3], False,
          r"f1\$ = f2\$ = f\$:\s+"),
         ("A4.08's achievable pair at each tier's prevention, with its formula's inputs, group 4's doc",
          PRINTED, (D4,), [2, 2, 3, 2, 3, 3, 3, 3], False, r"avoided = "),
@@ -5109,9 +5258,39 @@ def _restated_21_figures(E):
         ("A9.13's peak need", PRINTED, ("A9.13", D9), 3, False, r"whole build =\s+|(?i:first half of November)\s+"),
         ("A9.13's excess availability", PRINTED, ("A9.13", D9), 3, False,
          r"#'s base\)\s+|(?i:excess availability)\s+\**"),
-        ("A9.13's y1 commitment shortfall: the peak need, the base, the collateral unused",
+        ("A9.13's y1 peak on the yearly ledger: the need, how far it is under the base, the base",
          PRINTED, ("A9.13", D9), 3, False,
-         r"peak need\s+(?=[\d.]+ against a)"),
+         r"the\s+peak need of\s+\$"),
+        # ---- y1 on the daily ledger, beside the yearly one (owner, 2026-12-27: every 2023 figure says which ledger)
+        ("A9.13's y1 need on the daily ledger: days over the line, the first of them, days over the base", PRINTED,
+         ("A9.13",), 0, False, r"over the \$[\d.]+M commitment on\s+"),
+        ("A9.13's y1 need on the daily ledger, the most it is over a day's base, then its peak and that day's base",
+         PRINTED, ("A9.13",), 3, False, r"by at most\s+\$"),
+        ("A9.13's first spring at the ends of D0's band, the daily ledger", PRINTED, ("A9.13",), 0, False,
+         r"D0 band, from\s+[A-Z][a-z]+\s+"),
+        ("A9.02's EBITDA as a percent of net, the review packet's page 13", PRINTED, (PACKET_DOC,), 1, False,
+         r"EBITDA, share of net sales \|\s+"),
+        # ---- the four figures nothing read (DECISIONS#four-figures-read): beside A9.02, A9.01, A4.08 and A6.11
+        ("A9.02's EBITDA as a percent of net, its plausibility anchor",
+         _pv("A9.02's EBITDA as a percent of net, the review packet's page 13"), ("A9.02:plausibility_anchor",), 1, False,
+         r"Cinderhaven is\s+"),
+        ("A9.01's room under the Establish benchmark, points, the row and group 9's doc",
+         [float(m524.group(1)) - x for x in _pv("A9.01's Establish shares, group 9's doc")], ("A9.01", D9), 2, False,
+         r"headroom\s+"),
+        ("A4.08's current, group 6's doc, the closing paragraph", _pv("A4.08's current, row"), (GROUP6_DOC,), 3, False,
+         r"FALLING SERIES\s+\S+\s+\$"),
+        ("A4.08's current, group 6's doc, the list of what it resolves", _pv("A4.08's current, row"), (GROUP6_DOC,), 3,
+         False, r"against a falling current of \$"),
+        ("A6.11's operational deductions y1 -> y3, then invalid trade claims, the row and group 6's doc",
+         [ded1, ded3, inv], ("A6.11", GROUP6_DOC), 2, False, r"operational deductions\s+"),
+        ("A6.11's four other parts, then the error budget, y1 -> y3, the row and group 6's doc", parts + budget,
+         ("A6.11", GROUP6_DOC), 1, False, r"wasted freight\s+"),
+        ("A6.11's controls-only endpoint: A6.15's pool, the residual, their sum, the row and group 6's doc",
+         [pool611["controls"], left["controls"], pool611["controls"] + left["controls"]], ("A6.11", GROUP6_DOC), [2, 1, 1],
+         False, r"controls-only = #(?:'s)? pool\s+"),
+        ("A6.11's full endpoint: A6.15's pool, the residual, their sum, the row and group 6's doc",
+         [pool611["full"], left["full"], pool611["full"] + left["full"]], ("A6.11", GROUP6_DOC), [2, 1, 1], False,
+         r"full \(with #\) =\s+"),
         ("A9.02's EBITDA as a percent of gross, the row", PRINTED, ("A9.02",), 2, False, r"M = (?=-?[\d.]+% / )"),
         # the copy sat at 7.617 / 8.953 / 10.391 through U4's cascade, and the gate's only signal was a WARN
         ("A9.02's copy of A9.01's opex", PRINTED, ("A9.02",), 3, False, r"carried as a literal\)\s+"),
@@ -5121,7 +5300,7 @@ def _restated_21_figures(E):
          PRINTED, (D9,), [3, 3, 3, 1, 1, 0, 0], False, r"gross profit\s+"),
         ("A9.02's EBITDA and its share of gross, group 9's P&L block", PRINTED, (D9,), [3, 3, 3, 2, 2, 2],
          False, r"= EBITDA\s+"),
-        ("A9.02's EBITDA share of gross, group 9's headline", PRINTED, (D9,), 2, False, r"deepens:\s+"),
+        ("A9.02's EBITDA share of gross, group 9's headline", PRINTED, (D9,), 2, False, r"a loss in every window year:\s+"),
         ("group 11's costs, group 9's A9.02 paragraph", PRINTED, (D9,), 3, False,
          r"costs total\s+"),
         # its A9.01 paragraph's copy; the P&L block's is read by "group 11's costs, row by row" (one site, one entry)
@@ -5137,26 +5316,36 @@ def _restated_21_figures(E):
         ("A9.08's loaded analyst: the wage share, then the loaded cost", PRINTED, ("A9.08",),
          [3, 0], False, r"wage share\s+"),
         # ---- A4.07's mix and blend, derived from A4.34 (owner, 2026-12-18, DECISIONS#a407-derived), and A4.34's own
-        ("A4.07's derived evidence mix, then won and partly won, the row and group 4's doc", PRINTED, ("A4.07", D4), 0,
-         False, r"(?:a407-derived\): |evidence mix is \**)strong\s+"),
+        # ...and since 2026-12-29 the mix is the sizing's, not dispute_mix()'s, which has no validity rule (#a407-restated)
+        ("A4.07's evidence mix, then won and partly won, from the sizing, the row and group 4's doc", PRINTED, ("A4.07", D4), 1,
+         False, r"(?:by number of disputes: |evidence mix is \**)strong\s+"),
+        ("A4.07's blend by year, then the partner's share of disputed dollars", PRINTED, ("A4.07",), [2, 2, 2, 1], False,
+         r"not a win rate\. By year\s+"),
+        ("A4.07 on the partner's errors: the mix, won and partly won, the rate, then with no queue", PRINTED, ("A4.07",),
+         [1, 1, 1, 1, 1, 4, 4], False, r"PARTNER'S ERRORS \(bucket 1\): strong\s+"),
+        ("A4.07 on deductions Cinderhaven owed: the rate, then won and partly won", PRINTED, ("A4.07",), [4, 1, 1], False,
+         r"structural ones alike\):\s+"),
+        ("A4.08's structural part, then what the cash ledger reads, the row and group 4's doc", PRINTED, ("A4.08", D4), 3,
+         False, r"bring back \$"),
         ("A4.07's derived blend, the row and group 4's doc", PRINTED, ("A4.07", D4), 1, False,
          r"~(?=[\d.]+% (?:DOLLAR|dollar) recovery on disputed)"),
         ("A4.34's missing proof of delivery at its LTL share, the row and group 4's doc", PRINTED, ("A4.34", D4), 1, False,
          r"by LTL, so\s+"),
-        ("A4.34's hand-count estimate: A4.07's blend at one pack in four, then one in two, the row and group 4's doc",
-         PRINTED, ("A4.34", D4), 1, False, r"blended recovery is\s+"),
+        ("A4.34's hand-count estimate from the sizing: A4.07's blend at one pack in four, two and three, then the"
+         " partner's errors at one in four and two, the row and group 4's doc",
+         PRINTED, ("A4.34", D4), 2, False, r"blended recovery is\s+"),
         ("A9.08's blended recovery per dispute-hour, beside A4.07's blend, the row", PRINTED, ("A9.08",), [3, 0], False,
          r"blended\s+(?=[\d.]+ = \$)"),
         ("A9.08's blended recovery per dispute-hour, beside A4.07's blend, group 9's doc", PRINTED, (D9,), [0, 3], False,
          r"\$(?=[\d.]+/h at \S+ blended)"),
-        ("A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, the row",
-         PRINTED, ("A9.08",), [4, 0, 3, 0],
-         False, r"on bucket-1 disputes at\s+"),
-        ("A9.08's recovery per dispute-hour, bucket-1 then achievable, each beside the rate it reads, group 9's doc",
-         PRINTED, (D9,), [0, 4, 0, 3], False,
+        ("A9.08's recovery per dispute-hour, bucket-1, no queue, achievable, each beside the rate it reads, the row",
+         PRINTED, ("A9.08",), [4, 0, 0, 4, 3, 0],
+         False, r"errors alone \(bucket 1\) at\s+"),
+        ("A9.08's recovery per dispute-hour, bucket-1, no queue, achievable, each beside the rate it reads, group 9's doc",
+         PRINTED, (D9,), [0, 4, 0, 4, 0, 3], False,
          r"\$(?=[\d.]+/h on bucket-1 work)"),
-        ("A9.08's hire-me return: the analyst's hourly cost, the bucket-1 recovery, the multiple",
-         PRINTED, ("A9.08", D9), [0, 0, 1], False, r"An analyst at \$"),
+        ("A9.08's hire-me return: the analyst's hourly cost, then the return on all disputes and on bucket-1 work",
+         PRINTED, ("A9.08", D9), [0, 2, 1], False, r"An analyst costs \$"),
         ("A9.15's deductions per invoice, y1 -> y3", PRINTED,
          ("A9.15", D9), 1, False, r"at\s+(?=[\d.]+ -> [\d.]+ deductions per invoice)"),
         ("A9.11's mix-weighted wholesale days, then blended at A8.01's DTC share",
@@ -5319,7 +5508,7 @@ def _restated_21_figures(E):
         # the band's cost-index term (owner, 2026-10-25, DECISIONS#u14)
         ("A10.19's cost-index term, $M for CALL_COST_POINTS of A9.16's 2023 cost level", PRINTED, ("A10.19",), 3,
          False, r"COST-INDEX TERM:\s+\$"),
-        ("A10.19's edge: y2's worst at the run before, the date and size it gives, then the run after",
+        ("A10.19's edge: the worst of the hold's year at the run before, the date and size it gives, then the run after",
          PRINTED, ("A10.19",), [0, 0, 2, 0], False, r"the worst is\s+"),
         # ...and group 10's doc beside the row: its paragraph went unread through U14's batch 3 and stayed stale
         # (owner, 2026-11-02, DECISIONS#u14: a print a cascade moved outside the gate's reach is watched once found)
@@ -5343,12 +5532,11 @@ def _restated_21_figures(E):
         # release, the hold-cut fit net of cover with the gross slip beside it (owner, 2026-10-22)
         ("A10.07's oldest unpaid invoice at worst, y1 / y2 / y3, the line's own cash", PRINTED,
          ("A10.07",), 0, False, r"runs at worst\s+"),
-        ("A10.07's y1 priority-loss day", PRINTED, ("A10.07",), 0, False,
-         r"PRIORITY LOSS on %s\s+" % MON[DT["chain_first"][0]["priority"].month]),
-        ("A10.07's y2 days: priority loss, the late fee, the hold",
-         PRINTED, ("A10.07",), 0, False,
-         r"y2 reaches priority loss on %s\s+" % MON[DT["chain_first"][1]["priority"].month]),
-        ("A10.07's y2 edge: the run before, then the run after", PRINTED, ("A10.07",), 0,
+        ("A10.07's y1 days: priority loss, the late fee, the hold", PRINTED, ("A10.07",), 0, False, reached(1)),
+        ("A10.07's y2 days: priority loss, the late fee, the hold", PRINTED, ("A10.07",), 0, False, reached(2)),
+        ("A10.07's y3 days, the note in it: priority loss, the late fee, the hold", PRINTED, ("A10.07",), 0, False,
+         reached(3)),
+        ("A10.07's edge in the hold's year: the run before, then the run after", PRINTED, ("A10.07",), 0,
          False, r"oldest invoice peaks at\s+"),
         ("A10.07's release: the held invoices the note pays, then the cash-in-advance orders", PRINTED,
          ("A10.07",), [2, 3], False, r"and pays the\s+\$"),
@@ -5356,13 +5544,15 @@ def _restated_21_figures(E):
          r"the co-packers' "),
         ("A10.07's hold-cut fit: the co-pack lead it slips by", PRINTED,
          ("A10.07",), 0, True, r"\(#\) slips\s+"),
+        ("A10.07's hold-cut fit: the co-pack slip in days, then the hold's own days", PRINTED, ("A10.07",), 0, False,
+         r"weeks from the release,\s+(?=\d+ to \d+ days)"),
         ("A10.07's hold-cut fit: the cover in days, then the net cut's ends",
-         PRINTED, ("A10.07",), [1, 0, 2], False,
+         PRINTED, ("A10.07",), [1, 2, 2], False,
          r"and the\s+(?=[\d.]+ days of finished goods)"),
         ("A10.07's hold-cut fit: y3's allocation_shortage budget, then A5.10's share and A5.12's rate",
          PRINTED, ("A10.07",), [2, 0, 1], False,
          r"allocation_shortage share of\s+"),
-        ("A10.07's hold-cut fit: the gross co-pack slip the cover absorbed",
+        ("A10.07's hold-cut fit: the gross co-pack slip, before the cover",
          PRINTED, ("A10.07",), 2, False,
          r"gross slip of\s+"),
         ("A10.07's hold-cut fit: the materials' share", PRINTED, ("A10.07",), 0, False,
@@ -5370,7 +5560,9 @@ def _restated_21_figures(E):
         ("A10.07's hold-cut fit: the in-house lead the materials slip by",
          PRINTED, ("A10.07",), 0, True, r"slips in-house\s+"),
         ("A10.07's hold-cut fit: the materials' gross slip", PRINTED, ("A10.07",), 2, False,
-         r"weeks,\s+(?=[\d.]+ to [\d.]+% gross)"),
+         r"weeks from the release,\s+(?=[\d.]+ to [\d.]+% gross)"),
+        ("A10.07's hold-cut fit: the materials' cut at the longer lead, then both together at their longest", PRINTED,
+         ("A10.07",), 2, False, r"the cover takes it all, at three\s+"),
         # ---- A9.13 and A9.12 on the daily ledger: Dec 31 positions, its own readings, the dated events
         ("A9.13's Dec 31 positions: the draw on the line, the stretch behind it, the need",
          PRINTED,
@@ -5387,7 +5579,7 @@ def _restated_21_figures(E):
         ("A9.13's spring days", PRINTED, ("A9.13",), 0, False,
          r"dates the springs to %s\s+" % MON[DT["springs"][0].month]),
         ("A9.13's part-held runs, then the first one's day", PRINTED,
-         ("A9.13",), 0, False, r"part-holds\s+"),
+         ("A9.13",), 0, False, r"all three years:\s+(?=\d+ runs)"),
         ("A9.12's trough day, every window year, A9.12 and A9.13", PRINTED,
          ("A9.12", "A9.13"), 0, False,
          r"first at the run of %s\s+" % MON[DT["trough_runs"][0].month]),
@@ -5838,7 +6030,7 @@ def group11_figures():
         ("NWC, the pre-window balance, then its growth, A9.13", PRINTED, ("A9.13",), 3, False,
          r"=\s+(?=[\d.]+ / [\d.]+ / [\d.]+ against)"),
         ("NWC and the pre-window balance, group 9's doc", PRINTED, (D9,), 3, False, r"giving NWC\s+"),
-        ("collateral unused behind the y1 draw", PRINTED, ("A9.13", D9), 3, False, r"so\s+(?=[\d.]+ of collateral)"),
+        ("collateral unused behind the y1 draw", PRINTED, ("A9.13", D9), 3, False, r"peak need of \$[\d.]+M is\s+\$"),
         ("the y1 shortfall in days, share of an AP run, the run, days of invoicing",
          PRINTED, ("A9.13", D9), [2, 1, 3, 1], False, None),
         ("the upsize against the base examined", PRINTED, ("A9.14", D9), 1, False, r"\$[\d.]+M is\s+(?=[\d.]+%)|peak it is\s+"),
@@ -6036,7 +6228,7 @@ def group11_figures():
          PRINTED,
          "Every reading passes one metric ton"),
     ])
-    _GROUP11[:] = _resolved(_GROUP11)
+    _GROUP11[:] = _placed(_resolved(_GROUP11))
     _GROUP11_FACTS[:] = _resolved(_GROUP11_FACTS)
     return _GROUP11
 
@@ -6402,14 +6594,14 @@ def self_test(rows, index, enums):
     cases.append(("U14: A10.19 printed a cent above the first three-figure amount at or above its size",
                   check_equity_call, (i,), EQUITY_CALL_CHECK))
     SCOPES[cases[-1][0]] = ("A10.19 prints $", "")
-    # U16 (2026-10-22): A10.19's date back at August 1 y3, the annual interpolation's, the size untouched
+    # U16 (2026-10-22): A10.19's date back at December 1 y2, the signed one until 2026-12-28, the size untouched
     import group10_floors as F_date
     r, i = fresh()
-    dated, hits = re.subn(r"DATE: %s" % _dated(F_date.CALL_DATE), "DATE: August 1 y3", i["A10.19"]["value"])
+    dated, hits = re.subn(r"DATE: %s" % _dated(F_date.CALL_DATE), "DATE: December 1 y2", i["A10.19"]["value"])
     if hits != 1:
         raise AssertionError("A10.19 no longer prints its derived date; the U16 case has nothing to doctor")
     i["A10.19"] = dict(i["A10.19"], value=dated)
-    cases.append(("U16: A10.19 dated August 1 y3, not the day group 10 derives", check_equity_call, (i,),
+    cases.append(("U16: A10.19 dated December 1 y2, not the day group 10 derives", check_equity_call, (i,),
                   EQUITY_CALL_CHECK))
     # U16 (2026-10-22): A10.07's y2 hold moved a month, its day untouched -- only the whole-date check can see it
     r, i = fresh()
@@ -6523,6 +6715,27 @@ def self_test(rows, index, enums):
     i["A10.19"] = dict(i["A10.19"], value=dropped)
     cases.append(("U16: A10.19 drops its claim on the y2 hold's reach across AP timings", check_daily_dates, (i,),
                   DAILY_DATES_CHECK))
+    # an empty place (reviewer, 2026-12-28, ruling 20261228-0300): a size typed at the empty end, the words removed, the
+    # words with a size beside them. Where the band has a size at both ends, words at a filled end
+    band = "A10.19's size at the signed D0, then its band over D0, and the day each band end dates the note"
+    group11_figures()
+    gone = [w for l, p, _, w, empty in _PLACES if l == band and empty]
+    for label, old, new, check, name in [
+            ("a size typed at the empty end of its band", None, "the band runs from $4.00M", check_empty_places, EMPTY_PLACE_CHECK),
+            ("the words for its empty end removed", None, "", check_empty_places, EMPTY_PLACE_CHECK),
+            ("a size beside the words for its empty end", None, "$4.00M; %s", check_group11_figures,
+             "doc / registry / generator agree, group 11")] if gone else [
+            ("no size claimed at a filled end of its band", "SIZE:", "SIZE: %s." % _BAND_WORDS[1], check_empty_places,
+             EMPTY_PLACE_CHECK)]:
+        r, i = fresh()
+        old = old or gone[0]
+        value = " ".join(i["A10.19"]["value"].split())
+        if value.count(old) != 1:
+            raise AssertionError("A10.19 prints %r %d times; the case has nothing to doctor" % (old, value.count(old)))
+        i["A10.19"] = dict(i["A10.19"], value=value.replace(old, new % old if "%s" in new else new))
+        cases.append(("an empty place: A10.19 with " + label, check, (i,), name))
+        if check is check_group11_figures:
+            SCOPES[cases[-1][0]] = (band, "")
     # U16 (2026-10-22): the daily ledger's own checks, each fed a doctored ledger
     DL16 = F_date._daily()
     E16 = F_date.equity_call()
@@ -6568,7 +6781,9 @@ def self_test(rows, index, enums):
                       MATERIALS_PRINT_CHECK))
     # U17 (2026-11-11): the printed P&L bridges foot. The packet as the owner found it, the two lines between opex
     # and EBITDA missing; one of group 9's opex detail lines moved; and the rounding bound from both sides -- y1's
-    # EBITDA a unit off, inside the rounding of its three lines and itself, stays quiet, three units off fires.
+    # EBITDA a unit from what its lines give, inside the rounding of those three lines and itself, stays quiet; three
+    # units from it fires, above and below, each its own case. Measured from the lines, never from the printed total:
+    # the total may already sit a unit or two off them, and a plant that moved it back toward them went silent.
     pk, g9 = rd(PACKET_DOC), rd(GROUP9_DOC)
     gap_lines = re.findall(r"\| − (?:Slotting invoiced|Inventory write-offs)[^\n]*\n", pk)
     eb_row = re.search(r"\| = EBITDA \| −0\.\d{3} \|", pk)
@@ -6586,13 +6801,27 @@ def self_test(rows, index, enums):
                   ({GROUP9_DOC: g9.replace(b, b[:-3] + "%03d" % (int(b[-3:]) + 10))},), PNL_FOOTS_CHECK))
     e = eb_row.group(0)
 
-    def _eb_moved(units):
-        v = int(e[-5:-2]) + units
-        return pk.replace(e, e[:-5] + "%03d |" % v)
-    if _isolated(check_pnl_foots, ({PACKET_DOC: _eb_moved(1)},), PNL_FOOTS_CHECK):
-        raise AssertionError("check_pnl_foots fires on a total one unit off, inside its lines' rounding")
-    cases.append(("U17: y1's EBITDA three units off, outside the rounding of its three lines and itself", check_pnl_foots,
-                  ({PACKET_DOC: _eb_moved(3)},), PNL_FOOTS_CHECK))
+    def _eb_line(label):
+        """y1 of one printed line, in thousandths of $M, read here and not through the check's own reader."""
+        hit = re.findall(r"^\| %s[^|\n]*\| (−?)(\d+)\.(\d{3}) \|" % re.escape(label), pk, re.M)
+        if len(hit) != 1:
+            raise AssertionError("the packet prints %r %d times, not once; the U17 EBITDA cases have nothing to "
+                                 "doctor" % (label, len(hit)))
+        return int(hit[0][1] + hit[0][2]) * (-1 if hit[0][0] else 1)
+    eb_given = _eb_line("= Gross profit") - sum(_eb_line(x) for x in ("− Operating expense", "− Slotting invoiced",
+                                                                      "− Inventory write-offs"))
+    if abs(_eb_line("= EBITDA") - eb_given) > 2:                # three lines and the total, half a unit each
+        raise AssertionError("the packet's y1 EBITDA is already outside its lines' rounding; the U17 cases prove nothing")
+
+    def _eb_off(units):
+        v = eb_given + units
+        return pk.replace(e, "| = EBITDA | %s%d.%03d |" % (("−" if v < 0 else "",) + divmod(abs(v), 1000)), 1)
+    for units in (1, -1):
+        if _isolated(check_pnl_foots, ({PACKET_DOC: _eb_off(units)},), PNL_FOOTS_CHECK):
+            raise AssertionError("check_pnl_foots fires on a total one unit off (%+d), inside its lines' rounding" % units)
+    for units, way in ((3, "above"), (-3, "below")):
+        cases.append(("U17: y1's EBITDA three units %s what its lines give, outside their rounding" % way,
+                      check_pnl_foots, ({PACKET_DOC: _eb_off(units)},), PNL_FOOTS_CHECK))
     # U17 (2026-11-11): the packet is a watched document. A figure on a page that no source prints; a pin left behind
     # by its row; a credit its named source does not carry.
     ask = "**Check.** Is $25M growing"
@@ -6607,6 +6836,17 @@ def self_test(rows, index, enums):
                   (index, pk.replace(h, h[::-1])), PACKET_FIGURES_CHECK))
     cases.append(("U17: a credit its named desk record does not carry", check_packet_figures,
                   (index, pk, dict(PACKET_CREDITS, **{"A8.01": [("desk", "A8.01", "8.3")]})), PACKET_FIGURES_CHECK))
+    # the four built rows (owner, 2026-12-29, DECISIONS#u11-four-pages): a page left out, and a flagged row with no page
+    p21 = re.search(r"\n## 21\. .*?(?=\n## Four questions)", pk, re.S)
+    if not p21:
+        raise AssertionError("the packet's page 21 changed shape; the missing-page case has nothing to doctor")
+    cases.append(("U11: the packet without page 21", check_packet_figures,
+                  (index, pk[:p21.start()] + pk[p21.end():]), PACKET_FIGURES_CHECK))
+    SCOPES[cases[-1][0]] = (PACKET_DOC + "'s pages are", "")
+    r, i = fresh()
+    i[stray] = dict(i[stray], first_order=True)
+    cases.append(("U11: a flagged row with no page", check_packet_figures, (i, pk), PACKET_FIGURES_CHECK))
+    SCOPES[cases[-1][0]] = (stray + " is flagged first_order and has no page", "")
 
     # U21: the entry-output check, run after the live gate so the labels its figure checks read are all in _READ.
     # One printed key dropped; one printed value moved a unit in the entry that reads it; a figure check importing
@@ -6813,6 +7053,168 @@ def self_test(rows, index, enums):
     # U4's watches (2026-10-01), each probed by RESTORING the figure U4 retired (#probe-before-trust). The text
     # searched for is the generator's, so doctor() fails loudly if a site stops printing it.
     g11a = "doc / registry / generator agree, group 11"
+    # 2026-12-28: a year inside its line. A9.13 loses the words that stand where y1's shortfall was
+    r, i = fresh()
+    i["A9.13"] = dict(i["A9.13"], value=doctor(i["A9.13"]["value"], _NO_SHORT, "a shortfall to absorb"))
+    cases.append(("U10: A9.13 drops its words for a year with no shortfall", check_empty_places, (i,), EMPTY_PLACE_CHECK))
+    # ...and A9.13's daily y1 need over the wrong base, the last certificate's rounding (ruling 20261228-0800)
+    r, i = fresh()
+    base = "%.3f" % _pv("A9.13's y1 need on the daily ledger, the most it is over a day's base, then its peak and that day's "
+                       "base")[2]
+    i["A9.13"] = dict(i["A9.13"], value=doctor(i["A9.13"]["value"], "base %s. The draw" % base, "base 3.674. The draw"))
+    cases.append(("U10: A9.13's y1 daily base back at 3.674", check_group11_figures, (i,), g11a))
+    SCOPES[cases[-1][0]] = ("A9.13's y1 need on the daily ledger, the most", "")
+    # 2026-12-28: the breaks the reviewer listed as missing (ruling 20261228-1000). Each figure is the generator's, moved
+    # one unit where its row or doc prints it, and credited only by the entry that reads it
+    def owed_breaks():
+        def moved(name, rid, old, new, scope, check=check_group11_figures, report_name=g11a):
+            _, ix = fresh()
+            ix[rid] = dict(ix[rid], value=doctor(" ".join(norm(ix[rid]["value"]).split()), old, new))
+            cases.append(("U10: " + name, check, (ix,), report_name))
+            SCOPES[cases[-1][0]] = (scope, "")
+        DTS = _pv("the dates U16's daily ledger derives")
+        over = "days from %s and over the collateral base" % _dated(DTS["first_over"]).rsplit(" ", 1)[0]
+        moved("A9.13 drops the day its daily need first passes the line", "A9.13", over, "days and over the collateral base",
+              "A9.13 does not say 'days from", check_daily_dates, DAILY_DATES_CHECK)
+        for y, label in ((1, "A10.07's y1 days"), (2, "A10.07's y2 days"), (3, "A10.07's y3 days, the note in it")):
+            step = max((k for k in ("priority", "fee", "hold") if DTS["chain_first"][y - 1].get(k)),
+                       key=("priority", "fee", "hold").index)
+            d = DTS["chain_first"][y - 1][step]
+            words = {"priority": "(?i:priority loss)", "fee": "THE LATE FEE|the LATE FEE", "hold": "THE CREDIT HOLD"}[step]
+            _, ix = fresh()
+            text, n = re.subn(r"(y%d reaches (?i:priority loss) on [^.]*?(?:%s) on [A-Z][a-z]+ |y%d reaches (?:%s) on [A-Z][a-z]+ )%d\b"
+                              % (y, words, y, words, d.day), lambda m: "%s%d" % (m.group(1), d.day + 1),
+                              " ".join(norm(ix["A10.07"]["value"]).split()), count=1)
+            if n != 1:
+                raise AssertionError("A10.07 no longer prints y%d's last consequence; the case has nothing to doctor" % y)
+            ix["A10.07"] = dict(ix["A10.07"], value=text)
+            cases.append(("U10: A10.07's y%d last consequence a day late" % y, check_group11_figures, (ix,), g11a))
+            SCOPES[cases[-1][0]] = (label, "")
+        stops = " and stops short of the late fee"
+        moved("A10.07's y1 no longer says it stops short of the late fee", "A10.07", stops, "", "A10.07's y1 days",
+              check_empty_places, EMPTY_PLACE_CHECK)
+        moved("A10.07's y2 no longer says it stops short of the hold", "A10.07", ", and stops short of the hold", "",
+              "A10.07's y2 days", check_empty_places, EMPTY_PLACE_CHECK)
+        need = "A9.13's y1 need on the daily ledger: days over the line, the first of them, days over the base"
+        n = int(_pv(need)[0])
+        moved("A9.13's days over the line one more", "A9.13", "commitment on %d days" % n, "commitment on %d days" % (n + 1), need)
+        ends = "A9.13's first spring at the ends of D0's band, the daily ledger"
+        n = int(_pv(ends)[1])
+        moved("A9.13's spring at the band's high end a day late", "A9.13", " %d at $1.5M" % n, " %d at $1.5M" % (n + 1), ends)
+        alone = "A9.02's y3 EBITDA with settlement at accrual alone, % of gross"
+        v = _pv(alone)[0]
+        moved("A9.02's settlement-alone figure a tenth up", "A9.02", "nothing else fixed: %+.2f%%" % v,
+              "nothing else fixed: %+.2f%%" % (v + 0.1), alone)
+        # the five entries whose sentence was reworded, each at its one wording
+        ladder = "the ladder group 10 inherits: days of COGS, then DPO, A9.13 and group 9's doc"
+        v = next(x for x in _pv(ladder) if x)
+        moved("the ladder's first funded year a tenth of a day up", "A9.13", "shortfalls in %.2f" % v, "shortfalls in %.2f" % (v + 0.1),
+              ladder)
+        under = "the loan under the base at the y1 peak, A9.13 and group 9's doc"
+        v = _pv(under)[0]
+        for label in (under, "collateral unused behind the y1 draw",
+                      "A9.13's y1 peak on the yearly ledger: the need, how far it is under the base, the base"):
+            moved("A9.13's room under the 2023 base a cent of $M up, read by '%s'" % label, "A9.13", "M is $%.3fM under" % v,
+                  "M is $%.3fM under" % (v + 0.01), label)
+        runs = "A9.13's part-held runs, then the first one's day"
+        n = int(_pv(runs)[0])
+        moved("A9.13's part-held runs one more", "A9.13", "all three years: %d runs" % n, "all three years: %d runs" % (n + 1), runs)
+        head = "A9.02's EBITDA share of gross, group 9's headline"
+        v = _pv(head)[0]
+        r, i = fresh()
+        cases.append(("U10: group 9's EBITDA headline a tenth off in y1", check_group11_figures,
+                      (i, None, {GROUP9_DOC: doctor(norm(rd(GROUP9_DOC)), "a loss in every window year: %.2f%%" % v,
+                                                    "a loss in every window year: %.2f%%" % (v - 0.1))}), g11a))
+        SCOPES[cases[-1][0]] = (head, "")
+        net = "A9.02's EBITDA as a percent of net, the review packet's page 13"
+        v = _pv(net)[0]
+        cases.append(("U10: the packet's EBITDA share of net a tenth off in y1", check_group11_figures,
+                      (i, None, {PACKET_DOC: doctor(norm(rd(PACKET_DOC)), "EBITDA, share of net sales | %.1f%%" % v,
+                                                    "EBITDA, share of net sales | %.1f%%" % (v - 0.1))}), g11a))
+        SCOPES[cases[-1][0]] = (net, "")
+        # the figure that stands after the phrase is the one replaced, whatever it is, so both cases outlive a restatement
+        cogs = "A3.02's overall COGS as a share of net sales, y1 -> y3, its plausibility anchor, its verification record and the review packet's page 7"
+        def tenth_off(text, phrase):
+            text, n = re.subn("(%s)" % phrase + r"[\d.]+", lambda m: m.group(1) + "%.1f" % (_pv(cogs)[0] - 0.1), norm(text))
+            if n != 1:
+                raise AssertionError("self-test cannot doctor %r: the text prints it %d times" % (phrase, n))
+            return text
+        stands = r"[Oo]verall\s+COGS\s+is\s+\**"
+        r, i = fresh()
+        i["A3.02"] = dict(i["A3.02"], plausibility_anchor=tenth_off(i["A3.02"]["plausibility_anchor"], stands))
+        cases.append(("U10: A3.02's COGS share of net sales a tenth off in y1", check_group11_figures, (i,), g11a))
+        SCOPES[cases[-1][0]] = (cogs, "A3.02:plausibility_anchor does not carry it")
+        for where, path, phrase in (("verification record", TIER_A_RECORD, stands),
+                                    ("packet", PACKET_DOC, r"All COGS, share of net sales \|\s+")):
+            r, i = fresh()
+            cases.append(("U10: the %s's COGS share of net sales a tenth off in y1" % where, check_group11_figures,
+                          (i, None, {path: tenth_off(rd(path), phrase)}), g11a))
+            SCOPES[cases[-1][0]] = (cogs, path + " does not carry it")
+        # the four figures nothing read (DECISIONS#four-figures-read): the figure after each phrase one unit off, every
+        # place each entry reads, so a place that stopped being read is a silent case and not a pass
+        def unit_off(text, phrase):
+            def up(m):
+                return m.group(1) + "%.*f" % (len(m.group(2).partition(".")[2]), float(m.group(2)) + token_unit(m.group(2)))
+            text, n = re.subn("(%s)" % phrase + r"(-?\d+(?:\.\d+)?)", up, norm(text))
+            if n != 1:
+                raise AssertionError("self-test cannot doctor %r: the text prints it %d times" % (phrase, n))
+            return text
+        budget = "A6.11's four other parts, then the error budget, y1 -> y3, the row and group 6's doc"
+        total = r"data-caused\s+outages\s+[\d.]+\s+->\s+[\d.]+\s+=\s+\**"
+        for name, scope, phrase, places in (
+                ("A9.02's EBITDA share of net sales", "A9.02's EBITDA as a percent of net, its plausibility anchor",
+                 r"Cinderhaven\s+is\s+", ("A9.02:plausibility_anchor",)),
+                ("A9.01's room under the benchmark",
+                 "A9.01's room under the Establish benchmark, points, the row and group 9's doc",
+                 r"headroom\s+", ("A9.01", GROUP9_DOC)),
+                ("A4.08's current, the closing paragraph", "A4.08's current, group 6's doc, the closing paragraph",
+                 r"FALLING\s+SERIES\s+\S+\s+\$", (GROUP6_DOC,)),
+                ("A4.08's current, the list", "A4.08's current, group 6's doc, the list of what it resolves",
+                 r"against\s+a\s+falling\s+current\s+of\s+\$", (GROUP6_DOC,)),
+                ("A6.11's deductions", "A6.11's operational deductions y1 -> y3, then invalid trade claims, the row and"
+                 " group 6's doc", r"%\s+of\s+gross[^:]*:\s+operational\s+deductions\s+", ("A6.11", GROUP6_DOC)),
+                ("A6.11's error budget", budget, total, ("A6.11", GROUP6_DOC)),
+                ("A6.11's controls-only sum",
+                 "A6.11's controls-only endpoint: A6.15's pool, the residual, their sum, the row and group 6's doc",
+                 r"non-deduction\s+residual\s+[\d.]+\s+(?:=|\u2248)\s+~?", ("A6.11", GROUP6_DOC)),
+                ("A6.11's full sum",
+                 "A6.11's full endpoint: A6.15's pool, the residual, their sum, the row and group 6's doc",
+                 r"full\s+\(with\s+A6\.31\)\s+=\s+[\d.]+\s+\+\s+[\d.]+\s+(?:=|\u2248)\s+~?", ("A6.11", GROUP6_DOC))):
+            for where in places:
+                r, i = fresh()
+                if where.endswith(".md"):
+                    args = (i, None, {where: unit_off(rd(where), phrase)})
+                else:
+                    rid, _, field = where.partition(":")
+                    i[rid] = dict(i[rid], **{field or "value": unit_off(i[rid][field or "value"], phrase)})
+                    args = (i,)
+                cases.append(("U10: %s one unit off, %s" % (name, where), check_group11_figures, args, g11a))
+                SCOPES[cases[-1][0]] = (scope, where + " does not carry it")
+        # a figure back at a place while the words for its absence stand: the words then say what is false. This moves the
+        # check's own record of the place (_PLACES), for this case only: neither the row nor the generator is doctored
+        def back(label):
+            def run():
+                kept = _PLACES[:]
+                _PLACES[:] = [(l, p, w, words, False if l == label else empty) for l, p, w, words, empty in kept]
+                try:
+                    check_empty_places(index)
+                finally:
+                    _PLACES[:] = kept
+            return run
+        short = "the y1 shortfall in days, share of an AP run, the run, days of invoicing"
+        if not any(l == short and empty for l, _, _, _, empty in _PLACES):
+            raise AssertionError("A9.13 has a y1 shortfall again; the case has nothing to put back")
+        cases.append(("U10: a y1 shortfall back while A9.13 says there is none", back(short), (), EMPTY_PLACE_CHECK))
+        SCOPES[cases[-1][0]] = (short, "")
+        edge = "A10.19's edge: the worst of the hold's year at the run before, the date and size it gives, then the run after"
+        if [empty for l, p, _, _, empty in _PLACES if l == edge and p == 2] != [False]:
+            raise AssertionError("A10.19's edge has no size to contradict; the case has nothing to doctor")
+        r, i = fresh()
+        i["A10.19"] = dict(i["A10.19"], value=str(i["A10.19"]["value"]) + " Here %s." % (_NO_NOTE % "run before"))
+        cases.append(("U10: A10.19 says its edge gives no note, beside the size it gives", check_empty_places, (i,),
+                      EMPTY_PLACE_CHECK))
+        SCOPES[cases[-1][0]] = (edge, "")
+    owed_breaks()
     g10a = "doc / registry / generator agree, group 10"
     cy = g11["A9.12's cash conversion cycle y1 -> y3, group 9's doc"]
     r, i = fresh()
@@ -6838,6 +7240,23 @@ def self_test(rows, index, enums):
     i["A9.15"] = dict(i["A9.15"], value=doctor(i["A9.15"]["value"], "at %s -> %s deductions per invoice" % dp,
                                                 "at 1.9 -> 2.7 deductions per invoice"))
     cases.append(("U4: A9.15's deductions per invoice back at 1.9 -> 2.7", check_group11_figures, (i,), g11a))
+    mm = tuple("%.2f" % x for x in g11["A10.17's three moved means, late/OTIF off the built fines, pricing_error and "
+                                       "overage at their band's mean"])
+    r, i = fresh()
+    i["A10.17"] = dict(i["A10.17"], value=doctor(i["A10.17"]["value"], "carries those three: late/OTIF $%s" % mm[0],
+                                                  "carries those three: late/OTIF $1,291.24"))
+    cases.append(("U11: A10.17's late/OTIF mean back at $1,291.24", check_group11_figures, (i,), g11a))
+    # A4.07 on the validity rule (2026-12-29, DECISIONS#a407-restated): the retired readings, each put back
+    for rid, label, new, old in (
+            ("A4.07", "mix with no validity rule", "strong 3.1 / moderate 3.3 / weak 93.6", "strong 24.0 / moderate 51.0 / weak 25.0"),
+            ("A4.07", "recovery on the partner's errors, typed", "partial 25.3% -> 0.3926", "partial 25.3% -> 0.5125"),
+            ("A4.07", "recovery on what was owed, settled at 0.15", "structural ones alike): 0.1172", "structural ones alike): 0.1500"),
+            ("A4.34", "hand count, turned round", "14.75% at one pack in four and 14.37%", "14.37% at one pack in four and 14.75%"),
+            ("A4.08", "cash ledger on two buckets", "$0.071 / $0.058 / $0.054", "$0.046 / $0.038 / $0.035"),
+            ("A9.08", "return across all disputes, at a profit", "that hour returns 0.48x", "that hour returns 1.08x")):
+        r, i = fresh()
+        i[rid] = dict(i[rid], value=doctor(" ".join(i[rid]["value"].split()), new, old))
+        cases.append(("A4.07 restated: %s's %s" % (rid, label), check_group11_figures, (i,), g11a))
     wm = tuple(int(x) for x in g11["A5.02's Walmart POs, group 5's doc"])
     r, i = fresh()
     cases.append(("U4: A5.02's Walmart y3 POs back at 728", check_group11_figures,
@@ -6911,6 +7330,52 @@ def self_test(rows, index, enums):
             check_group11_figures(index)
         finally:
             _GROUP11[:] = saved
+    # A4.07's typed figures (ruling 20261230-0800-U11): an input moved alone, the blend moved alone, a figure moved in the
+    # generators and not in the row; and dispute_mix() moved, which no row's figure may notice
+    def a407_case(name, value):
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import group10_floors as F
+
+        def run():
+            saved = getattr(F, name)
+            setattr(F, name, value)
+            try:
+                check_a407_sizing(None)
+            finally:
+                setattr(F, name, saved)
+        return run
+    for name, value, pre in (("A434_DATA", [63.7, 34.6, 1.7], "A4.07's sizing stood on other inputs: run it again (A434_DATA"),
+                             ("A405_SHARE", {"short_ship": 100}, "A4.07's sizing stood on other inputs: run it again (A405_SHARE"),
+                             ("DISPUTE_CAPACITY", [394.0, 394.0, 438.0],
+                              "A4.07's sizing stood on other inputs: run it again (DISPUTE_CAPACITY"),
+                             ("A434_BACK", [14.75, 14.37, 14.72], "A4.07's blend: the sizing's 14.72%")):
+        cases.append(("A4.07 restated: %s moved, the sizing's figures left" % name, a407_case(name, value), (),
+                      A407_SIZING_CHECK))
+        SCOPES[cases[-1][0]] = (pre, "")
+    mix_label = "A4.07's evidence mix, then won and partly won, from the sizing, the row and group 4's doc"
+
+    def a407_entry_moved():
+        saved = list(group11_figures())
+        moved = [(lab, [3.2] + list(v)[1:] if lab == mix_label else v, w, p, pr, af) for lab, v, w, p, pr, af in saved]
+        if moved == saved:
+            raise AssertionError("A4.07's mix entry is gone; the case has nothing to move")
+        check_group11_figures(index, entries=moved)
+    cases.append(("A4.07 restated: the generators' strong share moved, the row left", a407_entry_moved, (), g11a))
+    SCOPES[cases[-1][0]] = (mix_label, "A4.07 does not carry it")
+
+    def a407_old_function_feeds_no_row():
+        import group9_ledger as G
+        import group10_floors as F
+        V = dict(G._values())
+        V.update(F._values(_outputs()["group10_floors"]["printed"]["A11.27"][FACTOR]))
+        saved, before = F.dispute_mix, F._printed_restated_21(V)
+        F.dispute_mix = lambda *a, **k: dict(strong=1.0, moderate=1.0, weak=98.0, won=1.0, partial=1.0, blended=1.0)
+        try:
+            if F._printed_restated_21(V) != before:
+                raise AssertionError("a printed figure still reads dispute_mix(), which has no validity rule")
+        finally:
+            F.dispute_mix = saved
+    a407_old_function_feeds_no_row()
     D8 = GROUP8_DOC
     cases.append(("U5: a restated figure printed past two significant figures", restated_at_a_decimal, (i,),
                   PRINT_RULE_CHECK))
@@ -6963,6 +7428,22 @@ def self_test(rows, index, enums):
                                                           "$4.5M commitment clears it by", "A9.14"),
         "U4: A9.02's opex copy back at 10.391": ("A9.02's copy of A9.01's opex", "A9.02"),
         "U4: A9.15's deductions per invoice back at 1.9 -> 2.7": ("A9.15's deductions per invoice, y1 -> y3", "A9.15"),
+        "U11: A10.17's late/OTIF mean back at $1,291.24": (
+            "A10.17's three moved means, late/OTIF off the built fines, pricing_error and overage at their band's mean",
+            "A10.17"),
+        "A4.07 restated: A4.07's mix with no validity rule": (
+            "A4.07's evidence mix, then won and partly won, from the sizing, the row and group 4's doc", "A4.07"),
+        "A4.07 restated: A4.07's recovery on the partner's errors, typed": (
+            "A4.07 on the partner's errors: the mix, won and partly won, the rate, then with no queue", "A4.07"),
+        "A4.07 restated: A4.07's recovery on what was owed, settled at 0.15": (
+            "A4.07 on deductions Cinderhaven owed: the rate, then won and partly won", "A4.07"),
+        "A4.07 restated: A4.34's hand count, turned round": (
+            "A4.34's hand-count estimate from the sizing: A4.07's blend at one pack in four, two and three, then the"
+            " partner's errors at one in four and two, the row and group 4's doc", "A4.34"),
+        "A4.07 restated: A4.08's cash ledger on two buckets": (
+            "A4.08's structural part, then what the cash ledger reads, the row and group 4's doc", "A4.08"),
+        "A4.07 restated: A9.08's return across all disputes, at a profit": (
+            "A9.08's hire-me return: the analyst's hourly cost, then the return on all disputes and on bucket-1 work", "A9.08"),
         "U4: A5.02's Walmart y3 POs back at 728": ("A5.02's Walmart POs, group 5's doc", D5s),
         "U4: A5.07's late cancels back at Kroger's alone": ("A5.07's late cancels: POs a year, then their share of "
                                                             "POs, A5.07, A5.10 and group 5's doc", "A5.07"),
@@ -7241,9 +7722,9 @@ def self_test(rows, index, enums):
     # A8.11's achievable back at the 34% it printed until U4 derived it: its own components give 38%
     cases.append(("A8.11's achievable at the retired 34%", check_generator_mirrors,
                   mirrored("A8.11", "value", "-> contribution 38%", "-> contribution 34%"), gm))
-    # A4.01's y3 line read on the 6.54 bucket base, the confusion the retired achievable's deduction term made
+    # A4.01's y3 line read on the 5.37 bucket base, the confusion the retired achievable's deduction term made
     cases.append(("A4.01's y3 on the bucket base", check_generator_mirrors,
-                  mirrored("A4.01", "value", "/ 6.0% of gross", "/ 6.54% of gross"), gm))
+                  mirrored("A4.01", "value", "/ 4.66% of gross", "/ 5.37% of gross"), gm))
     # U9 (2026-12-04): A11.31's NON-PEAK 2025 cell moved a cent, a card band moved, A2.20's oil 8.5 oz filled weight
     # moved, and A11.03's unfulfilled sizes dropping the tubs -- each read by _u9_physical_mirrors, not by a locator
     cases.append(("U9: A11.31's 2025 1-1.25 lb $10-50 fee a cent off", check_generator_mirrors,
@@ -7303,8 +7784,12 @@ def self_test(rows, index, enums):
     # short_ship doctored 26 -> 21 IN THE ROW left the gate CLEAN, because group10_floors.A405_SHARE kept its own 26.
     gp = "every generator constant that names a row publishes its value there"
     r, i = fresh()
-    i["A4.05"] = dict(i["A4.05"], value=re.sub(r"short_ship\s+26", "short_ship 21", str(i["A4.05"]["value"])))
-    cases.append(("A4.05's short_ship 26 -> 21", check_generator_constants_published, (i,), gp))
+    # The figure is the generator's, never typed here: typed as 26, this case went silent when the row was restated.
+    a405, held = i["A4.05"], F.A405_SHARE["short_ship"]
+    printed = " ".join(str(a405.get(f) or "") for f in FINGERPRINTED_FIELDS)
+    planted = next(n for n in range(held + 1, 100) if not re.search(r"(?<!\d)%d(?!\d)" % n, printed))
+    i["A4.05"] = dict(a405, value=doctor(str(a405["value"]), "short_ship %d" % held, "short_ship %d" % planted))
+    cases.append(("A4.05's short_ship off its generator's figure", check_generator_constants_published, (i,), gp))
     # ...and an exemption scoped to one element does not stop the others being watched: ASK[0] is exempt, ASK[1] is
     # the owner-signed +2% and must still fire when A3.22 stops printing it. EVERY standalone 2 goes: the row also
     # prints "band 2-4%" and "about 1-2%", and the first version of this case left those standing and was silent.
@@ -7412,6 +7897,15 @@ def self_test(rows, index, enums):
     i["A9.01"] = dict(i["A9.01"], value=str(i["A9.01"]["value"]).replace("professional fees 0.5, travel 0.3",
                                                                           "professional fees 0.3, travel 0.5"))
     cases.append(("identity: GA_SPLIT's two lines swapped", check_generator_constants_published, (i,), gp))
+    # 2026-12-28: two constants whose one-unit move landed on another figure of a row (gate run 52212358919)
+    r, i = fresh()
+    i["A4.02"] = dict(i["A4.02"], value=doctor(norm(str(i["A4.02"]["value"])), "bucket 1 retailer-error/invalid 22%",
+                                               "bucket 1 retailer-error/invalid 21%"))
+    cases.append(("U10: A4.02's bucket 1 at 21, a figure the row prints elsewhere", check_generator_constants_published, (i,), gp))
+    r, i = fresh()
+    i["A9.12"] = dict(i["A9.12"], value=doctor(" ".join(norm(str(i["A9.12"]["value"])).split()), "mean standing on day 15 of",
+                                               "mean standing on day 14 of"))
+    cases.append(("U10: A9.12's months standing on day 14", check_generator_constants_published, (i,), gp))
     r, i = fresh()
     i["A7.14"] = dict(i["A7.14"], value=str(i["A7.14"]["value"]).replace("median 5 days, 25% >2 weeks",
                                                                           "median 5 days, 26% >2 weeks"))
@@ -7527,6 +8021,7 @@ def _run_all(rows, index, enums, exceptions):
     check_generator_mirrors(index)
     check_generator_constants_published(index)
     check_constant_drift(index)
+    check_a407_sizing(index)
     check_generator_figures(index)
     check_survivability_flag(rows)
     check_no_shared_nodes(rows)
@@ -7552,6 +8047,7 @@ def _run_all(rows, index, enums, exceptions):
     check_real_units_fixture()
     check_slotting_outside_rates()
     check_group11_figures(index)
+    check_empty_places(index)
     check_locator_hygiene()
     check_catalogue_table(index)
     check_entry_outputs()      # last: it reads what every figure check above asked the generators for
