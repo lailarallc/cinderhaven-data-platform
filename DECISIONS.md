@@ -19,6 +19,13 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-31 — Seed 0 recorded on the rows signed for the close (ruling 20261228-1600, reviewer, for owner review)
+
+- **Recorded from private GitHub runs** 52685485922 and 52903808310, which agree table for table, as does the second run's repeat: `world_hashes_u11.json` and `costing_world_u9.json`. 44 of 84 tables moved; the set of tables is the same.
+- **Store sales moved, the stores and the distribution log did not.** The calibration key was registered for these store sales on 2026-12-30, so no bias run is owed.
+- **It answers one red,** the old costing copy: `test_seed_costing_moves_nothing_but_due_and_paid_dates`.
+- **The rows** are spec main 5bfb5ac, vendored by the spec's own vendoring job. Datasets 4, 11 and 19 are accepted without disaster 1, as the owner ruled on 2026-12-27.
+
 ### 2026-12-30 — The eight deduction-spike checks have their expected values (owner's order; ruling 20261230-1840, reviewer, for owner review)
 
 Owner: "Then draw the eight expected values on GitHub." Drawn once, in private run 52841961583, after the registration landed on main (PR 133).
