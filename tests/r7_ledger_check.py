@@ -13,7 +13,7 @@ truth.corruption_ledger is scored separately, never pooled with it (06:185).
   spread fails.
 - A6.08's ratio of retailer-favoring to vendor-favoring errors, by dollars and by count.
 - A6.09's mix and A6.17's repeats, both by count.
-- A6.11's error budget, the ledger's financial impact over A1.03's gross, by year.
+- The ledger's own financial impact over A1.03's gross, by year: the planted errors only. Not A6.11, which adds costs no ledger row holds.
 - Each row's financial impact reconciles, to the cent, to what its consequence type writes in `raw` (06:162).
 - R10's columns: every injected_error row carries `cost_if_caught`, `benchmark_detection_rate` and
   `preventable_by` (u7-start 16(a): the CHECK is preventable_by NOT NULL where row_class = 'injected_error').
@@ -193,7 +193,7 @@ def charged_again(errors, days: int) -> float:
 
 
 def budget(rows, gross_by_year) -> dict[int, float]:
-    """A6.11: the injected rows' financial impact by injection year over that year's gross (A1.03)."""
+    """The ledger's share of gross, by injection year: the injected rows' financial impact over A1.03. Not A6.11, which adds costs no ledger row holds."""
     spent: dict = {}
     for r in scored(rows):
         spent[r.injected_date.year] = spent.get(r.injected_date.year, 0.0) + r.financial_impact
