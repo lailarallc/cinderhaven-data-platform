@@ -6281,7 +6281,10 @@
     | short line) 0.65; | late shipment, auto-deduct retailer 0.95; | ASN error 0.50; | label fault 0.40; | invoice-PO
     price mismatch 0.90; | unsaleable at receipt 0.80; | miscount 0.70. Auto-deduct lift (Walmart, Kroger vs manual
     AP) x1.4. ACCEPTANCE: solved values within +/-0.15 of the starting values, else the event rates and the pool
-    disagree and the seeder stops.'
+    disagree and the seeder stops. Two charges have no starting value: the short-case fine (Walmart, Costco, UNFI,
+    KeHE), and the flat late fee at an account that keys payables by hand (Regional Group). In this invented data,
+    both are charged on every event. That is an assumption of the data, not a claim about how often retailers
+    charge them. The solve, the lift and the band do not apply to either.'
   source_url: null
   source_date: null
   figure: null
@@ -6298,6 +6301,10 @@
   independence: none
   evidence_class: derived-from-adjacent
   verified_by: null
+  owner_signed: '2026-12-31'
+  signed_figures: 9:987dc79a3fe3
+  signed_value: '2026-12-31|0.65|0.95|0.50|0.40|0.90|0.80|0.70|1.4|-0.15'
+  signed_rest: 0:e3b0c44298fc
   decision_ref: DECISIONS.md#A6.22
   plausibility_anchor: a short line that is not deducted is the exception at mass and grocery; the band says so
   rationale: Dollars are pinned in group 4 and events in groups 5-6; the probability is the free variable that makes
