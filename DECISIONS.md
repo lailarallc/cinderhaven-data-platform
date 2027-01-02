@@ -27,6 +27,7 @@ Owner: "Build the ledger's last step and prove it on GitHub, on the published da
 - `test_every_line_shipped_over_is_a_row_in_the_ledger` is off `expected_red.json`, and the put-back test is off `expected_red_disaster_1.json`, which is empty now. The last line of `OWED_BY_U11` on the step goes with it. `price_invariants.OWED` keeps its line on the retailer's stale file: the row is written, and invariant 10 does not read it yet.
 - **Do not** plant A6.17's repeats, merge this or run the 30 datasets on it before the owner has settled A6.11, A4.02 and A6.26, which the ledger is read against.
 - **Settled the same day** (owner): "Signed, keep all." The three rows keep their figures. A6.11 and A4.02 are signed again on new words (spec c3783bc). A6.17's repeats stay unplanted.
+- **Accepted by name, for this close only** (owner, 2027-01-01): the put-back test fails in datasets 3, 4, 12 and 19. Each subscription order missing against A8.02 is one the hold left unplaced, shown on a private run. This line covers those four alone. No test, range or list changes.
 
 ### 2026-12-31 — The close's averages: 29 of 30, dataset 1 stopped; six accepted out of range, by name, for this close only (owner)
 
