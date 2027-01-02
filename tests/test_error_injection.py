@@ -503,7 +503,9 @@ def test_seed_all_names_the_world_before_it_does_anything(monkeypatch):
 
 
 def test_error_events_may_be_empty_only_until_the_last_step_is_on_or_in_a_world_with_no_errors(monkeypatch):
-    assert seed_all.world_leaves_empty("raw.error_events") and not inj.LEDGER_ON
+    assert inj.LEDGER_ON and not seed_all.world_leaves_empty("raw.error_events")
+    monkeypatch.setattr(inj, "LEDGER_ON", False)
+    assert seed_all.world_leaves_empty("raw.error_events")
     monkeypatch.setattr(inj, "LEDGER_ON", True)
     assert not seed_all.world_leaves_empty("raw.error_events")
     monkeypatch.setenv(inj.WORLD_VAR, "pre_injection")

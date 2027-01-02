@@ -13,7 +13,7 @@ truth.corruption_ledger is scored separately, never pooled with it (06:185).
   spread fails.
 - A6.08's ratio of retailer-favoring to vendor-favoring errors, by dollars and by count.
 - A6.09's mix and A6.17's repeats, both by count.
-- A6.11's error budget, the ledger's financial impact over A1.03's gross, by year.
+- The ledger's own financial impact over A1.03's gross, by year: the planted errors only. Not A6.11, which adds costs no ledger row holds.
 - Each row's financial impact reconciles, to the cent, to what its consequence type writes in `raw` (06:162).
 - R10's columns: every injected_error row carries `cost_if_caught`, `benchmark_detection_rate` and
   `preventable_by` (u7-start 16(a): the CHECK is preventable_by NOT NULL where row_class = 'injected_error').
@@ -193,7 +193,7 @@ def charged_again(errors, days: int) -> float:
 
 
 def budget(rows, gross_by_year) -> dict[int, float]:
-    """A6.11: the injected rows' financial impact by injection year over that year's gross (A1.03)."""
+    """The ledger's share of gross, by injection year: the injected rows' financial impact over A1.03. Not A6.11, which adds costs no ledger row holds."""
     spent: dict = {}
     for r in scored(rows):
         spent[r.injected_date.year] = spent.get(r.injected_date.year, 0.0) + r.financial_impact
@@ -256,14 +256,11 @@ OWED_BY_U11 = ("A6.08: whom each error costs (no ledger column carries it)",
                "the cross-seed gate dispute_recovery_blended fails until A4.07 is restated and signed: its centre is the row's 32.8%, and a "
                "dispute's outcome now depends on whether the deduction was valid (owner, 2026-12-20). Its red-list entry needs 30 seeds",
                "A6.17: repeat_share reads 0 against 45%: the world plants no repeat; errors strike independently (owner queues 20261223-2358, "
-               "20261224-0150). Over-shipped lines and wrong tiers are planted after LEDGER_ON has passed once; setup errors are read (charged_again)",
+               "20261224-0150). Over-shipped lines and wrong tiers are not planted: the owner is asked separately (2026-12-31); setup errors are read (charged_again)",
                "A2.14's wrong case pack (5%) and wrong net content (4%) are not planted: no row gives the size of the error, and the "
                "readers of `case_pack_qty` are not all sized",
                "A8.04's $15 fee on a lost card dispute is in no raw row (raw.shopify_chargebacks has no fee column), about $26,680 over the window at the "
-               "registry's rates; A9.01 prints it. For U10 or Phase 4 to place",
-               "the last ledger step is off (seed_error_injection.LEDGER_ON): no setup error, over-shipped line, late load, ship "
-               "notice, lost card dispute, partner's deduction, wrong price tier or retailer's stale price file has a ledger row, and "
-               "raw.error_events is empty, until A6.07 is solved over the whole ledger with U11's last stream in")
+               "registry's rates; A9.01 prints it. For U10 or Phase 4 to place")
 
 
 def quarter(d: date) -> str:

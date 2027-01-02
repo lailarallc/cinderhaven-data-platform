@@ -1,7 +1,7 @@
 """The setup errors in the harness's built world (plan U11 slice 6a): what raw shows, and what truth says caused it. Every check
 is pass or fail; a failure says which check, never a count, a key or a value (DECISIONS 2026-11-09).
 
-The last ledger step is off in the world (seed_error_injection.LEDGER_ON). The checks on its rows run it here, on the world's own
+With the last ledger step on in the world (seed_error_injection.LEDGER_ON) its rows are there already. Off, the checks on its rows run it here, on the world's own
 rows, inside a transaction that is rolled back."""
 from __future__ import annotations
 

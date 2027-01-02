@@ -2,7 +2,7 @@
 
 A stream (short ships, chargebacks, pricing, a disaster) decides which errors happen and writes their consequences in its
 own tables. This module decides what becomes of each one, and writes the record. Only seed_error_ledger.py, the last ledger step,
-calls it, once, for every stream together: A6.07 is a share of the whole ledger. It stays off until U11's last stream is in (LEDGER_ON).
+calls it, once, for every stream together: A6.07 is a share of the whole ledger. It is on since U11's last stream came in (LEDGER_ON).
 
     fates = draw(errors)                     # what became of each error; nothing is written
     ... each stream whose fate decides what raw holds writes its rows ...
@@ -64,8 +64,8 @@ PRE_WINDOW_STREAM = "item_setup"
 #: the shop calls, after its order, and disaster 1 when its four days are over. A misprinted lot is named only where a partner charged for it
 COSTS_FIRST = (PRE_WINDOW_STREAM, "over_ship", "late_load", "ship_notice", "wrong_tier", "price_inversion", "case_pack_keystroke",
                "label_misprint")
-#: The last ledger step. Off until every U11 stream names its errors: A6.07 is solved over the whole ledger or not at all (DECISIONS 2026-12-23)
-LEDGER_ON = False
+#: The last ledger step. On since 2026-12-31: every U11 stream names its errors, and A6.07 is solved over the whole ledger or not at all (DECISIONS 2026-12-23)
+LEDGER_ON = True
 
 #: seed_all.py names the world it builds in this variable: a generator in a process of its own reads it too.
 WORLD_VAR = "CINDERHAVEN_WORLD"

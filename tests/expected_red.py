@@ -11,7 +11,7 @@ failure (xfailed). Everything else fails the run:
 - on a run over all of tests/, a listed name no test has.
 
 With disaster 1's switch on, two more lists hold (ruling 20261225-1230, section 2 and condition 4). With it off neither is read:
-- `expected_red_disaster_1.json`: the two tests red until a step of U11, by the rules above. `step` says which step; once `switch` is on, a red one fails.
+- `expected_red_disaster_1.json`: tests red until a step of U11, by the rules above, empty since the last step (2026-12-31). `step` says which step; once `switch` is on, a red one fails.
 - `judged_without_disaster_1.json`: {a test: its linked check}. The test is judged on the switch-off build, the one the prints are made from. Here it
   runs, and its outcome is WITHOUT whether red or green, never a pass; only an assertion counts, so one that breaks another way still fails. Its linked check,
   which reads this world with the disaster's rows set aside or put back, must be a test of the same run and is judged like any other.

@@ -64,13 +64,6 @@
   "unit": "U11",
   "why": "inputs owed by U10 and U11; U11 lands last (U9's landed 2026-12-17)"
  },
- "tests/acceptance/test_r7_ledger.py::test_every_line_shipped_over_is_a_row_in_the_ledger": {
-  "shows": "a line shipped over and the ledger does not say so",
-  "step": "the last ledger step",
-  "switch": "seed_error_injection.LEDGER_ON",
-  "unit": "U11",
-  "why": "The slips' ledger rows wait for the last ledger step, solved once over the whole ledger (rulings 20261223-1700 and 20261226-2340). A world with no load would pass, and then this entry fails the run. Until then seed_over_ship.check_shipped and test_the_lines_drawn_over_are_their_chances_share stand in for it (ruling 20261227-1100)"
- },
  "tests/acceptance/test_r7_ledger.py::test_what_one_world_cannot_answer_yet_is_named": {
   "shows": "awaiting U11:",
   "unit": "U11",

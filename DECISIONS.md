@@ -19,6 +19,16 @@ Each entry:
 
 ## Infrastructure & Ops
 
+### 2026-12-31 — The error ledger's last step is on, built privately (owner)
+
+Owner: "Build the ledger's last step and prove it on GitHub, on the published dataset, with a planted break first. Change no signed row." And: "A6.17 repeat errors: don't plant them. Ask me separately."
+
+- `seed_error_injection.LEDGER_ON` is True. It fills `raw.error_events`, `truth.injection_ledger`, `truth.injection_consequences` and the ledger ids of `truth.setup_errors` and `truth.lot_errors`. No other table changes.
+- `test_every_line_shipped_over_is_a_row_in_the_ledger` is off `expected_red.json`, and the put-back test is off `expected_red_disaster_1.json`, which is empty now. The last line of `OWED_BY_U11` on the step goes with it. `price_invariants.OWED` keeps its line on the retailer's stale file: the row is written, and invariant 10 does not read it yet.
+- **Do not** plant A6.17's repeats, merge this or run the 30 datasets on it before the owner has settled A6.11, A4.02 and A6.26, which the ledger is read against.
+- **Settled the same day** (owner): "Signed, keep all." The three rows keep their figures. A6.11 and A4.02 are signed again on new words (spec c3783bc). A6.17's repeats stay unplanted.
+- **Accepted by name, for this close only** (owner, 2027-01-01): the put-back test fails in datasets 3, 4, 12 and 19. Each subscription order missing against A8.02 is one the hold left unplaced, shown on a private run. The same test fails in other datasets too, for the same cause; the owner accepted those by name on 2027-01-01, and that record is private. No test, range or list changes.
+
 ### 2026-12-31 — The close's averages: 29 of 30, dataset 1 stopped; six accepted out of range, by name, for this close only (owner)
 
 Owner: "Six averages: accepted by name for this close only, shown at full size, no range widened, no row changed." And: "Dataset 1: left out of this close. Say '29 of 30, dataset 1 stopped' wherever the averages appear. Keep the 85% floor."

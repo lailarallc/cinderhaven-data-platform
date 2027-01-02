@@ -547,7 +547,7 @@ def test_u11s_baseline_adds_four_tables_and_moves_only_the_tables_it_names():
     old = json.loads((fx / "world_hashes_u10.json").read_text())["tables"]
     new = json.loads(seed_runs.U2_BASELINE.read_text())["tables"]
     assert set(new) - set(old) == {"raw.error_events", "raw.distributor_mcb_windows", "raw.wholesale_returns", "raw.deduction_type_changes"} and not set(old) - set(new)
-    assert new["raw.error_events"]["rows"] == 0  # no stream is planted yet
+    assert new["raw.error_events"]["rows"]           # the errors somebody found, since the last ledger step (2026-12-31)
     assert new["raw.wholesale_returns"]["rows"]      # loads ship over (slice 5), and a case-pack slip comes back
     assert {t for t in old if new[t] != old[t]} == U11_MOVED
 

@@ -2569,8 +2569,10 @@
     over the operational pool. Bucket 1 sits inside the 13-25% that CRF''s band converts to; bucket 2 falls below
     decision 9''s 35-45 range and no longer follows it. Count basis ~25 / 32 / 43 as signed 2026-11-12, not restated with the dollars; to be reworked after the close. The generated data''s own split by number, which holds no invalid trade claim, is in the close table of 2026-12-29. Well-run endpoint: bucket 2 at 10-15% - an OWNER endpoint (owner_signed), not a sourced
     one. Actor -> bucket, total: retailer, distributor -> 1; cinderhaven_staff, system, supplier, carrier -> 2 (carrier
-    carries a claim sub-path); dtc_customer -> outside the model (DTC refunds/chargebacks); deduction with no ledger
-    row -> 3. SOURCING PASS, 2026-09-22: NO PUBLISHED BENCHMARK MEASURES THE WELL-RUN BUCKET-2 SHARE on any denominator
+    carries a claim sub-path); dtc_customer -> outside the model (DTC refunds/chargebacks); deduction with no error
+    behind it -> 3; but short-pays on an order the plant shipped short, short-dated goods, carrier damage and every fine are
+    Cinderhaven''s -> 2, though the ledger has no row for some of them. IN THE GENERATED DATA: no invalid trade claim is built,
+    so the partner share reads lower than this row; the reading is recorded after the 30-dataset run. SOURCING PASS, 2026-09-22: NO PUBLISHED BENCHMARK MEASURES THE WELL-RUN BUCKET-2 SHARE on any denominator
     that converts, so the 10-15% stays an owner endpoint and A6.15''s derived 20% / 9% is neither supported nor refuted. Two findings from the same search, flagged and not acted on: the Attain / CRF 2018 benchmark puts the
     FOOD, BEVERAGE & GROCERY median invalid share at 1.1-5% of deduction dollars, against the all-industry 5-10% this row''s bucket 1 is checked against - an UNREAD CONFLICT, the report not in
     hand: the check keeps the all-industry band until it is (owner, 2026-11-06, DECISIONS#u14); and it puts median non-trade deductions at 0.25-0.5% of sales, an order
@@ -2595,9 +2597,9 @@
   independence: trade-association
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-12-29'
-  signed_figures: 51:007fad272a86
-  signed_value: '2026-12-29|1|22|2|25|3|53|1|13|25|2|9|35|45|25|32|43|2|10|15|1|2|3|2|10|15|20|9|2018|1.1|5|5|10|1|0.25|0.5'
+  owner_signed: '2026-12-31'
+  signed_figures: 53:1d31138084ef
+  signed_value: '2026-12-31|1|22|2|25|3|53|1|13|25|2|9|35|45|25|32|43|2|10|15|1|2|3|2|30|2|10|15|20|9|2018|1.1|5|5|10|1|0.25|0.5'
   signed_rest: 16:677b885a70c8
   decision_ref: DECISIONS.md#u14
   sourcing_note: docs/anchors/sourcing/group-4-trade-deductions.md#the-pools-and-the-buckets-a401--a405-a431-a432
@@ -5897,11 +5899,15 @@
   owner: shawn
   two_endpoint: true
   unit: pct
-  denominator: sum of financial_impact on truth.injection_ledger rows / gross invoiced revenue A1.03, annual
-  value: 'ERROR BUDGET = total financial_impact of injected errors, % of gross (A1.03), y1 -> y3: operational deductions 3.41 -> 4.66 (A4.01, the part already pinned) + invalid trade claims 0.71 each year (A4.31, the bucket pool''s
+  denominator: 'the costs this row adds up / gross invoiced revenue A1.03, annual. It is not the sum of truth.injection_ledger:
+    the ledger holds the planted errors only, and the deductions behind them are already inside A4.01''s part.'
+  value: 'ERROR BUDGET = operational deductions plus the other costs of errors, % of gross (A1.03), y1 -> y3: operational deductions 3.41 -> 4.66 (A4.01, the part already pinned) + invalid trade claims 0.71 each year (A4.31, the bucket pool''s
     other part, so both endpoints sit on one pool) + expedited/wasted freight 0.4 -> 0.6 + internal rework and dispute labor
     0.6 -> 0.8 + inventory written off to error 0.3 -> 0.4 + lost sales from data-caused outages 0.4 -> 0.6 = 5.8% -> 7.8% of gross. The non-deduction part is 1.7 -> 2.4 pts, a little over two fifths on top of deductions. Achievable endpoint, two tiers: controls-only
-    = A6.15 pool 4.34 + non-deduction residual 0.8 = ~5.1% of gross; full (with A6.31) = 3.79 + 0.5 = ~4.3%.'
+    = A6.15 pool 4.34 + non-deduction residual 0.8 = ~5.1% of gross; full (with A6.31) = 3.79 + 0.5 = ~4.3%. IN THE GENERATED DATA: the operational deductions are built (A4.01);
+    no invalid trade claim is built; the four other parts are estimates. Dispute hours are there as hours, and stock past its
+    date can be worked out in units; neither is marked as caused by an error, and no table totals the four as a cost of errors.
+    The two disasters are left out of this row.'
   history: 'A6.11''s full achievable tier (with A6.31) was ~4.7% of gross on A6.15''s pool before A6.15''s restatement of 2026-09-18. Until 2026-11-06 (U14 batch 8, DECISIONS#u14) the row printed ~5.6% and ~4.8%, sums on A6.15''s pools before that restatement, and a current of 6.2% -> 8.4% that left out A4.31''s invalid trade claims while the achievable pool included them.'
   source_url: https://www.gs1uk.org/sites/default/files/GS1_UK_Data_Crunch_Report_2009.pdf
   source_date: '2009-10-01'
@@ -5920,9 +5926,9 @@
   independence: trade-association
   evidence_class: practitioner-estimate
   verified_by: null
-  owner_signed: '2026-12-29'
+  owner_signed: '2026-12-31'
   signed_figures: 23:b581f6280741
-  signed_value: '2026-12-29|3.41|4.66|0.71|0.4|0.6|0.6|0.8|0.3|0.4|0.4|0.6|5.8|7.8|1.7|2.4|4.34|0.8|5.1|3.79|0.5|4.3'
+  signed_value: '2026-12-31|3.41|4.66|0.71|0.4|0.6|0.6|0.8|0.3|0.4|0.4|0.6|5.8|7.8|1.7|2.4|4.34|0.8|5.1|3.79|0.5|4.3'
   signed_rest: 2:d0a421878f27
   sourcing_note: docs/anchors/sourcing/group-6-error-ledger.md#the-error-budget-and-the-well-run-floor-a611-a615-a629-a631
 - anchor_id: A6.12

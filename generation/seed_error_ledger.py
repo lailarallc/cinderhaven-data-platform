@@ -16,7 +16,7 @@ error an entry and always hidden, and nothing is written for them (`Stream.in_le
 The own site's lost card disputes are in the ledger and outside A6.07's shares: the bank sends a notice, so none could go unfound (owner,
 2026-12-24; Error.announced). Any print of the share never found shows both: over the errors that could go unfound, and over the whole ledger.
 
-SWITCHED OFF (seed_error_injection.LEDGER_ON) until U11's last stream is here. It prints no count: an aggregate of truth is truth.
+Switched on by seed_error_injection.LEDGER_ON (2026-12-31). It prints no count: an aggregate of truth is truth.
 """
 from __future__ import annotations
 
