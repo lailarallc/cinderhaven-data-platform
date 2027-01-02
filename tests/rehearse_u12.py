@@ -562,7 +562,6 @@ def main(argv: list[str]) -> int:
     print("\n== The projects' logins, then the platform's own", flush=True)
     make_project_logins(vals, gen_pw)
     make_logins(vals, gen_pw)
-    projects = project_access(vals)
 
     print("\n== Step 0: the drop guard", flush=True)
     expected, ref_old = guard_inputs(vals, REFERENCE)
@@ -574,6 +573,7 @@ def main(argv: list[str]) -> int:
         cur.execute("DROP VIEW edi_staging.stg_platform_orders")
     c.close()
     kept = preserved(vals, gen_pw)  # after the planted view is gone: production has none
+    projects = project_access(vals)  # the same: read earlier, the planted view reads as lost in the rebuild
     refusals = run_guard(vals, expected, ref_old, force=True)
     note("0b drop guard, force_recreate, LEFTOVER empty", not refusals, summarize(refusals))
     for line in refusals[:12]:
