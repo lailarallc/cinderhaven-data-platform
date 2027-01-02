@@ -8,10 +8,11 @@ name: Rebuild production from DDL (seed_all.py)
 #   every dbt model. Production is a publication: the class-A consumers in
 #   the spec's CONSUMER-READ-MAP read it live.
 #
-#   Until U12 the first step refuses a production run. U12 removes that step in
-#   the commit that dispatches the rebuild, so opening the job is one reviewed
-#   line, not an input anyone can tick. No step connects to anything before it
-#   (tests/test_generation_paths.py).
+#   The first step refuses every production run. It opens for one go-live only,
+#   the day the owner named in their go-live line: that day is written in GO_LIVE
+#   below, in a reviewed commit on main, and whoever starts the run types it
+#   again. An input alone opens nothing. The step is never removed, and no step
+#   connects to anything before it (tests/test_generation_paths.py).
 #
 # TWO TARGETS, the same steps in the same order:
 #   - dry-run, the default: a throwaway PostgreSQL 17 this runner starts, made to
@@ -49,6 +50,11 @@ on:
         type: boolean
         required: false
         default: false
+      go_live:
+        description: "production only: the go-live day the owner named, YYYY-MM-DD. Opens nothing unless GO_LIVE in this file names the same day."
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: deploy-costing-${{ inputs.target }}
@@ -62,6 +68,10 @@ env:
   # Consumer-written relations U19 moves before the relock, comma-separated
   # schema.relation. Empty until U12 fills it from the read map.
   LEFTOVER: ""
+  # The one go-live production is open for: the day (New York) in the owner's
+  # go-live line. Empty refuses every production run, and empty is the default.
+  # Only the owner's line fills it. It closes by itself when the day ends.
+  GO_LIVE: ""
 
 permissions:
   contents: read
@@ -95,12 +105,20 @@ jobs:
 
     steps:
       # ── THE PRE-RELOCK REFUSAL ────────────────────────────────────
-      # First step, ahead of the proxy and everything that connects.
-      # U12 deletes this step in the commit that dispatches the rebuild.
-      - name: "Refuse: production is rebuilt once, in U12"
+      # First step, ahead of the proxy and everything that connects. Never
+      # deleted: it refuses unless all four hold. A day is named in GO_LIVE, the
+      # person starting the run typed it, it is today, and this is main.
+      - name: "Refuse: production is rebuilt once, in U12, on the go-live day the owner named"
         if: ${{ inputs.target == 'production' }}
+        env:
+          TYPED: ${{ inputs.go_live }}
         run: |
-          echo "::error::Production is rebuilt from DDL once, in U12, with the relock. This step refuses every production dispatch until U12 removes it in a reviewed commit."
+          today="$(TZ=America/New_York date +%F)"
+          if [ -n "$GO_LIVE" ] && [ "$TYPED" = "$GO_LIVE" ] && [ "$today" = "$GO_LIVE" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "Open for the go-live the owner named: $GO_LIVE."
+            exit 0
+          fi
+          echo "::error::Production is rebuilt from DDL once, in U12, with the relock. This step refuses every production run but one: on main, on the go-live day the owner named, with that day in GO_LIVE and typed by the person starting it."
           exit 1
 
       - uses: actions/checkout@v4

@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 GEN = Path(__file__).resolve().parent.parent / "generation"
 
 
@@ -68,6 +70,46 @@ def test_deploy_costing_refuses_before_any_step_runs():
     assert "uses" not in first and first["run"].strip().endswith("exit 1"), first
     assert "U12" in first["name"], first["name"]
     assert first["if"] == PRODUCTION  # a dry run may pass; nothing else may
+    assert "secrets." not in str(first) and "continue-on-error" not in first, first
+
+
+NAMED = "2031-05-07"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runs the step in the runner's own shell")
+@pytest.mark.parametrize("change, opens", [
+    ({}, True),
+    ({"GO_LIVE": ""}, False),                               # as committed: no go-live is named
+    ({"GO_LIVE": "", "TYPED": ""}, False),
+    ({"GO_LIVE": "", "TYPED": "", "today": ""}, False),     # empty equals empty opens nothing
+    ({"TYPED": ""}, False),                                 # named, and not typed
+    ({"TYPED": "2031-05-08"}, False),
+    ({"today": "2031-05-06"}, False),                       # the day before
+    ({"today": "2031-05-08"}, False),                       # the day after: it has closed
+    ({"GITHUB_REF": "refs/heads/u12-unlock"}, False),       # not merged
+    ({"GITHUB_REF": "refs/tags/main"}, False),
+    ({"GO_LIVE": "*", "TYPED": "*"}, False),                # no pattern stands for a day
+])
+def test_the_refusal_opens_only_for_the_one_go_live_that_is_named(tmp_path, change, opens):
+    given = {"GO_LIVE": NAMED, "TYPED": NAMED, "today": NAMED, "GITHUB_REF": "refs/heads/main", **change}
+    clock = tmp_path / "date"  # the step asks for New York's day, and nothing else, of this clock
+    clock.write_text(f'#!/bin/sh\n[ "$TZ $*" = "America/New_York +%F" ] && echo "{given.pop("today")}"\n', encoding="utf-8")
+    clock.chmod(0o755)
+    r = subprocess.run(["bash", "-e", "-c", _steps()[0]["run"]], capture_output=True, text=True, timeout=30,
+                       env={"PATH": f"{tmp_path}:/usr/bin:/bin", **given})
+    assert r.returncode == (0 if opens else 1), (change, r.stdout, r.stderr)
+
+
+def test_the_go_live_is_named_in_the_file_and_typed_again_and_neither_has_a_default():
+    import yaml
+    doc = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    assert re.fullmatch(r"(20\d\d-\d\d-\d\d)?", doc["env"]["GO_LIVE"]), doc["env"]["GO_LIVE"]
+    typed = doc[True]["workflow_dispatch"]["inputs"]["go_live"]
+    assert typed["default"] == "" and typed["type"] == "string", typed
+    first = _steps()[0]
+    assert first["env"] == {"TYPED": "${{ inputs.go_live }}"}, first["env"]
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert text.count("GO_LIVE:") == 1 and text.count("inputs.go_live") == 1 and "GITHUB_ENV" not in first["run"]
 
 
 PRODUCTION = "${{ inputs.target == 'production' }}"

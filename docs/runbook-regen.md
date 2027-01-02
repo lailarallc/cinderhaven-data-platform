@@ -81,10 +81,16 @@ So the same rows come back in a different order there: `a B _c d-1 D2`, against 
 
 ## The dispatch commit
 
-One reviewed commit opens the job. It contains:
+The "Refuse" step is never removed. It lets one production run through when all four of these hold, and refuses otherwise:
 
-1. The "Refuse" step removed from `deploy-costing.yml`, and `test_deploy_costing_refuses_before_any_step_runs` in `tests/test_generation_paths.py` changed with it. That test fails
-   without the step.
+- `GO_LIVE` in `deploy-costing.yml` names a day. It is empty until the owner's go-live line names one.
+- The person starting the run typed the same day in the `go_live` box.
+- It is that day in New York. At midnight it closes by itself.
+- The run is on `main`.
+
+One reviewed commit, merged on the owner's go-live line, opens the job. It contains:
+
+1. `GO_LIVE` set to the day in the owner's line. Nothing else in the "Refuse" step changes. `tests/test_generation_paths.py` runs the step in each of these cases.
 2. `reference/offhost_world_manifest.json`, from `python tests/offhost_manifest.py`.
 3. `LEFTOVER`, only if the production read names a relation that needs it.
 
@@ -118,10 +124,11 @@ These are the plan's steps 2 to 4. They run back to back, because the live pages
 
 ### 2. Rebuild, once
 
-1. The owner dispatches "Rebuild production from DDL (seed_all.py)" on `main`: target `production`, `force_recreate` ticked.
+1. The owner dispatches "Rebuild production from DDL (seed_all.py)" on `main`: target `production`, `force_recreate` ticked, the go-live day typed in `go_live`.
 2. Watch it. On this PC the rebuild took 269 s alone and 807 s beside other work. On a runner through the proxy it has not been measured.
 3. All Steps must be green, Step 3 above all, and the preserved-table hashes unchanged.
-4. Move `RAW_REFERENCE_COMMIT`, and put the "Refuse" step and its test back in the same commit, so nobody can start a second rebuild by a click.
+4. Move `RAW_REFERENCE_COMMIT`, and empty `GO_LIVE` in the same commit, so nobody can start a second rebuild by a click. Until that commit, Step 0 refuses a second one: the new
+   raw tables do not match the old pin.
 5. The owner runs `scripts\create_platform_logins.ps1 -Retire`. It hands the dbt schemas to `cinderhaven_dbt` and drops the rebuild's login. The daily Dagster build is refused until then.
    **Run it only when no rerun is needed:** a rerun needs that login.
 6. In production-demand-forecast: delete `db/seed_copack.py` and `db/schema_copack.sql`, then run `db/precompute_forecast.py`.

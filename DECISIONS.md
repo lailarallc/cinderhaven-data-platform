@@ -6,6 +6,15 @@ below — don't delete.
 
 ---
 
+## 2027-01-02 — U12: the rebuild's refusal stays, and opens for one named go-live (owner ruling)
+
+- **Owner:** the refusal stands by default and opens only for one go-live named in the owner's line. The step is not deleted.
+- **How:** the first step of `deploy-costing.yml` still refuses every production run unless `GO_LIVE` in that file names a day, the person starting the run typed the same day, it is that
+  day in New York, and the run is on `main`. `GO_LIVE` is committed empty. It replaces the earlier plan to delete the step in the dispatch commit (2026-12-23 entry, "The refusal stays").
+- **A second run after a good one:** the drop guard refuses it, because the new raw tables do not match `RAW_REFERENCE_COMMIT`. The commit that moves that pin also empties `GO_LIVE`.
+- **Not changed:** every other step, secret, guard and test. `tests/test_generation_paths.py` runs the step in each case that must stay shut, and the one that opens.
+- **Do not merge** before the owner's go-live line.
+
 ## Format
 
 Each entry:

@@ -102,5 +102,5 @@ tables are named, never counted by row (plan U4).
 
 9. **CI** — `.github/workflows/`: `ci.yml` (fast tier and the truth
    quarantine), `canonical-drift.yml`, `verify-production-figures.yml` (as the
-   reader login), and `deploy-costing.yml`, which refuses every dispatch until
-   plan U12.
+   reader login), and `deploy-costing.yml`, which refuses every production
+   dispatch but one: on the go-live day the owner names (plan U12).
