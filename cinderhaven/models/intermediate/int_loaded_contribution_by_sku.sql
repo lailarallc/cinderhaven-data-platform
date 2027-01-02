@@ -87,7 +87,8 @@ select
     -- COGS: units invoiced × cost per unit
     r.units_invoiced * sc.cogs_per_unit                            as total_cogs,
 
-    coalesce(ts.total_promo_cost, 0)                                    as trade_spend,
+    -- null when no promotion has a cost: a cost that is missing is never shown as 0
+    case when (select count(promo_cost) from {{ ref('stg_promotions') }}) > 0 then coalesce(ts.total_promo_cost, 0) end as trade_spend,
     coalesce(cb.total_chargebacks, 0)                                   as total_chargebacks,
     coalesce(ad.total_allocated_deductions, 0)                          as allocated_deductions,
 

@@ -1,8 +1,9 @@
 -- Wholesale gross is what shipped and was invoiced (int_invoiced_lines; A1.01, owner 2026-12-21), and its COGS is on
 -- the same units. Small accounts' trade is on that gross too. A size with no cost keeps its revenue here and leaves its
 -- channel's COGS null, which the not_null test on total_cogs fails: neither is dropped in silence.
--- Wholesale trade is the rate card as the remittances took it (A11.29), once trade claims are written: an event's cost and a
--- trade claim are both parts of it, so neither is added to it (owner queue 20261223-2020, ruled by the reviewer).
+-- Wholesale trade is the rate card as the orders accrued it on what they invoiced (A11.29; owner, 2027-01-01), the basis gross revenue
+-- is on. A remittance's trade is the same card, less what is not paid yet. An event's cost and a trade claim are both parts of
+-- the card, so neither is added to it, with the claims on or off. A promo billback written while they are off is no part of it: it stays a deduction.
 with invoiced as (
     select
         i.channel_type,
@@ -22,7 +23,7 @@ retailer as (
         (select sum(deduction_amount) from {{ ref('int_retailer_payments') }}{% if var('trade_claims_on') %} where deduction_type <> 'promo_billback'{% endif %}) as total_deductions,
         (select sum(coalesce(recovered_amount, 0)) from {{ ref('int_retailer_payments') }}) as total_recovered,
         (select sum(chargeback_amount) from {{ ref('stg_retailer_chargebacks') }}) as total_chargebacks,
-        {% if var('trade_claims_on') %}(select sum(trade_allowance) from {{ ref('stg_retailer_remittances') }}){% else %}(select sum(promo_cost) from {{ ref('stg_promotions') }}){% endif %} as total_trade_spend,
+        (select sum(trade_allowance) from {{ ref('stg_retailer_orders') }}) as total_trade_spend,
         0::numeric as total_fulfillment,
         0::numeric as total_platform_fees
 ),
@@ -35,7 +36,7 @@ distributor as (
         (select sum(deduction_amount) from {{ ref('stg_distributor_deductions') }}{% if var('trade_claims_on') %} where deduction_type <> 'promo_billback'{% endif %}) as total_deductions,
         (select sum(coalesce(recovered_amount, 0)) from {{ ref('stg_distributor_disputes') }}) as total_recovered,
         (select sum(chargeback_amount) from {{ ref('stg_distributor_chargebacks') }}) as total_chargebacks,
-        {% if var('trade_claims_on') %}(select sum(trade_allowance) from {{ ref('stg_distributor_remittances') }}){% else %}0::numeric{% endif %} as total_trade_spend,
+        (select sum(trade_allowance) from {{ ref('stg_distributor_orders') }}) as total_trade_spend,
         0::numeric as total_fulfillment,
         0::numeric as total_platform_fees
 ),
@@ -134,6 +135,16 @@ select
         - coalesce(c.total_trade_spend, 0)
         - coalesce(c.total_fulfillment, 0)
         - coalesce(c.total_platform_fees, 0) as contribution_margin,
+    -- The same margin before the retailers' and distributors' trade allowance, shown beside it. The small accounts' trade and
+    -- Amazon's advertising are already off it, so it is not a margin before all trade.
+    c.gross_revenue
+        - c.total_cogs
+        - coalesce(c.total_deductions, 0)
+        + coalesce(c.total_recovered, 0)
+        - coalesce(c.total_chargebacks, 0)
+        - case when c.channel in ('Retailer', 'Distributor') then 0 else coalesce(c.total_trade_spend, 0) end
+        - coalesce(c.total_fulfillment, 0)
+        - coalesce(c.total_platform_fees, 0) as contribution_before_allowance,
     case
         when t.total_gross_revenue > 0
         then round(c.gross_revenue / t.total_gross_revenue, 4)

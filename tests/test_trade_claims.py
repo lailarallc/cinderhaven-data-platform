@@ -3,6 +3,7 @@ rows' own text. PYTEST_DONT_REWRITE"""
 from __future__ import annotations
 
 import re
+import sqlite3
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
@@ -305,8 +306,30 @@ def test_a_mart_takes_trade_from_the_card_and_a_claim_only_inside_it(name, claim
     on, off = compiled(name, True), compiled(name, False)
     assert "{%" not in on + off and "promo_billback" not in off and on.count("deduction_type <> 'promo_billback'") == claims_left_out
     if name == "mart_channel_contribution":
-        assert "sum(promo_cost)" in off and "promo_cost" not in on and on.count("sum(trade_allowance)") == 2 and "sum(trade_allowance)" not in off
+        for text in (on, off):      # one basis, the orders' accrual, whatever the switch says (owner, 2027-01-01)
+            assert "promo_cost" not in text and [f"(select sum(trade_allowance) from {{{{ ref('stg_{c}_orders') }}}})" in text for c in ("retailer", "distributor")] == [True, True]
         assert on.count("sum(trade_allowance - order_trade_allowance)") == 1 == off.count("sum(trade_allowance - order_trade_allowance)")   # A4.15's, small accounts
+
+
+@pytest.mark.parametrize("retailer_trade,taken_off,found", [(10, 10, []), (0, 0, ["Retailer"]), (None, 0, ["Retailer"]), (10, 0, ["Retailer"])])
+def test_the_trade_check_finds_a_margin_that_stopped_counting_the_allowance(retailer_trade, taken_off, found):
+    """assert_wholesale_trade_is_counted.sql on a planted table: trade as 0, trade blank, and trade shown but left out of the margin."""
+    sql = re.sub(r"\{\{ ref\('(\w+)'\) \}\}", r"\1", (MARTS.parents[1] / "tests" / "assert_wholesale_trade_is_counted.sql").read_text(encoding="utf-8"))
+    with sqlite3.connect(":memory:") as con:
+        con.executescript("""create table stg_retailer_orders (trade_allowance); insert into stg_retailer_orders values (4), (6);
+            create table stg_distributor_orders (trade_allowance); insert into stg_distributor_orders values (5);
+            create table mart_channel_contribution (channel, total_trade_spend, contribution_margin, contribution_before_allowance);
+            insert into mart_channel_contribution values ('Distributor', 5, 20, 25), ('DTC', 0, 7, 7);""")
+        con.execute("insert into mart_channel_contribution values ('Retailer', ?, 30, ?)", (retailer_trade, 30 + taken_off))
+        assert [r[0] for r in con.execute(sql)] == found
+
+
+def test_a_promotion_cost_that_is_missing_is_never_printed_as_0():
+    gather = (MARTS.parents[2] / "sql" / "canonical_gather.sql").read_text(encoding="utf-8")
+    line = next(p for p in gather.split("UNION ALL") if "'trade.promotional_spend.'" in p)
+    assert "WHERE EXISTS (SELECT 1 FROM raw.promotions WHERE promo_cost IS NOT NULL)" in line
+    for name, column in (("int_loaded_contribution_by_sku", "trade_spend"), ("int_shelf_space_cost_by_sku", "annual_promo_cost")):
+        assert re.search(rf"case when \(select count\(promo_cost\)[^\n]* then coalesce\(\w+\.total_promo_cost, 0\) end as {column},", compiled(name, False))
 
 
 def test_every_canon_deduction_figure_leaves_trade_claims_out():

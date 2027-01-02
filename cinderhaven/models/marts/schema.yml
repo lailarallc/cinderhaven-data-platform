@@ -440,3 +440,12 @@ models:
       - name: total_platform_fees
         description: DTC platform + payment processing fees; Faire's fees; Amazon's referral and selling plan (0 for Retailer and Distributor).
         tests: [not_null]
+      - name: total_trade_spend
+        description: Retailers and distributors, the trade allowance their orders accrued; small accounts, their card; Amazon, advertising; DTC, 0.
+        tests: [not_null]
+      - name: contribution_margin
+        description: After all trade.
+        tests: [not_null]
+      - name: contribution_before_allowance
+        description: The same margin before the retailers' and distributors' trade allowance only.
+        tests: [not_null]

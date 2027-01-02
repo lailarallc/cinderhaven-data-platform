@@ -201,6 +201,10 @@ UNION ALL
 SELECT 'margin.contribution_commercial_pct.all_time|'||
   (SELECT ROUND(100.0*SUM(contribution_margin)/SUM(gross_revenue),2) FROM public_marts.mart_channel_contribution)::text
 UNION ALL
+-- the same margin before the retailers' and distributors' trade allowance; every page that shows the one shows this beside it (owner, 2027-01-01)
+SELECT 'margin.contribution_before_allowance_pct.all_time|'||
+  (SELECT ROUND(100.0*SUM(contribution_before_allowance)/SUM(gross_revenue),2) FROM public_marts.mart_channel_contribution)::text
+UNION ALL
 SELECT 'margin.gross_at_landed_pct.all_time|'||(
   SELECT ROUND(100.0*(1 - SUM(v.u*c.landed_cost_per_unit)/NULLIF((SELECT SUM(gross_revenue) FROM public_marts.mart_channel_contribution),0)),2)
   FROM (SELECT sku, SUM(units_basis) u FROM costing.fct_product_costs GROUP BY 1) v
@@ -276,8 +280,10 @@ UNION ALL
 SELECT 'trade.allowance_taken_retailer.'||p.period||'|'||COALESCE(SUM(r.trade_allowance),0)::numeric(16,2)
 FROM p LEFT JOIN raw.retailer_remittances r ON r.received_date BETWEEN p.d0 AND p.d1 GROUP BY p.period
 UNION ALL
+-- Not printed while no promotion has a cost: the figure is not in the data, and a missing cost is never 0 (owner, 2027-01-01).
 SELECT 'trade.promotional_spend.'||p.period||'|'||COALESCE(SUM(pr.promo_cost),0)::numeric(16,2)
-FROM p LEFT JOIN raw.promotions pr ON pr.start_week BETWEEN p.d0 AND p.d1 GROUP BY p.period
+FROM p LEFT JOIN raw.promotions pr ON pr.start_week BETWEEN p.d0 AND p.d1
+WHERE EXISTS (SELECT 1 FROM raw.promotions WHERE promo_cost IS NOT NULL) GROUP BY p.period
 UNION ALL
 SELECT 'chargebacks.retailer_amount.'||p.period||'|'||COALESCE(SUM(cb.amount),0)::numeric(16,2)
 FROM p LEFT JOIN raw.retailer_chargebacks cb ON cb.month::date BETWEEN p.d0 AND p.d1 GROUP BY p.period

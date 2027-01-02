@@ -36,7 +36,8 @@ select
     s.product_line,
 
     coalesce(d.active_store_count, 0)                                    as active_store_count,
-    coalesce(p.total_promo_cost, 0)                                      as annual_promo_cost,
+    -- null when no promotion has a cost: a cost that is missing is never shown as 0
+    case when (select count(promo_cost) from {{ ref('stg_promotions') }}) > 0 then coalesce(p.total_promo_cost, 0) end as annual_promo_cost,
 
     -- $400/store/year proxy for data maintenance and compliance overhead
     coalesce(d.active_store_count, 0) * 400                              as maintenance_cost_proxy,
